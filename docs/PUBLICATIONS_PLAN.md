@@ -2,9 +2,10 @@
 
 Stand: 14.11.2026 · Grundlage: Code-Stand `frissbrot/hocx` @ `ee0baab`, Referenzprojekt «Gliähwurm 2025» (InDesign)
 
-> **Status:** Plan, noch nicht umgesetzt. Hinweis zur Nummerierung: `0181` ist inzwischen durch den
-> persönlichen Abgabe-Link belegt (`0181_submission_owner_access`), die Migrationen der Hefte
-> beginnen deshalb frühestens bei `0182` (Wanderplaner beachten).
+> **Status:** Plan, noch nicht umgesetzt. Überarbeitet am 02.12.2026 gegen den Stand 1.10.1
+> (`main` 8bfadaf7): Videos, Hauptzyklus, Redaktion, Rätsel, automatische Seiten, Verteilung und
+> Heft-Vorlagen ergänzt (Abschnitte 14–19, Phasen 6–11). Migrationsnummern werden beim Bau neu
+> vergeben (heute belegt bis über `0540`); die Angabe «ab `0182`» unten ist überholt.
 
 ## 1. Ziel
 
@@ -53,6 +54,16 @@ Abgaben und Assets erzeugen und wird von der Druckerei ohne Nacharbeit angenomme
    Überschreibungen (Foto fixiert/ausgeschlossen, anderes Muster). Ändert jemand eine Abgabe, zeigt
    das nächste Rendern den neuen Stand. Erst der Export «final» friert den Stand ein (PDF-Version
    im Dokumentarchiv).
+7. **Videos aus Abgaben** (seit 1.10) kommen nicht als Video ins Heft: Im Druck erscheint ein
+   Standbild (Poster-Frame der abspielbaren Fassung) mit QR-Code auf einen Freigabe-Link des Videos
+   (bestehender öffentlicher Freigabe-Link für Fotos/Alben, der Videos abspielt). In der
+   Web-Ausgabe ist das Video direkt verlinkt.
+8. **Zeitraum aus dem Hauptzyklus** (1.11): Ein neues Heft übernimmt als Standard-Zeitraum das
+   aktuelle Jahr des Hauptzyklus (z. B. Scharjahr Aug–Jul); die Termin-Schleife nutzt den
+   gemeinsamen Terminfilter mit `cycle = {config_id: Hauptzyklus, offset: 0}`.
+9. **Redaktion statt Datensammlung:** Ein Heft ist ein Projekt mit Beiträgen, Fristen und
+   Freigaben. Beiträge werden über Aufgabenpakete (1.10) angefordert und über die Abgabebox
+   eingereicht; die Redaktion sieht den Stand jedes Beitrags (Abschnitt 14).
 
 ## 3. Datenfluss
 
@@ -76,7 +87,7 @@ Heft (publication)
      PDF (RGB, Anschnitt) → prepress (TrimBox/BleedBox, optional CMYK/PDF/X) → Dokumentarchiv
 ```
 
-## 4. Datenmodell (Migrationen ab `0182`, siehe Hinweis oben)
+## 4. Datenmodell (Migrationsnummern beim Bau vergeben, siehe Hinweis oben)
 
 Alle Tabellen mit Mandantendaten: `tenant_id NOT NULL` + RLS-Policy im selben Change
 (Untertabellen über die Elterntabelle), siehe `SECURITY-RULES.md`.
@@ -343,9 +354,9 @@ i18n-Prüfskripte vor jedem Commit.
 - **Sicherheit**: RLS auf allen neuen Tabellen, alle Zugriffe über `public_id` + `tenant_id`,
   Inhalte immer mit den Rechten des exportierenden Benutzers, fremde PDFs nur sandboxed.
   `check-security-rules.py`, Security-Review des Diffs (Uploads/Migrationen betroffen).
-- **Datenschutz**: Fotos von Kindern. Vor Phase 2 klären, ob es eine Einwilligung «Fotos
-  veröffentlichen» gibt (Teilnehmende/`privacy_settings`); falls ja, in der Fotoauswahl
-  berücksichtigen bzw. kennzeichnen.
+- **Datenschutz**: Fotos von Kindern. Stand 1.10.1: hocX kennt **keine** Foto-Einwilligung pro
+  Person. Für Hefte (Druck und Web-Ausgabe) wird sie Voraussetzung, siehe Abschnitt 17.3; bis dahin
+  zeigt der Editor bei jeder Web-Ausgabe einen Hinweis und die Druck-Ausgabe bleibt intern.
 - **Testdaten**: keine echten Namen/Fotos/Inserate aus dem Gliähwurm ins Repo (gitleaks-Regeln);
   synthetische Fixtures verwenden.
 
@@ -404,13 +415,37 @@ Docker-Images (Ghostscript, ICC-Profil), Seiten-Auffüllung auf Vielfaches von 4
 Seiten-Auffüllung; optional Briefe an Inserenten als Dokumenttyp und Verknüpfung mit Finanzen.
 **Abnahme:** Die 18 Inserate des Referenzhefts (synthetisch nachgebildet) werden korrekt platziert.
 
-### Phase 6 – Komfort (fortlaufend)
+### Phase 6 – Redaktion (M)
+Abschnitt 14: Beiträge je Termin, Anforderung über Aufgabenpakete, Status-Übersicht, Lektorat
+mit Kommentaren und Freigabe, Text direkt in der Abgabe.
+**Abnahme:** Für 10 Termine werden Berichte angefordert, erinnert, eingereicht, korrigiert und
+freigegeben, ohne Mail ausserhalb von hocX.
+
+### Phase 7 – Rätsel (M, Kreuzworträtsel L)
+Abschnitt 15: Baustein `puzzle` mit Generatoren Wortsuche, Sudoku, Buchstabensalat, Labyrinth,
+danach Schwedenrätsel/Kreuzworträtsel; Lösungsseite; Rätselwettbewerb über Abgabebox.
+**Abnahme:** Jedes Rätsel ist eindeutig lösbar (automatisch geprüft), druckt sauber in A5 und die
+Lösung steht an der gewählten Stelle.
+
+### Phase 8 – Automatische Seiten (M)
+Abschnitt 16: Jahr in Zahlen, Routenkarte, Leiterteam, Jahresprogramm, Gruppeneinteilung,
+Willkommen/Abschiede, QR-Codes.
+**Abnahme:** Ein Heft mit allen automatischen Seiten entsteht ohne Handeingabe aus den Daten
+eines Testvereins.
+
+### Phase 9 – Verteilung (S–M)
+Abschnitt 17: Web-Ausgabe als Freigabe-Link mit Datenschutz-Schaltern, Archiv, Mail an
+Mitglieder, Foto-Einwilligung pro Person.
+**Abnahme:** Die Web-Ausgabe zeigt ohne Einwilligung keine Fotos der betroffenen Personen und
+keine Namen, wenn der Schalter aus ist.
+
+### Phase 10 – Heft-Vorlagen (S)
+Abschnitt 18: «Vereinszeitung», «Lagerzeitung», «Jahresbericht (GV)» als Startvorlagen;
+«Heft 2026 aus 2025 kopieren» mit verschobenem Zeitraum.
+
+### Phase 11 – Komfort (fortlaufend)
 - Muster im Designer bearbeitbar (Mandanten-Muster als `DocumentComponent`).
-- Weitere Bausteine: Gruppeneinteilung (aus Gruppen/Leitern), Scharprogramm (aus kommenden
-  Terminen, Bindung `events.upcoming` existiert), Austritte (aus Ein-/Austritten).
-- Rätsel-Generatoren (Sudoku, Wortsuche; Kreuzworträtsel deutlich aufwändiger).
-- «Heft 2026 aus 2025 kopieren» mit verschobenem Zeitraum.
-- Wiederverwendung für den geplanten «Jahresbericht» (`meetings.reports` in der Roadmap).
+- Weitere Rätseltypen und Wortlisten-Vorlagen.
 
 ## 12. Risiken
 
@@ -427,7 +462,154 @@ Seiten-Auffüllung; optional Briefe an Inserenten als Dokumenttyp und Verknüpfu
 
 1. Welche Druckerei und welche PDF-Vorgaben (PDF/X-Version, Farbprofil, Schnittmarken ja/nein)?
 2. Bindung: Rückstichheftung (Seitenzahl Vielfaches von 4) – immer?
-3. Gibt es eine Foto-Einwilligung, die berücksichtigt werden muss?
-4. Sollen die Seitenmuster pro Mandant gestaltbar sein (Phase 6) oder reichen 2–3 Stilvarianten?
+3. ~~Gibt es eine Foto-Einwilligung?~~ Nein (Stand 1.10.1) → wird gebaut, Abschnitt 17.3.
+4. Sollen die Seitenmuster pro Mandant gestaltbar sein (Phase 11) oder reichen 2–3 Stilvarianten?
 5. Schriften: Helvetica/Daily Grind sind lizenzpflichtig – Mandanten-Upload genügt (`assets.py`
    kann TTF/OTF), Lizenz liegt beim Verein.
+6. Rätselwettbewerb: Preise und Auslosung durch die Redaktion, oder nur «Lösung einsenden»?
+7. Jahresbericht (GV): eigener Heft-Typ oder Teil des Protokoll-Exports?
+
+## 14. Redaktion
+
+**Ziel:** Die Redaktion fordert Berichte an, sieht, was fehlt, korrigiert und gibt frei, alles in hocX.
+
+### 14.1 Beiträge (`publication_contribution`)
+| Feld | Bemerkung |
+|---|---|
+| publication_id, section_id, event_id (null) | Beitrag zu einem Termin der Termin-Schleife oder frei (Editorial, Wort des Präses) |
+| title, kind | `report` · `text` · `photo_only` · `puzzle_solution` |
+| assignee_participant_ids | Verantwortliche (Personen, nicht nur Logins) |
+| due_date, reminder_days | Frist und Erinnerung |
+| status | `requested` → `submitted` → `in_review` → `approved` (oder `not_needed`); CHECK |
+| submission_assignment_id | Abgabe, über die Text/Bilder kommen (bestehende Abgabebox) |
+| reviewer_user_id, approved_at, approved_by | Lektorat und Freigabe |
+| comments | über bestehende Kommentar-/Aktivitätsmuster, nicht neu erfunden |
+
+### 14.2 Anfordern über Aufgabenpakete
+- Aus der Termin-Schleife «Berichte anfordern»: pro Termin entsteht eine Pendenz «Bericht
+  schreiben: <Termin>» für die zuständigen Leitenden (Standard: Leitende des Termins), mit Frist
+  (Termin + n Tage oder fester Redaktionsschluss) und persönlichem Abgabe-Link.
+- Umsetzung als Aufgabenpaket-Vorlage «Heft-Beiträge» (1.10), damit Erinnerungen, Mails und
+  Erledigt-Status wiederverwendet werden. Eingereicht = Pendenz erledigt (automatisch).
+
+### 14.3 Text direkt in der Abgabe
+- Heute kommt Text nur aus Word-Dateien (Extraktion). Neu: Abgabe-Element «Bericht (Text)» mit
+  einfachem Editor (Absätze, Zwischentitel, fett/kursiv, Listen) im öffentlichen Abgabe-Formular.
+  Gespeichert als Rich-Text (`documents/richtext.py`-Untermenge), Extraktion entfällt.
+- Word-Upload bleibt als zweiter Weg.
+
+### 14.4 Lektorat und Freigabe
+- Ansicht «Beitrag prüfen»: Text (aus Abgabe oder `text_override`), Fotos, Kommentare an
+  Textstellen, Änderungen nachvollziehbar (Vorher/Nachher).
+- Freigabe durch eine zweite Person optional (Heft-Einstellung «Vier-Augen-Freigabe»).
+- Nur freigegebene Beiträge kommen in die finale Ausgabe; Entwürfe zeigen nicht freigegebene
+  Beiträge mit Wasserzeichen «Entwurf».
+
+### 14.5 Übersicht
+Tabelle pro Heft: Beitrag, Termin, Verantwortliche, Frist, Status (`Badge`), Fotos, Zeichen,
+letzte Aktivität; Filter «überfällig», «wartet auf Lektorat». Redaktionsschluss als Datum im
+Heft; Dashboard-Widget (1.12) «Heft: 3 Beiträge fehlen».
+
+## 15. Rätsel
+
+### 15.1 Baustein `puzzle`
+`publication_section.kind` um `puzzle` und `puzzle_solutions` erweitern. `config_json`:
+```jsonc
+{
+  "type": "word_search",        // word_search | sudoku | scramble | maze | crossword | swedish
+  "difficulty": "medium",       // easy | medium | hard
+  "seed": 4711,                 // fest gespeichert: gleiche Ausgabe bei jedem Rendern
+  "words": [{"word": "LAGERFEUER", "clue": "Brennt am Abend"}],  // je nach Typ
+  "word_list_id": null,         // wiederverwendbare Wortliste des Vereins
+  "size": "full_page",          // full_page | half_page
+  "solution": "back_of_issue",  // back_of_issue | next_issue | none
+  "contest": null               // optional Rätselwettbewerb (15.4)
+}
+```
+
+### 15.2 Generatoren (`documents/puzzles/`)
+| Typ | Verfahren | Prüfung |
+|---|---|---|
+| Wortsuche | Wörter in Raster legen (8 Richtungen je nach Schwierigkeit), Rest mit Buchstaben füllen, die keine Zusatztreffer erzeugen | jedes Wort genau einmal auffindbar |
+| Sudoku | vollständiges Gitter erzeugen, Zahlen entfernen bis Schwierigkeitsziel | eindeutige Lösung (Backtracking-Löser) |
+| Buchstabensalat | Wörter mischen, Lösungswort aus markierten Buchstaben | Mischung ≠ Wort |
+| Labyrinth | perfektes Labyrinth (Tiefensuche/Wilson), Start/Ziel | genau ein Weg |
+| Kreuzworträtsel / Schwedenrätsel | Wörter mit Hinweisen ins Gitter legen (Backtracking mit Kreuzungsbewertung), Lösungswort optional | alle Wörter platziert, Gitter zusammenhängend |
+
+- Deterministisch über `seed`; «Neu mischen» setzt einen neuen Seed.
+- Ausgabe als Layout-Baum (Tabellen/Formen), kein Bild: scharf im Druck, Schrift aus dem Brand.
+- Laufzeitgrenze je Generator (z. B. 5 s), bei Misserfolg Hinweis «Wörter kürzen/weglassen».
+- Wortlisten (`puzzle_word_list`: tenant_id, name, Wörter mit Hinweisen) zum Wiederverwenden;
+  Vorlagen «Lager», «Natur», «Pfadi/Jubla-Begriffe». Keine Personennamen als Standard.
+
+### 15.3 Lösungen
+Baustein `puzzle_solutions` sammelt die Lösungen aller Rätsel des Hefts (klein, auf dem Kopf oder
+auf der letzten Seite); `next_issue` legt sie für das Folgeheft ab (beim Kopieren übernommen).
+
+### 15.4 Rätselwettbewerb
+- Im Rätsel ein QR-Code auf einen Abgabebox-Link «Lösung einsenden» (Name, Lösungswort, Kontakt
+  optional; Einsendeschluss).
+- Auswertung: richtige Lösungen automatisch markiert (Vergleich mit dem Lösungswort, Gross-/
+  Kleinschreibung egal), Auslosung per Zufall mit Protokolleintrag, Gewinner im nächsten Heft
+  (nur Vorname/Pfadiname, Einwilligung im Formular).
+- Daten des Wettbewerbs werden nach der Auslosung + 90 Tage gelöscht (Aufbewahrungsregeln).
+
+## 16. Automatisch erzeugte Seiten
+
+| Baustein (`kind`) | Inhalt | Quelle |
+|---|---|---|
+| `stats` «Jahr in Zahlen» | Anlässe, Teilnehmende gesamt/Ø, Lagernächte, Fotos, Wanderkilometer und Höhenmeter | Termine/Anwesenheit, Galerie, Wanderplaner |
+| `route_map` | Karte einer Wanderung oder des Lagers mit Route | Wanderplaner (statische Karte gerendert, Kartenlizenz prüfen) |
+| `team` «Leiterteam» | Foto, Name/Pfadiname, Funktion, Stufe | Personen + Rollen/Gruppen (nur mit Foto-Einwilligung) |
+| `program` «Jahresprogramm» | kommende Termine als Kalenderseite oder Liste | Termine (Bindung `events.upcoming`) |
+| `groups` «Gruppeneinteilung» | Gruppen/Stufen mit Mitgliedern | Listen/Gruppen (aus hitobito, 1.11) |
+| `people_changes` «Willkommen/Abschiede» | Eintritte und Austritte im Zeitraum | Ein-/Austrittsdaten |
+| `qr_links` | QR-Codes zu Online-Galerie, Videos, Anmeldung, Website | Freigabe-Links, Abgabebox-Links |
+
+- Alle Bausteine lösen beim Rendern neu auf; Personendaten nur mit `participants.read` des
+  Exportierenden und gemäss Einwilligungen (17.3).
+- QR-Codes nutzen das vorhandene Typst-QR-Paket; jeder Link wird beim Export angelegt bzw.
+  wiederverwendet und im Heft-Export protokolliert.
+
+## 17. Verteilung
+
+### 17.1 Web-Ausgabe
+- Export «Web-PDF» (Abschnitt 7.5) zusätzlich als öffentlicher Freigabe-Link (bestehendes
+  Freigabe-System, registriert nach SECURITY-RULES 3.6), mit Ablaufdatum und Widerruf.
+- Schalter je Web-Ausgabe: «Namen ausblenden» (ersetzt Namen durch Pfadinamen/Initialen),
+  «Fotos ohne Einwilligung weglassen» (Standard an), «Videos verlinken».
+- Abruf-Zähler ohne Personendaten.
+
+### 17.2 Archiv und Mail
+- Archiv aller finalen Ausgaben im Heft-Bereich (Dokumentversionen, 4.5), Download für
+  `publications.read`.
+- «An Mitglieder senden»: Mail mit Link zur Web-Ausgabe über den bestehenden Mailversand
+  (eigene, abschaltbare Kategorie «Vereinszeitung»), an alle oder eine Liste/Gruppe.
+- Postversand ist bewusst **nicht** Teil des Plans.
+
+### 17.3 Foto-Einwilligung (Voraussetzung)
+- Neues Feld pro Person: «Fotos in Publikationen» (`unknown` · `yes` · `no`), gesetzt durch die
+  Person selbst oder die Verwaltung (bei Kindern Erziehungsberechtigte), mit Datum und Quelle.
+- Verknüpfung Foto ↔ Person über die vorhandenen Personen-Markierungen in der Galerie (falls
+  vorhanden) bzw. manuelle Markierung im Termin-Detail; Fotos mit `no`-Personen werden in Heften
+  ausgeschlossen, mit `unknown` gekennzeichnet.
+- Auskunft/Export/Löschung wie andere Personendaten; Datenschutzerklärung ergänzen.
+
+## 18. Heft-Vorlagen
+- **Vereinszeitung** (Jahresheft): Titel, Editorial, Inhaltsverzeichnis, Termin-Schleife, Jahr in
+  Zahlen, Rätsel, Leiterteam, Jahresprogramm, Rückseite.
+- **Lagerzeitung**: ein Lager (Zeitraum = Lagerdaten), Tagesberichte als Termin-Schleife über die
+  Lagertage, Routenkarte, Fotoseiten, Rätsel; A5 oder A4.
+- **Jahresbericht (GV)**: Bericht des Präsidiums, Jahr in Zahlen, Programm, Willkommen/Abschiede,
+  optional Finanzbericht aus der Buchhaltung (1.14) als Baustein `finance_summary`.
+- Vorlagen sind Startpunkte (Kopie), keine Bindung.
+
+## 19. Abhängigkeiten zu anderen Releases
+| Baustein | braucht |
+|---|---|
+| Redaktion (14) | Aufgabenpakete 1.10, Abgabebox |
+| Zeitraum (Leitentscheid 8) | Hauptzyklus 1.11 |
+| Gruppeneinteilung (16) | Listen/Gruppen, optional hitobito 1.11 |
+| Dashboard-Widget (14.5) | Dashboard 1.12 |
+| `finance_summary` (18) | Buchhaltung 1.14 |
+| Web-Ausgabe, Videos (17.1, LE 7) | Freigabe-Links (vorhanden), Videos 1.10 |
