@@ -170,10 +170,14 @@ class ParticipantService:
         return created
 
     def update_participant(
-        self, db: Session, participant_id: int, payload: ParticipantUpdate, *, tenant_id: int, actor=None,
+        self, db: Session, participant_id: int, payload: ParticipantUpdate, *, tenant_id: int, actor=None, commit: bool = True,
     ) -> Participant | None:
         """``actor`` (CurrentUser der Route): für die Selbstentzug-Regel (Deaktivieren/Austritt am
-        eigenen Konto); ohne Akteur nur «letzter Administrator»."""
+        eigenen Konto); ohne Akteur nur «letzter Administrator».
+
+        ``commit=False`` (hitobito-Abgleich, services/connections/hitobito/people.py): gleiche Regeln
+        und Seiteneffekte, aber nur ``flush`` - der Aufrufer hält einen Savepoint je Person und
+        committet am Schluss; bei einem Fehler rollt er nur den Savepoint zurück."""
         # Audit D7, 2026-08-16 - see get_participant's identical note above.
         participant = self.repository.get(db, participant_id)
         if participant is None or participant.tenant_id != tenant_id:
@@ -233,8 +237,12 @@ class ParticipantService:
         except HTTPException:
             raise
         except Exception:
-            db.rollback()
+            if commit:
+                db.rollback()
             raise
+        if not commit:
+            db.flush()
+            return updated
         db.commit()
         db.refresh(updated)
         return updated

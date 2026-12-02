@@ -46,6 +46,16 @@ Installationen aktualisieren können.
   geprüft und für Feiertage und Schulferien vorgeschlagen. Migration `0505_tenant_locale_region`.
 - **Mitglieder aus Excel importieren, mit Spaltenzuordnung.** Der Import unter Mitglieder nimmt neben CSV auch Excel-Dateien (.xlsx) an. hocX schlägt die Zuordnung der Spalten vor (Vorname/Prénom/Nome/First name, Nachname, Übername/Pfadiname, Firma, E-Mail/Courriel, Eintritt) und zeigt vor dem Import je Zeile, ob die Person neu ist, schon existiert (gleicher Name oder gleiche E-Mail) oder übersprungen wird. Neue Routen `POST /api/participants/import/preview` und `POST /api/participants/import` (Form-Feld `column_map`); `import-csv` bleibt als Alias.
 - **Termine aus Excel importieren.** `POST /api/events/import-csv[/preview]` nimmt zusätzlich .xlsx an; Termine und Mitglieder nutzen denselben Import-Dialog (`components/import/column-mapping-modal.tsx`).
+- **Mitglieder aus hitobito (MiData, jubla.db, cevi.db).** Unter Einstellungen › Externe Quellen
+  verbindet ein Verein seine Schar bzw. Abteilung mit einem API-Schlüssel (nur lesend, verschlüsselt
+  gespeichert, nur mit Zustimmung). hocX übernimmt Vorname, Nachname, E-Mail sowie Ein- und Austritt
+  und gleicht sie regelmässig ab (6–24 h, dazu «Jetzt abgleichen»). Vorschau mit Zuordnung (sicher nur
+  bei gleicher E-Mail und gleichem Namen, Geschwister mit Eltern-E-Mail nur als Vorschlag),
+  Gruppen- und Rollenauswahl (Jubla: Leitungsteam voreingestellt, Kinder per Häkchen; Austritt-Rollen,
+  Ehemalige und Versandadressen zählen nie), Entscheidungsliste für Konflikte, Austritte von Personen
+  mit Login und unsichere Zuordnungen, Abzeichen «aus MiData/jubla.db/cevi.db» in der Mitgliederliste,
+  Abschnitt in der Datenauskunft, Trennen ohne Löschen. Job `hitobito_sync`, Migration 0520,
+  Betreiber-Variablen `HITOBITO_ENABLED`, `HITOBITO_EXTRA_HOSTS`. In allen Abos enthalten.
 
 ### Geändert
 
@@ -53,6 +63,7 @@ Installationen aktualisieren können.
   «Reset-Tag/Reset-Monat» heissen «Stichtag», in allen Sprachen, in der Hilfe und in der Doku.
 
 ### Sicherheit
+
 
 - Excel-Dateien werden nie gespeichert und nur in einem eigenen Kindprozess gelesen (openpyxl `read_only`, nur Werte; bereinigte Umgebung, Speicher-, CPU- und Zeitlimit, keine Dateischreibrechte). Vorab prüft hocX Magic-Bytes (ZIP), Grösse (5 MB) und das ZIP-Verzeichnis gegen ZIP-Bomben; höchstens 2000 Datenzeilen, 50 Spalten und 20 Tabellenblätter. Der Termin-Import hat damit neu ebenfalls eine Grössengrenze von 5 MB.
 

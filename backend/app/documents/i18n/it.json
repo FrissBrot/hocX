@@ -248,7 +248,18 @@
       "type": "Tipo",
       "undone_at": "Annullato il",
       "uploaded": "Caricati",
-      "version": "Versione"
+      "version": "Versione",
+      "instance": "Istanza",
+      "external_id": "ID nella fonte",
+      "state": "Stato",
+      "linked_at": "Collegato dal",
+      "last_synced_at": "Ultima sincronizzazione",
+      "managed_fields": "Campi gestiti dalla fonte",
+      "overrides": "Sovrascritti in hocX",
+      "connection": "Connessione",
+      "roles": "Ruoli nella fonte",
+      "applied_values": "Ultimi valori ripresi",
+      "open_decisions": "Decisioni in sospeso"
     },
     "file": {
       "personalPrefix": "Accesso-dati",
@@ -282,7 +293,8 @@
       "todo_fines": "Multe per compiti",
       "todos": "Attività",
       "upload_items": "Voci di caricamento",
-      "uploads": "Caricamenti"
+      "uploads": "Caricamenti",
+      "external_links": "Fonti esterne (hitobito)"
     },
     "tenant": {
       "attendance": {

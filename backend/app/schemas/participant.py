@@ -161,6 +161,8 @@ class ParticipantOverviewRead(ParticipantRead):
     # Neue Login-Adresse wartet auf Bestätigung per Link (1.10), nur für Verwaltende
     pending_email: str | None = None
     pending_email_expires_at: datetime | None = None
+    # Von hitobito gepflegt (1.11): Instanzschlüssel midata/jubla/cevi/other, sonst None
+    external_source: str | None = None
 
 
 class ParticipantBulkInvite(BaseModel):

@@ -1693,6 +1693,60 @@
         "admin"
       ]
     },
+    "POST /api/integrations/hitobito/connections": {
+      "handler": "hitobito_sources.create_hitobito_connection",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "PATCH /api/integrations/hitobito/connections/{connection_id}": {
+      "handler": "hitobito_sources.update_hitobito_connection",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "GET /api/integrations/hitobito/connections/{connection_id}/conflicts": {
+      "handler": "hitobito_sources.list_hitobito_conflicts",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "POST /api/integrations/hitobito/connections/{connection_id}/conflicts/resolve": {
+      "handler": "hitobito_sources.resolve_hitobito_conflicts",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "POST /api/integrations/hitobito/connections/{connection_id}/ignored/reset": {
+      "handler": "hitobito_sources.reset_hitobito_ignored",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "GET /api/integrations/hitobito/connections/{connection_id}/options": {
+      "handler": "hitobito_sources.hitobito_connection_options",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "GET /api/integrations/hitobito/instances": {
+      "handler": "hitobito_sources.hitobito_instances",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "POST /api/integrations/hitobito/options": {
+      "handler": "hitobito_sources.hitobito_options",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "POST /api/integrations/hitobito/preview": {
+      "handler": "hitobito_sources.hitobito_preview",
+      "allowed": [
+        "admin"
+      ]
+    },
     "POST /api/integrations/openholidays/connections": {
       "handler": "holiday_sources.create_holiday_connection",
       "allowed": [

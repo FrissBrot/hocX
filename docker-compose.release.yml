@@ -422,6 +422,8 @@ services:
       ECAMP3_ENABLED: ${ECAMP3_ENABLED:-true}
       OPENHOLIDAYS_HOST: ${OPENHOLIDAYS_HOST:-openholidaysapi.org}
       OPENHOLIDAYS_ENABLED: ${OPENHOLIDAYS_ENABLED:-true}
+      HITOBITO_ENABLED: ${HITOBITO_ENABLED:-true}
+      HITOBITO_EXTRA_HOSTS: ${HITOBITO_EXTRA_HOSTS:-}
       CLOUD_IMPORT_MS_CLIENT_SECRET_FILE: /run/secrets/cloud_import_ms_client_secret
       CLOUD_IMPORT_GOOGLE_CLIENT_SECRET_FILE: /run/secrets/cloud_import_google_client_secret
       # Dropbox (ohne App-Key nicht angeboten) und WebDAV-Schalter
@@ -1286,6 +1288,8 @@ services:
       ECAMP3_ENABLED: ${ECAMP3_ENABLED:-true}
       OPENHOLIDAYS_HOST: ${OPENHOLIDAYS_HOST:-openholidaysapi.org}
       OPENHOLIDAYS_ENABLED: ${OPENHOLIDAYS_ENABLED:-true}
+      HITOBITO_ENABLED: ${HITOBITO_ENABLED:-true}
+      HITOBITO_EXTRA_HOSTS: ${HITOBITO_EXTRA_HOSTS:-}
       CLOUD_IMPORT_MS_CLIENT_SECRET_FILE: /run/secrets/cloud_import_ms_client_secret
       CLOUD_IMPORT_MAX_PARALLEL_DOWNLOADS: ${CLOUD_IMPORT_MAX_PARALLEL_DOWNLOADS:-2}
       # Token-Bucket je Konto (services/cloud_import/pacing.py), gemeinsam mit dem Backend

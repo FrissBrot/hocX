@@ -400,7 +400,11 @@ export function PersonPage({
           <div className="person-hero-title-row">
             <h1 className="person-hero-title">{person.display_name}</h1>
             <Badge variant={status.variant} dot>{status.label}</Badge>
+            {person.external_source ? <Badge variant="info">{t(`externalSource.${person.external_source}`)}</Badge> : null}
           </div>
+          {person.external_source ? (
+            <p className="field-help">{t("person.externalHint", { source: t(`externalSource.${person.external_source}`) })}</p>
+          ) : null}
           <p className="person-hero-meta">
             <span>{person.joined_at ? t("person.memberSince", { date: formatDate(person.joined_at) }) : t("membership.noJoinDate")}</span>
             {permissions.financeRead && tariffs.length ? (

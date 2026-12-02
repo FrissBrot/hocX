@@ -753,6 +753,10 @@
       "auth_mfa_abandoned": {
         "title": "Abgebrochene Anmeldungen erfassen",
         "description": "Jede Minute: Login-Tickets, die nach richtigem Passwort ohne zweiten Faktor abgelaufen sind, als neutrales Sicherheitsereignis erfassen (kein Alarm, keine Mail)."
+      },
+      "hitobito_sync": {
+        "title": "Mitglieder aus hitobito abgleichen",
+        "description": "Gleicht Mitglieder aus MiData, Jubla und Cevi (hitobito) ab: Namen, E-Mail, Ein- und Austritte (je Verbindung 6 bis 24 Stunden, Standard täglich)."
       }
     },
     "kpis": {

@@ -244,7 +244,8 @@
     "emailPendingCancelled": "Ausstehende Änderung der Login-Adresse verworfen",
     "emailPendingToast": "Bestätigungslink an {email} verschickt. Die Login-Adresse ändert sich erst nach der Bestätigung.",
     "loginConfirmSentToast": "Bestätigungslink an {email} verschickt. Der Login wird aktiv, sobald die Person ihre Adresse bestätigt.",
-    "passwordDescriptionConfirm": "Teile das Passwort der Person sicher mit. Der Login wird erst aktiv, wenn sie den Link in der Mail an ihre Adresse bestätigt. Einfacher ist eine Einladung per E-Mail."
+    "passwordDescriptionConfirm": "Teile das Passwort der Person sicher mit. Der Login wird erst aktiv, wenn sie den Link in der Mail an ihre Adresse bestätigt. Einfacher ist eine Einladung per E-Mail.",
+    "externalHint": "Wird {source} gepflegt. Änderst du Name, E-Mail oder Ein-/Austritt hier, bleibt deine Änderung bestehen, bis sich der Wert auch in hitobito ändert – dann fragt hocX nach."
   },
   "newMember": {
     "description": "Die Person erscheint danach in der Mitgliederliste. Ohne Einladung bleibt sie Mitglied ohne Login.",
@@ -326,5 +327,11 @@
       "unknown": "Fehler"
     }
   },
-  "importButton": "Import (CSV/Excel)"
+  "importButton": "Import (CSV/Excel)",
+  "externalSource": {
+    "midata": "aus MiData",
+    "jubla": "aus jubla.db",
+    "cevi": "aus cevi.db",
+    "other": "aus hitobito"
+  }
 }

@@ -82,6 +82,9 @@ JOB_DEFINITIONS: tuple[JobDefinition, ...] = (
     # Feiertage/Schulferien (services/connections/holidays/sync.py): prüft stündlich, welche
     # OpenHolidays-Verbindungen fällig sind (Abgleich wöchentlich je Verbindung).
     _loop("holiday_sync", "maintenance", 60, service="job-worker", manual=True),
+    # Mitglieder aus hitobito (services/connections/hitobito/people.py): prüft alle 15 min, welche
+    # Verbindungen fällig sind (Abgleich je Verbindung 6-24 h, Standard täglich).
+    _loop("hitobito_sync", "maintenance", 15, service="job-worker", manual=True),
     _loop("retention_proposals", "cleanup", 24 * 60),
     _loop("notification_dispatch", "maintenance", 1, max_silence_seconds=30 * 60, service="job-worker", manual=True),
     _loop("todo_reminders", "maintenance", 30, service="job-worker"),

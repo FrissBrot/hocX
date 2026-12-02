@@ -40,6 +40,7 @@ from app.services.access_service import AccessService
 from app.services.audit_service import AuditService
 from app.services.cloud_import.http import MAX_JSON_BYTES, ProviderError
 from app.services.connections import history, providers, secrets, sync, views
+from app.services.connections.hitobito import people as hitobito_people
 from app.services.connections.holidays import sync as holiday_sync
 from app.services.connections.providers.base import AuthFailed
 
@@ -253,8 +254,8 @@ def update_connection(
     tenant_id = _tenant(user)
     connection = _load(db, tenant_id, connection_id, lock=True)
     _ensure_dpa_for_people(db, tenant_id, connection.provider)
-    if connection.provider == holiday_sync.PROVIDER_KEY:
-        raise _fail("not_supported", status.HTTP_409_CONFLICT)  # eigene Route holiday_sources.py
+    if connection.provider in (holiday_sync.PROVIDER_KEY, hitobito_people.PROVIDER_KEY):
+        raise _fail("not_supported", status.HTTP_409_CONFLICT)  # eigene Route holiday_sources.py bzw. hitobito_sources.py
     credentials = _credentials(payload.identifier, payload.password)
     before = {"auth_mode": connection.auth_mode, "password_stored": connection.secret_encrypted is not None}
     if credentials is not None:
@@ -303,6 +304,8 @@ def sync_connection(
     _ensure_dpa_for_people(db, tenant_id, connection.provider)
     if connection.provider == holiday_sync.PROVIDER_KEY:
         return _sync_holidays(db, connection, user, tenant_id)
+    if connection.provider == hitobito_people.PROVIDER_KEY:
+        return _sync_people(db, connection, user, tenant_id)
     credentials = _credentials(payload.identifier, payload.password)
     if credentials is not None or connection.auth_mode == "stored":
         _login_rate_limit(user, tenant_id)
@@ -333,7 +336,7 @@ def upload_program(
     documents = _read_uploads(files)
     connection = _load(db, tenant_id, connection_id, lock=True)
     _ensure_dpa_for_people(db, tenant_id, connection.provider)
-    if connection.provider == holiday_sync.PROVIDER_KEY:
+    if connection.provider in (holiday_sync.PROVIDER_KEY, hitobito_people.PROVIDER_KEY):
         raise _fail("not_supported", status.HTTP_409_CONFLICT)
     try:
         totals = sync.upload(db, connection, documents)
@@ -353,7 +356,7 @@ def update_source(source_id: uuid.UUID, payload: SourceUpdate, db: Session = Dep
     source = views.source_for_tenant(db, tenant_id, source_id)
     if source is None:
         raise HTTPException(status_code=404, detail="Quelle nicht gefunden")
-    if source.mode == "events":
+    if source.mode in ("events", "people"):
         raise _fail("not_supported", status.HTTP_409_CONFLICT)  # Feiertage: Einstellung statt Schalter
     source.enabled = payload.enabled
     connection = _load(db, tenant_id, source.connection_id)
@@ -389,6 +392,15 @@ def delete_connection(
     von Hand geänderte und solche mit Protokoll, Abgaben oder Fotos bleiben immer."""
     tenant_id = _tenant(user)
     connection = _load(db, tenant_id, connection_id)
+    if connection.provider == hitobito_people.PROVIDER_KEY:
+        # Trennen ohne Löschen: Personen bleiben, Verknüpfungen und Token weg. Personen verwalten
+        # gehört dazu wie beim Einrichten (Plan 5.5).
+        require_permission(user, P.PARTICIPANTS_MANAGE)
+        counts = hitobito_people.delete_connection(db, connection)
+        _audit(db, user, "integration.connection_deleted", connection_id, provider=hitobito_people.PROVIDER_KEY, **counts)
+        _audit(db, user, "integration.token_removed", connection_id, provider=hitobito_people.PROVIDER_KEY)
+        db.commit()
+        return
     if connection.provider == holiday_sync.PROVIDER_KEY:
         counts = holiday_sync.delete_connection(db, connection, keep_events=keep_events)
         _audit(db, user, "integration.connection_deleted", connection_id, provider=holiday_sync.PROVIDER_KEY, keep_events=keep_events, **counts)
@@ -421,3 +433,28 @@ def _sync_holidays(db: Session, connection, user: CurrentUser, tenant_id: int) -
     history.record(db, tenant_id=tenant_id, connection_id=connection.id, trigger="manual", counts=result.as_dict())
     holiday_sync.resync_photos(db, result.touched_event_ids)
     return SyncResult(connection=_read(db, connection, user), **result.as_dict())
+
+
+def _sync_people(db: Session, connection, user: CurrentUser, tenant_id: int) -> SyncResult:
+    """«Jetzt abgleichen» für hitobito: braucht zusätzlich «Personen verwalten» (Plan 5.5); höchstens
+    6-mal je Stunde je Verbindung. Ein abgelehnter Token pausiert (neuer Token nötig)."""
+    require_permission(user, P.PARTICIPANTS_MANAGE)
+    enforce_rate_limit(f"hitobito-sync:{connection.id}", limit=6, period_seconds=3600)
+    if connection.status == "needs_reauth" or connection.secret_encrypted is None:
+        raise _fail("token_required", status.HTTP_409_CONFLICT)
+    if connection.status == "error":
+        connection.status = "active"
+        connection.paused_at = None
+    try:
+        result = hitobito_people.run(db, connection, actor=user)
+    except sync.SyncFailure as exc:
+        db.commit()  # Fehlerstand, Backoff bzw. Pause bleiben
+        history.record(db, tenant_id=tenant_id, connection_id=connection.id, trigger="manual", error_code=exc.code)
+        if exc.status >= 500:
+            raise _fail(exc.code, exc.status) from exc
+        raise _fail(exc.code, exc.status) from None
+    counts = result.history_counts()
+    _audit(db, user, "integration.sync_manual", connection.id, **counts)
+    db.commit()
+    history.record(db, tenant_id=tenant_id, connection_id=connection.id, trigger="manual", counts=counts)
+    return SyncResult(connection=_read(db, connection, user), **counts)

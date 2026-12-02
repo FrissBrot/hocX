@@ -11,7 +11,7 @@ vi.mock("@/lib/api/client", () => {
   return { browserApiFetch: apiFetch, ApiError };
 });
 vi.mock("@/contexts/toast-context", () => ({ useToast: () => toast }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => undefined }) }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => undefined }), useSearchParams: () => new URLSearchParams() }));
 
 import { ApiError } from "@/lib/api/client";
 

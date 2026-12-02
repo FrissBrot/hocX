@@ -555,6 +555,7 @@ export function ParticipantManager({ initialParticipants, templates, tenantId, r
                   {membership.label}
                 </span>
                 {participant.is_active ? null : <> <Badge variant="neutral">{t("statusInactive")}</Badge></>}
+                {participant.external_source ? <> <Badge variant="info">{t(`externalSource.${participant.external_source}`)}</Badge></> : null}
               </td>
               <td>
                 {/* Ausgetretene können sich nicht mehr anmelden (Backend: AppUser.has_left): nur «Login gesperrt»,

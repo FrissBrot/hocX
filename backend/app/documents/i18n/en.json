@@ -248,7 +248,18 @@
       "type": "Type",
       "undone_at": "Undone on",
       "uploaded": "Uploaded",
-      "version": "Version"
+      "version": "Version",
+      "instance": "Instance",
+      "external_id": "ID in the source",
+      "state": "State",
+      "linked_at": "Linked since",
+      "last_synced_at": "Last synced",
+      "managed_fields": "Fields maintained by the source",
+      "overrides": "Overridden in hocX",
+      "connection": "Connection",
+      "roles": "Roles in the source",
+      "applied_values": "Last applied values",
+      "open_decisions": "Open decisions"
     },
     "file": {
       "personalPrefix": "Data-access",
@@ -282,7 +293,8 @@
       "todo_fines": "Task fines",
       "todos": "Tasks",
       "upload_items": "Upload entries",
-      "uploads": "Uploads"
+      "uploads": "Uploads",
+      "external_links": "External sources (hitobito)"
     },
     "tenant": {
       "attendance": {

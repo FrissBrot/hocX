@@ -725,7 +725,8 @@
     "intro": "Dienste, aus denen hocX regelmässig Aktivitäten und Termine holt.",
     "sections": {
       "activities": "Aktivitäten für Fotos",
-      "events": "Termine"
+      "events": "Termine",
+      "members": "Mitglieder"
     },
     "table": {
       "connection": "Verbindung",
@@ -942,6 +943,12 @@
         "mark": "FS",
         "brings": "Gesetzliche Feiertage und Schulferien deines Kantons als Termine – automatisch nachgeführt.",
         "auth": "Öffentliche Daten, keine Anmeldung"
+      },
+      "hitobito": {
+        "name": "Mitglieder aus hitobito",
+        "mark": "Hi",
+        "brings": "Mitglieder aus MiData, jubla.db oder cevi.db mit Namen, E-Mail sowie Ein- und Austritt – laufend abgeglichen.",
+        "auth": "API-Schlüssel deiner Schar bzw. Abteilung"
       }
     },
     "syncWithLogin": "Anmelden und abgleichen",
@@ -1012,7 +1019,8 @@
       },
       "kind": {
         "activities": "Aktivitäten",
-        "events": "Termine"
+        "events": "Termine",
+        "members": "Mitglieder"
       },
       "summary": {
         "title": "Zusammenfassung",
@@ -1139,6 +1147,308 @@
         "too_many_connections": "Höchstens fünf Feiertags-Verbindungen je Verein.",
         "too_many_records": "Zu viele Einträge für diese Auswahl.",
         "creator_no_permission": "Die einrichtende Person hat das Recht «Externe Quellen verwalten» nicht mehr. «Jetzt abgleichen» übernimmt die Verbindung."
+      }
+    },
+    "hitobito": {
+      "connectedToast": "Mitglieder verbunden – {count, plural, one {# Person} other {# Personen}} übernommen bzw. verknüpft.",
+      "factPeopleValue": "{count, plural, one {# Person} other {# Personen}}",
+      "enterToken": "Neuen Schlüssel eintragen",
+      "modeToken": "API-Schlüssel gespeichert",
+      "factInstance": "Datenbank",
+      "factLayer": "Ebene",
+      "factPeople": "Verknüpfte Personen",
+      "factOpen": "Offene Entscheidungen",
+      "factIgnored": "Ignorierte Personen",
+      "openTitle": "Offene Entscheidungen",
+      "openText": "{count, plural, one {# Entscheidung wartet} other {# Entscheidungen warten}} auf dich (Konflikte, Austritte mit Login, unsichere Zuordnungen).",
+      "openNone": "Keine offenen Entscheidungen.",
+      "openButton": "Entscheidungen öffnen",
+      "drawerNote": "hocX liest nur: Namen, E-Mail sowie Ein- und Austritt. Geburtsdatum, Adresse, Telefon und weitere Angaben werden nie übernommen.",
+      "instances": {
+        "midata": {
+          "name": "Pfadi (MiData)"
+        },
+        "jubla": {
+          "name": "Jubla (jubla.db)"
+        },
+        "cevi": {
+          "name": "Cevi (cevi.db)"
+        },
+        "other": {
+          "name": "Weitere Instanz ({host})"
+        }
+      },
+      "loadError": "Die Angaben konnten nicht geladen werden.",
+      "genericError": "Das hat nicht geklappt. Bitte versuche es nochmals.",
+      "disabled": "Die Anbindung an hitobito ist auf diesem Server ausgeschaltet.",
+      "form": {
+        "instance": "Datenbank deines Verbands",
+        "token": "API-Schlüssel",
+        "tokenHelp": "Den Schlüssel gibst du nur hier ein. hocX speichert ihn verschlüsselt und zeigt ihn nie wieder an.",
+        "consentLegend": "Zustimmung",
+        "consent": "Ich bin berechtigt, diese Daten für den Verein in hocX zu nutzen.",
+        "consentHint": "Der Verein bleibt verantwortlich für die Daten. hocX liest nur und schreibt nie nach hitobito zurück.",
+        "interval": "Abgleich",
+        "intervalHours": "alle {hours} h",
+        "intervalHelp": "Zusätzlich jederzeit mit «Jetzt abgleichen».",
+        "name": "Name in hocX",
+        "exitRule": "Austritte übernimmt hocX automatisch. Bei Personen mit Login oder Verwaltungsrecht fragt hocX zuerst nach. Personen werden nie gelöscht."
+      },
+      "guide": {
+        "jubla": {
+          "title": "So legst du den API-Schlüssel in der jubla.db an",
+          "step1": "Melde dich auf {host} an und öffne die Seite deiner Schar (nicht die von Region oder Kanton).",
+          "step2": "Klicke auf den Pfeil neben «Bearbeiten» und wähle «API-Keys».",
+          "step3": "Klicke auf «API-Key hinzufügen».",
+          "step4": "Name: hocX. Berechtigung: «Leserechte auf dieser Ebene».",
+          "step5": "Häkchen nur bei «Personen» und «Gruppen». Alles andere leer lassen, auch die Webseiten.",
+          "step6": "Speichern, den angezeigten Schlüssel kopieren und hier einfügen.",
+          "who": "Den Menüpunkt «API-Keys» sehen nur Scharleitung, Lagerleitung und Adressverwaltung der Schar."
+        },
+        "generic": {
+          "title": "So legst du den API-Schlüssel an",
+          "step1": "Melde dich auf {host} an und öffne die Seite deiner Abteilung bzw. Ortsgruppe.",
+          "step2": "Klicke auf den Pfeil neben «Bearbeiten» und wähle «API-Keys».",
+          "step3": "Klicke auf «API-Key hinzufügen».",
+          "step4": "Name: hocX. Berechtigung: «Leserechte auf dieser Ebene».",
+          "step5": "Häkchen nur bei «Personen» und «Gruppen». Alles andere leer lassen.",
+          "step6": "Speichern, den angezeigten Schlüssel kopieren und hier einfügen.",
+          "who": "API-Schlüssel anlegen kann nur, wer in der Ebene volle Schreibrechte hat (z. B. Abteilungsleitung oder Adressverwaltung)."
+        },
+        "validity": "Der Schlüssel gilt, bis ihn jemand in der Datenbank löscht – auch wenn du austrittst. Trennst du die Verbindung, lösch ihn dort ebenfalls."
+      },
+      "wizard": {
+        "title": "Mitglieder aus hitobito verbinden",
+        "description": "Mitglieder aus MiData, jubla.db oder cevi.db übernehmen und laufend abgleichen.",
+        "loadGroups": "Gruppen laden",
+        "toPreview": "Zur Vorschau",
+        "connect": "Verbinden und übernehmen",
+        "finish": "Fertig",
+        "next": "Weiter",
+        "close": "Schliessen",
+        "cancel": "Abbrechen",
+        "back": "Zurück",
+        "working": "Bitte warten …",
+        "stepCounter": "Schritt {step} von {count}",
+        "stepsLabel": "Schritte",
+        "stepOf": "Schritt {step} von {count}:",
+        "steps": {
+          "access": "Zugang",
+          "selection": "Gruppen",
+          "preview": "Vorschau",
+          "sync": "Abgleich",
+          "result": "Ergebnis"
+        },
+        "heading": {
+          "access": "Datenbank und API-Schlüssel",
+          "selection": "Welche Gruppen und Rollen zählen?",
+          "preview": "Vorschau und Zuordnung",
+          "sync": "Abgleich einstellen",
+          "result": "Verbunden"
+        }
+      },
+      "summary": {
+        "title": "Zusammenfassung",
+        "instance": "Datenbank",
+        "layer": "Ebene",
+        "selection": "Auswahl",
+        "selectionValue": "{groups, plural, one {# Gruppe} other {# Gruppen}}, {roles, plural, one {# Rolle} other {# Rollen}}",
+        "people": "Personen in hitobito",
+        "peopleValue": "{count, plural, one {# Person} other {# Personen}}",
+        "decisions": "Entscheidungen",
+        "decisionsValue": "{link} verknüpfen, {create} neu, {later} später, {ignore} ignorieren"
+      },
+      "warnings": {
+        "several_layers": "Dieser Schlüssel sieht mehrere Ebenen. Bitte wähle deine – oder lege den Schlüssel direkt in deiner Schar bzw. Abteilung mit «Leserechte auf dieser Ebene» an.",
+        "not_club_layer": "Dieser Schlüssel gehört nicht zu einer Schar bzw. Abteilung. Kinder und Externe sind dann oft nicht sichtbar – lege ihn besser in deiner Schar an.",
+        "many_roles": "Der Schlüssel sieht sehr viele Rollen. Sieht er vielleicht mehr als deine Schar bzw. Abteilung?"
+      },
+      "selection": {
+        "layer": "Ebene",
+        "layerRoles": "{count, plural, one {# Rolle sichtbar} other {# Rollen sichtbar}}",
+        "groups": "Gruppen",
+        "alumniGroup": "Ehemalige – nicht wählbar",
+        "roles": "Rollen",
+        "rolesHelp": "Nur Personen mit einer gewählten Rolle in einer gewählten Gruppe kommen nach hocX. Hat jemand keine solche Rolle mehr, gilt sie oder er als ausgetreten.",
+        "chosenOf": "{chosen} von {count}",
+        "adjustRoles": "Einzelne Rollen anpassen",
+        "neverTitle": "Wird nie übernommen",
+        "neverText": "Austritte, Ehemalige und Versandadressen zählen nie als Mitglied.",
+        "chooseLayer": "Wähle zuerst die Ebene."
+      },
+      "categories": {
+        "leaders": "Leitungsteam",
+        "children": "Kinder",
+        "members": "Mitglieder",
+        "other": "Weitere",
+        "external": "Extern",
+        "escort": "Begleitung (Coach)",
+        "passive": "Passivmitglieder",
+        "alumni": "Ehemalige",
+        "address": "Versandadressen",
+        "never": "Nicht wählbar"
+      },
+      "preview": {
+        "countsLabel": "Zuordnung",
+        "level": {
+          "sure": "Sicher zugeordnet",
+          "suggestion": "Vorschlag",
+          "ambiguous": "Mehrdeutig",
+          "new": "Neu"
+        },
+        "onlyInHocx": "Nur in hocX",
+        "onlyInHocxHint": "Diese Personen bleiben unverändert.",
+        "columns": {
+          "person": "Person",
+          "roles": "Rollen",
+          "match": "Zuordnung",
+          "decision": "Entscheidung"
+        },
+        "empty": "Mit dieser Auswahl gibt es keine Personen.",
+        "note": "Sicher ist eine Zuordnung nur bei gleicher E-Mail und gleichem Vor- und Nachnamen. Vorschläge prüfst du selbst – Geschwister teilen oft die E-Mail der Eltern.",
+        "sharedEmail": "gemeinsame E-Mail (Familie?)",
+        "decisionFor": "Entscheidung für {name}",
+        "linkWith": "Verknüpfen mit {name}",
+        "linkOther": "Mit anderer Person verknüpfen …",
+        "create": "Neu in hocX anlegen",
+        "later": "Später entscheiden",
+        "ignore": "Ignorieren",
+        "choosePerson": "Person wählen"
+      },
+      "neverImported": {
+        "title": "Wird nie übernommen",
+        "jubla": "Übername, Geburtstag, Geschlecht, Adresse, Telefon, J+S-Nummer, AHV-Nummer, Elternnamen, Versicherung und Bankverbindung.",
+        "generic": "Pfadi- bzw. Übername, Geburtstag, Geschlecht, Adresse, Telefon und alle weiteren Angaben."
+      },
+      "result": {
+        "done": "Die Mitglieder sind verbunden. hocX gleicht sie ab jetzt regelmässig ab.",
+        "label": "Ergebnis",
+        "created": "Neu angelegt",
+        "linked": "Verknüpft",
+        "pending": "Offene Entscheidungen",
+        "pendingHint": "Findest du in der Verbindung unter «Entscheidungen öffnen»."
+      },
+      "errors": {
+        "access_denied": "hitobito hat den Zugriff verweigert. Fehlt im Schlüssel der Bereich «Personen» oder «Gruppen»?",
+        "already_linked": "Diese Person ist schon mit jemandem aus hitobito verknüpft.",
+        "bad_request": "hitobito hat die Anfrage abgelehnt.",
+        "bad_response": "hitobito hat unerwartet geantwortet.",
+        "consent_required": "Bitte bestätige, dass du die Daten für den Verein nutzen darfst.",
+        "creator_no_permission": "Die Person, die die Verbindung eingerichtet hat, darf Personen oder externe Quellen nicht mehr verwalten. Bitte trage einen neuen Schlüssel ein.",
+        "creator_removed": "Die Person, die die Verbindung eingerichtet hat, gibt es nicht mehr. Bitte trage einen neuen Schlüssel ein.",
+        "duplicate_link": "Eine hocX-Person kann nur mit einer Person aus hitobito verknüpft werden.",
+        "email_login_manual": "Die Login-Adresse änderst du in der Personenverwaltung (mit Bestätigung an die neue Adresse).",
+        "host_not_allowed": "hitobito hat auf einen anderen Server verwiesen. Der Abruf wurde abgebrochen.",
+        "instance_changed": "Diese Datenbank ist auf dem Server nicht mehr freigegeben. Der Abgleich ist gestoppt.",
+        "instance_not_allowed": "Diese Datenbank ist nicht freigegeben.",
+        "internal": "Interner Fehler beim Abgleich.",
+        "invalid_action": "Diese Aktion passt nicht zu dieser Entscheidung.",
+        "invalid_config": "Die Einstellung der Verbindung ist ungültig. Bitte richte sie neu ein.",
+        "invalid_groups": "Mindestens eine gewählte Gruppe ist nicht erlaubt (z. B. Ehemalige).",
+        "invalid_layer": "Diese Ebene sieht der Schlüssel nicht.",
+        "invalid_role_types": "Mindestens eine gewählte Rolle ist nicht erlaubt (z. B. Austritt oder Ehemalige).",
+        "invalid_selection": "Die Auswahl ist ungültig.",
+        "invalid_token": "Das sieht nicht wie ein API-Schlüssel aus. Bitte kopiere ihn vollständig.",
+        "invalid_value": "Der Wert aus hitobito passt nicht (z. B. Austritt vor dem Eintritt).",
+        "name_required": "Bitte gib einen Namen ein.",
+        "network": "hitobito ist gerade nicht erreichbar.",
+        "not_found": "Nicht gefunden.",
+        "nothing_selected": "Bitte wähle mindestens eine Gruppe und eine Rolle.",
+        "participant_required": "Bitte wähle eine Person.",
+        "provider_disabled": "Die Anbindung an hitobito ist ausgeschaltet.",
+        "secret_storage_unavailable": "Auf diesem Server ist kein Schlüssel zum Verschlüsseln eingerichtet. Bitte wende dich an den Betrieb.",
+        "server_error": "hitobito hatte einen Fehler. hocX versucht es später erneut.",
+        "sync_running": "Gerade läuft schon ein Abgleich.",
+        "throttled": "hitobito bremst gerade. hocX versucht es später erneut.",
+        "token_missing": "Es ist kein Schlüssel gespeichert.",
+        "token_rejected": "hitobito hat den Schlüssel abgelehnt. Prüfe, ob er noch existiert und die Bereiche «Personen» und «Gruppen» hat.",
+        "token_rejected_paused": "hitobito hat den Schlüssel abgelehnt. Der Abgleich ist pausiert, bis du einen neuen einträgst.",
+        "token_required": "Bitte trage zuerst einen neuen API-Schlüssel ein.",
+        "too_many_connections": "Dieser Verein hat schon die maximale Zahl an hitobito-Verbindungen.",
+        "too_many_groups": "Diese Ebene hat zu viele Gruppen.",
+        "too_many_people": "Der Schlüssel sieht zu viele Personen (mehr als 2000). Lege ihn in deiner Schar bzw. Abteilung an."
+      },
+      "conflicts": {
+        "title": "Entscheidungen – {name}",
+        "description": "Was hocX nicht allein entscheiden soll.",
+        "loadError": "Die Entscheidungen konnten nicht geladen werden.",
+        "partly": "{resolved} erledigt, {failed} nicht möglich. {reason}",
+        "reasons": {
+          "access_manage_required": "Austritte von Personen mit Login bestätigt nur, wer Zugänge verwalten darf.",
+          "other": "Bitte lade die Liste neu."
+        },
+        "resolved": "{count, plural, one {# Entscheidung} other {# Entscheidungen}} erledigt.",
+        "resolveError": "Die Entscheidung konnte nicht gespeichert werden.",
+        "empty": "(leer)",
+        "loading": "Wird geladen …",
+        "none": "Keine offenen Entscheidungen.",
+        "matchTitle": "Neue Personen zuordnen ({count})",
+        "columns": {
+          "hitobito": "In hitobito",
+          "suggestion": "Vorschlag in hocX",
+          "actions": "Aktionen",
+          "select": "Auswählen",
+          "person": "Person",
+          "field": "Betrifft",
+          "hocx": "In hocX"
+        },
+        "noCandidate": "kein eindeutiger Vorschlag",
+        "linkWith": "Mit {name} verknüpfen",
+        "create": "Neu anlegen",
+        "ignore": "Ignorieren",
+        "fieldTitle": "Abweichungen und Bestätigungen ({count})",
+        "selected": "{count, plural, =0 {Keine ausgewählt} one {# ausgewählt} other {# ausgewählt}}",
+        "take": "hitobito übernehmen",
+        "keep": "hocX behalten",
+        "kinds": {
+          "field": "{field}",
+          "exit": "Austritt bestätigen",
+          "return": "Wiedereintritt bestätigen",
+          "email_login": "Andere E-Mail in hitobito (Login)"
+        },
+        "selectRow": "{name}: {field} auswählen",
+        "login": "Login",
+        "takeKind": {
+          "field": "Übernehmen",
+          "exit": "Austritt bestätigen",
+          "return": "Wiedereintritt bestätigen"
+        },
+        "keepHint": "«hocX behalten» gilt dauerhaft: dieses Feld gleicht hocX für die Person nicht mehr ab."
+      },
+      "fields": {
+        "first_name": "Vorname",
+        "last_name": "Nachname",
+        "display_name": "Anzeigename",
+        "email": "E-Mail",
+        "joined_at": "Eintritt",
+        "left_at": "Austritt",
+        "match": "Zuordnung"
+      },
+      "edit": {
+        "title": "Einstellungen – {name}",
+        "description": "Name, Abgleich und API-Schlüssel der Verbindung.",
+        "needsToken": "Der Abgleich ist gestoppt, bis du einen neuen API-Schlüssel einträgst.",
+        "paused": "Abgleich pausieren",
+        "pausedHelp": "Der Schlüssel bleibt gespeichert; hocX gleicht nicht ab, bis du fortsetzt.",
+        "newToken": "Neuer API-Schlüssel (optional)",
+        "tokenHelp": "Ein neuer Schlüssel wird sofort geprüft. Den alten löschst du in hitobito.",
+        "ignoredTitle": "{count, plural, one {# Person ignoriert} other {# Personen ignoriert}}",
+        "ignoredText": "Ignorierte oder in hocX gelöschte Personen legt der Abgleich nicht neu an. Wieder aufnehmen heisst: beim nächsten Abgleich neu zuordnen.",
+        "ignoredReset": "Wieder aufnehmen",
+        "save": "Speichern",
+        "error": "Die Einstellungen konnten nicht gespeichert werden.",
+        "selectionTitle": "Gruppen und Rollen",
+        "selectionValue": "{groups, plural, one {# Gruppe} other {# Gruppen}}, {roles, plural, one {# Rolle} other {# Rollen}} gewählt",
+        "selectionChange": "Auswahl ändern",
+        "selectionHelp": "Die neue Auswahl gilt ab dem nächsten Abgleich (sofort fällig). Wer danach keine gewählte Rolle mehr hat, gilt als ausgetreten."
+      },
+      "disconnect": {
+        "title": "{name} trennen?",
+        "description": "Der Abgleich endet. In hitobito ändert sich nichts.",
+        "keep": "{count, plural, one {# Person bleibt} other {# Personen bleiben}} in hocX als gewöhnliche Personen – mit Protokollen, Bussen und Pendenzen.",
+        "token": "Der gespeicherte API-Schlüssel wird sofort gelöscht. Lösche ihn auch in hitobito unter «API-Keys».",
+        "confirm": "Trennen",
+        "error": "Die Verbindung konnte nicht getrennt werden."
       }
     }
   },

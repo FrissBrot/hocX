@@ -753,6 +753,10 @@
       "auth_mfa_abandoned": {
         "title": "Registrare gli accessi interrotti",
         "description": "Ogni minuto: registra come evento di sicurezza neutro i ticket di accesso scaduti dopo una password corretta senza secondo fattore (nessun allarme, nessuna e-mail)."
+      },
+      "hitobito_sync": {
+        "title": "Sincronizza i membri da hitobito",
+        "description": "Sincronizza i membri da MiData, Jubla e Cevi (hitobito): nomi, e-mail, entrate e uscite (ogni 6-24 ore per connessione, di default ogni giorno)."
       }
     },
     "kpis": {

@@ -71,6 +71,7 @@ def connection_read(db: Session, connection: IntegrationConnection, *, viewer_id
     ranges = _source_ranges(db, connection.tenant_id, source_ids)
     creator = db.get(AppUser, connection.created_by) if connection.created_by else None
     holiday = _holiday_fields(db, connection)
+    people = _people_fields(db, connection)
     return ConnectionRead(
         id=connection.id, provider=connection.provider, display_name=connection.display_name, status=connection.status,
         auth_mode=connection.auth_mode, instance_host=connection.instance_host, account_label=connection.account_label,
@@ -91,6 +92,7 @@ def connection_read(db: Session, connection: IntegrationConnection, *, viewer_id
         ],
         photo_count=None if visible_files is None else _connection_photo_count(db, connection.tenant_id, source_ids, visible_files),
         **holiday,
+        **people,
     )
 
 
@@ -107,6 +109,22 @@ def _holiday_fields(db: Session, connection: IntegrationConnection) -> dict:
     except ValueError:
         parsed = None
     return {"holiday_config": parsed, "event_count": counts["events"], "modified_event_count": counts["modified"]}
+
+
+def _people_fields(db: Session, connection: IntegrationConnection) -> dict:
+    """hitobito: Ebene, Auswahl und Zähler (verknüpft, ignoriert, wartend, Konflikte)."""
+    if connection.provider != "hitobito":
+        return {}
+    from app.schemas.connections import PeopleStatusRead
+    from app.services.connections.hitobito import instances
+    from app.services.connections.hitobito import people as hitobito_people
+
+    config = connection.config or {}
+    return {"people": PeopleStatusRead(
+        instance=instances.instance_key(connection.instance_host), layer_group_id=config.get("layer_group_id"),
+        layer_name=config.get("layer_name"), group_ids=[str(item) for item in config.get("group_ids") or []],
+        role_types=[str(item) for item in config.get("role_types") or []], **hitobito_people.counts(db, connection),
+    )}
 
 
 def list_connections(db: Session, tenant_id: int, *, viewer_id: int | None, visible_files=None) -> list[ConnectionRead]:

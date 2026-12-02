@@ -508,6 +508,15 @@ class Settings(BaseSettings):
         validation_alias="OPENHOLIDAYS_HOST",
     )
     openholidays_enabled: bool = Field(default=True, validation_alias="OPENHOLIDAYS_ENABLED")
+    # Mitglieder aus hitobito (services/connections/hitobito, hocX 1.11): feste Instanzen MiData
+    # (db.scout.ch), Jubla (db.jubla.ch), Cevi (db.cevi.ch). Weitere Hosts nur durch den Betreiber,
+    # kommagetrennt, nur Hostnamen (https:443), z. B. eine Testumgebung - nie frei durch Vereine.
+    hitobito_enabled: bool = Field(default=True, validation_alias="HITOBITO_ENABLED")
+    hitobito_extra_hosts: str = Field(
+        default="", max_length=2000,
+        pattern=r"^\s*([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+\s*(,\s*|$))*$",
+        validation_alias="HITOBITO_EXTRA_HOSTS",
+    )
     # Nachgebaute eCamp-API (services/connections/fake_ecamp3.py) nur für Test-Stacks; wie
     # CLOUD_IMPORT_FAKE_PROVIDERS nur mit HOCX_ENVIRONMENT=development, sonst bricht der Start ab.
     connections_fake_providers: bool = Field(default=False, validation_alias="CONNECTIONS_FAKE_PROVIDERS")

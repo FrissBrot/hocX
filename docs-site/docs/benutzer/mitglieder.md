@@ -39,6 +39,13 @@ Ist **Speichern** ausgegraut, steht daneben, was noch fehlt.
 Die Filter über der Liste (Aktiv, Inaktiv, Ausgetreten) nutzen diese Angaben. Für ausgetretene
 Mitglieder ist ein Austrittsdatum besser als Löschen: die Geschichte bleibt vollständig.
 
+### Mitglieder aus hitobito {#hitobito}
+
+Ist eine Verbindung zu MiData, jubla.db oder cevi.db eingerichtet ([Externe Quellen](externe-quellen.md#hitobito)),
+tragen die Personen das Abzeichen «aus MiData», «aus jubla.db» bzw. «aus cevi.db». Name, E-Mail sowie
+Ein- und Austritt kommen dann aus hitobito; eine Änderung hier bleibt bestehen, bis sich der Wert auch
+in hitobito ändert – dann fragt hocX nach.
+
 ## Login vergeben {#login}
 
 Am einfachsten per [Einladung](#einladung). Alternativ setzt die Verwaltung ein Passwort selbst

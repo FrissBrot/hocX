@@ -248,7 +248,18 @@
       "type": "Art",
       "undone_at": "Rückgängig gemacht am",
       "uploaded": "Hochgeladen",
-      "version": "Version"
+      "version": "Version",
+      "instance": "Instanz",
+      "external_id": "ID in der Quelle",
+      "state": "Zustand",
+      "linked_at": "Verknüpft seit",
+      "last_synced_at": "Zuletzt abgeglichen",
+      "managed_fields": "Aus der Quelle gepflegte Felder",
+      "overrides": "In hocX übersteuert",
+      "connection": "Verbindung",
+      "roles": "Rollen in der Quelle",
+      "applied_values": "Zuletzt übernommene Werte",
+      "open_decisions": "Offene Entscheidungen"
     },
     "file": {
       "personalPrefix": "Datenauskunft",
@@ -282,7 +293,8 @@
       "todo_fines": "Pendenzen-Bussen",
       "todos": "Aufgaben",
       "upload_items": "Upload-Einträge",
-      "uploads": "Uploads"
+      "uploads": "Uploads",
+      "external_links": "Externe Quellen (hitobito)"
     },
     "tenant": {
       "attendance": {

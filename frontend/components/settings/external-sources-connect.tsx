@@ -17,6 +17,7 @@ import {
   ChoiceCard, closestInterval, HOLIDAY_PROVIDER, kindOf, SYNC_TIMEOUT_MS, useProviderName,
   type CampOption, type ErrorText, type ExternalProvider, type SyncResult,
 } from "./external-sources-shared";
+import { HITOBITO_PROVIDER } from "./hitobito/hitobito-shared";
 import { HolidayAccessFields, HolidayPreview, HolidaySelectionFields, HolidaySyncFields, useHolidayForm, useHolidaySelectionText } from "./holiday-sources";
 
 // «Quelle verbinden» (Design 2026-11-30): für jeden Anbieter dieselben fünf Schritte
@@ -122,7 +123,7 @@ function campDays(result: SyncResult | null): number | null {
   return Number.isFinite(start) && Number.isFinite(end) ? Math.round((end - start) / 86_400_000) + 1 : null;
 }
 
-export function ConnectWizard({ providers, initialProvider, errorText, holidayErrorText, onClose, onCreated }: {
+export function ConnectWizard({ providers, initialProvider, errorText, holidayErrorText, onClose, onCreated, onHitobito }: {
   /** Anbieter, die das Backend meldet und die Oberfläche kennt (ausgeschaltete erscheinen gesperrt) */
   providers: ExternalProvider[];
   /** Vorgewählt (aus dem leeren Zustand): beginnt bei «Zugang» */
@@ -131,6 +132,8 @@ export function ConnectWizard({ providers, initialProvider, errorText, holidayEr
   holidayErrorText: ErrorText;
   onClose: () => void;
   onCreated: (result: SyncResult, provider: string) => void;
+  /** hitobito hat einen eigenen Ablauf (hitobito/hitobito-connect-dialog.tsx): Auswahl übergibt dorthin */
+  onHitobito?: () => void;
 }) {
   const t = useTranslations("tenantSettings.externalSources");
   const tHolidays = useTranslations("tenantSettings.externalSources.holidays");
@@ -174,6 +177,7 @@ export function ConnectWizard({ providers, initialProvider, errorText, holidayEr
     event.preventDefault();
     if (busy || !ready) return;
     if (done) { onClose(); return; }
+    if (key === "source" && providerKey === HITOBITO_PROVIDER && onHitobito) { onHitobito(); return; }
     if (holiday) {
       if (key === "preview") {
         void run(async () => {

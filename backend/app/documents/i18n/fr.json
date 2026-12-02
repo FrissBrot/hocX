@@ -248,7 +248,18 @@
       "type": "Type",
       "undone_at": "Annulé le",
       "uploaded": "Téléversés",
-      "version": "Version"
+      "version": "Version",
+      "instance": "Instance",
+      "external_id": "ID dans la source",
+      "state": "État",
+      "linked_at": "Lié depuis",
+      "last_synced_at": "Dernière synchronisation",
+      "managed_fields": "Champs gérés par la source",
+      "overrides": "Remplacés dans hocX",
+      "connection": "Connexion",
+      "roles": "Rôles dans la source",
+      "applied_values": "Dernières valeurs reprises",
+      "open_decisions": "Décisions en attente"
     },
     "file": {
       "personalPrefix": "Acces-donnees",
@@ -282,7 +293,8 @@
       "todo_fines": "Amendes pour tâches",
       "todos": "Tâches",
       "upload_items": "Entrées de téléversement",
-      "uploads": "Téléversements"
+      "uploads": "Téléversements",
+      "external_links": "Sources externes (hitobito)"
     },
     "tenant": {
       "attendance": {
