@@ -16,7 +16,7 @@ import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch } from "@/lib/api/client";
 import { locales } from "@/i18n/locale-config.generated";
-import { formatDate, formatDateTime, formatTime, toIntlLocale } from "@/lib/utils/format";
+import { formatDateTime, formatTime, formatTimestampDate, toIntlLocale } from "@/lib/utils/format";
 import { MaintenanceCondition, MaintenanceOverview, MaintenanceState, MaintenanceWindow } from "@/types/api";
 
 type TFunc = ReturnType<typeof useTranslations>;
@@ -357,7 +357,7 @@ function ScheduledCard({ window, t, locale, now, busy, onStart, onEdit, onCancel
   return (
     <article className="maintenance-scheduled">
       {date ? (
-        <div className="maintenance-date-tile" aria-label={formatDate(start)}>
+        <div className="maintenance-date-tile" aria-label={formatTimestampDate(start)}>
           <span className="maintenance-date-month">{new Intl.DateTimeFormat(intl, { month: "short" }).format(date).replace(".", "")}</span>
           <span className="maintenance-date-day">{date.getDate()}</span>
           <span className="maintenance-date-weekday">{new Intl.DateTimeFormat(intl, { weekday: "long" }).format(date)}</span>

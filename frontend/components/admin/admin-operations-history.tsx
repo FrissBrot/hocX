@@ -11,7 +11,7 @@ import { FilterTabs } from "@/components/ui/filter-tabs";
 import { StatusBanner } from "@/components/ui/status-banner";
 import { browserApiFetch } from "@/lib/api/client";
 import { CHART_COLORS } from "@/lib/constants/chart-colors";
-import { formatDate } from "@/lib/utils/format";
+import { formatDate, formatTimestampDate } from "@/lib/utils/format";
 
 // Betrieb (1.5.1, Plan §2 E): Verläufe Datenbank/Redis aus den Ressourcen-Stichproben und
 // Speicher-Belegung aus dem täglichen Snapshot (metrics_rollup) - keine Live-Summen.
@@ -60,7 +60,8 @@ export function AdminSystemHistory() {
         <div>
           <h2 id="admin-system-history-title" className="section-title">{t("title")}</h2>
           <p className="muted">
-            {data?.collecting_since ? t("description", { date: formatDate(data.collecting_since) }) : t("descriptionEmpty")}
+            {/* collecting_since ist hier ein Zeitstempel (min(ts)), kein Datum: Schweizer Kalendertag */}
+            {data?.collecting_since ? t("description", { date: formatTimestampDate(data.collecting_since) }) : t("descriptionEmpty")}
           </p>
         </div>
         <FilterTabs<HistoryRange> options={HISTORY_RANGES.map((value) => ({ value, label: t(`range.${value}`) }))} value={range} onChange={setRange} />

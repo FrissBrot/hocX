@@ -165,4 +165,16 @@ describe("ProtectionPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Schutz aufheben" }));
     await waitFor(() => expect(toastMock).toHaveBeenCalledWith("Das Ablaufdatum des Schutzes muss in der Zukunft liegen", "error"));
   });
+
+  it("zeigt die Standardfrist eines nächtlichen Sicherungspunkts als Schweizer Kalendertag", () => {
+    // Standardfrist = Zeitpunkt der Sicherung + 90 Tage (default_protected_until), also ein
+    // beliebiger Zeitpunkt: 00:30 Schweizer Zeit am 13.01.2027 ist in UTC noch der 12.01.
+    const set = backupSet({ protected: true, protected_until: "2027-01-12T23:30:00Z", trigger: "pre_restore" });
+    render(<Panel set={set} />);
+    expect(screen.getByText(/Geschützt bis 13\.01\.2027\./)).toBeTruthy();
+    expect(screen.getByTestId("label").textContent).toBe("geschützt bis 13.01.2027");
+    // Das Feld startet auf demselben Tag, «Frist ändern» bleibt ohne Änderung gesperrt.
+    expect((screen.getByRole("textbox") as HTMLInputElement).value).toBe("13.01.2027");
+    expect((screen.getByRole("button", { name: "Frist ändern" }) as HTMLButtonElement).disabled).toBe(true);
+  });
 });
