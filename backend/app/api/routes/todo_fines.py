@@ -12,6 +12,8 @@ from __future__ import annotations
 
 import dataclasses
 import uuid
+from collections.abc import Callable
+from datetime import timedelta
 from decimal import Decimal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -37,6 +39,9 @@ from app.schemas.todo_fines import (
     TodoFineEvaluation,
     TodoFineLine,
     TodoFineListItem,
+    TodoFinePreview,
+    TodoFinePreviewRate,
+    TodoFinePreviewStep,
     TodoFineRuleOrder,
     TodoFineRuleRead,
     TodoFineRuleRef,
@@ -472,7 +477,10 @@ def _evaluation(db: Session, user: CurrentUser, todo: ProtocolTodo, *, settings:
             (line.participant_id, TodoFineLine(participant_id=people.get(line.participant_id), participant_name=line.name, tariff_name=line.tariff_name, amount=line.amount))
             for line in evaluation.lines
         ]
-    visible = [line for owner, line in lines if sees_all or owner == user.user_id]
+    def may_see(owner: int | None) -> bool:
+        return sees_all or owner == user.user_id
+
+    visible = [line for owner, line in lines if may_see(owner)]
     rule_public = None
     if facts.fine_rule_id:
         rule_public = public_id_service.resolve_public_id(db, TodoFineRule, facts.fine_rule_id)
@@ -497,6 +505,94 @@ def _evaluation(db: Session, user: CurrentUser, todo: ProtocolTodo, *, settings:
         can_manage=can_manage,
         auto_rules=[TodoFineRuleRef(id=rule.public_id, name=rule.name) for rule in fines.matching_rules(ctx, facts)] if can_manage else [],  # type: ignore[arg-type]
         currency=db.scalar(select(Tenant.finance_currency).where(Tenant.id == todo.tenant_id)) or "CHF",
+        fine_preview=_fine_preview(db, ctx, facts, evaluation, [fine for fine, _ in stored], with_stored, may_see),
+    )
+
+
+def _fine_preview(
+    db: Session, ctx: fines.TenantFineContext, facts: fines.TodoFacts, evaluation: fines.Evaluation,
+    stored: list[TodoFine], with_stored: set[int], may_see: Callable[[int | None], bool],
+) -> TodoFinePreview | None:
+    """Karte «Busse» im Pendenz-Dialog: Stufen aus derselben Rechnung, die beim Erledigen einfriert
+    (``fines.evaluate`` am jeweiligen Tag). Nur Beträge, die der Aufrufer auch in ``lines`` sieht:
+    eigene, mit reports.personal oder finances.manage alle. Laufend und «noch nicht verspätet» nur
+    bei gebuchtem Modul (im Nur-Lesen-Zustand friert nichts mehr ein)."""
+
+    def running_lines(current: fines.Evaluation) -> list[fines.Line]:
+        return [line for line in current.lines if line.participant_id not in with_stored and may_see(line.participant_id)]
+
+    if (
+        facts.status_code in fines.OPEN_STATUS_CODES and facts.due is not None and facts.fine_mode != "none"
+        and evaluation.state in ("ok", "on_time") and fines.module_active(db, facts.tenant_id)
+    ):
+        running = evaluation.state == "ok"
+        try:
+            reference = evaluation if running else fines.evaluate_on_day(ctx, facts, 1)
+        except OverflowError:
+            return None
+        current = running_lines(reference) if reference.state == "ok" else []
+        if current:
+            try:
+                return _schedule(ctx, facts, reference, current, running=running, running_lines=running_lines)
+            except OverflowError:
+                return None  # Fälligkeit nahe 9999-12-31: keine Stufen statt 500 (Review 1.11)
+
+    frozen = [fine for fine in stored if may_see(fine.participant_id)]
+    if not frozen:
+        return None
+    first = frozen[0]
+    return TodoFinePreview(
+        state="frozen", kind="rule" if first.rule_name_snapshot else "fixed", day=first.completed_on,
+        days_late=first.days_late, amount=fines.money(sum((fine.amount for fine in frozen), Decimal("0"))), people=len(frozen),
+        participant_name=first.participant_name_snapshot if len(frozen) == 1 else None,
+        tariff_name=first.tariff_name_snapshot if len(frozen) == 1 else None,
+    )
+
+
+def _schedule(
+    ctx: fines.TenantFineContext, facts: fines.TodoFacts, reference: fines.Evaluation, current: list[fines.Line], *,
+    running: bool, running_lines: Callable[[fines.Evaluation], list[fines.Line]],
+) -> TodoFinePreview | None:
+    assert facts.due is not None
+    rule = reference.rule
+    single = current[0] if len(current) == 1 else None
+    steps: list[TodoFinePreviewStep] = []
+    if rule is not None:
+        previous = Decimal("0")  # 0.- friert nichts ein (sync_todo), also auch keine Stufe
+        for days in fines.step_days(rule.interval_days, current=reference.days_late if running else 0):
+            at = reference if days == reference.days_late else fines.evaluate_on_day(ctx, facts, days)
+            if at.state != "ok":
+                continue
+            amount = fines.money(sum((line.amount for line in running_lines(at)), Decimal("0")))
+            if amount == previous:
+                continue  # ohne Intervallbetrag steigt nichts mehr; Grundbetrag 0.- erst ab dem ersten Intervall
+            previous = amount
+            steps.append(TodoFinePreviewStep(
+                day=facts.due + timedelta(days=days), days_late=days, amount=amount, past=running and days <= reference.days_late,
+            ))
+        following = next((step for step in steps if not step.past), None)
+        if running and following is not None:
+            following.next = True
+    day, days_late = facts.due + timedelta(days=reference.days_late), reference.days_late
+    amount = fines.money(sum((line.amount for line in current), Decimal("0")))
+    if not running and rule is not None:
+        if not steps:
+            return None
+        # Ohne Grundbetrag fällt die erste Busse erst nach einem vollen Intervall an
+        day, days_late, amount = steps[0].day, steps[0].days_late, steps[0].amount
+    elif not running and amount <= 0:
+        return None
+    rate = None
+    if rule is not None and single is not None and reference.split_mode != "split":
+        person = ctx.people([single.participant_id]).get(single.participant_id)
+        group_id = ctx.group_for(person) if person else None
+        base, per = rule.rates.get(group_id, (Decimal("0"), Decimal("0"))) if group_id is not None else (Decimal("0"), Decimal("0"))
+        rate = TodoFinePreviewRate(base_amount=base, interval_amount=per, interval_days=rule.interval_days)
+    return TodoFinePreview(
+        state="running" if running else "upcoming", kind="rule" if rule is not None else "fixed",
+        day=day, days_late=days_late, amount=amount, people=len(current),
+        participant_name=single.name if single else None, tariff_name=single.tariff_name if single else None,
+        rate=rate, steps=steps,
     )
 
 

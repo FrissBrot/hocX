@@ -198,6 +198,16 @@ Enthält alle Korrekturen aus 1.10.1.
   Elemente, die nach dem Zurückziehen nur noch über den persönlichen Link erreichbar sind. Die
   Knöpfe öffnen das Formular direkt beim passenden Abschnitt.
 
+**Pendenzen**
+
+- **Bussen-Vorschau im Dialog «Pendenz bearbeiten».** Unter der Bussen-Regel zeigt eine Karte, ab
+  wann und wie viel Busse anfällt: vor der Fälligkeit «Erste Busse am …» mit den nächsten Stufen,
+  bei einer laufenden Busse den Stand heute mit erreichten und nächster Stufe, nach dem Erledigen
+  den eingefrorenen Betrag. Die Zahlen kommen aus derselben Rechnung, die beim Erledigen bucht
+  (neues Feld `fine_preview` an `GET /protocol-todos/{id}/fine` und der Vorschau); sichtbar sind wie
+  bisher nur eigene Beträge bzw. alle mit «Persönliche Auswertungen» oder «Finanzen verwalten».
+  Auch im mobilen Pendenz-Sheet.
+
 **Rechtliches**
 
 - **Beigezogene Dienstleister: Hinweis zeigt, was sich ändert.** Informiert der Betreiber über eine neue

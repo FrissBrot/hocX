@@ -243,6 +243,32 @@
         "noteAuto": "Keeps running until the task is done. Then the amount is frozen.",
         "noteConflict": "As long as you don't choose a rule, no fine is charged.",
         "noteNoRule": "Leave empty = no fine."
+      },
+      "preview": {
+        "title": "Fine preview",
+        "state": {
+          "upcoming": "Not late yet",
+          "running": "Running · {count, plural, one {# day} other {# days}}",
+          "frozen": "Frozen"
+        },
+        "firstFine": "First fine on {date}",
+        "today": "As of today, {date}",
+        "doneLate": "Completed on {date}, {count, plural, one {# day} other {# days}} late",
+        "personTariff": "{name} · {tariff}",
+        "people": "{count, plural, one {# person} other {# people}}",
+        "ifStillOpen": "{who}, if still open",
+        "stepsLabel": "Fine by completion day",
+        "days": "{count, plural, one {# day} other {# days}}",
+        "next": "next",
+        "reached": "reached",
+        "rateBoth": "Rule: {base}, then + {amount} per {days, plural, one {day} other {# days}}.",
+        "ratePer": "Rule: {amount} per {days, plural, one {day} other {# days}}.",
+        "rateOnce": "Rule: {base} once.",
+        "footRises": "Keeps rising until the task is completed.",
+        "footFlat": "Does not rise further, even if the task stays open longer.",
+        "footFixed": "Fixed amount, charged once if the task is completed late.",
+        "footRunning": "The amount is frozen when the task is completed.",
+        "footFrozen": "Stays in place, even when reopened or rescheduled. Only people who manage finances can change it."
       }
     },
     "ruleInUse": "{count, plural, one {The rule is assigned to # task by hand} other {The rule is assigned to # tasks by hand}} and cannot be deleted. Deactivate it instead.",
