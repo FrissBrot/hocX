@@ -8,6 +8,27 @@ Installationen aktualisieren können.
 
 ## [Unveröffentlicht]
 
+### Wichtig beim Update
+
+- **Protokolle mit Buchungen lassen sich nicht mehr löschen.** Hat ein Protokoll Buchungen in der
+  Kasse (im Protokoll erfasst oder aus dort kassierten Bussen), lehnt hocX das Löschen mit einer
+  verständlichen Meldung ab; die Buchungen bleiben erhalten. Wer das Protokoll trotzdem löschen will,
+  lässt die Buchungen zuerst in der Kasse entfernen. Die Migration 0493 läuft beim Update automatisch.
+
+### Sicherheit
+
+- **Kasse:** Protokoll löschen konnte Buchungen der Kasse mitnehmen. Buchungen bleiben jetzt immer
+  erhalten (siehe oben); auch ein gleichzeitiges Kassieren oder Buchen wird abgewartet.
+- **Kassenbuch und Bussenliste:** Namen gebüsster Personen und Bussen aus nicht lesbaren Protokollen
+  erscheinen nur noch für Konten mit dem passenden Recht, auch nach dem Abschluss eines Protokolls
+  und im Document Studio.
+- **Document Studio:** Hochgeladene Schriften werden nur noch als echte TTF/OTF-Datei angenommen
+  (andere Schrift-Container werden abgelehnt), was das Backend vor übergrossen Entpack-Vorgängen schützt.
+- **Mandant löschen:** Dateien, die während der Löschung eines Mandanten hochgeladen werden, bleiben
+  nicht mehr im Speicher zurück.
+- **Claude-Zugang:** Eine gesenkte Obergrenze der Laufzeit gilt auch für Verbindungen, die im selben
+  Moment angelegt oder geändert werden.
+
 ### Behoben
 
 - **Eigene Domains: Routing-Datei bei gleichzeitigen Änderungen.** Liefen zwei Domain-Änderungen (oder Abo-/Modulwechsel) gleichzeitig, konnte die Routing-Datei mit einem älteren Stand überschrieben werden: eine gelöschte Domain blieb erreichbar, eine frisch bestätigte fehlte bis zur nächsten Änderung. Die Datei wird jetzt nacheinander neu geschrieben (#207).
