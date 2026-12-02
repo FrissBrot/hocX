@@ -888,7 +888,14 @@ class AdminTenantService:
           (its protocol_id link is SET NULL, not CASCADE), so it must be cleared explicitly
           before the template delete below and before tenant cascades into stored_file.
         """
-        tenant = db.get(Tenant, tenant_id)
+        # Mandantenzeile exklusiv sperren, bevor die Speicherobjekte gesammelt werden: jede Zeile,
+        # die auf den Mandanten verweist (Upload, Logo, Asset, Export), braucht beim Einfügen eine
+        # KEY-SHARE-Sperre auf genau diese Zeile. Ohne FOR UPDATE konnte ein Upload seine Datei
+        # festschreiben, nachdem die Liste unten gelesen war - die Zeile ging per Kaskade weg, ihr
+        # Objekt stand nicht auf der Liste und blieb für immer im Speicher. Laufende Schreiber
+        # werden abgewartet (ihre Dateien stehen dann auf der Liste), spätere scheitern am
+        # Fremdschlüssel, sobald der Mandant weg ist.
+        tenant = db.scalar(select(Tenant).where(Tenant.id == tenant_id).with_for_update().execution_options(populate_existing=True))
         if tenant is None:
             return None
 
