@@ -18,6 +18,9 @@ export const CLAUDE_DEFAULT_EXPIRY_DAYS = 90;
 export const CLAUDE_MAX_EXPIRY_DAYS = 365;
 /** Zugriffsprotokoll: 90 Tage Aufbewahrung (Plan Abschnitt 3). */
 export const CLAUDE_LOG_RETENTION_DAYS = 90;
+/** Fotoquellen bei leerer Auswahl - wie DEFAULT_PHOTO_SOURCES im Backend (claude_access/constants.py,
+ *  Abgaben bewusst nur ausdrücklich). Die Oberfläche zeigt sie statt «Alle Quellen» (1.10.2). */
+export const CLAUDE_DEFAULT_PHOTO_SOURCES: readonly string[] = ["gallery_upload", "protocol_image"];
 
 /** Filter «Protokolle». Immer nur abgeschlossene (Entscheid 11), es gibt keinen Entwurfs-Schalter. */
 export type ProtocolFilter = {

@@ -77,6 +77,8 @@
     "rate_limited": "Too many attempts. Please wait a moment."
   },
   "filters": {
+    "submissionSource": "Submission box: only from the submissions chosen under Submissions: {names}",
+    "submissionSourceNone": "Submission box: no submission chosen – this source returns nothing. Choose the submissions in the Submissions area.",
     "dateFrom": "From",
     "dateTo": "Until",
     "rangeInvalid": "The end date is before the start date.",
@@ -98,7 +100,7 @@
       "noAlbum": "No albums selected",
       "albumOption": "{name} ({count, plural, one {# photo} other {# photos}})",
       "sources": "Source",
-      "anySource": "All sources",
+      "defaultSources": "Default: {names} (without submission box)",
       "tags": "Tags",
       "anyTag": "All tags",
       "single": "Individual photos",

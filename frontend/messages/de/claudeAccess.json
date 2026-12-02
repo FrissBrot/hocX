@@ -77,6 +77,8 @@
     "rate_limited": "Zu viele Versuche. Bitte warte kurz."
   },
   "filters": {
+    "submissionSource": "Abgabebox: nur aus den unter Abgaben gewählten Abgaben: {names}",
+    "submissionSourceNone": "Abgabebox: keine Abgabe gewählt – die Quelle liefert nichts. Wähle die Abgaben im Bereich Abgaben.",
     "dateFrom": "Von",
     "dateTo": "Bis",
     "rangeInvalid": "Das Enddatum liegt vor dem Anfangsdatum.",
@@ -98,7 +100,7 @@
       "noAlbum": "Keine Alben gewählt",
       "albumOption": "{name} ({count, plural, one {# Foto} other {# Fotos}})",
       "sources": "Quelle",
-      "anySource": "Alle Quellen",
+      "defaultSources": "Standard: {names} (ohne Abgabebox)",
       "tags": "Tags",
       "anyTag": "Alle Tags",
       "single": "Einzelne Fotos",

@@ -110,6 +110,26 @@ describe("PhotoFilterEditor", () => {
     expect(screen.getByText(/sieht Claude alle eigenen Fotos/)).toBeInTheDocument();
   });
 
+  it("names the default sources when none is chosen - submission photos are not included (1.10.2)", () => {
+    renderEditor();
+    expect(screen.getByText("Standard: Galerie-Upload, Bild im Protokoll (ohne Abgabebox)")).toBeInTheDocument();
+    expect(screen.queryByText("Alle Quellen")).not.toBeInTheDocument();
+  });
+
+  it("explains that the submission-box source only covers the chosen submissions (1.10.2)", () => {
+    const value = { ...defaultPhotoFilter(), sources: ["submission_upload"] };
+    const { unmount } = render(<PhotoFilterEditor value={value} onChange={vi.fn()} options={OPTIONS} originalsAllowed={false} />);
+    expect(screen.getByText(/keine Abgabe gewählt – die Quelle liefert nichts/)).toBeInTheDocument();
+    unmount();
+    render(<PhotoFilterEditor value={value} onChange={vi.fn()} options={OPTIONS} originalsAllowed={false} submissionNames={["Lagerfotos", "Elternbriefe"]} />);
+    expect(screen.getByText("Abgabebox: nur aus den unter Abgaben gewählten Abgaben: Lagerfotos, Elternbriefe")).toBeInTheDocument();
+  });
+
+  it("shows no submission hint without the submission-box source", () => {
+    renderEditor();
+    expect(screen.queryByText(/Abgabebox: /)).not.toBeInTheDocument();
+  });
+
   it("allows originals only when the organisation does", () => {
     const { onChange, unmount } = renderEditor();
     expect(screen.getByRole("switch", { name: /Originale in voller Auflösung/ })).toBeDisabled();

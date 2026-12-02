@@ -77,6 +77,8 @@
     "rate_limited": "Troppi tentativi. Attendi un momento."
   },
   "filters": {
+    "submissionSource": "Casella di consegna: solo dalle consegne scelte in Consegne: {names}",
+    "submissionSourceNone": "Casella di consegna: nessuna consegna scelta – questa fonte non fornisce nulla. Scegli le consegne nell’area Consegne.",
     "dateFrom": "Dal",
     "dateTo": "Al",
     "rangeInvalid": "La data di fine è precedente alla data d'inizio.",
@@ -98,7 +100,7 @@
       "noAlbum": "Nessun album scelto",
       "albumOption": "{name} ({count, plural, one {# foto} other {# foto}})",
       "sources": "Fonte",
-      "anySource": "Tutte le fonti",
+      "defaultSources": "Predefinito: {names} (senza casella di consegna)",
       "tags": "Tag",
       "anyTag": "Tutti i tag",
       "single": "Singole foto",

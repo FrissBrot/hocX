@@ -48,6 +48,12 @@ Installationen aktualisieren können.
   für «Bilder/Originale pro Tag» zurückgebucht. Ausgelieferte Bilder zählen immer.
 - **Claude-Connector:** Verbindungspool 6 statt 4 und Speichergrenze 1280 MB statt 768 MB (zwei
   Bildplätze mit je bis rund 450 MB beim Neukodieren eines 40-MP-Originals, gemessen).
+- **Claude-Verbindung, Fotofilter:** Ohne gewählte Quelle zeigte das Feld «Alle Quellen», es gelten
+  aber nur Galerie-Upload und Bild im Protokoll – Fotos aus der Abgabebox sind nur dabei, wenn die
+  Quelle ausdrücklich gewählt ist. Das Feld nennt jetzt diese Standardquellen.
+- **Claude-Verbindung, Quelle «Abgabebox» bei Fotos und Dateien:** Die Quelle liefert nur Dateien aus
+  den im Bereich Abgaben einzeln gewählten Abgaben (ohne gewählte Abgabe nichts). Filter und
+  Zusammenfassung der Verbindung sagen das jetzt und nennen die gewählten Abgaben.
 
 ## [1.10.1] - 2026-12-02
 

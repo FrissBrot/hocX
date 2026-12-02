@@ -73,6 +73,10 @@ export function ConnectionWizard({
   const [config, setConfig] = useState<ClaudeConnectionConfig>(emptyConfig());
   const [options, setOptions] = useState<ClaudeFilterOptions | null>(null);
   const [optionsFailed, setOptionsFailed] = useState(false);
+  // Quelle «Abgabebox» bei Fotos/Dateien gilt nur für die hier gewählten Abgaben (Hinweis, 1.10.2)
+  const submissionNames = (options?.assignments ?? [])
+    .filter((assignment) => config.submissions?.assignment_ids.includes(assignment.id))
+    .map((assignment) => assignment.name);
   const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState(false);
   const headingRef = useRef<HTMLHeadingElement | null>(null);
@@ -267,6 +271,8 @@ export function ConnectionWizard({
                 onChange={(photos) => setConfig((current) => ({ ...current, photos }))}
                 options={options ?? EMPTY_OPTIONS}
                 originalsAllowed={me.allow_photo_originals}
+
+                submissionNames={submissionNames}
               />
             ) : null}
             {config.files ? (
@@ -275,6 +281,8 @@ export function ConnectionWizard({
                 onChange={(files) => setConfig((current) => ({ ...current, files }))}
                 options={options ?? EMPTY_OPTIONS}
                 forceMask={me.force_name_masking}
+
+                submissionNames={submissionNames}
               />
             ) : null}
             {config.submissions ? (

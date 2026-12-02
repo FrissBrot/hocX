@@ -77,6 +77,8 @@
     "rate_limited": "Trop de tentatives. Merci de patienter un instant."
   },
   "filters": {
+    "submissionSource": "Boîte de dépôt : uniquement les remises choisies sous Remises : {names}",
+    "submissionSourceNone": "Boîte de dépôt : aucune remise choisie – cette source ne fournit rien. Choisis les remises dans le domaine Remises.",
     "dateFrom": "Du",
     "dateTo": "Au",
     "rangeInvalid": "La date de fin est antérieure à la date de début.",
@@ -98,7 +100,7 @@
       "noAlbum": "Aucun album choisi",
       "albumOption": "{name} ({count, plural, one {# photo} other {# photos}})",
       "sources": "Source",
-      "anySource": "Toutes les sources",
+      "defaultSources": "Par défaut : {names} (sans boîte de dépôt)",
       "tags": "Tags",
       "anyTag": "Tous les tags",
       "single": "Photos individuelles",
