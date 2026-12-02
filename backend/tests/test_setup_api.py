@@ -378,7 +378,7 @@ def test_dpa_block_also_covers_logins_via_users_and_the_import_preview(db, no_dp
     _publish_dpa(db)
     calls = (
         lambda: UserService().create_user(
-            db, UserCreate(display_name="Neu", email=f"{uuid.uuid4().hex[:10]}@example.com", login_enabled=True), admin
+            db, UserCreate(display_name="Neu", email=f"{uuid.uuid4().hex[:10]}@example.com", password=uuid.uuid4().hex + "Aa1!", login_enabled=True), admin
         ),
         lambda: UserService().update_user(db, person.id, UserUpdate(email=f"{uuid.uuid4().hex[:10]}@example.com", login_enabled=True), admin),
         lambda: asyncio.run(participant_routes._preview_participant_import_impl(file=_csv_upload(), column_map="", db=db, user=admin)),
