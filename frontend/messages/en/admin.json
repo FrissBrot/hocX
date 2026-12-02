@@ -2260,6 +2260,7 @@
     "throttled": "throttled",
     "cancel": "Cancel",
     "cancelImport": "Cancel import",
+    "cancelFor": "Cancel import of “{tenant}”",
     "cancelConfirm": "Cancel the import of “{tenant}”? Files already imported stay, the cloud access is deleted.",
     "cancelled": "The import is being cancelled.",
     "cancelFailed": "The import could not be cancelled."

@@ -2260,6 +2260,7 @@
     "throttled": "gedrosselt",
     "cancel": "Abbrechen",
     "cancelImport": "Import abbrechen",
+    "cancelFor": "Import von «{tenant}» abbrechen",
     "cancelConfirm": "Import von «{tenant}» abbrechen? Bereits importierte Dateien bleiben, der Cloud-Zugang wird gelöscht.",
     "cancelled": "Der Import wird abgebrochen.",
     "cancelFailed": "Der Import konnte nicht abgebrochen werden."

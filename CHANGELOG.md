@@ -22,6 +22,7 @@ Installationen aktualisieren können.
 - **Adminportal, E-Mail-Protokoll:** Alle Mail-Arten des Benachrichtigungskatalogs sind beschriftet und im Filter «Art» wählbar; 18 Arten (u. a. Sicherheits-, Import-, Claude- und Pflichtmitteilungen) standen bisher als Rohcode da (Nachtlauf #216).
 - **Adminportal, Zeitpunkte als Kalendertag:** Schutzfrist eines Sicherungspunkts (Anzeige und Datumsfeld), «seit» im Betriebsverlauf und die Datumskachel einer geplanten Wartung (Screenreader) zeigen den Schweizer Kalendertag statt des UTC-Tags; zwischen Mitternacht und 01:00/02:00 stand bisher der Vortag (Nachtlauf #217).
 - **Adminportal, Speicher und Systemstatus:** Vor der Erstmigration auf das lokale S3 (Grund «initial_target») steht «Ziel der Erstmigration» statt eines Übersetzungsschlüssels bzw. «Status unbekannt» (Nachtlauf #218).
+- **Adminportal, Datei-Importe:** Der Tag der Kennzahlen erscheint als TT.MM.JJJJ statt ISO-Datum, und «Abbrechen» nennt für Screenreader die Organisation der Zeile (Nachtlauf #219).
 
 ## [1.10.0] - 2026-12-01
 

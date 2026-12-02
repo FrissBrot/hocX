@@ -2260,6 +2260,7 @@
     "throttled": "rallentata",
     "cancel": "Annulla",
     "cancelImport": "Interrompi l’importazione",
+    "cancelFor": "Annulla l’importazione di «{tenant}»",
     "cancelConfirm": "Annullare l’importazione di «{tenant}»? I file già importati restano, l’accesso cloud viene eliminato.",
     "cancelled": "L’importazione viene annullata.",
     "cancelFailed": "Non è stato possibile annullare l’importazione."
