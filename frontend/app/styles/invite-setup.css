@@ -127,31 +127,12 @@
   line-height: 1.5;
 }
 
-.invite-field-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-}
-
 .invite-inline-toggle { /* design-ok: Text-Umschalter (Passwort anzeigen, Schlüssel), kein Aktionsbutton */
   min-height: 28px;
   padding: 0 var(--space-1);
   font-size: var(--text-sm);
   color: var(--accent);
   justify-self: start;
-}
-
-.invite-input-ok {
-  border-color: var(--success);
-}
-
-.invite-input-bad {
-  border-color: var(--danger);
-}
-
-.invite-field-error {
-  color: var(--danger-fg);
 }
 
 .invite-submit { /* design-ok: einzige, breite Hauptaktion je Schritt */

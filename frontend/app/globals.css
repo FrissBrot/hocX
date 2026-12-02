@@ -4887,41 +4887,6 @@ button.table-row-link.table-row-toggle {
   font-size: var(--text-md);
 }
 
-.mfa-screen-header p {
-  margin: 0;
-  color: var(--muted);
-  font-size: var(--text-lg);
-  line-height: 1.4;
-  max-width: 26ch;
-}
-
-.mfa-screen-header-center p {
-  margin-inline: auto;
-}
-
-.mfa-choice-copy strong {
-  font-size: var(--text-lg);
-  line-height: 1.1;
-}
-
-.mfa-choice-copy span {
-  color: var(--muted);
-  font-size: var(--text-md);
-  line-height: 1.35;
-}
-
-.mfa-primary-button { /* design-ok: einzelne grosse Hauptaktion im MFA-Schritt */
-  min-height: 60px;
-  padding: var(--space-4) var(--space-4);
-  border-radius: var(--radius-lg);
-  --button-bg: var(--primary);
-  background: var(--button-bg);
-  color: var(--primary-contrast);
-  font-size: var(--text-lg);
-  font-weight: 700;
-  box-shadow: none;
-}
-
 .security-summary-card {
   display: flex;
   align-items: flex-start;

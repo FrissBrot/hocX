@@ -58,11 +58,16 @@ for (const theme of THEMES) {
       await page.goto("/auth/set-password#token=e2e-token&kind=invite");
       await expect(page.getByRole("heading", { name: "Konto einrichten" })).toBeVisible();
       await expect(page).toHaveURL(/\/auth\/set-password$/); // Token sofort aus der Adresszeile
-      await page.getByLabel("Neues Passwort").fill("BenBeispiel-2026!");
+      // Ein Passwortfeld mit «Anzeigen» (Design «hocX Anmeldung» 1.11), kein Wiederholen
+      const passwordField = page.locator("input").and(page.getByLabel("Neues Passwort"));
+      await expect(passwordField).toBeFocused();
+      await expect(page.getByLabel("Passwort wiederholen")).toHaveCount(0);
+      await passwordField.fill("BenBeispiel-2026!");
       await expect(page.getByText("Schwach", { exact: true })).toBeVisible();
       await expect(page.getByRole("button", { name: "Passwort festlegen" })).toBeDisabled();
-      await page.getByLabel("Neues Passwort").fill(PASSWORD);
-      await page.getByLabel("Passwort wiederholen").fill(PASSWORD);
+      await passwordField.fill(PASSWORD);
+      await page.getByRole("button", { name: "Anzeigen" }).click();
+      await expect(passwordField).toHaveAttribute("type", "text");
       await expect(page.getByText("Sehr stark", { exact: true })).toBeVisible();
       await shot("password");
 
@@ -99,8 +104,7 @@ test("Einladung ohne Pflicht: «Später einrichten» mit Rückfrage", async ({ b
   const page = await context.newPage();
   await mockApi(page, { required: false });
   await page.goto("/auth/set-password#token=e2e-token&kind=invite");
-  await page.getByLabel("Neues Passwort").fill(PASSWORD);
-  await page.getByLabel("Passwort wiederholen").fill(PASSWORD);
+  await page.locator("input").and(page.getByLabel("Neues Passwort")).fill(PASSWORD);
   await page.getByRole("button", { name: "Passwort festlegen" }).click();
   await page.getByRole("button", { name: "Später einrichten" }).click();
   await expect(page.getByText("Ohne zweiten Faktor weiter?")).toBeVisible();

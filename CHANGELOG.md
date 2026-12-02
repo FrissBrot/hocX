@@ -168,6 +168,12 @@ Installationen aktualisieren können.
 - **«Beigezogene Dienstleister»** heisst die öffentliche Liste der Unterauftragsbearbeiter jetzt auf
   der Website (Seitentitel, Links, Verweis in Datenschutzerklärung und Nutzungsbedingungen; Inhalt der
   Rechtstexte unverändert; en/fr/it entsprechend).
+- **Anmeldung im neuen Design.** Anmelden, zweiter Schritt (Passkey, Code aus der App, Code per
+  E-Mail, Methode wählen), «Konto absichern» mit Aufschub, Authenticator-App verbinden, «Passwort
+  vergessen» und neues Passwort sind neu gestaltet: auf dem Computer eine ruhige Karte, auf dem Handy
+  der ganze Bildschirm mit dem Hauptknopf unten im Daumenbereich. Codes gehen in ein einziges Feld
+  (Einfügen und automatisches Ausfüllen aus Mail oder App), das Passwort lässt sich anzeigen, auf dem
+  Handy öffnet ein Knopf die Authenticator-App direkt. Abläufe und Sicherheitsregeln sind unverändert.
 
 ### Sicherheit
 
