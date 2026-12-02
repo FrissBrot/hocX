@@ -109,6 +109,10 @@ class Settings(BaseSettings):
     upload_root: str = "/app/storage/uploads"
     thumbnail_root: str = "/app/storage-local/thumbnails"
     abgabebox_storage_root: str = "/app/abgabebox-storage"
+    # Kapazität des lokalen S3 (Platte unter dem Garage-Datenpfad) für die Speicher-Übersicht im
+    # Adminportal (1.11). Garage meldet sie nur über seine interne Admin-API, darum vom Betreiber
+    # gesetzt; 0 = «nicht konfiguriert» (Hinweis statt Schätzung). Bei externem S3 ungenutzt.
+    storage_capacity_bytes: int = Field(default=0, ge=0)
     abgabebox_base_url: str = "https://upload.example.com"
     traefik_domain: str | None = None
     traefik_abgabebox_domain: str | None = None
@@ -512,6 +516,15 @@ class Settings(BaseSettings):
         validation_alias="OPENHOLIDAYS_HOST",
     )
     openholidays_enabled: bool = Field(default=True, validation_alias="OPENHOLIDAYS_ENABLED")
+    # Mitglieder aus hitobito (services/connections/hitobito, hocX 1.11): feste Instanzen MiData
+    # (db.scout.ch), Jubla (db.jubla.ch), Cevi (db.cevi.ch). Weitere Hosts nur durch den Betreiber,
+    # kommagetrennt, nur Hostnamen (https:443), z. B. eine Testumgebung - nie frei durch Vereine.
+    hitobito_enabled: bool = Field(default=True, validation_alias="HITOBITO_ENABLED")
+    hitobito_extra_hosts: str = Field(
+        default="", max_length=2000,
+        pattern=r"^\s*([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+\s*(,\s*|$))*$",
+        validation_alias="HITOBITO_EXTRA_HOSTS",
+    )
     # Nachgebaute eCamp-API (services/connections/fake_ecamp3.py) nur für Test-Stacks; wie
     # CLOUD_IMPORT_FAKE_PROVIDERS nur mit HOCX_ENVIRONMENT=development, sonst bricht der Start ab.
     connections_fake_providers: bool = Field(default=False, validation_alias="CONNECTIONS_FAKE_PROVIDERS")
@@ -645,6 +658,8 @@ class Settings(BaseSettings):
     claude_limit_images_per_day: int = 300
     claude_limit_originals_per_day: int = 30
     claude_limit_text_chars_per_day: int = 20_000_000
+    # Originaldatei per Download-Link (1.11, photo_get_original_file): grösste ausgelieferte Datei in MB
+    claude_original_file_max_mb: int = 100
     # Interne Adresse des Connector-Dienstes für den Systemcheck (ohne Traefik)
     claude_connector_internal_url: str = "http://claude-connector:8000"
     # Takt des Aufräumjobs claude_access_cleanup (Minuten)

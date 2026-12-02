@@ -4,9 +4,10 @@ import { useCallback, useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { ProfileCard } from "@/components/profile/profile-blocks";
+import { PmButtonRow, PmGroup, PmInfoRow } from "@/components/profile/profile-mobile-ui";
 import { Badge } from "@/components/ui/badge";
 import { DataTable } from "@/components/ui/data-table";
-import { useConfirm } from "@/contexts/confirm-context";
+import { useLocalConfirm } from "@/contexts/local-confirm-context";
 import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch } from "@/lib/api/client";
 import { apiErrorMessage } from "@/lib/api/error-message";
@@ -20,11 +21,21 @@ import type { KnownDevice, SessionDeviceList } from "@/types/api";
  * abmelden. Keine IP-Adressen - das Backend speichert sie nicht; nur das Land (Ländercode aus der
  * lokalen GeoIP-Datenbank, mit Quellenangabe DB-IP, CC BY 4.0).
  */
-export function SessionsPanel({ open, onCount }: { open: boolean; /** Anzahl aktiver Sitzungen nach jedem Laden */ onCount?: (count: number) => void }) {
+export function SessionsPanel({
+  open,
+  onCount,
+  variant = "cards",
+}: {
+  open: boolean;
+  /** Anzahl aktiver Sitzungen nach jedem Laden */
+  onCount?: (count: number) => void;
+  /** Smartphone (1.11): Geräte als Liste, «Dieses Gerät» markiert, Abmelden der anderen ganz unten */
+  variant?: "cards" | "mobile";
+}) {
   const t = useTranslations("security.sessions");
   const tSecurity = useTranslations("security");
   const locale = useLocale();
-  const confirm = useConfirm();
+  const confirm = useLocalConfirm();
   const showToast = useToast();
   const [data, setData] = useState<SessionDeviceList | null>(null);
   const [devices, setDevices] = useState<KnownDevice[] | null>(null);
@@ -94,6 +105,56 @@ export function SessionsPanel({ open, onCount }: { open: boolean; /** Anzahl akt
 
   const others = data?.sessions.filter((session) => !session.current).length ?? 0;
   const hasCountry = Boolean(data?.sessions.some((session) => session.country) || devices?.some((device) => device.country));
+  const countryText = (code: string | null | undefined) => (code ? t("country", { country: countryName(code, locale) ?? code }) : null);
+  const countrySource = hasCountry ? (
+    <span className="field-help">
+      {t.rich("countrySource", {
+        link: (chunks) => <a href={COUNTRY_SOURCE_URL} target="_blank" rel="noopener noreferrer">{chunks}</a>,
+      })}
+    </span>
+  ) : null;
+
+  if (variant === "mobile") {
+    const sessions = data?.sessions ?? [];
+    return (
+      <>
+        <PmGroup label={t("title")} foot={<>{t("description")} {data?.legacy_session ? t("legacyHint") : null}</>}>
+          {!data ? <PmInfoRow title={t("loading")} /> : null}
+          {data && sessions.length === 0 ? <PmInfoRow title={t("empty")} /> : null}
+          {sessions.map((session) => {
+            const sub = [countryText(session.country), t("lastSeenShort", { date: formatDateTime(session.last_seen_at, locale) })].filter(Boolean).join(" · ");
+            const name = session.user_agent_family ?? t("unknownDevice");
+            return session.current ? (
+              <PmInfoRow key={session.id} icon="phone" title={name} sub={sub} badge={{ variant: "success", label: t("current") }} />
+            ) : (
+              <PmButtonRow key={session.id} icon="laptop" title={name} sub={sub} right={t("revoke")} chevron={false} disabled={busy} onClick={() => void revoke(session.id)} />
+            );
+          })}
+        </PmGroup>
+        <button type="button" className="button-secondary button-danger pm-block-button" onClick={() => void revokeOthers()} disabled={busy || (others === 0 && !data?.legacy_session)}>
+          {t("revokeOthers")}
+        </button>
+        <PmGroup label={t("knownTitle")} foot={<>{t("knownDescription")} {countrySource}</>}>
+          {!devices ? <PmInfoRow title={t("loading")} /> : null}
+          {devices && devices.length === 0 ? <PmInfoRow title={t("knownEmpty")} /> : null}
+          {(devices ?? []).map((device) => (
+            <PmButtonRow
+              key={device.id}
+              icon="laptop"
+              title={device.user_agent_family ?? t("unknownDevice")}
+              sub={[countryText(device.country), t("lastSeenShort", { date: formatDateTime(device.last_seen_at, locale) })].filter(Boolean).join(" · ")}
+              badge={device.current ? { variant: "success", label: t("current") } : null}
+              right={t("forget")}
+              chevron={false}
+              disabled={busy}
+              onClick={() => void forgetDevice(device.id)}
+            />
+          ))}
+        </PmGroup>
+      </>
+    );
+  }
+
   return (
     <>
       <ProfileCard

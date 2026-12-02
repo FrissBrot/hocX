@@ -9,9 +9,9 @@
   },
   "areaDescriptions": {
     "protocols": "Verbali conclusi come testo, senza multe né finanze. Mai le bozze.",
-    "photos": "Foto ridotte (1024 px) e senza luogo, fotocamera e numero di serie. Importazioni cloud bloccate per impostazione predefinita.",
+    "photos": "Foto ridotte (1024 px) e senza luogo, fotocamera e numero di serie. Con il loro evento, ricercabili anche per evento. Importazioni cloud bloccate per impostazione predefinita.",
     "files": "Testo dei documenti (PDF, Word …), mai il file originale. Importazioni cloud bloccate per impostazione predefinita.",
-    "submissions": "Consegne della casella di consegna scelte singolarmente. I contenuti provengono spesso da persone esterne all’associazione.",
+    "submissions": "Consegne della casella di consegna scelte singolarmente. I contenuti provengono spesso da persone esterne all’organizzazione.",
     "todos": "Compiti senza multe; mai compiti provenienti da bozze di verbali.",
     "events": "Appuntamenti con ora, luogo e descrizione, senza elenchi di persone."
   },
@@ -47,10 +47,8 @@
     "tags": "Tag: {names}",
     "photoCount": "{count, plural, one {# foto scelta singolarmente} other {# foto scelte singolarmente}}",
     "originals": "Originali consentiti (senza luogo, numero di serie e proprietario)",
-    "cloudBlocked": "Importazioni cloud: bloccate",
-    "cloudReleased": "Importazioni cloud: Microsoft, Dropbox, WebDAV consentiti (mai Google)",
     "previewOnly": "Solo immagini ridotte",
-    "allPhotos": "Tutte le foto proprie dell'organizzazione",
+    "allPhotos": "Tutte le foto proprie",
     "textOnly": "Solo testo, mai il file originale",
     "fileCount": "{count, plural, one {# file scelto singolarmente} other {# file scelti singolarmente}}",
     "assignments": "Consegne: {names}",
@@ -59,9 +57,16 @@
     "allTodos": "Compiti aperti e completati",
     "noFines": "Senza multe",
     "onlyMine": "Solo i miei compiti",
-    "noPeopleLists": "Senza elenchi di persone (solo il numero)"
+    "noPeopleLists": "Senza elenchi di persone (solo il numero)",
+    "defaultFileSources": "Fonti: archivio, verbale",
+    "nothingReleased": "Niente condiviso",
+    "allTodosRelease": "Tutti i compiti",
+    "allEvents": "Tutti gli appuntamenti",
+    "allFiles": "Tutti i documenti delle fonti",
+    "cloudBlocked": "Importazioni cloud: bloccate",
+    "cloudReleased": "Importazioni cloud: Microsoft, Dropbox, WebDAV consentiti (mai Google)"
   },
-  "maskingLimits": "Vengono mascherati solo i nomi noti delle persone del club. Anche i recapiti (e-mail, telefono, IBAN, numero AVS) vengono nascosti. Soprannomi, abbreviazioni, nomi di terzi e recapiti scritti in modo insolito restano visibili.",
+  "maskingLimits": "Vengono mascherati solo i nomi noti delle persone dell'organizzazione. Anche i recapiti (e-mail, telefono, IBAN, numero AVS) vengono nascosti. Soprannomi, abbreviazioni, nomi di terzi e recapiti scritti in modo insolito restano visibili.",
   "errors": {
     "claude_unavailable": "L'accesso Claude al momento non è possibile per te.",
     "claude_ack_required": "Conferma prima l'avviso.",
@@ -76,11 +81,10 @@
     "claude_connection_ended": "Questo collegamento è già terminato.",
     "claude_user_not_found": "Questo membro non esiste più.",
     "feature_not_booked": "L'accesso Claude non è incluso nell'abbonamento dell'organizzazione.",
-    "rate_limited": "Troppi tentativi. Attendi un momento."
+    "rate_limited": "Troppi tentativi. Attendi un momento.",
+    "claude_area_without_release": "Un ambito scelto non condivide ancora nulla. Scegli cosa può vedere Claude."
   },
   "filters": {
-    "submissionSource": "Casella di consegna: solo dalle consegne scelte in Consegne: {names}",
-    "submissionSourceNone": "Casella di consegna: nessuna consegna scelta – questa fonte non fornisce nulla. Scegli le consegne nell’area Consegne.",
     "dateFrom": "Dal",
     "dateTo": "Al",
     "rangeInvalid": "La data di fine è precedente alla data d'inizio.",
@@ -89,20 +93,23 @@
       "onlyFinal": "Claude vede solo i verbali conclusi. Bozze, multe e blocchi finanziari non sono mai inclusi.",
       "templates": "Modelli",
       "allTemplates": "Tutti i modelli",
-      "templatesHelp": "Senza selezione valgono tutti i modelli.",
+      "templatesHelp": "Solo i verbali di questi modelli. Senza scelta Claude non vede verbali.",
       "maskNames": "Nascondi i nomi delle persone",
       "maskHelp": "Rimuove i nomi da presenze, responsabili ed entrate/uscite e sostituisce i nomi noti nel testo.",
-      "maskForced": "L'organizzazione richiede che i nomi siano sempre nascosti."
+      "maskForced": "L'organizzazione richiede che i nomi siano sempre nascosti.",
+      "all": "Condividere tutti i modelli",
+      "allWarning": "Molto aperto: Claude vede tutti i verbali conclusi che puoi leggere. Se possibile scegli singoli modelli.",
+      "noTemplates": "Nessun modello scelto"
     },
     "photos": {
       "legend": "Foto",
       "lead": "Scegli album e/o singole foto. Fonte, tag e periodo limitano ulteriormente il risultato.",
       "minorsHint": "Le foto possono mostrare bambini e giovani. Condividi solo album per i quali esiste un consenso.",
       "albums": "Album",
-      "noAlbum": "Nessun album scelto",
+      "noAlbum": "Senza album o foto scelte singolarmente Claude non vede foto.",
       "albumOption": "{name} ({count, plural, one {# foto} other {# foto}})",
       "sources": "Fonte",
-      "defaultSources": "Predefinito: {names} (senza casella di consegna)",
+      "anySource": "Galleria e verbali",
       "tags": "Tag",
       "anyTag": "Tutti i tag",
       "single": "Singole foto",
@@ -117,11 +124,16 @@
       "selectedCount": "{count, plural, one {# foto scelta singolarmente} other {# foto scelte singolarmente}}",
       "unknownPhoto": "Foto scelta",
       "remove": "Rimuovi {name}",
-      "unbounded": "Senza album né selezione singola, Claude vede tutte le foto proprie dell'organizzazione, limitate solo da fonte, tag e periodo. Meglio scegliere singoli album.",
+      "unbounded": "Senza album né scelta singola, Claude vede tutte le foto proprie della tua organizzazione, limitate solo da fonte, tag e periodo. Meglio scegliere singoli album.",
       "originals": "Consenti gli originali in piena risoluzione",
-      "originalsHelp": "Per lavori di grafica: Claude può caricare l'originale, senza luogo, numero di serie e proprietario. Limite giornaliero proprio, ogni accesso è registrato.",
+      "originalsHelp": "Per lavori di grafica: Claude può visualizzare l'originale (fino a circa 5 MB) e, per impaginazione o stampa, scaricare il file originale invariato tramite un link di download monouso (valido 10 minuti). Sempre senza luogo, numero di serie e proprietario. Limite giornaliero proprio, ogni accesso è registrato.",
       "originalsNotAllowed": "L'organizzazione non consente gli originali. Claude vede solo immagini ridotte.",
-      "narrow": "Limita ulteriormente (vale per tutte le foto sopra):"
+      "narrow": "Limita ulteriormente (vale per tutte le foto sopra):",
+      "albumsHelp": "Solo le foto degli album scelti, più quelle scelte singolarmente.",
+      "anySourceHelp": "Senza scelta: caricamenti nella galleria e immagini nei verbali, nessuna foto dalla casella di consegna.",
+      "all": "Condividere tutte le foto proprie",
+      "noAlbums": "Nessun album disponibile",
+      "defaultSources": "Predefinito: {names} (senza casella di consegna)"
     },
     "todos": {
       "legend": "Compiti",
@@ -132,14 +144,20 @@
       "onlyMineHelp": "Solo i compiti di cui sei responsabile.",
       "tags": "Tag",
       "anyTag": "Tutti i tag",
-      "maskHelp": "Sostituisce i nomi dei responsabili e i nomi noti nel testo del compito."
+      "maskHelp": "Sostituisce i nomi dei responsabili e i nomi noti nel testo del compito.",
+      "all": "Condividere tutti i compiti",
+      "allWarning": "Molto aperto: Claude vede tutti i compiti che puoi vedere (mai le multe).",
+      "tagsHelp": "Solo compiti con questi tag. Senza «Solo i miei», tag o «Tutti» Claude non vede compiti."
     },
     "events": {
       "legend": "Appuntamenti",
       "fixed": "Gli elenchi di persone (direzione, partecipanti) non sono mai inclusi, solo il loro numero.",
       "tags": "Tag degli appuntamenti",
       "anyTag": "Tutti i tag",
-      "maskHelp": "Sostituisce i nomi noti in titolo, luogo, descrizione e programma."
+      "maskHelp": "Sostituisce i nomi noti in titolo, luogo, descrizione e programma.",
+      "all": "Condividere tutti gli appuntamenti",
+      "allWarning": "Molto aperto: Claude vede tutti gli appuntamenti della tua organizzazione (mai gli elenchi di persone).",
+      "tagsHelp": "Solo appuntamenti con questi tag. Senza scelta Claude non vede appuntamenti."
     },
     "files": {
       "legend": "File",
@@ -151,7 +169,7 @@
       "anyTag": "Tutti i tag",
       "maskHelp": "Sostituisce i nomi noti nei nomi dei file e nel testo. La ricerca per nome file non è allora disponibile per Claude.",
       "single": "Singoli file",
-      "singleHelp": "Facoltativo: condividi solo questi file (ricerca per nome file, almeno 2 caratteri).",
+      "singleHelp": "Solo questi file (ricerca per nome, almeno 2 caratteri). Senza scelta Claude non vede file.",
       "searchPlaceholder": "Cerca file",
       "clearSearch": "Cancella ricerca",
       "searching": "Ricerca in corso …",
@@ -162,23 +180,34 @@
       "selectedCount": "{count, plural, one {# file scelto singolarmente} other {# file scelti singolarmente}}",
       "unknownPhoto": "File scelto",
       "remove": "Rimuovi {name}",
-      "sourcesHelp": "Le consegne (origine «casella di consegna») provengono solo dalle consegne scelte nell’ambito Consegne."
+      "sourcesHelp": "Le consegne (origine «casella di consegna») provengono solo dalle consegne scelte nell’ambito Consegne.",
+      "all": "Condividere tutti i documenti delle fonti",
+      "allWarning": "Molto aperto: Claude legge il testo di tutti i documenti delle fonti qui sotto. Meglio scegliere singoli file."
     },
     "submissions": {
       "legend": "Consegne",
-      "outsidersHint": "Le consegne provengono spesso da persone esterne all’associazione che non sanno nulla dell’accesso Claude. Condividi solo le singole consegne di cui hai davvero bisogno.",
+      "outsidersHint": "Le consegne provengono spesso da persone esterne all’organizzazione che non sanno nulla dell’accesso Claude. Condividi solo le singole consegne di cui hai davvero bisogno.",
       "assignments": "Consegne",
       "noneSelected": "Nessuna consegna scelta",
       "assignmentsHelp": "Sono visibili solo le consegne scelte; volutamente non esiste l’opzione «tutte».",
       "required": "Scegli almeno una consegna.",
       "maskHelp": "Sostituisce i nomi noti in denominazioni, nomi dei file e testo."
     },
+    "lockedAlways": "Sempre",
+    "lockedOff": "Disattivato",
+    "anyTagHelp": "Senza scelta: tutti i tag.",
+    "noRelease": "Ancora niente condiviso. Claude non vede nulla in questo ambito finché non scegli qualcosa.",
+    "allHelp": "Altrimenti condividi qui sotto singoli elementi. Senza scelta tutto resta nascosto.",
+    "narrowAll": "Restringere ancora (vale per tutto quanto sopra):",
+    "noTags": "Nessun tag disponibile",
+    "submissionSource": "Casella di consegna: solo dalle consegne scelte in Consegne: {names}",
+    "submissionSourceNone": "Casella di consegna: nessuna consegna scelta – questa fonte non fornisce nulla. Scegli le consegne nell’area Consegne.",
     "cloudImports": {
       "statusBlocked": "Importazioni cloud: bloccate. Le foto e i file importati da Google, Microsoft, Dropbox o WebDAV non vengono trasmessi a Claude.",
       "statusReleased": "Importazioni cloud: Microsoft, Dropbox e WebDAV consentiti. Le importazioni Google non sono mai incluse.",
       "release": "Consenti importazioni cloud (Microsoft, Dropbox, WebDAV) – le importazioni Google non sono mai incluse",
       "releaseHelp": "Predefinito: bloccate. Consentirle amplia la connessione (conferma necessaria, e-mail di avviso).",
-      "warning": "Attenzione: le foto e i file importati possono contenere dati personali di terzi. Consentili solo se l’associazione è d’accordo.",
+      "warning": "Attenzione: le foto e i file importati possono contenere dati personali di terzi. Consentili solo se l’organizzazione è d’accordo.",
       "googleWarning": "Google Drive e Google Foto non vengono mai trasmessi a Claude: le condizioni API di Google («Limited Use») limitano la trasmissione a servizi di IA."
     }
   },
@@ -186,34 +215,23 @@
     "title": "Collega Claude",
     "titleEdit": "Modifica il collegamento",
     "stepsLabel": "Passaggi",
-    "steps": {
-      "name": "Nome e scadenza",
-      "areas": "Ambiti",
-      "filters": "Filtri",
-      "summary": "Riepilogo"
-    },
     "name": {
       "label": "Nome del collegamento",
-      "help": "Per riconoscerlo, ad es. «Verbali del comitato»."
+      "help": "Per riconoscerla nella tua lista e in Claude."
     },
     "expiry": {
       "label": "Valido per",
       "labelEdit": "Nuova durata da oggi",
       "keep": "Invariata",
       "days": "{count, plural, one {# giorno} other {# giorni}}",
-      "help": "Dopo, il collegamento va creato di nuovo. Al massimo {max} giorni (stabilito dall'organizzazione)."
-    },
-    "areas": {
-      "help": "Scegli cosa può leggere Claude. Tutto il resto resta disattivato.",
-      "none": "Nessun ambito scelto."
+      "help": "Dopo, il collegamento va creato di nuovo. Al massimo {max} giorni (stabilito dall'organizzazione).",
+      "hint": "Valida fino al {date}. Dopo dovrai creare di nuovo la connessione. Al massimo {max} giorni (stabilito dalla tua organizzazione).",
+      "hintKeep": "Resta valida fino al {date}. Una nuova durata conta da oggi, al massimo {max} giorni (stabilito dalla tua organizzazione)."
     },
     "optionsFailed": "Non è stato possibile caricare gli elenchi di selezione.",
     "notice": "Trasmetti questi dati al tuo account Claude. hocX non ha alcuna influenza su ciò che vi succede. Condividi solo ciò che ti serve per il tuo lavoro nell'organizzazione.",
     "consent": "Ho letto l'avviso e condivido questi dati con il mio account Claude.",
     "stepUpHint": "Per crearlo confermi ancora una volta il tuo accesso.",
-    "done": {
-      "title": "Ora collega in Claude"
-    },
     "actions": {
       "cancel": "Annulla",
       "back": "Indietro",
@@ -226,17 +244,170 @@
       "created": "Collegamento «{name}» creato",
       "updated": "Collegamento «{name}» salvato",
       "failed": "Non è stato possibile salvare il collegamento."
+    },
+    "subtitle": "Claude legge dati selezionati da hocX, in sola lettura.",
+    "subtitleEdit": "{name} · valida fino al {date}",
+    "stepOf": "Passo {step} di {total}",
+    "progressLabel": "Avanzamento",
+    "railNote": "Claude può solo leggere. Finanze, multe e bozze non sono mai incluse.",
+    "stepUpReason": "Una connessione a Claude condivide dati. Conferma quindi brevemente che sei tu.",
+    "flow": {
+      "purpose": "Scopo e durata",
+      "areas": "Ambiti",
+      "filters": "Restringere",
+      "review": "Verificare e condividere",
+      "reviewEdit": "Verificare e salvare",
+      "connect": "Collegare in Claude"
+    },
+    "detail": {
+      "noName": "Ancora senza nome",
+      "noAreas": "Ancora niente scelto",
+      "filters": "Filtri per ambito",
+      "filtersSet": "Filtri impostati",
+      "filtersIncomplete": "Ancora incompleto",
+      "review": "Confermare l'avviso",
+      "reviewEdit": "Salvare le modifiche",
+      "connect": "Incollare l'indirizzo in Claude"
+    },
+    "heads": {
+      "purpose": {
+        "title": "A cosa serve la connessione?",
+        "lead": "Un modello preseleziona gli ambiti adatti. Poi dai un nome alla connessione e stabilisci per quanto tempo vale."
+      },
+      "areas": {
+        "title": "Cosa può leggere Claude?",
+        "lead": "Scegli solo ciò che ti serve per questo compito. Tutto il resto resta escluso."
+      },
+      "filters": {
+        "title": "Restringere",
+        "lead": "Di base Claude non vede nulla. Condividi esplicitamente per ogni ambito cosa può leggere Claude. L'anteprima mostra subito quanto è."
+      },
+      "review": {
+        "title": "Verificare e condividere",
+        "lead": "Ecco cosa trasmette questa connessione a Claude. Con «Modifica» torni indietro."
+      },
+      "reviewEdit": {
+        "title": "Verificare e salvare",
+        "lead": "Ecco cosa trasmette questa connessione a Claude. Con «Modifica» torni indietro."
+      },
+      "connect": {
+        "title": "Collegare in Claude",
+        "lead": "La connessione è pronta per 30 minuti. In questo tempo aggiungi l'indirizzo in Claude."
+      },
+      "connected": {
+        "title": "Collegato",
+        "lead": "La connessione è attiva. Puoi modificarla o revocarla in qualsiasi momento."
+      }
+    },
+    "presets": {
+      "legend": "Per cosa ti serve Claude?",
+      "help": "Il modello preseleziona gli ambiti adatti. Cosa vede Claude lo condividi esplicitamente nel passo «Restringere».",
+      "summary": {
+        "label": "Riassumere i verbali",
+        "description": "Trovare decisioni e compiti, preparare le riunioni.",
+        "name": "Verbali"
+      },
+      "camp": {
+        "label": "Pianificare un campo",
+        "description": "Appuntamenti, compiti e documenti per un campo.",
+        "name": "Pianificazione campo"
+      },
+      "report": {
+        "label": "Scrivere il rapporto annuale",
+        "description": "Verbali, appuntamenti e foto selezionate.",
+        "name": "Rapporto annuale {year}"
+      },
+      "custom": {
+        "label": "Scelta personale",
+        "description": "Scegli tu tutti gli ambiti."
+      }
+    },
+    "areaCards": {
+      "protocols": "Verbali conclusi come testo. Mai le bozze.",
+      "events": "Ora, luogo e descrizione, senza elenchi di persone.",
+      "todos": "Compiti aperti e svolti, senza multe.",
+      "files": "Testo dei documenti (PDF, Word), mai il file originale.",
+      "photos": "Ridotte (1024 px), senza posizione e dati della fotocamera. Con evento, ricerca per evento.",
+      "submissions": "Consegne scelte singolarmente dalla casella di consegna."
+    },
+    "areaWarnings": {
+      "photos": "Può mostrare bambini e giovani",
+      "submissions": "Contenuti spesso di persone esterne"
+    },
+    "areasLocked": "{count, plural, one {{areas} non è abilitato per Claude dalla tua organizzazione oppure non hai diritti di lettura.} other {{areas} non sono abilitati per Claude dalla tua organizzazione oppure non hai diritti di lettura.}}",
+    "blocked": {
+      "name": "Dai un nome alla connessione.",
+      "areas": "Scegli almeno un ambito.",
+      "range": "La data di fine per {area} è prima della data di inizio.",
+      "submissions": "Scegli almeno una consegna in Consegne.",
+      "consent": "Conferma prima l'avviso.",
+      "noRelease": "Scegli in {area} cosa può vedere Claude, oppure togli l'ambito."
+    },
+    "review": {
+      "name": "Nome",
+      "valid": "Validità",
+      "access": "Accesso",
+      "readOnly": "Sola lettura",
+      "edit": "Modifica",
+      "editAria": "Modifica {area}",
+      "validValue": "{count, plural, one {# giorno} other {# giorni}}, fino al {date}",
+      "validKeep": "Invariata, fino al {date}"
+    },
+    "connect": {
+      "waitingTitle": "In attesa di Claude.",
+      "waitingText": "Questa pagina se ne accorge da sola quando sei collegato.",
+      "remaining": "Ancora {time}",
+      "connectedTitle": "Collegato.",
+      "connectedText": "Claude ora può leggere i dati condivisi. Chiedi per esempio a Claude: «Riassumi le ultime tre riunioni dei capi.»",
+      "expired": "Il tempo è scaduto. Prepara di nuovo la connessione e poi aggiungi l'indirizzo in Claude.",
+      "prepare": "Preparare di nuovo",
+      "urlLabel": "Indirizzo del connettore",
+      "urlHelp": "Lo stesso indirizzo per tutti. Ciò che vede Claude lo stabilisce la tua connessione.",
+      "copy": "Copia",
+      "copyDone": "Copiato",
+      "copied": "Indirizzo copiato",
+      "noConnector": "L'accesso a Claude non è ancora configurato su questo server.",
+      "teamHint": "Negli account Claude Team ed Enterprise il connettore lo aggiunge una persona con il ruolo Owner.",
+      "steps": {
+        "1": {
+          "title": "Aprire i connettori in Claude",
+          "text": "claude.ai o l'app: Impostazioni › Connettori."
+        },
+        "2": {
+          "title": "Aggiungere un connettore personalizzato",
+          "text": "Scegli «Aggiungi connettore personalizzato» e incolla l'indirizzo qui sopra."
+        },
+        "3": {
+          "title": "Confermare in hocX",
+          "text": "Claude apre hocX. Accedi e conferma con «Collega»."
+        },
+        "4": {
+          "title": "Chiedere a Claude",
+          "text": "Poi Claude legge i dati condivisi, in sola lettura."
+        }
+      }
+    },
+    "preview": {
+      "title": "Cosa vedrebbe Claude",
+      "empty": "Nessun ambito scelto. Claude non vede nulla.",
+      "never": "Mai incluso",
+      "neverItems": {
+        "finance": "Finanze e multe",
+        "drafts": "Bozze di verbali",
+        "cloud": "Importazioni cloud",
+        "write": "Scrivere ed eliminare"
+      },
+      "line": "Claude vedrebbe: <strong>{counts}</strong>",
+      "announce": "Claude vedrebbe: {counts}",
+      "nothing": "niente",
+      "counting": "conteggio …"
     }
   },
   "preview": {
     "title": "Cosa vedrebbe Claude",
-    "loading": "Calcolo dell'anteprima …",
     "failed": "Non è stato possibile calcolare l'anteprima.",
     "protocols": "{count, plural, =0 {Nessun verbale} one {{formatted} verbale} other {{formatted} verbali}}",
     "photos": "{count, plural, =0 {Nessuna foto} one {{formatted} foto} other {{formatted} foto}}",
-    "photosOriginals": "(anche come originale)",
-    "photosReduced": "(ridotte)",
-    "sample": "Esempio: {title}",
     "files": "{count, plural, =0 {Nessun file} one {{formatted} file} other {{formatted} file}}",
     "submissions": "{count, plural, =0 {Nessuna consegna} one {{formatted} consegna} other {{formatted} consegne}}",
     "todos": "{count, plural, =0 {Nessun compito} one {{formatted} compito} other {{formatted} compiti}}",
@@ -269,14 +440,18 @@
       "ok": "Fornito",
       "denied": "Rifiutato",
       "limited": "Limite raggiunto",
-      "error": "Errore"
+      "error": "Errore",
+      "expired": "Scaduto (inutilizzato, riaccreditato)"
     },
     "tools": {
       "hocx_overview": "Panoramica",
       "photos_search": "Cerca foto",
       "photos_list_albums": "Elenca album",
       "photo_get_image": "Carica foto",
-      "photo_get_original": "Carica originale",
+      "photo_get_original": "Visualizza originale",
+      "photo_get_original_file": "Link di download del file originale",
+      "photo_original_download": "File originale scaricato",
+      "photo_original_link": "Link di download del file originale",
       "protocols_list": "Elenca verbali",
       "protocol_get": "Leggi verbale",
       "todos_list": "Elencare compiti",
@@ -295,7 +470,7 @@
       "invalid_arguments": "Dati non validi",
       "platform_disabled": "Disattivato su tutta la piattaforma",
       "feature_not_booked": "Non incluso nell’abbonamento",
-      "tenant_disabled": "Disattivato dal club",
+      "tenant_disabled": "Disattivato dall'organizzazione",
       "user_blocked": "Membro bloccato",
       "user_not_allowed": "Membro non abilitato",
       "area_not_in_connection": "Ambito non incluso nella connessione",
@@ -313,9 +488,13 @@
       "images_per_day": "Immagini al giorno",
       "originals_per_day": "Originali al giorno",
       "text_chars_per_day": "Quantità di testo al giorno",
-      "busy": "Sovraccarico",
       "limiter_unavailable": "Controllo dei limiti non disponibile",
-      "internal": "Errore interno"
+      "internal": "Errore interno",
+      "link_expired": "Link scaduto",
+      "link_used": "Link già usato",
+      "original_format_unsupported": "Formato senza file originale invariato",
+      "file_too_large": "File troppo grande",
+      "busy": "Sovraccarico"
     }
   },
   "user": {
@@ -358,7 +537,8 @@
       "edit": "Modifica o prolunga",
       "log": "Vedi accessi",
       "revoke": "Revoca",
-      "prepare": "Ricollega"
+      "prepare": "Ricollega",
+      "narrow": "Restringere adesso"
     },
     "revokeConfirm": {
       "title": "Revocare il collegamento?",
@@ -370,7 +550,8 @@
       "failed": "Non ha funzionato.",
       "prepared": "«{name}» è pronto per il collegamento per 30 minuti"
     },
-    "docsLink": "Guida"
+    "docsLink": "Guida",
+    "wideOpen": "{count, plural, one {Molto aperto: {areas} condivide tutto. Restringere adesso?} other {Molto aperti: {areas} condividono tutto. Restringere adesso?}}"
   },
   "tenant": {
     "eyebrow": "Assistente IA",
@@ -388,8 +569,8 @@
       "help": "Limite per tutti i collegamenti. Al suo interno i membri scelgono cosa vede il loro Claude.",
       "photosHint": "Le foto possono mostrare bambini e giovani. Consenti le foto solo se i consensi sono chiariti.",
       "originals": "Anche originali a piena risoluzione",
-      "originalsHelp": "Senza luogo, numero di serie e proprietario. I membri lo attivano inoltre per ogni collegamento.",
-      "submissionsHint": "Le consegne contengono invii di persone esterne all’associazione. I membri possono condividerle solo singolarmente."
+      "originalsHelp": "Senza luogo, numero di serie e proprietario; anche come file originale invariato tramite un link di download monouso. I membri lo attivano inoltre per ogni collegamento.",
+      "submissionsHint": "Le consegne contengono invii di persone esterne all’organizzazione. I membri possono condividerle solo singolarmente."
     },
     "rules": {
       "title": "Regole",
@@ -569,20 +750,13 @@
   },
   "consent": {
     "title": "Collegare Claude con hocX",
-    "subtitle": "{client} vorrebbe accedere in lettura, a tuo nome, ai dati di {tenant}.",
     "loading": "Verifica della richiesta …",
-    "redirectLabel": "Dopo la conferma, inoltro a",
     "chooseConnection": "Quale collegamento?",
-    "grant": "Claude ottiene l'accesso in lettura secondo il collegamento <strong>{name}</strong>:",
-    "expires": "Valido fino al {date}. Puoi revocare il collegamento in qualsiasi momento in «Il mio profilo › Collegamenti».",
-    "expiresUnknown": "Puoi revocare il collegamento in qualsiasi momento in «Il mio profilo › Collegamenti».",
-    "notice": "Trasmetti questi dati al tuo account Claude. hocX non ha alcuna influenza su ciò che vi succede.",
-    "readOnly": "Claude non può modificare né eliminare nulla in hocX e non vede né finanze né multe.",
     "approve": "Collega",
-    "approving": "Collegamento in corso …",
+    "approving": "Collegamento …",
     "deny": "Annulla",
     "toConnections": "Ai collegamenti",
-    "redirectInvalid": "L'inoltro non corrisponde alla richiesta ed è stato fermato.",
+    "redirectInvalid": "Il reindirizzamento non corrisponde alla richiesta. Per sicurezza non è stato collegato nulla.",
     "errors": {
       "invalid_request": "Questa richiesta non è valida. Riavvia il collegamento in Claude.",
       "claude_consent_not_found": "Questa richiesta è scaduta o è già stata usata. Riavvia il collegamento in Claude.",
@@ -591,16 +765,46 @@
       "failed": "Non ha funzionato. Riprova."
     },
     "reasons": {
-      "no_pending_connection": "Non hai alcun collegamento preparato. Crealo prima in hocX in «Il mio profilo › Collegamenti» e poi riavvia il collegamento in Claude.",
-      "feature_not_booked": "L'accesso Claude non è incluso nell'abbonamento dell'organizzazione.",
+      "no_pending_connection": "Creala prima in hocX in «Il mio profilo › Connessioni». Poi riavvia il collegamento in Claude.",
+      "feature_not_booked": "L'accesso a Claude non è incluso nell'abbonamento della tua organizzazione.",
       "platform_disabled": "L'accesso Claude è attualmente disattivato per tutti.",
-      "tenant_disabled": "La tua organizzazione non ha attivato l'accesso Claude.",
+      "tenant_disabled": "La tua organizzazione non ha attivato l'accesso a Claude.",
       "user_blocked": "L'accesso Claude è bloccato per te.",
       "user_not_allowed": "L'accesso Claude non è attivato per te.",
       "no_readable_area": "Non hai diritti di lettura in nessun ambito condiviso.",
       "connector_not_configured": "L'accesso Claude non è ancora configurato su questo server.",
       "other": "Il collegamento al momento non è possibile."
-    }
+    },
+    "stepUpReason": "Una connessione a Claude condivide dati. Conferma quindi brevemente che sei tu.",
+    "leadRich": "{client} vorrebbe leggere, a tuo nome, dati di <strong>{tenant}</strong>.",
+    "signedInAs": "Accesso come <strong>{email}</strong>",
+    "promises": {
+      "readOnly": {
+        "title": "Solo lettura",
+        "text": "Claude non modifica né elimina nulla"
+      },
+      "noFinance": {
+        "title": "Niente finanze",
+        "text": "Cassa e multe restano private"
+      },
+      "revoke": {
+        "title": "Terminare in qualsiasi momento",
+        "text": "In «Il mio profilo»"
+      }
+    },
+    "detailLabel": "Cosa può leggere Claude",
+    "connectionLabel": "Connessione",
+    "validUntil": "Valida fino al {date}",
+    "revokeHint": "Revocabile in qualsiasi momento in «Il mio profilo › Connessioni».",
+    "info": "Ciò che Claude legge finisce poi nel tuo account Claude. hocX non può influire su ciò che vi succede.",
+    "redirectNext": "Poi si prosegue verso",
+    "stoppedTitle": "Reindirizzamento fermato",
+    "noPendingTitle": "Nessuna connessione ancora preparata",
+    "unavailableTitle": "Il collegamento non è possibile",
+    "prepare": "Preparare una connessione",
+    "backToClaude": "Torna a Claude",
+    "expiredTitle": "Richiesta scaduta",
+    "errorTitle": "Non ha funzionato"
   },
   "restrictions": {
     "user": {

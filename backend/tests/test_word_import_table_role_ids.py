@@ -23,6 +23,7 @@ def test_analysis_decodes_list_uuid(monkeypatch, endpoint):
     resolver = Mock(return_value={public_id: 42})
     monkeypatch.setattr(routes.public_id_service, "resolve_internal_ids", resolver)
     monkeypatch.setattr(routes, "require_permission", lambda user, permission: None)
+    monkeypatch.setattr(routes, "_ensure_dpa", lambda db, user: None)  # Einrichtung 1.11: AVV-Sperre braucht eine echte DB
     monkeypatch.setattr(routes, "_encode_analysis", lambda db, analysis: analysis)
 
     def analyze(db, **kwargs):

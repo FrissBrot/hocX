@@ -1,0 +1,60 @@
+{
+  "_hinweis": "Begriffsliste für sichtbare Texte (scripts/check-terminology.py, CI und Pre-Commit). Nutzer-Entscheid 1.11: Organisation statt Verein. terms: je Locale reguläre Ausdrücke (ohne Rücksicht auf Gross-/Kleinschreibung, mit Wortgrenzen) und empfohlener Ersatz - nur eindeutige Begriffe, keine Fehlalarme. exceptions.keys: Dateien (Glob) und Schlüssel/Zeilen (Glob), die nicht geprüft werden (Rechtstexte). exceptions.phrases: Wendungen, die vor der Prüfung entfernt werden (Beispiele für Jugendverbände, Eigennamen).",
+  "terms": {
+    "de": [
+      {
+        "pattern": "\\b\\w*?verein(?:s\\w*|e[ns]?)?\\b",
+        "replacement": "Organisation (deiner/Ihrer Organisation, Organisations-Admin, Organisationen …)"
+      }
+    ],
+    "en": [
+      {
+        "pattern": "\\bclubs?\\b",
+        "replacement": "organisation"
+      }
+    ],
+    "fr": [
+      {
+        "pattern": "\\bsociétés?\\b",
+        "replacement": "organisation"
+      }
+    ],
+    "it": [
+      {
+        "pattern": "\\bsociet[àa]\\b",
+        "replacement": "organizzazione"
+      }
+    ]
+  },
+  "exceptions": {
+    "keys": [
+      {
+        "file": "frontend/messages/*/legal.json",
+        "keys": [
+          "privacy.*",
+          "terms.*"
+        ],
+        "_grund": "Rechtstexte: nur nach fachlicher Prüfung ändern"
+      },
+      {
+        "file": "frontend/messages/*/search.json",
+        "keys": [
+          "keywords.*",
+          "settingEntries.*.keywords"
+        ],
+        "_grund": "Suchbegriffe (nicht angezeigt): alte Begriffe sollen weiter Treffer finden"
+      },
+      {
+        "file": "frontend/messages/*/tenantSettings.json",
+        "keys": [
+          "searchSynonyms.builtinIntro",
+          "externalSources.hitobito.guide.validity"
+        ],
+        "_grund": "Vereinsleben als Synonym-Beispiel; hitobito-Austritt aus dem Verband"
+      }
+    ],
+    "phrases": [
+      "Scharjahr (Jugendverband)"
+    ]
+  }
+}

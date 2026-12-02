@@ -57,9 +57,7 @@ function renderPage() {
 }
 
 async function setPassword(value = PASSWORD) {
-  const [password, repeat] = await screen.findAllByLabelText(/^(Neues Passwort|Passwort wiederholen)$/);
-  fireEvent.change(password, { target: { value } });
-  fireEvent.change(repeat, { target: { value } });
+  fireEvent.change(await screen.findByLabelText("Neues Passwort", { selector: "input" }), { target: { value } });
 }
 
 it("reads the token from the fragment, removes it from the address bar and sends it only in the body", async () => {
@@ -71,23 +69,22 @@ it("reads the token from the fragment, removes it from the address bar and sends
   expect(screen.getByText("Zweiter Faktor")).toBeInTheDocument();
 });
 
-it("shows the live strength and enables saving only for a strong, repeated password", async () => {
+it("shows the live strength and enables saving only for a strong password (one field with «Anzeigen»)", async () => {
   renderPage();
-  const [password, repeat] = await screen.findAllByLabelText(/^(Neues Passwort|Passwort wiederholen)$/);
+  const password = await screen.findByLabelText("Neues Passwort", { selector: "input" });
+  expect(password).toHaveFocus();
+  expect(screen.queryByLabelText("Passwort wiederholen")).not.toBeInTheDocument();
   const submit = screen.getByRole("button", { name: "Passwort festlegen" });
   fireEvent.change(password, { target: { value: "kurz" } });
   expect(screen.getByText("Zu kurz")).toBeInTheDocument();
   // Name der Person drückt die Bewertung auf «Schwach»
   fireEvent.change(password, { target: { value: "NeuPerson-2026!" } });
-  fireEvent.change(repeat, { target: { value: "NeuPerson-2026!" } });
   expect(screen.getByText("Schwach")).toBeInTheDocument();
   expect(screen.getByText(/leicht zu erraten/)).toBeInTheDocument();
   expect(submit).toBeDisabled();
   fireEvent.change(password, { target: { value: PASSWORD } });
-  fireEvent.change(repeat, { target: { value: `${PASSWORD}x` } });
-  expect(screen.getByText("Die Passwörter stimmen nicht überein.")).toBeInTheDocument();
-  expect(submit).toBeDisabled();
-  fireEvent.change(repeat, { target: { value: PASSWORD } });
+  fireEvent.click(screen.getByRole("button", { name: "Anzeigen" }));
+  expect(password).toHaveAttribute("type", "text");
   expect(screen.getByText("Sehr stark")).toBeInTheDocument();
   expect(submit).toBeEnabled();
   fireEvent.click(submit);
@@ -105,7 +102,21 @@ it("offers «Später einrichten» without obligation and logs in after confirmin
   expect(api).toHaveBeenCalledWith("/api/auth/mfa/setup/skip", { method: "POST", body: JSON.stringify({ ticket: "ticket-1" }) });
   expect(screen.getByText("Nicht eingerichtet")).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Zu hocX" }));
-  expect(replace).toHaveBeenCalledWith("/");
+  await waitFor(() => expect(replace).toHaveBeenCalledWith("/"));
+});
+
+it("opens the setup wizard after the invitation while the welcome is pending (Einrichtung 1.11)", async () => {
+  const base = api.getMockImplementation()!;
+  api.mockImplementation((url: string, init?: unknown) =>
+    url === "/api/setup/summary" ? Promise.resolve({ mode: "card", welcome_pending: true }) : base(url, init)
+  );
+  renderPage();
+  await setPassword();
+  fireEvent.click(screen.getByRole("button", { name: "Passwort festlegen" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Später einrichten" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Überspringen" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Zu hocX" }));
+  await waitFor(() => expect(replace).toHaveBeenCalledWith("/setup"));
 });
 
 it("hides «Später einrichten» when MFA is mandatory and sets up the authenticator app", async () => {
@@ -139,7 +150,7 @@ it("shows an invalid invitation without a token", async () => {
 it("keeps the token under React StrictMode (effects run twice in development)", async () => {
   render(<StrictMode><ConfirmProvider><SetPasswordPage /></ConfirmProvider></StrictMode>);
   expect(await screen.findByRole("heading", { name: "Konto einrichten" })).toBeInTheDocument();
-  expect(await screen.findAllByLabelText(/^(Neues Passwort|Passwort wiederholen)$/)).toHaveLength(2);
+  expect(await screen.findAllByLabelText("Neues Passwort", { selector: "input" })).toHaveLength(1);
   expect(screen.queryByRole("heading", { name: "Einladung ungültig" })).not.toBeInTheDocument();
   expect(window.location.hash).toBe("");
 });
@@ -158,10 +169,30 @@ it("ends a password reset at the login without a second step", async () => {
       ? { purpose: "password_reset", display_name: "Neu Person", email: "neu@example.com", tenant_name: "Pfadi Test" }
       : { purpose: "password_reset", mfa: null, mfa_required: null }));
   renderPage();
-  await setPassword();
-  fireEvent.click(screen.getByRole("button", { name: "Passwort speichern" }));
+  // Reset (Design «hocX Anmeldung»): ein Feld mit «Anzeigen» statt Wiederholen
+  const password = await screen.findByLabelText("Neues Passwort", { selector: "input" });
+  expect(screen.queryByLabelText("Passwort wiederholen")).not.toBeInTheDocument();
+  expect(screen.getByText("Für Neu Person (neu@example.com)")).toBeInTheDocument();
+  expect(password).toHaveAttribute("autocomplete", "new-password");
+  const submit = screen.getByRole("button", { name: "Passwort speichern" });
+  fireEvent.change(password, { target: { value: "kurz" } });
+  expect(submit).toBeDisabled();
+  fireEvent.change(password, { target: { value: PASSWORD } });
+  fireEvent.click(screen.getByRole("button", { name: "Anzeigen" }));
+  expect(password).toHaveAttribute("type", "text");
+  fireEvent.click(submit);
   expect(await screen.findByText(/Dein Passwort ist geändert/)).toBeInTheDocument();
+  expect(api).toHaveBeenCalledWith("/api/auth/account-link/complete", { method: "POST", body: JSON.stringify({ token: "abc123", password: PASSWORD }) });
   expect(screen.queryByText("Zweiter Faktor")).not.toBeInTheDocument();
+  await waitFor(() => expect(screen.getByRole("heading", { name: "Neues Passwort" })).toHaveFocus());
+});
+
+it("shows an expired reset link with a way to request a new one", async () => {
+  window.history.replaceState(null, "", "/auth/set-password#token=abc123");
+  api.mockRejectedValue(new ApiError("invalid", "backend", 404, { code: "link_invalid", message: "invalid" }));
+  renderPage();
+  expect(await screen.findByRole("heading", { name: "Link ungültig" })).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Neuen Link anfordern" })).toHaveAttribute("href", "/auth/forgot-password");
 });
 
 it("Einladung an eine schon vergebene Adresse: klare Meldung vor der Passwort-Eingabe (1.10)", async () => {

@@ -5,6 +5,8 @@ import { useTranslations } from "next-intl";
 
 import { ApiError } from "@/lib/api/client";
 
+import { HITOBITO_ERRORS, HITOBITO_PROVIDER } from "./hitobito/hitobito-shared";
+
 // Gemeinsame Typen, Konstanten und kleine Bausteine der Seite «Externe Quellen»
 // (external-sources-settings.tsx, -connect.tsx, -dialogs.tsx). Design 2026-11-30.
 
@@ -18,7 +20,7 @@ export type ExternalProvider = {
   max_interval_minutes: number;
 };
 
-export type AuthMode = "once" | "stored" | "file" | "none";
+export type AuthMode = "once" | "stored" | "file" | "none" | "token";
 
 /** Einstellung einer Feiertags-Verbindung (OpenHolidays, backend HolidayConfigIn). */
 export type HolidayConfig = {
@@ -31,6 +33,19 @@ export type HolidayConfig = {
   bank: boolean;
   mode: "info" | "events";
   language: string | null;
+};
+
+/** Nur hitobito (Mitglieder): Instanz, Ebene, Auswahl und Zähler (backend PeopleStatusRead). */
+export type PeopleStatus = {
+  instance: string;
+  layer_group_id: string | null;
+  layer_name: string | null;
+  group_ids: string[];
+  role_types: string[];
+  linked: number;
+  ignored: number;
+  pending: number;
+  conflicts: number;
 };
 
 export type ExternalSource = {
@@ -72,6 +87,8 @@ export type ExternalConnection = {
   holiday_config?: HolidayConfig | null;
   event_count?: number | null;
   modified_event_count?: number | null;
+  /** Nur hitobito: Ebene, Auswahl und Zähler */
+  people?: PeopleStatus | null;
 };
 
 /** Nächster Eintrag einer Verbindung (GET /api/integrations/connections/{id}/upcoming, heute nur
@@ -84,7 +101,7 @@ export type ErrorText = (error: unknown, fallback: string) => string;
 
 /** Was ein Anbieter nach hocX bringt: Aktivitäten (Zeitmarker für Fotos) oder Termine. Die Seite
  * gliedert die Verbindungen danach in eigene Tabellen. */
-export type ProviderKind = "activities" | "events";
+export type ProviderKind = "activities" | "events" | "members";
 
 /** Anbieter mit eigener Oberfläche (Texte unter `providers.<key>`). Ein weiterer Anbieter kommt hier,
  * in den Übersetzungen und mit eigenen Schritten im Verbinden-Ablauf dazu
@@ -92,9 +109,10 @@ export type ProviderKind = "activities" | "events";
 export const PROVIDER_UI: Record<string, { kind: ProviderKind }> = {
   ecamp3: { kind: "activities" },
   openholidays: { kind: "events" },
+  hitobito: { kind: "members" },
 };
 export const KNOWN_PROVIDERS = new Set(Object.keys(PROVIDER_UI));
-export const PROVIDER_KINDS: ProviderKind[] = ["activities", "events"];
+export const PROVIDER_KINDS: ProviderKind[] = ["members", "activities", "events"];
 
 export function kindOf(provider: string): ProviderKind | null {
   return PROVIDER_UI[provider]?.kind ?? null;
@@ -157,7 +175,8 @@ export function connectionState(connection: ExternalConnection, providerEnabled:
 export function useConnectionErrorText(): (provider: string, code: string | null) => string {
   const t = useTranslations("tenantSettings.externalSources");
   return (provider, code) => (code && provider === HOLIDAY_PROVIDER && HOLIDAY_ERRORS.has(code) ? t(`holidays.errors.${code}`)
-    : code && KNOWN_ERRORS.has(code) ? t(`errors.${code}`) : t("errors.unknown"));
+    : code && provider === HITOBITO_PROVIDER && HITOBITO_ERRORS.has(code) ? t(`hitobito.errors.${code}`)
+      : code && KNOWN_ERRORS.has(code) ? t(`errors.${code}`) : t("errors.unknown"));
 }
 
 export function errorCodeOf(error: unknown): string | null {

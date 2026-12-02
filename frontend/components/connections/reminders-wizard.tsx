@@ -1,14 +1,14 @@
 "use client";
 
-import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
+import { FormEvent, useCallback, useEffect, useId, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { RemindersGuide } from "@/components/connections/setup-guides";
 import { TagFilterField } from "@/components/connections/tag-filter-field";
+import { ProfileIcon, type ProfileIconName } from "@/components/profile/profile-icons";
 import { TotpQrCode } from "@/components/security/totp-qr-code";
 import { CopyField } from "@/components/ui/copy-field";
 import { Modal } from "@/components/ui/modal";
-import { Select } from "@/components/ui/select";
 import { StatusBanner } from "@/components/ui/status-banner";
 import { useToast } from "@/contexts/toast-context";
 import {
@@ -17,6 +17,7 @@ import {
   createCalDavConnection,
   detectDevice,
   fetchCalDavConnection,
+  fetchedSinceSecret,
   isAppleMobile,
   previewCalDav,
   previewCalDavEvents,
@@ -24,15 +25,17 @@ import {
   type CalDavConnection,
   type CalDavCredentials,
   type CalDavDevice,
+  type CalDavWritePolicy,
 } from "@/lib/caldav";
 import { formatDateTime } from "@/lib/utils/format";
 
 const FORM_ID = "reminders-wizard-form";
 const POLL_MS = 4000;
 const DEVICES: CalDavDevice[] = ["iphone", "mac", "other"];
+const DEVICE_ICONS: Record<CalDavDevice, ProfileIconName> = { iphone: "phone", mac: "laptop", other: "android" };
 const NAME_MAX = 80;
 const STEPS = ["device", "content", "options", "setup"] as const;
-type Step = (typeof STEPS)[number];
+type Step = (typeof STEPS)[number] | "done";
 
 function validName(value: string): boolean {
   const length = value.trim().length;
@@ -41,14 +44,15 @@ function validName(value: string): boolean {
 
 /**
  * Assistent «Termine und Pendenzen auf dem Gerät» (1.10, Entscheid User 2026-11-30: ein Gerät = ein
- * Konto mit zwei Sammlungen):
- * 1. Gerät wählen (Name vorgeschlagen); «Weitere Möglichkeiten»: Abo-Link für Google/Outlook.
- * 2. Was erscheinen soll: Termine und/oder Pendenzen (beide vorausgewählt, mindestens eines).
+ * Konto mit zwei Sammlungen; 1.11 nach dem Design «hocX Profil Mobile»):
+ * 1. Gerät wählen (dieses Gerät vorgewählt, Name vorgeschlagen); «Weitere Möglichkeiten»: Abo-Link.
+ * 2. Was erscheinen soll: Termine und/oder Pendenzen als Karten, mit der Anzahl, die zurzeit passt.
  * 3. Optionen mit guten Standards (Termine: Tags, Ferien & Feiertage; Pendenzen: Umfang, Tags,
- *    Abhaken) - ohne Änderung einfach «Einrichten».
+ *    Abhaken - gesperrt mit Schloss, wenn der Verein es nicht erlaubt oder die Person nicht darf).
  * 4. Einrichten - Apple: Konfigurationsprofil (auf dem iPhone direkt, am Computer per QR-Code),
  *    «Andere» bzw. als Rückfall Server/Benutzer/Passwort zum Kopieren; bebilderte Anleitung je
  *    Gerät; «Verbindung erkannt», sobald das Gerät zum ersten Mal abruft.
+ * 5. Fertig: was jetzt wo erscheint (nach dem ersten Abruf).
  */
 export function RemindersWizard({
   open,
@@ -56,6 +60,7 @@ export function RemindersWizard({
   tagOptions,
   eventTagOptions = [],
   mfaActive = false,
+  writePolicy = null,
   resume = null,
   onClose,
   onCreated,
@@ -69,6 +74,8 @@ export function RemindersWizard({
   eventTagOptions?: string[];
   /** Konto nutzt einen zweiten Faktor bzw. der Verein verlangt ihn: Hinweis, wenn Abhaken an ist */
   mfaActive?: boolean;
+  /** Abhaken erlaubt / vom Verein gesperrt / ohne Berechtigung (null = unbekannt, Schalter wie bisher) */
+  writePolicy?: CalDavWritePolicy | null;
   /** Neues Passwort einer bestehenden Verbindung: direkt beim Einrichten beginnen */
   resume?: CalDavCredentials | null;
   onClose: () => void;
@@ -82,6 +89,7 @@ export function RemindersWizard({
   const showToast = useToast();
   const [step, setStep] = useState<Step>("device");
   const [device, setDevice] = useState<CalDavDevice>("iphone");
+  const [thisDevice, setThisDevice] = useState<CalDavDevice | null>(null);
   const [onAppleMobile, setOnAppleMobile] = useState(false);
   const [name, setName] = useState("");
   const [nameTouched, setNameTouched] = useState(false);
@@ -95,8 +103,12 @@ export function RemindersWizard({
   const [busy, setBusy] = useState(false);
   const [credentials, setCredentials] = useState<CalDavCredentials | null>(null);
   const [connection, setConnection] = useState<CalDavConnection | null>(null);
+  const [counts, setCounts] = useState<{ events: number | null; todos: number | null }>({ events: null, todos: null });
   const [origin, setOrigin] = useState("");
   const headingRef = useRef<HTMLHeadingElement | null>(null);
+  const stepChanged = useRef(false);
+  const baseId = useId();
+  const writeLocked = writePolicy === "blocked" || writePolicy === "no_permission";
 
   // Vorauswahl nach dem Gerät, auf dem die Seite läuft (erst im Browser bekannt)
   useEffect(() => {
@@ -104,8 +116,10 @@ export function RemindersWizard({
     const detected = detectDevice(navigator.userAgent, navigator.maxTouchPoints);
     setOrigin(window.location.origin);
     setOnAppleMobile(isAppleMobile(navigator.userAgent, navigator.maxTouchPoints));
+    stepChanged.current = false;
     setStep("device");
     setDevice(detected);
+    setThisDevice(detected);
     setName(tWizard(`defaultName.${detected}`));
     setNameTouched(false);
     setIncludeEvents(true);
@@ -131,14 +145,35 @@ export function RemindersWizard({
     if (!nameTouched) setName(tWizard(`defaultName.${next}`));
   }
 
-  // Fokus beim Schrittwechsel auf die Überschrift des Schritts (Tastatur, Screenreader)
+  function goTo(next: Step) {
+    stepChanged.current = true;
+    setStep(next);
+  }
+
+  // Fokus beim Schrittwechsel auf die Überschrift des Schritts (Tastatur, Screenreader). Beim Öffnen
+  // legt Modal den Fokus selbst in den Dialog.
   useEffect(() => {
-    if (step !== "device") headingRef.current?.focus();
+    if (stepChanged.current) headingRef.current?.focus();
   }, [step]);
 
-  // «Verbindung erkannt»: nachsehen, bis das Gerät zum ersten Mal abgerufen hat
+  // Schritt 2: wie viel mit den Standards zurzeit passt (nur Anzeige, ohne Antwort einfach ohne Zahl)
+  useEffect(() => {
+    if (!open || step !== "content") return;
+    let cancelled = false;
+    void Promise.all([
+      previewCalDavEvents([], false).then((result) => result.count).catch(() => null),
+      previewCalDav("mine", []).then((result) => result.count).catch(() => null),
+    ]).then(([events, todos]) => {
+      if (!cancelled) setCounts({ events, todos });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, step]);
+
+  // «Verbindung erkannt»: nachsehen, bis das Gerät mit dem aktuellen Passwort abgerufen hat
   const connectionId = connection?.id ?? null;
-  const detected = Boolean(connection?.last_accessed_at);
+  const detected = connection ? fetchedSinceSecret(connection) : false;
   useEffect(() => {
     if (!open || step !== "setup" || !connectionId || detected) return;
     const timer = setInterval(() => {
@@ -170,7 +205,7 @@ export function RemindersWizard({
         list_name: t("listName", { tenant: tenantName }),
         todo_scope: scope,
         filter_tags: includeTodos ? tags : [],
-        allow_complete: includeTodos && allowComplete,
+        allow_complete: includeTodos && allowComplete && !writeLocked,
         include_events: includeEvents,
         include_todos: includeTodos,
         event_list_name: t("eventListName", { tenant: tenantName }),
@@ -180,7 +215,7 @@ export function RemindersWizard({
       setCredentials(created);
       setConnection(created.connection);
       onCreated(created.connection);
-      setStep("setup");
+      goTo("setup");
     } catch (error) {
       showToast(error instanceof Error && error.message ? error.message : t("errors.failed"), "error");
     } finally {
@@ -190,8 +225,8 @@ export function RemindersWizard({
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    if (step === "device" && nameValid) setStep("content");
-    else if (step === "content" && contentValid) setStep("options");
+    if (step === "device" && nameValid) goTo("content");
+    else if (step === "content" && contentValid) goTo("options");
     else if (step === "options") void create();
   }
 
@@ -214,21 +249,31 @@ export function RemindersWizard({
   const back = step === "content" ? "device" : step === "options" ? "content" : null;
   const nextDisabled = busy || (step === "device" && !nameValid) || (step === "content" && !contentValid);
   const footer = (
-    <div className="modal-actions">
+    <div className="modal-actions reminders-wizard-actions">
       {step === "device" ? (
         <button type="button" className="button-ghost" onClick={onClose}>
           {tWizard("cancel")}
         </button>
       ) : null}
       {back ? (
-        <button type="button" className="button-ghost" onClick={() => setStep(back)}>
+        <button type="button" className="button-ghost" onClick={() => goTo(back)}>
           {tWizard("back")}
         </button>
       ) : null}
-      {step !== "setup" ? (
+      {step === "device" || step === "content" || step === "options" ? (
         <button type="submit" form={FORM_ID} className="button-primary" disabled={nextDisabled}>
           {step === "options" ? tWizard("setUp") : tWizard("create")}
         </button>
+      ) : step === "setup" ? (
+        detected ? (
+          <button type="button" className="button-primary" onClick={() => goTo("done")}>
+            {tWizard("create")}
+          </button>
+        ) : (
+          <button type="button" className="button-secondary" onClick={onClose}>
+            {tWizard("finishLater")}
+          </button>
+        )
       ) : (
         <button type="button" className="button-primary" onClick={onClose}>
           {tWizard("finish")}
@@ -237,24 +282,36 @@ export function RemindersWizard({
     </div>
   );
 
-  const stepIndex = STEPS.indexOf(step);
+  const stepIndex = step === "done" ? STEPS.length - 1 : STEPS.indexOf(step);
+  const deviceHeadingId = `${baseId}-device`;
   return (
     <Modal open={open} title={t("entry")} onClose={onClose} size="wide" className="reminders-wizard" footer={footer}>
-      {step !== "setup" ? (
+      {step !== "done" ? <WizardProgress step={stepIndex + 1} total={STEPS.length} label={tWizard("stepOf", { step: stepIndex + 1, total: STEPS.length })} /> : null}
+      {step === "device" || step === "content" || step === "options" ? (
         <form id={FORM_ID} className="reminders-wizard-body" onSubmit={submit} noValidate>
-          <p className="field-help reminders-wizard-step">{tWizard("stepOf", { step: stepIndex + 1, total: STEPS.length })}</p>
           {step === "device" ? (
             <div className="section-stack">
-              <p className="muted">{tWizard("intro")}</p>
-              <fieldset className="reminders-device-choice">
-                <legend className="field-label">{tWizard("deviceLabel")}</legend>
+              <div className="reminders-step-head">
+                <h3 id={deviceHeadingId} ref={headingRef} tabIndex={-1} className="reminders-wizard-heading">
+                  {tWizard("deviceLabel")}
+                </h3>
+                <p className="muted">{tWizard("deviceIntro")}</p>
+              </div>
+              <fieldset className="reminders-device-choice" aria-labelledby={deviceHeadingId}>
                 {DEVICES.map((item) => (
-                  <label key={item} className={`reminders-device${device === item ? " reminders-device-selected" : ""}`}>
-                    <input type="radio" name="reminders-device" value={item} checked={device === item} onChange={() => chooseDevice(item)} />
-                    <span className="reminders-device-text">
-                      <span className="reminders-device-title">{tWizard(`device.${item}.title`)}</span>
+                  <label key={item} className={`reminders-choice-card${device === item ? " reminders-choice-card-selected" : ""}`}>
+                    <input type="radio" className="visually-hidden" name="reminders-device" value={item} checked={device === item} onChange={() => chooseDevice(item)} />
+                    <span className="reminders-choice-icon" aria-hidden="true">
+                      <ProfileIcon name={DEVICE_ICONS[item]} size={20} />
+                    </span>
+                    <span className="reminders-choice-text">
+                      <span className="reminders-choice-title">
+                        {tWizard(`device.${item}.title`)}
+                        {thisDevice === item ? <span className="reminders-choice-badge">{tWizard("thisDevice")}</span> : null}
+                      </span>
                       <span className="field-help">{tWizard(`device.${item}.hint`)}</span>
                     </span>
+                    <span className="reminders-choice-mark reminders-choice-mark-radio" aria-hidden="true" />
                   </label>
                 ))}
               </fieldset>
@@ -270,6 +327,9 @@ export function RemindersWizard({
                 />
                 <span className="field-help">{tWizard("nameHelp")}</span>
               </label>
+              <WizardCallout tone="info" icon="info">
+                {tWizard("defaultsShort")}
+              </WizardCallout>
               {onUseSubscription ? (
                 <div className="reminders-more-ways">
                   <p className="field-label">{tWizard("moreWays.title")}</p>
@@ -284,24 +344,31 @@ export function RemindersWizard({
 
           {step === "content" ? (
             <div className="section-stack">
-              <h3 ref={headingRef} tabIndex={-1} className="reminders-wizard-heading">
-                {tWizard("contentTitle")}
-              </h3>
-              <fieldset className="share-metadata-fieldset reminders-content-choice">
-                <legend className="field-label">{tWizard("contentLabel")}</legend>
-                <WizardSwitch checked={includeEvents} onChange={setIncludeEvents} label={tWizard("content.events.title")} help={tWizard("content.events.hint")} />
-                <WizardSwitch checked={includeTodos} onChange={setIncludeTodos} label={tWizard("content.todos.title")} help={tWizard("content.todos.hint")} />
+              <div className="reminders-step-head">
+                <h3 ref={headingRef} tabIndex={-1} className="reminders-wizard-heading">
+                  {tWizard("contentTitle")}
+                </h3>
+                <p className="muted">{tWizard("contentText")}</p>
+              </div>
+              <fieldset className="reminders-content-choice">
+                <legend className="visually-hidden">{tWizard("contentLabel")}</legend>
+                <ChoiceCard checked={includeEvents} onChange={setIncludeEvents} icon="calendar" title={tWizard("content.events.title")} hint={tWizard("content.events.hint")} />
+                <ChoiceCard checked={includeTodos} onChange={setIncludeTodos} icon="check" title={tWizard("content.todos.title")} hint={tWizard("content.todos.hint")} />
               </fieldset>
-              {!contentValid ? <StatusBanner tone="warning" message={tWizard("contentRequired")} /> : null}
+              <p className={contentValid ? "field-help reminders-count" : "field-help reminders-count reminders-count-warning"} role="status" aria-live="polite">
+                {contentValid ? contentCount(tWizard, includeEvents ? counts.events : null, includeTodos ? counts.todos : null) : tWizard("contentRequired")}
+              </p>
             </div>
           ) : null}
 
           {step === "options" ? (
             <div className="section-stack">
-              <h3 ref={headingRef} tabIndex={-1} className="reminders-wizard-heading">
-                {tWizard("optionsTitle")}
-              </h3>
-              <p className="field-help">{tWizard("defaults")}</p>
+              <div className="reminders-step-head">
+                <h3 ref={headingRef} tabIndex={-1} className="reminders-wizard-heading">
+                  {tWizard("optionsTitle")}
+                </h3>
+                <p className="muted">{tWizard("optionsText")}</p>
+              </div>
               {includeEvents ? (
                 <fieldset className="share-metadata-fieldset reminders-options-group">
                   <legend className="field-label">{t("options.eventsTitle")}</legend>
@@ -313,16 +380,25 @@ export function RemindersWizard({
               {includeTodos ? (
                 <fieldset className="share-metadata-fieldset reminders-options-group">
                   <legend className="field-label">{t("options.todosTitle")}</legend>
-                  <label className="field-stack">
-                    <span className="field-label">{t("options.scope")}</span>
-                    <Select value={scope} onChange={(event) => setScope(event.target.value as "mine" | "all")}>
-                      <option value="mine">{t("options.scopeMine")}</option>
-                      <option value="all">{t("options.scopeAll")}</option>
-                    </Select>
-                  </label>
+                  <fieldset className="reminders-radio-list">
+                    <legend className="field-label">{t("options.scope")}</legend>
+                    {(["mine", "all"] as const).map((value) => (
+                      <label key={value} className={`reminders-radio-row${scope === value ? " reminders-radio-row-selected" : ""}`}>
+                        <input type="radio" name="reminders-scope" value={value} checked={scope === value} onChange={() => setScope(value)} />
+                        <span className="reminders-radio-text">
+                          <span>{value === "mine" ? t("options.scopeMine") : t("options.scopeAll")}</span>
+                          {value === "mine" ? <span className="field-help">{t("options.scopeMineHint")}</span> : null}
+                        </span>
+                      </label>
+                    ))}
+                  </fieldset>
                   <TagFilterField label={t("options.tags")} options={tagOptions} value={tags} onChange={setTags} preview={preview} previewKind="todos" />
-                  <WizardSwitch checked={allowComplete} onChange={setAllowComplete} label={t("options.allowComplete")} help={t("options.allowCompleteHelp")} />
-                  {allowComplete && mfaActive ? <MfaWriteWarning scope={scope} onRestrict={() => setScope("mine")} /> : null}
+                  {writeLocked ? (
+                    <LockedOption label={t("options.allowCompleteLocked")} reason={tWizard(`locked.${writePolicy}`)} badge={tWizard("locked.badge")} />
+                  ) : (
+                    <WizardSwitch checked={allowComplete} onChange={setAllowComplete} label={t("options.allowComplete")} help={t("options.allowCompleteHelp")} />
+                  )}
+                  {allowComplete && !writeLocked && mfaActive ? <MfaWriteWarning scope={scope} onRestrict={() => setScope("mine")} /> : null}
                 </fieldset>
               ) : null}
             </div>
@@ -335,24 +411,137 @@ export function RemindersWizard({
           <h3 ref={headingRef} tabIndex={-1} className="reminders-wizard-heading">
             {tWizard(`setupTitle.${device}`)}
           </h3>
-          <DetectionStatus connection={connection} locale={locale} />
-          {connection.write_state === "blocked" && allowComplete && includeTodos ? <StatusBanner tone="warning" message={t("writeState.blocked")} /> : null}
+          <DetectionStatus connection={connection} detected={detected} locale={locale} />
+          {connection.write_state === "blocked" && connection.allow_complete && includeTodos ? <StatusBanner tone="warning" message={t("writeState.blocked")} /> : null}
           {device !== "other" ? (
-            <AppleProfile
-              token={credentials.profile_token}
-              origin={origin}
-              device={device}
-              onAppleMobile={onAppleMobile}
-              busy={busy}
-              onNewLink={() => void newLink()}
-            />
+            <AppleProfile token={credentials.profile_token} origin={origin} device={device} onAppleMobile={onAppleMobile} />
           ) : null}
+          <div className="reminders-guide-block">
+            <p className="field-label">{tWizard("guideTitle")}</p>
+            <RemindersGuide device={device} />
+          </div>
           <p className="field-help reminders-password-note">{tWizard("passwordNote")}</p>
-          <RemindersGuide device={device} />
+          {device !== "other" ? (
+            <button type="button" className="reminders-link-row" disabled={busy} onClick={() => void newLink()}>
+              <span className="reminders-link-row-icon" aria-hidden="true">
+                <ProfileIcon name="refresh" size={18} />
+              </span>
+              <span className="reminders-link-row-text">
+                <span>{tWizard("newLink")}</span>
+                <span className="field-help">{tWizard("newLinkHint")}</span>
+              </span>
+            </button>
+          ) : null}
           <ManualSetup credentials={credentials} connection={connection} device={device} openByDefault={device === "other"} />
         </div>
       ) : null}
+
+      {step === "done" && connection ? (
+        <div className="reminders-wizard-body section-stack">
+          <div className="reminders-step-head">
+            <span className="reminders-kicker">{tWizard("doneKicker")}</span>
+            <h3 ref={headingRef} tabIndex={-1} className="reminders-wizard-heading reminders-wizard-heading-large">
+              {tWizard("doneTitle")}
+            </h3>
+            {connection.last_accessed_at ? (
+              <p className="muted">{tWizard("doneText", { date: formatDateTime(connection.last_accessed_at, locale) })}</p>
+            ) : null}
+          </div>
+          <div className="reminders-summary">
+            <p className="field-label">{tWizard("doneListTitle")}</p>
+            <ul className="reminders-summary-list">
+              {connection.include_events ? (
+                <li>
+                  <ProfileIcon name="calendar" size={18} />
+                  <span className="reminders-summary-text">
+                    <strong>{tWizard("content.events.title")}</strong>
+                    <span className="field-help">{connection.event_list_name ?? t("eventListName", { tenant: tenantName })}</span>
+                  </span>
+                </li>
+              ) : null}
+              {connection.include_todos ? (
+                <li>
+                  <ProfileIcon name="check" size={18} />
+                  <span className="reminders-summary-text">
+                    <strong>{tWizard("content.todos.title")}</strong>
+                    <span className="field-help">{connection.list_name}</span>
+                  </span>
+                </li>
+              ) : null}
+            </ul>
+          </div>
+          <WizardCallout tone="neutral" icon="info">
+            {connection.include_todos && connection.write_state === "on" ? tWizard("doneWrite") : tWizard("doneReadOnly")}
+          </WizardCallout>
+          <p className="field-help reminders-done-find">{tWizard("doneFind")}</p>
+        </div>
+      ) : null}
     </Modal>
+  );
+}
+
+/** «Zurzeit passen 28 Termine und 12 Pendenzen.» - ohne Zahl (noch nicht geladen) nichts. */
+function contentCount(t: ReturnType<typeof useTranslations>, events: number | null, todos: number | null): string {
+  if (events !== null && todos !== null) return t("countBoth", { events, todos });
+  if (events !== null) return t("countEvents", { events });
+  if (todos !== null) return t("countTodos", { todos });
+  return "";
+}
+
+export function WizardProgress({ step, total, label }: { step: number; total: number; label: string }) {
+  return (
+    <div className="reminders-progress">
+      <span className="field-help reminders-wizard-step" aria-hidden="true">
+        {label}
+      </span>
+      <span className="reminders-progress-bar" role="progressbar" aria-label={label} aria-valuemin={1} aria-valuemax={total} aria-valuenow={step}>
+        <span className="reminders-progress-fill" style={{ width: `${Math.round((step / total) * 100)}%` }} />
+      </span>
+    </div>
+  );
+}
+
+function WizardCallout({ tone, icon, children }: { tone: "info" | "neutral" | "success"; icon: ProfileIconName; children: React.ReactNode }) {
+  return (
+    <div className={`reminders-callout reminders-callout-${tone}`}>
+      <ProfileIcon name={icon} size={18} className="reminders-callout-icon" />
+      <span>{children}</span>
+    </div>
+  );
+}
+
+/** Karte mit Kästchen (Schritt 2): echte Checkbox, unsichtbar, die Karte zeigt den Zustand. */
+function ChoiceCard({ checked, onChange, icon, title, hint }: { checked: boolean; onChange: (value: boolean) => void; icon: ProfileIconName; title: string; hint: string }) {
+  return (
+    <label className={`reminders-choice-card${checked ? " reminders-choice-card-selected" : ""}`}>
+      <input type="checkbox" className="visually-hidden" checked={checked} onChange={(event) => onChange(event.target.checked)} />
+      <span className="reminders-choice-icon" aria-hidden="true">
+        <ProfileIcon name={icon} size={20} />
+      </span>
+      <span className="reminders-choice-text">
+        <span className="reminders-choice-title">{title}</span>
+        <span className="field-help">{hint}</span>
+      </span>
+      <span className="reminders-choice-mark" aria-hidden="true">
+        {checked ? <ProfileIcon name="check" size={14} /> : null}
+      </span>
+    </label>
+  );
+}
+
+/** Option, die nicht geändert werden kann (Vereinssperre, fehlende Berechtigung): mit Schloss und Grund. */
+export function LockedOption({ label, reason, badge }: { label: string; reason: string; badge: string }) {
+  return (
+    <div className="reminders-locked">
+      <span className="reminders-locked-text">
+        <span>{label}</span>
+        <span className="field-help">{reason}</span>
+      </span>
+      <span className="reminders-locked-badge">
+        <ProfileIcon name="lock" size={13} />
+        {badge}
+      </span>
+    </div>
   );
 }
 
@@ -388,15 +577,20 @@ export function MfaWriteWarning({ scope, onRestrict, disabled = false }: { scope
   );
 }
 
-function DetectionStatus({ connection, locale }: { connection: CalDavConnection; locale: string }) {
+function DetectionStatus({ connection, detected, locale }: { connection: CalDavConnection; detected: boolean; locale: string }) {
   const t = useTranslations("connections.reminders.wizard");
-  if (connection.last_accessed_at) {
-    return <StatusBanner tone="success" message={t("detected", { date: formatDateTime(connection.last_accessed_at, locale) })} />;
+  if (detected && connection.last_accessed_at) {
+    return (
+      <div className="reminders-callout reminders-callout-success" role="status">
+        <ProfileIcon name="ok" size={18} className="reminders-callout-icon" />
+        <span>{t("detected", { date: formatDateTime(connection.last_accessed_at, locale) })}</span>
+      </div>
+    );
   }
   return (
-    <p className="reminders-waiting" role="status" aria-live="polite">
+    <p className="reminders-callout reminders-callout-info reminders-waiting" role="status" aria-live="polite">
       <span className="reminders-waiting-dot" aria-hidden="true" />
-      {t("waiting")}
+      <span>{t("waiting")}</span>
     </p>
   );
 }
@@ -406,21 +600,7 @@ function DetectionStatus({ connection, locale }: { connection: CalDavConnection;
  * Computer den QR-Code mit der iPhone-Kamera scannen bzw. auf dem Mac herunterladen. Das Ticket
  * steht nur im Formular-Body (POST) bzw. im URL-Fragment des QR-Codes, nie in einer Query.
  */
-function AppleProfile({
-  token,
-  origin,
-  device,
-  onAppleMobile,
-  busy,
-  onNewLink,
-}: {
-  token: string;
-  origin: string;
-  device: CalDavDevice;
-  onAppleMobile: boolean;
-  busy: boolean;
-  onNewLink: () => void;
-}) {
+function AppleProfile({ token, origin, device, onAppleMobile }: { token: string; origin: string; device: CalDavDevice; onAppleMobile: boolean }) {
   const t = useTranslations("connections.reminders.wizard");
   const showQr = device === "iphone" && !onAppleMobile;
   return (
@@ -436,12 +616,7 @@ function AppleProfile({
       ) : (
         <ProfileButton token={token} label={device === "mac" ? t("downloadMac") : t("loadProfile")} />
       )}
-      <p className="field-help">
-        {t("profileOnce")}{" "}
-        <button type="button" className="button-secondary button-ghost reminders-inline-action" disabled={busy} onClick={onNewLink}>
-          {t("newLink")}
-        </button>
-      </p>
+      <p className="field-help reminders-profile-once">{t("profileOnce")}</p>
     </div>
   );
 }
@@ -454,6 +629,7 @@ export function ProfileButton({ token, label, onSubmit }: { token: string; label
     <form method="post" action={CALDAV_API.profile} className="reminders-profile-form" onSubmit={onSubmit}>
       <input type="hidden" name="token" value={token} />
       <button type="submit" className="button-primary">
+        <ProfileIcon name="download" size={18} />
         {label}
       </button>
     </form>

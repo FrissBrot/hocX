@@ -48,7 +48,8 @@
     "skippedExisting": "Skipped (already exists)",
     "errorsLabel": "Errors",
     "close": "Close",
-    "errorRow": "Row {row} could not be imported."
+    "errorRow": "Row {row} could not be imported.",
+    "skippedNoName": "{count} skipped without name"
   },
   "editModal": {
     "createTitle": "Add member",
@@ -88,7 +89,7 @@
     "bulkDeleteConfirmMessage": "Permanently delete {count} members? This cannot be undone.",
     "bulkDeleted": "Members deleted",
     "bulkDeleteFailed": "Members could not be deleted",
-    "csvImportFailed": "CSV import failed"
+    "csvImportFailed": "Import failed"
   },
   "membership": {
     "leftSince": "Left on {date}",
@@ -243,7 +244,8 @@
     "emailPendingCancelled": "Pending login address change discarded",
     "emailPendingToast": "Confirmation link sent to {email}. The login address only changes after confirmation.",
     "loginConfirmSentToast": "Confirmation link sent to {email}. The login becomes active once the person confirms their address.",
-    "passwordDescriptionConfirm": "Share the password with the person securely. The login only becomes active once they confirm the link in the email sent to their address. An email invitation is easier."
+    "passwordDescriptionConfirm": "Share the password with the person securely. The login only becomes active once they confirm the link in the email sent to their address. An email invitation is easier.",
+    "externalHint": "Maintained {source}. If you change the name, email or joining/leaving date here, your change stays until the value also changes in hitobito – then hocX asks you."
   },
   "newMember": {
     "description": "The person then appears in the member list. Without an invitation they remain a member without a login.",
@@ -294,5 +296,42 @@
       "protected": "protection rule, e.g. last admin",
       "user_limit": "user limit reached"
     }
+  },
+  "importModal": {
+    "title": "Import members",
+    "description": "Choose a CSV or Excel file, map the columns and check the preview.",
+    "help": "Columns such as first name, last name, nickname/scout name, email and entry date are recognised in all languages.",
+    "fields": {
+      "nickname": "Nickname / scout name",
+      "companyName": "Company",
+      "joinedAt": "Joined"
+    },
+    "columns": {
+      "row": "Row"
+    },
+    "status": {
+      "new": "New",
+      "duplicate": "Already exists"
+    },
+    "summary": {
+      "new": "{count, plural, one {# new} other {# new}}",
+      "duplicates": "{count, plural, one {# already exists} other {# already exist}}",
+      "skipped": "{count, plural, one {# without name} other {# without name}}",
+      "errors": "{count, plural, one {# with error} other {# with errors}}"
+    },
+    "rowErrors": {
+      "nameMissing": "No name – will be skipped",
+      "invalidCharacters": "Invalid characters",
+      "valueTooLong": "Value too long",
+      "joinedAtInvalid": "Unknown entry date (DD.MM.YYYY)",
+      "unknown": "Error"
+    }
+  },
+  "importButton": "Import (CSV/Excel)",
+  "externalSource": {
+    "midata": "from MiData",
+    "jubla": "from jubla.db",
+    "cevi": "from cevi.db",
+    "other": "from hitobito"
   }
 }

@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import date, datetime
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import Response
@@ -21,9 +22,11 @@ from sqlalchemy.orm import Session
 
 from app.auth_security.step_up import ADMIN, require_recent_auth
 from app.core.db import get_db
+from app.notifications import inbox as inbox_notifications
 from app.core.permissions import P
 from app.core.security import CurrentUser, get_current_user, require_permission
 from app.models.legal_entities import DpaVersion
+from app.notifications import platform as platform_notices
 from app.services import dpa_service, legal_notice_service
 from app.services.audit_service import AuditService
 
@@ -62,6 +65,9 @@ class DpaStateRead(BaseModel):
     # Es gibt eine aktuelle Version, die dieser Verein noch nicht angenommen hat (Hinweis, keine Sperre)
     pending: bool
     history: list[DpaAcceptanceRead]
+    # Öffentliche Liste der Unterauftragsbearbeiter (1.11, Hinweis im Popup verweist hierher);
+    # None ohne konfigurierte Website-Domain
+    subprocessors_url: str | None = None
 
 
 class DpaAccept(BaseModel):
@@ -86,6 +92,7 @@ def _state(db: Session, tenant_id: int) -> DpaStateRead:
         current=_version(current) if current is not None else None,
         accepted_current=accepted_current,
         pending=current is not None and not accepted_current,
+        subprocessors_url=platform_notices.subprocessors_url(),
         history=[
             DpaAcceptanceRead(
                 version_id=item.version.public_id, version=item.version.version, title=item.version.title,
@@ -148,6 +155,10 @@ def accept_dpa(payload: DpaAccept, db: Session = Depends(get_db), user: CurrentU
     audit.log(db, action="dpa.accepted", actor=user, entity_type="tenant", entity_id=user.current_tenant_id,
               details={"version": current.version if current else None, "content_sha256": acceptance.content_sha256,
                        "role": acceptance.accepted_role})
+    # App-Benachrichtigung «neue AVV-Version»: für alle Admins des Vereins erledigt
+    inbox_notifications.resolve_subject(
+        db, tenant_id=user.current_tenant_id, subject_type="dpa", subject_ref=payload.version_id, actor_user_id=user.user_id,
+    )
     db.commit()
     return _state(db, user.current_tenant_id)
 
@@ -164,12 +175,23 @@ class DpaNoticeRead(BaseModel):
     change_summary: str | None = None
 
 
+class SubprocessorChangeRead(BaseModel):
+    status: Literal["new", "changed", "removed"]
+    name: str
+    purpose: str
+    country: str
+    data_categories: str
+    previous_name: str | None = None
+
+
 class SubprocessorNoticeRead(BaseModel):
     id: uuid.UUID
     notified_at: datetime
     effective_date: date | None
     message: str | None
     url: str | None
+    # Seit der vorherigen Mitteilung neu, geändert oder entfallen (1.11)
+    changes: list[SubprocessorChangeRead] = []
 
 
 class LegalNoticesRead(BaseModel):
@@ -203,6 +225,7 @@ def get_legal_notices(db: Session = Depends(get_db), user: CurrentUser = Depends
         ) if dpa_notice is not None else None,
         subprocessors=SubprocessorNoticeRead(
             id=sub.notice_id, notified_at=sub.notified_at, effective_date=effective, message=sub.message, url=sub.url,
+            changes=[SubprocessorChangeRead(**change) for change in sub.changes],
         ) if sub is not None else None,
     )
 

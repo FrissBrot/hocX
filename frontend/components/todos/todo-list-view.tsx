@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useCallback, useMemo, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -39,6 +39,7 @@ import {
 } from "@/components/todos/todo-overview-utils";
 import { formatDate } from "@/lib/utils/format";
 import { ParticipantSummary, TodoBlock, TodoListItem } from "@/types/api";
+import { markInboxSubjectSeen } from "@/lib/inbox/inbox-store";
 
 // Erst beim Oeffnen laden: das Bearbeiten-Modal zieht den TipTap-Editor mit.
 const TodoEditModal = dynamic(() => import("@/components/todos/todo-edit-modal").then((m) => m.TodoEditModal), {
@@ -95,6 +96,15 @@ export function TodoListView({ allTodos, myTodos, session, canEdit = true, todoB
   const [showCreate, setShowCreate] = useState(false);
   const [editTodoId, setEditTodoId] = useState<string | null>(null);
   const editingTodo = editTodoId != null ? [...todos.all, ...todos.my].find((t) => t.id === editTodoId) ?? null : null;
+  // Link aus einer Benachrichtigung (/todos?todo=<id>): Pendenz öffnen; wer sie nicht bearbeiten
+  // kann, hat sie damit trotzdem angesehen (1.11)
+  useEffect(() => {
+    const requested = new URLSearchParams(window.location.search).get("todo");
+    if (!requested) return;
+    if (canEdit && [...todos.all, ...todos.my].some((todo) => todo.id === requested)) setEditTodoId(requested);
+    else markInboxSubjectSeen("todo", requested);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const activeTodos = scope === "all" ? todos.all : todos.my;
   const hasMore = scope === "all" ? hasMoreAll : hasMoreMy;

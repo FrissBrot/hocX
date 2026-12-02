@@ -11,7 +11,7 @@ Feiertage und Schulferien (OpenHolidays) kommen dagegen als **Termine**: siehe
 ## Lager verbinden {#verbinden}
 
 **Einstellungen › Externe Quellen › Quelle verbinden** (Recht «Externe Quellen verwalten»,
-standardmässig nur Vereins-Admins). Der Dialog führt in Schritten durch das Verbinden:
+standardmässig nur Organisations-Admins). Der Dialog führt in Schritten durch das Verbinden:
 
 1. **Weg:** «Mit eCamp-Anmeldung» (empfohlen) oder «Programmdatei hochladen» (ohne Passwort, siehe unten).
 2. **Anmeldung:** E-Mail und Passwort deines eCamp-Kontos eingeben, dann «Meine Lager anzeigen».
@@ -109,3 +109,39 @@ sich einzeln vergeben oder entziehen. Ansehen kann die Aktivitäten, wer Fotos a
   gibt die Fotos an die Regel zurück. Die Schaltfläche erscheint, sobald es Aktivitäten gibt.
 - Zeiten sind Ortszeit, so wie die Kamera sie aufzeichnet. Geht die Kamerauhr falsch, zuerst die
   Aufnahmezeit korrigieren (siehe [Upload-Verlauf](upload-verlauf.md)).
+
+## Mitglieder aus MiData, jubla.db oder cevi.db {#hitobito}
+
+Pflegt euer Verband die Mitglieder in hitobito (Pfadi: MiData, Jubla: jubla.db, Cevi: cevi.db),
+übernimmt hocX Namen, E-Mail sowie Ein- und Austritt automatisch. hocX liest nur und schreibt nie
+zurück. Einrichten können Personen mit den Rechten «Externe Quellen verwalten» und «Personen
+verwalten».
+
+1. **Einstellungen › Externe Quellen › Quelle hinzufügen › Mitglieder aus hitobito.**
+2. **Zugang:** Datenbank wählen und einen API-Schlüssel einfügen.
+3. **Gruppen und Rollen:** Voreingestellt ist das Leitungsteam. Kinder schaltest du per Häkchen dazu.
+   Austritte, Ehemalige und Versandadressen zählen nie.
+4. **Vorschau:** hocX zeigt, wen es sicher zuordnet, was ein Vorschlag ist und wer neu angelegt wird.
+   Du entscheidest je Person: verknüpfen, neu anlegen, später entscheiden oder ignorieren.
+5. **Abgleich:** alle 6, 12 oder 24 Stunden, dazu jederzeit «Jetzt abgleichen».
+
+### Jubla: API-Schlüssel in der Schar anlegen {#jubla-schluessel}
+
+1. Auf db.jubla.ch anmelden und die Seite **deiner Schar** öffnen (nicht Region oder Kanton).
+2. Pfeil neben «Bearbeiten» › «API-Keys» › «API-Key hinzufügen».
+3. Name «hocX», Berechtigung «Leserechte auf dieser Ebene», Häkchen nur bei «Personen» und «Gruppen».
+4. Speichern, Schlüssel kopieren und in hocX einfügen.
+
+Den Menüpunkt sehen nur Scharleitung, Lagerleitung und Adressverwaltung der Schar. Der Schlüssel gilt,
+bis ihn jemand in der jubla.db löscht.
+
+### Was beim Abgleich passiert {#hitobito-abgleich}
+
+- Änderungen aus hitobito übernimmt hocX still. Hast du ein Feld in hocX geändert, bleibt deine
+  Änderung – ändert sich der Wert danach auch in hitobito, fragt hocX nach («Entscheidungen öffnen»).
+- Austritte trägt hocX automatisch ein. Bei Personen mit Login oder Verwaltungsrecht fragt hocX zuerst.
+  Personen werden nie gelöscht; Protokolle, Bussen und Pendenzen bleiben.
+- Die Login-Adresse einer Person mit Login ändert hocX nie selbst.
+- Geburtsdatum, Adresse, Telefon, Übername, J+S- und AHV-Nummer übernimmt hocX nie.
+- **Trennen** beendet den Abgleich und löscht den gespeicherten Schlüssel. Die Personen bleiben.
+  Lösche den Schlüssel auch in hitobito.

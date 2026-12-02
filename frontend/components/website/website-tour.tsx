@@ -4,15 +4,15 @@ import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
 import { Tabs } from "@/components/ui/tabs";
+import type { FeatureCode } from "@/lib/features.generated";
 import type { FeatureAvailability } from "@/lib/website/facts";
-import { TOUR_TABS, type TourTab } from "@/lib/website/tour";
+import { TOUR_FEATURES, TOUR_POINT_FEATURES, TOUR_POINTS, TOUR_TABS, type TourTab } from "@/lib/website/tour";
 
-// Produkt-Tour der Website: Reiter (gemeinsamer Baustein Tabs, APG mit Pfeiltasten) mit Text links
-// und einer stilisierten Oberfläche rechts (dekorativ, aria-hidden). Texte: website.tour.*.
-// Gehört ein Bereich zu einem buchbaren Feature, steht aus dem Preiskatalog (DB) dabei, ab welchem
-// Abo er enthalten ist (TOUR_FEATURES in lib/website/tour.ts, Auswertung in page.tsx).
-
-const POINTS = ["point1", "point2", "point3", "point4"] as const;
+// Produkt-Tour der Website (Landing Page v3): sechs Reiter (gemeinsamer Baustein Tabs, APG mit
+// Pfeiltasten) mit Text und drei Punkten links und einer stilisierten Oberfläche rechts (dekorativ,
+// aria-hidden). Texte: website.tour.*. Gehört ein Reiter oder Punkt zu einem buchbaren Feature,
+// steht aus dem Preiskatalog (DB) dabei, ab welchem Abo er enthalten ist; nicht buchbare fallen weg
+// (TOUR_FEATURES/TOUR_POINT_FEATURES in lib/website/tour.ts, Auswertung in page.tsx).
 const strong = (chunks: ReactNode) => <strong>{chunks}</strong>;
 
 // Gezeichnete Platzhalter statt Fotos (keine Bildrechte nötig): Landschaft als SVG, Farben aus
@@ -131,10 +131,6 @@ function TodosMock({ t }: { t: T }) {
         <span className="ws-chip ws-chip-info">{t("mock.packageChip")}</span>
         <span className="ws-small">{t("mock.packageText")}</span>
       </div>
-      <div className="ws-ui-foot ws-ui-row">
-        <span className="ws-chip ws-chip-info">{t("mock.remindersChip")}</span>
-        <span className="ws-small">{t("mock.remindersText")}</span>
-      </div>
     </div>
   );
 }
@@ -166,6 +162,41 @@ function PhotosMock({ t }: { t: T }) {
             {"place" in photo ? <span className="ws-photo-place">{t("mock.place")}</span> : null}
           </div>
         ))}
+      </div>
+    </div>
+  );
+}
+
+function SubmissionsMock({ t }: { t: T }) {
+  return (
+    <div className="ws-tour-stack">
+      <div className="ws-ui">
+        <div className="ws-ui-head ws-mono ws-muted ws-small">{t("mock.submission.url")}</div>
+        <div className="ws-ui-pad ws-ui-stack">
+          <span className="ws-eyebrow-small">{t("mock.submission.org")}</span>
+          <strong className="ws-serif ws-ui-title">{t("mock.submission.title")}</strong>
+          <span className="ws-muted ws-small">{t("mock.submission.meta")}</span>
+          <div className="ws-dropzone">{t("mock.submission.drop")}</div>
+          {([["file1", "ok"], ["file2", "info"], ["file3", "ok"]] as const).map(([key, tone]) => (
+            <div key={key} className="ws-ui-row ws-ui-row-between">
+              <span className="ws-mono ws-small">{t(`mock.submission.${key}`)}</span>
+              <span className={`ws-chip ws-chip-${tone}`}>{t(`mock.submission.${key}Status`)}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="ws-facts ws-facts-two">
+        <div className="ws-fact">
+          <span className="ws-muted ws-small">{t("mock.submission.received")}</span>
+          <strong className="ws-fact-big">{t("mock.submission.receivedValue")}</strong>
+          <span className="ws-progress">
+            <span className="ws-progress-bar ws-progress-78" />
+          </span>
+        </div>
+        <div className="ws-fact">
+          <span className="ws-chip ws-chip-ok">{t("mock.submission.todoDone")}</span>
+          <span className="ws-small">{t("mock.submission.todoDoneText")}</span>
+        </div>
       </div>
     </div>
   );
@@ -253,18 +284,31 @@ const MOCKS: Record<TourTab, (props: { t: T }) => ReactNode> = {
   protocol: ProtocolMock,
   todos: TodosMock,
   photos: PhotosMock,
+  submissions: SubmissionsMock,
   documents: DocumentsMock,
   import: ImportMock,
 };
 
-export function WebsiteTour({ availability }: Readonly<{ availability: Partial<Record<TourTab, FeatureAvailability>> }>) {
+type Availability = Partial<Record<FeatureCode, FeatureAvailability>>;
+
+function AvailabilityChip({ t, available }: { t: T; available: FeatureAvailability | undefined }) {
+  if (available?.kind === "plan") return <span className="ws-chip ws-chip-info">{t("availableFrom", { plan: available.plan })}</span>;
+  if (available?.kind === "addon") return <span className="ws-chip ws-chip-info">{t("addon")}</span>;
+  return null;
+}
+
+export function WebsiteTour({ availability, verifyUrl = null }: Readonly<{ availability: Availability; verifyUrl?: string | null }>) {
   const t = useTranslations("website.tour");
+  const of = (code: FeatureCode | undefined) => (code ? availability[code] : undefined);
+  const tabs = TOUR_TABS.filter((id) => of(TOUR_FEATURES[id])?.kind !== "unavailable");
   return (
     <div className="ws-tour">
       <Tabs
-        tabs={TOUR_TABS.map((id) => {
+        tabs={tabs.map((id) => {
           const Mock = MOCKS[id];
-          const available = availability[id];
+          const points = TOUR_POINTS.map((point) => ({ point, available: of(TOUR_POINT_FEATURES[id]?.[point]) })).filter(
+            (item) => item.available?.kind !== "unavailable"
+          );
           return {
             id,
             label: t(`tabs.${id}.label`),
@@ -273,18 +317,24 @@ export function WebsiteTour({ availability }: Readonly<{ availability: Partial<R
                 <div className="ws-tour-copy">
                   <h3 className="ws-h3">{t(`tabs.${id}.title`)}</h3>
                   <p className="ws-lead">{t(`tabs.${id}.text`)}</p>
-                  {available?.kind === "plan" ? <span className="ws-chip ws-chip-info">{t("availableFrom", { plan: available.plan })}</span> : null}
-                  {available?.kind === "addon" ? <span className="ws-chip ws-chip-info">{t("addon")}</span> : null}
+                  <AvailabilityChip t={t} available={of(TOUR_FEATURES[id])} />
                   <ul className="ws-checklist">
-                    {POINTS.map((point) => (
+                    {points.map(({ point, available }) => (
                       <li key={point}>
                         <span className="ws-check" aria-hidden="true">
                           ✓
                         </span>
-                        <span>{t(`tabs.${id}.${point}`)}</span>
+                        <span>
+                          {t(`tabs.${id}.${point}`)} <AvailabilityChip t={t} available={available} />
+                        </span>
                       </li>
                     ))}
                   </ul>
+                  {id === "documents" && verifyUrl ? (
+                    <a href={verifyUrl} className="ws-text-link">
+                      {t("verifyLink")}
+                    </a>
+                  ) : null}
                 </div>
                 <div className="ws-tour-visual" aria-hidden="true">
                   <Mock t={t} />

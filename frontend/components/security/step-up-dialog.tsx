@@ -15,6 +15,8 @@ type Props = {
   open: boolean;
   /** true: bestätigt, die Aktion wird wiederholt; false: abgebrochen */
   onDone: (confirmed: boolean) => void;
+  /** Erklärung der Aktion (z. B. «Eine Verbindung zu Claude gibt Daten frei …»), sonst Standardtext */
+  description?: string;
 };
 
 /**
@@ -22,7 +24,7 @@ type Props = {
  * Faktor (Code oder Passkey) bzw. Passwort für Konten ohne Faktor. Wird von StepUpProvider
  * geöffnet, sobald das Backend 403 step_up_required meldet.
  */
-export function StepUpDialog({ open, onDone }: Props) {
+export function StepUpDialog({ open, onDone, description }: Props) {
   const t = useTranslations("security.stepUp");
   const tSecurity = useTranslations("security");
   const [methods, setMethods] = useState<StepUpMethod[]>([]);
@@ -103,7 +105,7 @@ export function StepUpDialog({ open, onDone }: Props) {
   return (
     <Modal open={open} title={t("title")} onClose={() => onDone(false)}>
       <form className="grid" onSubmit={submit}>
-        <p className="muted">{t("description")}</p>
+        <p className="muted">{description || t("description")}</p>
         {methods.length > 1 && method ? (
           <FilterTabs
             options={methods.map((item) => ({ value: item, label: t(`methods.${item}`) }))}

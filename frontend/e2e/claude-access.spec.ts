@@ -1,4 +1,6 @@
 import crypto from "node:crypto";
+import fs from "node:fs/promises";
+import path from "node:path";
 
 import { expect, request, test, type APIRequestContext, type BrowserContext } from "@playwright/test";
 import { CONNECTIONS_PATH, startByKeyboard } from "./connections-page";
@@ -6,6 +8,7 @@ import { CONNECTIONS_PATH, startByKeyboard } from "./connections-page";
 import { authFiles, platformAdminSpecPasskeyFile } from "./auth";
 import { SoftPasskey, stepUpHeaders } from "./soft-passkey";
 import { confirmTenantStepUp, withTenantStepUp } from "./step-up";
+import { uniquePng } from "./unique-fixture";
 
 // Claude-Zugriff 1.8/1.10 (MCP-Connector, nur lesend) mit Schein-OAuth-Client (Plan Paket 14):
 // Verein schaltet frei, Person legt die Verbindung per Tastatur an, verbindet über die
@@ -121,6 +124,21 @@ async function callTool(accessToken: string, name: string, args: Json = {}): Pro
   }
 }
 
+// Foto in die Galerie laden (wie photo-viewer.spec.ts), liefert die Public-ID
+async function uploadPng(api: APIRequestContext, name: string, eventId?: string): Promise<string> {
+  const buffer = uniquePng(await fs.readFile(path.join("e2e/fixtures/photos/sample.png")));
+  const multipart: Record<string, any> = { files: { name, mimeType: "image/png", buffer } };
+  if (eventId) multipart.event_id = eventId;
+  const response = await api.post("/api/files/gallery-uploads", { multipart });
+  expect(response.ok(), await response.text()).toBeTruthy();
+  const job = (await response.json()) as Json;
+  await expect
+    .poll(async () => ((await (await api.get(`/api/files/gallery-upload-jobs/${job.id}`)).json()) as Json).status, { timeout: 60_000 })
+    .toBe("done");
+  const detail = (await (await api.get(`/api/files/gallery-upload-jobs/${job.id}`)).json()) as Json;
+  return detail.imported_items[0].id as string;
+}
+
 test.describe.configure({ mode: "serial" });
 
 test.describe("Claude-Zugriff", () => {
@@ -190,28 +208,51 @@ test.describe("Claude-Zugriff", () => {
     await startByKeyboard(page, "claude", "Claude verbinden");
     const dialog = page.getByRole("dialog", { name: "Claude verbinden" });
     await expect(dialog).toBeVisible();
-    await dialog.getByRole("textbox", { name: /Name der Verbindung/ }).fill(CONNECTION_NAME);
-    await dialog.getByRole("button", { name: "Weiter" }).press("Enter");
-    const protocols = dialog.getByRole("checkbox", { name: /Protokolle/ });
-    await protocols.focus();
+    // 1.11: Schritt «Zweck und Laufzeit», Vorlage «Protokolle zusammenfassen» vorgewählt
+    await expect(dialog.getByRole("radio", { name: /Protokolle zusammenfassen/ })).toBeChecked();
+    const nameField = dialog.getByRole("textbox", { name: /Name der Verbindung/ });
+    await nameField.fill(CONNECTION_NAME);
+    await nameField.press("Enter");
+    // Bereiche: Protokolle und Pendenzen aus der Vorlage; Termine per Leertaste an und wieder aus
+    await expect(dialog.getByRole("heading", { name: "Was darf Claude lesen?" })).toBeFocused();
+    await expect(dialog.getByRole("checkbox", { name: /Protokolle/ })).toBeChecked();
+    await expect(dialog.getByRole("checkbox", { name: /Pendenzen/ })).toBeChecked();
+    const events = dialog.getByRole("checkbox", { name: /Termine/ });
+    await events.focus();
     await page.keyboard.press("Space");
-    await expect(protocols).toBeChecked();
-    // 1.10: Pendenzen per Tastatur dazu, im Filterschritt mit «nur offene» als Standard
-    const todos = dialog.getByRole("checkbox", { name: /Pendenzen/ });
-    await todos.focus();
+    await expect(events).toBeChecked();
     await page.keyboard.press("Space");
-    await expect(todos).toBeChecked();
+    await expect(events).not.toBeChecked();
+    // Live-Vorschau mit echten Zahlen
+    const preview = dialog.getByRole("complementary", { name: "Was Claude sehen würde" });
+    await expect(preview.getByText("Protokolle", { exact: true })).toBeVisible();
+    await expect(preview.locator(".claude-preview-number").first()).toHaveText(/^\d/);
     await dialog.getByRole("button", { name: "Weiter" }).press("Enter");
     await expect(dialog.getByText(/Maskiert werden nur bekannte Namen/).first()).toBeVisible();
     await expect(dialog.getByRole("switch", { name: /Nur offene Pendenzen/ })).toBeChecked();
+    // 1.11 Standard «nichts»: ohne Freigabe geht es nicht weiter, Vorschau zeigt 0
+    await expect(dialog.getByText(/Noch nichts freigegeben/).first()).toBeVisible();
     await dialog.getByRole("button", { name: "Weiter" }).press("Enter");
+    await expect(dialog.getByRole("status").filter({ hasText: /Wähle bei Protokolle aus/ })).toBeVisible();
+    // Freigabe per Tastatur: «Alle Vorlagen» und «Alle Pendenzen» (Leertaste auf dem Schalter)
+    for (const name of ["Alle Vorlagen freigeben", "Alle Pendenzen freigeben"]) {
+      const release = dialog.getByRole("switch", { name });
+      await release.focus();
+      await page.keyboard.press("Space");
+      await expect(release).toBeChecked();
+    }
+    await expect(dialog.getByText(/Weit offen: Claude sieht alle abgeschlossenen Protokolle/)).toBeVisible();
+    await dialog.getByRole("button", { name: "Weiter" }).press("Enter");
+    // Prüfen: ohne Hinweis-Bestätigung geht es nicht weiter
+    await dialog.getByRole("button", { name: "Verbindung anlegen" }).press("Enter");
+    await expect(dialog.getByRole("status").filter({ hasText: "Bestätige zuerst den Hinweis." })).toBeVisible();
     await dialog.getByRole("checkbox", { name: /gebe diese Daten/ }).press("Space");
     await dialog.getByRole("button", { name: "Verbindung anlegen" }).press("Enter");
-    await expect(dialog.getByRole("heading", { name: "Jetzt in Claude verbinden" })).toBeVisible();
-    await page.keyboard.press("Escape");
-    await expect(page.getByText(CONNECTION_NAME).first()).toBeVisible();
+    await expect(dialog.getByRole("heading", { name: "In Claude verbinden" })).toBeVisible();
+    await expect(dialog.getByText("Warte auf Claude.")).toBeVisible();
+    await expect(dialog.getByText(RESOURCE, { exact: true })).toBeVisible();
 
-    // Schein-Client: /oauth/authorize im selben Browser → Zustimmungsseite → Formular-POST → Code
+    // Schein-Client in einem zweiten Tab: /oauth/authorize → Zustimmungsseite → Formular-POST → Code
     const { callbacks } = await routeConnectorAndClient(context);
     const { verifier, challenge } = pkce();
     const state = crypto.randomBytes(12).toString("hex");
@@ -220,28 +261,54 @@ test.describe("Claude-Zugriff", () => {
       response_type: "code", client_id: CLIENT_ID, redirect_uri: REDIRECT_URI, code_challenge: challenge, code_challenge_method: "S256",
       state, resource: RESOURCE, scope: "hocx.read",
     })) authorize.searchParams.set(key, value);
-    await page.goto(authorize.toString());
-    await expect(page).toHaveURL(/\/claude-connect#request=/);
-    await expect(page.getByRole("heading", { name: "Claude mit hocX verbinden" })).toBeVisible();
-    await expect(page.getByText("claude-e2e.test").first()).toBeVisible();
+    const claudeTab = await context.newPage();
+    await claudeTab.goto(authorize.toString());
+    await expect(claudeTab).toHaveURL(/\/claude-connect#request=/);
+    await expect(claudeTab.getByRole("heading", { name: "Claude mit hocX verbinden" })).toBeVisible();
+    await expect(claudeTab.getByText("claude-e2e.test").first()).toBeVisible();
     // Mehrere vorbereitete Verbindungen: Auswahl als Radio; eine einzige steht direkt da
-    const choice = page.getByRole("radio", { name: new RegExp(CONNECTION_NAME) });
+    const choice = claudeTab.getByRole("radio", { name: new RegExp(CONNECTION_NAME) });
     if (await choice.count()) await choice.check();
-    else await expect(page.getByText(CONNECTION_NAME).first()).toBeVisible();
-    // Step-up «mfa» gilt noch von oben (dieselbe Sitzung, 10 min)
-    await page.getByRole("button", { name: "Verbinden" }).click();
+    else await expect(claudeTab.getByText(CONNECTION_NAME).first()).toBeVisible();
+    await expect(claudeTab.getByText("Claude ändert und löscht nichts")).toBeVisible();
+    await expect(claudeTab.getByRole("region", { name: "Was Claude lesen darf" }).getByText("Alle Vorlagen")).toBeVisible();
+    // Step-up «mfa» gilt noch von oben (dieselbe Sitzung, 10 min); Abbrechen steht vor Verbinden
+    await claudeTab.getByRole("button", { name: "Verbinden" }).click();
     await expect.poll(() => callbacks.length, { timeout: 20_000 }).toBeGreaterThan(0);
     const callback = callbacks[callbacks.length - 1];
     expect(callback.searchParams.get("state")).toBe(state);
     const code = callback.searchParams.get("code");
     expect(code, callback.toString()).toBeTruthy();
-    expect(page.url()).not.toContain("complete_token");
+    expect(claudeTab.url()).not.toContain("complete_token");
+    await claudeTab.close();
 
-    // Token holen und abrufen (nur abgeschlossene Protokolle, Namen maskiert)
+    // Token holen: danach merkt der Assistent im ersten Tab die Verbindung selbst (Abfrage alle 4 s)
     const issued = await exchangeCode(code!, verifier);
     const accessToken = issued.access_token as string;
+    await expect(dialog.getByRole("heading", { name: "Verbunden" })).toBeVisible({ timeout: 20_000 });
+    await expect(dialog.getByText(/Claude kann jetzt die freigegebenen Daten lesen/)).toBeVisible();
+    await dialog.getByRole("button", { name: "Fertig" }).press("Enter");
+    await expect(dialog).toHaveCount(0);
+    await expect(page.getByText(CONNECTION_NAME).first()).toBeVisible();
+
+    // Abrufen: nur abgeschlossene Protokolle (Abgleich mit dem Status in der App), Namen maskiert
     const listed = await callTool(accessToken, "protocols_list");
     expect(listed.ok, listed.text).toBeTruthy();
+    const appProtocols = (await (await page.request.get("/api/protocols?limit=500")).json()) as Json[];
+    const statusById = new Map(appProtocols.map((item) => [String(item.id), String(item.status)]));
+    const listedIds = [...listed.text.matchAll(/"id":\s*"([0-9a-f-]{36})"/g)].map((match) => match[1]);
+    for (const id of listedIds) expect(statusById.get(id), `Protokoll ${id} über Claude sichtbar`).toBe("abgeschlossen");
+    for (const [id, status] of statusById) {
+      if (status !== "abgeschlossen") expect(listedIds, `Entwurf ${id} darf nie erscheinen`).not.toContain(id);
+    }
+    if (listedIds.length > 0) {
+      const sessionInfo = (await (await page.request.get("/api/auth/session")).json()) as Json;
+      const ownName = String(sessionInfo.user?.display_name ?? "");
+      const protocol = await callTool(accessToken, "protocol_get", { protocol_id: listedIds[0] });
+      expect(protocol.ok, protocol.text).toBeTruthy();
+      expect(protocol.text).toMatch(/"namen_maskiert":\s*true/);
+      if (ownName.length >= 3) expect(protocol.text).not.toContain(ownName);
+    }
     // Pendenzen freigegeben, Termine nicht (nur in der Obergrenze, nicht in der Verbindung)
     const todoList = await callTool(accessToken, "todos_list");
     expect(todoList.ok, todoList.text).toBeTruthy();
@@ -258,12 +325,59 @@ test.describe("Claude-Zugriff", () => {
     const connection = mine.find((item) => item.name === CONNECTION_NAME)!;
     expect(connection.effective_status).toBe("active");
     const widened = await page.request.patch(`/api/claude-access/me/connections/${connection.id}`, {
-      data: { config: { ...connection.config, photos: { album_ids: [], file_ids: [], sources: [], tags_any: [], date_from: null, date_to: null, allow_originals: false } } },
+      data: { config: { ...connection.config, photos: { album_ids: [], file_ids: [], all_photos: true, sources: [], tags_any: [], date_from: null, date_to: null, allow_originals: false } } },
       headers: { Origin: origin },
     });
     expect(widened.ok(), await widened.text()).toBeTruthy();
     const photos = await callTool(accessToken, "photos_search");
     expect(photos.ok, photos.text).toBeTruthy();
+
+    // 1.11: Fotos nach Termin - ein Foto ohne sprechenden Namen am Termin «Schneetag …» finden
+    const snowTitle = `Schneetag ${Date.now().toString(36)}`;
+    const snowEvent = await tenant.post("/api/events", { data: { event_date: "2026-01-17", title: snowTitle } });
+    expect(snowEvent.ok(), await snowEvent.text()).toBeTruthy();
+    const snowEventId = ((await snowEvent.json()) as Json).id as string;
+    const snowPhoto = await uploadPng(tenant, `IMG_${Date.now()}.png`, snowEventId);
+    for (const args of [{ query: snowTitle }, { event: snowTitle }, { event_id: snowEventId }]) {
+      const found = await callTool(accessToken, "photos_search", args);
+      expect(found.ok, found.text).toBeTruthy();
+      expect(found.text, JSON.stringify(args)).toContain(snowPhoto);
+      expect(found.text).toContain(`"titel": "${snowTitle}"`);
+    }
+
+    // 1.11: Originaldatei per Download-Link (Schein-Client lädt die Datei wie Claudes Code-Umgebung)
+    const stem = `claude-original-${Date.now()}`;
+    const uploaded = await uploadPng(tenant, `${stem}.png`);
+    await putTenantSettings(tenant, { allow_photo_originals: true });
+    const withOriginals = await page.request.patch(`/api/claude-access/me/connections/${connection.id}`, {
+      data: { config: { ...connection.config, photos: { album_ids: [], file_ids: [], all_photos: true, sources: [], tags_any: [], date_from: null, date_to: null, allow_originals: true } } },
+      headers: { Origin: origin },
+    });
+    expect(withOriginals.ok(), await withOriginals.text()).toBeTruthy();
+    const original = await callTool(accessToken, "photo_get_original_file", { photo_id: uploaded });
+    expect(original.ok, original.text).toBeTruthy();
+    const downloadUrl = /"download_url":\s*"([^"]+)"/.exec(original.text)?.[1] ?? "";
+    expect(downloadUrl.startsWith(`${CONNECTOR_PUBLIC}/download/hcxd_`), original.text).toBeTruthy();
+    expect(original.text).toMatch(/"format":\s*"image\/png"/);
+    const fetcher = await request.newContext();
+    try {
+      const direct = downloadUrl.replace(CONNECTOR_PUBLIC, CONNECTOR_DIRECT);
+      const file = await fetcher.get(direct, { headers: { host: new URL(CONNECTOR_PUBLIC).host } });
+      expect(file.status(), await file.text()).toBe(200);
+      expect(file.headers()["content-type"]).toBe("image/png");
+      expect(file.headers()["content-disposition"]).toMatch(/^attachment;/);
+      expect(file.headers()["cache-control"]).toContain("no-store");
+      expect(file.headers()["x-content-type-options"]).toBe("nosniff");
+      const body = await file.body();
+      expect(body.subarray(0, 8).toString("hex")).toBe("89504e470d0a1a0a");
+      // Einmalig: der zweite Abruf ist dieselbe 404 wie ein unbekannter Link
+      const again = await fetcher.get(direct, { headers: { host: new URL(CONNECTOR_PUBLIC).host } });
+      const unknown = await fetcher.get(`${CONNECTOR_DIRECT}/download/hcxd_${"A".repeat(43)}`, { headers: { host: new URL(CONNECTOR_PUBLIC).host } });
+      expect(again.status()).toBe(404);
+      expect(await again.text()).toBe(await unknown.text());
+    } finally {
+      await fetcher.dispose();
+    }
 
     // Recht entziehen: der Verein nimmt Protokolle aus der Obergrenze → sofort abgelehnt
     await putTenantSettings(tenant, { areas: { protocols: false, photos: true } });
@@ -313,6 +427,8 @@ test.describe("Claude-Zugriff", () => {
     await drawer.getByRole("button", { name: "Zugriffe ansehen" }).press("Enter");
     const logDrawer = page.getByRole("dialog", { name: `Zugriffe: ${CONNECTION_NAME}` });
     await expect(logDrawer.getByRole("cell", { name: "Protokolle auflisten" }).first()).toBeVisible();
+    await expect(logDrawer.getByRole("cell", { name: "Originaldatei heruntergeladen" }).first()).toBeVisible();
+    await expect(logDrawer.getByRole("cell", { name: "Download-Link Originaldatei" }).first()).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(logDrawer).toHaveCount(0);
 
@@ -327,4 +443,120 @@ test.describe("Claude-Zugriff", () => {
     await expect(menu).toHaveCount(0);
     const after = await callTool(accessToken, "protocols_list");
     expect(after.ok).toBeFalsy();
-  });});
+  });
+
+  // Design 1.11 «Claude verbinden»: alle Schritte, «Verbunden», Bearbeiten und die Zustimmungsseite
+  // (eine, mehrere, keine vorbereitete Verbindung, abgelaufen) in Light/Dark × 1440/390.
+  // Bilder unter test-results/claude-connect-shots (Playwright-Ausgabeordner).
+  test("Design: Schritte und Zustimmung, Light/Dark × 1440/390", async ({ browser }) => {
+    test.setTimeout(900_000);
+    const shots = "test-results/claude-connect-shots";
+    await putTenantSettings(tenant, {
+      enabled: true, areas: { protocols: true, photos: true, todos: true, events: true, files: true, submissions: false },
+      user_mode: "only_listed", allow_photo_originals: false,
+    });
+    const users = (await (await tenant.post("/api/claude-access/tenant/users/search", { data: { q: ADMIN_EMAIL } })).json()) as Json;
+    const admin = (users.items as Json[]).find((item) => item.email === ADMIN_EMAIL)!;
+    const allow = await withTenantStepUp(tenant, ADMIN_EMAIL, () => tenant.put(`/api/claude-access/tenant/users/${admin.id}`, { data: { state: "allowed" } }));
+    expect(allow.ok(), await allow.text()).toBeTruthy();
+
+    for (const scheme of ["light", "dark"] as const) {
+      for (const width of [1440, 390]) {
+        const tag = `${scheme}-${width}`;
+        const context = await browser.newContext({ baseURL, storageState: authFiles.admin, colorScheme: scheme, viewport: { width, height: width > 600 ? 960 : 844 } });
+        const page = await context.newPage();
+        const theme = () => page.evaluate((value) => document.documentElement.setAttribute("data-theme", value), scheme);
+        const shot = async (target: typeof page, name: string) => {
+          await target.evaluate((value) => document.documentElement.setAttribute("data-theme", value), scheme);
+          await target.waitForTimeout(250);
+          await target.screenshot({ path: `${shots}/${name}-${tag}.png` });
+        };
+        const { callbacks } = await routeConnectorAndClient(context);
+        // Reste früherer Durchgänge widerrufen (höchstens drei offene Verbindungen)
+        for (const item of ((await (await page.request.get("/api/claude-access/me/connections")).json()) as Json[])) {
+          if (item.status === "pending" || item.status === "active") await page.request.post(`/api/claude-access/me/connections/${item.id}/revoke`, { headers: { Origin: origin } });
+        }
+        await confirmTenantStepUp(page.request, ADMIN_EMAIL);
+        await page.goto(CONNECTIONS_PATH);
+        await theme();
+        await startByKeyboard(page, "claude", "Claude verbinden");
+        const dialog = page.getByRole("dialog", { name: "Claude verbinden" });
+        await expect(dialog.getByRole("heading", { name: "Wofür ist die Verbindung?" })).toBeVisible();
+        await dialog.getByRole("textbox", { name: /Name der Verbindung/ }).fill(`Design ${tag}`);
+        await shot(page, "1-zweck");
+        await dialog.getByRole("button", { name: "Weiter" }).click();
+        await dialog.getByRole("checkbox", { name: /Fotos/ }).check();
+        await expect(dialog.locator(".claude-preview-number, .claude-wizard-mprev strong").first()).toHaveText(/\d/);
+        await shot(page, "2-bereiche");
+        await dialog.getByRole("button", { name: "Weiter" }).click();
+        await expect(dialog.getByRole("region", { name: "Fotos" })).toBeVisible();
+        await shot(page, "3-eingrenzen-nichts");
+        for (const name of ["Alle Vorlagen freigeben", "Alle eigenen Fotos freigeben", "Alle Pendenzen freigeben"]) {
+          // Schalter liegt unter der Schiene (Optik): per Tastatur umschalten wie im Haupttest
+          const release = dialog.getByRole("switch", { name });
+          await release.focus();
+          await page.keyboard.press("Space");
+          await expect(release).toBeChecked();
+        }
+        await shot(page, "3-eingrenzen");
+        await dialog.getByRole("button", { name: "Weiter" }).click();
+        await dialog.getByRole("checkbox", { name: /gebe diese Daten/ }).check();
+        await shot(page, "4-pruefen");
+        await dialog.getByRole("button", { name: "Verbindung anlegen" }).click();
+        await expect(dialog.getByText("Warte auf Claude.")).toBeVisible();
+        await shot(page, "5-in-claude-verbinden");
+
+        // Zweite vorbereitete Verbindung (API) → Zustimmungsseite mit Auswahl
+        const second = await page.request.post("/api/claude-access/me/connections", {
+          headers: { Origin: origin },
+          data: { name: `Lager ${tag}`, expires_in_days: 90, acknowledged: true, config: { schema_version: 1, events: { date_from: null, date_to: null, tags_any: [], all_events: true, mask_names: true }, todos: { only_mine: true, only_open: true, tags_any: [], mask_names: true } } },
+        });
+        expect(second.ok(), await second.text()).toBeTruthy();
+        const { verifier, challenge } = pkce();
+        const authorize = new URL(`${CONNECTOR_PUBLIC}/oauth/authorize`);
+        for (const [key, value] of Object.entries({
+          response_type: "code", client_id: CLIENT_ID, redirect_uri: REDIRECT_URI, code_challenge: challenge, code_challenge_method: "S256",
+          state: crypto.randomBytes(8).toString("hex"), resource: RESOURCE, scope: "hocx.read",
+        })) authorize.searchParams.set(key, value);
+        const claudeTab = await context.newPage();
+        await claudeTab.goto(authorize.toString());
+        await expect(claudeTab.getByRole("group", { name: "Welche Verbindung?" })).toBeVisible();
+        await shot(claudeTab, "6-bestaetigung-mehrere");
+        await claudeTab.getByRole("radio", { name: new RegExp(`Design ${tag}`) }).check();
+        await shot(claudeTab, "6-bestaetigung-eine");
+        const before = callbacks.length;
+        await claudeTab.getByRole("button", { name: "Verbinden" }).click();
+        await expect.poll(() => callbacks.length, { timeout: 20_000 }).toBeGreaterThan(before);
+        await exchangeCode(callbacks[callbacks.length - 1].searchParams.get("code")!, verifier);
+        await expect(dialog.getByRole("heading", { name: "Verbunden" })).toBeVisible({ timeout: 20_000 });
+        await shot(page, "5-verbunden");
+        await dialog.getByRole("button", { name: "Fertig" }).click();
+        // «Weit offen – jetzt eingrenzen» in der Liste
+        await expect(page.getByText(/Weit offen: .* geben alles frei/).first()).toBeVisible();
+        await shot(page, "8-liste-weit-offen");
+
+        // Bearbeiten
+        await page.getByRole("button", { name: `Aktionen für Design ${tag}` }).click();
+        await page.getByRole("menuitem", { name: "Ändern" }).click();
+        const edit = page.getByRole("dialog", { name: "Verbindung ändern" });
+        await expect(edit.getByRole("radio", { name: "Unverändert" })).toBeChecked();
+        await shot(page, "7-bearbeiten");
+        await page.keyboard.press("Escape");
+
+        // Keine vorbereitete Verbindung, dann abgelaufene Anfrage
+        for (const item of ((await (await page.request.get("/api/claude-access/me/connections")).json()) as Json[])) {
+          if (item.status === "pending" || item.status === "active") await page.request.post(`/api/claude-access/me/connections/${item.id}/revoke`, { headers: { Origin: origin } });
+        }
+        await claudeTab.goto(authorize.toString().replace(/state=[^&]+/, `state=${crypto.randomBytes(8).toString("hex")}`));
+        await expect(claudeTab.getByText("Noch keine Verbindung vorbereitet")).toBeVisible();
+        await shot(claudeTab, "6-bestaetigung-keine");
+        // Nur das Fragment zu ändern lädt die Seite nicht neu: zuerst weg navigieren
+        await claudeTab.goto("about:blank");
+        await claudeTab.goto(`${baseURL}/claude-connect#request=e2e_unknown_request`);
+        await expect(claudeTab.getByText("Anfrage abgelaufen")).toBeVisible();
+        await shot(claudeTab, "6-bestaetigung-abgelaufen");
+        await context.close();
+      }
+    }
+  });
+});

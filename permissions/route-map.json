@@ -986,6 +986,21 @@
       "platform": true,
       "admin_level": "W"
     },
+    "GET /api/admin/storage/usage-overview": {
+      "handler": "admin_storage.storage_usage_overview",
+      "platform": true,
+      "admin_level": "A"
+    },
+    "PUT /api/admin/storage/usage-settings": {
+      "handler": "admin_storage.update_storage_usage_settings",
+      "platform": true,
+      "admin_level": "W"
+    },
+    "GET /api/admin/storage/usage-tenants": {
+      "handler": "admin_storage.storage_usage_tenants",
+      "platform": true,
+      "admin_level": "A"
+    },
     "GET /api/admin/subprocessors": {
       "handler": "admin_subprocessors.list_subprocessors",
       "platform": true,
@@ -1493,6 +1508,12 @@
         "settings.manage"
       ]
     },
+    "GET /api/caldav-write-policy": {
+      "handler": "caldav_connections.get_caldav_write_policy",
+      "requires": [
+        "meetings.read"
+      ]
+    },
     "ANY /api/caldav/{path:path}": {
       "handler": "caldav.caldav_endpoint",
       "requires": [
@@ -1629,6 +1650,10 @@
     "POST /api/claude-access/me/connections/{connection_id}/revoke": {
       "handler": "claude_access.revoke_my_connection",
       "note": "eigene Claude-Verbindung widerrufen (immer erlaubt, auch nach Rechteentzug)"
+    },
+    "GET /api/claude-access/me/connections/{connection_id}/status": {
+      "handler": "claude_access.get_my_connection_status",
+      "note": "Zustand der eigenen Claude-Verbindung (Assistent wartet auf Claude); Rate-Limit"
     },
     "GET /api/claude-access/me/options": {
       "handler": "claude_access.get_my_options",
@@ -1936,6 +1961,12 @@
     },
     "GET /api/cycle-configs/{cycle_config_id}/delete-impact": {
       "handler": "cycle_configs.cycle_config_delete_impact",
+      "requires": [
+        "templates.manage"
+      ]
+    },
+    "POST /api/cycle-configs/{cycle_config_id}/primary": {
+      "handler": "cycle_configs.set_primary_cycle_config",
       "requires": [
         "templates.manage"
       ]
@@ -3022,6 +3053,26 @@
         "fines.manage"
       ]
     },
+    "GET /api/inbox": {
+      "handler": "inbox.list_inbox",
+      "note": "eigene Benachrichtigungen in der App"
+    },
+    "POST /api/inbox/items/{item_id}/read": {
+      "handler": "inbox.set_inbox_item_read",
+      "note": "eigene Benachrichtigung gelesen/ungelesen"
+    },
+    "POST /api/inbox/read-all": {
+      "handler": "inbox.read_all_inbox",
+      "note": "eigene Benachrichtigungen alle gelesen"
+    },
+    "POST /api/inbox/seen": {
+      "handler": "inbox.mark_inbox_subject_seen",
+      "note": "eigene Benachrichtigungen zu einem geöffneten Subjekt gelesen"
+    },
+    "GET /api/inbox/summary": {
+      "handler": "inbox.get_inbox_summary",
+      "note": "eigene Benachrichtigungen in der App (Zähler)"
+    },
     "GET /api/integrations/connections": {
       "handler": "external_sources.list_connections",
       "requires": [
@@ -3053,6 +3104,9 @@
       "handler": "external_sources.delete_connection",
       "requires": [
         "integrations.manage"
+      ],
+      "requires_if": [
+        "participants.manage"
       ]
     },
     "PATCH /api/integrations/connections/{connection_id}": {
@@ -3074,6 +3128,9 @@
       "handler": "external_sources.sync_connection",
       "requires": [
         "integrations.manage"
+      ],
+      "requires_if": [
+        "participants.manage"
       ],
       "branches": [
         "photos.read"
@@ -3101,6 +3158,81 @@
         "integrations.manage"
       ]
     },
+    "POST /api/integrations/hitobito/connections": {
+      "handler": "hitobito_sources.create_hitobito_connection",
+      "requires": [
+        "integrations.manage",
+        "participants.manage"
+      ],
+      "requires_if": [
+        "access.manage"
+      ]
+    },
+    "PATCH /api/integrations/hitobito/connections/{connection_id}": {
+      "handler": "hitobito_sources.update_hitobito_connection",
+      "requires": [
+        "integrations.manage",
+        "participants.manage"
+      ]
+    },
+    "GET /api/integrations/hitobito/connections/{connection_id}/conflicts": {
+      "handler": "hitobito_sources.list_hitobito_conflicts",
+      "requires": [
+        "integrations.manage",
+        "participants.manage"
+      ],
+      "branches": [
+        "participants.contacts"
+      ]
+    },
+    "POST /api/integrations/hitobito/connections/{connection_id}/conflicts/resolve": {
+      "handler": "hitobito_sources.resolve_hitobito_conflicts",
+      "requires": [
+        "integrations.manage",
+        "participants.manage"
+      ],
+      "requires_if": [
+        "access.manage"
+      ]
+    },
+    "POST /api/integrations/hitobito/connections/{connection_id}/ignored/reset": {
+      "handler": "hitobito_sources.reset_hitobito_ignored",
+      "requires": [
+        "integrations.manage",
+        "participants.manage"
+      ]
+    },
+    "GET /api/integrations/hitobito/connections/{connection_id}/options": {
+      "handler": "hitobito_sources.hitobito_connection_options",
+      "requires": [
+        "integrations.manage",
+        "participants.manage"
+      ]
+    },
+    "GET /api/integrations/hitobito/instances": {
+      "handler": "hitobito_sources.hitobito_instances",
+      "requires": [
+        "integrations.manage",
+        "participants.manage"
+      ]
+    },
+    "POST /api/integrations/hitobito/options": {
+      "handler": "hitobito_sources.hitobito_options",
+      "requires": [
+        "integrations.manage",
+        "participants.manage"
+      ]
+    },
+    "POST /api/integrations/hitobito/preview": {
+      "handler": "hitobito_sources.hitobito_preview",
+      "requires": [
+        "integrations.manage",
+        "participants.manage"
+      ],
+      "branches": [
+        "participants.contacts"
+      ]
+    },
     "POST /api/integrations/openholidays/connections": {
       "handler": "holiday_sources.create_holiday_connection",
       "requires": [
@@ -3115,8 +3247,11 @@
     },
     "GET /api/integrations/openholidays/options": {
       "handler": "holiday_sources.holiday_options",
-      "requires": [
-        "integrations.manage"
+      "requires_any": [
+        [
+          "integrations.manage",
+          "settings.manage"
+        ]
       ]
     },
     "POST /api/integrations/openholidays/preview": {
@@ -3289,8 +3424,20 @@
         "participants.manage"
       ]
     },
+    "POST /api/participants/import": {
+      "handler": "participants.import_participants",
+      "requires": [
+        "participants.manage"
+      ]
+    },
     "POST /api/participants/import-csv": {
       "handler": "participants.import_participants_csv",
+      "requires": [
+        "participants.manage"
+      ]
+    },
+    "POST /api/participants/import/preview": {
+      "handler": "participants.preview_participant_import",
       "requires": [
         "participants.manage"
       ]
@@ -4079,6 +4226,54 @@
         "settings.manage"
       ]
     },
+    "GET /api/setup": {
+      "handler": "setup.get_setup",
+      "note": "Einrichtung: Vereinsschritte nur mit settings.manage (Service), sonst nur eigene persönliche Schritte"
+    },
+    "POST /api/setup/card": {
+      "handler": "setup.post_setup_card",
+      "note": "eigene Einrichtungskarte ein-/ausblenden"
+    },
+    "POST /api/setup/desktop-link": {
+      "handler": "setup.post_setup_desktop_link",
+      "note": "Link an die eigene Login-Adresse (ohne Token, 3 pro Stunde)"
+    },
+    "POST /api/setup/finish": {
+      "handler": "setup.post_setup_finish",
+      "note": "eigene Einrichtung (Assistent beendet)"
+    },
+    "PUT /api/setup/mode": {
+      "handler": "setup.put_setup_mode",
+      "requires": [
+        "settings.manage"
+      ]
+    },
+    "PUT /api/setup/steps/{key}": {
+      "handler": "setup.put_setup_step",
+      "note": "Einrichtung: Vereinsschritt settings.manage + Rechte/Feature des Schritts im Service, persönlicher Schritt nur eigenes Konto"
+    },
+    "GET /api/setup/summary": {
+      "handler": "setup.get_setup_summary",
+      "note": "Einrichtung: wie get_setup, nur Zahlen und nächste Schritte"
+    },
+    "GET /api/setup/team": {
+      "handler": "setup.get_setup_team",
+      "requires": [
+        "access.manage",
+        "settings.manage"
+      ]
+    },
+    "POST /api/setup/team/remind": {
+      "handler": "setup.post_setup_team_remind",
+      "requires": [
+        "access.manage",
+        "settings.manage"
+      ]
+    },
+    "POST /api/setup/welcome-seen": {
+      "handler": "setup.post_setup_welcome_seen",
+      "note": "eigene Einrichtung (Willkommen gesehen)"
+    },
     "GET /api/share-links": {
       "handler": "share_links.list_share_links",
       "requires": [
@@ -4135,6 +4330,12 @@
       ],
       "branches": [
         "finances.read"
+      ]
+    },
+    "GET /api/storage/history": {
+      "handler": "storage.get_storage_history",
+      "requires": [
+        "settings.manage"
       ]
     },
     "GET /api/storage/usage": {
@@ -4698,6 +4899,13 @@
     "POST /api/templates": {
       "handler": "templates.create_template",
       "requires": [
+        "templates.manage"
+      ]
+    },
+    "POST /api/templates/presets/{preset}": {
+      "handler": "templates.create_template_from_preset",
+      "requires": [
+        "templates.edit",
         "templates.manage"
       ]
     },

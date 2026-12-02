@@ -201,6 +201,10 @@ export type TenantSummary = {
   identity_verified?: boolean;
   /** MFA für alle Logins der Organisation verlangt (Zugriff › Sicherheit) */
   require_mfa?: boolean;
+  /** Vereinssprache (null = Standard aus i18n/locales.json), Einrichtung 1.11 */
+  default_language?: string | null;
+  /** Kanton/Region nach ISO 3166-2 (z. B. «CH-BE»), Vorschlag für Feiertage */
+  region_code?: string | null;
 };
 
 /** GET/PUT /api/users/mfa-policy */
@@ -385,6 +389,25 @@ export type AssignmentSummary = {
   /** nur infizierte Dateien */
   infected: number;
   total: number;
+  /** Sichtbarkeit in der öffentlichen Abgabebox (fehlt in älteren Antworten) */
+  box?: SubmissionBoxAvailability;
+};
+
+/** Je Element genau ein Zustand; nur «open» erscheint in der Abgabebox (Backend box_availability). */
+export type SubmissionBoxAvailability = {
+  open: number;
+  /** Fenster beginnt später */
+  upcoming: number;
+  /** Fenster bzw. Stichtag vorbei, nicht geschlossen, nicht offen gehalten */
+  expired: number;
+  /** von Hand geschlossen */
+  closed: number;
+  /** offen, aber nach dem Zurückziehen nur noch über den persönlichen Link (fehlt in älteren Antworten) */
+  personal_only?: number;
+  /** frühester Beginn eines noch nicht offenen Fensters (ISO) */
+  next_opens_on: string | null;
+  /** spätestes Ende eines abgelaufenen Fensters (ISO) */
+  last_window_end: string | null;
 };
 
 export type SubmissionFile = {
@@ -1369,6 +1392,72 @@ export type StorageUsageRead = {
   categories: StorageCategoryUsage[];
 };
 
+/** Verlauf 12 Monate und Prognose für Abo & Nutzung › Speicher (1.11, GET /api/storage/history). */
+export type StorageJumpRead = {
+  month: string;
+  growth_bytes: number;
+  kind: "event" | "album" | "assignment" | "protocol" | "cloud_import" | "photos";
+  bytes: number;
+  /** Nur, wenn die Person das Objekt sehen darf; sonst generischer Text */
+  title: string | null;
+};
+
+export type StorageHistoryRead = {
+  points: { month: string; bytes: number }[];
+  /** Auffälliger Monatszuwachs mit Ursache (1.11) */
+  jump?: StorageJumpRead | null;
+  collecting_since: string | null;
+  rate_bytes_per_month: number | null;
+  months_left: number | null;
+  quota_bytes: number | null;
+};
+
+export type PlatformStorageHint =
+  | { code: "capacity_unknown" }
+  | { code: "runway_short"; days: number; threshold: number }
+  | { code: "oversold"; factor: number; ratio: number }
+  | { code: "price_missing" };
+
+export type PlatformStorageSettings = {
+  price_rp_per_tb_month: number | null;
+  oversell_factor: number;
+  runway_warn_days: number;
+  updated_at: string | null;
+};
+
+/** Plattform-Speicherübersicht (1.11, GET /api/admin/storage/usage-overview). */
+export type PlatformStorageOverview = {
+  mode: "local" | "external";
+  provider: string | null;
+  used_bytes: number;
+  database_bytes: number | null;
+  namespaces: Record<string, number>;
+  measured_on: string | null;
+  capacity_bytes: number | null;
+  capacity_configured: boolean;
+  sold_bytes: number;
+  oversell_ratio: number | null;
+  free_bytes: number | null;
+  rate_bytes_per_month: number | null;
+  runway_days: number | null;
+  monthly_cost_rp: number | null;
+  sold_value_rp: number | null;
+  history: { month: string; values: { used?: number; sold?: number; capacity?: number } }[];
+  hints: PlatformStorageHint[];
+  settings: PlatformStorageSettings;
+};
+
+export type PlatformStorageTenantRow = {
+  tenant_id: string;
+  name: string;
+  quota_bytes: number | null;
+  used_bytes: number;
+  share: number | null;
+  trend_30d_bytes: number | null;
+};
+
+export type PlatformStorageTenants = { total: number; over_80_count: number; items: PlatformStorageTenantRow[] };
+
 export type TenantCleanupCategory = "protocols" | "list_entries" | "lists_full" | "events" | "todos" | "participants" | "documents";
 
 export type TenantCleanupCounts = {
@@ -1763,6 +1852,8 @@ export type CycleConfigSummary = {
   reset_month: number;
   reset_day: number;
   name_pattern?: string | null;
+  /** Hauptzyklus des Mandanten (1.11): überall vorausgewählt, genau einer je Mandant */
+  is_primary?: boolean;
   created_at?: string;
   updated_at?: string;
 };
@@ -1832,6 +1923,8 @@ export type ParticipantSummary = {
   roles?: RoleRef[];
   /** Bussentarif (null = Standard); nur mit finances.read gefüllt */
   tariff_id?: string | null;
+  /** Von hitobito gepflegt (1.11): midata | jubla | cevi | other, sonst null */
+  external_source?: string | null;
 };
 
 export type ParticipantBulkResult = {
@@ -1906,6 +1999,31 @@ export type EventImportPreview = {
   rows: EventImportPreviewRow[];
   valid_count: number;
   error_count: number;
+};
+
+/** Vorschau des Personen-Imports (POST /api/participants/import/preview, CSV oder XLSX). */
+export type ParticipantImportPreviewRow = {
+  row_number: number;
+  /** new = wird angelegt, duplicate = Name/E-Mail gibt es schon, skipped = kein Name, error = ungültiger Wert */
+  status: "new" | "duplicate" | "skipped" | "error";
+  display_name: string;
+  first_name: string | null;
+  last_name: string | null;
+  email: string | null;
+  joined_at: string | null;
+  /** participants.importModal.rowErrors.<code> */
+  error_code: string | null;
+};
+
+export type ParticipantImportPreview = {
+  format: "csv" | "xlsx";
+  detected_columns: string[];
+  resolved_map: Record<string, string>;
+  rows: ParticipantImportPreviewRow[];
+  new_count: number;
+  duplicate_count: number;
+  error_count: number;
+  skipped_count: number;
 };
 
 export type StructuredListValueType = "text" | "participant" | "participants" | "event";
@@ -3328,6 +3446,23 @@ export type TodoFineEvaluation = {
   auto_rules?: TodoFineRuleRef[];
   /** Vereinswährung (Mandanten-Einstellungen). */
   currency?: string;
+  /** Bussen-Vorschau mit Stufen (Karte im Pendenz-Dialog), aus derselben Rechnung wie das Einfrieren. */
+  fine_preview?: TodoFinePreview | null;
+};
+
+export type TodoFinePreviewStep = { day: string; days_late: number; amount: number; past: boolean; next: boolean };
+
+export type TodoFinePreview = {
+  state: "upcoming" | "running" | "frozen";
+  kind: "rule" | "fixed";
+  day: string;
+  days_late: number;
+  amount: number;
+  people: number;
+  participant_name: string | null;
+  tariff_name: string | null;
+  rate: { base_amount: number; interval_amount: number; interval_days: number } | null;
+  steps: TodoFinePreviewStep[];
 };
 
 // ── E-Mail-Benachrichtigungen (backend/app/notifications, Migration 0170) ──
@@ -3365,12 +3500,54 @@ export type EmailSettingsWrite = {
   email_link_base_url: string | null;
 };
 
-export type NotificationCategory = "todo_new" | "todo_reminders" | "todo_submissions" | "fines" | "submission_changes" | "exports" | "security_logins" | "imports" | "integrations" | "platform_announcements" | "claude_access";
+export type NotificationCategory = "todo_new" | "todo_reminders" | "todo_submissions" | "fines" | "submission_changes" | "exports" | "security_logins" | "imports" | "integrations" | "platform_announcements" | "claude_access" | "setup_reminders" | "account" | "platform_notices" | "storage_alerts";
+
+export type NotificationPreference = {
+  /** Katalog-Schlüssel (backend/app/notifications/catalog.py), auch Kategorien anderer Pakete */
+  category: NotificationCategory | (string & {});
+  /** Kanal E-Mail */
+  enabled: boolean;
+  /** Kanal «In hocX» (1.11) */
+  app_enabled: boolean;
+  /** Mail kommt immer (Konto und Sicherheit, Mitteilungen des Betreibers) */
+  mail_locked: boolean;
+  mail_available: boolean;
+  app_available: boolean;
+};
 
 export type NotificationPreferences = {
-  preferences: { category: NotificationCategory; enabled: boolean }[];
+  preferences: NotificationPreference[];
   has_email: boolean;
   email_enabled: boolean;
+};
+
+// ── Benachrichtigungen in der App (1.11, backend/app/notifications/inbox.py) ──
+
+export type InboxItem = {
+  id: string;
+  category: string;
+  /** Art aus dem Katalog, z. B. "todo.assigned" */
+  kind: string;
+  /** Subjekt: todo, fine, submission_assignment, export, import_job, integration, account, claude_connection, dpa, charge, storage, notice */
+  subject_type: string;
+  subject_ref: string;
+  /** Titel des Subjekts (z. B. Pendenz), nie Namen anderer Personen */
+  title: string;
+  params: Record<string, string | number>;
+  /** Gebündelte Ereignisse («3 neue Abgaben») */
+  count: number;
+  created_at: string;
+  updated_at: string;
+  read: boolean;
+  /** Gegenstandslos (von jemand anderem erledigt, gelöscht, storniert) */
+  resolved: boolean;
+};
+
+export type InboxList = {
+  items: InboxItem[];
+  unread: number;
+  unread_by_category: Record<string, number>;
+  has_more: boolean;
 };
 
 // ── Konto: «Passwort vergessen» und Einladung (backend/app/notifications/account.py) ──
@@ -3583,3 +3760,90 @@ export type SyncRun = {
   started_at: string | null;
   finished_at: string;
 };
+
+// ── Einrichtungs-Assistent (backend/app/api/routes/setup.py, hocX 1.11) ──
+
+export type SetupMode = "wizard" | "card" | "off";
+export type SetupStepStatus = "open" | "done" | "skipped" | "not_needed";
+export type SetupStepKey =
+  | "profil" | "brand" | "avv" | "members" | "roles" | "invite" | "cycle" | "template" | "events" | "packages"
+  | "files" | "photos" | "finance" | "abgabebox" | "domain" | "claude"
+  | "security" | "mobile" | "mprofile" | "work" | "kasse" | "notify";
+export type SetupGroup = "org" | "people" | "meet" | "files" | "modules" | "safe" | "me";
+export type SetupFeatureState = "included" | "locked" | "new";
+
+/** Ein Schritt aus dem Katalog des Backends (services/setup/catalog.py) samt Zustand. */
+export type SetupStep = {
+  key: SetupStepKey;
+  group: SetupGroup;
+  scope: "tenant" | "person";
+  status: SetupStepStatus;
+  /** derived = aus den Daten, manual = von Hand, legacy = Bestandsverein ohne Ableitung */
+  source: "derived" | "manual" | "legacy" | null;
+  /** Zahlen für die Anzeige, z. B. { count: 42 } Mitglieder */
+  detail: Record<string, number> | null;
+  set_by: string | null;
+  set_at: string | null;
+  choice: Record<string, string | number | boolean>;
+  feature: string | null;
+  feature_state: SetupFeatureState;
+  required: boolean;
+  can_skip: boolean;
+  can_mark_not_needed: boolean;
+  blocked_by: SetupStepKey[];
+  /** Im Modus «wizard» noch gesperrt (z. B. Mitglieder vor dem AVV) */
+  blocked: boolean;
+  /** Darf das Konto den Schritt erledigen? Sonst fehlen missing_permissions */
+  permitted: boolean;
+  missing_permissions: string[];
+  desktop_preferred: boolean;
+  minutes: number;
+  /** false = nur von Hand erledigt */
+  derivable: boolean;
+};
+
+export type SetupProgress = { done: number; total: number; open: number };
+export type SetupCardState = { visible: boolean; hidden: boolean; reminder_due: boolean };
+
+/** GET /api/setup */
+export type SetupState = {
+  mode: SetupMode;
+  started_at: string;
+  steps: SetupStep[];
+  progress: SetupProgress;
+  next: SetupStepKey[];
+  card: SetupCardState;
+  welcome_pending: boolean;
+  wizard_finished: boolean;
+  can_manage: boolean;
+};
+
+/** GET /api/setup/summary */
+export type SetupSummary = {
+  mode: SetupMode;
+  progress: SetupProgress;
+  card: SetupCardState;
+  welcome_pending: boolean;
+  next: { key: SetupStepKey; group: SetupGroup; feature_state: SetupFeatureState }[];
+};
+
+/** PUT /api/setup/steps/{key} */
+export type SetupStepUpdate = { status: SetupStepStatus; choice?: Record<string, string | number | boolean> | null };
+
+/** GET /api/setup/team */
+export type SetupTeamMember = {
+  person_id: string;
+  display_name: string;
+  invite: "accepted" | "pending";
+  mfa: boolean;
+  calendar: boolean;
+  steps_done: number;
+  steps_total: number;
+  can_remind_from: string | null;
+  is_self: boolean;
+};
+export type SetupTeam = { people: SetupTeamMember[]; pending_invites: number };
+
+/** POST /api/setup/team/remind */
+export type SetupRemindResult = { person_id: string; result: "sent" | "too_soon" | "not_eligible" };
+export type SetupRemindResponse = { results: SetupRemindResult[] };

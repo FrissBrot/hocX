@@ -220,7 +220,7 @@
     "descriptionWithVideos": "Bilder bis 100 MB, Videos (MP4, MOV, M4V) bis 1 GB, ZIPs bis 10 GB, auch ganze Ordner. Grosse Auswahlen werden automatisch in mehrere Aufträge geteilt. Bilder werden vorab im Browser geprüft, bereits vorhandene nicht erneut übertragen; alles wird virengeprüft.",
     "statusVideo": "Video · bereit",
     "largeVideoHint": "Grosses Video: Bei langsamer Verbindung dauert der Upload lange und kann nach einer Stunde abbrechen. Lass das Fenster offen, bis der Upload fertig ist.",
-    "videoAudioHint": "Videos enthalten oft Ton – auch Stimmen anderer Personen. Lade nur Videos hoch, die im Verein gezeigt werden dürfen.",
+    "videoAudioHint": "Videos enthalten oft Ton – auch Stimmen anderer Personen. Lade nur Videos hoch, die in der Organisation gezeigt werden dürfen.",
     "uploadCountMedia": "{count, plural, one {# Datei hochladen} other {# Dateien hochladen}}",
     "problems": {
       "tooManyFiles": "Maximal {max, number} Dateien pro Auswahl. Für grössere Sammlungen bitte ein ZIP verwenden.",
@@ -729,7 +729,7 @@
     "resultNoTimeUnchanged": "{count, plural, one {1 Bild unverändert – keine Uhrzeit.} other {# Bilder unverändert – keine Uhrzeit.}}",
     "resultDateOnly": "{count, plural, one {1 Bild ohne Uhrzeit nur um ganze Tage verschoben.} other {# Bilder ohne Uhrzeit nur um ganze Tage verschoben.}}",
     "resultInvalid": "{count, plural, one {1 Bild nicht geändert: das Ergebnis läge vor 1826 oder in der Zukunft.} other {# Bilder nicht geändert: das Ergebnis läge vor 1826 oder in der Zukunft.}}",
-    "resultNotFound": "{count, plural, one {1 Bild nicht gefunden oder nicht änderbar (z. B. Foto eines Partnervereins).} other {# Bilder nicht gefunden oder nicht änderbar (z. B. Fotos eines Partnervereins).}}",
+    "resultNotFound": "{count, plural, one {1 Bild nicht gefunden oder nicht änderbar (z. B. Foto einer Partnerorganisation).} other {# Bilder nicht gefunden oder nicht änderbar (z. B. Fotos einer Partnerorganisation).}}",
     "error": "Aufnahmedatum konnte nicht geändert werden.",
     "tooMany": "Bitte höchstens {max, number} Bilder auswählen.",
     "correctedKicker": "Aufnahmedatum · korrigiert",

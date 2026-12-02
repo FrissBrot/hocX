@@ -11,6 +11,7 @@ import type {
   ClaudeConnection,
   ClaudeConnectionConfig,
   ClaudeConnectionInput,
+  ClaudeConnectionState,
   ClaudeConsentRequest,
   ClaudeConsentResult,
   ClaudeFilterOptions,
@@ -69,21 +70,35 @@ export async function searchClaudeDocuments(query: string): Promise<ClaudePhotoO
   return (items ?? []).map((item) => ({ id: item.id, name: item.original_name, taken_at: item.created_at ?? null }));
 }
 
-export function previewClaudeConfig(config: ClaudeConnectionConfig) {
-  return browserApiFetch<ClaudePreview>(CLAUDE_API.preview, { method: "POST", body: JSON.stringify({ config }) });
+/** `countsOnly`: Live-Vorschau im Assistenten (nur Zahlen, ohne Beispielprotokoll, eigenes Rate-Limit). */
+export function previewClaudeConfig(config: ClaudeConnectionConfig, { countsOnly = false }: { countsOnly?: boolean } = {}) {
+  return browserApiFetch<ClaudePreview>(CLAUDE_API.preview, {
+    method: "POST",
+    body: JSON.stringify(countsOnly ? { config, counts_only: true } : { config }),
+  });
 }
 
-export function createClaudeConnection(input: ClaudeConnectionInput) {
-  return browserApiFetch<ClaudeConnection>(CLAUDE_API.connections, { method: "POST", body: JSON.stringify({ ...input, acknowledged: true }) });
+/** Zustand einer eigenen Verbindung (Polling im Schritt «In Claude verbinden»). */
+export function fetchClaudeConnectionStatus(id: string) {
+  return browserApiFetch<ClaudeConnectionState>(CLAUDE_API.status(id));
 }
 
-export function updateClaudeConnection(id: string, input: Partial<ClaudeConnectionInput>) {
-  return browserApiFetch<ClaudeConnection>(CLAUDE_API.connection(id), { method: "PATCH", body: JSON.stringify(input) });
+/** `stepUpDescription`: Erklärung im Bestätigungsdialog, falls das Backend eine frische Anmeldung verlangt. */
+export function createClaudeConnection(input: ClaudeConnectionInput, stepUpDescription?: string) {
+  return browserApiFetch<ClaudeConnection>(CLAUDE_API.connections, {
+    method: "POST",
+    body: JSON.stringify({ ...input, acknowledged: true }),
+    stepUpDescription,
+  });
+}
+
+export function updateClaudeConnection(id: string, input: Partial<ClaudeConnectionInput>, stepUpDescription?: string) {
+  return browserApiFetch<ClaudeConnection>(CLAUDE_API.connection(id), { method: "PATCH", body: JSON.stringify(input), stepUpDescription });
 }
 
 /** Erneut verbindbar machen (30 Minuten), z. B. nach Passwortwechsel oder abgelaufenem Zeitfenster. */
-export function prepareClaudeConnection(id: string) {
-  return browserApiFetch<ClaudeConnection>(CLAUDE_API.prepare(id), { method: "POST" });
+export function prepareClaudeConnection(id: string, stepUpDescription?: string) {
+  return browserApiFetch<ClaudeConnection>(CLAUDE_API.prepare(id), { method: "POST", stepUpDescription });
 }
 
 export function revokeClaudeConnection(id: string) {
@@ -132,10 +147,11 @@ export function inspectClaudeConsent(requestId: string) {
   return browserApiFetch<ClaudeConsentRequest>(CLAUDE_API.consentInspect, { method: "POST", body: JSON.stringify({ request_id: requestId }) });
 }
 
-export function approveClaudeConsent(requestId: string, connectionId: string) {
+export function approveClaudeConsent(requestId: string, connectionId: string, stepUpDescription?: string) {
   return browserApiFetch<ClaudeConsentResult>(CLAUDE_API.consentApprove, {
     method: "POST",
     body: JSON.stringify({ request_id: requestId, connection_id: connectionId }),
+    stepUpDescription,
   });
 }
 

@@ -60,7 +60,7 @@ Andere Fehler (Netz, 5xx, 429 mit `Retry-After`): Backoff 5/15/60/180 Minuten, n
 Folge Status `error` (pausiert, Passwort bleibt). Hat die einrichtende Person das Recht verloren oder
 ist inaktiv, pausiert der Job vor jeder Anmeldung (`creator_no_permission`) und löscht das Passwort.
 
-Rate-Limit je Anmeldung bei eCamp: 5 pro 10 Minuten je Person, 20 pro Stunde je Verein. Ein Lauf je
+Rate-Limit je Anmeldung bei eCamp: 5 pro 10 Minuten je Person, 20 pro Stunde je Organisation. Ein Lauf je
 Verbindung gleichzeitig (Zeilensperre, sonst 409 `sync_running`).
 
 ## Sicherheit
@@ -189,7 +189,7 @@ Datenconnector zur [OpenHolidays API](https://openholidaysapi.org) (Lizenz **ODb
 | Endpunkte | `/Countries`, `/Languages`, `/Subdivisions?countryIsoCode=`, `/Groups?countryIsoCode=[&subdivisionCode=]`, `/PublicHolidays`, `/SchoolHolidays` (`countryIsoCode`, `validFrom`, `validTo` Pflicht; `languageIsoCode`, `subdivisionCode`, `groupCode` optional), `…ByDate`, `/Statistics/…` |
 | Zeitraum | höchstens **1095 Tage** je Anfrage (sonst 400 «The maximum date range is 1095 days»). hocX fragt je Kalenderjahr ab (3 Jahre × 2 Arten = 6 Anfragen je Abgleich) |
 | Überschneidung | geliefert wird alles, was den Zeitraum berührt (Weihnachtsferien 2025/26 in 2025 und 2026) – IDs werden zusammengefasst |
-| Sprachen | ohne `languageIsoCode` alle Sprachen in `name[]`/`comment[]` (Codes gross: DE, FR, IT, EN, teils RM); hocX wählt selbst (Vereinssprache → DE → EN) |
+| Sprachen | ohne `languageIsoCode` alle Sprachen in `name[]`/`comment[]` (Codes gross: DE, FR, IT, EN, teils RM); hocX wählt selbst (Sprache der Organisation → DE → EN) |
 | CH-Regionen | `CH-ZH` (Kanton) › `CH-ZH-ZH` (Bezirk) › `CH-ZH-ZH-ZH` (Gemeinde); `/Subdivisions?countryIsoCode=CH` ≈ 650 KB, ≈ 2000 Knoten (24 h im Prozess zwischengespeichert, flach an die Oberfläche) |
 | CH-Gruppen | 11 Schulgruppen in AI, AR, BE, GR, SO, ZH (`CH-ZH-VS` Volksschule, `-MS` Mittelschule, `-BS` Berufsfachschule, `CH-BE-EO` écoles obligatoires); Einträge ohne `groups` gelten für alle |
 | Typen | `Public`, `Optional`, `Bank`, `School`, `BackToSchool`, `EndOfLessons` (letztere zwei = Stichtage, nie importiert); `temporalScope` `FullDay`/`HalfDay` mit `comment` (z. B. «ab 12:00 Uhr»); `regionalScope` National/Regional/Local; `nationwide` |
@@ -245,7 +245,7 @@ Datenconnector zur [OpenHolidays API](https://openholidaysapi.org) (Lizenz **ODb
 - Fehler: Backoff 5/15/60/180 min, nach 6 Fehlschlägen `error` («Pausiert») + Mail
   `integration.paused` + Audit `integration.sync_paused`; «Jetzt abgleichen» setzt fort.
 - Job `holiday_sync` (job-worker, stündlich, Lock-ID 202600360, `/admin/jobs`). Keine eigene
-  Systemprüfung: die Job-Überwachung meldet Ausfälle, Pausen gehen per Mail an den Verein.
+  Systemprüfung: die Job-Überwachung meldet Ausfälle, Pausen gehen per Mail an die Organisation.
 
 ### Wirkung der Kategorie «Ferien & Feiertage»
 
@@ -277,3 +277,101 @@ Mehrfachregionen, Sprachen, Allowlist), `backend/tests/test_connections_holidays
 Idempotenz, manuelle Änderung, Tombstone, Backoff/Pause, Trennen, RLS, fremde IDs, Wirkung auf
 Fotos/Statistik/Terminlisten/Kalender-Abo), Terminfilter-Katalog `tests/fixtures/event_filter_parity.json`,
 `frontend/components/settings/holiday-sources.test.tsx`, E2E `frontend/e2e/external-sources-holidays.spec.ts`.
+
+## Mitglieder aus hitobito (MiData, Jubla, Cevi, 1.11) {#hitobito}
+
+Plan: `audit-reports/plans/2026-11-29-hitobito-plan.md` (inkl. Abschnitt 13 «Jubla»). Richtung nur
+hitobito → hocX, nur lesend. Erstes Inkrement: nur Personen, nur Service-Token, Felder Vorname,
+Nachname, E-Mail, Ein- und Austritt; Anzeigename immer «Vorname Nachname»; Gruppen nur als Filter;
+keine Anlässe; in allen Abos (kein Feature-Eintrag).
+
+### Aufbau
+
+| Datei | Aufgabe |
+|---|---|
+| `services/connections/hitobito/instances.py` | feste Instanzen (`db.scout.ch`, `db.jubla.ch`, `db.cevi.ch`) + `HITOBITO_EXTRA_HOSTS`, Verbandsprofile (Ebenentyp, Rollenkategorien, nie gezählte Rollen) |
+| `services/connections/hitobito/api.py` | JSON:API-Abruf: Token nur im Header `X-Token`, feste Pfade (`/api/roles`, `/api/groups`, `/api/role_types`, nie `.json`), Sparse Fieldsets, `links.next` nur gleicher Host/Pfad, Parser mit Allowlist (Vorname, Nachname, E-Mail; Rollen: Gruppe, Typ, Beginn, Ende) |
+| `services/connections/hitobito/people.py` | Zuordnung, Vorschau, Abgleich, Konflikte, Einrichten, Trennen, Job `hitobito_sync` |
+| `services/connections/hitobito/fake.py` | nachgebaute Instanz (Szenario `jubla_schar()`, Austritt-Automatik), Tests und E2E (`CONNECTIONS_FAKE_PROVIDERS`) |
+| `api/routes/hitobito_sources.py` | Instanzen, Optionen (Ebenen/Gruppen/Rollen), Vorschau, Einrichten, Einstellungen/Token, Konflikte, Ignorierte |
+| `frontend/components/settings/hitobito/*` | Verbinden-Dialog (`HitobitoConnectDialog`), Entscheidungen, Einstellungen, Trennen |
+
+Abgleich «Jetzt abgleichen» und Trennen laufen über die gemeinsamen Endpunkte
+(`POST /api/integrations/connections/{id}/sync`, `DELETE …/{id}`). Einstieg von aussen (z. B.
+Einrichtungs-Assistent): `/tenant-settings/external-sources?connect=hitobito` öffnet den Dialog.
+
+### Datenmodell (Migration `0520_hitobito_people`)
+
+- `integration_connection`: Anbieter `hitobito`, `auth_mode = 'token'` (CHECK: Token-Modus genau für
+  hitobito, nie eine Sitzung). Token verschlüsselt in `secret_encrypted` (`{"token": …}`, MultiFernet,
+  `CONNECTIONS_SECRET_KEY`), nur mit `consent_at`. Auswahl in `config`: `layer_group_id`,
+  `layer_name`, `group_ids[]`, `role_types[]`, `profile`, `role_types_hash`.
+- `integration_source.mode = 'people'` (eine Quelle je Verbindung = hitobito-Ebene).
+- `integration_person_link`: `external_id` ↔ `app_user_id` je Verbindung, `state`
+  (`linked|ignored|pending`), `applied_values` (zuletzt übernommene Werte), `overrides` (Felder, die
+  bei hocX bleiben), `roles_json` (nur Gruppe/Typ/Daten), `pending_values` (nur bei `pending`),
+  `missing_count`, `last_seen_on`. FK `(tenant_id, app_user_id)` mit `SET NULL`; Trigger setzt den
+  Link dann auf `ignored` und leert alle Werte (die Person wird nicht neu angelegt).
+- `integration_conflict`: offene Entscheidungen (`field`, `exit`, `return`, `email_login`, `match`).
+- Beide Tabellen `tenant_id NOT NULL`, mandantengleiche FKs, RLS `tenant_isolation`.
+- Trigger «einrichtende Person gelöscht»: auch für `token` (Token weg, `needs_reauth`).
+
+### Regeln
+
+- **Gezählte Rollen** = gewählte Rollentypen in gewählten Gruppen. Austritt-Rollen (`kind=alumnus`,
+  `…::Alumnus`), Ehemaligen-Gruppen (`*AlumnusGroup`, `Ehemalige`), Versandadressen und
+  `kind=future` sind nie wählbar (Server prüft die Auswahl erneut gegen hitobito). Jubla:
+  Voreinstellung «Leitungsteam», Kinder per Häkchen (E9).
+- **Zuordnung:** «sicher» nur bei gleicher E-Mail und gleichem Vor- und Nachnamen (genau ein Treffer,
+  eine hocX-Person nie für zwei). Gleiche E-Mail allein ist nur ein Vorschlag (Geschwister mit
+  Eltern-E-Mail). Im laufenden Abgleich: sicher → verknüpfen, kein Treffer → anlegen (ohne Login,
+  Standardrolle), sonst `pending` + Entscheidung `match`.
+- **Feldhoheit:** siehe Modulkopf `people.py`. Leere Werte überschreiben nie, Login-E-Mail bleibt bei
+  hocX (`email_login` nur als Hinweis), Eintritt nur nach vorne.
+- **Austritt:** fehlt eine verknüpfte Person im vollständigen Abruf, fragt hocX
+  `filter[active][eq]=<last_seen_on>` nach und setzt `left_at = end_on`; ohne Ergebnis nach zwei
+  Läufen `left_at = last_seen_on`. Haben alle gezählten Rollen ein (künftiges) Ende, wird es schon
+  vorher übernommen. Personen mit Login oder `access.manage`: nur als Entscheidung `exit`
+  (Bestätigen braucht `access.manage`). Wiedereintritt ≤ 30 Tage: Austritt zurück, Eintritt bleibt.
+- **Unvollständiger Abruf** (Fehler auf einer Seite): nichts geändert, Backoff wie eCamp.
+- **Token abgelehnt (401/403):** `pause_for_auth` (Token gelöscht, `needs_reauth`, Mail). Der Job prüft
+  vor jedem Lauf, ob die einrichtende Person noch `integrations.manage` **und** `participants.manage`
+  hat, sonst ebenso.
+- **Obergrenzen:** 2000 Personen je Verbindung, 3 Verbindungen je Organisation, 40 Seiten je Abruf.
+
+### Rechte und Datenschutz
+
+- Alle hitobito-Routen: `integrations.manage` + `participants.manage`; E-Mails nur mit
+  `participants.contacts`. «Jetzt abgleichen» und Trennen verlangen zusätzlich `participants.manage`.
+- Rate-Limits: Abrufe mit Token 30/10 min je Person, 120/h je Organisation; «Jetzt abgleichen» 6/h je
+  Verbindung.
+- Token nie in Antworten, Logs, Audit, URLs. Audit nur Zähler (`integration.people_sync`,
+  `integration.token_saved`, `integration.token_removed`, `integration.conflicts_resolved`).
+- Datenauskunft: Abschnitt `external_links` (Verbindung, Instanz, ID, Zustand, seit, zuletzt,
+  gepflegte/übersteuerte Felder).
+- Trennen löscht Token, Links und Entscheidungen; Personen bleiben als gewöhnliche hocX-Personen.
+
+### Konfiguration
+
+| Variable | Bedeutung |
+|---|---|
+| `HITOBITO_ENABLED` | Standard `true`; `false` schaltet Einrichtung und Abgleich ab (Personen bleiben) |
+| `HITOBITO_EXTRA_HOSTS` | weitere Instanzen (kommagetrennt, nur Hostnamen, https:443), z. B. Testumgebung `jubla.puzzle.ch` – nie produktiv |
+| `CONNECTIONS_SECRET_KEY` | Pflicht für das Speichern des Tokens |
+
+### Offene Annahmen (vor dem ersten echten Einsatz prüfen)
+
+Form der Antwort von `/api/role_types`, Höchstwert `page[size]` (wir nutzen 200), `include=layer_group`
+auf dem Rollen-Index, Rollennamen von Pfadi und Cevi (Profile dort zusätzlich per Bezeichnung).
+Testweg (E10): lokale hitobito_jubla-Seeds → `jubla.puzzle.ch` über `HITOBITO_EXTRA_HOSTS` → Pilot-Schar
+nur mit Vorschau.
+
+### Tests
+
+`backend/tests/test_connections_hitobito.py` (Klassifizierung Jubla/Pfadi/Cevi/Rückfall, Token nur im
+Header, Vorschau/Geschwister, Einrichten, Feldhoheit, Konflikte, Austritt über `end_on` trotz
+Austritt-Rolle, Austritt mit Login, Rollenwechsel, Eintritt nur nach vorne, Tombstone,
+unvollständiger Abruf, fremder `links.next`, gelöschte Person, Token abgelehnt, Datenminimierung,
+Host-Allowlist, Mandantentrennung, Datenauskunft, Trennen, Job),
+`frontend/components/settings/hitobito/hitobito-connect-dialog.test.tsx`, E2E
+`frontend/e2e/external-sources-hitobito.spec.ts`.

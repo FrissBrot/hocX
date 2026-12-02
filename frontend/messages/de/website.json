@@ -1,7 +1,7 @@
 {
   "meta": {
-    "title": "hocX – Protokolle, Pendenzen und Fotos für Vereine und Organisationen",
-    "description": "hocX nimmt Vereinen, Jugendorganisationen, Vorständen und Kommissionen Papierkram ab: gemeinsam Protokoll schreiben, Pendenzen mit Erinnerung, Fotos und Unterlagen sicher einsammeln, PDFs mit Echtheitsprüfung."
+    "title": "hocX – Protokolle, Pendenzen und Fotos für Organisationen",
+    "description": "Alle schreiben gleichzeitig mit, nach der Sitzung ist das PDF fertig. Protokolle, Pendenzen, Kasse und Fotos für Organisationen an einem Ort."
   },
   "brand": {
     "home": "hocX – zur Startseite"
@@ -12,26 +12,24 @@
     "audiences": "Für wen",
     "security": "Sicherheit",
     "pricing": "Preise",
-    "news": "Neu in {version}",
     "login": "Anmelden",
     "tryFree": "{days} Tage testen",
     "language": "Sprache",
-    "comparison": "Vergleich",
-    "verify": "Echtheitsprüfung"
+    "features": "Funktionen"
   },
   "hero": {
-    "announceLabel": "Neu in hocX {version}: {title}",
-    "titleLead": "Weniger Papierkram im Verein.",
-    "titleEmphasis": "Mehr Zeit fürs Ehrenamt.",
-    "lead": "hocX ist der gemeinsame Ort für Vorstand, Leitungsteam und Kommission: Das Protokoll entsteht gemeinsam während der Sitzung, Pendenzen erinnern von selbst, Fotos und Unterlagen landen am richtigen Ort. Ohne Installation, im Browser und auf dem Handy.",
+    "titleLead": "Von der Sitzung zum fertigen Protokoll.",
+    "titleEmphasis": "Ohne Nacharbeit.",
+    "lead": "Alle schreiben gleichzeitig mit. Am Ende der Sitzung ist das PDF fertig und jede Pendenz bei der richtigen Person.",
     "ctaPrimary": "{days} Tage kostenlos testen",
     "ctaSecondary": "Produkt ansehen",
     "bulletsLabel": "Auf einen Blick",
     "bulletNoCard": "Keine Kreditkarte",
-    "bulletEurope": "Schweizer Anbieter, Server und Backups in der EU"
+    "bulletProvider": "Schweizer Anbieter",
+    "bulletServer": "Server in der EU"
   },
   "mock": {
-    "url": "ihr-verein.hocx.ch/protokolle",
+    "url": "ihre-organisation.hocx.ch/protokolle",
     "title": "Vorstandssitzung August",
     "meta": "Mi 12.08. · 19:00 · Sitzungszimmer",
     "stepPlanned": "Geplant",
@@ -88,279 +86,21 @@
     "label": "Im Einsatz bei",
     "count": "Über {count} Organisationen arbeiten mit hocX."
   },
-  "beforeAfter": {
-    "eyebrow": "Vorher – nachher",
-    "title": "Was sich ändert, wenn hocX mitarbeitet.",
-    "lead": "Fünf Situationen, die jeder Vorstand und jedes Leitungsteam kennt – und wie sie mit hocX aussehen.",
-    "before": "Bisher",
-    "after": "Mit hocX",
-    "items": {
-      "protocol": {
-        "title": "Das Protokoll",
-        "before": "Jemand tippt am Abend die Notizen in Word ab, verschickt sie per E-Mail und sammelt danach Korrekturen ein.",
-        "after": "Alle schreiben während der Sitzung im selben Protokoll mit, auch auf dem Handy. Ein Klick am Schluss, und das PDF ist fertig."
-      },
-      "todos": {
-        "title": "Pendenzen",
-        "before": "Aufgaben gehen im Gruppenchat unter. Vor der nächsten Sitzung weiss niemand mehr genau, wer was übernommen hat.",
-        "after": "Jede Pendenz hat eine verantwortliche Person und eine Frist. hocX erinnert rechtzeitig per E-Mail, das Board zeigt, wo etwas hängt."
-      },
-      "fines": {
-        "title": "Absenzen und Bussen",
-        "before": "Die Absenzenliste lebt in einer Excel-Datei, Bussen rechnet am Jahresende jemand von Hand zusammen.",
-        "after": "Die Anwesenheit wird in der Sitzung erfasst, Bussen entstehen nach Ihrem Tarif von selbst und landen beim Einkassieren in der Kasse."
-      },
-      "photos": {
-        "title": "Fotos und Unterlagen",
-        "before": "Lagerfotos liegen auf zwanzig Handys, Anmeldungen und Belege kommen per Mail, Chat und Zettel.",
-        "after": "Fotos landen über die Aufnahmezeit beim richtigen Anlass. Unterlagen kommen über einen Link in die Abgabebox, ohne dass jemand ein Konto braucht."
-      },
-      "handover": {
-        "title": "Vorstandswechsel",
-        "before": "Der neue Vorstand erbt einen USB-Stick, drei Ordner und Zugangsdaten, die niemand mehr kennt.",
-        "after": "Protokolle, Beschlüsse, Listen und Fotos bleiben in der Organisation. Neue Leute bekommen eine Rolle, wer geht, gibt den Zugang ab – die Geschichte bleibt."
-      }
-    }
-  },
-  "board": {
-    "eyebrow": "Pendenzen-Board",
-    "title": "Wer macht was bis wann – auf einen Blick.",
-    "text": "Neben der Liste zeigt das Board alle offenen Pendenzen nach Personen geordnet. Was überfällig ist, fällt sofort auf. Übernimmt jemand anderes, ziehen Sie die Karte einfach zur nächsten Person.",
-    "point1": "Eine Spalte pro Person, mit der Zahl ihrer offenen Pendenzen",
-    "point2": "Karte zu einer anderen Person ziehen – schon ist die Pendenz neu zugewiesen",
-    "point3": "Fristen in Klartext: «heute fällig», «3 Tage überfällig», «bis zur nächsten Sitzung»",
-    "point4": "Jede Pendenz zeigt, ob sie aus einem Protokoll, einem Aufgabenpaket oder einer Abgabe stammt",
-    "mock": {
-      "title": "Pendenzen",
-      "viewList": "Liste",
-      "viewBoard": "Board",
-      "open": "{count} offen",
-      "col1": "Anna M.",
-      "col2": "Luca K.",
-      "col3": "Reto B.",
-      "card1": "Kassenbericht vorbereiten",
-      "card1Meta": "Aufgabenpaket Jahresabschluss",
-      "card1Due": "bis 01.12.",
-      "card2": "Einladung GV versenden",
-      "card2Meta": "Aus Traktandum 6",
-      "card2Due": "heute fällig",
-      "card3": "Offerte Festlokal einholen",
-      "card3Meta": "Aus Traktandum 4",
-      "card3Due": "nächste Sitzung",
-      "card4": "Material fürs Lager kontrollieren",
-      "card4Meta": "Aufgabenpaket Sommerlager",
-      "card4Due": "2 Tage überfällig",
-      "card5": "Jahresbericht einsammeln",
-      "card5Meta": "Abgabebox · 14 von 18",
-      "card5Due": "mit Abgabe",
-      "card6": "Fotos Sommerlager sichten",
-      "card6Meta": "Aus Traktandum 5",
-      "card6Due": "bis 15.09.",
-      "hint": "Karte auf eine andere Person ziehen, um die Pendenz neu zuzuweisen."
-    }
-  },
-  "automation": {
-    "eyebrow": "Automatisch erledigt",
-    "title": "Routine, die von selbst läuft.",
-    "lead": "Einmal eingerichtet, kümmert sich hocX darum – jede Sitzung, jedes Jahr. Sie behalten die Übersicht und entscheiden, was gilt.",
-    "when": "Wenn",
-    "then": "dann",
-    "availableFrom": "Enthalten ab {plan}",
-    "addon": "Als Zusatz buchbar",
-    "items": {
-      "protocol": {
-        "title": "Das Protokoll füllt sich selbst",
-        "when": "Sie eine Sitzung anlegen,",
-        "then": "stehen kommende Termine, offene Pendenzen, Kontostand und Anwesenheitsliste schon drin."
-      },
-      "packages": {
-        "title": "Aufgabenpakete",
-        "when": "ein neues Arbeitsjahr beginnt,",
-        "then": "entstehen wiederkehrende Aufgaben wie Jahresabschluss oder Lagervorbereitung als Pendenzen – verteilt nach Ihrer Ämtliliste."
-      },
-      "reminders": {
-        "title": "Erinnerungen per E-Mail",
-        "when": "eine Frist näher rückt,",
-        "then": "bekommt die verantwortliche Person drei Tage vorher eine E-Mail und bei Verspätung noch eine. Neue Pendenzen kommen gesammelt."
-      },
-      "attendanceFines": {
-        "title": "Bussen aus der Anwesenheit",
-        "when": "jemand zu spät kommt oder unentschuldigt fehlt,",
-        "then": "entsteht die Busse nach Ihrem Tarif. Einkassierte Bussen bucht hocX direkt auf das Bussenkonto."
-      },
-      "todoFines": {
-        "title": "Bussen für liegengebliebene Pendenzen",
-        "when": "eine Pendenz mit Busse bald fällig ist,",
-        "then": "kommt drei Tage vorher die Warnung «Busse droht», bei Verspätung die Busse nach Ihren Regeln."
-      },
-      "calendar": {
-        "title": "Kalender und Apple Erinnerungen",
-        "when": "sich ein Termin ändert,",
-        "then": "aktualisiert sich das Kalender-Abo in Apple Kalender, Google Kalender oder Outlook von selbst. Pendenzen erscheinen auch als Liste in Apple Erinnerungen."
-      },
-      "holidays": {
-        "title": "Feiertage und Schulferien",
-        "when": "Sie das Jahr planen,",
-        "then": "stehen Feiertage und Schulferien Ihres Kantons schon im Kalender – niemand legt die Sitzung aus Versehen in die Ferien."
-      },
-      "ecamp": {
-        "title": "Lagerprogramm aus eCamp",
-        "when": "das Programm in eCamp steht oder sich ändert,",
-        "then": "holt hocX die Aktivitäten automatisch oder per Klick."
-      },
-      "photos": {
-        "title": "Fotos am richtigen Ort",
-        "when": "nach dem Lager hunderte Fotos hochgeladen werden,",
-        "then": "landet jedes Foto über die Aufnahmezeit beim richtigen Anlass und bei der passenden Aktivität. Sortieren von Hand entfällt."
-      }
-    }
-  },
-  "year": {
-    "eyebrow": "Ein Jahr mit hocX",
-    "title": "So sieht Ihr Vereinsjahr mit hocX aus.",
-    "lead": "Ein Beispiel aus einer Jugendorganisation. Bei Vorständen und Kommissionen läuft es ähnlich, nur mit weniger Lagerfeuer.",
-    "steps": {
-      "start": {
-        "when": "August",
-        "title": "Das Arbeitsjahr startet",
-        "text": "Aufgabenpakete legen die Ämtli für alle an, Feiertage und Schulferien stehen im Kalender, und alle abonnieren die Termine auf dem Handy."
-      },
-      "meetings": {
-        "when": "Jeden Monat",
-        "title": "Leitungssitzung",
-        "text": "Das Protokoll ist vorbereitet, alle schreiben mit, die Anwesenheit ist erfasst. Nach der Sitzung ist das PDF fertig und die Pendenzen sind verteilt."
-      },
-      "collect": {
-        "when": "Frühling",
-        "title": "Anmeldungen und Unterlagen",
-        "text": "Eltern und Teilnehmende laden Formulare und Belege über die Abgabebox hoch, ohne Konto. Sie sehen jederzeit, was schon eingegangen ist."
-      },
-      "camp": {
-        "when": "Sommer",
-        "title": "Das Lager",
-        "text": "Das Programm kommt aus eCamp, die Fotos ordnen sich nach Aktivität. Ausgewählte Alben teilen Sie per Link, den Sie jederzeit widerrufen können."
-      },
-      "closing": {
-        "when": "Jahresende",
-        "title": "Der Abschluss",
-        "text": "Kasse, Bussen und Anwesenheit sind über das ganze Jahr erfasst. Der Jahresbericht entsteht als PDF – mit Echtheitsprüfung."
-      },
-      "handover": {
-        "when": "Generalversammlung",
-        "title": "Übergabe ans neue Team",
-        "text": "Das Protokoll der Wahl geht an die Bank, und die kann selbst prüfen, ob es echt ist. Neue Leute bekommen ihre Rolle, alles Bisherige bleibt da."
-      }
-    }
-  },
-  "submissions": {
-    "eyebrow": "Abgabebox",
-    "title": "Unterlagen und Fotos einsammeln – ohne Konten und ohne Chaos.",
-    "text": "Sie verschicken einen Link, die anderen laden hoch. Ob Eltern, Mitglieder, Leiterinnen oder Partner: Niemand braucht ein Konto, niemand muss Namen oder E-Mail-Adresse angeben. Sie sehen auf einen Blick, was eingegangen ist und was noch fehlt.",
-    "availableFrom": "Enthalten ab {plan}",
-    "addon": "Als Zusatz buchbar",
-    "point1": "Jede Datei wird auf Viren geprüft, bevor sie jemand in Ihrer Organisation sieht",
-    "point2": "Bei Fotos entfernt hocX den Standort, ausser die Person schickt ihn ausdrücklich mit",
-    "point3": "Schutz vor Spam ohne Cookies und ohne Tracking",
-    "point4": "Der Link läuft nach der Frist ab",
-    "point5": "Eine Abgabe erledigt die passende Pendenz automatisch",
-    "step1Title": "Link erstellen",
-    "step1Text": "Pro Auftrag ein Link, zum Beispiel «Lagerfotos» oder «Jahresbericht», mit Frist und den erlaubten Dateiarten.",
-    "step2Title": "Hochladen ohne Konto",
-    "step2Text": "Im Browser oder auf dem Handy: Fotos, PDF- und Office-Dokumente einfach hineinziehen oder auswählen.",
-    "step3Title": "hocX prüft",
-    "step3Text": "Virenprüfung, erlaubtes Format, Standort aus Fotos entfernt. Erst danach wird eine Datei abgelegt.",
-    "step4Title": "Fertig abgelegt",
-    "step4Text": "Die Dateien liegen beim richtigen Auftrag, die passende Pendenz ist erledigt, nach der Frist ist der Link zu.",
-    "mock": {
-      "url": "abgabe.ihre-organisation.ch/lagerfotos",
-      "org": "Ihre Organisation",
-      "title": "Fotos vom Sommerlager",
-      "meta": "Frist 31.08. · Fotos und Videos",
-      "drop": "Dateien hierher ziehen oder wählen",
-      "file1": "Wanderung_Bergsee.jpg",
-      "file1Status": "Ohne Standort",
-      "file2": "Lagerfeuer.zip",
-      "file2Status": "Virenprüfung",
-      "file3": "Anmeldung_Lager.pdf",
-      "file3Status": "Geprüft",
-      "received": "Eingegangen",
-      "receivedValue": "14 / 18",
-      "todoDone": "Pendenz erledigt",
-      "todoDoneText": "Die Abgabe der Gruppe Füchse hat die Pendenz «Lagerfotos einsammeln» automatisch abgeschlossen."
-    }
-  },
-  "verify": {
-    "eyebrow": "Echtheitsprüfung",
-    "title": "Jedes PDF lässt sich auf Echtheit prüfen – von allen, ohne Konto.",
-    "text": "Ein Protokoll geht an die Gemeinde, die Bank oder den Stiftungsrat. Wer es erhält, kann selbst nachsehen, ob es wirklich aus Ihrer Organisation stammt und seither nicht verändert wurde.",
-    "how1Title": "Beim Erstellen",
-    "how1Text": "hocX gibt jedem PDF eine eigene Dokument-ID und merkt sich einen digitalen Fingerabdruck der fertigen Datei. Am Ende des Dokuments stehen standardmässig ein QR-Code und ein kurzer Prüf-Link.",
-    "how2Title": "Beim Prüfen",
-    "how2Text": "Wer das PDF erhalten hat, scannt den QR-Code oder öffnet die Prüfseite und legt die Datei ab. Der Fingerabdruck wird im eigenen Browser berechnet – das Dokument selbst wird nicht hochgeladen.",
-    "how3Title": "Das Ergebnis",
-    "how3Text": "hocX vergleicht den Fingerabdruck mit allen Dokumenten, die je mit hocX erstellt wurden, und zeigt sofort, ob die Datei das unveränderte Original ist.",
-    "open": "Prüfseite öffnen →",
-    "resultsTitle": "Was die Prüfseite zeigt",
-    "resultsLead": "Geprüft wird die Datei selbst, bis aufs letzte Zeichen. Schon ein neu gespeichertes PDF ist nicht mehr das Original – hocX sagt dann genau, was sich unterscheidet.",
-    "results": {
-      "original": {
-        "label": "Original",
-        "text": "Die Datei ist eine unveränderte Kopie. Dazu stehen Erstelldatum, Dokumentart, Titel, Version und ob das Protokoll beim Erstellen abgeschlossen oder noch ein Entwurf war."
-      },
-      "resaved": {
-        "label": "Neu gespeichert",
-        "text": "Die Datei wurde neu gespeichert, etwa auf dem Handy oder mit «Drucken als PDF». Der Text aller Seiten stimmt aber mit dem Original überein."
-      },
-      "modified": {
-        "label": "Verändert",
-        "text": "Die Prüfseite nennt die Seiten, die vom Original abweichen, oder meldet eine abweichende Seitenzahl."
-      },
-      "newer": {
-        "label": "Neuere Version",
-        "text": "Gibt es vom Protokoll inzwischen eine neuere Version, steht das dabei – sofern Ihre Organisation das freigibt."
-      },
-      "notFound": {
-        "label": "Nicht gefunden",
-        "text": "Die Datei stammt nicht aus hocX oder lässt sich keinem Dokument mehr zuordnen."
-      }
-    },
-    "trust1": "Name und Logo Ihrer Organisation erscheinen auf der Prüfseite nur, wenn Sie das freigeben",
-    "trust2": "Abzeichen «Verifizierte Organisation», sobald hocX bestätigt hat, dass das Konto wirklich zu Ihrer Organisation gehört",
-    "trust3": "Auf Wunsch eine eigene Prüfadresse, zum Beispiel pruefen.ihre-organisation.ch",
-    "trust4": "Für alle PDFs aus hocX: Protokolle, Traktandenlisten, Präsenzlisten, Finanz- und Jahresberichte. Bei der Prüfung speichert hocX weder die Datei noch ihren Fingerabdruck",
-    "availableFrom": "Enthalten ab {plan}",
-    "addon": "Als Zusatz buchbar",
-    "honest": "Gut zu wissen: Als Original gilt nur die unveränderte Datei. Schicken Sie Protokolle deshalb als PDF weiter, nicht als Ausdruck oder Scan. Die Prüfung ersetzt keine Unterschrift, zeigt aber zuverlässig, ob ein PDF so aus hocX stammt.",
-    "mock": {
-      "org": "Ihre Organisation",
-      "page": "Seite 4",
-      "noteTitle": "Echtheit prüfen",
-      "noteUrl": "pruefen.ihre-organisation.ch",
-      "noteId": "ID 7F3A-91C2",
-      "resultChip": "Original",
-      "verifiedBadge": "Verifizierte Organisation",
-      "resultTitle": "Diese Datei ist echt und unverändert.",
-      "resultText": "Erstellt am 14.03. im hocX-Konto von «Ihre Organisation».",
-      "fieldType": "Dokumentart",
-      "fieldTypeValue": "Protokoll",
-      "fieldTitle": "Titel",
-      "fieldTitleValue": "Generalversammlung",
-      "fieldStatus": "Status beim Erstellen",
-      "fieldStatusValue": "Abgeschlossen",
-      "fieldVersion": "Version",
-      "fieldVersionValue": "1",
-      "fieldCreated": "Erstellt",
-      "fieldCreatedValue": "14.03.",
-      "modifiedChip": "Verändert",
-      "modifiedText": "Andere Datei geprüft: Seite 3 weicht vom Original ab."
-    }
+  "facts": {
+    "label": "Auf einen Blick",
+    "placeTitle": "Ein Ort statt fünf",
+    "placeText": "Protokoll, Pendenzen, Kasse, Fotos",
+    "trialTitle": "{days} Tage gratis",
+    "trialText": "Ohne Kreditkarte",
+    "serverTitle": "Server in der EU",
+    "serverText": "Schweizer Anbieter",
+    "languagesTitle": "{count, plural, one {In # Sprache} other {In # Sprachen}}"
   },
   "steps": {
     "title": "Eine Sitzung, drei Phasen. hocX begleitet alle.",
-    "lead": "Die Vorlage legt fest, was in jedes Protokoll gehört. Den Rest füllt hocX selbst ein: kommende Termine, offene Pendenzen, Kontostand und Anwesenheit.",
     "step1Label": "01 — Vorher",
     "step1Title": "Protokoll aus der Vorlage",
-    "step1Text": "Traktanden, Termine und offene Pendenzen der letzten Sitzung stehen schon drin. Texte lassen sich aus der letzten Sitzung übernehmen.",
+    "step1Text": "Traktanden, offene Pendenzen und Termine stehen schon drin.",
     "step1Template": "Vorlage «Vorstandssitzung»",
     "step1Blocks": "7 Bausteine",
     "step1Todos": "Offene Pendenzen",
@@ -369,13 +109,13 @@
     "step1Balance": "Kontostand",
     "step2Label": "02 — Während",
     "step2Title": "Gemeinsam live schreiben",
-    "step2Text": "Mehrere Personen schreiben gleichzeitig, auch auf dem Handy. Anwesenheit erfassen, Beschlüsse festhalten, Pendenzen direkt im Traktandum zuweisen.",
+    "step2Text": "Alle schreiben gleichzeitig mit, auch auf dem Handy.",
     "step2Live1": "Anna schreibt in <strong>3 · Finanzen</strong>",
     "step2Live2": "Luca ist bei <strong>4 · Jubiläum</strong>",
     "step2Live3": "Reto erfasst die Anwesenheit",
     "step3Label": "03 — Nachher",
     "step3Title": "Fertiges PDF, Pendenzen verteilt",
-    "step3Text": "Ein Klick erzeugt das fertige Dokument. Pendenzen gehen per E-Mail an die Verantwortlichen.",
+    "step3Text": "Ein Klick, und das PDF ist fertig. Pendenzen gehen per E-Mail an die Verantwortlichen.",
     "step3Cover": "Protokoll Vorstandssitzung",
     "step3Org": "Ihre Organisation",
     "step3Pdf": "PDF erstellt",
@@ -384,9 +124,94 @@
     "step3Sent": "verteilt",
     "step3Version": "Version 1"
   },
+  "why": {
+    "eyebrow": "Warum hocX",
+    "title": "Fünf Werkzeuge weniger. Ein Ort für alles.",
+    "today": "Heute",
+    "todayLabel": "Heute: Protokoll in Word, Korrekturen per E-Mail, Pendenzen im Gruppenchat, Kasse in Excel, Fotos auf vielen Handys.",
+    "withHocx": "Mit hocX",
+    "connected": "Alles verbunden",
+    "chaos": {
+      "word": {
+        "app": "Word",
+        "text": "Protokoll_GV_final_v3_NEU.docx"
+      },
+      "mail": {
+        "app": "E-Mail",
+        "text": "«Hat noch jemand Korrekturen?»"
+      },
+      "chat": {
+        "app": "Gruppenchat",
+        "text": "«Wer wollte die Zelte bestellen?»"
+      },
+      "excel": {
+        "app": "Excel",
+        "text": "Kasse_2026_Anna.xlsx"
+      },
+      "photos": {
+        "app": "Fotos",
+        "text": "Lagerfotos auf 12 Handys"
+      }
+    },
+    "calm": {
+      "protocol": {
+        "title": "Protokoll",
+        "text": "Am selben Abend als PDF fertig",
+        "status": "Fertig"
+      },
+      "todos": {
+        "title": "Pendenzen",
+        "text": "Mit Verantwortlichen und Frist",
+        "status": "5 offen"
+      },
+      "events": {
+        "title": "Termine",
+        "text": "Im Kalender auf dem Handy",
+        "status": "Synchron"
+      },
+      "finance": {
+        "title": "Kasse",
+        "text": "Kontostand direkt im Protokoll",
+        "status": "CHF 12'480"
+      },
+      "photos": {
+        "title": "Fotos",
+        "text": "Nach Anlass und Aktivität sortiert",
+        "status": "412"
+      }
+    }
+  },
+  "pricing": {
+    "eyebrow": "Preise",
+    "title": "Faire Preise, die mitwachsen.",
+    "note": "In CHF, exkl. MWST. {days} Tage kostenlos testen, ohne Kreditkarte.",
+    "intervalLabel": "Abrechnungsintervall",
+    "monthly": "Monatlich",
+    "yearly": "Jährlich",
+    "monthsFree": "{count, plural, one {# Monat gratis} other {# Monate gratis}}",
+    "savePercent": "Bis {percent} % sparen",
+    "perMonth": "/ Monat",
+    "perYear": "/ Jahr",
+    "onRequest": "Auf Anfrage",
+    "featured": "Beliebteste Wahl",
+    "everythingFrom": "Alles aus {plan}",
+    "usersUpTo": "{count, plural, one {# Benutzer} other {Bis # Benutzer}}",
+    "usersUnlimited": "Unbegrenzt Benutzer",
+    "storageGb": "{gb} GB Speicher",
+    "storageUnlimited": "Unbegrenzter Speicher",
+    "ctaFeatured": "{days} Tage testen",
+    "ctaDefault": "Mit {plan} beginnen",
+    "mailSubject": "Anfrage hocX {plan}",
+    "empty": "Die aktuellen Preise sind gerade nicht verfügbar. Bitte versuchen Sie es später erneut.",
+    "storagePackages": "Zusätzlicher Speicher lässt sich als Paket zubuchen.",
+    "compareLink": "Alle Funktionen im Vergleich →",
+    "perMonthEquivalent": "entspricht {price} pro Monat",
+    "orYearly": "oder {price} jährlich",
+    "loginsOnly": "Zum Benutzerlimit zählen nur Personen mit Login. Mitglieder ohne Login erfassen Sie ohne Begrenzung."
+  },
   "tour": {
     "eyebrow": "Produkt",
-    "title": "Alles, was sonst auf Word, Excel, E-Mails und Chats verteilt ist.",
+    "title": "Alles, was in Vorstand und Geschäftsleitung sonst auf fünf Werkzeuge verteilt ist.",
     "tabsLabel": "Produktbereiche",
     "availableFrom": "Enthalten ab {plan}",
     "addon": "Als Zusatz buchbar",
@@ -394,47 +219,50 @@
       "protocol": {
         "label": "Protokoll",
         "title": "Ein Protokoll, an dem alle gleichzeitig schreiben.",
-        "text": "Sie sehen, wer gerade wo schreibt, und jede Änderung ist sofort gespeichert. Ändern zwei Personen denselben Eintrag, fragt hocX nach, statt still zu überschreiben.",
-        "point1": "Live mitschreiben am Laptop und auf dem Handy",
-        "point2": "Unter jedem Block steht, wer ihn zuletzt geändert hat",
-        "point3": "Vorlagen mit Bausteinen für Text, Tabellen, Listen, Anwesenheit und Kontostand",
-        "point4": "Beim Abschliessen zeigt hocX, was von der Vorlage abweicht"
+        "text": "Jede Änderung ist sofort gespeichert. Ändern zwei Personen dasselbe, fragt hocX nach.",
+        "point1": "Mitschreiben am Laptop und auf dem Handy",
+        "point2": "Vorlagen geben den Aufbau vor",
+        "point3": "Termine, Pendenzen und Kontostand kommen von selbst dazu"
       },
       "todos": {
         "label": "Pendenzen",
-        "title": "Pendenzen, die wissen, woher sie kommen.",
-        "text": "Jede Pendenz aus dem Protokoll weiss, aus welchem Traktandum sie stammt, wer verantwortlich ist und bis wann – auch «bis zur nächsten Sitzung». Wiederkehrende Aufgaben bündeln Sie in Aufgabenpaketen.",
-        "point1": "Sammelmail bei neuen Pendenzen, Erinnerung kurz vor der Frist",
-        "point2": "Aufgabenpakete legen Pendenzen pro Termin oder jährlich an",
-        "point3": "Optional Bussen bei verspäteten Pendenzen, mit eigenem Tarif",
-        "point4": "Als eigene Liste in Apple Erinnerungen auf iPhone, iPad und Mac"
+        "title": "Wer macht was bis wann, auf einen Blick.",
+        "text": "Jede Pendenz hat eine verantwortliche Person und eine Frist. hocX erinnert rechtzeitig.",
+        "point1": "E-Mail drei Tage vor der Frist",
+        "point2": "Wiederkehrende Aufgaben jedes Jahr automatisch verteilt",
+        "point3": "Auf Wunsch eine Busse, wenn etwas liegen bleibt"
       },
       "photos": {
         "label": "Fotos",
-        "title": "Tausende Fotos und Videos, und trotzdem findet man das Richtige.",
-        "text": "Fotos landen über ihre Aufnahmezeit beim richtigen Anlass und automatisch bei der kürzesten passenden Aktivität. Videos spielen direkt in der Galerie. Die Suche findet alles über Tags, Alben, Termine und Orte.",
-        "point1": "Videos bis 1 GB hochladen und abspielen, auch vom iPhone",
-        "point2": "Aktivitäten aus eCamp, von Hand oder aus einer Tabelle – Fotos werden ohne Nachfragen zugeordnet",
-        "point3": "Ortsnamen aus dem Foto-Standort, ermittelt auf unserem eigenen Server",
-        "point4": "Alben mit Partnerorganisationen teilen"
+        "title": "Hunderte Lagerfotos, und trotzdem schnell das Richtige.",
+        "text": "Fotos ordnen sich über die Aufnahmezeit dem richtigen Anlass zu.",
+        "point1": "Programm aus eCamp: Fotos landen bei der passenden Aktivität",
+        "point2": "Auch Videos, direkt vom Handy",
+        "point3": "Alben per Link teilen und jederzeit widerrufen"
       },
       "documents": {
         "label": "Dokumente",
-        "title": "Protokolle in Ihrem eigenen Erscheinungsbild.",
-        "text": "Im Document Studio, dem Gestaltungsbereich von hocX, legen Sie Farben, Schriften, Kopf- und Fusszeile, Titelblatt und Inhaltsverzeichnis fest und sehen das Ergebnis sofort.",
-        "point1": "Vorlagen für Protokolle und Listen",
-        "point2": "Logo, Farben und Schriften Ihrer Organisation in jedem PDF",
-        "point3": "Jedes PDF mit QR-Code zur Echtheitsprüfung",
-        "point4": "Tabellen als Excel, Termine als Kalenderdatei"
+        "title": "Jedes PDF lässt sich auf Echtheit prüfen.",
+        "text": "Wer Ihr Protokoll erhält, etwa die Bank, prüft selbst, ob es echt und unverändert ist.",
+        "point1": "Logo, Farben und Schriften Ihrer Organisation",
+        "point2": "QR-Code am Ende jedes PDFs",
+        "point3": "Prüfen ohne Konto, die Datei bleibt beim Prüfenden"
       },
       "import": {
         "label": "Import",
-        "title": "Bestehende Ablage mitnehmen, nicht abtippen.",
-        "text": "Ein Assistent übernimmt ganze Ordner aus der Cloud oder vom eigenen Computer. Alte Word-Protokolle erkennt hocX als Protokolle, mit Tabellen, Anwesenheit und Terminen.",
-        "point1": "OneDrive, SharePoint, Google Drive, Google Fotos, Dropbox",
-        "point2": "kDrive, Nextcloud und weitere Online-Speicher",
-        "point3": "Vorschau mit Regeln vor dem Import, Bericht danach",
-        "point4": "E-Mail, sobald ein grosser Import fertig ist"
+        "title": "Alte Protokolle mitnehmen, statt abtippen.",
+        "text": "Ein Assistent übernimmt ganze Ordner. Alte Word-Protokolle erkennt hocX als Protokolle.",
+        "point1": "Aus OneDrive, Google Drive, Dropbox und weiteren Online-Speichern",
+        "point2": "Vorschau, bevor etwas übernommen wird",
+        "point3": "E-Mail, sobald ein grosser Import fertig ist"
+      },
+      "submissions": {
+        "label": "Abgabebox",
+        "title": "Unterlagen einsammeln, ohne dass jemand ein Konto braucht.",
+        "text": "Sie verschicken einen Link, die anderen laden hoch. Sie sehen, was noch fehlt.",
+        "point1": "Jede Datei wird vorher auf Viren geprüft",
+        "point2": "Bei Fotos wird der Standort entfernt",
+        "point3": "Eine Abgabe erledigt die passende Pendenz von selbst"
       }
     },
     "mock": {
@@ -520,303 +348,204 @@
       "sourceZipName": "ZIP oder Ordner",
       "sourceWordName": "Word-Protokolle",
       "video": "Video · 0:42",
-      "remindersChip": "Apple Erinnerungen",
-      "remindersText": "Ihre Pendenzen als eigene Liste auf iPhone, iPad und Mac"
-    }
+      "submission": {
+        "url": "abgabe.ihre-organisation.ch/lagerfotos",
+        "org": "Ihre Organisation",
+        "title": "Fotos vom Sommerlager",
+        "meta": "Frist 31.08. · Fotos und Videos",
+        "drop": "Dateien hierher ziehen oder wählen",
+        "file1": "Wanderung_Bergsee.jpg",
+        "file1Status": "Ohne Standort",
+        "file2": "Lagerfeuer.zip",
+        "file2Status": "Virenprüfung",
+        "file3": "Anmeldung_Lager.pdf",
+        "file3Status": "Geprüft",
+        "received": "Eingegangen",
+        "receivedValue": "14 / 18",
+        "todoDone": "Pendenz erledigt",
+        "todoDoneText": "Die Abgabe der Gruppe Füchse hat die Pendenz «Lagerfotos einsammeln» automatisch abgeschlossen."
+      }
+    },
+    "verifyLink": "Prüfseite öffnen →"
   },
-  "more": {
-    "title": "Und alles, was im Alltag sonst liegen bleibt.",
-    "lead": "Die Grundfunktionen sind in jedem Abo dabei und greifen ineinander. Was erst in einem bestimmten Abo enthalten ist, steht dabei.",
-    "items": {
-      "events": {
-        "title": "Termine",
-        "text": "Nach Tags gruppiert, Absagen mit einem Klick und als Kalender-Abo für Outlook, Apple und Google, auf Wunsch nur mit bestimmten Tags. Feiertage und Schulferien Ihres Kantons kommen automatisch dazu."
-      },
-      "attendance": {
-        "title": "Anwesenheit",
-        "text": "Pro Sitzung erfasst, mit Entschuldigungen und Statistik über das ganze Jahr."
-      },
-      "finance": {
-        "title": "Kasse",
-        "text": "Konten, Transaktionen und Kontostand, der direkt im Protokoll erscheint."
-      },
-      "lists": {
-        "title": "Listen",
-        "text": "Mitgliederlisten, Ämtli, Material – mit Spalten, die Sie selbst festlegen."
-      },
-      "search": {
-        "title": "Suche",
-        "text": "{shortcut} findet Protokolle, Pendenzen, Dateien und Listen, auch mit Synonymen."
-      },
-      "roles": {
-        "title": "Rollen",
-        "text": "Vier Standardrollen – oder eigene Rollen mit genau den Rechten, die es braucht."
-      },
-      "mobile": {
-        "title": "Unterwegs",
-        "text": "Als App auf dem Homescreen, mit eigenem Editor für Sitzungen am Handy."
-      },
-      "accessibility": {
-        "title": "Per Tastatur bedienbar",
-        "text": "Alles lässt sich ohne Maus bedienen, mit sichtbarem Fokus und einer Übersicht aller Tastenkürzel (Taste «?»)."
-      },
-      "languages": {
-        "title": "Sprachen",
-        "text": "{languages} – jede Person in ihrer eigenen Sprache."
-      },
-      "domain": {
-        "title": "Eigene Domain",
-        "text": "hocX unter Ihrer Adresse, zum Beispiel protokolle.ihre-organisation.ch."
-      },
-      "export": {
-        "title": "Gesamtexport",
-        "text": "Alle Daten Ihrer Organisation jederzeit als Datei, ohne Anfrage beim Support."
+  "everyday": {
+    "eyebrow": "Im Alltag",
+    "title": "Auch zwischen den Sitzungen.",
+    "availableFrom": "Enthalten ab {plan}",
+    "addon": "Als Zusatz buchbar",
+    "calendar": {
+      "label": "Termine & Pendenzen",
+      "title": "Termine und Pendenzen direkt im Kalender auf dem Handy.",
+      "text": "Ihre Termine und Pendenzen erscheinen im Kalender, auf iPhone, Android oder in Outlook.",
+      "point1": "In wenigen Schritten eingerichtet, mit Anleitung",
+      "point2": "Ändert sich ein Termin, ändert er sich auch auf dem Handy",
+      "point3": "Pendenzen auf Wunsch direkt auf dem Handy abhaken",
+      "mock": {
+        "time": "9:41",
+        "weekday": "Samstag",
+        "date": "19. Dezember",
+        "event1": "Waldweihnacht",
+        "event1Meta": "17:00 – 21:00 · hocX – Termine",
+        "event2": "Leitersitzung",
+        "event2Meta": "Fr 15.01. · 19:30 · hocX – Termine",
+        "event3": "Geburtstag Mia",
+        "event3Meta": "Ganztägig · Privat",
+        "reminders": "Erinnerungen · hocX – Pendenzen",
+        "todo1": "Zelte bestellen",
+        "todo1Due": "Fällig 31.01.",
+        "todo2": "Einladung versenden",
+        "todo2Due": "Fällig heute",
+        "todo3": "Protokoll gegenlesen",
+        "todo3Due": "Erledigt",
+        "setupTitle": "iPhone einrichten",
+        "setup1": "Profil laden",
+        "setup2": "In Einstellungen öffnen",
+        "setup3": "Installieren",
+        "setup4": "Fertig",
+        "connected": "Verbunden · Termine und Pendenzen"
+      }
+    },
+    "cash": {
+      "label": "Kasse & Bussen",
+      "title": "Die Kasse, die im Protokoll schon drinsteht.",
+      "text": "Konten und Buchungen an einem Ort. Der Kontostand steht von selbst im nächsten Protokoll.",
+      "point1": "Bussen für Absenzen und liegengebliebene Pendenzen, nach Ihrem Tarif",
+      "point1Attendance": "Bussen für Absenzen, nach Ihrem Tarif",
+      "point2": "Kassierte Bussen landen direkt in der Kasse",
+      "point3": "Kontostand und Veränderung seit der letzten Sitzung im Protokoll",
+      "mock": {
+        "balance": "Kontostand",
+        "balanceValue": "12'480",
+        "balanceSub": "CHF · Konto der Organisation",
+        "delta": "Seit letzter Sitzung",
+        "deltaValue": "+ 1'920",
+        "deltaSub": "CHF · 3 Buchungen",
+        "fines": "Offene Bussen",
+        "finesValue": "35",
+        "finesSub": "CHF · 4 Personen",
+        "ledger": "Buchungen · Konto der Organisation",
+        "add": "+ Buchung erfassen",
+        "row1Date": "02.08.",
+        "row1Text": "Beiträge Juli",
+        "row1Amount": "+ 2'400.00",
+        "row2Date": "05.08.",
+        "row2Text": "Sponsoring Druckerei",
+        "row2Amount": "+ 300.00",
+        "row3Date": "09.08.",
+        "row3Text": "Raummiete",
+        "row3Amount": "− 780.00",
+        "row4Date": "14.08.",
+        "row4Text": "Busse · Pendenz zu spät",
+        "row4Amount": "+ 10.00",
+        "fineTag": "Busse"
+      }
+    },
+    "claude": {
+      "label": "Claude",
+      "title": "Fragen Sie Ihre Protokolle, statt sie zu durchsuchen.",
+      "text": "Fragen Sie Claude in eigenen Worten. Claude sieht nur, was Sie freigeben.",
+      "point1": "Nur lesend: Claude kann nichts ändern oder löschen",
+      "point2": "Namen sind standardmässig ausgeblendet",
+      "point3": "Ihre Organisation schaltet es frei, Sie können es jederzeit beenden",
+      "mock": {
+        "question": "Was hat der Vorstand dieses Jahr zum Jubiläum beschlossen, und was ist noch offen?",
+        "answer": "Im August hat der Vorstand ein Budget von <strong>CHF 3'000</strong> für das Jubiläum genehmigt. Offen ist noch die Pendenz <strong>«Offerte Festlokal einholen»</strong>.",
+        "connection": "Verbindung «Vorstand – Jahresrückblick»",
+        "connectionMeta": "Nur lesen · Protokolle und Pendenzen · Namen ausgeblendet",
+        "revocable": "Jederzeit widerrufbar"
       }
     }
   },
-  "claude": {
-    "eyebrow": "Claude-Zugriff",
-    "title": "Vereinsdaten mit Claude nutzen.",
-    "text": "Fragen Sie Ihr eigenes Claude in eigenen Worten nach abgeschlossenen Protokollen, Pendenzen, Terminen, Fotos, Dateien und Abgaben Ihrer Organisation – nach dem, was Ihre Organisation freigibt. Namen von Personen sind standardmässig maskiert, Fotos kommen ohne Standort und Kameradaten.",
-    "availableFrom": "Enthalten ab {plan}",
-    "addon": "Als Zusatz buchbar",
-    "point1": "Nur lesend: Claude kann in hocX nichts ändern oder löschen",
-    "point2": "Höchstens mit Ihren eigenen Leserechten in hocX; Entwürfe, Finanzen und Bussen sind nie dabei",
-    "point3": "Pro Verbindung eingrenzbar auf Bereiche, Vorlagen, Zeitraum, Alben, Dateien, Abgaben und Tags, mit Vorschau dessen, was Claude sieht",
-    "point4": "Jederzeit widerrufbar. Die Organisation schaltet den Zugriff frei, sieht alle Verbindungen und kann sie beenden",
-    "mock": {
-      "connected": "hocX verbunden",
-      "readOnly": "Nur lesend",
-      "question1": "Was hat der Vorstand zum Jubiläum beschlossen?",
-      "answer1": "Laut Protokoll der Vorstandssitzung vom 12. August wird das Jubiläum am 12. Juni gefeiert. Person 1 holt bis zur nächsten Sitzung zwei Offerten für das Festlokal ein.",
-      "source1": "Quelle: Protokoll Vorstandssitzung August · Namen maskiert",
-      "moreQuestions": "Weitere Beispiel-Fragen",
-      "question2": "Fasse die Beschlüsse der letzten drei Vorstandssitzungen zusammen.",
-      "question3": "Zeig mir Fotos von der Wanderung zum Bergsee.",
-      "factAreas": "Bereiche",
-      "factAreasValue": "Protokolle, Pendenzen, Fotos",
-      "factNames": "Namen",
-      "factNamesValue": "Maskiert",
-      "factExpiry": "Gültig bis",
-      "factExpiryValue": "31.03. · widerrufbar"
+  "more": {
+    "title": "Und vieles mehr, in jedem Abo.",
+    "items": {
+      "events": {
+        "title": "Termine",
+        "text": "Mit Feiertagen und Schulferien Ihres Kantons"
+      },
+      "attendance": {
+        "title": "Anwesenheit",
+        "text": "Pro Sitzung erfasst, mit Jahresübersicht"
+      },
+      "lists": {
+        "title": "Listen",
+        "text": "Mitglieder, Ämtli, Material"
+      },
+      "search": {
+        "title": "Suche",
+        "text": "Findet alles, auch mit anderen Wörtern"
+      },
+      "roles": {
+        "title": "Rollen",
+        "text": "Jede Person sieht, was sie braucht"
+      },
+      "mobile": {
+        "title": "Auf dem Handy",
+        "text": "Als App auf dem Startbildschirm"
+      },
+      "languages": {
+        "title": "Sprachen"
+      },
+      "export": {
+        "title": "Daten mitnehmen",
+        "text": "Alles jederzeit exportieren"
+      }
     }
-  },
-  "news": {
-    "eyebrow": "Neu in hocX {version}",
-    "title": "Was sich in den letzten Wochen getan hat.",
-    "lead": "hocX erscheint in kurzen Abständen. Hier stehen die neuen Funktionen jeder Version.",
-    "all": "Alle Neuigkeiten →",
-    "version": "hocX {version}",
-    "listLabel": "Neue Funktionen der letzten Versionen"
-  },
-  "changes": {
-    "metaTitle": "Neuigkeiten – hocX",
-    "metaDescription": "Neue Funktionen in hocX, Version für Version.",
-    "eyebrow": "Neuigkeiten",
-    "title": "Neue Funktionen in hocX",
-    "lead": "Jede Feature-Version mit einer kurzen Zusammenfassung. Fehlerbehebungen erscheinen laufend und sind hier nicht einzeln aufgeführt.",
-    "version": "hocX {version}",
-    "empty": "Noch keine Neuigkeiten.",
-    "back": "Zur Startseite"
   },
   "audiences": {
     "eyebrow": "Für wen",
-    "title": "Für alle, die regelmässig zusammensitzen und danach etwas erledigen müssen.",
-    "typical": "Typisch:",
+    "title": "Für alle, die regelmässig zusammensitzen.",
     "items": {
       "boards": {
-        "title": "Vereine & Verbände",
-        "text": "Vom Turnverein bis zum Dachverband: Sitzungen vorbereiten, Beschlüsse festhalten, Pendenzen nachverfolgen – über Amtsperioden hinweg.",
-        "example": "Vorstandssitzung jeden Monat, Generalversammlung einmal im Jahr.",
-        "use1": "Protokoll der Vorstandssitzung am selben Abend fertig",
-        "use2": "Alle Mitglieder erfassen – zum Benutzerlimit zählen nur Personen mit Login",
-        "use3": "Wahlprotokoll der GV mit Echtheitsprüfung für die Bank"
+        "title": "Vorstände & Verbände",
+        "text": "Sitzungen vorbereiten, Beschlüsse festhalten, Pendenzen nachverfolgen."
       },
       "youth": {
         "title": "Jugendorganisationen",
-        "text": "Für Jugendverbände, Jugendgruppen und Lagerteams: Leitungssitzungen, Anlässe und Lager mit Fotos, Abgaben und Programm aus eCamp.",
-        "example": "Leitungshöck alle zwei Wochen, Sommerlager mit 400 Fotos.",
-        "use1": "Ämtli und Lageraufgaben jedes Jahr automatisch verteilt",
-        "use2": "Lagerfotos nach Aktivität sortiert, Fotos aus der Abgabebox ohne Standort",
-        "use3": "Alle Teilnehmenden erfassen, auch ohne Login – zum Benutzerlimit zählen nur Personen mit Login"
+        "text": "Leitungssitzungen und Lager, mit Fotos und Programm aus eCamp."
       },
       "companies": {
         "title": "Unternehmen & KMU",
-        "text": "Geschäftsleitung und Teams protokollieren einheitlich und im eigenen Erscheinungsbild.",
-        "example": "Wöchentliche GL-Sitzung, Pendenzen mit klarer Zuständigkeit.",
-        "use1": "Pendenzen mit klarer Zuständigkeit und Frist",
-        "use2": "Protokolle im eigenen Erscheinungsbild",
-        "use3": "Eigene Rollen mit genau den nötigen Rechten"
+        "text": "Einheitliche Protokolle, klare Zuständigkeiten."
       },
       "committees": {
         "title": "Kommissionen & Stiftungen",
-        "text": "Nachvollziehbare Protokolle mit Versionen, die auch Externe auf Echtheit prüfen können.",
-        "example": "Stiftungsrat zweimal im Jahr, Protokolle gehen an Gemeinde und Aufsicht.",
-        "use1": "Protokolle als PDF mit QR-Code zur Echtheitsprüfung",
-        "use2": "Neuere Version eines Protokolls auf der Prüfseite erkennbar, wenn Sie das freigeben",
-        "use3": "Unterlagen von Externen über die Abgabebox"
+        "text": "Protokolle, die auch Externe auf Echtheit prüfen können."
       }
     }
   },
   "security": {
     "eyebrow": "Sicherheit & Datenschutz",
-    "title": "Ihre Daten gehören Ihnen. Das merkt man im Detail.",
-    "text": "Protokolle enthalten Namen, Beschlüsse und Finanzen, Fotos zeigen oft Kinder. hocX ist von Anfang an darauf ausgelegt: Schweizer Anbieter nach Schweizer Datenschutzgesetz, Server und Backups in der EU, öffentliche Rechtstexte und eine vollständige Liste der beigezogenen Dienstleister.",
+    "title": "Ihre Daten gehören Ihnen.",
+    "text": "Protokolle enthalten Namen und Beschlüsse, Fotos zeigen oft Kinder. Darauf ist hocX von Anfang an ausgelegt.",
     "privacy": "Datenschutzerklärung",
-    "subprocessors": "Unterauftragsbearbeiter",
+    "subprocessors": "Beigezogene Dienstleister",
     "items": {
-      "hosting": {
-        "title": "Server und Backups in der EU"
-      },
       "backup": {
         "title": "Verschlüsselte Backups",
-        "text": "Ihre Daten werden regelmässig gesichert und schon auf unserem Server verschlüsselt, bevor sie in ein zweites Rechenzentrum in der EU gehen. Der Anbieter des Speichers kann sie nicht lesen."
+        "text": "Regelmässig gesichert, in einem zweiten Rechenzentrum."
       },
       "login": {
         "title": "Sichere Anmeldung",
-        "text": "Auf Wunsch mit Fingerabdruck oder Gesichtserkennung (Passkey) oder einem Code aus einer App auf dem Handy. Die Organisation kann das für alle vorschreiben. Bekannt gewordene Passwörter lehnt hocX ab."
-      },
-      "contracts": {
-        "title": "Klare Verträge",
-        "text": "Vertrag zur Auftragsbearbeitung direkt in hocX annehmen, alle beigezogenen Dienstleister öffentlich aufgelistet."
-      },
-      "export": {
-        "title": "Ihre Daten zum Mitnehmen",
-        "text": "Gesamtexport jederzeit, Datenauskunft für jede Person als passwortgeschützte ZIP-Datei."
+        "text": "Mit Fingerabdruck, Gesichtserkennung oder Code-App."
       },
       "photos": {
         "title": "Fotos von Kindern geschützt",
-        "text": "Fotos sieht nur, wer in Ihrer Organisation dazu berechtigt ist. Über die Abgabebox kommen sie ohne Standort, geteilte Links lassen sich jederzeit widerrufen."
+        "text": "Nur Berechtigte sehen sie. Geteilte Links lassen sich widerrufen."
       },
       "viruses": {
         "title": "Virenprüfung",
-        "text": "Jede hochgeladene Datei wird auf unserem eigenen Server auf Schadsoftware geprüft."
+        "text": "Jede hochgeladene Datei wird geprüft."
       },
       "noAds": {
         "title": "Keine Werbung, kein KI-Training",
-        "text": "Wir nutzen Ihre Daten nur, um hocX für Sie zu betreiben – nie für Werbung oder das Training von KI-Modellen. Auch diese Website kommt ohne Tracking aus."
+        "text": "Ihre Daten dienen nur dazu, hocX zu betreiben."
+      },
+      "provider": {
+        "title": "Schweizer Anbieter",
+        "text": "Server und Backups stehen in der EU."
       }
     }
-  },
-  "pricing": {
-    "eyebrow": "Preise",
-    "title": "Faire Preise, die mitwachsen.",
-    "note": "Alle Preise in CHF, exkl. MWST. {days} Tage kostenlos testen, danach monatlich oder jährlich.",
-    "intervalLabel": "Abrechnungsintervall",
-    "monthly": "Monatlich",
-    "yearly": "Jährlich",
-    "monthsFree": "{count, plural, one {# Monat gratis} other {# Monate gratis}}",
-    "savePercent": "Bis {percent} % sparen",
-    "perMonth": "/ Monat",
-    "perYear": "/ Jahr",
-    "onRequest": "Auf Anfrage",
-    "featured": "Beliebteste Wahl",
-    "everythingFrom": "Alles aus {plan}",
-    "usersUpTo": "{count, plural, one {# Benutzer} other {Bis # Benutzer}}",
-    "usersUnlimited": "Unbegrenzt Benutzer",
-    "storageGb": "{gb} GB Speicher",
-    "storageUnlimited": "Unbegrenzter Speicher",
-    "ctaFeatured": "{days} Tage testen",
-    "ctaDefault": "Mit {plan} beginnen",
-    "mailSubject": "Anfrage hocX {plan}",
-    "empty": "Die aktuellen Preise sind gerade nicht verfügbar. Bitte versuchen Sie es später erneut.",
-    "storagePackages": "Zusätzlicher Speicher lässt sich als Paket zubuchen.",
-    "compareLink": "Alle Funktionen im Vergleich →",
-    "perMonthEquivalent": "entspricht {price} pro Monat",
-    "orYearly": "oder {price} jährlich",
-    "loginsOnly": "Zum Benutzerlimit zählen nur Personen mit Login – Mitglieder ohne Login erfassen Sie ohne Begrenzung."
-  },
-  "faq": {
-    "eyebrow": "Fragen",
-    "title": "Was oft gefragt wird.",
-    "lead": "Etwas fehlt? Schreiben Sie uns, wir antworten persönlich.",
-    "items": {
-      "word": {
-        "q": "Können wir unsere bestehenden Word-Protokolle übernehmen?",
-        "a": "Ja. Laden Sie ganze Ordner mit Word-Protokollen hoch oder holen Sie sie direkt aus OneDrive, SharePoint oder Google Drive. hocX erkennt Texte, Tabellen, Anwesenheit und Termine, Sie prüfen und bestätigen."
-      },
-      "data": {
-        "q": "Wo liegen unsere Daten?",
-        "a": "Server und Backups stehen in der EU. {hosting}; die verschlüsselten Backups liegen in einem zweiten Rechenzentrum in der EU. hocX ist ein Schweizer Anbieter und richtet sich nach dem Schweizer Datenschutzgesetz und, wo nötig, nach der DSGVO. Welche Dienste wir sonst einsetzen, steht öffentlich in der Liste der Unterauftragsbearbeiter."
-      },
-      "accounts": {
-        "q": "Brauchen alle Beteiligten ein Konto?",
-        "a": "Nein. Wer nur Unterlagen abgibt, nutzt die Abgabebox über einen Link. Mitglieder ohne Login erscheinen trotzdem in Anwesenheit, Bussen und Pendenzen. Ein Konto braucht, wer Protokolle schreibt, Pendenzen selbst erledigt oder Fotos ansieht und verwaltet."
-      },
-      "claude": {
-        "q": "Kann ich hocX mit Claude nutzen? Was sieht Claude?",
-        "a": "Ja, sofern Ihre Organisation den Claude-Zugriff freischaltet. Sie verbinden ausgewählte, abgeschlossene Protokolle, Pendenzen, Termine, Fotos, Dateien und Abgaben mit Ihrem eigenen Claude, nur lesend und höchstens mit den Rechten, die Sie in hocX haben. Von Dateien liest Claude nur den Text, bei Terminen nie die Personenlisten. Entwürfe, Finanzen und Bussen sieht Claude nie, Namen sind standardmässig maskiert. Was Claude liest, geht an Ihr Claude-Konto bei Anthropic (USA). Die Organisation entscheidet über die Freischaltung, sieht alle Verbindungen und kann sie jederzeit widerrufen, Sie selbst ebenso."
-      },
-      "mobile": {
-        "q": "Funktioniert hocX auf dem Handy?",
-        "a": "Ja. hocX lässt sich als App auf den Homescreen legen und hat einen eigenen Editor fürs Mitschreiben am Handy, live zusammen mit allen anderen."
-      },
-      "languages": {
-        "q": "In welchen Sprachen gibt es hocX?",
-        "a": "{languages}. Jede Person wählt ihre Sprache selbst, auch E-Mails kommen in dieser Sprache."
-      },
-      "trial": {
-        "q": "Was passiert nach den {days} Tagen?",
-        "a": "Die Testphase ist kostenlos und endet ohne Kosten, wenn Sie kein Abo abschliessen. Für den Test braucht es keine Kreditkarte, und Ihre Daten können Sie jederzeit exportieren."
-      },
-      "termination": {
-        "q": "Wie kündigen wir, und was passiert mit unseren Daten?"
-      },
-      "prices": {
-        "q": "Können sich die Preise ändern, und wann ist eine Rechnung fällig?"
-      },
-      "notTechnical": {
-        "q": "Wir sind kein Technik-Verein. Schaffen wir das?",
-        "a": "Ja. hocX läuft im Browser und auf dem Handy, es gibt nichts zu installieren. Vorlagen geben den Aufbau des Protokolls vor, alte Word-Protokolle übernimmt ein Assistent, und wer nur Unterlagen abgibt, braucht nicht einmal ein Konto. Bei Fragen hilft die Anleitung, oder Sie schreiben uns."
-      },
-      "costs": {
-        "q": "Was kostet hocX für einen kleinen Verein?",
-        "a": "Die aktuellen Abos stehen oben unter «Preise», immer direkt aus unserem Preiskatalog. Sie unterscheiden sich vor allem bei Benutzern, Speicher und Funktionen; einzelne Funktionen lassen sich zubuchen. Testen können Sie {days} Tage kostenlos und ohne Kreditkarte."
-      },
-      "handover": {
-        "q": "Was passiert bei einem Vorstandswechsel?",
-        "a": "Die Daten gehören der Organisation, nicht einzelnen Personen. Protokolle, Beschlüsse, Pendenzen, Listen und Fotos bleiben, wenn jemand geht. Neue Mitglieder laden Sie ein und geben ihnen eine Rolle. Wer abgibt, verliert den Zugang, bleibt aber in Anwesenheit und Protokollen erhalten. Listen lassen sich je Arbeitsjahr nachschlagen."
-      },
-      "children": {
-        "q": "Wie schützt hocX Fotos von Kindern?",
-        "a": "Fotos sieht nur, wer in Ihrer Organisation dazu berechtigt ist. Über die Abgabebox eingereichte Fotos kommen ohne Standort, ausser die Person schickt ihn ausdrücklich mit. Teilen Sie ein Album per Link, wählen Sie, ob Standort, Datum und Kamera aus den Dateien entfernt werden, und widerrufen den Link jederzeit. Was Sie zeigen, entscheidet Ihre Organisation – hocX nutzt Ihre Fotos nie für eigene Zwecke."
-      },
-      "verify": {
-        "q": "Wie kann jemand prüfen, ob unser Protokoll echt ist?",
-        "a": "Jedes PDF aus hocX trägt standardmässig am Ende einen QR-Code und einen Prüf-Link. Wer die Datei erhalten hat, legt sie auf der Prüfseite ab und sieht sofort, ob sie unverändert ist, wann sie erstellt wurde und ob es eine neuere Version gibt. Die Datei wird dafür nicht hochgeladen, und niemand braucht ein Konto."
-      },
-      "members": {
-        "q": "Zählen alle Mitglieder zum Benutzerlimit?",
-        "a": "Nein. Zum Benutzerlimit des Abos zählen nur Personen mit Login und offene Einladungen. Mitglieder ohne Login erfassen Sie ohne Begrenzung; sie erscheinen trotzdem in Anwesenheit, Bussen und Pendenzen. Ausgetretene Personen zählen nicht mehr."
-      }
-    },
-    "termsLink": "Mehr in den Nutzungsbedingungen"
-  },
-  "cta": {
-    "titleLead": "Die nächste Sitzung kommt bestimmt.",
-    "titleEmphasis": "Das Protokoll diesmal auch.",
-    "text": "{days} Tage kostenlos und ohne Kreditkarte testen, mit allen Funktionen des gewählten Abos. Ihre Daten können Sie jederzeit exportieren.",
-    "start": "{days} Tage kostenlos testen",
-    "demo": "Demo vereinbaren"
-  },
-  "footer": {
-    "tagline": "Protokolle, Pendenzen und Fotos für Vereine und Organisationen.",
-    "navLabel": "Fusszeile",
-    "product": "Produkt",
-    "features": "Funktionen",
-    "pricing": "Preise",
-    "news": "Neuigkeiten",
-    "docs": "Dokumentation",
-    "trust": "Vertrauen",
-    "privacy": "Datenschutzerklärung",
-    "terms": "Nutzungsbedingungen",
-    "subprocessors": "Unterauftragsbearbeiter",
-    "contactTitle": "Kontakt",
-    "contact": "Kontakt",
-    "login": "Anmelden",
-    "copyright": "© {year} hocX",
-    "status": "Statusseite",
-    "verify": "Echtheit prüfen"
   },
   "comparison": {
     "eyebrow": "Vergleich",
@@ -848,5 +577,91 @@
       "administration": "Verwaltung",
       "other": "Weitere Funktionen"
     }
+  },
+  "faq": {
+    "eyebrow": "Fragen",
+    "title": "Was oft gefragt wird.",
+    "lead": "Etwas fehlt? Schreiben Sie uns, wir antworten persönlich.",
+    "items": {
+      "word": {
+        "q": "Können wir unsere Word-Protokolle übernehmen?",
+        "a": "Ja. Ein Assistent übernimmt ganze Ordner, auch aus OneDrive oder Google Drive. Sie prüfen und bestätigen."
+      },
+      "data": {
+        "q": "Wo liegen unsere Daten?",
+        "a": "Server und Backups stehen in der EU. {hosting}; die verschlüsselten Backups liegen in einem zweiten Rechenzentrum in der EU. hocX ist ein Schweizer Anbieter und richtet sich nach dem Schweizer Datenschutzgesetz und, wo nötig, nach der DSGVO. Welche Dienste wir sonst einsetzen, steht öffentlich in der Liste der beigezogenen Dienstleister."
+      },
+      "children": {
+        "q": "Wie schützt hocX Fotos von Kindern?",
+        "a": "Fotos sieht nur, wer in Ihrer Organisation dazu berechtigt ist. Über die Abgabebox eingereichte Fotos kommen ohne Standort, ausser die Person schickt ihn ausdrücklich mit. Teilen Sie ein Album per Link, wählen Sie, ob Standort, Datum und Kamera aus den Dateien entfernt werden, und widerrufen den Link jederzeit. Was Sie zeigen, entscheidet Ihre Organisation – hocX nutzt Ihre Fotos nie für eigene Zwecke."
+      },
+      "accounts": {
+        "q": "Brauchen alle ein Konto?",
+        "a": "Nein. Wer nur Unterlagen abgibt, nutzt einen Link. Mitglieder ohne Login erscheinen trotzdem in Anwesenheit und Pendenzen."
+      },
+      "members": {
+        "q": "Zählen alle Mitglieder zum Benutzerlimit?",
+        "a": "Nein. Zum Benutzerlimit des Abos zählen nur Personen mit Login und offene Einladungen. Mitglieder ohne Login erfassen Sie ohne Begrenzung; sie erscheinen trotzdem in Anwesenheit, Bussen und Pendenzen. Ausgetretene Personen zählen nicht mehr."
+      },
+      "claude": {
+        "q": "Kann ich hocX mit Claude nutzen? Was sieht Claude?",
+        "a": "Ja, sofern Ihre Organisation den Claude-Zugriff freischaltet. Sie verbinden ausgewählte, abgeschlossene Protokolle, Pendenzen, Termine, Fotos, Dateien und Abgaben mit Ihrem eigenen Claude, nur lesend und höchstens mit den Rechten, die Sie in hocX haben. Von Dateien liest Claude nur den Text, bei Terminen nie die Personenlisten. Entwürfe, Finanzen und Bussen sieht Claude nie, Namen sind standardmässig maskiert. Was Claude liest, geht an Ihr Claude-Konto bei Anthropic (USA). Die Organisation entscheidet über die Freischaltung, sieht alle Verbindungen und kann sie jederzeit widerrufen, Sie selbst ebenso."
+      },
+      "mobile": {
+        "q": "Funktioniert hocX auf dem Handy?",
+        "a": "Ja. Sie können hocX als App auf den Startbildschirm legen und auch am Handy mitschreiben."
+      },
+      "trial": {
+        "q": "Was passiert nach den {days} Tagen?",
+        "a": "Ohne Abo endet der Test einfach, ohne Kosten. Ihre Daten können Sie jederzeit exportieren."
+      },
+      "termination": {
+        "q": "Wie kündigen wir, und was passiert mit unseren Daten?"
+      },
+      "prices": {
+        "q": "Können sich die Preise ändern, und wann ist eine Rechnung fällig?"
+      },
+      "notTechnical": {
+        "q": "Wir sind nicht technisch. Schaffen wir das?",
+        "a": "Ja. hocX läuft im Browser und auf dem Handy, es gibt nichts zu installieren. Vorlagen geben den Aufbau des Protokolls vor."
+      }
+    },
+    "termsLink": "Mehr in den Nutzungsbedingungen"
+  },
+  "cta": {
+    "titleLead": "Die nächste Sitzung kommt bestimmt.",
+    "titleEmphasis": "Das Protokoll diesmal auch.",
+    "text": "{days} Tage kostenlos testen, ohne Kreditkarte. Ihre Daten können Sie jederzeit exportieren.",
+    "start": "Jetzt starten",
+    "demo": "Demo vereinbaren"
+  },
+  "footer": {
+    "tagline": "Protokolle, Pendenzen und Fotos für Organisationen.",
+    "navLabel": "Fusszeile",
+    "product": "Produkt",
+    "features": "Funktionen",
+    "pricing": "Preise",
+    "news": "Neuigkeiten",
+    "docs": "Dokumentation",
+    "trust": "Vertrauen",
+    "privacy": "Datenschutzerklärung",
+    "terms": "Nutzungsbedingungen",
+    "subprocessors": "Beigezogene Dienstleister",
+    "contactTitle": "Kontakt",
+    "contact": "Kontakt",
+    "login": "Anmelden",
+    "copyright": "© {year} hocX",
+    "status": "Statusseite",
+    "verify": "Echtheit prüfen"
+  },
+  "changes": {
+    "metaTitle": "Neuigkeiten – hocX",
+    "metaDescription": "Neue Funktionen in hocX, Version für Version.",
+    "eyebrow": "Neuigkeiten",
+    "title": "Neue Funktionen in hocX",
+    "lead": "Jede Feature-Version mit einer kurzen Zusammenfassung. Fehlerbehebungen erscheinen laufend und sind hier nicht einzeln aufgeführt.",
+    "version": "hocX {version}",
+    "empty": "Noch keine Neuigkeiten.",
+    "back": "Zur Startseite"
   }
 }

@@ -43,7 +43,8 @@
     "cloudImports": "Imports de fichiers",
     "legal": "Juridique",
     "claudeAccess": "Accès Claude",
-    "privacyBreaches": "Violations de données"
+    "privacyBreaches": "Violations de données",
+    "storageUsage": "Aperçu du stockage"
   },
   "keywords": {
     "pricing": "prix plans fonctionnalités paquets de stockage changement",
@@ -55,9 +56,10 @@
     "settingsIntegrations": "SMTP ntfy S3 captcha ClamAV Docker sauvegarde",
     "settingsSystem": "version environnement migration base de données domaines catalogue",
     "cloudImports": "import OneDrive SharePoint cloud ZIP Takeout",
-    "legal": "contrat de sous-traitance sous-traitants protection des données DPA",
+    "legal": "contrat de sous-traitance prestataires mandatés sous-traitants protection des données DPA",
     "claudeAccess": "Claude IA MCP connecteur Anthropic arrêt d'urgence",
-    "privacyBreaches": "registre violation données incident notification PFPDT RGPD art. 33"
+    "privacyBreaches": "registre violation données incident notification PFPDT RGPD art. 33",
+    "storageUsage": "stockage capacité vendu quota autonomie prévision coûts S3"
   },
   "actions": {
     "themeLight": "Apparence : claire",

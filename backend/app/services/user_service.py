@@ -17,6 +17,7 @@ from app.notifications import account as account_notifications
 from app.services import public_id_service, user_limit_service
 from app.services import role_service
 from app.services.access_service import AccessService
+from app.services.tenant_locale import default_language_for
 from app.repositories.user_repository import UserRepository
 from app.schemas.user import (
     UserCreate,
@@ -55,6 +56,14 @@ def login_email_changes(current_email: str | None, values: dict) -> bool:
         return False
     return (values["email"] or "").strip().lower() != (current_email or "").strip().lower()
 
+
+
+def _ensure_dpa_for_login(db: Session, tenant_id: int) -> None:
+    """Einrichtung 1.11 (Entscheid E2): neue Vereine im Assistenten-Modus vergeben Logins erst nach
+    angenommenem AVV - auch über Benutzer und Personen, nicht nur über die Einladung (409 dpa_required)."""
+    from app.services.setup import service as setup_service
+
+    setup_service.ensure_dpa_accepted(db, tenant_id)
 
 class UserService:
     """A user belongs to exactly one tenant (app_user.tenant_id) and has one or more of that
@@ -163,13 +172,15 @@ class UserService:
             joined_at=payload.joined_at,
             left_at=payload.left_at,
             password_hash=hash_password(payload.password) if payload.password else None,
-            preferred_language=payload.preferred_language,
+            preferred_language=payload.preferred_language or default_language_for(db, tenant_id),
             is_active=payload.is_active,
             external_identity_json=payload.external_identity_json or {},
         )
 
     def create_user(self, db: Session, payload: UserCreate, actor: CurrentUser):
         require_permission(actor, P.ACCESS_MANAGE)
+        if payload.login_enabled:
+            _ensure_dpa_for_login(db, actor.current_tenant_id)
         if payload.password:
             tenant_name = db.scalar(select(Tenant.name).where(Tenant.id == actor.current_tenant_id))
             ensure_password_acceptable(payload.password, personal=(payload.first_name, payload.last_name, payload.display_name, payload.email, tenant_name))
@@ -253,6 +264,8 @@ class UserService:
 
     def _update_user_core(self, db: Session, user: AppUser, payload: UserUpdate, actor: CurrentUser | None):
         was_login_enabled = bool(user.login_enabled)
+        if actor is not None and payload.login_enabled and not was_login_enabled:
+            _ensure_dpa_for_login(db, actor.current_tenant_id)
         old_email = user.email
         values = payload.model_dump(exclude_unset=True, exclude={"password", "role_ids", "system_role"})
         _drop_null_required(values)

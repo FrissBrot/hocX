@@ -15,6 +15,7 @@ from app.models.entities import (
     TodoFineRuleTaskPackage,
     AccountToken,
     NotificationPreference,
+    InboxItem,
     Notification,
     FineTariff,
     CycleConfig,
@@ -116,6 +117,7 @@ __all__ = [
     "ResourceAssignment",
     "ContextVisibility",
     "NotificationPreference",
+    "InboxItem",
     "Notification",
     "FineTariff",
     "CycleConfig",
@@ -230,7 +232,7 @@ __all__ += [
     "StorageState",
 ]
 
-from app.models.legal_entities import DpaVersion, LegalNoticeAck, PrivacyBreach, PrivacyBreachTenant, Subprocessor, SubprocessorListState, TenantDpaAcceptance  # noqa: E402 - Migration 0331, 0332, 0430, 0431
+from app.models.legal_entities import DpaVersion, LegalNoticeAck, PrivacyBreach, PrivacyBreachTenant, Subprocessor, SubprocessorListState, SubprocessorNoticeRecord, TenantDpaAcceptance  # noqa: E402 - Migration 0331, 0332, 0430, 0431, 0545
 from app.models.auth_security_entities import AuthEvent, AuthKnownDevice, AuthSession, SecurityIncident, SecurityIncidentActivity  # noqa: E402 - Migration 0206, 0282
 
 __all__ += ["AuthEvent", "AuthKnownDevice", "AuthSession", "SecurityIncident", "SecurityIncidentActivity"]
@@ -321,15 +323,17 @@ from app.models.collaboration_entities import (  # noqa: E402 - eigene Datei, si
 __all__ += ["ProtocolChangeLog", "ProtocolRevision"]
 
 from app.models.connection_entities import (  # noqa: E402 - eigene Datei, siehe Migration 0300
+    IntegrationConflict,
     IntegrationConnection,
     IntegrationEventLink,
+    IntegrationPersonLink,
     IntegrationSource,
     IntegrationSyncRun,
     PhotoTimeMarkerLink,
     TimeMarker,
 )
 
-__all__ += ["IntegrationConnection", "IntegrationEventLink", "IntegrationSource", "IntegrationSyncRun", "PhotoTimeMarkerLink", "TimeMarker"]
+__all__ += ["IntegrationConflict", "IntegrationConnection", "IntegrationEventLink", "IntegrationPersonLink", "IntegrationSource", "IntegrationSyncRun", "PhotoTimeMarkerLink", "TimeMarker"]
 
 from app.models.video_entities import LiveClipJob, VideoAsset  # noqa: E402 - eigene Datei, siehe Migration 0337/0400
 
@@ -342,14 +346,17 @@ from app.models.claude_access_entities import (  # noqa: E402 - Claude-Zugriff, 
     ClaudeAccessUser,
     ClaudeConnection,
     ClaudeConnectionToken,
+    ClaudeOriginalLink,
 )
 
-__all__ += ["ClaudeAccessLog", "ClaudeAccessPlatform", "ClaudeAccessTenant", "ClaudeAccessUser", "ClaudeConnection", "ClaudeConnectionToken"]
+__all__ += ["ClaudeAccessLog", "ClaudeAccessPlatform", "ClaudeAccessTenant", "ClaudeAccessUser", "ClaudeConnection", "ClaudeConnectionToken", "ClaudeOriginalLink"]
 
 from app.models.caldav_entities import CalDavConnection, CalDavProfileTicket  # noqa: E402 - Pendenzen in Kalender-Apps, Migration 0350
+from app.models.setup_entities import SetupPerson, SetupStepState  # noqa: E402 - Einrichtungs-Assistent, Migration 0510
 
 __all__ += ["CalDavConnection", "CalDavProfileTicket"]
 
 from app.models.admin_entities import JobTrigger, SystemErrorGroup, TenantAdminNote  # noqa: E402 - Admin-Handaktionen, Migrationen 0440-0442
 
 __all__ += ["JobTrigger", "SystemErrorGroup", "TenantAdminNote"]
+__all__ += ["SetupPerson", "SetupStepState"]

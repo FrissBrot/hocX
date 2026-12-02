@@ -181,7 +181,9 @@
       "includeHolidays": "Include holidays & school breaks",
       "includeHolidaysHelp": "Imported public holidays and school holidays (Settings › External sources) appear as well.",
       "eventsReadOnly": "Events are view-only on the device – you still edit them in hocX.",
-      "todosTitle": "Tasks"
+      "todosTitle": "Tasks",
+      "scopeMineHint": "Ones you are responsible for",
+      "allowCompleteLocked": "Checking off in the app"
     },
     "errors": {
       "failed": "That did not work. Please try again."
@@ -194,7 +196,8 @@
       "reset": "The previous password will stop working. You will set up the device again (new profile or enter the new password).",
       "resetLabel": "New password",
       "remove": "“{name}” will no longer receive events and tasks. Also remove the account on the device manually (Settings › Apps › Calendar › Accounts or delete the profile).",
-      "removeLabel": "Revoke"
+      "removeLabel": "Revoke",
+      "removeTitle": "Revoke “{name}”?"
     },
     "status": {
       "invalid": "Set up again",
@@ -300,7 +303,30 @@
         "text": "Google Calendar or Outlook? They only support a subscription link (read-only, refreshed less often).",
         "action": "Set up subscription link"
       },
-      "passwordNote": "The profile contains its own password just for this device, not your hocX password."
+      "passwordNote": "The profile contains its own password just for this device, not your hocX password.",
+      "deviceIntro": "One account per device: events as a calendar, tasks as a list in Reminders.",
+      "thisDevice": "This device",
+      "defaultsShort": "Preset: all events without holidays, only your tasks, everything view-only. You can simply continue.",
+      "contentText": "You can change both later.",
+      "countBoth": "Currently {events, plural, one {# event} other {# events}} and {todos, plural, one {# task} other {# tasks}} match.",
+      "countEvents": "Currently {events, plural, one {# event matches} other {# events match}}.",
+      "countTodos": "Currently {todos, plural, one {# task matches} other {# tasks match}}.",
+      "optionsText": "Everything has sensible defaults.",
+      "locked": {
+        "blocked": "Your organisation does not allow checking off from calendar apps.",
+        "no_permission": "You are not allowed to complete tasks in hocX.",
+        "badge": "View only"
+      },
+      "finishLater": "Finish later",
+      "guideTitle": "What comes next",
+      "newLinkHint": "If the link has expired",
+      "doneKicker": "Connection detected",
+      "doneTitle": "All set up",
+      "doneText": "The device fetched data for the first time on {date}.",
+      "doneListTitle": "Now on the device",
+      "doneWrite": "Checking off in Reminders completes the task in hocX. You still change titles and due dates in hocX.",
+      "doneReadOnly": "Everything is view-only. Changes are still made in hocX.",
+      "doneFind": "You can find the device at any time under My profile › Connections."
     },
     "manual": {
       "show": "Set up manually instead",
@@ -332,5 +358,47 @@
     "nothingHappens": "Nothing happens? Tap the compass icon at the bottom right (Open in Safari), then tap “Load profile” again.",
     "expired": "This link has expired or has already been used. Create a new link in hocX under “My profile › Connections”.",
     "privacy": "The profile contains its own password just for this device (not your hocX password) and can be removed in Settings at any time."
+  },
+  "mobile": {
+    "back": "Connections",
+    "deviceMissing": "Device not found",
+    "calendarTitle": "Calendar subscription",
+    "activeTitle": "Active",
+    "deviceSub": "Events and tasks · {date}",
+    "deviceSubWaiting": "Events and tasks · not fetched yet",
+    "feed": {
+      "events": "Calendar subscription: events",
+      "todos": "Calendar subscription: tasks"
+    },
+    "feedSub": "Last fetched {date}",
+    "statusActive": "Active",
+    "statusPending": "Waiting",
+    "claudeSub": "Valid until {date}",
+    "claudeSubPending": "Waiting for the connection",
+    "setupTitle": "Set up",
+    "setupDeviceSub": "iPhone, iPad, Mac, Android, Thunderbird",
+    "setupCalendarSub": "Google Calendar, Outlook · read-only",
+    "setupClaude": "Connect Claude",
+    "setupClaudeSub": "Read-only, with an expiry date",
+    "optionsChange": "Edit",
+    "optionsDone": "Done",
+    "lastFetched": "Last fetched {date} ({client}).",
+    "actionsTitle": "Actions",
+    "newPasswordSub": "The current one stops working",
+    "setupAgainSub": "Load the profile again",
+    "removeSub": "Receives no more data afterwards",
+    "removeHint": "Also remove the account on the device by hand: Settings › Apps › Calendar › Accounts, or delete the profile.",
+    "calStep1Text": "Events and tasks as a subscribable calendar, read-only. Updated less often than a device.",
+    "calContent": "Content",
+    "calEventsSub": "All events of {tenant}",
+    "calTodosSub": "With due date as all-day entries",
+    "calOptions": "Options",
+    "calStep2Title": "Add subscription",
+    "calStep2Text": "Choose where you want to see the calendar.",
+    "calApp": "Calendar app",
+    "calOpen": "Open {kind} in {app}",
+    "calUrlTitle": "Subscription address",
+    "calUrlLabel": "Subscription address {kind}",
+    "calAdd": "Add subscription"
   }
 }

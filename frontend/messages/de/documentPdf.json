@@ -302,7 +302,7 @@
     "invalidFont": "Nur gültige TTF- oder OTF-Schriften sind erlaubt.",
     "invalidKind": "Unbekannte Dateiart.",
     "tooLarge": "Die Datei ist zu gross.",
-    "quotaExceeded": "Das Speicherkontingent des Vereins ist erreicht - die Datei wurde nicht gespeichert.",
+    "quotaExceeded": "Das Speicherkontingent der Organisation ist erreicht - die Datei wurde nicht gespeichert.",
     "infected": "Die Datei wurde vom Virenscanner abgelehnt.",
     "scanFailed": "Die Datei konnte nicht auf Viren geprüft werden. Bitte später erneut versuchen.",
     "assetInUse": "Die Datei wird noch von einem Brand-Profil, einer Vorlage oder einer Komponente verwendet.",
@@ -484,7 +484,9 @@
       "protocol_changes": "Protokoll-Änderungen",
       "dpa_acceptances": "Auftragsbearbeitungsvertrag",
       "claude_connections": "Claude-Verbindungen",
-      "claude_access_log": "Claude-Zugriffsprotokoll"
+      "claude_access_log": "Claude-Zugriffsprotokoll",
+      "inbox": "Benachrichtigungen in hocX",
+      "external_links": "Externe Quellen (hitobito)"
     },
     "col": {
       "first_name": "Vorname",
@@ -575,7 +577,20 @@
       "tool": "Werkzeug",
       "area": "Bereich",
       "deny_reason": "Grund",
-      "object_count": "Anzahl Objekte"
+      "object_count": "Anzahl Objekte",
+      "read_at": "Gelesen am",
+      "resolved_at": "Erledigt am",
+      "instance": "Instanz",
+      "external_id": "ID in der Quelle",
+      "state": "Zustand",
+      "linked_at": "Verknüpft seit",
+      "last_synced_at": "Zuletzt abgeglichen",
+      "managed_fields": "Aus der Quelle gepflegte Felder",
+      "overrides": "In hocX übersteuert",
+      "connection": "Verbindung",
+      "roles": "Rollen in der Quelle",
+      "applied_values": "Zuletzt übernommene Werte",
+      "open_decisions": "Offene Entscheidungen"
     },
     "file": {
       "workbook": "Auskunft",
@@ -689,8 +704,8 @@
       "emailChangeAction": "Neue Login-E-Mail bestätigen",
       "emailChangeIgnore": "Hast du das nicht erwartet? Dann ignoriere diese E-Mail. Ohne Bestätigung ändert sich nichts.",
       "loginConfirmSubject": "{tenant}: Login bei hocX bestätigen",
-      "loginConfirmIntro": "Für dich wurde bei {tenant} ein Login für hocX eingerichtet. Bestätige deine E-Mail-Adresse, dann kannst du dich mit dem Passwort anmelden, das du von deinem Verein bekommen hast.",
-      "loginConfirmIntroByAdmin": "Die Verwaltung von {tenant} hat für dich einen Login für hocX eingerichtet. Bestätige deine E-Mail-Adresse, dann kannst du dich mit dem Passwort anmelden, das du von deinem Verein bekommen hast.",
+      "loginConfirmIntro": "Für dich wurde bei {tenant} ein Login für hocX eingerichtet. Bestätige deine E-Mail-Adresse, dann kannst du dich mit dem Passwort anmelden, das du von deiner Organisation bekommen hast.",
+      "loginConfirmIntroByAdmin": "Die Verwaltung von {tenant} hat für dich einen Login für hocX eingerichtet. Bestätige deine E-Mail-Adresse, dann kannst du dich mit dem Passwort anmelden, das du von deiner Organisation bekommen hast.",
       "loginConfirmAction": "Login bestätigen",
       "loginConfirmIgnore": "Hast du das nicht erwartet? Dann ignoriere diese E-Mail. Ohne Bestätigung entsteht kein Login."
     },
@@ -748,7 +763,8 @@
       "incident": "Sicherheit",
       "platform": "Mitteilung des Betreibers",
       "claude": "Claude-Zugriff",
-      "integration": "Externe Quellen"
+      "integration": "Externe Quellen",
+      "setup": "Einrichtung"
     },
     "title": {
       "todosNew": "Neue Aufgaben für dich",
@@ -768,10 +784,12 @@
       "cloudImportDone": "Datei-Import abgeschlossen",
       "cloudImportFailed": "Datei-Import unterbrochen",
       "incidentNotice": "Auffällige Anmeldeversuche bei {tenant}",
-      "subprocessorsChanged": "Änderung bei den Unterauftragsbearbeitern",
+      "subprocessorsChanged": "Änderung bei den beigezogenen Dienstleistern",
       "dpaPublished": "Neue Version des Auftragsbearbeitungsvertrags",
       "privacyBreach": "Meldung einer Verletzung der Datensicherheit",
-      "integrationPaused": "Verbindung pausiert"
+      "integrationPaused": "Verbindung pausiert",
+      "setupReminder": "Einrichtung abschliessen",
+      "setupDesktopLink": "Einrichtung am Computer fortsetzen"
     },
     "weekday": {
       "0": "Montag",
@@ -872,7 +890,7 @@
       "reportButton": "Bericht öffnen",
       "reason": {
         "generic": "Im Bericht siehst du den Grund und kannst den Import fortsetzen.",
-        "quota_exceeded": "Das Speicherkontingent des Vereins ist voll. Schaffe Platz und setze den Import im Assistenten fort.",
+        "quota_exceeded": "Das Speicherkontingent der Organisation ist voll. Schaffe Platz und setze den Import im Assistenten fort.",
         "reauth_expired": "Der Cloud-Dienst verlangte eine neue Anmeldung, die 7 Tage lang nicht erfolgte.",
         "requester_unauthorized": "Dein Konto hat die Berechtigung zum Importieren nicht mehr.",
         "provider_unavailable": "Der Cloud-Dienst war wiederholt nicht erreichbar. Setze den Import später fort.",
@@ -898,8 +916,8 @@
       "accountsOther": "{count} betroffene Konten"
     },
     "platform": {
-      "subprocessorsSubject": "hocX: Änderung bei den Unterauftragsbearbeitern",
-      "subprocessorsBody": "Der Betreiber von hocX informiert über eine Änderung der Liste der Unterauftragsbearbeiter. Das sind die Dienstleister, die an der Bearbeitung der Daten von {tenant} beteiligt sind.",
+      "subprocessorsSubject": "hocX: Änderung bei den beigezogenen Dienstleistern",
+      "subprocessorsBody": "Der Betreiber von hocX informiert über eine Änderung der Liste der beigezogenen Dienstleister. Das sind die Dienstleister, die an der Bearbeitung der Daten von {tenant} beteiligt sind.",
       "subprocessorsHint": "Du erhältst diese Mitteilung, weil du die Einstellungen der Organisation verwaltest. Bitte sieh dir die Liste an; bei Einwänden wende dich an den Betreiber.",
       "subprocessorsButton": "Liste ansehen",
       "subprocessorsEffective": "Die Änderung gilt ab {date}.",
@@ -918,7 +936,22 @@
       "breachSubject": "hocX: Meldung einer Verletzung der Datensicherheit – {tenant} ({reference})",
       "breachIntro": "Der Betreiber von hocX meldet als Auftragsbearbeiter von {tenant} eine Verletzung der Datensicherheit (Eintrag {reference}):",
       "breachHint": "Du erhältst diese Mitteilung, weil du die Einstellungen der Organisation verwaltest. Deine Organisation ist für die Daten verantwortlich und entscheidet über Meldungen an die Behörde und an Betroffene.",
-      "dpaChanges": "Was ist neu?"
+      "dpaChanges": "Was ist neu?",
+      "subprocessorsChangesHeading": "Was sich ändert · {counts}",
+      "subprocessorsCount": {
+        "newOne": "{count} neu",
+        "newOther": "{count} neu",
+        "changedOne": "{count} geändert",
+        "changedOther": "{count} geändert",
+        "removedOne": "{count} entfällt",
+        "removedOther": "{count} entfallen"
+      },
+      "subprocessorsStatus": {
+        "new": "Neu",
+        "changed": "Geändert",
+        "removed": "Entfällt"
+      },
+      "subprocessorsPreviousName": "bisher: {name}"
     },
     "claude": {
       "area": {
@@ -1008,6 +1041,16 @@
       "calm": "Das passiert schnell, zum Beispiel bei einem vertippten Code oder wenn das Handy gerade nicht zur Hand ist. Warst du das, ist nichts zu tun. Dein zweiter Faktor hat die Anmeldung zurückgehalten.",
       "hint": "Warst du das nicht? Dann ändere dein Passwort und melde unter «Angemeldete Geräte» die Sitzungen ab, die du nicht kennst.",
       "action": "Passwort ändern oder Sitzungen beenden"
+    },
+    "setup": {
+      "reminderSubject": "{tenant}: Bitte schliesse deine Einrichtung in hocX ab",
+      "reminderBodyOne": "{tenant} bittet dich, deine Einrichtung in hocX abzuschliessen. Es ist noch {count} Schritt offen, das dauert nur wenige Minuten.",
+      "reminderBodyOther": "{tenant} bittet dich, deine Einrichtung in hocX abzuschliessen. Es sind noch {count} Schritte offen, das dauert nur wenige Minuten.",
+      "reminderButton": "Einrichtung fortsetzen",
+      "desktopSubject": "{tenant}: Einrichtung am Computer fortsetzen",
+      "desktopBody": "Du hast auf dem Handy einen Link angefordert, um die Einrichtung von hocX für {tenant} am Computer fortzusetzen.",
+      "desktopButton": "Am Computer öffnen",
+      "desktopHint": "Du hast diesen Link nicht angefordert? Dann kannst du diese Mail ignorieren; der Link funktioniert nur mit deiner Anmeldung."
     }
   },
   "eventField": {
@@ -1066,6 +1109,38 @@
       "optional": "Optionaler Feiertag",
       "bank": "Bankfeiertag",
       "school": "Schulferien"
+    }
+  },
+  "setupPresets": {
+    "leitersitzung": {
+      "name": "Leitersitzung"
+    },
+    "vorstand": {
+      "name": "Vorstandssitzung"
+    },
+    "gv": {
+      "name": "Generalversammlung"
+    },
+    "leer": {
+      "name": "Neue Sitzungsvorlage"
+    },
+    "items": {
+      "attendance": "Anwesenheit",
+      "lastMinutes": "Protokoll der letzten Sitzung",
+      "events": "Termine",
+      "activities": "Rückblick und Aktivitäten",
+      "todos": "Pendenzen",
+      "misc": "Varia",
+      "announcements": "Mitteilungen",
+      "finances": "Finanzen",
+      "business": "Geschäfte",
+      "welcome": "Begrüssung",
+      "scrutineers": "Wahl der Stimmenzähler",
+      "annualReport": "Jahresbericht",
+      "accounts": "Jahresrechnung und Revisionsbericht",
+      "budget": "Budget und Mitgliederbeitrag",
+      "elections": "Wahlen",
+      "motions": "Anträge"
     }
   }
 }

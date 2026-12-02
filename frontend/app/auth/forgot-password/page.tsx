@@ -1,24 +1,30 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 
-import { StatusBanner } from "@/components/ui/status-banner";
+import { SigninActions, SigninAlert, SigninBack, SigninFrame, SigninHeading, SigninIcon, SigninSpinner } from "@/components/auth/signin";
 import { browserApiFetch } from "@/lib/api/client";
+import { apiErrorMessage } from "@/lib/api/error-message";
+
+const TITLE_ID = "signin-title";
 
 /**
- * «Passwort vergessen» (Benachrichtigungen Phase 3): fordert einen Einmal-Link per E-Mail an.
- * Die Antwort ist immer dieselbe, ob es das Konto gibt oder nicht - deshalb zeigt die Seite nach
- * dem Absenden immer denselben Hinweis. Ist der E-Mail-Versand gestört (plattformweiter Zustand,
- * unabhängig vom Konto - kein Orakel), steht ein Hinweis darüber.
+ * «Passwort vergessen» (Benachrichtigungen Phase 3, Design «hocX Anmeldung» 1.11): fordert einen
+ * Einmal-Link per E-Mail an. Die Antwort ist immer dieselbe, ob es das Konto gibt oder nicht -
+ * deshalb zeigt die Seite nach dem Absenden immer denselben Hinweis («Falls es ein Konto … gibt»).
+ * Ist der E-Mail-Versand gestört (plattformweiter Zustand, unabhängig vom Konto - kein Orakel),
+ * steht ein Hinweis darüber.
  */
 export default function ForgotPasswordPage() {
   const t = useTranslations("auth.forgotPassword");
+  const tSecurity = useTranslations("security");
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
-  const [sent, setSent] = useState(false);
+  const [sentTo, setSentTo] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [mailDisturbed, setMailDisturbed] = useState(false);
+  const firstRender = useRef(true);
 
   useEffect(() => {
     let cancelled = false;
@@ -28,46 +34,81 @@ export default function ForgotPasswordPage() {
     return () => { cancelled = true; };
   }, []);
 
+  // Nach dem Absenden: Fokus auf den neuen Titel, damit Screenreader die Bestätigung hören.
+  useEffect(() => {
+    if (firstRender.current) {
+      firstRender.current = false;
+      return;
+    }
+    if (sentTo !== null) document.getElementById(TITLE_ID)?.focus();
+  }, [sentTo]);
+
   async function submit(event: FormEvent) {
     event.preventDefault();
+    const address = email.trim();
+    if (!address) return;
     setBusy(true);
     setError("");
     try {
-      await browserApiFetch("/api/auth/password-reset/request", { method: "POST", body: JSON.stringify({ email: email.trim() }) });
-      setSent(true);
+      await browserApiFetch("/api/auth/password-reset/request", { method: "POST", body: JSON.stringify({ email: address }) });
+      setSentTo(address);
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : t("failed"));
+      setError(apiErrorMessage(caught, tSecurity, "apiErrors", t("failed")));
     } finally {
       setBusy(false);
     }
   }
 
-  return (
-    <main className="login-frame">
-      <section className="login-panel">
-        <div className="login-heading">
-          <h1>{t("title")}</h1>
-          <p className="login-subtitle">{sent ? t("sent") : t("intro")}</p>
+  if (sentTo !== null) {
+    return (
+      <SigninFrame labelledBy={TITLE_ID}>
+        <SigninBack href="/login" />
+        <div className="signin-body">
+          <SigninIcon name="inbox" tone="success" />
+          <SigninHeading id={TITLE_ID} title={t("sentTitle")} lead={t("sentLead", { email: sentTo })} />
+          {mailDisturbed ? <SigninAlert tone="warning">{t("mailDisturbed")}</SigninAlert> : null}
+          <p className="signin-note">{t("sentNote")}</p>
         </div>
-        {mailDisturbed ? <StatusBanner tone="warning" message={t("mailDisturbed")} /> : null}
-        {sent ? (
-          <div className="table-actions table-actions-start">
-            <a className="button-primary" href="/login">{t("toLogin")}</a>
+        <SigninActions>
+          <a className="button-secondary signin-secondary" href="/login">{t("toLogin")}</a>
+        </SigninActions>
+      </SigninFrame>
+    );
+  }
+
+  return (
+    <SigninFrame busy={busy} labelledBy={TITLE_ID}>
+      <SigninBack href="/login" />
+      <form className="signin-form" onSubmit={(event) => void submit(event)}>
+        <div className="signin-body">
+          <SigninHeading id={TITLE_ID} title={t("title")} lead={t("intro")} />
+          {mailDisturbed ? <SigninAlert tone="warning">{t("mailDisturbed")}</SigninAlert> : null}
+          {error ? <SigninAlert tone="error" id="forgot-error">{error}</SigninAlert> : null}
+          <div className="field-stack signin-field">
+            <label className="field-label" htmlFor="forgot-email">{t("emailLabel")}</label>
+            <input
+              id="forgot-email"
+              className="input signin-input"
+              type="email"
+              inputMode="email"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              required
+              autoComplete="username"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              autoFocus
+              aria-describedby={error ? "forgot-error" : undefined}
+            />
           </div>
-        ) : (
-          <form className="account-link-form" onSubmit={(event) => void submit(event)}>
-            <label className="field-stack">
-              <span className="field-label">{t("emailLabel")}</span>
-              <input className="input" type="email" value={email} onChange={(event) => setEmail(event.target.value)} required autoComplete="email" />
-            </label>
-            <div className="table-actions table-actions-start">
-              <a className="button-ghost" href="/login">{t("cancel")}</a>
-              <button type="submit" className="button-primary" disabled={busy || !email.trim()}>{busy ? "…" : t("submit")}</button>
-            </div>
-            {error ? <p className="login-status">{error}</p> : null}
-          </form>
-        )}
-      </section>
-    </main>
+        </div>
+        <SigninActions>
+          <button type="submit" className="button-primary signin-primary" disabled={busy || !email.trim()}>
+            {busy ? <><SigninSpinner />{t("sending")}</> : t("submit")}
+          </button>
+        </SigninActions>
+      </form>
+    </SigninFrame>
   );
 }

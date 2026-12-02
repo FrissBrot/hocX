@@ -35,7 +35,7 @@
   "activeHelp": "Only active packages create and update tasks.",
   "create": "Create",
   "assignTitle": "Assign “{name}” to a cycle",
-  "noCycleConfigs": "There are no cycles yet. First create one under “Cycles” – for example a club year that starts on 1 September.",
+  "noCycleConfigs": "There is no annual cycle yet. First create one under “Annual cycle” – for example a financial year that starts on 1 September.",
   "cycleLabel": "Cycle",
   "startLabel": "Starting with cycle",
   "startCurrentShort": "{label} (current)",
@@ -218,9 +218,22 @@
         "settlement": "Prepare the final accounts and complete the J+S closing"
       }
     },
+    "clubYear": {
+      "name": "Financial year",
+      "description": "Annual programme, membership fees, budget, annual report and general meeting",
+      "items": {
+        "yearProgram": "Set and send the annual programme",
+        "memberList": "Update the member list",
+        "fees": "Collect membership fees",
+        "materialCheck": "Material check",
+        "budget": "Prepare next year's budget",
+        "annualReport": "Write the annual report",
+        "gvPrepare": "Prepare and invite to the general meeting"
+      }
+    },
     "leadership": {
-      "name": "Club year",
-      "description": "Planning, equipment, members and annual report",
+      "name": "Leadership team",
+      "description": "Planning, material, members and annual report",
       "items": {
         "yearPlan": "Prepare the annual plan",
         "materialCheck": "Equipment check",

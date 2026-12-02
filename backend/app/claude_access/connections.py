@@ -166,6 +166,14 @@ def validate_config(db: Session, user: CurrentUser, config: ConnectionConfig, ca
     validate_references(db, user, config)
 
 
+def validate_releases(config: ConnectionConfig) -> None:
+    """1.11 (Standard «nichts»): jeder gewählte Bereich braucht eine ausdrückliche Freigabe (Auswahl
+    oder «alle …»). Die Vorschau prüft das bewusst nicht - dort zählt ein solcher Bereich 0."""
+    missing = config.areas_without_release()
+    if missing:
+        raise ClaudeAccessError("claude_area_without_release", message="Bereich gibt nichts frei", params={"area": missing[0]})
+
+
 def _invalid_reference() -> ClaudeAccessError:
     # Bewusst ohne Angabe, welche ID: kein Existenz-Orakel für fremde Objekte
     return ClaudeAccessError("claude_invalid_reference", message="Unbekannte oder nicht lesbare Auswahl")
@@ -254,6 +262,7 @@ def create(db: Session, user: CurrentUser, *, name: str, expires_in_days: int, c
     settings_service.lock_tenant_caps(db, user.current_tenant_id, exclusive=False)
     caps = _require_available(db, user)
     validate_config(db, user, config, caps)
+    validate_releases(config)
     expires_at = _expiry(caps, expires_in_days)
     # Sperre auf das Konto: zwei gleichzeitige Anlagen dürfen die Grenze nicht überschreiten
     db.execute(select(AppUser.id).where(AppUser.id == user.user_id).with_for_update())
@@ -278,6 +287,7 @@ def update(db: Session, user: CurrentUser, row: ClaudeConnection, *, name: str |
     if config is not None:
         caps = settings_service.tenant_caps(db, user.current_tenant_id, fresh=True)
         validate_config(db, user, config, caps)
+        validate_releases(config)
         row.config = to_stored(config)
     if expires_in_days is not None:
         caps = settings_service.tenant_caps(db, user.current_tenant_id, fresh=True)
@@ -360,30 +370,31 @@ def summary(db: Session, tenant_id: int, raw_config: Any) -> dict[str, Any]:
     config = parse_stored(raw_config)
     if config is None:
         return {"areas": [], "invalid": True}
-    result: dict[str, Any] = {"areas": config.areas()}
+    # 1.11: «weit offen» (ausdrücklich «alle …») für den Hinweis «jetzt eingrenzen»
+    result: dict[str, Any] = {"areas": config.areas(), "wide_open": config.wide_open_areas()}
     if config.protocols is not None:
         names = list(db.scalars(select(Template.name).where(
             Template.public_id.in_(config.protocols.template_ids), Template.tenant_id == tenant_id).order_by(Template.name))) \
             if config.protocols.template_ids else []
-        result["protocols"] = {"templates": names, "date_from": config.protocols.date_from, "date_to": config.protocols.date_to,
+        result["protocols"] = {"templates": names, "all_templates": config.protocols.all_templates, "date_from": config.protocols.date_from, "date_to": config.protocols.date_to,
                                "mask_names": config.protocols.mask_names}
     if config.photos is not None:
         albums = list(db.scalars(select(PhotoAlbum.name).where(
             PhotoAlbum.id.in_(config.photos.album_ids), PhotoAlbum.tenant_id == tenant_id).order_by(PhotoAlbum.name))) \
             if config.photos.album_ids else []
         result["photos"] = {
-            "albums": albums, "selected_photo_count": len(config.photos.file_ids), "sources": list(effective_sources(config.photos)),
+            "albums": albums, "all_photos": config.photos.all_photos, "selected_photo_count": len(config.photos.file_ids), "sources": list(effective_sources(config.photos)),
             "tags_any": list(config.photos.tags_any), "date_from": config.photos.date_from, "date_to": config.photos.date_to,
             "allow_originals": config.photos.allow_originals, "exclude_cloud_imports": config.photos.exclude_cloud_imports,
         }
     if config.todos is not None:
-        result["todos"] = {"only_mine": config.todos.only_mine, "only_open": config.todos.only_open,
+        result["todos"] = {"all_todos": config.todos.all_todos, "only_mine": config.todos.only_mine, "only_open": config.todos.only_open,
                            "tags_any": list(config.todos.tags_any), "mask_names": config.todos.mask_names}
     if config.events is not None:
-        result["events"] = {"date_from": config.events.date_from, "date_to": config.events.date_to,
+        result["events"] = {"all_events": config.events.all_events, "date_from": config.events.date_from, "date_to": config.events.date_to,
                             "tags_any": list(config.events.tags_any), "mask_names": config.events.mask_names}
     if config.files is not None:
-        result["files"] = {"sources": list(effective_file_sources(config.files)), "tags_any": list(config.files.tags_any),
+        result["files"] = {"all_files": config.files.all_files, "sources": list(effective_file_sources(config.files)), "tags_any": list(config.files.tags_any),
                            "selected_file_count": len(config.files.file_ids), "date_from": config.files.date_from,
                            "date_to": config.files.date_to, "mask_names": config.files.mask_names,
                            "exclude_cloud_imports": config.files.exclude_cloud_imports}

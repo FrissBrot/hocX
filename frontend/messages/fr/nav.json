@@ -9,7 +9,8 @@
     "appearance": "Image",
     "settings": "Paramètres",
     "organisation": "Organisation",
-    "settingsAreas": "Domaines"
+    "settingsAreas": "Domaines",
+    "setup": "Configuration"
   },
   "protocols": "Procès-verbaux",
   "events": "Événements",
@@ -23,7 +24,7 @@
   "files": "Fichiers",
   "sharedLinks": "Partages",
   "templates": "Modèles",
-  "cycles": "Cycles",
+  "cycles": "Cycle annuel",
   "users": "Accès",
   "tenantSettings": "Organisation",
   "import": "Importer",
@@ -81,7 +82,7 @@
   "memberList": "Liste des membres",
   "domainsAndVerification": "Domaines et authenticité",
   "organisationProfile": "Profil",
-  "workYear": "Année de travail",
+  "workYear": "Cycle annuel",
   "accessWho": "Qui a accès",
   "accessSecurity": "Sécurité",
   "submissionPhotos": "Photos des dépôts",
@@ -95,6 +96,9 @@
     "notifications": "Notifications",
     "security": "Sécurité",
     "connections": "Connexions",
-    "data": "Mes données"
-  }
+    "data": "Mes données",
+    "setup": "Configuration"
+  },
+  "setup": "Configuration",
+  "setupOpenBadge": "{count, plural, one {# étape ouverte} other {# étapes ouvertes}}"
 }

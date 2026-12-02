@@ -13,6 +13,7 @@ import {
   MobileChipRow,
   MobileEmpty,
   MobileFab,
+  MobileGroupCard,
   MobileListRow,
   MobileProgress,
   MobileSubHeader,
@@ -24,11 +25,15 @@ import {
   formFromAssignment,
   FormState,
   initialForm,
+  SectionKey,
   SubmissionAssignmentFormModal,
 } from "@/components/submission-assignments/submission-assignment-form";
 import { SubmissionLinkManager } from "@/components/submission-assignments/submission-link-manager";
 import { SubmissionCreatedModal } from "@/components/submission-assignments/submission-share-link";
+import { boxHintTarget, useBoxHintText } from "@/components/submission-assignments/submission-box-hint";
+import { boxHint, linkState, splitOpenAssignments, type BoxHint } from "@/lib/submissions/box-availability";
 import { FilterTabs } from "@/components/ui/filter-tabs";
+import { StatusBanner } from "@/components/ui/status-banner";
 import { Modal } from "@/components/ui/modal";
 import { SearchInput } from "@/components/ui/search-input";
 import { useConfirm } from "@/contexts/confirm-context";
@@ -121,6 +126,11 @@ export function MobileSubmissions({
   const [linksOpen, setLinksOpen] = useState(false);
   const [createdAssignment, setCreatedAssignment] = useState<SubmissionAssignment | null>(null);
   const [actionsOpen, setActionsOpen] = useState(false);
+  const boxHintTexts = useBoxHintText();
+  // Abschnitt, den das Bearbeiten-Formular aufklappt (Knopf am Hinweis «Zurzeit nicht in der Abgabebox»)
+  const [editSection, setEditSection] = useState<SectionKey | null>(null);
+  const hintPillClass = (hint: BoxHint) =>
+    hint.kind === "personalOnly" ? "mobile-neutral-pill" : hint.kind === "upcoming" ? "mobile-status-pill" : "mobile-warning-pill";
   const availableTags = useMemo(() => [...new Set(availableEvents.map((event) => event.tag).filter((tag): tag is string => !!tag))].sort(), [availableEvents]);
   const participantName = (id: string | null) => (id ? availableParticipants.find((participant) => participant.id === id)?.display_name ?? null : null);
   // Alle Verantwortlichen eines Elements (mehrere = gemeinsam), null = niemand
@@ -267,6 +277,7 @@ export function MobileSubmissions({
         }
         onSubmit={save}
         onClose={() => setFormOpen(false)}
+        initialSection={editSection}
         onManageLinks={() => {
           setFormOpen(false);
           setLinksOpen(true);
@@ -299,6 +310,9 @@ export function MobileSubmissions({
       return elementFilter === "all" || (elementFilter === "open" ? state === "open" || state === "missed" || state === "pending" : state === elementFilter);
     });
     const summary = summaries[selected.id];
+    const selectedHint = boxHint(summary, Boolean(selected.completed_at), linkState(selected.link_ids, links));
+    const selectedTarget = selectedHint ? boxHintTarget(selectedHint) : null;
+    const selectedAction = selectedHint ? boxHintTexts.actionLabel(selectedHint) : null;
     return (
       <div className="mobile-page mobile-page-list">
         <MobileSubHeader
@@ -314,6 +328,36 @@ export function MobileSubmissions({
             ) : undefined
           }
         />
+        {selectedHint ? (
+          <div className="mobile-section mobile-box-hint" data-testid="submission-box-hint" data-kind={selectedHint.kind}>
+            <StatusBanner
+              tone={selectedHint.kind === "personalOnly" || selectedHint.kind === "upcoming" ? "neutral" : "warning"}
+              message={
+                selectedHint.kind === "personalOnly"
+                  ? boxHintTexts.text(selectedHint, selected)
+                  : t("boxHint.notInBoxReason", { reason: boxHintTexts.text(selectedHint, selected) })
+              }
+            />
+            {canManage && selectedTarget && selectedAction ? (
+              <button
+                type="button"
+                className="button-secondary"
+                onClick={() => {
+                  if (selectedTarget.kind === "links") {
+                    setLinksOpen(true);
+                    return;
+                  }
+                  setEditingId(selected.id);
+                  setForm(formFromAssignment(selected));
+                  setEditSection(selectedTarget.section);
+                  setFormOpen(true);
+                }}
+              >
+                {selectedAction}
+              </button>
+            ) : null}
+          </div>
+        ) : null}
         <MobileChipRow>
           {(["all", "submitted", "open", "quarantine"] as ElementFilter[]).map((value) => (
             <MobileChip key={value} active={elementFilter === value} onClick={() => setElementFilter(value)}>
@@ -370,6 +414,7 @@ export function MobileSubmissions({
                 onClick: () => {
                   setEditingId(selected.id);
                   setForm(formFromAssignment(selected));
+                  setEditSection(null);
                   setFormOpen(true);
                 },
               },
@@ -450,9 +495,41 @@ export function MobileSubmissions({
   }
 
   const completedCount = assignments.filter((assignment) => assignment.completed_at).length;
-  const visible = assignments
-    .filter((assignment) => (completion === "completed" ? Boolean(assignment.completed_at) : !assignment.completed_at))
-    .filter((assignment) => !search.trim() || assignment.title.toLowerCase().includes(search.trim().toLowerCase()));
+  const matchesSearch = (assignment: SubmissionAssignment) => !search.trim() || assignment.title.toLowerCase().includes(search.trim().toLowerCase());
+  // «Zeitfenster abgelaufen» zählt nicht als offen: eigene Gruppe unten im Reiter «Offen»
+  const openSplit = splitOpenAssignments(assignments, summaries);
+  const visible = (completion === "completed" ? assignments.filter((assignment) => assignment.completed_at) : openSplit.active).filter(matchesSearch);
+  const expiredVisible = completion === "open" ? openSplit.expired.filter(matchesSearch) : [];
+  const renderRow = (assignment: SubmissionAssignment) => {
+    const summary = summaries[assignment.id];
+    const hint = boxHint(summary, Boolean(assignment.completed_at), linkState(assignment.link_ids, links));
+    return (
+      <MobileListRow
+        key={assignment.id}
+        onClick={() => void openAssignment(assignment)}
+        label={
+          <span className="mobile-row-stack">
+            <span className="mobile-row-title">{assignment.title}</span>
+            <span className="mobile-row-meta">{sourceMeta(assignment)}</span>
+            {summary && summary.total ? (
+              <MobileProgress value={summary.submitted} max={summary.total} label={t("countOfTotal", { count: summary.submitted, total: summary.total })} />
+            ) : null}
+            {hint || (summary && (summary.quarantine > 0 || summary.infected > 0)) ? (
+              <span className="mobile-row-pills">
+                {hint ? (
+                  <span className={hintPillClass(hint)} data-testid="submission-box-hint" data-kind={hint.kind}>
+                    {boxHintTexts.text(hint, assignment)}
+                  </span>
+                ) : null}
+                {summary && summary.quarantine > 0 ? <span className="mobile-status-pill">{t("quarantineCount", { count: summary.quarantine })}</span> : null}
+                {summary && summary.infected > 0 ? <span className="mobile-overdue-pill">{t("infectedCount", { count: summary.infected })}</span> : null}
+              </span>
+            ) : null}
+          </span>
+        }
+      />
+    );
+  };
   return (
     <div className="mobile-page mobile-page-list">
       <MobileSubHeader
@@ -475,7 +552,7 @@ export function MobileSubmissions({
         </p>
         <FilterTabs
           options={[
-            { value: "open", label: t("completionTabs.open"), count: assignments.length - completedCount },
+            { value: "open", label: t("completionTabs.open"), count: openSplit.active.length },
             { value: "completed", label: t("completionTabs.completed"), count: completedCount },
           ]}
           value={completion}
@@ -483,35 +560,20 @@ export function MobileSubmissions({
         />
         <SearchInput value={search} onChange={setSearch} placeholder={t("searchAssignmentsPlaceholder")} />
       </div>
-      {visible.length > 0 ? (
-        <div className="mobile-section">
-          <div className="mobile-card mobile-list-card">
-            {visible.map((assignment) => {
-              const summary = summaries[assignment.id];
-              return (
-                <MobileListRow
-                  key={assignment.id}
-                  onClick={() => void openAssignment(assignment)}
-                  label={
-                    <span className="mobile-row-stack">
-                      <span className="mobile-row-title">{assignment.title}</span>
-                      <span className="mobile-row-meta">{sourceMeta(assignment)}</span>
-                      {summary && summary.total ? (
-                        <MobileProgress value={summary.submitted} max={summary.total} label={t("countOfTotal", { count: summary.submitted, total: summary.total })} />
-                      ) : null}
-                      {summary && (summary.quarantine > 0 || summary.infected > 0) ? (
-                        <span className="mobile-row-pills">
-                          {summary.quarantine > 0 ? <span className="mobile-status-pill">{t("quarantineCount", { count: summary.quarantine })}</span> : null}
-                          {summary.infected > 0 ? <span className="mobile-overdue-pill">{t("infectedCount", { count: summary.infected })}</span> : null}
-                        </span>
-                      ) : null}
-                    </span>
-                  }
-                />
-              );
-            })}
-          </div>
-        </div>
+      {visible.length > 0 || expiredVisible.length > 0 ? (
+        <>
+          {visible.length > 0 ? (
+            <div className="mobile-section">
+              <div className="mobile-card mobile-list-card">{visible.map(renderRow)}</div>
+            </div>
+          ) : null}
+          {expiredVisible.length > 0 ? (
+            <div className="mobile-section">
+              <MobileGroupCard label={t("boxHint.expiredGroupCount", { count: expiredVisible.length })}>{expiredVisible.map(renderRow)}</MobileGroupCard>
+              <p className="mobile-muted-sm">{t("boxHint.expiredGroupHelp")}</p>
+            </div>
+          ) : null}
+        </>
       ) : (
         <MobileEmpty
           title={!assignments.length ? (canManage ? t("noAssignmentsSetUp") : t("readOnly.emptyTitle")) : search.trim() ? t("noMatches") : completion === "completed" ? t("completedEmpty") : t("openEmpty")}
@@ -524,6 +586,7 @@ export function MobileSubmissions({
           onClick={() => {
             setEditingId(null);
             setForm({ ...initialForm, link_ids: links.filter((link) => link.is_default).map((link) => link.id) });
+            setEditSection(null);
             setFormOpen(true);
           }}
         />

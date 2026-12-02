@@ -88,7 +88,8 @@
     "codeLabel": "Code à six chiffres de l'application",
     "totpLabelPlaceholder": "p. ex. iPhone",
     "totpDoneTitle": "Application d'authentification configurée",
-    "totpDoneText": "Dès votre prochaine connexion, vous pourrez aussi utiliser un code de l'application. Vous recevrez un e-mail de sécurité."
+    "totpDoneText": "Dès votre prochaine connexion, vous pourrez aussi utiliser un code de l'application. Vous recevrez un e-mail de sécurité.",
+    "makeDefault": "Par défaut à la connexion : {method}"
   },
   "mfaAdminModal": {
     "loadFailed": "Les données MFA n'ont pas pu être chargées",
@@ -134,7 +135,7 @@
     "already_has_login": "Cette personne a déjà un accès.",
     "inactive_person": "Les personnes inactives ne peuvent pas être invitées.",
     "email_required": "Une invitation nécessite une adresse e-mail enregistrée pour cette personne.",
-    "email_invalid": "L'adresse e-mail enregistrée de cette personne n'est pas valide. Corrige-la avant d'envoyer une invitation.",
+    "email_invalid": "Adresse e-mail non valable.",
     "email_not_configured": "L'envoi d'e-mails n'est pas configuré. Veuillez contacter l'exploitant de la plateforme.",
     "last_admin": "L'organisation a besoin d'au moins un compte actif autorisé à gérer les accès et les rôles.",
     "own_access_management": "Vous ne pouvez pas vous retirer vous-même la gestion des utilisateurs. Un autre administrateur doit le faire.",
@@ -182,7 +183,6 @@
     "mfa_last_factor_required": "Votre compte doit conserver au moins un second facteur. Configurez-en un autre avant de supprimer celui-ci.",
     "mfa_method_not_configured": "Cette méthode n'est pas encore configurée pour votre compte.",
     "login_email_unavailable": "Cette adresse e-mail ne peut pas être utilisée pour ce compte.",
-    "email_invalid": "Adresse e-mail non valable.",
     "passkey_setup_expired": "Le délai pour configurer la passkey est expiré. Une personne owner doit à nouveau autoriser la configuration (réactiver le compte ou admin_cli allow-passkey-setup)."
   },
   "grace": {
@@ -247,7 +247,8 @@
     "forgetConfirm": "Oublier cet appareil ? Ses sessions seront terminées.",
     "forgotten": "Appareil oublié.",
     "country": "Pays : {country}",
-    "countrySource": "Le pays est déterminé sur le serveur avec <link>« IP to Country Lite » de DB-IP.com</link> (CC BY 4.0). Seul le pays est enregistré, jamais l’adresse IP."
+    "countrySource": "Le pays est déterminé sur le serveur avec <link>« IP to Country Lite » de DB-IP.com</link> (CC BY 4.0). Seul le pays est enregistré, jamais l’adresse IP.",
+    "lastSeenShort": "dernière activité {date}"
   },
   "mfaFactorName": {
     "totp": "Application d'authentification",
@@ -277,5 +278,10 @@
       "abandoned": "Mot de passe correct, connexion interrompue"
     },
     "incompleteHelp": "Cela arrive vite, par exemple avec un code mal saisi ou une fenêtre de passkey annulée. Ce n'était pas toi ? Alors change ton mot de passe."
+  },
+  "mobile": {
+    "back": "Sécurité",
+    "signInTitle": "Connexion",
+    "passwordSub": "Les autres appareils sont ensuite déconnectés"
   }
 }

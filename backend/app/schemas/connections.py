@@ -12,7 +12,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, SecretStr, field_validator
 
-AuthMode = Literal["once", "stored", "file", "none"]
+AuthMode = Literal["once", "stored", "file", "none", "token"]
 # Zuordnung Foto → Aktivität (0355): automatisch nach der Regel oder fest (Mehrfachauswahl)
 LinkState = Literal["auto", "manual"]
 MarkerKind = Literal["period", "day", "activity", "event", "other"]
@@ -127,6 +127,20 @@ class SourceRead(BaseModel):
     last_ends_at: str | None = None
 
 
+class PeopleStatusRead(BaseModel):
+    """Nur hitobito: Instanz, Ebene, Auswahl (IDs/Rollentypen) und Zähler - keine Personendaten."""
+
+    instance: str
+    layer_group_id: str | None
+    layer_name: str | None
+    group_ids: list[str]
+    role_types: list[str]
+    linked: int
+    ignored: int
+    pending: int
+    conflicts: int
+
+
 class ConnectionRead(BaseModel):
     id: uuid.UUID
     provider: str
@@ -154,6 +168,8 @@ class ConnectionRead(BaseModel):
     holiday_config: HolidayConfigIn | None = None
     event_count: int | None = None
     modified_event_count: int | None = None
+    # Nur hitobito (Mitglieder): Ebene, Auswahl und Zähler
+    people: PeopleStatusRead | None = None
 
 
 class _Login(BaseModel):

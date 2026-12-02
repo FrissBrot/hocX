@@ -331,6 +331,8 @@ services:
       ECAMP3_HOST: ${ECAMP3_HOST:-app.ecamp3.ch}
       OPENHOLIDAYS_HOST: ${OPENHOLIDAYS_HOST:-openholidaysapi.org}
       OPENHOLIDAYS_ENABLED: ${OPENHOLIDAYS_ENABLED:-true}
+      HITOBITO_ENABLED: ${HITOBITO_ENABLED:-true}
+      HITOBITO_EXTRA_HOSTS: ${HITOBITO_EXTRA_HOSTS:-}
       CONNECTIONS_FAKE_PROVIDERS: "false"
       CLOUD_IMPORT_MS_CLIENT_ID: ${CLOUD_IMPORT_MS_CLIENT_ID:-}
       CLOUD_IMPORT_MS_CLIENT_SECRET: ${CLOUD_IMPORT_MS_CLIENT_SECRET:-}
@@ -1095,7 +1097,7 @@ services:
     labels:
       - "traefik.enable=true"
       - "traefik.docker.network=${COMPOSE_PROJECT_NAME}_default"
-      - "traefik.http.routers.hocx-claude-connector.rule=Host(`${CLAUDE_CONNECTOR_DOMAIN:-claude-connector.invalid}`) && (Path(`/mcp`) || PathPrefix(`/oauth/`) || PathPrefix(`/.well-known/oauth-`))"
+      - "traefik.http.routers.hocx-claude-connector.rule=Host(`${CLAUDE_CONNECTOR_DOMAIN:-claude-connector.invalid}`) && (Path(`/mcp`) || PathPrefix(`/oauth/`) || PathPrefix(`/.well-known/oauth-`) || PathPrefix(`/download/`))"
       - "traefik.http.routers.hocx-claude-connector.entrypoints=websecure"
       - "traefik.http.routers.hocx-claude-connector.tls.certresolver=letsencrypt"
       - "traefik.http.routers.hocx-claude-connector.service=hocx-claude-connector"
@@ -1156,6 +1158,8 @@ services:
       ECAMP3_HOST: ${ECAMP3_HOST:-app.ecamp3.ch}
       OPENHOLIDAYS_HOST: ${OPENHOLIDAYS_HOST:-openholidaysapi.org}
       OPENHOLIDAYS_ENABLED: ${OPENHOLIDAYS_ENABLED:-true}
+      HITOBITO_ENABLED: ${HITOBITO_ENABLED:-true}
+      HITOBITO_EXTRA_HOSTS: ${HITOBITO_EXTRA_HOSTS:-}
       CONNECTIONS_FAKE_PROVIDERS: "false"
       CLOUD_IMPORT_MS_CLIENT_ID: ${CLOUD_IMPORT_MS_CLIENT_ID:-}
       CLOUD_IMPORT_MS_CLIENT_SECRET: ${CLOUD_IMPORT_MS_CLIENT_SECRET:-}

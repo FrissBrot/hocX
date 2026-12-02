@@ -1,33 +1,70 @@
 {
-  "pageTitle": "Working year",
-  "pageDescription": "Manage cycle definitions and assign protocol templates.",
-  "newCycle": "+ New cycle",
-  "newCycleEyebrow": "New cycle",
+  "pageTitle": "Annual cycle",
+  "pageDescription": "Manage annual cycles: key date, names of the years and the primary cycle that is preselected everywhere.",
+  "newCycle": "+ New annual cycle",
+  "newCycleEyebrow": "New annual cycle",
   "nameLabel": "Name",
-  "namePlaceholder": "e.g. Troop year",
-  "nameHelp": "Internal name for this cycle configuration.",
-  "resetMonthLabel": "Reset month",
-  "resetDayLabel": "Reset day",
-  "resetHelp": "A new cycle starts after this date — e.g. July 31 → starts August 1.",
+  "namePlaceholder": "e.g. Working year",
+  "nameHelp": "Name of this annual cycle.",
+  "resetMonthLabel": "Key date: month",
+  "resetDayLabel": "Key date: day",
+  "resetHelp": "The key date is the last day of a year; the new one starts the day after, e.g. 31 July → starts 1 August.",
   "patternLabel": "Name pattern",
-  "patternPlaceholder": "e.g. Troop year [cy]/[cy_end]",
+  "patternPlaceholder": "e.g. Working year [cy]/[cy_end]",
   "patternHelpCy": "= start year,",
   "patternHelpCyEnd": "= end year. Without a pattern: 2025/2026.",
   "patternHelpPreviewLabel": "Preview:",
   "saving": "Saving…",
-  "createCycle": "Create cycle",
-  "deleteConfirm": "Delete cycle configuration? Only possible while no template is assigned.",
+  "createCycle": "Create annual cycle",
+  "deleteConfirm": "Delete annual cycle? Only possible while no template is assigned.",
   "createFailed": "Error while creating",
   "saveFailed": "Error while saving",
   "deleteFailedGeneric": "Error while deleting",
-  "noCycles": "No cycles configured yet.",
-  "editCycleEyebrow": "Edit cycle",
-  "resetLabel": "Reset {date}",
+  "noCycles": "No annual cycle set up yet.",
+  "editCycleEyebrow": "Edit annual cycle",
+  "resetLabel": "Key date {date}",
   "currentLabel": "Current:",
   "editButton": "Edit",
-  "resetLabelHelpTopic": "Reset date",
-  "resetReassignHelp": "By default every event belongs to the cycle its date falls into. A new cycle picks up all existing events this way; if the reset date changes, these default assignments move along. Manually set assignments stay unchanged.",
-  "deleteInUse": "This cycle is still used by a template or a submission and cannot be deleted.",
+  "resetLabelHelpTopic": "Key date",
+  "resetReassignHelp": "By default every event belongs to the year its date falls into. A new annual cycle picks up all existing events this way; if the key date changes, these default assignments move along. Manually set assignments stay unchanged.",
+  "deleteInUse": "This annual cycle is still used by a template or a submission and cannot be deleted.",
   "deleteImpact": "This also deletes {snapshots, plural, one {# saved table state} other {# saved table states}}, {packages, plural, one {# task package assignment} other {# task package assignments}} and {albums, plural, one {# cycle album} other {# cycle albums}}. The {photos, plural, one {# photo in them stays} other {# photos in them stay}} in the gallery.",
-  "deleteImpactUnknown": "Saved table states, task package assignments and cycle albums of this cycle are deleted too (the photos stay in the gallery)."
+  "deleteImpactUnknown": "Saved table states, task package assignments and cycle albums of this annual cycle are deleted too (the photos stay in the gallery).",
+  "presets": {
+    "calendar": {
+      "name": "Calendar year",
+      "pattern": "[cy]",
+      "description": "1 January to 31 December"
+    },
+    "scoutYear": {
+      "name": "Scout year (youth association)",
+      "pattern": "Scout year [cy]/[cy_end]",
+      "description": "1 August to 31 July, after the summer camp"
+    },
+    "season": {
+      "name": "Season",
+      "pattern": "Season [cy]/[cy_end]",
+      "description": "1 July to 30 June, season August to June with summer break"
+    },
+    "agmYear": {
+      "name": "Financial year",
+      "pattern": "Financial year [cy]/[cy_end]",
+      "description": "From one general meeting to the next, choose the key date"
+    },
+    "legend": "Template",
+    "custom": {
+      "name": "Custom",
+      "description": "Set name and key date yourself"
+    },
+    "resetFixed": "Key date: {day}.{month}."
+  },
+  "primary": {
+    "badge": "Primary cycle",
+    "makePrimary": "Make primary cycle",
+    "createOption": "Make primary cycle (preselected everywhere)",
+    "firstIsPrimary": "The first annual cycle automatically becomes the primary cycle.",
+    "changed": "“{name}” is now the primary cycle.",
+    "deleteBlocked": "The primary cycle cannot be deleted while other annual cycles exist. Make another one the primary cycle first."
+  },
+  "presetsLegend": "When does your year start?"
 }

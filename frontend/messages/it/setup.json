@@ -1,0 +1,533 @@
+{
+  "groups": {
+    "org": {
+      "title": "Organizzazione"
+    },
+    "people": {
+      "title": "Persone e accesso"
+    },
+    "meet": {
+      "title": "Riunioni e date"
+    },
+    "files": {
+      "title": "File"
+    },
+    "modules": {
+      "title": "Moduli aggiuntivi"
+    },
+    "safe": {
+      "title": "Sicurezza"
+    },
+    "me": {
+      "title": "Per te"
+    }
+  },
+  "steps": {
+    "profil": {
+      "title": "Organizzazione",
+      "desc": "Nome, logo, lingua dell'organizzazione e cantone."
+    },
+    "brand": {
+      "title": "Aspetto",
+      "desc": "Colore e carattere per verbali e documenti."
+    },
+    "avv": {
+      "title": "Contratto & protezione dei dati",
+      "desc": "Accettare il contratto di elaborazione dei dati prima di aggiungere dati personali."
+    },
+    "members": {
+      "title": "Membri",
+      "desc": "Importare da una tabella o inserire a mano."
+    },
+    "roles": {
+      "title": "Ruoli",
+      "desc": "Chi può fare cosa? I ruoli standard di solito vanno bene."
+    },
+    "invite": {
+      "title": "Invitare il team",
+      "desc": "I responsabili ricevono un accesso."
+    },
+    "cycle": {
+      "title": "Ciclo annuale",
+      "desc": "Quando inizia il vostro anno? Data di riferimento per numerazione e statistiche."
+    },
+    "template": {
+      "title": "Modello di verbale",
+      "desc": "Iniziare con riunione dei responsabili, comitato, assemblea o vuoto."
+    },
+    "events": {
+      "title": "Date",
+      "desc": "Importare il programma annuale, aggiungere festivi e vacanze."
+    },
+    "packages": {
+      "title": "Pacchetti di compiti",
+      "desc": "Riprendere compiti ricorrenti da un modello."
+    },
+    "files": {
+      "title": "File",
+      "desc": "Definire i tag, riprendere i vostri file."
+    },
+    "photos": {
+      "title": "Foto",
+      "desc": "Galleria e collegamento agli eventi."
+    },
+    "finance": {
+      "title": "Cassa",
+      "desc": "Configurare conti e multe."
+    },
+    "abgabebox": {
+      "title": "Casella di consegna",
+      "desc": "Raccogliere moduli e file."
+    },
+    "domain": {
+      "title": "Dominio proprio",
+      "desc": "hocX al vostro indirizzo."
+    },
+    "claude": {
+      "title": "Accesso Claude",
+      "desc": "Stabilire cosa può leggere Claude."
+    },
+    "security": {
+      "title": "Secondo fattore",
+      "desc": "Proteggere l'account con passkey o codice dell'app."
+    },
+    "mobile": {
+      "title": "Calendario sul telefono",
+      "desc": "Date e compiti nell'app calendario."
+    },
+    "mprofile": {
+      "title": "Il tuo profilo",
+      "desc": "Controllare nome, lingua e foto."
+    },
+    "work": {
+      "title": "Come lavori",
+      "desc": "Verbali, compiti e date in sintesi."
+    },
+    "kasse": {
+      "title": "Conoscere la cassa",
+      "desc": "Registrazioni, conti e multe."
+    },
+    "notify": {
+      "title": "Notifiche",
+      "desc": "Quali e-mail ricevi."
+    }
+  },
+  "status": {
+    "open": "Aperto",
+    "done": "Fatto",
+    "skipped": "Saltato",
+    "not_needed": "Non necessario"
+  },
+  "featureState": {
+    "locked": "Non nel vostro abbonamento",
+    "new": "Nuovo nell'abbonamento"
+  },
+  "progressLabel": "{done} passi su {total} completati",
+  "wizard": {
+    "headerSub": "Configurazione",
+    "progress": "{done} di {total} completati",
+    "later": "Continuare più tardi",
+    "newTab": "si apre in una nuova scheda",
+    "welcome": {
+      "eyebrow": "Benvenuti in hocX",
+      "title": "Configuriamo {tenant}",
+      "titlePersonal": "Benvenuto/a, {name}",
+      "text": "In circa {minutes} minuti l'essenziale è pronto. Puoi saltare ogni passo e riprenderlo più tardi.",
+      "textPersonal": "Alcuni brevi passi per il tuo account. Tutto si può modificare più tardi nel profilo.",
+      "groupMeta": "{count, plural, one {# passo} other {# passi}} · ca. {minutes} min",
+      "start": "Iniziamo",
+      "later": "Più tardi",
+      "hint": "Trovi l'avanzamento sempre nella pagina iniziale e in Impostazioni › Configurazione."
+    },
+    "step": {
+      "eyebrow": "{group} · Passo {index} di {total}",
+      "minutes": "ca. {minutes} min",
+      "required": "Obbligatorio",
+      "back": "Indietro",
+      "skip": "Salta",
+      "next": "Salva e continua",
+      "continue": "Continua",
+      "saving": "Salvataggio…",
+      "doneBy": "Fatto da {name}",
+      "doneDerived": "Già fatto. Puoi comunque modificare qualcosa o proseguire.",
+      "needsPermission": "Ti manca un diritto per questo passo: {permissions}. Chiedi a una persona con questo diritto di completarlo.",
+      "blocked": "Accetta prima il contratto di elaborazione dei dati: solo dopo i dati personali entrano in hocX.",
+      "blockedButton": "Al contratto",
+      "dpaRequired": "Accetta prima il contratto di elaborazione dei dati.",
+      "failed": "Salvataggio non riuscito"
+    },
+    "rail": {
+      "label": "Passi della configurazione",
+      "locked": "Non nel vostro abbonamento",
+      "required": "obbligatorio",
+      "skipped": "saltato",
+      "done": "fatto",
+      "notNeeded": "non necessario"
+    },
+    "laterModal": {
+      "title": "Continuare più tardi",
+      "text": "L'avanzamento è salvato ({done} di {total}). Nella pagina iniziale una scheda mostra i passi aperti.",
+      "stay": "Continuare la configurazione",
+      "leave": "Alla pagina iniziale"
+    },
+    "lockedModal": {
+      "title": "Non nel vostro abbonamento: {step}",
+      "text": "Questo passo è disponibile con l'abbonamento o il modulo aggiuntivo corrispondente. In «Abbonamento» vedete cosa è incluso.",
+      "open": "Vedi abbonamento"
+    }
+  },
+  "done": {
+    "title": "Fatto!",
+    "titleOpen": "Ben fatto",
+    "text": "{tenant} è configurato. I nuovi punti compaiono nella pagina iniziale.",
+    "textOpen": "{count, plural, one {# passo è ancora aperto o saltato} other {# passi sono ancora aperti o saltati}}. Puoi completarli in qualsiasi momento.",
+    "go": "Alla pagina iniziale",
+    "skipped": "Completare ora i passi saltati",
+    "kpiDone": "Fatto",
+    "kpiOpen": "Saltato o aperto",
+    "openTitle": "Ancora aperto",
+    "doIt": "Fai",
+    "nextTitle": "Prossimi passi",
+    "goodToKnow": "Buono a sapersi",
+    "next": {
+      "session": {
+        "title": "Pianificare la prima riunione",
+        "desc": "Scegliere una data, preparare il verbale"
+      },
+      "members": {
+        "title": "Vedere i membri",
+        "desc": "Tutte le persone, con o senza accesso"
+      },
+      "todos": {
+        "title": "I miei compiti",
+        "desc": "Tutti i tuoi compiti in un unico posto"
+      },
+      "protocols": {
+        "title": "Verbali",
+        "desc": "Rileggere e preparare le riunioni"
+      },
+      "help": {
+        "title": "Aiuto & guide",
+        "desc": "La configurazione spiegata passo dopo passo"
+      }
+    }
+  },
+  "mobile": {
+    "close": "Chiudere la configurazione",
+    "desktopTitle": "Più semplice al computer",
+    "desktopText": "Questo passo è più rapido al computer. Ti inviamo un link al tuo indirizzo di accesso; lì accedi come al solito.",
+    "desktopSend": "Link alla mia e-mail",
+    "desktopSent": "Link inviato. Aprilo al computer.",
+    "desktopFailed": "Non è stato possibile inviare il link.",
+    "byHand": "Alcuni a mano",
+    "calendarSheetTitle": "Collegare il calendario",
+    "calendarSheetText": "Le date compaiono nell'app calendario, i compiti nei promemoria. Le modifiche si fanno sempre in hocX.",
+    "calendarApps": {
+      "apple": {
+        "title": "Calendario Apple",
+        "desc": "Apre «Abbonati» – basta confermare"
+      },
+      "google": {
+        "title": "Google Calendar",
+        "desc": "Con il tuo account Google"
+      },
+      "outlook": {
+        "title": "Outlook",
+        "desc": "App Outlook o web"
+      },
+      "link": {
+        "title": "Copia link di abbonamento",
+        "desc": "Per qualsiasi altra app di calendario"
+      }
+    }
+  },
+  "content": {
+    "profil": {
+      "intro": "Così appare la vostra organizzazione in hocX, negli inviti e sui documenti. Salva le modifiche nel modulo e poi continua."
+    },
+    "brand": {
+      "intro": "Colori, carattere e logo valgono per tutti i PDF: verbali, elenchi e rendiconti.",
+      "hint": "L'aspetto si definisce nel Document Studio. Senza modifiche hocX usa un modello semplice con il vostro logo.",
+      "open": "Aprire l'aspetto",
+      "revisionNote": "Assistente di configurazione",
+      "saved": "Aspetto salvato",
+      "color": "Colore principale",
+      "colors": {
+        "navy": "Blu marino",
+        "forest": "Verde bosco",
+        "bordeaux": "Bordeaux",
+        "petrol": "Petrolio",
+        "anthracite": "Antracite"
+      },
+      "colorCustom": "Colore personalizzato",
+      "colorCustomActive": "Colore personalizzato (scelto)",
+      "colorHelp": "hocX ne ricava tonalità più chiare e più scure.",
+      "font": "Carattere dei titoli",
+      "fonts": {
+        "liberation_serif": "Serif",
+        "inter": "Inter",
+        "liberation_sans": "Sans"
+      },
+      "layout": "Impaginazione",
+      "layouts": {
+        "classic": {
+          "title": "Classico",
+          "desc": "Intestazione con linea"
+        },
+        "modern": {
+          "title": "Moderno",
+          "desc": "Intestazione colorata"
+        },
+        "compact": {
+          "title": "Compatto",
+          "desc": "Margini stretti, più contenuto"
+        }
+      },
+      "loadFailed": "Impossibile caricare l'aspetto. Puoi impostarlo più tardi nel Document Studio.",
+      "moreTitle": "Altre opzioni"
+    },
+    "avv": {
+      "intro": "Il contratto di elaborazione dei dati regola come il gestore di hocX tratta i vostri dati. Accettalo prima di aggiungere membri e inviti.",
+      "pending": "Non ancora accettato. Puoi saltare il passo, ma importare e invitare membri è possibile solo dopo l'accettazione.",
+      "accepted": "Accettato. Grazie!"
+    },
+    "members": {
+      "intro": "I membri sono tutte le persone che compaiono in verbali, presenze ed elenchi, con o senza accesso. Gli accessi si assegnano nel passo «Invitare il team».",
+      "wayLabel": "Come arrivano i vostri membri in hocX?",
+      "wayTable": "Da una tabella",
+      "wayTableDesc": "Excel o CSV, per esempio l'elenco attuale.",
+      "wayHand": "A mano",
+      "wayHandDesc": "Per piccoli gruppi. Altri in qualsiasi momento in Membri.",
+      "wayLater": "Più tardi",
+      "wayLaterDesc": "Puoi anche continuare senza membri.",
+      "fastest": "il più rapido",
+      "chooseFile": "Scegliere il file e assegnare le colonne",
+      "imported": "{count, plural, one {# persona ripresa} other {# persone riprese}}",
+      "existing": "Già inseriti: {count, plural, one {# persona} other {# persone}}",
+      "firstName": "Nome",
+      "lastName": "Cognome",
+      "rowLabel": "Persona {index}",
+      "addRow": "Altra riga",
+      "handSaved": "{count, plural, one {# persona aggiunta} other {# persone aggiunte}}",
+      "laterHint": "Senza membri, presenze e responsabili restano vuoti. Il passo resta aperto.",
+      "hitobitoTitle": "Da MiData, JublaDB o Cevi-DB",
+      "hitobitoDesc": "Riprendere i membri direttamente dalla banca dati della federazione e mantenerli aggiornati.",
+      "hitobitoOpen": "Configurare il collegamento",
+      "hitobitoConnected": "{count, plural, one {# persona ripresa da hitobito} other {# persone riprese da hitobito}}"
+    },
+    "roles": {
+      "intro": "I ruoli stabiliscono chi vede e può fare cosa. I quattro ruoli standard vanno bene per la maggior parte delle organizzazioni, qui non devi cambiare nulla.",
+      "colRole": "Ruolo",
+      "colFor": "Per chi",
+      "colMay": "Può",
+      "adminFor": "Presidenza, direzione",
+      "adminMay": "Tutto, anche impostazioni e accessi",
+      "writerFor": "Segretariato, responsabili",
+      "writerMay": "Verbali, date, membri, file, foto",
+      "kassierFor": "Cassa",
+      "kassierMay": "Conti, multe, rendiconti",
+      "readerFor": "Tutti gli altri",
+      "readerMay": "Leggere i verbali, spuntare i propri compiti",
+      "open": "Vedere i ruoli",
+      "next": "Va bene così"
+    },
+    "invite": {
+      "intro": "Chi riceve un accesso riceve un'e-mail con un link per impostare la password. Gli altri restano membri senza accesso.",
+      "tableTitle": "Chi riceve un accesso?",
+      "colPerson": "Persona",
+      "colEmail": "E-mail",
+      "select": "Invitare {name}",
+      "selected": "{count} selezionati",
+      "empty": "Nessun membro con indirizzo e-mail e senza accesso. Inserisci prima dei membri.",
+      "mfa": "Richiedere un secondo fattore per tutti gli accessi",
+      "mfaHint": "Consigliato appena più persone hanno diritti di amministrazione o di cassa. Gli account esistenti ricevono un termine.",
+      "send": "{count, plural, =0 {Continua senza inviti} one {Invia # invito} other {Invia # inviti}}",
+      "sent": "{count, plural, one {# invito inviato} other {# inviti inviati}}"
+    },
+    "cycle": {
+      "intro": "Il ciclo annuale raggruppa numerazione dei verbali, statistiche, pacchetti di compiti e album. La data di riferimento è l'ultimo giorno del vostro anno.",
+      "existing": "Il vostro ciclo annuale: {name}, data di riferimento {date}.",
+      "created": "Ciclo annuale «{name}» creato"
+    },
+    "template": {
+      "intro": "Un modello stabilisce le trattande di un verbale. Scegline uno adatto, potrai adattarlo più tardi.",
+      "label": "Con quale modello iniziate?",
+      "leitersitzung": "Riunione dei responsabili",
+      "leitersitzungDesc": "Presenze, date, retrospettiva, compiti",
+      "vorstand": "Riunione di comitato",
+      "vorstandDesc": "Comunicazioni, finanze, trattande, compiti",
+      "gv": "Assemblea generale",
+      "gvDesc": "Rapporto annuale, conti, elezioni, proposte",
+      "leer": "Vuoto",
+      "leerDesc": "Costruisci tu il modello",
+      "recommended": "consigliato",
+      "existing": "Già presenti: {count, plural, one {# modello} other {# modelli}}",
+      "create": "Creare il modello e continuare",
+      "created": "Modello «{name}» creato",
+      "wordTitle": "Vecchi verbali in Word?",
+      "wordText": "hocX legge i verbali esistenti, con presenze, compiti e date.",
+      "wordOpen": "Aprire l'importazione Word",
+      "previewTitle": "{name} del 04.12.2026"
+    },
+    "events": {
+      "intro": "Portate tutte le vostre date in hocX in un colpo solo. Lasciate fuori ciò che non serve.",
+      "existing": "Già nel calendario: {count, plural, one {# data} other {# date}}",
+      "importTitle": "Programma annuale da Excel o CSV",
+      "importDesc": "Programma annuale con data, titolo e tag; assegni le colonne nella finestra successiva.",
+      "holidaysTitle": "Festivi e vacanze scolastiche",
+      "holidaysDesc": "Automaticamente per il vostro cantone, aggiornato ogni settimana.",
+      "ecampTitle": "Campo da eCamp",
+      "ecampDesc": "Programma di un campo per l'assegnazione delle foto.",
+      "sourcesOpen": "Aprire le fonti esterne",
+      "sources": "Da dove arrivano le vostre date?",
+      "importChoose": "Scegli file",
+      "imported": "{count, plural, one {# data importata} other {# date importate}}",
+      "holidaysConnected": "Già collegato (Impostazioni › Fonti esterne).",
+      "holidaysNoPermission": "Richiede il permesso «Gestire le fonti esterne».",
+      "holidaysSaved": "Festivi e vacanze scolastiche collegati",
+      "holidaysFailed": "Impossibile collegare i festivi.",
+      "next": "Riprendere le date",
+      "nextWithout": "Continua senza date"
+    },
+    "packages": {
+      "intro": "Compiti che tornano ogni anno, come pacchetto: hocX li crea automaticamente. Scegli i modelli da riprendere.",
+      "label": "Iniziare con modelli",
+      "preview": "Vedere i compiti",
+      "eventTag": "Tag delle date per «{name}»",
+      "eventTagHelp": "I compiti nascono in relazione alle date con questo tag (p. es. campo).",
+      "create": "{count, plural, =0 {Continua senza modello} one {Crea # pacchetto} other {Crea # pacchetti}}",
+      "created": "{count, plural, one {# pacchetto di compiti creato} other {# pacchetti di compiti creati}}",
+      "responsible": "Aggiungere i responsabili"
+    },
+    "files": {
+      "intro": "In hocX i file si ordinano con i tag, non con cartelle: un file può avere più tag e si ritrova ovunque serva.",
+      "label": "Creare questi tag",
+      "tagProtocols": "Verbali",
+      "tagCamp": "Campo",
+      "tagMaterial": "Materiale",
+      "tagCash": "Cassa",
+      "tagForms": "Modelli e moduli",
+      "tagTraining": "Formazione",
+      "create": "Creare i tag e continuare",
+      "importTitle": "Riprendere file esistenti",
+      "importDesc": "Da Google Drive, OneDrive o un file ZIP, in background.",
+      "importOpen": "Aprire l'importazione file"
+    },
+    "photos": {
+      "intro": "Le foto finiscono nella galleria. hocX le collega automaticamente alla data giusta tramite l'ora di scatto (Foto › Attività), senza impostazioni.",
+      "sharing": "Potete condividere album tramite link, per esempio con i genitori.",
+      "noSharing": "Condividere album tramite link è possibile con il modulo «Condivisione foto».",
+      "consent": "Le foto mostrano spesso bambini e giovani. Ottenete il consenso prima di condividere album.",
+      "open": "Aprire le foto"
+    },
+    "finance": {
+      "intro": "Conti per cassa e banca, più le multe da presenze e compiti.",
+      "open": "Aprire la cassa",
+      "fines": "Configurare le multe"
+    },
+    "abgabebox": {
+      "intro": "Genitori e partecipanti caricano file senza accesso, per esempio foto del campo o iscrizioni.",
+      "open": "Creare una consegna"
+    },
+    "domain": {
+      "intro": "hocX al vostro indirizzo. Finché le voci DNS non sono attive, hocX funziona normalmente.",
+      "open": "Aggiungere un dominio"
+    },
+    "claude": {
+      "intro": "I membri possono far leggere dati scelti al loro Claude personale. Disattivato di default; decidete voi cosa è permesso.",
+      "open": "Configurare l'accesso Claude"
+    },
+    "security": {
+      "intro": "Un secondo fattore protegge il tuo account se la password finisce in mani sbagliate. Una passkey (impronta, volto o PIN del dispositivo) è la soluzione più semplice.",
+      "introRequired": "La vostra organizzazione richiede un secondo fattore. Ci vuole un minuto.",
+      "open": "Configurare il secondo fattore"
+    },
+    "mobile": {
+      "intro": "Date nel calendario, compiti nei promemoria e hocX come app sulla schermata Home. Le modifiche si fanno sempre in hocX.",
+      "device": "Il tuo dispositivo",
+      "devices": {
+        "iphone": "iPhone",
+        "android": "Android",
+        "computer": "Computer"
+      },
+      "appTitle": "Installare hocX come app",
+      "app": {
+        "iphone": "In Safari tocca «Condividi», poi «Aggiungi alla schermata Home».",
+        "android": "Nel menu del browser ⋮ scegli «Installa app».",
+        "computer": "Scansiona il codice con il telefono – oppure apri hocX nel browser."
+      },
+      "calendarTitle": "Date nel calendario",
+      "calendar": {
+        "ios": "Il Calendario Apple si abbona a hocX e si aggiorna circa ogni ora.",
+        "other": "Google Calendar o Outlook si ricaricano ogni poche ore."
+      },
+      "remindersTitle": "Compiti nel calendario",
+      "remindersTitleIos": "Compiti in Promemoria",
+      "reminders": {
+        "ios": "Elenco proprio nell'app Promemoria. Spuntare completa il compito in hocX, se consentito.",
+        "other": "Come calendario separato con scadenze."
+      },
+      "calendarOpen": "Collega calendario",
+      "remindersOpen": "Collega compiti",
+      "next": "Fatto sul telefono"
+    },
+    "mprofile": {
+      "intro": "Nome, lingua, aspetto e foto. Tutto facoltativo e modificabile in qualsiasi momento nel profilo.",
+      "open": "Aprire il profilo"
+    },
+    "work": {
+      "intro": "Tre cose che fai più spesso.",
+      "protocolTitle": "Iniziare un verbale",
+      "protocolDesc": "In Verbali › Nuovo. Il modello porta trattande e presenze.",
+      "todosTitle": "Assegnare compiti",
+      "todosDesc": "Direttamente nel verbale; la persona li vede subito in «I miei compiti».",
+      "eventsTitle": "Gestire le date",
+      "eventsDesc": "Nel calendario in Date, con tag per campi, riunioni ed eventi.",
+      "next": "Capito"
+    },
+    "kasse": {
+      "intro": "Cosa trovi in hocX come cassiera o cassiere.",
+      "accountsTitle": "Conti e registrazioni",
+      "accountsDesc": "In Cassa, con giustificativi.",
+      "finesTitle": "Multe",
+      "finesDesc": "Nascono da presenze e compiti; tu le confermi e registri.",
+      "reportTitle": "Rendiconto",
+      "reportDesc": "Chiusura annuale in PDF o tabella.",
+      "next": "Capito"
+    },
+    "notify": {
+      "intro": "Quali e-mail ricevi. Puoi cambiarlo in qualsiasi momento nel profilo.",
+      "open": "Aprire le notifiche"
+    }
+  },
+  "preview": {
+    "label": "Anteprima",
+    "letterLabel": "Anteprima del verbale PDF",
+    "qrTitle": "Scansiona con il telefono",
+    "sidebar": "Barra laterale",
+    "invitationText": "ti ha invitato su hocX …",
+    "invitation": "E-mail di invito",
+    "letterNumber": "Verbale n. 14",
+    "letterTitle": "Riunione dei responsabili del 04.12.2026",
+    "letterSection": "Trattande",
+    "letterFooter": "{tenant} · Pagina 1 di 3",
+    "phoneTitle": "Calendario · dicembre",
+    "phone": {
+      "event1": {
+        "title": "Natale nel bosco",
+        "meta": "sab 05.12. · 17:00"
+      },
+      "event2": {
+        "title": "Riunione",
+        "meta": "ven 11.12. · 19:30"
+      },
+      "todo": {
+        "title": "Preparare la riunione",
+        "meta": "Compito · scadenza 09.12."
+      }
+    },
+    "phoneNote": "Così appaiono date e compiti di hocX nel tuo calendario.",
+    "qrAlt": "Codice QR che apre questo passo sul telefono",
+    "qrText": "Apre questo passo sul telefono – lì resti connesso."
+  }
+}

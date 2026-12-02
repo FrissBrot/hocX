@@ -18,7 +18,7 @@
     },
     {
       "feature": "claude_access",
-      "title": { "de": "Vereinsdaten mit Claude nutzen", "en": "Use organisation data with Claude", "fr": "Utiliser les données de l’organisation avec Claude", "it": "Usare i dati dell’organizzazione con Claude" },
+      "title": { "de": "Daten der Organisation mit Claude nutzen", "en": "Use organisation data with Claude", "fr": "Utiliser les données de l’organisation avec Claude", "it": "Usare i dati dell’organizzazione con Claude" },
       "text": {
         "de": "Mitglieder verbinden ausgewählte, abgeschlossene Protokolle und Fotos nur lesend mit ihrem eigenen Claude; die Organisation entscheidet, was erlaubt ist.",
         "en": "Members connect selected, closed minutes and photos read-only to their own Claude; the organisation decides what is allowed.",

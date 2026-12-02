@@ -103,7 +103,7 @@
   "tags": {
     "none": "Alle (keine Einschränkung)",
     "search": "Tag suchen",
-    "noTags": "Im Verein gibt es noch keine Tags",
+    "noTags": "In der Organisation gibt es noch keine Tags",
     "noMatch": "Kein passender Tag",
     "selected": "Gewählte Tags",
     "remove": "Tag «{tag}» entfernen",
@@ -181,7 +181,9 @@
       "includeHolidays": "Ferien & Feiertage mitnehmen",
       "includeHolidaysHelp": "Importierte Feiertage und Schulferien (Einstellungen › Externe Quellen) erscheinen ebenfalls.",
       "eventsReadOnly": "Termine sind auf dem Gerät nur zum Anschauen – ändern geht weiterhin in hocX.",
-      "todosTitle": "Pendenzen"
+      "todosTitle": "Pendenzen",
+      "scopeMineHint": "Für die du zuständig bist",
+      "allowCompleteLocked": "Abhaken in der App"
     },
     "errors": {
       "failed": "Das hat nicht geklappt. Bitte erneut versuchen."
@@ -194,7 +196,8 @@
       "reset": "Das bisherige Passwort funktioniert danach nicht mehr. Du richtest das Gerät neu ein (neues Profil oder neues Passwort eingeben).",
       "resetLabel": "Neues Passwort",
       "remove": "«{name}» bekommt danach keine Termine und Pendenzen mehr. Entferne das Konto auf dem Gerät zusätzlich von Hand (Einstellungen › Apps › Kalender › Accounts bzw. Profil löschen).",
-      "removeLabel": "Widerrufen"
+      "removeLabel": "Widerrufen",
+      "removeTitle": "«{name}» widerrufen?"
     },
     "status": {
       "invalid": "Neu einrichten",
@@ -219,12 +222,12 @@
       "other": "andere App"
     },
     "writeState": {
-      "blocked": "Dein Verein erlaubt kein Abhaken aus Kalender-Apps – die Liste ist nur zum Anschauen.",
+      "blocked": "Deine Organisation erlaubt kein Abhaken aus Kalender-Apps – die Liste ist nur zum Anschauen.",
       "no_permission": "Du darfst in hocX keine Pendenzen erledigen – die Liste ist nur zum Anschauen.",
       "short": {
         "on": "Abhaken erlaubt",
         "off": "nur anschauen",
-        "blocked": "nur anschauen (Verein)",
+        "blocked": "nur anschauen (Organisation)",
         "no_permission": "nur anschauen"
       }
     },
@@ -300,7 +303,30 @@
         "text": "Google Kalender oder Outlook? Dort geht nur ein Abo-Link (nur lesend, wird seltener aktualisiert).",
         "action": "Abo-Link einrichten"
       },
-      "passwordNote": "Das Profil enthält ein eigenes Passwort nur für dieses Gerät, nicht dein hocX-Passwort."
+      "passwordNote": "Das Profil enthält ein eigenes Passwort nur für dieses Gerät, nicht dein hocX-Passwort.",
+      "deviceIntro": "Ein Konto pro Gerät: Termine als Kalender, Pendenzen als Liste in Erinnerungen.",
+      "thisDevice": "Dieses Gerät",
+      "defaultsShort": "Voreingestellt: alle Termine ohne Ferien, nur deine Pendenzen, alles nur zum Anschauen. Du kannst direkt weiter.",
+      "contentText": "Du kannst beides später ändern.",
+      "countBoth": "Zurzeit passen {events, plural, one {# Termin} other {# Termine}} und {todos, plural, one {# Pendenz} other {# Pendenzen}}.",
+      "countEvents": "Zurzeit {events, plural, one {passt # Termin} other {passen # Termine}}.",
+      "countTodos": "Zurzeit {todos, plural, one {passt # Pendenz} other {passen # Pendenzen}}.",
+      "optionsText": "Alles ist sinnvoll voreingestellt.",
+      "locked": {
+        "blocked": "Deine Organisation erlaubt kein Abhaken aus Kalender-Apps.",
+        "no_permission": "Du darfst in hocX keine Pendenzen erledigen.",
+        "badge": "Nur anschauen"
+      },
+      "finishLater": "Später fertigstellen",
+      "guideTitle": "So geht es weiter",
+      "newLinkHint": "Falls der Link abgelaufen ist",
+      "doneKicker": "Verbindung erkannt",
+      "doneTitle": "Fertig eingerichtet",
+      "doneText": "Das Gerät hat {date} zum ersten Mal abgerufen.",
+      "doneListTitle": "Jetzt auf dem Gerät",
+      "doneWrite": "Abhaken in Erinnerungen erledigt die Pendenz in hocX. Titel und Fälligkeit änderst du weiterhin in hocX.",
+      "doneReadOnly": "Alles ist nur zum Anschauen. Ändern geht weiterhin in hocX.",
+      "doneFind": "Du findest das Gerät jederzeit unter Mein Profil › Verbindungen."
     },
     "manual": {
       "show": "Lieber von Hand einrichten",
@@ -320,7 +346,7 @@
       "eventsUrl": "Direkte Adresse «Termine»"
     },
     "mfaWarning": {
-      "message": "Dein Konto nutzt einen zweiten Faktor (bzw. der Verein verlangt ihn). Beim Abhaken ersetzt das Gerätepasswort diese Anmeldung: wer das Gerät hat, kann deine Pendenzen erledigen. Schränke die Verbindung auf das Nötige ein («Nur meine Pendenzen», Tag-Filter) und entferne das Gerät sofort, wenn es verloren geht.",
+      "message": "Dein Konto nutzt einen zweiten Faktor (bzw. die Organisation verlangt ihn). Beim Abhaken ersetzt das Gerätepasswort diese Anmeldung: wer das Gerät hat, kann deine Pendenzen erledigen. Schränke die Verbindung auf das Nötige ein («Nur meine Pendenzen», Tag-Filter) und entferne das Gerät sofort, wenn es verloren geht.",
       "restrict": "Empfohlene Einschränkung übernehmen"
     },
     "eventListName": "hocX – Termine ({tenant})"
@@ -332,5 +358,47 @@
     "nothingHappens": "Passiert nichts? Tippe unten rechts auf das Kompass-Symbol (In Safari öffnen) und dann erneut auf «Profil laden».",
     "expired": "Dieser Link ist abgelaufen oder wurde schon benutzt. Erzeuge in hocX unter «Mein Profil › Verbindungen» einen neuen Link.",
     "privacy": "Das Profil enthält ein eigenes Passwort nur für dieses Gerät (nicht dein hocX-Passwort) und lässt sich jederzeit in den Einstellungen wieder entfernen."
+  },
+  "mobile": {
+    "back": "Verbindungen",
+    "deviceMissing": "Gerät nicht gefunden",
+    "calendarTitle": "Kalender-Abo",
+    "activeTitle": "Aktiv",
+    "deviceSub": "Termine und Pendenzen · {date}",
+    "deviceSubWaiting": "Termine und Pendenzen · noch nicht abgerufen",
+    "feed": {
+      "events": "Kalender-Abo Termine",
+      "todos": "Kalender-Abo Pendenzen"
+    },
+    "feedSub": "Zuletzt abgerufen {date}",
+    "statusActive": "Aktiv",
+    "statusPending": "Wartet",
+    "claudeSub": "Gültig bis {date}",
+    "claudeSubPending": "Wartet auf die Verbindung",
+    "setupTitle": "Einrichten",
+    "setupDeviceSub": "iPhone, iPad, Mac, Android, Thunderbird",
+    "setupCalendarSub": "Google Kalender, Outlook · nur lesend",
+    "setupClaude": "Claude verbinden",
+    "setupClaudeSub": "Nur lesend, mit Ablaufdatum",
+    "optionsChange": "Ändern",
+    "optionsDone": "Fertig",
+    "lastFetched": "Zuletzt abgerufen {date} ({client}).",
+    "actionsTitle": "Aktionen",
+    "newPasswordSub": "Das bisherige gilt danach nicht mehr",
+    "setupAgainSub": "Profil erneut laden",
+    "removeSub": "Bekommt danach keine Daten mehr",
+    "removeHint": "Entferne das Konto auf dem Gerät zusätzlich von Hand: Einstellungen › Apps › Kalender › Accounts bzw. Profil löschen.",
+    "calStep1Text": "Termine und Pendenzen als abonnierbarer Kalender, nur lesend. Wird seltener aktualisiert als ein Gerät.",
+    "calContent": "Inhalt",
+    "calEventsSub": "Alle Termine von {tenant}",
+    "calTodosSub": "Mit Fälligkeit als ganztägige Einträge",
+    "calOptions": "Optionen",
+    "calStep2Title": "Abo hinzufügen",
+    "calStep2Text": "Wähle, wo du den Kalender sehen willst.",
+    "calApp": "Kalender-App",
+    "calOpen": "{kind} in {app} öffnen",
+    "calUrlTitle": "Abo-Adresse",
+    "calUrlLabel": "Abo-Adresse {kind}",
+    "calAdd": "Abo hinzufügen"
   }
 }

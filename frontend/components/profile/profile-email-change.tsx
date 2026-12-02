@@ -4,6 +4,7 @@ import { FormEvent, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { ProfileCard } from "@/components/profile/profile-blocks";
+import { PmButtonRow, PmGroup } from "@/components/profile/profile-mobile-ui";
 import { Modal, ModalSaveForm } from "@/components/ui/modal";
 import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch } from "@/lib/api/client";
@@ -15,6 +16,8 @@ type Props = {
   me: UserSummary | null;
   /** Mailversand nicht eingerichtet: ohne Bestätigungslink keine Änderung möglich */
   mailOff: boolean;
+  /** Smartphone (1.11): Gruppe mit einer Zeile statt Karte */
+  variant?: "card" | "mobile";
 };
 
 /**
@@ -23,7 +26,7 @@ type Props = {
  * hocX schon vergeben ist, zeigt erst die Bestätigungsseite - hier ist die Rückmeldung immer gleich.
  * Das Backend verlangt eine frische Anmeldung (Step-up-Dialog über browserApiFetch).
  */
-export function ProfileEmailChange({ me, mailOff }: Props) {
+export function ProfileEmailChange({ me, mailOff, variant = "card" }: Props) {
   const t = useTranslations("settings.profilePage.account.loginEmail");
   const tSecurity = useTranslations("security");
   const locale = useLocale();
@@ -63,6 +66,46 @@ export function ProfileEmailChange({ me, mailOff }: Props) {
     }
   }
 
+  const status = pending
+    ? account?.pending_email_expires_at
+      ? t("pending", { email: pending, expires: formatDateTime(account.pending_email_expires_at, locale) })
+      : t("pendingQueued", { email: pending })
+    : mailOff
+      ? t("mailOff")
+      : t("help");
+  const modal = (
+    <Modal open={open} onClose={() => setOpen(false)} title={t("modalTitle")} description={t("modalDescription", { email: account?.email ?? "" })}>
+      <ModalSaveForm className="grid" onSubmit={submit}>
+        <label className="field-stack">
+          <span className="field-label">{t("newEmail")}</span>
+          <input type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} required />
+          <span className="field-help">{t("modalHelp")}</span>
+        </label>
+        <div className="modal-actions">
+          <button type="button" className="button-ghost" onClick={() => setOpen(false)}>{t("close")}</button>
+          <button data-modal-save type="submit" className="button-primary" disabled={busy || !valid}>{t("submit")}</button>
+        </div>
+      </ModalSaveForm>
+    </Modal>
+  );
+
+  if (variant === "mobile") {
+    return (
+      <PmGroup label={t("title")} foot={<span role={pending ? "status" : undefined}>{status}</span>}>
+        <PmButtonRow
+          icon="mail"
+          title={account?.email ?? ""}
+          sub={t("description")}
+          right={t("change")}
+          disabled={busy || mailOff}
+          onClick={() => { setEmail(""); setOpen(true); }}
+        />
+        {pending ? <PmButtonRow icon="remove" title={t("cancel")} chevron={false} disabled={busy} onClick={() => void cancel()} /> : null}
+        {modal}
+      </PmGroup>
+    );
+  }
+
   return (
     <ProfileCard width="full" title={t("title")} description={t("description")}>
       <div className="profile-row">
@@ -85,19 +128,7 @@ export function ProfileEmailChange({ me, mailOff }: Props) {
           {t("change")}
         </button>
       </div>
-      <Modal open={open} onClose={() => setOpen(false)} title={t("modalTitle")} description={t("modalDescription", { email: account?.email ?? "" })}>
-        <ModalSaveForm className="grid" onSubmit={submit}>
-          <label className="field-stack">
-            <span className="field-label">{t("newEmail")}</span>
-            <input type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} required />
-            <span className="field-help">{t("modalHelp")}</span>
-          </label>
-          <div className="modal-actions">
-            <button type="button" className="button-ghost" onClick={() => setOpen(false)}>{t("close")}</button>
-            <button data-modal-save type="submit" className="button-primary" disabled={busy || !valid}>{t("submit")}</button>
-          </div>
-        </ModalSaveForm>
-      </Modal>
+      {modal}
     </ProfileCard>
   );
 }

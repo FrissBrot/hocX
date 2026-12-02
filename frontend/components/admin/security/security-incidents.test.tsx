@@ -102,6 +102,74 @@ describe("Vorfälle (1.6)", () => {
     await waitFor(() => expect(screen.queryByRole("complementary")).toBeNull());
   });
 
+  it("1.11: Klick irgendwo in die Zeile öffnet das Detail, Fokus im Detail, Escape zurück auf die Zeile", async () => {
+    respond({
+      "/api/admin/auth-security/incidents/stats": STATS,
+      "/api/admin/auth-security/incidents/42": detail,
+      "/api/admin/auth-security/incidents?": { items: [incident], total: 1, offset: 0, limit: 50, counts: { open: 1, new: 1, in_progress: 0, closed: 0, all: 1 } },
+    });
+    render(<SecurityIncidents />);
+    const rowButton = await screen.findByRole("button", { name: "INC-0042 öffnen" });
+    expect(rowButton).toHaveAttribute("aria-pressed", "false");
+    // Klick auf die Zelle mit dem Titel (nicht die Nummer)
+    fireEvent.click(screen.getByText("Netz 3f9a1c07be42"));
+    const drawer = await screen.findByRole("complementary", { name: "Password Spraying aus einem Netz" });
+    await waitFor(() => expect(document.activeElement).toBe(drawer.parentElement));
+    expect(drawer.parentElement).toHaveAttribute("tabindex", "-1");
+    expect(screen.getByRole("button", { name: "INC-0042 öffnen" })).toHaveAttribute("aria-pressed", "true");
+    await waitFor(() => expect(replaceMock).toHaveBeenLastCalledWith("/admin/security/incidents?incident=42", { scroll: false }));
+    // Übernehmen und Abschliessen direkt im Detail erreichbar
+    expect(within(drawer).getByRole("button", { name: "Übernehmen" })).toBeInTheDocument();
+    expect(within(drawer).getByRole("button", { name: "Abschliessen" })).toBeInTheDocument();
+    // Escape auf dem fokussierten Detail schliesst es, der Fokus kehrt zur Zeile zurück
+    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("complementary")).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "INC-0042 öffnen" })));
+  });
+
+  it("1.11: Tastatur – die Nummer ist der Knopf der Zeile (Tab-Ziel), Enter/Leertaste lösen ihn nativ aus", async () => {
+    respond({
+      "/api/admin/auth-security/incidents/stats": STATS,
+      "/api/admin/auth-security/incidents/42": detail,
+      "/api/admin/auth-security/incidents?": { items: [incident], total: 1, offset: 0, limit: 50, counts: { open: 1, new: 1, in_progress: 0, closed: 0, all: 1 } },
+    });
+    render(<SecurityIncidents />);
+    const rowButton = await screen.findByRole("button", { name: "INC-0042 öffnen" });
+    expect(rowButton.tagName).toBe("BUTTON");
+    expect(rowButton).toHaveAttribute("type", "button");
+    expect(rowButton.closest("tr")).toHaveClass("table-row-clickable");
+    rowButton.focus();
+    expect(document.activeElement).toBe(rowButton);
+    // Aktivierung per Tastatur = click-Ereignis des Knopfs; die Zeile darf es nicht doppelt auslösen
+    fireEvent.click(rowButton);
+    const drawer = await screen.findByRole("complementary", { name: "Password Spraying aus einem Netz" });
+    await waitFor(() => expect(document.activeElement).toBe(drawer.parentElement));
+    const firstControl = within(drawer).getByRole("link", { name: /Lagebild/ });
+    firstControl.focus();
+    // Escape aus einem Bedienelement im Detail schliesst ebenfalls
+    fireEvent.keyDown(firstControl, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("complementary")).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "INC-0042 öffnen" })));
+  });
+
+  it("1.11: «Abschliessen» setzt «Erledigt» mit Begründung über den Passkey", async () => {
+    search = "incident=42";
+    stepUpFetchMock.mockResolvedValue({});
+    respond({
+      "/api/admin/auth-security/incidents/stats": STATS,
+      "/api/admin/auth-security/incidents/42": detail,
+      "/api/admin/auth-security/incidents?": { items: [incident], total: 1, offset: 0, limit: 50, counts: { open: 1, new: 1, in_progress: 0, closed: 0, all: 1 } },
+    });
+    render(<SecurityIncidents />);
+    fireEvent.click(await screen.findByRole("button", { name: "Abschliessen" }));
+    const dialog = await screen.findByRole("dialog", { name: "Status «Erledigt» setzen" });
+    fireEvent.change(within(dialog).getByLabelText(/^Begründung \(optional\)/), { target: { value: "Behoben" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Mit Passkey bestätigen" }));
+    await waitFor(() => expect(stepUpFetchMock).toHaveBeenCalledWith("security-incident", "/api/admin/auth-security/incidents/42/status", {
+      method: "POST", body: JSON.stringify({ status: "resolved", note: "Behoben" }),
+    }));
+  });
+
   it("Übernehmen, Abschliessen mit Begründung und Notiz laufen über den Passkey", async () => {
     search = "incident=42";
     stepUpFetchMock.mockResolvedValue({});
@@ -227,7 +295,7 @@ describe("Lagebild (1.6)", () => {
     fireEvent.click(await within(posture).findByRole("button", { name: /INC-0042.*Password Spraying aus einem Netz/ }));
     expect(await screen.findByRole("complementary", { name: "Password Spraying aus einem Netz" })).toBeInTheDocument();
     // Schliessen gibt den Platz wieder frei
-    fireEvent.click(screen.getByRole("button", { name: "Vorfall schliessen" }));
+    fireEvent.click(screen.getByRole("button", { name: "Detail schliessen" }));
     await waitFor(() => expect(screen.queryByRole("complementary")).toBeNull());
     const heatmap = screen.getByRole("img", { name: "Fehlversuche nach Wochentag und Stunde" });
     expect(heatmap).toHaveAttribute("aria-describedby");

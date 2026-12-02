@@ -105,7 +105,7 @@
     "createdToast": "Modèle « {name} » créé",
     "currentResponsibleLabel": "Responsables actuels",
     "cycleHelp": "Gère les cycles sous Modèles → Cycles.",
-    "cycleLabel": "Cycle",
+    "cycleLabel": "Cycle annuel",
     "delete": "Supprimer",
     "deleteConfirm": "Supprimer définitivement ce modèle ? Cette action est irréversible.",
     "deleteFailedToast": "Le modèle n'a pas pu être supprimé",
@@ -202,7 +202,15 @@
     "unknownList": "Liste inconnue",
     "unknownParticipant": "Participant inconnu",
     "unknownRow": "Ligne inconnue",
-    "unnamed": "Sans nom"
+    "unnamed": "Sans nom",
+    "presetLabel": "Point de départ",
+    "presetNone": "Commencer vide",
+    "presetHelp": "Commencer avec des points habituels de l'ordre du jour ; tout reste modifiable ensuite.",
+    "presets": {
+      "leitersitzung": "Séance des responsables",
+      "vorstand": "Séance du comité",
+      "gv": "Assemblée générale"
+    }
   },
   "editor": {
     "active": "Actif",
@@ -426,7 +434,7 @@
       "eyebrow": "Modifier le bloc",
       "titlePlaceholder": "Titre de l’élément",
       "insertPlaceholder": "Insérer un espace réservé",
-      "placeholderHint": "Remplacé pour chaque année de travail",
+      "placeholderHint": "Remplacé pour chaque année du cycle annuel",
       "footnote": "Les blocs sont enregistrés immédiatement. « Enregistrer » applique le titre.",
       "blocksTitle": "Blocs",
       "blocksCount": "{count, plural, one {# bloc} other {# blocs}} · un clic ouvre, glisser pour trier",
@@ -550,7 +558,7 @@
       "windowHelp": "Compté à partir de la date du procès-verbal.",
       "cycle": "Cycle",
       "cycleHelp": "Par rapport au cycle de la date du procès-verbal.",
-      "cycleConfig": "Définition du cycle",
+      "cycleConfig": "Cycle annuel",
       "useColumnFilter": "Appliquer le filtre de tag de colonne (sinon le titre)",
       "sort": "Tri",
       "sortAsc": "Plus anciens d’abord",
@@ -625,7 +633,7 @@
         "since_date": "Depuis une date",
         "this_year": "Cette année",
         "last_n": "N dernières",
-        "this_cycle": "Ce cycle (p. ex. année de travail)"
+        "this_cycle": "Ce cycle (p. ex. l'année en cours)"
       },
       "lastN": "Nombre",
       "sinceDate": "Depuis",

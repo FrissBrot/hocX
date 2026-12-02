@@ -11,6 +11,8 @@ import { isTodoOverdue } from "@/components/mobile/mobile-utils";
 import { MobileAvatar, MobileListRow } from "@/components/mobile/mobile-ui";
 import { buildNav, buildSettingsNav, formatRoleLabel, isNavLinkActive, type NavGroup, SETTINGS_GROUP, SETTINGS_HREF } from "@/components/ui/app-shell-nav";
 import { NavIcon } from "@/components/ui/nav-icons";
+import { InboxIcon } from "@/components/notifications/inbox-icons";
+import { useInboxUnread } from "@/lib/inbox/inbox-store";
 import { browserApiFetch } from "@/lib/api/client";
 import { useVisibleInterval } from "@/lib/hooks/use-visible-interval";
 import type { SessionInfo, TodoListItem } from "@/types/api";
@@ -52,6 +54,13 @@ export function mobileMoreGroups(session: SessionInfo | null): NavGroup[] {
       links: group.links.filter((link) => !TAB_ROUTES.has(link.href)),
     }))
     .filter((group) => group.links.length > 0);
+  // Einrichtung (1.11): Admins die Vereinsübersicht, sonst die eigenen Schritte im Profil
+  if (session) {
+    groups.push({
+      titleKey: "groups.setup",
+      links: [{ href: can(session, "settings.manage") ? "/tenant-settings/setup" : "/profile/setup", labelKey: "setup", icon: "todos", match: [] }],
+    });
+  }
   if (buildSettingsNav(session).length > 0) {
     groups.push({ titleKey: SETTINGS_GROUP, links: [{ href: SETTINGS_HREF, labelKey: "settingsOverview", icon: "tenant", match: [] }] });
   }
@@ -113,6 +122,9 @@ export function MobileTabBar({
   );
   const tabs = buildTabs(session);
   const activeTab: TabKey | null = moreOpen ? "more" : activeTabFor(pathname);
+  // Benachrichtigungen (1.11): Zähler am Reiter «Mehr», dort steht der Eintrag «Benachrichtigungen»
+  const { unread: inboxUnread } = useInboxUnread(Boolean(session?.user));
+  const tInbox = useTranslations("inbox");
 
   // Badge am Todos-Tab: eigene ueberfaellige Todos. Best effort - ohne Antwort bleibt der
   // Tab einfach ohne Zahl, ein Fehler hier darf die Navigation nie blockieren.
@@ -150,13 +162,13 @@ export function MobileTabBar({
     <nav className="mobile-tabbar" aria-label={t("tabs.ariaLabel")} style={{ "--mobile-tabs": tabs.length } as CSSProperties}>
       {tabs.map((tab) => {
         const active = activeTab === tab.key;
-        const badge = tab.key === "todos" && overdueCount > 0 ? overdueCount : null;
+        const badge = tab.key === "todos" && overdueCount > 0 ? overdueCount : tab.key === "more" && inboxUnread > 0 ? inboxUnread : null;
         const inner = (
           <>
             <span className="mobile-tab-icon">
               <MobileIcon name={tab.icon} size={24} strokeWidth={1.9} />
               {badge ? (
-                <span className="mobile-tab-badge" aria-label={t("tabs.overdueBadge", { count: badge })}>
+                <span className={`mobile-tab-badge${tab.key === "more" ? " mobile-tab-badge-accent" : ""}`} aria-label={tab.key === "more" ? tInbox("bellUnread", { count: badge }) : t("tabs.overdueBadge", { count: badge })}>
                   {badge}
                 </span>
               ) : null}
@@ -217,13 +229,16 @@ export function MobileMorePanel({
   return (
     <div className="mobile-page mobile-more">
       <h1 className="mobile-page-title mobile-more-title">{t("tabs.more")}</h1>
-      <div className="mobile-card mobile-more-profile">
+      {/* 1.11: Einstieg in «Mein Profil» über die eigene Karte (Design «hocX Profil Mobile») */}
+      <button type="button" className="mobile-card mobile-more-profile" onClick={onOpenProfile}>
         <MobileAvatar name={name} size="lg" />
-        <div className="mobile-more-profile-text">
-          <div className="mobile-more-profile-name">{name}</div>
-          <div className="mobile-muted-sm">{subtitle}</div>
-        </div>
-      </div>
+        <span className="mobile-more-profile-text">
+          <span className="visually-hidden">{tNav("myProfile")}: </span>
+          <span className="mobile-more-profile-name">{name}</span>
+          <span className="mobile-muted-sm">{subtitle}</span>
+        </span>
+        <MobileIcon name="chevronRight" size={16} strokeWidth={2.2} className="mobile-list-row-chevron" />
+      </button>
 
       <button type="button" className="mobile-card global-search-mobile-trigger" onClick={onOpenSearch}>
         <svg width="18" height="18" viewBox="0 0 16 16" fill="none" aria-hidden="true">
@@ -232,6 +247,8 @@ export function MobileMorePanel({
         </svg>
         <span>{tCommon("globalSearch")}</span>
       </button>
+
+      <InboxMoreRow active={pathname === "/notifications"} />
 
       {mobileMoreGroups(session).map((group) => (
         <MobileGroup key={group.titleKey} label={tNav(group.titleKey!)}>
@@ -277,6 +294,22 @@ export function MobileGroup({ label, children }: { label: string; children: Reac
     <div className="mobile-group">
       <div className="mobile-group-label">{label}</div>
       <div className="mobile-card mobile-group-card">{children}</div>
+    </div>
+  );
+}
+
+/** Eintrag «Benachrichtigungen» im Bereich «Mehr» (1.11) mit Zahl der ungelesenen. */
+function InboxMoreRow({ active }: { active: boolean }) {
+  const t = useTranslations("inbox");
+  const { unread } = useInboxUnread();
+  return (
+    <div className="mobile-card mobile-group-card">
+      <Link href={"/notifications" as Route} className={`mobile-list-row${active ? " mobile-list-row-current" : ""}`}>
+        <InboxIcon name="bell" size={18} />
+        <span className="mobile-list-row-label">{t("title")}</span>
+        {unread > 0 ? <span className="mobile-inbox-count">{unread}<span className="visually-hidden"> {t("unreadSuffix")}</span></span> : null}
+        <MobileIcon name="chevronRight" size={16} strokeWidth={2.2} className="mobile-list-row-chevron" />
+      </Link>
     </div>
   );
 }

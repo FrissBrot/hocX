@@ -295,14 +295,14 @@
         "problem": "Import cloud : le secret client expire ou des imports sont bloqués"
       },
       "subprocessors": {
-        "title": "Sous-traitants ultérieurs",
+        "title": "Prestataires mandatés",
         "detail": "{count, number} entrées dans la liste publique",
-        "problem": "La liste des sous-traitants ultérieurs est vide"
+        "problem": "La liste des prestataires mandatés est vide"
       },
       "subprocessor_notice": {
-        "title": "Sous-traitants ultérieurs : information",
+        "title": "Prestataires mandatés : information",
         "detail": "Organisations informées de l'état actuel de la liste",
-        "problem": "Liste des sous-traitants ultérieurs modifiée, organisations pas encore informées"
+        "problem": "Liste des prestataires mandatés modifiée, organisations pas encore informées"
       },
       "video_queue": {
         "title": "Traitement vidéo",
@@ -727,7 +727,7 @@
       },
       "camera_serial_backfill": {
         "title": "Compléter les codes d’appareil",
-        "description": "Lit le numéro de série de l’appareil dans les données des photos antérieures à la 1.6 et n’enregistre qu’un code chiffré par club, afin que des modèles identiques apparaissent séparément dans l’historique des téléversements. Par organisation et par lots, reprend après une interruption."
+        "description": "Lit le numéro de série de l’appareil dans les données des photos antérieures à la 1.6 et n’enregistre qu’un code chiffré par organisation, afin que des modèles identiques apparaissent séparément dans l’historique des téléversements. Par organisation et par lots, reprend après une interruption."
       },
       "geo_places_update": {
         "title": "Mettre à jour les données de lieux",
@@ -760,6 +760,18 @@
       "auth_mfa_abandoned": {
         "title": "Enregistrer les connexions interrompues",
         "description": "Chaque minute : enregistre comme événement de sécurité neutre les tickets de connexion expirés après un mot de passe correct sans deuxième facteur (aucune alerte, aucun e-mail)."
+      },
+      "hitobito_sync": {
+        "title": "Synchroniser les membres depuis hitobito",
+        "description": "Synchronise les membres depuis MiData, Jubla et Cevi (hitobito) : noms, e-mail, entrées et sorties (toutes les 6 à 24 heures par connexion, chaque jour par défaut)."
+      },
+      "storage_usage_sample": {
+        "title": "Mesure du stockage",
+        "description": "Mesure chaque jour le stockage par organisation et catégorie pour l’historique et la prévision (abonnement & utilisation, aperçu du stockage)."
+      },
+      "inbox_maintenance": {
+        "title": "Nettoyer les notifications dans l’application",
+        "description": "Supprime les notifications dans l’application après 90 jours et marque comme réglées les entrées ouvertes dont la tâche, l’amende ou l’export n’est plus d’actualité (toutes les heures)."
       }
     },
     "kpis": {
@@ -2036,14 +2048,16 @@
       "cloud_import_done": "Import de fichiers terminé",
       "cloud_import_failed": "Import de fichiers interrompu",
       "integration_paused": "Source externe en pause",
-      "platform_subprocessors_changed": "Sous-traitants ultérieurs modifiés",
+      "platform_subprocessors_changed": "Prestataires mandatés modifiés",
       "platform_dpa_published": "Nouvelle version du contrat de sous-traitance",
       "platform_privacy_breach": "Notification d’une violation de données",
       "claude_connection_created": "Accès Claude : nouvelle connexion",
       "claude_connection_widened": "Accès Claude : connexion étendue",
       "claude_connection_revoked": "Accès Claude : connexion révoquée",
       "claude_connection_expiring": "Accès Claude : connexion bientôt expirée",
-      "claude_daily_limit": "Accès Claude : limite quotidienne atteinte"
+      "claude_daily_limit": "Accès Claude : limite quotidienne atteinte",
+      "setup_reminder": "Configuration : rappel",
+      "setup_desktop_link": "Configuration : lien pour l'ordinateur"
     },
     "reasons": {
       "recipient_missing": "destinataire supprimé",
@@ -2415,7 +2429,7 @@
   },
   "subprocessors": {
     "title": "Liste publique",
-    "publicHint": "Apparaît telle quelle sur la page publique « Sous-traitants ultérieurs ».",
+    "publicHint": "Apparaît telle quelle sur la liste publique des prestataires mandatés.",
     "changedAt": "État : {date}.",
     "neverChanged": "La liste n'a jamais été tenue à jour.",
     "publicPage": "Page publique",
@@ -2446,8 +2460,8 @@
       "text": "Uniquement les prestataires qui traitent pour notre compte des données personnelles des organisations. Les entrées sont publiques – ne pas saisir d'informations internes ni de données personnelles. L'état du système avertit tant que la liste est vide ou que les organisations n'ont pas été informées après une modification."
     },
     "form": {
-      "createTitle": "Ajouter un sous-traitant ultérieur",
-      "editTitle": "Modifier le sous-traitant ultérieur",
+      "createTitle": "Ajouter un prestataire mandaté",
+      "editTitle": "Modifier le prestataire mandaté",
       "notifyHint": "Visible publiquement. Ne saisir ni données personnelles ni informations internes. Informe ensuite les organisations avec « Informer les organisations ».",
       "countryHelp": "Pays du siège et, s'il diffère, lieu du traitement.",
       "orderHelp": "Un nombre plus petit apparaît plus haut.",
@@ -2456,7 +2470,7 @@
     "notice": {
       "open": "Informer les organisations",
       "title": "Informer les organisations",
-      "description": "Envoie aux admins de toutes les organisations un e-mail sur la modification des sous-traitants ultérieurs, avec un lien vers la liste publique.",
+      "description": "Envoie aux admins de toutes les organisations un e-mail sur la modification des prestataires mandatés, avec un lien vers la liste publique.",
       "kpis": "Destinataires et modifications",
       "recipients": "Destinataires",
       "recipientsValue": "{count, plural, one {# admin} other {# admins}}",
@@ -2477,7 +2491,10 @@
       "pendingTitle": "Organisations pas encore informées",
       "pendingSince": "La liste a été modifiée le {changed}. Les admins des organisations ont été informés pour la dernière fois le {date}.",
       "pendingNever": "Les admins des organisations n'ont encore jamais été informés de cette liste.",
-      "lastSent": "Organisations informées pour la dernière fois : {date}."
+      "lastSent": "Organisations informées pour la dernière fois : {date}.",
+      "popupPreview": "Aperçu de l’avis",
+      "previewTenant": "Nom de l’organisation",
+      "removedUnknown": "Première communication depuis la mise à jour 1.11 : les entrées nouvelles et modifiées sont connues, celles supprimées depuis ne le sont pas. Désormais, chaque communication enregistre l’état de la liste."
     }
   },
   "claudeAccess": {
@@ -2532,16 +2549,16 @@
   },
   "legal": {
     "title": "Juridique",
-    "description": "Contrat de sous-traitance et sous-traitants ultérieurs. Les organisations ne voient que les versions publiées et les acceptent dans leurs paramètres de protection des données.",
+    "description": "Contrat de sous-traitance et prestataires mandatés. Les organisations ne voient que les versions publiées et les acceptent dans leurs paramètres de protection des données.",
     "tabs": {
       "avv": "Contrat de sous-traitance",
-      "sub": "Sous-traitants ultérieurs"
+      "sub": "Prestataires mandatés"
     },
     "website": {
       "text": "La déclaration de protection des données et les conditions d'utilisation du site sont gérées dans le dépôt, pas ici.",
       "privacy": "Déclaration de protection des données",
       "terms": "Conditions d'utilisation",
-      "subprocessors": "Liste publique des sous-traitants ultérieurs"
+      "subprocessors": "Liste publique des prestataires mandatés"
     }
   },
   "bulk": {
@@ -2593,13 +2610,13 @@
     },
     "announcement": {
       "action": "E-mail aux admins",
-      "title": "Message aux admins des sociétés",
-      "description": "{count, plural, one {# mandant sélectionné} other {# mandants sélectionnés}}. Les destinataires sont les comptes qui gèrent les paramètres de la société ; ils peuvent désactiver les messages de l'exploitant.",
+      "title": "Message aux admins des organisations",
+      "description": "{count, plural, one {# mandant sélectionné} other {# mandants sélectionnés}}. Les destinataires sont les comptes qui gèrent les paramètres de l'organisation ; ils peuvent désactiver les messages de l'exploitant.",
       "subject": "Objet",
       "message": "Texte",
       "messageHelp": "Texte brut, 4000 caractères au maximum. Les sauts de ligne sont conservés.",
       "previewFailed": "L'aperçu n'a pas pu être chargé.",
-      "recipients": "{count, plural, one {Envoyé à # personne} other {Envoyé à # personnes}} dans {tenants, plural, one {# société} other {# sociétés}}.",
+      "recipients": "{count, plural, one {Envoyé à # personne} other {Envoyé à # personnes}} dans {tenants, plural, one {# organisation} other {# organisations}}.",
       "tooManyPreview": "{count} destinataires, c'est trop – au maximum {max} par message. Merci de sélectionner moins de mandants.",
       "withoutRecipients": "Sans destinataire (aucun admin avec e-mail) : {names}",
       "sampleLabel": "Voici à quoi ressemble l'e-mail",
@@ -2725,7 +2742,7 @@
       "security_incident": "Incident de sécurité (console)",
       "tenant": "Annonce d’une organisation",
       "data_subject": "Annonce d’une personne concernée",
-      "subprocessor": "Sous-traitant ultérieur",
+      "subprocessor": "Prestataire mandaté",
       "third_party": "Tiers",
       "internal": "Constat interne",
       "other": "Autre"
@@ -2822,6 +2839,74 @@
       "period": "{from} au {until}",
       "tenant": "Objet : Notification d’une violation de la sécurité des données – hocX, entrée {reference}\n\nBonjour\n\nEn tant que sous-traitant de votre organisation, nous vous notifions une violation de la sécurité des données selon l’art. 24, al. 3 de la loi fédérale sur la protection des données (LPD) ou l’art. 33, par. 2 du règlement général sur la protection des données (RGPD). Notification initiale, état au {placeholder}.\n\nCe qui s’est passé : {nature}\n\nQuand : {period}. Nous en avons eu connaissance le {discovered}.\n\nDonnées de votre organisation concernées : {categories}, environ {persons} personnes ou {records} enregistrements. Données sensibles ou données de mineurs : {sensitive}.\n\nConséquences possibles : {consequences}\n\nCe que nous avons fait et faisons encore : {measures}\n\nCe que nous vous recommandons : {placeholder}\n\nEncore ouvert : {placeholder}\n\nVotre organisation est responsable de ces données. Veuillez vérifier si vous devez annoncer la violation au Préposé fédéral à la protection des données et à la transparence (PFPDT) ou à votre autorité de contrôle et informer les personnes concernées. Si le RGPD s’applique à vous, le délai de 72 heures court à partir de la présente communication. Nous vous soutenons avec toutes les informations dont nous disposons.\n\nPersonne de contact : {contact}\n\nMeilleures salutations",
       "subjects": "Objet : Information importante concernant vos données\n\nBonjour {placeholder}\n\nNous vous informons d’un incident qui concerne vos données.\n\nCe qui s’est passé : {nature}\n\nVos données concernées : {categories}. Ne sont pas concernées : {placeholder}\n\nCe que cela peut signifier pour vous : {consequences}\n\nCe que nous avons fait : {measures}\n\nCe que vous pouvez faire : {placeholder}\n\nPour toute question, vous pouvez nous joindre à {contact}.\n\nNous regrettons que cela se soit produit.\n\nMeilleures salutations"
+    }
+  },
+  "storageUsage": {
+    "title": "Aperçu du stockage",
+    "description": "Utilisé, disponible et vendu aux organisations. Dernière mesure : {date}.",
+    "descriptionNoSample": "Utilisé, disponible et vendu aux organisations. La mesure quotidienne n’a pas encore eu lieu ; historique et autonomie suivront.",
+    "loadFailed": "L’aperçu du stockage n’a pas pu être chargé.",
+    "kpiLabel": "Chiffres du stockage",
+    "kpiUsed": "Utilisé",
+    "kpiUsedHint": "Fichiers de toutes les organisations · base de données {size}",
+    "kpiCapacity": "Capacité",
+    "capacityUsageBased": "selon l’utilisation",
+    "capacityExternalHint": "Le stockage S3 externe est facturé à l’utilisation.",
+    "capacityNotConfigured": "Non configurée",
+    "kpiFree": "Libre : {size}",
+    "kpiSold": "Vendu",
+    "kpiOversell": "{ratio}× la capacité",
+    "kpiSoldValue": "soit {amount} par mois",
+    "kpiCost": "Coût par mois",
+    "priceNotSet": "Prix manquant",
+    "kpiCostHint": "Utilisation × prix saisi",
+    "kpiRunway": "Autonomie",
+    "days": "{count, plural, one {# jour} other {# jours}}",
+    "runwayUnknown": "Pas encore de prévision",
+    "kpiRate": "{sign, select, minus {−{size}} other {+{size}}} par mois",
+    "historyTitle": "Historique · 12 mois",
+    "month": "Mois",
+    "seriesUsed": "Utilisé",
+    "seriesSold": "Vendu",
+    "seriesCapacity": "Capacité",
+    "partsTitle": "Stockage objet et base de données",
+    "partsDescription": "État de la dernière mesure, par zone du stockage objet.",
+    "partsColumnName": "Zone",
+    "partsColumnSize": "Taille",
+    "namespace": "Stockage objet « {name} »",
+    "database": "Base de données",
+    "tenantsTitle": "Organisations",
+    "filterAll": "Toutes",
+    "filterOver80": "Plus de 80 %",
+    "tenantsLoadFailed": "Les organisations n’ont pas pu être chargées.",
+    "columnTenant": "Organisation",
+    "columnQuota": "Quota",
+    "columnUsed": "Utilisation",
+    "columnShare": "Part",
+    "columnTrend": "Tendance 30 jours",
+    "empty": "Aucune organisation active.",
+    "emptyOver80": "Aucune organisation n’utilise plus de 80 % de son quota.",
+    "noQuota": "sans quota",
+    "share": "{value} %",
+    "trend": "{sign, select, minus {−{size}} other {+{size}}}",
+    "settingsTitle": "Valeurs pour indications et coûts",
+    "settingsDescription": "Volontairement hors du code. S’appliquent immédiatement à cet aperçu.",
+    "priceLabel": "Prix en CHF par To et par mois",
+    "priceHelpExternal": "Prix du fournisseur S3 (p. ex. Hetzner Object Storage). Vide = pas d’affichage des coûts.",
+    "priceHelpLocal": "Uniquement pour un stockage S3 externe. Le S3 local est actuellement utilisé.",
+    "factorLabel": "Indication dès vendu × capacité",
+    "factorHelp": "Indication lorsque plus que capacité × facteur a été vendu aux organisations (0.5 à 20).",
+    "runwayLabel": "Indication si autonomie inférieure à (jours)",
+    "runwayHelp": "7 à 730 jours.",
+    "settingsSave": "Enregistrer",
+    "settingsSaved": "Valeurs enregistrées.",
+    "settingsFailed": "Les valeurs n’ont pas pu être enregistrées.",
+    "settingsOwnerOnly": "Seul un compte owner peut les modifier.",
+    "hints": {
+      "capacity_unknown": "Capacité non configurée : Garage ne communique la taille de son disque qu’en interne. Saisis la valeur dans STORAGE_CAPACITY_BYTES pour voir l’autonomie et la survente.",
+      "runway_short": "À ce rythme, le stockage suffit encore environ {days} jours (indication sous {threshold} jours). Planifier une extension.",
+      "oversold": "{ratio}× la capacité a été vendu aux organisations (indication dès {factor}×). Cela ne pose problème que si les organisations utilisent réellement leur quota.",
+      "price_missing": "Stockage S3 externe : saisis ci-dessous le prix par To pour afficher les coûts."
     }
   }
 }

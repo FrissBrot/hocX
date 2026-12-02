@@ -5,7 +5,7 @@
       "download": "Download my data"
     },
     "notifications": {
-      "description": "Which emails you receive from your organization. We deliberately send few: new tasks bundled and one reminder per task before and after the due date.",
+      "description": "Where you learn what happens in your organization that concerns you: in hocX (bell at the top right), by email or both. Several events about the same thing are combined.",
       "loading": "Loading …",
       "loadFailed": "Settings could not be loaded.",
       "saveFailed": "Setting could not be saved.",
@@ -14,7 +14,7 @@
       "category": {
         "todo_new": {
           "label": "New tasks",
-          "hint": "Bundled email when you get new tasks. Tasks from a protocol arrive once it is closed."
+          "hint": "Bundled. Tasks from minutes arrive once the minutes are closed."
         },
         "todo_reminders": {
           "label": "Task reminders",
@@ -22,7 +22,7 @@
         },
         "fines": {
           "label": "Fines",
-          "hint": "“Fine ahead” 3 days before a to-do with a fine is due (instead of the normal reminder), and an email when fines are charged to you."
+          "hint": "“Fine pending” 3 days before a task with a fine is due (instead of the normal reminder) and when fines are charged to you."
         },
         "todo_submissions": {
           "label": "Submission received",
@@ -34,7 +34,7 @@
         },
         "exports": {
           "label": "Data export ready",
-          "hint": "Only if you request an organization data export: an email once it is ready or has failed."
+          "hint": "Only if you order a full export: as soon as it is ready or has failed."
         },
         "security_logins": {
           "label": "Sign-in from a new device",
@@ -50,25 +50,53 @@
         },
         "claude_access": {
           "label": "Claude access (administration)",
-          "hint": "When a connection to Claude reaches a daily limit. Only for people who manage the club settings."
+          "hint": "When a connection to Claude reaches a daily limit. Only for people who manage the organisation settings."
         },
         "platform_announcements": {
           "label": "Messages from the operator",
           "hint": "Notices from the hocX operator to administrators, e.g. about maintenance or changes. Only for people who manage the organisation's settings."
+        },
+        "setup_reminders": {
+          "label": "Setup reminders",
+          "hint": "When your organisation's administrators remind you to finish your setup in hocX (at most once a week)."
+        },
+        "account": {
+          "label": "Account and security",
+          "hint": "Password or second factor changed, suspicious sign-ins, Claude connections. Always by email."
+        },
+        "platform_notices": {
+          "label": "Contract, invoices and privacy",
+          "hint": "New DPA version, payment reminders, changes to engaged service providers. Always by email."
+        },
+        "storage_alerts": {
+          "label": "Storage",
+          "hint": "When storage reaches 80 % and 95 %. Only in hocX."
         }
       },
-      "securityNote": "Security notices (password or second factor changed, suspicious sign-ins, many failed attempts) and password reset links are always sent.",
+      "securityNote": "Security notices (password or second factor changed, suspicious sign-ins, many failed attempts) and password reset links are always sent by email. Members without a login receive no notifications in hocX. Anything already listed as a task on the overview does not appear again.",
       "platformOffTitle": "Email delivery not set up",
       "sentTo": "Emails go to {email}. Changes are saved immediately.",
       "groups": {
-        "tasks": "Tasks",
-        "submissions": "Submissions, imports and connections",
+        "tasks": "Tasks and fines",
+        "submissions": "Submissions and completed jobs",
         "security": "Security",
-        "other": "Other"
+        "other": "Other",
+        "connections": "Connections",
+        "org": "Organization"
       },
       "columnNotification": "Notification",
       "columnEmail": "Email",
-      "alwaysTitle": "Always by email"
+      "alwaysTitle": "Always by email",
+      "columnApp": "In hocX",
+      "always": "Always",
+      "alwaysHint": "These notices are always sent by email.",
+      "switchApp": "{name} in hocX",
+      "switchMail": "{name} by email",
+      "noMail": "{name}: not available by email",
+      "noApp": "{name}: not available in hocX",
+      "oneChannel": "At least one channel stays on.",
+      "adminOnly": "Admins only",
+      "alwaysRow": "Security notices"
     }
   },
   "logoutFailed": "Logout failed. Please try again.",
@@ -91,11 +119,13 @@
       "modules": "{count, plural, =0 {No modules booked} one {# module active} other {# modules active}}",
       "mfaRequired": "MFA required for all logins",
       "mfaOptional": "MFA optional",
-      "publicLinks": "{count, plural, =0 {No active access links} one {# active access link} other {# active access links}}"
+      "publicLinks": "{count, plural, =0 {No active access links} one {# active access link} other {# active access links}}",
+      "setupOpen": "{count, plural, one {# step open} other {# steps open}}",
+      "setupDone": "All set up"
     },
     "cards": {
       "sessionTemplates": {
-        "description": "Minutes templates, building blocks and the working year of your meetings."
+        "description": "Minutes templates, building blocks and the annual cycle of your meetings."
       },
       "taskPackages": {
         "description": "Recurring tasks bundled into packages you assign to a meeting."
@@ -147,6 +177,9 @@
       },
       "claudeAccess": {
         "description": "Members let their Claude read selected organisation data: sharing, limits and connections."
+      },
+      "setup": {
+        "description": "Steps to get started: what is done, what is still open, and your team."
       }
     }
   },
@@ -169,11 +202,12 @@
     "nav": {
       "label": "Profile sections",
       "profile": "Details, language, appearance",
-      "notifications": "Which emails you receive",
+      "notifications": "In hocX and by email",
       "security": "Password, MFA, devices",
       "connections": "Calendars, reminders, Claude",
       "data": "Export of your data",
-      "mailOff": "Email delivery not set up"
+      "mailOff": "Email delivery not set up",
+      "setup": "Your open steps"
     },
     "docs": {
       "account": "Help with your account",
@@ -183,10 +217,11 @@
     },
     "descriptions": {
       "profile": "Who you are in hocX, which language you use and how hocX looks for you.",
-      "notifications": "Which emails you receive from your organisation. We deliberately send few: new tasks in a digest and one reminder before and one after each task is due.",
+      "notifications": "Where you learn what happens in your organization that concerns you: in hocX (bell at the top right), by email or both. Several events about the same thing are combined.",
       "security": "Password, second factor and the devices you are logged in on.",
       "connections": "Here you see everything outside hocX that accesses data with your account – calendar subscriptions, devices with Apple Reminders and Claude. For each entry: which data, when it was last fetched, and what you can do.",
-      "data": "Download all data hocX has stored about you – as a password-protected ZIP file with an Excel spreadsheet and a machine-readable JSON file."
+      "data": "Download all data hocX has stored about you – as a password-protected ZIP file with an Excel spreadsheet and a machine-readable JSON file.",
+      "setup": "What you can still do to get started in hocX."
     },
     "savedAuto": "Saved automatically",
     "account": {
@@ -276,6 +311,11 @@
       "deleteTitle": "Delete account",
       "deleteText": "Your account belongs to {tenant}. If you want it deleted, contact the administrators of your organisation.",
       "deleteTextNoTenant": "If you want your account deleted, contact the administrators of your organisation."
+    },
+    "mobile": {
+      "back": "Profile",
+      "activeCount": "{count} active",
+      "accountTitle": "Details"
     }
   },
   "legalNotice": {
@@ -290,13 +330,34 @@
       "changes": "What's new?"
     },
     "subprocessors": {
-      "title": "Change to the subprocessors",
-      "intro": "The operator of hocX is informing you of a change to the list of subprocessors. These are the service providers involved in processing the data of {tenant}.",
-      "effective": "The change applies from {date}.",
+      "kicker": "Notice from the operator · {date}",
+      "title": "New list of engaged service providers",
+      "lead": "These service providers help run hocX and process data of <strong>{tenant}</strong> in doing so. The list is changing. You don't need to do anything.",
+      "factEffective": "Applies from",
+      "factAffects": "Affects",
+      "affectsAll": "All organisations",
+      "changesTitle": "What changes",
+      "count": {
+        "new": "{count} new",
+        "changed": "{count} changed",
+        "removed": "{count} removed"
+      },
+      "status": {
+        "new": "New",
+        "changed": "Changed",
+        "removed": "Removed"
+      },
+      "previousName": "previously: {name}",
+      "countryLabel": "Country and safeguard:",
+      "dataLabel": "Data concerned:",
       "messageLabel": "Notice from the operator",
-      "hint": "If you have objections, contact the operator. This notice is shown only once.",
-      "view": "View list",
-      "acknowledge": "Acknowledged"
+      "objection": "If you do not agree, contact the operator before the effective date. You can always find the current list under {path}.",
+      "objectionNoDate": "If you do not agree, contact the operator. You can always find the current list under {path}.",
+      "footNote": "This notice is shown only once. Closing it counts as acknowledged.",
+      "view": "View full list",
+      "newTab": "(opens in a new tab)",
+      "acknowledge": "Got it",
+      "contractTab": "Agreement & notices"
     }
   }
 }

@@ -806,3 +806,113 @@
   font-size: var(--text-sm);
   font-weight: 600;
 }
+
+/* ── Einrichtungskarte (1.11, components/setup/setup-card.tsx) ───────────── */
+
+.setup-card {
+  display: grid;
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+.setup-card-mobile {
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--panel);
+  margin: 0 var(--space-4) var(--space-4);
+}
+
+.setup-card-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.setup-card-head-text {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.setup-card-head-text p {
+  margin: 0;
+}
+
+.setup-card-title {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: 700;
+}
+
+.setup-card-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.setup-card-step {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--panel-solid);
+}
+
+.setup-card-dot {
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--info-fg);
+}
+
+.setup-card-dot-new {
+  background: var(--violet);
+}
+
+.setup-card-dot-warn {
+  background: var(--warning);
+}
+
+.setup-card-step-text {
+  display: grid;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+
+.setup-card-step-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 600;
+}
+
+.setup-card-step-sub {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.setup-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+@media (max-width: 640px) {
+  .setup-card-step {
+    flex-wrap: wrap;
+  }
+
+  .setup-card-step .button-primary,
+  .setup-card-step .button-secondary {
+    width: 100%;
+  }
+}

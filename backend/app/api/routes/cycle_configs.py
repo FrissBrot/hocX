@@ -2,7 +2,7 @@ import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
@@ -28,6 +28,13 @@ def _get_owned(db: Session, cycle_config_id: uuid.UUID, tenant_id: int) -> Cycle
     return obj
 
 
+def _reload_owned(db: Session, obj: CycleConfig, tenant_id: int) -> CycleConfig:
+    """Stand nach dem Warten auf den Lock; gleichzeitig gelöscht = 404 statt ObjectDeletedError (500)."""
+    public_id = obj.public_id
+    db.expire(obj)
+    return _get_owned(db, public_id, tenant_id)
+
+
 @router.get("/cycle-configs", response_model=list[CycleConfigRead])
 def list_cycle_configs(
     db: Session = Depends(get_db),
@@ -37,8 +44,24 @@ def list_cycle_configs(
     return db.scalars(
         select(CycleConfig)
         .where(CycleConfig.tenant_id == user.current_tenant_id)
-        .order_by(CycleConfig.name)
+        # Hauptzyklus zuerst: die Oberflächen wählen ihn vor (Entscheid 2.12.2026)
+        .order_by(CycleConfig.is_primary.desc(), CycleConfig.name)
     ).all()
+
+
+def _has_primary(db: Session, tenant_id: int) -> bool:
+    return db.scalar(
+        select(CycleConfig.id).where(CycleConfig.tenant_id == tenant_id, CycleConfig.is_primary.is_(True)).limit(1)
+    ) is not None
+
+
+def _clear_primary(db: Session, tenant_id: int) -> None:
+    db.execute(
+        update(CycleConfig)
+        .where(CycleConfig.tenant_id == tenant_id, CycleConfig.is_primary.is_(True))
+        .values(is_primary=False)
+    )
+    db.flush()
 
 
 @router.post("/cycle-configs", response_model=CycleConfigRead, status_code=status.HTTP_201_CREATED)
@@ -50,14 +73,19 @@ def create_cycle_config(
     require_permission(user, P.TEMPLATES_MANAGE)
     # Nicht gleichzeitig mit dem Anlegen eines Termins (der sonst keine Zuordnung erhält).
     lock_cycle_assignments(db, user.current_tenant_id, exclusive=True)
+    # Der erste Zyklus eines Mandanten ist immer der Hauptzyklus; danach nur auf Wunsch.
+    make_primary = payload.is_primary or not _has_primary(db, user.current_tenant_id)
     obj = CycleConfig(
         tenant_id=user.current_tenant_id,
         name=payload.name,
         reset_month=payload.reset_month,
         reset_day=payload.reset_day,
         name_pattern=payload.name_pattern,
+        is_primary=make_primary,
     )
     try:
+        if make_primary:
+            _clear_primary(db, user.current_tenant_id)
         db.add(obj)
         db.flush()
         # Bestehende Termine gehören ab sofort zum Zyklus, in den ihr Datum fällt (wie neu angelegte).
@@ -108,6 +136,30 @@ def update_cycle_config(
     return obj
 
 
+@router.post("/cycle-configs/{cycle_config_id}/primary", response_model=CycleConfigRead)
+def set_primary_cycle_config(
+    cycle_config_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    """Diesen Zyklus zum Hauptzyklus machen (der bisherige verliert die Markierung)."""
+    require_permission(user, P.TEMPLATES_MANAGE)
+    obj = _get_owned(db, cycle_config_id, user.current_tenant_id)
+    # Gleiche Sperre wie Anlegen/Löschen: kein gleichzeitiger zweiter Hauptzyklus, kein Löschen dazwischen
+    lock_cycle_assignments(db, user.current_tenant_id, exclusive=True)
+    obj = _reload_owned(db, obj, user.current_tenant_id)
+    if not obj.is_primary:
+        try:
+            _clear_primary(db, user.current_tenant_id)
+            obj.is_primary = True
+            db.commit()
+            db.refresh(obj)
+        except SQLAlchemyError as exc:
+            db.rollback()
+            raise HTTPException(status_code=400, detail="Could not update cycle config") from exc
+    return obj
+
+
 class CycleDeleteImpact(BaseModel):
     table_snapshot_count: int
     task_package_count: int
@@ -145,6 +197,15 @@ def delete_cycle_config(
     obj = _get_owned(db, cycle_config_id, user.current_tenant_id)
     # Ein parallel angelegter Termin schriebe sonst eine Zuordnung auf den gelöschten Zyklus.
     lock_cycle_assignments(db, user.current_tenant_id, exclusive=True)
+    obj = _reload_owned(db, obj, user.current_tenant_id)
+    # Der Hauptzyklus bleibt, solange es andere gibt: zuerst einen anderen markieren.
+    if obj.is_primary and db.scalar(
+        select(CycleConfig.id).where(CycleConfig.tenant_id == obj.tenant_id, CycleConfig.id != obj.id).limit(1)
+    ):
+        raise HTTPException(
+            status_code=409,
+            detail={"code": "primary_cycle", "message": "Mark another cycle as primary before deleting this one"},
+        )
     # Check if any template is still using this config
     in_use = db.scalar(select(Template.id).where(Template.cycle_config_id == obj.id).limit(1))
     if in_use:

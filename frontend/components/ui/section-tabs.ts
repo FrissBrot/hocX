@@ -28,7 +28,7 @@ export function financeTabs(t: TFunc): RouteTab[] {
 // (app-shell-nav.ts): was in einer Sitzung vorkommt, wie Sitzungen ablaufen (nur mit
 // templates.manage, die Routen leiten alle anderen selbst um) und wie die PDFs aussehen. Der
 // Export-Verlauf ist kein Tab, sondern über die Dokumentvorlagen erreichbar.
-/** Sitzungsvorlagen: Protokollvorlagen, Bausteine und das Arbeitsjahr (Zyklen, nur mit
+/** Sitzungsvorlagen: Protokollvorlagen, Bausteine und der Jahreszyklus (Zyklen, nur mit
  * templates.manage - die Seite prüft es selbst, der Tab erscheint nur, wenn er sich öffnen lässt). */
 export function protocolTemplateTabs(t: TFunc, includeWorkYear = false): RouteTab[] {
   return [

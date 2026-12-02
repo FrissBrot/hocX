@@ -10,8 +10,8 @@
     "backToTop": "Torna su",
     "privacy": "Informativa sulla protezione dei dati",
     "terms": "Condizioni d’uso",
-    "subprocessors": "Sub-responsabili",
-    "subprocessorsLink": "Elenco attuale dei sub-responsabili (fornitore, finalità, Stato, categorie di dati)"
+    "subprocessors": "Fornitori incaricati",
+    "subprocessorsLink": "Elenco attuale dei fornitori incaricati (fornitore, finalità, Stato, categorie di dati)"
   },
   "privacy": {
     "meta": {
@@ -34,7 +34,7 @@
           "platform": "Dati per il funzionamento della piattaforma stessa (accesso e sicurezza degli account utente, account dell’amministrazione della piattaforma, fatturazione degli abbonamenti) e dati raccolti durante la visita di questo sito web: in questo caso il titolare del trattamento è hocX project stesso."
         },
         "p2": "Se, in qualità di socio di un’associazione, desidera ottenere informazioni sui Suoi dati o chiederne la cancellazione, si rivolga anzitutto alla Sua associazione. Se una tale richiesta giunge a noi, la inoltriamo all’associazione e la sosteniamo nel fornire la risposta.",
-        "p3": "I dettagli del trattamento su incarico sono disciplinati dal contratto con l’associazione. Le associazioni trovano il contratto sul trattamento dei dati in hocX sotto Impostazioni › Protezione dei dati non appena è pubblicato; l’associazione lo accetta lì. I fornitori di cui ci avvaliamo figurano nella pagina «Sub-responsabili»."
+        "p3": "I dettagli del trattamento su incarico sono disciplinati dal contratto con l’associazione. Le associazioni trovano il contratto sul trattamento dei dati in hocX sotto Impostazioni › Protezione dei dati non appena è pubblicato; l’associazione lo accetta lì. I fornitori di cui ci avvaliamo figurano nella pagina «Fornitori incaricati»."
       },
       "website": {
         "title": "Visita di questo sito web",
@@ -127,7 +127,7 @@
           "masking": "Per impostazione predefinita i nomi delle persone dell’associazione vengono sostituiti da segnaposto come «Person 1»; l’associazione può imporlo. Nei testi liberi vengono sostituiti solo i nomi noti.",
           "control": "Limiti di quantità per connessione, revoca in qualsiasi momento da parte del membro e dell’associazione, e-mail di avviso per connessioni nuove o ampliate."
         },
-        "p3": "Registriamo ogni richiamo senza contenuti, termini di ricerca e indirizzo IP (momento, strumento, ambito, risultato nonché numero e identificativi degli oggetti richiamati). Il membro vede il proprio registro completo, l’associazione senza identificativi degli oggetti. Le chiavi di accesso sono salvate solo come hash.",
+        "p3": "Registriamo ogni richiamo senza contenuti, termini di ricerca e indirizzo IP (momento, strumento, ambito, risultato nonché numero e identificativi degli oggetti richiamati). Il membro vede il proprio registro completo, l’associazione senza identificativi degli oggetti. Le chiavi di accesso sono salvate solo come hash. Claude scarica i file originali delle foto (solo se l’associazione e il collegamento consentono gli originali) tramite un link di download valido al massimo 10 minuti e per un solo richiamo; il file resta invariato, luogo, numero di serie, fotocamera e proprietario vengono rimossi. Anche emissione, richiamo e scadenza di un tale link sono registrati.",
         "p4": "Le chiavi di accesso di una connessione valgono ciascuna al massimo 30 minuti e vengono poi rinnovate. I dati che Claude recupera vanno ad Anthropic negli Stati Uniti. L’esistenza di un livello di protezione equivalente al diritto svizzero o europeo dipende dagli accordi tra il membro e Anthropic e dalle regole applicabili alla comunicazione all’estero. L’associazione decide, in qualità di titolare, se abilitare la funzione per i propri dati.",
         "p5": "Revoca: un membro termina una connessione in ogni momento in Il mio profilo › Connessioni; l’associazione termina singole connessioni o l’intero accesso in Impostazioni › Accesso Claude. In seguito non è più possibile alcun recupero. La connessione andrebbe rimossa anche nel proprio account Claude. Ciò che Claude ha già recuperato si trova presso Anthropic ed è regolato dalle sue condizioni."
       },
@@ -236,7 +236,7 @@
       },
       "data-protection": {
         "title": "Protezione dei dati",
-        "p1": "L’informativa sulla protezione dei dati descrive come trattiamo i dati personali. Il titolare del trattamento dei dati di un’associazione è l’associazione stessa; hocX project li tratta in qualità di responsabile del trattamento secondo le sue istruzioni. L’associazione accetta il contratto sul trattamento dei dati in hocX sotto Impostazioni › Protezione dei dati non appena è pubblicato. I sub-responsabili figurano nella pagina «Sub-responsabili»."
+        "p1": "L’informativa sulla protezione dei dati descrive come trattiamo i dati personali. Il titolare del trattamento dei dati di un’associazione è l’associazione stessa; hocX project li tratta in qualità di responsabile del trattamento secondo le sue istruzioni. L’associazione accetta il contratto sul trattamento dei dati in hocX sotto Impostazioni › Protezione dei dati non appena è pubblicato. I sub-responsabili figurano nella pagina «Fornitori incaricati»."
       },
       "availability": {
         "title": "Disponibilità",
@@ -278,10 +278,10 @@
   },
   "subprocessors": {
     "meta": {
-      "title": "Sub-responsabili – hocX",
+      "title": "Fornitori incaricati – hocX",
       "description": "Fornitori che partecipano al trattamento di dati personali in hocX: fornitore, finalità, Stato e categorie di dati."
     },
-    "title": "Sub-responsabili del trattamento",
+    "title": "Fornitori incaricati",
     "lead": "Ci avvaliamo di questi fornitori per l'esercizio di hocX. Trattano dati personali delle organizzazioni per nostro conto e solo per la finalità indicata.",
     "languageNote": "Le voci dell'elenco sono tenute in tedesco.",
     "columns": {

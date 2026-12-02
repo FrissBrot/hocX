@@ -35,9 +35,10 @@ Verantwortlichen; die Summe bleibt auf den Rappen genau, Restrappen gehen an die
 """
 from __future__ import annotations
 
+import dataclasses
 from collections import defaultdict
 from dataclasses import dataclass, field
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from decimal import ROUND_DOWN, ROUND_HALF_UP, Decimal
 from zoneinfo import ZoneInfo
 
@@ -364,6 +365,41 @@ def evaluate(ctx: TenantFineContext, facts: TodoFacts, *, on: date | None = None
     )
 
 
+# ── Vorschau (Stufen) ────────────────────────────────────────────────
+
+UPCOMING_STEPS = 4
+
+
+def step_days(interval_days: int, *, current: int = 0) -> list[int]:
+    """Tage Verspätung, an denen sich der Betrag einer Regel ändern kann: der erste Tag, danach
+    jedes volle Intervall (``rule_amount``). Kalendertage, ohne Wochenend- oder Feiertagslogik -
+    genau wie das Einfrieren.
+
+    ``current`` 0 (noch nicht verspätet): die ersten ``UPCOMING_STEPS`` Stufen. Sonst (läuft seit
+    ``current`` Tagen): der erste Tag, die letzten zwei erreichten und die nächsten zwei Stufen."""
+    interval = max(interval_days, 1)
+    if current < 1:
+        days: set[int] = {1}
+        k = 1
+        while len(days) < UPCOMING_STEPS:
+            days.add(k * interval)
+            k += 1
+        return sorted(days)
+    last = current // interval
+    days = {1} | {k * interval for k in (last - 1, last, last + 1, last + 2) if k >= 1}
+    future = sorted(day for day in days if day > current)[:2]
+    past = sorted(day for day in days if day <= current)
+    return sorted({1, *past[-2:], *future})
+
+
+def evaluate_on_day(ctx: TenantFineContext, facts: TodoFacts, days_late: int) -> Evaluation:
+    """Busse, wenn das (offene) Todo am Tag ``days_late`` nach der Fälligkeit erledigt würde - dieselbe
+    Rechnung, die ``sync_todo`` beim Erledigen einfriert (Stichtag = Erledigungsdatum)."""
+    assert facts.due is not None
+    open_facts = dataclasses.replace(facts, status_code="open", completed_on=None)
+    return evaluate(ctx, open_facts, on=facts.due + timedelta(days=days_late))
+
+
 # ── Einfrieren beim Erledigen ────────────────────────────────────────
 
 
@@ -553,9 +589,9 @@ def _todo_fine_transaction_text(db: Session, tenant_id: int, fine: TodoFine) -> 
     """Buchungstext in der Dokumentsprache des Vereins (wie bei Anwesenheitsbussen,
     ``fines_repository._fine_transaction_text``), nicht fest Deutsch."""
     from app.documents.strings import text
-    from app.models.entities import Tenant
+    from app.services.tenant_locale import document_language_for
 
-    language = db.scalar(select(Tenant.document_language).where(Tenant.id == tenant_id))
+    language = document_language_for(db, tenant_id)  # Dokumentsprache, sonst Vereinssprache
     return text(language, "todoFineTransaction", name=fine.participant_name_snapshot or "", task=fine.task_snapshot or "")
 
 

@@ -73,6 +73,14 @@ from app.services.word_import_service import WordImportService
 from app.core.offload import run_coroutine_in_thread
 
 router = APIRouter()
+
+
+def _ensure_dpa(db: Session, user: CurrentUser) -> None:
+    """Word-Import liest Namen und Anwesenheiten (Personendaten): im Assistenten-Modus erst nach
+    angenommenem AVV (Einrichtung 1.11, Fachentscheid 2.12.: wie Mitglieder-Import), 409 dpa_required."""
+    from app.services.setup import service as setup_service
+
+    setup_service.ensure_dpa_accepted(db, user.current_tenant_id)
 service = WordImportService()
 queue_service = WordImportQueueService()
 
@@ -849,6 +857,7 @@ async def _analyze_word_import_impl(  # loop-ok: nur über run_coroutine_in_thre
     user: CurrentUser = Depends(get_current_user),
 ):
     require_permission(user, P.MEETINGS_EDIT)
+    _ensure_dpa(db, user)
     internal_template_id = _resolve_template_id(db, user.current_tenant_id, template_id)
     if not file.filename or not file.filename.lower().endswith((".docx", ".pdf")):
         raise HTTPException(status_code=400, detail="Nur .docx- oder .pdf-Dateien werden unterstützt")
@@ -902,6 +911,7 @@ def commit_word_import(
     # Vier-Augen-Prinzip gilt bewusst nicht - importiert werden ausserhalb genehmigte, historische
     # Protokolle (docs/permissions-plan-deviations.md, Phase 3).
     require_permission(user, P.MEETINGS_APPROVE)
+    _ensure_dpa(db, user)
     _require_people_rights_for_new_participants(user, payload)
     internal_payload = _decode_commit(db, user.current_tenant_id, payload)
     try:
@@ -962,6 +972,7 @@ async def _ingest_word_import_documents_impl(  # loop-ok: nur über run_coroutin
     user: CurrentUser = Depends(get_current_user),
 ):
     require_permission(user, P.MEETINGS_EDIT)
+    _ensure_dpa(db, user)
     internal_template_id = _resolve_template_id(db, user.current_tenant_id, template_id)
     if len(files) > MAX_WORD_IMPORT_BATCH_FILES:
         raise HTTPException(
@@ -1155,6 +1166,7 @@ def reanalyze_word_import_document(
     user: CurrentUser = Depends(get_current_user),
 ):
     require_permission(user, P.MEETINGS_EDIT)
+    _ensure_dpa(db, user)
     internal_document_id = _resolve_document_id(db, user.current_tenant_id, document_id)
     document = queue_service.get_document(db, tenant_id=user.current_tenant_id, document_id=internal_document_id)
     if document is None:
@@ -1182,6 +1194,7 @@ def commit_word_import_document(
     # Vier-Augen-Prinzip gilt bewusst nicht - importiert werden ausserhalb genehmigte, historische
     # Protokolle (docs/permissions-plan-deviations.md, Phase 3).
     require_permission(user, P.MEETINGS_APPROVE)
+    _ensure_dpa(db, user)
     _require_people_rights_for_new_participants(user, payload)
     internal_document_id = _resolve_document_id(db, user.current_tenant_id, document_id)
     document = queue_service.get_document(db, tenant_id=user.current_tenant_id, document_id=internal_document_id)

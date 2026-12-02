@@ -17,6 +17,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime
 from decimal import Decimal
 from html import escape
+from urllib.parse import urlencode
 from zoneinfo import ZoneInfo
 
 from app.core import geoip
@@ -323,6 +324,16 @@ def _todo_line(lang: str, item: dict) -> str:
     return " · ".join(parts)
 
 
+def _subject_link(base_url: str, path: str, param: str, items: list[dict]) -> str:
+    """Link der Mail (1.11): betrifft sie genau ein Subjekt, führt er direkt darauf (z. B.
+    /todos?todo=<id>) - beim Öffnen gilt die Benachrichtigung in der App dann als gelesen.
+    Mehrere Subjekte: die Liste."""
+    refs = {str(item["ref"]) for item in items if item.get("ref")}
+    if len(refs) == 1 and len(items) >= 1 and all(item.get("ref") for item in items):
+        return f"{base_url}{path}?{urlencode({param: refs.pop()})}"
+    return f"{base_url}{path}"
+
+
 def render_group(
     *, lang: str, group: str, items: list[dict], recipient_name: str, tenant_name: str, base_url: str | None, can_login: bool,
     brand: Brand | None = None,
@@ -330,7 +341,7 @@ def render_group(
     brand = brand or Brand(tenant_name)
     greeting = text(lang, "email.greeting", name=recipient_name)
     intro = text(lang, INTRO_KEYS[group], tenant=tenant_name)
-    link = f"{base_url}/todos" if base_url and can_login else None
+    link = _subject_link(base_url, "/todos", "todo", items) if base_url and can_login else None
     html_parts = [
         _kicker(text(lang, KICKER_KEYS[group]), GREEN if group == "todo.done" else NAVY),
         _title(text(lang, TITLE_KEYS[group])),
@@ -430,7 +441,7 @@ def render_fine_upcoming(
         plain += [f"- {entry['task']} · {text(lang, 'email.todo.due', date=_fmt(entry['due']))}" for entry in others]
         plain.append("")
     if base_url and can_login:
-        link = f"{base_url}/todos"
+        link = _subject_link(base_url, "/todos", "todo", items)
         html_parts.append(_button(text(lang, "email.fine.openTodo"), link))
         plain += [f"{text(lang, 'email.fine.openTodo')}: {link}", ""]
     subject = text(lang, "email.fine.upcomingSubject", tenant=tenant_name, days=days_left) if days_left != 1 else text(lang, "email.fine.upcomingSubjectOne", tenant=tenant_name)
@@ -495,7 +506,7 @@ def render_fine_issued(
     html_parts.append(_p(escape(payment), size=14, color=MUTED))
     plain += [payment, ""]
     if base_url and can_login:
-        link = f"{base_url}/fines"
+        link = _subject_link(base_url, "/fines", "fine", items)
         html_parts.append(_button(text(lang, "email.fine.openFines"), link))
         plain += [f"{text(lang, 'email.fine.openFines')}: {link}", ""]
     subject = _plural(lang, "email.fine.issuedSubject", len(items), tenant=tenant_name, amount=money(total_new, currency))
@@ -916,6 +927,32 @@ def render_integration(
 # ── Mitteilung des Betreibers: Liste der Unterauftragsbearbeiter geändert ────────
 
 
+_SUBPROCESSOR_STATUS = ("new", "changed", "removed")
+
+
+def _subprocessor_changes_heading(lang: str, changes: list[dict]) -> str:
+    """«Was sich ändert · 1 neu, 1 geändert, 1 entfällt» (nur vorhandene Arten)."""
+    parts = []
+    for status in _SUBPROCESSOR_STATUS:
+        count = sum(1 for change in changes if change.get("status") == status)
+        if count:
+            parts.append(_plural(lang, f"email.platform.subprocessorsCount.{status}", count))
+    return text(lang, "email.platform.subprocessorsChangesHeading", counts=", ".join(parts))
+
+
+def _subprocessor_row(lang: str, change: dict) -> Row:
+    status = change["status"]
+    details = [str(change.get(field) or "").strip() for field in ("purpose", "country", "data_categories")]
+    previous = str(change.get("previous_name") or "").strip()
+    if previous:
+        details.append(text(lang, "email.platform.subprocessorsPreviousName", name=previous))
+    return Row(
+        title=str(change.get("name") or ""), sub=" · ".join(part for part in details if part),
+        right=text(lang, f"email.platform.subprocessorsStatus.{status}"), marker="dot",
+        color=NAVY if status == "new" else SUBTLE, done=status == "removed",
+    )
+
+
 def render_subprocessors_changed(
     *, lang: str, items: list[dict], recipient_name: str, tenant_name: str, base_url: str | None, can_login: bool,
     brand: Brand | None = None, **_,
@@ -941,6 +978,13 @@ def render_subprocessors_changed(
         line = text(lang, "email.platform.subprocessorsEffective", date=effective)
         html_parts.append(_p(escape(line), weight=600))
         plain += [line, ""]
+    # Änderungen seit der vorherigen Mitteilung (1.11): dieselbe Liste wie im Popup
+    changes = [change for change in item.get("changes") or [] if change.get("status") in _SUBPROCESSOR_STATUS]
+    if changes:
+        heading = _subprocessor_changes_heading(lang, changes)
+        rows = [_subprocessor_row(lang, change) for change in changes]
+        html_parts.append(_rows(rows, heading=heading))
+        plain += [heading, *[f"- {row.right}: {row.title}" + (f" ({row.sub})" if row.sub else "") for row in rows], ""]
     note = str(item.get("message") or "").strip()
     if note:
         label = text(lang, "email.platform.subprocessorsMessageLabel")
@@ -1219,6 +1263,60 @@ def render_claude_admin(
     )
 
 
+# ── Einrichtung abschliessen (Einrichtung 1.11) ─────────────────────────────────────────
+
+
+def render_setup_reminder(
+    *, lang: str, items: list[dict], recipient_name: str, tenant_name: str, base_url: str | None, can_login: bool,
+    brand: Brand | None = None, **_,
+) -> Rendered:
+    brand = brand or Brand(tenant_name)
+    greeting = text(lang, "email.greeting", name=recipient_name)
+    count = max(int(items[-1].get("open") or 0), 1)
+    body = _plural(lang, "email.setup.reminderBody", count, tenant=tenant_name)
+    html_parts = [
+        _kicker(text(lang, "email.kicker.setup")),
+        _title(text(lang, "email.title.setupReminder")),
+        _greeting(greeting, body),
+    ]
+    plain = [greeting, "", body, ""]
+    link = f"{base_url}/setup" if base_url and can_login else None
+    if link:
+        button = text(lang, "email.setup.reminderButton")
+        html_parts.append(_button(button, link))
+        plain += [f"{button}: {link}", ""]
+    return _finish(
+        subject=text(lang, "email.setup.reminderSubject", tenant=tenant_name), brand=brand, label=_via(lang),
+        card=_card("".join(html_parts)), footer=_footer(lang, tenant_name, base_url=base_url, can_login=can_login), plain=plain,
+    )
+
+
+def render_setup_desktop_link(
+    *, lang: str, items: list[dict], recipient_name: str, tenant_name: str, base_url: str | None, can_login: bool,
+    brand: Brand | None = None, **_,
+) -> Rendered:
+    """Selbst angeforderter Link «Am Computer weitermachen»: ohne Token, Anmeldung wie immer."""
+    brand = brand or Brand(tenant_name)
+    greeting = text(lang, "email.greeting", name=recipient_name)
+    body = text(lang, "email.setup.desktopBody", tenant=tenant_name)
+    html_parts = [_kicker(text(lang, "email.kicker.setup")), _title(text(lang, "email.title.setupDesktopLink")), _greeting(greeting, body)]
+    plain = [greeting, "", body, ""]
+    step = str(items[-1].get("step") or "")
+    if base_url and can_login:
+        link = f"{base_url}/setup" + (f"?step={step}" if step else "")
+        button = text(lang, "email.setup.desktopButton")
+        html_parts.append(_button(button, link))
+        plain += [f"{button}: {link}", ""]
+    hint = text(lang, "email.setup.desktopHint")
+    html_parts.append(_p(escape(hint), size=13, color=MUTED))
+    plain += [hint, ""]
+    return _finish(
+        subject=text(lang, "email.setup.desktopSubject", tenant=tenant_name), brand=brand, label=_via(lang),
+        card=_card("".join(html_parts)),
+        footer=_footer(lang, tenant_name, base_url=base_url, can_login=can_login, settings=False), plain=plain,
+    )
+
+
 FINE_RENDERERS = {
     "fine.upcoming": render_fine_upcoming, "fine.issued": render_fine_issued, "submission.withdrawn": render_submission_withdrawn,
     "cloud_import": render_cloud_import, "security.incident_notice": render_incident_notice,
@@ -1229,6 +1327,8 @@ FINE_RENDERERS = {
     "platform.charge_reminder": render_charge_reminder,
     "claude.connection": render_claude_connection,
     "claude.admin": render_claude_admin,
+    "setup.reminder": render_setup_reminder,
+    "setup.desktop_link": render_setup_desktop_link,
 }
 
 

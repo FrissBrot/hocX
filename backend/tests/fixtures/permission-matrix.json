@@ -143,6 +143,15 @@
         "admin"
       ]
     },
+    "GET /api/caldav-write-policy": {
+      "handler": "caldav_connections.get_caldav_write_policy",
+      "allowed": [
+        "admin",
+        "writer",
+        "kassier",
+        "reader"
+      ]
+    },
     "ANY /api/caldav/{path:path}": {
       "handler": "caldav.caldav_endpoint",
       "allowed": [
@@ -531,6 +540,12 @@
     },
     "GET /api/cycle-configs/{cycle_config_id}/delete-impact": {
       "handler": "cycle_configs.cycle_config_delete_impact",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "POST /api/cycle-configs/{cycle_config_id}/primary": {
+      "handler": "cycle_configs.set_primary_cycle_config",
       "allowed": [
         "admin"
       ]
@@ -1687,6 +1702,60 @@
         "admin"
       ]
     },
+    "POST /api/integrations/hitobito/connections": {
+      "handler": "hitobito_sources.create_hitobito_connection",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "PATCH /api/integrations/hitobito/connections/{connection_id}": {
+      "handler": "hitobito_sources.update_hitobito_connection",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "GET /api/integrations/hitobito/connections/{connection_id}/conflicts": {
+      "handler": "hitobito_sources.list_hitobito_conflicts",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "POST /api/integrations/hitobito/connections/{connection_id}/conflicts/resolve": {
+      "handler": "hitobito_sources.resolve_hitobito_conflicts",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "POST /api/integrations/hitobito/connections/{connection_id}/ignored/reset": {
+      "handler": "hitobito_sources.reset_hitobito_ignored",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "GET /api/integrations/hitobito/connections/{connection_id}/options": {
+      "handler": "hitobito_sources.hitobito_connection_options",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "GET /api/integrations/hitobito/instances": {
+      "handler": "hitobito_sources.hitobito_instances",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "POST /api/integrations/hitobito/options": {
+      "handler": "hitobito_sources.hitobito_options",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "POST /api/integrations/hitobito/preview": {
+      "handler": "hitobito_sources.hitobito_preview",
+      "allowed": [
+        "admin"
+      ]
+    },
     "POST /api/integrations/openholidays/connections": {
       "handler": "holiday_sources.create_holiday_connection",
       "allowed": [
@@ -1878,8 +1947,22 @@
         "admin"
       ]
     },
+    "POST /api/participants/import": {
+      "handler": "participants.import_participants",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
     "POST /api/participants/import-csv": {
       "handler": "participants.import_participants_csv",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "POST /api/participants/import/preview": {
+      "handler": "participants.preview_participant_import",
       "allowed": [
         "admin",
         "writer"
@@ -2592,6 +2675,24 @@
         "admin"
       ]
     },
+    "PUT /api/setup/mode": {
+      "handler": "setup.put_setup_mode",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "GET /api/setup/team": {
+      "handler": "setup.get_setup_team",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "POST /api/setup/team/remind": {
+      "handler": "setup.post_setup_team_remind",
+      "allowed": [
+        "admin"
+      ]
+    },
     "GET /api/share-links": {
       "handler": "share_links.list_share_links",
       "allowed": [
@@ -2627,6 +2728,12 @@
         "writer",
         "kassier",
         "reader"
+      ]
+    },
+    "GET /api/storage/history": {
+      "handler": "storage.get_storage_history",
+      "allowed": [
+        "admin"
       ]
     },
     "GET /api/storage/usage": {
@@ -3153,6 +3260,12 @@
     },
     "POST /api/templates": {
       "handler": "templates.create_template",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "POST /api/templates/presets/{preset}": {
+      "handler": "templates.create_template_from_preset",
       "allowed": [
         "admin"
       ]

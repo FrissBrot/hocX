@@ -11,7 +11,8 @@ Für Konten mit ``settings.manage`` (Vereins-Admins) des aktuellen Mandanten:
   (Benachrichtigung ``platform.subprocessors_changed`` an dieses Konto), erscheint die jüngste
   solche Mitteilung einmal als Popup zur Kenntnis. Schliessen = zur Kenntnis genommen
   (``legal_notice_ack``). Benachrichtigungen werden nach 90 Tagen gelöscht, das begrenzt das Popup
-  auf Mitteilungen der letzten 90 Tage.
+  auf Mitteilungen der letzten 90 Tage. Ab 1.11 mit den Änderungen seit der vorherigen Mitteilung
+  (``subprocessor_notice.changes`` über ``payload.notice_id``, siehe subprocessor_service).
 """
 from __future__ import annotations
 
@@ -49,6 +50,9 @@ class SubprocessorNotice:
     effective_date: str | None
     message: str | None
     url: str | None
+    # Neu/geändert/entfällt seit der vorherigen Mitteilung (leer: Ankündigung ohne Änderung oder
+    # Mitteilung von vor 1.11)
+    changes: tuple[dict, ...] = ()
 
 
 def dpa_notice(db: Session, tenant_id: int) -> DpaNotice | None:
@@ -98,6 +102,7 @@ def subprocessor_notice(db: Session, tenant_id: int, user_id: int) -> Subprocess
     return SubprocessorNotice(
         notice_id=row.public_id, notified_at=row.created_at, effective_date=payload.get("effective_date"),
         message=payload.get("message"), url=platform_notices.subprocessors_url(),
+        changes=tuple(platform_notices.notice_changes(db, payload)),
     )
 
 

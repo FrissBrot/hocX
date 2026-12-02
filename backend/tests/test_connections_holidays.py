@@ -325,8 +325,9 @@ def test_rights_foreign_ids_and_rls(db, fake):
     assert routes.list_connections(db=db, user=admin) == []
     assert _events(db, own.id) == []
     writer = make_current_user(own.id, role="writer", permissions=frozenset({"meetings.edit", "meetings.read", "settings.manage"}))
+    # Auswahlliste (nur lesen) auch mit settings.manage: Kanton auf der Organisationsseite (1.11)
+    assert holiday_routes.holiday_options(country=None, db=db, user=writer).country == "CH"
     for call in (
-        lambda: holiday_routes.holiday_options(country=None, db=db, user=writer),
         lambda: holiday_routes.holiday_preview(_config(), db=db, user=writer),
         lambda: _create(db, writer),
     ):

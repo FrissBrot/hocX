@@ -56,7 +56,7 @@
     "titlePlaceholder": "Titolo dell’evento",
     "until": "al"
   },
-  "csvImport": "Importa CSV",
+  "csvImport": "Importa (CSV/Excel)",
   "delete": "Elimina",
   "detailForm": {
     "cancelledHint": "Contrassegna l'evento come annullato senza eliminarlo.",
@@ -100,7 +100,7 @@
   "emptyState": {
     "add": "+ Evento",
     "description": "Registra le occasioni affinché compaiano nei verbali, nelle consegne e nella dashboard.",
-    "hint": "Gli eventi possono essere assegnati a un ciclo – mantenendo separati gli anni di lavoro.",
+    "hint": "Gli eventi possono essere assegnati a un ciclo – mantenendo separati gli anni del ciclo annuale.",
     "title": "Nessun evento pianificato"
   },
   "export": "Esporta",
@@ -132,23 +132,19 @@
     "endDate": "Data di fine",
     "location": "Luogo",
     "locationPlaceholder": "ad es. casa comunale, campo sportivo",
-    "noCycles": "Nessun ciclo disponibile (crea cicli in Configurazione → Flussi di lavoro → Cicli)",
+    "noCycles": "Nessun ciclo annuale (crealo in Modelli di riunione › Ciclo annuale)",
     "participantCount": "Numero di partecipanti",
     "people": "Persone",
     "startDate": "Data di inizio",
     "tag": "Tag",
     "tagPlaceholder": "ad es. riunione, campo, serata genitori",
     "title": "Titolo",
-    "noCyclesAskAdmin": "Ancora nessun ciclo. I cicli vengono creati da una persona con l'autorizzazione «Gestire i modelli»."
+    "noCyclesAskAdmin": "Ancora nessun ciclo annuale. Lo crea una persona con l'autorizzazione «Gestire i modelli»."
   },
   "importModal": {
-    "cancel": "Annulla",
     "description": "Associa le colonne del tuo file ai campi dell'evento e controlla l'anteprima prima di importare.",
-    "doNotMap": "– non associare –",
     "formatHelp": "Le colonne supportate sono ad es. «Startdatum»/data, facoltativamente data di fine, tag, titolo, descrizione e numero partecipanti. I nomi delle colonne non devono corrispondere esattamente – associali semplicemente qui sotto ai campi dell'evento corretti.",
     "importRows": "Importa {count} eventi",
-    "importing": "Importazione…",
-    "otherFile": "Altro file",
     "previewColumns": {
       "description": "Descrizione",
       "endDate": "Data di fine",
@@ -159,16 +155,11 @@
       "tag": "Tag",
       "title": "Titolo"
     },
-    "reading": "lettura in corso…",
-    "requiredColumnsHint": "Colonne obbligatorie: data di inizio e titolo. Separatore virgola, punto e virgola o tabulazione.",
     "requiredFields": "Obbligatorio: data di inizio e titolo",
     "rowValid": "Valido",
-    "rowsDetected": "{count} riga/he rilevata/e",
-    "selectFile": "Seleziona file CSV",
-    "showFormat": "Mostra formato CSV",
-    "title": "Importa eventi da CSV",
+    "showFormat": "Mostra formato",
+    "title": "Importa appuntamenti (CSV/Excel)",
     "totalRows": "{count} riga/he totali",
-    "updatingPreview": "Aggiornamento anteprima…",
     "valid": "{count} validi",
     "withErrors": "{count} con errori"
   },
@@ -248,7 +239,7 @@
   "help": {
     "tag": "Un tag classifica l'appuntamento (p. es. «Seduta», «Campo»). I blocchi del verbale e le consegne filtrano in base ad esso; un filtro trova ogni tag che contiene il testo cercato. Rinominare cambia il tag in tutti gli appuntamenti e nelle consegne.",
     "cycles": "Di norma un appuntamento appartiene al ciclo in cui cade la sua data. Un'assegnazione manuale resta anche se la data cambia e determina in quali filtri di ciclo (verbali, consegne, album fotografici) compare l'appuntamento.",
-    "currentCycle": "Di norma l'elenco mostra solo gli appuntamenti del ciclo attuale (p. es. l'anno di lavoro in corso). Con questo interruttore compaiono anche gli appuntamenti dei cicli precedenti e successivi.",
+    "currentCycle": "Di norma l'elenco mostra solo gli appuntamenti del ciclo attuale (p. es. l'anno in corso). Con questo interruttore compaiono anche gli appuntamenti dei cicli precedenti e successivi.",
     "csvImport": "Data d'inizio e titolo sono obbligatori. hocX non controlla i doppioni: importare due volte un file crea gli appuntamenti due volte. Gli appuntamenti importati vengono assegnati al loro ciclo in base alla data.",
     "docsLink": "Guida agli appuntamenti",
     "calendarDocsLink": "Abbonarsi agli appuntamenti nel proprio calendario",

@@ -17,6 +17,7 @@ import {
   type ExternalConnection, type ExternalProvider, type ExternalSource, type UpcomingEntry,
 } from "./external-sources-shared";
 import { useHolidaySelectionText } from "./holiday-sources";
+import { HITOBITO_PROVIDER } from "./hitobito/hitobito-shared";
 
 // Seitenleiste einer Verbindung (Design 2026-11-30): Kennzahlen, bei Feiertagen «Nächste Einträge»,
 // bei eCamp «Lager in dieser Verbindung» mit Schalter, und der «Verlauf» der letzten Abgleiche.
@@ -51,9 +52,11 @@ function ListPending({ failed }: { failed: boolean }) {
   return <p className="muted" role={failed ? undefined : "status"}>{failed ? t("drawer.loadFailed") : t("drawer.loading")}</p>;
 }
 
-export function ConnectionDrawer({ connection, provider, busy, anyBusy, togglingId, onClose, onSync, onEdit, onDelete, onToggle }: {
+export function ConnectionDrawer({ connection, provider, busy, anyBusy, togglingId, onClose, onSync, onEdit, onDelete, onToggle, onConflicts }: {
   connection: ExternalConnection; provider: ExternalProvider | null; busy: boolean; anyBusy: boolean; togglingId: string | null;
   onClose: () => void; onSync: () => void; onEdit: () => void; onDelete: () => void; onToggle: (source: ExternalSource, enabled: boolean) => void;
+  /** Nur hitobito: offene Entscheidungen öffnen */
+  onConflicts?: () => void;
 }) {
   const t = useTranslations("tenantSettings.externalSources");
   const tHolidays = useTranslations("tenantSettings.externalSources.holidays");
@@ -62,9 +65,12 @@ export function ConnectionDrawer({ connection, provider, busy, anyBusy, toggling
   const errorFor = useConnectionErrorText();
   const selectionText = useHolidaySelectionText();
   const holiday = connection.provider === HOLIDAY_PROVIDER;
+  const people = connection.provider === HITOBITO_PROVIDER ? connection.people ?? null : null;
+  const tPeople = useTranslations("tenantSettings.externalSources.hitobito");
+  const tokenMissing = people !== null && (connection.status === "needs_reauth" || !connection.has_stored_password);
   const off = !provider?.enabled;
   const state = connectionState(connection, !off, busy);
-  const reenter = needsPassword(connection);
+  const reenter = needsPassword(connection) || tokenMissing;
   const problem = !off && (connection.status !== "active" || connection.last_error_code !== null);
   const refreshKey = `${connection.last_attempt_at ?? ""}|${connection.last_success_at ?? ""}`;
   const runs = useConnectionList<SyncRun>(`/api/integrations/connections/${connection.id}/runs?limit=${HISTORY_LIMIT}`, refreshKey);
@@ -74,10 +80,12 @@ export function ConnectionDrawer({ connection, provider, busy, anyBusy, toggling
   const nextSync = connection.auth_mode === "file" ? t("facts.fileOnly")
     : connection.auth_mode === "once" ? t("facts.manualOnly")
       : connection.status === "active" && connection.next_sync_at ? formatDateTime(connection.next_sync_at, locale) : t("facts.paused");
-  const syncMode = connection.auth_mode === "stored"
-    ? `${t("mode.stored")} · ${t("form.intervalHours", { hours: Math.round(connection.sync_interval_minutes / 60) })}`
-    : t(`mode.${connection.auth_mode}`);
-  const primaryLabel = busy ? t("syncing") : reenter ? t("enterPassword") : connection.auth_mode === "file" ? t("uploadAgain") : t("syncNow");
+  const syncMode = connection.auth_mode === "token"
+    ? `${tPeople("modeToken")} · ${t("form.intervalHours", { hours: Math.round(connection.sync_interval_minutes / 60) })}`
+    : connection.auth_mode === "stored"
+      ? `${t("mode.stored")} · ${t("form.intervalHours", { hours: Math.round(connection.sync_interval_minutes / 60) })}`
+      : t(`mode.${connection.auth_mode}`);
+  const primaryLabel = busy ? t("syncing") : tokenMissing ? tPeople("enterToken") : reenter ? t("enterPassword") : connection.auth_mode === "file" ? t("uploadAgain") : t("syncNow");
 
   function runResult(run: SyncRun) {
     if (run.outcome === "failed") {
@@ -123,7 +131,16 @@ export function ConnectionDrawer({ connection, provider, busy, anyBusy, toggling
 
         <dl className="external-sources-facts">
           <div><dt>{t("facts.state")}</dt><dd><Badge variant={state.variant} dot>{t(`status.${state.key}`)}</Badge></dd></div>
-          {holiday ? (
+          {people ? (
+            <>
+              <div><dt>{tPeople("factInstance")}</dt><dd>{tPeople(`instances.${people.instance}.name`, { host: connection.instance_host })}</dd></div>
+              <div><dt>{tPeople("factLayer")}</dt><dd>{people.layer_name ?? "–"}</dd></div>
+              <div><dt>{t("facts.sync")}</dt><dd>{syncMode}</dd></div>
+              <div><dt>{tPeople("factPeople")}</dt><dd>{tPeople("factPeopleValue", { count: people.linked })}</dd></div>
+              <div><dt>{tPeople("factOpen")}</dt><dd>{people.conflicts + people.pending ? <Badge variant="warning">{people.conflicts + people.pending}</Badge> : 0}</dd></div>
+              {people.ignored ? <div><dt>{tPeople("factIgnored")}</dt><dd>{people.ignored}</dd></div> : null}
+            </>
+          ) : holiday ? (
             <>
               <div><dt>{tHolidays("factEvents")}</dt><dd>{tHolidays("factEventsValue", { count: connection.event_count ?? 0 })}</dd></div>
               <div>
@@ -151,6 +168,17 @@ export function ConnectionDrawer({ connection, provider, busy, anyBusy, toggling
           <div><dt>{t("facts.createdBy")}</dt><dd className={connection.created_by_name ? undefined : "muted"}>{connection.created_by_name ?? t("facts.creatorGone")}</dd></div>
         </dl>
 
+        {people ? (
+          <section className="external-sources-block" aria-labelledby={`es-people-${connection.id}`}>
+            <h3 className="external-sources-block-title" id={`es-people-${connection.id}`}>{tPeople("openTitle")}</h3>
+            <p className="muted">{people.conflicts + people.pending ? tPeople("openText", { count: people.conflicts + people.pending }) : tPeople("openNone")}</p>
+            {onConflicts ? (
+              <button type="button" className="button-secondary" aria-haspopup="dialog" disabled={anyBusy} onClick={onConflicts}>{tPeople("openButton")}</button>
+            ) : null}
+            <p className="field-help">{tPeople("drawerNote")}</p>
+          </section>
+        ) : null}
+
         {holiday && !upcoming.hidden ? (
           <section className="external-sources-block" aria-labelledby={`es-upcoming-${connection.id}`}>
             <h3 className="external-sources-block-title" id={`es-upcoming-${connection.id}`}>{t("drawer.upcoming")}</h3>
@@ -173,7 +201,7 @@ export function ConnectionDrawer({ connection, provider, busy, anyBusy, toggling
           </section>
         ) : null}
 
-        {!holiday && connection.sources.length > 0 ? (
+        {!holiday && !people && connection.sources.length > 0 ? (
           <section className="external-sources-block" aria-labelledby={`es-sources-${connection.id}`}>
             <h3 className="external-sources-block-title" id={`es-sources-${connection.id}`}>{t("providers.ecamp3.sourcesHead")}</h3>
             <DataTable columns={[t("form.campSelect"), t("inSync")]} className="external-sources-mini-table">

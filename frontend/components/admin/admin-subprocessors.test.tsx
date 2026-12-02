@@ -43,7 +43,7 @@ describe("AdminSubprocessors (Plattform-Admin › Rechtliches)", () => {
     render(<AdminSubprocessors initialList={empty} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Eintrag hinzufügen" }));
-    const dialog = screen.getByRole("dialog", { name: "Unterauftragsbearbeiter hinzufügen" });
+    const dialog = screen.getByRole("dialog", { name: "Beigezogenen Dienstleister hinzufügen" });
     expect(within(dialog).getByText(/Die Organisationen informierst du danach mit «Organisationen informieren»/)).toBeTruthy();
     const save = within(dialog).getByRole("button", { name: "Speichern" });
     expect(save).toBeDisabled();
@@ -144,5 +144,26 @@ describe("AdminSubprocessors (Plattform-Admin › Rechtliches)", () => {
     expect(await within(dialog).findByText(/keine Empfänger/)).toBeTruthy();
     expect(within(dialog).getByRole("button", { name: "Jetzt informieren" })).toBeDisabled();
     expect(stepUpFetchMock).not.toHaveBeenCalled();
+  });
+
+  it("zeigt vor dem Versand eine Vorschau des Hinweises mit den Änderungen, Datum und Text", async () => {
+    browserApiFetchMock.mockResolvedValue({
+      tenants: 2, recipients: 2, changes_basis: "timestamps",
+      changes: [
+        { status: "new", name: "Neumail", purpose: "E-Mail-Versand", country: "USA", data_categories: "E-Mail-Adressen" },
+        { status: "removed", name: "Altmail", purpose: "Versand", country: "USA", data_categories: "" },
+      ],
+    });
+    render(<AdminSubprocessors initialList={filled} publicUrl="https://www.example.ch/subprocessors" />);
+    fireEvent.click(screen.getByRole("button", { name: "Organisationen informieren" }));
+    const dialog = screen.getByRole("dialog", { name: "Organisationen informieren" });
+    const preview = await within(dialog).findByRole("region", { name: "Vorschau des Hinweises" });
+    expect(within(preview).getByRole("heading", { name: "Neue Liste der beigezogenen Dienstleister" })).toBeTruthy();
+    expect(preview.textContent).toContain("Name der Organisation");
+    expect(within(preview).getByText("Altmail").tagName).toBe("DEL");
+    expect(within(preview).getByRole("button", { name: "Verstanden" })).toBeDisabled();
+    expect(within(dialog).getByText(/seither entfernte nicht/)).toBeTruthy();
+    fireEvent.change(within(dialog).getByLabelText(/^Kurzer Text/), { target: { value: "Wir wechseln den Mailversand" } });
+    expect(preview.textContent).toContain("Wir wechseln den Mailversand");
   });
 });

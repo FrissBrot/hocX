@@ -116,25 +116,38 @@ async def patch_tenant(
     tenant_id: uuid.UUID,
     name: str | None = Form(default=None),
     profile_image: UploadFile | None = File(default=None),
+    # Einrichtung 1.11: Vereinssprache und Kanton; nicht mitgeschickt = unverändert, "" = zurücksetzen
+    default_language: str | None = Form(default=None, max_length=10),
+    region_code: str | None = Form(default=None, max_length=20),
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
 ):
     # Ganze Verarbeitung im Worker-Thread (Concurrency-Audit CONC-001): sie mischt synchrone
     # DB-Zugriffe mit awaits und blockierte sonst den Event-Loop des ganzen Workers.
-    return await run_coroutine_in_thread(_patch_tenant_impl, tenant_id=tenant_id, name=name, profile_image=profile_image, db=db, user=user)
+    return await run_coroutine_in_thread(
+        _patch_tenant_impl, tenant_id=tenant_id, name=name, profile_image=profile_image,
+        default_language=default_language, region_code=region_code, db=db, user=user,
+    )
 
 
 async def _patch_tenant_impl(  # loop-ok: nur über run_coroutine_in_thread (core/offload.py)
     tenant_id: uuid.UUID,
     name: str | None = Form(default=None),
     profile_image: UploadFile | None = File(default=None),
+    default_language: str | None = None,
+    region_code: str | None = None,
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
 ):
     internal_id = _resolve_own_tenant(db, tenant_id, user)
+    fields = {"name": name}
+    if default_language is not None:
+        fields["default_language"] = default_language
+    if region_code is not None:
+        fields["region_code"] = region_code
     try:
         tenant = await service.update_tenant(
-            db, internal_id, user, TenantUpdate(name=name), profile_image
+            db, internal_id, user, TenantUpdate(**fields), profile_image
         )
     except SQLAlchemyError as exc:
         db.rollback()

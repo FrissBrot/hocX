@@ -1,0 +1,216 @@
+{
+  "title": "Notifiche",
+  "bell": "Notifiche",
+  "bellUnread": "{count, plural, one {Notifiche, # non letta} other {Notifiche, # non lette}}",
+  "pageDescription": "Ciò che è successo per te nella tua organizzazione. Aprendo un’attività, una multa o un’esportazione, la relativa notifica risulta letta.",
+  "unreadText": "{count, plural, one {# non letta} other {# non lette}}",
+  "allRead": "Tutto letto",
+  "readAll": "Segna tutte lette",
+  "readAllLong": "Segna tutte come lette",
+  "settings": "Impostazioni",
+  "showAll": "Tutte le notifiche",
+  "loading": "Caricamento …",
+  "loadFailed": "Impossibile caricare le notifiche.",
+  "saveFailed": "Impossibile salvare la modifica.",
+  "loadMore": "Carica le più vecchie",
+  "markRead": "Segna «{title}» come letta",
+  "markUnread": "Segna «{title}» come non letta",
+  "markReadShort": "Segna come letta",
+  "markUnreadShort": "Segna come non letta",
+  "markedRead": "Segnata come letta",
+  "markedUnread": "Segnata come non letta",
+  "allMarkedRead": "Tutte segnate come lette",
+  "unreadPrefix": "Non letta:",
+  "unreadSuffix": "non lette",
+  "groupsLabel": "Ambiti",
+  "privacyNote": "Solo tu vedi le tue notifiche. Vengono eliminate dopo 90 giorni.",
+  "emptyTitle": "Ancora nessuna notifica",
+  "emptyText": "Qui compaiono nuove attività, multe, consegne e avvisi sul tuo account.",
+  "emptyFilteredTitle": "Nessuna notifica in questo ambito",
+  "emptyUnreadTitle": "Tutto letto",
+  "emptyUnreadText": "Sei aggiornato.",
+  "filter": {
+    "all": "Tutte",
+    "unread": "Non lette"
+  },
+  "day": {
+    "today": "Oggi",
+    "yesterday": "Ieri",
+    "week": "Questa settimana",
+    "older": "Più vecchie"
+  },
+  "groups": {
+    "all": "Tutte",
+    "todos": "Attività da fare",
+    "fines": "Multe",
+    "submissions": "Consegne",
+    "background": "Completato in background",
+    "connections": "Connessioni",
+    "security": "Sicurezza",
+    "org": "Organizzazione"
+  },
+  "badge": {
+    "resolved": "Risolto",
+    "overdue": "Scaduto",
+    "dueSoon": "In scadenza"
+  },
+  "action": {
+    "open": "Apri",
+    "todo": "Apri attività",
+    "fine": "Vedi multa",
+    "submission_assignment": "Vedi consegne",
+    "export": "All’esportazione",
+    "import_job": "Apri rapporto",
+    "integration": "Riconnetti",
+    "account": "Vedi sicurezza",
+    "claude_connection": "Vedi connessione",
+    "dpa": "Vedi",
+    "charge": "Fattura",
+    "storage": "Vedi spazio",
+    "notice": "Leggi"
+  },
+  "detail": {
+    "reference": "Riferimento: {reference}"
+  },
+  "kinds": {
+    "fallback": {
+      "title": "Nuova notifica"
+    },
+    "todo_assigned": {
+      "title": "Nuova attività: {title}"
+    },
+    "todo_due_soon": {
+      "title": "In scadenza: {title}",
+      "sub": "Scade il {due}."
+    },
+    "todo_overdue": {
+      "title": "Scaduto: {title}",
+      "sub": "Era in scadenza il {due}."
+    },
+    "todo_submission_done": {
+      "title": "{count, plural, one {Nuova consegna per {title}} other {# nuove consegne per {title}}}",
+      "sub": "L’attività è quindi completata."
+    },
+    "fine_upcoming": {
+      "title": "Multa imminente: {title}",
+      "sub": "Scade il {due}. Poi si applica una multa."
+    },
+    "fine_issued": {
+      "title": "Nuova multa: {currency} {amount}",
+      "sub": "{title}"
+    },
+    "submission_withdrawn": {
+      "title": "{count, plural, one {Consegna ritirata: {title}} other {# consegne ritirate: {title}}}",
+      "sub": "Ritirata tramite il link personale."
+    },
+    "export_ready": {
+      "title": "L’esportazione dei dati è pronta",
+      "sub": "Pronta per il download in Impostazioni › Protezione dei dati."
+    },
+    "export_failed": {
+      "title": "Esportazione dei dati non riuscita",
+      "sub": "Puoi riavviarla in Impostazioni › Protezione dei dati."
+    },
+    "cloud_import_done": {
+      "title": "Importazione completata",
+      "sub": "Il rapporto mostra cosa è stato importato."
+    },
+    "cloud_import_failed": {
+      "title": "Importazione interrotta",
+      "sub": "Il rapporto mostra cosa è già stato importato."
+    },
+    "cloud_import_needs_reauth": {
+      "title": "L’importazione attende un nuovo accesso",
+      "sub": "Accedi di nuovo al servizio cloud per continuare l’importazione."
+    },
+    "integration_paused": {
+      "title": "Connessione in pausa: {title}",
+      "sub": "L’accesso non funziona più. Gli appuntamenti non vengono più importati."
+    },
+    "security_login_new_device": {
+      "title": "Accesso da un nuovo dispositivo",
+      "sub": "Se non sei stato tu, disconnetti il dispositivo e cambia la password."
+    },
+    "security_mfa_not_completed": {
+      "title": "Diversi codici errati su un dispositivo sconosciuto",
+      "sub": "La tua password era corretta, il secondo fattore ha bloccato l’accesso."
+    },
+    "security_login_suspicious": {
+      "title": "Accesso insolito",
+      "sub": "Controlla i tuoi dispositivi connessi."
+    },
+    "security_failed_attempts": {
+      "title": "Diversi tentativi di accesso falliti",
+      "sub": "Controlla i tuoi dispositivi connessi."
+    },
+    "security_login_after_lockout": {
+      "title": "Accesso dopo un blocco",
+      "sub": "Controlla i tuoi dispositivi connessi."
+    },
+    "security_password_breached": {
+      "title": "Password trovata in una fuga di dati",
+      "sub": "Cambia la tua password."
+    },
+    "security_password_changed": {
+      "title": "Password modificata",
+      "sub": "Se non sei stato tu, cambia subito la password."
+    },
+    "security_mfa_added": {
+      "title": "Secondo fattore aggiunto"
+    },
+    "security_mfa_removed": {
+      "title": "Secondo fattore rimosso"
+    },
+    "security_email_change_requested": {
+      "title": "Nuovo indirizzo di accesso richiesto",
+      "sub": "Vale solo dopo la conferma tramite link."
+    },
+    "security_email_changed": {
+      "title": "Indirizzo di accesso modificato"
+    },
+    "security_incident_notice": {
+      "title": "Avviso di sicurezza per la tua organizzazione"
+    },
+    "platform_subprocessors_changed": {
+      "title": "Elenco dei fornitori incaricati modificato"
+    },
+    "platform_dpa_published": {
+      "title": "Nuova versione del contratto di trattamento da accettare",
+      "sub": "Versione {version}"
+    },
+    "platform_privacy_breach": {
+      "title": "Notifica di una violazione della sicurezza dei dati"
+    },
+    "platform_announcement": {
+      "title": "Comunicazione del gestore",
+      "sub": "Comunicazione del gestore"
+    },
+    "platform_charge_reminder": {
+      "title": "{level, select, 1 {Fattura aperta} other {Fattura scaduta}}",
+      "sub": "Aperto: CHF {amount}"
+    },
+    "claude_connection_created": {
+      "title": "Nuova connessione Claude: {title}"
+    },
+    "claude_connection_widened": {
+      "title": "Connessione Claude estesa: {title}"
+    },
+    "claude_connection_revoked": {
+      "title": "Connessione Claude terminata: {title}"
+    },
+    "claude_connection_expiring": {
+      "title": "La connessione Claude scade presto: {title}"
+    },
+    "claude_daily_limit": {
+      "title": "Limite giornaliero raggiunto: {title}",
+      "sub": "Una connessione Claude ha raggiunto il limite giornaliero."
+    },
+    "storage_threshold": {
+      "title": "Spazio occupato al {percent} %",
+      "sub": "Controlla cosa occupa molto spazio o amplia l’abbonamento."
+    },
+    "setup_reminder": {
+      "title": "Configurazione non ancora completata"
+    }
+  }
+}

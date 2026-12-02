@@ -6,9 +6,9 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 849 (Plattform-Admin: 231)
-- Mandanten-Routen mit Rechteprüfung: 513
-- Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 105
+- Routen gesamt: 883 (Plattform-Admin: 234)
+- Mandanten-Routen mit Rechteprüfung: 531
+- Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 118
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 0
 - Routen, die Dateiinhalt ausliefern: 34
 
@@ -115,10 +115,16 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `GET /api/claude-access/me/connections` | eigene Claude-Verbindungen |
 | `GET /api/claude-access/me/connections/{connection_id}/log` | Zugriffsprotokoll der eigenen Claude-Verbindung |
 | `POST /api/claude-access/me/connections/{connection_id}/revoke` | eigene Claude-Verbindung widerrufen (immer erlaubt, auch nach Rechteentzug) |
+| `GET /api/claude-access/me/connections/{connection_id}/status` | Zustand der eigenen Claude-Verbindung (Assistent wartet auf Claude); Rate-Limit |
 | `GET /api/cloud-import/oauth/{provider_key}/callback` | OAuth-Callback ohne Sitzung: einmaliger state (Person/Mandant), PKCE, Rate-Limit; Verbindung erst mit Sitzung über finish (files.import) |
 | `POST /api/cloud-import/oauth/{provider_key}/callback` | OAuth-Callback ohne Sitzung: einmaliger state (Person/Mandant), PKCE, Rate-Limit; Verbindung erst mit Sitzung über finish (files.import) |
 | `GET /api/fines` | eigene Bussen; alle nur mit reports.personal (im Rumpf) |
 | `GET /api/fines/open-summary` | Summe der eigenen Bussen; alle nur mit reports.personal (im Rumpf, wie list_fines) |
+| `GET /api/inbox` | eigene Benachrichtigungen in der App |
+| `POST /api/inbox/items/{item_id}/read` | eigene Benachrichtigung gelesen/ungelesen |
+| `POST /api/inbox/read-all` | eigene Benachrichtigungen alle gelesen |
+| `POST /api/inbox/seen` | eigene Benachrichtigungen zu einem geöffneten Subjekt gelesen |
+| `GET /api/inbox/summary` | eigene Benachrichtigungen in der App (Zähler) |
 | `GET /api/public/caldav-profile` | nur 303 auf die öffentliche Seite /connections/apple-profile, liefert keine Daten |
 | `POST /api/public/caldav-profile` | Apple-Profil: Einmal-Ticket im POST-Body (10 min, einmalig) + Rate-Limit; Person frisch aufgelöst (meetings.read in caldav.connections._resolve_user) |
 | `GET /api/public/caldav-profile/d/{download_id}/hocx-pendenzen.mobileconfig` | Apple-Profil-Download nach dem POST: zufälliges Einmal-Handle (TTL 120 s, max. 3 Abrufe, Redis verschlüsselt) aus eingelöstem Ticket + Rate-Limit |
@@ -140,6 +146,13 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `POST /api/public/submission-access/view` | persönlicher Abgabe-Link: Token im Body + Rate-Limit (submission_access_service) |
 | `POST /api/public/submission-access/withdraw` | persönlicher Abgabe-Link: Token im Body + Rate-Limit (submission_access_service) |
 | `GET /api/public/subprocessors` | öffentlicher Preis-/Kundenkatalog der Website |
+| `GET /api/setup` | Einrichtung: Vereinsschritte nur mit settings.manage (Service), sonst nur eigene persönliche Schritte |
+| `POST /api/setup/card` | eigene Einrichtungskarte ein-/ausblenden |
+| `POST /api/setup/desktop-link` | Link an die eigene Login-Adresse (ohne Token, 3 pro Stunde) |
+| `POST /api/setup/finish` | eigene Einrichtung (Assistent beendet) |
+| `PUT /api/setup/steps/{key}` | Einrichtung: Vereinsschritt settings.manage + Rechte/Feature des Schritts im Service, persönlicher Schritt nur eigenes Konto |
+| `GET /api/setup/summary` | Einrichtung: wie get_setup, nur Zahlen und nächste Schritte |
+| `POST /api/setup/welcome-seen` | eigene Einrichtung (Willkommen gesehen) |
 | `GET /api/system-status/summary` | Status-Token (kein Benutzer) |
 | `GET /api/tenants` | TenantService._manageable_tenant_ids (settings.manage) |
 | `PATCH /api/tenants/{tenant_id}` | TenantService (settings.manage) |
@@ -235,6 +248,7 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `POST /api/caldav-connections/{connection_id}/reset-password` | meetings.read |
 | `GET /api/caldav-settings` | settings.manage |
 | `PATCH /api/caldav-settings` | settings.manage |
+| `GET /api/caldav-write-policy` | meetings.read |
 | `ANY /api/caldav/{path:path}` | meetings.read |
 | `GET /api/calendar-feeds` | eigene Kalender-Abos |
 | `GET /api/calendar-feeds/tag-options` | meetings.read |
@@ -255,6 +269,7 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `GET /api/claude-access/me/connections/{connection_id}/log` | Zugriffsprotokoll der eigenen Claude-Verbindung |
 | `POST /api/claude-access/me/connections/{connection_id}/prepare` | files.read oder meetings.read oder photos.read oder submissions.read · Feature claude_access |
 | `POST /api/claude-access/me/connections/{connection_id}/revoke` | eigene Claude-Verbindung widerrufen (immer erlaubt, auch nach Rechteentzug) |
+| `GET /api/claude-access/me/connections/{connection_id}/status` | Zustand der eigenen Claude-Verbindung (Assistent wartet auf Claude); Rate-Limit |
 | `GET /api/claude-access/me/options` | files.read oder meetings.read oder photos.read oder submissions.read |
 | `POST /api/claude-access/me/preview` | files.read oder meetings.read oder photos.read oder submissions.read · Feature claude_access |
 | `GET /api/claude-access/tenant` | settings.manage |
@@ -302,6 +317,7 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `PUT /api/cycle-configs/{cycle_config_id}` | templates.manage |
 | `GET /api/cycle-configs/{cycle_config_id}/cycles` | meetings.read |
 | `GET /api/cycle-configs/{cycle_config_id}/delete-impact` | templates.manage |
+| `POST /api/cycle-configs/{cycle_config_id}/primary` | templates.manage |
 | `GET /api/document-assets` | meetings.read |
 | `POST /api/document-assets` | settings.manage |
 | `POST /api/document-assets/merge-duplicates` | settings.manage |
@@ -451,19 +467,33 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `POST /api/fines/{fine_id}/collect` | fines.manage |
 | `POST /api/fines/{fine_id}/reopen` | fines.manage |
 | `POST /api/fines/{fine_id}/restore` | fines.manage |
+| `GET /api/inbox` | eigene Benachrichtigungen in der App |
+| `POST /api/inbox/items/{item_id}/read` | eigene Benachrichtigung gelesen/ungelesen |
+| `POST /api/inbox/read-all` | eigene Benachrichtigungen alle gelesen |
+| `POST /api/inbox/seen` | eigene Benachrichtigungen zu einem geöffneten Subjekt gelesen |
+| `GET /api/inbox/summary` | eigene Benachrichtigungen in der App (Zähler) |
 | `GET /api/integrations/connections` | integrations.manage |
 | `POST /api/integrations/connections` | integrations.manage |
 | `POST /api/integrations/connections/upload` | integrations.manage |
-| `DELETE /api/integrations/connections/{connection_id}` | integrations.manage |
+| `DELETE /api/integrations/connections/{connection_id}` | integrations.manage · je nach Fall: participants.manage |
 | `PATCH /api/integrations/connections/{connection_id}` | integrations.manage |
 | `GET /api/integrations/connections/{connection_id}/runs` | integrations.manage |
-| `POST /api/integrations/connections/{connection_id}/sync` | integrations.manage |
+| `POST /api/integrations/connections/{connection_id}/sync` | integrations.manage · je nach Fall: participants.manage |
 | `GET /api/integrations/connections/{connection_id}/upcoming` | integrations.manage, meetings.read |
 | `POST /api/integrations/connections/{connection_id}/upload` | integrations.manage |
 | `POST /api/integrations/ecamp3/camps` | integrations.manage |
+| `POST /api/integrations/hitobito/connections` | integrations.manage, participants.manage · je nach Fall: access.manage |
+| `PATCH /api/integrations/hitobito/connections/{connection_id}` | integrations.manage, participants.manage |
+| `GET /api/integrations/hitobito/connections/{connection_id}/conflicts` | integrations.manage, participants.manage |
+| `POST /api/integrations/hitobito/connections/{connection_id}/conflicts/resolve` | integrations.manage, participants.manage · je nach Fall: access.manage |
+| `POST /api/integrations/hitobito/connections/{connection_id}/ignored/reset` | integrations.manage, participants.manage |
+| `GET /api/integrations/hitobito/connections/{connection_id}/options` | integrations.manage, participants.manage |
+| `GET /api/integrations/hitobito/instances` | integrations.manage, participants.manage |
+| `POST /api/integrations/hitobito/options` | integrations.manage, participants.manage |
+| `POST /api/integrations/hitobito/preview` | integrations.manage, participants.manage |
 | `POST /api/integrations/openholidays/connections` | integrations.manage |
 | `PATCH /api/integrations/openholidays/connections/{connection_id}` | integrations.manage |
-| `GET /api/integrations/openholidays/options` | integrations.manage |
+| `GET /api/integrations/openholidays/options` | integrations.manage oder settings.manage |
 | `POST /api/integrations/openholidays/preview` | integrations.manage |
 | `GET /api/integrations/providers` | integrations.manage |
 | `PATCH /api/integrations/sources/{source_id}` | integrations.manage |
@@ -490,7 +520,9 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `POST /api/participants` | participants.manage |
 | `POST /api/participants/bulk-invite` | access.manage, participants.manage |
 | `POST /api/participants/bulk-roles` | access.manage, participants.manage |
+| `POST /api/participants/import` | participants.manage |
 | `POST /api/participants/import-csv` | participants.manage |
+| `POST /api/participants/import/preview` | participants.manage |
 | `GET /api/participants/invites` | access.manage |
 | `DELETE /api/participants/{participant_id}` | participants.manage · je nach Fall: access.manage |
 | `GET /api/participants/{participant_id}` | participants.read |
@@ -609,11 +641,22 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `POST /api/search` | files.read oder meetings.edit oder participants.read oder photos.read oder templates.edit |
 | `GET /api/search-synonyms` | settings.manage |
 | `PUT /api/search-synonyms` | settings.manage |
+| `GET /api/setup` | Einrichtung: Vereinsschritte nur mit settings.manage (Service), sonst nur eigene persönliche Schritte |
+| `POST /api/setup/card` | eigene Einrichtungskarte ein-/ausblenden |
+| `POST /api/setup/desktop-link` | Link an die eigene Login-Adresse (ohne Token, 3 pro Stunde) |
+| `POST /api/setup/finish` | eigene Einrichtung (Assistent beendet) |
+| `PUT /api/setup/mode` | settings.manage |
+| `PUT /api/setup/steps/{key}` | Einrichtung: Vereinsschritt settings.manage + Rechte/Feature des Schritts im Service, persönlicher Schritt nur eigenes Konto |
+| `GET /api/setup/summary` | Einrichtung: wie get_setup, nur Zahlen und nächste Schritte |
+| `GET /api/setup/team` | access.manage, settings.manage |
+| `POST /api/setup/team/remind` | access.manage, settings.manage |
+| `POST /api/setup/welcome-seen` | eigene Einrichtung (Willkommen gesehen) |
 | `GET /api/share-links` | sharing.public |
 | `POST /api/share-links` | sharing.public + files.read oder photos.read · je nach Fall: files.read, photos.read · Feature photo_sharing |
 | `DELETE /api/share-links/{share_link_id}` | sharing.public |
 | `PATCH /api/share-links/{share_link_id}/expiry` | sharing.public + files.read oder photos.read · je nach Fall: photos.read · Feature photo_sharing |
 | `GET /api/statistics/overview` | meetings.read |
+| `GET /api/storage/history` | settings.manage |
 | `GET /api/storage/usage` | settings.manage |
 | `GET /api/stored-files/{file_id}/time-markers` | photos.read |
 | `PATCH /api/stored-files/{stored_file_id}/capture-correction` | photos.manage |
@@ -689,6 +732,7 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `POST /api/template-elements/{template_element_id}/detach` | templates.edit |
 | `GET /api/templates` | meetings.read |
 | `POST /api/templates` | templates.manage |
+| `POST /api/templates/presets/{preset}` | templates.edit, templates.manage |
 | `DELETE /api/templates/{template_id}` | templates.manage |
 | `GET /api/templates/{template_id}` | meetings.read |
 | `PATCH /api/templates/{template_id}` | templates.manage |

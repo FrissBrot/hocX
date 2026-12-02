@@ -4,6 +4,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const { apiFetch, toast } = vi.hoisted(() => ({ apiFetch: vi.fn(), toast: vi.fn() }));
 vi.mock("@/lib/api/client", () => ({ browserApiFetch: apiFetch, browserApiBaseUrl: "" }));
 vi.mock("@/contexts/toast-context", () => ({ useToast: () => toast }));
+const seen = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/inbox/inbox-store", () => ({ markInboxSubjectSeen: seen }));
 
 import { TenantDataExportPanel, type TenantDataExport } from "./tenant-data-export";
 
@@ -22,7 +24,11 @@ describe("TenantDataExportPanel (Gesamtexport)", () => {
     render(<TenantDataExportPanel initialExports={[done, { ...done, id: "e2", status: "failed", size_bytes: null, missing_files: 0 }]} />);
     const row = screen.getByText("Bereit").closest("tr")!;
     expect(within(row).getByText("3 Dateien fehlten")).toBeInTheDocument();
-    expect(within(row).getByRole("link", { name: /Herunterladen/ })).toHaveAttribute("href", "/api/tenant-data-exports/e1/download");
+    const download = within(row).getByRole("link", { name: /Herunterladen/ });
+    expect(download).toHaveAttribute("href", "/api/tenant-data-exports/e1/download");
+    // Download gestartet: Benachrichtigung dazu per POST gelesen (der GET selbst bleibt ohne Seiteneffekt)
+    fireEvent.click(download);
+    expect(seen).toHaveBeenCalledWith("export", "e1");
     const failed = screen.getByText("Fehlgeschlagen").closest("tr")!;
     expect(within(failed).getByText("Bitte neu erstellen")).toBeInTheDocument();
     expect(within(failed).queryByRole("link")).toBeNull();

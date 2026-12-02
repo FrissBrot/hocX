@@ -1,8 +1,8 @@
 # Zyklen & Vorlagen
 
-## Zyklen
+## Jahreszyklus
 
-Ein **Zyklus** (`Cycles`) bündelt eine Periode (z. B. ein Arbeitsjahr) und liefert
+Ein **Jahreszyklus** teilt die Zeit in Jahre (z. B. Scharjahr) und liefert
 Platzhalter, die in Vorlagen verwendet werden können:
 
 - `{cycle_name}`
@@ -13,6 +13,10 @@ Diese Platzhalter lassen sich in Elementtiteln und Blocktexten einsetzen (z. B.
 `"SOLA {cycle_year_start}"`), sodass ein wiederkehrender Programmpunkt nicht jedes Jahr
 neu angelegt werden muss – die Auflösung passiert automatisch beim Erstellen eines
 Protokolls aus der Vorlage.
+
+Eine neue Vorlage verwendet den [Hauptzyklus](zyklen.md#hauptzyklus). Die Auswahl erscheint nur,
+wenn es mehr als einen Jahreszyklus gibt. Wie du einen Jahreszyklus mit einer Vorlage (Kalenderjahr,
+Scharjahr, Saison, Geschäftsjahr) anlegst, steht unter [Jahreszyklus → Vorlagen](zyklen.md#vorlagen).
 
 ## Vorlagen {#vorlagen}
 

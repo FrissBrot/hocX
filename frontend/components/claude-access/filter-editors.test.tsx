@@ -49,19 +49,28 @@ describe("ProtocolFilterEditor", () => {
     expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ mask_names: false }));
   });
 
-  it("keeps masking on when the organisation enforces it", () => {
+  it("shows enforced masking as locked («Immer») instead of a switch", () => {
     const value: ProtocolFilter = { ...defaultProtocolFilter(), mask_names: false };
-    render(<ProtocolFilterEditor value={value} onChange={vi.fn()} templates={[]} forceMask />);
-    const mask = screen.getByRole("switch", { name: /Personennamen ausblenden/ });
-    expect(mask).toBeChecked();
-    expect(mask).toBeDisabled();
+    const onChange = vi.fn();
+    render(<ProtocolFilterEditor value={value} onChange={onChange} templates={[]} forceMask count="41 Protokolle" />);
+    expect(screen.queryByRole("switch", { name: /Personennamen ausblenden/ })).not.toBeInTheDocument();
+    expect(screen.getByText("Personennamen ausblenden")).toBeInTheDocument();
+    expect(screen.getByText("Immer")).toBeInTheDocument();
     expect(screen.getByText(/verlangt, dass Namen immer ausgeblendet/)).toBeInTheDocument();
+    expect(screen.getByText(/Maskiert werden nur bekannte Namen/)).toBeInTheDocument();
+    // Kein Bedienelement, mit dem sich die Maskierung abschalten liesse
+    const region = screen.getByRole("region", { name: "Protokolle" });
+    expect(within(region).queryByRole("checkbox", { name: /Personennamen/ })).not.toBeInTheDocument();
+    expect(within(region).queryByRole("button", { name: /Personennamen|Immer/ })).not.toBeInTheDocument();
+    // Kopf des Abschnitts: Bereich und Zahl aus der Vorschau
+    expect(screen.getByRole("region", { name: "Protokolle" })).toHaveTextContent("41 Protokolle");
+    expect(onChange).not.toHaveBeenCalled();
   });
 
-  it.each([false, true])("explains the limits of name masking next to the switch (forced: %s)", (forceMask) => {
-    render(<ProtocolFilterEditor value={defaultProtocolFilter()} onChange={vi.fn()} templates={[]} forceMask={forceMask} />);
+  it("explains the limits of name masking next to the switch", () => {
+    render(<ProtocolFilterEditor value={defaultProtocolFilter()} onChange={vi.fn()} templates={[]} forceMask={false} />);
     const mask = screen.getByRole("switch", { name: /Personennamen ausblenden/ });
-    expect(mask).toHaveAccessibleDescription(/Maskiert werden nur bekannte Namen der Vereinspersonen\. Kontaktangaben \(E-Mail, Telefon, IBAN, AHV-Nummer\) werden ebenfalls ausgeblendet\./);
+    expect(mask).toHaveAccessibleDescription(/Maskiert werden nur bekannte Namen der Personen in der Organisation\. Kontaktangaben \(E-Mail, Telefon, IBAN, AHV-Nummer\) werden ebenfalls ausgeblendet\./);
   });
 
   it("takes typed dates as ISO values and warns about an inverted range", () => {
@@ -75,19 +84,33 @@ describe("ProtocolFilterEditor", () => {
     expect(screen.getByText(/Enddatum liegt vor dem Anfangsdatum/)).toBeInTheDocument();
   });
 
-  it("opens the template list from the keyboard", () => {
-    render(
-      <ProtocolFilterEditor
-        value={defaultProtocolFilter()}
-        onChange={vi.fn()}
-        templates={[{ id: "t1", name: "Vorstandssitzung" }]}
-        forceMask={false}
-      />,
+  it("offers few templates as toggle chips (aria-pressed)", () => {
+    const onChange = vi.fn();
+    const { rerender } = render(
+      <ProtocolFilterEditor value={defaultProtocolFilter()} onChange={onChange} templates={[{ id: "t1", name: "Vorstandssitzung" }, { id: "t2", name: "Lager" }]} forceMask={false} />,
     );
+    const group = screen.getByRole("group", { name: "Vorlagen" });
+    const chip = within(group).getByRole("button", { name: "Vorstandssitzung" });
+    expect(chip).toHaveAttribute("aria-pressed", "false");
+    chip.focus();
+    fireEvent.click(chip);
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ template_ids: ["t1"] }));
+    rerender(
+      <ProtocolFilterEditor value={{ ...defaultProtocolFilter(), template_ids: ["t1"] }} onChange={onChange}
+        templates={[{ id: "t1", name: "Vorstandssitzung" }, { id: "t2", name: "Lager" }]} forceMask={false} />,
+    );
+    fireEvent.click(within(screen.getByRole("group", { name: "Vorlagen" })).getByRole("button", { name: "Vorstandssitzung" }));
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ template_ids: [] }));
+  });
+
+  it("opens a searchable list from the keyboard when there are many templates", () => {
+    const templates = Array.from({ length: 15 }, (_, index) => ({ id: `t${index}`, name: `Vorlage ${index}` }));
+    render(<ProtocolFilterEditor value={defaultProtocolFilter()} onChange={vi.fn()} templates={templates} forceMask={false} />);
+    expect(screen.queryByRole("group", { name: "Vorlagen" })).not.toBeInTheDocument();
     const trigger = screen.getByRole("button", { name: /Vorlagen/ });
     trigger.focus();
     fireEvent.keyDown(trigger, { key: "ArrowDown" });
-    expect(screen.getByRole("option", { name: "Vorstandssitzung" })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "Vorlage 3" })).toBeInTheDocument();
   });
 });
 
@@ -104,15 +127,26 @@ describe("PhotoFilterEditor", () => {
     return { onChange, ...view };
   }
 
-  it("warns about minors and about an unrestricted selection", () => {
-    renderEditor();
+  it("warns about minors; shares nothing until albums, photos or «all» are chosen, and warns about «all»", () => {
+    const { onChange, rerender } = renderEditor();
     expect(screen.getByText(/Kinder und Jugendliche/)).toBeInTheDocument();
+    expect(screen.getByText(/Noch nichts freigegeben/)).toBeInTheDocument();
+    expect(screen.queryByText(/sieht Claude alle eigenen Fotos/)).not.toBeInTheDocument();
+    const all = screen.getByRole("switch", { name: /^Alle eigenen Fotos freigeben/ });
+    expect(all).not.toBeChecked();
+    fireEvent.click(all);
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ all_photos: true, album_ids: [], file_ids: [] }));
+    rerender(<PhotoFilterEditor value={{ ...defaultPhotoFilter(), all_photos: true }} onChange={onChange} options={OPTIONS} originalsAllowed={false} />);
     expect(screen.getByText(/sieht Claude alle eigenen Fotos/)).toBeInTheDocument();
+    expect(screen.queryByText(/Noch nichts freigegeben/)).not.toBeInTheDocument();
+    // Alben/Einzelauswahl sind bei «alle» nicht nötig
+    expect(screen.queryByRole("group", { name: "Alben" })).not.toBeInTheDocument();
   });
 
   it("names the default sources when none is chosen - submission photos are not included (1.10.2)", () => {
     renderEditor();
-    expect(screen.getByText("Standard: Galerie-Upload, Bild im Protokoll (ohne Abgabebox)")).toBeInTheDocument();
+    // 1.11: Quellen als Chips; die geltenden Standardquellen nennt der Hilfetext
+    expect(screen.getByText("Ohne Auswahl: Galerie-Uploads und Bilder in Protokollen, keine Fotos aus der Abgabebox.")).toBeInTheDocument();
     expect(screen.queryByText("Alle Quellen")).not.toBeInTheDocument();
   });
 
@@ -148,9 +182,16 @@ describe("PhotoFilterEditor", () => {
 
   it("allows originals only when the organisation does", () => {
     const { onChange, unmount } = renderEditor();
-    expect(screen.getByRole("switch", { name: /Originale in voller Auflösung/ })).toBeDisabled();
+    expect(screen.queryByRole("switch", { name: /Originale in voller Auflösung/ })).not.toBeInTheDocument();
+    expect(screen.getByText("Aus")).toBeInTheDocument();
     expect(screen.getByText(/erlaubt keine Originale/)).toBeInTheDocument();
     unmount();
+    // Auch eine gespeicherte Freigabe wirkt nicht, solange der Verein Originale sperrt
+    const stored = renderEditor({ ...defaultPhotoFilter(), allow_originals: true }, false);
+    expect(screen.queryByRole("switch", { name: /Originale in voller Auflösung/ })).not.toBeInTheDocument();
+    expect(screen.getByText("Aus")).toBeInTheDocument();
+    expect(stored.onChange).not.toHaveBeenCalled();
+    stored.unmount();
     const allowed = renderEditor(defaultPhotoFilter(), true);
     fireEvent.click(screen.getByRole("switch", { name: /Originale in voller Auflösung/ }));
     expect(allowed.onChange).toHaveBeenCalledWith(expect.objectContaining({ allow_originals: true }));
@@ -196,9 +237,8 @@ describe("Filter der Bereiche von 1.10", () => {
   it("Termine: Personenlisten nie, Maskierung vom Verein erzwungen", () => {
     render(<EventFilterEditor value={{ ...defaultEventFilter(), mask_names: false }} onChange={vi.fn()} tags={[]} forceMask />);
     expect(screen.getByText(/Personenlisten .* sind nie dabei/)).toBeInTheDocument();
-    const mask = screen.getByRole("switch", { name: /Personennamen ausblenden/ });
-    expect(mask).toBeChecked();
-    expect(mask).toBeDisabled();
+    expect(screen.queryByRole("switch", { name: /Personennamen ausblenden/ })).not.toBeInTheDocument();
+    expect(screen.getByText("Immer")).toBeInTheDocument();
   });
 
   it("Dateien: nur Text, Einzelauswahl über die Dokumentsuche", async () => {
@@ -225,7 +265,7 @@ describe("Filter der Bereiche von 1.10", () => {
     const { rerender } = render(
       <SubmissionFilterEditor value={defaultSubmissionFilter()} onChange={vi.fn()} assignments={[{ id: "a1", name: "Lagerberichte" }]} forceMask={false} />,
     );
-    expect(screen.getByText(/ausserhalb des Vereins/)).toBeInTheDocument();
+    expect(screen.getByText(/ausserhalb/)).toBeInTheDocument();
     expect(screen.getByText("Wähle mindestens eine Abgabe.")).toBeInTheDocument();
     rerender(
       <SubmissionFilterEditor value={{ ...defaultSubmissionFilter(), assignment_ids: ["a1"] }} onChange={vi.fn()} assignments={[{ id: "a1", name: "Lagerberichte" }]} forceMask={false} />,

@@ -84,7 +84,8 @@
     "descriptionPlaceholder": "De quoi s’agit-il ?",
     "cancelledToggle": "Rendez-vous annulé",
     "formDesktopHint": "Les personnes, cycles et champs spéciaux se modifient sur ordinateur.",
-    "program": "Programme"
+    "program": "Programme",
+    "export": "Exporter les événements"
   },
   "todos": {
     "searchPlaceholder": "Rechercher des tâches",
@@ -200,7 +201,7 @@
     "chooseCsv": "Choisir un fichier CSV"
   },
   "cycles": {
-    "fab": "Cycle",
+    "fab": "Cycle annuel",
     "deleteHint": "La suppression n’est possible que tant qu’aucun modèle n’est attribué."
   },
   "users": {

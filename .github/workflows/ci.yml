@@ -51,6 +51,7 @@ jobs:
           python3 -m unittest discover -s scripts/tests -p "test_i18n_hardcoded_text.py"
           python3 -m unittest discover -s scripts/tests -p "test_keyboard_a11y.py"
           python3 -m unittest discover -s scripts/tests -p "test_check_css_scopes.py"
+          python3 -m unittest discover -s scripts/tests -p "test_check_terminology.py"
           python3 -m unittest discover -s scripts/tests -p "test_garage_bootstrap.py"
           bash scripts/tests/test_env_migrate.sh
           bash scripts/tests/test_run_job.sh
@@ -107,6 +108,11 @@ jobs:
 
       - name: i18n - t()-Aufrufe loesen existierende Keys auf
         run: python3 scripts/check-i18n-key-resolution.py
+
+      # Begriffe (Nutzer-Entscheid 1.11): sichtbare Texte sagen «Organisation», nicht «Verein»
+      # (i18n/terminology.json; App, Abgabebox, Mails, Dokumente, Website, Benutzerdoku)
+      - name: i18n - Begriffsliste (Organisation statt Verein)
+        run: python3 scripts/check-terminology.py
 
       # Rechtstexte (/privacy, /terms, Datenschutz-Audit LEG-001): Platzhalter [[BITTE ERGÄNZEN: …]]
       # hier nur als Warnung (Exit 0, Annotation je Fundstelle). Die harte Sperre sitzt im

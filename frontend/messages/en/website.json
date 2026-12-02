@@ -1,7 +1,7 @@
 {
   "meta": {
-    "title": "hocX – minutes, tasks and photos for clubs and organisations",
-    "description": "hocX takes paperwork off the hands of clubs, youth organisations, boards and committees: write minutes together, tasks with reminders, collect photos and documents safely, PDFs with an authenticity check."
+    "title": "hocX – minutes, tasks and photos for organisations",
+    "description": "Everyone takes notes at the same time, and the PDF is ready when the meeting ends. Minutes, to-dos, cash book and photos for organisations in one place."
   },
   "brand": {
     "home": "hocX – go to the home page"
@@ -12,26 +12,24 @@
     "audiences": "Who it's for",
     "security": "Security",
     "pricing": "Pricing",
-    "news": "New in {version}",
     "login": "Sign in",
     "tryFree": "Try for {days} days",
     "language": "Language",
-    "comparison": "Comparison",
-    "verify": "Authenticity check"
+    "features": "Features"
   },
   "hero": {
-    "announceLabel": "New in hocX {version}: {title}",
-    "titleLead": "Less paperwork in your club.",
-    "titleEmphasis": "More time for volunteering.",
-    "lead": "hocX is the shared place for your board, leadership team or committee: the minutes are written together during the meeting, tasks send their own reminders, photos and documents end up in the right place. Nothing to install, in the browser and on your phone.",
+    "titleLead": "From the meeting to finished minutes.",
+    "titleEmphasis": "No rework.",
+    "lead": "Everyone writes at the same time. When the meeting ends, the PDF is ready and every to-do is with the right person.",
     "ctaPrimary": "Try free for {days} days",
     "ctaSecondary": "See the product",
     "bulletsLabel": "At a glance",
     "bulletNoCard": "No credit card",
-    "bulletEurope": "Swiss provider, servers and backups in the EU"
+    "bulletProvider": "Swiss provider",
+    "bulletServer": "Servers in the EU"
   },
   "mock": {
-    "url": "your-club.hocx.ch/minutes",
+    "url": "your-organisation.hocx.ch/minutes",
     "title": "Board meeting August",
     "meta": "Wed 12.08. · 19:00 · Meeting room",
     "stepPlanned": "Planned",
@@ -88,279 +86,21 @@
     "label": "Used by",
     "count": "More than {count} organisations work with hocX."
   },
-  "beforeAfter": {
-    "eyebrow": "Before – after",
-    "title": "What changes when hocX lends a hand.",
-    "lead": "Five situations every board and leadership team knows – and how they look with hocX.",
-    "before": "Until now",
-    "after": "With hocX",
-    "items": {
-      "protocol": {
-        "title": "The minutes",
-        "before": "Someone types up the notes in Word in the evening, emails them around and then collects corrections.",
-        "after": "Everyone writes in the same minutes during the meeting, even on their phone. One click at the end and the PDF is ready."
-      },
-      "todos": {
-        "title": "Tasks",
-        "before": "Tasks get lost in the group chat. By the next meeting nobody quite remembers who took on what.",
-        "after": "Every task has a person in charge and a deadline. hocX sends reminders by email in good time, and the board shows where things are stuck."
-      },
-      "fines": {
-        "title": "Absences and fines",
-        "before": "The absence list lives in an Excel file, and at the end of the year someone adds up the fines by hand.",
-        "after": "Attendance is recorded during the meeting, fines are created automatically according to your rates and go straight into the cash book once collected."
-      },
-      "photos": {
-        "title": "Photos and documents",
-        "before": "Camp photos are spread over twenty phones, registrations and receipts arrive by email, chat and on paper.",
-        "after": "Photos are sorted to the right event by the time they were taken. Documents arrive in the submission box via a link, without anyone needing an account."
-      },
-      "handover": {
-        "title": "A new board",
-        "before": "The new board inherits a USB stick, three binders and login details nobody remembers.",
-        "after": "Minutes, decisions, lists and photos stay with the organisation. New people get a role, those who leave hand over their access – the history stays."
-      }
-    }
-  },
-  "board": {
-    "eyebrow": "Task board",
-    "title": "Who does what by when – at a glance.",
-    "text": "Next to the list, the board shows all open tasks sorted by person. Anything overdue stands out immediately. If someone else takes over, simply drag the card to the next person.",
-    "point1": "One column per person, with the number of their open tasks",
-    "point2": "Drag a card to another person – and the task is reassigned",
-    "point3": "Deadlines in plain words: “due today”, “3 days overdue”, “by the next meeting”",
-    "point4": "Every task shows whether it comes from minutes, a task package or a submission",
-    "mock": {
-      "title": "Tasks",
-      "viewList": "List",
-      "viewBoard": "Board",
-      "open": "{count} open",
-      "col1": "Anna M.",
-      "col2": "Luca K.",
-      "col3": "Reto B.",
-      "card1": "Prepare treasurer’s report",
-      "card1Meta": "Task package year-end closing",
-      "card1Due": "by 01.12.",
-      "card2": "Send AGM invitation",
-      "card2Meta": "From agenda item 6",
-      "card2Due": "due today",
-      "card3": "Get quote for the venue",
-      "card3Meta": "From agenda item 4",
-      "card3Due": "next meeting",
-      "card4": "Check camp equipment",
-      "card4Meta": "Task package summer camp",
-      "card4Due": "2 days overdue",
-      "card5": "Collect annual reports",
-      "card5Meta": "Submission box · 14 of 18",
-      "card5Due": "with submission",
-      "card6": "Sort summer camp photos",
-      "card6Meta": "From agenda item 5",
-      "card6Due": "by 15.09.",
-      "hint": "Drag a card to another person to reassign the task."
-    }
-  },
-  "automation": {
-    "eyebrow": "Done automatically",
-    "title": "Routine that runs by itself.",
-    "lead": "Set it up once and hocX takes care of it – every meeting, every year. You keep the overview and decide what applies.",
-    "when": "When",
-    "then": "then",
-    "availableFrom": "Included from {plan}",
-    "addon": "Available as an add-on",
-    "items": {
-      "protocol": {
-        "title": "The minutes fill themselves",
-        "when": "you create a meeting,",
-        "then": "upcoming events, open tasks, account balance and attendance list are already in it."
-      },
-      "packages": {
-        "title": "Task packages",
-        "when": "a new working year begins,",
-        "then": "recurring jobs such as year-end closing or camp preparation are created as tasks – assigned according to your duty roster."
-      },
-      "reminders": {
-        "title": "Email reminders",
-        "when": "a deadline approaches,",
-        "then": "the person in charge gets an email three days before and another one if it is late. New tasks arrive bundled."
-      },
-      "attendanceFines": {
-        "title": "Fines from attendance",
-        "when": "someone arrives late or is absent without excuse,",
-        "then": "the fine is created according to your rates. Collected fines are booked straight to the fines account."
-      },
-      "todoFines": {
-        "title": "Fines for neglected tasks",
-        "when": "a task with a fine is about to fall due,",
-        "then": "a “fine pending” warning arrives three days before, and if it is late, the fine according to your rules."
-      },
-      "calendar": {
-        "title": "Calendar and Apple Reminders",
-        "when": "an event changes,",
-        "then": "the calendar subscription in Apple Calendar, Google Calendar or Outlook updates by itself. Tasks also appear as a list in Apple Reminders."
-      },
-      "holidays": {
-        "title": "Public and school holidays",
-        "when": "you plan the year,",
-        "then": "public and school holidays for your canton are already in the calendar – nobody puts a meeting in the holidays by mistake."
-      },
-      "ecamp": {
-        "title": "Camp programme from eCamp",
-        "when": "the programme in eCamp is ready or changes,",
-        "then": "hocX fetches the activities automatically or with one click."
-      },
-      "photos": {
-        "title": "Photos in the right place",
-        "when": "hundreds of photos are uploaded after camp,",
-        "then": "each photo goes to the right event and matching activity by the time it was taken. No more sorting by hand."
-      }
-    }
-  },
-  "year": {
-    "eyebrow": "A year with hocX",
-    "title": "This is what your club year looks like with hocX.",
-    "lead": "An example from a youth organisation. Boards and committees work much the same way, just with fewer campfires.",
-    "steps": {
-      "start": {
-        "when": "August",
-        "title": "The working year starts",
-        "text": "Task packages create everyone’s duties, public and school holidays are in the calendar, and everyone subscribes to the events on their phone."
-      },
-      "meetings": {
-        "when": "Every month",
-        "title": "Leadership meeting",
-        "text": "The minutes are prepared, everyone writes along, attendance is recorded. After the meeting the PDF is ready and the tasks are assigned."
-      },
-      "collect": {
-        "when": "Spring",
-        "title": "Registrations and documents",
-        "text": "Parents and participants upload forms and receipts via the submission box, without an account. You always see what has already arrived."
-      },
-      "camp": {
-        "when": "Summer",
-        "title": "Camp",
-        "text": "The programme comes from eCamp, photos sort themselves by activity. You share selected albums via a link that you can revoke at any time."
-      },
-      "closing": {
-        "when": "End of year",
-        "title": "Closing the year",
-        "text": "Cash, fines and attendance have been recorded all year. The annual report is produced as a PDF – with an authenticity check."
-      },
-      "handover": {
-        "when": "General meeting",
-        "title": "Handing over to the new team",
-        "text": "The minutes of the election go to the bank, which can check for itself that they are genuine. New people get their role, everything so far stays."
-      }
-    }
-  },
-  "submissions": {
-    "eyebrow": "Submission box",
-    "title": "Collect documents and photos – without accounts and without chaos.",
-    "text": "You send a link, the others upload. Parents, members, leaders or partners: nobody needs an account, nobody has to give a name or email address. You see at a glance what has arrived and what is still missing.",
-    "availableFrom": "Included from {plan}",
-    "addon": "Available as an add-on",
-    "point1": "Every file is checked for viruses before anyone in your organisation sees it",
-    "point2": "hocX removes the location from photos unless the person explicitly chooses to include it",
-    "point3": "Spam protection without cookies and without tracking",
-    "point4": "The link expires after the deadline",
-    "point5": "A submission completes the matching task automatically",
-    "step1Title": "Create a link",
-    "step1Text": "One link per request, for example “Camp photos” or “Annual report”, with a deadline and the allowed file types.",
-    "step2Title": "Upload without an account",
-    "step2Text": "In the browser or on a phone: simply drag in or select photos, PDF and Office documents.",
-    "step3Title": "hocX checks",
-    "step3Text": "Virus check, allowed format, location removed from photos. Only then is a file filed.",
-    "step4Title": "Filed and done",
-    "step4Text": "The files are with the right request, the matching task is completed, and after the deadline the link is closed.",
-    "mock": {
-      "url": "submit.your-organisation.ch/camp-photos",
-      "org": "Your organisation",
-      "title": "Summer camp photos",
-      "meta": "Deadline 31.08. · Photos and videos",
-      "drop": "Drag files here or choose",
-      "file1": "Hike_mountain_lake.jpg",
-      "file1Status": "Location removed",
-      "file2": "Campfire.zip",
-      "file2Status": "Virus check",
-      "file3": "Camp_registration.pdf",
-      "file3Status": "Checked",
-      "received": "Received",
-      "receivedValue": "14 / 18",
-      "todoDone": "Task completed",
-      "todoDoneText": "The submission from the Foxes group automatically completed the task “Collect camp photos”."
-    }
-  },
-  "verify": {
-    "eyebrow": "Authenticity check",
-    "title": "Every PDF can be checked for authenticity – by anyone, without an account.",
-    "text": "Minutes go to the municipality, the bank or the foundation board. Whoever receives them can check for themselves that they really come from your organisation and have not been changed since.",
-    "how1Title": "When it is created",
-    "how1Text": "hocX gives every PDF its own document ID and remembers a digital fingerprint of the finished file. By default, a QR code and a short check link appear at the end of the document.",
-    "how2Title": "When it is checked",
-    "how2Text": "Whoever received the PDF scans the QR code or opens the check page and drops the file there. The fingerprint is calculated in their own browser – the document itself is not uploaded.",
-    "how3Title": "The result",
-    "how3Text": "hocX compares the fingerprint with every document ever created with hocX and shows immediately whether the file is the unchanged original.",
-    "open": "Open the check page →",
-    "resultsTitle": "What the check page shows",
-    "resultsLead": "The file itself is checked, down to the last character. Even a re-saved PDF is no longer the original – hocX then tells you exactly what differs.",
-    "results": {
-      "original": {
-        "label": "Original",
-        "text": "The file is an unchanged copy. It shows the creation date, document type, title, version and whether the minutes were final or still a draft when created."
-      },
-      "resaved": {
-        "label": "Re-saved",
-        "text": "The file was saved again, for example on a phone or with “Print to PDF”. The text of every page still matches the original."
-      },
-      "modified": {
-        "label": "Modified",
-        "text": "The check page names the pages that differ from the original or reports a different number of pages."
-      },
-      "newer": {
-        "label": "Newer version",
-        "text": "If there is now a newer version of the minutes, it says so – provided your organisation allows it."
-      },
-      "notFound": {
-        "label": "Not found",
-        "text": "The file does not come from hocX or can no longer be matched to any document."
-      }
-    },
-    "trust1": "Your organisation’s name and logo only appear on the check page if you allow it",
-    "trust2": "“Verified organisation” badge once hocX has confirmed that the account really belongs to your organisation",
-    "trust3": "If you wish, your own check address, for example check.your-organisation.ch",
-    "trust4": "For every PDF from hocX: minutes, agendas, attendance sheets, financial and annual reports. During a check, hocX stores neither the file nor its fingerprint",
-    "availableFrom": "Included from {plan}",
-    "addon": "Available as an add-on",
-    "honest": "Good to know: only the unchanged file counts as the original. So pass minutes on as a PDF, not as a printout or scan. The check does not replace a signature, but it reliably shows whether a PDF came from hocX exactly as it is.",
-    "mock": {
-      "org": "Your organisation",
-      "page": "Page 4",
-      "noteTitle": "Check authenticity",
-      "noteUrl": "check.your-organisation.ch",
-      "noteId": "ID 7F3A-91C2",
-      "resultChip": "Original",
-      "verifiedBadge": "Verified organisation",
-      "resultTitle": "This file is genuine and unchanged.",
-      "resultText": "Created on 14.03. in the hocX account of “Your organisation”.",
-      "fieldType": "Document type",
-      "fieldTypeValue": "Minutes",
-      "fieldTitle": "Title",
-      "fieldTitleValue": "General meeting",
-      "fieldStatus": "Status when created",
-      "fieldStatusValue": "Final",
-      "fieldVersion": "Version",
-      "fieldVersionValue": "1",
-      "fieldCreated": "Created",
-      "fieldCreatedValue": "14.03.",
-      "modifiedChip": "Modified",
-      "modifiedText": "Another file checked: page 3 differs from the original."
-    }
+  "facts": {
+    "label": "At a glance",
+    "placeTitle": "One place instead of five",
+    "placeText": "Minutes, to-dos, cash book, photos",
+    "trialTitle": "{days} days free",
+    "trialText": "No credit card",
+    "serverTitle": "Servers in the EU",
+    "serverText": "Swiss provider",
+    "languagesTitle": "{count, plural, one {In # language} other {In # languages}}"
   },
   "steps": {
     "title": "One meeting, three phases. hocX supports all of them.",
-    "lead": "The template defines what belongs in every set of minutes. hocX fills in the rest by itself: upcoming events, open tasks, account balance and attendance.",
     "step1Label": "01 — Before",
     "step1Title": "Minutes from the template",
-    "step1Text": "Agenda items, events and the open tasks from the last meeting are already there. Texts can be carried over from the last meeting.",
+    "step1Text": "Agenda items, open to-dos and upcoming events are already in.",
     "step1Template": "Template “Board meeting”",
     "step1Blocks": "7 blocks",
     "step1Todos": "Open tasks",
@@ -369,13 +109,13 @@
     "step1Balance": "Balance",
     "step2Label": "02 — During",
     "step2Title": "Write live, together",
-    "step2Text": "Several people write at the same time, on mobile too. Record attendance, capture decisions, assign tasks right in the agenda item.",
+    "step2Text": "Everyone writes at the same time, on the phone too.",
     "step2Live1": "Anna is writing in <strong>3 · Finances</strong>",
     "step2Live2": "Luca is at <strong>4 · Anniversary</strong>",
     "step2Live3": "Reto is recording attendance",
     "step3Label": "03 — After",
     "step3Title": "Finished PDF, tasks sent out",
-    "step3Text": "One click creates the finished document. Tasks are emailed to the people responsible.",
+    "step3Text": "One click and the PDF is ready. To-dos go to the people responsible by e-mail.",
     "step3Cover": "Minutes board meeting",
     "step3Org": "Your organisation",
     "step3Pdf": "PDF created",
@@ -384,57 +124,145 @@
     "step3Sent": "sent out",
     "step3Version": "Version 1"
   },
+  "why": {
+    "eyebrow": "Why hocX",
+    "title": "Five tools fewer. One place for everything.",
+    "today": "Today",
+    "todayLabel": "Today: minutes in Word, corrections by e-mail, to-dos in the group chat, cash book in Excel, photos on many phones.",
+    "withHocx": "With hocX",
+    "connected": "All connected",
+    "chaos": {
+      "word": {
+        "app": "Word",
+        "text": "Minutes_AGM_final_v3_NEW.docx"
+      },
+      "mail": {
+        "app": "E-mail",
+        "text": "“Any more corrections?”"
+      },
+      "chat": {
+        "app": "Group chat",
+        "text": "“Who was going to order the tents?”"
+      },
+      "excel": {
+        "app": "Excel",
+        "text": "Cashbook_2026_Anna.xlsx"
+      },
+      "photos": {
+        "app": "Photos",
+        "text": "Camp photos on 12 phones"
+      }
+    },
+    "calm": {
+      "protocol": {
+        "title": "Minutes",
+        "text": "Ready as a PDF the same evening",
+        "status": "Done"
+      },
+      "todos": {
+        "title": "To-dos",
+        "text": "With owner and deadline",
+        "status": "5 open"
+      },
+      "events": {
+        "title": "Events",
+        "text": "In the calendar on your phone",
+        "status": "In sync"
+      },
+      "finance": {
+        "title": "Cash book",
+        "text": "Balance right in the minutes",
+        "status": "CHF 12,480"
+      },
+      "photos": {
+        "title": "Photos",
+        "text": "Sorted by event and activity",
+        "status": "412"
+      }
+    }
+  },
+  "pricing": {
+    "eyebrow": "Pricing",
+    "title": "Fair prices that grow with you.",
+    "note": "In CHF, excl. VAT. Try it free for {days} days, no credit card.",
+    "intervalLabel": "Billing interval",
+    "monthly": "Monthly",
+    "yearly": "Yearly",
+    "monthsFree": "{count, plural, one {# month free} other {# months free}}",
+    "savePercent": "Save up to {percent}%",
+    "perMonth": "/ month",
+    "perYear": "/ year",
+    "onRequest": "On request",
+    "featured": "Most popular",
+    "everythingFrom": "Everything in {plan}",
+    "usersUpTo": "{count, plural, one {# user} other {Up to # users}}",
+    "usersUnlimited": "Unlimited users",
+    "storageGb": "{gb} GB storage",
+    "storageUnlimited": "Unlimited storage",
+    "ctaFeatured": "Try for {days} days",
+    "ctaDefault": "Start with {plan}",
+    "mailSubject": "hocX enquiry {plan}",
+    "empty": "Current prices are not available right now. Please try again later.",
+    "storagePackages": "Extra storage can be added as a package.",
+    "compareLink": "Compare all features →",
+    "perMonthEquivalent": "equals {price} per month",
+    "orYearly": "or {price} per year",
+    "loginsOnly": "Only people with a login count towards the user limit. You can add members without a login without any limit."
+  },
   "tour": {
     "eyebrow": "Product",
-    "title": "Everything that is otherwise spread across Word, Excel, emails and chats.",
+    "title": "Everything that boards and management otherwise spread across five tools.",
     "tabsLabel": "Product areas",
     "availableFrom": "Included from {plan}",
     "addon": "Available as an add-on",
     "tabs": {
       "protocol": {
         "label": "Minutes",
-        "title": "Minutes everyone can write at the same time.",
-        "text": "You can see who is writing where, and every change is saved immediately. If two people change the same entry, hocX asks instead of silently overwriting.",
-        "point1": "Take minutes live on a laptop or phone",
-        "point2": "Every block shows who changed it last",
-        "point3": "Templates with building blocks for text, tables, lists, attendance and account balance",
-        "point4": "When closing, hocX shows what differs from the template"
+        "title": "Minutes everyone writes at the same time.",
+        "text": "Every change is saved instantly. If two people change the same thing, hocX asks.",
+        "point1": "Take notes on a laptop or a phone",
+        "point2": "Templates set the structure",
+        "point3": "Events, to-dos and the balance are added automatically"
       },
       "todos": {
         "label": "Tasks",
-        "title": "Tasks that know where they came from.",
-        "text": "Every task from the minutes knows which agenda item it came from, who is responsible and by when – including “by the next meeting”. You bundle recurring jobs in task packages.",
-        "point1": "Digest email for new tasks, reminder shortly before the due date",
-        "point2": "Task packages create tasks per event or every year",
-        "point3": "Optional fines for late tasks, with your own rates",
-        "point4": "As a list of its own in Apple Reminders on iPhone, iPad and Mac"
+        "title": "Who does what by when, at a glance.",
+        "text": "Every to-do has an owner and a deadline. hocX sends reminders in time.",
+        "point1": "E-mail three days before the deadline",
+        "point2": "Recurring tasks assigned automatically every year",
+        "point3": "Optionally a fine when something is left undone"
       },
       "photos": {
         "label": "Photos",
-        "title": "Thousands of photos and videos, and you still find the right one.",
-        "text": "Photos land at the right event by their capture time and automatically at the shortest matching activity. Videos play right in the gallery. Search finds everything by tags, albums, events and places.",
-        "point1": "Upload and play videos up to 1 GB, iPhone videos included",
-        "point2": "Activities from eCamp, entered by hand or from a spreadsheet – photos are assigned without asking",
-        "point3": "Place names from the photo’s location, worked out on our own server",
-        "point4": "Share albums with partner organisations"
+        "title": "Hundreds of camp photos, and still the right one, fast.",
+        "text": "Photos are matched to the right event by the time they were taken.",
+        "point1": "Programme from eCamp: photos land with the matching activity",
+        "point2": "Videos too, straight from the phone",
+        "point3": "Share albums by link and revoke them at any time"
       },
       "documents": {
         "label": "Documents",
-        "title": "Minutes in your own corporate design.",
-        "text": "In Document Studio, the design area of hocX, you set colours, fonts, header and footer, cover page and table of contents and see the result straight away.",
-        "point1": "Templates for minutes and lists",
-        "point2": "Your organisation’s logo, colours and fonts in every PDF",
-        "point3": "Every PDF with a QR code for the authenticity check",
-        "point4": "Tables as Excel, events as a calendar file"
+        "title": "Every PDF can be checked for authenticity.",
+        "text": "Whoever receives your minutes, the bank for example, can check for themselves that they are genuine and unchanged.",
+        "point1": "Your organisation's logo, colours and fonts",
+        "point2": "QR code at the end of every PDF",
+        "point3": "Checking needs no account, the file stays with the person checking"
       },
       "import": {
         "label": "Import",
-        "title": "Bring your existing files, don't retype them.",
-        "text": "An assistant brings over whole folders from the cloud or from your own computer. hocX recognises old Word minutes as minutes, with tables, attendance and events.",
-        "point1": "OneDrive, SharePoint, Google Drive, Google Photos, Dropbox",
-        "point2": "kDrive, Nextcloud and other online storage",
-        "point3": "Preview with rules before the import, report afterwards",
-        "point4": "Email as soon as a large import is finished"
+        "title": "Bring your old minutes along instead of retyping them.",
+        "text": "An assistant takes over whole folders. hocX recognises old Word minutes as minutes.",
+        "point1": "From OneDrive, Google Drive, Dropbox and other online storage",
+        "point2": "Preview before anything is imported",
+        "point3": "E-mail as soon as a large import is finished"
+      },
+      "submissions": {
+        "label": "Submission box",
+        "title": "Collect documents without anyone needing an account.",
+        "text": "You send a link, the others upload. You see what is still missing.",
+        "point1": "Every file is checked for viruses first",
+        "point2": "The location is removed from photos",
+        "point3": "A submission completes the matching to-do automatically"
       }
     },
     "mock": {
@@ -520,303 +348,204 @@
       "sourceZipName": "ZIP or folder",
       "sourceWordName": "Word minutes",
       "video": "Video · 0:42",
-      "remindersChip": "Apple Reminders",
-      "remindersText": "Your tasks as a list of their own on iPhone, iPad and Mac"
-    }
+      "submission": {
+        "url": "submit.your-organisation.ch/camp-photos",
+        "org": "Your organisation",
+        "title": "Summer camp photos",
+        "meta": "Deadline 31.08. · Photos and videos",
+        "drop": "Drag files here or choose",
+        "file1": "Hike_mountain_lake.jpg",
+        "file1Status": "Location removed",
+        "file2": "Campfire.zip",
+        "file2Status": "Virus check",
+        "file3": "Camp_registration.pdf",
+        "file3Status": "Checked",
+        "received": "Received",
+        "receivedValue": "14 / 18",
+        "todoDone": "Task completed",
+        "todoDoneText": "The submission from the Foxes group automatically completed the task “Collect camp photos”."
+      }
+    },
+    "verifyLink": "Open verification page →"
   },
-  "more": {
-    "title": "And everything that otherwise gets left undone.",
-    "lead": "The core features are in every plan and work together. Anything only included in a particular plan is marked.",
-    "items": {
-      "events": {
-        "title": "Events",
-        "text": "Grouped by tags, cancelled with one click and available as a calendar subscription for Outlook, Apple and Google, optionally only with selected tags. Public and school holidays of your canton are added automatically."
-      },
-      "attendance": {
-        "title": "Attendance",
-        "text": "Recorded per meeting, with apologies and statistics for the whole year."
-      },
-      "finance": {
-        "title": "Cash book",
-        "text": "Accounts, transactions and a balance that appears right in the minutes."
-      },
-      "lists": {
-        "title": "Lists",
-        "text": "Member lists, duties, equipment – with columns you define yourself."
-      },
-      "search": {
-        "title": "Search",
-        "text": "{shortcut} finds minutes, tasks, files and lists, synonyms included."
-      },
-      "roles": {
-        "title": "Roles",
-        "text": "Four standard roles – or your own roles with exactly the rights needed."
-      },
-      "mobile": {
-        "title": "On the go",
-        "text": "As an app on your home screen, with its own editor for meetings on the phone."
-      },
-      "accessibility": {
-        "title": "Keyboard friendly",
-        "text": "Everything works without a mouse, with a visible focus and an overview of all keyboard shortcuts (press “?”)."
-      },
-      "languages": {
-        "title": "Languages",
-        "text": "{languages} – everyone in their own language."
-      },
-      "domain": {
-        "title": "Own domain",
-        "text": "hocX at your own address, for example minutes.your-organisation.ch."
-      },
-      "export": {
-        "title": "Full export",
-        "text": "All your organisation's data as a file at any time, without asking support."
+  "everyday": {
+    "eyebrow": "Day to day",
+    "title": "Between meetings too.",
+    "availableFrom": "Included from {plan}",
+    "addon": "Available as an add-on",
+    "calendar": {
+      "label": "Events & to-dos",
+      "title": "Events and to-dos right in the calendar on your phone.",
+      "text": "Your events and to-dos appear in your calendar, on iPhone, Android or in Outlook.",
+      "point1": "Set up in a few steps, with instructions",
+      "point2": "When an event changes, it changes on your phone too",
+      "point3": "Tick off to-dos right on your phone if you wish",
+      "mock": {
+        "time": "9:41",
+        "weekday": "Saturday",
+        "date": "19 December",
+        "event1": "Christmas in the woods",
+        "event1Meta": "17:00 – 21:00 · hocX – Events",
+        "event2": "Leaders' meeting",
+        "event2Meta": "Fri 15.01. · 19:30 · hocX – Events",
+        "event3": "Mia's birthday",
+        "event3Meta": "All day · Private",
+        "reminders": "Reminders · hocX – To-dos",
+        "todo1": "Order tents",
+        "todo1Due": "Due 31.01.",
+        "todo2": "Send invitation",
+        "todo2Due": "Due today",
+        "todo3": "Proofread minutes",
+        "todo3Due": "Done",
+        "setupTitle": "Set up iPhone",
+        "setup1": "Download profile",
+        "setup2": "Open in Settings",
+        "setup3": "Install",
+        "setup4": "Done",
+        "connected": "Connected · events and to-dos"
+      }
+    },
+    "cash": {
+      "label": "Cash book & fines",
+      "title": "The cash book that is already in the minutes.",
+      "text": "Accounts and transactions in one place. The balance appears in the next minutes by itself.",
+      "point1": "Fines for absences and overdue to-dos, at your own rates",
+      "point1Attendance": "Fines for absences, at your own rates",
+      "point2": "Collected fines go straight into the cash book",
+      "point3": "Balance and change since the last meeting in the minutes",
+      "mock": {
+        "balance": "Balance",
+        "balanceValue": "12,480",
+        "balanceSub": "CHF · organisation account",
+        "delta": "Since last meeting",
+        "deltaValue": "+ 1,920",
+        "deltaSub": "CHF · 3 transactions",
+        "fines": "Open fines",
+        "finesValue": "35",
+        "finesSub": "CHF · 4 people",
+        "ledger": "Transactions · organisation account",
+        "add": "+ Add transaction",
+        "row1Date": "02.08.",
+        "row1Text": "Membership fees July",
+        "row1Amount": "+ 2,400.00",
+        "row2Date": "05.08.",
+        "row2Text": "Sponsoring print shop",
+        "row2Amount": "+ 300.00",
+        "row3Date": "09.08.",
+        "row3Text": "Room rental",
+        "row3Amount": "− 780.00",
+        "row4Date": "14.08.",
+        "row4Text": "Fine · to-do late",
+        "row4Amount": "+ 10.00",
+        "fineTag": "Fine"
+      }
+    },
+    "claude": {
+      "label": "Claude",
+      "title": "Ask your minutes instead of searching through them.",
+      "text": "Ask Claude in your own words. Claude only sees what you share.",
+      "point1": "Read-only: Claude cannot change or delete anything",
+      "point2": "Names are hidden by default",
+      "point3": "Your organisation enables it, you can end it at any time",
+      "mock": {
+        "question": "What did the board decide about the anniversary this year, and what is still open?",
+        "answer": "In August the board approved a budget of <strong>CHF 3,000</strong> for the anniversary. The to-do <strong>“Get a quote for the venue”</strong> is still open.",
+        "connection": "Connection “Board – year in review”",
+        "connectionMeta": "Read-only · minutes and to-dos · names hidden",
+        "revocable": "Revocable at any time"
       }
     }
   },
-  "claude": {
-    "eyebrow": "Claude access",
-    "title": "Use organisation data with Claude.",
-    "text": "Ask your own Claude, in your own words, about closed minutes, tasks, events, photos, files and submissions of your organisation – whatever your organisation allows. Names of people are masked by default, photos come without location and camera data.",
-    "availableFrom": "Included from {plan}",
-    "addon": "Available as an add-on",
-    "point1": "Read-only: Claude cannot change or delete anything in hocX",
-    "point2": "At most with your own read permissions in hocX; drafts, finances and fines are never included",
-    "point3": "Each connection can be limited to areas, templates, period, albums, files, submissions and tags, with a preview of what Claude sees",
-    "point4": "Revocable at any time. The organisation enables access, sees every connection and can end it",
-    "mock": {
-      "connected": "hocX connected",
-      "readOnly": "Read-only",
-      "question1": "What did the board decide about the anniversary?",
-      "answer1": "According to the minutes of the board meeting on 12 August, the anniversary will be celebrated on 12 June. Person 1 will get two quotes for the venue by the next meeting.",
-      "source1": "Source: minutes of the August board meeting · names masked",
-      "moreQuestions": "More example questions",
-      "question2": "Summarise the decisions of the last three board meetings.",
-      "question3": "Show me photos from the hike to the mountain lake.",
-      "factAreas": "Areas",
-      "factAreasValue": "Minutes, tasks, photos",
-      "factNames": "Names",
-      "factNamesValue": "Masked",
-      "factExpiry": "Valid until",
-      "factExpiryValue": "31.03. · revocable"
+  "more": {
+    "title": "And much more, in every plan.",
+    "items": {
+      "events": {
+        "title": "Events",
+        "text": "With public and school holidays of your canton"
+      },
+      "attendance": {
+        "title": "Attendance",
+        "text": "Recorded per meeting, with a yearly overview"
+      },
+      "lists": {
+        "title": "Lists",
+        "text": "Members, duties, equipment"
+      },
+      "search": {
+        "title": "Search",
+        "text": "Finds everything, even with different words"
+      },
+      "roles": {
+        "title": "Roles",
+        "text": "Everyone sees what they need"
+      },
+      "mobile": {
+        "title": "On your phone",
+        "text": "As an app on your home screen"
+      },
+      "languages": {
+        "title": "Languages"
+      },
+      "export": {
+        "title": "Take your data with you",
+        "text": "Export everything at any time"
+      }
     }
-  },
-  "news": {
-    "eyebrow": "New in hocX {version}",
-    "title": "What has happened in the last few weeks.",
-    "lead": "hocX is released at short intervals. Here are the new features of each version.",
-    "all": "All news →",
-    "version": "hocX {version}",
-    "listLabel": "New features of the latest versions"
-  },
-  "changes": {
-    "metaTitle": "News – hocX",
-    "metaDescription": "New features in hocX, version by version.",
-    "eyebrow": "News",
-    "title": "New features in hocX",
-    "lead": "Every feature release with a short summary. Bug fixes ship continuously and are not listed individually here.",
-    "version": "hocX {version}",
-    "empty": "No news yet.",
-    "back": "Back to the home page"
   },
   "audiences": {
     "eyebrow": "Who it's for",
-    "title": "For everyone who meets regularly and then has things to get done.",
-    "typical": "Typical:",
+    "title": "For everyone who meets regularly.",
     "items": {
       "boards": {
-        "title": "Clubs & associations",
-        "text": "From the local gym club to the umbrella association: prepare meetings, record decisions, follow up on tasks – across terms of office.",
-        "example": "Board meeting every month, general meeting once a year.",
-        "use1": "Board meeting minutes finished the same evening",
-        "use2": "Record all members – only people with a login count towards the user limit",
-        "use3": "AGM election minutes with an authenticity check for the bank"
+        "title": "Boards & associations",
+        "text": "Prepare meetings, record decisions, follow up on to-dos."
       },
       "youth": {
         "title": "Youth organisations",
-        "text": "For youth associations, youth groups and camp teams: leadership meetings, events and camps with photos, submissions and the programme from eCamp.",
-        "example": "Leaders’ meeting every two weeks, summer camp with 400 photos.",
-        "use1": "Duties and camp tasks assigned automatically every year",
-        "use2": "Camp photos sorted by activity, photos from the submission box without location",
-        "use3": "Record all participants, even without a login – only people with a login count towards the user limit"
+        "text": "Leaders' meetings and camps, with photos and the programme from eCamp."
       },
       "companies": {
         "title": "Companies & SMEs",
-        "text": "Management and teams take minutes consistently and in their own corporate design.",
-        "example": "Weekly management meeting, tasks with clear responsibility.",
-        "use1": "Tasks with clear responsibility and deadline",
-        "use2": "Minutes in your own corporate design",
-        "use3": "Custom roles with exactly the rights needed"
+        "text": "Consistent minutes, clear responsibilities."
       },
       "committees": {
         "title": "Committees & foundations",
-        "text": "Traceable minutes with versions that outsiders can also check for authenticity.",
-        "example": "Foundation board twice a year, minutes go to the municipality and supervisory authority.",
-        "use1": "Minutes as PDF with a QR code for the authenticity check",
-        "use2": "Newer version of minutes visible on the check page, if you allow it",
-        "use3": "Documents from outsiders via the submission box"
+        "text": "Minutes that outsiders can check for authenticity too."
       }
     }
   },
   "security": {
     "eyebrow": "Security & privacy",
-    "title": "Your data belongs to you. You notice it in the details.",
-    "text": "Minutes contain names, decisions and finances, photos often show children. hocX is built for this from the start: a Swiss provider following the Swiss Data Protection Act, servers and backups in the EU, public legal texts and a complete list of the service providers involved.",
+    "title": "Your data belongs to you.",
+    "text": "Minutes contain names and decisions, photos often show children. hocX was designed for this from the start.",
     "privacy": "Privacy Policy",
-    "subprocessors": "Sub-processors",
+    "subprocessors": "Engaged service providers",
     "items": {
-      "hosting": {
-        "title": "Servers and backups in the EU"
-      },
       "backup": {
         "title": "Encrypted backups",
-        "text": "Your data is backed up regularly and encrypted on our server before it goes to a second data centre in the EU. The storage provider cannot read it."
+        "text": "Backed up regularly, in a second data centre."
       },
       "login": {
         "title": "Secure sign-in",
-        "text": "Optionally with fingerprint or face recognition (passkey) or a code from an app on your phone. The organisation can make this mandatory for everyone. hocX rejects passwords that have become known."
-      },
-      "contracts": {
-        "title": "Clear contracts",
-        "text": "Accept the data processing agreement directly in hocX, all service providers involved are listed publicly."
-      },
-      "export": {
-        "title": "Your data to take with you",
-        "text": "Full export at any time, data access request for any person as a password-protected ZIP file."
+        "text": "With fingerprint, face recognition or an authenticator app."
       },
       "photos": {
         "title": "Photos of children protected",
-        "text": "Only people authorised in your organisation see photos. Via the submission box they arrive without location, and shared links can be revoked at any time."
+        "text": "Only authorised people see them. Shared links can be revoked."
       },
       "viruses": {
-        "title": "Virus check",
-        "text": "Every uploaded file is checked for malware on our own server."
+        "title": "Virus scanning",
+        "text": "Every uploaded file is checked."
       },
       "noAds": {
-        "title": "No advertising, no AI training",
-        "text": "We only use your data to run hocX for you – never for advertising or for training AI models. This website also works without tracking."
+        "title": "No ads, no AI training",
+        "text": "Your data is only used to run hocX."
+      },
+      "provider": {
+        "title": "Swiss provider",
+        "text": "Servers and backups are located in the EU."
       }
     }
-  },
-  "pricing": {
-    "eyebrow": "Pricing",
-    "title": "Fair prices that grow with you.",
-    "note": "All prices in CHF, excl. VAT. Try free for {days} days, then pay monthly or yearly.",
-    "intervalLabel": "Billing interval",
-    "monthly": "Monthly",
-    "yearly": "Yearly",
-    "monthsFree": "{count, plural, one {# month free} other {# months free}}",
-    "savePercent": "Save up to {percent}%",
-    "perMonth": "/ month",
-    "perYear": "/ year",
-    "onRequest": "On request",
-    "featured": "Most popular",
-    "everythingFrom": "Everything in {plan}",
-    "usersUpTo": "{count, plural, one {# user} other {Up to # users}}",
-    "usersUnlimited": "Unlimited users",
-    "storageGb": "{gb} GB storage",
-    "storageUnlimited": "Unlimited storage",
-    "ctaFeatured": "Try for {days} days",
-    "ctaDefault": "Start with {plan}",
-    "mailSubject": "hocX enquiry {plan}",
-    "empty": "Current prices are not available right now. Please try again later.",
-    "storagePackages": "Extra storage can be added as a package.",
-    "compareLink": "Compare all features →",
-    "perMonthEquivalent": "equals {price} per month",
-    "orYearly": "or {price} per year",
-    "loginsOnly": "Only people with a login count towards the user limit – you can record members without a login without any limit."
-  },
-  "faq": {
-    "eyebrow": "Questions",
-    "title": "Frequently asked.",
-    "lead": "Something missing? Write to us, we reply personally.",
-    "items": {
-      "word": {
-        "q": "Can we bring our existing Word minutes?",
-        "a": "Yes. Upload whole folders of Word minutes or fetch them directly from OneDrive, SharePoint or Google Drive. hocX recognises texts, tables, attendance and events, you check and confirm."
-      },
-      "data": {
-        "q": "Where is our data stored?",
-        "a": "Servers and backups are in the EU. {hosting}; the encrypted backups are kept in a second data centre in the EU. hocX is a Swiss provider and follows the Swiss Data Protection Act and, where required, the GDPR. The other services we use are listed publicly in the list of sub-processors."
-      },
-      "accounts": {
-        "q": "Does everyone involved need an account?",
-        "a": "No. Anyone who only submits documents uses the submission box via a link. Members without a login still appear in attendance, fines and tasks. An account is needed by those who write minutes, complete tasks themselves or view and manage photos."
-      },
-      "claude": {
-        "q": "Can I use hocX with Claude? What does Claude see?",
-        "a": "Yes, if your organisation enables Claude access. You connect selected, closed minutes, tasks, events, photos, files and submissions to your own Claude, read-only and at most with the permissions you have in hocX. Of files, Claude only reads the text, and it never sees the participant lists of events. Claude never sees drafts, finances or fines, and names are masked by default. What Claude reads goes to your Claude account at Anthropic (USA). The organisation decides whether to enable it, sees every connection and can revoke it at any time, and so can you."
-      },
-      "mobile": {
-        "q": "Does hocX work on a phone?",
-        "a": "Yes. hocX can be added to the home screen as an app and has its own editor for taking minutes on the phone, live with everyone else."
-      },
-      "languages": {
-        "q": "Which languages is hocX available in?",
-        "a": "{languages}. Everyone chooses their own language, and emails arrive in that language too."
-      },
-      "trial": {
-        "q": "What happens after the {days} days?",
-        "a": "The trial is free and ends at no cost if you don't take out a plan. No credit card is needed for the trial, and you can export your data at any time."
-      },
-      "termination": {
-        "q": "How do we cancel, and what happens to our data?"
-      },
-      "prices": {
-        "q": "Can prices change, and when is an invoice due?"
-      },
-      "notTechnical": {
-        "q": "We are not a tech club. Can we manage this?",
-        "a": "Yes. hocX runs in the browser and on your phone, there is nothing to install. Templates set out the structure of the minutes, an assistant brings over old Word minutes, and anyone who only submits documents does not even need an account. If you have questions, the guide helps – or write to us."
-      },
-      "costs": {
-        "q": "What does hocX cost for a small club?",
-        "a": "The current plans are listed above under “Pricing”, always taken directly from our price catalogue. They differ mainly in users, storage and features; individual features can be added. You can try it free for {days} days without a credit card."
-      },
-      "handover": {
-        "q": "What happens when the board changes?",
-        "a": "The data belongs to the organisation, not to individuals. Minutes, decisions, tasks, lists and photos stay when someone leaves. You invite new members and give them a role. Those who step down lose access but remain in attendance records and minutes. Lists can be looked up per working year."
-      },
-      "children": {
-        "q": "How does hocX protect photos of children?",
-        "a": "Only people authorised in your organisation see photos. Photos submitted via the submission box arrive without location unless the person explicitly includes it. If you share an album via a link, you choose whether location, date and camera are removed from the files, and you can revoke the link at any time. What you show is up to your organisation – hocX never uses your photos for its own purposes."
-      },
-      "verify": {
-        "q": "How can someone check that our minutes are genuine?",
-        "a": "By default, every PDF from hocX carries a QR code and a check link at the end. Whoever received the file drops it on the check page and sees immediately whether it is unchanged, when it was created and whether there is a newer version. The file is not uploaded for this, and nobody needs an account."
-      },
-      "members": {
-        "q": "Do all members count towards the user limit?",
-        "a": "No. Only people with a login and open invitations count towards the plan’s user limit. You can record members without a login without any limit; they still appear in attendance, fines and tasks. People who have left no longer count."
-      }
-    },
-    "termsLink": "More in the Terms of Use"
-  },
-  "cta": {
-    "titleLead": "The next meeting is coming.",
-    "titleEmphasis": "This time, so are the minutes.",
-    "text": "Try it free for {days} days without a credit card, with all features of the chosen plan. You can export your data at any time.",
-    "start": "Try free for {days} days",
-    "demo": "Book a demo"
-  },
-  "footer": {
-    "tagline": "Minutes, tasks and photos for clubs and organisations.",
-    "navLabel": "Footer",
-    "product": "Product",
-    "features": "Features",
-    "pricing": "Pricing",
-    "news": "News",
-    "docs": "Documentation",
-    "trust": "Trust",
-    "privacy": "Privacy Policy",
-    "terms": "Terms of Use",
-    "subprocessors": "Sub-processors",
-    "contactTitle": "Contact",
-    "contact": "Contact",
-    "login": "Sign in",
-    "copyright": "© {year} hocX",
-    "status": "Status page",
-    "verify": "Check authenticity"
   },
   "comparison": {
     "eyebrow": "Comparison",
@@ -848,5 +577,91 @@
       "administration": "Administration",
       "other": "More features"
     }
+  },
+  "faq": {
+    "eyebrow": "Questions",
+    "title": "Frequently asked.",
+    "lead": "Something missing? Write to us, we reply personally.",
+    "items": {
+      "word": {
+        "q": "Can we bring over our Word minutes?",
+        "a": "Yes. An assistant takes over whole folders, also from OneDrive or Google Drive. You review and confirm."
+      },
+      "data": {
+        "q": "Where is our data stored?",
+        "a": "Servers and backups are in the EU. {hosting}; the encrypted backups are kept in a second data centre in the EU. hocX is a Swiss provider and follows the Swiss Data Protection Act and, where required, the GDPR. The other services we use are listed publicly in the list of engaged service providers."
+      },
+      "children": {
+        "q": "How does hocX protect photos of children?",
+        "a": "Only people authorised in your organisation see photos. Photos submitted via the submission box arrive without location unless the person explicitly includes it. If you share an album via a link, you choose whether location, date and camera are removed from the files, and you can revoke the link at any time. What you show is up to your organisation – hocX never uses your photos for its own purposes."
+      },
+      "accounts": {
+        "q": "Does everyone need an account?",
+        "a": "No. Anyone who only submits documents uses a link. Members without a login still appear in attendance and to-dos."
+      },
+      "members": {
+        "q": "Do all members count towards the user limit?",
+        "a": "No. Only people with a login and open invitations count towards the plan’s user limit. You can record members without a login without any limit; they still appear in attendance, fines and tasks. People who have left no longer count."
+      },
+      "claude": {
+        "q": "Can I use hocX with Claude? What does Claude see?",
+        "a": "Yes, if your organisation enables Claude access. You connect selected, closed minutes, tasks, events, photos, files and submissions to your own Claude, read-only and at most with the permissions you have in hocX. Of files, Claude only reads the text, and it never sees the participant lists of events. Claude never sees drafts, finances or fines, and names are masked by default. What Claude reads goes to your Claude account at Anthropic (USA). The organisation decides whether to enable it, sees every connection and can revoke it at any time, and so can you."
+      },
+      "mobile": {
+        "q": "Does hocX work on a phone?",
+        "a": "Yes. You can add hocX to your home screen as an app and take notes on the phone too."
+      },
+      "trial": {
+        "q": "What happens after the {days} days?",
+        "a": "Without a plan the trial simply ends, at no cost. You can export your data at any time."
+      },
+      "termination": {
+        "q": "How do we cancel, and what happens to our data?"
+      },
+      "prices": {
+        "q": "Can prices change, and when is an invoice due?"
+      },
+      "notTechnical": {
+        "q": "We are not technical. Can we manage?",
+        "a": "Yes. hocX runs in the browser and on the phone, there is nothing to install. Templates set the structure of the minutes."
+      }
+    },
+    "termsLink": "More in the Terms of Use"
+  },
+  "cta": {
+    "titleLead": "The next meeting is coming.",
+    "titleEmphasis": "This time, so are the minutes.",
+    "text": "Try it free for {days} days, no credit card. You can export your data at any time.",
+    "start": "Get started",
+    "demo": "Book a demo"
+  },
+  "footer": {
+    "tagline": "Minutes, tasks and photos for organisations.",
+    "navLabel": "Footer",
+    "product": "Product",
+    "features": "Features",
+    "pricing": "Pricing",
+    "news": "News",
+    "docs": "Documentation",
+    "trust": "Trust",
+    "privacy": "Privacy Policy",
+    "terms": "Terms of Use",
+    "subprocessors": "Engaged service providers",
+    "contactTitle": "Contact",
+    "contact": "Contact",
+    "login": "Sign in",
+    "copyright": "© {year} hocX",
+    "status": "Status page",
+    "verify": "Check authenticity"
+  },
+  "changes": {
+    "metaTitle": "News – hocX",
+    "metaDescription": "New features in hocX, version by version.",
+    "eyebrow": "News",
+    "title": "New features in hocX",
+    "lead": "Every feature release with a short summary. Bug fixes ship continuously and are not listed individually here.",
+    "version": "hocX {version}",
+    "empty": "No news yet.",
+    "back": "Back to the home page"
   }
 }

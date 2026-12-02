@@ -20,7 +20,7 @@ from sqlalchemy import func, select, text
 
 from app.api.routes import claude_access as routes
 from app.claude_access import cleanup, connections, executor, settings_service, tokens
-from app.claude_access.config_schema import ConnectionConfig
+from app.claude_access.config_schema import ConnectionConfig, explicit_legacy
 from app.core.config import settings
 from app.core.features_generated import F
 from app.core.security import build_current_user
@@ -122,10 +122,17 @@ def club(db):
             "in_album": in_album, "outside": outside, "foreign_photo": foreign_photo}
 
 
-def _connection(db, app_user, config: dict, *, status: str = "active") -> tuple[ClaudeConnection, str, str]:
-    """Aktive Verbindung mit Token-Paar (wie nach der Zustimmung)."""
+def legacy_payload(payload: dict) -> dict:
+    """Testdaten im Format bis 1.10 («keine Auswahl = alles») wie Migration 0550 ausdrücklich machen."""
+    return {**payload, "config": explicit_legacy(payload["config"])}
+
+
+def _connection(db, app_user, config: dict, *, status: str = "active", legacy: bool = True) -> tuple[ClaudeConnection, str, str]:
+    """Aktive Verbindung mit Token-Paar (wie nach der Zustimmung). ``legacy``: Filter im Format bis
+    1.10 («leer = alles», übersetzt wie Migration 0550); ``legacy=False`` nimmt die Konfiguration
+    wörtlich (1.11: leer = nichts)."""
     row = ClaudeConnection(tenant_id=app_user.tenant_id, user_id=app_user.id, name="Test", status=status,
-                           config=ConnectionConfig.model_validate(config).model_dump(mode="json"),
+                           config=ConnectionConfig.model_validate(explicit_legacy(config) if legacy else config).model_dump(mode="json"),
                            expires_at=datetime.now(UTC) + timedelta(days=30), authorized_at=datetime.now(UTC),
                            client_id=CLIENT_ID, client_host="claude.ai", resource=f"{BASE}/mcp")
     db.add(row)
@@ -230,6 +237,7 @@ def test_admin_log_has_no_object_ids_but_owner_log_has(db, club):
 
 
 def _create(db, user, config: dict, **kwargs):
+    config = explicit_legacy(config) if kwargs.pop("legacy", True) else config
     payload = routes.ConnectionCreate(name=kwargs.pop("name", "Vorstand"), expires_in_days=kwargs.pop("days", 90), config=config, acknowledged=True)
     return routes.create_my_connection(payload, db, user)
 
@@ -292,10 +300,10 @@ def test_create_requires_user_allowed_and_readable_area(db, club):
 def test_update_widening_needs_step_up_narrowing_not(db, club):
     created = _create(db, _user(db, club["anna"]), {"protocols": {}, "photos": {}})
     stale = _user(db, club["anna"], fresh=False)
-    narrowed = routes.update_my_connection(created["id"], routes.ConnectionUpdate(config={"protocols": {}}), db, stale)
+    narrowed = routes.update_my_connection(created["id"], routes.ConnectionUpdate(config=explicit_legacy({"protocols": {}})), db, stale)
     assert narrowed["config"]["photos"] is None
     with pytest.raises(HTTPException) as exc:
-        routes.update_my_connection(created["id"], routes.ConnectionUpdate(config={"protocols": {"mask_names": False}}), db, stale)
+        routes.update_my_connection(created["id"], routes.ConnectionUpdate(config=explicit_legacy({"protocols": {"mask_names": False}})), db, stale)
     assert exc.value.detail["code"] == "step_up_required"
     # Fremde Verbindung: 404
     other = _user(db, club["admin"])
@@ -305,10 +313,65 @@ def test_update_widening_needs_step_up_narrowing_not(db, club):
 
 
 def test_preview_counts_and_masked_sample(db, club):
-    preview = routes.preview_my_connection(routes.PreviewRequest(config={"protocols": {}, "photos": {}}), db, _user(db, club["anna"]))
+    preview = routes.preview_my_connection(routes.PreviewRequest(config=explicit_legacy({"protocols": {}, "photos": {}})), db, _user(db, club["anna"]))
     assert preview["counts"]["protocols"] == 2  # zwei abgeschlossene, kein Entwurf
     assert preview["counts"]["photos"] == 2  # nur eigene Galerie, ohne Fremdfoto
     assert "Anna" not in preview["sample"]["markdown"]
+
+
+def test_preview_counts_only_skips_sample_and_albums(db, club):
+    """1.11 Live-Vorschau: nur Zahlen (dieselbe Policy), kein Beispielprotokoll, keine Albenzählung."""
+    anna = _user(db, club["anna"])
+    full = routes.preview_my_connection(routes.PreviewRequest(config=explicit_legacy({"protocols": {}, "photos": {}})), db, anna)
+    live = routes.preview_my_connection(routes.PreviewRequest(config=explicit_legacy({"protocols": {}, "photos": {}}), counts_only=True), db, anna)
+    assert live["sample"] is None and "photo_albums" not in live["counts"]
+    assert live["counts"]["protocols"] == full["counts"]["protocols"] == 2
+    assert live["counts"]["photos"] == full["counts"]["photos"]
+    # Gleiche Grenzen wie beim Anlegen: Leser ohne photos.read bekommt keine Fotozahl
+    with pytest.raises(HTTPException) as denied:
+        routes.preview_my_connection(routes.PreviewRequest(config=explicit_legacy({"photos": {}}), counts_only=True), db, _user(db, club["reader"]))
+    assert denied.value.detail["code"] == "claude_area_not_allowed"
+    # Unbekannte Felder abgelehnt (extra=forbid)
+    with pytest.raises(ValueError):
+        routes.PreviewRequest(config=explicit_legacy({"protocols": {}}), counts_only=True, sample=True)
+
+
+def test_preview_counts_only_rate_limited(db, club, monkeypatch):
+    calls: list[tuple[str, int]] = []
+    monkeypatch.setattr(routes, "enforce_rate_limit", lambda key, limit, period_seconds: calls.append((key.split(":")[0], limit)))
+    anna = _user(db, club["anna"])
+    routes.preview_my_connection(routes.PreviewRequest(config=explicit_legacy({"protocols": {}}), counts_only=True), db, anna)
+    routes.preview_my_connection(routes.PreviewRequest(config=explicit_legacy({"protocols": {}})), db, anna)
+    assert calls == [("claude_preview_counts", 90), ("claude_preview", 30)]
+
+
+def test_connection_status_own_only(db, club, monkeypatch):
+    """Assistent wartet auf Claude: schlanker Zustand nur der eigenen Verbindung, mit Rate-Limit."""
+    calls: list[str] = []
+    monkeypatch.setattr(routes, "enforce_rate_limit", lambda key, limit, period_seconds: calls.append(key))
+    anna = _user(db, club["anna"])
+    created = _create(db, anna, {"protocols": {}})
+    status = routes.get_my_connection_status(created["id"], db, anna)
+    assert status["status"] == "pending" and status["effective_status"] == "pending"
+    assert status["pending_until"] is not None and status["authorized_at"] is None
+    assert set(status) == {"id", "status", "effective_status", "restriction_reasons", "pending_until", "authorized_at", "expires_at", "client_host"}
+    assert calls == [f"claude_status:{club['anna'].id}"]
+    # Nach der Zustimmung (Token-Ausgabe setzt active + authorized_at)
+    row = db.scalar(select(ClaudeConnection).where(ClaudeConnection.public_id == created["id"]))
+    row.status = "active"
+    row.authorized_at = datetime.now(UTC)
+    row.client_host = "claude.ai"
+    db.flush()
+    active = routes.get_my_connection_status(created["id"], db, anna)
+    assert active["status"] == "active" and active["effective_status"] == "active" and active["client_host"] == "claude.ai"
+    # Fremde Person im selben Verein und fremder Mandant: 404 wie unbekannt
+    for other in (club["admin"], club["stranger"]):
+        with pytest.raises(HTTPException) as foreign:
+            routes.get_my_connection_status(created["id"], db, _user(db, other))
+        assert foreign.value.status_code == 404
+    with pytest.raises(HTTPException) as unknown:
+        routes.get_my_connection_status(uuid.uuid4(), db, anna)
+    assert unknown.value.status_code == 404
 
 
 def test_revoke_records_erasure_journal(db, club):

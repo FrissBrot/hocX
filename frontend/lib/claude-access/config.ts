@@ -20,23 +20,23 @@ import {
 
 /** Namensmaskierung Standard an (Entscheid 5). */
 export function defaultProtocolFilter(): ProtocolFilter {
-  return { template_ids: [], date_from: null, date_to: null, mask_names: true };
+  return { template_ids: [], all_templates: false, date_from: null, date_to: null, mask_names: true };
 }
 
 export function defaultPhotoFilter(): PhotoFilter {
-  return { album_ids: [], file_ids: [], sources: [], tags_any: [], date_from: null, date_to: null, allow_originals: false, exclude_cloud_imports: true };
+  return { album_ids: [], file_ids: [], all_photos: false, sources: [], tags_any: [], date_from: null, date_to: null, allow_originals: false, exclude_cloud_imports: true };
 }
 
 export function defaultTodoFilter(): TodoFilter {
-  return { only_mine: false, only_open: true, tags_any: [], mask_names: true };
+  return { only_mine: false, only_open: true, tags_any: [], all_todos: false, mask_names: true };
 }
 
 export function defaultEventFilter(): EventFilter {
-  return { date_from: null, date_to: null, tags_any: [], mask_names: true };
+  return { date_from: null, date_to: null, tags_any: [], all_events: false, mask_names: true };
 }
 
 export function defaultFileFilter(): FileFilter {
-  return { sources: [], tags_any: [], file_ids: [], date_from: null, date_to: null, mask_names: true, exclude_cloud_imports: true };
+  return { sources: [], tags_any: [], file_ids: [], all_files: false, date_from: null, date_to: null, mask_names: true, exclude_cloud_imports: true };
 }
 
 /** Abgaben: keine Vorauswahl - mindestens ein Auftrag muss gewählt werden (Plan 3). */
@@ -114,7 +114,37 @@ export function photoFilterIsEmpty(filter: PhotoFilter): boolean {
   );
 }
 
-export type ConfigProblem = "no_area" | "protocols_range" | "photos_range" | "events_range" | "files_range" | "submissions_none";
+export type ConfigProblem =
+  | "no_area"
+  | "protocols_range"
+  | "photos_range"
+  | "events_range"
+  | "files_range"
+  | "submissions_none"
+  | `${Exclude<ClaudeArea, "submissions">}_no_release`;
+
+/**
+ * 1.11, Standard «nichts»: gibt der Bereich etwas frei? Nur eine ausdrückliche Auswahl (Vorlagen,
+ * Alben/Einzelfotos, «nur meine»/Tags, Termin-Tags, einzelne Dateien, gewählte Abgaben) oder
+ * «alle …». Quelle, Tags (bei Fotos/Dateien) und Zeitraum grenzen nur ein. Gleiche Regel wie
+ * `has_release` im Backend (config_schema.py).
+ */
+export function areaHasRelease(config: ClaudeConnectionConfig, area: ClaudeArea): boolean {
+  switch (area) {
+    case "protocols":
+      return Boolean(config.protocols && (config.protocols.all_templates || config.protocols.template_ids.length > 0));
+    case "photos":
+      return Boolean(config.photos && (config.photos.all_photos || config.photos.album_ids.length > 0 || config.photos.file_ids.length > 0));
+    case "todos":
+      return Boolean(config.todos && (config.todos.all_todos || config.todos.only_mine || config.todos.tags_any.length > 0));
+    case "events":
+      return Boolean(config.events && (config.events.all_events || config.events.tags_any.length > 0));
+    case "files":
+      return Boolean(config.files && (config.files.all_files || config.files.file_ids.length > 0));
+    case "submissions":
+      return Boolean(config.submissions && config.submissions.assignment_ids.length > 0);
+  }
+}
 
 /** Prüft die Konfiguration vor dem Speichern (das Backend prüft dasselbe mit extra="forbid"). */
 export function configProblems(config: ClaudeConnectionConfig): ConfigProblem[] {
@@ -129,6 +159,9 @@ export function configProblems(config: ClaudeConnectionConfig): ConfigProblem[] 
   const d = config.files;
   if (d?.date_from && d.date_to && d.date_from > d.date_to) problems.push("files_range");
   if (config.submissions && config.submissions.assignment_ids.length === 0) problems.push("submissions_none");
+  for (const area of ["protocols", "photos", "todos", "events", "files"] as const) {
+    if (config[area] && !areaHasRelease(config, area)) problems.push(`${area}_no_release`);
+  }
   return problems;
 }
 
@@ -190,6 +223,7 @@ export function summaryFromConfig(
     const p = config.protocols;
     summary.protocols = {
       templates: known(p.template_ids.map((id) => nameOf(options?.templates, id))),
+      all_templates: p.all_templates,
       date_from: p.date_from,
       date_to: p.date_to,
       mask_names: p.mask_names,
@@ -199,6 +233,7 @@ export function summaryFromConfig(
     const f = config.photos;
     summary.photos = {
       albums: known(f.album_ids.map((id) => nameOf(options?.albums, id))),
+      all_photos: f.all_photos,
       selected_photo_count: f.file_ids.length,
       sources: f.sources,
       tags_any: f.tags_any,
@@ -209,16 +244,17 @@ export function summaryFromConfig(
     };
   }
   if (config.todos) {
-    const { only_mine, only_open, tags_any, mask_names } = config.todos;
-    summary.todos = { only_mine, only_open, tags_any, mask_names };
+    const { all_todos, only_mine, only_open, tags_any, mask_names } = config.todos;
+    summary.todos = { all_todos, only_mine, only_open, tags_any, mask_names };
   }
   if (config.events) {
-    const { date_from, date_to, tags_any, mask_names } = config.events;
-    summary.events = { date_from, date_to, tags_any, mask_names };
+    const { all_events, date_from, date_to, tags_any, mask_names } = config.events;
+    summary.events = { all_events, date_from, date_to, tags_any, mask_names };
   }
   if (config.files) {
     const d = config.files;
     summary.files = {
+      all_files: d.all_files,
       sources: d.sources,
       tags_any: d.tags_any,
       selected_file_count: d.file_ids.length,

@@ -3,7 +3,7 @@
 import type { Route } from "next";
 import { withNameUpdate } from "@/lib/utils/display-name";
 
-import { ChangeEvent, FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
@@ -17,7 +17,7 @@ import { Modal, ModalSaveForm } from "@/components/ui/modal";
 import { SearchInput } from "@/components/ui/search-input";
 import { Select } from "@/components/ui/select";
 import { useOpenRequest } from "@/lib/search/handoff";
-import { browserApiFetch, LONG_RUNNING_TIMEOUT_MS } from "@/lib/api/client";
+import { browserApiFetch } from "@/lib/api/client";
 import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
 import { useInfiniteScroll } from "@/lib/hooks/use-infinite-scroll";
@@ -26,10 +26,8 @@ import { swissDateToday } from "@/lib/utils/participant-membership";
 import { roleName } from "@/lib/permissions";
 import type { FineTariffGroup, ParticipantBulkResult, ParticipantSummary, RoleRead, RoleRef, TemplateSummary } from "@/types/api";
 import { avatarTone, participantInitials } from "@/lib/utils/avatar";
-import { CSV_TEMPLATE, CsvPreview, parseParticipantCsv } from "@/lib/utils/participant-csv";
+import { ParticipantImportDialog, type ParticipantImportResult } from "@/components/participants/participant-import-dialog";
 import { apiErrorMessage } from "@/lib/api/error-message";
-import { HelpPopover } from "@/components/ui/help-popover";
-import { StatusBanner } from "@/components/ui/status-banner";
 import { defaultRoleIds } from "@/components/users/user-form-shared";
 
 // Alle Personen auf einmal laden (wie die Auswahllisten, Obergrenze der Route 2000): Suche, Tabs
@@ -37,16 +35,6 @@ import { defaultRoleIds } from "@/components/users/user-form-shared";
 // «Mehr laden» weiter.
 const PAGE_SIZE = 2000;
 
-type ImportResult = { imported: ParticipantSummary[]; duplicates: string[]; errors: string[] };
-
-function downloadCsvTemplate() {
-  const url = URL.createObjectURL(new Blob([CSV_TEMPLATE], { type: "text/csv;charset=utf-8" }));
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = "hocx-mitglieder-vorlage.csv"; // i18n-ok: Dateiname
-  link.click();
-  URL.revokeObjectURL(url);
-}
 
 export type MemberListPermissions = {
   // Login/Rollen ändern, einladen (access.manage)
@@ -152,7 +140,6 @@ export function ParticipantManager({ initialParticipants, templates, tenantId, r
   // Versand eingerichtet, aber gestört (Backend notifications/delivery_status.py): nur ein Hinweis -
   // Einladungen bleiben möglich und gehen raus, sobald der Versand wieder funktioniert.
   const [mailDisturbed, setMailDisturbed] = useState(false);
-  const csvInputRef = useRef<HTMLInputElement>(null);
   const [newMember, setNewMember] = useState<NewMemberForm | null>(null);
   const [creating, setCreating] = useState(false);
   const [selectedParticipantIds, setSelectedParticipantIds] = useState<string[]>([]);
@@ -161,9 +148,8 @@ export function ParticipantManager({ initialParticipants, templates, tenantId, r
   const [bulkRoleId, setBulkRoleId] = useState("");
   const [bulkRolesMode, setBulkRolesMode] = useState<"add" | "remove">("add");
   const [bulkBusy, setBulkBusy] = useState(false);
-  const [csvPreview, setCsvPreview] = useState<(CsvPreview & { file: File }) | null>(null);
-  const [importResult, setImportResult] = useState<ImportResult | null>(null);
-  const [importing, setImporting] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
+  const [importResult, setImportResult] = useState<ParticipantImportResult | null>(null);
 
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("asc");
   const [hasMore, setHasMore] = useState(initialParticipants.length === PAGE_SIZE);
@@ -400,38 +386,6 @@ export function ParticipantManager({ initialParticipants, templates, tenantId, r
     }
   }
 
-  async function handleCsvFileSelected(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    event.target.value = "";
-    if (!file) return;
-    const text = await file.text();
-    setCsvPreview({ ...parseParticipantCsv(text), file });
-  }
-
-  async function confirmCsvImport() {
-    if (!csvPreview) return;
-    setImporting(true);
-    try {
-      const body = new FormData();
-      body.append("file", csvPreview.file);
-      const result = await browserApiFetch<ImportResult>("/api/participants/import-csv", {
-        method: "POST",
-        body,
-        timeoutMs: LONG_RUNNING_TIMEOUT_MS,
-      });
-      setCsvPreview(null);
-      setImportResult(result);
-      await reloadAll();
-    } catch (error) {
-      showToast(apiErrorMessage(error, tCommon, "csvImportErrors", t("toasts.csvImportFailed")), "error");
-      // Keeps the preview open on failure (audit F9, 2026-08-16) - a transient error
-      // (network blip, brief server hiccup) shouldn't force re-selecting the file just to
-      // retry the same import.
-    } finally {
-      setImporting(false);
-    }
-  }
-
   const hasNoParticipants = participants.length === 0 && !hasMore;
   const openCreate = () => setNewMember(emptyNewMember(roles));
   const selectionCount = selectedParticipantIds.length;
@@ -445,9 +399,9 @@ export function ParticipantManager({ initialParticipants, templates, tenantId, r
         </div>
         {hasNoParticipants ? null : (
         <div className="table-toolbar-actions">
-          <button type="button" className="button-secondary participant-header-button" onClick={() => csvInputRef.current?.click()}>
+          <button type="button" className="button-secondary participant-header-button" onClick={() => setImportOpen(true)}>
             <ActionIcon name="upload" />
-            {t("csvImport")}
+            {t("importButton")}
           </button>
           <button type="button" className="button-primary participant-header-button" onClick={openCreate}>
             <ActionIcon name="add" />
@@ -455,7 +409,6 @@ export function ParticipantManager({ initialParticipants, templates, tenantId, r
           </button>
         </div>
         )}
-        <input ref={csvInputRef} type="file" accept=".csv,text/csv" onChange={(e) => void handleCsvFileSelected(e)} hidden />
       </div>
 
       {hasNoParticipants ? (
@@ -467,7 +420,7 @@ export function ParticipantManager({ initialParticipants, templates, tenantId, r
               <button type="button" className="button-primary" onClick={openCreate}>
                 {t("emptyState.addParticipant")}
               </button>
-              <button type="button" className="button-secondary participant-header-button" onClick={() => csvInputRef.current?.click()}>
+              <button type="button" className="button-secondary participant-header-button" onClick={() => setImportOpen(true)}>
                 {t("emptyState.importList")}
               </button>
             </>
@@ -602,6 +555,7 @@ export function ParticipantManager({ initialParticipants, templates, tenantId, r
                   {membership.label}
                 </span>
                 {participant.is_active ? null : <> <Badge variant="neutral">{t("statusInactive")}</Badge></>}
+                {participant.external_source ? <> <Badge variant="info">{t(`externalSource.${participant.external_source}`)}</Badge></> : null}
               </td>
               <td>
                 {/* Ausgetretene können sich nicht mehr anmelden (Backend: AppUser.has_left): nur «Login gesperrt»,
@@ -639,39 +593,16 @@ export function ParticipantManager({ initialParticipants, templates, tenantId, r
         </div>
       )}
 
-      {/* CSV preview modal */}
-      <Modal
-        open={csvPreview !== null}
-        onClose={() => setCsvPreview(null)}
-        title={t("csvPreview.title")}
-        description={t("csvPreview.description", { count: csvPreview?.rows.length ?? 0 })}
-      >
-        <div className="grid">
-          <p className="field-help">
-            {t("csvPreview.columns")}{" "}
-            <HelpPopover topic={t("csvImport")} docs={{ page: "mitglieder", anchor: "import" }}>{t("csvPreview.help")}</HelpPopover>
-          </p>
-          {csvPreview && csvPreview.rows.length === 0 ? <StatusBanner tone="error" message={t("csvPreview.noRows")} /> : null}
-          {csvPreview?.rows.length && csvPreview.missingEmailColumn ? <StatusBanner tone="neutral" message={t("csvPreview.noEmailColumn")} /> : null}
-          <DataTable emptyMessage={t("csvPreview.empty")} columns={[t("csvPreview.displayName"), t("columns.firstName"), t("columns.lastName"), t("columns.email")]}>
-            {(csvPreview?.rows ?? []).map((row, i) => (
-              <tr key={i}>
-                <td><strong>{row.display_name}</strong></td>
-                <td>{row.first_name ?? <span className="muted">—</span>}</td>
-                <td>{row.last_name ?? <span className="muted">—</span>}</td>
-                <td>{row.email ?? <span className="muted">—</span>}</td>
-              </tr>
-            ))}
-          </DataTable>
-          <div className="modal-actions">
-            <button type="button" className="button-ghost" onClick={() => setCsvPreview(null)}>{t("csvPreview.cancel")}</button>
-            <button type="button" className="button-secondary" onClick={downloadCsvTemplate}>{t("csvPreview.template")}</button>
-            <button type="button" className="button-primary" onClick={() => void confirmCsvImport()} disabled={importing || !csvPreview?.rows.length}>
-              {importing ? t("csvPreview.importing") : t("csvPreview.importEntries", { count: csvPreview?.rows.length ?? 0 })}
-            </button>
-          </div>
-        </div>
-      </Modal>
+      {/* Import aus CSV/Excel mit Spaltenzuordnung (components/import/column-mapping-modal.tsx) */}
+      <ParticipantImportDialog
+        open={importOpen}
+        onClose={() => setImportOpen(false)}
+        onImported={async (result) => {
+          setImportOpen(false);
+          setImportResult(result);
+          await reloadAll();
+        }}
+      />
 
       {/* Import result modal */}
       <Modal
@@ -688,6 +619,9 @@ export function ParticipantManager({ initialParticipants, templates, tenantId, r
                 <Badge variant="warning">{t("importResult.duplicatesSkipped", { count: importResult.duplicates.length })}</Badge>
               )}
               {importResult.errors.length > 0 && <Badge variant="danger">{t("importResult.errorsCount", { count: importResult.errors.length })}</Badge>}
+              {(importResult.skipped?.length ?? 0) > 0 && (
+                <Badge variant="neutral">{t("importResult.skippedNoName", { count: importResult.skipped?.length ?? 0 })}</Badge>
+              )}
             </div>
             {importResult.duplicates.length > 0 && (
               <div>

@@ -5,11 +5,10 @@ import { render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { locales } from "@/i18n/locale-config.generated";
-import { WEBSITE_RELEASES } from "@/lib/website/releases";
 import type { PublicCustomer, PublicCustomerCount, PublicPlan, PublicPlanComparison } from "@/types/api";
 
-// Landing Page v2: jede Sprache ohne fehlende Schlüssel; Preise, Abos, «enthalten ab», Kunden und
-// Anzahl kommen aus den (gemockten) öffentlichen Endpunkten, Neuigkeiten aus website/content.
+// Landing Page v3: jede Sprache ohne fehlende Schlüssel; Preise, Abos, «enthalten ab», Kunden und
+// Anzahl kommen aus den (gemockten) öffentlichen Endpunkten.
 
 const state = vi.hoisted(() => ({
   locale: "de",
@@ -82,9 +81,9 @@ describe("WebsitePage", () => {
     state.comparison = {
       plans: [
         plan("Klein", { price_monthly_rp: 900, price_yearly_rp: 9000 }),
-        plan("Gross", { price_monthly_rp: 2900, price_yearly_rp: 29000, is_featured: true, features: [{ code: "abgabebox", name: "Abgabebox" }, { code: "custom_roles", name: "Eigene Rollen" }] }),
+        plan("Gross", { price_monthly_rp: 2900, price_yearly_rp: 29000, is_featured: true, features: [{ code: "abgabebox", name: "Abgabebox" }, { code: "task_packages", name: "Aufgabenpakete" }] }),
       ],
-      // custom_domain fehlt: weder in einem Abo noch einzeln buchbar
+      // Kasse nur einzeln buchbar; Claude, Pendenzen-Bussen, Fotos teilen und Design gar nicht
       features: [{ code: "finance", name: "Finanzen", description: null, module: "finance", standalone_price_monthly_rp: 500 }],
     };
     render(await WebsitePage());
@@ -93,11 +92,37 @@ describe("WebsitePage", () => {
     expect(within(pricing).getByRole("heading", { name: "Klein" })).toBeVisible();
     expect(within(pricing).getByText("CHF 90.–")).toBeVisible(); // jährlich ist vorgewählt
     expect(within(pricing).queryByText(/Speicher lässt sich als Paket/)).toBeNull();
+    expect(within(pricing).getByText(/zählen nur Personen mit Login/)).toBeVisible();
 
-    // Rollen nur ab «Gross», Kasse nur einzeln, eigene Domain gar nicht (nicht buchbar)
-    expect(screen.getAllByText("Enthalten ab Gross").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Als Zusatz buchbar").length).toBeGreaterThan(0);
-    expect(screen.queryByText("Eigene Domain")).toBeNull();
+    // Abgabebox-Reiter ab «Gross», Kasse als Zusatz, Claude gar nicht (weder Hinweis noch Abschnitt)
+    expect(screen.getByRole("tab", { name: "Abgabebox" })).toBeVisible();
+    const everyday = document.getElementById("mehr") as HTMLElement;
+    expect(within(everyday).getByText("Als Zusatz buchbar")).toBeVisible();
+    expect(within(everyday).getByText("Bussen für Absenzen, nach Ihrem Tarif")).toBeVisible();
+    expect(document.getElementById("claude")).toBeNull();
+    expect(screen.queryByText("Fragen Sie Ihre Protokolle mit Claude")).toBeNull();
+  });
+
+  it("ohne Abgabebox im Katalog fehlt der Reiter, mit Claude erscheint der Abschnitt", async () => {
+    state.comparison = {
+      plans: [plan("Basis", { features: [{ code: "claude_access", name: "Claude" }, { code: "finance", name: "Finanzen" }, { code: "todo_fines", name: "Bussen" }] })],
+      features: [],
+    };
+    render(await WebsitePage());
+    expect(screen.queryByRole("tab", { name: "Abgabebox" })).toBeNull();
+    expect(document.getElementById("claude")).not.toBeNull();
+    expect(screen.getByText(/liegengebliebene Pendenzen, nach Ihrem Tarif/)).toBeVisible();
+  });
+
+  it("Hero zeigt die Neuheit der letzten Version, FAQ nennt Mitgliederlimit und Kinderfotos", async () => {
+    const { WEBSITE_RELEASES, featureVersionLabel } = await import("@/lib/website/releases");
+    render(await WebsitePage());
+    const latest = WEBSITE_RELEASES[0];
+    const badge = screen.getByRole("link", { name: new RegExp(featureVersionLabel(latest.version).replaceAll(".", "\\.")) });
+    expect(badge).toHaveAttribute("href", `/website/changes#v${latest.version.replaceAll(".", "-")}`);
+    expect(badge.textContent).toContain(latest.title.de);
+    expect(screen.getByText("Zählen alle Mitglieder zum Benutzerlimit?")).toBeVisible();
+    expect(screen.getByText("Wie schützt hocX Fotos von Kindern?")).toBeVisible();
   });
 
   it("nennt nur freigegebene Kunden und sonst die gerundete Anzahl", async () => {
@@ -109,14 +134,29 @@ describe("WebsitePage", () => {
     expect(within(customers).getByText("Über 40 Organisationen arbeiten mit hocX.")).toBeVisible();
   });
 
-  it("zeigt die Neuigkeiten der letzten Feature-Version und Hosting aus der Datenschutzerklärung", async () => {
+  it("Aufbau wie im Design v3: Fakten, Warum hocX, Im Alltag, Sicherheit mit beigezogenen Dienstleistern", async () => {
     render(await WebsitePage());
-    const latest = WEBSITE_RELEASES[0];
-    const news = document.getElementById("neu") as HTMLElement;
-    expect(within(news).getByText(`Neu in hocX ${latest.version.replace(/\.0$/, "")}`)).toBeVisible();
-    expect(within(news).getByText(latest.items[0].title.de as string)).toBeVisible();
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Von der Sitzung zum fertigen Protokoll. Ohne Nacharbeit.");
+    const facts = screen.getByRole("region", { name: "Auf einen Blick" });
+    expect(within(facts).getByText(`In ${locales.length} Sprachen`)).toBeVisible();
+    expect(screen.getByRole("img", { name: /^Heute: Protokoll in Word/ })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Mit hocX" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Und vieles mehr, in jedem Abo." })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Ihre Daten gehören Ihnen." })).toBeVisible();
+    expect(screen.getAllByRole("link", { name: "Beigezogene Dienstleister" }).length).toBe(2); // Sicherheit und Fusszeile
+    expect(screen.queryByText(/Unterauftragsbearbeiter/)).toBeNull();
+    // Abschnitte in der Reihenfolge des Designs
+    const ids = [...document.querySelectorAll("main section[id]")].map((section) => section.id);
+    expect(ids).toEqual(["ablauf", "warum", "preise", "produkt", "mehr", "fuer-wen", "sicherheit"]);
+    // Die Liste der Neuigkeiten steht nicht mehr auf der Startseite
+    expect(document.getElementById("neu")).toBeNull();
+  });
+
+  it("nennt den Hosting-Satz der Datenschutzerklärung in den Fragen", async () => {
+    render(await WebsitePage());
     const legal = loadMessages("de").legal as { privacy: { sections: { recipients: { list1: { hosting: string } } } } };
-    expect(screen.getAllByText(legal.privacy.sections.recipients.list1.hosting).length).toBeGreaterThan(0);
+    const hosting = legal.privacy.sections.recipients.list1.hosting;
+    expect(document.body.textContent).toContain(hosting);
   });
 
   it("beantwortet Kündigung und Preise wörtlich aus den Nutzungsbedingungen, die Datensicherung ohne Werkzeugnamen", async () => {
@@ -130,10 +170,9 @@ describe("WebsitePage", () => {
     const text = document.body.textContent ?? "";
     expect(screen.getByText("Verschlüsselte Backups")).toBeVisible();
     // Einheitliche Standortangabe, keine Verbandsnamen, Benutzerlimit zählt nur Logins
-    expect(screen.getAllByText(/Server und Backups in der EU/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Server in der EU").length).toBeGreaterThan(0);
+    expect(screen.getByText("Server und Backups stehen in der EU.")).toBeVisible();
     expect(text).not.toMatch(/Jubla|Pfadi|Deutschland|Server in Europa/);
-    expect(screen.getAllByText(/zählen nur Personen mit Login/).length).toBeGreaterThan(0);
-    expect(screen.getByText("Per Tastatur bedienbar")).toBeVisible();
     // Verkaufsseite in Alltagssprache: keine Werkzeug- oder Fachbegriffe
     for (const term of ["Borg", "AES", "Storage Box", "ClamAV", "S3", "WebDAV", "CalDAV", "MCP", "GPS", "RLS", "SHA-256"]) expect(text).not.toContain(term);
   });
@@ -142,14 +181,12 @@ describe("WebsitePage", () => {
     const first = render(await WebsitePage());
     expect(screen.queryByRole("link", { name: "Statusseite" })).toBeNull();
     expect(screen.queryByRole("link", { name: "Echtheit prüfen" })).toBeNull();
-    expect(screen.queryByRole("link", { name: "Prüfseite öffnen →" })).toBeNull();
     first.unmount();
     vi.stubEnv("HOCX_STATUS_PAGE_URL", "https://status.example.test");
     vi.stubEnv("DOCUMENT_VERIFY_BASE_URL", "https://pruefen.example.test/verify");
     render(await WebsitePage());
     expect(screen.getByRole("link", { name: "Statusseite" })).toHaveAttribute("href", "https://status.example.test");
     expect(screen.getByRole("link", { name: "Echtheit prüfen" })).toHaveAttribute("href", "https://pruefen.example.test/verify");
-    expect(screen.getByRole("link", { name: "Prüfseite öffnen →" })).toHaveAttribute("href", "https://pruefen.example.test/verify");
     vi.unstubAllEnvs();
   });
 });

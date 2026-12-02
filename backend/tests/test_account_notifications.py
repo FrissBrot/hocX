@@ -163,9 +163,9 @@ def test_security_notices_are_mandatory_and_sent(db, club, sent):
     anna = club["anna"]
     actor = make_current_user(club["tenant"].id, role="admin", user_id=anna.id)
     UserService().change_own_password(db, actor, UserPasswordChange(current_password="correct horse battery staple", new_password=PASSWORD))
-    # Die Kategorie «account» steht nicht in den Einstellungen und lässt sich nicht abschalten
-    categories = [p.category for p in notification_preferences.read(db, anna.id, club["tenant"].id).preferences]
-    assert "account" not in categories and "exports" in categories
+    # Die Kategorie «account» lässt sich per Mail nicht abschalten (1.11: nur «In hocX» wählbar)
+    preferences = {p.category: p for p in notification_preferences.read(db, anna.id, club["tenant"].id).preferences}
+    assert preferences["account"].mail_locked and preferences["account"].enabled and "exports" in preferences
     assert dispatch.preference_enabled(db, anna.id, "account")
     _deliver(db)
     assert len(sent) == 1 and "Sicherheitshinweis" in sent[0].subject

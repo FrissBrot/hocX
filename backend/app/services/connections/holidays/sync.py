@@ -26,9 +26,8 @@ from datetime import UTC, date, datetime, timedelta
 from sqlalchemy import exists, func, select
 from sqlalchemy.orm import Session
 
-from app.core.locale_config_generated import DEFAULT_LOCALE
 from app.models.connection_entities import IntegrationConnection, IntegrationEventLink, IntegrationSource
-from app.models.entities import Event, EventCategory, EventCycle, GalleryImage, Protocol, ProtocolTodo, SubmissionUpload, Template, Tenant
+from app.models.entities import Event, EventCategory, EventCycle, GalleryImage, Protocol, ProtocolTodo, SubmissionUpload, Template
 from app.services.audit_service import AuditService
 from app.services.cloud_import.http import ProviderError
 from app.services.connections import history, providers
@@ -81,11 +80,13 @@ def _provider_for(connection: IntegrationConnection) -> OpenHolidaysProvider:
 
 
 def language_for(db: Session, tenant_id: int, config: HolidayConfig) -> str:
-    """Namen in der Vereinssprache: Einstellung der Verbindung, sonst Dokumentsprache des Vereins."""
+    """Namen in der Vereinssprache: Einstellung der Verbindung, sonst Dokumentsprache des Vereins,
+    sonst Vereinssprache (services/tenant_locale.py)."""
     if config.language:
         return config.language
-    tenant = db.get(Tenant, tenant_id)
-    return (tenant.document_language if tenant is not None else None) or DEFAULT_LOCALE
+    from app.services.tenant_locale import document_language_for
+
+    return document_language_for(db, tenant_id)
 
 
 # --- Abrufen ------------------------------------------------------------------------------------

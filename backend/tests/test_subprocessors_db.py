@@ -34,6 +34,7 @@ def _empty_list(db):
     db.execute(text("DELETE FROM subprocessor"))
     db.execute(text("UPDATE subprocessor_list_state SET changed_at = NULL, notified_at = NULL, notified_by_admin_id = NULL"))
     db.execute(text("DELETE FROM notification WHERE kind = 'platform.subprocessors_changed'"))
+    db.execute(text("DELETE FROM subprocessor_notice"))
     db.flush()
 
 
@@ -135,7 +136,8 @@ def test_inform_sends_to_exactly_the_settings_managers_with_date_and_text(db, mo
         {"ids": [admin_a.id, admin_b.id, writer.id, reader.id, inactive.id]},
     ).all()
     assert sorted((row.tenant_id, row.recipient_id) for row in rows) == sorted([(first.id, admin_a.id), (second.id, admin_b.id)])
-    assert all(row.payload == {"effective_date": "2027-02-01", "message": "Wechsel des Hosting-Anbieters"} for row in rows)
+    notice_id = db.scalar(text("SELECT public_id::text FROM subprocessor_notice ORDER BY id DESC LIMIT 1"))
+    assert all(row.payload == {"effective_date": "2027-02-01", "message": "Wechsel des Hosting-Anbieters", "notice_id": notice_id} for row in rows)
     assert preview.notice_pending is True and preview.recipients == result.recipients and preview.tenants == result.tenants
     assert result.notice_pending is False and result.notified_at is not None
     assert system_health_service._check_subprocessor_notice(db).status == "ok"
@@ -185,3 +187,137 @@ def test_public_listing_is_rate_limited(db, monkeypatch):
     _public(db)
 
     assert calls == [("public-subprocessors", public_catalog.SUBPROCESSORS_LIMIT_PER_MINUTE)]
+
+
+# ── Änderungen seit der letzten Mitteilung (1.11, Migration 0545) ─────────────────────────
+
+
+def _notify(db, platform, **values):
+    return admin_subprocessors.notify_subprocessors(admin_subprocessors.SubprocessorNotice(**values), db=db, admin=platform)
+
+
+def test_first_notice_ever_lists_every_entry_as_new_and_keeps_a_snapshot(db, monkeypatch):
+    _no_limit(monkeypatch)
+    make_app_user(db, email="sub-first@example.com", tenant_id=make_tenant(db).id, role_code="admin")
+    platform = _admin(db)
+    admin_subprocessors.create_subprocessor(_payload("Erster", sort_order=1), db=db, admin=platform)
+    admin_subprocessors.create_subprocessor(_payload("Zweiter", sort_order=2), db=db, admin=platform)
+
+    preview = admin_subprocessors.preview_subprocessor_notice(db=db)
+    assert preview.changes_basis == "initial" and [(c.status, c.name) for c in preview.changes] == [("new", "Erster"), ("new", "Zweiter")]
+
+    _notify(db, platform, message="Start")
+    record = subprocessor_service.latest_notice(db)
+    assert record.basis == "initial" and record.message == "Start" and record.sent_by_admin_id == platform.admin_id
+    assert [item["name"] for item in record.snapshot] == ["Erster", "Zweiter"]
+    assert admin_subprocessors.preview_subprocessor_notice(db=db).changes == []  # nichts mehr offen
+
+
+def test_next_notice_lists_new_changed_and_hard_deleted_entries(db, monkeypatch):
+    _no_limit(monkeypatch)
+    make_app_user(db, email="sub-diff@example.com", tenant_id=make_tenant(db).id, role_code="admin")
+    platform = _admin(db)
+    listing = admin_subprocessors.create_subprocessor(_payload("Altmail", sort_order=1), db=db, admin=platform)
+    old_id = listing.items[0].id
+    listing = admin_subprocessors.create_subprocessor(_payload("Hosting", sort_order=2), db=db, admin=platform)
+    hosting_id = next(item.id for item in listing.items if item.name == "Hosting")
+    admin_subprocessors.create_subprocessor(_payload("Unverändert", sort_order=3), db=db, admin=platform)
+    _notify(db, platform)
+
+    admin_subprocessors.delete_subprocessor(old_id, db=db, admin=platform)  # hart gelöscht
+    admin_subprocessors.update_subprocessor(hosting_id, admin_subprocessors.SubprocessorUpdate(country="Deutschland und Finnland"), db=db, admin=platform)
+    admin_subprocessors.create_subprocessor(_payload("Neumail", purpose="E-Mail-Versand", sort_order=0), db=db, admin=platform)
+
+    preview = admin_subprocessors.preview_subprocessor_notice(db=db)
+    assert preview.changes_basis == "snapshot"
+    assert [(c.status, c.name) for c in preview.changes] == [("new", "Neumail"), ("changed", "Hosting"), ("removed", "Altmail")]
+    assert preview.changes[1].country == "Deutschland und Finnland" and preview.changes[2].purpose == "Betrieb der Server"
+
+    result = _notify(db, platform, effective_date="2027-03-01")
+    assert result.notice_pending is False
+    logged = db.execute(text("SELECT details_json FROM audit_log WHERE action = 'admin.subprocessor_notice_sent' ORDER BY id DESC LIMIT 1")).scalar_one()
+    assert logged["changes"] == {"new": 1, "changed": 1, "removed": 1}
+
+    # Spätere Änderungen verändern die versandte Mitteilung nicht
+    admin_subprocessors.update_subprocessor(hosting_id, admin_subprocessors.SubprocessorUpdate(country="Schweiz"), db=db, admin=platform)
+    record = subprocessor_service.latest_notice(db)
+    assert [change["status"] for change in record.changes] == ["new", "changed", "removed"]
+    assert next(change for change in record.changes if change["name"] == "Hosting")["country"] == "Deutschland und Finnland"
+
+
+def test_first_notice_after_the_update_uses_timestamps(db, monkeypatch):
+    """Informiert vor 1.11 (kein Snapshot): neu/geändert aus created_at/updated_at gegen notified_at."""
+    _no_limit(monkeypatch)
+    platform = _admin(db)
+    listing = admin_subprocessors.create_subprocessor(_payload("Bestand", sort_order=1), db=db, admin=platform)
+    admin_subprocessors.create_subprocessor(_payload("Unberührt", sort_order=2), db=db, admin=platform)
+    db.execute(text("UPDATE subprocessor SET created_at = now() - interval '2 days', updated_at = now() - interval '2 days'"))
+    db.execute(text("UPDATE subprocessor_list_state SET notified_at = now() - interval '1 day'"))
+    changed_id = next(item.id for item in listing.items if item.name == "Bestand")
+    admin_subprocessors.update_subprocessor(changed_id, admin_subprocessors.SubprocessorUpdate(purpose="Neuer Zweck"), db=db, admin=platform)
+    admin_subprocessors.create_subprocessor(_payload("Ganz neu", sort_order=3), db=db, admin=platform)
+
+    changes = subprocessor_service.pending_changes(db)
+    assert changes.basis == "timestamps"
+    assert [(c["status"], c["name"]) for c in changes.changes] == [("new", "Ganz neu"), ("changed", "Bestand")]
+
+
+def test_popup_and_mail_show_the_changes_of_the_notice(db, monkeypatch):
+    import dataclasses
+
+    from app.api.routes import dpa
+    from app.core.security import RoleSummary
+    from app.models import Notification
+    from app.notifications import platform as platform_notices
+    from tests.factories import make_current_user
+
+    _no_limit(monkeypatch)
+    tenant = make_tenant(db, "Popup Verein")
+    account = make_app_user(db, email="sub-popup@example.com", tenant_id=tenant.id, role_code="admin")
+    user = dataclasses.replace(make_current_user(tenant.id, role="admin", user_id=account.id),
+                               roles=(RoleSummary(public_id=uuid.uuid4(), name=None, system_key="admin"),))
+    platform = _admin(db)
+    admin_subprocessors.create_subprocessor(_payload("Mailversand"), db=db, admin=platform)
+    _notify(db, platform, message="Neu dabei")
+
+    notice = dpa.get_legal_notices(db=db, user=user).subprocessors
+    assert notice is not None and [(c.status, c.name) for c in notice.changes] == [("new", "Mailversand")]
+    assert notice.message == "Neu dabei"
+
+    rows = list(db.scalars(text("SELECT id FROM notification WHERE kind = 'platform.subprocessors_changed' AND recipient_id = :r"), {"r": account.id}))
+    notifications = [db.get(Notification, row_id) for row_id in rows]
+    items = platform_notices.items_for(db, notifications, account.id)
+    assert items[notifications[0].id]["changes"][0]["name"] == "Mailversand"
+
+    # Ältere Benachrichtigung ohne Verweis bzw. mit unbekannter ID: keine Liste, kein Fehler
+    assert platform_notices.notice_changes(db, {"message": "alt"}) == []
+    assert platform_notices.notice_changes(db, {"notice_id": str(uuid.uuid4())}) == []
+    assert platform_notices.notice_changes(db, {"notice_id": "kaputt"}) == []
+
+
+def test_legal_notices_with_changes_still_require_settings_manage(db, monkeypatch):
+    from app.api.routes import dpa
+    from tests.factories import make_current_user
+
+    _no_limit(monkeypatch)
+    tenant = make_tenant(db)
+    make_app_user(db, email="sub-perm-admin@example.com", tenant_id=tenant.id, role_code="admin")
+    writer = make_app_user(db, email="sub-perm-writer@example.com", tenant_id=tenant.id, role_code="writer")
+    platform = _admin(db)
+    admin_subprocessors.create_subprocessor(_payload(), db=db, admin=platform)
+    _notify(db, platform)
+
+    with pytest.raises(HTTPException) as exc_info:
+        dpa.get_legal_notices(db=db, user=make_current_user(tenant.id, role="writer", user_id=writer.id))
+    assert exc_info.value.status_code == 403
+    assert db.scalar(text("SELECT count(*) FROM notification WHERE kind = 'platform.subprocessors_changed' AND recipient_id = :r"), {"r": writer.id}) == 0
+
+
+def test_sent_notices_are_append_only_for_the_runtime_role(db):
+    """Nachweis (Security-Review 1.11): hocx_app darf versandte Mitteilungen lesen und anfügen,
+    aber nicht ändern oder löschen."""
+    rights = {
+        privilege: db.scalar(text("SELECT has_table_privilege('hocx_app', 'subprocessor_notice', :p)"), {"p": privilege})
+        for privilege in ("SELECT", "INSERT", "UPDATE", "DELETE", "TRUNCATE")
+    }
+    assert rights == {"SELECT": True, "INSERT": True, "UPDATE": False, "DELETE": False, "TRUNCATE": False}

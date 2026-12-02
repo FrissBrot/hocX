@@ -8,7 +8,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useParticipants, useProtocolsByEvent } from "@/components/mobile/mobile-data";
 import { EventDialog } from "@/components/events/event-dialog";
 import { EventDetailSheet } from "@/components/mobile/mobile-event-sheets";
-import { MobileEventRow, useMobileEventUpdate } from "@/components/mobile/mobile-events";
+import { MobileEventRow, useMobileEventUpdate } from "@/components/mobile/mobile-event-row";
 import { MobileStatsCard } from "@/components/mobile/areas/mobile-stats-card";
 import { MobileIcon } from "@/components/mobile/mobile-icons";
 import { useMobileSession } from "@/components/mobile/mobile-shell";
@@ -20,12 +20,13 @@ import { Modal } from "@/components/ui/modal";
 import { fineTypeLabels } from "@/lib/constants/fine-types";
 import { useCycleOptions } from "@/lib/hooks/use-cycle-options";
 import { useTagConfig } from "@/lib/hooks/use-tag-config";
-import type { AttendanceFineListItem, NextSessionInfo, OpenFinesSummary, TodoListItem } from "@/types/api";
+import type { AttendanceFineListItem, NextSessionInfo, OpenFinesSummary, SetupState, TodoListItem } from "@/types/api";
 import { formatMoney } from "@/lib/utils/format";
 
 import { DashboardAccess, dashboardPermissions } from "@/components/dashboard/dashboard-permissions";
 import { useDashboardData } from "@/components/dashboard/use-dashboard-data";
 import { useSessionAttendance } from "@/components/dashboard/use-session-attendance";
+import { SetupCard } from "@/components/setup/setup-card";
 
 const DASHBOARD_TODO_LIMIT = 4;
 const DASHBOARD_EVENT_LIMIT = 3;
@@ -39,6 +40,7 @@ export function MobileDashboard({
   upcomingSessions,
   access,
   hasProtocols,
+  setupState = null,
 }: {
   todos: TodoListItem[];
   fines: AttendanceFineListItem[];
@@ -46,6 +48,8 @@ export function MobileDashboard({
   upcomingSessions: NextSessionInfo[];
   access: DashboardAccess;
   hasProtocols: boolean;
+  /** GET /api/setup, serverseitig vorgeladen (Einrichtungskarte) */
+  setupState?: SetupState | null;
 }) {
   const t = useTranslations("mobile");
   const tDashboard = useTranslations("dashboard");
@@ -102,6 +106,8 @@ export function MobileDashboard({
         <div className="mobile-muted-sm">{dateParts.weekdayLongDayMonth(today, locale)}</div>
         <h1 className="mobile-page-title">{t("dashboard.greeting", { name: firstName })}</h1>
       </div>
+
+      <SetupCard variant="mobile" initialState={setupState} />
 
       {!hasProtocols && !protocol ? (
         <MobileEmpty title={tDashboard("emptyTitle")} hint={t("dashboard.emptyHint")} />

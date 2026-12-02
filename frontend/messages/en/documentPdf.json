@@ -484,7 +484,9 @@
       "protocol_changes": "Protocol changes",
       "dpa_acceptances": "Data processing agreement",
       "claude_connections": "Claude connections",
-      "claude_access_log": "Claude access log"
+      "claude_access_log": "Claude access log",
+      "inbox": "Notifications in hocX",
+      "external_links": "External sources (hitobito)"
     },
     "col": {
       "first_name": "First name",
@@ -575,7 +577,20 @@
       "tool": "Tool",
       "area": "Area",
       "deny_reason": "Reason",
-      "object_count": "Number of objects"
+      "object_count": "Number of objects",
+      "read_at": "Read on",
+      "resolved_at": "Done on",
+      "instance": "Instance",
+      "external_id": "ID in the source",
+      "state": "State",
+      "linked_at": "Linked since",
+      "last_synced_at": "Last synced",
+      "managed_fields": "Fields maintained by the source",
+      "overrides": "Overridden in hocX",
+      "connection": "Connection",
+      "roles": "Roles in the source",
+      "applied_values": "Last applied values",
+      "open_decisions": "Open decisions"
     },
     "file": {
       "workbook": "Data report",
@@ -748,7 +763,8 @@
       "incident": "Security",
       "platform": "Notice from the operator",
       "claude": "Claude access",
-      "integration": "External sources"
+      "integration": "External sources",
+      "setup": "Setup"
     },
     "title": {
       "todosNew": "New to-dos for you",
@@ -768,10 +784,12 @@
       "cloudImportDone": "File import finished",
       "cloudImportFailed": "File import interrupted",
       "incidentNotice": "Suspicious sign-in attempts at {tenant}",
-      "subprocessorsChanged": "Change to the subprocessors",
+      "subprocessorsChanged": "Change to the engaged service providers",
       "dpaPublished": "New version of the data processing agreement",
       "privacyBreach": "Notification of a personal data breach",
-      "integrationPaused": "Connection paused"
+      "integrationPaused": "Connection paused",
+      "setupReminder": "Finish your setup",
+      "setupDesktopLink": "Continue setup on your computer"
     },
     "weekday": {
       "0": "Monday",
@@ -898,8 +916,8 @@
       "accountsOther": "{count} affected accounts"
     },
     "platform": {
-      "subprocessorsSubject": "hocX: change to the subprocessors",
-      "subprocessorsBody": "The operator of hocX informs you of a change to the list of subprocessors. These are the service providers involved in processing the data of {tenant}.",
+      "subprocessorsSubject": "hocX: change to the engaged service providers",
+      "subprocessorsBody": "The operator of hocX informs you of a change to the list of engaged service providers. These are the service providers involved in processing the data of {tenant}.",
       "subprocessorsHint": "You receive this notice because you manage the organisation's settings. Please review the list; if you have objections, contact the operator.",
       "subprocessorsButton": "View list",
       "subprocessorsEffective": "The change applies from {date}.",
@@ -918,7 +936,22 @@
       "breachSubject": "hocX: notification of a personal data breach – {tenant} ({reference})",
       "breachIntro": "As the processor for {tenant}, the operator of hocX is notifying you of a personal data breach (entry {reference}):",
       "breachHint": "You receive this notice because you manage the organisation's settings. Your organisation is the controller of the data and decides on notifications to the authority and to the people concerned.",
-      "dpaChanges": "What's new?"
+      "dpaChanges": "What's new?",
+      "subprocessorsChangesHeading": "What changes · {counts}",
+      "subprocessorsCount": {
+        "newOne": "{count} new",
+        "newOther": "{count} new",
+        "changedOne": "{count} changed",
+        "changedOther": "{count} changed",
+        "removedOne": "{count} removed",
+        "removedOther": "{count} removed"
+      },
+      "subprocessorsStatus": {
+        "new": "New",
+        "changed": "Changed",
+        "removed": "Removed"
+      },
+      "subprocessorsPreviousName": "previously: {name}"
     },
     "claude": {
       "area": {
@@ -1008,6 +1041,16 @@
       "calm": "This happens easily, for example with a mistyped code or when your phone isn't at hand. If it was you, there is nothing to do. Your second factor held the sign-in back.",
       "hint": "Wasn't you? Then change your password and sign out any sessions you don't recognise under «Signed-in devices».",
       "action": "Change password or end sessions"
+    },
+    "setup": {
+      "reminderSubject": "{tenant}: Please finish your setup in hocX",
+      "reminderBodyOne": "{tenant} asks you to finish your setup in hocX. {count} step is still open, it only takes a few minutes.",
+      "reminderBodyOther": "{tenant} asks you to finish your setup in hocX. {count} steps are still open, it only takes a few minutes.",
+      "reminderButton": "Continue setup",
+      "desktopSubject": "{tenant}: continue setup on your computer",
+      "desktopBody": "You requested a link on your phone to continue setting up hocX for {tenant} on your computer.",
+      "desktopButton": "Open on computer",
+      "desktopHint": "Didn't request this link? You can ignore this email; the link only works when you sign in."
     }
   },
   "eventField": {
@@ -1066,6 +1109,38 @@
       "optional": "Optional holiday",
       "bank": "Bank holiday",
       "school": "School holidays"
+    }
+  },
+  "setupPresets": {
+    "leitersitzung": {
+      "name": "Leaders' meeting"
+    },
+    "vorstand": {
+      "name": "Board meeting"
+    },
+    "gv": {
+      "name": "General assembly"
+    },
+    "leer": {
+      "name": "New meeting template"
+    },
+    "items": {
+      "attendance": "Attendance",
+      "lastMinutes": "Minutes of the last meeting",
+      "events": "Dates",
+      "activities": "Review and activities",
+      "todos": "Open tasks",
+      "misc": "Any other business",
+      "announcements": "Announcements",
+      "finances": "Finances",
+      "business": "Business",
+      "welcome": "Welcome",
+      "scrutineers": "Election of vote counters",
+      "annualReport": "Annual report",
+      "accounts": "Annual accounts and audit report",
+      "budget": "Budget and membership fee",
+      "elections": "Elections",
+      "motions": "Motions"
     }
   }
 }

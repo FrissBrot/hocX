@@ -84,7 +84,8 @@
     "descriptionPlaceholder": "Di cosa si tratta?",
     "cancelledToggle": "Appuntamento annullato",
     "formDesktopHint": "Persone, cicli e campi speciali si modificano sul computer.",
-    "program": "Programma"
+    "program": "Programma",
+    "export": "Esporta eventi"
   },
   "todos": {
     "searchPlaceholder": "Cerca attività",
@@ -200,7 +201,7 @@
     "chooseCsv": "Scegli file CSV"
   },
   "cycles": {
-    "fab": "Ciclo",
+    "fab": "Ciclo annuale",
     "deleteHint": "L’eliminazione è possibile solo finché nessun modello è assegnato."
   },
   "users": {

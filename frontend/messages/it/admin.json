@@ -295,14 +295,14 @@
         "problem": "Importazione cloud: il client secret scade o importazioni bloccate"
       },
       "subprocessors": {
-        "title": "Sub-responsabili",
+        "title": "Fornitori incaricati",
         "detail": "{count, number} voci nell'elenco pubblico",
-        "problem": "L'elenco dei sub-responsabili è vuoto"
+        "problem": "L'elenco dei fornitori incaricati è vuoto"
       },
       "subprocessor_notice": {
-        "title": "Sub-responsabili: informazione",
+        "title": "Fornitori incaricati: informazione",
         "detail": "Organizzazioni informate sullo stato attuale dell'elenco",
-        "problem": "Elenco dei sub-responsabili modificato, organizzazioni non ancora informate"
+        "problem": "Elenco dei fornitori incaricati modificato, organizzazioni non ancora informate"
       },
       "video_queue": {
         "title": "Elaborazione video",
@@ -727,7 +727,7 @@
       },
       "camera_serial_backfill": {
         "title": "Completare i codici fotocamera",
-        "description": "Legge il numero di serie della fotocamera dai dati delle foto caricate prima della 1.6 e salva solo un codice cifrato per club, così modelli uguali appaiono separati nella cronologia dei caricamenti. Per organizzazione e a blocchi, riprende dopo un'interruzione."
+        "description": "Legge il numero di serie della fotocamera dai dati delle foto caricate prima della 1.6 e salva solo un codice cifrato per organizzazione, così modelli uguali appaiono separati nella cronologia dei caricamenti. Per organizzazione e a blocchi, riprende dopo un'interruzione."
       },
       "geo_places_update": {
         "title": "Aggiorna dati dei luoghi",
@@ -760,6 +760,18 @@
       "auth_mfa_abandoned": {
         "title": "Registrare gli accessi interrotti",
         "description": "Ogni minuto: registra come evento di sicurezza neutro i ticket di accesso scaduti dopo una password corretta senza secondo fattore (nessun allarme, nessuna e-mail)."
+      },
+      "hitobito_sync": {
+        "title": "Sincronizza i membri da hitobito",
+        "description": "Sincronizza i membri da MiData, Jubla e Cevi (hitobito): nomi, e-mail, entrate e uscite (ogni 6-24 ore per connessione, di default ogni giorno)."
+      },
+      "storage_usage_sample": {
+        "title": "Misurazione spazio",
+        "description": "Misura ogni giorno lo spazio per organizzazione e categoria per andamento e previsione (abbonamento e utilizzo, panoramica spazio)."
+      },
+      "inbox_maintenance": {
+        "title": "Pulire le notifiche nell’app",
+        "description": "Elimina le notifiche nell’app dopo 90 giorni e segna come risolte le voci aperte la cui attività, multa o esportazione non è più attuale (ogni ora)."
       }
     },
     "kpis": {
@@ -2036,14 +2048,16 @@
       "cloud_import_done": "Importazione file completata",
       "cloud_import_failed": "Importazione file interrotta",
       "integration_paused": "Fonte esterna in pausa",
-      "platform_subprocessors_changed": "Sub-responsabili modificati",
+      "platform_subprocessors_changed": "Fornitori incaricati modificati",
       "platform_dpa_published": "Nuova versione del contratto di trattamento dei dati",
       "platform_privacy_breach": "Notifica di una violazione dei dati",
       "claude_connection_created": "Accesso Claude: nuova connessione",
       "claude_connection_widened": "Accesso Claude: connessione ampliata",
       "claude_connection_revoked": "Accesso Claude: connessione revocata",
       "claude_connection_expiring": "Accesso Claude: connessione in scadenza",
-      "claude_daily_limit": "Accesso Claude: limite giornaliero raggiunto"
+      "claude_daily_limit": "Accesso Claude: limite giornaliero raggiunto",
+      "setup_reminder": "Configurazione: promemoria",
+      "setup_desktop_link": "Configurazione: link per il computer"
     },
     "reasons": {
       "recipient_missing": "destinatario eliminato",
@@ -2415,7 +2429,7 @@
   },
   "subprocessors": {
     "title": "Elenco pubblico",
-    "publicHint": "Compare invariato sulla pagina pubblica «Subincaricati».",
+    "publicHint": "Compare invariato sull'elenco pubblico dei fornitori incaricati.",
     "changedAt": "Stato: {date}.",
     "neverChanged": "L'elenco non è mai stato curato.",
     "publicPage": "Pagina pubblica",
@@ -2446,8 +2460,8 @@
       "text": "Solo i fornitori che trattano per nostro conto dati personali delle organizzazioni. Le voci sono pubbliche – non inserire informazioni interne o dati personali. Lo stato del sistema avverte finché l'elenco è vuoto o le organizzazioni non sono state informate dopo una modifica."
     },
     "form": {
-      "createTitle": "Aggiungi subincaricato",
-      "editTitle": "Modifica subincaricato",
+      "createTitle": "Aggiungi fornitore incaricato",
+      "editTitle": "Modifica fornitore incaricato",
       "notifyHint": "Visibile pubblicamente. Non inserire dati personali né informazioni interne. Informa poi le organizzazioni con «Informa le organizzazioni».",
       "countryHelp": "Stato della sede e, se diverso, luogo del trattamento.",
       "orderHelp": "Un numero più piccolo appare più in alto.",
@@ -2456,7 +2470,7 @@
     "notice": {
       "open": "Informa le organizzazioni",
       "title": "Informa le organizzazioni",
-      "description": "Invia agli admin di tutte le organizzazioni un'e-mail sulla modifica dei subincaricati, con un link all'elenco pubblico.",
+      "description": "Invia agli admin di tutte le organizzazioni un'e-mail sulla modifica dei fornitori incaricati, con un link all'elenco pubblico.",
       "kpis": "Destinatari e modifiche",
       "recipients": "Destinatari",
       "recipientsValue": "{count, plural, one {# admin} other {# admin}}",
@@ -2477,7 +2491,10 @@
       "pendingTitle": "Organizzazioni non ancora informate",
       "pendingSince": "L'elenco è stato modificato il {changed}. Gli admin delle organizzazioni sono stati informati l'ultima volta il {date}.",
       "pendingNever": "Gli admin delle organizzazioni non sono mai stati informati su questo elenco.",
-      "lastSent": "Organizzazioni informate l'ultima volta: {date}."
+      "lastSent": "Organizzazioni informate l'ultima volta: {date}.",
+      "popupPreview": "Anteprima dell’avviso",
+      "previewTenant": "Nome dell’organizzazione",
+      "removedUnknown": "Prima comunicazione dall’aggiornamento a 1.11: le voci nuove e modificate sono note, quelle rimosse nel frattempo no. D’ora in poi ogni comunicazione registra lo stato dell’elenco."
     }
   },
   "claudeAccess": {
@@ -2532,16 +2549,16 @@
   },
   "legal": {
     "title": "Aspetti legali",
-    "description": "Contratto per il trattamento dei dati e subincaricati. Le organizzazioni vedono solo le versioni pubblicate e le accettano nelle loro impostazioni sulla protezione dei dati.",
+    "description": "Contratto per il trattamento dei dati e fornitori incaricati. Le organizzazioni vedono solo le versioni pubblicate e le accettano nelle loro impostazioni sulla protezione dei dati.",
     "tabs": {
       "avv": "Contratto per il trattamento dei dati",
-      "sub": "Subincaricati"
+      "sub": "Fornitori incaricati"
     },
     "website": {
       "text": "L'informativa sulla privacy e le condizioni d'uso del sito sono gestite nel repository, non qui.",
       "privacy": "Informativa sulla privacy",
       "terms": "Condizioni d'uso",
-      "subprocessors": "Elenco pubblico dei subincaricati"
+      "subprocessors": "Elenco pubblico dei fornitori incaricati"
     }
   },
   "bulk": {
@@ -2593,13 +2610,13 @@
     },
     "announcement": {
       "action": "E-mail agli admin",
-      "title": "Comunicazione agli admin delle società",
-      "description": "{count, plural, one {# mandante selezionato} other {# mandanti selezionati}}. I destinatari sono gli account che gestiscono le impostazioni della società; possono disattivare le comunicazioni del gestore.",
+      "title": "Comunicazione agli admin delle organizzazioni",
+      "description": "{count, plural, one {# mandante selezionato} other {# mandanti selezionati}}. I destinatari sono gli account che gestiscono le impostazioni dell'organizzazione; possono disattivare le comunicazioni del gestore.",
       "subject": "Oggetto",
       "message": "Testo",
       "messageHelp": "Testo semplice, al massimo 4000 caratteri. Gli a capo vengono mantenuti.",
       "previewFailed": "Non è stato possibile caricare l'anteprima.",
-      "recipients": "{count, plural, one {Va a # persona} other {Va a # persone}} in {tenants, plural, one {# società} other {# società}}.",
+      "recipients": "{count, plural, one {Va a # persona} other {Va a # persone}} in {tenants, plural, one {# organizzazione} other {# organizzazioni}}.",
       "tooManyPreview": "{count} destinatari sono troppi – al massimo {max} per comunicazione. Seleziona meno mandanti.",
       "withoutRecipients": "Senza destinatari (nessun admin con e-mail): {names}",
       "sampleLabel": "Ecco come appare l'e-mail",
@@ -2725,7 +2742,7 @@
       "security_incident": "Incidente di sicurezza (console)",
       "tenant": "Segnalazione di un’organizzazione",
       "data_subject": "Segnalazione di una persona interessata",
-      "subprocessor": "Sub-responsabile",
+      "subprocessor": "Fornitore incaricato",
       "third_party": "Terzi",
       "internal": "Constatazione interna",
       "other": "Altro"
@@ -2822,6 +2839,74 @@
       "period": "dal {from} al {until}",
       "tenant": "Oggetto: Notifica di una violazione della sicurezza dei dati – hocX, voce {reference}\n\nBuongiorno\n\nIn qualità di responsabile del trattamento per la vostra organizzazione vi notifichiamo una violazione della sicurezza dei dati ai sensi dell’art. 24 cpv. 3 della legge federale sulla protezione dei dati (LPD) o dell’art. 33 par. 2 del regolamento generale sulla protezione dei dati (RGPD). Prima notifica, stato al {placeholder}.\n\nCosa è successo: {nature}\n\nQuando: {period}. Ne siamo venuti a conoscenza il {discovered}.\n\nDati della vostra organizzazione interessati: {categories}, circa {persons} persone o {records} record. Dati personali degni di particolare protezione o dati di minorenni: {sensitive}.\n\nPossibili conseguenze: {consequences}\n\nCosa abbiamo fatto e stiamo ancora facendo: {measures}\n\nCosa vi raccomandiamo: {placeholder}\n\nAncora aperto: {placeholder}\n\nLa vostra organizzazione è titolare di questi dati. Verificate se dovete notificare la violazione all’Incaricato federale della protezione dei dati e della trasparenza (IFPDT) o alla vostra autorità di controllo e informare le persone interessate. Se per voi si applica il RGPD, il termine di 72 ore decorre da questa comunicazione. Vi sosteniamo con tutte le informazioni in nostro possesso.\n\nPersona di contatto: {contact}\n\nCordiali saluti",
       "subjects": "Oggetto: Informazione importante sui vostri dati\n\nBuongiorno {placeholder}\n\nVi informiamo di un incidente che riguarda i vostri dati.\n\nCosa è successo: {nature}\n\nQuali vostri dati sono interessati: {categories}. Non sono interessati: {placeholder}\n\nCosa può significare per voi: {consequences}\n\nCosa abbiamo fatto: {measures}\n\nCosa potete fare: {placeholder}\n\nPer domande potete contattarci a {contact}.\n\nCi dispiace che sia successo.\n\nCordiali saluti"
+    }
+  },
+  "storageUsage": {
+    "title": "Panoramica spazio",
+    "description": "Occupato, disponibile e venduto alle organizzazioni. Ultima misurazione: {date}.",
+    "descriptionNoSample": "Occupato, disponibile e venduto alle organizzazioni. La misurazione giornaliera non è ancora stata eseguita; andamento e autonomia seguiranno.",
+    "loadFailed": "Non è stato possibile caricare la panoramica dello spazio.",
+    "kpiLabel": "Dati dello spazio",
+    "kpiUsed": "Occupato",
+    "kpiUsedHint": "File di tutte le organizzazioni · banca dati {size}",
+    "kpiCapacity": "Capacità",
+    "capacityUsageBased": "in base all’uso",
+    "capacityExternalHint": "Lo spazio S3 esterno è fatturato in base all’uso.",
+    "capacityNotConfigured": "Non configurata",
+    "kpiFree": "Libero: {size}",
+    "kpiSold": "Venduto",
+    "kpiOversell": "{ratio}× la capacità",
+    "kpiSoldValue": "pari a {amount} al mese",
+    "kpiCost": "Costo al mese",
+    "priceNotSet": "Prezzo mancante",
+    "kpiCostHint": "Uso × prezzo inserito",
+    "kpiRunway": "Autonomia",
+    "days": "{count, plural, one {# giorno} other {# giorni}}",
+    "runwayUnknown": "Ancora nessuna previsione",
+    "kpiRate": "{sign, select, minus {−{size}} other {+{size}}} al mese",
+    "historyTitle": "Andamento · 12 mesi",
+    "month": "Mese",
+    "seriesUsed": "Occupato",
+    "seriesSold": "Venduto",
+    "seriesCapacity": "Capacità",
+    "partsTitle": "Spazio a oggetti e banca dati",
+    "partsDescription": "Stato dell’ultima misurazione, per area dello spazio a oggetti.",
+    "partsColumnName": "Area",
+    "partsColumnSize": "Dimensione",
+    "namespace": "Spazio a oggetti «{name}»",
+    "database": "Banca dati",
+    "tenantsTitle": "Organizzazioni",
+    "filterAll": "Tutte",
+    "filterOver80": "Oltre 80 %",
+    "tenantsLoadFailed": "Non è stato possibile caricare le organizzazioni.",
+    "columnTenant": "Organizzazione",
+    "columnQuota": "Contingente",
+    "columnUsed": "Uso",
+    "columnShare": "Quota",
+    "columnTrend": "Tendenza 30 giorni",
+    "empty": "Nessuna organizzazione attiva.",
+    "emptyOver80": "Nessuna organizzazione usa oltre l’80 % del suo contingente.",
+    "noQuota": "senza contingente",
+    "share": "{value} %",
+    "trend": "{sign, select, minus {−{size}} other {+{size}}}",
+    "settingsTitle": "Valori per avvisi e costi",
+    "settingsDescription": "Volutamente non nel codice. Valgono subito per questa panoramica.",
+    "priceLabel": "Prezzo in CHF per TB al mese",
+    "priceHelpExternal": "Prezzo del fornitore S3 (p. es. Hetzner Object Storage). Vuoto = nessuna indicazione dei costi.",
+    "priceHelpLocal": "Solo per spazio S3 esterno. Attualmente è in uso l’S3 locale.",
+    "factorLabel": "Avviso da venduto × capacità",
+    "factorHelp": "Avviso quando alle organizzazioni è stato venduto più di capacità × fattore (da 0.5 a 20).",
+    "runwayLabel": "Avviso se l’autonomia è inferiore a (giorni)",
+    "runwayHelp": "Da 7 a 730 giorni.",
+    "settingsSave": "Salva",
+    "settingsSaved": "Valori salvati.",
+    "settingsFailed": "Non è stato possibile salvare i valori.",
+    "settingsOwnerOnly": "Solo un account owner può modificarli.",
+    "hints": {
+      "capacity_unknown": "Capacità non configurata: Garage comunica la dimensione del disco solo internamente. Inserisci il valore in STORAGE_CAPACITY_BYTES per vedere autonomia e sovravendita.",
+      "runway_short": "A questo ritmo lo spazio basta ancora circa {days} giorni (avviso sotto {threshold} giorni). Pianificare un ampliamento.",
+      "oversold": "Alle organizzazioni è stato venduto {ratio}× la capacità (avviso da {factor}×). Diventa un problema solo quando le organizzazioni usano davvero il loro contingente.",
+      "price_missing": "Spazio S3 esterno: inserisci qui sotto il prezzo per TB per vedere i costi."
     }
   }
 }

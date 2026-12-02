@@ -43,7 +43,8 @@ for (const width of [1440, 390]) {
     await page.waitForLoadState("networkidle");
     await expect(page.getByRole("heading", { level: 1, name: "Externe Quellen" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Noch keine Quelle verbunden" })).toBeVisible();
-    await expect(page.getByText(/Bald verfügbar|MiData|hitobito|iCal/)).toHaveCount(0);
+    // hitobito (MiData, jubla.db, cevi.db) ist seit 1.11 ein echter Anbieter; Platzhalter gibt es keine
+    await expect(page.getByText(/Bald verfügbar|iCal/)).toHaveCount(0);
     await shoot(page, "01-leer", width);
 
     // Schritt 1 Quelle per Tastatur: Pfeile wechseln die Karte, Tab zu «Weiter», Enter

@@ -768,7 +768,17 @@
     "title": "Titolo",
     "todos": "Compiti",
     "year": "Per anno",
-    "in_progress": "In corso"
+    "in_progress": "In corso",
+    "camp": "Campo",
+    "group_session": "Attività di gruppo",
+    "leader_event": "Evento capi",
+    "other": "Altro",
+    "custom": "Dal … al …",
+    "past": "Passati",
+    "upcoming": "Prossimi",
+    "exclude": "Senza",
+    "include": "Con",
+    "only": "Solo vacanze e festivi"
   },
   "examples": {
     "items": {
@@ -881,6 +891,53 @@
         "noDue": "senza scadenza",
         "due": "scade il {date}",
         "overdueSince": "scaduta dal {date}"
+      }
+    },
+    "eventFilter": {
+      "title": "Quali eventi?",
+      "rangeLabel": "Periodo",
+      "range": {
+        "all": "Tutti",
+        "upcoming": "Prossimi",
+        "past": "Passati",
+        "custom": "Dal … al …"
+      },
+      "from": "Dal",
+      "to": "Al",
+      "cycle": "Ciclo annuale",
+      "cycleAll": "Tutti i periodi",
+      "cycleCurrentAll": "Periodo attuale di tutti i cicli annuali",
+      "cycleCurrent": "{name} (attuale)",
+      "tags": "Tag",
+      "allTags": "Tutti i tag",
+      "untagged": "Senza tag",
+      "categories": "Categorie",
+      "allCategories": "Tutte le categorie",
+      "category": {
+        "camp": "Campo",
+        "group_session": "Attività di gruppo",
+        "leader_event": "Evento capi",
+        "other": "Altro"
+      },
+      "holidaysLabel": "Vacanze e festivi",
+      "holidays": {
+        "exclude": "Senza",
+        "include": "Con",
+        "only": "Solo vacanze e festivi"
+      },
+      "includeCancelled": "Includere gli eventi annullati",
+      "query": "Ricerca dalla pagina eventi: «{query}»",
+      "clearQuery": "Rimuovi ricerca",
+      "pick": "Seleziona singolarmente",
+      "selection": "{selected} di {total} selezionati",
+      "all": "Tutti",
+      "none": "Nessuno",
+      "loading": "Caricamento eventi …",
+      "loadFailed": "Non è stato possibile caricare gli eventi. L’esportazione applica comunque i filtri.",
+      "empty": "Nessun evento per questi filtri.",
+      "item": {
+        "dateRange": "{start} – {end}",
+        "cancelled": "annullato"
       }
     },
     "appearance": "Aspetto",
@@ -1388,7 +1445,16 @@
     "include_undated": "Includi attività senza scadenza",
     "overdue_only": "Solo scadute",
     "show_fines": "Colonna «Multa» (se presente)",
-    "visible_columns": "Colonne visibili"
+    "visible_columns": "Colonne visibili",
+    "categories": "Categorie",
+    "holidays": "Vacanze e festivi",
+    "range": "Periodo",
+    "untagged": "Senza tag",
+    "config_id": "Ciclo annuale",
+    "cycles": "Cicli annuali",
+    "exclude_ids": "Eventi deselezionati",
+    "query": "Ricerca",
+    "year": "Anno"
   },
   "preview": {
     "chooseProtocol": "Scegli verbale",

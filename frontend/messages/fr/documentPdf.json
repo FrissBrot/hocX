@@ -302,7 +302,7 @@
     "invalidFont": "Seules les polices TTF ou OTF valides sont autorisées.",
     "invalidKind": "Type de fichier inconnu.",
     "tooLarge": "Le fichier est trop volumineux.",
-    "quotaExceeded": "Le quota de stockage de l’association est atteint - le fichier n’a pas été enregistré.",
+    "quotaExceeded": "Le quota de stockage de l’organisation est atteint - le fichier n’a pas été enregistré.",
     "infected": "Le fichier a été refusé par l’antivirus.",
     "scanFailed": "Le fichier n’a pas pu être analysé. Veuillez réessayer plus tard.",
     "assetInUse": "Le fichier est encore utilisé par un profil de marque, un modèle ou un composant.",
@@ -484,7 +484,9 @@
       "protocol_changes": "Modifications de procès-verbaux",
       "dpa_acceptances": "Contrat de sous-traitance",
       "claude_connections": "Connexions Claude",
-      "claude_access_log": "Journal d’accès Claude"
+      "claude_access_log": "Journal d’accès Claude",
+      "inbox": "Notifications dans hocX",
+      "external_links": "Sources externes (hitobito)"
     },
     "col": {
       "first_name": "Prénom",
@@ -575,7 +577,20 @@
       "tool": "Outil",
       "area": "Domaine",
       "deny_reason": "Motif",
-      "object_count": "Nombre d’objets"
+      "object_count": "Nombre d’objets",
+      "read_at": "Lue le",
+      "resolved_at": "Réglée le",
+      "instance": "Instance",
+      "external_id": "ID dans la source",
+      "state": "État",
+      "linked_at": "Lié depuis",
+      "last_synced_at": "Dernière synchronisation",
+      "managed_fields": "Champs gérés par la source",
+      "overrides": "Remplacés dans hocX",
+      "connection": "Connexion",
+      "roles": "Rôles dans la source",
+      "applied_values": "Dernières valeurs reprises",
+      "open_decisions": "Décisions en attente"
     },
     "file": {
       "workbook": "Rapport de données",
@@ -748,7 +763,8 @@
       "incident": "Sécurité",
       "platform": "Communication de l'exploitant",
       "claude": "Accès Claude",
-      "integration": "Sources externes"
+      "integration": "Sources externes",
+      "setup": "Configuration"
     },
     "title": {
       "todosNew": "Nouvelles tâches pour toi",
@@ -768,10 +784,12 @@
       "cloudImportDone": "Import de fichiers terminé",
       "cloudImportFailed": "Import de fichiers interrompu",
       "incidentNotice": "Tentatives de connexion suspectes chez {tenant}",
-      "subprocessorsChanged": "Modification des sous-traitants ultérieurs",
+      "subprocessorsChanged": "Modification des prestataires mandatés",
       "dpaPublished": "Nouvelle version du contrat de sous-traitance",
       "privacyBreach": "Notification d’une violation de la sécurité des données",
-      "integrationPaused": "Connexion en pause"
+      "integrationPaused": "Connexion en pause",
+      "setupReminder": "Terminer la configuration",
+      "setupDesktopLink": "Poursuivre la configuration sur l'ordinateur"
     },
     "weekday": {
       "0": "lundi",
@@ -898,8 +916,8 @@
       "accountsOther": "{count} comptes concernés"
     },
     "platform": {
-      "subprocessorsSubject": "hocX : modification des sous-traitants ultérieurs",
-      "subprocessorsBody": "L'exploitant de hocX vous informe d'une modification de la liste des sous-traitants ultérieurs. Il s'agit des prestataires qui participent au traitement des données de {tenant}.",
+      "subprocessorsSubject": "hocX : modification des prestataires mandatés",
+      "subprocessorsBody": "L'exploitant de hocX vous informe d'une modification de la liste des prestataires mandatés. Il s'agit des prestataires qui participent au traitement des données de {tenant}.",
       "subprocessorsHint": "Vous recevez cette communication parce que vous gérez les paramètres de l'organisation. Veuillez consulter la liste ; en cas d'objection, adressez-vous à l'exploitant.",
       "subprocessorsButton": "Voir la liste",
       "subprocessorsEffective": "La modification s'applique dès le {date}.",
@@ -918,7 +936,22 @@
       "breachSubject": "hocX : notification d’une violation de la sécurité des données – {tenant} ({reference})",
       "breachIntro": "En tant que sous-traitant de {tenant}, l’exploitant de hocX notifie une violation de la sécurité des données (entrée {reference}) :",
       "breachHint": "Tu reçois cette communication parce que tu gères les paramètres de l’organisation. Ton organisation est responsable des données et décide des annonces à l’autorité et aux personnes concernées.",
-      "dpaChanges": "Quoi de neuf ?"
+      "dpaChanges": "Quoi de neuf ?",
+      "subprocessorsChangesHeading": "Ce qui change · {counts}",
+      "subprocessorsCount": {
+        "newOne": "{count} nouveau",
+        "newOther": "{count} nouveaux",
+        "changedOne": "{count} modifié",
+        "changedOther": "{count} modifiés",
+        "removedOne": "{count} supprimé",
+        "removedOther": "{count} supprimés"
+      },
+      "subprocessorsStatus": {
+        "new": "Nouveau",
+        "changed": "Modifié",
+        "removed": "Supprimé"
+      },
+      "subprocessorsPreviousName": "auparavant : {name}"
     },
     "claude": {
       "area": {
@@ -1008,6 +1041,16 @@
       "calm": "Cela arrive vite, par exemple avec un code mal saisi ou quand le téléphone n'est pas à portée de main. Si c'était toi, il n'y a rien à faire. Ton deuxième facteur a retenu la connexion.",
       "hint": "Ce n'était pas toi ? Alors change ton mot de passe et déconnecte sous « Appareils connectés » les sessions que tu ne reconnais pas.",
       "action": "Changer le mot de passe ou terminer les sessions"
+    },
+    "setup": {
+      "reminderSubject": "{tenant} : merci de terminer ta configuration dans hocX",
+      "reminderBodyOne": "{tenant} te demande de terminer ta configuration dans hocX. Il reste {count} étape, cela ne prend que quelques minutes.",
+      "reminderBodyOther": "{tenant} te demande de terminer ta configuration dans hocX. Il reste {count} étapes, cela ne prend que quelques minutes.",
+      "reminderButton": "Continuer la configuration",
+      "desktopSubject": "{tenant} : poursuivre la configuration sur l'ordinateur",
+      "desktopBody": "Tu as demandé sur ton téléphone un lien pour poursuivre la configuration de hocX pour {tenant} sur l'ordinateur.",
+      "desktopButton": "Ouvrir sur l'ordinateur",
+      "desktopHint": "Tu n'as pas demandé ce lien ? Tu peux ignorer cet e-mail ; le lien ne fonctionne qu'avec ta connexion."
     }
   },
   "eventField": {
@@ -1066,6 +1109,38 @@
       "optional": "Jour férié facultatif",
       "bank": "Jour férié bancaire",
       "school": "Vacances scolaires"
+    }
+  },
+  "setupPresets": {
+    "leitersitzung": {
+      "name": "Séance des responsables"
+    },
+    "vorstand": {
+      "name": "Séance du comité"
+    },
+    "gv": {
+      "name": "Assemblée générale"
+    },
+    "leer": {
+      "name": "Nouveau modèle de séance"
+    },
+    "items": {
+      "attendance": "Présences",
+      "lastMinutes": "Procès-verbal de la dernière séance",
+      "events": "Dates",
+      "activities": "Rétrospective et activités",
+      "todos": "Tâches en suspens",
+      "misc": "Divers",
+      "announcements": "Communications",
+      "finances": "Finances",
+      "business": "Affaires",
+      "welcome": "Accueil",
+      "scrutineers": "Élection des scrutateurs",
+      "annualReport": "Rapport annuel",
+      "accounts": "Comptes annuels et rapport de révision",
+      "budget": "Budget et cotisation",
+      "elections": "Élections",
+      "motions": "Propositions"
     }
   }
 }

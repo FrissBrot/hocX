@@ -539,10 +539,25 @@ def get_optional_current_user(
     db: Session = Depends(get_db),
     session_cookie: str | None = Cookie(default=None, alias=settings.auth_session_cookie),
 ) -> CurrentUser | None:
+    return _optional_current_user(request, db, session_cookie, touch=True)
+
+
+def get_optional_current_user_passive(
+    request: Request,
+    db: Session = Depends(get_db),
+    session_cookie: str | None = Cookie(default=None, alias=settings.auth_session_cookie),
+) -> CurrentUser | None:
+    """Wie get_optional_current_user, vermerkt aber keine Aktivität an der Session (touch=False).
+    Für Abfragen, die der Browser von selbst im Takt stellt (Zähler der Glocke, 1.11): sonst hielte
+    ein offener, unbeaufsichtigter Tab die Session über die Inaktivitätsgrenze hinaus am Leben."""
+    return _optional_current_user(request, db, session_cookie, touch=False)
+
+
+def _optional_current_user(request: Request, db: Session, session_cookie: str | None, *, touch: bool) -> CurrentUser | None:
     token = session_token_from_cookies(request.cookies) if request is not None else None
     if token is None and session_cookie and (session_cookie_name() == settings.auth_session_cookie or legacy_cookie_accepted()):
         token = session_cookie
-    validated = validate_session_token(db, token)
+    validated = validate_session_token(db, token, touch=touch)
     if validated is None:
         return None
     user = validated.user
@@ -580,6 +595,18 @@ def get_optional_current_user(
 
 
 def get_current_user(request: Request, user: CurrentUser | None = Depends(get_optional_current_user)) -> CurrentUser:
+    if user is None:
+        if getattr(request.state, "auth_block_reason", None) == MFA_SETUP_REQUIRED:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail={"code": MFA_SETUP_REQUIRED, "message": "MFA muss eingerichtet werden. Bitte neu anmelden."},
+            )
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Authentication required")
+    return user
+
+
+def get_current_user_passive(request: Request, user: CurrentUser | None = Depends(get_optional_current_user_passive)) -> CurrentUser:
+    """Wie get_current_user ohne Aktivitätsvermerk (get_optional_current_user_passive)."""
     if user is None:
         if getattr(request.state, "auth_block_reason", None) == MFA_SETUP_REQUIRED:
             raise HTTPException(

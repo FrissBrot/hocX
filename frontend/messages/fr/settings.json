@@ -5,7 +5,7 @@
       "download": "Télécharger mes données"
     },
     "notifications": {
-      "description": "Les e-mails que tu reçois de ton organisation. Nous en envoyons volontairement peu : les nouvelles tâches regroupées et un rappel par tâche avant et après l'échéance.",
+      "description": "Où tu apprends ce qui se passe pour toi dans ton organisation : dans hocX (cloche en haut à droite), par e-mail ou les deux. Plusieurs événements concernant la même chose sont regroupés.",
       "loading": "Chargement …",
       "loadFailed": "Impossible de charger les paramètres.",
       "saveFailed": "Impossible d'enregistrer le paramètre.",
@@ -14,7 +14,7 @@
       "category": {
         "todo_new": {
           "label": "Nouvelles tâches",
-          "hint": "E-mail groupé quand tu reçois de nouvelles tâches. Les tâches d'un procès-verbal arrivent dès qu'il est clôturé."
+          "hint": "Regroupées. Les tâches issues d’un procès-verbal arrivent dès qu’il est clôturé."
         },
         "todo_reminders": {
           "label": "Rappels de tâches",
@@ -22,7 +22,7 @@
         },
         "fines": {
           "label": "Amendes",
-          "hint": "« Amende en vue » 3 jours avant l'échéance d'une tâche avec amende (au lieu du rappel normal) et un e-mail quand des amendes te sont facturées."
+          "hint": "« Amende imminente » 3 jours avant l’échéance d’une tâche avec amende (au lieu du rappel normal) et lorsque des amendes te sont facturées."
         },
         "todo_submissions": {
           "label": "Remise reçue",
@@ -34,7 +34,7 @@
         },
         "exports": {
           "label": "Export de données prêt",
-          "hint": "Uniquement si tu demandes un export des données de l’organisation : un e-mail dès qu’il est prêt ou en cas d’échec."
+          "hint": "Uniquement si tu commandes un export complet : dès qu’il est prêt ou a échoué."
         },
         "security_logins": {
           "label": "Connexion depuis un nouvel appareil",
@@ -50,25 +50,53 @@
         },
         "claude_access": {
           "label": "Accès Claude (administration)",
-          "hint": "Lorsqu’une connexion à Claude atteint une limite journalière. Uniquement pour les personnes qui gèrent les paramètres de l’association."
+          "hint": "Lorsqu’une connexion à Claude atteint une limite journalière. Uniquement pour les personnes qui gèrent les paramètres de l’organisation."
         },
         "platform_announcements": {
           "label": "Messages de l'exploitant",
           "hint": "Informations de l'exploitant de hocX à l'administration, p. ex. sur les maintenances ou les changements. Uniquement pour les personnes qui gèrent les paramètres de l'organisation."
+        },
+        "setup_reminders": {
+          "label": "Rappels de configuration",
+          "hint": "Lorsque l'administration de ton organisation te rappelle de terminer ta configuration dans hocX (au plus une fois par semaine)."
+        },
+        "account": {
+          "label": "Compte et sécurité",
+          "hint": "Mot de passe ou deuxième facteur modifié, connexions suspectes, connexions Claude. Toujours par e-mail."
+        },
+        "platform_notices": {
+          "label": "Contrat, factures et protection des données",
+          "hint": "Nouvelle version du contrat de sous-traitance, rappels de paiement, changements de prestataires mandatés. Toujours par e-mail."
+        },
+        "storage_alerts": {
+          "label": "Stockage",
+          "hint": "À partir de 80 % et de 95 % d’occupation. Uniquement dans hocX."
         }
       },
-      "securityNote": "Les avis de sécurité (mot de passe ou second facteur modifié, connexions suspectes, nombreuses tentatives échouées) et les liens de réinitialisation du mot de passe te sont toujours envoyés.",
+      "securityNote": "Les avis de sécurité (mot de passe ou second facteur modifié, connexions suspectes, nombreuses tentatives échouées) et les liens de réinitialisation du mot de passe te sont toujours envoyés par e-mail. Les membres sans accès ne reçoivent pas de notifications dans hocX. Ce qui figure déjà comme tâche sur l’aperçu n’apparaît pas en plus.",
       "platformOffTitle": "Envoi d'e-mails non configuré",
       "sentTo": "Les e-mails sont envoyés à {email}. Les modifications sont enregistrées immédiatement.",
       "groups": {
-        "tasks": "Tâches",
-        "submissions": "Remises, importations et connexions",
+        "tasks": "Tâches et amendes",
+        "submissions": "Remises et travaux terminés",
         "security": "Sécurité",
-        "other": "Autres"
+        "other": "Autres",
+        "connections": "Connexions",
+        "org": "Organisation"
       },
       "columnNotification": "Notification",
       "columnEmail": "E-mail",
-      "alwaysTitle": "Toujours par e-mail"
+      "alwaysTitle": "Toujours par e-mail",
+      "columnApp": "Dans hocX",
+      "always": "Toujours",
+      "alwaysHint": "Ces avis sont toujours envoyés par e-mail.",
+      "switchApp": "{name} dans hocX",
+      "switchMail": "{name} par e-mail",
+      "noMail": "{name} : pas disponible par e-mail",
+      "noApp": "{name} : pas disponible dans hocX",
+      "oneChannel": "Au moins un canal reste activé.",
+      "adminOnly": "Admins uniquement",
+      "alwaysRow": "Avis de sécurité"
     }
   },
   "logoutFailed": "Échec de la déconnexion. Veuillez réessayer.",
@@ -91,11 +119,13 @@
       "modules": "{count, plural, =0 {Aucun module réservé} one {# module actif} other {# modules actifs}}",
       "mfaRequired": "MFA exigée pour toutes les connexions",
       "mfaOptional": "MFA facultative",
-      "publicLinks": "{count, plural, =0 {Aucun lien d'accès actif} one {# lien d'accès actif} other {# liens d'accès actifs}}"
+      "publicLinks": "{count, plural, =0 {Aucun lien d'accès actif} one {# lien d'accès actif} other {# liens d'accès actifs}}",
+      "setupOpen": "{count, plural, one {# étape ouverte} other {# étapes ouvertes}}",
+      "setupDone": "Tout est configuré"
     },
     "cards": {
       "sessionTemplates": {
-        "description": "Modèles de procès-verbal, éléments et année de travail des séances."
+        "description": "Modèles de procès-verbal, éléments et cycle annuel des séances."
       },
       "taskPackages": {
         "description": "Tâches récurrentes regroupées en paquets à attribuer à une séance."
@@ -125,7 +155,7 @@
         "description": "Avis de confidentialité, statistiques, visibilité et conservation."
       },
       "publicLinks": {
-        "description": "Tous les accès aux données de l'association sans connexion."
+        "description": "Tous les accès aux données de l'organisation sans connexion."
       },
       "sharedLinks": {
         "description": "Fichiers, albums et documents partagés par lien public."
@@ -147,6 +177,9 @@
       },
       "claudeAccess": {
         "description": "Les membres permettent à leur Claude de lire des données choisies : autorisation, limites et connexions."
+      },
+      "setup": {
+        "description": "Étapes pour bien démarrer : ce qui est fait, ce qui reste ouvert, et ton équipe."
       }
     }
   },
@@ -169,11 +202,12 @@
     "nav": {
       "label": "Sections du profil",
       "profile": "Informations, langue, apparence",
-      "notifications": "Les e-mails que vous recevez",
+      "notifications": "Dans hocX et par e-mail",
       "security": "Mot de passe, MFA, appareils",
       "connections": "Calendriers, rappels, Claude",
       "data": "Export de vos données",
-      "mailOff": "Envoi d'e-mails non configuré"
+      "mailOff": "Envoi d'e-mails non configuré",
+      "setup": "Tes étapes ouvertes"
     },
     "docs": {
       "account": "Aide sur le compte",
@@ -183,10 +217,11 @@
     },
     "descriptions": {
       "profile": "Qui vous êtes dans hocX, dans quelle langue et à quoi hocX ressemble pour vous.",
-      "notifications": "Les e-mails que vous recevez de votre organisation. Nous en envoyons volontairement peu : les nouvelles tâches regroupées et, pour chaque tâche, un rappel avant et un après l'échéance.",
+      "notifications": "Où tu apprends ce qui se passe pour toi dans ton organisation : dans hocX (cloche en haut à droite), par e-mail ou les deux. Plusieurs événements concernant la même chose sont regroupés.",
       "security": "Mot de passe, second facteur et appareils sur lesquels vous êtes connecté.",
       "connections": "Tu vois ici tout ce qui, en dehors de hocX, accède à des données avec ton compte – abonnements de calendrier, appareils avec Apple Rappels et Claude. Pour chaque entrée : quelles données, quand elles ont été récupérées pour la dernière fois et ce que tu peux faire.",
-      "data": "Téléchargez toutes les données que hocX a enregistrées à votre sujet – sous forme de fichier ZIP protégé par mot de passe, avec un tableau Excel et un fichier JSON lisible par machine."
+      "data": "Téléchargez toutes les données que hocX a enregistrées à votre sujet – sous forme de fichier ZIP protégé par mot de passe, avec un tableau Excel et un fichier JSON lisible par machine.",
+      "setup": "Ce que tu peux encore faire pour bien démarrer dans hocX."
     },
     "savedAuto": "Enregistré automatiquement",
     "account": {
@@ -276,6 +311,11 @@
       "deleteTitle": "Supprimer le compte",
       "deleteText": "Votre compte appartient à {tenant}. Pour le faire supprimer, adressez-vous à l'administration de votre organisation.",
       "deleteTextNoTenant": "Pour faire supprimer votre compte, adressez-vous à l'administration de votre organisation."
+    },
+    "mobile": {
+      "back": "Profil",
+      "activeCount": "{count, plural, one {# active} other {# actives}}",
+      "accountTitle": "Informations"
     }
   },
   "legalNotice": {
@@ -290,13 +330,34 @@
       "changes": "Quoi de neuf ?"
     },
     "subprocessors": {
-      "title": "Modification des sous-traitants ultérieurs",
-      "intro": "L’exploitant de hocX informe d’une modification de la liste des sous-traitants ultérieurs. Ce sont les prestataires qui participent au traitement des données de {tenant}.",
-      "effective": "La modification s’applique dès le {date}.",
+      "kicker": "Communication de l’exploitant · {date}",
+      "title": "Nouvelle liste des prestataires mandatés",
+      "lead": "Ces prestataires aident à exploiter hocX et traitent à cette occasion des données de <strong>{tenant}</strong>. La liste change. Tu n’as rien à faire.",
+      "factEffective": "En vigueur dès",
+      "factAffects": "Concerne",
+      "affectsAll": "Toutes les organisations",
+      "changesTitle": "Ce qui change",
+      "count": {
+        "new": "{count, plural, one {# nouveau} other {# nouveaux}}",
+        "changed": "{count, plural, one {# modifié} other {# modifiés}}",
+        "removed": "{count, plural, one {# supprimé} other {# supprimés}}"
+      },
+      "status": {
+        "new": "Nouveau",
+        "changed": "Modifié",
+        "removed": "Supprimé"
+      },
+      "previousName": "auparavant : {name}",
+      "countryLabel": "Pays et garantie :",
+      "dataLabel": "Données concernées :",
       "messageLabel": "Communication de l’exploitant",
-      "hint": "En cas d’objection, adresse-toi à l’exploitant. Cet avis n’apparaît qu’une fois.",
-      "view": "Voir la liste",
-      "acknowledge": "Pris connaissance"
+      "objection": "Si tu n’es pas d’accord, adresse-toi à l’exploitant avant la date d’entrée en vigueur. Tu trouves la liste actuelle à tout moment sous {path}.",
+      "objectionNoDate": "Si tu n’es pas d’accord, adresse-toi à l’exploitant. Tu trouves la liste actuelle à tout moment sous {path}.",
+      "footNote": "Ce message n’apparaît qu'une fois. Le fermer vaut prise de connaissance.",
+      "view": "Voir la liste complète",
+      "newTab": "(s’ouvre dans un nouvel onglet)",
+      "acknowledge": "Compris",
+      "contractTab": "Contrat et mentions"
     }
   }
 }

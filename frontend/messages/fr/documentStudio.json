@@ -768,7 +768,17 @@
     "title": "Titre",
     "todos": "Tâches",
     "year": "Par année",
-    "in_progress": "En cours"
+    "in_progress": "En cours",
+    "camp": "Camp",
+    "group_session": "Séance de groupe",
+    "leader_event": "Événement des responsables",
+    "other": "Autre",
+    "custom": "Du … au …",
+    "past": "Passés",
+    "upcoming": "À venir",
+    "exclude": "Sans",
+    "include": "Avec",
+    "only": "Uniquement vacances et jours fériés"
   },
   "examples": {
     "items": {
@@ -881,6 +891,53 @@
         "noDue": "sans échéance",
         "due": "échéance {date}",
         "overdueSince": "en retard depuis le {date}"
+      }
+    },
+    "eventFilter": {
+      "title": "Quels événements ?",
+      "rangeLabel": "Période",
+      "range": {
+        "all": "Tous",
+        "upcoming": "À venir",
+        "past": "Passés",
+        "custom": "Du … au …"
+      },
+      "from": "Du",
+      "to": "Au",
+      "cycle": "Cycle annuel",
+      "cycleAll": "Toutes les périodes",
+      "cycleCurrentAll": "Période actuelle de tous les cycles annuels",
+      "cycleCurrent": "{name} (actuel)",
+      "tags": "Tags",
+      "allTags": "Tous les tags",
+      "untagged": "Sans tag",
+      "categories": "Catégories",
+      "allCategories": "Toutes les catégories",
+      "category": {
+        "camp": "Camp",
+        "group_session": "Séance de groupe",
+        "leader_event": "Événement des responsables",
+        "other": "Autre"
+      },
+      "holidaysLabel": "Vacances et jours fériés",
+      "holidays": {
+        "exclude": "Sans",
+        "include": "Avec",
+        "only": "Uniquement vacances et jours fériés"
+      },
+      "includeCancelled": "Inclure les événements annulés",
+      "query": "Recherche de la page des événements : « {query} »",
+      "clearQuery": "Supprimer la recherche",
+      "pick": "Sélectionner individuellement",
+      "selection": "{selected} sur {total} sélectionnés",
+      "all": "Tous",
+      "none": "Aucun",
+      "loading": "Chargement des événements …",
+      "loadFailed": "Les événements n’ont pas pu être chargés. L’export applique tout de même les filtres.",
+      "empty": "Aucun événement pour ces filtres.",
+      "item": {
+        "dateRange": "{start} – {end}",
+        "cancelled": "annulé"
       }
     },
     "appearance": "Apparence",
@@ -1388,7 +1445,16 @@
     "include_undated": "Inclure les tâches sans échéance",
     "overdue_only": "Seulement en retard",
     "show_fines": "Colonne « Amende » (si présente)",
-    "visible_columns": "Colonnes visibles"
+    "visible_columns": "Colonnes visibles",
+    "categories": "Catégories",
+    "holidays": "Vacances et jours fériés",
+    "range": "Période",
+    "untagged": "Sans tag",
+    "config_id": "Cycle annuel",
+    "cycles": "Cycles annuels",
+    "exclude_ids": "Événements désélectionnés",
+    "query": "Recherche",
+    "year": "Année"
   },
   "preview": {
     "chooseProtocol": "Choisir un procès-verbal",

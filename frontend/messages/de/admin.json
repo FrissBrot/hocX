@@ -295,14 +295,14 @@
         "problem": "Cloud-Import: Client-Secret läuft ab oder Importe hängen"
       },
       "subprocessors": {
-        "title": "Unterauftragsbearbeiter",
+        "title": "Beigezogene Dienstleister",
         "detail": "{count, number} Einträge in der öffentlichen Liste",
-        "problem": "Liste der Unterauftragsbearbeiter ist leer"
+        "problem": "Liste der beigezogenen Dienstleister ist leer"
       },
       "subprocessor_notice": {
-        "title": "Unterauftragsbearbeiter: Information",
-        "detail": "Vereine über den aktuellen Stand der Liste informiert",
-        "problem": "Liste der Unterauftragsbearbeiter geändert, Vereine noch nicht informiert"
+        "title": "Beigezogene Dienstleister: Information",
+        "detail": "Organisationen über den aktuellen Stand der Liste informiert",
+        "problem": "Liste der beigezogenen Dienstleister geändert, Organisationen noch nicht informiert"
       },
       "video_queue": {
         "title": "Video-Verarbeitung",
@@ -727,7 +727,7 @@
       },
       "camera_serial_backfill": {
         "title": "Kamera-Kürzel nachtragen",
-        "description": "Liest bei Fotos von vor 1.6 die Seriennummer der Kamera aus den Bilddaten und speichert nur ein verschlüsseltes Kürzel je Verein, damit gleiche Kameramodelle im Upload-Verlauf getrennt erscheinen. Mandantenweise in Teilen, setzt nach einem Abbruch fort."
+        "description": "Liest bei Fotos von vor 1.6 die Seriennummer der Kamera aus den Bilddaten und speichert nur ein verschlüsseltes Kürzel je Organisation, damit gleiche Kameramodelle im Upload-Verlauf getrennt erscheinen. Mandantenweise in Teilen, setzt nach einem Abbruch fort."
       },
       "geo_places_update": {
         "title": "Ortsdaten aktualisieren",
@@ -760,6 +760,18 @@
       "auth_mfa_abandoned": {
         "title": "Abgebrochene Anmeldungen erfassen",
         "description": "Jede Minute: Login-Tickets, die nach richtigem Passwort ohne zweiten Faktor abgelaufen sind, als neutrales Sicherheitsereignis erfassen (kein Alarm, keine Mail)."
+      },
+      "hitobito_sync": {
+        "title": "Mitglieder aus hitobito abgleichen",
+        "description": "Gleicht Mitglieder aus MiData, Jubla und Cevi (hitobito) ab: Namen, E-Mail, Ein- und Austritte (je Verbindung 6 bis 24 Stunden, Standard täglich)."
+      },
+      "storage_usage_sample": {
+        "title": "Speichermessung",
+        "description": "Misst täglich den Speicher je Organisation und Kategorie für Verlauf und Prognose (Abo & Nutzung, Speicher-Übersicht)."
+      },
+      "inbox_maintenance": {
+        "title": "Benachrichtigungen in der App aufräumen",
+        "description": "Löscht Benachrichtigungen in der App nach 90 Tagen und markiert offene Einträge als erledigt, deren Pendenz, Busse oder Export nicht mehr aktuell ist (stündlich)."
       }
     },
     "kpis": {
@@ -2036,14 +2048,16 @@
       "cloud_import_done": "Datei-Import abgeschlossen",
       "cloud_import_failed": "Datei-Import unterbrochen",
       "integration_paused": "Externe Quelle pausiert",
-      "platform_subprocessors_changed": "Unterauftragsbearbeiter geändert",
+      "platform_subprocessors_changed": "Beigezogene Dienstleister geändert",
       "platform_dpa_published": "Neue Version des Auftragsbearbeitungsvertrags",
       "platform_privacy_breach": "Meldung einer Datenschutzverletzung",
       "claude_connection_created": "Claude-Zugriff: neue Verbindung",
       "claude_connection_widened": "Claude-Zugriff: Verbindung erweitert",
       "claude_connection_revoked": "Claude-Zugriff: Verbindung widerrufen",
       "claude_connection_expiring": "Claude-Zugriff: Verbindung läuft ab",
-      "claude_daily_limit": "Claude-Zugriff: Tageslimit erreicht"
+      "claude_daily_limit": "Claude-Zugriff: Tageslimit erreicht",
+      "setup_reminder": "Einrichtung: Erinnerung",
+      "setup_desktop_link": "Einrichtung: Link für den Computer"
     },
     "reasons": {
       "recipient_missing": "Empfänger gelöscht",
@@ -2415,7 +2429,7 @@
   },
   "subprocessors": {
     "title": "Öffentliche Liste",
-    "publicHint": "Erscheint unverändert auf der öffentlichen Seite «Unterauftragsbearbeiter».",
+    "publicHint": "Erscheint unverändert auf der öffentlichen Liste der beigezogenen Dienstleister.",
     "changedAt": "Stand: {date}.",
     "neverChanged": "Die Liste wurde noch nie gepflegt.",
     "publicPage": "Öffentliche Seite",
@@ -2446,8 +2460,8 @@
       "text": "Nur Dienstleister, die in unserem Auftrag Personendaten der Organisationen bearbeiten. Die Einträge sind öffentlich – keine internen Angaben oder Personendaten eintragen. Der Systemstatus warnt, solange die Liste leer ist oder Organisationen nach einer Änderung nicht informiert wurden."
     },
     "form": {
-      "createTitle": "Unterauftragsbearbeiter hinzufügen",
-      "editTitle": "Unterauftragsbearbeiter bearbeiten",
+      "createTitle": "Beigezogenen Dienstleister hinzufügen",
+      "editTitle": "Beigezogenen Dienstleister bearbeiten",
       "notifyHint": "Öffentlich sichtbar. Keine Personendaten und keine internen Angaben eintragen. Die Organisationen informierst du danach mit «Organisationen informieren».",
       "countryHelp": "Staat des Sitzes und, falls abweichend, Ort der Bearbeitung.",
       "orderHelp": "Kleinere Zahl steht weiter oben.",
@@ -2456,7 +2470,7 @@
     "notice": {
       "open": "Organisationen informieren",
       "title": "Organisationen informieren",
-      "description": "Schickt den Admins aller Organisationen eine E-Mail über die Änderung bei den Unterauftragsbearbeitern, mit Link zur öffentlichen Liste.",
+      "description": "Schickt den Admins aller Organisationen eine E-Mail über die Änderung bei den beigezogenen Dienstleistern, mit Link zur öffentlichen Liste.",
       "kpis": "Empfänger und Änderungen",
       "recipients": "Empfänger",
       "recipientsValue": "{count, plural, one {# Admin} other {# Admins}}",
@@ -2477,7 +2491,10 @@
       "pendingTitle": "Organisationen noch nicht informiert",
       "pendingSince": "Die Liste wurde am {changed} geändert. Die Admins der Organisationen wurden zuletzt am {date} informiert.",
       "pendingNever": "Die Admins der Organisationen wurden über diese Liste noch nie informiert.",
-      "lastSent": "Organisationen zuletzt informiert: {date}."
+      "lastSent": "Organisationen zuletzt informiert: {date}.",
+      "popupPreview": "Vorschau des Hinweises",
+      "previewTenant": "Name der Organisation",
+      "removedUnknown": "Erste Mitteilung seit dem Update auf 1.11: neue und geänderte Einträge sind bekannt, seither entfernte nicht. Ab jetzt hält jede Mitteilung den Stand der Liste fest."
     }
   },
   "claudeAccess": {
@@ -2532,16 +2549,16 @@
   },
   "legal": {
     "title": "Rechtliches",
-    "description": "Auftragsbearbeitungsvertrag und Unterauftragsbearbeiter. Organisationen sehen nur veröffentlichte Versionen und nehmen sie in ihren Datenschutz-Einstellungen an.",
+    "description": "Auftragsbearbeitungsvertrag und beigezogene Dienstleister. Organisationen sehen nur veröffentlichte Versionen und nehmen sie in ihren Datenschutz-Einstellungen an.",
     "tabs": {
       "avv": "Auftragsbearbeitungsvertrag",
-      "sub": "Unterauftragsbearbeiter"
+      "sub": "Beigezogene Dienstleister"
     },
     "website": {
       "text": "Datenschutzerklärung und Nutzungsbedingungen der Website werden im Repository gepflegt, nicht hier.",
       "privacy": "Datenschutzerklärung",
       "terms": "Nutzungsbedingungen",
-      "subprocessors": "Öffentliche Liste der Unterauftragsbearbeiter"
+      "subprocessors": "Öffentliche Liste der beigezogenen Dienstleister"
     }
   },
   "bulk": {
@@ -2593,13 +2610,13 @@
     },
     "announcement": {
       "action": "E-Mail an Admins",
-      "title": "Mitteilung an die Vereins-Admins",
-      "description": "{count, plural, one {# Mandant ausgewählt} other {# Mandanten ausgewählt}}. Empfänger sind die Konten, die die Einstellungen des Vereins verwalten; sie können Mitteilungen des Betreibers abschalten.",
+      "title": "Mitteilung an die Admins der Organisationen",
+      "description": "{count, plural, one {# Mandant ausgewählt} other {# Mandanten ausgewählt}}. Empfänger sind die Konten, die die Einstellungen der Organisation verwalten; sie können Mitteilungen des Betreibers abschalten.",
       "subject": "Betreff",
       "message": "Text",
       "messageHelp": "Reiner Text, höchstens 4000 Zeichen. Zeilenumbrüche bleiben erhalten.",
       "previewFailed": "Die Vorschau konnte nicht geladen werden.",
-      "recipients": "{count, plural, one {Geht an # Person} other {Geht an # Personen}} in {tenants, plural, one {# Verein} other {# Vereinen}}.",
+      "recipients": "{count, plural, one {Geht an # Person} other {Geht an # Personen}} in {tenants, plural, one {# Organisation} other {# Organisationen}}.",
       "tooManyPreview": "{count} Empfänger sind zu viele – höchstens {max} je Mitteilung. Bitte weniger Mandanten wählen.",
       "withoutRecipients": "Ohne Empfänger (keine Admins mit E-Mail): {names}",
       "sampleLabel": "So sieht die E-Mail aus",
@@ -2711,7 +2728,7 @@
       "preventive": "Massnahmen gegen Wiederholung",
       "evidence": "Belege",
       "evidenceHelp": "Verweise, z. B. Vorfall-Nr., geschütztes Backup, Ablageort der Log-Auszüge.",
-      "reportsHelp": "Für Vereinsdaten entscheidet die Organisation über die Meldung an die Behörde und an Betroffene; hier nur festhalten, was der Betreiber selbst meldet oder weiss.",
+      "reportsHelp": "Für die Daten einer Organisation entscheidet die Organisation über die Meldung an die Behörde und an Betroffene; hier nur festhalten, was der Betreiber selbst meldet oder weiss.",
       "authority": "Meldung an die Behörde",
       "authorityName": "Behörde",
       "authorityAt": "Gemeldet",
@@ -2725,7 +2742,7 @@
       "security_incident": "Sicherheitsvorfall (Konsole)",
       "tenant": "Meldung einer Organisation",
       "data_subject": "Meldung einer betroffenen Person",
-      "subprocessor": "Unterauftragsbearbeiter",
+      "subprocessor": "Beigezogener Dienstleister",
       "third_party": "Dritte",
       "internal": "Interne Feststellung",
       "other": "Andere"
@@ -2822,6 +2839,74 @@
       "period": "{from} bis {until}",
       "tenant": "Betreff: Meldung einer Verletzung der Datensicherheit – hocX, Eintrag {reference}\n\nGuten Tag\n\nAls Auftragsbearbeiter Ihrer Organisation melden wir Ihnen eine Verletzung der Datensicherheit nach Art. 24 Abs. 3 des Datenschutzgesetzes (DSG) bzw. Art. 33 Abs. 2 der Datenschutz-Grundverordnung (DSGVO). Erstmeldung, Stand {placeholder}.\n\nWas ist passiert: {nature}\n\nWann: {period}. Wir haben am {discovered} davon erfahren.\n\nWelche Daten Ihrer Organisation sind betroffen: {categories}, ungefähr {persons} Personen bzw. {records} Datensätze. Besonders schützenswerte Daten oder Daten Minderjähriger: {sensitive}.\n\nMögliche Folgen: {consequences}\n\nWas wir getan haben und noch tun: {measures}\n\nWas wir Ihnen empfehlen: {placeholder}\n\nNoch offen: {placeholder}\n\nIhre Organisation ist für diese Daten verantwortlich. Bitte prüfen Sie, ob Sie die Verletzung dem Eidgenössischen Datenschutz- und Öffentlichkeitsbeauftragten (EDÖB) bzw. Ihrer Aufsichtsbehörde melden und die betroffenen Personen informieren müssen. Falls für Sie die DSGVO gilt, läuft die Frist von 72 Stunden ab dieser Mitteilung. Wir unterstützen Sie dabei mit allen Angaben, die uns vorliegen.\n\nAnsprechperson: {contact}\n\nFreundliche Grüsse",
       "subjects": "Betreff: Wichtige Information zu Ihren Daten\n\nGuten Tag {placeholder}\n\nWir informieren Sie über einen Vorfall, der Ihre Daten betrifft.\n\nWas ist passiert: {nature}\n\nWelche Ihrer Daten sind betroffen: {categories}. Nicht betroffen sind: {placeholder}\n\nWas das für Sie bedeuten kann: {consequences}\n\nWas wir getan haben: {measures}\n\nWas Sie tun können: {placeholder}\n\nBei Fragen erreichen Sie uns unter {contact}.\n\nEs tut uns leid, dass es dazu gekommen ist.\n\nFreundliche Grüsse"
+    }
+  },
+  "storageUsage": {
+    "title": "Speicher-Übersicht",
+    "description": "Verbraucht, vorhanden und an Organisationen verkauft. Letzte Messung: {date}.",
+    "descriptionNoSample": "Verbraucht, vorhanden und an Organisationen verkauft. Die tägliche Messung ist noch nicht gelaufen; Verlauf und Reichweite folgen.",
+    "loadFailed": "Die Speicher-Übersicht konnte nicht geladen werden.",
+    "kpiLabel": "Kennzahlen Speicher",
+    "kpiUsed": "Verbraucht",
+    "kpiUsedHint": "Dateien aller Organisationen · Datenbank {size}",
+    "kpiCapacity": "Kapazität",
+    "capacityUsageBased": "nutzungsbasiert",
+    "capacityExternalHint": "Externer S3-Speicher wird nach Nutzung abgerechnet.",
+    "capacityNotConfigured": "Nicht konfiguriert",
+    "kpiFree": "Frei: {size}",
+    "kpiSold": "Verkauft",
+    "kpiOversell": "{ratio}× der Kapazität",
+    "kpiSoldValue": "entspricht {amount} pro Monat",
+    "kpiCost": "Kosten pro Monat",
+    "priceNotSet": "Preis fehlt",
+    "kpiCostHint": "Verbrauch × eingetragener Preis",
+    "kpiRunway": "Reichweite",
+    "days": "{count, plural, one {# Tag} other {# Tage}}",
+    "runwayUnknown": "Noch keine Prognose",
+    "kpiRate": "{sign, select, minus {−{size}} other {+{size}}} pro Monat",
+    "historyTitle": "Verlauf · 12 Monate",
+    "month": "Monat",
+    "seriesUsed": "Verbraucht",
+    "seriesSold": "Verkauft",
+    "seriesCapacity": "Kapazität",
+    "partsTitle": "Objektspeicher und Datenbank",
+    "partsDescription": "Stand der letzten Messung, getrennt nach Bereich im Objektspeicher.",
+    "partsColumnName": "Bereich",
+    "partsColumnSize": "Grösse",
+    "namespace": "Objektspeicher «{name}»",
+    "database": "Datenbank",
+    "tenantsTitle": "Organisationen",
+    "filterAll": "Alle",
+    "filterOver80": "Über 80 %",
+    "tenantsLoadFailed": "Die Organisationen konnten nicht geladen werden.",
+    "columnTenant": "Organisation",
+    "columnQuota": "Kontingent",
+    "columnUsed": "Verbrauch",
+    "columnShare": "Anteil",
+    "columnTrend": "Trend 30 Tage",
+    "empty": "Keine aktiven Organisationen.",
+    "emptyOver80": "Keine Organisation nutzt über 80 % ihres Kontingents.",
+    "noQuota": "ohne Kontingent",
+    "share": "{value} %",
+    "trend": "{sign, select, minus {−{size}} other {+{size}}}",
+    "settingsTitle": "Werte für Hinweise und Kosten",
+    "settingsDescription": "Stehen bewusst nicht im Code. Gelten sofort für diese Übersicht.",
+    "priceLabel": "Preis in CHF pro TB und Monat",
+    "priceHelpExternal": "Preis des S3-Anbieters (z. B. Hetzner Object Storage). Leer = keine Kostenanzeige.",
+    "priceHelpLocal": "Nur für externen S3-Speicher. Zurzeit läuft das lokale S3.",
+    "factorLabel": "Hinweis ab verkauft × Kapazität",
+    "factorHelp": "Hinweis, wenn mehr als Kapazität × Faktor an Organisationen verkauft ist (0.5 bis 20).",
+    "runwayLabel": "Hinweis bei Reichweite unter (Tage)",
+    "runwayHelp": "7 bis 730 Tage.",
+    "settingsSave": "Speichern",
+    "settingsSaved": "Werte gespeichert.",
+    "settingsFailed": "Werte konnten nicht gespeichert werden.",
+    "settingsOwnerOnly": "Ändern darf nur ein Owner-Konto.",
+    "hints": {
+      "capacity_unknown": "Kapazität nicht konfiguriert: Garage meldet seine Plattengrösse nur intern. Trage den Wert als STORAGE_CAPACITY_BYTES ein, dann erscheinen Reichweite und Überbuchung.",
+      "runway_short": "Bei diesem Tempo reicht der Speicher noch etwa {days} Tage (Hinweis unter {threshold} Tagen). Erweiterung planen.",
+      "oversold": "An Organisationen verkauft ist {ratio}× die Kapazität (Hinweis ab {factor}×). Das ist erst ein Problem, wenn die Organisationen ihr Kontingent tatsächlich nutzen.",
+      "price_missing": "Externer S3-Speicher: Trage unten den Preis pro TB ein, damit die Kosten erscheinen."
     }
   }
 }

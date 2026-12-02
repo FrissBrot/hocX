@@ -1,8 +1,8 @@
 import { test, expect } from "@playwright/test";
 
-// Landing Page v2 (Design «hocX Landing Page v2»): Inhalte aus den öffentlichen Endpunkten
-// (Abos, Kunden), Neuigkeiten aus website/content, Bedienung per Tastatur (Produkt-Tour, Fragen),
-// Seite «Neuigkeiten». Legt Screenshots (Light/Dark, 1440 und 390 px) ab.
+// Landing Page v3 (Design «hocX Landing Page v3»): Inhalte aus den öffentlichen Endpunkten
+// (Abos, Kunden), Bedienung per Tastatur (Navigation, Produkt-Tour, Fragen), Seite «Neuigkeiten»
+// über die Fusszeile. Legt Screenshots (Light/Dark, 1440 und 390 px) ab.
 
 test("Landing Page: Daten aus dem Katalog und Bedienung per Tastatur", async ({ page }) => {
   test.setTimeout(180_000);
@@ -14,7 +14,7 @@ test("Landing Page: Daten aus dem Katalog und Bedienung per Tastatur", async ({ 
 
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto("/website");
-  await expect(page.getByRole("heading", { level: 1, name: /Weniger Papierkram im Verein/ })).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByRole("heading", { level: 1, name: /Von der Sitzung zum fertigen Protokoll/ })).toBeVisible({ timeout: 60_000 });
 
   // Abos genau wie im Katalog, Kunden genau wie freigegeben
   const pricing = page.locator("#preise");
@@ -34,8 +34,18 @@ test("Landing Page: Daten aus dem Katalog und Bedienung per Tastatur", async ({ 
   await page.keyboard.press("Enter");
   await expect(page.locator(".ws-faq-item").nth(1)).toHaveAttribute("open", "");
 
-  // Neuigkeiten
-  await page.getByRole("link", { name: "Alle Neuigkeiten →" }).click();
+  // Hauptnavigation per Tastatur: «Funktionen» springt zum Abschnitt «Im Alltag»
+  const features = page.getByRole("navigation", { name: "Hauptnavigation" }).getByRole("link", { name: "Funktionen" });
+  await features.focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/#mehr$/);
+  await expect(page.getByRole("heading", { level: 2, name: "Auch zwischen den Sitzungen." })).toBeInViewport();
+
+  // Rechtsseite mit neuem Namen
+  await expect(page.locator("#sicherheit").getByRole("link", { name: "Beigezogene Dienstleister" })).toBeVisible();
+
+  // Neuigkeiten über die Fusszeile
+  await page.getByRole("contentinfo").getByRole("link", { name: "Neuigkeiten" }).click();
   await expect(page).toHaveURL(/\/website\/changes$/);
   await expect(page.getByRole("heading", { level: 1, name: "Neue Funktionen in hocX" })).toBeVisible();
   await expect(page.locator(".ws-release").first()).toBeVisible();
@@ -50,7 +60,7 @@ test("Landing Page: Screenshots Light/Dark, 1440 und 390 px", async ({ page }) =
       await page.evaluate((value) => localStorage.setItem("hocx-theme", value), theme);
       await page.reload();
       // Die Seite selbst (nicht die Fehlerseite): Hero-Titel und Preisabschnitt
-      await expect(page.getByRole("heading", { level: 1, name: /Weniger Papierkram im Verein/ })).toBeVisible({ timeout: 60_000 });
+      await expect(page.getByRole("heading", { level: 1, name: /Von der Sitzung zum fertigen Protokoll/ })).toBeVisible({ timeout: 60_000 });
       await expect(page.locator("#preise")).toBeAttached();
       // keine waagrechte Scrollleiste
       const overflow = await page.evaluate(() =>
@@ -76,11 +86,11 @@ test("Landing Page: Screenshots Light/Dark, 1440 und 390 px", async ({ page }) =
       expect(contentWidth, `${theme} ${width}`).toBeLessThanOrEqual(width);
       // Auf die Viewport-Breite zugeschnitten (body schneidet waagrecht ab, fullPage misst sonst mehr)
       const height = await page.evaluate(() => document.documentElement.scrollHeight);
-      await page.screenshot({ path: `test-results/website-v2-${theme}-${width}.png`, fullPage: true, clip: { x: 0, y: 0, width, height } });
+      await page.screenshot({ path: `test-results/website-v3-${theme}-${width}.png`, fullPage: true, clip: { x: 0, y: 0, width, height } });
       await page.goto("/website/changes");
       await expect(page.getByRole("heading", { level: 1, name: "Neue Funktionen in hocX" })).toBeVisible();
       const changesHeight = await page.evaluate(() => document.documentElement.scrollHeight);
-      await page.screenshot({ path: `test-results/website-v2-changes-${theme}-${width}.png`, fullPage: true, clip: { x: 0, y: 0, width, height: changesHeight } });
+      await page.screenshot({ path: `test-results/website-v3-changes-${theme}-${width}.png`, fullPage: true, clip: { x: 0, y: 0, width, height: changesHeight } });
     }
   }
 });

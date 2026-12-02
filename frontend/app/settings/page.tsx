@@ -11,7 +11,7 @@ import { AppShell } from "@/components/ui/app-shell";
 import { buildSettingsNav } from "@/components/ui/app-shell-nav";
 import { backendFetchWithSession, requireSession } from "@/lib/api/server";
 import { can } from "@/lib/permissions";
-import type { PublicLinkItem } from "@/types/api";
+import type { PublicLinkItem, SetupSummary } from "@/types/api";
 
 // Übersicht aller Einstellungen (Design «hocX Einstellungen»). Früher leitete /settings auf das
 // Erscheinungsbild weiter; das steht jetzt als Karte unter «Auftritt».
@@ -22,10 +22,12 @@ export default async function SettingsPage() {
     redirect("/");
   }
   const managesSettings = can(session, "settings.manage");
-  const [t, publicLinks] = await Promise.all([
+  const [t, publicLinks, setupSummary] = await Promise.all([
     getTranslations("settings.hub"),
     // Zugangslinks (settings.manage): Statuszeile und «Braucht Aufmerksamkeit» (Links ohne Ablauf)
     managesSettings ? backendFetchWithSession<PublicLinkItem[]>("/api/public-links").catch(() => null) : Promise.resolve(null),
+    // Einrichtung (1.11): Zahl offener Schritte für die Karte «Einrichtung»
+    managesSettings ? backendFetchWithSession<SetupSummary>("/api/setup/summary").catch(() => null) : Promise.resolve(null),
   ]);
 
   // Statuszeilen nur, wo sie ohne zusätzliche Abfrage aus der Sitzung kommen (bzw. aus den
@@ -40,6 +42,12 @@ export default async function SettingsPage() {
     statuses["/users"] = tenant.require_mfa
       ? { text: t("status.mfaRequired"), tone: "success" }
       : { text: t("status.mfaOptional"), tone: "neutral" };
+  }
+
+  if (setupSummary && setupSummary.mode !== "off") {
+    statuses["/tenant-settings/setup"] = setupSummary.progress.open > 0
+      ? { text: t("status.setupOpen", { count: setupSummary.progress.open }), tone: "warning" }
+      : { text: t("status.setupDone"), tone: "success" };
   }
 
   const attention: SettingsAttentionItem[] = [];

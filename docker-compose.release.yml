@@ -434,6 +434,8 @@ services:
       ECAMP3_ENABLED: ${ECAMP3_ENABLED:-true}
       OPENHOLIDAYS_HOST: ${OPENHOLIDAYS_HOST:-openholidaysapi.org}
       OPENHOLIDAYS_ENABLED: ${OPENHOLIDAYS_ENABLED:-true}
+      HITOBITO_ENABLED: ${HITOBITO_ENABLED:-true}
+      HITOBITO_EXTRA_HOSTS: ${HITOBITO_EXTRA_HOSTS:-}
       CLOUD_IMPORT_MS_CLIENT_SECRET_FILE: /run/secrets/cloud_import_ms_client_secret
       CLOUD_IMPORT_GOOGLE_CLIENT_SECRET_FILE: /run/secrets/cloud_import_google_client_secret
       # Dropbox (ohne App-Key nicht angeboten) und WebDAV-Schalter
@@ -487,6 +489,8 @@ services:
       PASSWORD_LEAK_FETCH_PER_MINUTE: ${PASSWORD_LEAK_FETCH_PER_MINUTE:-600}
       # Leak-Prüfung bestehender Passwörter beim Login (1.5.2): Nachtjob password_breach_recheck
       PASSWORD_BREACH_RECHECK_DAYS: ${PASSWORD_BREACH_RECHECK_DAYS:-30}
+      # Kapazität des lokalen S3 für die Speicher-Übersicht (1.11, 0 = nicht konfiguriert)
+      STORAGE_CAPACITY_BYTES: ${STORAGE_CAPACITY_BYTES:-0}
       # Länder-Geolocation (Signal «neues Land»): Datei aus dem Volume geoip_data, nur lesend
       GEOIP_AUTO_UPDATE: ${GEOIP_AUTO_UPDATE:-true}
       LOCAL_S3_ENDPOINT: http://local-s3:3900
@@ -1256,6 +1260,8 @@ services:
     environment:
       HOCX_ENVIRONMENT: ${HOCX_ENVIRONMENT:-production}
       HOCX_PROCESS_KIND: job-worker
+      # Tägliche Speichermessung (storage_usage_sample) hält die Kapazität im Verlauf fest
+      STORAGE_CAPACITY_BYTES: ${STORAGE_CAPACITY_BYTES:-0}
       # Nur die App-Rolle hocx_app (app/core/db.py), nie die Owner-URL; weder AUTH_SECRET noch
       # ADMIN_AUTH_SECRET (1.9.1, M5/F-03: Zufallswerte, SECRETLESS_PROCESS_KINDS) - secret_crypto
       # (Vereinsexporte, SMTP, ntfy) nutzt DATA_ENCRYPTION_KEY, die Kamera-Kürzel CAMERA_SERIAL_KEY.
@@ -1301,6 +1307,8 @@ services:
       ECAMP3_ENABLED: ${ECAMP3_ENABLED:-true}
       OPENHOLIDAYS_HOST: ${OPENHOLIDAYS_HOST:-openholidaysapi.org}
       OPENHOLIDAYS_ENABLED: ${OPENHOLIDAYS_ENABLED:-true}
+      HITOBITO_ENABLED: ${HITOBITO_ENABLED:-true}
+      HITOBITO_EXTRA_HOSTS: ${HITOBITO_EXTRA_HOSTS:-}
       CLOUD_IMPORT_MS_CLIENT_SECRET_FILE: /run/secrets/cloud_import_ms_client_secret
       CLOUD_IMPORT_MAX_PARALLEL_DOWNLOADS: ${CLOUD_IMPORT_MAX_PARALLEL_DOWNLOADS:-2}
       # Token-Bucket je Konto (services/cloud_import/pacing.py), gemeinsam mit dem Backend
@@ -1419,6 +1427,8 @@ services:
       CLAUDE_LIMIT_IMAGES_PER_DAY: ${CLAUDE_LIMIT_IMAGES_PER_DAY:-300}
       CLAUDE_LIMIT_ORIGINALS_PER_DAY: ${CLAUDE_LIMIT_ORIGINALS_PER_DAY:-30}
       CLAUDE_LIMIT_TEXT_CHARS_PER_DAY: ${CLAUDE_LIMIT_TEXT_CHARS_PER_DAY:-20000000}
+      # Originaldatei per Download-Link (1.11): grösste ausgelieferte Datei in MB
+      CLAUDE_ORIGINAL_FILE_MAX_MB: ${CLAUDE_ORIGINAL_FILE_MAX_MB:-100}
       TRUSTED_PROXY_HOSTS: ${TRUSTED_PROXY_HOSTS-traefik}
     secrets:
       - connector_database_url
@@ -1445,7 +1455,7 @@ services:
       - "traefik.enable=true"
       - "traefik.docker.network=${COMPOSE_PROJECT_NAME}_edge"
       # Nur die Pfade des Connectors; alles andere auf diesem Host ergibt 404 von Traefik.
-      - "traefik.http.routers.${ROUTER_PREFIX:-hocx}-claude-connector.rule=Host(`${CLAUDE_CONNECTOR_DOMAIN:-claude-connector.invalid}`) && (Path(`/mcp`) || PathPrefix(`/oauth/`) || PathPrefix(`/.well-known/oauth-`))"
+      - "traefik.http.routers.${ROUTER_PREFIX:-hocx}-claude-connector.rule=Host(`${CLAUDE_CONNECTOR_DOMAIN:-claude-connector.invalid}`) && (Path(`/mcp`) || PathPrefix(`/oauth/`) || PathPrefix(`/.well-known/oauth-`) || PathPrefix(`/download/`))"
       - "traefik.http.routers.${ROUTER_PREFIX:-hocx}-claude-connector.entrypoints=websecure"
       - "traefik.http.routers.${ROUTER_PREFIX:-hocx}-claude-connector.tls.certresolver=${CLAUDE_CONNECTOR_DOMAIN:+${TRAEFIK_CERTRESOLVER:-letsencrypt}}"
       - "traefik.http.routers.${ROUTER_PREFIX:-hocx}-claude-connector.priority=100"

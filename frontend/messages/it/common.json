@@ -229,13 +229,13 @@
     "finance": "Cassa e multe",
     "abgabebox": "Pagina di caricamento pubblica per le consegne dei partecipanti",
     "custom_domain": "Un dominio proprio al posto del dominio standard di hocX (configurato da hocX)",
-    "verify_domain": "Un dominio proprio per la verifica pubblica di autenticità (p. es. verify.club.ch)",
+    "verify_domain": "Un dominio proprio per la verifica pubblica di autenticità (p. es. verify.organizzazione.ch)",
     "task_packages": "Creare automaticamente le attività ricorrenti per ogni ciclo",
     "custom_roles": "Creare ruoli propri e adattare i diritti dei ruoli standard",
-    "photo_sharing": "Link di condivisione pubblici e album condivisi con club partner",
+    "photo_sharing": "Link di condivisione pubblici e album condivisi con organizzazioni partner",
     "document_designer": "Progettare modelli e blocchi di documenti propri nel Document Studio",
     "todo_fines": "Multe per attività completate in ritardo, secondo regole e tariffe",
-    "claude_access": "I membri possono collegare dati selezionati del club, in sola lettura, al proprio Claude"
+    "claude_access": "I membri possono collegare dati selezionati dell'organizzazione, in sola lettura, al proprio Claude"
   },
   "featureNotice": {
     "readOnly": "«{name}» non fa più parte del suo abbonamento. I dati esistenti restano visibili, le modifiche sono bloccate.",
@@ -307,7 +307,19 @@
     "activeLabel": "Filtra {column} (attivo)"
   },
   "csvImportErrors": {
-    "csv_too_many_rows": "Il file CSV ha troppe righe (al massimo {max, number} righe di dati). Dividilo e importalo in più passaggi."
+    "csv_too_many_rows": "Il file ha troppe righe (al massimo {max, number} righe di dati). Dividilo e importalo in più passaggi.",
+    "tabular_empty": "Il file non contiene dati o manca la riga di intestazione.",
+    "tabular_encoding": "Il file CSV non è codificato in UTF-8. Salvalo in Excel come «CSV UTF-8» oppure scegli direttamente il file .xlsx.",
+    "tabular_unreadable": "Non è stato possibile leggere il file CSV.",
+    "tabular_unsupported_format": "Il file non è un file Excel valido (.xlsx). Salvalo come .xlsx o .csv.",
+    "tabular_xls_unsupported": "I vecchi file Excel (.xls) e i file protetti da password non sono supportati. Salva come .xlsx (senza password) o .csv.",
+    "tabular_invalid_xlsx": "Il file Excel è danneggiato o non è un file .xlsx.",
+    "tabular_xlsx_too_complex": "Il file Excel è troppo grande o non è stato possibile leggerlo in tempo. Salva solo le colonne necessarie come .xlsx o .csv.",
+    "tabular_too_many_columns": "Il file ha troppe colonne (al massimo {max, number}).",
+    "tabular_too_many_sheets": "Il file Excel ha troppi fogli (al massimo {max, number}).",
+    "tabular_too_large": "Il file è troppo grande (al massimo {max_mb, number} MB).",
+    "tabular_busy": "Il server è al momento sovraccarico. Riprova tra un attimo.",
+    "column_map_invalid": "L'assegnazione delle colonne non è valida. Scegli di nuovo il file."
   },
   "keyboard": {
     "skipToContent": "Vai al contenuto",
@@ -389,5 +401,21 @@
     "remove": "Rimuovi {keyword}",
     "placeholder": "Termine, Invio",
     "empty": "Nessuna"
-  }
+  },
+  "tabularImport": {
+    "selectFile": "Scegli un file CSV o Excel",
+    "fileTypes": "CSV (UTF-8) o Excel (.xlsx), al massimo 5 MB. La prima riga contiene i nomi delle colonne.",
+    "chooseFile": "Scegli file",
+    "otherFile": "Altro file",
+    "reading": "lettura…",
+    "columnsDetected": "{count, plural, one {# colonna rilevata} other {# colonne rilevate}}",
+    "mappingTitle": "Assegna le colonne",
+    "doNotMap": "– non assegnare –",
+    "updatingPreview": "Aggiornamento anteprima…",
+    "requiredMissing": "Assegna prima tutti i campi obbligatori (*) a una colonna.",
+    "noRows": "Nessuna riga di dati trovata.",
+    "cancel": "Annulla",
+    "importing": "Importazione…"
+  },
+  "cycleFilterOnly": "Solo il ciclo annuale «{name}»"
 }

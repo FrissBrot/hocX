@@ -1,0 +1,533 @@
+{
+  "groups": {
+    "org": {
+      "title": "Organisation"
+    },
+    "people": {
+      "title": "People and access"
+    },
+    "meet": {
+      "title": "Meetings and dates"
+    },
+    "files": {
+      "title": "Files"
+    },
+    "modules": {
+      "title": "Add-on modules"
+    },
+    "safe": {
+      "title": "Security"
+    },
+    "me": {
+      "title": "For you"
+    }
+  },
+  "steps": {
+    "profil": {
+      "title": "Organisation",
+      "desc": "Name, logo, organisation language and canton."
+    },
+    "brand": {
+      "title": "Appearance",
+      "desc": "Colour and font for minutes and documents."
+    },
+    "avv": {
+      "title": "Contract & privacy",
+      "desc": "Accept the data processing agreement before adding personal data."
+    },
+    "members": {
+      "title": "Members",
+      "desc": "Import from a spreadsheet or add by hand."
+    },
+    "roles": {
+      "title": "Roles",
+      "desc": "Who may do what? The default roles usually fit."
+    },
+    "invite": {
+      "title": "Invite the team",
+      "desc": "Leaders get a login."
+    },
+    "cycle": {
+      "title": "Annual cycle",
+      "desc": "When does your year start? Key date for numbering and statistics."
+    },
+    "template": {
+      "title": "Minutes template",
+      "desc": "Start with leaders' meeting, board, general assembly or blank."
+    },
+    "events": {
+      "title": "Dates",
+      "desc": "Import the annual plan, fetch holidays."
+    },
+    "packages": {
+      "title": "Task packages",
+      "desc": "Take over recurring tasks from a template."
+    },
+    "files": {
+      "title": "Files",
+      "desc": "Set file tags, bring in your files."
+    },
+    "photos": {
+      "title": "Photos",
+      "desc": "Gallery and linking to events."
+    },
+    "finance": {
+      "title": "Cash",
+      "desc": "Set up accounts and fines."
+    },
+    "abgabebox": {
+      "title": "Submission box",
+      "desc": "Collect forms and files."
+    },
+    "domain": {
+      "title": "Custom domain",
+      "desc": "hocX at your own address."
+    },
+    "claude": {
+      "title": "Claude access",
+      "desc": "Decide what Claude may read."
+    },
+    "security": {
+      "title": "Second factor",
+      "desc": "Protect your account with a passkey or app code."
+    },
+    "mobile": {
+      "title": "Calendar on your phone",
+      "desc": "Dates and tasks in your calendar app."
+    },
+    "mprofile": {
+      "title": "Your profile",
+      "desc": "Check name, language and photo."
+    },
+    "work": {
+      "title": "How you work",
+      "desc": "Minutes, tasks and dates at a glance."
+    },
+    "kasse": {
+      "title": "Get to know the cash",
+      "desc": "Bookings, accounts and fines."
+    },
+    "notify": {
+      "title": "Notifications",
+      "desc": "Which emails you receive."
+    }
+  },
+  "status": {
+    "open": "Open",
+    "done": "Done",
+    "skipped": "Skipped",
+    "not_needed": "Not needed"
+  },
+  "featureState": {
+    "locked": "Not in your plan",
+    "new": "New in your plan"
+  },
+  "progressLabel": "{done} of {total} steps done",
+  "wizard": {
+    "headerSub": "Setup",
+    "progress": "{done} of {total} done",
+    "later": "Continue later",
+    "newTab": "opens in a new tab",
+    "welcome": {
+      "eyebrow": "Welcome to hocX",
+      "title": "Let's set up {tenant}",
+      "titlePersonal": "Welcome, {name}",
+      "text": "In about {minutes} minutes the essentials are in place. You can skip any step and come back to it later.",
+      "textPersonal": "A few short steps for your account. You can change everything later in your profile.",
+      "groupMeta": "{count, plural, one {# step} other {# steps}} · approx. {minutes} min",
+      "start": "Let's go",
+      "later": "Later",
+      "hint": "You can always find your progress on the start page and under Settings › Setup."
+    },
+    "step": {
+      "eyebrow": "{group} · Step {index} of {total}",
+      "minutes": "approx. {minutes} min",
+      "required": "Required",
+      "back": "Back",
+      "skip": "Skip",
+      "next": "Save and continue",
+      "continue": "Continue",
+      "saving": "Saving…",
+      "doneBy": "Done by {name}",
+      "doneDerived": "Already done. You can still change something or move on.",
+      "needsPermission": "You are missing a permission for this step: {permissions}. Ask someone with this permission to complete it.",
+      "blocked": "Accept the data processing agreement first: only then does personal data come into hocX.",
+      "blockedButton": "Go to the agreement",
+      "dpaRequired": "Please accept the data processing agreement first.",
+      "failed": "Saving failed"
+    },
+    "rail": {
+      "label": "Setup steps",
+      "locked": "Not in your plan",
+      "required": "required",
+      "skipped": "skipped",
+      "done": "done",
+      "notNeeded": "not needed"
+    },
+    "laterModal": {
+      "title": "Continue later",
+      "text": "Your progress is saved ({done} of {total}). A card on the start page shows the open steps.",
+      "stay": "Keep setting up",
+      "leave": "Go to start page"
+    },
+    "lockedModal": {
+      "title": "Not in your plan: {step}",
+      "text": "This step comes with the matching plan or add-on module. Under «Plan» you can see what is included.",
+      "open": "View plan"
+    }
+  },
+  "done": {
+    "title": "All done!",
+    "titleOpen": "Well done",
+    "text": "{tenant} is set up. New items will appear on the start page.",
+    "textOpen": "{count, plural, one {# step is} other {# steps are}} still open or skipped. You can complete them at any time.",
+    "go": "Go to start page",
+    "skipped": "Complete skipped steps now",
+    "kpiDone": "Done",
+    "kpiOpen": "Skipped or open",
+    "openTitle": "Still open",
+    "doIt": "Do it",
+    "nextTitle": "Next",
+    "goodToKnow": "Good to know",
+    "next": {
+      "session": {
+        "title": "Plan the first meeting",
+        "desc": "Pick a date, prepare the minutes"
+      },
+      "members": {
+        "title": "View members",
+        "desc": "Everyone, with or without login"
+      },
+      "todos": {
+        "title": "My tasks",
+        "desc": "All your tasks in one place"
+      },
+      "protocols": {
+        "title": "Minutes",
+        "desc": "Read and prepare meetings"
+      },
+      "help": {
+        "title": "Help & guides",
+        "desc": "Setup explained step by step"
+      }
+    }
+  },
+  "mobile": {
+    "close": "Close setup",
+    "desktopTitle": "Easier on a computer",
+    "desktopText": "This step is quicker on a computer. We'll send a link to your login address; sign in there as usual.",
+    "desktopSend": "Send link to my email",
+    "desktopSent": "Link sent. Open it on your computer.",
+    "desktopFailed": "The link could not be sent.",
+    "byHand": "A few by hand",
+    "calendarSheetTitle": "Connect calendar",
+    "calendarSheetText": "Dates appear in your calendar app, tasks in your reminders. Editing still happens in hocX.",
+    "calendarApps": {
+      "apple": {
+        "title": "Apple Calendar",
+        "desc": "Opens “Subscribe” – just confirm"
+      },
+      "google": {
+        "title": "Google Calendar",
+        "desc": "With your Google account"
+      },
+      "outlook": {
+        "title": "Outlook",
+        "desc": "Outlook app or web"
+      },
+      "link": {
+        "title": "Copy subscription link",
+        "desc": "For any other calendar app"
+      }
+    }
+  },
+  "content": {
+    "profil": {
+      "intro": "This is how your organisation appears in hocX, in invitations and on documents. Save changes in the form, then continue."
+    },
+    "brand": {
+      "intro": "Colours, font and logo apply to all PDFs: minutes, lists and statements.",
+      "hint": "You set the appearance in the Document Studio. Without changes hocX uses a simple template with your logo.",
+      "open": "Open appearance",
+      "revisionNote": "Setup wizard",
+      "saved": "Appearance saved",
+      "color": "Main colour",
+      "colors": {
+        "navy": "Navy",
+        "forest": "Forest green",
+        "bordeaux": "Burgundy",
+        "petrol": "Petrol",
+        "anthracite": "Anthracite"
+      },
+      "colorCustom": "Custom colour",
+      "colorCustomActive": "Custom colour (selected)",
+      "colorHelp": "hocX derives lighter and darker shades from it.",
+      "font": "Heading font",
+      "fonts": {
+        "liberation_serif": "Serif",
+        "inter": "Inter",
+        "liberation_sans": "Sans"
+      },
+      "layout": "Layout",
+      "layouts": {
+        "classic": {
+          "title": "Classic",
+          "desc": "Letterhead with a line"
+        },
+        "modern": {
+          "title": "Modern",
+          "desc": "Coloured header"
+        },
+        "compact": {
+          "title": "Compact",
+          "desc": "Narrow margins, more content"
+        }
+      },
+      "loadFailed": "The appearance could not be loaded. You can set it later in the Document Studio.",
+      "moreTitle": "More options"
+    },
+    "avv": {
+      "intro": "The data processing agreement governs how the operator of hocX processes your data. Accept it before members and invitations are added.",
+      "pending": "Not yet accepted. You can skip the step, but importing and inviting members only works after acceptance.",
+      "accepted": "Accepted. Thank you!"
+    },
+    "members": {
+      "intro": "Members are everyone who appears in minutes, attendance and lists, with or without a login. You hand out logins in the step «Invite the team».",
+      "wayLabel": "How do your members get into hocX?",
+      "wayTable": "From a spreadsheet",
+      "wayTableDesc": "Excel or CSV, for example your current list.",
+      "wayHand": "By hand",
+      "wayHandDesc": "For small groups. Add more any time under Members.",
+      "wayLater": "Later",
+      "wayLaterDesc": "You can also continue without members.",
+      "fastest": "fastest",
+      "chooseFile": "Choose file and map columns",
+      "imported": "{count, plural, one {# person imported} other {# people imported}}",
+      "existing": "Already added: {count, plural, one {# person} other {# people}}",
+      "firstName": "First name",
+      "lastName": "Last name",
+      "rowLabel": "Person {index}",
+      "addRow": "Another row",
+      "handSaved": "{count, plural, one {# person added} other {# people added}}",
+      "laterHint": "Without members, attendance and responsibilities stay empty. The step remains open.",
+      "hitobitoTitle": "From MiData, JublaDB or Cevi-DB",
+      "hitobitoDesc": "Take members directly from the association database and keep them up to date.",
+      "hitobitoOpen": "Set up connection",
+      "hitobitoConnected": "{count, plural, one {# person taken over from hitobito} other {# people taken over from hitobito}}"
+    },
+    "roles": {
+      "intro": "Roles decide who sees and may do what. The four default roles fit most organisations, you don't need to change anything here.",
+      "colRole": "Role",
+      "colFor": "For whom",
+      "colMay": "May",
+      "adminFor": "Presidency, unit leadership",
+      "adminMay": "Everything, including settings and access",
+      "writerFor": "Secretary, leaders",
+      "writerMay": "Minutes, dates, members, files, photos",
+      "kassierFor": "Treasury",
+      "kassierMay": "Accounts, fines, statements",
+      "readerFor": "Everyone else",
+      "readerMay": "Read minutes, tick off own tasks",
+      "open": "View roles",
+      "next": "Looks good"
+    },
+    "invite": {
+      "intro": "People who get a login receive an email with a link to set a password. Everyone else stays a member without a login.",
+      "tableTitle": "Who gets a login?",
+      "colPerson": "Person",
+      "colEmail": "Email",
+      "select": "Invite {name}",
+      "selected": "{count} selected",
+      "empty": "No members with an email address and without a login. Add members first.",
+      "mfa": "Require a second factor for all logins",
+      "mfaHint": "Recommended as soon as several people have admin or treasury permissions. Existing accounts get a grace period.",
+      "send": "{count, plural, =0 {Continue without invitations} one {Send # invitation} other {Send # invitations}}",
+      "sent": "{count, plural, one {# invitation sent} other {# invitations sent}}"
+    },
+    "cycle": {
+      "intro": "The annual cycle groups minutes numbering, statistics, task packages and albums. The key date is the last day of your year.",
+      "existing": "Your annual cycle: {name}, key date {date}.",
+      "created": "Annual cycle «{name}» created"
+    },
+    "template": {
+      "intro": "A template defines which agenda items your minutes have. Choose a fitting one, you can adjust it later.",
+      "label": "Which template do you start with?",
+      "leitersitzung": "Leaders' meeting",
+      "leitersitzungDesc": "Attendance, dates, review, tasks",
+      "vorstand": "Board meeting",
+      "vorstandDesc": "Announcements, finances, business, tasks",
+      "gv": "General assembly",
+      "gvDesc": "Annual report, accounts, elections, motions",
+      "leer": "Blank",
+      "leerDesc": "You build the template yourself",
+      "recommended": "recommended",
+      "existing": "Already there: {count, plural, one {# template} other {# templates}}",
+      "create": "Create template and continue",
+      "created": "Template «{name}» created",
+      "wordTitle": "Old minutes in Word?",
+      "wordText": "hocX reads existing minutes, with attendance, tasks and dates.",
+      "wordOpen": "Open Word import",
+      "previewTitle": "{name} of 04.12.2026"
+    },
+    "events": {
+      "intro": "Bring all your dates into hocX at once. Leave out what you don't need.",
+      "existing": "Already in the calendar: {count, plural, one {# date} other {# dates}}",
+      "importTitle": "Annual programme from Excel or CSV",
+      "importDesc": "Annual programme with date, title and tag; you map the columns in the next window.",
+      "holidaysTitle": "Public and school holidays",
+      "holidaysDesc": "Automatically for your canton, updated every week.",
+      "ecampTitle": "Camp from eCamp",
+      "ecampDesc": "Programme of a camp for matching photos.",
+      "sourcesOpen": "Open external sources",
+      "sources": "Where do your dates come from?",
+      "importChoose": "Choose file",
+      "imported": "{count, plural, one {# date imported} other {# dates imported}}",
+      "holidaysConnected": "Already connected (Settings › External sources).",
+      "holidaysNoPermission": "Requires the permission “Manage external sources”.",
+      "holidaysSaved": "Holidays and school holidays connected",
+      "holidaysFailed": "Holidays could not be connected.",
+      "next": "Take over dates",
+      "nextWithout": "Continue without dates"
+    },
+    "packages": {
+      "intro": "Tasks that come back every year, as a package: hocX creates them automatically. Choose templates to take over.",
+      "label": "Start with templates",
+      "preview": "View tasks",
+      "eventTag": "Event tag for «{name}»",
+      "eventTagHelp": "Tasks are created relative to dates with this tag (e.g. camp).",
+      "create": "{count, plural, =0 {Continue without template} one {Create # package} other {Create # packages}}",
+      "created": "{count, plural, one {# task package created} other {# task packages created}}",
+      "responsible": "Add responsible people"
+    },
+    "files": {
+      "intro": "In hocX tags organise files, not folders: a file can have several tags and is found wherever it belongs.",
+      "label": "Create these tags",
+      "tagProtocols": "Minutes",
+      "tagCamp": "Camp",
+      "tagMaterial": "Material",
+      "tagCash": "Treasury",
+      "tagForms": "Templates and forms",
+      "tagTraining": "Training",
+      "create": "Create tags and continue",
+      "importTitle": "Bring in existing files",
+      "importDesc": "From Google Drive, OneDrive or a ZIP file, in the background.",
+      "importOpen": "Open file import"
+    },
+    "photos": {
+      "intro": "Photos go into the gallery. hocX links them to the matching date via the capture time (Photos › Activities), no setting needed.",
+      "sharing": "You can share albums via a link, for example with parents.",
+      "noSharing": "Sharing albums via a link comes with the «Photo sharing» module.",
+      "consent": "Photos often show children and young people. Get consent before sharing albums.",
+      "open": "Open photos"
+    },
+    "finance": {
+      "intro": "Accounts for cash and bank, plus fines from attendance and tasks.",
+      "open": "Open treasury",
+      "fines": "Set up fines"
+    },
+    "abgabebox": {
+      "intro": "Parents and participants upload files without a login, for example camp photos or registrations.",
+      "open": "Create submission"
+    },
+    "domain": {
+      "intro": "hocX at your own address. Until the DNS records are active, hocX keeps running as usual.",
+      "open": "Add domain"
+    },
+    "claude": {
+      "intro": "Members can let their personal Claude read selected data. Off by default; you decide what is allowed.",
+      "open": "Set up Claude access"
+    },
+    "security": {
+      "intro": "A second factor protects your account if your password falls into the wrong hands. A passkey (fingerprint, face or device PIN) is easiest.",
+      "introRequired": "Your organisation requires a second factor. It takes a minute.",
+      "open": "Set up second factor"
+    },
+    "mobile": {
+      "intro": "Dates in your calendar, tasks in your reminders and hocX as an app on your home screen. Editing still happens in hocX.",
+      "device": "Your device",
+      "devices": {
+        "iphone": "iPhone",
+        "android": "Android",
+        "computer": "Computer"
+      },
+      "appTitle": "Install hocX as an app",
+      "app": {
+        "iphone": "In Safari tap “Share”, then “Add to Home Screen”.",
+        "android": "In the browser menu ⋮ choose “Install app”.",
+        "computer": "Scan the code with your phone – or open hocX there in the browser."
+      },
+      "calendarTitle": "Dates in your calendar",
+      "calendar": {
+        "ios": "Apple Calendar subscribes to hocX and updates about every hour.",
+        "other": "Google Calendar or Outlook reload every few hours."
+      },
+      "remindersTitle": "Tasks in your calendar",
+      "remindersTitleIos": "Tasks in Reminders",
+      "reminders": {
+        "ios": "Own list in the Reminders app. Ticking off completes the task in hocX, if allowed.",
+        "other": "As a separate calendar with due dates."
+      },
+      "calendarOpen": "Connect calendar",
+      "remindersOpen": "Connect tasks",
+      "next": "Done on my phone"
+    },
+    "mprofile": {
+      "intro": "Name, language, appearance and photo. All optional and changeable any time in your profile.",
+      "open": "Open profile"
+    },
+    "work": {
+      "intro": "Three things you do most often.",
+      "protocolTitle": "Start minutes",
+      "protocolDesc": "Under Minutes › New. The template brings agenda items and attendance.",
+      "todosTitle": "Assign tasks",
+      "todosDesc": "Directly in the minutes; the person sees them right away under «My tasks».",
+      "eventsTitle": "Maintain dates",
+      "eventsDesc": "In the calendar under Dates, with tags for camps, meetings and events.",
+      "next": "Got it"
+    },
+    "kasse": {
+      "intro": "What you find in hocX as treasurer.",
+      "accountsTitle": "Accounts and bookings",
+      "accountsDesc": "Under Treasury, with receipts.",
+      "finesTitle": "Fines",
+      "finesDesc": "Come from attendance and tasks; you confirm and book them.",
+      "reportTitle": "Statement",
+      "reportDesc": "Year-end closing as PDF or spreadsheet.",
+      "next": "Got it"
+    },
+    "notify": {
+      "intro": "Which emails you receive. You can change this any time in your profile.",
+      "open": "Open notifications"
+    }
+  },
+  "preview": {
+    "label": "How it looks",
+    "letterLabel": "Minutes PDF preview",
+    "qrTitle": "Scan with your phone",
+    "sidebar": "Sidebar",
+    "invitationText": "invited you to hocX …",
+    "invitation": "Invitation email",
+    "letterNumber": "Minutes no. 14",
+    "letterTitle": "Leaders' meeting of 04.12.2026",
+    "letterSection": "Agenda",
+    "letterFooter": "{tenant} · Page 1 of 3",
+    "phoneTitle": "Calendar · December",
+    "phone": {
+      "event1": {
+        "title": "Forest Christmas",
+        "meta": "Sat 05.12. · 17:00"
+      },
+      "event2": {
+        "title": "Meeting",
+        "meta": "Fri 11.12. · 19:30"
+      },
+      "todo": {
+        "title": "Prepare the meeting",
+        "meta": "Task · due 09.12."
+      }
+    },
+    "phoneNote": "This is how dates and tasks from hocX appear in your calendar.",
+    "qrAlt": "QR code that opens this step on your phone",
+    "qrText": "Opens this step on your phone – you stay signed in there."
+  }
+}

@@ -537,5 +537,29 @@
   "linkUnlimitedBadge": "Unbefristet",
   "newLinkExpiryHelp": "Vorschlag: {days, number} Tage. Danach ist der Link nicht mehr erreichbar; ohne Datum gilt dieselbe Frist.",
   "linkUnlimitedLabel": "Unbefristet",
-  "linkUnlimitedHelp": "Der Link gilt, bis er gelöscht oder sein Schlüssel erneuert wird. Wer ihn je erhalten hat, sieht auch künftige Abgaben."
+  "linkUnlimitedHelp": "Der Link gilt, bis er gelöscht oder sein Schlüssel erneuert wird. Wer ihn je erhalten hat, sieht auch künftige Abgaben.",
+  "boxHint": {
+    "notInBox": "Zurzeit nicht in der Abgabebox",
+    "notInBoxReason": "Zurzeit nicht in der Abgabebox: {reason}",
+    "expired": "{source, select, events {Zeitfenster abgelaufen für {count, plural, one {# Termin} other {# Termine}}} list {Stichtag abgelaufen für {count, plural, one {# Eintrag} other {# Einträge}}} other {Zeitfenster abgelaufen für {count, plural, one {# Element} other {# Elemente}}}}",
+    "expiredUntil": "{source, select, events {Zeitfenster abgelaufen für {count, plural, one {# Termin} other {# Termine}}} list {Stichtag abgelaufen für {count, plural, one {# Eintrag} other {# Einträge}}} other {Zeitfenster abgelaufen für {count, plural, one {# Element} other {# Elemente}}}} (zuletzt bis {date})",
+    "opensOn": "Öffnet am {date}",
+    "opensLater": "Zeitfenster beginnt später",
+    "editWindow": "Zeitfenster bearbeiten",
+    "expiredGroup": "Zeitfenster abgelaufen",
+    "expiredGroupCount": "Zeitfenster abgelaufen ({count, number})",
+    "expiredCount": "{count, plural, one {# Abgabe mit abgelaufenem Zeitfenster} other {# Abgaben mit abgelaufenem Zeitfenster}}",
+    "expiredGroupHelp": "Diese Abgaben sind nicht abgeschlossen, erscheinen aber in keiner Abgabebox mehr. Zeitfenster verlängern, «nach dem Ende offen halten» einschalten oder die fehlenden Elemente schliessen.",
+    "noLinkUnassigned": "Keinem aktiven Link zugeordnet",
+    "noLinkExpired": "Keinem aktiven Link zugeordnet: alle zugeordneten Links sind abgelaufen",
+    "emptyEvents": "Keine passenden Termine: kein Termin mit Tag «{tag}»",
+    "emptyEventsCycle": "Keine passenden Termine: kein Termin mit Tag «{tag}» in den gewählten Zyklen",
+    "emptyList": "Keine passenden Einträge: die Liste ist leer",
+    "emptyManual": "Keine Elemente",
+    "personalOnly": "{count, plural, one {# Element ist} other {# Elemente sind}} nach dem Zurückziehen nur noch über den persönlichen Link erreichbar",
+    "personalOnlyBadge": "Nur persönlicher Link",
+    "manageLinks": "Links verwalten",
+    "assignLink": "Link zuordnen",
+    "editSource": "Quelle bearbeiten"
+  }
 }

@@ -229,13 +229,13 @@
     "finance": "Caisse et amendes",
     "abgabebox": "Page de dépôt publique pour les remises des participants",
     "custom_domain": "Votre propre domaine au lieu du domaine standard hocX (configuré par hocX)",
-    "verify_domain": "Votre propre domaine pour la vérification publique d'authenticité (p. ex. verify.club.ch)",
+    "verify_domain": "Votre propre domaine pour la vérification publique d'authenticité (p. ex. verify.organisation.ch)",
     "task_packages": "Créer automatiquement les tâches récurrentes de chaque cycle",
     "custom_roles": "Créer vos propres rôles et adapter les droits des rôles standard",
-    "photo_sharing": "Liens de partage publics et albums partagés avec des clubs partenaires",
+    "photo_sharing": "Liens de partage publics et albums partagés avec des organisations partenaires",
     "document_designer": "Concevoir vos propres modèles et blocs de documents dans le Document Studio",
     "todo_fines": "Amendes pour les tâches terminées en retard, selon des règles et des tarifs",
-    "claude_access": "Les membres peuvent relier certaines données du club, en lecture seule, à leur propre Claude"
+    "claude_access": "Les membres peuvent relier certaines données de l'organisation, en lecture seule, à leur propre Claude"
   },
   "featureNotice": {
     "readOnly": "« {name} » ne fait plus partie de votre abonnement. Les données existantes restent visibles, les modifications sont bloquées.",
@@ -307,7 +307,19 @@
     "activeLabel": "Filtrer {column} (actif)"
   },
   "csvImportErrors": {
-    "csv_too_many_rows": "Le fichier CSV contient trop de lignes ({max, number} lignes de données au maximum). Veuillez le diviser et l’importer en plusieurs étapes."
+    "csv_too_many_rows": "Le fichier contient trop de lignes ({max, number} lignes de données au maximum). Divise-le et importe-le en plusieurs étapes.",
+    "tabular_empty": "Le fichier ne contient pas de données ou pas de ligne d'en-tête.",
+    "tabular_encoding": "Le fichier CSV n'est pas encodé en UTF-8. Enregistre-le dans Excel en « CSV UTF-8 » ou choisis directement le fichier .xlsx.",
+    "tabular_unreadable": "Le fichier CSV n'a pas pu être lu.",
+    "tabular_unsupported_format": "Le fichier n'est pas un fichier Excel valide (.xlsx). Enregistre-le en .xlsx ou .csv.",
+    "tabular_xls_unsupported": "Les anciens fichiers Excel (.xls) et les fichiers protégés par mot de passe ne sont pas pris en charge. Enregistre en .xlsx (sans mot de passe) ou .csv.",
+    "tabular_invalid_xlsx": "Le fichier Excel est endommagé ou n'est pas un fichier .xlsx.",
+    "tabular_xlsx_too_complex": "Le fichier Excel est trop volumineux ou n'a pas pu être lu à temps. Enregistre seulement les colonnes nécessaires en .xlsx ou .csv.",
+    "tabular_too_many_columns": "Le fichier contient trop de colonnes ({max, number} au maximum).",
+    "tabular_too_many_sheets": "Le fichier Excel contient trop de feuilles ({max, number} au maximum).",
+    "tabular_too_large": "Le fichier est trop volumineux ({max_mb, number} Mo au maximum).",
+    "tabular_busy": "Le serveur est actuellement surchargé. Réessaie dans un instant.",
+    "column_map_invalid": "L'association des colonnes n'est pas valide. Choisis à nouveau le fichier."
   },
   "keyboard": {
     "skipToContent": "Aller au contenu",
@@ -389,5 +401,21 @@
     "remove": "Retirer {keyword}",
     "placeholder": "Terme, Entrée",
     "empty": "Aucun"
-  }
+  },
+  "tabularImport": {
+    "selectFile": "Choisir un fichier CSV ou Excel",
+    "fileTypes": "CSV (UTF-8) ou Excel (.xlsx), 5 Mo au maximum. La première ligne contient les noms de colonnes.",
+    "chooseFile": "Choisir un fichier",
+    "otherFile": "Autre fichier",
+    "reading": "lecture…",
+    "columnsDetected": "{count, plural, one {# colonne détectée} other {# colonnes détectées}}",
+    "mappingTitle": "Associer les colonnes",
+    "doNotMap": "– ne pas associer –",
+    "updatingPreview": "Mise à jour de l'aperçu…",
+    "requiredMissing": "Associe d'abord tous les champs obligatoires (*) à une colonne.",
+    "noRows": "Aucune ligne de données trouvée.",
+    "cancel": "Annuler",
+    "importing": "Importation…"
+  },
+  "cycleFilterOnly": "Uniquement le cycle annuel « {name} »"
 }

@@ -20,6 +20,9 @@ from __future__ import annotations
 HOLIDAY_CATEGORY_CODE = "holiday"
 HOLIDAY_CATEGORY_ID = 5
 DEFAULT_CATEGORY_CODE = "other"
+# Feste IDs der übrigen Kategorien (baseline_lookup_data.sql), wie EVENT_CATEGORY_CODES in
+# frontend/lib/documents/event-export-filter.ts - Filter im Export-Dialog rechnen damit.
+CATEGORY_IDS_BY_CODE = {"camp": 1, "group_session": 2, "leader_event": 3, "other": 4}
 
 
 def is_holiday(event) -> bool:

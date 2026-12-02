@@ -126,20 +126,43 @@ def consume(connection_id: int, *, calls: int = 0, images: int = 0, originals: i
     return Reservation(counters=tuple((counter[0], counter[2]) for counter in counters))
 
 
-def release(reservation: Reservation) -> None:
-    """Bucht eine Reservierung zurück (Aufruf ohne Auslieferung). Nur der Executor ruft das, und
-    nur vor der Auslieferung - nie danach. Wirft LimiterUnavailable, wenn Redis weg ist (dann bleibt
-    die Reservierung gezählt: lieber zu streng als zu grosszügig)."""
+def _decrement(keys: list[str], args: list[int]) -> None:
     global _release_script
     from app.core.redis_client import get_ratelimit_redis_sync
 
-    if not reservation.counters:
-        return
     try:
         client = get_ratelimit_redis_sync()
         if _release_script is None:
             _release_script = client.register_script(_RELEASE_LUA)
-        _release_script(keys=[key for key, _ in reservation.counters], args=[amount for _, amount in reservation.counters], client=client)
+        _release_script(keys=keys, args=args, client=client)
     except (redis_sync.ConnectionError, redis_sync.TimeoutError, redis_sync.ResponseError) as exc:
         note_backend_error(exc)
         raise LimiterUnavailable(str(exc)) from exc
+
+
+def release(reservation: Reservation) -> None:
+    """Bucht eine Reservierung zurück (Aufruf ohne Auslieferung). Nur der Executor ruft das, und
+    nur vor der Auslieferung - nie danach. Wirft LimiterUnavailable, wenn Redis weg ist (dann bleibt
+    die Reservierung gezählt: lieber zu streng als zu grosszügig)."""
+    if not reservation.counters:
+        return
+    _decrement([key for key, _ in reservation.counters], [amount for _, amount in reservation.counters])
+
+
+def refund(connection_id: int, *, at: float, images: int = 0, originals: int = 0) -> None:
+    """Bucht Bilder/Originale auf den Tageszähler von ``at`` zurück (1.11: nicht eingelöster,
+    abgelaufener Download-Link). Ist der Tag vorbei, gibt es nichts zurückzubuchen (der Zähler
+    läuft ohnehin ab). Redis weg: LimiterUnavailable (der Aufrufer versucht es später nochmals)."""
+    day, _retry = _window(86_400, at)
+    current_day, _ = _window(86_400, time.time())
+    if day != current_day:
+        return
+    subject = str(connection_id)
+    keys: list[str] = []
+    args: list[int] = []
+    for scope, amount in (("claude_images_day", images), ("claude_originals_day", originals)):
+        if amount:
+            keys.append(f"{redis_key(scope, subject)}:{day}")
+            args.append(amount)
+    if keys:
+        _decrement(keys, args)

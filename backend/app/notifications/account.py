@@ -57,7 +57,7 @@ SET_PASSWORD_PATH = "/auth/set-password"
 CONFIRM_EMAIL_PATH = "/auth/confirm-email"
 EMAIL_UNAVAILABLE = {
     "code": "login_email_unavailable",
-    "message": "Diese E-Mail-Adresse kann für dieses Konto nicht verwendet werden. Bitte gib deinem Verein eine andere Adresse an.",
+    "message": "Diese E-Mail-Adresse kann für dieses Konto nicht verwendet werden. Bitte gib deiner Organisation eine andere Adresse an.",
 }
 
 

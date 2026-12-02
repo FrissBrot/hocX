@@ -4,7 +4,11 @@ import {
   canAddConnection,
   clampConfig,
   configAreas,
+  areaHasRelease,
   configProblems,
+  defaultTodoFilter,
+  defaultEventFilter,
+  defaultFileFilter,
   defaultExpiry,
   defaultPhotoFilter,
   defaultProtocolFilter,
@@ -39,7 +43,7 @@ function connection(overrides: Partial<ClaudeConnection> = {}): ClaudeConnection
 
 describe("claude-access config", () => {
   it("masks names by default and never offers drafts", () => {
-    expect(defaultProtocolFilter()).toEqual({ template_ids: [], date_from: null, date_to: null, mask_names: true });
+    expect(defaultProtocolFilter()).toEqual({ template_ids: [], all_templates: false, date_from: null, date_to: null, mask_names: true });
     expect(defaultPhotoFilter().allow_originals).toBe(false);
   });
 
@@ -60,7 +64,7 @@ describe("claude-access config", () => {
 
   it("reports empty areas and inverted date ranges", () => {
     expect(configProblems({ schema_version: 1 })).toEqual(["no_area"]);
-    const config = { schema_version: 1 as const, protocols: { ...defaultProtocolFilter(), date_from: "2026-05-01", date_to: "2026-01-01" } };
+    const config = { schema_version: 1 as const, protocols: { ...defaultProtocolFilter(), all_templates: true, date_from: "2026-05-01", date_to: "2026-01-01" } };
     expect(configProblems(config)).toEqual(["protocols_range"]);
   });
 
@@ -105,9 +109,33 @@ describe("claude-access config", () => {
     );
     expect(summary).toEqual({
       areas: ["photos"],
-      photos: { albums: ["Sommerlager"], selected_photo_count: 2, sources: [], tags_any: [], date_from: null, date_to: null, allow_originals: false, exclude_cloud_imports: true },
+      photos: { albums: ["Sommerlager"], all_photos: false, selected_photo_count: 2, sources: [], tags_any: [], date_from: null, date_to: null, allow_originals: false, exclude_cloud_imports: true },
     });
     expect(JSON.stringify(summary)).not.toContain("f1");
+  });
+});
+
+describe("1.11: Standard «nichts»", () => {
+  it("verlangt je Bereich eine ausdrückliche Freigabe; Quelle, Tags und Zeitraum allein genügen nicht", () => {
+    const narrowOnly = {
+      schema_version: 1 as const,
+      protocols: { ...defaultProtocolFilter(), date_from: "2026-01-01" },
+      photos: { ...defaultPhotoFilter(), sources: ["gallery_upload"], tags_any: ["Lager"] },
+      files: { ...defaultFileFilter(), sources: ["word_import"] },
+      events: { ...defaultEventFilter(), date_from: "2026-01-01", date_to: "2026-12-31" },
+      todos: { ...defaultTodoFilter(), only_open: true },
+    };
+    expect(configProblems(narrowOnly)).toEqual(["protocols_no_release", "photos_no_release", "todos_no_release", "events_no_release", "files_no_release"]);
+    for (const area of ["protocols", "photos", "todos", "events", "files"] as const) expect(areaHasRelease(narrowOnly, area)).toBe(false);
+    const released = {
+      schema_version: 1 as const,
+      protocols: { ...defaultProtocolFilter(), template_ids: ["t1"] },
+      photos: { ...defaultPhotoFilter(), all_photos: true },
+      files: { ...defaultFileFilter(), file_ids: ["d1"] },
+      events: { ...defaultEventFilter(), tags_any: ["Lager"] },
+      todos: { ...defaultTodoFilter(), all_todos: true },
+    };
+    expect(configProblems(released)).toEqual([]);
   });
 });
 
@@ -115,10 +143,10 @@ describe("Bereiche von 1.10", () => {
   it("schaltet neue Bereiche mit Standardfiltern ein und prüft Abgaben", () => {
     let config = toggleArea({ schema_version: 1 }, "todos", true);
     config = toggleArea(config, "submissions", true);
-    expect(config.todos).toEqual({ only_mine: false, only_open: true, tags_any: [], mask_names: true });
+    expect(config.todos).toEqual({ only_mine: false, only_open: true, tags_any: [], all_todos: false, mask_names: true });
     expect(configAreas(config)).toEqual(["submissions", "todos"]);
-    expect(configProblems(config)).toContain("submissions_none");
-    config = { ...config, submissions: { assignment_ids: ["a1"], mask_names: true } };
+    expect(configProblems(config)).toEqual(["submissions_none", "todos_no_release"]);
+    config = { ...config, submissions: { assignment_ids: ["a1"], mask_names: true }, todos: { ...config.todos!, only_mine: true } };
     expect(configProblems(config)).toEqual([]);
     const summary = summaryFromConfig(config, { templates: [], albums: [], assignments: [{ id: "a1", name: "Lagerberichte" }] });
     expect(summary.submissions).toEqual({ assignments: ["Lagerberichte"], mask_names: true });

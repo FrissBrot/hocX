@@ -47,9 +47,9 @@ const me = {
 
 const notifications: NotificationPreferences = {
   preferences: [
-    { category: "todo_new", enabled: true },
-    { category: "exports", enabled: true },
-    { category: "security_logins", enabled: false },
+    { category: "todo_new", enabled: true, app_enabled: true, mail_locked: false, mail_available: true, app_available: true },
+    { category: "exports", enabled: true, app_enabled: true, mail_locked: false, mail_available: true, app_available: true },
+    { category: "security_logins", enabled: false, app_enabled: true, mail_locked: false, mail_available: true, app_available: true },
   ],
   has_email: true,
   email_enabled: true,
@@ -81,11 +81,13 @@ describe("Kopf und Navigation", () => {
     expect(within(hero).getByText("LB")).toBeInTheDocument();
   });
 
-  it("führt die fünf Bereiche als Links, der aktuelle mit aria-current", () => {
+  it("führt die Bereiche als Links, der aktuelle mit aria-current (Einrichtung ohne settings.manage)", () => {
     renderView("data");
     const nav = screen.getByRole("navigation", { name: "Profilbereiche" });
     const links = within(nav).getAllByRole("link").filter((link) => link.getAttribute("href")?.startsWith("/profile"));
-    expect(links.map((link) => link.getAttribute("href"))).toEqual(["/profile", "/profile/notifications", "/profile/security", "/profile/connections", "/profile/data"]);
+    expect(links.map((link) => link.getAttribute("href"))).toEqual([
+      "/profile", "/profile/notifications", "/profile/security", "/profile/connections", "/profile/data", "/profile/setup",
+    ]);
     expect(within(nav).getByRole("link", { name: /Meine Daten/ })).toHaveAttribute("aria-current", "page");
     expect(within(nav).getByRole("link", { name: /^Profil/ })).not.toHaveAttribute("aria-current");
   });
@@ -161,10 +163,11 @@ describe("Bereich Benachrichtigungen", () => {
   it("gruppiert die Schalter und nennt die Empfangsadresse", () => {
     renderView("notifications");
     expect(screen.getByText("E-Mails gehen an lena@example.org. Änderungen werden sofort gespeichert.")).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Aufgaben" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Abgaben, Importe und Verbindungen" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Pendenzen und Bussen" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Abgaben und Erledigtes" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Sicherheit" })).toBeInTheDocument();
-    expect(screen.getAllByRole("switch")).toHaveLength(3);
+    // je Kategorie «In hocX» und «E-Mail»
+    expect(screen.getAllByRole("switch")).toHaveLength(6);
     // Vorgeladen: kein zusätzlicher Abruf
     expect(api).not.toHaveBeenCalled();
   });

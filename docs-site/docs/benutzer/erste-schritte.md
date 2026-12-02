@@ -18,7 +18,7 @@ du unter **Mitglieder**, siehe [Mitglieder & Logins](mitglieder.md).
 1. **Vorlage prüfen/anlegen** – unter *Vorlagen* wird der Aufbau einer wiederkehrenden
    Sitzungsart (z. B. "Vorstandssitzung") definiert: Elemente (Traktanden) und darin
    verschachtelte Blöcke (Text, Tabelle, Matrix, Terminliste, Bilder, Todos …).
-2. **Zyklus festlegen** – ein Zyklus bündelt eine Periode, meist das Arbeitsjahr, und liefert u. a.
+2. **Jahreszyklus festlegen** – der [Jahreszyklus](zyklen.md) teilt die Zeit in Jahre (z. B. Scharjahr, Stichtag 31. Juli) und liefert u. a.
    Platzhalter wie das Startjahr für Titel/Elemente.
 3. **Protokoll erstellen** – aus einer Vorlage plus Zyklus entsteht ein neues, zunächst
    im Status *geplant* befindliches Protokoll.
@@ -35,8 +35,8 @@ Mit **Ctrl+K** (Mac: **⌘K**) oder der Lupe in der Kopfleiste öffnet sich die 
 sofort lostippen. Sie findet:
 
 - Menüs und Reiter, z. B. «Bussen» oder «Datenschutz»,
-- einzelne Einstellungen, z. B. «Vereinsname», «Löschfristen» oder «Tarif je Person». Ein Klick
-  springt direkt in den passenden Abschnitt,
+- einzelne Einstellungen, z. B. «Name der Organisation», «Löschfristen» oder «Tarif je Person».
+  Ein Klick springt direkt in den passenden Abschnitt,
 - Rollen, auch die Standardrollen über ihren Namen,
 - Elemente der Bibliothek und ihre Blöcke. Ein Klick öffnet sie im Editor,
 - Personen und Dateien.

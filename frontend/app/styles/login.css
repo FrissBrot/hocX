@@ -1,144 +1,6 @@
-/* Bereichs-CSS, geladen nur von: login. Siehe design/DESIGN.md Abschnitt 10. */
+/* Bereichs-CSS der Anmeldung, geladen von: login, auth/forgot-password, auth/set-password, auth/confirm-email, claude-connect. Siehe design/DESIGN.md Abschnitt 10. */
 
-.login-panel-wide {
-  width: min(820px, 100%);
-}
-
-.login-form {
-  display: grid;
-  gap: var(--space-4);
-}
-
-.mfa-screen {
-  width: 100%;
-  display: grid;
-}
-
-.mfa-screen-choice {
-  gap: var(--space-5);
-}
-
-.mfa-screen-passkey {
-  justify-items: center;
-  gap: var(--space-5);
-  text-align: center;
-  margin-inline: auto;
-}
-
-.mfa-screen-code {
-  gap: var(--space-5);
-}
-
-.mfa-screen-header {
-  display: grid;
-  gap: var(--space-3);
-}
-
-.mfa-screen-header-left {
-  text-align: left;
-}
-
-.mfa-screen-header-center {
-  text-align: center;
-}
-
-.mfa-screen-header h1 {
-  margin: 0;
-  font-family: "Canela", "Iowan Old Style", "Palatino Linotype", serif;
-  font-size: clamp(2rem, 8vw, 2.7rem);
-  font-weight: 700;
-  letter-spacing: -0.04em;
-  line-height: 1.05;
-}
-
-.mfa-choice-list {
-  display: grid;
-  gap: var(--space-4);
-}
-
-.mfa-choice-card {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  padding: var(--space-4);
-  border-radius: var(--radius-xl);
-  border: 1.5px solid var(--border-strong);
-  --button-bg: var(--panel);
-  background: var(--button-bg);
-  color: var(--text);
-  text-align: left;
-  transition:
-    border-color var(--dur-base) ease,
-    box-shadow var(--dur-base) ease,
-    transform var(--dur-base) ease,
-    background var(--dur-base) ease;
-}
-
-.mfa-choice-card:hover:not(:disabled),
-.mfa-choice-card:focus-visible {
-  border-color: color-mix(in srgb, var(--primary) 28%, var(--border-strong) 72%);
-  --button-bg: color-mix(in srgb, var(--accent-soft) 24%, var(--panel) 76%);
-  background: var(--button-bg);
-  box-shadow: var(--shadow);
-  transform: translateY(-1px);
-}
-
-.mfa-choice-card:focus-visible {
-  outline: none;
-  box-shadow: var(--focus-ring);
-}
-
-.mfa-choice-icon,
-.mfa-icon-badge {
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  color: var(--primary);
-  background: var(--accent-soft);
-}
-
-.mfa-choice-icon {
-  width: 56px;
-  height: 56px;
-  border-radius: var(--radius-lg);
-}
-
-.mfa-choice-icon svg,
-.mfa-icon-badge svg {
-  display: block;
-}
-
-.mfa-choice-icon-passkey {
-  background: var(--accent-soft);
-}
-
-.mfa-choice-copy {
-  min-width: 0;
-  display: grid;
-  gap: var(--space-2);
-}
-
-.mfa-icon-badge {
-  border-radius: var(--radius-xl);
-}
-
-.mfa-icon-badge-large {
-  width: 72px;
-  height: 72px;
-}
-
-.mfa-icon-badge-xl {
-  width: 88px;
-  height: 88px;
-  border-radius: var(--radius-xl);
-}
-
-.mfa-code-form {
-  display: grid;
-  gap: var(--space-4);
-}
-
+/* Sechs Ziffernfelder (components/security/totp-code-inputs.tsx, Erstlogin über Einladung) */
 .mfa-code-inputs {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
@@ -171,94 +33,652 @@
   transform: translateY(-1px);
 }
 
-.mfa-primary-button:hover:not(:disabled) {
-  --button-bg: var(--primary-strong);
-  background: var(--button-bg);
-  box-shadow: none;
-  transform: none;
+/* ── Anmeldung 1.11 (Design «hocX Anmeldung», components/auth/signin.tsx) ──
+   Desktop: schmale Karte auf ruhigem Grund. Smartphone (≤640 px): ganzer Bildschirm ohne Rahmen,
+   Hauptaktion unten im Daumenbereich (bleibt bei offener Tastatur sichtbar). */
+
+.signin-frame {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  padding: var(--space-6) var(--space-5);
+  background: radial-gradient(circle at 50% 0%, var(--accent-soft), transparent 60%), var(--bg);
 }
 
-.mfa-footer-stack {
-  display: grid;
-  gap: var(--space-3);
-  justify-items: center;
+.signin-card {
+  margin: auto;
+  width: min(440px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  padding: 40px var(--space-6); /* design-ok: an den Wartungsbanner (-40px) gekoppelt */
+  border-radius: var(--radius-xl);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
 }
 
-.mfa-footer-links {
+.signin-form,
+.signin-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.signin-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.signin-primary,
+.signin-secondary {
+  width: 100%;
+}
+
+/* Kopf: Marke */
+.signin-brand {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: var(--space-3);
-  flex-wrap: wrap;
 }
 
-.login-secondary-button-centered {
-  justify-self: center;
-}
-
-.login-mfa-methods {
+.signin-brand-mark {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  overflow: hidden;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: var(--space-3);
+  place-items: center;
+  border-radius: var(--radius-md);
+  background: var(--primary);
+  color: var(--primary-contrast);
+  font-size: var(--text-md);
+  font-weight: 700;
 }
 
-.login-status-mfa {
-  max-width: 28rem;
-  font-size: var(--text-base);
+.signin-brand-mark-tenant {
+  background: var(--accent);
+  color: var(--on-solid);
 }
 
-.login-version {
-  margin: 0;
-  text-align: center;
-  font-size: var(--text-xs);
-  color: var(--muted);
-  opacity: 0.6;
+.signin-brand-mark img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
-.login-version-in-panel {
-  font-size: var(--text-base);
-  opacity: 0.8;
+.signin-brand-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
 }
 
-@media (max-width: 640px) {
-  .login-panel-wide {
-    padding: var(--space-5) var(--space-5);
-  }
-
-  .mfa-screen-header h1 {
-    font-size: clamp(1.8rem, 10vw, 2.3rem);
-  }
-
-  .mfa-screen-header p {
-    font-size: var(--text-md);
-  }
-
-  .mfa-choice-card {
-    align-items: center;
-  }
-
-  .mfa-primary-button { /* design-ok: grosse Hauptaktion im MFA-Schritt */
-    min-height: 56px;
-  }
-
-  .mfa-footer-links,
-  .mfa-footer-links-split {
-    flex-direction: column;
-    align-items: flex-start;
-  }
+.signin-brand-text strong {
+  font-size: var(--text-md);
 }
 
-@media (max-width: 640px) {
-  .login-panel-wide .maintenance-banner { margin: calc(-1 * var(--space-5)) calc(-1 * var(--space-5)) 0; }
-}
-
-/* «Passwort vergessen?» unter dem Login (nur wenn der E-Mail-Versand eingerichtet ist) */
-.login-forgot-link {
-  justify-self: center;
+.signin-brand-text span {
   font-size: var(--text-sm);
   color: var(--muted);
 }
 
-.login-forgot-link:hover {
+/* Kopf: Zurück + Konto */
+.signin-back-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin: calc(-1 * var(--space-2)) 0 0 calc(-1 * var(--space-3));
+}
+
+.signin-back {
+  flex: none;
+  width: auto;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 var(--space-3) 0 var(--space-1);
+  border: 0;
+  border-radius: var(--radius-sm);
+  --button-bg: transparent;
+  background: var(--button-bg);
+  color: var(--text);
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+.signin-back:hover {
+  --button-bg: var(--neutral-bg);
+  background: var(--button-bg);
+}
+
+.signin-account {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  max-width: 60%;
+  padding: var(--space-1) var(--space-3) var(--space-1) var(--space-1);
+  border-radius: var(--radius-pill);
+  background: var(--neutral-bg);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.signin-account-avatar {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+
+.signin-account-email {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Titel, Symbol, Text */
+.signin-icon {
+  width: 56px;
+  height: 56px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-lg);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.signin-icon-success {
+  background: var(--success-bg);
+  color: var(--success-fg);
+}
+
+.signin-heading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.signin-heading h1 {
+  margin: 0;
+  font-size: var(--text-3xl);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+}
+
+/* Programmatischer Fokus beim Schrittwechsel (tabIndex -1): kein Ring, der Titel wird vorgelesen */
+.signin-heading h1:focus {
+  outline: none; /* a11y-ok: nur programmatischer Fokus (tabIndex -1), nie per Tab erreichbar */
+}
+
+.signin-heading p {
+  margin: 0;
+  font-size: var(--text-md);
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+.signin-note {
+  margin: 0;
+  font-size: var(--text-base);
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+/* Meldungen */
+.signin-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  font-size: var(--text-base);
+  line-height: 1.45;
+}
+
+.signin-alert svg { flex: none; margin-top: 1px; }
+.signin-alert-body { min-width: 0; }
+.signin-alert-error { background: var(--danger-bg); color: var(--danger-fg); }
+.signin-alert-warning { background: var(--warning-bg); color: var(--warning-fg); }
+.signin-alert-info { background: var(--info-bg); color: var(--info-fg); }
+.signin-alert-success { background: var(--success-bg); color: var(--success-fg); }
+
+/* Volle Wartung auf der Anmeldeseite: Hinweis als Warnung im Stil der Meldungen */
+.signin-maintenance {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--warning-bg);
+  color: var(--warning-fg);
+}
+
+.signin-maintenance svg { flex: none; margin-top: 2px; }
+
+.signin-maintenance .maintenance-notice {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: var(--text-base);
+  line-height: 1.45;
+}
+
+.signin-maintenance .maintenance-notice-title {
+  font-size: var(--text-md);
+}
+
+/* Felder */
+.signin-field-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.signin-input {
+  min-height: 48px;
+}
+
+.signin-input[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+
+.signin-link {
+  width: auto;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-xs);
+  --button-bg: transparent;
+  background: var(--button-bg);
+  color: var(--accent-strong);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+
+.signin-password {
+  position: relative;
+}
+
+.signin-input-password {
+  padding-right: 120px;
+}
+
+.signin-password-toggle {
+  position: absolute;
+  top: 50%;
+  right: var(--space-1);
+  transform: translateY(-50%);
+  width: auto;
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-sm);
+  --button-bg: transparent;
+  background: var(--button-bg);
+  color: var(--muted);
+  font-size: var(--text-base);
+  font-weight: 600;
+}
+
+.signin-password-toggle:hover {
+  color: var(--text);
+}
+
+/* Code: ein echtes Feld über sechs Anzeige-Kästchen */
+.signin-code {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.signin-code-boxes {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--space-2);
+  max-width: 340px;
+}
+
+.signin-code-box {
+  height: 58px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-md);
+  border: 1.5px solid var(--border-strong);
+  background: var(--panel-solid);
+  color: var(--text);
+  font-size: var(--text-2xl);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  transition: border-color var(--dur-fast) ease, box-shadow var(--dur-fast) ease;
+}
+
+.signin-code-box.is-active {
+  border-color: var(--accent);
+  box-shadow: var(--focus-ring);
+}
+
+.signin-code-box.is-invalid {
+  border-color: var(--danger);
+}
+
+.signin-code-caret {
+  width: 2px;
+  height: 24px;
+  background: var(--accent);
+  animation: signin-caret 1s steps(1) infinite;
+}
+
+/* Das Feld liegt unsichtbar über den Kästchen; den Fokus zeigt das aktive Kästchen (is-active). */
+.signin-code-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  font-size: var(--text-lg);
+  color: transparent;
+  caret-color: transparent;
+}
+
+.signin-code-input:disabled + * { cursor: not-allowed; }
+
+.signin-code-hint {
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+/* Auswahlkarten */
+.signin-choices {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 0;
+  min-width: 0;
+}
+
+.signin-choice {
+  position: relative;
+  width: 100%;
+  min-height: 72px;
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-lg);
+  border: 1.5px solid var(--border);
+  --button-bg: var(--panel);
+  background: var(--button-bg);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.signin-choice:hover:not(:disabled):not(.is-disabled) {
+  border-color: var(--border-strong);
+}
+
+.signin-choice:disabled,
+.signin-choice.is-disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.signin-radio-card.is-checked {
+  border-color: var(--accent);
+  --button-bg: var(--accent-soft);
+  background: var(--button-bg);
+}
+
+.signin-radio-card:focus-within {
+  border-color: var(--accent);
+  box-shadow: var(--focus-ring);
+}
+
+.signin-radio-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+
+.signin-choice-icon {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-md);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.signin-choice-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.signin-choice-copy strong {
+  font-size: var(--text-md);
+}
+
+.signin-choice-copy > span:last-child {
+  font-size: var(--text-base);
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.signin-choice-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.signin-choice-end {
+  flex: none;
+  display: flex;
+  color: var(--muted);
+}
+
+.signin-radio-card.is-checked .signin-choice-end {
   color: var(--accent);
+}
+
+/* App verbinden */
+.signin-connect {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--bg);
+  border: 1px solid var(--border);
+}
+
+.signin-connect strong {
+  font-size: var(--text-base);
+}
+
+.signin-connect-phone {
+  display: none;
+}
+
+.signin-connect-desk {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.signin-connect-desk .totp-qr-frame {
+  flex: none;
+}
+
+.signin-connect-text {
+  font-size: var(--text-base);
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.signin-connect-open {
+  width: 100%;
+}
+
+/* Fuss */
+.signin-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border);
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+.signin-footer .docs-link {
+  color: var(--muted);
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+
+.signin-footer .docs-link::after { content: none; }
+
+.signin-copyright {
+  margin-left: auto;
+}
+
+.signin-lost {
+  margin: 0;
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.signin-spinner {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2.5px solid color-mix(in srgb, currentColor 35%, transparent);
+  border-top-color: currentColor;
+  animation: signin-spin 0.8s linear infinite; /* design-ok: Umdrehung des Ladekreises, keine Übergangsdauer */
+}
+
+@keyframes signin-spin { to { transform: rotate(360deg); } }
+@keyframes signin-caret { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .signin-spinner,
+  .signin-code-caret { animation: none; }
+}
+
+@media (max-width: 640px) {
+  .signin-frame {
+    padding: 0;
+    background: var(--panel);
+  }
+
+  .signin-card {
+    width: 100%;
+    min-height: 100vh;
+    min-height: 100dvh;
+    margin: 0;
+    gap: var(--space-5);
+    padding: var(--space-3) var(--space-5) calc(var(--space-6) + env(safe-area-inset-bottom));
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .signin-card > .maintenance-banner {
+    margin: calc(-1 * var(--space-3)) calc(-1 * var(--space-5)) 0;
+    border-radius: 0;
+  }
+
+  .signin-form {
+    flex: 1;
+  }
+
+  /* Hauptknopf unten im Daumenbereich; klebt am unteren Rand, solange der Inhalt scrollt */
+  .signin-actions {
+    position: sticky;
+    bottom: 0;
+    margin-top: auto;
+    padding: var(--space-2) 0;
+    background: var(--panel);
+  }
+
+  .signin-heading h1 {
+    font-size: var(--text-2xl);
+  }
+
+  .signin-input {
+    min-height: 52px;
+  }
+
+  .signin-code-box {
+    height: 56px;
+  }
+
+  .signin-connect-phone {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+
+  .signin-connect-desk {
+    display: none;
+  }
+
+  .signin-footer {
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  .signin-lost {
+    padding-top: 0;
+    border-top: 0;
+    text-align: center;
+  }
 }

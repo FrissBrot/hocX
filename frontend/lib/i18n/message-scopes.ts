@@ -22,6 +22,8 @@
 export const GLOBAL_NAMESPACES = [
   "auth",
   "common",
+  // Benachrichtigungen (1.11): Glocke in der Kopfzeile jeder Seite
+  "inbox",
   "maintenance",
   "mobile",
   "nav",
@@ -87,7 +89,8 @@ export const AREA_NAMESPACES = {
   // Zustimmungsseite «Claude verbinden» (app/claude-connect)
   claudeConsent: ["claudeAccess"],
   // Startseite (app/page.tsx): Dashboard-Kacheln und Mobile-Dashboard.
-  dashboard: ["connections", "dashboard", "events", "finances", "protocols", "statistics", "todos"],
+  // Einrichtungskarte (1.11): setup (Schritte), setupOverview (Karte)
+  dashboard: ["connections", "dashboard", "events", "finances", "protocols", "setup", "setupOverview", "statistics", "todos"],
   documents: ["documentPdf", "documentStudio", "files", "photos", "protocols", "sharedLinks", "templates", "uploads"],
   elements: ["documentStudio", "files", "photos", "protocols", "sharedLinks", "submissionAssignments", "templates", "uploads"],
   events: ["connections", "documentStudio", "events"],
@@ -113,13 +116,17 @@ export const AREA_NAMESPACES = {
     "templates",
     "todos",
   ],
+  // Mein Profil › Einrichtung (app/profile/setup): persönliche Schritte (1.11)
+  profileSetup: ["setup", "setupOverview"],
+  // Einrichtungs-Assistent (app/setup): eigene Texte plus die eingebetteten Bausteine
+  setup: ["cycles", "events", "participants", "protocols", "roles", "setup", "taskPackages", "tenantSettings"],
   share: ["share"],
   statistics: ["documentStudio", "statistics"],
   submissionAccess: ["submissionAccess"],
   submissionAssignments: ["files", "sharedLinks", "submissionAssignments"],
   taskPackages: ["files", "photos", "protocols", "sharedLinks", "taskPackages", "uploads"],
   templates: ["documentPdf", "documentStudio", "finances", "protocols", "submissionAssignments", "templates"],
-  tenantSettings: ["claudeAccess", "cycles", "documents", "protocols", "roles", "sharedLinks", "storage", "tenantSettings", "users"],
+  tenantSettings: ["claudeAccess", "cycles", "documents", "files", "protocols", "roles", "setup", "setupOverview", "sharedLinks", "storage", "tenantSettings", "users"],
   todos: ["connections", "documentStudio", "finances", "protocols", "todos"],
   // «Meine Aufgaben» zeigt dieselbe Pendenzen-Ansicht (TodoListView personal)
   myTasks: ["connections", "documentStudio", "finances", "protocols", "todos"],

@@ -223,6 +223,13 @@ export function SecurityIncidentDetailView({
                 {t("detail.takeOver")}
               </button>
             ) : null}
+            {open ? (
+              // 1.11: Abschliessen direkt sichtbar (bisher nur über das Status-Menü); Begründung und
+              // Passkey wie beim Statuswechsel über CloseIncidentModal
+              <button type="button" className="button-secondary" disabled={busy} onClick={() => setClosing("resolved")}>
+                {t("detail.resolve")}
+              </button>
+            ) : null}
           </div>
           <p className="field-help">{t("detail.passkeyHint")}</p>
 

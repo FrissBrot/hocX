@@ -181,7 +181,9 @@
       "includeHolidays": "Inclure vacances et jours fériés",
       "includeHolidaysHelp": "Les jours fériés et vacances scolaires importés (Paramètres › Sources externes) apparaissent aussi.",
       "eventsReadOnly": "Sur l'appareil, les rendez-vous sont en consultation seule – les modifications se font dans hocX.",
-      "todosTitle": "Tâches"
+      "todosTitle": "Tâches",
+      "scopeMineHint": "Celles dont tu es responsable",
+      "allowCompleteLocked": "Cocher dans l'app"
     },
     "errors": {
       "failed": "Cela n'a pas fonctionné. Merci de réessayer."
@@ -194,7 +196,8 @@
       "reset": "L'ancien mot de passe ne fonctionnera plus. Tu reconfigures l'appareil (nouveau profil ou nouveau mot de passe).",
       "resetLabel": "Nouveau mot de passe",
       "remove": "« {name} » ne recevra plus de rendez-vous ni de tâches. Supprime aussi le compte sur l'appareil (Réglages › Apps › Calendrier › Comptes ou supprimer le profil).",
-      "removeLabel": "Révoquer"
+      "removeLabel": "Révoquer",
+      "removeTitle": "Révoquer « {name} » ?"
     },
     "status": {
       "invalid": "À reconfigurer",
@@ -300,7 +303,30 @@
         "text": "Google Agenda ou Outlook ? Seul un lien d'abonnement y fonctionne (lecture seule, actualisé moins souvent).",
         "action": "Configurer le lien d'abonnement"
       },
-      "passwordNote": "Le profil contient un mot de passe propre à cet appareil, pas ton mot de passe hocX."
+      "passwordNote": "Le profil contient un mot de passe propre à cet appareil, pas ton mot de passe hocX.",
+      "deviceIntro": "Un compte par appareil : les rendez-vous comme calendrier, les tâches comme liste dans Rappels.",
+      "thisDevice": "Cet appareil",
+      "defaultsShort": "Préréglé : tous les rendez-vous sans vacances, seulement tes tâches, tout en lecture seule. Tu peux continuer directement.",
+      "contentText": "Tu pourras modifier les deux plus tard.",
+      "countBoth": "Actuellement, {events, plural, one {# rendez-vous correspond} other {# rendez-vous correspondent}} et {todos, plural, one {# tâche} other {# tâches}}.",
+      "countEvents": "Actuellement, {events, plural, one {# rendez-vous correspond} other {# rendez-vous correspondent}}.",
+      "countTodos": "Actuellement, {todos, plural, one {# tâche correspond} other {# tâches correspondent}}.",
+      "optionsText": "Tout est déjà réglé de façon judicieuse.",
+      "locked": {
+        "blocked": "Ton organisation n'autorise pas à cocher depuis les apps de calendrier.",
+        "no_permission": "Tu n'as pas le droit de terminer des tâches dans hocX.",
+        "badge": "Lecture seule"
+      },
+      "finishLater": "Terminer plus tard",
+      "guideTitle": "La suite",
+      "newLinkHint": "Si le lien a expiré",
+      "doneKicker": "Connexion détectée",
+      "doneTitle": "Configuration terminée",
+      "doneText": "L'appareil a récupéré les données pour la première fois le {date}.",
+      "doneListTitle": "Maintenant sur l'appareil",
+      "doneWrite": "Cocher dans Rappels termine la tâche dans hocX. Tu modifies toujours le titre et l'échéance dans hocX.",
+      "doneReadOnly": "Tout est en lecture seule. Les modifications se font toujours dans hocX.",
+      "doneFind": "Tu retrouves l'appareil à tout moment sous Mon profil › Connexions."
     },
     "manual": {
       "show": "Configurer plutôt à la main",
@@ -332,5 +358,47 @@
     "nothingHappens": "Rien ne se passe ? Touche l’icône de boussole en bas à droite (Ouvrir dans Safari), puis à nouveau « Charger le profil ».",
     "expired": "Ce lien a expiré ou a déjà été utilisé. Crée un nouveau lien dans hocX sous « Mon profil › Connexions ».",
     "privacy": "Le profil contient un mot de passe propre à cet appareil (pas ton mot de passe hocX) et peut être supprimé à tout moment dans Réglages."
+  },
+  "mobile": {
+    "back": "Connexions",
+    "deviceMissing": "Appareil introuvable",
+    "calendarTitle": "Abonnement au calendrier",
+    "activeTitle": "Actives",
+    "deviceSub": "Rendez-vous et tâches · {date}",
+    "deviceSubWaiting": "Rendez-vous et tâches · pas encore récupérés",
+    "feed": {
+      "events": "Abonnement : rendez-vous",
+      "todos": "Abonnement : tâches"
+    },
+    "feedSub": "Dernière récupération {date}",
+    "statusActive": "Active",
+    "statusPending": "En attente",
+    "claudeSub": "Valable jusqu'au {date}",
+    "claudeSubPending": "En attente de la connexion",
+    "setupTitle": "Configurer",
+    "setupDeviceSub": "iPhone, iPad, Mac, Android, Thunderbird",
+    "setupCalendarSub": "Google Agenda, Outlook · lecture seule",
+    "setupClaude": "Connecter Claude",
+    "setupClaudeSub": "Lecture seule, avec date d'expiration",
+    "optionsChange": "Modifier",
+    "optionsDone": "Terminé",
+    "lastFetched": "Dernière récupération {date} ({client}).",
+    "actionsTitle": "Actions",
+    "newPasswordSub": "L'actuel ne fonctionnera plus",
+    "setupAgainSub": "Recharger le profil",
+    "removeSub": "Ne reçoit plus de données ensuite",
+    "removeHint": "Supprime aussi le compte sur l'appareil à la main : Réglages › Apps › Calendrier › Comptes, ou supprime le profil.",
+    "calStep1Text": "Rendez-vous et tâches comme calendrier à s'abonner, en lecture seule. Mis à jour moins souvent qu'un appareil.",
+    "calContent": "Contenu",
+    "calEventsSub": "Tous les rendez-vous de {tenant}",
+    "calTodosSub": "Avec échéance, en entrées sur la journée",
+    "calOptions": "Options",
+    "calStep2Title": "Ajouter l'abonnement",
+    "calStep2Text": "Choisis où tu veux voir le calendrier.",
+    "calApp": "App de calendrier",
+    "calOpen": "Ouvrir {kind} dans {app}",
+    "calUrlTitle": "Adresse d'abonnement",
+    "calUrlLabel": "Adresse d'abonnement {kind}",
+    "calAdd": "Ajouter un abonnement"
   }
 }

@@ -768,7 +768,17 @@
     "title": "Titel",
     "todos": "Pendenzen",
     "year": "Pro Jahr",
-    "in_progress": "In Arbeit"
+    "in_progress": "In Arbeit",
+    "camp": "Lager",
+    "group_session": "Gruppenstunde",
+    "leader_event": "Leiteranlass",
+    "other": "Sonstiges",
+    "custom": "Von–bis …",
+    "past": "Vergangene",
+    "upcoming": "Kommende",
+    "exclude": "Ohne",
+    "include": "Mit",
+    "only": "Nur Ferien & Feiertage"
   },
   "examples": {
     "items": {
@@ -881,6 +891,53 @@
         "noDue": "ohne Fälligkeit",
         "due": "fällig {date}",
         "overdueSince": "überfällig seit {date}"
+      }
+    },
+    "eventFilter": {
+      "title": "Welche Termine?",
+      "rangeLabel": "Zeitraum",
+      "range": {
+        "all": "Alle",
+        "upcoming": "Kommende",
+        "past": "Vergangene",
+        "custom": "Von–bis …"
+      },
+      "from": "Von",
+      "to": "Bis",
+      "cycle": "Jahreszyklus",
+      "cycleAll": "Alle Perioden",
+      "cycleCurrentAll": "Aktuelle Periode aller Jahreszyklen",
+      "cycleCurrent": "{name} (aktuell)",
+      "tags": "Tags",
+      "allTags": "Alle Tags",
+      "untagged": "Ohne Tag",
+      "categories": "Kategorien",
+      "allCategories": "Alle Kategorien",
+      "category": {
+        "camp": "Lager",
+        "group_session": "Gruppenstunde",
+        "leader_event": "Leiteranlass",
+        "other": "Sonstiges"
+      },
+      "holidaysLabel": "Ferien & Feiertage",
+      "holidays": {
+        "exclude": "Ohne",
+        "include": "Mit",
+        "only": "Nur Ferien & Feiertage"
+      },
+      "includeCancelled": "Abgesagte Termine mitnehmen",
+      "query": "Suche von der Terminseite: «{query}»",
+      "clearQuery": "Suche entfernen",
+      "pick": "Einzeln an- und abwählen",
+      "selection": "{selected} von {total} ausgewählt",
+      "all": "Alle",
+      "none": "Keine",
+      "loading": "Termine werden geladen …",
+      "loadFailed": "Die Termine konnten nicht geladen werden. Der Export nutzt trotzdem die Filter.",
+      "empty": "Keine Termine für diese Filter.",
+      "item": {
+        "dateRange": "{start} – {end}",
+        "cancelled": "abgesagt"
       }
     },
     "appearance": "Aussehen",
@@ -1388,7 +1445,16 @@
     "include_undated": "Ohne Fälligkeit mitnehmen",
     "overdue_only": "Nur überfällige",
     "show_fines": "Spalte «Busse» (wenn vorhanden)",
-    "visible_columns": "Sichtbare Spalten"
+    "visible_columns": "Sichtbare Spalten",
+    "categories": "Kategorien",
+    "holidays": "Ferien & Feiertage",
+    "range": "Zeitraum",
+    "untagged": "Ohne Tag",
+    "config_id": "Jahreszyklus",
+    "cycles": "Jahreszyklen",
+    "exclude_ids": "Abgewählte Termine",
+    "query": "Suche",
+    "year": "Jahr"
   },
   "preview": {
     "chooseProtocol": "Protokoll wählen",

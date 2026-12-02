@@ -88,6 +88,8 @@ const NAV: AdminNavGroup[] = [
       { href: "/admin/claude-access", labelKey: "nav.claudeAccess", icon: "system", ownerOnly: true, keywordsKey: "keywords.claudeAccess" },
       { href: "/admin/operations/delivery", labelKey: "nav.delivery", icon: "delivery", ownerOnly: true },
       { href: "/admin/storage", labelKey: "nav.storage", icon: "storage" },
+      // 1.11: Speicher-Übersicht (verbraucht / Kapazität / verkauft, Verlauf, Hinweise)
+      { href: "/admin/storage-usage", labelKey: "nav.storageUsage", icon: "storage", keywordsKey: "keywords.storageUsage" },
       { href: "/admin/backups", labelKey: "nav.backups", icon: "backups", status: "backup_status" },
       { href: "/admin/maintenance", labelKey: "nav.maintenance", icon: "maintenance" },
     ],

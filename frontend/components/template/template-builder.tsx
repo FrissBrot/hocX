@@ -11,6 +11,7 @@ import { useTranslations } from "next-intl";
 import { ActionMenu } from "@/components/ui/action-menu";
 import { DataTable } from "@/components/ui/data-table";
 import { Modal, ModalSaveForm } from "@/components/ui/modal";
+import { primaryCycleId, showsCycleField } from "@/lib/cycles/primary";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { SearchInput } from "@/components/ui/search-input";
 import { browserApiFetch } from "@/lib/api/client";
@@ -261,13 +262,21 @@ function rowOptionLabel(
   return names.length ? `${text} -> ${names.join(", ")}` : text;
 }
 
+/** Protokollvorlagen-Presets (Backend services/setup/template_presets.py, ohne «leer»: das ist «Leer beginnen»). */
+const TEMPLATE_PRESETS = ["leitersitzung", "vorstand", "gv"] as const;
+type TemplatePresetId = (typeof TEMPLATE_PRESETS)[number];
+
 export function TemplateBuilder({ initialTemplates, availableCycleConfigs, canManage = true }: TemplateBuilderProps) {
   const router = useRouter();
   const t = useTranslations("templates.builder");
   const showToast = useToast();
   const confirm = useConfirm();
   const [templates, setTemplates] = useState(initialTemplates);
-  const [form, setForm] = useState(initialTemplateCreate);
+  // Hauptzyklus vorausgewählt (1.11); das Feld erscheint nur bei mehr als einem Jahreszyklus
+  const initialCreate = { ...initialTemplateCreate, cycle_config_id: primaryCycleId(availableCycleConfigs) ?? "" };
+  const [form, setForm] = useState(initialCreate);
+  // Startpunkt (1.11, E3): leer oder ein Preset mit typischen Traktanden (POST /templates/presets/{preset})
+  const [preset, setPreset] = useState<TemplatePresetId | "">("");
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [search, setSearch] = useState("");
   const [duplicateTarget, setDuplicateTarget] = useState<TemplateSummary | null>(null);
@@ -287,6 +296,29 @@ export function TemplateBuilder({ initialTemplates, availableCycleConfigs, canMa
     event.preventDefault();
 
     try {
+      if (preset) {
+        const fromPreset = await browserApiFetch<TemplateSummary>(`/api/templates/presets/${preset}`, {
+          method: "POST",
+          body: JSON.stringify({ name: form.name.trim() || null, cycle_config_id: form.cycle_config_id || null }),
+        });
+        // Weitere Angaben aus dem Formular nachtragen (Preset legt nur Name, Zyklus und Traktanden an)
+        const extra = {
+          description: form.description || null,
+          protocol_number_pattern: form.protocol_number_pattern || null,
+          title_pattern: form.title_pattern || null,
+          auto_create_next_protocol: form.auto_create_next_protocol,
+        };
+        const needsPatch = Boolean(extra.description || extra.protocol_number_pattern || extra.title_pattern || extra.auto_create_next_protocol);
+        const created = needsPatch
+          ? await browserApiFetch<TemplateSummary>(`/api/templates/${fromPreset.id}`, { method: "PATCH", body: JSON.stringify(extra) })
+          : fromPreset;
+        setTemplates((current) => [created, ...current]);
+        setForm(initialCreate);
+        setPreset("");
+        setShowCreateForm(false);
+        showToast(t("createdToast", { name: created.name }), "success");
+        return;
+      }
       const created = await browserApiFetch<TemplateSummary>("/api/templates", {
         method: "POST",
         body: JSON.stringify({
@@ -302,7 +334,7 @@ export function TemplateBuilder({ initialTemplates, availableCycleConfigs, canMa
         })
       });
       setTemplates((current) => [created, ...current]);
-      setForm(initialTemplateCreate);
+      setForm(initialCreate);
       setShowCreateForm(false);
       showToast(t("createdToast", { name: created.name }), "success");
     } catch (error) {
@@ -387,8 +419,18 @@ export function TemplateBuilder({ initialTemplates, availableCycleConfigs, canMa
       >
         <ModalSaveForm className="grid" onSubmit={createTemplate}>
           <label className="field-stack">
+            <span className="field-label">{t("presetLabel")}</span>
+            <Select value={preset} onChange={(event) => setPreset(event.target.value as TemplatePresetId | "")}>
+              <option value="">{t("presetNone")}</option>
+              {TEMPLATE_PRESETS.map((id) => (
+                <option key={id} value={id}>{t(`presets.${id}`)}</option>
+              ))}
+            </Select>
+            <span className="field-help">{t("presetHelp")}</span>
+          </label>
+          <label className="field-stack">
             <span className="field-label">{t("nameLabel")}</span>
-            <input value={form.name} onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))} placeholder={t("nameLabel")} required />
+            <input value={form.name} onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))} placeholder={preset ? t(`presets.${preset}`) : t("nameLabel")} required={!preset} />
           </label>
           <label className="field-stack">
             <span className="field-label">{t("descriptionLabel")}</span>
@@ -406,18 +448,20 @@ export function TemplateBuilder({ initialTemplates, availableCycleConfigs, canMa
               <span className="field-help">{t("titlePatternHelp")}</span>
             </label>
           </div>
+          {showsCycleField(availableCycleConfigs, form.cycle_config_id, { isNew: true }) ? (
           <label className="field-stack">
-            <span className="field-label">{t("cycleLabel")}</span>
-            <SearchableSelect
-              options={availableCycleConfigs}
-              getId={(cc) => cc.id}
-              getLabel={(cc) => cc.name}
-              value={form.cycle_config_id || null}
-              onChange={(cc) => setForm((current) => ({ ...current, cycle_config_id: cc ? String(cc.id) : "" }))}
-              nullLabel={t("noCycle")}
-            />
-            <span className="field-help">{t("cycleHelp")}</span>
-          </label>
+              <span className="field-label">{t("cycleLabel")}</span>
+              <SearchableSelect
+                options={availableCycleConfigs}
+                getId={(cc) => cc.id}
+                getLabel={(cc) => cc.name}
+                value={form.cycle_config_id || null}
+                onChange={(cc) => setForm((current) => ({ ...current, cycle_config_id: cc ? String(cc.id) : "" }))}
+                nullLabel={t("noCycle")}
+              />
+              <span className="field-help">{t("cycleHelp")}</span>
+            </label>
+          ) : null}
           <label className="checkbox-row">
             <input
               type="checkbox"
@@ -1227,18 +1271,20 @@ export function TemplateEditor({
               <span className="field-help">{t("titlePatternHelp")}</span>
             </label>
           </div>
+          {showsCycleField(availableCycleConfigs, templateMeta.cycle_config_id, { isNew: false }) ? (
           <label className="field-stack">
-            <span className="field-label">{t("cycleLabel")}</span>
-            <SearchableSelect
-              options={availableCycleConfigs}
-              getId={(cc) => cc.id}
-              getLabel={(cc) => cc.name}
-              value={templateMeta.cycle_config_id || null}
-              onChange={(cc) => setTemplateMeta((current) => ({ ...current, cycle_config_id: cc ? String(cc.id) : "" }))}
-              nullLabel={t("noCycle")}
-            />
-            <span className="field-help">{t("cycleHelp")}</span>
-          </label>
+              <span className="field-label">{t("cycleLabel")}</span>
+              <SearchableSelect
+                options={availableCycleConfigs}
+                getId={(cc) => cc.id}
+                getLabel={(cc) => cc.name}
+                value={templateMeta.cycle_config_id || null}
+                onChange={(cc) => setTemplateMeta((current) => ({ ...current, cycle_config_id: cc ? String(cc.id) : "" }))}
+                nullLabel={t("noCycle")}
+              />
+              <span className="field-help">{t("cycleHelp")}</span>
+            </label>
+          ) : null}
           <label className="field-stack">
             <span className="field-label">{t("todoEventTagLabel")}</span>
             <SearchableSelect

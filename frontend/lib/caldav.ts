@@ -10,6 +10,9 @@ import { browserApiFetch } from "@/lib/api/client";
 export type CalDavWriteState = "on" | "off" | "blocked" | "no_permission";
 export type CalDavClient = "apple" | "davx5" | "thunderbird" | "other";
 export type CalDavDevice = "iphone" | "mac" | "other";
+/** Abhaken für ein neues Gerät (GET /api/caldav-write-policy, 1.11): erlaubt, vom Verein gesperrt,
+ * ohne eigene Berechtigung. Nach dem Anlegen gilt `write_state` der Verbindung. */
+export type CalDavWritePolicy = "allowed" | "blocked" | "no_permission";
 
 export type CalDavConnection = {
   id: string;
@@ -79,6 +82,7 @@ export const CALDAV_API = {
   resetPassword: (id: string) => `/api/caldav-connections/${encodeURIComponent(id)}/reset-password`,
   preview: "/api/caldav-connections/preview",
   settings: "/api/caldav-settings",
+  writePolicy: "/api/caldav-write-policy",
   tagOptions: "/api/calendar-feeds/tag-options",
   profile: "/api/public/caldav-profile",
 } as const;
@@ -143,4 +147,17 @@ export function detectDevice(userAgent: string, maxTouchPoints = 0): CalDavDevic
 /** Läuft die Seite selbst auf iPhone/iPad? Dann direkt «Profil laden» statt QR-Code. */
 export function isAppleMobile(userAgent: string, maxTouchPoints = 0): boolean {
   return detectDevice(userAgent, maxTouchPoints) === "iphone";
+}
+
+export function fetchCalDavWritePolicy() {
+  return browserApiFetch<{ write_policy: CalDavWritePolicy }>(CALDAV_API.writePolicy);
+}
+
+/**
+ * Hat das Gerät mit dem aktuellen Passwort schon abgerufen? Nach «Neues Passwort» zählt ein früherer
+ * Abruf nicht mehr - der Assistent wartet dann wieder auf das Gerät.
+ */
+export function fetchedSinceSecret(connection: Pick<CalDavConnection, "last_accessed_at" | "secret_created_at">): boolean {
+  if (!connection.last_accessed_at) return false;
+  return Date.parse(connection.last_accessed_at) >= Date.parse(connection.secret_created_at);
 }

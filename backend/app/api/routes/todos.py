@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 
 from app.schemas.base import MAX_QUERY_OFFSET
 from app.core.db import get_db
+from app.notifications import inbox as inbox_notifications
 from app.core.permissions import P
 from app.core.security import CurrentUser, get_current_user, permission_denied, require_permission
 from app.models.entities import ElementType, Event, Protocol, ProtocolElement, ProtocolElementBlock, ProtocolTodo, Template
@@ -666,6 +667,9 @@ def delete_todo(
     if result is None:
         raise HTTPException(status_code=404, detail="Todo not found")
     hard_deleted, block_id = result
+    # App-Benachrichtigungen zur Pendenz: gegenstandslos (bei der löschenden Person gelesen)
+    inbox_notifications.resolve_subject(db, tenant_id=existing.tenant_id, subject_type="todo", subject_ref=todo_id, actor_user_id=user.user_id)
+    db.commit()
     audit.log(
         db, action="todo.deleted", actor=user, entity_type="protocol_todo", entity_id=existing.id,
         details={"running_fine_before": str(running_before)} if running_before else None,

@@ -36,13 +36,13 @@ test.describe("Admin: Rechtliches und Benachrichtigungen", () => {
     await avvTab.focus();
     await page.keyboard.press("ArrowRight");
     await expect(page).toHaveURL(/\/admin\/legal\?tab=sub$/);
-    await expect(page.getByRole("tab", { name: /Unterauftragsbearbeiter/ })).toBeFocused();
+    await expect(page.getByRole("tab", { name: /Beigezogene Dienstleister/ })).toBeFocused();
     await expect(page.getByRole("heading", { name: "Öffentliche Liste" })).toBeVisible();
     await expectNoAxeViolations(page, "sub");
 
     // Neu laden: Reiter bleibt (URL)
     await page.reload();
-    await expect(page.getByRole("tab", { name: /Unterauftragsbearbeiter/ })).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByRole("tab", { name: /Beigezogene Dienstleister/ })).toHaveAttribute("aria-selected", "true");
 
     await page.getByRole("tab", { name: /Auftragsbearbeitungsvertrag/ }).click();
     const newDraft = page.getByRole("button", { name: "Neuer Entwurf" });

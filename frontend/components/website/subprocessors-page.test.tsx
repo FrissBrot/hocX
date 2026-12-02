@@ -23,7 +23,7 @@ vi.mock("@/lib/api/client", () => ({ backendFetch: async () => state.list }));
 import { SubprocessorsPage } from "./subprocessors-page";
 import { locales } from "@/i18n/locale-config.generated";
 
-describe("SubprocessorsPage (öffentliche Seite «Unterauftragsbearbeiter»)", () => {
+describe("SubprocessorsPage (öffentliche Seite «Beigezogene Dienstleister»)", () => {
   beforeEach(() => {
     state.locale = "de";
     state.list = null;
@@ -40,8 +40,8 @@ describe("SubprocessorsPage (öffentliche Seite «Unterauftragsbearbeiter»)", (
     expect(screen.getByRole("rowheader", { name: "Beispiel Hosting AG" })).toBeTruthy();
     expect(container.textContent).toContain("2026");
     // Tabelle ist per Tastatur erreichbar (horizontal scrollbar auf schmalen Bildschirmen)
-    expect(screen.getByRole("region", { name: "Unterauftragsbearbeiter" })).toHaveAttribute("tabindex", "0");
-    expect(container.querySelector('nav.ws-nav a[aria-current="page"]')?.textContent).toBe("Unterauftragsbearbeiter");
+    expect(screen.getByRole("region", { name: "Beigezogene Dienstleister" })).toHaveAttribute("tabindex", "0");
+    expect(container.querySelector('nav.ws-nav a[aria-current="page"]')?.textContent).toBe("Beigezogene Dienstleister");
   });
 
   it("zeigt bei leerer Liste «wird ergänzt» und keine Tabelle", async () => {

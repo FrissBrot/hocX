@@ -16,9 +16,12 @@ class ConnectorPhotoScope:
     sources: tuple[str, ...]
     # Tags mit ODER (leer = keine Einschränkung)
     tags_any: tuple[str, ...] = ()
-    # Alben und Einzelfotos mit ODER (beide leer = keine Einschränkung)
+    # Alben und Einzelfotos mit ODER. Beide leer: nur mit ``unrestricted`` (Freigabe «alle») alles,
+    # sonst nichts (1.11 Default-Deny, Security-Review 1.11 L2 - scheitert geschlossen, auch wenn ein
+    # künftiger Aufrufer die Freigabe nicht vorher prüft)
     album_ids: tuple[uuid.UUID, ...] = ()
     file_ids: tuple[uuid.UUID, ...] = ()
+    unrestricted: bool = False
     # Aus Cloud-Diensten (Google, Microsoft, Dropbox, WebDAV) importierte Dateien ausschliessen:
     # Standard blockiert; die Verbindung kann sie ausdrücklich freigeben (Fotos/Dateien, 1.10.2;
     # Datenschutzerklärung, Google API Limited Use). ZIP-/Ordner-Importe sind eigene Uploads.

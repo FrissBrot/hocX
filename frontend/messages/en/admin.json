@@ -295,14 +295,14 @@
         "problem": "Cloud import: client secret expiring or imports stuck"
       },
       "subprocessors": {
-        "title": "Subprocessors",
+        "title": "Engaged service providers",
         "detail": "{count, number} entries in the public list",
-        "problem": "List of subprocessors is empty"
+        "problem": "List of engaged service providers is empty"
       },
       "subprocessor_notice": {
-        "title": "Subprocessors: notice",
+        "title": "Engaged service providers: notice",
         "detail": "Organisations informed about the current state of the list",
-        "problem": "List of subprocessors changed, organisations not yet informed"
+        "problem": "List of engaged service providers changed, organisations not yet informed"
       },
       "video_queue": {
         "title": "Video processing",
@@ -727,7 +727,7 @@
       },
       "camera_serial_backfill": {
         "title": "Backfill camera keys",
-        "description": "Reads the camera serial number from the image data of photos uploaded before 1.6 and stores only an encrypted key per club, so identical camera models appear separately in the upload history. Works per tenant in batches and resumes after an interruption."
+        "description": "Reads the camera serial number from the image data of photos uploaded before 1.6 and stores only an encrypted key per organisation, so identical camera models appear separately in the upload history. Works per tenant in batches and resumes after an interruption."
       },
       "geo_places_update": {
         "title": "Update place data",
@@ -760,6 +760,18 @@
       "auth_mfa_abandoned": {
         "title": "Record abandoned sign-ins",
         "description": "Every minute: records sign-in tickets that expired after a correct password without a second factor as a neutral security event (no alert, no email)."
+      },
+      "hitobito_sync": {
+        "title": "Sync members from hitobito",
+        "description": "Syncs members from MiData, Jubla and Cevi (hitobito): names, email, joining and leaving dates (every 6 to 24 hours per connection, daily by default)."
+      },
+      "storage_usage_sample": {
+        "title": "Storage measurement",
+        "description": "Measures storage per organisation and category daily for history and forecast (subscription & usage, storage overview)."
+      },
+      "inbox_maintenance": {
+        "title": "Clean up in-app notifications",
+        "description": "Deletes in-app notifications after 90 days and marks open entries as done whose task, fine or export is no longer current (hourly)."
       }
     },
     "kpis": {
@@ -2036,14 +2048,16 @@
       "cloud_import_done": "File import finished",
       "cloud_import_failed": "File import interrupted",
       "integration_paused": "External source paused",
-      "platform_subprocessors_changed": "Subprocessors changed",
+      "platform_subprocessors_changed": "Engaged service providers changed",
       "platform_dpa_published": "New version of the data processing agreement",
       "platform_privacy_breach": "Data breach notification",
       "claude_connection_created": "Claude access: new connection",
       "claude_connection_widened": "Claude access: connection extended",
       "claude_connection_revoked": "Claude access: connection revoked",
       "claude_connection_expiring": "Claude access: connection expiring",
-      "claude_daily_limit": "Claude access: daily limit reached"
+      "claude_daily_limit": "Claude access: daily limit reached",
+      "setup_reminder": "Setup: reminder",
+      "setup_desktop_link": "Setup: link for the computer"
     },
     "reasons": {
       "recipient_missing": "recipient deleted",
@@ -2415,7 +2429,7 @@
   },
   "subprocessors": {
     "title": "Public list",
-    "publicHint": "Appears unchanged on the public «Subprocessors» page.",
+    "publicHint": "Appears unchanged on the public list of engaged service providers.",
     "changedAt": "As of {date}.",
     "neverChanged": "The list has never been maintained.",
     "publicPage": "Public page",
@@ -2446,8 +2460,8 @@
       "text": "Only service providers that process personal data of the organisations on our behalf. The entries are public – do not enter internal details or personal data. The system status warns as long as the list is empty or organisations have not been informed after a change."
     },
     "form": {
-      "createTitle": "Add subprocessor",
-      "editTitle": "Edit subprocessor",
+      "createTitle": "Add engaged service provider",
+      "editTitle": "Edit engaged service provider",
       "notifyHint": "Publicly visible. Do not enter personal data or internal details. Afterwards, inform the organisations with «Inform organisations».",
       "countryHelp": "Country of the registered office and, if different, place of processing.",
       "orderHelp": "Smaller numbers appear higher up.",
@@ -2456,7 +2470,7 @@
     "notice": {
       "open": "Inform organisations",
       "title": "Inform organisations",
-      "description": "Sends the admins of all organisations an email about the change in subprocessors, with a link to the public list.",
+      "description": "Sends the admins of all organisations an email about the change in engaged service providers, with a link to the public list.",
       "kpis": "Recipients and changes",
       "recipients": "Recipients",
       "recipientsValue": "{count, plural, one {# admin} other {# admins}}",
@@ -2477,7 +2491,10 @@
       "pendingTitle": "Organisations not informed yet",
       "pendingSince": "The list was changed on {changed}. The admins of the organisations were last informed on {date}.",
       "pendingNever": "The admins of the organisations have never been informed about this list.",
-      "lastSent": "Organisations last informed: {date}."
+      "lastSent": "Organisations last informed: {date}.",
+      "popupPreview": "Preview of the notice",
+      "previewTenant": "Name of the organisation",
+      "removedUnknown": "First notice since the update to 1.11: new and changed entries are known, entries removed since then are not. From now on, every notice records the state of the list."
     }
   },
   "claudeAccess": {
@@ -2532,16 +2549,16 @@
   },
   "legal": {
     "title": "Legal",
-    "description": "Data processing agreement and subprocessors. Organisations only see published versions and accept them in their privacy settings.",
+    "description": "Data processing agreement and engaged service providers. Organisations only see published versions and accept them in their privacy settings.",
     "tabs": {
       "avv": "Data processing agreement",
-      "sub": "Subprocessors"
+      "sub": "Engaged service providers"
     },
     "website": {
       "text": "The website's privacy policy and terms of use are maintained in the repository, not here.",
       "privacy": "Privacy policy",
       "terms": "Terms of use",
-      "subprocessors": "Public list of subprocessors"
+      "subprocessors": "Public list of engaged service providers"
     }
   },
   "bulk": {
@@ -2725,7 +2742,7 @@
       "security_incident": "Security incident (console)",
       "tenant": "Report by an organisation",
       "data_subject": "Report by a person concerned",
-      "subprocessor": "Subprocessor",
+      "subprocessor": "Engaged service provider",
       "third_party": "Third party",
       "internal": "Internal finding",
       "other": "Other"
@@ -2822,6 +2839,74 @@
       "period": "{from} to {until}",
       "tenant": "Subject: Notification of a personal data breach – hocX, entry {reference}\n\nHello\n\nAs the processor for your organisation, we are notifying you of a personal data breach under Art. 24(3) of the Swiss Federal Act on Data Protection (FADP) and Art. 33(2) of the General Data Protection Regulation (GDPR). Initial notification, as of {placeholder}.\n\nWhat happened: {nature}\n\nWhen: {period}. We became aware of it on {discovered}.\n\nWhich data of your organisation is affected: {categories}, approximately {persons} people and {records} records. Sensitive data or data of minors: {sensitive}.\n\nPossible consequences: {consequences}\n\nWhat we have done and are still doing: {measures}\n\nWhat we recommend: {placeholder}\n\nStill open: {placeholder}\n\nYour organisation is the controller of this data. Please check whether you need to report the breach to the Federal Data Protection and Information Commissioner (FDPIC) or your supervisory authority and inform the people concerned. If the GDPR applies to you, the 72-hour deadline runs from this notification. We will support you with all the information we have.\n\nContact person: {contact}\n\nKind regards",
       "subjects": "Subject: Important information about your data\n\nHello {placeholder}\n\nWe are informing you about an incident affecting your data.\n\nWhat happened: {nature}\n\nWhich of your data is affected: {categories}. Not affected: {placeholder}\n\nWhat this may mean for you: {consequences}\n\nWhat we have done: {measures}\n\nWhat you can do: {placeholder}\n\nIf you have questions, you can reach us at {contact}.\n\nWe are sorry that this happened.\n\nKind regards"
+    }
+  },
+  "storageUsage": {
+    "title": "Storage overview",
+    "description": "Used, available and sold to organisations. Last measurement: {date}.",
+    "descriptionNoSample": "Used, available and sold to organisations. The daily measurement has not run yet; history and runway will follow.",
+    "loadFailed": "The storage overview could not be loaded.",
+    "kpiLabel": "Storage figures",
+    "kpiUsed": "Used",
+    "kpiUsedHint": "Files of all organisations · database {size}",
+    "kpiCapacity": "Capacity",
+    "capacityUsageBased": "usage-based",
+    "capacityExternalHint": "External S3 storage is billed by usage.",
+    "capacityNotConfigured": "Not configured",
+    "kpiFree": "Free: {size}",
+    "kpiSold": "Sold",
+    "kpiOversell": "{ratio}× capacity",
+    "kpiSoldValue": "worth {amount} per month",
+    "kpiCost": "Cost per month",
+    "priceNotSet": "Price missing",
+    "kpiCostHint": "Usage × entered price",
+    "kpiRunway": "Runway",
+    "days": "{count, plural, one {# day} other {# days}}",
+    "runwayUnknown": "No forecast yet",
+    "kpiRate": "{sign, select, minus {−{size}} other {+{size}}} per month",
+    "historyTitle": "History · 12 months",
+    "month": "Month",
+    "seriesUsed": "Used",
+    "seriesSold": "Sold",
+    "seriesCapacity": "Capacity",
+    "partsTitle": "Object storage and database",
+    "partsDescription": "As of the last measurement, by area of the object storage.",
+    "partsColumnName": "Area",
+    "partsColumnSize": "Size",
+    "namespace": "Object storage “{name}”",
+    "database": "Database",
+    "tenantsTitle": "Organisations",
+    "filterAll": "All",
+    "filterOver80": "Over 80 %",
+    "tenantsLoadFailed": "The organisations could not be loaded.",
+    "columnTenant": "Organisation",
+    "columnQuota": "Quota",
+    "columnUsed": "Usage",
+    "columnShare": "Share",
+    "columnTrend": "Trend 30 days",
+    "empty": "No active organisations.",
+    "emptyOver80": "No organisation uses more than 80 % of its quota.",
+    "noQuota": "no quota",
+    "share": "{value} %",
+    "trend": "{sign, select, minus {−{size}} other {+{size}}}",
+    "settingsTitle": "Values for hints and costs",
+    "settingsDescription": "Deliberately not in the code. Apply to this overview immediately.",
+    "priceLabel": "Price in CHF per TB and month",
+    "priceHelpExternal": "Price of the S3 provider (e.g. Hetzner Object Storage). Empty = no cost display.",
+    "priceHelpLocal": "Only for external S3 storage. The local S3 is currently in use.",
+    "factorLabel": "Hint from sold × capacity",
+    "factorHelp": "Hint when more than capacity × factor has been sold to organisations (0.5 to 20).",
+    "runwayLabel": "Hint when runway is below (days)",
+    "runwayHelp": "7 to 730 days.",
+    "settingsSave": "Save",
+    "settingsSaved": "Values saved.",
+    "settingsFailed": "Values could not be saved.",
+    "settingsOwnerOnly": "Only an owner account can change these.",
+    "hints": {
+      "capacity_unknown": "Capacity not configured: Garage reports its disk size only internally. Enter the value as STORAGE_CAPACITY_BYTES to see runway and overselling.",
+      "runway_short": "At this rate storage will last about {days} more days (hint below {threshold} days). Plan an expansion.",
+      "oversold": "{ratio}× the capacity has been sold to organisations (hint from {factor}×). This only becomes a problem once organisations actually use their quota.",
+      "price_missing": "External S3 storage: enter the price per TB below to see the costs."
     }
   }
 }

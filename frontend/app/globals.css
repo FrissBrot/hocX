@@ -4887,41 +4887,6 @@ button.table-row-link.table-row-toggle {
   font-size: var(--text-md);
 }
 
-.mfa-screen-header p {
-  margin: 0;
-  color: var(--muted);
-  font-size: var(--text-lg);
-  line-height: 1.4;
-  max-width: 26ch;
-}
-
-.mfa-screen-header-center p {
-  margin-inline: auto;
-}
-
-.mfa-choice-copy strong {
-  font-size: var(--text-lg);
-  line-height: 1.1;
-}
-
-.mfa-choice-copy span {
-  color: var(--muted);
-  font-size: var(--text-md);
-  line-height: 1.35;
-}
-
-.mfa-primary-button { /* design-ok: einzelne grosse Hauptaktion im MFA-Schritt */
-  min-height: 60px;
-  padding: var(--space-4) var(--space-4);
-  border-radius: var(--radius-lg);
-  --button-bg: var(--primary);
-  background: var(--button-bg);
-  color: var(--primary-contrast);
-  font-size: var(--text-lg);
-  font-weight: 700;
-  box-shadow: none;
-}
-
 .security-summary-card {
   display: flex;
   align-items: flex-start;
@@ -9560,6 +9525,12 @@ body:has(.mobile-shell) .app-toast-stack {
   padding: var(--space-1) var(--space-4) var(--space-3);
 }
 
+.mobile-page-header-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
 .mobile-page-title {
   margin: 0;
   font-size: var(--text-3xl);
@@ -9946,6 +9917,14 @@ body:has(.mobile-shell) .app-toast-stack {
   font-size: var(--text-xs);
   font-weight: 600;
 }
+.mobile-warning-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
 .mobile-cycle-pill {
   display: inline-flex;
   align-items: center;
@@ -9957,6 +9936,9 @@ body:has(.mobile-shell) .app-toast-stack {
 
 .mobile-status-pill { background: var(--info-bg); color: var(--info-fg); }
 .mobile-overdue-pill { background: var(--danger-bg); color: var(--danger-fg); font-weight: 700; }
+.mobile-warning-pill { background: var(--warning-bg); color: var(--warning-fg); }
+.mobile-neutral-pill { display: inline-flex; align-items: center; padding: 2px var(--space-2); border-radius: var(--radius-pill); font-size: var(--text-xs); font-weight: 500; background: var(--neutral-bg); color: var(--neutral-fg); }
+.mobile-box-hint { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); }
 .mobile-cycle-pill { padding: var(--space-1) var(--space-3); background: var(--accent-soft); color: var(--accent-strong); font-size: var(--text-sm); }
 
 /* ── Avatare ───────────────────────────────────────────────────── */
@@ -10227,7 +10209,22 @@ body:has(.mobile-shell) .app-toast-stack {
   padding: var(--space-3) var(--space-4);
 }
 
-.mobile-more-profile-text { min-width: 0; }
+.mobile-more-profile-text { display: grid; flex: 1 1 auto; min-width: 0; }
+
+/* 1.11: Karte führt zu «Mein Profil» (Karte als Knopf, eigener Hintergrund) */
+button.mobile-more-profile {
+  width: 100%;
+  min-height: 0;
+  background: var(--panel);
+  color: var(--text);
+  font-weight: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+button.mobile-more-profile:hover {
+  background: var(--neutral-bg);
+}
 
 .mobile-more-profile-name {
   font-size: var(--text-md);
@@ -10235,8 +10232,9 @@ body:has(.mobile-shell) .app-toast-stack {
 }
 
 /* ── Bottom-Sheets (Modal size="sheet") ────────────────────────── */
-/* Griff oben als Hinweis auf das Bottom-Sheet. */
-body:has(.mobile-shell) .modal-shell::before {
+/* Griff oben als Hinweis auf das Bottom-Sheet (auch im Einrichtungs-Assistenten am Handy). */
+body:has(.mobile-shell) .modal-shell::before,
+body:has(.setup-shell-mobile) .modal-shell::before {
   content: "";
   position: absolute;
   top: var(--space-2);
@@ -10557,12 +10555,14 @@ body:has(.mobile-editor) .app-toast-stack { bottom: calc(76px + env(safe-area-in
 /* ── Mobile: alle Dialoge als Bottom-Sheet ─────────────────────────
    Jeder bestehende Modal-Dialog (Formulare, Rueckfragen, Auswahl) erscheint in der
    Mobile-Shell unten angedockt in voller Breite - auch Dialoge ohne eigene Mobile-Variante. */
-body:has(.mobile-shell) .modal-backdrop {
+body:has(.mobile-shell) .modal-backdrop,
+body:has(.setup-shell-mobile) .modal-backdrop {
   align-items: flex-end;
   padding: 0;
 }
 
-body:has(.mobile-shell) .modal-shell {
+body:has(.mobile-shell) .modal-shell,
+body:has(.setup-shell-mobile) .modal-shell {
   width: 100%;
   max-width: 100%;
   max-height: 93dvh;
@@ -10572,7 +10572,8 @@ body:has(.mobile-shell) .modal-shell {
   animation: mobile-sheet-in var(--dur-slow) var(--ease-out) both;
 }
 
-body:has(.mobile-shell) .modal-shell .modal-footer {
+body:has(.mobile-shell) .modal-shell .modal-footer,
+body:has(.setup-shell-mobile) .modal-shell .modal-footer {
   margin: var(--space-3) calc(-1 * var(--space-4)) calc(-1 * (var(--space-4) + env(safe-area-inset-bottom)));
   padding: var(--space-3) var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom));
   border-radius: 0;
@@ -10580,7 +10581,10 @@ body:has(.mobile-shell) .modal-shell .modal-footer {
 
 body:has(.mobile-shell) .modal-shell input,
 body:has(.mobile-shell) .modal-shell textarea,
-body:has(.mobile-shell) .modal-shell select {
+body:has(.mobile-shell) .modal-shell select,
+body:has(.setup-shell-mobile) .modal-shell input,
+body:has(.setup-shell-mobile) .modal-shell textarea,
+body:has(.setup-shell-mobile) .modal-shell select {
   font-size: var(--text-lg);
 }
 
@@ -10595,7 +10599,10 @@ body:has(.mobile-shell) .modal-shell .four-col {
   grid-template-columns: minmax(0, 1fr);
 }
 
-body:has(.mobile-shell) .modal-actions {
+/* Einrichtungs-Assistent /setup am Handy (1.11): die Selektoren oben gelten auch für
+   body:has(.setup-shell-mobile) - /setup hat keine Mobile-Shell, zeigt Dialoge aber gleich. */
+body:has(.mobile-shell) .modal-actions,
+body:has(.setup-shell-mobile) .modal-actions {
   flex-wrap: wrap;
 }
 
@@ -11734,6 +11741,8 @@ a.mobile-list-row { color: var(--text); }
   border-right: 1px solid var(--border);
 }
 .export-step {
+  /* Schritte nie stauchen: die Auswahlspalte scrollt, statt Inhalte zu quetschen */
+  flex: none;
   display: grid;
   gap: var(--space-3);
   padding: var(--space-5);
@@ -11851,6 +11860,23 @@ a.export-step-meta {
 .export-todo-empty {
   padding: var(--space-4) var(--space-2);
   text-align: center;
+}
+/* Termin-Export (1.11): abgesagt durchgestrichen, langer Tag gekürzt, Suchhinweis der Seite */
+.export-event-cancelled {
+  text-decoration: line-through;
+}
+.export-todo-tag {
+  max-width: 40%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.export-event-query {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
 }
 .export-templates {
   display: grid;
@@ -12143,6 +12169,13 @@ a.export-step-meta {
   .export-dialog {
     grid-template-columns: minmax(0, 1fr);
     height: auto;
+    /* Untereinander: Zeilen so hoch wie ihr Inhalt, sonst schrumpft die Auswahl (min-height: 0)
+       und ein langer Filter-Schritt läuft unter die Vorschau */
+    flex: none;
+  }
+  .export-dialog-panel,
+  .export-dialog-preview {
+    min-height: auto;
   }
   .export-dialog-panel {
     overflow: visible;
@@ -13154,6 +13187,107 @@ a.export-step-meta {
   color: var(--danger);
 }
 
+/* Bussen-Vorschau im Pendenz-Dialog (1.11, todo-fine-preview-card.tsx) */
+.todo-fine-preview {
+  display: grid;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--panel-solid);
+}
+
+.todo-fine-preview-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3) var(--space-1);
+}
+
+.todo-fine-preview-main {
+  display: grid;
+  gap: 1px;
+  padding: 0 var(--space-3) var(--space-2);
+}
+
+.todo-fine-preview-label {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.todo-fine-preview-amount {
+  font-size: var(--text-xl);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.todo-fine-preview-steps {
+  display: grid;
+  margin: 0;
+  padding: var(--space-1) var(--space-3);
+  border-top: 1px solid var(--border);
+  list-style: none;
+}
+
+.todo-fine-preview-step {
+  display: grid;
+  grid-template-columns: 12px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) 0;
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.todo-fine-preview-step strong {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.todo-fine-preview-dot {
+  width: 8px;
+  height: 8px;
+  border: 2px solid var(--border-strong);
+  border-radius: 50%;
+  background: var(--panel-solid);
+}
+
+.todo-fine-preview-late {
+  color: var(--muted);
+}
+
+.todo-fine-preview-step-past {
+  color: var(--muted);
+}
+
+.todo-fine-preview-step-past .todo-fine-preview-dot {
+  background: var(--border-strong);
+}
+
+.todo-fine-preview-step-next strong {
+  font-weight: 700;
+}
+
+.todo-fine-preview-step-next .todo-fine-preview-dot {
+  border-color: var(--warning);
+  background: var(--warning);
+}
+
+.todo-fine-preview-step-next .todo-fine-preview-late {
+  color: var(--warning-fg);
+  font-weight: 600;
+}
+
+.todo-fine-preview-foot {
+  padding: var(--space-2) var(--space-3);
+  border-top: 1px solid var(--border);
+  background: var(--panel);
+  color: var(--muted);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+}
+
 /* Globale Suche (components/search/global-search.tsx, Ctrl+K): Knopf in der Kopfleiste, mobil
    unter «Mehr», und das Suchfenster im Stil der Kapitelsuche des Protokoll-Editors. */
 .global-search-trigger {
@@ -13512,6 +13646,20 @@ a.export-step-meta {
   opacity: 0.85;
 }
 
+/* Zahl offener Einrichtungsschritte in der Unternavigation (1.11, settings-frame.tsx) */
+.settings-subnav-badge {
+  margin-left: auto;
+  min-width: 20px;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-pill);
+  background: var(--warning-bg);
+  color: var(--warning-fg);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  line-height: 20px;
+  text-align: center;
+}
+
 @media (max-width: 900px) {
   .settings-frame {
     grid-template-columns: minmax(0, 1fr);
@@ -13811,4 +13959,692 @@ a.export-step-meta {
 .legal-notice-message {
   margin: 0;
   white-space: pre-wrap;
+}
+
+/* ── Tabellen-Import (components/import/column-mapping-modal.tsx) ───────────
+   Gemeinsam für Mitglieder, Termine und den Einrichtungs-Assistenten. */
+
+.tabular-import-mapping {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.table-row-error td {
+  background: color-mix(in srgb, var(--danger) 8%, transparent 92%);
+}
+
+.csv-import-dropzone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-6) var(--space-5);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-lg);
+  text-align: center;
+  background: color-mix(in srgb, var(--panel-solid) 92%, transparent 8%);
+}
+
+.csv-import-file-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--panel-solid) 92%, transparent 8%);
+}
+
+.csv-import-mapping-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--space-3);
+}
+
+.csv-import-mapping-field select.mapping-unmapped,
+.csv-import-mapping-field .mapping-unmapped .mini-menu-trigger-label {
+  color: var(--muted);
+}
+
+.csv-import-required {
+  color: var(--danger);
+  margin-left: var(--space-1);
+}
+
+/* ── Jahreszyklus: Vorlagen und Hauptzyklus (components/cycles/cycle-preset-picker.tsx,
+   cycle-config-manager.tsx; auch im Einrichtungs-Assistenten) ───────────── */
+
+.cycle-preset-picker {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.cycle-preset-options {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--space-2);
+}
+
+.cycle-preset-options > legend {
+  margin-bottom: var(--space-2);
+  padding-top: var(--space-3);
+}
+
+.cycle-preset-tile {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--panel-solid);
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out);
+}
+
+.cycle-preset-tile:hover {
+  border-color: var(--border-strong);
+}
+
+.cycle-preset-tile:focus-within {
+  border-color: var(--accent);
+  box-shadow: var(--focus-ring);
+}
+
+.cycle-preset-tile-active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.cycle-preset-tile input[type="radio"] {
+  margin-top: 3px;
+  accent-color: var(--accent);
+}
+
+.cycle-preset-tile-text {
+  display: grid;
+  gap: var(--space-1);
+  font-size: var(--text-sm);
+}
+
+.cycle-preset-tile-text strong {
+  font-size: var(--text-base);
+}
+
+.cycle-card-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  font-size: var(--text-lg);
+}
+
+.cycle-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-3);
+}
+
+/* Fortschrittsring der Einrichtung (1.11): Karte auf der Übersicht, Einstellungen › Einrichtung */
+.setup-ring {
+  position: relative;
+  flex-shrink: 0;
+  width: 56px;
+  height: 56px;
+}
+
+.setup-ring svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.setup-ring-track {
+  fill: none;
+  stroke: var(--border);
+  stroke-width: 3;
+}
+
+.setup-ring-value {
+  fill: none;
+  stroke: var(--success);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.setup-ring-text {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+/* ── Benachrichtigungen in der App (1.11): Glocke, Popover, Einträge ─────────────── */
+.inbox-bell {
+  position: relative;
+  display: inline-grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  color: var(--muted);
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+
+.inbox-bell:hover,
+.inbox-bell[aria-expanded="true"] {
+  background: var(--neutral-bg);
+  color: var(--text);
+}
+
+.inbox-bell-count {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 var(--space-1);
+  border: 2px solid var(--panel);
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  color: var(--on-solid);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  line-height: 14px;
+  text-align: center;
+}
+
+.mobile-tab-badge.mobile-tab-badge-accent {
+  background: var(--accent);
+}
+
+.mobile-inbox-count {
+  min-width: 20px;
+  margin-left: auto;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  color: var(--on-solid);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  line-height: 20px;
+  text-align: center;
+}
+
+.popover-panel.inbox-popover {
+  display: grid;
+  gap: var(--space-3);
+  width: min(420px, calc(100vw - 32px));
+  max-height: min(640px, calc(100dvh - 96px));
+  padding: var(--space-4);
+  overflow-y: auto;
+  box-shadow: var(--shadow-popover);
+}
+
+.inbox-popover-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.inbox-popover-title {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: 700;
+}
+
+.inbox-popover-sub {
+  margin: 2px 0 0;
+  font-size: var(--text-sm);
+}
+
+.inbox-popover-foot {
+  display: flex;
+  justify-content: center;
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--border);
+}
+
+.inbox-popover-all {
+  color: var(--accent-strong);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.inbox-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.inbox-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 8px 32px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--border);
+}
+
+.inbox-list > .inbox-row:first-child {
+  border-top: 0;
+}
+
+.inbox-row-dot {
+  width: 8px;
+  height: 8px;
+  margin-top: 12px;
+  border-radius: 50%;
+  background: transparent;
+}
+
+.inbox-row-unread .inbox-row-dot {
+  background: var(--accent);
+}
+
+.inbox-row-icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-sm);
+  background: var(--neutral-bg);
+  color: var(--neutral-fg);
+}
+
+.inbox-row-unread .inbox-row-icon {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.inbox-row-main {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.inbox-row-main:hover .inbox-row-title {
+  text-decoration: underline;
+}
+
+.inbox-row-title {
+  font-size: var(--text-base);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.inbox-row-unread .inbox-row-title {
+  font-weight: 600;
+}
+
+.inbox-row-resolved .inbox-row-title {
+  color: var(--muted);
+}
+
+.inbox-row-sub {
+  color: var(--muted);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.inbox-row-meta {
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.inbox-row-action {
+  justify-self: start;
+  margin-top: var(--space-1);
+  color: var(--accent-strong);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.inbox-row-side {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.inbox-empty {
+  display: grid;
+  gap: var(--space-1);
+  justify-items: center;
+  margin: 0;
+  padding: var(--space-5) var(--space-3);
+  text-align: center;
+}
+
+.inbox-detail {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.inbox-detail-message {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 640px) {
+  .inbox-row {
+    grid-template-columns: 8px minmax(0, 1fr) auto;
+  }
+
+  .inbox-row .inbox-row-icon {
+    display: none;
+  }
+}
+
+
+/* Mitteilung zur Liste der Unterauftragsbearbeiter (1.11, Design 2026-12-02,
+   components/settings/subprocessor-notice.tsx): Popup beim Öffnen und Vorschau im Adminportal */
+.modal-shell.legal-notice-dialog {
+  width: min(600px, 100%);
+}
+
+.legal-notice-head {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.legal-notice-icon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-md);
+  background: var(--neutral-bg);
+  color: var(--neutral-fg);
+}
+
+.legal-notice-heading {
+  min-width: 0;
+}
+
+.legal-notice-kicker {
+  margin: 0;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.legal-notice-heading .legal-notice-title {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-xl);
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.legal-notice-body {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+/* Im Popup scrollt der Inhalt selbst (fokussierbar, Tastatur-Scrollen), nicht .modal-content */
+.legal-notice-dialog .modal-content {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding-right: 0;
+}
+
+/* max-content: sonst schrumpft der Raster Zeilen mit overflow: hidden (Fakten, Liste) auf 0 */
+.legal-notice-body-scroll {
+  grid-auto-rows: max-content;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: var(--space-1);
+}
+
+.legal-notice-lead {
+  margin: 0;
+  line-height: 1.65;
+  max-width: 62ch;
+}
+
+.legal-notice-facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+  margin: 0;
+  background: var(--border);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.legal-notice-fact {
+  display: grid;
+  gap: 2px;
+  padding: var(--space-3);
+  background: var(--panel-solid);
+}
+
+.legal-notice-fact dt {
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.legal-notice-fact dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.legal-notice-changes {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.legal-notice-changes-title {
+  margin: 0;
+  font-size: var(--text-base);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.legal-notice-changes-count {
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.legal-notice-change-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.legal-notice-change {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  padding: var(--space-3);
+}
+
+.legal-notice-change + .legal-notice-change {
+  border-top: 1px solid var(--border);
+}
+
+/* feste Spalte, damit die Namen untereinander stehen (längstes Badge: «Modificato»/«Geändert») */
+.legal-notice-change-badge {
+  flex: none;
+  width: 96px;
+}
+
+.legal-notice-change-main {
+  display: grid;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+
+.legal-notice-change-name {
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+del.legal-notice-change-name {
+  color: var(--muted);
+}
+
+.legal-notice-change-purpose {
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+.legal-notice-change-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin-top: 2px;
+  font-size: var(--text-xs);
+  color: var(--muted);
+}
+
+.legal-notice-change-meta-item {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+}
+
+.legal-notice-quote {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.legal-notice-quote figcaption {
+  font-weight: 600;
+}
+
+.legal-notice-quote .legal-notice-message {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--neutral-bg);
+  line-height: 1.65;
+}
+
+.legal-notice-hint {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+.legal-notice-hint svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.legal-notice-footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-4);
+  align-items: center;
+  width: 100%;
+}
+
+.legal-notice-footnote {
+  flex: 1 1 220px;
+  font-size: var(--text-xs);
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.legal-notice-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+.legal-notice-actions a {
+  gap: var(--space-2);
+}
+
+/* Vorschau im Adminportal: dieselben Teile in einem Rahmen statt im Overlay */
+.legal-notice-preview {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  background: var(--panel);
+}
+
+.legal-notice-preview .legal-notice-footer {
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border);
+}
+
+/* Smartphone: Bottom-Sheet (Mobile-Shell, siehe «alle Dialoge als Bottom-Sheet»), Knöpfe über die
+   ganze Breite und 48 px hoch - über das Token, damit beide gleich hoch bleiben */
+@media (max-width: 640px) {
+  .legal-notice-dialog,
+  .legal-notice-preview {
+    --button-height: 48px;
+  }
+
+  .legal-notice-footer {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .legal-notice-footnote {
+    flex: none;
+    text-align: center;
+  }
+
+  .legal-notice-actions {
+    flex-direction: column-reverse;
+    margin-left: 0;
+  }
 }

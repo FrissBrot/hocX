@@ -86,12 +86,18 @@ def _connector_scope(db: Session, principal: Principal) -> ConnectorPhotoScope |
     photos = principal.config.photos
     if photos is None:
         raise ToolDenied("area_not_in_connection")
+    # 1.11: ohne Freigabe (Alben, Einzelfotos oder «alle») zeigt der Bereich nichts
+    if not photos.has_release():
+        return None
     sources, assignment_ids = scope_for_sources(db, principal, effective_sources(photos))
     if not sources:
         return None
     return ConnectorPhotoScope(
-        sources=sources, tags_any=tuple(photos.tags_any), album_ids=tuple(photos.album_ids), file_ids=tuple(photos.file_ids),
-        submission_assignment_ids=assignment_ids, exclude_cloud_imports=photos.exclude_cloud_imports,
+        sources=sources, tags_any=tuple(photos.tags_any),
+        # «alle» gibt alle eigenen Fotos frei; sonst nur die gewählten Alben/Fotos (ODER)
+        album_ids=() if photos.all_photos else tuple(photos.album_ids), file_ids=() if photos.all_photos else tuple(photos.file_ids),
+        submission_assignment_ids=assignment_ids, unrestricted=bool(photos.all_photos),
+        exclude_cloud_imports=photos.exclude_cloud_imports,
     )
 
 
@@ -152,8 +158,10 @@ def count(db: Session, principal: Principal, args: SearchArgs | None = None) -> 
 def albums(db: Session, principal: Principal) -> list[tuple[PhotoAlbum, int]]:
     """Eigene Alben (nie Partner-Alben) mit der Zahl der über die Verbindung sichtbaren Fotos."""
     photos = principal.config.photos
+    if photos is None or not photos.has_release():
+        return []
     statement = select(PhotoAlbum).where(PhotoAlbum.tenant_id == principal.tenant_id).order_by(PhotoAlbum.name)
-    if photos is not None and photos.album_ids:
+    if photos.album_ids and not photos.all_photos:
         statement = statement.where(PhotoAlbum.id.in_(photos.album_ids))
     result = []
     for album in db.scalars(statement.limit(200)):

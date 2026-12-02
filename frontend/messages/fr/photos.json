@@ -220,7 +220,7 @@
     "descriptionWithVideos": "Images jusqu’à 100 Mo, vidéos (MP4, MOV, M4V) jusqu’à 1 Go, ZIP jusqu’à 10 Go, aussi des dossiers entiers. Les grandes sélections sont réparties automatiquement en plusieurs tâches. Les images sont d’abord vérifiées dans le navigateur et celles déjà présentes ne sont pas retransférées ; tout passe le contrôle antivirus.",
     "statusVideo": "Vidéo · prête",
     "largeVideoHint": "Grande vidéo : avec une connexion lente, l’envoi dure longtemps et peut s’interrompre au bout d’une heure. Laissez cette fenêtre ouverte jusqu’à la fin de l’envoi.",
-    "videoAudioHint": "Les vidéos contiennent souvent du son – y compris la voix d’autres personnes. N’envoyez que des vidéos qui peuvent être montrées au sein de la société.",
+    "videoAudioHint": "Les vidéos contiennent souvent du son – y compris la voix d’autres personnes. N’envoyez que des vidéos qui peuvent être montrées au sein de l’organisation.",
     "uploadCountMedia": "{count, plural, one {Envoyer # fichier} other {Envoyer # fichiers}}",
     "problems": {
       "tooManyFiles": "{max, number} fichiers au maximum par sélection. Pour de plus grandes collections, veuillez utiliser un ZIP.",
@@ -729,7 +729,7 @@
     "resultNoTimeUnchanged": "{count, plural, one {1 image inchangée – pas d’heure.} other {# images inchangées – pas d’heure.}}",
     "resultDateOnly": "{count, plural, one {1 image sans heure décalée uniquement de jours entiers.} other {# images sans heure décalées uniquement de jours entiers.}}",
     "resultInvalid": "{count, plural, one {1 image non modifiée : le résultat serait antérieur à 1826 ou dans le futur.} other {# images non modifiées : le résultat serait antérieur à 1826 ou dans le futur.}}",
-    "resultNotFound": "{count, plural, one {1 image introuvable ou non modifiable (p. ex. photo d’un club partenaire).} other {# images introuvables ou non modifiables (p. ex. photos d’un club partenaire).}}",
+    "resultNotFound": "{count, plural, one {1 image introuvable ou non modifiable (p. ex. photo d’une organisation partenaire).} other {# images introuvables ou non modifiables (p. ex. photos d’une organisation partenaire).}}",
     "error": "La date de prise de vue n’a pas pu être modifiée.",
     "tooMany": "Veuillez sélectionner au maximum {max, number} images.",
     "correctedKicker": "Date de prise de vue · corrigée",

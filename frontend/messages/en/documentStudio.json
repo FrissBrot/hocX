@@ -768,7 +768,17 @@
     "title": "Title",
     "todos": "To-dos",
     "year": "Per year",
-    "in_progress": "In progress"
+    "in_progress": "In progress",
+    "camp": "Camp",
+    "group_session": "Group session",
+    "leader_event": "Leader event",
+    "other": "Other",
+    "custom": "From–to …",
+    "past": "Past",
+    "upcoming": "Upcoming",
+    "exclude": "Without",
+    "include": "With",
+    "only": "Holidays only"
   },
   "examples": {
     "items": {
@@ -881,6 +891,53 @@
         "noDue": "no due date",
         "due": "due {date}",
         "overdueSince": "overdue since {date}"
+      }
+    },
+    "eventFilter": {
+      "title": "Which events?",
+      "rangeLabel": "Period",
+      "range": {
+        "all": "All",
+        "upcoming": "Upcoming",
+        "past": "Past",
+        "custom": "From–to …"
+      },
+      "from": "From",
+      "to": "To",
+      "cycle": "Annual cycle",
+      "cycleAll": "All periods",
+      "cycleCurrentAll": "Current period of all annual cycles",
+      "cycleCurrent": "{name} (current)",
+      "tags": "Tags",
+      "allTags": "All tags",
+      "untagged": "No tag",
+      "categories": "Categories",
+      "allCategories": "All categories",
+      "category": {
+        "camp": "Camp",
+        "group_session": "Group session",
+        "leader_event": "Leader event",
+        "other": "Other"
+      },
+      "holidaysLabel": "Holidays",
+      "holidays": {
+        "exclude": "Without",
+        "include": "With",
+        "only": "Holidays only"
+      },
+      "includeCancelled": "Include cancelled events",
+      "query": "Search from the events page: “{query}”",
+      "clearQuery": "Remove search",
+      "pick": "Select individually",
+      "selection": "{selected} of {total} selected",
+      "all": "All",
+      "none": "None",
+      "loading": "Loading events …",
+      "loadFailed": "The events could not be loaded. The export still applies the filters.",
+      "empty": "No events match these filters.",
+      "item": {
+        "dateRange": "{start} – {end}",
+        "cancelled": "cancelled"
       }
     },
     "appearance": "Appearance",
@@ -1388,7 +1445,16 @@
     "include_undated": "Include tasks without due date",
     "overdue_only": "Overdue only",
     "show_fines": "“Fine” column (if any)",
-    "visible_columns": "Visible columns"
+    "visible_columns": "Visible columns",
+    "categories": "Categories",
+    "holidays": "Holidays",
+    "range": "Period",
+    "untagged": "No tag",
+    "config_id": "Annual cycle",
+    "cycles": "Annual cycles",
+    "exclude_ids": "Deselected events",
+    "query": "Search",
+    "year": "Year"
   },
   "preview": {
     "chooseProtocol": "Choose protocol",

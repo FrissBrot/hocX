@@ -105,7 +105,7 @@
     "createdToast": "Template \"{name}\" created",
     "currentResponsibleLabel": "Current responsible",
     "cycleHelp": "Manage cycles under Templates → Cycles.",
-    "cycleLabel": "Cycle",
+    "cycleLabel": "Annual cycle",
     "delete": "Delete",
     "deleteConfirm": "Delete this template permanently? This cannot be undone.",
     "deleteFailedToast": "Template could not be deleted",
@@ -202,7 +202,15 @@
     "unknownList": "Unknown list",
     "unknownParticipant": "Unknown participant",
     "unknownRow": "Unknown row",
-    "unnamed": "Unnamed"
+    "unnamed": "Unnamed",
+    "presetLabel": "Starting point",
+    "presetNone": "Start blank",
+    "presetHelp": "Start with typical agenda items; everything can be changed afterwards.",
+    "presets": {
+      "leitersitzung": "Leaders' meeting",
+      "vorstand": "Board meeting",
+      "gv": "General assembly"
+    }
   },
   "editor": {
     "active": "Active",
@@ -426,7 +434,7 @@
       "eyebrow": "Edit building block",
       "titlePlaceholder": "Element title",
       "insertPlaceholder": "Insert placeholder",
-      "placeholderHint": "Replaced for each working year",
+      "placeholderHint": "Replaced for each year of the annual cycle",
       "footnote": "Blocks are saved immediately. “Save” applies the title.",
       "blocksTitle": "Blocks",
       "blocksCount": "{count, plural, one {# block} other {# blocks}} · click opens, drag sorts",
@@ -550,7 +558,7 @@
       "windowHelp": "Counted from the protocol date.",
       "cycle": "Cycle",
       "cycleHelp": "Relative to the cycle containing the protocol date.",
-      "cycleConfig": "Cycle definition",
+      "cycleConfig": "Annual cycle",
       "useColumnFilter": "Apply column tag filter (otherwise column title)",
       "sort": "Order",
       "sortAsc": "Oldest first",
@@ -625,7 +633,7 @@
         "since_date": "Since date",
         "this_year": "This year",
         "last_n": "Last N",
-        "this_cycle": "This cycle (e.g. working year)"
+        "this_cycle": "This cycle (e.g. the current year)"
       },
       "lastN": "Number",
       "sinceDate": "Since",

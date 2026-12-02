@@ -55,7 +55,8 @@ def _base_filters(db: Session, user) -> dict:
 
 def _filters(db: Session, principal: Principal, args: SearchArgs) -> dict | None:
     files = principal.config.files
-    if files is None or principal.area_denial("files") is not None:
+    # 1.11: ohne Freigabe (einzelne Dateien oder «alle») zeigt der Bereich nichts
+    if files is None or not files.has_release() or principal.area_denial("files") is not None:
         return None
     sources = effective_file_sources(files)
     if args.source is not None:
@@ -77,8 +78,9 @@ def _filters(db: Session, principal: Principal, args: SearchArgs) -> dict | None
         "tags": list(args.tags) or None,
         "date_from": date_from,
         "date_to": date_to,
-        "connector_scope": ConnectorPhotoScope(sources=sources, tags_any=tuple(files.tags_any), file_ids=tuple(files.file_ids),
-                                               submission_assignment_ids=assignment_ids,
+        "connector_scope": ConnectorPhotoScope(sources=sources, tags_any=tuple(files.tags_any),
+                                               file_ids=() if files.all_files else tuple(files.file_ids),
+                                               submission_assignment_ids=assignment_ids, unrestricted=bool(files.all_files),
                                                exclude_cloud_imports=files.exclude_cloud_imports),
     }
 
@@ -119,7 +121,8 @@ def all_selectable(db: Session, user, file_ids: list[uuid.UUID], *, exclude_clou
     unique = list(dict.fromkeys(file_ids))
     items = _file_service().list_tenant_files(
         db, user.current_tenant_id, skip=0, limit=len(unique), file_ids=unique, **_base_filters(db, user),
-        connector_scope=ConnectorPhotoScope(sources=FILE_SOURCES, exclude_cloud_imports=exclude_cloud_imports),
+        # Einschränkung kommt über file_ids oben, nicht über den Bereich
+        connector_scope=ConnectorPhotoScope(sources=FILE_SOURCES, unrestricted=True, exclude_cloud_imports=exclude_cloud_imports),
     )
     return {item.id for item in items} == set(unique)
 

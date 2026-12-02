@@ -12,13 +12,15 @@ import { setStepUpHandler } from "@/lib/api/client";
  */
 export function StepUpProvider({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
+  const [description, setDescription] = useState<string | undefined>(undefined);
   const pending = useRef<Promise<boolean> | null>(null);
   const resolver = useRef<((confirmed: boolean) => void) | null>(null);
 
-  const request = useCallback(() => {
+  const request = useCallback((text?: string) => {
     if (pending.current) return pending.current;
     pending.current = new Promise<boolean>((resolve) => {
       resolver.current = resolve;
+      setDescription(text);
       setOpen(true);
     });
     return pending.current;
@@ -36,7 +38,7 @@ export function StepUpProvider({ children }: { children: ReactNode }) {
   return (
     <>
       {children}
-      <StepUpDialog open={open} onDone={done} />
+      <StepUpDialog open={open} onDone={done} description={description} />
     </>
   );
 }

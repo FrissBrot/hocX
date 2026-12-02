@@ -3232,3 +3232,21 @@ brauchen feste `ids=`.
 **E2E** läuft gegen den Produktions-Build des Frontends (`frontend/scripts/e2e-start.sh`), nicht mehr
 gegen `next dev`. `scripts/e2e.sh` kennt `E2E_SHARD=k/n`, `HOCX_STACK_SLOT=k` (eigenes Projekt
 `hocx-e2e-s<k>`, Ports +10·k) und `E2E_FRONTEND_PREBUILT=1`.
+
+## 35. Mitglieder aus hitobito (1.11)
+
+Vereine verbinden MiData (`db.scout.ch`), jubla.db (`db.jubla.ch`) oder cevi.db (`db.cevi.ch`) mit
+einem Service-Token (Details: `docs-site/docs/technik/externe-quellen.md#hitobito`).
+
+- **Voraussetzung:** `CONNECTIONS_SECRET_KEY` gesetzt (der Token wird damit verschlüsselt). Fehlt er,
+  bietet die Oberfläche das Verbinden nicht an.
+- **Abschalten:** `HITOBITO_ENABLED=false` (Einrichtung und Job `hitobito_sync` stoppen, Personen und
+  Verknüpfungen bleiben).
+- **Weitere Instanzen** (z. B. Testumgebung `jubla.puzzle.ch` auf dem Test-Host):
+  `HITOBITO_EXTRA_HOSTS=jubla.puzzle.ch` (kommagetrennt, nur Hostnamen, https:443). Nie produktiv
+  setzen. Fällt ein Host aus der Liste, stoppt der Abgleich der betroffenen Verbindungen
+  (`instance_changed`).
+- **Job:** `hitobito_sync` (job-worker, alle 15 min fällige Verbindungen, Lock 202600520) unter
+  `/admin/jobs`. Ein abgelehnter Token pausiert die Verbindung (Mail an die einrichtende Person).
+- **Schlüsselrotation:** wie eCamp (Abschnitt 31): `CONNECTIONS_SECRET_KEY_PREVIOUS`, der Job
+  `connection_sync` verschlüsselt auch hitobito-Tokens neu.

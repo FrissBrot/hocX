@@ -10,8 +10,8 @@
     "backToTop": "Back to top",
     "privacy": "Privacy Policy",
     "terms": "Terms of Use",
-    "subprocessors": "Subprocessors",
-    "subprocessorsLink": "Current list of subprocessors (provider, purpose, country, data categories)"
+    "subprocessors": "Engaged service providers",
+    "subprocessorsLink": "Current list of engaged service providers (provider, purpose, country, data categories)"
   },
   "privacy": {
     "meta": {
@@ -34,7 +34,7 @@
           "platform": "Data for operating the platform itself (sign-in and security of user accounts, platform administration accounts, subscription billing) and data collected when you visit this website: here hocX project itself is the controller."
         },
         "p2": "If, as a member of a club, you would like information about your data or its deletion, please contact your club first. If we receive such a request, we forward it to the club and support it in responding.",
-        "p3": "The details of the processing on behalf are governed by the contract with the club. Clubs find the data processing agreement (DPA) in hocX under Settings › Privacy as soon as it is published; the club accepts it there. The service providers we engage are listed on the “Subprocessors” page."
+        "p3": "The details of the processing on behalf are governed by the contract with the club. Clubs find the data processing agreement (DPA) in hocX under Settings › Privacy as soon as it is published; the club accepts it there. The service providers we engage are listed on the “Engaged service providers” page."
       },
       "website": {
         "title": "Visiting this website",
@@ -127,7 +127,7 @@
           "masking": "Names of people in the club are replaced by placeholders such as “Person 1” by default; the club can enforce this. In free text, only known names are replaced.",
           "control": "Quantity limits per connection, revocation at any time by the member and the club, notification e-mails for new or extended connections."
         },
-        "p3": "We log every retrieval without content, search terms or IP address (time, tool, area, result, and number and identifiers of the retrieved objects). The member sees their full log, the club sees it without object identifiers. We store access keys only as a hash.",
+        "p3": "We log every retrieval without content, search terms or IP address (time, tool, area, result, and number and identifiers of the retrieved objects). The member sees their full log, the club sees it without object identifiers. We store access keys only as a hash. Claude fetches original photo files (only if the club and the connection allow originals) via a download link that is valid for at most 10 minutes and for a single retrieval; the file stays unchanged, location, serial number, camera and owner are removed. Issuing, retrieving and expiry of such a link are logged as well.",
         "p4": "The access keys of a connection are each valid for at most 30 minutes and are renewed afterwards. The data that Claude retrieves goes to Anthropic in the USA. Whether an adequate level of protection equivalent to Swiss or European law exists there depends on the agreements between the member and Anthropic and on the rules applicable to disclosure abroad. The club, as the controller, decides whether to enable the feature for its data.",
         "p5": "Revocation: a member can end a connection at any time under My profile › Connections; the club ends individual connections or the entire access under Settings › Claude access. After that no further retrieval is possible. The connection should also be removed in the member's own Claude account. What Claude has already retrieved lies with Anthropic and is governed by its terms."
       },
@@ -236,7 +236,7 @@
       },
       "data-protection": {
         "title": "Data protection",
-        "p1": "How we process personal data is described in the Privacy Policy. The club is the controller for a club's data; hocX project processes it as a processor according to the club's instructions. The club accepts the data processing agreement (DPA) in hocX under Settings › Privacy as soon as it is published. The subprocessors are listed on the “Subprocessors” page."
+        "p1": "How we process personal data is described in the Privacy Policy. The club is the controller for a club's data; hocX project processes it as a processor according to the club's instructions. The club accepts the data processing agreement (DPA) in hocX under Settings › Privacy as soon as it is published. The subprocessors are listed on the “Engaged service providers” page."
       },
       "availability": {
         "title": "Availability",
@@ -278,10 +278,10 @@
   },
   "subprocessors": {
     "meta": {
-      "title": "Subprocessors – hocX",
+      "title": "Engaged service providers – hocX",
       "description": "Service providers involved in processing personal data in hocX: provider, purpose, country and data categories."
     },
-    "title": "Subprocessors",
+    "title": "Engaged service providers",
     "lead": "We engage these service providers to operate hocX. They process personal data of the organisations on our behalf and only for the stated purpose.",
     "languageNote": "The entries of the list are maintained in German.",
     "columns": {

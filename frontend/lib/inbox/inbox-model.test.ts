@@ -1,0 +1,55 @@
+import { describe, expect, it } from "vitest";
+
+import type { InboxItem } from "@/types/api";
+
+import { dayBucket, groupOfCategory, inboxBadge, inboxHref, kindKey } from "./inbox-model";
+import { nextDelay, POLL_BASE_MS, POLL_ERROR_MAX_MS, POLL_MAX_MS } from "./inbox-store";
+
+function item(overrides: Partial<InboxItem>): InboxItem {
+  return {
+    id: "i", category: "todo_new", kind: "todo.assigned", subject_type: "todo", subject_ref: "abc", title: "", params: {}, count: 1,
+    created_at: "2026-12-01T08:00:00Z", updated_at: "2026-12-01T08:00:00Z", read: false, resolved: false, ...overrides,
+  };
+}
+
+describe("inbox-model", () => {
+  it("führt auf das Subjekt", () => {
+    expect(inboxHref(item({}))).toBe("/todos?todo=abc");
+    expect(inboxHref(item({ subject_type: "fine" }))).toBe("/fines?fine=abc");
+    expect(inboxHref(item({ subject_type: "import_job" }))).toBe("/files/import?job=abc");
+    expect(inboxHref(item({ subject_type: "claude_connection", kind: "claude.daily_limit" }))).toBe("/tenant-settings/claude");
+    expect(inboxHref(item({ subject_type: "notice" }))).toBeNull();
+  });
+
+  it("ordnet Kategorien Bereichen zu, unbekannte nur unter «Alle»", () => {
+    expect(groupOfCategory("todo_reminders")).toBe("todos");
+    expect(groupOfCategory("account")).toBe("security");
+    expect(groupOfCategory("platform_notices")).toBe("org");
+    expect(groupOfCategory("neu_von_anderem_paket")).toBeNull();
+    expect(kindKey("cloud_import.needs_reauth")).toBe("cloud_import_needs_reauth");
+  });
+
+  it("kennzeichnet ohne Warnfarbe bei Sicherheitshinweisen", () => {
+    expect(inboxBadge(item({ kind: "todo.overdue" }))?.tone).toBe("danger");
+    expect(inboxBadge(item({ kind: "security.login_new_device", subject_type: "account" }))).toBeNull();
+    expect(inboxBadge(item({ resolved: true }))?.key).toBe("badge.resolved");
+  });
+
+  it("gruppiert nach Tag", () => {
+    const now = new Date(2026, 11, 3, 12, 0);
+    expect(dayBucket(new Date(2026, 11, 3, 8).toISOString(), now)).toBe("today");
+    expect(dayBucket(new Date(2026, 11, 2, 8).toISOString(), now)).toBe("yesterday");
+    expect(dayBucket(new Date(2026, 10, 29, 8).toISOString(), now)).toBe("week");
+    expect(dayBucket(new Date(2026, 10, 1, 8).toISOString(), now)).toBe("older");
+  });
+});
+
+describe("Abfrage des Zählers mit Backoff", () => {
+  it("wartet länger, solange sich nichts ändert, und nach Fehlern", () => {
+    expect(nextDelay(POLL_BASE_MS, false, false)).toBe(POLL_BASE_MS * 1.5);
+    expect(nextDelay(POLL_MAX_MS, false, false)).toBe(POLL_MAX_MS);
+    expect(nextDelay(POLL_MAX_MS, true, false)).toBe(POLL_BASE_MS);
+    expect(nextDelay(POLL_BASE_MS, false, true)).toBe(POLL_BASE_MS * 2);
+    expect(nextDelay(POLL_ERROR_MAX_MS, false, true)).toBe(POLL_ERROR_MAX_MS);
+  });
+});

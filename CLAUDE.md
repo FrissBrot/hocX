@@ -114,6 +114,11 @@ Verbindliche Regeln:
    Komponenten, CI-Workflows oder Testdateien wird dafür angepasst.
 9. Bei UI-Reviews explizit auf i18n-Vollständigkeit achten (fehlende Keys, hart codierte Strings,
    fehlende Pluralregeln).
+10. **Begriffe: Sichtbare Texte sagen «Organisation», nicht «Verein»** (en organisation, fr
+   organisation, it organizzazione) - in App, Abgabebox, Mails, Dokumenttexten, Website und
+   Benutzerdoku. Rechtstexte (`legal.json`-Body, AVV) nur nach fachlicher Prüfung. Liste und
+   Ausnahmen: `i18n/terminology.json`; `python3 scripts/check-terminology.py` vor jedem Commit mit
+   UI-/Mail-Text (läuft auch im Pre-Commit und in der CI). Code-Bezeichner bleiben unverändert.
 
 ## Berechtigungen / RBAC (verbindlich)
 
@@ -207,7 +212,7 @@ Host-Cronjobs immer über `scripts/run_job.sh <job> <befehl>` starten (meldet L�
 Projektabhängigkeiten und Projektbefehle laufen in Containern. Auf dem Host installiertes Node/Python dient auch Dev-Tools und ist kein Grund, Frontend- oder Backend-Abhängigkeiten auf dem Host zu installieren oder Projektbefehle dorthin zu verlagern.
 
 - Typecheck/Tests Frontend: `docker compose exec frontend node_modules/.bin/tsc --noEmit` bzw. `.../vitest run`
-- i18n (vor jedem Commit mit UI-Änderung): `python3 scripts/check-i18n-completeness.py`, `python3 scripts/check-i18n-hardcoded-text.py` und `python3 scripts/check-i18n-key-resolution.py`, nach jeder Änderung an `i18n/locales.json` zusätzlich `python3 scripts/sync-i18n-config.py`
+- i18n (vor jedem Commit mit UI-Änderung): `python3 scripts/check-i18n-completeness.py`, `python3 scripts/check-i18n-hardcoded-text.py`, `python3 scripts/check-i18n-key-resolution.py` und `python3 scripts/check-terminology.py` (Organisation statt Verein), nach jeder Änderung an `i18n/locales.json` zusätzlich `python3 scripts/sync-i18n-config.py`
 - Backend-Tests: `./scripts/test.sh backend` (parallel mit pytest-xdist, `HOCX_TEST_WORKERS`, danach die `serial`-Tests allein). Einzelne Dateien gezielt laufen lassen. Tests dürfen sich nicht auf die Reihenfolge oder Nebenwirkungen anderer Dateien verlassen; wer Rollen/Datenbanken anlegt, bekommt `pytest.mark.serial` (RUNBOOK §34).
 - E2E-Stack (eigene DB, Wegwerf-Konten): `./scripts/e2e.sh up` / `test` / `down`
 - E2E läuft gegen den Produktions-Build; einzelne Shards mit `E2E_SHARD=k/n`, mehrere Stacks nebeneinander mit `HOCX_STACK_SLOT=k` (RUNBOOK §34). Die CI teilt Backend in 6 und E2E in 4 Shards; die Required Checks `backend-tests` und `e2e-tests` sind Sammeljobs.

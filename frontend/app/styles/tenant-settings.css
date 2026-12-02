@@ -1116,6 +1116,7 @@
   background: var(--success-bg); color: var(--success-fg); font-weight: 700; font-size: var(--text-sm); letter-spacing: -0.02em;
 }
 .external-sources-mark-openholidays { background: var(--warning-bg); color: var(--warning-fg); }
+.external-sources-mark-hitobito { background: var(--success-bg); color: var(--success-fg); }
 .external-sources-mark-md { width: 44px; height: 44px; }
 .external-sources-mark-sm { width: 32px; height: 32px; font-size: var(--text-xs); border-radius: var(--radius-sm); }
 
@@ -1293,3 +1294,93 @@
 .holiday-fields { align-items: start; }
 .holiday-preview { display: grid; gap: var(--space-3); }
 .holiday-license { margin: 0; }
+
+/* Mitglieder aus hitobito (components/settings/hitobito/*) */
+.hitobito-guide { display: grid; gap: var(--space-2); }
+.hitobito-guide-steps { margin: 0; padding-left: var(--space-5); display: grid; gap: var(--space-1); }
+.hitobito-check-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); }
+.hitobito-check-item .checkbox-row { color: var(--text); }
+.hitobito-depth-1 { padding-left: var(--space-5); }
+.hitobito-depth-2 { padding-left: var(--space-6); }
+.hitobito-depth-3 { padding-left: 48px; }
+.hitobito-category { display: grid; gap: var(--space-1); padding: var(--space-2) 0; border-bottom: 1px solid var(--border); }
+.hitobito-category:last-child { border-bottom: 0; }
+.hitobito-category-head { color: var(--text); }
+.hitobito-category-details summary { cursor: pointer; color: var(--accent); font-size: var(--text-sm); }
+.hitobito-category-details .hitobito-check-list { padding: var(--space-2) 0 0 var(--space-5); }
+.hitobito-wide { display: grid; gap: var(--space-4); min-width: 0; }
+.hitobito-preview-scroll { max-height: 420px; overflow: auto; }
+.hitobito-decision-cell { display: grid; gap: var(--space-2); min-width: 220px; }
+.hitobito-row-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.hitobito-bulk-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.hitobito-bulk-actions .muted { margin-right: auto; }
+/* Fester Dialog: Inhalt scrollt, Kopf und Aktionen springen nicht (DESIGN.md Abschnitt 8) */
+.modal-shell.hitobito-conflicts { height: min(760px, calc(100dvh - 48px)); }
+.hitobito-conflicts .modal-content { overflow-y: auto; min-height: 0; }
+@media (max-width: 900px) {
+  .modal-shell.hitobito-conflicts { height: auto; }
+  .hitobito-decision-cell { min-width: 0; }
+}
+/* Abo & Nutzung › Speicher (1.11, components/settings/tenant-storage-tab.tsx) */
+.tenant-usage-link-button {
+  margin: 0 0 0 auto;
+  width: auto;
+  flex: none;
+  color: var(--accent);
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  font-family: inherit;
+  line-height: inherit;
+}
+.tenant-storage-warn-text { color: var(--warning-fg); }
+.tenant-storage-top { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); font-size: var(--text-sm); }
+.tenant-storage-top li { display: flex; justify-content: space-between; gap: var(--space-3); }
+.tenant-storage-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); min-width: 0; }
+.tenant-storage-split { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-5); }
+.tenant-storage-donut-wrap { position: relative; flex: 0 0 200px; width: 200px; height: 200px; margin-inline: auto; }
+.tenant-storage-donut { width: 100%; height: 100%; display: block; }
+.tenant-storage-donut-track { fill: none; stroke: var(--border); stroke-width: 5.2; }
+.tenant-storage-donut-segment { fill: none; stroke-width: 5.2; }
+.tenant-storage-donut-center {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  gap: 2px;
+  font-size: var(--text-sm);
+}
+.tenant-storage-donut-center strong { font-size: var(--text-xl); font-weight: 700; }
+.tenant-storage-table { flex: 1 1 320px; min-width: 0; max-width: 100%; overflow-x: auto; }
+.tenant-storage-split > * { min-width: 0; }
+.tenant-storage-num { text-align: right; white-space: nowrap; }
+.tenant-storage-free-dot { background: var(--panel-solid); border: 1px solid var(--border-strong); }
+.tenant-storage-quota { display: grid; gap: var(--space-2); padding-top: var(--space-3); border-top: 1px solid var(--border); }
+.tenant-storage-quota-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-2); font-size: var(--text-sm); }
+.tenant-storage-quota-bar { display: flex; height: 10px; border-radius: var(--radius-pill); overflow: hidden; background: var(--border); gap: 2px; }
+.tenant-storage-quota-plan { background: var(--accent); }
+.tenant-storage-quota-package { background: var(--chart-2); }
+.tenant-storage-quota-legend { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-4); font-size: var(--text-sm); color: var(--muted); }
+.tenant-storage-trend { width: 100%; max-height: 280px; display: block; }
+.tenant-storage-trend-grid { stroke: var(--border); stroke-width: 0.6; }
+.tenant-storage-trend-axis { fill: var(--muted); font-size: 7px; } /* design-ok: SVG-Einheiten im viewBox, skaliert mit der Breite */
+.tenant-storage-trend-quota { stroke: var(--warning); stroke-width: 1; stroke-dasharray: 4 3; }
+.tenant-storage-trend-area { fill: var(--accent-soft); }
+.tenant-storage-trend-line { fill: none; stroke: var(--accent); stroke-width: 1.8; stroke-linejoin: round; }
+.tenant-storage-trend-projection { fill: none; stroke: var(--accent); stroke-width: 1.4; stroke-dasharray: 3 3; }
+.tenant-storage-trend-dot { fill: var(--accent); }
+.tenant-storage-trend-table summary { cursor: pointer; color: var(--accent); font-weight: 600; font-size: var(--text-sm); }
+.tenant-storage-note { margin: 0; padding: var(--space-3); border-radius: var(--radius-sm); background: var(--neutral-bg); color: var(--neutral-fg); font-size: var(--text-sm); }
+.tenant-storage-note-warn { background: var(--warning-bg); color: var(--warning-fg); }
+.tenant-storage-side-card { flex: 1 1 320px; min-width: 0; display: grid; align-content: start; gap: var(--space-3); }
+.tenant-storage-side-card p { margin: 0; }
+.tenant-storage-more-warn { border-color: var(--warning); }
+/* Kopf der Speicher-Karten: Innenabstand kommt aus .card (nicht wie bei der randlosen Kostenaufstellung) */
+.tenant-plan-head.tenant-storage-head { padding: 0; }
+/* Smartphone: Anteil steht schon im Ring, die Tabelle bleibt so ohne seitliches Scrollen */
+@media (max-width: 640px) {
+  .tenant-storage-share { display: none; }
+}

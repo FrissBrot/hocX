@@ -56,7 +56,7 @@
     "titlePlaceholder": "Titre de l’événement",
     "until": "au"
   },
-  "csvImport": "Import CSV",
+  "csvImport": "Importer (CSV/Excel)",
   "delete": "Supprimer",
   "detailForm": {
     "cancelledHint": "Marque l'événement comme annulé sans le supprimer.",
@@ -100,7 +100,7 @@
   "emptyState": {
     "add": "+ Événement",
     "description": "Ajoutez des activités pour qu'elles apparaissent dans les procès-verbaux, les dépôts et le tableau de bord.",
-    "hint": "Les événements peuvent être associés à un cycle – gardant ainsi les années de travail bien séparées.",
+    "hint": "Les événements peuvent être associés à un cycle – gardant ainsi les années du cycle annuel bien séparées.",
     "title": "Aucun événement planifié"
   },
   "export": "Exporter",
@@ -132,23 +132,19 @@
     "endDate": "Date de fin",
     "location": "Lieu",
     "locationPlaceholder": "p. ex. maison communale, terrain de sport",
-    "noCycles": "Aucun cycle disponible (créez des cycles sous Configuration → Déroulements → Cycles)",
+    "noCycles": "Aucun cycle annuel (à créer sous Modèles de séance › Cycle annuel)",
     "participantCount": "Nombre de participants",
     "people": "Personnes",
     "startDate": "Date de début",
     "tag": "Étiquette",
     "tagPlaceholder": "p. ex. réunion, camp, soirée parents",
     "title": "Titre",
-    "noCyclesAskAdmin": "Aucun cycle pour l'instant. Les cycles sont créés par une personne ayant l'autorisation «Gérer les modèles»."
+    "noCyclesAskAdmin": "Pas encore de cycle annuel. Il est créé par une personne ayant l'autorisation «Gérer les modèles»."
   },
   "importModal": {
-    "cancel": "Annuler",
     "description": "Associez les colonnes de votre fichier aux champs de l'événement et vérifiez l'aperçu avant d'importer.",
-    "doNotMap": "– ne pas associer –",
     "formatHelp": "Les colonnes prises en charge sont par ex. « Startdatum »/date, en option date de fin, étiquette, titre, description et nombre de participants. Les noms de colonnes n'ont pas besoin de correspondre exactement – associez-les simplement ci-dessous aux champs correspondants.",
     "importRows": "Importer {count} événements",
-    "importing": "Import en cours…",
-    "otherFile": "Autre fichier",
     "previewColumns": {
       "description": "Description",
       "endDate": "Date de fin",
@@ -159,16 +155,11 @@
       "tag": "Étiquette",
       "title": "Titre"
     },
-    "reading": "lecture en cours…",
-    "requiredColumnsHint": "Colonnes obligatoires : date de début et titre. Séparateur : virgule, point-virgule ou tabulation.",
     "requiredFields": "Obligatoire : date de début et titre",
     "rowValid": "Valide",
-    "rowsDetected": "{count} ligne(s) détectée(s)",
-    "selectFile": "Sélectionner un fichier CSV",
-    "showFormat": "Afficher le format CSV",
-    "title": "Importer des événements depuis un CSV",
+    "showFormat": "Afficher le format",
+    "title": "Importer des rendez-vous (CSV/Excel)",
     "totalRows": "{count} ligne(s) au total",
-    "updatingPreview": "Mise à jour de l'aperçu…",
     "valid": "{count} valides",
     "withErrors": "{count} avec erreurs"
   },
@@ -248,7 +239,7 @@
   "help": {
     "tag": "Un tag classe le rendez-vous (p. ex. «Séance», «Camp»). Les blocs de procès-verbal et les dépôts filtrent selon lui ; un filtre trouve chaque tag qui contient le texte recherché. Renommer modifie le tag sur tous les rendez-vous et dans les dépôts.",
     "cycles": "Par défaut, un rendez-vous appartient au cycle dans lequel tombe sa date. Une attribution manuelle est conservée même si la date change et détermine dans quels filtres de cycle (procès-verbaux, dépôts, albums photo) le rendez-vous apparaît.",
-    "currentCycle": "Par défaut, la liste n'affiche que les rendez-vous du cycle en cours (p. ex. l'année de travail en cours). Avec cet interrupteur, les rendez-vous des cycles précédents et suivants apparaissent aussi.",
+    "currentCycle": "Par défaut, la liste n'affiche que les rendez-vous du cycle en cours (p. ex. l'année en cours). Avec cet interrupteur, les rendez-vous des cycles précédents et suivants apparaissent aussi.",
     "csvImport": "La date de début et le titre sont obligatoires. hocX ne vérifie pas les doublons : importer un fichier deux fois crée les rendez-vous en double. Les rendez-vous importés sont attribués à leur cycle selon la date.",
     "docsLink": "Guide des rendez-vous",
     "calendarDocsLink": "S'abonner aux rendez-vous dans son propre calendrier",

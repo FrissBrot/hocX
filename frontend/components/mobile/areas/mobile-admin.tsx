@@ -31,6 +31,9 @@ import { formatCycleName, getCycleYear } from "@/lib/utils/cycle";
 import { rolesLabel } from "@/lib/permissions";
 import type { CycleConfigSummary, RoleRead, ShareLink, UserSummary } from "@/types/api";
 import { Select } from "@/components/ui/select";
+import { Badge } from "@/components/ui/badge";
+import { CyclePresetPicker, cyclePresetValue, type CyclePresetValue } from "@/components/cycles/cycle-preset-picker";
+import { sortCycleConfigs } from "@/components/cycles/cycle-config-manager";
 
 // ── Zyklen ──────────────────────────────────────────────────────────────
 
@@ -38,7 +41,7 @@ export function MobileCycles({ initialConfigs }: { initialConfigs: CycleConfigSu
   const t = useTranslations("cycles");
   const tMobile = useTranslations("mobile");
   const openMore = useOpenMore();
-  const [configs, setConfigs] = useState(initialConfigs);
+  const [configs, setConfigs] = useState(() => sortCycleConfigs(initialConfigs));
   const [editing, setEditing] = useState<CycleConfigSummary | "new" | null>(null);
   const today = todayIso();
 
@@ -56,7 +59,9 @@ export function MobileCycles({ initialConfigs }: { initialConfigs: CycleConfigSu
                   onClick={() => setEditing(config)}
                   label={
                     <span className="mobile-row-stack">
-                      <span className="mobile-row-title">{config.name}</span>
+                      <span className="mobile-row-title">
+                        {config.name} {config.is_primary ? <Badge variant="info">{t("primary.badge")}</Badge> : null}
+                      </span>
                       <span className="mobile-row-meta">
                         {t("resetLabel", { date: `${config.reset_day}.${config.reset_month}.` })} · {t("currentLabel")} {formatCycleName(config.name_pattern, year)}
                       </span>
@@ -74,9 +79,13 @@ export function MobileCycles({ initialConfigs }: { initialConfigs: CycleConfigSu
       {editing ? (
         <CycleSheet
           config={editing === "new" ? null : editing}
+          cycleCount={configs.length}
           onClose={() => setEditing(null)}
           onSaved={(saved, created) => {
-            setConfigs((list) => (created ? [...list, saved] : list.map((item) => (item.id === saved.id ? saved : item))).sort((a, b) => a.name.localeCompare(b.name)));
+            setConfigs((list) => {
+              const others = saved.is_primary ? list.map((item) => ({ ...item, is_primary: false })) : list;
+              return sortCycleConfigs(created ? [...others, saved] : others.map((item) => (item.id === saved.id ? saved : item)));
+            });
             setEditing(null);
           }}
           onDeleted={(id) => {
@@ -91,11 +100,13 @@ export function MobileCycles({ initialConfigs }: { initialConfigs: CycleConfigSu
 
 function CycleSheet({
   config,
+  cycleCount,
   onClose,
   onSaved,
   onDeleted,
 }: {
   config: CycleConfigSummary | null;
+  cycleCount: number;
   onClose: () => void;
   onSaved: (config: CycleConfigSummary, created: boolean) => void;
   onDeleted: (id: string) => void;
@@ -105,11 +116,33 @@ function CycleSheet({
   const locale = useLocale();
   const confirm = useConfirm();
   const showToast = useToast();
-  const [name, setName] = useState(config?.name ?? "");
-  const [month, setMonth] = useState(config?.reset_month ?? 7);
-  const [day, setDay] = useState(config?.reset_day ?? 31);
-  const [pattern, setPattern] = useState(config?.name_pattern ?? "");
+  const [preset, setPreset] = useState<CyclePresetValue | null>(() => (config ? null : cyclePresetValue("calendar", t)));
+  const [name, setName] = useState(config?.name ?? preset?.name ?? "");
+  const [month, setMonth] = useState(config?.reset_month ?? preset?.resetMonth ?? 12);
+  const [day, setDay] = useState(config?.reset_day ?? preset?.resetDay ?? 31);
+  const [pattern, setPattern] = useState(config?.name_pattern ?? preset?.namePattern ?? "");
+  const [makePrimary, setMakePrimary] = useState(false);
   const [saving, setSaving] = useState(false);
+  const blockDelete = Boolean(config?.is_primary) && cycleCount > 1;
+
+  function choosePreset(next: CyclePresetValue) {
+    // Vorlage füllt Name, Stichtag und Namensmuster; danach frei anpassbar
+    setPreset(next);
+    setName(next.name);
+    setMonth(next.resetMonth);
+    setDay(next.resetDay);
+    setPattern(next.namePattern);
+  }
+
+  async function makeThisPrimary() {
+    if (!config) return;
+    try {
+      onSaved(await browserApiFetch<CycleConfigSummary>(`/api/cycle-configs/${config.id}/primary`, { method: "POST" }), false);
+      showToast(t("primary.changed", { name: config.name }), "success");
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : t("saveFailed"), "error");
+    }
+  }
   const preview = formatCycleName(pattern || null, getCycleYear(todayIso(), month, day));
   const months = useMemo(
     () => Array.from({ length: 12 }, (_, index) => new Intl.DateTimeFormat(locale, { month: "long" }).format(new Date(2026, index, 1))),
@@ -119,7 +152,10 @@ function CycleSheet({
   async function save() {
     if (!name.trim() || saving) return;
     setSaving(true);
-    const body = JSON.stringify({ name: name.trim(), reset_month: month, reset_day: day, name_pattern: pattern.trim() || null });
+    const body = JSON.stringify({
+      name: name.trim(), reset_month: month, reset_day: day, name_pattern: pattern.trim() || null,
+      ...(!config && makePrimary ? { is_primary: true } : {}),
+    });
     try {
       const saved = config
         ? await browserApiFetch<CycleConfigSummary>(`/api/cycle-configs/${config.id}`, { method: "PUT", body })
@@ -133,6 +169,10 @@ function CycleSheet({
   }
 
   async function remove() {
+    if (blockDelete) {
+      showToast(t("primary.deleteBlocked"), "error");
+      return;
+    }
     if (!config || !(await confirm({ message: t("deleteConfirm"), tone: "danger", confirmLabel: tMobile("common.delete") }))) return;
     try {
       await browserApiFetch(`/api/cycle-configs/${config.id}`, { method: "DELETE" });
@@ -167,6 +207,12 @@ function CycleSheet({
       }
     >
       <div className="grid mobile-sheet-body">
+        {preset ? <CyclePresetPicker value={{ ...preset, name, namePattern: pattern, resetMonth: month, resetDay: day }} onChange={choosePreset} showResetFields={false} /> : null}
+        {config && !config.is_primary && cycleCount > 1 ? (
+          <button type="button" className="button-secondary" onClick={() => void makeThisPrimary()}>
+            {t("primary.makePrimary")}
+          </button>
+        ) : null}
         <label className="field-stack">
           <span className="field-label">{t("nameLabel")}</span>
           <input value={name} onChange={(event) => setName(event.target.value)} placeholder={t("namePlaceholder")} />
@@ -196,7 +242,17 @@ function CycleSheet({
             [cy] {t("patternHelpCy")} [cy_end] {t("patternHelpCyEnd")} {t("patternHelpPreviewLabel")} <strong>{preview}</strong>
           </span>
         </label>
-        <p className="mobile-desktop-hint-text">{tMobile("cycles.deleteHint")}</p>
+        {!config ? (
+          cycleCount > 0 ? (
+            <label className="checkbox-row">
+              <input type="checkbox" checked={makePrimary} onChange={(event) => setMakePrimary(event.target.checked)} />
+              <span>{t("primary.createOption")}</span>
+            </label>
+          ) : (
+            <p className="field-help">{t("primary.firstIsPrimary")}</p>
+          )
+        ) : null}
+        <p className="mobile-desktop-hint-text">{blockDelete ? t("primary.deleteBlocked") : tMobile("cycles.deleteHint")}</p>
       </div>
     </Modal>
   );

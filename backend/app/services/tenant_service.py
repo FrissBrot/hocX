@@ -28,7 +28,7 @@ from app.schemas.user import (
     TenantUpdate,
 )
 from app.schemas.cashflow import TenantPortalCharges
-from app.services import cashflow_service, user_limit_service
+from app.services import cashflow_service, tenant_locale, tenant_region, user_limit_service
 from app.services import domain_verification_service, identity_verification_service, traefik_config_service
 from app.services.audit_service import AuditService
 from app.services.storage_service import StorageService
@@ -207,6 +207,8 @@ class TenantService:
             enabled_features=sorted(actor.current_tenant_features),
             finance_currency=tenant.finance_currency,
             identity_verified=tenant.identity_verified_at is not None,
+            default_language=tenant.default_language,
+            region_code=tenant.region_code,
         )
 
     def list_tenants(self, db: Session, actor: CurrentUser) -> list[TenantRead]:
@@ -339,6 +341,7 @@ class TenantService:
         old_name = tenant.name
         if payload.name is not None:
             tenant.name = payload.name
+        self._apply_locale_region(db, tenant, actor, payload)
 
         if profile_image is not None:
             await apply_tenant_profile_image(db, tenant, profile_image)
@@ -350,6 +353,28 @@ class TenantService:
         db.commit()
         db.refresh(tenant)
         return self._read_model(tenant, actor).model_copy(update={"identity_verification_revoked": revoked})
+
+    def _apply_locale_region(self, db: Session, tenant: Tenant, actor: CurrentUser, payload: TenantUpdate) -> None:
+        """Vereinssprache und Kanton (Einrichtung 1.11). Nur mitgeschickte Felder; ungültige Werte
+        als 422 mit stabilem Code (Frontend übersetzt), bevor etwas gespeichert ist."""
+        fields = payload.model_fields_set & {"default_language", "region_code"}
+        if not fields:
+            return
+        try:
+            language = tenant_locale.normalize_default_language(payload.default_language) if "default_language" in fields else tenant.default_language
+            region = tenant.region_code
+            if "region_code" in fields and (payload.region_code or "").strip().upper() != (tenant.region_code or ""):
+                # Nur bei Änderung gegen die API prüfen (kein Abruf bei jedem Speichern)
+                region = tenant_region.normalize_region_code(payload.region_code)
+        except tenant_locale.TenantLocaleError as exc:
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail={"code": exc.code, "message": exc.code}) from exc
+        before = {"default_language": tenant.default_language, "region_code": tenant.region_code}
+        after = {"default_language": language, "region_code": region}
+        if before == after:
+            return
+        tenant.default_language = language
+        tenant.region_code = region
+        AuditService().log(db, action="tenant.locale_region_changed", actor=actor, tenant_id=tenant.id, details={"before": before, "after": after}, commit=False)
 
     def require_manageable(self, tenant_id: int, actor: CurrentUser) -> None:
         """Öffentliche Variante für Routen, die vor dem Service z. B. ein Rate-Limit zählen."""

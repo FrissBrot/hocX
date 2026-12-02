@@ -19,7 +19,10 @@ from app.models import AppUser, ClaudeConnection
 SAMPLE_CHARS = 6000
 
 
-def run(db: Session, user: CurrentUser, config: ConnectionConfig, caps: settings_service.TenantCaps) -> dict[str, Any]:
+def run(db: Session, user: CurrentUser, config: ConnectionConfig, caps: settings_service.TenantCaps, *,
+        counts_only: bool = False) -> dict[str, Any]:
+    """``counts_only``: nur die Zahlen je Bereich (Live-Vorschau), ohne Beispielprotokoll und ohne
+    die Albenzählung (eine Zählabfrage je Album)."""
     from app.claude_access.sources import events, files, photos, protocols, submissions, todos
 
     # Nicht gespeicherte Verbindung (transient, nie zur Session hinzugefügt)
@@ -31,7 +34,7 @@ def run(db: Session, user: CurrentUser, config: ConnectionConfig, caps: settings
     sample = None
     if principal.area_denial("protocols") is None:
         counts["protocols"] = protocols.count(db, principal)
-        first = protocols.list_protocols(db, principal, protocols.ListArgs(), offset=0, limit=1)
+        first = [] if counts_only else protocols.list_protocols(db, principal, protocols.ListArgs(), offset=0, limit=1)
         if first:
             protocol, template = first[0]
             rendered = protocols.render_markdown(db, principal, protocol, template)
@@ -42,7 +45,8 @@ def run(db: Session, user: CurrentUser, config: ConnectionConfig, caps: settings
                 sample["title"] = protocols.masker(db, principal.tenant_id).mask(sample["title"])
     if principal.area_denial("photos") is None:
         counts["photos"] = photos.count(db, principal)
-        counts["photo_albums"] = len(photos.albums(db, principal))
+        if not counts_only:
+            counts["photo_albums"] = len(photos.albums(db, principal))
     for area, module in (("todos", todos), ("events", events), ("files", files), ("submissions", submissions)):
         if principal.area_denial(area) is None:
             counts[area] = module.count(db, principal)

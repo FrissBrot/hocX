@@ -7,11 +7,15 @@ from app.core.config import settings
 from app.services.cloud_import import pacing
 from app.services.cloud_import.http import RealTransport, SafeHttpClient, Transport
 from app.services.connections.providers.base import IntegrationProvider
+from app.services.connections.hitobito.api import HitobitoProvider
 from app.services.connections.holidays.api import OpenHolidaysProvider
 from app.services.connections.providers.ecamp3 import ECamp3Provider
 
 # openholidays: Feiertage/Schulferien als Termine (services/connections/holidays, eigener Abgleich)
-PROVIDERS: dict[str, IntegrationProvider] = {"ecamp3": ECamp3Provider(), "openholidays": OpenHolidaysProvider()}
+# hitobito: Mitglieder aus MiData/Jubla/Cevi (services/connections/hitobito, eigener Abgleich, Host je Verbindung)
+PROVIDERS: dict[str, IntegrationProvider] = {
+    "ecamp3": ECamp3Provider(), "openholidays": OpenHolidaysProvider(), "hitobito": HitobitoProvider(),
+}
 
 
 def fake_mode() -> bool:
@@ -28,6 +32,8 @@ def is_enabled(key: str) -> bool:
         return settings.ecamp3_enabled
     if key == "openholidays":
         return settings.openholidays_enabled
+    if key == "hitobito":
+        return settings.hitobito_enabled
     return False
 
 

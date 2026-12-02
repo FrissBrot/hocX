@@ -3,6 +3,7 @@
 Orakel), REST-Prüfungen, Mails, Tageslimit-Alarm, Personenexport."""
 from __future__ import annotations
 
+import json
 import uuid
 from datetime import UTC, date, datetime, timedelta
 
@@ -17,7 +18,8 @@ from app.models.document_entities import Document, DocumentExtraction, DocumentF
 from app.models.entities import GalleryImage
 from app.models.import_entities import ImportItem, ImportJob
 from tests.factories import grant_tenant_feature, make_app_user, make_event, make_protocol_element, make_protocol_element_block, make_protocol_todo
-from tests.test_claude_access import _call, _connection, _payload, _photo, _user, club, connector_settings, jpeg  # noqa: F401 - Fixtures
+from app.claude_access.config_schema import explicit_legacy
+from tests.test_claude_access import _call, _connection, _payload, _photo, _user, club, connector_settings, jpeg, legacy_payload  # noqa: F401 - Fixtures
 
 ALL_AREAS_ON = "UPDATE claude_access_tenant SET area_todos = true, area_events = true, area_files = true, area_submissions = true"
 
@@ -298,11 +300,11 @@ def test_create_validates_references_and_sends_mail(db, areas):
     foreign = {"name": "X", "expires_in_days": 30, "acknowledged": True,
                "config": {"schema_version": 1, "submissions": {"assignment_ids": [str(areas["foreign_assignment"].public_id)]}}}
     with pytest.raises(Exception) as caught:
-        routes.create_my_connection(routes.ConnectionCreate(**foreign), db=db, user=anna)
+        routes.create_my_connection(routes.ConnectionCreate(**legacy_payload(foreign)), db=db, user=anna)
     assert getattr(caught.value, "detail", {}).get("code") == "claude_invalid_reference"
     cloud = {**foreign, "config": {"schema_version": 1, "files": {"file_ids": [str(areas["cloud"].public_id)]}}}
     with pytest.raises(Exception) as caught:
-        routes.create_my_connection(routes.ConnectionCreate(**cloud), db=db, user=anna)
+        routes.create_my_connection(routes.ConnectionCreate(**legacy_payload(cloud)), db=db, user=anna)
     assert getattr(caught.value, "detail", {}).get("code") == "claude_invalid_reference"
     # 1.10.2: einzeln wählbar nur mit Freigabe und nie aus Google
     from app.claude_access.rights import cut_user
@@ -340,11 +342,11 @@ def test_create_validates_references_and_sends_mail(db, areas):
     assert caught.value.code == "claude_invalid_reference"
     empty = {**foreign, "config": {"schema_version": 1, "submissions": {"assignment_ids": []}}}
     with pytest.raises(Exception) as caught:
-        routes.create_my_connection(routes.ConnectionCreate(**empty), db=db, user=anna)
+        routes.create_my_connection(routes.ConnectionCreate(**legacy_payload(empty)), db=db, user=anna)
     assert getattr(caught.value, "detail", {}).get("code") == "claude_invalid_config"
     good = {**foreign, "config": {"schema_version": 1, "todos": {}, "events": {},
                                   "submissions": {"assignment_ids": [str(areas["assignment"].public_id)]}}}
-    created = routes.create_my_connection(routes.ConnectionCreate(**good), db=db, user=anna)
+    created = routes.create_my_connection(routes.ConnectionCreate(**legacy_payload(good)), db=db, user=anna)
     assert set(created["summary"]["areas"]) == {"todos", "events", "submissions"}
     assert created["summary"]["submissions"]["assignments"] == ["Lagerberichte"]
     kinds = list(db.scalars(select(Notification.kind).where(Notification.recipient_id == areas["anna"].id)))
@@ -352,7 +354,7 @@ def test_create_validates_references_and_sends_mail(db, areas):
     # Erweitern (Bereich Dateien neu) -> Mail; Einschränken nicht
     widened = {"schema_version": 1, "todos": {}, "events": {}, "files": {},
                "submissions": {"assignment_ids": [str(areas["assignment"].public_id)]}}
-    routes.update_my_connection(uuid.UUID(str(created["id"])), routes.ConnectionUpdate(config=widened), db=db, user=_user(db, areas["anna"]))
+    routes.update_my_connection(uuid.UUID(str(created["id"])), routes.ConnectionUpdate(config=explicit_legacy(widened)), db=db, user=_user(db, areas["anna"]))
     kinds = list(db.scalars(select(Notification.kind).where(Notification.recipient_id == areas["anna"].id)))
     assert kinds.count("claude.connection_widened") == 1
 
@@ -362,7 +364,7 @@ def test_force_masking_applies_to_new_areas(db, areas):
     db.flush()
     payload = {"name": "X", "expires_in_days": 30, "acknowledged": True, "config": {"schema_version": 1, "todos": {"mask_names": False}}}
     with pytest.raises(Exception) as caught:
-        routes.create_my_connection(routes.ConnectionCreate(**payload), db=db, user=_user(db, areas["anna"]))
+        routes.create_my_connection(routes.ConnectionCreate(**legacy_payload(payload)), db=db, user=_user(db, areas["anna"]))
     assert getattr(caught.value, "detail", {}).get("code") == "claude_masking_forced"
     _row, access, _ = _connection(db, areas["admin"], {"events": {"mask_names": False}})
     assert "Anna Muster" not in _call(db, access, "events_list", {"date_from": "2026-01-01"}).text
@@ -380,7 +382,7 @@ def test_admin_revoke_sends_mail_once(db, areas):
 def test_preview_counts_new_areas(db, areas):
     config = {"schema_version": 1, "todos": {"only_open": False}, "events": {}, "files": {},
               "submissions": {"assignment_ids": [str(areas["assignment"].public_id)]}}
-    result = routes.preview_my_connection(routes.PreviewRequest(config=config), db=db, user=_user(db, areas["anna"]))
+    result = routes.preview_my_connection(routes.PreviewRequest(config=explicit_legacy(config)), db=db, user=_user(db, areas["anna"]))
     assert result["counts"]["todos"] >= 3 and result["counts"]["events"] >= 2
     assert result["counts"]["files"] >= 1 and result["counts"]["submissions"] == 1
 
@@ -574,3 +576,138 @@ def test_submission_image_read_from_abgabebox_namespace(db, areas, monkeypatch):
     assert seen == [storage.ABGABEBOX]
     # Galerie-Fotos bleiben im Haupt-Namensraum
     assert namespace_for_stored_file(db, areas["in_album"]) == storage.MAIN
+
+
+# ── 1.11: Standard «nichts» (leere Filter geben nichts frei) ───────────────
+
+
+EMPTY_EXPLICIT = {
+    "protocols": {"all_templates": False},
+    "photos": {"all_photos": False, "sources": ["gallery_upload", "protocol_image"]},
+    "todos": {"all_todos": False, "only_open": False},
+    "events": {"all_events": False, "date_from": "2020-01-01"},
+    "files": {"all_files": False, "sources": ["gallery_upload", "word_import", "protocol_image"]},
+}
+
+
+def test_empty_filters_release_nothing_in_every_tool(db, areas):
+    """Ein gewählter Bereich ohne Auswahl zeigt in jedem Werkzeug nichts - auch nicht über eine
+    bekannte ID (dieselbe Antwort wie für fremde/unbekannte IDs)."""
+    _row, access, _ = _connection(db, areas["anna"], {"schema_version": 1, **EMPTY_EXPLICIT}, legacy=False)
+    assert _payload(_call(db, access, "protocols_list"))["protokolle"] == []
+    assert _payload(_call(db, access, "photos_search"))["fotos"] == []
+    assert _payload(_call(db, access, "photos_list_albums"))["alben"] == []
+    assert _payload(_call(db, access, "todos_list", {"limit": 50}))["pendenzen"] == []
+    assert _payload(_call(db, access, "events_list", {"date_from": "2020-01-01"}))["termine"] == []
+    assert _payload(_call(db, access, "files_search"))["dateien"] == []
+    unknown = _call(db, access, "protocol_get", {"protocol_id": str(uuid.uuid4())})
+    known = _call(db, access, "protocol_get", {"protocol_id": str(areas["final"].public_id)})
+    assert known.is_error and known.text == unknown.text
+    assert _call(db, access, "photo_get_image", {"photo_id": str(areas["in_album"].public_id)}).is_error
+    assert _call(db, access, "file_get_text", {"file_id": str(areas["document"].public_id)}).is_error
+    # Übersicht und Vorschau zählen 0
+    preview = routes.preview_my_connection(routes.PreviewRequest(config={"schema_version": 1, **EMPTY_EXPLICIT}, counts_only=True),
+                                           db=db, user=_user(db, areas["anna"]))
+    assert all(preview["counts"][area] == 0 for area in EMPTY_EXPLICIT), preview
+
+
+@pytest.mark.parametrize(("area", "release", "tool", "key", "args"), [
+    ("protocols", {"all_templates": True}, "protocols_list", "protokolle", {}),
+    ("photos", {"all_photos": True}, "photos_search", "fotos", {}),
+    ("todos", {"all_todos": True, "only_open": False}, "todos_list", "pendenzen", {"limit": 50}),
+    ("events", {"all_events": True}, "events_list", "termine", {"date_from": "2020-01-01"}),
+    ("files", {"all_files": True}, "files_search", "dateien", {}),
+])
+def test_explicit_all_releases_area(db, areas, area, release, tool, key, args):
+    _r1, closed, _ = _connection(db, areas["anna"], {area: {}}, legacy=False)
+    assert _payload(_call(db, closed, tool, args))[key] == []
+    _r2, opened, _ = _connection(db, areas["admin"], {area: release}, legacy=False)
+    assert _payload(_call(db, opened, tool, args))[key] != []
+
+
+def test_selected_values_release_only_those(db, areas):
+    _row, access, _ = _connection(db, areas["anna"], {
+        "protocols": {"template_ids": [str(areas["template_b"].public_id)], "mask_names": False},
+        "photos": {"album_ids": [str(areas["album"].id)]},
+        "events": {"tags_any": ["lager"], "mask_names": False},
+    }, legacy=False)
+    assert [item["nummer"] for item in _payload(_call(db, access, "protocols_list"))["protokolle"]] == ["L-1/2026"]
+    assert [item["dateiname"] for item in _payload(_call(db, access, "photos_search"))["fotos"]] == ["lager.jpg"]
+    assert [item["ort"] for item in _payload(_call(db, access, "events_list", {"date_from": "2020-01-01"}))["termine"]] == ["Zeltplatz"]
+
+
+def test_create_and_update_require_a_release_per_area(db, areas):
+    anna = _user(db, areas["anna"])
+    payload = {"name": "Leer", "expires_in_days": 30, "acknowledged": True, "config": {"schema_version": 1, "protocols": {}}}
+    with pytest.raises(Exception) as caught:
+        routes.create_my_connection(routes.ConnectionCreate(**payload), db=db, user=anna)
+    assert caught.value.detail == {"code": "claude_area_without_release", "message": "Bereich gibt nichts frei", "params": {"area": "protocols"}}
+    created = routes.create_my_connection(routes.ConnectionCreate(**{**payload, "config": {"schema_version": 1, "protocols": {"all_templates": True}}}),
+                                          db=db, user=anna)
+    assert created["summary"]["wide_open"] == ["protocols"] and created["summary"]["protocols"]["all_templates"] is True
+    with pytest.raises(Exception) as caught:
+        routes.update_my_connection(uuid.UUID(str(created["id"])), routes.ConnectionUpdate(config={"schema_version": 1, "protocols": {}, "events": {}}),
+                                    db=db, user=anna)
+    assert caught.value.detail["code"] == "claude_area_without_release"
+    narrowed = routes.update_my_connection(uuid.UUID(str(created["id"])), routes.ConnectionUpdate(
+        config={"schema_version": 1, "protocols": {"template_ids": [str(areas["template"].public_id)]}}), db=db, user=anna)
+    assert narrowed["summary"]["wide_open"] == []
+
+
+def _migration_statements(direction: str) -> list[str]:
+    import importlib.util
+    from pathlib import Path
+
+    path = Path(__file__).resolve().parents[1] / "alembic" / "versions" / "0550_claude_default_deny.py"
+    spec = importlib.util.spec_from_file_location("migration_0550", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    statements: list[str] = []
+
+    class _Op:
+        @staticmethod
+        def execute(sql: str) -> None:
+            statements.append(sql)
+
+    module.op = _Op()
+    getattr(module, direction)()
+    return statements
+
+
+def test_migration_0550_keeps_existing_connections_unchanged(db, areas):
+    """Bestehende Verbindungen (Format bis 1.10, «leer = alles») bleiben nach der Migration gleich
+    wirksam und werden als «weit offen» erkennbar; das SQL entspricht explicit_legacy."""
+    legacy = {
+        "schema_version": 1, "protocols": {"mask_names": False}, "photos": {"album_ids": [str(areas["album"].id)]},
+        "todos": {"only_open": False, "mask_names": False}, "events": {"mask_names": False}, "files": {"mask_names": False},
+    }
+    row, access, _ = _connection(db, areas["anna"], legacy)  # Python-Regel (wie Migration)
+    before = {tool: _payload(_call(db, access, tool, args))[key] for tool, key, args in (
+        ("protocols_list", "protokolle", {}), ("photos_search", "fotos", {}), ("todos_list", "pendenzen", {"limit": 50}),
+        ("events_list", "termine", {"date_from": "2020-01-01"}), ("files_search", "dateien", {}))}
+    assert all(before.values()), before
+    # Gespeicherten Stand auf das alte Format zurücksetzen (ohne all_…-Schlüssel), dann migrieren
+    raw = {area: {key: value for key, value in filters.items() if not key.startswith("all_")} if isinstance(filters, dict) else filters
+           for area, filters in row.config.items()}
+    db.execute(text("UPDATE claude_connection SET config = CAST(:config AS jsonb) WHERE id = :id"), {"config": json.dumps(raw), "id": row.id})
+    for sql in _migration_statements("upgrade"):
+        db.execute(text(sql))
+    db.refresh(row)
+    assert row.config == explicit_legacy(raw)
+    assert row.config["protocols"]["all_templates"] and row.config["events"]["all_events"] and row.config["files"]["all_files"]
+    assert row.config["todos"]["all_todos"] and "all_photos" not in row.config["photos"]
+    after = {tool: _payload(_call(db, access, tool, args))[key] for tool, key, args in (
+        ("protocols_list", "protokolle", {}), ("photos_search", "fotos", {}), ("todos_list", "pendenzen", {"limit": 50}),
+        ("events_list", "termine", {"date_from": "2020-01-01"}), ("files_search", "dateien", {}))}
+    assert after == before
+    summary = routes.list_my_connections(db, _user(db, areas["anna"]))[0]["summary"]
+    assert set(summary["wide_open"]) == {"protocols", "todos", "events", "files"}
+    # Zweiter Lauf ändert nichts; Downgrade entfernt die Schlüssel wieder
+    for sql in _migration_statements("upgrade"):
+        db.execute(text(sql))
+    db.refresh(row)
+    assert row.config == explicit_legacy(raw)
+    for sql in _migration_statements("downgrade"):
+        db.execute(text(sql))
+    db.refresh(row)
+    assert not any(key.startswith("all_") for filters in row.config.values() if isinstance(filters, dict) for key in filters)

@@ -1,99 +1,89 @@
 "use client";
 
-import { ChangeEvent, ClipboardEvent, FormEvent, KeyboardEvent, SVGProps, useEffect, useMemo, useRef, useState } from "react";
+import { FormEvent, ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 
-import { DocsLink } from "@/components/ui/help-popover";
-import { apiErrorMessage } from "@/lib/api/error-message";
-import { attemptBridgeRedirect } from "@/lib/bridge-redirect";
+import {
+  OneTimeCodeInput,
+  ONE_TIME_CODE_LENGTH,
+  PasswordInput,
+  SigninActions,
+  SigninAlert,
+  SigninBack,
+  SigninBrand,
+  SigninChoiceList,
+  SigninFooter,
+  SigninFrame,
+  SigninHeading,
+  SigninIcon,
+  SigninLostHint,
+  SigninRadioCards,
+  SigninSpinner,
+  SigninSvg,
+  type SigninTenant,
+} from "@/components/auth/signin";
+import { MaintenanceNotice } from "@/components/maintenance/maintenance-notice";
+import { TotpQrCode } from "@/components/security/totp-qr-code";
+import { CopyField } from "@/components/ui/copy-field";
 import { browserApiFetch } from "@/lib/api/client";
+import { apiErrorCode, apiErrorMessage } from "@/lib/api/error-message";
+import { attemptBridgeRedirect } from "@/lib/bridge-redirect";
 import { takeConsentReturn } from "@/lib/claude-access/consent-return";
-import { formatDateTime } from "@/lib/utils/format";
-import { VersionNotice } from "@/components/ui/version-notice";
+import { useMaintenanceStatus } from "@/lib/maintenance";
 import { getRuntimeConfig } from "@/lib/runtime-config";
+import { formatDateTime } from "@/lib/utils/format";
 import { browserSupportsPasskeys, createPasskeyCredential, getPasskeyAssertion } from "@/lib/webauthn";
 import { isPasskeyCancellation } from "@/lib/webauthn-errors";
 import { LoginResponse, PasskeyAssertionStart, PasskeyRegistrationStart, PendingMfaLogin, SessionInfo, TotpEnrollmentStart } from "@/types/api";
-import { CopyrightNotice } from "@/components/ui/copyright-notice";
-import { TotpEnrollCard } from "@/components/security/totp-enroll-card";
-import { TotpCodeInputs } from "@/components/security/totp-code-inputs";
-import { MaintenanceNotice } from "@/components/maintenance/maintenance-notice";
-import { useMaintenanceStatus } from "@/lib/maintenance";
 
 type ResolvedTenant = { tenant_id: number; tenant_name: string; profile_image_url: string | null };
-const MFA_CODE_LENGTH = 6;
+type Notice = { tone: "info" | "success"; text: string } | null;
+type View = "maintenance" | "login" | "setup" | "setupApp" | "email" | "chooser" | "totp" | "passkey";
 
-type IconProps = Omit<SVGProps<SVGSVGElement>, "viewBox" | "fill">;
+const TITLE_ID = "signin-title";
+const ERROR_ID = "signin-error";
+// Schritte mit Code-Feld fokussieren das Feld selbst (autoFocus), alle anderen den Titel.
+const AUTOFOCUS_VIEWS: View[] = ["login", "totp", "email", "setupApp"];
+const CODE_ERRORS = new Set(["totp_invalid", "email_code_invalid"]);
 
-function MfaPasskeyIcon(props: IconProps) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.8}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      {...props}
-    >
-      <circle cx="11" cy="8" r="3.3" />
-      <path d="M5.2 18.4c0-3.2 2.6-5.8 5.8-5.8s5.8 2.6 5.8 5.8" />
-      <path d="M16.8 10.6l2.1 2.1" />
-      <path d="M18.9 12.7v2.3" />
-      <path d="M18.9 12.7h2.3" />
-    </svg>
-  );
-}
-
-function MfaCodeIcon(props: IconProps) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.8}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      {...props}
-    >
-      <rect x="4.5" y="10" width="15" height="9.5" rx="2.2" />
-      <path d="M8 10V7.8A4 4 0 0112 4a4 4 0 014 3.8V10" />
-    </svg>
-  );
-}
-
-function sanitizeTotpCode(value: string) {
-  return value.replace(/\D/g, "").slice(0, MFA_CODE_LENGTH);
-}
-
+/**
+ * Anmeldung der App (Design «hocX Anmeldung», 1.11). Abläufe und Sicherheitsregeln sind
+ * unverändert: Passwort → je nach Antwort des Backends zweiter Faktor (Passkey zuerst, wenn er
+ * bevorzugt ist und der Browser ihn kann), Code per E-Mail bei erhöhtem Risiko oder Einrichtung des
+ * zweiten Faktors (mit Aufschub, solange das Backend ihn erlaubt). Fehlermeldungen kommen als Code
+ * vom Backend und verraten nie, ob ein Konto existiert.
+ */
 export default function LoginPage() {
   const t = useTranslations("auth");
+  const ts = useTranslations("auth.signin");
   const tSecurity = useTranslations("security");
   const locale = useLocale();
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [resolvedTenant, setResolvedTenant] = useState<ResolvedTenant | null>(null);
-  const [statusMsg, setStatusMsg] = useState("");
+  const [error, setError] = useState("");
+  const [errorKind, setErrorKind] = useState<"credentials" | "code" | null>(null);
+  const [notice, setNotice] = useState<Notice>(null);
+  const [busyLabel, setBusyLabel] = useState("");
   const [loading, setLoading] = useState(false);
   const [pendingMfa, setPendingMfa] = useState<PendingMfaLogin | null>(null);
   const [activeMethod, setActiveMethod] = useState<"totp" | "webauthn">("totp");
   const [totpCode, setTotpCode] = useState("");
   const [emailCode, setEmailCode] = useState("");
-  const [totpLabel, setTotpLabel] = useState("");
   const [totpSetup, setTotpSetup] = useState<TotpEnrollmentStart | null>(null);
-  const [passkeyLabel, setPasskeyLabel] = useState("");
+  const [showSetupKey, setShowSetupKey] = useState(false);
   const [showMethodChooser, setShowMethodChooser] = useState(false);
+  // Hat die Person die Auswahl selbst geöffnet, führt «Zurück» zur vorherigen Methode, sonst zur Anmeldung.
+  const [chooserFromMethod, setChooserFromMethod] = useState(false);
   // «Passwort vergessen?» nur, wenn der Plattform-Admin den E-Mail-Versand eingerichtet hat.
   const [passwordResetAvailable, setPasswordResetAvailable] = useState(false);
 
   // Weitergeleitet, weil die Organisation MFA verlangt (lib/api/client.ts): kurz erklären.
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get("reason") === "mfa_setup_required") {
-      setStatusMsg(t("mfa.setupRequiredRedirect"));
+      setNotice({ tone: "info", text: t("mfa.setupRequiredRedirect") });
     }
   }, [t]);
 
@@ -111,7 +101,6 @@ export default function LoginPage() {
   // Während voller Wartung ist die Anmeldung serverseitig gesperrt (503) - hier nur sichtbar machen.
   const { status: maintenance } = useMaintenanceStatus();
   const maintenanceActive = maintenance?.active === true;
-  const totpDigitRefs = useRef<Array<HTMLInputElement | null>>([]);
 
   const canUsePasskeys = browserSupportsPasskeys();
   const hasTotp = useMemo(
@@ -132,10 +121,6 @@ export default function LoginPage() {
         : false;
   const directMethodCount = Number(canDirectToTotp) + Number(canDirectToPasskey);
   const shouldRequireMethodChoice = pendingMfa?.status === "verification_required" ? !hasDirectDefaultMethod && directMethodCount > 1 : false;
-  const totpDigits = useMemo(
-    () => Array.from({ length: MFA_CODE_LENGTH }, (_, index) => totpCode[index] ?? ""),
-    [totpCode]
-  );
 
   useEffect(() => {
     const mainDomain = getRuntimeConfig().mainAppDomain;
@@ -178,6 +163,7 @@ export default function LoginPage() {
       return;
     }
     setShowMethodChooser(shouldRequireMethodChoice);
+    setChooserFromMethod(false);
     if (pendingMfa.default_factor_type === "webauthn" && hasPasskey && (canUsePasskeys || !hasTotp)) {
       setActiveMethod("webauthn");
       return;
@@ -202,16 +188,6 @@ export default function LoginPage() {
   }, [canUsePasskeys, hasPasskey, hasTotp, pendingMfa, shouldRequireMethodChoice]);
 
   useEffect(() => {
-    if (pendingMfa?.status !== "verification_required" || activeMethod !== "totp" || showMethodChooser) {
-      return;
-    }
-    const firstEmptyIndex = totpDigits.findIndex((digit) => !digit);
-    const focusIndex = firstEmptyIndex === -1 ? MFA_CODE_LENGTH - 1 : firstEmptyIndex;
-    totpDigitRefs.current[focusIndex]?.focus();
-    totpDigitRefs.current[focusIndex]?.select();
-  }, [activeMethod, pendingMfa, showMethodChooser, totpDigits]);
-
-  useEffect(() => {
     if (!pendingMfa || pendingMfa.status !== "verification_required") {
       return;
     }
@@ -231,15 +207,57 @@ export default function LoginPage() {
     passkeyButtonRef.current?.focus();
   }, [loading, refocusPasskeyButton]);
 
+  const view: View = maintenanceActive
+    ? "maintenance"
+    : !pendingMfa
+      ? "login"
+      : pendingMfa.status === "setup_required"
+        ? totpSetup ? "setupApp" : "setup"
+        : pendingMfa.status === "email_verification_required"
+          ? "email"
+          : showMethodChooser
+            ? "chooser"
+            : activeMethod === "totp" ? "totp" : "passkey";
+
+  // Schrittwechsel: Fokus auf den neuen Titel (Screenreader hören, wo sie sind), ausser der Schritt
+  // fokussiert selbst ein Eingabefeld. Der erste Aufbau der Seite bleibt beim Autofokus des Felds.
+  const previousViewRef = useRef<View | null>(null);
+  useEffect(() => {
+    const previous = previousViewRef.current;
+    previousViewRef.current = view;
+    if (previous === null || previous === view || AUTOFOCUS_VIEWS.includes(view)) return;
+    document.getElementById(TITLE_ID)?.focus();
+  }, [view]);
+
+  function clearMessages() {
+    setError("");
+    setErrorKind(null);
+    setNotice(null);
+  }
+
+  function showError(caught: unknown, fallback: string) {
+    const code = apiErrorCode(caught);
+    // Falsche E-Mail und falsches Passwort ergeben im Backend dieselbe Antwort (kein Konto-Orakel);
+    // die Seite sagt deshalb nie, welches von beiden nicht stimmt.
+    if (code === "invalid_credentials") {
+      setError(ts("invalidCredentials"));
+      setErrorKind("credentials");
+      return;
+    }
+    setError(apiErrorMessage(caught, tSecurity, "apiErrors", fallback));
+    setErrorKind(code && CODE_ERRORS.has(code) ? "code" : null);
+  }
+
   function resetMfaFlow() {
     setPendingMfa(null);
     setTotpSetup(null);
     setTotpCode("");
-    setTotpLabel("");
-    setPasskeyLabel("");
+    setEmailCode("");
+    setShowSetupKey(false);
     setShowMethodChooser(false);
+    setChooserFromMethod(false);
     autoStartedPasskeyTicketRef.current = null;
-    setStatusMsg("");
+    clearMessages();
   }
 
   function finishLogin(session: LoginResponse) {
@@ -259,7 +277,8 @@ export default function LoginPage() {
   async function submitLocal(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setLoading(true);
-    setStatusMsg(t("status.loggingIn"));
+    clearMessages();
+    setBusyLabel(t("status.loggingIn"));
     try {
       const session = await browserApiFetch<LoginResponse>("/api/auth/login", {
         method: "POST",
@@ -272,14 +291,14 @@ export default function LoginPage() {
       if (session.mfa) {
         setPendingMfa(session.mfa);
         setTotpCode("");
+        setEmailCode("");
         setShowMethodChooser(false);
         autoStartedPasskeyTicketRef.current = null;
-        setStatusMsg("");
         return;
       }
-      setStatusMsg(t("status.loginIncomplete"));
-    } catch (error) {
-      setStatusMsg(apiErrorMessage(error, tSecurity, "apiErrors", t("status.loginFailed")));
+      setError(t("status.loginIncomplete"));
+    } catch (caught) {
+      showError(caught, t("status.loginFailed"));
     } finally {
       setLoading(false);
     }
@@ -287,9 +306,10 @@ export default function LoginPage() {
 
   // Zusätzliche Prüfung per E-Mail-Code (erhöhtes Risiko, Konto ohne zweiten Faktor; Auth-Audit 2026-11-20)
   async function verifyEmailCode() {
-    if (!pendingMfa) return;
+    if (!pendingMfa || emailCode.length !== ONE_TIME_CODE_LENGTH) return;
     setLoading(true);
-    setStatusMsg(t("status.codeChecking"));
+    clearMessages();
+    setBusyLabel(t("status.codeChecking"));
     try {
       const session = await browserApiFetch<LoginResponse>("/api/auth/challenge/email/verify", {
         method: "POST",
@@ -302,12 +322,11 @@ export default function LoginPage() {
       }
       if (session.mfa) {
         setPendingMfa(session.mfa);
-        setStatusMsg("");
         return;
       }
-      setStatusMsg(t("status.loginIncomplete"));
-    } catch (error) {
-      setStatusMsg(apiErrorMessage(error, tSecurity, "apiErrors", t("status.codeCheckFailed")));
+      setError(t("status.loginIncomplete"));
+    } catch (caught) {
+      showError(caught, t("status.codeCheckFailed"));
     } finally {
       setLoading(false);
     }
@@ -316,170 +335,68 @@ export default function LoginPage() {
   async function resendEmailCode() {
     if (!pendingMfa) return;
     setLoading(true);
+    clearMessages();
+    setBusyLabel(ts("busy"));
     try {
       await browserApiFetch<{ status: string }>("/api/auth/challenge/email/resend", {
         method: "POST",
         body: JSON.stringify({ ticket: pendingMfa.ticket }),
       });
-      setStatusMsg(t("emailChallenge.resent"));
-    } catch (error) {
-      setStatusMsg(apiErrorMessage(error, tSecurity, "apiErrors", t("emailChallenge.resendFailed")));
+      setEmailCode("");
+      setNotice({ tone: "success", text: t("emailChallenge.resent") });
+    } catch (caught) {
+      showError(caught, t("emailChallenge.resendFailed"));
     } finally {
       setLoading(false);
     }
   }
 
-  function renderEmailStep() {
-    return (
-      <form
-        className="grid"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void verifyEmailCode();
-        }}
-      >
-        <div className="mfa-screen-header mfa-screen-header-left">
-          <h2>{t("emailChallenge.title")}</h2>
-          <p>{t("emailChallenge.subtitle")}</p>
-        </div>
-        <TotpCodeInputs code={emailCode} onChange={setEmailCode} digitLabel={(n) => t("emailChallenge.digitLabel", { n })} disabled={loading} autoFocus />
-        <button type="submit" className="button-primary" disabled={loading || emailCode.length !== 6}>
-          {t("emailChallenge.submit")}
-        </button>
-        <div className="mfa-footer-stack">
-          <button type="button" className="button-secondary button-ghost login-secondary-button" onClick={() => void resendEmailCode()} disabled={loading}>
-            {t("emailChallenge.resend")}
-          </button>
-          <button type="button" className="button-secondary button-ghost login-secondary-button" onClick={resetMfaFlow}>
-            {t("mfa.backToLogin")}
-          </button>
-        </div>
-      </form>
-    );
-  }
-
   async function verifyTotp() {
-    if (!pendingMfa) return;
+    if (!pendingMfa || totpCode.length !== ONE_TIME_CODE_LENGTH) return;
     setLoading(true);
-    setStatusMsg(t("status.codeChecking"));
+    clearMessages();
+    setBusyLabel(t("status.codeChecking"));
     try {
       const session = await browserApiFetch<LoginResponse>("/api/auth/mfa/totp/verify", {
         method: "POST",
         body: JSON.stringify({ ticket: pendingMfa.ticket, code: totpCode }),
       });
       finishLogin(session);
-    } catch (error) {
-      setStatusMsg(apiErrorMessage(error, tSecurity, "apiErrors", t("status.codeCheckFailed")));
+    } catch (caught) {
+      showError(caught, t("status.codeCheckFailed"));
     } finally {
       setLoading(false);
     }
   }
 
-  function setTotpDigitValue(index: number, nextValue: string) {
-    const digits = sanitizeTotpCode(nextValue);
-    setTotpCode((current) => {
-      const nextDigits = Array.from({ length: MFA_CODE_LENGTH }, (_, currentIndex) => current[currentIndex] ?? "");
-      if (!digits) {
-        nextDigits[index] = "";
-        return nextDigits.join("");
-      }
-      digits.split("").forEach((digit, offset) => {
-        const targetIndex = index + offset;
-        if (targetIndex < MFA_CODE_LENGTH) {
-          nextDigits[targetIndex] = digit;
-        }
-      });
-      return nextDigits.join("");
-    });
-
-    if (!digits) {
-      return;
-    }
-
-    const focusIndex = Math.min(index + digits.length, MFA_CODE_LENGTH - 1);
-    requestAnimationFrame(() => {
-      totpDigitRefs.current[focusIndex]?.focus();
-      totpDigitRefs.current[focusIndex]?.select();
-    });
-  }
-
-  function handleTotpDigitChange(index: number, event: ChangeEvent<HTMLInputElement>) {
-    setTotpDigitValue(index, event.target.value);
-  }
-
-  function handleTotpDigitKeyDown(index: number, event: KeyboardEvent<HTMLInputElement>) {
-    if (event.key === "Backspace") {
-      event.preventDefault();
-      setTotpCode((current) => {
-        const nextDigits = Array.from({ length: MFA_CODE_LENGTH }, (_, currentIndex) => current[currentIndex] ?? "");
-        if (nextDigits[index]) {
-          nextDigits[index] = "";
-          return nextDigits.join("");
-        }
-        if (index > 0) {
-          nextDigits[index - 1] = "";
-          requestAnimationFrame(() => {
-            totpDigitRefs.current[index - 1]?.focus();
-            totpDigitRefs.current[index - 1]?.select();
-          });
-        }
-        return nextDigits.join("");
-      });
-      return;
-    }
-
-    if (event.key === "ArrowLeft" && index > 0) {
-      event.preventDefault();
-      totpDigitRefs.current[index - 1]?.focus();
-      totpDigitRefs.current[index - 1]?.select();
-      return;
-    }
-
-    if (event.key === "ArrowRight" && index < MFA_CODE_LENGTH - 1) {
-      event.preventDefault();
-      totpDigitRefs.current[index + 1]?.focus();
-      totpDigitRefs.current[index + 1]?.select();
-      return;
-    }
-
-    if (event.key === "Home") {
-      event.preventDefault();
-      totpDigitRefs.current[0]?.focus();
-      totpDigitRefs.current[0]?.select();
-      return;
-    }
-
-    if (event.key === "End") {
-      event.preventDefault();
-      totpDigitRefs.current[MFA_CODE_LENGTH - 1]?.focus();
-      totpDigitRefs.current[MFA_CODE_LENGTH - 1]?.select();
-    }
-  }
-
-  function handleTotpPaste(index: number, event: ClipboardEvent<HTMLInputElement>) {
-    const pastedDigits = sanitizeTotpCode(event.clipboardData.getData("text"));
-    if (!pastedDigits) {
-      return;
-    }
-    event.preventDefault();
-    setTotpDigitValue(index, pastedDigits);
-  }
-
   function selectVerificationMethod(method: "totp" | "webauthn") {
     setActiveMethod(method);
     setShowMethodChooser(false);
-    setStatusMsg("");
+    setTotpCode("");
+    clearMessages();
   }
 
   function openMethodChooser() {
     setShowMethodChooser(true);
-    setStatusMsg("");
+    setChooserFromMethod(true);
+    clearMessages();
+  }
+
+  function closeMethodChooser() {
+    if (chooserFromMethod) {
+      setShowMethodChooser(false);
+      setChooserFromMethod(false);
+      clearMessages();
+      return;
+    }
+    resetMfaFlow();
   }
 
   async function startTotpSetup() {
     if (!pendingMfa) return;
     setLoading(true);
-    setStatusMsg(t("status.totpSetupPreparing"));
+    clearMessages();
+    setBusyLabel(ts("setup.preparing"));
     try {
       const setup = await browserApiFetch<TotpEnrollmentStart>("/api/auth/mfa/totp/setup/start", {
         method: "POST",
@@ -487,48 +404,47 @@ export default function LoginPage() {
       });
       setTotpSetup(setup);
       setTotpCode("");
-      setTotpLabel("");
-      setStatusMsg("");
-    } catch (error) {
-      setStatusMsg(apiErrorMessage(error, tSecurity, "apiErrors", t("status.totpSetupStartFailed")));
+      setShowSetupKey(false);
+    } catch (caught) {
+      showError(caught, ts("setup.startFailed"));
     } finally {
       setLoading(false);
     }
   }
 
-  // 3-Tage-Frist (bestehende Konten): Einrichtung kommt bei jedem Login, darf übersprungen werden
+  // 3-Tage-Frist (bestehende Konten): Einrichtung kommt bei jedem Login, darf übersprungen werden.
+  // Ob das erlaubt ist, entscheidet nur das Backend (mfa_skip_not_allowed).
   async function skipSetup() {
     if (!pendingMfa) return;
     setLoading(true);
+    clearMessages();
+    setBusyLabel(ts("busy"));
     try {
       const session = await browserApiFetch<LoginResponse>("/api/auth/mfa/setup/skip", {
         method: "POST",
         body: JSON.stringify({ ticket: pendingMfa.ticket }),
       });
       finishLogin(session);
-    } catch (error) {
-      setStatusMsg(apiErrorMessage(error, tSecurity, "apiErrors", t("status.totpActivateFailed")));
+    } catch (caught) {
+      showError(caught, ts("setup.skipFailed"));
     } finally {
       setLoading(false);
     }
   }
 
   async function completeTotpSetup() {
-    if (!totpSetup) return;
+    if (!totpSetup || totpCode.length !== ONE_TIME_CODE_LENGTH) return;
     setLoading(true);
-    setStatusMsg(t("status.totpActivating"));
+    clearMessages();
+    setBusyLabel(ts("setup.activating"));
     try {
       const session = await browserApiFetch<LoginResponse>("/api/auth/mfa/totp/setup/complete", {
         method: "POST",
-        body: JSON.stringify({
-          flow_token: totpSetup.flow_token,
-          code: totpCode,
-          label: totpLabel || null,
-        }),
+        body: JSON.stringify({ flow_token: totpSetup.flow_token, code: totpCode, label: null }),
       });
       finishLogin(session);
-    } catch (error) {
-      setStatusMsg(apiErrorMessage(error, tSecurity, "apiErrors", t("status.totpActivateFailed")));
+    } catch (caught) {
+      showError(caught, ts("setup.activateFailed"));
     } finally {
       setLoading(false);
     }
@@ -537,7 +453,8 @@ export default function LoginPage() {
   async function runPasskeyFlow(mode: "auto" | "manual" = "manual") {
     if (!pendingMfa) return;
     setLoading(true);
-    setStatusMsg(
+    clearMessages();
+    setBusyLabel(
       pendingMfa.status === "setup_required"
         ? t("status.passkeySettingUp")
         : mode === "auto"
@@ -553,11 +470,7 @@ export default function LoginPage() {
         const credential = await createPasskeyCredential(start.public_key);
         const session = await browserApiFetch<LoginResponse>("/api/auth/mfa/passkeys/setup/complete", {
           method: "POST",
-          body: JSON.stringify({
-            flow_token: start.flow_token,
-            label: passkeyLabel || null,
-            credential,
-          }),
+          body: JSON.stringify({ flow_token: start.flow_token, label: null, credential }),
         });
         finishLogin(session);
         return;
@@ -570,360 +483,375 @@ export default function LoginPage() {
       const credential = await getPasskeyAssertion(start.public_key);
       const session = await browserApiFetch<LoginResponse>("/api/auth/mfa/passkeys/assertion/verify", {
         method: "POST",
-        body: JSON.stringify({
-          flow_token: start.flow_token,
-          credential,
-        }),
+        body: JSON.stringify({ flow_token: start.flow_token, credential }),
       });
       finishLogin(session);
-    } catch (error) {
+    } catch (caught) {
       if (mode === "auto") setRefocusPasskeyButton(true);
       // Automatischer Start abgebrochen oder ohne Nutzergeste abgelehnt (Safari): still auf den Knopf
-      if (mode === "auto" && isPasskeyCancellation(error)) {
-        setStatusMsg("");
-      } else {
-        setStatusMsg(apiErrorMessage(error, tSecurity, "apiErrors", t("status.passkeyFailed")));
+      if (!(mode === "auto" && isPasskeyCancellation(caught))) {
+        showError(caught, t("status.passkeyFailed"));
       }
     } finally {
       setLoading(false);
     }
   }
 
-  function renderPasswordStep() {
+  const account = pendingMfa ? { name: pendingMfa.user_display_name, email: pendingMfa.user_email } : null;
+  const tenant: SigninTenant | null = resolvedTenant ? { name: resolvedTenant.tenant_name, imageUrl: resolvedTenant.profile_image_url } : null;
+
+  function messages() {
     return (
-      <form className="login-form" onSubmit={submitLocal}>
-        <label className="field-stack">
-          <span className="field-label">{t("password.emailLabel")}</span>
-          <input className="input" type="email" inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" />
-        </label>
-        <label className="field-stack">
-          <span className="field-label">{t("password.passwordLabel")}</span>
-          <input className="input" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="current-password" />
-        </label>
-        <button type="submit" className="button-secondary login-submit" disabled={loading}>
-          {loading ? "…" : t("password.submit")}
-        </button>
-        {passwordResetAvailable ? (
-          <a className="login-forgot-link" href="/auth/forgot-password">{t("password.forgot")}</a>
-        ) : null}
-        <DocsLink page="konto" anchor="anmelden">{t("password.help")}</DocsLink>
-      </form>
+      <>
+        {error ? <SigninAlert tone="error" id={ERROR_ID}>{error}</SigninAlert> : null}
+        {notice ? <SigninAlert tone={notice.tone}>{notice.text}</SigninAlert> : null}
+      </>
     );
   }
 
-  function renderSetupStep() {
-    if (!pendingMfa) return null;
+  function primaryLabel(label: string): ReactNode {
+    return loading ? (
+      <>
+        <SigninSpinner />
+        {busyLabel || ts("busy")}
+      </>
+    ) : (
+      label
+    );
+  }
+
+  const lostHint = <SigninLostHint>{ts("lostFactor")}</SigninLostHint>;
+
+  function renderLogin() {
+    const invalid = errorKind === "credentials";
     return (
-      <div className="grid">
-        <div className="security-summary-card">
-          <div>
-            <div className="eyebrow">{t("mfa.mandatorySetupEyebrow")}</div>
-            <strong>{t("mfa.requiredTitle")}</strong>
-            <div className="muted">
-              {pendingMfa.required_by_tenant && pendingMfa.tenant_name
-                ? t("mfa.requiredTenantDescription", { user: pendingMfa.user_display_name, tenant: pendingMfa.tenant_name })
-                : pendingMfa.tenant_name
-                ? t("mfa.requiredAdminDescription", { user: pendingMfa.user_display_name, tenant: pendingMfa.tenant_name })
-                : t("mfa.requiredGenericDescription", { user: pendingMfa.user_display_name })}
-            </div>
-            {pendingMfa.can_skip && pendingMfa.grace_until ? (
-              <div className="muted">{t("mfa.graceDescription", { until: formatDateTime(pendingMfa.grace_until, locale) })}</div>
-            ) : null}
-          </div>
-          {pendingMfa.can_skip && pendingMfa.grace_until ? (
-            <button type="button" className="button-secondary" disabled={loading} onClick={() => void skipSetup()}>{t("mfa.graceSkip")}</button>
-          ) : null}
-        </div>
-
-        <div className="wizard-steps">
-          <div className="wizard-step">
-            <div className="wizard-step-dot is-done">1</div>
-            <div className="wizard-step-label is-active">{t("mfa.stepChooseMethod")}</div>
-          </div>
-          <div className="wizard-step-line is-done" />
-          <div className="wizard-step">
-            <div className={`wizard-step-dot${totpSetup || activeMethod === "webauthn" ? " is-active" : ""}`}>2</div>
-            <div className="wizard-step-label">{t("mfa.stepConfirm")}</div>
-          </div>
-          <div className="wizard-step-line" />
-          <div className="wizard-step">
-            <div className="wizard-step-dot">3</div>
-            <div className="wizard-step-label">{t("mfa.stepFinish")}</div>
-          </div>
-        </div>
-
-        <div className="login-mfa-methods">
-          <button
-            type="button"
-            className={activeMethod === "totp" ? "wizard-purpose-card is-selected" : "wizard-purpose-card"}
-            onClick={() => setActiveMethod("totp")}
-          >
-            <div className="wizard-purpose-title">{t("mfa.methodTotpTitle")}</div>
-            <div className="wizard-purpose-desc">{t("mfa.methodTotpDescription")}</div>
-          </button>
-          <button
-            type="button"
-            className={activeMethod === "webauthn" ? "wizard-purpose-card is-selected" : "wizard-purpose-card"}
-            onClick={() => setActiveMethod("webauthn")}
-            disabled={!pendingMfa.can_add_passkey || !canUsePasskeys}
-          >
-            <div className="wizard-purpose-title">{t("mfa.methodPasskeyTitle")}</div>
-            <div className="wizard-purpose-desc">
-              {canUsePasskeys && pendingMfa.can_add_passkey ? t("mfa.methodPasskeyDescriptionAvailable") : t("mfa.methodPasskeyDescriptionUnavailable")}
-            </div>
-          </button>
-        </div>
-
-        {activeMethod === "totp" ? (
-          <article className="security-method-card">
-            <div className="security-method-header">
-              <div>
-                <div className="eyebrow">{t("mfa.stepByStepEyebrow")}</div>
-                <h3>{t("mfa.totpSetupHeading")}</h3>
-              </div>
-              <span className="pill">{t("mfa.mandatoryPill")}</span>
-            </div>
-            {!totpSetup ? (
-              <button type="button" className="button-secondary" onClick={() => void startTotpSetup()} disabled={loading}>
-                {t("mfa.startTotpSetup")}
-              </button>
-            ) : (
-              <TotpEnrollCard
-                setup={totpSetup}
-                label={totpLabel}
-                onLabelChange={setTotpLabel}
-                labelPlaceholder={t("mfa.totpLabelPlaceholder")}
-                code={totpCode}
-                onCodeChange={setTotpCode}
-                onSubmit={() => void completeTotpSetup()}
-                busy={loading}
-                submitLabel={t("mfa.totpActivateAndLogin")}
-                submitBusyLabel={t("mfa.totpActivatingShort")}
+      <>
+        <SigninBrand tenant={tenant} />
+        <form className="signin-form" onSubmit={submitLocal}>
+          <div className="signin-body">
+            <SigninHeading id={TITLE_ID} title={ts("login.title")} />
+            {messages()}
+            <div className="field-stack signin-field">
+              <label className="field-label" htmlFor="signin-email">{ts("emailLabel")}</label>
+              <input
+                id="signin-email"
+                className="input signin-input"
+                type="email"
+                inputMode="email"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                required
+                autoComplete="username"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                autoFocus
+                aria-invalid={invalid || undefined}
+                aria-describedby={invalid ? ERROR_ID : undefined}
               />
-            )}
-          </article>
-        ) : (
-          <article className="security-method-card">
-            <div className="security-method-header">
-              <div>
-                <div className="eyebrow">{t("mfa.stepByStepEyebrow")}</div>
-                <h3>{t("mfa.passkeySetupHeading")}</h3>
-              </div>
-              <span className="pill">{t("mfa.recommendedPill")}</span>
             </div>
-            <p className="muted">
-              {t("mfa.passkeySetupDescription")}
-            </p>
-            <label className="field-stack">
-              <span className="field-label">{t("mfa.designationLabel")}</span>
-              <input value={passkeyLabel} onChange={(event) => setPasskeyLabel(event.target.value)} placeholder={t("mfa.passkeyLabelPlaceholder")} />
-            </label>
-            <button type="button" className="button-secondary" disabled={loading || !canUsePasskeys || !pendingMfa.can_add_passkey} onClick={() => void runPasskeyFlow()}>
-              {loading ? t("status.passkeySettingUp") : t("mfa.setupPasskeyAndLogin")}
+            <PasswordInput
+              id="signin-password"
+              label={ts("passwordLabel")}
+              value={password}
+              onChange={setPassword}
+              autoComplete="current-password"
+              invalid={invalid}
+              describedBy={invalid ? ERROR_ID : undefined}
+              side={passwordResetAvailable ? <a className="signin-link" href="/auth/forgot-password">{ts("login.forgot")}</a> : null}
+            />
+          </div>
+          <SigninActions>
+            <button type="submit" className="button-primary signin-primary" disabled={loading}>
+              {primaryLabel(ts("login.submit"))}
             </button>
-          </article>
-        )}
-      </div>
+          </SigninActions>
+        </form>
+        <SigninFooter />
+      </>
     );
   }
 
-  function renderVerifyStep() {
-    if (!pendingMfa) return null;
-    const canSwitchMethods = pendingMfa.available_methods.length > 1;
-    if (showMethodChooser) {
-      return (
-        <div className="mfa-screen mfa-screen-choice">
-          <div className="mfa-screen-header mfa-screen-header-left">
-            <h1>{t("mfa.chooseMethodTitle")}</h1>
-            <p>{t("mfa.chooseMethodSubtitle")}</p>
-          </div>
-
-          <div className="mfa-choice-list">
-            {hasPasskey ? (
-              <button
-                type="button"
-                className="mfa-choice-card"
-                onClick={() => selectVerificationMethod("webauthn")}
-                disabled={!canUsePasskeys}
-              >
-                <span className="mfa-choice-icon mfa-choice-icon-passkey">
-                  <MfaPasskeyIcon width={28} height={28} />
-                </span>
-                <span className="mfa-choice-copy">
-                  <strong>{t("mfa.methodPasskeyTitle")}</strong>
-                  <span>
-                    {canUsePasskeys
-                      ? t("mfa.passkeyChoiceAvailable")
-                      : t("mfa.methodPasskeyDescriptionUnavailable")}
-                  </span>
-                </span>
-              </button>
-            ) : null}
-            {hasTotp ? (
-              <button type="button" className="mfa-choice-card" onClick={() => selectVerificationMethod("totp")}>
-                <span className="mfa-choice-icon">
-                  <MfaCodeIcon width={28} height={28} />
-                </span>
-                <span className="mfa-choice-copy">
-                  <strong>{t("mfa.codeChoiceTitle")}</strong>
-                  <span>{t("mfa.codeChoiceDescription")}</span>
-                </span>
-              </button>
-            ) : null}
-          </div>
-
-          <div className="mfa-footer-stack">
-            <button type="button" className="button-secondary button-ghost login-secondary-button login-secondary-button-centered" onClick={resetMfaFlow}>
-              {t("mfa.backToLogin")}
-            </button>
-          </div>
-        </div>
-      );
-    }
-
-    if (activeMethod === "totp") {
-      return (
-        <div className="mfa-screen mfa-screen-code">
-          <div className="mfa-icon-badge mfa-icon-badge-large mfa-icon-badge-left">
-            <MfaCodeIcon width={34} height={34} />
-          </div>
-
-          <div className="mfa-screen-header mfa-screen-header-left">
-            <h1>{t("mfa.confirmCodeTitle")}</h1>
-            <p>{t("mfa.confirmCodeSubtitle")}</p>
-          </div>
-
-          <form
-            className="mfa-code-form"
-            onSubmit={(event) => {
-              event.preventDefault();
-              void verifyTotp();
-            }}
-          >
-            <div className="mfa-code-inputs">
-              {totpDigits.map((digit, index) => (
-                <input
-                  key={index}
-                  ref={(node) => {
-                    totpDigitRefs.current[index] = node;
-                  }}
-                  className="mfa-code-input"
-                  value={digit}
-                  onChange={(event) => handleTotpDigitChange(index, event)}
-                  onKeyDown={(event) => handleTotpDigitKeyDown(index, event)}
-                  onPaste={(event) => handleTotpPaste(index, event)}
-                  onFocus={(event) => event.currentTarget.select()}
-                  inputMode="numeric"
-                  autoComplete={index === 0 ? "one-time-code" : "off"}
-                  aria-label={t("mfa.codeDigitLabel", { n: index + 1 })}
-                  maxLength={1}
-                />
-              ))}
-            </div>
-
-            <button type="submit" className="button-secondary login-submit mfa-primary-button" disabled={totpCode.length !== MFA_CODE_LENGTH || loading}>
-              {loading ? t("mfa.checking") : t("mfa.confirmButton")}
-            </button>
-          </form>
-
-          <div className={`mfa-footer-links${canSwitchMethods ? " mfa-footer-links-split" : ""}`}>
-            <button type="button" className="button-secondary button-ghost login-secondary-button" onClick={resetMfaFlow}>
-              {t("mfa.backToLogin")}
-            </button>
-            {canSwitchMethods ? (
-              <button type="button" className="button-secondary button-ghost login-secondary-button" onClick={openMethodChooser}>
-                {t("mfa.chooseOtherOption")}
-              </button>
-            ) : null}
-          </div>
-        </div>
-      );
-    }
-
+  function renderMaintenance() {
     return (
-      <div className="mfa-screen mfa-screen-passkey">
-        <div className="mfa-icon-badge mfa-icon-badge-xl">
-          <MfaPasskeyIcon width={40} height={40} />
+      <>
+        <SigninBrand tenant={tenant} />
+        <div className="signin-body">
+          <SigninHeading id={TITLE_ID} title={ts("login.title")} />
+          {maintenance ? (
+            <div className="signin-maintenance">
+              <SigninSvg name="wrench" size={18} strokeWidth={2} />
+              <MaintenanceNotice status={maintenance} />
+            </div>
+          ) : null}
         </div>
+        <SigninFooter />
+      </>
+    );
+  }
 
-        <div className="mfa-screen-header mfa-screen-header-center">
-          <h1>{t("mfa.confirmPasskeyTitle")}</h1>
-          <p>{t("mfa.confirmPasskeySubtitle")}</p>
+  function renderPasskey() {
+    if (!pendingMfa) return null;
+    const canSwitch = pendingMfa.available_methods.length > 1;
+    return (
+      <>
+        <SigninBack onBack={resetMfaFlow} account={account} />
+        <div className="signin-body">
+          <SigninIcon name="passkey" />
+          <SigninHeading id={TITLE_ID} title={ts("passkey.title")} lead={ts("passkey.lead")} />
+          {messages()}
         </div>
-
-        <button
-          ref={passkeyButtonRef}
-          type="button"
-          className="button-secondary login-submit mfa-primary-button"
-          disabled={loading || !canUsePasskeys}
-          onClick={() => void runPasskeyFlow("manual")}
-        >
-          {loading ? t("mfa.opening") : canUsePasskeys ? t("mfa.continueButton") : t("mfa.passkeyUnavailable")}
-        </button>
-
-        <div className="mfa-footer-stack">
-          {canSwitchMethods ? (
-            <button type="button" className="button-secondary button-ghost login-secondary-button login-secondary-button-centered" onClick={openMethodChooser}>
-              {t("mfa.chooseOtherOption")}
+        <SigninActions>
+          <button
+            ref={passkeyButtonRef}
+            type="button"
+            className="button-primary signin-primary"
+            disabled={loading || !canUsePasskeys}
+            onClick={() => void runPasskeyFlow("manual")}
+          >
+            {canUsePasskeys ? primaryLabel(ts("passkey.submit")) : ts("passkey.unavailable")}
+          </button>
+          {canSwitch ? (
+            <button type="button" className="button-ghost signin-secondary" onClick={openMethodChooser} disabled={loading}>
+              {ts("otherMethod")}
             </button>
           ) : null}
-          <button type="button" className="button-secondary button-ghost login-secondary-button login-secondary-button-centered" onClick={resetMfaFlow}>
-            {t("mfa.backToLogin")}
-          </button>
-        </div>
-      </div>
+        </SigninActions>
+        {lostHint}
+      </>
     );
   }
 
-  const isVerifyScreen = pendingMfa?.status === "verification_required";
-  const loginPanelClassName = pendingMfa?.status === "setup_required" ? "login-panel login-panel-wide" : "login-panel";
-  const loginTitle = pendingMfa?.status === "setup_required" ? t("secureTitle") : t("title");
+  function renderTotp() {
+    if (!pendingMfa) return null;
+    const canSwitch = pendingMfa.available_methods.length > 1;
+    return (
+      <>
+        <SigninBack onBack={resetMfaFlow} account={account} />
+        <form className="signin-form" onSubmit={(event) => { event.preventDefault(); void verifyTotp(); }}>
+          <div className="signin-body">
+            <SigninHeading id={TITLE_ID} title={ts("totp.title")} lead={ts("totp.lead")} />
+            {messages()}
+            <OneTimeCodeInput
+              label={ts("totp.codeLabel")}
+              hint={ts("totp.codeHint")}
+              value={totpCode}
+              onChange={(code) => { setTotpCode(code); if (errorKind === "code") setErrorKind(null); }}
+              autoFocus
+              disabled={loading}
+              invalid={errorKind === "code"}
+              describedBy={error ? ERROR_ID : undefined}
+            />
+          </div>
+          <SigninActions>
+            <button type="submit" className="button-primary signin-primary" disabled={loading || totpCode.length !== ONE_TIME_CODE_LENGTH}>
+              {primaryLabel(ts("confirm"))}
+            </button>
+            {canSwitch ? (
+              <button type="button" className="button-ghost signin-secondary" onClick={openMethodChooser} disabled={loading}>
+                {ts("otherMethod")}
+              </button>
+            ) : null}
+          </SigninActions>
+        </form>
+        {lostHint}
+      </>
+    );
+  }
+
+  function renderChooser() {
+    return (
+      <>
+        <SigninBack onBack={closeMethodChooser} account={account} />
+        <div className="signin-body">
+          <SigninHeading id={TITLE_ID} title={ts("chooser.title")} />
+          {messages()}
+          <SigninChoiceList
+            label={ts("chooser.title")}
+            onPick={(key) => selectVerificationMethod(key === "webauthn" ? "webauthn" : "totp")}
+            choices={[
+              ...(hasPasskey
+                ? [{
+                    key: "webauthn",
+                    icon: "passkey" as const,
+                    title: ts("method.passkey"),
+                    description: canUsePasskeys ? ts("method.passkeyDescription") : ts("method.passkeyUnavailable"),
+                    disabled: !canUsePasskeys,
+                  }]
+                : []),
+              ...(hasTotp ? [{ key: "totp", icon: "app" as const, title: ts("method.totpVerify"), description: ts("method.totpVerifyDescription") }] : []),
+            ]}
+          />
+        </div>
+        {lostHint}
+      </>
+    );
+  }
+
+  function renderEmail() {
+    return (
+      <>
+        <SigninBack onBack={resetMfaFlow} account={account} />
+        <form className="signin-form" onSubmit={(event) => { event.preventDefault(); void verifyEmailCode(); }}>
+          <div className="signin-body">
+            <SigninIcon name="mail" />
+            <SigninHeading id={TITLE_ID} title={ts("email.title")} lead={ts("email.lead")} />
+            {messages()}
+            <OneTimeCodeInput
+              label={ts("email.codeLabel")}
+              hint={ts("email.codeHint")}
+              value={emailCode}
+              onChange={(code) => { setEmailCode(code); if (errorKind === "code") setErrorKind(null); }}
+              autoFocus
+              disabled={loading}
+              invalid={errorKind === "code"}
+              describedBy={error ? ERROR_ID : undefined}
+            />
+          </div>
+          <SigninActions>
+            <button type="submit" className="button-primary signin-primary" disabled={loading || emailCode.length !== ONE_TIME_CODE_LENGTH}>
+              {primaryLabel(ts("confirm"))}
+            </button>
+            <button type="button" className="button-ghost signin-secondary" onClick={() => void resendEmailCode()} disabled={loading}>
+              {ts("email.resend")}
+            </button>
+          </SigninActions>
+        </form>
+      </>
+    );
+  }
+
+  function renderSetup() {
+    if (!pendingMfa) return null;
+    const passkeyPossible = canUsePasskeys && pendingMfa.can_add_passkey;
+    const lead = pendingMfa.required_by_tenant && pendingMfa.tenant_name
+      ? ts("setup.leadTenant", { tenant: pendingMfa.tenant_name })
+      : pendingMfa.tenant_name
+        ? ts("setup.leadAdmin", { tenant: pendingMfa.tenant_name })
+        : ts("setup.leadGeneric");
+    const canSkip = pendingMfa.can_skip === true;
+    return (
+      <>
+        <SigninBack onBack={resetMfaFlow} account={account} />
+        <form
+          className="signin-form"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (activeMethod === "webauthn") void runPasskeyFlow();
+            else void startTotpSetup();
+          }}
+        >
+          <div className="signin-body">
+            <SigninIcon name="shieldCheck" tone="success" />
+            <SigninHeading id={TITLE_ID} title={ts("setup.title")} lead={lead} />
+            {messages()}
+            <SigninRadioCards
+              name="signin-setup-method"
+              label={ts("setup.methodLabel")}
+              value={activeMethod}
+              onChange={(key) => { setActiveMethod(key === "webauthn" ? "webauthn" : "totp"); clearMessages(); }}
+              choices={[
+                {
+                  key: "webauthn",
+                  icon: "passkey",
+                  title: ts("method.passkey"),
+                  description: passkeyPossible ? ts("method.passkeyDescription") : ts("method.passkeyUnavailable"),
+                  badge: passkeyPossible ? ts("setup.recommended") : undefined,
+                  disabled: !passkeyPossible,
+                },
+                { key: "totp", icon: "app", title: ts("method.totpSetup"), description: ts("method.totpSetupDescription") },
+              ]}
+            />
+            {canSkip && pendingMfa.grace_until ? (
+              <p className="signin-note">{ts("setup.graceNote", { until: formatDateTime(pendingMfa.grace_until, locale) })}</p>
+            ) : null}
+          </div>
+          <SigninActions>
+            <button type="submit" className="button-primary signin-primary" disabled={loading || (activeMethod === "webauthn" && !passkeyPossible)}>
+              {primaryLabel(ts("setup.next"))}
+            </button>
+            {canSkip ? (
+              <button type="button" className="button-ghost signin-secondary" onClick={() => void skipSetup()} disabled={loading}>
+                {ts("setup.later")}
+              </button>
+            ) : null}
+          </SigninActions>
+        </form>
+      </>
+    );
+  }
+
+  function renderSetupApp() {
+    if (!totpSetup) return null;
+    const keyToggle = (
+      <button type="button" className="signin-link" onClick={() => setShowSetupKey((current) => !current)} aria-expanded={showSetupKey} aria-controls="signin-setup-key">
+        {showSetupKey ? ts("setupApp.hideKey") : ts("setupApp.showKey")}
+      </button>
+    );
+    return (
+      <>
+        <SigninBack onBack={() => { setTotpSetup(null); setTotpCode(""); setShowSetupKey(false); clearMessages(); }} account={account} />
+        <form className="signin-form" onSubmit={(event) => { event.preventDefault(); void completeTotpSetup(); }}>
+          <div className="signin-body">
+            <SigninHeading id={TITLE_ID} title={ts("setupApp.title")} />
+            {messages()}
+            <div className="signin-connect">
+              <strong>{ts("setupApp.step1")}</strong>
+              {/* Smartphone: die App direkt öffnen; Desktop: QR-Code fürs Handy. Je nur eine Variante sichtbar. */}
+              <div className="signin-connect-phone">
+                <a className="button-secondary signin-connect-open" href={totpSetup.provisioning_uri}>
+                  <SigninSvg name="phone" size={18} />
+                  {ts("setupApp.openApp")}
+                </a>
+                <span className="signin-connect-text">{ts("setupApp.otherDevice")} {keyToggle}</span>
+              </div>
+              <div className="signin-connect-desk">
+                <TotpQrCode value={totpSetup.provisioning_uri} size={112} />
+                <span className="signin-connect-text">{ts("setupApp.scan")} {keyToggle}</span>
+              </div>
+              {showSetupKey ? (
+                <div id="signin-setup-key" className="signin-connect-key">
+                  <CopyField label={ts("setupApp.keyLabel")} value={totpSetup.manual_entry_key} />
+                </div>
+              ) : null}
+            </div>
+            <OneTimeCodeInput
+              label={ts("setupApp.codeLabel")}
+              hint={ts("setupApp.step2")}
+              value={totpCode}
+              onChange={(code) => { setTotpCode(code); if (errorKind === "code") setErrorKind(null); }}
+              autoFocus
+              disabled={loading}
+              invalid={errorKind === "code"}
+              describedBy={error ? ERROR_ID : undefined}
+            />
+          </div>
+          <SigninActions>
+            <button type="submit" className="button-primary signin-primary" disabled={loading || totpCode.length !== ONE_TIME_CODE_LENGTH}>
+              {primaryLabel(ts("setupApp.submit"))}
+            </button>
+          </SigninActions>
+        </form>
+      </>
+    );
+  }
+
+  const content = {
+    maintenance: renderMaintenance,
+    login: renderLogin,
+    setup: renderSetup,
+    setupApp: renderSetupApp,
+    email: renderEmail,
+    chooser: renderChooser,
+    totp: renderTotp,
+    passkey: renderPasskey,
+  }[view]();
 
   return (
-    <main className="login-frame">
-      <section className={loginPanelClassName}>
-        {maintenance ? <MaintenanceNotice status={maintenance} /> : null}
-        {!isVerifyScreen ? (
-          <>
-            <div className="login-brand">
-              <div className={`login-avatar${resolvedTenant?.profile_image_url ? "" : " login-avatar-fallback"}`}>
-                {resolvedTenant?.profile_image_url ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={resolvedTenant.profile_image_url} alt={resolvedTenant.tenant_name} />
-                ) : (
-                  <span>hX</span>
-                )}
-              </div>
-              <div className="eyebrow">hocX</div>
-            </div>
-
-            <div className="login-heading">
-              <h1>{loginTitle}</h1>
-              {resolvedTenant && !pendingMfa ? <p className="login-subtitle">{t("forTenant", { tenant: resolvedTenant.tenant_name })}</p> : null}
-              {pendingMfa ? <p className="login-subtitle">{pendingMfa.user_email}</p> : null}
-            </div>
-          </>
-        ) : null}
-
-        {maintenanceActive ? null
-          : !pendingMfa ? renderPasswordStep()
-          : pendingMfa.status === "setup_required" ? renderSetupStep()
-          : pendingMfa.status === "email_verification_required" ? renderEmailStep()
-          : renderVerifyStep()}
-
-        {pendingMfa?.status === "setup_required" ? (
-          <div className="table-actions table-actions-start">
-            <button type="button" className="button-secondary button-ghost login-secondary-button" onClick={resetMfaFlow}>
-              {t("mfa.backToLoginPanel")}
-            </button>
-          </div>
-        ) : null}
-
-        {statusMsg && <p className={isVerifyScreen ? "login-status login-status-mfa" : "login-status"} role="alert">{statusMsg}</p>}
-        {isVerifyScreen ? <p className="field-help">{t("mfa.lostFactorHint")}</p> : null}
-        {isVerifyScreen ? <VersionNotice className="login-version login-version-in-panel" /> : null}
-      </section>
-      {!isVerifyScreen ? <CopyrightNotice className="login-copyright" /> : null}
-    </main>
+    <SigninFrame busy={loading} labelledBy={TITLE_ID}>
+      {/* Angekündigte Wartung: Hinweis oben in der Karte (volle Wartung zeigt der eigene Schritt) */}
+      {maintenance && !maintenanceActive ? <MaintenanceNotice status={maintenance} /> : null}
+      {content}
+    </SigninFrame>
   );
 }

@@ -8,6 +8,292 @@ Installationen aktualisieren können.
 
 ## [Unveröffentlicht]
 
+## [1.11.0] - 2026-12-02
+
+Feature-Version 1.11.0: Einrichtungs-Assistent für neue Organisationen und Einrichtungskarte für bestehende,
+Hauptzyklus und Vorlagen für Jahreszyklen, Mitglieder aus hitobito (MiData, jubla.db, cevi.db) und aus
+Excel, Benachrichtigungen in der App, Speicher-Übersicht für Organisationen und Plattform, Claude verbinden in
+fünf Schritten mit «standardmässig nichts freigegeben», «Mein Profil» und Termin-Export auf dem
+Smartphone bzw. mit Filtern, Hinweise zum Zeitfenster in der Abgabenliste, neue Anmeldung, Landingpage v3 sowie die Begriffe «Organisation» (statt «Verein») und «Beigezogene Dienstleister».
+Enthält alle Korrekturen aus 1.10.1 und 1.10.2.
+
+### Wichtig beim Update
+
+- **Migrationen** `0505_tenant_locale_region` bis `0555_claude_original_link` laufen automatisch (Kette
+  0493 → 0505 → 0510 → 0511 → 0520 → 0530 → 0540 → 0545 → 0550 → 0555). `0550` übersetzt bestehende
+  Claude-Verbindungen ohne Auswahl in ausdrücklich «Alle …», damit sie gleich wirksam bleiben.
+- **Neue Jobs** `hitobito_sync`, `storage_usage_sample` (job-worker) und `inbox_maintenance` erscheinen unter
+  `/admin/jobs`.
+- **hitobito**: `HITOBITO_ENABLED` (Standard an) schaltet den Connector aus, `HITOBITO_EXTRA_HOSTS`
+  erlaubt weitere Instanzen; der API-Schlüssel wird mit dem bestehenden Schlüssel der externen Quellen
+  verschlüsselt.
+- **Speicher-Übersicht (1.11)**: optional `STORAGE_CAPACITY_BYTES` setzen (Grösse der Platte unter dem
+  Garage-Datenpfad in Bytes, z. B. `df -B1` auf dem Volume `local_s3_data`). Garage meldet sie nur über
+  seine interne Admin-API; ohne Wert zeigt die Übersicht «Kapazität nicht konfiguriert». Bei externem
+  S3 den Preis je TB im Adminportal eintragen.
+
+### Neu
+
+**Einrichtung und Jahreszyklus**
+
+- **Einrichtungs-Assistent.** Neue Organisationen werden nach der ersten Anmeldung Schritt für
+  Schritt durch die Einrichtung geführt (`/setup`, auch auf dem Handy): Organisation mit
+  Vereinssprache und Kanton, Erscheinungsbild, Auftragsbearbeitungsvertrag, Mitglieder (Excel/CSV
+  mit Spaltenzuordnung), Rollen, Team einladen, Jahreszyklus, Protokollvorlage, Termine,
+  Aufgabenpakete, Ablage, Fotos, Zusatzmodule und persönliche Schritte (zweiter Faktor, Kalender
+  aufs Handy, Benachrichtigungen). Viele Schritte gelten automatisch als erledigt, sobald die Daten
+  da sind; Überspringen und «Nicht nötig» von Hand. Im Assistenten verlangen Mitglieder-Import und
+  Einladungen zuerst den angenommenen AVV (`409 dpa_required`). Am Handy schickt «Link an meine
+  E-Mail» einen Link ohne Token, um einen Schritt am Computer fortzusetzen (höchstens dreimal pro
+  Stunde). API unter `/api/setup`; Migration `0510_setup_progress`.
+- **Einrichtungskarte und Einstellungen › Einrichtung.** Bestehende Organisationen sehen eine Karte
+  mit den offenen Punkten auf der Startseite (kein Assistent). Die Übersicht unter Einstellungen ›
+  Einrichtung zeigt alle Schritte mit Status, «Nicht nötig»/«Doch erledigen» und lässt den Bereich
+  ausblenden. Unter «Team» sehen Verwaltende, wie weit die Personen sind, und können sie erinnern
+  (höchstens einmal pro Woche und Person; neue Mail-Kategorie «Erinnerung an die Einrichtung»,
+  abschaltbar). Personen ohne Einstellungsrechte finden ihre Schritte unter Mein Profil ›
+  Einrichtung.
+- **Protokollvorlagen mit Startpunkt.** Neue Sitzungsvorlagen lassen sich mit typischen Traktanden
+  anlegen: Leitersitzung, Vorstandssitzung, Generalversammlung (Titel in der Vereinssprache);
+  `POST /api/templates/presets/{preset}`.
+- **Hauptzyklus.** Genau ein Jahreszyklus je Organisation ist der Hauptzyklus. Er ist überall
+  vorausgewählt, wo ein Jahreszyklus gewählt wird (Vorlagen, Aufgabenpakete, Galerie-Upload,
+  Protokoll-Diagramme, Document Studio); die Auswahl erscheint nur bei mehr als einem Jahreszyklus.
+  Wechsel auf der Seite Jahreszyklus; der Hauptzyklus lässt sich erst löschen, wenn ein anderer
+  markiert ist. Migration `0511_cycle_primary`: bei einem Jahreszyklus dieser, bei mehreren der von
+  den meisten Protokollvorlagen genutzte (bei Gleichstand der älteste); ohne Jahreszyklus wird keiner
+  angelegt.
+- **Vorlagen für Jahreszyklen.** Beim Anlegen (Seite Jahreszyklus und Assistent): Kalenderjahr
+  (Stichtag 31.12.), Scharjahr (31.7.), Saison (30.6., Saison August bis Juni mit Sommerpause) und
+  Vereinsjahr von GV zu GV (Stichtag frei), je mit passendem Namensmuster.
+- **Vereinssprache und Kanton.** Unter Einstellungen › Organisation › Profil. Die Vereinssprache
+  gilt für neue Personen, für Mails an Personen, die hocX noch nie geöffnet haben (z. B. Einladungen),
+  und als Rückfall der Dokumentsprache. Der Kanton wird gegen die Regionen der OpenHolidays API
+  geprüft und für Feiertage und Schulferien vorgeschlagen. Migration `0505_tenant_locale_region`.
+
+**Mitglieder**
+
+- **Mitglieder aus hitobito (MiData, jubla.db, cevi.db).** Unter Einstellungen › Externe Quellen
+  verbindet ein Verein seine Schar bzw. Abteilung mit einem API-Schlüssel (nur lesend, verschlüsselt
+  gespeichert, nur mit Zustimmung). hocX übernimmt Vorname, Nachname, E-Mail sowie Ein- und Austritt
+  und gleicht sie regelmässig ab (6–24 h, dazu «Jetzt abgleichen»). Vorschau mit Zuordnung (sicher nur
+  bei gleicher E-Mail und gleichem Namen, Geschwister mit Eltern-E-Mail nur als Vorschlag),
+  Gruppen- und Rollenauswahl (Jubla: Leitungsteam voreingestellt, Kinder per Häkchen; Austritt-Rollen,
+  Ehemalige und Versandadressen zählen nie), Entscheidungsliste für Konflikte, Austritte von Personen
+  mit Login und unsichere Zuordnungen, Abzeichen «aus MiData/jubla.db/cevi.db» in der Mitgliederliste,
+  Abschnitt in der Datenauskunft, Trennen ohne Löschen. Job `hitobito_sync`, Migration 0520,
+  Betreiber-Variablen `HITOBITO_ENABLED`, `HITOBITO_EXTRA_HOSTS`. In allen Abos enthalten.
+- **Mitglieder aus Excel importieren, mit Spaltenzuordnung.** Der Import unter Mitglieder nimmt neben CSV auch Excel-Dateien (.xlsx) an. hocX schlägt die Zuordnung der Spalten vor (Vorname/Prénom/Nome/First name, Nachname, Übername/Pfadiname, Firma, E-Mail/Courriel, Eintritt) und zeigt vor dem Import je Zeile, ob die Person neu ist, schon existiert (gleicher Name oder gleiche E-Mail) oder übersprungen wird. Neue Routen `POST /api/participants/import/preview` und `POST /api/participants/import` (Form-Feld `column_map`); `import-csv` bleibt als Alias.
+- **Termine aus Excel importieren.** `POST /api/events/import-csv[/preview]` nimmt zusätzlich .xlsx an; Termine und Mitglieder nutzen denselben Import-Dialog (`components/import/column-mapping-modal.tsx`).
+
+**Benachrichtigungen in der App**
+
+- **Glocke mit Zähler und Seite «Benachrichtigungen».** Jede bestehende Benachrichtigung (neue und
+  fällige Pendenzen, Abgaben, Bussen, Exporte, Importe, externe Quellen, Claude-Verbindungen,
+  Sicherheitshinweise, Mitteilungen des Betreibers, neue AVV-Version, Zahlungserinnerungen) erscheint
+  auch in hocX: Glocke oben rechts (neueste 8, Alle/Ungelesen, «Alle gelesen»), Seite mit Bereichen,
+  Tagesgruppen und «Als gelesen/ungelesen markieren»; auf dem Smartphone unter «Mehr». Gleiche
+  Ereignisse zur selben Sache werden zusammengefasst («3 neue Abgaben zu Lagerbudget»). Texte nennen
+  nur Titel und Nötigstes, keine Daten anderer Personen. Nur die Person selbst sieht ihre Einträge;
+  sie werden nach 90 Tagen gelöscht (Job `inbox_maintenance`).
+- **Automatisch gelesen.** Wer eine Pendenz öffnet oder erledigt, eine Busse über den Link ansieht,
+  einen Export herunterlädt, einen Import-Bericht öffnet, die AVV annimmt oder unter Profil ›
+  Sicherheit vorbeischaut, hat die Benachrichtigung dazu gelesen - auch über den Link in der Mail.
+  Wird die Sache gegenstandslos (Pendenz von jemand anderem erledigt oder gelöscht, Busse bezahlt
+  oder storniert, Verbindung wieder aktiv), gilt der Eintrag als «Erledigt».
+- **Kanal je Kategorie.** Unter Profil › Benachrichtigungen wählt jede Person je Kategorie «In hocX»,
+  «E-Mail» oder beides. Bisherige Mail-Einstellungen bleiben unverändert, «In hocX» ist für alle
+  eingeschaltet; Sicherheitshinweise und Mitteilungen des Betreibers kommen weiterhin immer per Mail.
+  Mails zu genau einer Pendenz bzw. Busse verlinken direkt darauf. Für Vereins-Admins neu: «Speicher
+  fast voll» (ab 80 % und 95 %, einmal je Stufe und Monat, aus der täglichen Speichermessung).
+
+**Speicher**
+
+- **Abo & Nutzung › Speicher.** Neuer Reiter für Vereins-Admins: Ring und Tabelle zeigen, wofür der
+  Platz gebraucht wird (Fotos, Videos, Video-Kopien, Dateien, Protokoll-PDFs, Papierkorb, übrige) mit
+  Anteil am Kontingent und freiem Platz, dazu woraus sich das Kontingent zusammensetzt (Abo und
+  Speicherpakete), der Verlauf der letzten 12 Monate mit Prognose «Kontingent reicht noch etwa N
+  Monate» und – bei einem auffälligen Monat – der Ursache («Der Sprung im Juli kommt vor allem von
+  Fotos zum Termin «Sommerlager» (8.2 GB).»; Termin, Album, Abgabe, Protokoll, Cloud-Import oder
+  Fotos, Titel nur, wenn die Person das Objekt sehen darf), der Schalter «Abspielkopien» mit aktuellem
+  Stand und «Papierkorb öffnen». Die Speicher-Karte
+  der Übersicht zeigt die drei grössten Kategorien, «Details →» und einen Hinweis, wenn das Kontingent
+  fast voll ist (ab 85 %).
+- **Adminportal › Speicher-Übersicht** (`/admin/storage-usage`): verbraucht, Kapazität, an Vereine
+  verkauft (Summe der Kontingente aktiver Vereine), Überbuchung, Reichweite, Verlauf 12 Monate,
+  Objektspeicher je Bereich und Datenbank, Vereine nach Anteil am Kontingent (Filter «Über 80 %»,
+  Trend 30 Tage). Bei externem S3 «nutzungsbasiert» mit Kostenanzeige aus dem im Adminportal
+  eingetragenen Preis je TB. Hinweise ohne Alarm: Reichweite kurz, mehr verkauft als Kapazität ×
+  Faktor, Kapazität bzw. Preis fehlt. Speicher wird nicht bestellt (nur Anzeige).
+- **Tägliche Speichermessung** (Job `storage_usage_sample`, job-worker) je Verein und Kategorie plus
+  Plattform-Summen sowie die grössten Beiträge je Monat (Termin, Album, Abgabe, Protokoll,
+  Cloud-Import, Fotos; nur IDs und Bytes); Aufbewahrung 400 Tage. Migration `0530_storage_usage_sample`.
+
+**Claude**
+
+- **Claude verbinden in fünf Schritten.** Der Assistent unter «Mein Profil › Verbindungen» führt neu
+  durch Zweck und Laufzeit (mit Vorlagen wie «Protokolle zusammenfassen», «Lager planen»,
+  «Jahresbericht schreiben»), Bereiche, Eingrenzen, Prüfen und freigeben sowie «In Claude verbinden».
+  Die Vorschau «Was Claude sehen würde» zeigt laufend die echten Zahlen (nur was die Person selbst
+  lesen darf) und was nie dabei ist. Nach dem Anlegen merkt die Seite selbst, sobald Claude verbunden
+  ist. Smartphone-Ansicht mit Fortschrittsbalken, ganz per Tastatur bedienbar.
+- **Neue Zustimmungsseite «Claude mit hocX verbinden»** (Design «Claude Zustimmung»): Bild Claude ⇄
+  Organisation, angemeldetes Konto, drei Zusagen (nur lesen, keine Finanzen, jederzeit beenden), die
+  gewählte Verbindung mit «Gültig bis» und den Bereichen als Liste (Smartphone eingeklappt), Ziel der
+  Weiterleitung beim Knopf; eigene Zustände für mehrere Verbindungen, keine vorbereitete Verbindung,
+  nicht freigeschaltet, abgelaufene Anfrage und gestoppte Weiterleitung. Auf dem Smartphone liegen
+  «Verbinden» und «Abbrechen» fest unten.
+- Backend: `GET /api/claude-access/me/connections/{id}/status` (schlanker Zustand der eigenen
+  Verbindung, Rate-Limit 60/min) und `counts_only` für die Vorschau (nur Zahlen, eigenes Rate-Limit
+  90/min). Der Bestätigungsdialog (Step-up) nennt den Grund der Aktion.
+- **Claude: Originaldatei herunterladen.** Neues Werkzeug «Originaldatei herunterladen»
+  (`photo_get_original_file`) für Layout und Druck: statt Bilddaten ein Download-Link zur
+  unveränderten Datei (Pixel und Kodierung wie hochgeladen, bis 100 MB, `CLAUDE_ORIGINAL_FILE_MAX_MB`)
+  mit Dateiname, Format, Grösse und Pixelmassen. Standort, Seriennummer, Kamera und Besitzer werden
+  weiterhin entfernt, aber verlustfrei auf Blockebene und gestreamt (JPEG, PNG, WebP; andere Formate
+  werden abgelehnt). Der Link gilt 10 Minuten und einmal, ist an Verbindung und Foto gebunden und
+  prüft beim Abruf dieselben Rechte und Freigaben (Originale-Schalter, Default-Deny); er zählt zum
+  Tageslimit für Originale, ungenutzt abgelaufene Links werden zurückgebucht. Zugriffsprotokoll mit
+  Ausgabe, Download und Verfall (neues Ergebnis «Verfallen»); offene Links unter «Zugangslinks».
+  Connector-Endpunkt `GET /download/{token}` (Rate-Limit, kein Caching, `attachment`), Migration
+  `0555_claude_original_link`.
+- **Claude findet Fotos nach Termin.** «Fotos suchen» filtert neu nach Termin (`event`: Teil des
+  Titels, `event_id`, `event_date`), die Freitextsuche trifft zusätzlich Termin-Titel, und jedes
+  gelieferte Foto bringt seinen Termin mit (ID, Titel, Datum), sofern verknüpft (Galerie-Upload,
+  Abgabe zu einem Termin, Protokoll zum Termin). Der Termin-Bezug gibt nichts frei, was die Verbindung
+  nicht ohnehin zeigt; Termin-Angaben nur mit Leserecht auf Termine und Obergrenze der Organisation «Termine»
+  (mit Bereich «Termine» in der Verbindung nur dort freigegebene Termine), Titel maskiert.
+- **Claude: Cloud-Importe auch bei den neuen Werkzeugen gesperrt.** Die Cloud-Import-Sperre aus 1.10.2
+  (Standard blockiert, Freigabe je Verbindung für Microsoft, Dropbox und WebDAV, Google nie) gilt auch
+  für «Originaldatei herunterladen» (Ausgabe und Abruf des Links), die Termin-Suche und die Freigabe
+  «Alle Fotos»/«Alle Dateien»; der Schalter steht im neuen Assistenten im Schritt «Eingrenzen» bei
+  Fotos und Dateien und in der Zusammenfassung.
+
+**Smartphone und Export**
+
+- **Mein Profil auf dem Smartphone:** Auf Handy und Tablet ist «Mein Profil» jetzt ein Einstieg mit
+  Person und allen Bereichen als Liste (Angaben, Benachrichtigungen, Sicherheit, Verbindungen, Meine
+  Daten), «Abmelden» ganz unten. Jeder Bereich ist ein eigener Bildschirm mit «‹ Profil»; erreichbar
+  auch über die Profilkarte unter «Mehr». Am Computer bleibt die Profilseite unverändert.
+- **Verbindungen auf dem Smartphone:** oben, was aktiv ist (Geräte, Kalender-Abos, Claude) mit
+  Zustand und letztem Abruf, darunter, was sich einrichten lässt. Ein Gerät öffnet eine eigene
+  Ansicht mit Inhalt, Optionen, neuem Passwort und Widerrufen (Rückfrage als Blatt von unten).
+- **Sicherheit auf dem Smartphone:** zweiter Faktor, angemeldete und bekannte Geräte als Listen mit
+  «Dieses Gerät», Passwort ändern im Dialog, Sicherheitsaktivität als eigene Ansicht.
+- **Kalender-Abo auf dem Smartphone** als Assistent in zwei Schritten: Inhalt und Optionen (Standard
+  «nur Titel und Datum»), dann Kalender-App wählen, direkt öffnen, Anleitung und Abo-Adresse.
+- **Termine › Export mit Filtern:** Der Export-Dialog fragt wie bei den Pendenzen zuerst «Welche
+  Termine?» – Zeitraum (kommende, vergangene, von–bis), Jahreszyklus, Tags, Kategorien, Ferien &
+  Feiertage, abgesagte Termine und einzelne Termine zum Abwählen; die Anzahl passender Termine steht
+  live im Dialog. Vorbelegt sind die Filter, die auf der Terminseite gerade gesetzt sind. PDF, CSV,
+  Excel und Kalenderdatei (.ics) enthalten nur noch die gewählten Termine (bisher immer alle);
+  der Server prüft den Filter streng (ungültige Werte: 422, fremde Zyklen: 404). Auf dem Smartphone
+  gibt es den Export neu oben auf der Terminseite (Dokument-Symbol neben der Suche).
+
+**Abgaben**
+
+- **Abgaben: Hinweis, wenn eine Abgabe zurzeit nicht in der Abgabebox steht.** Die Abgabenliste
+  (Desktop und mobil) zählt je Abgabe, wie viele Elemente die Abgabebox heute anbietet und warum die
+  übrigen fehlen (Zeitfenster beginnt später, abgelaufen, von Hand geschlossen) - mit derselben Regel
+  wie die Abgabebox (Paritätskatalog `backend/tests/fixtures/submission_window_parity.json`).
+  Beginnt das Fenster später, steht «Öffnet am …» an der Abgabe; ist nichts mehr einreichbar und
+  öffnet auch nichts mehr, zählt sie nicht mehr als offen, sondern steht unten im Reiter «Offen» in
+  der Gruppe «Zeitfenster abgelaufen» (nicht automatisch geschlossen), mit «Zeitfenster bearbeiten».
+  Gilt für Termine (auch mit Zyklus), Listen mit Stichtag und Einzelabgaben. Ebenso erkennt die
+  Liste Abgaben ohne passende Elemente (z. B. kein Termin mit dem Tag im gewählten Zyklus), Abgaben
+  ohne aktiven Abgabe-Link (mit «Link zuordnen» bzw. «Links verwalten») und, als dezenten Hinweis,
+  Elemente, die nach dem Zurückziehen nur noch über den persönlichen Link erreichbar sind. Die
+  Knöpfe öffnen das Formular direkt beim passenden Abschnitt.
+
+**Pendenzen**
+
+- **Bussen-Vorschau im Dialog «Pendenz bearbeiten».** Unter der Bussen-Regel zeigt eine Karte, ab
+  wann und wie viel Busse anfällt: vor der Fälligkeit «Erste Busse am …» mit den nächsten Stufen,
+  bei einer laufenden Busse den Stand heute mit erreichten und nächster Stufe, nach dem Erledigen
+  den eingefrorenen Betrag. Die Zahlen kommen aus derselben Rechnung, die beim Erledigen bucht
+  (neues Feld `fine_preview` an `GET /protocol-todos/{id}/fine` und der Vorschau); sichtbar sind wie
+  bisher nur eigene Beträge bzw. alle mit «Persönliche Auswertungen» oder «Finanzen verwalten».
+  Auch im mobilen Pendenz-Sheet.
+
+**Rechtliches**
+
+- **Beigezogene Dienstleister: Hinweis zeigt, was sich ändert.** Informiert der Betreiber über eine neue
+  Liste der beigezogenen Dienstleister, sehen die Vereins-Admins im Hinweis beim Öffnen (und in der
+  E-Mail) die Einträge, die seit der letzten Mitteilung neu sind, geändert wurden oder entfallen,
+  dazu Stichtag, Text des Betreibers und Link zur ganzen Liste. Auf dem Smartphone als Bottom-Sheet.
+  Jede Mitteilung hält dafür eine Momentaufnahme der Liste fest (Migration 0545); das Adminportal
+  zeigt vor dem Versand eine Vorschau des Hinweises. Unter Einstellungen › Datenschutz › Vertrag &
+  Hinweise führt ein Link zur aktuellen Liste.
+**Zusammenspiel**
+
+- **Speicher, hitobito, Einrichtung und Export greifen ineinander.** Die tägliche Speichermessung löst
+  «Speicher fast voll» in der App aus (80 % und 95 %, je Stufe und Monat einmal, nur Konten mit `settings.manage`). hitobito verlangt im Modus
+  «Assistent» wie Import und Einladung zuerst den angenommenen AVV (Vorschau, Übernehmen,
+  Entscheidungen, Fortsetzen; `409 dpa_required`), der Abgleich-Job überspringt solche Vereine. Der
+  Assistent öffnet im Schritt «Mitglieder» direkt den Dialog «Mitglieder aus hitobito verbinden». Der
+  Termin-Export wählt ohne Zyklus der Seite die aktuelle Periode des Hauptzyklus vor.
+
+### Geändert
+
+- **Begriffe Jahreszyklus und Stichtag.** Die Seite «Arbeitsjahr» heisst jetzt «Jahreszyklus»;
+  «Reset-Tag/Reset-Monat» heissen «Stichtag», in allen Sprachen, in der Hilfe und in der Doku.
+- Claude-Werkzeug «Foto in voller Qualität» heisst im Protokoll «Original ansehen»; die
+  Beschreibung nennt die Grenze (ca. 5 MB/8000 px, sonst verkleinert) und verweist für unveränderte
+  Dateien auf «Originaldatei herunterladen». Datenschutzerklärung und Doku (Claude-Zugriff) ergänzt.
+- **Claude-Zugriff: standardmässig nichts freigegeben.** Ein gewählter Bereich zeigt Claude nichts,
+  bis ausdrücklich etwas freigegeben ist (Vorlagen, Alben oder einzelne Fotos, «nur meine»/Tags bei
+  Pendenzen, Termin-Tags, einzelne Dateien, Abgaben) oder bewusst «Alle …» mit Warnhinweis. Quelle,
+  Tags und Zeitraum grenzen nur noch ein. Das gilt im Connector und in allen Werkzeugen (leer =
+  keine Treffer, auch über bekannte IDs), in der Vorschau und beim Speichern
+  (`claude_area_without_release`). **Bestehende Verbindungen bleiben gleich wirksam:** Migration
+  0550 übersetzt «keine Auswahl» in ausdrücklich «Alle …»; die Liste zeigt sie mit «Weit offen –
+  jetzt eingrenzen».
+- Filter im Assistenten als Chips statt Auswahllisten (bei vielen Werten weiter mit Suche); vom Verein
+  erzwungene Vorgaben (Namen ausblenden, keine Originale) erscheinen als Schloss statt als
+  gesperrter Schalter. Das Beispielprotokoll der alten Vorschau entfällt.
+- **Assistent «Termine und Pendenzen auf dem Gerät»:** Fortschrittsbalken, Gerät und Inhalt als
+  Karten (dieses Gerät vorgewählt), Anzahl der passenden Termine und Pendenzen, Umfang als Auswahl,
+  Abhaken mit Schloss, wenn die Organisation es sperrt oder die Person keine Pendenzen erledigen darf
+  (neu `GET /api/caldav-write-policy`, Recht `meetings.read`), «Später fertigstellen» bis zum ersten
+  Abruf und danach eine Abschlussseite, was jetzt auf dem Gerät steht. Auf dem Smartphone als ganzer
+  Bildschirm.
+- **Öffentliche Website im Design «Landing Page v3».** Kürzere Startseite: neuer Hero («Von der
+  Sitzung zum fertigen Protokoll»), Hinweis auf den Claude-Zugriff (nur wenn buchbar), Faktenleiste,
+  Abschnitt «Warum hocX», Preise weiter oben, Produkt-Tour mit sechs Reitern (Abgabebox und
+  Echtheitsprüfung jetzt als Reiter), neuer Abschnitt «Im Alltag» (Termine und Pendenzen im Kalender,
+  Kasse & Bussen, Claude), «Und vieles mehr, in jedem Abo», kürzere Fragen. Die Kundenleiste «Im
+  Einsatz bei» bleibt. Die Liste «Neu in hocX» steht nur noch auf der Seite «Neuigkeiten». Abschnitte
+  und Punkte zu buchbaren Funktionen erscheinen wie bisher nur, wenn der Preiskatalog sie enthält.
+- **«Beigezogene Dienstleister»** heisst die öffentliche Liste der Unterauftragsbearbeiter jetzt auf
+  der Website (Seitentitel, Links, Verweis in Datenschutzerklärung und Nutzungsbedingungen; Inhalt der
+  Rechtstexte unverändert; en/fr/it entsprechend).
+- **Anmeldung im neuen Design.** Anmelden, zweiter Schritt (Passkey, Code aus der App, Code per
+  E-Mail, Methode wählen), «Konto absichern» mit Aufschub, Authenticator-App verbinden, «Passwort
+  vergessen» und neues Passwort sind neu gestaltet: auf dem Computer eine ruhige Karte, auf dem Handy
+  der ganze Bildschirm mit dem Hauptknopf unten im Daumenbereich. Codes gehen in ein einziges Feld
+  (Einfügen und automatisches Ausfüllen aus Mail oder App), das Passwort lässt sich anzeigen, auf dem
+  Handy öffnet ein Knopf die Authenticator-App direkt. Abläufe und Sicherheitsregeln sind unverändert.
+- **«Beigezogene Dienstleister» auch in der App.** Popup, E-Mail, Benachrichtigung, Einstellungen,
+  Adminportal (Rechtliches, Systemstatus, Mail-Protokoll) und Admin-Suche sagen «Beigezogene
+  Dienstleister» (en Engaged service providers, fr Prestataires mandatés, it Fornitori incaricati);
+  im Rechtstext und im AVV bleibt der Rechtsbegriff.
+- **«Organisation» statt «Verein».** App, Adminportal, Mails, Dokumenttexte, Website und
+  Benutzerdoku sagen «Organisation» (en organisation, fr organisation, it organizzazione); die
+  Jahreszyklus-Vorlagen heissen «Scharjahr (Jugendverband)» und «Geschäftsjahr». Rechtstexte bleiben
+  bis zur fachlichen Prüfung unverändert. Neu prüft `scripts/check-terminology.py` (Liste
+  `i18n/terminology.json`) in CI und Pre-Commit, dass der alte Begriff nicht zurückkommt.
+- **Landingpage:** Der Hinweis im Hero nennt wieder automatisch die Neuheit der letzten veröffentlichten
+  Version (website/content), die Fragen «Zählen alle Mitglieder zum Benutzerlimit?» und «Wie schützt
+  hocX Fotos von Kindern?» sind zurück.
+
+### Sicherheit
+
+- Excel-Dateien werden nie gespeichert und nur in einem eigenen Kindprozess gelesen (openpyxl `read_only`, nur Werte; bereinigte Umgebung, Speicher-, CPU- und Zeitlimit, keine Dateischreibrechte). Vorab prüft hocX Magic-Bytes (ZIP), Grösse (5 MB) und das ZIP-Verzeichnis gegen ZIP-Bomben; höchstens 2000 Datenzeilen, 50 Spalten und 20 Tabellenblätter. Der Termin-Import hat damit neu ebenfalls eine Grössengrenze von 5 MB.
+
+### Behoben
+
+- Adminportal › Sicherheit › Vorfälle: Ein Klick auf einen Vorfall öffnet das Detail jetzt sichtbar. Bisher lag es bei Fensterbreiten um 1280–1440 px rechts neben der Liste ausserhalb des Bildes, und nur die Vorfall-Nummer war anklickbar. Die ganze Zeile öffnet das Detail, der Fokus springt hinein (Escape schliesst und führt zurück zur Zeile); bei wenig Platz steht das Detail über der Liste, breit als mitlaufende Spalte. «Übernehmen» und neu «Abschliessen» stehen oben im Detail (Bestätigung weiterhin per Passkey); der Schliessen-Knopf des Detail heisst «Detail schliessen», um ihn vom Abschliessen des Vorfalls zu unterscheiden.
+
 ## [1.10.2] - 2026-12-02
 
 ### Wichtig beim Update

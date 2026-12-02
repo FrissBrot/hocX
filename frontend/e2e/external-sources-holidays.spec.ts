@@ -135,11 +135,14 @@ for (const width of [1440, 390]) {
       await expect(show).toBeChecked();
     }
 
-    // Kalender-Abo: Schalter vorhanden (Standard aus)
-    await page.goto(CONNECTIONS_PATH);
-    await page.waitForLoadState("networkidle");
-    const eventsRow = await openFeedRow(page, "events");
-    await expect(eventsRow.getByRole("switch", { name: "Ferien & Feiertage mitliefern" })).not.toBeChecked();
+    // Kalender-Abo: Schalter vorhanden (Standard aus). Auf dem Smartphone ist das Kalender-Abo seit
+    // 1.11 ein eigener Assistent (profile-mobile.spec.ts), dort ohne diese Zeile
+    if (width > 600) {
+      await page.goto(CONNECTIONS_PATH);
+      await page.waitForLoadState("networkidle");
+      const eventsRow = await openFeedRow(page, "events");
+      await expect(eventsRow.getByRole("switch", { name: "Ferien & Feiertage mitliefern" })).not.toBeChecked();
+    }
 
     // Trennen und Termine löschen
     await page.goto("/tenant-settings/external-sources");

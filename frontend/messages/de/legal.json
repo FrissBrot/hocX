@@ -10,8 +10,8 @@
     "backToTop": "Nach oben",
     "privacy": "Datenschutzerklärung",
     "terms": "Nutzungsbedingungen",
-    "subprocessors": "Unterauftragsbearbeiter",
-    "subprocessorsLink": "Aktuelle Liste der Unterauftragsbearbeiter (Anbieter, Zweck, Staat, Datenkategorien)"
+    "subprocessors": "Beigezogene Dienstleister",
+    "subprocessorsLink": "Aktuelle Liste der beigezogenen Dienstleister (Anbieter, Zweck, Staat, Datenkategorien)"
   },
   "privacy": {
     "meta": {
@@ -34,7 +34,7 @@
           "platform": "Daten für den Betrieb der Plattform selbst (Anmeldung und Sicherheit der Benutzerkonten, Konten der Plattform-Administration, Abrechnung der Abos) und die Daten beim Besuch dieser Website: Hier ist hocX project selbst verantwortlich."
         },
         "p2": "Möchten Sie als Mitglied eines Vereins Auskunft über Ihre Daten oder deren Löschung, wenden Sie sich bitte zuerst an Ihren Verein. Erreicht uns eine solche Anfrage, leiten wir sie an den Verein weiter und unterstützen ihn bei der Beantwortung.",
-        "p3": "Die Einzelheiten der Auftragsbearbeitung regelt der Vertrag mit dem Verein. Den Auftragsbearbeitungsvertrag (AVV) finden Vereine in hocX unter Einstellungen › Datenschutz, sobald er veröffentlicht ist; dort nimmt ihn der Verein an. Die beigezogenen Dienstleister stehen auf der Seite «Unterauftragsbearbeiter»."
+        "p3": "Die Einzelheiten der Auftragsbearbeitung regelt der Vertrag mit dem Verein. Den Auftragsbearbeitungsvertrag (AVV) finden Vereine in hocX unter Einstellungen › Datenschutz, sobald er veröffentlicht ist; dort nimmt ihn der Verein an. Die beigezogenen Dienstleister stehen auf der Seite «Beigezogene Dienstleister»."
       },
       "website": {
         "title": "Besuch dieser Website",
@@ -127,7 +127,7 @@
           "masking": "Namen von Personen des Vereins werden standardmässig durch Platzhalter wie «Person 1» ersetzt; der Verein kann das erzwingen. In Freitexten werden nur bekannte Namen ersetzt.",
           "control": "Mengenlimits je Verbindung, Widerruf jederzeit durch das Mitglied und den Verein, Hinweis-E-Mails bei neuen oder erweiterten Verbindungen."
         },
-        "p3": "Wir protokollieren jeden Abruf ohne Inhalte, Suchbegriffe und IP-Adresse (Zeitpunkt, Werkzeug, Bereich, Ergebnis sowie Anzahl und Kennungen der abgerufenen Objekte). Das Mitglied sieht sein Protokoll vollständig, der Verein ohne Objektkennungen. Zugangsschlüssel speichern wir nur als Hash.",
+        "p3": "Wir protokollieren jeden Abruf ohne Inhalte, Suchbegriffe und IP-Adresse (Zeitpunkt, Werkzeug, Bereich, Ergebnis sowie Anzahl und Kennungen der abgerufenen Objekte). Das Mitglied sieht sein Protokoll vollständig, der Verein ohne Objektkennungen. Zugangsschlüssel speichern wir nur als Hash. Originaldateien von Fotos (nur wenn Verein und Verbindung Originale erlauben) holt Claude über einen Download-Link, der höchstens 10 Minuten und nur für einen Abruf gilt; die Datei bleibt unverändert, Standort, Seriennummer, Kamera und Besitzer werden entfernt. Ausgabe, Abruf und Verfall eines solchen Links stehen ebenfalls im Protokoll.",
         "p4": "Die Zugangsschlüssel einer Verbindung gelten jeweils höchstens 30 Minuten und werden danach erneuert. Die Daten, die Claude abruft, gehen an Anthropic in den USA. Ob dort ein dem Schweizer bzw. europäischen Recht gleichwertiges Schutzniveau besteht, richtet sich nach den Vereinbarungen zwischen dem Mitglied und Anthropic sowie nach den jeweils anwendbaren Regeln für die Bekanntgabe ins Ausland. Der Verein entscheidet als Verantwortlicher, ob er die Funktion für seine Daten freischaltet.",
         "p5": "Widerruf: Ein Mitglied beendet eine Verbindung jederzeit unter Mein Profil › Verbindungen; der Verein beendet einzelne Verbindungen oder den ganzen Zugriff unter Einstellungen › Claude-Zugriff. Danach ist kein weiterer Abruf möglich. Die Verbindung sollte zusätzlich im eigenen Claude-Konto entfernt werden. Was Claude bereits abgerufen hat, liegt bei Anthropic und richtet sich nach deren Bedingungen."
       },
@@ -236,7 +236,7 @@
       },
       "data-protection": {
         "title": "Datenschutz",
-        "p1": "Wie wir Personendaten bearbeiten, beschreibt die Datenschutzerklärung. Für die Daten eines Vereins ist der Verein verantwortlich; hocX project bearbeitet sie als Auftragsbearbeiter nach seinen Weisungen. Den Auftragsbearbeitungsvertrag (AVV) nimmt der Verein in hocX unter Einstellungen › Datenschutz an, sobald er veröffentlicht ist. Die Unterauftragsbearbeiter stehen auf der Seite «Unterauftragsbearbeiter»."
+        "p1": "Wie wir Personendaten bearbeiten, beschreibt die Datenschutzerklärung. Für die Daten eines Vereins ist der Verein verantwortlich; hocX project bearbeitet sie als Auftragsbearbeiter nach seinen Weisungen. Den Auftragsbearbeitungsvertrag (AVV) nimmt der Verein in hocX unter Einstellungen › Datenschutz an, sobald er veröffentlicht ist. Die Unterauftragsbearbeiter stehen auf der Seite «Beigezogene Dienstleister»."
       },
       "availability": {
         "title": "Verfügbarkeit",
@@ -278,10 +278,10 @@
   },
   "subprocessors": {
     "meta": {
-      "title": "Unterauftragsbearbeiter – hocX",
+      "title": "Beigezogene Dienstleister – hocX",
       "description": "Dienstleister, die an der Bearbeitung von Personendaten in hocX beteiligt sind: Anbieter, Zweck, Staat und Datenkategorien."
     },
-    "title": "Unterauftragsbearbeiter",
+    "title": "Beigezogene Dienstleister",
     "lead": "Diese Dienstleister ziehen wir für den Betrieb von hocX bei. Sie bearbeiten Personendaten der Organisationen in unserem Auftrag und nur für den genannten Zweck.",
     "languageNote": "Die Einträge der Liste werden auf Deutsch gepflegt.",
     "columns": {

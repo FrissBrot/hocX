@@ -54,6 +54,8 @@ _PATH_SECRETS = (
     (re.compile(r"^/api/public/share/[^/]+"), "/api/public/share/<token>"),
     # Kurzlebiger Download-Handle des Apple-Profils (services/caldav/profile_download.py)
     (re.compile(r"^/api/public/caldav-profile/d/[^/]+"), "/api/public/caldav-profile/d/<id>"),
+    # Claude-Connector 1.11: einmaliger Download-Link einer Originaldatei (claude_access/downloads.py)
+    (re.compile(r"^/download/[^/]+"), "/download/<token>"),
 )
 
 

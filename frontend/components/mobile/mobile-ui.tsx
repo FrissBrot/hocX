@@ -19,8 +19,11 @@ export function MobilePageHeader({
   searchValue,
   onSearchChange,
   searchPlaceholder,
+  actions,
 }: {
   title: string;
+  /** Weitere Icon-Knöpfe vor der Suche (z. B. Export auf der Terminseite) */
+  actions?: ReactNode;
   searchOpen: boolean;
   onToggleSearch: () => void;
   searchValue: string;
@@ -32,15 +35,18 @@ export function MobilePageHeader({
     <>
       <div className="mobile-page-header">
         <h1 className="mobile-page-title">{title}</h1>
-        <button
-          type="button"
-          className={`mobile-icon-button${searchOpen ? " mobile-icon-button-active" : ""}`}
-          aria-label={t("common.search")}
-          aria-pressed={searchOpen}
-          onClick={onToggleSearch}
-        >
-          <MobileIcon name="search" />
-        </button>
+        <div className="mobile-page-header-actions">
+          {actions}
+          <button
+            type="button"
+            className={`mobile-icon-button${searchOpen ? " mobile-icon-button-active" : ""}`}
+            aria-label={t("common.search")}
+            aria-pressed={searchOpen}
+            onClick={onToggleSearch}
+          >
+            <MobileIcon name="search" />
+          </button>
+        </div>
       </div>
       {searchOpen ? (
         <div className="mobile-page-search">

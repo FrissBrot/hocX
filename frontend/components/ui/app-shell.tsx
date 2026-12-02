@@ -49,6 +49,7 @@ import { useFocusRescue } from "@/lib/a11y/use-focus-rescue";
 import { usePopupEscape } from "@/lib/hooks/use-popup-escape";
 import { useShortcut } from "@/lib/keyboard/use-shortcut";
 import { SkipLink } from "@/components/ui/skip-link";
+import { INBOX_HREF, InboxBell } from "@/components/notifications/inbox-bell";
 import type { GlobalSearchAction } from "@/components/search/global-search";
 
 // Globale Suche (Ctrl+K): erst beim ersten Öffnen laden.
@@ -122,6 +123,7 @@ function AppShellInner({ children, initialSession = null }: { children: ReactNod
   const tSettings = useTranslations("settings");
   const confirm = useConfirm();
   const tCommon = useTranslations("common");
+  const tInbox = useTranslations("inbox");
   const showToast = useToast();
   const isMobile = useIsMobile();
   const viewportEpoch = useViewportEpoch();
@@ -340,12 +342,15 @@ function AppShellInner({ children, initialSession = null }: { children: ReactNod
       }
     }
     // Seiten aus dem Benutzermenue stehen nicht in der Sidebar-Navigation.
+    if (pathname === INBOX_HREF) {
+      return { group: null, label: tInbox("title"), settings: false };
+    }
     const profile = profileSectionFromPath(pathname);
     if (profile) {
       return { group: t("myProfile"), label: t(`profileSections.${profile}`), settings: false };
     }
     return { group: null, label: t("dashboard"), settings: false };
-  }, [navGroups, settingsGroups, pathname, t]);
+  }, [navGroups, settingsGroups, pathname, t, tInbox]);
 
   const profileSection = profileSectionFromPath(pathname);
   const related = useMemo(() => relatedNavLink(navGroups, settingsGroups, pathname), [navGroups, settingsGroups, pathname]);
@@ -618,6 +623,7 @@ function AppShellInner({ children, initialSession = null }: { children: ReactNod
               <span className="global-search-trigger-label">{tCommon("globalSearch")}</span>
               <kbd className="global-search-kbd">{shortcut("K")}</kbd>
             </button>
+            {session?.user ? <InboxBell /> : null}
             <Popover open={avatarMenuOpen} onOpenChange={setAvatarMenuOpen} anchorRef={avatarTriggerRef} align="start">
               <Menu>
                 <div className="menu-header">

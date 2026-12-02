@@ -1,0 +1,216 @@
+{
+  "title": "Notifications",
+  "bell": "Notifications",
+  "bellUnread": "{count, plural, one {Notifications, # non lue} other {Notifications, # non lues}}",
+  "pageDescription": "Ce qui s’est passé pour toi dans ton organisation. Ouvrir une tâche, une amende ou un export marque la notification correspondante comme lue.",
+  "unreadText": "{count, plural, one {# non lue} other {# non lues}}",
+  "allRead": "Tout est lu",
+  "readAll": "Tout marquer lu",
+  "readAllLong": "Tout marquer comme lu",
+  "settings": "Paramètres",
+  "showAll": "Toutes les notifications",
+  "loading": "Chargement …",
+  "loadFailed": "Impossible de charger les notifications.",
+  "saveFailed": "La modification n’a pas pu être enregistrée.",
+  "loadMore": "Charger les plus anciennes",
+  "markRead": "Marquer « {title} » comme lue",
+  "markUnread": "Marquer « {title} » comme non lue",
+  "markReadShort": "Marquer comme lue",
+  "markUnreadShort": "Marquer comme non lue",
+  "markedRead": "Marquée comme lue",
+  "markedUnread": "Marquée comme non lue",
+  "allMarkedRead": "Tout est marqué comme lu",
+  "unreadPrefix": "Non lue :",
+  "unreadSuffix": "non lues",
+  "groupsLabel": "Domaines",
+  "privacyNote": "Toi seul·e vois tes notifications. Elles sont supprimées après 90 jours.",
+  "emptyTitle": "Pas encore de notifications",
+  "emptyText": "Les nouvelles tâches, amendes, remises et les avis concernant ton compte apparaissent ici.",
+  "emptyFilteredTitle": "Aucune notification dans ce domaine",
+  "emptyUnreadTitle": "Tout est lu",
+  "emptyUnreadText": "Tu es à jour.",
+  "filter": {
+    "all": "Toutes",
+    "unread": "Non lues"
+  },
+  "day": {
+    "today": "Aujourd’hui",
+    "yesterday": "Hier",
+    "week": "Cette semaine",
+    "older": "Plus anciennes"
+  },
+  "groups": {
+    "all": "Toutes",
+    "todos": "Tâches",
+    "fines": "Amendes",
+    "submissions": "Remises",
+    "background": "Terminé en arrière-plan",
+    "connections": "Connexions",
+    "security": "Sécurité",
+    "org": "Organisation"
+  },
+  "badge": {
+    "resolved": "Réglé",
+    "overdue": "En retard",
+    "dueSoon": "Bientôt échue"
+  },
+  "action": {
+    "open": "Ouvrir",
+    "todo": "Ouvrir la tâche",
+    "fine": "Voir l’amende",
+    "submission_assignment": "Voir les remises",
+    "export": "Vers l’export",
+    "import_job": "Ouvrir le rapport",
+    "integration": "Reconnecter",
+    "account": "Voir la sécurité",
+    "claude_connection": "Voir la connexion",
+    "dpa": "Voir",
+    "charge": "Facture",
+    "storage": "Voir le stockage",
+    "notice": "Lire"
+  },
+  "detail": {
+    "reference": "Référence : {reference}"
+  },
+  "kinds": {
+    "fallback": {
+      "title": "Nouvelle notification"
+    },
+    "todo_assigned": {
+      "title": "Nouvelle tâche : {title}"
+    },
+    "todo_due_soon": {
+      "title": "Bientôt échue : {title}",
+      "sub": "Échéance le {due}."
+    },
+    "todo_overdue": {
+      "title": "En retard : {title}",
+      "sub": "Était échue le {due}."
+    },
+    "todo_submission_done": {
+      "title": "{count, plural, one {Nouvelle remise pour {title}} other {# nouvelles remises pour {title}}}",
+      "sub": "La tâche est ainsi terminée."
+    },
+    "fine_upcoming": {
+      "title": "Amende imminente : {title}",
+      "sub": "Échéance le {due}. Ensuite, une amende s’applique."
+    },
+    "fine_issued": {
+      "title": "Nouvelle amende : {currency} {amount}",
+      "sub": "{title}"
+    },
+    "submission_withdrawn": {
+      "title": "{count, plural, one {Remise retirée : {title}} other {# remises retirées : {title}}}",
+      "sub": "Retirée via le lien personnel."
+    },
+    "export_ready": {
+      "title": "L’export des données est prêt",
+      "sub": "Prêt à être téléchargé sous Paramètres › Protection des données."
+    },
+    "export_failed": {
+      "title": "L’export des données a échoué",
+      "sub": "Tu peux le relancer sous Paramètres › Protection des données."
+    },
+    "cloud_import_done": {
+      "title": "Import terminé",
+      "sub": "Le rapport montre ce qui a été repris."
+    },
+    "cloud_import_failed": {
+      "title": "Import interrompu",
+      "sub": "Le rapport montre ce qui a déjà été repris."
+    },
+    "cloud_import_needs_reauth": {
+      "title": "L’import attend une nouvelle connexion",
+      "sub": "Reconnecte-toi au service cloud pour que l’import continue."
+    },
+    "integration_paused": {
+      "title": "Connexion en pause : {title}",
+      "sub": "La connexion ne fonctionne plus. Les rendez-vous ne sont plus repris."
+    },
+    "security_login_new_device": {
+      "title": "Connexion depuis un nouvel appareil",
+      "sub": "Si ce n’était pas toi, déconnecte l’appareil et change ton mot de passe."
+    },
+    "security_mfa_not_completed": {
+      "title": "Plusieurs codes erronés sur un appareil inconnu",
+      "sub": "Ton mot de passe était correct, le deuxième facteur a bloqué la connexion."
+    },
+    "security_login_suspicious": {
+      "title": "Connexion inhabituelle",
+      "sub": "Vérifie tes appareils connectés."
+    },
+    "security_failed_attempts": {
+      "title": "Plusieurs tentatives de connexion échouées",
+      "sub": "Vérifie tes appareils connectés."
+    },
+    "security_login_after_lockout": {
+      "title": "Connexion après un blocage",
+      "sub": "Vérifie tes appareils connectés."
+    },
+    "security_password_breached": {
+      "title": "Mot de passe trouvé dans une fuite de données",
+      "sub": "Change ton mot de passe."
+    },
+    "security_password_changed": {
+      "title": "Mot de passe modifié",
+      "sub": "Si ce n’était pas toi, change ton mot de passe immédiatement."
+    },
+    "security_mfa_added": {
+      "title": "Deuxième facteur ajouté"
+    },
+    "security_mfa_removed": {
+      "title": "Deuxième facteur supprimé"
+    },
+    "security_email_change_requested": {
+      "title": "Nouvelle adresse de connexion demandée",
+      "sub": "Elle ne s’applique qu’après confirmation par lien."
+    },
+    "security_email_changed": {
+      "title": "Adresse de connexion modifiée"
+    },
+    "security_incident_notice": {
+      "title": "Avis de sécurité pour ton organisation"
+    },
+    "platform_subprocessors_changed": {
+      "title": "Liste des prestataires mandatés modifiée"
+    },
+    "platform_dpa_published": {
+      "title": "Nouvelle version du contrat de sous-traitance à accepter",
+      "sub": "Version {version}"
+    },
+    "platform_privacy_breach": {
+      "title": "Annonce d’une violation de la sécurité des données"
+    },
+    "platform_announcement": {
+      "title": "Message de l’exploitant",
+      "sub": "Message de l’exploitant"
+    },
+    "platform_charge_reminder": {
+      "title": "{level, select, 1 {Facture ouverte} other {Facture en retard}}",
+      "sub": "Ouvert : CHF {amount}"
+    },
+    "claude_connection_created": {
+      "title": "Nouvelle connexion Claude : {title}"
+    },
+    "claude_connection_widened": {
+      "title": "Connexion Claude étendue : {title}"
+    },
+    "claude_connection_revoked": {
+      "title": "Connexion Claude terminée : {title}"
+    },
+    "claude_connection_expiring": {
+      "title": "La connexion Claude expire bientôt : {title}"
+    },
+    "claude_daily_limit": {
+      "title": "Limite journalière atteinte : {title}",
+      "sub": "Une connexion Claude a atteint sa limite journalière."
+    },
+    "storage_threshold": {
+      "title": "Stockage utilisé à {percent} %",
+      "sub": "Vérifie ce qui prend beaucoup de place ou étends l’abonnement."
+    },
+    "setup_reminder": {
+      "title": "Configuration pas encore terminée"
+    }
+  }
+}

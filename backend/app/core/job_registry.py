@@ -82,6 +82,9 @@ JOB_DEFINITIONS: tuple[JobDefinition, ...] = (
     # Feiertage/Schulferien (services/connections/holidays/sync.py): prüft stündlich, welche
     # OpenHolidays-Verbindungen fällig sind (Abgleich wöchentlich je Verbindung).
     _loop("holiday_sync", "maintenance", 60, service="job-worker", manual=True),
+    # Mitglieder aus hitobito (services/connections/hitobito/people.py): prüft alle 15 min, welche
+    # Verbindungen fällig sind (Abgleich je Verbindung 6-24 h, Standard täglich).
+    _loop("hitobito_sync", "maintenance", 15, service="job-worker", manual=True),
     _loop("retention_proposals", "cleanup", 24 * 60),
     _loop("notification_dispatch", "maintenance", 1, max_silence_seconds=30 * 60, service="job-worker", manual=True),
     _loop("todo_reminders", "maintenance", 30, service="job-worker"),
@@ -136,6 +139,9 @@ JOB_DEFINITIONS: tuple[JobDefinition, ...] = (
     _loop("security_incident_retention", "cleanup", 24 * 60),
     # Verzeichnis der Datenschutzverletzungen: abgeschlossene Einträge nach 5 Jahren löschen (täglich)
     _loop("privacy_breach_retention", "cleanup", 24 * 60),
+    # Benachrichtigungen in der App: nach 90 Tagen löschen, offene Einträge zu erledigten/gelöschten
+    # Subjekten als erledigt markieren (stündlich, app/notifications/inbox.py)
+    _loop("inbox_maintenance", "cleanup", 60, service="job-worker"),
     # Änderungsverlauf der Protokolle nach 365 Tagen löschen (täglich, Collaboration 1.7)
     _loop("protocol_change_log_cleanup", "cleanup", 24 * 60),
     # Claude-Zugriff: abgelaufene Verbindungen beenden, Tokens, Protokoll (90 T) und beendete
@@ -145,6 +151,8 @@ JOB_DEFINITIONS: tuple[JobDefinition, ...] = (
     _loop("password_breach_recheck", "maintenance", 24 * 60),
     # Kennzahlen-Rollup (Dashboard/Analysen): tickt stündlich, rechnet nur fehlende Tage.
     _loop("metrics_rollup", "maintenance", 60, service="job-worker", manual=True),
+    # Speichermessung je Mandant und Kategorie (1.11): tickt stündlich, misst einmal je Tag.
+    _loop("storage_usage_sample", "storage", 60, service="job-worker", manual=True),
     # Länder-Geolocation (Signal «neues Land»): prüft täglich, lädt die DB-IP-Datei nur, wenn eine
     # neuere Monatsausgabe da ist (also etwa monatlich). Ein paar Tage Ausfall sind harmlos.
     _loop("geoip_update", "maintenance", 24 * 60, max_silence_seconds=4 * 24 * 60 * 60, service="job-worker", manual=True),

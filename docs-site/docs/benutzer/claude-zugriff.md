@@ -1,13 +1,13 @@
 # Claude-Zugriff
 
 Mit dem Claude-Zugriff gibst du deinem **persönlichen Claude** (claude.ai oder die Claude-App)
-ausgewählte Vereinsdaten zum **Lesen** frei. Claude kann in hocX nichts ändern, nichts löschen
+ausgewählte Daten der Organisation zum **Lesen** frei. Claude kann in hocX nichts ändern, nichts löschen
 und sieht nie Finanzen, Bussen oder Entwürfe. Die Funktion ist ein eigenes Abo-Feature und
 standardmässig überall ausgeschaltet.
 
 !!! warning "Daten gehen an Anthropic (USA)"
     Was du freigibst, liest dein Claude-Konto bei Anthropic. hocX hat keinen Einfluss darauf, was
-    dort damit geschieht. Gib nur frei, was du für deine Vereinsarbeit brauchst.
+    dort damit geschieht. Gib nur frei, was du für deine Arbeit in der Organisation brauchst.
 
 ## Für Administratoren: freischalten
 
@@ -18,9 +18,9 @@ Einstellungen sammelt eine Leiste unten (*Speichern* / *Verwerfen*); Ausschalten
 
 | Einstellung | Bedeutung |
 |---|---|
-| Claude-Zugriff erlauben | Hauptschalter des Vereins. Beim Einschalten bestätigst du den Hinweis zur Datenweitergabe. |
+| Claude-Zugriff erlauben | Hauptschalter der Organisation. Beim Einschalten bestätigst du den Hinweis zur Datenweitergabe. |
 | Was Claude lesen darf | Obergrenze je Bereich: welche Bereiche Mitglieder überhaupt freigeben können: Protokolle, Fotos, Pendenzen, Termine, Dateien, Abgaben. Alles ist zuerst aus. |
-| Originale erlauben | Fotos in voller Auflösung, ohne Standort, Seriennummer und Besitzer. Mitglieder schalten es je Verbindung zusätzlich ein. |
+| Originale erlauben | Fotos in voller Auflösung, ohne Standort, Seriennummer und Besitzer – zum Ansehen und als unveränderte Originaldatei per Download-Link (siehe [Originale](#originale)). Mitglieder schalten es je Verbindung zusätzlich ein. |
 | Längste Laufzeit | Höchstens 365 Tage; neue Verbindungen laufen standardmässig 90 Tage. |
 | Namen immer ausblenden | Mitglieder können die Namensmaskierung nicht abwählen. |
 | Wer darf verbinden? | *Nur ausgewählte Mitglieder* (empfohlen, Standard) oder *Alle mit passender Rolle*. Eine Sperre gilt immer. |
@@ -33,7 +33,7 @@ beendet eine Verbindung sofort. Jede Verbindung erscheint auch unter *Zugangslin
 
 Fotos können Kinder und Jugendliche zeigen. Erlaube Fotos nur, wenn die Einverständnisse
 geklärt sind, und empfiehl den Mitgliedern, einzelne Alben zu wählen. Abgaben enthalten
-Einreichungen von Personen ausserhalb des Vereins; Mitglieder können sie nur einzeln freigeben.
+Einreichungen von Personen ausserhalb der Organisation; Mitglieder können sie nur einzeln freigeben.
 
 Erreicht eine Verbindung ein **Tageslimit**, bekommen die Admins einmal pro Tag eine E-Mail
 (abschaltbar im Profil unter *Benachrichtigungen › Claude-Zugriff (Verwaltung)*). Meist steckt
@@ -44,7 +44,7 @@ eine grössere Auswertung dahinter; bei ungewöhnlich vielen Abrufen das Zugriff
 Unter *Mein Profil › Verbindungen*, Block *Claude* (noch ohne Verbindung: *Einrichten*):
 
 1. *Claude verbinden* wählen und der Verbindung einen Namen und eine Laufzeit geben.
-2. Bereiche wählen (nur, was der Verein erlaubt).
+2. Bereiche wählen (nur, was die Organisation erlaubt).
 3. Filter setzen:
     - **Protokolle:** immer nur abgeschlossene; Vorlagen und Zeitraum wählbar.
       *Personennamen ausblenden* ist standardmässig an. Strukturierte Namen (Anwesenheit,
@@ -56,10 +56,17 @@ Unter *Mein Profil › Verbindungen*, Block *Claude* (noch ohne Verbindung: *Ein
       Tag-Filter von Claude mit Namensmaskierung nicht verfügbar; die Tags der Verbindung gelten weiter.
     - **Fotos:** Alben und/oder einzelne Fotos; Quelle, Tags und Zeitraum grenzen weiter ein.
       Claude bekommt verkleinerte Bilder (1024 px) ohne Standort und Kamera. Originale nur mit
-      eigenem Schalter. Fotos aus Cloud-Importen (Google, Microsoft, Dropbox, WebDAV) sind
-      standardmässig blockiert; Importe aus Microsoft, Dropbox und WebDAV lassen sich mit dem Schalter
-      «Cloud-Importe (Microsoft, Dropbox, WebDAV) freigeben» ausdrücklich freigeben (seit 1.10.2, gilt als
-      Erweitern). Importe aus Google Drive und Google Fotos sind nie dabei.
+      eigenem Schalter (siehe [Originale](#originale)). Fotos aus Cloud-Importen (Google, Microsoft,
+      Dropbox, WebDAV) sind standardmässig blockiert; Importe aus Microsoft, Dropbox und WebDAV lassen
+      sich mit dem Schalter «Cloud-Importe (Microsoft, Dropbox, WebDAV) freigeben» ausdrücklich
+      freigeben (seit 1.10.2, gilt als Erweitern). Importe aus Google Drive und Google Fotos sind nie
+      dabei. Ist ein Foto mit einem Termin verknüpft (beim Hochladen
+      gewählt, per Aufnahmedatum zugeordnet, Abgabe zu einem Termin oder Protokoll zum Termin),
+      bekommt Claude den Termin mit (Titel, Datum) und kann Fotos nach Termin suchen, z. B.
+      «Fotos vom Schneetag». Das gibt keine weiteren Fotos frei und setzt den Bereich Termine
+      nicht voraus. Termin-Angaben sieht Claude nur, wenn du Termine lesen darfst und die Organisation
+      Termine für Claude erlaubt; enthält die Verbindung den Bereich Termine, nur die dort
+      freigegebenen Termine.
     - **Pendenzen:** standardmässig nur offene; wahlweise nur eigene und nach Tags. Bussen und
       Pendenzen aus Protokoll-Entwürfen sind nie dabei.
     - **Termine:** Zeitraum und Termin-Tags. Personenlisten (Leitung, Teilnehmende) gehen nie an
@@ -68,7 +75,7 @@ Unter *Mein Profil › Verbindungen*, Block *Claude* (noch ohne Verbindung: *Ein
       Dokumente, nie die Originaldatei; Protokoll-PDFs sind nie dabei. Dateien aus Cloud-Importen sind
       standardmässig blockiert, Freigabe wie bei den Fotos.
     - **Abgaben:** nur einzeln gewählte Abgaben (es gibt kein «alle»). Fotos verkleinert,
-      Dokumente als Text. Die Inhalte stammen oft von Personen ausserhalb des Vereins.
+      Dokumente als Text. Die Inhalte stammen oft von Personen ausserhalb der Organisation.
     - In allen Bereichen mit Texten ist *Personennamen ausblenden* standardmässig an.
 4. In der Zusammenfassung zeigt die Vorschau, *was Claude sehen würde*. Hinweis lesen,
    bestätigen, Anmeldung bestätigen.
@@ -85,3 +92,25 @@ In Team- und Enterprise-Konten von Claude fügt ein Owner den Connector hinzu.
 Du bekommst eine E-Mail, wenn in deinem Konto eine Verbindung angelegt oder erweitert wird, wenn
 die Verwaltung sie widerruft (oder hocX sie aus Sicherheitsgründen beendet) und 7 Tage vor dem
 Ablauf. Deine Verbindungen und dein Zugriffsprotokoll sind auch im Export deiner Daten enthalten.
+
+## Originale {#originale}
+
+Erlauben Organisation und Verbindung Originale, hat Claude zwei zusätzliche Werkzeuge:
+
+| Werkzeug | Wofür | Was Claude bekommt |
+|---|---|---|
+| *Foto in voller Qualität* | Ansehen, Bildbeschreibung in hoher Qualität | Das Bild direkt, höchstens ca. 5 MB und 8000 px; grössere Fotos werden dafür verkleinert bzw. neu kodiert. |
+| *Originaldatei herunterladen* | Layout, Druck, Weiterverarbeitung | Einen Download-Link zur **unveränderten** Datei (Pixel und Kodierung wie hochgeladen, bis 100 MB) plus Dateiname, Format, Grösse und Pixelmasse. |
+
+In beiden Fällen fehlen Standort, Seriennummer, Kamera und Besitzer; bei der Originaldatei werden
+nur diese Angaben entfernt, das Bild selbst wird nicht neu gespeichert. Unterstützt sind JPEG, PNG
+und WebP; andere Formate (z. B. HEIC aus der Abgabebox) lassen sich nicht unverändert bereinigen
+und gibt es nur über *Foto in voller Qualität*.
+Es gelten dieselben Freigaben wie beim Ansehen: Fotos aus blockierten Cloud-Importen und aus Google
+Drive oder Google Fotos gibt es weder in voller Qualität noch als Download-Link.
+
+Der Download-Link gilt **10 Minuten** und **nur einmal**; Claude lädt ihn ohne Anmeldung (z. B. in
+seiner Code-Umgebung). Jeder ausgegebene Link zählt zum Tageslimit für Originale; läuft er
+ungenutzt ab, wird er zurückgebucht. Im Zugriffsprotokoll stehen Ausgabe, Download und Verfall.
+Offene Links erscheinen unter *Zugangslinks*; ein Widerruf der Verbindung macht sie sofort
+wertlos.

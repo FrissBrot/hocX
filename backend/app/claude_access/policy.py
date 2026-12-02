@@ -109,7 +109,14 @@ def resolve(db: Session, access_token: str | None, *, now: datetime | None = Non
     row = tokens.find(db, access_token, "access")
     if row is None or row.expires_at <= now:
         return None
-    connection = db.get(ClaudeConnection, row.connection_id)
+    return resolve_connection(db, row.connection_id, now=now)
+
+
+def resolve_connection(db: Session, connection_id: int, *, now: datetime | None = None) -> Principal | None:
+    """Schritte 2-8 ohne Zugriffs-Token: für Download-Links (1.11), die an eine Verbindung gebunden
+    sind. Gleiche Prüfungen wie bei jedem Werkzeugaufruf; ``None`` = Verbindung/Konto nicht gültig."""
+    now = now or datetime.now(UTC)
+    connection = db.get(ClaudeConnection, connection_id)
     if connection is None or connection.status != "active" or connection.expires_at <= now:
         return None
     if not settings.claude_resource_url or connection.resource != settings.claude_resource_url:

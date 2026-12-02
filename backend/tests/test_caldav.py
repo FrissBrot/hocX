@@ -772,3 +772,21 @@ def test_restore_replays_calendar_feed_token_and_delete(db):
     db.flush()
     assert erasure_journal.apply(db, entries)["applied"] == 1
     assert db.scalar(select(CalendarFeed).where(CalendarFeed.public_id == public_id)) is None
+
+
+def test_write_policy_for_wizard(db):
+    """Assistent «Optionen»: Abhaken erlaubt, vom Verein gesperrt oder ohne eigene Berechtigung (1.11)."""
+    tenant = make_tenant(db)
+    app_user, user = _user(db, tenant.id, role="admin")
+    admin = make_current_user(tenant.id, role="admin", user_id=app_user.id)
+    assert routes.get_caldav_write_policy(db, user).write_policy == "allowed"
+    viewer = make_current_user(tenant.id, role="reader", user_id=app_user.id, permissions=frozenset({"meetings.read"}))
+    assert routes.get_caldav_write_policy(db, viewer).write_policy == "no_permission"
+    routes.update_caldav_settings(CalDavTenantSettings(write_allowed=False), db, admin)
+    # Vereinssperre geht vor: auch wer abhaken dürfte, sieht «gesperrt»
+    assert routes.get_caldav_write_policy(db, user).write_policy == "blocked"
+    assert routes.get_caldav_write_policy(db, viewer).write_policy == "blocked"
+    nobody = make_current_user(tenant.id, role="reader", user_id=app_user.id, permissions=frozenset())
+    with pytest.raises(Exception) as exc:
+        routes.get_caldav_write_policy(db, nobody)
+    assert getattr(exc.value, "status_code", None) == 403

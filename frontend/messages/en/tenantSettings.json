@@ -510,7 +510,8 @@
       "claude_connection": "Claude",
       "caldav_connection": "Devices (calendar)",
       "account_email_change": "Login email",
-      "account_login_confirm": "Login"
+      "account_login_confirm": "Login",
+      "claude_original_link": "Claude original"
     },
     "reason": {
       "share_files": "Public link to {count, plural, one {# file} other {# files}}",
@@ -527,7 +528,8 @@
       "claude_connection": "Claude connection “{name}” of {person} (read-only: {areas}){status, select, pending { – not connected yet} other {{hasClient, select, yes { – connected to {client}} other {}}}}",
       "caldav_connection": "{events, select, 1 {Events (read only)} other {}}{events, select, 1 {{todos, select, 1 { and } other {}}} other {}}{todos, select, 1 {{events, select, 1 {tasks} other {Tasks}} ({scope, select, all {all visible} other {own}}{tags, select, 0 {} other {, with tag filter}}; {write, select, 1 {checking off allowed} other {read only}})} other {}} on the device “{device}” of {person}",
       "account_email_change": "Link to confirm the new login email of {person}{sent, select, 0 { (being sent)} other {}}",
-      "account_login_confirm": "Link to confirm the login of {person}{sent, select, 0 { (being sent)} other {}}"
+      "account_login_confirm": "Link to confirm the login of {person}{sent, select, 0 { (being sent)} other {}}",
+      "claude_original_link": "One-time download link for “{file}” (Claude connection “{connection}” of {person})"
     },
     "expiry": {
       "date": "until {date}",
@@ -590,7 +592,8 @@
   "abo": {
     "tabs": {
       "subscription": "Subscription & usage",
-      "invoices": "Invoices"
+      "invoices": "Invoices",
+      "storage": "Storage"
     },
     "totalPerMonth": "Total per month",
     "totalPerYear": "Total per year",
@@ -725,7 +728,8 @@
     "intro": "Services from which hocX regularly fetches activities and events.",
     "sections": {
       "activities": "Activities for photos",
-      "events": "Events"
+      "events": "Events",
+      "members": "Members"
     },
     "table": {
       "connection": "Connection",
@@ -942,6 +946,12 @@
         "mark": "HS",
         "brings": "Public holidays and school holidays of your region as events – kept up to date automatically.",
         "auth": "Public data, no login"
+      },
+      "hitobito": {
+        "name": "Members from hitobito",
+        "mark": "Hi",
+        "brings": "Members from MiData, jubla.db or cevi.db with name, email and joining/leaving dates – kept in sync.",
+        "auth": "API key of your group or unit"
       }
     },
     "syncWithLogin": "Sign in and sync",
@@ -1012,7 +1022,8 @@
       },
       "kind": {
         "activities": "Activities",
-        "events": "Events"
+        "events": "Events",
+        "members": "Members"
       },
       "summary": {
         "title": "Summary",
@@ -1048,7 +1059,7 @@
       "keptToast": "{count, plural, one {# manually changed event was left unchanged.} other {# manually changed events were left unchanged.}}",
       "country": "Country",
       "loading": "Loading …",
-      "suggested": "Suggested from the club's photo locations.",
+      "suggested": "Suggested from the organisation's photo locations.",
       "regions": "Cantons / regions",
       "regionsNone": "Nationwide holidays only",
       "regionsHelp": "Several possible. Identical days are merged, otherwise the region is shown in brackets.",
@@ -1136,9 +1147,312 @@
         "server_error": "The OpenHolidays API reports an error. hocX will try again later.",
         "sync_running": "A sync is running. Please wait a moment.",
         "throttled": "Too many requests to the OpenHolidays API. Please try again later.",
-        "too_many_connections": "At most five holiday connections per club.",
+        "too_many_connections": "At most five holiday connections per organisation.",
         "too_many_records": "Too many entries for this selection.",
         "creator_no_permission": "The person who set this up no longer has the «Manage external sources» permission. «Sync now» takes over the connection."
+      }
+    },
+    "hitobito": {
+      "connectedToast": "Members connected – {count, plural, one {# person} other {# people}} imported or linked.",
+      "factPeopleValue": "{count, plural, one {# person} other {# people}}",
+      "enterToken": "Enter a new key",
+      "modeToken": "API key saved",
+      "factInstance": "Database",
+      "factLayer": "Level",
+      "factPeople": "Linked people",
+      "factOpen": "Open decisions",
+      "factIgnored": "Ignored people",
+      "openTitle": "Open decisions",
+      "openText": "{count, plural, one {# decision is waiting} other {# decisions are waiting}} for you (conflicts, leavers with a login, uncertain matches).",
+      "openNone": "No open decisions.",
+      "openButton": "Open decisions",
+      "drawerNote": "hocX only reads: names, e-mail, and joining and leaving dates. Date of birth, address, phone and any other details are never imported.",
+      "instances": {
+        "midata": {
+          "name": "Pfadi (MiData)"
+        },
+        "jubla": {
+          "name": "Jubla (jubla.db)"
+        },
+        "cevi": {
+          "name": "Cevi (cevi.db)"
+        },
+        "other": {
+          "name": "Other instance ({host})"
+        }
+      },
+      "loadError": "The data could not be loaded.",
+      "genericError": "That didn't work. Please try again.",
+      "disabled": "The hitobito connection is switched off on this server.",
+      "form": {
+        "instance": "Your association's database",
+        "token": "API key",
+        "tokenHelp": "You only enter the key here. hocX stores it encrypted and never shows it again.",
+        "consentLegend": "Consent",
+        "consent": "I am authorised to use this data for the organisation in hocX.",
+        "consentHint": "The organisation remains responsible for the data. hocX only reads and never writes back to hitobito.",
+        "interval": "Sync",
+        "intervalHours": "every {hours} h",
+        "intervalHelp": "You can also sync at any time with «Sync now».",
+        "name": "Name in hocX",
+        "exitRule": "hocX handles leavers automatically. For people with a login or admin rights, hocX asks first. People are never deleted."
+      },
+      "guide": {
+        "jubla": {
+          "title": "How to create the API key in jubla.db",
+          "step1": "Sign in on {host} and open the page of your group (not the region or canton).",
+          "step2": "Click the arrow next to «Edit» and choose «API keys».",
+          "step3": "Click «Add API key».",
+          "step4": "Name: hocX. Permission: «Read access on this level».",
+          "step5": "Tick only «People» and «Groups». Leave everything else empty, including the websites.",
+          "step6": "Save, copy the key that is shown and paste it here.",
+          "who": "Only group leaders, camp leaders and address administrators of the group can see the «API keys» menu item."
+        },
+        "generic": {
+          "title": "How to create the API key",
+          "step1": "Sign in on {host} and open the page of your unit or local group.",
+          "step2": "Click the arrow next to «Edit» and choose «API keys».",
+          "step3": "Click «Add API key».",
+          "step4": "Name: hocX. Permission: «Read access on this level».",
+          "step5": "Tick only «People» and «Groups». Leave everything else empty.",
+          "step6": "Save, copy the key that is shown and paste it here.",
+          "who": "Only people with full write access on the level can create API keys (e.g. unit leaders or address administrators)."
+        },
+        "validity": "The key stays valid until someone deletes it in the database – even after you leave. If you disconnect, delete it there too."
+      },
+      "wizard": {
+        "title": "Connect members from hitobito",
+        "description": "Import members from MiData, jubla.db or cevi.db and keep them in sync.",
+        "loadGroups": "Load groups",
+        "toPreview": "To preview",
+        "connect": "Connect and import",
+        "finish": "Done",
+        "next": "Next",
+        "close": "Close",
+        "cancel": "Cancel",
+        "back": "Back",
+        "working": "Please wait …",
+        "stepCounter": "Step {step} of {count}",
+        "stepsLabel": "Steps",
+        "stepOf": "Step {step} of {count}:",
+        "steps": {
+          "access": "Access",
+          "selection": "Groups",
+          "preview": "Preview",
+          "sync": "Sync",
+          "result": "Result"
+        },
+        "heading": {
+          "access": "Database and API key",
+          "selection": "Which groups and roles count?",
+          "preview": "Preview and matching",
+          "sync": "Set up sync",
+          "result": "Connected"
+        }
+      },
+      "summary": {
+        "title": "Summary",
+        "instance": "Database",
+        "layer": "Level",
+        "selection": "Selection",
+        "selectionValue": "{groups, plural, one {# group} other {# groups}}, {roles, plural, one {# role} other {# roles}}",
+        "people": "People in hitobito",
+        "peopleValue": "{count, plural, one {# person} other {# people}}",
+        "decisions": "Decisions",
+        "decisionsValue": "{link} to link, {create} new, {later} later, {ignore} to ignore"
+      },
+      "warnings": {
+        "several_layers": "This key sees several levels. Please choose yours – or create the key directly in your group or unit with «Read access on this level».",
+        "not_club_layer": "This key doesn't belong to a group or unit. Children and external people are then often not visible – better create it in your group.",
+        "many_roles": "The key sees a very large number of roles. Does it perhaps see more than your group or unit?"
+      },
+      "selection": {
+        "layer": "Level",
+        "layerRoles": "{count, plural, one {# role visible} other {# roles visible}}",
+        "groups": "Groups",
+        "alumniGroup": "Alumni – not selectable",
+        "roles": "Roles",
+        "rolesHelp": "Only people with a selected role in a selected group are brought into hocX. If someone no longer has such a role, they count as having left.",
+        "chosenOf": "{chosen} of {count}",
+        "adjustRoles": "Adjust individual roles",
+        "neverTitle": "Never imported",
+        "neverText": "Leavers, alumni and mailing addresses never count as members.",
+        "chooseLayer": "Choose the level first."
+      },
+      "categories": {
+        "leaders": "Leadership team",
+        "children": "Children",
+        "members": "Members",
+        "other": "Others",
+        "external": "External",
+        "escort": "Support (coach)",
+        "passive": "Passive members",
+        "alumni": "Alumni",
+        "address": "Mailing addresses",
+        "never": "Not selectable"
+      },
+      "preview": {
+        "countsLabel": "Matching",
+        "level": {
+          "sure": "Matched for sure",
+          "suggestion": "Suggestion",
+          "ambiguous": "Ambiguous",
+          "new": "New"
+        },
+        "onlyInHocx": "Only in hocX",
+        "onlyInHocxHint": "These people stay unchanged.",
+        "columns": {
+          "person": "Person",
+          "roles": "Roles",
+          "match": "Matching",
+          "decision": "Decision"
+        },
+        "empty": "There are no people with this selection.",
+        "note": "A match is only certain with the same e-mail and the same first and last name. You check suggestions yourself – siblings often share their parents' e-mail.",
+        "sharedEmail": "shared e-mail (family?)",
+        "decisionFor": "Decision for {name}",
+        "linkWith": "Link with {name}",
+        "linkOther": "Link with another person …",
+        "create": "Create new in hocX",
+        "later": "Decide later",
+        "ignore": "Ignore",
+        "choosePerson": "Choose person"
+      },
+      "neverImported": {
+        "title": "Never imported",
+        "jubla": "Nickname, birthday, gender, address, phone, J+S number, AHV number, parents' names, insurance and bank details.",
+        "generic": "Pfadi or other nickname, birthday, gender, address, phone and all other details."
+      },
+      "result": {
+        "done": "The members are connected. From now on, hocX syncs them regularly.",
+        "label": "Result",
+        "created": "Newly created",
+        "linked": "Linked",
+        "pending": "Open decisions",
+        "pendingHint": "You'll find them in the connection under «Open decisions»."
+      },
+      "errors": {
+        "access_denied": "hitobito denied access. Is «People» or «Groups» missing from the key?",
+        "already_linked": "This person is already linked to someone from hitobito.",
+        "bad_request": "hitobito rejected the request.",
+        "bad_response": "hitobito gave an unexpected response.",
+        "consent_required": "Please confirm that you may use the data for the organisation.",
+        "creator_no_permission": "The person who set up the connection is no longer allowed to manage people or external sources. Please enter a new key.",
+        "creator_removed": "The person who set up the connection no longer exists. Please enter a new key.",
+        "dpa_required": "Accept the data processing agreement first (Setup › Contract & privacy). After that, members can be taken over from hitobito.",
+        "duplicate_link": "A hocX person can only be linked to one person from hitobito.",
+        "email_login_manual": "You change the login address in people management (with confirmation sent to the new address).",
+        "host_not_allowed": "hitobito redirected to another server. The request was cancelled.",
+        "instance_changed": "This database is no longer approved on the server. Sync has stopped.",
+        "instance_not_allowed": "This database is not approved.",
+        "internal": "Internal error during sync.",
+        "invalid_action": "This action doesn't fit this decision.",
+        "invalid_config": "The connection settings are invalid. Please set it up again.",
+        "invalid_groups": "At least one selected group is not allowed (e.g. alumni).",
+        "invalid_layer": "The key can't see this level.",
+        "invalid_role_types": "At least one selected role is not allowed (e.g. leaving or alumni).",
+        "invalid_selection": "The selection is invalid.",
+        "invalid_token": "That doesn't look like an API key. Please copy it completely.",
+        "invalid_value": "The value from hitobito doesn't fit (e.g. leaving before joining).",
+        "name_required": "Please enter a name.",
+        "network": "hitobito is currently unreachable.",
+        "not_found": "Not found.",
+        "nothing_selected": "Please choose at least one group and one role.",
+        "participant_required": "Please choose a person.",
+        "provider_disabled": "The hitobito connection is switched off.",
+        "secret_storage_unavailable": "No encryption key is set up on this server. Please contact the operator.",
+        "server_error": "hitobito had an error. hocX will try again later.",
+        "sync_running": "A sync is already running.",
+        "throttled": "hitobito is slowing requests down. hocX will try again later.",
+        "token_missing": "No key is saved.",
+        "token_rejected": "hitobito rejected the key. Check that it still exists and has the «People» and «Groups» permissions.",
+        "token_rejected_paused": "hitobito rejected the key. Sync is paused until you enter a new one.",
+        "token_required": "Please enter a new API key first.",
+        "too_many_connections": "This organisation already has the maximum number of hitobito connections.",
+        "too_many_groups": "This level has too many groups.",
+        "too_many_people": "The key sees too many people (more than 2000). Create it in your group or unit."
+      },
+      "conflicts": {
+        "title": "Decisions – {name}",
+        "description": "What hocX shouldn't decide on its own.",
+        "loadError": "The decisions could not be loaded.",
+        "partly": "{resolved} done, {failed} not possible. {reason}",
+        "reasons": {
+          "access_manage_required": "Only people who may manage access can confirm the leaving of people with a login.",
+          "other": "Please reload the list."
+        },
+        "resolved": "{count, plural, one {# decision} other {# decisions}} done.",
+        "resolveError": "The decision could not be saved.",
+        "empty": "(empty)",
+        "loading": "Loading …",
+        "none": "No open decisions.",
+        "matchTitle": "Match new people ({count})",
+        "columns": {
+          "hitobito": "In hitobito",
+          "suggestion": "Suggestion in hocX",
+          "actions": "Actions",
+          "select": "Select",
+          "person": "Person",
+          "field": "Concerns",
+          "hocx": "In hocX"
+        },
+        "noCandidate": "no clear suggestion",
+        "linkWith": "Link with {name}",
+        "create": "Create new",
+        "ignore": "Ignore",
+        "fieldTitle": "Differences and confirmations ({count})",
+        "selected": "{count, plural, =0 {None selected} one {# selected} other {# selected}}",
+        "take": "Take from hitobito",
+        "keep": "Keep hocX",
+        "kinds": {
+          "field": "{field}",
+          "exit": "Confirm leaving",
+          "return": "Confirm rejoining",
+          "email_login": "Different e-mail in hitobito (login)"
+        },
+        "selectRow": "{name}: select {field}",
+        "login": "Login",
+        "takeKind": {
+          "field": "Take over",
+          "exit": "Confirm leaving",
+          "return": "Confirm rejoining"
+        },
+        "keepHint": "«Keep hocX» is permanent: hocX will no longer sync this field for the person."
+      },
+      "fields": {
+        "first_name": "First name",
+        "last_name": "Last name",
+        "display_name": "Display name",
+        "email": "E-mail",
+        "joined_at": "Joining",
+        "left_at": "Leaving",
+        "match": "Matching"
+      },
+      "edit": {
+        "title": "Settings – {name}",
+        "description": "Name, sync and API key of the connection.",
+        "needsToken": "Sync is stopped until you enter a new API key.",
+        "paused": "Pause sync",
+        "pausedHelp": "The key stays saved; hocX doesn't sync until you resume.",
+        "newToken": "New API key (optional)",
+        "tokenHelp": "A new key is checked immediately. You delete the old one in hitobito.",
+        "ignoredTitle": "{count, plural, one {# person ignored} other {# people ignored}}",
+        "ignoredText": "Sync doesn't re-create ignored people or people deleted in hocX. Restoring means: they are matched again at the next sync.",
+        "ignoredReset": "Restore",
+        "save": "Save",
+        "error": "The settings could not be saved.",
+        "selectionTitle": "Groups and roles",
+        "selectionValue": "{groups, plural, one {# group} other {# groups}}, {roles, plural, one {# role} other {# roles}} selected",
+        "selectionChange": "Change selection",
+        "selectionHelp": "The new selection applies from the next sync (due right away). Anyone who then has no selected role counts as having left."
+      },
+      "disconnect": {
+        "title": "Disconnect {name}?",
+        "description": "Sync ends. Nothing changes in hitobito.",
+        "keep": "{count, plural, one {# person stays} other {# people stay}} in hocX as ordinary people – with minutes, fines and to-dos.",
+        "token": "The saved API key is deleted immediately. Delete it in hitobito too, under «API keys».",
+        "confirm": "Disconnect",
+        "error": "The connection could not be disconnected."
       }
     }
   },
@@ -1186,7 +1500,11 @@
     "whatsNewText": "Your organization has accepted version {previous} so far; it remains in force until you accept. The changes are in the agreement text below.",
     "whatsNewPrevious": "Your organization has accepted version {previous} so far; it remains in force until you accept.",
     "documentLabel": "Agreement text",
-    "hashLabel": "Checksum of the text (SHA-256)"
+    "hashLabel": "Checksum of the text (SHA-256)",
+    "subprocessorsTitle": "Engaged service providers",
+    "subprocessorsText": "The service providers that help run hocX and process your organisation's data in doing so are listed publicly. The operator informs you about changes.",
+    "subprocessorsLink": "View list",
+    "subprocessorsNewTab": " (opens in a new tab)"
   },
   "mediaSettings": {
     "title": "Videos",
@@ -1204,7 +1522,9 @@
     "regenerateMessage": "Also create them for existing videos? {count, plural, one {# video has} other {# videos have}} no playback copy and preview yet. hocX creates them in the background; they count towards the storage quota. “New uploads only” leaves existing videos as they are.",
     "regenerateConfirm": "Existing too",
     "regenerateSkip": "New uploads only",
-    "regenerateQueued": "Turned on, {count, plural, one {# video is} other {# videos are}} being processed in the background."
+    "regenerateQueued": "Turned on, {count, plural, one {# video is} other {# videos are}} being processed in the background.",
+    "statusCopies": "Currently: {count, plural, one {# copy or preview} other {# copies and previews}} · {size}{without, plural, =0 {} one { · # video without a copy yet} other { · # videos without a copy yet}}",
+    "statusNoCopies": "Currently: no copies stored{without, plural, =0 {} one { · # video without a copy} other { · # videos without a copy}}"
   },
   "caldav": {
     "title": "Calendar apps",
@@ -1213,5 +1533,74 @@
     "saved": "Saved",
     "saveFailed": "The setting could not be saved.",
     "loadFailed": "The setting could not be loaded."
+  },
+  "localeRegion": {
+    "languageLabel": "Organisation language",
+    "languageDefault": "Default",
+    "languageHelp": "Language for invitations and emails to people who have never opened hocX, and for new documents. Everyone can choose their own language.",
+    "regionLabel": "Canton",
+    "regionNone": "No canton",
+    "regionSearch": "Search canton",
+    "regionEmpty": "No matches",
+    "regionHelp": "Used to suggest public and school holidays.",
+    "regionUnavailable": "The list of cantons is currently unavailable. The saved canton is kept.",
+    "errors": {
+      "unsupported_language": "This language is not supported.",
+      "invalid_region": "We don't know this canton. Please choose one from the list."
+    }
+  },
+  "storageTab": {
+    "detailsLink": "Details →",
+    "usedOf": "of {size} used",
+    "topLabel": "Largest categories",
+    "nearlyFullHint": "{size} left. Empty the trash or ask the operator for a storage package.",
+    "eyebrow": "Storage",
+    "title": "What the space is used for",
+    "nearlyFull": "Almost full",
+    "donutLabel": "{used} of {quota} used: {parts}",
+    "noQuota": "no quota",
+    "ofQuota": "of {size}",
+    "percentUsed": "{value} % used",
+    "percent": "{value} %",
+    "tableCaption": "Storage by category",
+    "columnCategory": "Category",
+    "columnSize": "Size",
+    "columnShare": "Share",
+    "empty": "No files stored yet.",
+    "free": "Free",
+    "freeHint": "Still available",
+    "quotaTitle": "Quota {size}",
+    "trashNote": "{size} of it in the trash – counts until permanently deleted",
+    "fromPlan": "{size} from the subscription",
+    "fromPackages": "{size} storage packages",
+    "trendEyebrow": "History · 12 months",
+    "trendTitle": "Storage used",
+    "trendRate": "{sign, select, minus {−{size}} other {+{size}}} per month",
+    "trendLoadFailed": "The history could not be loaded.",
+    "trendEmpty": "hocX measures storage once a day. The history appears after the first measurement.",
+    "trendSummary": "Storage used from {from} to {to}, from {start} to {end}. Quota {quota}.",
+    "quotaLine": "Quota {size}",
+    "showTable": "Data as table",
+    "columnMonth": "Month",
+    "columnUsed": "Used",
+    "noteMonthsLeft": "At this rate the quota will last about {months, plural, one {# more month} other {# more months}}.",
+    "noteFull": "At this rate the quota will be full in less than a month.",
+    "noteNoGrowth": "Storage use is currently not growing.",
+    "noteNoForecast": "A forecast needs measurements over at least two weeks.",
+    "noteNoQuota": "Without a quota there is no forecast of when it will be full.",
+    "mediaTitle": "Videos",
+    "mediaIntro": "Applies to new uploads. You save storage if you don't need copies.",
+    "mediaNoPermission": "Whether playback copies are stored is set by someone with the “Manage settings” permission.",
+    "moreTitle": "More storage",
+    "moreText": "Storage packages are booked by the operator of your hocX instance. You can free up space yourselves by emptying the trash or deleting old photos.",
+    "openTrash": "Open trash",
+    "jump": {
+      "event": "The jump in {month} comes mainly from photos {named, select, yes {for the event “{title}”} other {for an event}} ({size}).",
+      "album": "The jump in {month} comes mainly {named, select, yes {from the album “{title}”} other {from an album}} ({size}).",
+      "assignment": "The jump in {month} comes mainly from submissions {named, select, yes {for “{title}”} other {for a submission request}} ({size}).",
+      "protocol": "The jump in {month} comes mainly from files {named, select, yes {in the minutes “{title}”} other {in a set of minutes}} ({size}).",
+      "cloud_import": "The jump in {month} comes mainly from a cloud import ({size}).",
+      "photos": "The jump in {month} comes mainly from photos ({size})."
+    }
   }
 }
