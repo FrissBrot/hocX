@@ -1591,6 +1591,10 @@ def update_user(
     old_email = db.scalar(select(AppUser.email).where(AppUser.id == internal_user_id))
     try:
         user = user_service.update_user(db, internal_user_id, payload)
+    except ValueError as exc:
+        # Kuratierter Eingabefehler (Austritt vor Eintritt) - wie PATCH /users/{id} der Vereine
+        db.rollback()
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
     except SQLAlchemyError as exc:
         db.rollback()
         raise HTTPException(status_code=400, detail="User could not be updated") from exc
