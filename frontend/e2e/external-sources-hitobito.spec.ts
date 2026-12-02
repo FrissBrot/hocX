@@ -48,11 +48,12 @@ for (const width of [1440, 390]) {
     await page.keyboard.press("Space");
     await expect(jubla).toBeChecked();
     await expect(dialog.getByText("So legst du den API-Schlüssel in der jubla.db an")).toBeVisible();
-    await dialog.getByLabel("API-Schlüssel").fill(FAKE_TOKEN);
+    const tokenField = dialog.locator('input[type="password"]');
+    await tokenField.fill(FAKE_TOKEN);
     await dialog.getByRole("checkbox", { name: /berechtigt/ }).focus();
     await page.keyboard.press("Space");
     await shoot(page, "01-zugang", width);
-    await dialog.getByLabel("API-Schlüssel").press("Enter");
+    await tokenField.press("Enter");
 
     // Schritt 2 Gruppen und Rollen: Ehemalige gesperrt, Kinder per Häkchen dazu
     await expect(dialog.getByRole("heading", { name: "Welche Gruppen und Rollen zählen?" })).toBeVisible({ timeout: 30_000 });
