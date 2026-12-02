@@ -12,7 +12,7 @@ import { Modal } from "@/components/ui/modal";
 import { ReorderButtons } from "@/components/ui/reorder-buttons";
 import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
-import { DASHBOARD_WIDGET_SIZES } from "@/lib/dashboard-catalog.generated";
+import { DASHBOARD_SIZE_COLUMNS, DASHBOARD_WIDGET_SIZES } from "@/lib/dashboard-catalog.generated";
 import { useRegisterDashboardQuickActions, type QuickActionEntry } from "@/lib/dashboard/quick-actions-store";
 import type { SetupState } from "@/types/api";
 
@@ -109,7 +109,8 @@ export function DashboardBoard({ initialData, userName, setupState = null, varia
 
   const layout = draft ?? data.layout;
   const titleOf = (id: DashboardWidgetId) => t(`widgets.${id}.title`);
-  const spans = customizing ? layout.map((item) => packSpans([item.size])[0]) : packSpans(layout.map((item) => item.size));
+  // Beim Anpassen die gewählte Grösse zeigen, sonst Zeilen ohne Lücken
+  const spans = customizing ? layout.map((item) => DASHBOARD_SIZE_COLUMNS[item.size]) : packSpans(layout.map((item) => item.size));
   const addable = data.available.filter((item) => !layout.some((entry) => entry.id === item.id));
 
   async function finishCustomizing() {

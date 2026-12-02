@@ -145,8 +145,11 @@
   .dash-cell { grid-column: 1 / -1; }
 }
 
-/* Smartphone-Oberfläche (mobile-shell bis 900 px): eine Spalte, Reihenfolge des Layouts */
+/* Smartphone-Oberfläche (mobile-shell bis 900 px): eine Spalte, Reihenfolge des Layouts; die
+   Mobile-Shell hat keinen Seitenrand, darum hier */
+.dash-page-mobile { padding: var(--space-4) var(--space-4) var(--space-5); }
 .dash-page-mobile .dash-cell { grid-column: 1 / -1; }
+.dash-page-mobile .setup-card-mobile { margin-inline: 0; }
 .dash-page-mobile .dash-grid { gap: var(--space-3); }
 
 /* ── Widget ── */

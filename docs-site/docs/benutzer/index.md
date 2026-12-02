@@ -14,6 +14,7 @@ flowchart LR
 
 | Bereich | Was damit geht |
 |---|---|
+| [Übersicht (Startseite)](uebersicht.md) | Widgets je Schwerpunkt, direkt erledigen, Übersicht anpassen |
 | [Zyklen & Vorlagen](vorlagen.md) | Wiederkehrende Struktur einer Sitzungsart definieren (Traktanden, Blöcke, Tabellen) |
 | [Protokolle](protokolle.md) | Konkrete Sitzung planen, durchführen, abschliessen, exportieren |
 | [Termine](termine.md) | Sitzungstermine und weitere Events verwalten |
@@ -24,7 +25,7 @@ flowchart LR
 | [Listen](listen.md) | Frei konfigurierbare Listen (z. B. Vorstand, Inventar) |
 | [Todos](todos.md) | Aufgaben aus Protokollen nachverfolgen |
 | [Anliegen](anliegen.md) | Punkte für kommende Sitzungen sammeln |
-| [Statistik und Dashboard](statistik.md) | Startseite, Kennzahlen, Gruppen und wer welche Zahlen sieht |
+| [Statistik](statistik.md) | Kennzahlen, Gruppen und wer welche Zahlen sieht |
 | [Abgabebox](abgabebox.md) | Öffentlicher, anmeldefreier Datei-Upload für Externe |
 | [Word-Import](word-import.md) | Altprotokolle (.docx/.pdf) als neue Protokolle importieren |
 | [Dokumente & Document Studio](dokumente.md) | PDFs exportieren, Vorlagen gestalten, Corporate Design festlegen |

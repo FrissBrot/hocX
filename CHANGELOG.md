@@ -8,6 +8,19 @@ Installationen aktualisieren können.
 
 ## [Unveröffentlicht]
 
+### Neu
+
+- **Übersicht mit Widgets (Dashboard-System):** Die Startseite besteht aus Widgets, die allein nach
+  Berechtigungen und Abo erscheinen (18 Widgets, u. a. Kasse mit Buchungsformular, Offene Bussen
+  zum Einkassieren, Zur Freigabe, Abgaben prüfen, Organisation mit Einrichtung, Speicher-Hinweis und
+  AVV). Schwerpunkte Verwaltung, Kasse, Sitzungen und Mitglied mit Schnellaktionen; «Anpassen»
+  (ein-/ausblenden, Reihenfolge, Grösse, hinzufügen, Standard wiederherstellen, auch per Tastatur)
+  speichert ein persönliches Layout je Schwerpunkt. Auf dem Smartphone eine Spalte, Schnellaktionen
+  als «+» in der unteren Navigation. Erledigen im Widget markiert passende Benachrichtigungen als
+  gelesen. Eine gebündelte Anfrage `GET /api/dashboard` (niedrige Priorität im Überlastschutz), jede
+  Zusammenfassung mit denselben Prüfungen wie die Fachseite; Migration `0600_user_dashboard_pref`.
+  Katalog `permissions/dashboard-widgets.json` (`scripts/sync-dashboard-catalog.py --check` in CI).
+
 ## [1.11.0] - 2026-12-02
 
 Feature-Version 1.11.0: Einrichtungs-Assistent für neue Organisationen und Einrichtungskarte für bestehende,
