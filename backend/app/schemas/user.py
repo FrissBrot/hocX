@@ -127,6 +127,10 @@ class UserBase(BaseModel):
 
 
 class UserCreate(UserBase):
+    # Obergrenze nur in den Schreib-Schemas (UserRead erbt UserBase und muss Altbestand lesen
+    # können): app_user.email ist indexiert, ein Wert ab rund 2700 Bytes sprengte den Index
+    # (400 plus Eintrag im Fehlerprotokoll statt 422).
+    email: str | None = Field(default=None, max_length=EMAIL_MAX_LENGTH)
     password: str | None = Field(default=None, min_length=12, max_length=1024)
     # Rollen des Mandanten (public_id). system_role: genau eine Standardrolle (Plattform-Admin-
     # Panel). Ohne beides: Standardrolle reader ("Mitglied").
@@ -152,7 +156,7 @@ class UserUpdate(BaseModel):
     first_name: str | None = None
     last_name: str | None = None
     display_name: str | None = None
-    email: str | None = None
+    email: str | None = Field(default=None, max_length=EMAIL_MAX_LENGTH)
     joined_at: date | None = None
     left_at: date | None = None
     preferred_language: str | None = None
