@@ -50,6 +50,10 @@ def latest_request(db: Session, tenant_id: int) -> IdentityVerificationRequest |
 
 
 def request_verification(db: Session, tenant: Tenant, *, actor: CurrentUser, message: str | None) -> IdentityVerificationRequest:
+    # Mandant sperren und neu lesen wie bei Bestätigung und Umbenennung: ohne Sperre scheiterte
+    # ein gleichzeitiger zweiter Antrag am Unique-Index (500 statt «bereits offen»), und ein Antrag
+    # während einer direkten Bestätigung blieb an der bereits bestätigten Organisation offen.
+    _lock_for_decision(db, tenant)
     if tenant.identity_verified_at is not None:
         raise VerificationStateError("apiError.verificationAlreadyVerified")
     if pending_request(db, tenant.id) is not None:
