@@ -1,5 +1,5 @@
 """Claude-Zugriff Schritt 2 (1.10) mit Datenbank: Bereiche Pendenzen, Termine, Dateien, Abgaben
-(Policy, Filter, Maskierung, keine Bussen/Entwürfe/Personenlisten/Cloud-Importe, Fremd-Mandant,
+(Policy, Filter, Maskierung, keine Bussen/Entwürfe/Personenlisten, Cloud-Importe per Schalter, Fremd-Mandant,
 Orakel), REST-Prüfungen, Mails, Tageslimit-Alarm, Personenexport."""
 from __future__ import annotations
 
@@ -161,20 +161,29 @@ def test_events_without_person_lists_filtered_and_masked(db, areas):
 # ── Dateien ────────────────────────────────────────────────────────────────
 
 
-def test_files_text_only_no_cloud_imports(db, areas):
+def test_files_text_only_cloud_imports_by_switch(db, areas):
+    """1.10.2 (Nutzer-Entscheid): Cloud-Importe sind dabei, ausser die Verbindung schliesst sie aus."""
     ids = {key: areas[key].public_id for key in ("document", "cloud", "foreign_document", "in_album")}
     _row, access, _ = _connection(db, areas["anna"], {"files": {"mask_names": False}})
     listed = _payload(_call(db, access, "files_search"))
     names = [item["name"] for item in listed["dateien"]]
-    assert "bericht-anna.pdf" in names and "google.pdf" not in names and "fremd.pdf" not in names
+    assert "bericht-anna.pdf" in names and "google.pdf" in names and "fremd.pdf" not in names
     assert "lager.jpg" not in names  # Bilder: Bereich Fotos
     text_result = _call(db, access, "file_get_text", {"file_id": str(ids["document"])})
     assert not text_result.is_error and "Bericht von Anna Muster" in text_result.text
     assert _payload(text_result)["status"] == "ok"
-    cloud = _call(db, access, "file_get_text", {"file_id": str(ids["cloud"])})
-    foreign = _call(db, access, "file_get_text", {"file_id": str(ids["foreign_document"])})
-    unknown = _call(db, access, "file_get_text", {"file_id": str(uuid.uuid4())})
+    assert not _call(db, access, "file_get_text", {"file_id": str(ids["cloud"])}).is_error
+    # Schalter an: Cloud-Import fehlt und antwortet wie fremde/unbekannte IDs (kein Orakel)
+    _row2, excluded, _ = _connection(db, areas["anna"], {"files": {"mask_names": False, "exclude_cloud_imports": True}})
+    names = [item["name"] for item in _payload(_call(db, excluded, "files_search"))["dateien"]]
+    assert "bericht-anna.pdf" in names and "google.pdf" not in names
+    overview = _payload(_call(db, excluded, "hocx_overview"))
+    assert any("keine Cloud-Importe" in hint for hint in overview["hinweise"])
+    cloud = _call(db, excluded, "file_get_text", {"file_id": str(ids["cloud"])})
+    foreign = _call(db, excluded, "file_get_text", {"file_id": str(ids["foreign_document"])})
+    unknown = _call(db, excluded, "file_get_text", {"file_id": str(uuid.uuid4())})
     assert cloud.text == foreign.text == unknown.text and cloud.is_error
+    assert not any("Cloud" in hint for hint in _payload(_call(db, access, "hocx_overview"))["hinweise"])
 
 
 def test_files_masking_disables_name_search_and_masks_text(db, areas):
@@ -198,17 +207,23 @@ def test_files_selected_ids_and_offsets(db, areas):
     assert _call(db, access, "file_get_text", {"file_id": str(areas["document"].public_id)}).is_error
 
 
-def test_cloud_imported_photo_not_delivered(db, areas, jpeg):  # noqa: F811
+def test_cloud_imported_photo_by_switch(db, areas, jpeg):  # noqa: F811
     photo = _photo(db, areas["tenant"].id, "aus-google-fotos.jpg")
     job = ImportJob(tenant_id=areas["tenant"].id, source="google_photos", status="done")
     db.add(job)
     db.flush()
     db.add(ImportItem(tenant_id=areas["tenant"].id, job_id=job.id, path="p/1.jpg", kind="image", status="imported", stored_file_id=photo.id))
     db.flush()
+    # Standard (auch für bestehende Verbindungen ohne das Feld): Cloud-Importe sind dabei
     _row, access, _ = _connection(db, areas["anna"], {"photos": {}})
     names = [item["dateiname"] for item in _payload(_call(db, access, "photos_search"))["fotos"]]
+    assert "aus-google-fotos.jpg" in names and "lager.jpg" in names
+    assert not _call(db, access, "photo_get_image", {"photo_id": str(photo.public_id)}).is_error
+    _row2, excluded, _ = _connection(db, areas["anna"], {"photos": {"exclude_cloud_imports": True}})
+    names = [item["dateiname"] for item in _payload(_call(db, excluded, "photos_search"))["fotos"]]
     assert "aus-google-fotos.jpg" not in names and "lager.jpg" in names
-    assert _call(db, access, "photo_get_image", {"photo_id": str(photo.public_id)}).is_error
+    denied = _call(db, excluded, "photo_get_image", {"photo_id": str(photo.public_id)})
+    assert denied.is_error and denied.reason == "not_found"
 
 
 # ── Abgaben ────────────────────────────────────────────────────────────────
@@ -265,10 +280,15 @@ def test_create_validates_references_and_sends_mail(db, areas):
     with pytest.raises(Exception) as caught:
         routes.create_my_connection(routes.ConnectionCreate(**foreign), db=db, user=anna)
     assert getattr(caught.value, "detail", {}).get("code") == "claude_invalid_reference"
-    cloud = {**foreign, "config": {"schema_version": 1, "files": {"file_ids": [str(areas["cloud"].public_id)]}}}
+    other = {**foreign, "config": {"schema_version": 1, "files": {"file_ids": [str(areas["foreign_document"].public_id)]}}}
     with pytest.raises(Exception) as caught:
-        routes.create_my_connection(routes.ConnectionCreate(**cloud), db=db, user=anna)
+        routes.create_my_connection(routes.ConnectionCreate(**other), db=db, user=anna)
     assert getattr(caught.value, "detail", {}).get("code") == "claude_invalid_reference"
+    # 1.10.2: Cloud-Importe sind einzeln wählbar (Ausschluss nur per Schalter der Verbindung)
+    from app.claude_access.rights import cut_user
+    from app.claude_access.sources import files as file_source
+
+    assert file_source.all_selectable(db, cut_user(anna), [areas["cloud"].public_id])
     empty = {**foreign, "config": {"schema_version": 1, "submissions": {"assignment_ids": []}}}
     with pytest.raises(Exception) as caught:
         routes.create_my_connection(routes.ConnectionCreate(**empty), db=db, user=anna)

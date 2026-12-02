@@ -9,8 +9,8 @@
   },
   "areaDescriptions": {
     "protocols": "Procès-verbaux finalisés sous forme de texte, sans amendes ni finances. Jamais les brouillons.",
-    "photos": "Photos réduites (1024 px), sans lieu, appareil ni numéro de série. Jamais d’importations cloud.",
-    "files": "Texte des documents (PDF, Word …), jamais le fichier original. Jamais d’importations cloud.",
+    "photos": "Photos réduites (1024 px), sans lieu, appareil ni numéro de série.",
+    "files": "Texte des documents (PDF, Word …), jamais le fichier original.",
     "submissions": "Remises de la boîte de dépôt choisies individuellement. Les contenus proviennent souvent de personnes extérieures à l’association.",
     "todos": "Tâches sans amendes ; jamais de tâches issues de projets de procès-verbaux.",
     "events": "Rendez-vous avec heure, lieu et description, sans listes de personnes."
@@ -47,10 +47,10 @@
     "tags": "Tags : {names}",
     "photoCount": "{count, plural, one {# photo choisie individuellement} other {# photos choisies individuellement}}",
     "originals": "Originaux autorisés (sans lieu, numéro de série ni propriétaire)",
-    "noCloudPhotos": "Aucune photo issue d’importations cloud",
+    "noCloudImports": "Sans importations cloud",
     "previewOnly": "Images réduites uniquement",
     "allPhotos": "Toutes les photos propres de l'organisation",
-    "textOnly": "Texte uniquement, jamais le fichier original ; pas d’importations cloud",
+    "textOnly": "Texte uniquement, jamais le fichier original",
     "fileCount": "{count, plural, one {# fichier choisi individuellement} other {# fichiers choisis individuellement}}",
     "assignments": "Remises : {names}",
     "noAssignments": "Aucune remise choisie",
@@ -95,7 +95,6 @@
     },
     "photos": {
       "legend": "Photos",
-      "cloudExcluded": "Les photos issues d’importations cloud (Google Photos/Drive, OneDrive/SharePoint, Dropbox, WebDAV) ne sont jamais incluses.",
       "lead": "Choisissez des albums et/ou des photos individuelles. La source, les tags et la période limitent davantage le résultat.",
       "minorsHint": "Les photos peuvent montrer des enfants et des jeunes. Ne partagez que des albums pour lesquels un consentement existe.",
       "albums": "Albums",
@@ -121,6 +120,7 @@
       "originals": "Autoriser les originaux en pleine résolution",
       "originalsHelp": "Pour la mise en page : Claude peut charger l'original, sans lieu, numéro de série ni propriétaire. Limite journalière propre, chaque accès est journalisé.",
       "originalsNotAllowed": "L'organisation n'autorise pas les originaux. Claude ne voit que des images réduites.",
+      "excludeCloudImportsHelp": "Sans les photos importées depuis Google Photos/Drive, OneDrive/SharePoint, Dropbox ou WebDAV. Par défaut : désactivé – les photos importées font partie de l’espace de stockage de l’association.",
       "narrow": "Limiter davantage (s'applique à toutes les photos ci-dessus) :"
     },
     "todos": {
@@ -143,7 +143,7 @@
     },
     "files": {
       "legend": "Fichiers",
-      "fixed": "Claude ne reçoit que le texte des documents, jamais le fichier original. Les photos passent par le domaine Photos ; les fichiers issus d’importations cloud ne sont jamais inclus.",
+      "fixed": "Claude ne reçoit que le texte des documents, jamais le fichier original. Les photos passent par le domaine Photos.",
       "narrow": "Limiter (s’applique à tous les fichiers ci-dessus) :",
       "sources": "Source",
       "defaultSources": "Classement et procès-verbal (sans import Word ni remises)",
@@ -162,7 +162,8 @@
       "selectedCount": "{count, plural, one {# fichier choisi individuellement} other {# fichiers choisis individuellement}}",
       "unknownPhoto": "Fichier choisi",
       "remove": "Retirer {name}",
-      "sourcesHelp": "Les remises (source « boîte de dépôt ») ne proviennent que des remises choisies dans le domaine Remises."
+      "sourcesHelp": "Les remises (source « boîte de dépôt ») ne proviennent que des remises choisies dans le domaine Remises.",
+      "excludeCloudImportsHelp": "Sans les fichiers importés depuis Google Drive, OneDrive/SharePoint, Dropbox ou WebDAV. Par défaut : désactivé – les fichiers importés font partie de l’espace de stockage de l’association."
     },
     "submissions": {
       "legend": "Remises",
@@ -172,7 +173,8 @@
       "assignmentsHelp": "Seules les remises choisies sont visibles ; il n’y a volontairement pas d’option « toutes ».",
       "required": "Choisis au moins une remise.",
       "maskHelp": "Remplace les noms connus dans les désignations, les noms de fichiers et le texte."
-    }
+    },
+    "excludeCloudImports": "Exclure les importations cloud"
   },
   "wizard": {
     "title": "Connecter Claude",

@@ -9,8 +9,8 @@
   },
   "areaDescriptions": {
     "protocols": "Verbali conclusi come testo, senza multe né finanze. Mai le bozze.",
-    "photos": "Foto ridotte (1024 px) e senza luogo, fotocamera e numero di serie. Mai importazioni cloud.",
-    "files": "Testo dei documenti (PDF, Word …), mai il file originale. Mai importazioni cloud.",
+    "photos": "Foto ridotte (1024 px) e senza luogo, fotocamera e numero di serie.",
+    "files": "Testo dei documenti (PDF, Word …), mai il file originale.",
     "submissions": "Consegne della casella di consegna scelte singolarmente. I contenuti provengono spesso da persone esterne all’associazione.",
     "todos": "Compiti senza multe; mai compiti provenienti da bozze di verbali.",
     "events": "Appuntamenti con ora, luogo e descrizione, senza elenchi di persone."
@@ -47,10 +47,10 @@
     "tags": "Tag: {names}",
     "photoCount": "{count, plural, one {# foto scelta singolarmente} other {# foto scelte singolarmente}}",
     "originals": "Originali consentiti (senza luogo, numero di serie e proprietario)",
-    "noCloudPhotos": "Nessuna foto da importazioni cloud",
+    "noCloudImports": "Senza importazioni cloud",
     "previewOnly": "Solo immagini ridotte",
     "allPhotos": "Tutte le foto proprie dell'organizzazione",
-    "textOnly": "Solo testo, mai il file originale; nessuna importazione cloud",
+    "textOnly": "Solo testo, mai il file originale",
     "fileCount": "{count, plural, one {# file scelto singolarmente} other {# file scelti singolarmente}}",
     "assignments": "Consegne: {names}",
     "noAssignments": "Nessuna consegna scelta",
@@ -95,7 +95,6 @@
     },
     "photos": {
       "legend": "Foto",
-      "cloudExcluded": "Le foto da importazioni cloud (Google Foto/Drive, OneDrive/SharePoint, Dropbox, WebDAV) non sono mai incluse.",
       "lead": "Scegli album e/o singole foto. Fonte, tag e periodo limitano ulteriormente il risultato.",
       "minorsHint": "Le foto possono mostrare bambini e giovani. Condividi solo album per i quali esiste un consenso.",
       "albums": "Album",
@@ -121,6 +120,7 @@
       "originals": "Consenti gli originali in piena risoluzione",
       "originalsHelp": "Per lavori di grafica: Claude può caricare l'originale, senza luogo, numero di serie e proprietario. Limite giornaliero proprio, ogni accesso è registrato.",
       "originalsNotAllowed": "L'organizzazione non consente gli originali. Claude vede solo immagini ridotte.",
+      "excludeCloudImportsHelp": "Senza le foto importate da Google Foto/Drive, OneDrive/SharePoint, Dropbox o WebDAV. Predefinito: disattivato – le foto importate fanno parte dell’archivio dell’associazione.",
       "narrow": "Limita ulteriormente (vale per tutte le foto sopra):"
     },
     "todos": {
@@ -143,7 +143,7 @@
     },
     "files": {
       "legend": "File",
-      "fixed": "Claude riceve solo il testo dei documenti, mai il file originale. Le foto passano dall’ambito Foto; i file provenienti da importazioni cloud non sono mai inclusi.",
+      "fixed": "Claude riceve solo il testo dei documenti, mai il file originale. Le foto passano dall’ambito Foto.",
       "narrow": "Limitare (vale per tutti i file sopra):",
       "sources": "Origine",
       "defaultSources": "Archivio e verbale (senza importazione Word e consegne)",
@@ -162,7 +162,8 @@
       "selectedCount": "{count, plural, one {# file scelto singolarmente} other {# file scelti singolarmente}}",
       "unknownPhoto": "File scelto",
       "remove": "Rimuovi {name}",
-      "sourcesHelp": "Le consegne (origine «casella di consegna») provengono solo dalle consegne scelte nell’ambito Consegne."
+      "sourcesHelp": "Le consegne (origine «casella di consegna») provengono solo dalle consegne scelte nell’ambito Consegne.",
+      "excludeCloudImportsHelp": "Senza i file importati da Google Drive, OneDrive/SharePoint, Dropbox o WebDAV. Predefinito: disattivato – i file importati fanno parte dell’archivio dell’associazione."
     },
     "submissions": {
       "legend": "Consegne",
@@ -172,7 +173,8 @@
       "assignmentsHelp": "Sono visibili solo le consegne scelte; volutamente non esiste l’opzione «tutte».",
       "required": "Scegli almeno una consegna.",
       "maskHelp": "Sostituisce i nomi noti in denominazioni, nomi dei file e testo."
-    }
+    },
+    "excludeCloudImports": "Escludi importazioni cloud"
   },
   "wizard": {
     "title": "Collega Claude",

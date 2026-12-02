@@ -91,7 +91,7 @@ def _connector_scope(db: Session, principal: Principal) -> ConnectorPhotoScope |
         return None
     return ConnectorPhotoScope(
         sources=sources, tags_any=tuple(photos.tags_any), album_ids=tuple(photos.album_ids), file_ids=tuple(photos.file_ids),
-        submission_assignment_ids=assignment_ids,
+        submission_assignment_ids=assignment_ids, exclude_cloud_imports=photos.exclude_cloud_imports,
     )
 
 

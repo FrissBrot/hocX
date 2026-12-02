@@ -21,6 +21,13 @@ Installationen aktualisieren können.
 - Meldet der Deploy «Spuren der Dev-Compose» (`backend/storage`, `backend/storage-local`,
   `backend/abgabebox-storage`, `backend/traefik_dynamic`), wurde auf dem Server ein Dev-Stack
   gestartet: die genannten Ordner als root entfernen und produktiv nur `scripts/deploy.sh` verwenden.
+- **Claude-Zugriff und Cloud-Importe (Datenschutz):** Die feste Sperre für Cloud-Importe im
+  Claude-Zugriff entfällt. Bestehende Verbindungen mit den Bereichen Fotos oder Dateien liefern nach
+  dem Update auch Fotos und Dateien, die der Verein aus Google Fotos/Drive, OneDrive/SharePoint,
+  Dropbox oder WebDAV importiert hat. Wer das nicht will, schaltet in der Verbindung bei Fotos bzw.
+  Dateien «Aus Cloud-Importen ausschliessen» ein (Mein Profil › Verbindungen › Filter). Die
+  Datenschutzerklärung (Abschnitte «Google-Daten», «Microsoft-, Dropbox- und WebDAV-Daten» und
+  «Claude-Zugriff») ist angepasst, Stand 2. Dezember 2026.
 
 ### Behoben
 
@@ -54,9 +61,12 @@ Installationen aktualisieren können.
 - **Claude-Verbindung, Quelle «Abgabebox» bei Fotos und Dateien:** Die Quelle liefert nur Dateien aus
   den im Bereich Abgaben einzeln gewählten Abgaben (ohne gewählte Abgabe nichts). Filter und
   Zusammenfassung der Verbindung sagen das jetzt und nennen die gewählten Abgaben.
-- **Claude-Verbindung, Bereich Fotos:** Bereichsbeschreibung, Fotofilter und Zusammenfassung sagen
-  jetzt wie bei den Dateien, dass Fotos aus Cloud-Importen (Google Fotos/Drive, OneDrive/SharePoint,
-  Dropbox, WebDAV) nie dabei sind.
+- **Claude-Zugriff: Cloud-Importe per Schalter statt fest gesperrt:** Fotos und Dateien, die der
+  Verein aus Google Fotos/Drive, OneDrive/SharePoint, Dropbox oder WebDAV importiert hat, waren für
+  Claude bisher immer gesperrt. Sie gehören zur Ablage des Vereins und sind jetzt wie alle übrigen
+  Inhalte abrufbar; je Verbindung schliesst der neue Schalter «Aus Cloud-Importen ausschliessen» (Fotos
+  und Dateien, Standard aus) sie aus. Zusammenfassung und Claude-Überblick nennen den Ausschluss,
+  wenn er gilt. Wieder einschliessen gilt als Erweitern der Verbindung (Bestätigung nötig).
 - **Foto-Details nach einem Datei-Import:** Statt «über Upload mit N Dateien» steht «über Datei-Import
   aus <Anbieter> (N Dateien)» (ZIP/Ordner: «über Datei-Import»), die Herkunft zeigt bei Cloud-Anbietern
   «Cloud-Import (<Anbieter>)» statt «Direkt hochgeladen».

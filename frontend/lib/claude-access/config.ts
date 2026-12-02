@@ -24,7 +24,7 @@ export function defaultProtocolFilter(): ProtocolFilter {
 }
 
 export function defaultPhotoFilter(): PhotoFilter {
-  return { album_ids: [], file_ids: [], sources: [], tags_any: [], date_from: null, date_to: null, allow_originals: false };
+  return { album_ids: [], file_ids: [], sources: [], tags_any: [], date_from: null, date_to: null, allow_originals: false, exclude_cloud_imports: false };
 }
 
 export function defaultTodoFilter(): TodoFilter {
@@ -36,7 +36,7 @@ export function defaultEventFilter(): EventFilter {
 }
 
 export function defaultFileFilter(): FileFilter {
-  return { sources: [], tags_any: [], file_ids: [], date_from: null, date_to: null, mask_names: true };
+  return { sources: [], tags_any: [], file_ids: [], date_from: null, date_to: null, mask_names: true, exclude_cloud_imports: false };
 }
 
 /** Abgaben: keine Vorauswahl - mindestens ein Auftrag muss gewählt werden (Plan 3). */
@@ -205,6 +205,7 @@ export function summaryFromConfig(
       date_from: f.date_from,
       date_to: f.date_to,
       allow_originals: f.allow_originals,
+      exclude_cloud_imports: f.exclude_cloud_imports,
     };
   }
   if (config.todos) {
@@ -224,6 +225,7 @@ export function summaryFromConfig(
       date_from: d.date_from,
       date_to: d.date_to,
       mask_names: d.mask_names,
+      exclude_cloud_imports: d.exclude_cloud_imports,
     };
   }
   if (config.submissions) {

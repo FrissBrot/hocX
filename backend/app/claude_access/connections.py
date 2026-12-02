@@ -356,7 +356,7 @@ def summary(db: Session, tenant_id: int, raw_config: Any) -> dict[str, Any]:
         result["photos"] = {
             "albums": albums, "selected_photo_count": len(config.photos.file_ids), "sources": list(effective_sources(config.photos)),
             "tags_any": list(config.photos.tags_any), "date_from": config.photos.date_from, "date_to": config.photos.date_to,
-            "allow_originals": config.photos.allow_originals,
+            "allow_originals": config.photos.allow_originals, "exclude_cloud_imports": config.photos.exclude_cloud_imports,
         }
     if config.todos is not None:
         result["todos"] = {"only_mine": config.todos.only_mine, "only_open": config.todos.only_open,
@@ -367,7 +367,8 @@ def summary(db: Session, tenant_id: int, raw_config: Any) -> dict[str, Any]:
     if config.files is not None:
         result["files"] = {"sources": list(effective_file_sources(config.files)), "tags_any": list(config.files.tags_any),
                            "selected_file_count": len(config.files.file_ids), "date_from": config.files.date_from,
-                           "date_to": config.files.date_to, "mask_names": config.files.mask_names}
+                           "date_to": config.files.date_to, "mask_names": config.files.mask_names,
+                           "exclude_cloud_imports": config.files.exclude_cloud_imports}
     if config.submissions is not None:
         from app.models import SubmissionAssignment
 

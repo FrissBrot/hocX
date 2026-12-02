@@ -24,9 +24,12 @@ describe("ConfigSummaryList: Quelle Abgabebox (1.10.2)", () => {
     expect(screen.getByText(/keine Abgabe gewählt – die Quelle liefert nichts/)).toBeInTheDocument();
   });
 
-  it("Fotos: Cloud-Importe nie dabei", () => {
-    render(<ConfigSummaryList summary={{ areas: ["photos"], photos: PHOTOS }} />);
-    expect(screen.getByText("Keine Fotos aus Cloud-Importen")).toBeInTheDocument();
+  it("Cloud-Importe: Hinweis nur mit Schalter (1.10.2)", () => {
+    const { unmount } = render(<ConfigSummaryList summary={{ areas: ["photos"], photos: PHOTOS }} />);
+    expect(screen.queryByText("Ohne Cloud-Importe")).not.toBeInTheDocument();
+    unmount();
+    render(<ConfigSummaryList summary={{ areas: ["photos", "files"], photos: { ...PHOTOS, exclude_cloud_imports: true }, files: { ...FILES, exclude_cloud_imports: true } }} />);
+    expect(screen.getAllByText("Ohne Cloud-Importe")).toHaveLength(2);
   });
 
   it("ohne Quelle Abgabebox kein Hinweis", () => {

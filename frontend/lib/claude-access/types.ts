@@ -47,6 +47,8 @@ export type PhotoFilter = {
   date_to: string | null;
   /** Originale in voller Auflösung ohne Standort/Seriennummer/Besitzer (Entscheide 7 und 9). */
   allow_originals: boolean;
+  /** Fotos aus Cloud-Importen ausschliessen (Schalter, Standard aus - 1.10.2) */
+  exclude_cloud_imports: boolean;
 };
 
 /** Filter «Pendenzen» (1.10). Bussen und Pendenzen aus Protokoll-Entwürfen sind nie dabei. */
@@ -75,6 +77,8 @@ export type FileFilter = {
   date_from: string | null;
   date_to: string | null;
   mask_names: boolean;
+  /** Dateien aus Cloud-Importen ausschliessen (Schalter, Standard aus - 1.10.2) */
+  exclude_cloud_imports: boolean;
 };
 
 /** Filter «Abgaben» (1.10): nur einzeln gewählte Aufträge, mindestens einer (Pflicht). */
@@ -108,6 +112,8 @@ export type ClaudeConfigSummary = {
     date_from: string | null;
     date_to: string | null;
     allow_originals: boolean;
+    /** fehlt bei Zusammenfassungen vor 1.10.2 */
+    exclude_cloud_imports?: boolean;
   } | null;
   todos?: { only_mine: boolean; only_open: boolean; tags_any: string[]; mask_names: boolean } | null;
   events?: { date_from: string | null; date_to: string | null; tags_any: string[]; mask_names: boolean } | null;
@@ -118,6 +124,7 @@ export type ClaudeConfigSummary = {
     date_from: string | null;
     date_to: string | null;
     mask_names: boolean;
+    exclude_cloud_imports?: boolean;
   } | null;
   submissions?: { assignments: string[]; mask_names: boolean } | null;
 };

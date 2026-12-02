@@ -99,9 +99,9 @@
         "p1": "If you connect Google Drive or Google Photos, the following also applies:",
         "list1": {
           "what": "What data hocX reads: only the files or photos that you explicitly select in Google's selection window (Google Picker or Google Photos Picker), as well as the identifier of your Google account (email address). For this, hocX uses the scopes «drive.file» and «photospicker.mediaitems.readonly» and has no access to your other files or photos.",
-          "why": "Why: exclusively for the one-time import of the selected files into your club's file storage in hocX.",
+          "why": "Why: for importing the selected files into your club's file storage in hocX. After that, the imported files are subject to the same club rules as all other files.",
           "howLong": "How long: the access keys are kept only until the end of the import, then revoked with Google and deleted (at the latest 7 days after their last use).",
-          "sharing": "No sharing: data from Google services is not shared with or sold to third parties, not used for advertising and not used to train AI or machine learning models. Humans read this data only if you explicitly request it (for example in support), or if it is necessary for security or under applicable law."
+          "sharing": "No sharing by hocX: we do not share data from Google services with or sell it to third parties, do not use it for advertising and do not use it to train AI or machine learning models. Imported files reach third parties only if the club or a member initiates this themselves, for example when a member includes an area with imported photos or files in their Claude access (see «Claude access»). Humans read this data only if you explicitly request it (for example in support), or if it is necessary for security or under applicable law."
         },
         "p2": "hocX's use and transfer of information received from Google APIs will adhere to the Google API Services User Data Policy, including the Limited Use requirements: https://developers.google.com/terms/api-services-user-data-policy"
       },
@@ -110,7 +110,7 @@
         "p1": "Microsoft (OneDrive, SharePoint): after you sign in, hocX reads your profile (name, email address) and the folders and files you select in the import. The permissions «Files.Read» (and, if you import shared files or SharePoint, «Files.Read.All» and «Sites.Read.All») are read-only; as a technically enforced rule, hocX transfers only files within your selection. Microsoft does not offer apps a way to revoke individual access keys; hocX deletes them, and you can remove the authorization in your Microsoft account.",
         "p2": "Dropbox: hocX reads your account details (name, email address) as well as metadata and content of the selected files (permissions «account_info.read», «files.metadata.read», «files.content.read»). At the end of the import, hocX revokes access with Dropbox.",
         "p3": "WebDAV: hocX connects to the server you specify and uses the app password only for the import.",
-        "p4": "We also use this data exclusively for the import, do not share it and use it neither for advertising nor for training AI models."
+        "p4": "We also use this data only for the import and use it neither for advertising nor for training AI models. We do not share it; imported files reach third parties only if the club or a member initiates this themselves, for example via Claude access (see there)."
       },
       "calendar": {
         "title": "Calendar feeds",
@@ -122,7 +122,8 @@
         "p2": "When Claude retrieves data, hocX transmits it to Anthropic. The member triggers this disclosure through their own connection. Anthropic is not our processor in this context: the member’s own contractual relationship with Anthropic and its privacy policy apply. Whether and how Anthropic reuses content depends on the member’s plan and settings with Anthropic; we have no influence on this. We ourselves do not call any AI services and do not pass on any data for that purpose. Whether the club allows the feature for its data is the club’s decision as controller.",
         "list1": {
           "readOnly": "Read-only: nothing in hocX can be changed through Claude.",
-          "excluded": "Never transmitted: finances and fines, draft minutes, location and camera data of photos, lists of people attending events, original document files (only their text) and files from cloud imports (Google, Microsoft, Dropbox, WebDAV).",
+          "excluded": "Never transmitted: finances and fines, draft minutes, location and camera data of photos, lists of people attending events and original document files (only their text).",
+          "cloud": "Photos and files the club has imported from cloud storage (Google, Microsoft, Dropbox, WebDAV) belong to the club's file storage and, like all other content, can be part of a connection. The member can exclude them per connection.",
           "masking": "Names of people in the club are replaced by placeholders such as “Person 1” by default; the club can enforce this. In free text, only known names are replaced.",
           "control": "Quantity limits per connection, revocation at any time by the member and the club, notification e-mails for new or extended connections."
         },

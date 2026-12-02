@@ -117,7 +117,6 @@ export function PhotoFilterEditor({
     <fieldset className="claude-filter">
       <legend className="claude-filter-legend">{t("photos.legend")}</legend>
       <StatusBanner tone="warning" message={t("photos.minorsHint")} />
-      <p className="claude-filter-fixed">{t("photos.cloudExcluded")}</p>
       <p className="muted claude-filter-lead">{t("photos.lead")}</p>
       <div className="field-stack">
         <span className="field-label" id="claude-filter-albums-label">{t("photos.albums")}</span>
@@ -184,6 +183,12 @@ export function PhotoFilterEditor({
         onChange={(checked) => onChange({ ...value, allow_originals: checked })}
         label={t("photos.originals")}
         help={originalsAllowed ? t("photos.originalsHelp") : t("photos.originalsNotAllowed")}
+      />
+      <ClaudeSwitch
+        checked={value.exclude_cloud_imports}
+        onChange={(checked) => onChange({ ...value, exclude_cloud_imports: checked })}
+        label={t("excludeCloudImports")}
+        help={t("photos.excludeCloudImportsHelp")}
       />
     </fieldset>
   );
@@ -419,6 +424,7 @@ export function FileFilterEditor({ value, onChange, options, forceMask, submissi
   submissionNames?: string[];
 }) {
   const t = useTranslations("claudeAccess.filters.files");
+  const tFilters = useTranslations("claudeAccess.filters");
   const sourceLabel = useSourceLabel();
   const sourceOptions = useMemo<StringOption[]>(
     () => (options.file_sources ?? []).map((code) => ({ id: code, name: sourceLabel(code) })),
@@ -454,6 +460,12 @@ export function FileFilterEditor({ value, onChange, options, forceMask, submissi
           onChange={(tags_any) => onChange({ ...value, tags_any })} />
       </div>
       <SubmissionSourceHint sources={value.sources} names={submissionNames} />
+      <ClaudeSwitch
+        checked={value.exclude_cloud_imports}
+        onChange={(checked) => onChange({ ...value, exclude_cloud_imports: checked })}
+        label={tFilters("excludeCloudImports")}
+        help={t("excludeCloudImportsHelp")}
+      />
       <DateRange from={value.date_from} to={value.date_to} onChange={(date_from, date_to) => onChange({ ...value, date_from, date_to })} />
       <MaskSwitch value={value.mask_names} forceMask={forceMask} onChange={(mask_names) => onChange({ ...value, mask_names })} help={t("maskHelp")} />
     </fieldset>

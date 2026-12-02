@@ -125,9 +125,12 @@ describe("PhotoFilterEditor", () => {
     expect(screen.getByText("Abgabebox: nur aus den unter Abgaben gewählten Abgaben: Lagerfotos, Elternbriefe")).toBeInTheDocument();
   });
 
-  it("says that photos from cloud imports are never included (1.10.2)", () => {
-    renderEditor();
-    expect(screen.getByText(/Fotos aus Cloud-Importen \(Google Fotos\/Drive, OneDrive\/SharePoint, Dropbox, WebDAV\) sind nie dabei/)).toBeInTheDocument();
+  it("cloud imports are included by default and can be excluded per connection (1.10.2)", () => {
+    const { onChange } = renderEditor();
+    const toggle = screen.getByRole("switch", { name: /Aus Cloud-Importen ausschliessen/ });
+    expect(toggle).not.toBeChecked();
+    fireEvent.click(toggle);
+    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ exclude_cloud_imports: true }));
   });
 
   it("shows no submission hint without the submission-box source", () => {
@@ -196,6 +199,9 @@ describe("Filter der Bereiche von 1.10", () => {
     const onChange = vi.fn();
     render(<FileFilterEditor value={defaultFileFilter()} onChange={onChange} options={{ file_sources: ["gallery_upload"], file_tags: [] }} forceMask={false} />);
     expect(screen.getByText(/nur den Text von Dokumenten/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("switch", { name: /Aus Cloud-Importen ausschliessen/ }));
+    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ exclude_cloud_imports: true }));
+    onChange.mockClear();
     fireEvent.change(screen.getByPlaceholderText("Dateien suchen"), { target: { value: "beri" } });
     await act(async () => {
       vi.advanceTimersByTime(400);

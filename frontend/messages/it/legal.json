@@ -99,9 +99,9 @@
         "p1": "Se collega Google Drive o Google Foto, si applica inoltre quanto segue:",
         "list1": {
           "what": "Quali dati legge hocX: solo i file o le foto che Lei seleziona espressamente nella finestra di selezione di Google (Google Picker o Google Photos Picker), nonché l’identificativo del Suo account Google (indirizzo e-mail). hocX utilizza a tal fine le autorizzazioni «drive.file» e «photospicker.mediaitems.readonly» e non ha accesso agli altri Suoi file o foto.",
-          "why": "Per quale scopo: esclusivamente per l’importazione una tantum dei file selezionati nell’archivio della Sua associazione in hocX.",
+          "why": "Per quale scopo: per l’importazione dei file selezionati nell’archivio della Sua associazione in hocX. In seguito ai file importati si applicano le stesse regole dell’associazione come a tutti gli altri file.",
           "howLong": "Per quanto tempo: le chiavi di accesso vengono conservate solo fino alla fine dell’importazione, dopodiché vengono revocate presso Google e cancellate (al più tardi 7 giorni dopo l’ultimo utilizzo).",
-          "sharing": "Nessuna trasmissione: i dati provenienti dai servizi Google non vengono trasmessi né venduti a terzi, non vengono utilizzati per la pubblicità né per l’addestramento di modelli di IA o di machine learning. Delle persone leggono questi dati solo se Lei lo desidera espressamente (ad esempio nell’ambito del supporto), se è necessario per la sicurezza o se lo richiede il diritto applicabile."
+          "sharing": "Nessuna trasmissione da parte di hocX: non trasmettiamo né vendiamo a terzi i dati provenienti dai servizi Google, non li utilizziamo per la pubblicità né per l’addestramento di modelli di IA o di machine learning. I file importati giungono a terzi solo se l’associazione o un membro lo dispone personalmente, ad esempio quando un membro include un’area con foto o file importati nel suo accesso Claude (vedi «Accesso Claude»). Delle persone leggono questi dati solo se Lei lo desidera espressamente (ad esempio nell’ambito del supporto), se è necessario per la sicurezza o se lo richiede il diritto applicabile."
         },
         "p2": "L’uso e il trasferimento da parte di hocX delle informazioni ricevute dalle API di Google rispettano la Google API Services User Data Policy, compresi i requisiti di uso limitato (Limited Use): https://developers.google.com/terms/api-services-user-data-policy"
       },
@@ -110,7 +110,7 @@
         "p1": "Microsoft (OneDrive, SharePoint): dopo il Suo accesso, hocX legge il Suo profilo (nome, indirizzo e-mail) e le cartelle e i file che Lei seleziona per l’importazione. Le autorizzazioni «Files.Read» (e, se importa file condivisi o SharePoint, «Files.Read.All» e «Sites.Read.All») consentono solo la lettura; per imposizione tecnica, hocX trasferisce solo i file all’interno della Sua selezione. Microsoft non offre la revoca di singole chiavi di accesso da parte dell’app; hocX le cancella e Lei può rimuovere l’autorizzazione nell’account Microsoft.",
         "p2": "Dropbox: hocX legge i dati del Suo account (nome, indirizzo e-mail) nonché i metadati e i contenuti dei file selezionati (autorizzazioni «account_info.read», «files.metadata.read», «files.content.read»). Al termine dell’importazione, hocX revoca l’accesso presso Dropbox.",
         "p3": "WebDAV: hocX si collega al server da Lei indicato e utilizza la password per app solo per l’importazione.",
-        "p4": "Anche questi dati vengono da noi utilizzati esclusivamente per l’importazione, non vengono trasmessi e non vengono utilizzati né per la pubblicità né per l’addestramento di modelli di IA."
+        "p4": "Anche questi dati vengono da noi utilizzati solo per l’importazione e non vengono utilizzati né per la pubblicità né per l’addestramento di modelli di IA. Non li trasmettiamo; i file importati giungono a terzi solo se l’associazione o un membro lo dispone personalmente, ad esempio tramite l’accesso Claude (vedi lì)."
       },
       "calendar": {
         "title": "Abbonamenti al calendario",
@@ -122,7 +122,8 @@
         "p2": "Quando Claude richiama dati, hocX li trasmette ad Anthropic. Questa comunicazione è avviata dal membro stesso tramite la sua connessione. In questo contesto Anthropic non è nostro responsabile del trattamento: si applicano il rapporto contrattuale proprio del membro con Anthropic e le relative disposizioni sulla protezione dei dati. Se e come Anthropic riutilizzi i contenuti dipende dal piano e dalle impostazioni del membro presso Anthropic; su questo non abbiamo alcuna influenza. Noi stessi non richiamiamo servizi di IA e non trasmettiamo dati a tale scopo. Se autorizzare la funzione per i propri dati lo decide l’associazione in qualità di titolare del trattamento.",
         "list1": {
           "readOnly": "Sola lettura: tramite Claude non è possibile modificare nulla in hocX.",
-          "excluded": "Non vengono mai trasmessi: finanze e multe, bozze di verbali, dati di posizione e della fotocamera delle foto, elenchi di persone degli appuntamenti, file originali dei documenti (solo il loro testo) e file provenienti da importazioni cloud (Google, Microsoft, Dropbox, WebDAV).",
+          "excluded": "Non vengono mai trasmessi: finanze e multe, bozze di verbali, dati di posizione e della fotocamera delle foto, elenchi di persone degli appuntamenti e file originali dei documenti (solo il loro testo).",
+          "cloud": "Le foto e i file che l’associazione ha importato da un archivio cloud (Google, Microsoft, Dropbox, WebDAV) fanno parte dell’archivio dell’associazione e, come tutti gli altri contenuti, possono far parte di una connessione. Il membro può escluderli per ogni connessione.",
           "masking": "Per impostazione predefinita i nomi delle persone dell’associazione vengono sostituiti da segnaposto come «Person 1»; l’associazione può imporlo. Nei testi liberi vengono sostituiti solo i nomi noti.",
           "control": "Limiti di quantità per connessione, revoca in qualsiasi momento da parte del membro e dell’associazione, e-mail di avviso per connessioni nuove o ampliate."
         },

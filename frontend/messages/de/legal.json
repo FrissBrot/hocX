@@ -99,9 +99,9 @@
         "p1": "Wenn Sie Google Drive oder Google Fotos verbinden, gilt zusätzlich:",
         "list1": {
           "what": "Welche Daten hocX liest: nur die Dateien bzw. Fotos, die Sie im Auswahlfenster von Google (Google Picker bzw. Google Photos Picker) ausdrücklich auswählen, sowie die Kennung Ihres Google-Kontos (E-Mail-Adresse). hocX verwendet dafür die Berechtigungen «drive.file» und «photospicker.mediaitems.readonly» und hat keinen Zugriff auf Ihre übrigen Dateien oder Fotos.",
-          "why": "Wozu: ausschliesslich für den einmaligen Import der ausgewählten Dateien in die Ablage Ihres Vereins in hocX.",
+          "why": "Wozu: für den Import der ausgewählten Dateien in die Ablage Ihres Vereins in hocX. Danach gelten für die importierten Dateien dieselben Regeln des Vereins wie für alle übrigen Dateien.",
           "howLong": "Wie lange: Die Zugriffsschlüssel werden nur bis zum Ende des Imports aufbewahrt, danach bei Google widerrufen und gelöscht (spätestens 7 Tage nach der letzten Verwendung).",
-          "sharing": "Keine Weitergabe: Daten aus Google-Diensten werden nicht an Dritte weitergegeben oder verkauft, nicht für Werbung verwendet und nicht zum Training von KI- oder Machine-Learning-Modellen genutzt. Menschen lesen diese Daten nur, wenn Sie es ausdrücklich wünschen (zum Beispiel im Support), wenn es für die Sicherheit oder nach geltendem Recht nötig ist."
+          "sharing": "Keine Weitergabe durch hocX: Daten aus Google-Diensten werden von uns nicht an Dritte weitergegeben oder verkauft, nicht für Werbung verwendet und nicht zum Training von KI- oder Machine-Learning-Modellen genutzt. An Dritte gelangen importierte Dateien nur, wenn der Verein bzw. ein Mitglied es selbst veranlasst, etwa indem ein Mitglied einen Bereich mit importierten Fotos oder Dateien für seinen Claude-Zugriff freigibt (siehe «Claude-Zugriff»). Menschen lesen diese Daten nur, wenn Sie es ausdrücklich wünschen (zum Beispiel im Support), wenn es für die Sicherheit oder nach geltendem Recht nötig ist."
         },
         "p2": "Die Nutzung und Übertragung von Informationen, die hocX von Google-APIs erhält, entspricht der Google API Services User Data Policy, einschliesslich der Anforderungen zur eingeschränkten Nutzung (Limited Use): https://developers.google.com/terms/api-services-user-data-policy"
       },
@@ -110,7 +110,7 @@
         "p1": "Microsoft (OneDrive, SharePoint): hocX liest nach Ihrer Anmeldung Ihr Profil (Name, E-Mail-Adresse) und die Ordner und Dateien, die Sie im Import auswählen. Die Berechtigungen «Files.Read» (und, falls Sie freigegebene Dateien oder SharePoint importieren, «Files.Read.All» und «Sites.Read.All») sind nur lesend; technisch durchgesetzt überträgt hocX nur Dateien unterhalb Ihrer Auswahl. Microsoft bietet keinen Widerruf einzelner Zugriffsschlüssel durch die App an; hocX löscht sie, und Sie können die Berechtigung im Microsoft-Konto entfernen.",
         "p2": "Dropbox: hocX liest Ihre Kontoangaben (Name, E-Mail-Adresse) sowie Metadaten und Inhalte der ausgewählten Dateien (Berechtigungen «account_info.read», «files.metadata.read», «files.content.read»). Am Ende des Imports widerruft hocX den Zugriff bei Dropbox.",
         "p3": "WebDAV: hocX verbindet sich mit dem Server, den Sie angeben, und verwendet das App-Passwort nur für den Import.",
-        "p4": "Auch diese Daten verwenden wir ausschliesslich für den Import, geben sie nicht weiter und nutzen sie weder für Werbung noch zum Training von KI-Modellen."
+        "p4": "Auch diese Daten verwenden wir nur für den Import und nutzen sie weder für Werbung noch zum Training von KI-Modellen. Wir geben sie nicht weiter; an Dritte gelangen importierte Dateien nur, wenn der Verein bzw. ein Mitglied es selbst veranlasst, etwa über den Claude-Zugriff (siehe dort)."
       },
       "calendar": {
         "title": "Kalender-Abos",
@@ -122,7 +122,8 @@
         "p2": "Ruft Claude Daten ab, übermittelt hocX sie an Anthropic. Diese Bekanntgabe löst das Mitglied mit seiner Verbindung selbst aus. Anthropic ist dabei nicht unser Auftragsbearbeiter: Es gilt die eigene Vertragsbeziehung des Mitglieds zu Anthropic mit deren Datenschutzbestimmungen. Ob und wie Anthropic Inhalte weiterverwendet, hängt vom Plan und den Einstellungen des Mitglieds bei Anthropic ab; darauf haben wir keinen Einfluss. Wir selbst rufen keine KI-Dienste auf und geben dafür keine Daten weiter. Ob der Verein die Funktion für seine Daten freigibt, entscheidet er als Verantwortlicher.",
         "list1": {
           "readOnly": "Nur lesend: Über Claude lässt sich in hocX nichts ändern.",
-          "excluded": "Nie übermittelt werden Finanzen und Bussen, Protokoll-Entwürfe, Standort- und Kameradaten von Fotos, Personenlisten von Terminen, Originaldateien von Dokumenten (nur deren Text) sowie Dateien aus Cloud-Importen (Google, Microsoft, Dropbox, WebDAV).",
+          "excluded": "Nie übermittelt werden Finanzen und Bussen, Protokoll-Entwürfe, Standort- und Kameradaten von Fotos, Personenlisten von Terminen sowie Originaldateien von Dokumenten (nur deren Text).",
+          "cloud": "Fotos und Dateien, die der Verein aus Cloud-Speichern importiert hat (Google, Microsoft, Dropbox, WebDAV), gehören zur Ablage des Vereins und können wie alle übrigen Inhalte Teil einer Verbindung sein. Das Mitglied kann sie je Verbindung ausschliessen.",
           "masking": "Namen von Personen des Vereins werden standardmässig durch Platzhalter wie «Person 1» ersetzt; der Verein kann das erzwingen. In Freitexten werden nur bekannte Namen ersetzt.",
           "control": "Mengenlimits je Verbindung, Widerruf jederzeit durch das Mitglied und den Verein, Hinweis-E-Mails bei neuen oder erweiterten Verbindungen."
         },

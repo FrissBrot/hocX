@@ -9,8 +9,8 @@
   },
   "areaDescriptions": {
     "protocols": "Finalised minutes as text, without fines and finances. Never drafts.",
-    "photos": "Photos reduced (1024 px) and without location, camera and serial number. Never cloud imports.",
-    "files": "Text of documents (PDF, Word …), never the original file. Never cloud imports.",
+    "photos": "Photos reduced (1024 px) and without location, camera and serial number.",
+    "files": "Text of documents (PDF, Word …), never the original file.",
     "submissions": "Individually selected submissions from the submission box. Content often comes from people outside the club.",
     "todos": "To-dos without fines; never to-dos from draft minutes.",
     "events": "Events with time, place and description, without lists of people."
@@ -47,10 +47,10 @@
     "tags": "Tags: {names}",
     "photoCount": "{count, plural, one {# individually selected photo} other {# individually selected photos}}",
     "originals": "Originals allowed (without location, serial number and owner)",
-    "noCloudPhotos": "No photos from cloud imports",
+    "noCloudImports": "Without cloud imports",
     "previewOnly": "Reduced images only",
     "allPhotos": "All of the organisation's own photos",
-    "textOnly": "Text only, never the original file; no cloud imports",
+    "textOnly": "Text only, never the original file",
     "fileCount": "{count, plural, one {# individually selected file} other {# individually selected files}}",
     "assignments": "Submissions: {names}",
     "noAssignments": "No submission selected",
@@ -95,7 +95,6 @@
     },
     "photos": {
       "legend": "Photos",
-      "cloudExcluded": "Photos from cloud imports (Google Photos/Drive, OneDrive/SharePoint, Dropbox, WebDAV) are never included.",
       "lead": "Choose albums and/or individual photos. Source, tags and period narrow the result further.",
       "minorsHint": "Photos may show children and young people. Only share albums for which consent has been given.",
       "albums": "Albums",
@@ -121,6 +120,7 @@
       "originals": "Allow originals in full resolution",
       "originalsHelp": "For design tasks: Claude may load the original, without location, serial number and owner. Separate daily limit, every access is logged.",
       "originalsNotAllowed": "The organisation does not allow originals. Claude only sees reduced images.",
+      "excludeCloudImportsHelp": "Without photos imported from Google Photos/Drive, OneDrive/SharePoint, Dropbox or WebDAV. Default: off – imported photos belong to the club's file storage.",
       "narrow": "Narrow further (applies to all photos above):"
     },
     "todos": {
@@ -143,7 +143,7 @@
     },
     "files": {
       "legend": "Files",
-      "fixed": "Claude only receives the text of documents, never the original file. Photos go through the Photos area; files from cloud imports are never included.",
+      "fixed": "Claude only receives the text of documents, never the original file. Photos are covered by the Photos area.",
       "narrow": "Narrow down (applies to all files above):",
       "sources": "Source",
       "defaultSources": "Storage and minutes (without Word import and submissions)",
@@ -162,7 +162,8 @@
       "selectedCount": "{count, plural, one {# file selected individually} other {# files selected individually}}",
       "unknownPhoto": "Selected file",
       "remove": "Remove {name}",
-      "sourcesHelp": "Submissions (source “submission box”) only come from the submissions selected in the Submissions area."
+      "sourcesHelp": "Submissions (source “submission box”) only come from the submissions selected in the Submissions area.",
+      "excludeCloudImportsHelp": "Without files imported from Google Drive, OneDrive/SharePoint, Dropbox or WebDAV. Default: off – imported files belong to the club's file storage."
     },
     "submissions": {
       "legend": "Submissions",
@@ -172,7 +173,8 @@
       "assignmentsHelp": "Only the selected submissions are visible; there is deliberately no “all” option.",
       "required": "Select at least one submission.",
       "maskHelp": "Replaces known names in labels, file names and text."
-    }
+    },
+    "excludeCloudImports": "Exclude cloud imports"
   },
   "wizard": {
     "title": "Connect Claude",

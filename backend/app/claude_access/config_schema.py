@@ -63,6 +63,9 @@ class PhotoFilter(_DateRange):
     sources: list[PhotoSource] = Field(default_factory=list, max_length=3)
     tags_any: list[Tag] = Field(default_factory=list, max_length=50)
     allow_originals: bool = False
+    # Fotos aus Cloud-Importen (Google, Microsoft, Dropbox, WebDAV) ausschliessen - Schalter je
+    # Verbindung, Standard aus: die Organisation importiert ihre eigenen Daten (Nutzer-Entscheid 1.10.2)
+    exclude_cloud_imports: bool = False
 
 
 class TodoFilter(_Strict):
@@ -85,12 +88,13 @@ class EventFilter(_DateRange):
 
 class FileFilter(_DateRange):
     """Dateien (1.10, Entscheid 10): Quelle, Tags (ODER), Zeitraum UND/ODER einzeln gewählte Dateien.
-    Nur Nicht-Bilder (Bilder: Bereich Fotos). Cloud-Importe sind nie dabei (Rechtstexte, Plan 0.3)."""
+    Nur Nicht-Bilder (Bilder: Bereich Fotos). Cloud-Importe nur ohne ``exclude_cloud_imports`` (1.10.2)."""
 
     sources: list[FileSource] = Field(default_factory=list, max_length=4)
     tags_any: list[Tag] = Field(default_factory=list, max_length=50)
     file_ids: list[uuid.UUID] = Field(default_factory=list, max_length=500)
     mask_names: bool = True
+    exclude_cloud_imports: bool = False
 
 
 class SubmissionFilter(_Strict):
@@ -167,6 +171,8 @@ def is_narrowing(old: ConnectionConfig, new: ConnectionConfig) -> bool:
         o, n = old.photos, new.photos
         if n.allow_originals and not o.allow_originals:
             return False
+        if o.exclude_cloud_imports and not n.exclude_cloud_imports:
+            return False
         if not _range_within(o, n):
             return False
         if not set(effective_sources(n)) <= set(effective_sources(o)) or not _covers(o.tags_any, n.tags_any):
@@ -189,6 +195,8 @@ def is_narrowing(old: ConnectionConfig, new: ConnectionConfig) -> bool:
     if new.files is not None and old.files is not None:
         o, n = old.files, new.files
         if not _range_within(o, n) or (o.mask_names and not n.mask_names):
+            return False
+        if o.exclude_cloud_imports and not n.exclude_cloud_imports:
             return False
         if not set(effective_file_sources(n)) <= set(effective_file_sources(o)) or not _covers(o.tags_any, n.tags_any):
             return False

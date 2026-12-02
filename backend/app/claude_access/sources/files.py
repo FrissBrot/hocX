@@ -3,11 +3,10 @@
 Grundlage ist die Dateiliste der App (``FileService.list_tenant_files`` mit ``exclude_images``: nur
 Dokumente, keine Fotos/Videos) mit dem gekürzten Benutzer - gleiche Reichweite («nur zugewiesene»
 Abgaben), gleiche Protokollregel, verschärft auf abgeschlossene Protokolle. Dazu die Filter der
-Verbindung (Quellen, Tags, Zeitraum, Einzelauswahl).
+Verbindung (Quellen, Tags, Zeitraum, Einzelauswahl, optional ohne Cloud-Importe - Schalter seit 1.10.2).
 
 Nie dabei:
 - Protokoll-PDF-Exporte (Quelle ``protocol_export``, enthalten je nach Sicht Bussen/Kontostände),
-- Dateien aus Cloud-Importen (Google, Microsoft, Dropbox, WebDAV - Datenschutzerklärung, Plan 0.3),
 - Dateien, die der Virenscan nicht freigegeben hat,
 - Originaldateien als Binärdaten: Claude bekommt nur den extrahierten Text (Plan 5).
 """
@@ -78,7 +77,8 @@ def _filters(db: Session, principal: Principal, args: SearchArgs) -> dict | None
         "date_from": date_from,
         "date_to": date_to,
         "connector_scope": ConnectorPhotoScope(sources=sources, tags_any=tuple(files.tags_any), file_ids=tuple(files.file_ids),
-                                               submission_assignment_ids=assignment_ids),
+                                               submission_assignment_ids=assignment_ids,
+                                               exclude_cloud_imports=files.exclude_cloud_imports),
     }
 
 

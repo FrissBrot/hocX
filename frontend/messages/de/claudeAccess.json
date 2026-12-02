@@ -9,8 +9,8 @@
   },
   "areaDescriptions": {
     "protocols": "Abgeschlossene Protokolle als Text, ohne Bussen und Finanzen. Entwürfe nie.",
-    "photos": "Fotos verkleinert (1024 px) und ohne Standort, Kamera und Seriennummer. Cloud-Importe nie.",
-    "files": "Text von Dokumenten (PDF, Word …), nie die Originaldatei. Cloud-Importe nie.",
+    "photos": "Fotos verkleinert (1024 px) und ohne Standort, Kamera und Seriennummer.",
+    "files": "Text von Dokumenten (PDF, Word …), nie die Originaldatei.",
     "submissions": "Einzeln gewählte Abgaben der Abgabebox. Inhalte stammen oft von Personen ausserhalb des Vereins.",
     "todos": "Pendenzen ohne Bussen; Pendenzen aus Protokoll-Entwürfen nie.",
     "events": "Termine mit Zeit, Ort und Beschreibung, ohne Personenlisten."
@@ -47,10 +47,10 @@
     "tags": "Tags: {names}",
     "photoCount": "{count, plural, one {# einzeln gewähltes Foto} other {# einzeln gewählte Fotos}}",
     "originals": "Originale erlaubt (ohne Standort, Seriennummer und Besitzer)",
-    "noCloudPhotos": "Keine Fotos aus Cloud-Importen",
+    "noCloudImports": "Ohne Cloud-Importe",
     "previewOnly": "Nur verkleinerte Bilder",
     "allPhotos": "Alle eigenen Fotos des Vereins",
-    "textOnly": "Nur Text, nie die Originaldatei; keine Cloud-Importe",
+    "textOnly": "Nur Text, nie die Originaldatei",
     "fileCount": "{count, plural, one {# einzeln gewählte Datei} other {# einzeln gewählte Dateien}}",
     "assignments": "Abgaben: {names}",
     "noAssignments": "Keine Abgabe gewählt",
@@ -95,7 +95,6 @@
     },
     "photos": {
       "legend": "Fotos",
-      "cloudExcluded": "Fotos aus Cloud-Importen (Google Fotos/Drive, OneDrive/SharePoint, Dropbox, WebDAV) sind nie dabei.",
       "lead": "Wähle Alben und/oder einzelne Fotos. Quelle, Tags und Zeitraum grenzen das Ergebnis weiter ein.",
       "minorsHint": "Fotos können Kinder und Jugendliche zeigen. Gib nur Alben frei, für die ein Einverständnis vorliegt.",
       "albums": "Alben",
@@ -121,6 +120,7 @@
       "originals": "Originale in voller Auflösung erlauben",
       "originalsHelp": "Für Gestaltungsaufgaben: Claude darf das Original laden, ohne Standort, Seriennummer und Besitzer. Eigenes Tageslimit, jeder Abruf steht im Protokoll.",
       "originalsNotAllowed": "Der Verein erlaubt keine Originale. Claude sieht nur verkleinerte Bilder.",
+      "excludeCloudImportsHelp": "Ohne Fotos, die aus Google Fotos/Drive, OneDrive/SharePoint, Dropbox oder WebDAV importiert wurden. Standard: aus – importierte Fotos gehören zur Ablage des Vereins.",
       "narrow": "Weiter eingrenzen (gilt für alle Fotos oben):"
     },
     "todos": {
@@ -143,7 +143,7 @@
     },
     "files": {
       "legend": "Dateien",
-      "fixed": "Claude erhält nur den Text von Dokumenten, nie die Originaldatei. Fotos laufen über den Bereich Fotos, Dateien aus Cloud-Importen sind nie dabei.",
+      "fixed": "Claude erhält nur den Text von Dokumenten, nie die Originaldatei. Fotos laufen über den Bereich Fotos.",
       "narrow": "Eingrenzen (gilt für alle Dateien oben):",
       "sources": "Quelle",
       "defaultSources": "Ablage und Protokoll (ohne Word-Import und Abgaben)",
@@ -162,7 +162,8 @@
       "selectedCount": "{count, plural, one {# Datei einzeln gewählt} other {# Dateien einzeln gewählt}}",
       "unknownPhoto": "Gewählte Datei",
       "remove": "{name} entfernen",
-      "sourcesHelp": "Abgaben (Quelle «Abgabebox») kommen nur aus den im Bereich Abgaben gewählten Abgaben."
+      "sourcesHelp": "Abgaben (Quelle «Abgabebox») kommen nur aus den im Bereich Abgaben gewählten Abgaben.",
+      "excludeCloudImportsHelp": "Ohne Dateien, die aus Google Drive, OneDrive/SharePoint, Dropbox oder WebDAV importiert wurden. Standard: aus – importierte Dateien gehören zur Ablage des Vereins."
     },
     "submissions": {
       "legend": "Abgaben",
@@ -172,7 +173,8 @@
       "assignmentsHelp": "Nur die gewählten Abgaben sind sichtbar; es gibt bewusst keine Auswahl «alle».",
       "required": "Wähle mindestens eine Abgabe.",
       "maskHelp": "Ersetzt bekannte Namen in Bezeichnungen, Dateinamen und Text."
-    }
+    },
+    "excludeCloudImports": "Aus Cloud-Importen ausschliessen"
   },
   "wizard": {
     "title": "Claude verbinden",

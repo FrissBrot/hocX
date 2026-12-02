@@ -86,9 +86,20 @@ def _cfg(**areas) -> ConnectionConfig:
     ({"photos": {"album_ids": [str(uuid.UUID(int=2))]}}, {"photos": {"album_ids": [str(uuid.UUID(int=3))]}}, False),
     ({"photos": {"tags_any": ["a", "b"]}}, {"photos": {"tags_any": ["a"]}}, True),
     ({"photos": {"tags_any": ["a"]}}, {"photos": {}}, False),
+    # 1.10.2: Cloud-Importe wieder einschliessen erweitert, ausschliessen schränkt ein
+    ({"photos": {"exclude_cloud_imports": True}}, {"photos": {}}, False),
+    ({"photos": {}}, {"photos": {"exclude_cloud_imports": True}}, True),
+    ({"files": {"exclude_cloud_imports": True}}, {"files": {}}, False),
+    ({"files": {}}, {"files": {"exclude_cloud_imports": True}}, True),
 ])
 def test_is_narrowing(old, new, narrowing):
     assert is_narrowing(_cfg(**old), _cfg(**new)) is narrowing
+
+
+def test_stored_config_without_cloud_switch_means_included():
+    """Verbindungen vor 1.10.2 haben das Feld nicht: die feste Sperre fällt weg (Schalter aus)."""
+    config = parse_stored({"schema_version": 1, "photos": {}, "files": {}})
+    assert config is not None and config.photos.exclude_cloud_imports is False and config.files.exclude_cloud_imports is False
 
 
 def test_config_roundtrip():
