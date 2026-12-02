@@ -485,6 +485,22 @@ def update_my_connection(connection_id: uuid.UUID, payload: ConnectionUpdate, db
     return _my_connection(db, row)
 
 
+@router.get("/claude-access/me/connections/{connection_id}/status")
+def get_my_connection_status(connection_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """Schlanker Zustand einer eigenen Verbindung für den Assistenten (1.11, Schritt «In Claude
+    verbinden»): die Seite fragt alle paar Sekunden, ob die Zustimmung in Claude durch ist. Nur die
+    eigene Verbindung, ohne Konfiguration/Zusammenfassung; Rate-Limit gegen zu enges Abfragen."""
+    enforce_rate_limit(f"claude_status:{user.user_id}", limit=60, period_seconds=60)
+    try:
+        row = connections.get_own(db, user, connection_id)
+    except ClaudeAccessError as exc:
+        raise _raise(exc) from None
+    state = connections.effective_state(db, row)
+    return {"id": row.public_id, "status": row.status, "effective_status": state.status, "restriction_reasons": state.reasons,
+            "pending_until": row.pending_until, "authorized_at": row.authorized_at, "expires_at": row.expires_at,
+            "client_host": row.client_host}
+
+
 @router.post("/claude-access/me/connections/{connection_id}/prepare")
 def prepare_my_connection(connection_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
     require_any_permission(user, P.MEETINGS_READ, P.PHOTOS_READ, P.FILES_READ, P.SUBMISSIONS_READ)
@@ -533,6 +549,9 @@ class PreviewRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     config: dict[str, Any]
+    # Live-Vorschau im Assistenten (1.11): nur Zahlen, ohne Beispielprotokoll und Albenzählung -
+    # billig genug für jede Änderung (eigenes, höheres Rate-Limit)
+    counts_only: bool = False
 
 
 @router.post("/claude-access/me/preview")
@@ -540,7 +559,10 @@ def preview_my_connection(payload: PreviewRequest, db: Session = Depends(get_db)
     """Zählmodus derselben Policy (ohne Protokolleintrag) und ein Beispielprotokoll nach Maskierung."""
     require_any_permission(user, P.MEETINGS_READ, P.PHOTOS_READ, P.FILES_READ, P.SUBMISSIONS_READ)
     require_feature(user, F.CLAUDE_ACCESS)
-    enforce_rate_limit(f"claude_preview:{user.user_id}", limit=30, period_seconds=60)
+    if payload.counts_only:
+        enforce_rate_limit(f"claude_preview_counts:{user.user_id}", limit=90, period_seconds=60)
+    else:
+        enforce_rate_limit(f"claude_preview:{user.user_id}", limit=30, period_seconds=60)
     from app.claude_access import preview
 
     try:
@@ -549,7 +571,7 @@ def preview_my_connection(payload: PreviewRequest, db: Session = Depends(get_db)
         connections.validate_config(db, user, config, caps)
     except ClaudeAccessError as exc:
         raise _raise(exc) from None
-    return preview.run(db, user, config, caps)
+    return preview.run(db, user, config, caps, counts_only=payload.counts_only)
 
 
 # ── Zustimmung ────────────────────────────────────────────────────────────

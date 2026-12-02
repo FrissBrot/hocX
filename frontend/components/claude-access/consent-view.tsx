@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { ReactNode, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 
-import { AreaList, ConfigSummaryList } from "@/components/claude-access/shared";
-import { StatusBanner } from "@/components/ui/status-banner";
+import { ClaudeIcon } from "@/components/claude-access/claude-icons";
+import { useSummaryBlocks } from "@/components/claude-access/shared";
 import { ApiError, browserApiFetch } from "@/lib/api/client";
 import { connectionsHref } from "@/lib/calendar-feeds";
 import { apiErrorCode } from "@/lib/api/error-message";
@@ -33,11 +33,16 @@ function readRequestId(): string | null {
  */
 export function ClaudeConsentView() {
   const t = useTranslations("claudeAccess.consent");
+  const tAccess = useTranslations("claudeAccess");
+  const summaryBlocks = useSummaryBlocks();
   const [state, setState] = useState<LoadState>({ kind: "loading" });
   const [requestId, setRequestId] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [busy, setBusy] = useState<Decision | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{ stopped: boolean; text: string } | null>(null);
+  const [account, setAccount] = useState<{ email: string; name: string } | null>(null);
+  const [openAreas, setOpenAreas] = useState<Record<string, boolean>>({});
+  const [phone, setPhone] = useState(false);
   const headingRef = useRef<HTMLHeadingElement | null>(null);
   const idRef = useRef<string | null | undefined>(undefined);
 
@@ -63,6 +68,7 @@ export function ClaudeConsentView() {
           navigateTo("/login");
           return;
         }
+        setAccount(session.user ? { email: session.user.email, name: session.user.display_name } : null);
         const request = await inspectClaudeConsent(id);
         if (cancelled) return;
         setState({ kind: "ready", request });
@@ -80,15 +86,20 @@ export function ClaudeConsentView() {
     if (state.kind !== "loading") headingRef.current?.focus();
   }, [state.kind]);
 
+  // Smartphone: Bereiche eingeklappt (ein Tipp zeigt die Details), Desktop: offen
+  useEffect(() => {
+    setPhone(typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(max-width: 640px)").matches);
+  }, []);
+
   async function decide(decision: Decision) {
     if (state.kind !== "ready" || !requestId) return;
     if (decision === "approve" && !selected) return;
     setBusy(decision);
     setError(null);
     try {
-      const result = decision === "approve" ? await approveClaudeConsent(requestId, selected as string) : await denyClaudeConsent(requestId);
+      const result = decision === "approve" ? await approveClaudeConsent(requestId, selected as string, t("stepUpReason")) : await denyClaudeConsent(requestId);
       if (!result?.redirect_url || !result.complete_token || !isSafeConsentRedirect(result.redirect_url, state.request.connector_host)) {
-        setError(t("redirectInvalid"));
+        setError({ stopped: true, text: t("redirectInvalid") });
         setBusy(null);
         return;
       }
@@ -96,35 +107,42 @@ export function ClaudeConsentView() {
       postConsentCompletion(result.redirect_url, result.complete_token);
     } catch (failure) {
       const code = apiErrorCode(failure);
-      setError(code && t.has(`errors.${code}`) ? t(`errors.${code}`) : t("errors.failed"));
+      setError({ stopped: false, text: code && t.has(`errors.${code}`) ? t(`errors.${code}`) : t("errors.failed") });
       setBusy(null);
     }
   }
 
   if (state.kind === "loading") {
     return (
-      <main className="login-frame">
-        <section className="login-panel claude-consent" aria-busy="true">
-          <p className="muted" role="status">{t("loading")}</p>
-        </section>
-      </main>
+      <ConsentFrame>
+        <ConsentLogos client={null} tenant={null} link="link" />
+        <div className="claude-consent-heading">
+          <h1 id="claude-consent-title">{t("title")}</h1>
+        </div>
+        <div className="claude-consent-skeleton" role="status" aria-busy="true">
+          <span aria-hidden="true" />
+          <span aria-hidden="true" />
+          <span aria-hidden="true" />
+          <span aria-hidden="true" />
+          <span className="claude-consent-skeleton-text">{t("loading")}</span>
+        </div>
+      </ConsentFrame>
     );
   }
 
   if (state.kind === "failed") {
     const code = t.has(`errors.${state.code}`) ? state.code : "failed";
+    const expired = code === "claude_consent_not_found" || code === "invalid_request";
     return (
-      <main className="login-frame">
-        <section className="login-panel claude-consent" aria-labelledby="claude-consent-title">
-          <div className="login-heading">
-            <h1 id="claude-consent-title" ref={headingRef} tabIndex={-1}>{t("title")}</h1>
-          </div>
-          <StatusBanner tone="error" message={t(`errors.${code}`)} />
-          <div className="table-actions table-actions-start">
-            <a className="button-secondary" href={connectionsHref("claude")}>{t("toConnections")}</a>
-          </div>
-        </section>
-      </main>
+      <ConsentFrame
+        actions={<a className="button-primary" href={connectionsHref("claude")}>{t("toConnections")}</a>}
+      >
+        <ConsentLogos client={null} tenant={null} link="clock" />
+        <div className="claude-consent-heading">
+          <h1 id="claude-consent-title" ref={headingRef} tabIndex={-1}>{t("title")}</h1>
+        </div>
+        <ConsentBanner tone={expired ? "neutral" : "danger"} title={expired ? t("expiredTitle") : t("errorTitle")} text={t(`errors.${code}`)} />
+      </ConsentFrame>
     );
   }
 
@@ -132,70 +150,200 @@ export function ClaudeConsentView() {
   const connection = request.connections.find((item) => item.id === selected) ?? null;
   const unavailable = !request.available || request.connections.length === 0;
   const reason = request.reason ?? (request.connections.length === 0 ? "no_pending_connection" : null);
+  const noPending = unavailable && reason === "no_pending_connection";
+  const strong = (chunks: ReactNode) => <strong>{chunks}</strong>;
+  const busyNow = busy !== null;
+  const guarantees = new Set([
+    tAccess("summary.onlyFinal"), tAccess("summary.noFines"), tAccess("summary.textOnly"), tAccess("summary.masked"),
+    tAccess("summary.noPeopleLists"), tAccess("summary.previewOnly"),
+  ]);
+
+  const header = (
+    <>
+      <ConsentLogos client={request.client_host} tenant={request.tenant_name} link={unavailable ? (noPending ? "minus" : "x") : "link"} />
+      <div className="claude-consent-heading">
+        <h1 id="claude-consent-title" ref={headingRef} tabIndex={-1}>{t("title")}</h1>
+        <p id="claude-consent-subtitle">{t.rich("leadRich", { client: request.client_host, tenant: request.tenant_name, strong })}</p>
+        {account ? (
+          <span className="claude-consent-account">
+            <span className="claude-consent-avatar" aria-hidden="true">{initials(account.name || account.email)}</span>
+            <span className="claude-consent-account-text">{t.rich("signedInAs", { email: account.email, strong })}</span>
+          </span>
+        ) : null}
+      </div>
+    </>
+  );
+
+  const redirect = (
+    <p className="claude-consent-redirect">
+      <ClaudeIcon name="lock" size={16} />
+      <span>{t("redirectNext")}</span>
+      <strong className="claude-consent-host">{request.redirect_host}</strong>
+    </p>
+  );
+
+  if (unavailable) {
+    const deny = (
+      <button type="button" className="button-secondary" disabled={busyNow} onClick={() => void decide("deny")}>
+        {noPending ? t("deny") : t("backToClaude")}
+      </button>
+    );
+    const toConnections = (
+      <a className={noPending ? "button-primary" : "button-secondary"} href={connectionsHref("claude")}>
+        {noPending ? t("prepare") : t("toConnections")}
+      </a>
+    );
+    return (
+      <ConsentFrame actions={noPending ? <>{deny}{toConnections}</> : <>{toConnections}{deny}</>}>
+        {header}
+        <ConsentBanner tone="warning" title={noPending ? t("noPendingTitle") : t("unavailableTitle")}
+          text={reason && t.has(`reasons.${reason}`) ? t(`reasons.${reason}`) : t("reasons.other")} />
+        {error ? <ConsentBanner tone="danger" title={error.stopped ? t("stoppedTitle") : t("errorTitle")} text={error.text} /> : null}
+        {redirect}
+      </ConsentFrame>
+    );
+  }
 
   return (
-    <main className="login-frame">
-      <section className="login-panel claude-consent" aria-labelledby="claude-consent-title">
-        <div className="login-heading">
-          <h1 id="claude-consent-title" ref={headingRef} tabIndex={-1}>{t("title")}</h1>
-          <p className="login-subtitle">{t("subtitle", { client: request.client_host, tenant: request.tenant_name })}</p>
-        </div>
-
-        <div className="claude-consent-target">
-          <span className="field-label">{t("redirectLabel")}</span>
-          <strong className="claude-consent-host">{request.redirect_host}</strong>
-        </div>
-
-        {unavailable ? (
-          <>
-            <StatusBanner tone="warning" message={reason && t.has(`reasons.${reason}`) ? t(`reasons.${reason}`) : t("reasons.other")} />
-            {error ? <StatusBanner tone="error" message={error} /> : null}
-            <div className="table-actions table-actions-start claude-consent-actions">
-              <button type="button" className="button-ghost" disabled={busy !== null} onClick={() => void decide("deny")}>
-                {t("deny")}
-              </button>
-              <a className="button-primary" href={connectionsHref("claude")}>{t("toConnections")}</a>
-            </div>
-          </>
-        ) : (
-          <>
-            {request.connections.length > 1 ? (
-              <fieldset className="claude-consent-choices">
-                <legend className="field-label">{t("chooseConnection")}</legend>
-                {request.connections.map((item) => (
-                  <label key={item.id} className="field-radio-option">
-                    <input type="radio" name="claude-consent-connection" value={item.id} checked={selected === item.id} onChange={() => setSelected(item.id)} />
-                    <span className="claude-area-choice-text">
-                      <strong>{item.name}</strong>
-                      <AreaList areas={item.summary.areas} />
-                    </span>
-                  </label>
-                ))}
-              </fieldset>
+    <ConsentFrame
+      actions={
+        <>
+          <button type="button" className="button-secondary" disabled={busyNow} onClick={() => void decide("deny")}>
+            {t("deny")}
+          </button>
+          <button type="button" className="button-primary claude-consent-approve" disabled={busyNow || !connection} aria-busy={busy === "approve"}
+            onClick={() => void decide("approve")}>
+            {busy === "approve" ? <span className="claude-consent-spinner" aria-hidden="true" /> : null}
+            {busy === "approve" ? t("approving") : t("approve")}
+          </button>
+        </>
+      }
+    >
+      {header}
+      {error ? <ConsentBanner tone="danger" title={error.stopped ? t("stoppedTitle") : t("errorTitle")} text={error.text} /> : null}
+      <ul className="claude-consent-promises">
+        {(["readOnly", "noFinance", "revoke"] as const).map((key) => (
+          <li key={key}>
+            <span className="claude-consent-promise-icon" aria-hidden="true"><ClaudeIcon name={key === "readOnly" ? "eye" : key === "noFinance" ? "cash" : "undo"} size={17} strokeWidth={2} /></span>
+            <span className="claude-consent-promise-text">
+              <strong>{t(`promises.${key}.title`)}</strong>
+              <span>{t(`promises.${key}.text`)}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+      {request.connections.length > 1 ? (
+        <fieldset className="claude-consent-choices">
+          <legend>{t("chooseConnection")}</legend>
+          {request.connections.map((item) => (
+            <label key={item.id} className={selected === item.id ? "claude-consent-choice claude-consent-choice-on" : "claude-consent-choice"}>
+              <input type="radio" name="claude-consent-connection" value={item.id} checked={selected === item.id} onChange={() => setSelected(item.id)} />
+              <span className="claude-consent-choice-text">
+                <strong>{item.name}</strong>
+                <span>{item.summary.areas.map((area) => tAccess(`areas.${area}`)).join(", ") || tAccess("summary.noAreas")}</span>
+              </span>
+            </label>
+          ))}
+        </fieldset>
+      ) : null}
+      {connection ? (
+        <section className="claude-consent-grant" aria-label={t("detailLabel")}>
+          <div className="claude-consent-grant-head">
+            <span className="claude-consent-grant-name">
+              <span className="field-label">{t("connectionLabel")}</span>
+              <strong>{connection.name}</strong>
+            </span>
+            {connection.expires_at ? (
+              <span className="claude-consent-until">
+                <ClaudeIcon name="events" size={14} strokeWidth={2} />
+                {t("validUntil", { date: formatTimestampDate(connection.expires_at) })}
+              </span>
             ) : null}
-            {connection ? (
-              <div className="claude-consent-connection">
-                <p>{t.rich("grant", { name: connection.name, strong: (chunks) => <strong>{chunks}</strong> })}</p>
-                <ConfigSummaryList summary={connection.summary} />
-                <p className="field-help">
-                  {connection.expires_at ? t("expires", { date: formatTimestampDate(connection.expires_at) }) : t("expiresUnknown")}
-                </p>
+          </div>
+          {summaryBlocks(connection.summary).map((block) => {
+            const key = `${connection.id}:${block.area}`;
+            const open = openAreas[key] ?? !phone;
+            const panelId = `claude-consent-area-${block.area}`;
+            return (
+              <div key={block.area} className="claude-consent-area">
+                <button type="button" className="claude-consent-area-toggle" aria-expanded={open} aria-controls={panelId}
+                  onClick={() => setOpenAreas((current) => ({ ...current, [key]: !open }))}>
+                  <span className="claude-consent-area-icon" aria-hidden="true"><ClaudeIcon name={block.area} size={19} strokeWidth={1.8} /></span>
+                  <span className="claude-consent-area-text">
+                    <strong>{tAccess(`areas.${block.area}`)}</strong>
+                    {!open ? <span>{block.lines.join(" · ")}</span> : null}
+                  </span>
+                  <span className={open ? "claude-consent-chevron claude-consent-chevron-open" : "claude-consent-chevron"} aria-hidden="true">
+                    <ClaudeIcon name="chevron" size={20} strokeWidth={2} />
+                  </span>
+                </button>
+                {open ? (
+                  <ul id={panelId} className="claude-consent-area-lines">
+                    {block.lines.map((line) => (
+                      <li key={line} className={guarantees.has(line) ? "claude-consent-line-ok" : undefined}>
+                        <ClaudeIcon name={guarantees.has(line) ? "check" : "dot"} size={15} strokeWidth={2.2} />
+                        <span>{line}</span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
               </div>
-            ) : null}
-            <StatusBanner tone="warning" message={t("notice")} />
-            <p className="field-help">{t("readOnly")}</p>
-            {error ? <StatusBanner tone="error" message={error} /> : null}
-            <div className="table-actions table-actions-start claude-consent-actions">
-              <button type="button" className="button-ghost" disabled={busy !== null} onClick={() => void decide("deny")}>
-                {t("deny")}
-              </button>
-              <button type="button" className="button-primary" disabled={busy !== null || !connection} onClick={() => void decide("approve")}>
-                {busy === "approve" ? t("approving") : t("approve")}
-              </button>
-            </div>
-          </>
-        )}
+            );
+          })}
+          <p className="claude-consent-revoke">{t("revokeHint")}</p>
+        </section>
+      ) : null}
+      <p className="claude-consent-info">
+        <ClaudeIcon name="info" size={18} strokeWidth={1.9} />
+        <span>{t("info")}</span>
+      </p>
+      {redirect}
+    </ConsentFrame>
+  );
+}
+
+/** Rahmen der Seite: Karte (Desktop) bzw. ganzer Bildschirm mit fester Aktionsleiste unten (Smartphone). */
+function ConsentFrame({ children, actions }: { children: ReactNode; actions?: ReactNode }) {
+  return (
+    <main className="claude-consent-stage">
+      <section className="claude-consent-card" aria-labelledby="claude-consent-title">
+        {children}
+        {actions ? <div className="claude-consent-actions">{actions}</div> : null}
       </section>
     </main>
+  );
+}
+
+function ConsentBanner({ tone, title, text }: { tone: "danger" | "warning" | "neutral"; title: string; text: string }) {
+  return (
+    <div className={`claude-consent-banner claude-consent-banner-${tone}`} role={tone === "danger" ? "alert" : "status"}>
+      <ClaudeIcon name={tone === "neutral" ? "clock" : tone === "warning" ? "info" : "alert"} size={20} strokeWidth={2} />
+      <span>
+        <strong>{title}</strong>
+        <span>{text}</span>
+      </span>
+    </div>
+  );
+}
+
+function initials(value: string): string {
+  const parts = value.replace(/@.*/, "").split(/[\s._-]+/).filter(Boolean);
+  return ((parts[0]?.[0] ?? "") + (parts[1]?.[0] ?? "")).toUpperCase() || "?";
+}
+
+/** Client ⇄ Organisation; das Zeichen dazwischen zeigt den Zustand (verbinden, fehlt, gesperrt, abgelaufen). Rein dekorativ. */
+function ConsentLogos({ client, tenant, link }: { client: string | null; tenant: string | null; link: "link" | "minus" | "x" | "clock" }) {
+  return (
+    <div className="claude-consent-logos" aria-hidden="true">
+      <span className="claude-consent-logo claude-consent-logo-client" title={client ?? undefined}>
+        <ClaudeIcon name="spark" size={28} strokeWidth={0} />
+      </span>
+      <span className="claude-consent-link">
+        <span className={`claude-consent-link-badge claude-consent-link-${link}`}>
+          <ClaudeIcon name={link === "link" ? "link" : link === "minus" ? "minus" : link === "x" ? "close" : "clock"} size={14} strokeWidth={2.4} />
+        </span>
+      </span>
+      <span className="claude-consent-logo claude-consent-logo-org">{tenant ? initials(tenant) : "hX"}</span>
+    </div>
   );
 }

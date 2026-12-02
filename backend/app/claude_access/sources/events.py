@@ -27,7 +27,8 @@ class ListArgs:
 
 def _query(principal: Principal, args: ListArgs | None = None):
     filters = principal.config.events
-    if filters is None or principal.area_denial("events") is not None:
+    # 1.11: ohne Freigabe (Tags oder «alle») zeigt der Bereich nichts
+    if filters is None or not filters.has_release() or principal.area_denial("events") is not None:
         return None
     args = args or ListArgs()
     statement = select(Event).where(Event.tenant_id == principal.tenant_id)
@@ -39,7 +40,7 @@ def _query(principal: Principal, args: ListArgs | None = None):
         statement = statement.where(func.coalesce(Event.event_end_date, Event.event_date) >= max(froms))
     if tos:
         statement = statement.where(Event.event_date <= min(tos))
-    if filters.tags_any:
+    if not filters.all_events:
         statement = statement.where(func.lower(Event.tag).in_([tag.lower() for tag in filters.tags_any]))
     if args.tag:
         statement = statement.where(func.lower(Event.tag) == args.tag.lower())

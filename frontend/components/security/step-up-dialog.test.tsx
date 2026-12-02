@@ -76,3 +76,9 @@ it("falls back to the first method when the default is not usable here", async (
   render(<StepUpDialog open onDone={vi.fn()} />);
   expect(await screen.findByLabelText(/Code aus der Authenticator-App/)).toBeInTheDocument();
 });
+
+it("shows the reason of the calling action instead of the default text", async () => {
+  api.mockResolvedValue({ methods: ["password"], auth_time: null });
+  render(<StepUpDialog open onDone={vi.fn()} description="Eine Verbindung zu Claude gibt Daten frei." />);
+  expect(await screen.findByText("Eine Verbindung zu Claude gibt Daten frei.")).toBeInTheDocument();
+});

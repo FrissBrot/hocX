@@ -11,6 +11,8 @@ export const CLAUDE_API = {
   preview: "/api/claude-access/me/preview",
   connections: "/api/claude-access/me/connections",
   connection: (id: string) => `/api/claude-access/me/connections/${encodeURIComponent(id)}`,
+  /** 1.11: schlanker Zustand (Assistent wartet auf die Zustimmung in Claude) */
+  status: (id: string) => `/api/claude-access/me/connections/${encodeURIComponent(id)}/status`,
   prepare: (id: string) => `/api/claude-access/me/connections/${encodeURIComponent(id)}/prepare`,
   revoke: (id: string) => `/api/claude-access/me/connections/${encodeURIComponent(id)}/revoke`,
   log: (id: string) => `/api/claude-access/me/connections/${encodeURIComponent(id)}/log`,

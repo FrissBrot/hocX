@@ -88,7 +88,7 @@ def test_connection_created_while_the_cap_is_lowered_does_not_outlive_it(club):
     try:
         # Person legt eine Verbindung mit 300 Tagen an (erlaubt: Obergrenze 365), noch nicht festgeschrieben
         row = connections.create(
-            creator, _current_user(creator, club["anna_id"]), name="Lang", expires_in_days=300, config=connections.parse_config({"protocols": {}}),
+            creator, _current_user(creator, club["anna_id"]), name="Lang", expires_in_days=300, config=connections.parse_config({"protocols": {"all_templates": True}}),
         )
         connection_id = row.id
         # Währenddessen senkt der Vereins-Admin die Obergrenze auf 30 Tage

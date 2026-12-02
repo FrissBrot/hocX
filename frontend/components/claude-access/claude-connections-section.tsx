@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import dynamic from "next/dynamic";
@@ -12,7 +12,7 @@ import { StatusBanner } from "@/components/ui/status-banner";
 import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
 import { apiErrorMessage } from "@/lib/api/error-message";
-import { fetchClaudeLog, prepareClaudeConnection, revokeClaudeConnection } from "@/lib/claude-access/api";
+import { fetchClaudeConnections, fetchClaudeLog, prepareClaudeConnection, revokeClaudeConnection } from "@/lib/claude-access/api";
 import { canAddConnection, needsPrepare, openConnections } from "@/lib/claude-access/config";
 import type { ClaudeAccessMe, ClaudeConnection } from "@/lib/claude-access/types";
 import { formatDateTime, formatTime, formatTimestampDate } from "@/lib/utils/format";
@@ -72,6 +72,21 @@ export function ClaudeConnectionsSection({
     );
   }
 
+  // Assistent: gespeichert (mit Verbindung) bzw. «in Claude verbunden» (ohne, Liste neu laden)
+  const wizardSaved = useCallback((saved: ClaudeConnection | null) => {
+    if (saved) {
+      setConnections((current) =>
+        current.some((item) => item.id === saved.id) ? current.map((item) => (item.id === saved.id ? saved : item)) : [saved, ...current],
+      );
+      return;
+    }
+    fetchClaudeConnections()
+      .then((loaded) => {
+        if (loaded) setConnections(loaded);
+      })
+      .catch(() => undefined);
+  }, []);
+
   async function run(connection: ClaudeConnection, action: () => Promise<ClaudeConnection>, success: string) {
     setBusy(connection.id);
     try {
@@ -130,6 +145,8 @@ export function ClaudeConnectionsSection({
         ]
       : [{ label: t("actions.log"), onClick: () => setLogFor(connection) }];
     const titleId = `claude-connection-${connection.id}`;
+    // 1.11: «alle …» ausdrücklich freigegeben (auch aus Verbindungen bis 1.10, Migration 0550)
+    const wideOpen = connection.summary.wide_open ?? [];
     const usage = connection.last_used_at
       ? t("meta.lastUsed", { date: formatDateTime(connection.last_used_at, locale) })
       : active
@@ -153,6 +170,18 @@ export function ClaudeConnectionsSection({
           {usage ? <span>{usage}</span> : null}
         </p>
         {active ? <RestrictionHint reasons={connection.restriction_reasons} audience="user" /> : null}
+        {active && wideOpen.length > 0 ? (
+          <div className="claude-wide-open">
+            <StatusBanner tone="warning" message={t("wideOpen", { count: wideOpen.length, areas: wideOpen.map((area) => tAccess(`areas.${area}`)).join(", ") })} />
+            {me.available ? (
+              <div className="table-actions table-actions-start">
+                <button type="button" className="button-secondary" onClick={() => openWizard(connection)}>
+                  {t("actions.narrow")}
+                </button>
+              </div>
+            ) : null}
+          </div>
+        ) : null}
         {active && me.available && needsPrepare(connection) ? (
           <div className="table-actions table-actions-start">
             <button
@@ -210,7 +239,7 @@ export function ClaudeConnectionsSection({
         </details>
       ) : null}
       {me.available && wizardOpen ? (
-        <ConnectionWizard open={wizardOpen} me={me} connection={editing} onClose={() => setWizardOpen(false)} onSaved={upsert} />
+        <ConnectionWizard open={wizardOpen} me={me} connection={editing} onClose={() => setWizardOpen(false)} onSaved={wizardSaved} />
       ) : null}
       {logFor ? (
         <AccessLogModal open connectionName={logFor.name} load={(before) => fetchClaudeLog(logFor.id, before)} onClose={() => setLogFor(null)} />

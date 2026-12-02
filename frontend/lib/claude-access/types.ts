@@ -21,8 +21,10 @@ export const CLAUDE_LOG_RETENTION_DAYS = 90;
 
 /** Filter «Protokolle». Immer nur abgeschlossene (Entscheid 11), es gibt keinen Entwurfs-Schalter. */
 export type ProtocolFilter = {
-  /** leer = alle lesbaren Vorlagen */
+  /** gewählte Vorlagen (1.11: leer = nichts, ausser `all_templates`) */
   template_ids: string[];
+  /** ausdrücklich alle lesbaren Vorlagen (1.11) */
+  all_templates: boolean;
   date_from: string | null;
   date_to: string | null;
   /** Namensmaskierung, Standard an (Entscheid 5); der Verein kann sie erzwingen. */
@@ -38,6 +40,8 @@ export type PhotoFilter = {
   album_ids: string[];
   /** einzeln ausgewählte Fotos (höchstens 500) */
   file_ids: string[];
+  /** ausdrücklich alle eigenen Fotos (1.11; sonst nur Alben/Einzelfotos) */
+  all_photos: boolean;
   sources: string[];
   tags_any: string[];
   date_from: string | null;
@@ -52,6 +56,8 @@ export type TodoFilter = {
   /** Standard an: nur offene und laufende Pendenzen */
   only_open: boolean;
   tags_any: string[];
+  /** ausdrücklich alle Pendenzen (1.11; sonst «nur meine» und/oder Tags) */
+  all_todos: boolean;
   mask_names: boolean;
 };
 
@@ -60,6 +66,8 @@ export type EventFilter = {
   date_from: string | null;
   date_to: string | null;
   tags_any: string[];
+  /** ausdrücklich alle Termine (1.11; sonst nur gewählte Tags) */
+  all_events: boolean;
   mask_names: boolean;
 };
 
@@ -69,6 +77,8 @@ export type FileFilter = {
   sources: string[];
   tags_any: string[];
   file_ids: string[];
+  /** ausdrücklich alle Dokumente der Quellen (1.11; sonst nur einzeln gewählte) */
+  all_files: boolean;
   date_from: string | null;
   date_to: string | null;
   mask_names: boolean;
@@ -96,9 +106,12 @@ export type ClaudeConfigSummary = {
   areas: ClaudeArea[];
   /** gespeicherte Konfiguration nicht lesbar (Backend `connections.summary`) */
   invalid?: boolean;
-  protocols?: { templates: string[]; date_from: string | null; date_to: string | null; mask_names: boolean } | null;
+  /** 1.11: Bereiche mit ausdrücklich «alle …» (Hinweis «weit offen – jetzt eingrenzen») */
+  wide_open?: ClaudeArea[];
+  protocols?: { templates: string[]; all_templates?: boolean; date_from: string | null; date_to: string | null; mask_names: boolean } | null;
   photos?: {
     albums: string[];
+    all_photos?: boolean;
     selected_photo_count: number;
     sources: string[];
     tags_any: string[];
@@ -106,9 +119,10 @@ export type ClaudeConfigSummary = {
     date_to: string | null;
     allow_originals: boolean;
   } | null;
-  todos?: { only_mine: boolean; only_open: boolean; tags_any: string[]; mask_names: boolean } | null;
-  events?: { date_from: string | null; date_to: string | null; tags_any: string[]; mask_names: boolean } | null;
+  todos?: { all_todos?: boolean; only_mine: boolean; only_open: boolean; tags_any: string[]; mask_names: boolean } | null;
+  events?: { all_events?: boolean; date_from: string | null; date_to: string | null; tags_any: string[]; mask_names: boolean } | null;
   files?: {
+    all_files?: boolean;
     sources: string[];
     tags_any: string[];
     selected_file_count: number;
@@ -227,6 +241,18 @@ export type ClaudePreview = {
     submissions?: number | null;
   };
   sample: { protocol_id: string; title: string; markdown: string } | null;
+};
+
+/** GET /api/claude-access/me/connections/{id}/status (1.11): schlanker Zustand fürs Warten auf Claude. */
+export type ClaudeConnectionState = {
+  id: string;
+  status: ClaudeConnectionStatus;
+  effective_status: ClaudeEffectiveStatus;
+  restriction_reasons: ClaudeRestrictionReason[];
+  pending_until: string | null;
+  authorized_at: string | null;
+  expires_at: string | null;
+  client_host: string | null;
 };
 
 export type ClaudeConnectionInput = {

@@ -109,11 +109,38 @@ Installationen aktualisieren können.
   Jede Mitteilung hält dafür eine Momentaufnahme der Liste fest (Migration 0545); das Adminportal
   zeigt vor dem Versand eine Vorschau des Hinweises. Unter Einstellungen › Datenschutz › Vertrag &
   Hinweise führt ein Link zur aktuellen Liste.
+- **Claude verbinden in fünf Schritten.** Der Assistent unter «Mein Profil › Verbindungen» führt neu
+  durch Zweck und Laufzeit (mit Vorlagen wie «Protokolle zusammenfassen», «Lager planen»,
+  «Jahresbericht schreiben»), Bereiche, Eingrenzen, Prüfen und freigeben sowie «In Claude verbinden».
+  Die Vorschau «Was Claude sehen würde» zeigt laufend die echten Zahlen (nur was die Person selbst
+  lesen darf) und was nie dabei ist. Nach dem Anlegen merkt die Seite selbst, sobald Claude verbunden
+  ist. Smartphone-Ansicht mit Fortschrittsbalken, ganz per Tastatur bedienbar.
+- **Neue Zustimmungsseite «Claude mit hocX verbinden»** (Design «Claude Zustimmung»): Bild Claude ⇄
+  Organisation, angemeldetes Konto, drei Zusagen (nur lesen, keine Finanzen, jederzeit beenden), die
+  gewählte Verbindung mit «Gültig bis» und den Bereichen als Liste (Smartphone eingeklappt), Ziel der
+  Weiterleitung beim Knopf; eigene Zustände für mehrere Verbindungen, keine vorbereitete Verbindung,
+  nicht freigeschaltet, abgelaufene Anfrage und gestoppte Weiterleitung. Auf dem Smartphone liegen
+  «Verbinden» und «Abbrechen» fest unten.
+- Backend: `GET /api/claude-access/me/connections/{id}/status` (schlanker Zustand der eigenen
+  Verbindung, Rate-Limit 60/min) und `counts_only` für die Vorschau (nur Zahlen, eigenes Rate-Limit
+  90/min). Der Bestätigungsdialog (Step-up) nennt den Grund der Aktion.
 
 ### Geändert
 
 - **Begriffe Jahreszyklus und Stichtag.** Die Seite «Arbeitsjahr» heisst jetzt «Jahreszyklus»;
   «Reset-Tag/Reset-Monat» heissen «Stichtag», in allen Sprachen, in der Hilfe und in der Doku.
+- **Claude-Zugriff: standardmässig nichts freigegeben.** Ein gewählter Bereich zeigt Claude nichts,
+  bis ausdrücklich etwas freigegeben ist (Vorlagen, Alben oder einzelne Fotos, «nur meine»/Tags bei
+  Pendenzen, Termin-Tags, einzelne Dateien, Abgaben) oder bewusst «Alle …» mit Warnhinweis. Quelle,
+  Tags und Zeitraum grenzen nur noch ein. Das gilt im Connector und in allen Werkzeugen (leer =
+  keine Treffer, auch über bekannte IDs), in der Vorschau und beim Speichern
+  (`claude_area_without_release`). **Bestehende Verbindungen bleiben gleich wirksam:** Migration
+  0550 übersetzt «keine Auswahl» in ausdrücklich «Alle …»; die Liste zeigt sie mit «Weit offen –
+  jetzt eingrenzen».
+
+- Filter im Assistenten als Chips statt Auswahllisten (bei vielen Werten weiter mit Suche); vom Verein
+  erzwungene Vorgaben (Namen ausblenden, keine Originale) erscheinen als Schloss statt als
+  gesperrter Schalter. Das Beispielprotokoll der alten Vorschau entfällt.
 
 ### Sicherheit
 

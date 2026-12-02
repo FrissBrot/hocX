@@ -1,5 +1,5 @@
 import { StrictMode } from "react";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const fetchMock = vi.hoisted(() => vi.fn());
@@ -75,20 +75,41 @@ describe("ClaudeConsentView", () => {
     });
     window.sessionStorage.clear();
     window.history.replaceState(null, "", "/claude-connect#request=req_12345678");
-    fetchMock.mockResolvedValue({ authenticated: true });
+    fetchMock.mockResolvedValue({ authenticated: true, user: { email: "vera@example.ch", display_name: "Vera Vorstand" } });
     api.inspectClaudeConsent.mockResolvedValue(REQUEST);
   });
 
   it("shows organisation, redirect host, connection and filters in words", async () => {
     render(<StrictMode><ClaudeConsentView /></StrictMode>);
-    const heading = await screen.findByRole("heading", { name: "Claude mit hocX verbinden" });
+    await screen.findByText("Nur lesen");
+    const heading = screen.getByRole("heading", { name: "Claude mit hocX verbinden" });
     await waitFor(() => expect(heading).toHaveFocus());
     expect(api.inspectClaudeConsent).toHaveBeenCalledWith("req_12345678");
-    expect(screen.getByText(/claude.ai möchte im Namen von dir lesend auf Daten von Pfadi Test/)).toBeInTheDocument();
-    expect(screen.getByText("claude.ai", { selector: "strong" })).toBeInTheDocument();
-    expect(screen.getByText("Vorstand", { selector: "strong" })).toBeInTheDocument();
-    expect(screen.getByText("Vorlagen: Vorstandssitzung")).toBeInTheDocument();
-    expect(screen.getByText("Personennamen ausgeblendet")).toBeInTheDocument();
+    // Client und Verein im Untertitel, Ziel der Weiterleitung (MCP-Spezifikation) gut sichtbar
+    expect(screen.getByText("möchte im Namen von dir Daten von", { exact: false })).toHaveTextContent(
+      "claude.ai möchte im Namen von dir Daten von Pfadi Test lesen.",
+    );
+    expect(screen.getByText("Pfadi Test", { selector: "strong" })).toBeInTheDocument();
+    // Angemeldetes Konto sichtbar
+    expect(screen.getByText(/Angemeldet als/)).toHaveTextContent("Angemeldet als vera@example.ch");
+    // Drei Zusagen zuerst
+    for (const promise of ["Nur lesen", "Keine Finanzen", "Jederzeit beenden"]) expect(screen.getByText(promise)).toBeInTheDocument();
+    // Ziel der Weiterleitung (MCP-Spezifikation) beim Knopf
+    expect(screen.getByText("Danach geht es weiter zu").closest("p")).toHaveTextContent("claude.ai");
+    const grant = screen.getByRole("region", { name: "Was Claude lesen darf" });
+    expect(within(grant).getByText("Vorstand", { selector: "strong" })).toBeInTheDocument();
+    expect(within(grant).getByText("Gültig bis 27.02.2027")).toBeInTheDocument();
+    // Desktop: Bereich aufgeklappt, Filter als Zeilen; per Tastatur einklappbar
+    const toggle = within(grant).getByRole("button", { name: /Protokolle/ });
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(within(grant).getByText("Vorlagen: Vorstandssitzung")).toBeInTheDocument();
+    expect(within(grant).getByText("Personennamen ausgeblendet")).toBeInTheDocument();
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(within(grant).getByText(/Vorlagen: Vorstandssitzung · Personennamen ausgeblendet/)).toBeInTheDocument();
+    expect(screen.getByText(/kann hocX nicht beeinflussen/)).toBeInTheDocument();
+    // Eine Verbindung: keine Auswahl
+    expect(screen.queryByRole("radio")).not.toBeInTheDocument();
   });
 
   it("puts Cancel before Connect in the tab order and connects with a form POST", async () => {
@@ -100,7 +121,7 @@ describe("ClaudeConsentView", () => {
     approve.focus();
     // Enter/Leertaste auf einem fokussierten Knopf lösen click aus
     fireEvent.click(approve);
-    await waitFor(() => expect(api.approveClaudeConsent).toHaveBeenCalledWith("req_12345678", "c1"));
+    await waitFor(() => expect(api.approveClaudeConsent).toHaveBeenCalledWith("req_12345678", "c1", expect.stringMatching(/gibt Daten frei/)));
     await waitFor(() => expect(submitted).toHaveLength(1));
     expectFormPost(submitted[0], TOKEN);
     expect(navigate).not.toHaveBeenCalled();
@@ -156,18 +177,36 @@ describe("ClaudeConsentView", () => {
     api.approveClaudeConsent.mockResolvedValue({ redirect_url: COMPLETE_URL, complete_token: TOKEN });
     render(<ClaudeConsentView />);
     const second = await screen.findByRole("radio", { name: /Fotos Lager/ });
+    expect(screen.getByRole("group", { name: "Welche Verbindung?" })).toBeInTheDocument();
     expect(screen.getByRole("radio", { name: /Vorstand/ })).toBeChecked();
     fireEvent.click(second);
+    // Die Zusammenfassung folgt der Auswahl
+    await waitFor(() => expect(screen.getByRole("region", { name: "Was Claude lesen darf" })).toHaveTextContent("Fotos Lager"));
     fireEvent.click(screen.getByRole("button", { name: "Verbinden" }));
-    await waitFor(() => expect(api.approveClaudeConsent).toHaveBeenCalledWith("req_12345678", "c2"));
+    await waitFor(() => expect(api.approveClaudeConsent).toHaveBeenCalledWith("req_12345678", "c2", expect.any(String)));
   });
 
   it("explains a missing prepared connection and links back to hocX", async () => {
     api.inspectClaudeConsent.mockResolvedValue({ ...REQUEST, connections: [], reason: "no_pending_connection" });
     render(<ClaudeConsentView />);
-    expect(await screen.findByText(/keine vorbereitete Verbindung/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Zu den Verbindungen" })).toHaveAttribute("href", "/profile/connections#connections-claude");
+    expect(await screen.findByText("Noch keine Verbindung vorbereitet")).toBeInTheDocument();
+    expect(screen.getByText(/Lege sie zuerst in hocX/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Verbindung vorbereiten" })).toHaveAttribute("href", "/profile/connections#connections-claude");
+    expect(screen.getByText("Danach geht es weiter zu").closest("p")).toHaveTextContent("claude.ai");
     expect(screen.queryByRole("button", { name: "Verbinden" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Abbrechen" })).toBeInTheDocument();
+  });
+
+  it("explains why connecting is not possible and offers the way back to Claude", async () => {
+    api.inspectClaudeConsent.mockResolvedValue({ ...REQUEST, available: false, reason: "tenant_disabled", connections: [] });
+    api.denyClaudeConsent.mockResolvedValue({ redirect_url: COMPLETE_URL, complete_token: "deny_token_123456" });
+    render(<ClaudeConsentView />);
+    expect(await screen.findByText("Verbinden ist nicht möglich")).toBeInTheDocument();
+    expect(screen.getByText("Deine Organisation hat den Claude-Zugriff nicht eingeschaltet.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Verbinden" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Zurück zu Claude" }));
+    await waitFor(() => expect(submitted).toHaveLength(1));
+    expectFormPost(submitted[0], "deny_token_123456");
   });
 
   it("remembers the request and sends a signed-out person to the login", async () => {
@@ -178,10 +217,27 @@ describe("ClaudeConsentView", () => {
     expect(window.sessionStorage.getItem("hocx.claudeConsentReturn")).toContain("req_12345678");
   });
 
+  it("rejects approving an expired or already used request without posting anything", async () => {
+    api.approveClaudeConsent.mockRejectedValue(new ApiError("x", "backend", 404, { code: "claude_consent_not_found" }));
+    render(<ClaudeConsentView />);
+    fireEvent.click(await screen.findByRole("button", { name: "Verbinden" }));
+    await waitFor(() => expect(api.approveClaudeConsent).toHaveBeenCalledWith("req_12345678", "c1", expect.any(String)));
+    expect(await screen.findByText(/abgelaufen oder wurde schon verwendet/)).toBeInTheDocument();
+    expect(submitted).toHaveLength(0);
+    expect(document.querySelector("form")).toBeNull();
+    expect(window.location.href).not.toContain("complete_token");
+    expect(navigate).not.toHaveBeenCalled();
+    // Erneut versuchen bleibt möglich (kein hängender Zustand)
+    expect(screen.getByRole("button", { name: "Verbinden" })).toBeEnabled();
+  });
+
   it("shows an expired request", async () => {
     api.inspectClaudeConsent.mockRejectedValue(new ApiError("x", "backend", 404, { code: "claude_consent_not_found" }));
     render(<ClaudeConsentView />);
-    expect(await screen.findByText(/abgelaufen oder wurde schon verwendet/)).toBeInTheDocument();
+    expect(await screen.findByText("Anfrage abgelaufen")).toBeInTheDocument();
+    expect(screen.getByText(/abgelaufen oder wurde schon verwendet/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Zu den Verbindungen" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Verbinden" })).not.toBeInTheDocument();
   });
 
   it("rejects a missing request ID without calling the backend", async () => {

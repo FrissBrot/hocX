@@ -1645,6 +1645,10 @@
       "handler": "claude_access.revoke_my_connection",
       "note": "eigene Claude-Verbindung widerrufen (immer erlaubt, auch nach Rechteentzug)"
     },
+    "GET /api/claude-access/me/connections/{connection_id}/status": {
+      "handler": "claude_access.get_my_connection_status",
+      "note": "Zustand der eigenen Claude-Verbindung (Assistent wartet auf Claude); Rate-Limit"
+    },
     "GET /api/claude-access/me/options": {
       "handler": "claude_access.get_my_options",
       "requires_any": [

@@ -32,17 +32,19 @@ export type BrowserApiFetchInit = RequestInit & {
   timeoutMs?: number;
   /** Bei 403 step_up_required nicht nach dem Faktor fragen (der Step-up-Dialog selbst). */
   skipStepUp?: boolean;
+  /** Erklärung im Step-up-Dialog (warum hier bestätigt wird); ohne: Standardtext. */
+  stepUpDescription?: string;
 };
 
 // Step-up (Auth-Audit 2026-11-20, SEC-AUTH-010): verlangt das Backend für eine kritische Aktion
 // eine frische Anmeldung (403 step_up_required), fragt der registrierte Dialog den Faktor ab und
 // die Aktion wird einmal wiederholt. Registriert von StepUpProvider (contexts/step-up-context.tsx).
-type StepUpHandler = () => Promise<boolean>;
+type StepUpHandler = (description?: string) => Promise<boolean>;
 let stepUpHandler: StepUpHandler | null = null;
 
 /** Faktor abfragen lassen (true = bestätigt). Für Aufrufe ausserhalb von browserApiFetch (Downloads). */
-export async function requestStepUp(): Promise<boolean> {
-  return stepUpHandler ? stepUpHandler() : false;
+export async function requestStepUp(description?: string): Promise<boolean> {
+  return stepUpHandler ? stepUpHandler(description) : false;
 }
 
 export function setStepUpHandler(handler: StepUpHandler | null): () => void {
@@ -108,7 +110,7 @@ function withCollabHeader(headers: HeadersInit | undefined): HeadersInit | undef
 }
 
 export async function browserApiFetch<T>(path: string, options?: BrowserApiFetchInit): Promise<T> {
-  const { timeoutMs, skipStepUp, ...init } = options ?? {};
+  const { timeoutMs, skipStepUp, stepUpDescription, ...init } = options ?? {};
   const isFormData = typeof FormData !== "undefined" && init.body instanceof FormData;
   if (typeof navigator !== "undefined" && !navigator.onLine) throw new ApiError(clientMessage("offline"), "offline");
   let response: Response;
@@ -143,7 +145,7 @@ export async function browserApiFetch<T>(path: string, options?: BrowserApiFetch
       window.location.assign("/login?reason=mfa_setup_required");
     }
     if (response.status === 403 && !skipStepUp && stepUpHandler && detailCode(body) === "step_up_required") {
-      if (await stepUpHandler()) return browserApiFetch<T>(path, { ...options, skipStepUp: true });
+      if (await stepUpHandler(stepUpDescription)) return browserApiFetch<T>(path, { ...options, skipStepUp: true });
     }
     throw errorFromResponse(response.status, body);
   }
