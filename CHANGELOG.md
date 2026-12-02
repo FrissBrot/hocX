@@ -58,6 +58,9 @@ Installationen aktualisieren können.
   Einfrieren vorbei schreiben.
 - Finanzen: ein Konto, das während einer Änderung der Vereinswährung angelegt wird, bekommt die neue
   Währung statt der alten.
+- Finanzen: wird eine Buchung oder ein Konto gleichzeitig von zwei Personen bearbeitet und gelöscht,
+  antwortet der zweite Request mit «nicht gefunden» statt mit einem Fehler bzw. einem doppelten
+  «gelöscht» im Protokoll.
 
 
 ## [1.10.0] - 2026-12-01
