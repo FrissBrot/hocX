@@ -467,6 +467,7 @@
 
 .ws-hero .ws-display em {
   font-weight: 400;
+  color: var(--accent);
 }
 
 .ws-announce {
@@ -655,11 +656,10 @@
   color: var(--text);
 }
 
+/* Unter dem Editor-Fenster, volle Breite (Design «Landing Page v3»); schwebend verdeckte der Hinweis
+   den Beschluss im Fenster */
 .ws-toast {
-  position: absolute;
-  right: var(--space-6);
-  bottom: -28px;
-  max-width: 340px;
+  margin-top: var(--space-3);
   display: flex;
   gap: var(--space-3);
   align-items: flex-start;
@@ -1544,6 +1544,10 @@
 }
 
 .ws-compare-scroll {
+  /* Bezugsrahmen für die versteckten Screenreader-Texte (.ws-sr-only, position: absolute) in den
+     Zellen: ohne ihn lagen sie ausserhalb des Scrollbereichs, und die Seite scrollte bei 390 px
+     waagrecht (Design-Sichtprüfung 1.12) */
+  position: relative;
   overflow-x: auto;
   border: 1px solid var(--border);
   border-radius: var(--radius-xl);

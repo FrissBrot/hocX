@@ -288,6 +288,15 @@
   font-weight: 600;
 }
 
+/* Touch-Ziel auf dem Smartphone (Design-Sichtprüfung 1.12) */
+@media (max-width: 640px) {
+  .claude-banner-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
+
 .claude-capabilities {
   display: grid;
   gap: var(--space-3);
@@ -1686,8 +1695,11 @@ body:has(.mobile-shell) .modal-shell.claude-wizard .modal-footer {
 
 .claude-consent-heading h1 {
   margin: 0;
+  /* Seitentitel in der Serifenschrift wie .page-title (Design «Claude Zustimmung») */
+  font-family: "Canela", "Iowan Old Style", "Palatino Linotype", serif;
   font-size: var(--text-2xl);
   font-weight: 700;
+  letter-spacing: -0.02em;
   line-height: 1.15;
 }
 

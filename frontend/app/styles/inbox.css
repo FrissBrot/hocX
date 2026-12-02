@@ -1,6 +1,17 @@
 /* Seite «Benachrichtigungen» (1.11, app/notifications/layout.tsx). Einträge selbst (.inbox-row)
    stehen in globals.css, weil die Glocke sie auf jeder Seite zeigt. */
 
+/* Aktionen rechts neben Titel und Beschreibung (Design «Benachrichtigungen», Seitenkopf); der
+   Beschreibungsblock wächst, statt die Aktionen unter sich zu schieben */
+.inbox-page > .page-header > :first-child {
+  flex: 1 1 420px;
+  min-width: 0;
+}
+
+.inbox-page > .page-header .muted {
+  max-width: 64ch;
+}
+
 .inbox-page-actions {
   display: flex;
   flex-wrap: wrap;

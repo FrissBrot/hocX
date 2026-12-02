@@ -84,6 +84,9 @@ test("Landing Page: Screenshots Light/Dark, 1440 und 390 px", async ({ page }) =
         Math.max(...[...document.querySelectorAll("main > *, header, footer")].map((element) => element.scrollWidth))
       );
       expect(contentWidth, `${theme} ${width}`).toBeLessThanOrEqual(width);
+      // Auch das Dokument selbst scrollt nicht waagrecht (1.12: versteckte Screenreader-Texte der
+      // Vergleichstabelle lagen ausserhalb ihres Scrollbereichs und machten die Seite 604 px breit)
+      expect(await page.evaluate(() => document.documentElement.scrollWidth), `${theme} ${width}`).toBeLessThanOrEqual(width);
       // Auf die Viewport-Breite zugeschnitten (body schneidet waagrecht ab, fullPage misst sonst mehr)
       const height = await page.evaluate(() => document.documentElement.scrollHeight);
       await page.screenshot({ path: `test-results/website-v3-${theme}-${width}.png`, fullPage: true, clip: { x: 0, y: 0, width, height } });

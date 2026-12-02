@@ -212,6 +212,8 @@
 
 .signin-heading h1 {
   margin: 0;
+  /* Seitentitel in der Serifenschrift wie .page-title (Design «Anmeldung») */
+  font-family: "Canela", "Iowan Old Style", "Palatino Linotype", serif;
   font-size: var(--text-3xl);
   font-weight: 700;
   line-height: 1.15;

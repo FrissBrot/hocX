@@ -4,6 +4,7 @@ import { primaryCycleId } from "@/lib/cycles/primary";
 import { FormEvent, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 
+import { ActionIcon } from "@/components/ui/action-icons";
 import { EmptyState } from "@/components/ui/empty-state";
 import { FilterTabs } from "@/components/ui/filter-tabs";
 import { SearchableSelect } from "@/components/ui/searchable-select";
@@ -392,6 +393,7 @@ export function TaskPackageManager({ initialPackages, cycleConfigs, responsibleL
         </div>
         {!readOnly ? (
           <button type="button" className="button-primary" onClick={() => openPackageModal(null)}>
+            <ActionIcon name="add" />
             {t("newPackage")}
           </button>
         ) : null}

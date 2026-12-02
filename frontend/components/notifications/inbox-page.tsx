@@ -68,13 +68,13 @@ export function InboxPage({ showOrg }: { showOrg: boolean }) {
           <p className="muted">{t("pageDescription")}</p>
         </div>
         <div className="inbox-page-actions">
+          <button type="button" className="button-secondary" disabled={currentUnread === 0} onClick={() => void list.readAll(categories)}>
+            {t("readAllLong")}
+          </button>
           <Link href={"/profile/notifications" as Route} className="button-secondary">
             <InboxIcon name="gear" size={16} />
             <span>{t("settings")}</span>
           </Link>
-          <button type="button" className="button-secondary" disabled={currentUnread === 0} onClick={() => void list.readAll(categories)}>
-            {t("readAllLong")}
-          </button>
         </div>
       </div>
 

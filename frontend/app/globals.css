@@ -14362,6 +14362,12 @@ a.export-step-meta {
   .inbox-row .inbox-row-icon {
     display: none;
   }
+
+  /* Gelesen/ungelesen: Touch-Ziel 44 px auf dem Smartphone (Design-Sichtprüfung 1.12) */
+  .inbox-row-toggle {
+    width: 44px;
+    height: 44px;
+  }
 }
 
 

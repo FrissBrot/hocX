@@ -235,8 +235,11 @@
 
 .setup-title {
   margin: 0;
+  /* Seitentitel in der Serifenschrift wie .page-title (Design «Einrichtung») */
+  font-family: "Canela", "Iowan Old Style", "Palatino Linotype", serif;
   font-size: var(--text-2xl);
   font-weight: 700;
+  letter-spacing: -0.02em;
   line-height: 1.25;
 }
 
