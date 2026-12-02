@@ -8,6 +8,70 @@ Installationen aktualisieren können.
 
 ## [Unveröffentlicht]
 
+## [1.10.1] - 2026-12-02
+
+### Wichtig beim Update
+
+- **Protokolle mit Buchungen lassen sich nicht mehr löschen.** Hat ein Protokoll Buchungen in der
+  Kasse (im Protokoll erfasst oder aus dort kassierten Bussen), lehnt hocX das Löschen mit einer
+  verständlichen Meldung ab; die Buchungen bleiben erhalten. Wer das Protokoll trotzdem löschen will,
+  lässt die Buchungen zuerst in der Kasse entfernen. Die Migration 0493 läuft beim Update automatisch.
+
+### Sicherheit
+
+- **Kasse:** Protokoll löschen konnte Buchungen der Kasse mitnehmen. Buchungen bleiben jetzt immer
+  erhalten (siehe oben); auch ein gleichzeitiges Kassieren oder Buchen wird abgewartet.
+- **Kassenbuch und Bussenliste:** Namen gebüsster Personen und Bussen aus nicht lesbaren Protokollen
+  erscheinen nur noch für Konten mit dem passenden Recht, auch nach dem Abschluss eines Protokolls
+  und im Document Studio.
+- **Document Studio:** Hochgeladene Schriften werden nur noch als echte TTF/OTF-Datei angenommen
+  (andere Schrift-Container werden abgelehnt), was das Backend vor übergrossen Entpack-Vorgängen schützt.
+- **Mandant löschen:** Dateien, die während der Löschung eines Mandanten hochgeladen werden, bleiben
+  nicht mehr im Speicher zurück.
+- **Claude-Zugang:** Eine gesenkte Obergrenze der Laufzeit gilt auch für Verbindungen, die im selben
+  Moment angelegt oder geändert werden.
+
+### Behoben
+
+- **Eigene Domains: Routing-Datei bei gleichzeitigen Änderungen.** Liefen zwei Domain-Änderungen (oder Abo-/Modulwechsel) gleichzeitig, konnte die Routing-Datei mit einem älteren Stand überschrieben werden: eine gelöschte Domain blieb erreichbar, eine frisch bestätigte fehlte bis zur nächsten Änderung. Die Datei wird jetzt nacheinander neu geschrieben (#207).
+- **Tag-Einstellungen:** zwei kurz nacheinander gespeicherte Änderungen an verschiedenen Tags überschreiben sich nicht mehr gegenseitig (#208).
+- **Aufbewahrungsfristen:** zweimal gleichzeitiges erstes Speichern (Doppelklick, zwei Admins) ergibt keinen Serverfehler mehr (#209).
+- **Adminportal: Speicherkontingent.** Gleichzeitige Änderungen an Plan-Speicher, Speicherpaketen oder Katalog-Import führen das Kontingent eines Mandanten nicht mehr mit einem veralteten Stand nach (#210).
+- **Domain-Prüfung:** wird eine Domain während ihrer Prüfung entfernt, bricht der Prüflauf nicht mehr ab; die übrigen Domains werden weiter geprüft (#211).
+- **Echtheitsprüfung:** ein zweiter gleichzeitiger Bestätigungsantrag wird sauber abgelehnt statt mit Serverfehler, und ein Antrag während einer direkten Bestätigung bleibt nicht offen an der bestätigten Organisation hängen (#212).
+- **Adminportal Cashflow:** «Neu berechnen» ändert keine Forderung mehr, die gleichzeitig als bezahlt markiert wurde (#213).
+- **Adminportal, Jobs:** Der Dienst «media-worker» (Videoverarbeitung) erscheint in der Job-Übersicht beschriftet statt als Übersetzungsschlüssel (Nachtlauf #214).
+- **Adminportal, Systemstatus:** Haben in der letzten Minute keine Prozesse Messwerte gemeldet (z. B. direkt nach einem Neustart), zeigen «Auslastung der Dienstprozesse» und «Live-Zusammenarbeit» einen Hinweis statt des Übersetzungsschlüssels (Nachtlauf #215).
+- **Adminportal, E-Mail-Protokoll:** Alle Mail-Arten des Benachrichtigungskatalogs sind beschriftet und im Filter «Art» wählbar; 18 Arten (u. a. Sicherheits-, Import-, Claude- und Pflichtmitteilungen) standen bisher als Rohcode da (Nachtlauf #216).
+- **Adminportal, Zeitpunkte als Kalendertag:** Schutzfrist eines Sicherungspunkts (Anzeige und Datumsfeld), «seit» im Betriebsverlauf und die Datumskachel einer geplanten Wartung (Screenreader) zeigen den Schweizer Kalendertag statt des UTC-Tags; zwischen Mitternacht und 01:00/02:00 stand bisher der Vortag (Nachtlauf #217).
+- **Adminportal, Speicher und Systemstatus:** Vor der Erstmigration auf das lokale S3 (Grund «initial_target») steht «Ziel der Erstmigration» statt eines Übersetzungsschlüssels bzw. «Status unbekannt» (Nachtlauf #218).
+- **Adminportal, Datei-Importe:** Der Tag der Kennzahlen erscheint als TT.MM.JJJJ statt ISO-Datum, und «Abbrechen» nennt für Screenreader die Organisation der Zeile (Nachtlauf #219).
+- Document Studio: Name und Dateiname beim Hochladen von Bildern/Schriften sowie Dateinamen im Word-Import werden von Steuerzeichen bereinigt und in der Länge begrenzt; ein NUL-Zeichen ergab zuvor einen Serverfehler. Zu tief verschachtelte Tabellen-Zuordnungen im Word-Import ergeben 400 statt 500.
+- Terminfilter: unendliche Zahlen («Infinity», «1e999») in Grenze, Fenster oder Zyklus-Versatz fallen auf den Standard zurück statt Kalender-Export, Vorschau und PDF mit einem Serverfehler abzubrechen.
+- Konten: Anlegen eines Kontos mit ungültiger Login-Adresse (und im Adminportal Austritt vor Eintritt) antwortet mit 400 und verständlicher Meldung statt 500.
+- Konten/Personen: ein ausdrückliches `null` für Sprache, Login oder Benachrichtigung ohne Login zählt wie Weglassen statt eines Datenbankfehlers.
+- Personen und Konten: E-Mail-Adressen sind beim Speichern auf 320 Zeichen begrenzt (422 bzw. Fehlerzeile im CSV-Import statt Datenbankfehler).
+- Einladungen: eine ungültige gespeicherte E-Mail-Adresse wird sofort mit verständlicher Meldung abgelehnt (in Mehrfachaktionen als eigener Grund), statt eine offene Einladung ohne Versand anzulegen, die einen Platz im Benutzerlimit belegt.
+- Finanzen/Bussen: Buchungen anlegen, ändern oder löschen sowie Bussen kassieren, wiedereröffnen,
+  löschen oder wiederherstellen, während gleichzeitig das Protokoll abgeschlossen wird, warten jetzt auf
+  den Abschluss und werden danach wie bei einem abgeschlossenen Protokoll abgelehnt. Bisher konnten sie am
+  Einfrieren vorbei schreiben.
+- Finanzen: ein Konto, das während einer Änderung der Vereinswährung angelegt wird, bekommt die neue
+  Währung statt der alten.
+- Finanzen: wird eine Buchung oder ein Konto gleichzeitig von zwei Personen bearbeitet und gelöscht,
+  antwortet der zweite Request mit «nicht gefunden» statt mit einem Fehler bzw. einem doppelten
+  «gelöscht» im Protokoll.
+- Bussen: «Entschuldigen» löscht keine Busse mehr, die im selben Moment kassiert wurde (die Buchung
+  blieb sonst ohne Busse im Konto).
+- Pendenzen-Bussen: «Neu rechnen» ersetzt keine gleichzeitig kassierte Busse mehr (die Person schuldete
+  sonst denselben Betrag doppelt).
+- Bussentarife: gleichzeitiges Anlegen oder Löschen von Tarifen ergibt keinen Fehler mehr und lässt den
+  Verein nicht ohne Standardtarif zurück.
+- Abhängigkeiten (Patch-Updates, Lockdateien mit `./scripts/lock-python-deps.sh` neu erzeugt):
+  fastapi 0.163.1, SQLAlchemy 2.1.9, python-multipart 0.0.34 (fehlerhaftes Padding nach einer
+  Boundary ergibt einen Parse-Fehler statt Teil-Daten), boto3 1.44.4, maxminddb 3.3.0 (beschädigte
+  GeoIP-Datenbank ergibt einen Lesefehler statt falscher Werte), numpy 2.5.5 (Foto-Analyse-Worker).
+
 ## [1.10.0] - 2026-12-01
 
 Feature-Version 1.10.0: Videos in Freigaben, Import und Abgabebox, Claude liest auf Wunsch auch

@@ -12,7 +12,7 @@ import { browserApiFetch } from "@/lib/api/client";
 import { stepUpFetch } from "@/lib/admin-step-up";
 import { apiErrorCode } from "@/lib/files/file-import";
 import { useVisibleInterval } from "@/lib/hooks/use-visible-interval";
-import { formatDateTime, formatFileSize, formatInteger } from "@/lib/utils/format";
+import { formatDate, formatDateTime, formatFileSize, formatInteger } from "@/lib/utils/format";
 
 // Plattform-Admin: laufende Datei-Importe aller Mandanten (nur Zähler) und Kennzahlen der letzten
 // Tage (Backend routes/admin_cloud_import.py). Notfall-Abbruch mit Rückfrage, auditiert.
@@ -138,7 +138,7 @@ export function AdminCloudImports({ initialOverview }: { initialOverview: AdminI
               <td>{job.last_progress_at ? formatDateTime(job.last_progress_at, locale) : "–"}</td>
               <td>
                 {job.status !== "cancel_requested" ? (
-                  <button type="button" className="button-danger" onClick={() => void cancel(job)}>{t("cancel")}</button>
+                  <button type="button" className="button-danger" aria-label={t("cancelFor", { tenant: job.tenant_name })} onClick={() => void cancel(job)}>{t("cancel")}</button>
                 ) : null}
               </td>
             </tr>
@@ -153,7 +153,7 @@ export function AdminCloudImports({ initialOverview }: { initialOverview: AdminI
       >
         {overview.metrics.map((row) => (
           <tr key={`${row.day}-${row.source}`}>
-            <td>{row.day}</td>
+            <td>{formatDate(row.day)}</td>
             <td>{sourceLabel(row.source)}</td>
             <td>{t("jobsCell", { jobs: row.jobs, failed: row.failed_jobs })}</td>
             <td>{formatInteger(row.imported, locale)}</td>

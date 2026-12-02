@@ -134,6 +134,7 @@
     "already_has_login": "Questa persona ha già un accesso.",
     "inactive_person": "Le persone inattive non possono essere invitate.",
     "email_required": "Per un invito la persona deve avere un indirizzo e-mail salvato.",
+    "email_invalid": "L'indirizzo e-mail salvato di questa persona non è valido. Correggilo prima di inviare un invito.",
     "email_not_configured": "L'invio di e-mail non è configurato. Rivolgiti al gestore della piattaforma.",
     "last_admin": "L'organizzazione ha bisogno di almeno un account attivo che possa gestire accessi e ruoli.",
     "own_access_management": "Non puoi toglierti da solo la gestione utenti. Deve farlo un altro amministratore.",

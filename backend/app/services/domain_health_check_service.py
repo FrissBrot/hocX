@@ -10,6 +10,7 @@ from typing import Any
 from cryptography import x509
 from sqlalchemy import select
 from sqlalchemy.orm import Session
+from sqlalchemy.orm.exc import StaleDataError
 
 from app.core.error_log import record_system_error
 from app.models import TenantDomain
@@ -134,15 +135,24 @@ def run_health_check(db: Session) -> None:
         row = db.get(TenantDomain, domain_id)
         if row is None or row.status != "active":
             continue
+        # Vor der Prüfung merken: nach einem Rollback ist die Zeile abgelaufen, und wurde sie
+        # inzwischen gelöscht, scheitert jeder Attributzugriff (ObjectDeletedError) - im
+        # except-Block brach das den ganzen Lauf ab, die übrigen Domains blieben ungeprüft.
+        tenant_id = row.tenant_id
         try:
             # Nicht (mehr) im Abo: Traefik bedient die Domain nicht - nicht weiter als gesund
             # ausweisen (Audit 08, 2026-11: blieb nach einem Downgrade grün «Verifiziert»).
             check_domain(row, booked=domain_id in booked_ids, now=now)
             db.commit()
+        except StaleDataError:
+            # Erwartet, kein Fehler: der Verein hat die Domain während DNS/TLS entfernt oder durch
+            # eine neu bestätigte ersetzt - es gibt nichts mehr, woran das Ergebnis gehört.
+            db.rollback()
+            _logger.info("Domain %s wurde während der Prüfung entfernt", domain_id)
         except Exception as exc:  # eine Domain darf die übrigen nicht aufhalten
             db.rollback()
             _logger.exception("Domain-Prüfung für Domain %s fehlgeschlagen", domain_id)
-            record_system_error(db, exc=exc, tenant_id=row.tenant_id)
+            record_system_error(db, exc=exc, tenant_id=tenant_id)
 
 
 def is_booked(db: Session, domain_id: int) -> bool:

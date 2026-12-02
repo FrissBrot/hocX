@@ -13,6 +13,7 @@ from app.core.locale_config_generated import DEFAULT_LOCALE
 from app.models import ListDefinition, ListEntry, Participant, Template
 from app.repositories.participant_repository import ParticipantRepository
 from app.schemas.participant import ParticipantCreate, ParticipantImportResult, ParticipantUpdate
+from app.schemas.user import EMAIL_MAX_LENGTH
 from app.services import role_service, user_limit_service
 from app.services.access_service import AccessService
 from app.notifications import account as account_notifications
@@ -305,6 +306,11 @@ class ParticipantService:
                 nickname = _csv_field(row, "nickname")
                 company_name = _csv_field(row, "company_name")
                 email = _csv_field(row, "email")
+                if email and len(email) > EMAIL_MAX_LENGTH:
+                    # Wie im Formular (422): kaputte Zeile, kein Systemfehler. Der INSERT scheiterte
+                    # sonst am Index auf app_user.email und stand je Zeile im Fehlerprotokoll.
+                    errors.append(str(i))
+                    continue
                 display_name = nickname or " ".join(part for part in [first_name, last_name] if part) or company_name
                 if not display_name:
                     continue

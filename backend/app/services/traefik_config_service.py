@@ -5,7 +5,7 @@ import os
 import secrets
 
 import yaml
-from sqlalchemy import and_, or_, select
+from sqlalchemy import and_, or_, select, text
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
@@ -338,6 +338,11 @@ def _with_maintenance(routers: dict, *, domain: str, purpose: str, base: str) ->
     return routers
 
 
+# Namensraum für pg_advisory_xact_lock(ns, 0) in regenerate: ein Lauf nach dem anderen, über alle
+# Backend-Prozesse hinweg (Namensräume der übrigen Sperren: upload_lock.py, protocol_service.py ...).
+REGENERATE_LOCK_NAMESPACE = 909100030
+
+
 def regenerate(db: Session) -> None:
     """Rewrites the Traefik file-provider config from the active tenant_domain rows.
 
@@ -345,6 +350,12 @@ def regenerate(db: Session) -> None:
     so no new containers are started per tenant. Called after every domain create/verify/delete
     and once at backend startup to correct any drift.
     """
+    # Lesen und Schreiben als Einheit: ohne Sperre überschreibt ein Lauf, der früher gelesen hat,
+    # die Datei eines späteren Laufs mit seinem alten Stand (gelöschte Domain weiter geroutet,
+    # frisch bestätigte gar nicht - bis zur nächsten Domain-Änderung oder zum Neustart). Die
+    # Sperre gilt bis zum Ende der Transaktion des Aufrufers; die Abfrage darunter sieht (READ
+    # COMMITTED) alles, was bis zum Erhalt der Sperre festgeschrieben wurde.
+    db.execute(text("SELECT pg_advisory_xact_lock(:ns, 0)"), {"ns": REGENERATE_LOCK_NAMESPACE})
     rows = (
         db.execute(
             select(TenantDomain).where(

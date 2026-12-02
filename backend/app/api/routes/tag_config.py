@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 from typing import Any
 from app.core.db import get_db
@@ -26,7 +27,12 @@ def patch_tag_config(
     user: CurrentUser = Depends(get_current_user),
 ):
     require_permission(user, P.TEMPLATES_MANAGE)
-    tenant = db.get(Tenant, user.current_tenant_id)
+    # Alle Tags liegen in einem JSON-Feld, die Oberfläche schickt je Klick ein eigenes PATCH: ohne
+    # Zeilensperre und frisches Lesen überschreibt die spätere Anfrage die Änderung der früheren.
+    # FOR NO KEY UPDATE: blockiert keine Einfügungen, die nur auf den Mandanten verweisen.
+    tenant = db.scalar(
+        select(Tenant).where(Tenant.id == user.current_tenant_id).with_for_update(key_share=True).execution_options(populate_existing=True)
+    )
     if tenant is None:
         raise HTTPException(status_code=404, detail="Tenant not found")
     # Merge per tag (e.g. a color change keeps the "important" flag); an empty entry clears the tag.

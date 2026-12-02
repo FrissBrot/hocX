@@ -28,6 +28,8 @@ ASSET_DIR = "document_assets"
 IMAGE_TYPES = {"PNG": ("image/png", ".png"), "JPEG": ("image/jpeg", ".jpg"), "WEBP": ("image/webp", ".webp")}
 FONT_SUFFIXES = {".ttf": "font/ttf", ".otf": "font/otf"}
 MAX_IMAGE_PIXELS = 6000
+MAX_NAME_LENGTH = 120
+MAX_ORIGINAL_NAME_LENGTH = 255
 # Typen, die die Asset-Route ausliefert; alles andere (z. B. ein importierter fremder MIME-Wert)
 # geht als application/octet-stream und Download raus (Security-Audit 2026-11-28, C-04).
 SERVABLE_MIME_TYPES = frozenset({mime for mime, _suffix in IMAGE_TYPES.values()} | set(FONT_SUFFIXES.values()))
@@ -38,6 +40,8 @@ def served_media_type(mime_type: str | None) -> tuple[str, bool]:
     if mime_type in SERVABLE_MIME_TYPES:
         return mime_type, False
     return "application/octet-stream", True
+
+
 IMAGE_CATEGORIES = ("logo", "letterhead", "background", "watermark", "graphic", "image")
 
 
@@ -84,9 +88,17 @@ def read_asset(asset: DocumentAsset) -> bytes | None:
         return None
 
 
+# Erste vier Bytes einer rohen TrueType-/OpenType-Datei. Nur diese liest fontTools ohne Entpacken;
+# WOFF/WOFF2 (zlib/Brotli je Tabelle, ohne Grössengrenze) und Sammlungen (TTC) erkennt es sonst
+# selbst am Inhalt, egal welche Endung die Datei trägt.
+_SFNT_SIGNATURES = (b"\x00\x01\x00\x00", b"OTTO", b"true")
+
+
 def font_family_of(content: bytes) -> str:
     from fontTools.ttLib import TTFont
 
+    if content[:4] not in _SFNT_SIGNATURES:
+        raise AssetValidationError("apiError.invalidFont")
     font = TTFont(io.BytesIO(content), lazy=True, fontNumber=0)
     try:
         name_table = font["name"]
@@ -128,6 +140,11 @@ async def create_asset(  # loop-ok: nur im Worker-Thread (core/offload.run_corou
 ) -> DocumentAsset:
     if kind not in ("image", "font"):
         raise AssetValidationError("apiError.invalidKind")
+    # Name und Dateiname kommen aus dem Multipart-Formular, das NulGuardMiddleware nicht prüft:
+    # Steuerzeichen (v. a. NUL, das PostgreSQL nicht speichert) entfernen statt mit DataError zu
+    # scheitern, und die Länge begrenzen wie beim Umbenennen (Nachtlauf 2026-12-01).
+    filename = upload_pipeline._CONTROL_CHARS.sub("", filename or "").strip()[:MAX_ORIGINAL_NAME_LENGTH]
+    name = upload_pipeline._CONTROL_CHARS.sub("", name or "").strip()[:MAX_NAME_LENGTH]
     if len(content) > MAX_UPLOAD_BYTES:
         raise AssetValidationError("apiError.tooLarge")
     font_family = None
@@ -168,7 +185,7 @@ async def create_asset(  # loop-ok: nur im Worker-Thread (core/offload.run_corou
         tenant_id=tenant_id,
         kind=kind,
         category=category,
-        name=(name or "").strip()[:120] or Path(filename or "").stem or kind,
+        name=name or Path(filename).stem[:MAX_NAME_LENGTH] or kind,
         original_name=filename,
         mime_type=mime_type,
         storage_path=key,
@@ -249,7 +266,7 @@ def delete_asset(db: Session, asset: DocumentAsset) -> None:
 
 def rename_asset(asset: DocumentAsset, *, name: str | None = None, category: str | None = None) -> DocumentAsset:
     if name is not None and name.strip():
-        asset.name = name.strip()[:120]
+        asset.name = name.strip()[:MAX_NAME_LENGTH]
     if category is not None and asset.kind == "image" and category in IMAGE_CATEGORIES:
         asset.category = category
     return asset

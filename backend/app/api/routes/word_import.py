@@ -66,6 +66,7 @@ from app.schemas.word_import import (
     WordImportTextCommit,
 )
 from app.services import public_id_service, upload_job_service
+from app.services.upload_pipeline import _CONTROL_CHARS
 from app.services.file_service import MAX_UPLOAD_BYTES, MAX_ZIP_TOTAL_BYTES, extract_word_import_files_from_zip
 from app.services.word_import_queue_service import WordImportQueueService
 from app.services.word_import_service import WordImportService
@@ -860,6 +861,10 @@ async def _analyze_word_import_impl(  # loop-ok: nur über run_coroutine_in_thre
             table_role_overrides = _decode_table_roles(db, user.current_tenant_id, json.loads(table_roles_json))
         except (ValueError, TypeError) as exc:
             raise HTTPException(status_code=400, detail="Ungültige Tabellen-Zuordnung") from exc
+        except RecursionError:
+            # Zu tief verschachteltes JSON («[[[[…»): erwarteter Eingabefehler wie ungültiges
+            # JSON, daher ohne Ursache (kein Eintrag im Fehlerprotokoll).
+            raise HTTPException(status_code=400, detail="Ungültige Tabellen-Zuordnung") from None
     try:
         # Ausgelagert in einen Threadpool-Worker statt direkt im Event-Loop ausgeführt -
         # WordImportService.analyze() ist eine synchrone Funktion, die u.a. das Parsen des
@@ -968,7 +973,10 @@ async def _ingest_word_import_documents_impl(  # loop-ok: nur über run_coroutin
     errors: list[str] = []
     batch_bytes = 0
     for file in files:
-        name = file.filename or ""
+        # Client-Dateiname ohne Steuerzeichen (v. a. NUL, das PostgreSQL nicht speichert): das
+        # Multipart-Formular prüft NulGuardMiddleware nicht, der Name scheiterte sonst erst beim
+        # Speichern mit DataError (500 und Fehlerprotokoll, Nachtlauf 2026-12-01).
+        name = _CONTROL_CHARS.sub("", file.filename or "").strip()
         lower = name.lower()
         if batch_bytes > MAX_WORD_IMPORT_BATCH_BYTES:
             errors.append(f"{name or 'Datei'}: übersprungen - Gesamtgrösse des Batches überschritten")

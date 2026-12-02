@@ -10,7 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from app.schemas.base import PublicIdModel
 from app.schemas.mfa import MfaPendingLoginRead
 from app.schemas.role import RoleRef
-from app.schemas.user import SystemRoleKey, UserBase, UserRead, UserUpdate
+from app.schemas.user import EMAIL_MAX_LENGTH, SystemRoleKey, UserBase, UserRead, UserUpdate
 
 
 class AdminLoginRequest(BaseModel):
@@ -74,6 +74,7 @@ class AdminUserCreate(UserBase):
 
     model_config = ConfigDict(extra="forbid")
 
+    email: str | None = Field(default=None, max_length=EMAIL_MAX_LENGTH)
     role_ids: list[uuid.UUID] | None = Field(default=None, max_length=50)
     system_role: SystemRoleKey | None = None
     tenant_id: uuid.UUID

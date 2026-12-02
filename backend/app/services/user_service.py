@@ -36,6 +36,17 @@ from app.schemas.user import (
 _PASSWORD_CHANGE_ATTEMPT_LIMIT = 10
 _PASSWORD_CHANGE_WINDOW_SECONDS = 15 * 60
 
+# NOT-NULL-Spalten, die in den Update-Schemas optional sind (None = nicht angegeben). Ein
+# ausdrückliches null im Body zählt wie Weglassen - sonst schrieb das UPDATE NULL in die Spalte
+# (IntegrityError: 400 plus Eintrag im Fehlerprotokoll, obwohl nur die Eingabe unvollständig war).
+_NULL_MEANS_UNCHANGED = ("notify_without_login", "preferred_language", "login_enabled", "external_identity_json")
+
+
+def _drop_null_required(values: dict) -> None:
+    for key in _NULL_MEANS_UNCHANGED:
+        if key in values and values[key] is None:
+            values.pop(key)
+
 
 def login_email_changes(current_email: str | None, values: dict) -> bool:
     """Ändert ``values`` die (normalisierte) E-Mail-Adresse? Für Konten mit Login heisst das: neue
@@ -244,8 +255,7 @@ class UserService:
         was_login_enabled = bool(user.login_enabled)
         old_email = user.email
         values = payload.model_dump(exclude_unset=True, exclude={"password", "role_ids", "system_role"})
-        if values.get("notify_without_login", False) is None:
-            values.pop("notify_without_login")
+        _drop_null_required(values)
         if "email" in values:
             values["email"] = values["email"].strip().lower() if values["email"] and values["email"].strip() else None
         if actor is not None and user.id != actor.user_id:
@@ -398,6 +408,7 @@ class UserService:
         if user is None:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
         values = payload.model_dump(exclude_unset=True)
+        _drop_null_required(values)
         # Veraltete Editor-Vorlieben (Akkordeon/Rad-Effekt, bis 1.5) werden ignoriert und gespeicherte
         # Altwerte beim nächsten Speichern entfernt
         values.pop("protocol_accordion_enabled", None)

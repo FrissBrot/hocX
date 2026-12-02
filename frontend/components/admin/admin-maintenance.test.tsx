@@ -89,6 +89,13 @@ describe("AdminMaintenance", () => {
     expect(screen.getByRole("button", { name: "Jetzt starten" })).toBeInTheDocument();
   });
 
+  it("nennt das Datum einer nächtlichen Wartung für Screenreader als Schweizer Kalendertag", () => {
+    // 10.12.2026 00:30 Schweizer Zeit = 09.12. 23:30 UTC
+    const window = makeWindow({ state: "scheduled", started_at: null, estimated_end_at: null, scheduled_start_at: "2026-12-09T23:30:00Z", kind: "partial", block_scope: "writes" });
+    const { container } = render(<AdminMaintenance initialOverview={overview({ scheduled: [window] })} />);
+    expect(container.querySelector(".maintenance-date-tile")?.getAttribute("aria-label")).toBe("10.12.2026");
+  });
+
   it("plant eine Schreibsperre über die Auswahlkarten", async () => {
     render(<AdminMaintenance initialOverview={overview()} />);
     expect(screen.getByText("Keine Wartung geplant.", { selector: ".maintenance-empty" })).toBeInTheDocument();

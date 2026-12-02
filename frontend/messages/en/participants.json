@@ -285,6 +285,7 @@
       "inactive": "inactive",
       "former": "former member",
       "no_email": "no email",
+      "invalid_email": "invalid email",
       "no_roles_left": "no role left",
       "not_allowed": "not allowed",
       "rate_limited": "too many invitations",

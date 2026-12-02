@@ -493,6 +493,11 @@ def _ensure_invitable(db: Session, user: CurrentUser, participant: Participant) 
         raise HTTPException(status_code=409, detail={"code": "former_person", "message": "Ausgetretene Personen können nicht eingeladen werden."})
     if not (participant.email or "").strip():
         raise HTTPException(status_code=400, detail={"code": "email_required", "message": "Für eine Einladung braucht die Person eine E-Mail-Adresse."})
+    if not account_links.is_single_address(participant.email):
+        # Die Adresse einer Person ohne Login ist Freitext. Ohne diese Prüfung entstand die
+        # Einladung («Eingeladen»), der Versand scheiterte aber erst im Hintergrund - die Einladung
+        # blieb ohne Versanddatum offen und belegte einen Platz im Benutzerlimit.
+        raise HTTPException(status_code=400, detail={"code": "email_invalid", "message": "Ungültige E-Mail-Adresse."})
     settings_row = db.get(PlatformNotificationSettings, 1)
     if not (settings_row and settings_row.email_enabled and settings_row.smtp_host and settings_row.email_from_address):
         raise HTTPException(status_code=409, detail={"code": "email_not_configured", "message": "Der E-Mail-Versand ist nicht eingerichtet."})
@@ -502,7 +507,7 @@ def _ensure_invitable(db: Session, user: CurrentUser, participant: Participant) 
 
 
 # Gründe für übersprungene Personen in Mehrfachaktionen (Codes aus den Einzelprüfungen)
-_SKIP_REASONS = {"already_has_login": "has_login", "inactive_person": "inactive", "former_person": "former", "email_required": "no_email", "user_limit_reached": "user_limit"}
+_SKIP_REASONS = {"already_has_login": "has_login", "inactive_person": "inactive", "former_person": "former", "email_required": "no_email", "email_invalid": "invalid_email", "user_limit_reached": "user_limit"}
 
 
 def _bulk_participants(db: Session, user: CurrentUser, public_ids: list[uuid.UUID]) -> tuple[list[Participant], list[ParticipantBulkSkipped]]:

@@ -50,13 +50,23 @@ def mask_name(text: str | None, name: str | None) -> str:
 FINE_LOCK_REASONS = ("fine_transaction", "todo_fine_transaction")
 
 
-def mask_transaction_reads(items: list, user) -> list:
+def mask_transaction_reads(items: list, user, fine_names: dict | None = None) -> list:
     """API (FinanceTransactionRead): Name im Buchungstext und in ``locked_detail`` maskieren.
-    ``locked_detail`` ist bei Bussen genau der Name der Person."""
+
+    ``fine_names``: Buchung (``item.id``, public_id) → Name der gebüssten Person. Massgebend ist
+    diese Verknüpfung, nicht der Sperrgrund: die Buchung einer Anwesenheitsbusse hängt immer an
+    einem Protokoll, und sobald es abgeschlossen ist, lautet der Sperrgrund «Protokoll» (Hinweis =
+    Protokollnummer) - der Name steht aber weiter im Text. ``locked_detail`` ist nur beim
+    Sperrgrund «Busse» der Name der Person."""
     if not hides_fine_names(user):
         return items
+    fine_names = fine_names or {}
     for item in items:
-        if item.locked_reason in FINE_LOCK_REASONS:
+        is_fine_lock = item.locked_reason in FINE_LOCK_REASONS
+        if item.id in fine_names:
+            item.description = mask_name(item.description, fine_names[item.id])
+        elif is_fine_lock:
             item.description = mask_name(item.description, item.locked_detail)
+        if is_fine_lock:
             item.locked_detail = MASK
     return items

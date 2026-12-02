@@ -142,7 +142,7 @@ def session_revoked_since(owner: AppUser, connection: ClaudeConnection) -> bool:
 
 
 def _require_available(db: Session, user: CurrentUser) -> settings_service.TenantCaps:
-    caps = settings_service.tenant_caps(db, user.current_tenant_id)
+    caps = settings_service.tenant_caps(db, user.current_tenant_id, fresh=True)
     reason = settings_service.availability_reason(db, user, caps)
     if reason is not None:
         raise ClaudeAccessError("claude_unavailable", 403, message="Claude-Zugriff nicht verfügbar", params={"reason": reason})
@@ -231,6 +231,9 @@ def _expiry(caps: settings_service.TenantCaps, days: int) -> datetime:
 
 
 def create(db: Session, user: CurrentUser, *, name: str, expires_in_days: int, config: ConnectionConfig) -> ClaudeConnection:
+    # Geteilte Sperre, bevor die Obergrenzen gelesen werden: senkt der Verein sie gleichzeitig,
+    # wartet er bis zu diesem Commit und kürzt die neue Verbindung mit (settings_service.lock_tenant_caps).
+    settings_service.lock_tenant_caps(db, user.current_tenant_id, exclusive=False)
     caps = _require_available(db, user)
     validate_config(db, user, config, caps)
     expires_at = _expiry(caps, expires_in_days)
@@ -251,12 +254,15 @@ def update(db: Session, user: CurrentUser, row: ClaudeConnection, *, name: str |
            expires_in_days: int | None) -> ClaudeConnection:
     if row.status not in OPEN_STATUSES:
         raise ClaudeAccessError("claude_connection_ended", 409, message="Verbindung beendet")
+    if config is not None or expires_in_days is not None:
+        # wie in create: Obergrenzen erst nach der geteilten Sperre und frisch lesen
+        settings_service.lock_tenant_caps(db, user.current_tenant_id, exclusive=False)
     if config is not None:
-        caps = settings_service.tenant_caps(db, user.current_tenant_id)
+        caps = settings_service.tenant_caps(db, user.current_tenant_id, fresh=True)
         validate_config(db, user, config, caps)
         row.config = to_stored(config)
     if expires_in_days is not None:
-        caps = settings_service.tenant_caps(db, user.current_tenant_id)
+        caps = settings_service.tenant_caps(db, user.current_tenant_id, fresh=True)
         row.expires_at = _expiry(caps, expires_in_days)
     if name is not None:
         row.name = name.strip()

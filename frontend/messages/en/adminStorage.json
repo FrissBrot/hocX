@@ -78,6 +78,7 @@
     "notConfigured": "Not set up",
     "reason": {
       "active": "active storage",
+      "initial_target": "target of the initial migration",
       "requested": "requested by an administrator",
       "migration": "used by a migration",
       "fallback_period": "fallback period running",

@@ -185,12 +185,12 @@
       },
       "runtime": {
         "title": "Carico dei processi di servizio",
-        "detail": "{instances, number} processi · event loop max {maxLagMs, number} ms · pool DB {poolPeakPercent, number} % · pool di thread {threadPeakPercent, number} % · {poolTimeouts, number} timeout del pool",
+        "detail": "{instances, plural, =0 {Nell’ultimo minuto nessun processo ha trasmesso valori.} other {{instances, number} processi · event loop max {maxLagMs, number} ms · pool DB {poolPeakPercent, number} % · pool di thread {threadPeakPercent, number} % · {poolTimeouts, number} timeout del pool}}",
         "problem": "Processi di servizio bloccati o saturi"
       },
       "collaboration": {
         "title": "Collaborazione in tempo reale",
-        "detail": "{open, number} editor aperti · {connects, number} connessioni · {publishFailed, number} eventi non inviati · {reconnects, number} riconnessioni pub/sub · {rateLimited, number} limitati (ultimo minuto)",
+        "detail": "{instances, plural, =0 {Nell’ultimo minuto nessun processo backend ha trasmesso valori.} other {{open, number} editor aperti · {connects, number} connessioni · {publishFailed, number} eventi non inviati · {reconnects, number} riconnessioni pub/sub · {rateLimited, number} limitati (ultimo minuto)}}",
         "problem": "Si perdono eventi in tempo reale"
       },
       "document_verification": {
@@ -230,7 +230,7 @@
       },
       "local_s3": {
         "title": "S3 locale (Garage)",
-        "detail": "{reason, select, active {Archivio attivo} migration {Parte di una migrazione in corso} fallback_period {Periodo di ripristino dopo una migrazione} pending_operation {Pulizia in sospeso} requested {Richiesto manualmente} unverified_objects {Oggetti non ancora verificati} not_needed {Non necessario, fermato} other {Stato sconosciuto}} · {objects, number} oggetti · {gb, number} GB",
+        "detail": "{reason, select, initial_target {Destinazione della migrazione iniziale} active {Archivio attivo} migration {Parte di una migrazione in corso} fallback_period {Periodo di ripristino dopo una migrazione} pending_operation {Pulizia in sospeso} requested {Richiesto manualmente} unverified_objects {Oggetti non ancora verificati} not_needed {Non necessario, fermato} other {Stato sconosciuto}} · {objects, number} oggetti · {gb, number} GB",
         "problem": "S3 locale (Garage) non valutabile"
       },
       "orphaned_files": {
@@ -490,7 +490,8 @@
       "storage-worker": "Worker di archiviazione",
       "document-worker": "Worker documenti",
       "job-worker": "Worker dei job",
-      "backup-worker": "Worker di backup"
+      "backup-worker": "Worker di backup",
+      "media-worker": "Worker multimediale"
     },
     "interval": {
       "onDemand": "Su richiesta",
@@ -2017,7 +2018,25 @@
       "account_login_confirm": "Conferma accesso",
       "security_email_change_requested": "Sicurezza: nuova e-mail di accesso richiesta",
       "platform_announcement": "Comunicazione del gestore",
-      "platform_charge_reminder": "Promemoria di pagamento"
+      "platform_charge_reminder": "Promemoria di pagamento",
+      "security_login_new_device": "Sicurezza: accesso da un nuovo dispositivo",
+      "security_mfa_not_completed": "Sicurezza: secondo fattore non completato",
+      "security_login_suspicious": "Sicurezza: accesso sospetto",
+      "security_failed_attempts": "Sicurezza: molti tentativi falliti",
+      "security_login_after_lockout": "Sicurezza: accesso dopo un blocco",
+      "security_password_breached": "Sicurezza: password trovata in una fuga di dati",
+      "cloud_import_needs_reauth": "Importazione file: nuovo accesso necessario",
+      "cloud_import_done": "Importazione file completata",
+      "cloud_import_failed": "Importazione file interrotta",
+      "integration_paused": "Fonte esterna in pausa",
+      "platform_subprocessors_changed": "Sub-responsabili modificati",
+      "platform_dpa_published": "Nuova versione del contratto di trattamento dei dati",
+      "platform_privacy_breach": "Notifica di una violazione dei dati",
+      "claude_connection_created": "Accesso Claude: nuova connessione",
+      "claude_connection_widened": "Accesso Claude: connessione ampliata",
+      "claude_connection_revoked": "Accesso Claude: connessione revocata",
+      "claude_connection_expiring": "Accesso Claude: connessione in scadenza",
+      "claude_daily_limit": "Accesso Claude: limite giornaliero raggiunto"
     },
     "reasons": {
       "recipient_missing": "destinatario eliminato",
@@ -2241,6 +2260,7 @@
     "throttled": "rallentata",
     "cancel": "Annulla",
     "cancelImport": "Interrompi l’importazione",
+    "cancelFor": "Annulla l’importazione di «{tenant}»",
     "cancelConfirm": "Annullare l’importazione di «{tenant}»? I file già importati restano, l’accesso cloud viene eliminato.",
     "cancelled": "L’importazione viene annullata.",
     "cancelFailed": "Non è stato possibile annullare l’importazione."

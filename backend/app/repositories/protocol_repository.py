@@ -45,6 +45,18 @@ class ProtocolRepository:
     def get_by_public_id(self, db: Session, public_id: uuid.UUID, *, tenant_id: int) -> Protocol | None:
         return public_id_service.get_by_public_id(db, Protocol, public_id, tenant_id=tenant_id)
 
+    def lock_shared(self, db: Session, protocol_id: int) -> Protocol | None:
+        """Protokoll mit FOR SHARE laden, bevor sein Status für den Freeze-Schutz geprüft wird.
+
+        Der Abschluss schreibt den Status und committet erst nach allen Abschluss-Hooks. Ohne
+        Sperre sieht ein gleichzeitiger Request noch den alten Status und schreibt am Freeze-Schutz
+        vorbei. FOR SHARE wartet auf einen laufenden Abschluss (und hält einen neuen bis zum
+        eigenen Commit auf), blockiert andere Leser mit derselben Sperre aber nicht.
+        populate_existing: ein schon geladenes Objekt bekommt den Stand nach dem Warten."""
+        return db.execute(
+            select(Protocol).where(Protocol.id == protocol_id).with_for_update(read=True).execution_options(populate_existing=True)
+        ).scalar_one_or_none()
+
     def next_open(self, db: Session, *, tenant_id: int) -> Protocol | None:
         """The soonest-dated protocol that isn't finalized yet - the tenant's 'next session'."""
         statement = (

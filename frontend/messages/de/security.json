@@ -134,6 +134,7 @@
     "already_has_login": "Diese Person hat bereits einen Login.",
     "inactive_person": "Inaktive Personen können nicht eingeladen werden.",
     "email_required": "Für eine Einladung braucht die Person eine gespeicherte E-Mail-Adresse.",
+    "email_invalid": "Die gespeicherte E-Mail-Adresse der Person ist ungültig. Bitte korrigiere sie vor der Einladung.",
     "email_not_configured": "Der E-Mail-Versand ist nicht eingerichtet. Bitte die Plattform-Betreiber fragen.",
     "last_admin": "Die Organisation braucht mindestens ein aktives Konto, das Logins und Rollen verwalten darf.",
     "own_access_management": "Die eigene Benutzerverwaltung kannst du dir nicht selbst entziehen. Das macht ein anderer Administrator.",

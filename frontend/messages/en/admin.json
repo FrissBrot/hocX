@@ -185,12 +185,12 @@
       },
       "runtime": {
         "title": "Service process load",
-        "detail": "{instances, number} processes · event loop max {maxLagMs, number} ms · DB pool {poolPeakPercent, number} % · thread pool {threadPeakPercent, number} % · {poolTimeouts, number} pool timeouts",
+        "detail": "{instances, plural, =0 {No process has reported metrics in the last minute.} other {{instances, number} processes · event loop max {maxLagMs, number} ms · DB pool {poolPeakPercent, number} % · thread pool {threadPeakPercent, number} % · {poolTimeouts, number} pool timeouts}}",
         "problem": "Service processes blocked or saturated"
       },
       "collaboration": {
         "title": "Live collaboration",
-        "detail": "{open, number} open editors · {connects, number} connections · {publishFailed, number} events not sent · {reconnects, number} pub/sub reconnects · {rateLimited, number} throttled (last minute)",
+        "detail": "{instances, plural, =0 {No backend process has reported metrics in the last minute.} other {{open, number} open editors · {connects, number} connections · {publishFailed, number} events not sent · {reconnects, number} pub/sub reconnects · {rateLimited, number} throttled (last minute)}}",
         "problem": "Live events are being lost"
       },
       "document_verification": {
@@ -230,7 +230,7 @@
       },
       "local_s3": {
         "title": "Local S3 (Garage)",
-        "detail": "{reason, select, active {Active storage} migration {Part of a running migration} fallback_period {Fallback period after a migration} pending_operation {Cleanup pending} requested {Requested manually} unverified_objects {Objects not yet verified} not_needed {Not needed, stopped} other {Status unknown}} · {objects, number} objects · {gb, number} GB",
+        "detail": "{reason, select, initial_target {Target of the initial migration} active {Active storage} migration {Part of a running migration} fallback_period {Fallback period after a migration} pending_operation {Cleanup pending} requested {Requested manually} unverified_objects {Objects not yet verified} not_needed {Not needed, stopped} other {Status unknown}} · {objects, number} objects · {gb, number} GB",
         "problem": "Local S3 (Garage) cannot be evaluated"
       },
       "orphaned_files": {
@@ -490,7 +490,8 @@
       "storage-worker": "Storage worker",
       "document-worker": "Document worker",
       "job-worker": "Job worker",
-      "backup-worker": "Backup worker"
+      "backup-worker": "Backup worker",
+      "media-worker": "Media worker"
     },
     "interval": {
       "onDemand": "On demand",
@@ -2017,7 +2018,25 @@
       "account_login_confirm": "Confirm login",
       "security_email_change_requested": "Security: new login email requested",
       "platform_announcement": "Message from the operator",
-      "platform_charge_reminder": "Payment reminder"
+      "platform_charge_reminder": "Payment reminder",
+      "security_login_new_device": "Security: sign-in from a new device",
+      "security_mfa_not_completed": "Security: second factor not completed",
+      "security_login_suspicious": "Security: suspicious sign-in",
+      "security_failed_attempts": "Security: many failed attempts",
+      "security_login_after_lockout": "Security: sign-in after lockout",
+      "security_password_breached": "Security: password found in a data leak",
+      "cloud_import_needs_reauth": "File import: sign-in required again",
+      "cloud_import_done": "File import finished",
+      "cloud_import_failed": "File import interrupted",
+      "integration_paused": "External source paused",
+      "platform_subprocessors_changed": "Subprocessors changed",
+      "platform_dpa_published": "New version of the data processing agreement",
+      "platform_privacy_breach": "Data breach notification",
+      "claude_connection_created": "Claude access: new connection",
+      "claude_connection_widened": "Claude access: connection extended",
+      "claude_connection_revoked": "Claude access: connection revoked",
+      "claude_connection_expiring": "Claude access: connection expiring",
+      "claude_daily_limit": "Claude access: daily limit reached"
     },
     "reasons": {
       "recipient_missing": "recipient deleted",
@@ -2241,6 +2260,7 @@
     "throttled": "throttled",
     "cancel": "Cancel",
     "cancelImport": "Cancel import",
+    "cancelFor": "Cancel import of “{tenant}”",
     "cancelConfirm": "Cancel the import of “{tenant}”? Files already imported stay, the cloud access is deleted.",
     "cancelled": "The import is being cancelled.",
     "cancelFailed": "The import could not be cancelled."

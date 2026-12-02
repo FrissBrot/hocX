@@ -35,6 +35,7 @@ from app.schemas.todo_fines import (
     TodoFineFilterOptions,
 )
 from app.services import public_id_service
+from app.services.fine_tariff_service import lock_tariffs
 
 
 def _resolve_all(db: Session, model, public_ids: list[uuid.UUID], tenant_id: int, what: str) -> list[int]:
@@ -92,6 +93,8 @@ class TariffNameTakenError(ValueError):
 
 
 def create_group(db: Session, tenant_id: int, payload: FineTariffGroupWrite) -> FineTariffGroup:
+    # Namensprüfung, Zählung und Standard-Wahl gelten nur, wenn kein zweiter Request dazwischenkommt
+    lock_tariffs(db, tenant_id)
     if _name_taken(db, tenant_id, payload.name):
         raise TariffNameTakenError("Tariff name already exists")
     count = db.scalar(select(func.count()).select_from(FineTariffGroup).where(FineTariffGroup.tenant_id == tenant_id)) or 0
@@ -119,7 +122,14 @@ def update_group(db: Session, tenant_id: int, group: FineTariffGroup, payload: F
     return group
 
 
-def delete_group(db: Session, tenant_id: int, group: FineTariffGroup) -> None:
+def delete_group(db: Session, tenant_id: int, group: FineTariffGroup) -> bool:
+    """False: der Tarif wurde inzwischen von einem anderen Request gelöscht (Route: 404)."""
+    # Sperre vor der Nachfolger-Suche: ein gleichzeitig angelegter Tarif wird sonst übersehen und
+    # der Verein bleibt ohne Standardtarif. Danach frisch lesen (Standard kann gewechselt haben).
+    lock_tariffs(db, tenant_id)
+    group = db.get(FineTariffGroup, group.id, populate_existing=True)
+    if group is None:
+        return False
     was_default = group.is_default
     db.delete(group)
     db.flush()
@@ -130,6 +140,7 @@ def delete_group(db: Session, tenant_id: int, group: FineTariffGroup) -> None:
         if successor is not None:
             successor.is_default = True
     db.commit()
+    return True
 
 
 def reorder_groups(db: Session, tenant_id: int, public_ids: list[uuid.UUID]) -> None:

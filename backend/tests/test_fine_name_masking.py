@@ -80,3 +80,29 @@ def test_pdf_table_masks_the_name_for_the_reader_only(db):
 
     assert table_for("reader") == [f"Busse Verspätet: {MASK}", "Material: Seile"]
     assert table_for("kassier") == [TEXT, "Material: Seile"]
+
+
+def test_reader_sees_no_name_once_the_protocol_of_the_fine_is_finalized(db):
+    """Die Buchung einer kassierten Anwesenheitsbusse hängt immer an einem Protokoll
+    (collect_fine). Ist es abgeschlossen, lautet der Sperrgrund «Protokoll» statt «Busse» -
+    der Name muss trotzdem maskiert bleiben (API und locked_detail)."""
+    from app.repositories.fines_repository import FinesRepository
+
+    tenant = make_tenant(db, "Kasse Namen abgeschlossen")
+    account = make_finance_account(db, tenant.id)
+    protocol = make_protocol(db, tenant.id, make_template(db, tenant.id).id, protocol_date=date(2026, 3, 1))
+    fine = make_fine(db, protocol_id=protocol.id, account_id=account.id, amount=5.0, participant_name_snapshot="Max Muster")
+    cashier = _user(db, tenant, "kassier")
+    assert FinesRepository().collect_fine(db, fine.id, tenant.id, cashier.user_id, collecting_protocol_id=protocol.id) is not None
+    protocol.status = "abgeschlossen"
+    db.flush()
+
+    reader_rows = finance_routes.list_transactions(account.public_id, skip=0, limit=50, year=None, db=db, user=_user(db, tenant, "reader"))
+    assert len(reader_rows) == 1
+    assert "Max Muster" not in reader_rows[0].description
+    assert MASK in reader_rows[0].description
+    # Der Sperrgrund bleibt «Protokoll» (Hinweis = Protokollnummer), nur der Name verschwindet
+    assert "Max Muster" not in (reader_rows[0].locked_detail or "")
+
+    cashier_rows = finance_routes.list_transactions(account.public_id, skip=0, limit=50, year=None, db=db, user=cashier)
+    assert "Max Muster" in cashier_rows[0].description

@@ -81,6 +81,7 @@ export function MobileProtocols({ initialProtocols, templates, readOnly, canAppr
       const message =
         code === "protocol_has_fines" ? t("deleteHasFinesError")
         : code === "protocol_has_collected_fines" ? t("deleteHasCollectedFinesError")
+        : code === "protocol_has_transactions" ? t("deleteHasTransactionsError")
         : error instanceof Error ? error.message : t("deleteFailed");
       showToast(message, "error");
     }

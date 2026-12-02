@@ -11,12 +11,29 @@ from __future__ import annotations
 
 from decimal import Decimal
 
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from app.models import FinanceAccount, FineTariff, FineTariffGroup, Participant, Template
 from app.schemas.fines import FineTariffRead, FineTariffUpdate, TemplateFineTariffRead, TemplateFineTariffUpdate
 from app.services import public_id_service
+
+
+# Namensraum für pg_advisory_xact_lock(ns, tenant_id): Bussentarife eines Mandanten
+FINE_TARIFF_LOCK_NAMESPACE = 909100024
+
+
+def lock_tariffs(db: Session, tenant_id: int) -> None:
+    """Transaktions-Lock je Mandant (frei bei Commit/Rollback) für das Einrichten der Tarife.
+
+    Anlegen und Löschen arbeiten mit «zählen/suchen, dann schreiben» (erster Tarif wird Standard,
+    Name eindeutig, Nachfolger beim Löschen des Standards, erste Zeile des Vereinstarifs). Zwei
+    gleichzeitige Requests sahen sonst denselben Stand und scheiterten an einem Unique-Index oder
+    liessen den Verein ohne Standardtarif zurück."""
+    db.execute(
+        text("SELECT pg_advisory_xact_lock(:ns, :tenant_id)"),
+        {"ns": FINE_TARIFF_LOCK_NAMESPACE, "tenant_id": tenant_id},
+    )
 
 
 def get_tariff(db: Session, tenant_id: int) -> FineTariff | None:
@@ -40,6 +57,8 @@ def update_tariff(db: Session, tenant_id: int, payload: FineTariffUpdate) -> Fin
         account_id = public_id_service.resolve_internal_id(db, FinanceAccount, payload.account_id, tenant_id=tenant_id)
         if account_id is None:
             raise ValueError("Finance account not found")
+    # Gleichzeitiges erstes Speichern: der zweite Request wartet und ändert die Zeile des ersten.
+    lock_tariffs(db, tenant_id)
     tariff = get_tariff(db, tenant_id)
     if tariff is None:
         tariff = FineTariff(tenant_id=tenant_id)

@@ -185,12 +185,12 @@
       },
       "runtime": {
         "title": "Auslastung der Dienstprozesse",
-        "detail": "{instances, number} Prozesse · Event-Loop max. {maxLagMs, number} ms · DB-Pool {poolPeakPercent, number} % · Threadpool {threadPeakPercent, number} % · {poolTimeouts, number} Pool-Zeitüberschreitungen",
+        "detail": "{instances, plural, =0 {In der letzten Minute hat kein Prozess Messwerte gemeldet.} other {{instances, number} Prozesse · Event-Loop max. {maxLagMs, number} ms · DB-Pool {poolPeakPercent, number} % · Threadpool {threadPeakPercent, number} % · {poolTimeouts, number} Pool-Zeitüberschreitungen}}",
         "problem": "Dienstprozesse blockiert oder ausgelastet"
       },
       "collaboration": {
         "title": "Live-Zusammenarbeit",
-        "detail": "{open, number} offene Editoren · {connects, number} Verbindungen · {publishFailed, number} Ereignisse nicht gesendet · {reconnects, number} Pub/Sub-Neuverbindungen · {rateLimited, number} gedrosselt (letzte Minute)",
+        "detail": "{instances, plural, =0 {In der letzten Minute hat kein Backend-Prozess Messwerte gemeldet.} other {{open, number} offene Editoren · {connects, number} Verbindungen · {publishFailed, number} Ereignisse nicht gesendet · {reconnects, number} Pub/Sub-Neuverbindungen · {rateLimited, number} gedrosselt (letzte Minute)}}",
         "problem": "Live-Ereignisse gehen verloren"
       },
       "document_verification": {
@@ -230,7 +230,7 @@
       },
       "local_s3": {
         "title": "Lokales S3 (Garage)",
-        "detail": "{reason, select, active {Aktiver Speicher} migration {Teil einer laufenden Migration} fallback_period {Rückfallfrist nach einer Migration} pending_operation {Bereinigung ausstehend} requested {Manuell angefordert} unverified_objects {Noch nicht geprüfte Objekte} not_needed {Nicht benötigt, gestoppt} other {Status unbekannt}} · {objects, number} Objekte · {gb, number} GB",
+        "detail": "{reason, select, initial_target {Ziel der Erstmigration} active {Aktiver Speicher} migration {Teil einer laufenden Migration} fallback_period {Rückfallfrist nach einer Migration} pending_operation {Bereinigung ausstehend} requested {Manuell angefordert} unverified_objects {Noch nicht geprüfte Objekte} not_needed {Nicht benötigt, gestoppt} other {Status unbekannt}} · {objects, number} Objekte · {gb, number} GB",
         "problem": "Lokales S3 (Garage) nicht auswertbar"
       },
       "orphaned_files": {
@@ -490,7 +490,8 @@
       "storage-worker": "Storage-Worker",
       "document-worker": "Dokument-Worker",
       "job-worker": "Job-Worker",
-      "backup-worker": "Backup-Worker"
+      "backup-worker": "Backup-Worker",
+      "media-worker": "Medien-Worker"
     },
     "interval": {
       "onDemand": "Bei Bedarf",
@@ -2017,7 +2018,25 @@
       "account_login_confirm": "Login bestätigen",
       "security_email_change_requested": "Sicherheit: neue Login-E-Mail beantragt",
       "platform_announcement": "Mitteilung des Betreibers",
-      "platform_charge_reminder": "Zahlungserinnerung"
+      "platform_charge_reminder": "Zahlungserinnerung",
+      "security_login_new_device": "Sicherheit: Anmeldung von neuem Gerät",
+      "security_mfa_not_completed": "Sicherheit: zweiter Faktor nicht abgeschlossen",
+      "security_login_suspicious": "Sicherheit: verdächtige Anmeldung",
+      "security_failed_attempts": "Sicherheit: viele Fehlversuche",
+      "security_login_after_lockout": "Sicherheit: Anmeldung nach Sperre",
+      "security_password_breached": "Sicherheit: Passwort in Datenleck gefunden",
+      "cloud_import_needs_reauth": "Datei-Import: neue Anmeldung nötig",
+      "cloud_import_done": "Datei-Import abgeschlossen",
+      "cloud_import_failed": "Datei-Import unterbrochen",
+      "integration_paused": "Externe Quelle pausiert",
+      "platform_subprocessors_changed": "Unterauftragsbearbeiter geändert",
+      "platform_dpa_published": "Neue Version des Auftragsbearbeitungsvertrags",
+      "platform_privacy_breach": "Meldung einer Datenschutzverletzung",
+      "claude_connection_created": "Claude-Zugriff: neue Verbindung",
+      "claude_connection_widened": "Claude-Zugriff: Verbindung erweitert",
+      "claude_connection_revoked": "Claude-Zugriff: Verbindung widerrufen",
+      "claude_connection_expiring": "Claude-Zugriff: Verbindung läuft ab",
+      "claude_daily_limit": "Claude-Zugriff: Tageslimit erreicht"
     },
     "reasons": {
       "recipient_missing": "Empfänger gelöscht",
@@ -2241,6 +2260,7 @@
     "throttled": "gedrosselt",
     "cancel": "Abbrechen",
     "cancelImport": "Import abbrechen",
+    "cancelFor": "Import von «{tenant}» abbrechen",
     "cancelConfirm": "Import von «{tenant}» abbrechen? Bereits importierte Dateien bleiben, der Cloud-Zugang wird gelöscht.",
     "cancelled": "Der Import wird abgebrochen.",
     "cancelFailed": "Der Import konnte nicht abgebrochen werden."
