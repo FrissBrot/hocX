@@ -8,6 +8,8 @@ Installationen aktualisieren können.
 
 ## [Unveröffentlicht]
 
+## [1.10.1] - 2026-12-02
+
 ### Wichtig beim Update
 
 - **Protokolle mit Buchungen lassen sich nicht mehr löschen.** Hat ein Protokoll Buchungen in der
@@ -65,6 +67,10 @@ Installationen aktualisieren können.
   sonst denselben Betrag doppelt).
 - Bussentarife: gleichzeitiges Anlegen oder Löschen von Tarifen ergibt keinen Fehler mehr und lässt den
   Verein nicht ohne Standardtarif zurück.
+- Abhängigkeiten (Patch-Updates, Lockdateien mit `./scripts/lock-python-deps.sh` neu erzeugt):
+  fastapi 0.163.1, SQLAlchemy 2.1.9, python-multipart 0.0.34 (fehlerhaftes Padding nach einer
+  Boundary ergibt einen Parse-Fehler statt Teil-Daten), boto3 1.44.4, maxminddb 3.3.0 (beschädigte
+  GeoIP-Datenbank ergibt einen Lesefehler statt falscher Werte), numpy 2.5.5 (Foto-Analyse-Worker).
 
 ## [1.10.0] - 2026-12-01
 
