@@ -638,6 +638,9 @@
       "saved": "Date taken saved",
       "kicker": "Date taken · {source}"
     },
+    "importJobLink": "via file import from {provider} ({count, plural, one {1 file} other {# files}}) ›",
+    "importJobLinkNoProvider": "via file import ({count, plural, one {1 file} other {# files}}) ›",
+    "originCloudImport": "Cloud import ({provider})",
     "uploadJobLink": "via upload with {count, plural, one {1 file} other {# files}} ›",
     "uploadJobLinkReconstructed": "via upload with {count, plural, one {1 file} other {# files}} (reconstructed) ›",
     "whenWhereSection": "When & where",

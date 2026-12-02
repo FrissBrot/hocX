@@ -117,6 +117,7 @@ export function PhotoFilterEditor({
     <fieldset className="claude-filter">
       <legend className="claude-filter-legend">{t("photos.legend")}</legend>
       <StatusBanner tone="warning" message={t("photos.minorsHint")} />
+      <p className="claude-filter-fixed">{t("photos.cloudExcluded")}</p>
       <p className="muted claude-filter-lead">{t("photos.lead")}</p>
       <div className="field-stack">
         <span className="field-label" id="claude-filter-albums-label">{t("photos.albums")}</span>

@@ -125,6 +125,11 @@ describe("PhotoFilterEditor", () => {
     expect(screen.getByText("Abgabebox: nur aus den unter Abgaben gewählten Abgaben: Lagerfotos, Elternbriefe")).toBeInTheDocument();
   });
 
+  it("says that photos from cloud imports are never included (1.10.2)", () => {
+    renderEditor();
+    expect(screen.getByText(/Fotos aus Cloud-Importen \(Google Fotos\/Drive, OneDrive\/SharePoint, Dropbox, WebDAV\) sind nie dabei/)).toBeInTheDocument();
+  });
+
   it("shows no submission hint without the submission-box source", () => {
     renderEditor();
     expect(screen.queryByText(/Abgabebox: /)).not.toBeInTheDocument();

@@ -9,7 +9,7 @@
   },
   "areaDescriptions": {
     "protocols": "Verbali conclusi come testo, senza multe né finanze. Mai le bozze.",
-    "photos": "Foto ridotte (1024 px) e senza luogo, fotocamera e numero di serie.",
+    "photos": "Foto ridotte (1024 px) e senza luogo, fotocamera e numero di serie. Mai importazioni cloud.",
     "files": "Testo dei documenti (PDF, Word …), mai il file originale. Mai importazioni cloud.",
     "submissions": "Consegne della casella di consegna scelte singolarmente. I contenuti provengono spesso da persone esterne all’associazione.",
     "todos": "Compiti senza multe; mai compiti provenienti da bozze di verbali.",
@@ -47,6 +47,7 @@
     "tags": "Tag: {names}",
     "photoCount": "{count, plural, one {# foto scelta singolarmente} other {# foto scelte singolarmente}}",
     "originals": "Originali consentiti (senza luogo, numero di serie e proprietario)",
+    "noCloudPhotos": "Nessuna foto da importazioni cloud",
     "previewOnly": "Solo immagini ridotte",
     "allPhotos": "Tutte le foto proprie dell'organizzazione",
     "textOnly": "Solo testo, mai il file originale; nessuna importazione cloud",
@@ -94,6 +95,7 @@
     },
     "photos": {
       "legend": "Foto",
+      "cloudExcluded": "Le foto da importazioni cloud (Google Foto/Drive, OneDrive/SharePoint, Dropbox, WebDAV) non sono mai incluse.",
       "lead": "Scegli album e/o singole foto. Fonte, tag e periodo limitano ulteriormente il risultato.",
       "minorsHint": "Le foto possono mostrare bambini e giovani. Condividi solo album per i quali esiste un consenso.",
       "albums": "Album",

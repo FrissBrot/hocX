@@ -137,6 +137,7 @@ export function ConfigSummaryList({ summary, compact = false }: { summary: Claud
       lines.unshift(t("summary.allPhotos"));
     }
     lines.push(f.allow_originals ? t("summary.originals") : t("summary.previewOnly"));
+    lines.push(t("summary.noCloudPhotos"));
     blocks.push({ area: "photos", lines });
   }
   if (summary.files) {

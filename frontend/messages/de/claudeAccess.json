@@ -9,7 +9,7 @@
   },
   "areaDescriptions": {
     "protocols": "Abgeschlossene Protokolle als Text, ohne Bussen und Finanzen. Entwürfe nie.",
-    "photos": "Fotos verkleinert (1024 px) und ohne Standort, Kamera und Seriennummer.",
+    "photos": "Fotos verkleinert (1024 px) und ohne Standort, Kamera und Seriennummer. Cloud-Importe nie.",
     "files": "Text von Dokumenten (PDF, Word …), nie die Originaldatei. Cloud-Importe nie.",
     "submissions": "Einzeln gewählte Abgaben der Abgabebox. Inhalte stammen oft von Personen ausserhalb des Vereins.",
     "todos": "Pendenzen ohne Bussen; Pendenzen aus Protokoll-Entwürfen nie.",
@@ -47,6 +47,7 @@
     "tags": "Tags: {names}",
     "photoCount": "{count, plural, one {# einzeln gewähltes Foto} other {# einzeln gewählte Fotos}}",
     "originals": "Originale erlaubt (ohne Standort, Seriennummer und Besitzer)",
+    "noCloudPhotos": "Keine Fotos aus Cloud-Importen",
     "previewOnly": "Nur verkleinerte Bilder",
     "allPhotos": "Alle eigenen Fotos des Vereins",
     "textOnly": "Nur Text, nie die Originaldatei; keine Cloud-Importe",
@@ -94,6 +95,7 @@
     },
     "photos": {
       "legend": "Fotos",
+      "cloudExcluded": "Fotos aus Cloud-Importen (Google Fotos/Drive, OneDrive/SharePoint, Dropbox, WebDAV) sind nie dabei.",
       "lead": "Wähle Alben und/oder einzelne Fotos. Quelle, Tags und Zeitraum grenzen das Ergebnis weiter ein.",
       "minorsHint": "Fotos können Kinder und Jugendliche zeigen. Gib nur Alben frei, für die ein Einverständnis vorliegt.",
       "albums": "Alben",

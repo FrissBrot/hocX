@@ -638,6 +638,9 @@
       "saved": "Date de prise de vue enregistrée",
       "kicker": "Date de prise de vue · {source}"
     },
+    "importJobLink": "via l’importation de fichiers depuis {provider} ({count, plural, one {1 fichier} other {# fichiers}}) ›",
+    "importJobLinkNoProvider": "via l’importation de fichiers ({count, plural, one {1 fichier} other {# fichiers}}) ›",
+    "originCloudImport": "Importation cloud ({provider})",
     "uploadJobLink": "via téléversement de {count, plural, one {1 fichier} other {# fichiers}} ›",
     "uploadJobLinkReconstructed": "via téléversement de {count, plural, one {1 fichier} other {# fichiers}} (reconstitué) ›",
     "whenWhereSection": "Quand et où",

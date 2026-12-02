@@ -9,7 +9,7 @@
   },
   "areaDescriptions": {
     "protocols": "Finalised minutes as text, without fines and finances. Never drafts.",
-    "photos": "Photos reduced (1024 px) and without location, camera and serial number.",
+    "photos": "Photos reduced (1024 px) and without location, camera and serial number. Never cloud imports.",
     "files": "Text of documents (PDF, Word …), never the original file. Never cloud imports.",
     "submissions": "Individually selected submissions from the submission box. Content often comes from people outside the club.",
     "todos": "To-dos without fines; never to-dos from draft minutes.",
@@ -47,6 +47,7 @@
     "tags": "Tags: {names}",
     "photoCount": "{count, plural, one {# individually selected photo} other {# individually selected photos}}",
     "originals": "Originals allowed (without location, serial number and owner)",
+    "noCloudPhotos": "No photos from cloud imports",
     "previewOnly": "Reduced images only",
     "allPhotos": "All of the organisation's own photos",
     "textOnly": "Text only, never the original file; no cloud imports",
@@ -94,6 +95,7 @@
     },
     "photos": {
       "legend": "Photos",
+      "cloudExcluded": "Photos from cloud imports (Google Photos/Drive, OneDrive/SharePoint, Dropbox, WebDAV) are never included.",
       "lead": "Choose albums and/or individual photos. Source, tags and period narrow the result further.",
       "minorsHint": "Photos may show children and young people. Only share albums for which consent has been given.",
       "albums": "Albums",

@@ -638,6 +638,9 @@
       "saved": "Aufnahmedatum gespeichert",
       "kicker": "Aufnahmedatum · {source}"
     },
+    "importJobLink": "über Datei-Import aus {provider} ({count, plural, one {1 Datei} other {# Dateien}}) ›",
+    "importJobLinkNoProvider": "über Datei-Import ({count, plural, one {1 Datei} other {# Dateien}}) ›",
+    "originCloudImport": "Cloud-Import ({provider})",
     "uploadJobLink": "über Upload mit {count, plural, one {1 Datei} other {# Dateien}} ›",
     "uploadJobLinkReconstructed": "über Upload mit {count, plural, one {1 Datei} other {# Dateien}} (rekonstruiert) ›",
     "whenWhereSection": "Wann & wo",

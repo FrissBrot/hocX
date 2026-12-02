@@ -54,6 +54,12 @@ Installationen aktualisieren können.
 - **Claude-Verbindung, Quelle «Abgabebox» bei Fotos und Dateien:** Die Quelle liefert nur Dateien aus
   den im Bereich Abgaben einzeln gewählten Abgaben (ohne gewählte Abgabe nichts). Filter und
   Zusammenfassung der Verbindung sagen das jetzt und nennen die gewählten Abgaben.
+- **Claude-Verbindung, Bereich Fotos:** Bereichsbeschreibung, Fotofilter und Zusammenfassung sagen
+  jetzt wie bei den Dateien, dass Fotos aus Cloud-Importen (Google Fotos/Drive, OneDrive/SharePoint,
+  Dropbox, WebDAV) nie dabei sind.
+- **Foto-Details nach einem Datei-Import:** Statt «über Upload mit N Dateien» steht «über Datei-Import
+  aus <Anbieter> (N Dateien)» (ZIP/Ordner: «über Datei-Import»), die Herkunft zeigt bei Cloud-Anbietern
+  «Cloud-Import (<Anbieter>)» statt «Direkt hochgeladen».
 
 ## [1.10.1] - 2026-12-02
 

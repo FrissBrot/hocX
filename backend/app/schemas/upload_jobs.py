@@ -166,3 +166,6 @@ class UploadJobOfFile(BaseModel):
     created_by_name: str | None = None
     uploaded_count: int
     reconstructed: bool = False
+    # Datei-Import (channel cloud_import): Quelle des Import-Auftrags (zip, folder, microsoft,
+    # google_drive, google_photos, dropbox, webdav) für «über Datei-Import aus …» (1.10.2)
+    import_source: str | None = None

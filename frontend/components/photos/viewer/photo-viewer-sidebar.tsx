@@ -11,7 +11,7 @@ import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
 import { browserApiBaseUrl, browserApiFetch } from "@/lib/api/client";
 import { formatDateTime, formatFileSize } from "@/lib/utils/format";
-import type { FileAlbumRef, FileOverviewItem, PhotoAlbum, StoredFileMetadata } from "@/types/api";
+import type { FileAlbumRef, FileOverviewItem, PhotoAlbum, StoredFileMetadata, UploadJobOfFile } from "@/types/api";
 import { confirmAddToSharedAlbum } from "../album-share-release";
 import { CaptureDateBox } from "./capture-date-box";
 import { PhotoViewerActivityDetail } from "./photo-viewer-activities";
@@ -284,10 +284,29 @@ function PhotoMeter({ label, value, fraction, tone, title }: { label: string; va
   );
 }
 
+/** Herkunftsvorgang in den Details: «über Upload mit N Dateien» bzw. bei einem Datei-Import
+ *  «über Datei-Import aus Dropbox (N Dateien)»; ``provider`` nur bei Cloud-Anbietern (nicht ZIP/Ordner),
+ *  dann zeigt «Herkunft» «Cloud-Import (…)» statt «Direkt hochgeladen» (1.10.2). */
+export function useUploadJobTexts(job: UploadJobOfFile | null): { linkText: string | null; provider: string | null } {
+  const t = useTranslations("photos.viewer");
+  const tProvider = useTranslations("fileImport.source.providerShort");
+  if (!job) return { linkText: null, provider: null };
+  if (job.channel !== "cloud_import") {
+    return { linkText: t(job.reconstructed ? "uploadJobLinkReconstructed" : "uploadJobLink", { count: job.uploaded_count }), provider: null };
+  }
+  const source = job.import_source ?? null;
+  const provider = source && tProvider.has(source) ? tProvider(source) : null;
+  return {
+    linkText: provider ? t("importJobLink", { provider, count: job.uploaded_count }) : t("importJobLinkNoProvider", { count: job.uploaded_count }),
+    provider,
+  };
+}
+
 function DetailsSection({ item, metadata, albums, place }: { item: FileOverviewItem; metadata: StoredFileMetadata | null; albums: FileAlbumRef[]; place?: PhotoPlace | null }) {
   const t = useTranslations("photos.viewer");
   const tPlaces = useTranslations("photos.places");
   const locale = useLocale();
+  const { linkText: jobLinkText, provider } = useUploadJobTexts(metadata?.upload_job ?? null);
   const width = metadata?.width ?? metadata?.video?.width ?? null;
   const height = metadata?.height ?? metadata?.video?.height ?? null;
   const dimensions = width && height ? t("dimensionsValue", { width, height }) : null;
@@ -318,7 +337,7 @@ function DetailsSection({ item, metadata, albums, place }: { item: FileOverviewI
               <>
                 {" · "}
                 <Link className="photo-viewer-upload-job" href={`/photos/uploads/${metadata.upload_job.id}`}>
-                  {t(metadata.upload_job.reconstructed ? "uploadJobLinkReconstructed" : "uploadJobLink", { count: metadata.upload_job.uploaded_count })}
+                  {jobLinkText}
                 </Link>
               </>
             ) : null}
@@ -350,7 +369,7 @@ function DetailsSection({ item, metadata, albums, place }: { item: FileOverviewI
         </div>
         <div>
           <dt>{t("originLabel")}</dt>
-          <dd>{item.origin_tag}</dd>
+          <dd>{provider ? t("originCloudImport", { provider }) : item.origin_tag}</dd>
         </div>
       </dl>
       {/* Quellenangabe der Ortsdaten (CC BY), sobald ein Ortsname angezeigt wird */}

@@ -24,6 +24,11 @@ describe("ConfigSummaryList: Quelle Abgabebox (1.10.2)", () => {
     expect(screen.getByText(/keine Abgabe gewählt – die Quelle liefert nichts/)).toBeInTheDocument();
   });
 
+  it("Fotos: Cloud-Importe nie dabei", () => {
+    render(<ConfigSummaryList summary={{ areas: ["photos"], photos: PHOTOS }} />);
+    expect(screen.getByText("Keine Fotos aus Cloud-Importen")).toBeInTheDocument();
+  });
+
   it("ohne Quelle Abgabebox kein Hinweis", () => {
     render(<ConfigSummaryList summary={{ areas: ["photos"], photos: { ...PHOTOS, sources: ["gallery_upload"] } }} />);
     expect(screen.queryByText(/Abgabebox: /)).not.toBeInTheDocument();

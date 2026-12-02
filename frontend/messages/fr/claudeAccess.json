@@ -9,7 +9,7 @@
   },
   "areaDescriptions": {
     "protocols": "Procès-verbaux finalisés sous forme de texte, sans amendes ni finances. Jamais les brouillons.",
-    "photos": "Photos réduites (1024 px), sans lieu, appareil ni numéro de série.",
+    "photos": "Photos réduites (1024 px), sans lieu, appareil ni numéro de série. Jamais d’importations cloud.",
     "files": "Texte des documents (PDF, Word …), jamais le fichier original. Jamais d’importations cloud.",
     "submissions": "Remises de la boîte de dépôt choisies individuellement. Les contenus proviennent souvent de personnes extérieures à l’association.",
     "todos": "Tâches sans amendes ; jamais de tâches issues de projets de procès-verbaux.",
@@ -47,6 +47,7 @@
     "tags": "Tags : {names}",
     "photoCount": "{count, plural, one {# photo choisie individuellement} other {# photos choisies individuellement}}",
     "originals": "Originaux autorisés (sans lieu, numéro de série ni propriétaire)",
+    "noCloudPhotos": "Aucune photo issue d’importations cloud",
     "previewOnly": "Images réduites uniquement",
     "allPhotos": "Toutes les photos propres de l'organisation",
     "textOnly": "Texte uniquement, jamais le fichier original ; pas d’importations cloud",
@@ -94,6 +95,7 @@
     },
     "photos": {
       "legend": "Photos",
+      "cloudExcluded": "Les photos issues d’importations cloud (Google Photos/Drive, OneDrive/SharePoint, Dropbox, WebDAV) ne sont jamais incluses.",
       "lead": "Choisissez des albums et/ou des photos individuelles. La source, les tags et la période limitent davantage le résultat.",
       "minorsHint": "Les photos peuvent montrer des enfants et des jeunes. Ne partagez que des albums pour lesquels un consentement existe.",
       "albums": "Albums",
