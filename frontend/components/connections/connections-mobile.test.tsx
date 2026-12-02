@@ -13,6 +13,8 @@ const api = vi.hoisted(() => ({
 const confirm = vi.hoisted(() => vi.fn());
 const push = vi.hoisted(() => vi.fn());
 const params = vi.hoisted(() => ({ value: new URLSearchParams() }));
+const fetchApi = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/api/client", () => ({ browserApiFetch: (url: string, init?: unknown) => fetchApi(url, init) }));
 
 vi.mock("@/lib/caldav", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/caldav")>()), ...api }));
 vi.mock("@/contexts/toast-context", () => ({ useToast: () => vi.fn() }));
@@ -132,6 +134,37 @@ describe("Gerät", () => {
     params.value = new URLSearchParams("view=device&id=0190c0de-0000-7000-8000-000000000001");
     renderMobile();
     fireEvent.click(screen.getByRole("button", { name: "Verbindungen" }));
+    expect(push).toHaveBeenCalledWith("/profile/connections", { scroll: false });
+  });
+});
+
+describe("Kalender-Abo in zwei Schritten", () => {
+  it("legt die gewählten Abos mit «nur Titel und Datum» an und zeigt danach App, Schritte und Adresse", async () => {
+    params.value = new URLSearchParams("view=calendar-new");
+    fetchApi.mockImplementation((url: string, init?: { body?: string }) => {
+      const kind = url.endsWith("/events") ? "events" : "todos";
+      return Promise.resolve({ kind, path: `/api/public/calendar/${kind}-token.ics`, calendar_name: "hocX", status: "active", ...JSON.parse(init?.body ?? "{}") });
+    });
+    renderMobile([]);
+    expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "1");
+    expect(screen.getByRole("switch", { name: /Nur Titel und Datum/ })).toBeChecked();
+    // Pendenzen abwählen: Optionen der Pendenzen verschwinden
+    fireEvent.click(screen.getByRole("switch", { name: /^Pendenzen/ }));
+    expect(screen.queryByRole("radio", { name: "Nur meine Pendenzen" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Abo erstellen" }));
+    await waitFor(() => expect(fetchApi).toHaveBeenCalledTimes(1));
+    expect(fetchApi.mock.calls[0][0]).toBe("/api/calendar-feeds/events");
+    expect(JSON.parse(fetchApi.mock.calls[0][1].body)).toMatchObject({ hide_details: true, include_holidays: false, filter_tags: [] });
+
+    expect(await screen.findByRole("heading", { level: 1, name: "Abo hinzufügen" })).toBeInTheDocument();
+    expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "2");
+    // jsdom ist kein Apple-Gerät: Google vorgewählt, Link öffnet Google Kalender in neuem Tab
+    const open = screen.getByRole("link", { name: "Termine in Google Kalender öffnen" });
+    expect(open.getAttribute("href")).toMatch(/^https:\/\/calendar\.google\.com\//);
+    fireEvent.click(screen.getByRole("radio", { name: "Apple" }));
+    expect(screen.getByRole("link", { name: "Termine in Apple Kalender öffnen" }).getAttribute("href")).toMatch(/^webcal:\/\//);
+    expect(screen.getByText(/events-token\.ics$/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Fertig" }));
     expect(push).toHaveBeenCalledWith("/profile/connections", { scroll: false });
   });
 });

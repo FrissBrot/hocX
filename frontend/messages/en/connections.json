@@ -387,6 +387,18 @@
     "newPasswordSub": "The current one stops working",
     "setupAgainSub": "Load the profile again",
     "removeSub": "Receives no more data afterwards",
-    "removeHint": "Also remove the account on the device by hand: Settings › Apps › Calendar › Accounts, or delete the profile."
+    "removeHint": "Also remove the account on the device by hand: Settings › Apps › Calendar › Accounts, or delete the profile.",
+    "calStep1Text": "Events and tasks as a subscribable calendar, read-only. Updated less often than a device.",
+    "calContent": "Content",
+    "calEventsSub": "All events of {tenant}",
+    "calTodosSub": "With due date as all-day entries",
+    "calOptions": "Options",
+    "calStep2Title": "Add subscription",
+    "calStep2Text": "Choose where you want to see the calendar.",
+    "calApp": "Calendar app",
+    "calOpen": "Open {kind} in {app}",
+    "calUrlTitle": "Subscription address",
+    "calUrlLabel": "Subscription address {kind}",
+    "calAdd": "Add subscription"
   }
 }

@@ -387,6 +387,18 @@
     "newPasswordSub": "L'actuel ne fonctionnera plus",
     "setupAgainSub": "Recharger le profil",
     "removeSub": "Ne reçoit plus de données ensuite",
-    "removeHint": "Supprime aussi le compte sur l'appareil à la main : Réglages › Apps › Calendrier › Comptes, ou supprime le profil."
+    "removeHint": "Supprime aussi le compte sur l'appareil à la main : Réglages › Apps › Calendrier › Comptes, ou supprime le profil.",
+    "calStep1Text": "Rendez-vous et tâches comme calendrier à s'abonner, en lecture seule. Mis à jour moins souvent qu'un appareil.",
+    "calContent": "Contenu",
+    "calEventsSub": "Tous les rendez-vous de {tenant}",
+    "calTodosSub": "Avec échéance, en entrées sur la journée",
+    "calOptions": "Options",
+    "calStep2Title": "Ajouter l'abonnement",
+    "calStep2Text": "Choisis où tu veux voir le calendrier.",
+    "calApp": "App de calendrier",
+    "calOpen": "Ouvrir {kind} dans {app}",
+    "calUrlTitle": "Adresse d'abonnement",
+    "calUrlLabel": "Adresse d'abonnement {kind}",
+    "calAdd": "Ajouter un abonnement"
   }
 }

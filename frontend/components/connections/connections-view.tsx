@@ -14,7 +14,7 @@ import { Badge, BadgeVariant } from "@/components/ui/badge";
 import { CopyField } from "@/components/ui/copy-field";
 import { Select } from "@/components/ui/select";
 import { StatusBanner } from "@/components/ui/status-banner";
-import { useConfirm } from "@/contexts/confirm-context";
+import { useLocalConfirm } from "@/contexts/local-confirm-context";
 import { useContentIsMobile } from "@/lib/hooks/use-is-mobile";
 import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch } from "@/lib/api/client";
@@ -238,11 +238,9 @@ export function CalendarFeedsBlock({
   }, [started]);
 
   function replaceFeed(kind: CalendarFeedKind, next: CalendarFeed | null) {
-    setFeeds((current) => {
-      const updated = [...current.filter((feed) => feed.kind !== kind), ...(next ? [next] : [])];
-      onFeedsChange?.(updated);
-      return updated;
-    });
+    const updated = [...feeds.filter((feed) => feed.kind !== kind), ...(next ? [next] : [])];
+    setFeeds(updated);
+    onFeedsChange?.(updated);
   }
 
   return (
@@ -317,7 +315,7 @@ function FeedRow({
   const t = useTranslations("connections");
   const locale = useLocale();
   const showToast = useToast();
-  const confirm = useConfirm();
+  const confirm = useLocalConfirm();
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState(!feed && setupOpen);
   // Vor dem Anlegen gewaehlte Optionen; danach gilt der gespeicherte Stand (jede Aenderung speichert sofort).

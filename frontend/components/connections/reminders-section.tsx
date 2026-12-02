@@ -10,7 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { DocsLink } from "@/components/ui/help-popover";
 import { Select } from "@/components/ui/select";
 import { StatusBanner } from "@/components/ui/status-banner";
-import { useConfirm } from "@/contexts/confirm-context";
+import { useLocalConfirm } from "@/contexts/local-confirm-context";
 import { useToast } from "@/contexts/toast-context";
 import {
   connectionInput,
@@ -165,7 +165,7 @@ export function useDeviceActions({
 }) {
   const t = useTranslations("connections.reminders");
   const showToast = useToast();
-  const confirm = useConfirm();
+  const confirm = useLocalConfirm();
   const [busy, setBusy] = useState(false);
 
   async function save(patch: Partial<CalDavConnectionInput>) {

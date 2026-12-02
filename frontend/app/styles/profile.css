@@ -944,25 +944,103 @@ button.pm-row:disabled {
   background: transparent;
 }
 
-/* Sicherheit: bestehende Karten im Listenstil, Tabellen ohne Überlauf */
-.pm-security {
+/* Rückfrage als Blatt von unten (profile-sheet-confirm.tsx): Aktion und «Abbrechen» untereinander */
+.pm-sheet-body {
   display: grid;
-  gap: var(--space-4);
+  gap: var(--space-3);
+}
+
+.pm-sheet-message {
+  margin: 0 0 var(--space-1);
+  color: var(--muted);
+  font-size: var(--text-md);
+  line-height: 1.55;
+}
+
+/* Knopf als Link (Kalender-App öffnen) über die ganze Breite */
+a.pm-block-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  text-decoration: none;
+}
+
+/* Auswahl in einer Liste (Kalender-Abo: welche Pendenzen) */
+.pm-radio-group {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  border: 0;
   min-width: 0;
 }
 
-.pm-security .profile-card,
-.pm-security .section-card {
-  padding: var(--space-3);
+.pm-radio-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 52px;
+  padding: var(--space-2) var(--space-3);
+  cursor: pointer;
+}
+
+.pm-radio-row + .pm-radio-row {
+  border-top: 1px solid var(--border);
+}
+
+.pm-radio-row input {
+  width: auto;
+  accent-color: var(--accent);
+}
+
+/* Nummerierte Schritte (Kalender-Abo hinzufügen) */
+.pm-steps {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
   border-radius: var(--radius-md);
   background: var(--panel);
-  box-shadow: none;
+  list-style: none;
 }
 
-.pm-security .profile-band {
+.pm-step {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
   padding: var(--space-3);
+  font-size: var(--text-base);
+  line-height: 1.5;
 }
 
-.pm-security .table-shell {
-  overflow-x: auto;
+.pm-step + .pm-step {
+  border-top: 1px solid var(--border);
+}
+
+.pm-step-number {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+/* Lange Adressen (Abo-URL) umbrechen statt die Seite zu verbreitern */
+.pm-card .field-stack,
+.pm-card .wizard-dns-row {
+  min-width: 0;
+}
+
+.pm-card .wizard-dns-value {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: break-all;
+  white-space: normal;
 }

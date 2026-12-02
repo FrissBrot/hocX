@@ -17,6 +17,10 @@ Installationen aktualisieren können.
 - **Verbindungen auf dem Smartphone:** oben, was aktiv ist (Geräte, Kalender-Abos, Claude) mit
   Zustand und letztem Abruf, darunter, was sich einrichten lässt. Ein Gerät öffnet eine eigene
   Ansicht mit Inhalt, Optionen, neuem Passwort und Widerrufen (Rückfrage als Blatt von unten).
+- **Sicherheit auf dem Smartphone:** zweiter Faktor, angemeldete und bekannte Geräte als Listen mit
+  «Dieses Gerät», Passwort ändern im Dialog, Sicherheitsaktivität als eigene Ansicht.
+- **Kalender-Abo auf dem Smartphone** als Assistent in zwei Schritten: Inhalt und Optionen (Standard
+  «nur Titel und Datum»), dann Kalender-App wählen, direkt öffnen, Anleitung und Abo-Adresse.
 
 ### Geändert
 

@@ -488,7 +488,7 @@ function contentCount(t: ReturnType<typeof useTranslations>, events: number | nu
   return "";
 }
 
-function WizardProgress({ step, total, label }: { step: number; total: number; label: string }) {
+export function WizardProgress({ step, total, label }: { step: number; total: number; label: string }) {
   return (
     <div className="reminders-progress">
       <span className="field-help reminders-wizard-step" aria-hidden="true">

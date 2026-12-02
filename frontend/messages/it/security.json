@@ -88,7 +88,8 @@
     "codeLabel": "Codice a sei cifre dall'app",
     "totpLabelPlaceholder": "ad es. iPhone",
     "totpDoneTitle": "App di autenticazione configurata",
-    "totpDoneText": "Dal prossimo accesso potrai usare anche un codice dell'app. Riceverai un'e-mail di sicurezza."
+    "totpDoneText": "Dal prossimo accesso potrai usare anche un codice dell'app. Riceverai un'e-mail di sicurezza.",
+    "makeDefault": "Predefinito per l'accesso: {method}"
   },
   "mfaAdminModal": {
     "loadFailed": "Impossibile caricare i dati MFA",
@@ -134,7 +135,7 @@
     "already_has_login": "Questa persona ha già un accesso.",
     "inactive_person": "Le persone inattive non possono essere invitate.",
     "email_required": "Per un invito la persona deve avere un indirizzo e-mail salvato.",
-    "email_invalid": "L'indirizzo e-mail salvato di questa persona non è valido. Correggilo prima di inviare un invito.",
+    "email_invalid": "Indirizzo e-mail non valido.",
     "email_not_configured": "L'invio di e-mail non è configurato. Rivolgiti al gestore della piattaforma.",
     "last_admin": "L'organizzazione ha bisogno di almeno un account attivo che possa gestire accessi e ruoli.",
     "own_access_management": "Non puoi toglierti da solo la gestione utenti. Deve farlo un altro amministratore.",
@@ -182,7 +183,6 @@
     "mfa_last_factor_required": "Il tuo account deve mantenere almeno un secondo fattore. Configurane un altro prima di rimuovere questo.",
     "mfa_method_not_configured": "Questo metodo non è ancora configurato per il tuo account.",
     "login_email_unavailable": "Questo indirizzo e-mail non può essere usato per questo account.",
-    "email_invalid": "Indirizzo e-mail non valido.",
     "passkey_setup_expired": "Il termine per configurare la passkey è scaduto. Una persona owner deve autorizzare di nuovo la configurazione (riattivare l’account o admin_cli allow-passkey-setup)."
   },
   "grace": {
@@ -247,7 +247,8 @@
     "forgetConfirm": "Dimenticare questo dispositivo? Le sue sessioni verranno terminate.",
     "forgotten": "Dispositivo dimenticato.",
     "country": "Paese: {country}",
-    "countrySource": "Il paese viene determinato sul server con <link>«IP to Country Lite» di DB-IP.com</link> (CC BY 4.0). Viene salvato solo il paese, mai l’indirizzo IP."
+    "countrySource": "Il paese viene determinato sul server con <link>«IP to Country Lite» di DB-IP.com</link> (CC BY 4.0). Viene salvato solo il paese, mai l’indirizzo IP.",
+    "lastSeenShort": "ultima attività {date}"
   },
   "mfaFactorName": {
     "totp": "App di autenticazione",
@@ -277,5 +278,10 @@
       "abandoned": "Password corretta, accesso interrotto"
     },
     "incompleteHelp": "Succede facilmente, per esempio con un codice digitato male o una finestra passkey annullata. Non eri tu? Allora cambia la password."
+  },
+  "mobile": {
+    "back": "Sicurezza",
+    "signInTitle": "Accesso",
+    "passwordSub": "Gli altri dispositivi vengono poi disconnessi"
   }
 }

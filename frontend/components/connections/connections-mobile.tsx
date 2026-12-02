@@ -6,6 +6,7 @@ import type { Route } from "next";
 import { useLocale, useTranslations } from "next-intl";
 
 import { ClaudeConnectionsSection } from "@/components/claude-access/claude-connections-section";
+import { CalendarSubscribeMobile } from "@/components/connections/calendar-subscribe-mobile";
 import { CalendarFeedsBlock } from "@/components/connections/connections-view";
 import {
   DeviceOptions,
@@ -22,13 +23,14 @@ import type { ClaudeAccessMe, ClaudeConnection } from "@/lib/claude-access/types
 import { formatDate, formatDateTime } from "@/lib/utils/format";
 import type { CalendarFeed, CalendarFeedKind, CalendarTagOptions } from "@/types/api";
 
-type View = { kind: "list" } | { kind: "device"; id: string } | { kind: "calendar" } | { kind: "claude" };
+type View = { kind: "list" } | { kind: "device"; id: string } | { kind: "calendar" } | { kind: "calendarNew" } | { kind: "claude" };
 
 function viewFrom(params: URLSearchParams | null): View {
   const view = params?.get("view");
   const id = params?.get("id");
   if (view === "device" && id) return { kind: "device", id };
   if (view === "calendar") return { kind: "calendar" };
+  if (view === "calendar-new") return { kind: "calendarNew" };
   if (view === "claude") return { kind: "claude" };
   return { kind: "list" };
 }
@@ -72,7 +74,7 @@ export function ConnectionsMobile({
   const [feeds, setFeeds] = useState<CalendarFeed[]>(initialFeeds);
   const [wizardOpen, setWizardOpen] = useState(false);
   const [resume, setResume] = useState<CalDavCredentials | null>(null);
-  const [started, setStarted] = useState<"calendar" | "claude" | null>(null);
+  const [started, setStarted] = useState<"claude" | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const viewKey = view.kind === "device" ? `device:${view.id}` : view.kind;
   const firstView = useRef(true);
@@ -129,8 +131,7 @@ export function ConnectionsMobile({
         feedKinds.length > 0
           ? () => {
               setWizardOpen(false);
-              setStarted("calendar");
-              go("view=calendar");
+              go("view=calendar-new");
             }
           : undefined
       }
@@ -168,12 +169,29 @@ export function ConnectionsMobile({
     );
   }
 
+  if (view.kind === "calendarNew" && feedKinds.length > 0) {
+    return (
+      <CalendarSubscribeMobile
+        kinds={feedKinds}
+        feeds={feeds}
+        tenantName={tenantName}
+        headingRef={headingRef}
+        onBack={backToList}
+        onFeedsChange={setFeeds}
+        onDone={backToList}
+      />
+    );
+  }
+
   if (view.kind === "calendar" && feedKinds.length > 0) {
     return (
       <>
         <PmHeader backLabel={tm("back")} onBack={backToList} title={tm("calendarTitle")} text={t("overview.kinds.calendar.description")} headingRef={headingRef} />
         <div className="connections-mobile-block">
-          <CalendarFeedsBlock kinds={feedKinds} initialFeeds={feeds} tenantName={tenantName} tagOptions={tagOptions} started={started === "calendar"} onFeedsChange={setFeeds} />
+          <CalendarFeedsBlock kinds={feedKinds} initialFeeds={feeds} tenantName={tenantName} tagOptions={tagOptions} started={false} onFeedsChange={setFeeds} />
+          <button type="button" className="button-secondary pm-block-button" onClick={() => go("view=calendar-new")}>
+            {tm("calAdd")}
+          </button>
         </div>
       </>
     );
@@ -249,10 +267,7 @@ export function ConnectionsMobile({
               iconTone="accent"
               title={tm("calendarTitle")}
               sub={tm("setupCalendarSub")}
-              onClick={() => {
-                setStarted("calendar");
-                go("view=calendar");
-              }}
+              onClick={() => go("view=calendar-new")}
             />
           ) : null}
           {claude ? (

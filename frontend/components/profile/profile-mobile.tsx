@@ -9,11 +9,13 @@ import { ProfileEmailChange } from "@/components/profile/profile-email-change";
 import type { ProfileIconName } from "@/components/profile/profile-icons";
 import { ProfileLanguageModal, languageDisplayName } from "@/components/profile/profile-language-modal";
 import { PmButtonRow, PmGroup, PmHeader, PmInfoRow, PmLinkRow } from "@/components/profile/profile-mobile-ui";
-import { ProfileSecuritySection } from "@/components/profile/profile-security-section";
+import { ProfileSecurityMobile } from "@/components/profile/profile-security-mobile";
+import { ProfileSheetConfirmProvider } from "@/components/profile/profile-sheet-confirm";
 import { Badge, type BadgeVariant } from "@/components/ui/badge";
 import { useDocsUrl } from "@/components/ui/help-popover";
 import { ProtectedExportForm } from "@/components/ui/protected-export-modal";
 import { SegmentedControl } from "@/components/ui/segmented-control";
+import { useLocalConfirm } from "@/contexts/local-confirm-context";
 import { useShellAccount, type ThemePreference } from "@/contexts/shell-account-context";
 import { defaultLocale, isLocale, localeConfig } from "@/i18n/locale-config.generated";
 import { browserApiFetch } from "@/lib/api/client";
@@ -72,11 +74,19 @@ export function ProfileMobileView(props: ProfileMobileProps) {
   const tMobile = useTranslations("settings.profilePage.mobile");
   const tNav = useTranslations("nav");
   const params = useSearchParams();
-  // Unteransicht der Verbindungen (Gerät, Kalender-Abo, Claude) bringt ihren eigenen Kopf mit
-  const subView = section === "connections" && Boolean(params?.get("view"));
+  // Unteransicht der Verbindungen (Gerät, Kalender-Abo, Claude) bzw. der Sicherheit (Aktivität)
+  // bringt ihren eigenen Kopf mit
+  const subView = (section === "connections" || section === "security") && Boolean(params?.get("view"));
 
-  if (hub) return <ProfileMobileHub {...props} />;
+  if (hub) {
+    return (
+      <ProfileSheetConfirmProvider>
+        <ProfileMobileHub {...props} />
+      </ProfileSheetConfirmProvider>
+    );
+  }
   return (
+    <ProfileSheetConfirmProvider>
     <div className="mobile-page pm-page">
       {subView ? null : (
         <PmHeader
@@ -89,15 +99,12 @@ export function ProfileMobileView(props: ProfileMobileProps) {
       <div className="pm-body">
         {section === "profile" ? <MobileAccount {...props} /> : null}
         {section === "notifications" ? <NotificationPreferencesPanel open initial={props.notifications} email={props.email} variant="mobile" /> : null}
-        {section === "security" ? (
-          <div className="pm-security">
-            <ProfileSecuritySection />
-          </div>
-        ) : null}
+        {section === "security" ? <ProfileSecurityMobile /> : null}
         {section === "data" ? <MobileData tenantName={props.tenantName} /> : null}
         {children}
       </div>
     </div>
+    </ProfileSheetConfirmProvider>
   );
 }
 
@@ -130,6 +137,16 @@ function ProfileMobileHub({ session, initials, displayName, email, tenantName, r
   const t = useTranslations("settings.profilePage");
   const tMobile = useTranslations("settings.profilePage.mobile");
   const tNav = useTranslations("nav");
+  const confirm = useLocalConfirm();
+  const shell = useShellAccount();
+  // Rückfrage «Abmelden?» als Blatt von unten (Bildschirm 1 → Bestätigung)
+  const logout = shell
+    ? () => {
+        void confirm({ title: t("logout.title"), message: t("logout.message"), confirmLabel: tNav("logout"), tone: "danger" }).then((ok) => {
+          if (ok) void shell.logout();
+        });
+      }
+    : onLogout;
   const docs = useDocsUrl("konto");
   const active = useActiveConnections(session);
   return (
@@ -172,8 +189,8 @@ function ProfileMobileHub({ session, initials, displayName, email, tenantName, r
             <PmLinkRow href={docs} external icon="help" title={t("docs.account")} />
           </PmGroup>
         ) : null}
-        {onLogout ? (
-          <button type="button" className="button-secondary button-danger pm-block-button" onClick={onLogout}>
+        {logout ? (
+          <button type="button" className="button-secondary button-danger pm-block-button" onClick={logout}>
             {tNav("logout")}
           </button>
         ) : null}

@@ -387,6 +387,18 @@
     "newPasswordSub": "Das bisherige gilt danach nicht mehr",
     "setupAgainSub": "Profil erneut laden",
     "removeSub": "Bekommt danach keine Daten mehr",
-    "removeHint": "Entferne das Konto auf dem Gerät zusätzlich von Hand: Einstellungen › Apps › Kalender › Accounts bzw. Profil löschen."
+    "removeHint": "Entferne das Konto auf dem Gerät zusätzlich von Hand: Einstellungen › Apps › Kalender › Accounts bzw. Profil löschen.",
+    "calStep1Text": "Termine und Pendenzen als abonnierbarer Kalender, nur lesend. Wird seltener aktualisiert als ein Gerät.",
+    "calContent": "Inhalt",
+    "calEventsSub": "Alle Termine von {tenant}",
+    "calTodosSub": "Mit Fälligkeit als ganztägige Einträge",
+    "calOptions": "Optionen",
+    "calStep2Title": "Abo hinzufügen",
+    "calStep2Text": "Wähle, wo du den Kalender sehen willst.",
+    "calApp": "Kalender-App",
+    "calOpen": "{kind} in {app} öffnen",
+    "calUrlTitle": "Abo-Adresse",
+    "calUrlLabel": "Abo-Adresse {kind}",
+    "calAdd": "Abo hinzufügen"
   }
 }

@@ -111,10 +111,22 @@ describe("Einstieg", () => {
     expect(within(link).getByRole("img", { name: "E-Mail-Versand nicht eingerichtet" })).toBeInTheDocument();
   });
 
-  it("Abmelden ganz unten ruft die Rückfrage auf", () => {
-    const { props } = renderMobile();
+  it("Abmelden ganz unten fragt als Blatt von unten nach", async () => {
+    const { shell } = renderMobile();
     fireEvent.click(screen.getByRole("button", { name: "Abmelden" }));
-    expect(props.onLogout).toHaveBeenCalled();
+    const sheet = await screen.findByRole("dialog", { name: "Abmelden?" });
+    expect(sheet.closest(".modal-shell") ?? sheet).toHaveClass("modal-sheet");
+    fireEvent.click(within(sheet).getByRole("button", { name: "Abmelden" }));
+    await waitFor(() => expect(shell.logout).toHaveBeenCalled());
+  });
+
+  it("Abbrechen im Blatt meldet nicht ab", async () => {
+    const { shell } = renderMobile();
+    fireEvent.click(screen.getByRole("button", { name: "Abmelden" }));
+    const sheet = await screen.findByRole("dialog", { name: "Abmelden?" });
+    fireEvent.click(within(sheet).getByRole("button", { name: "Abbrechen" }));
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Abmelden?" })).not.toBeInTheDocument());
+    expect(shell.logout).not.toHaveBeenCalled();
   });
 });
 
@@ -150,6 +162,31 @@ describe("Bildschirme", () => {
     renderMobile({ hub: false, section: "connections", children: <p>Inhalt</p> });
     expect(screen.queryByRole("link", { name: "Profil" })).not.toBeInTheDocument();
     expect(screen.getByText("Inhalt")).toBeInTheDocument();
+  });
+
+  it("Sicherheit: Faktoren und Geräte als Liste, anderes Gerät abmelden nach Rückfrage als Blatt", async () => {
+    api.mockImplementation((url: string, init?: { method?: string }) => {
+      if (url === "/api/users/me/mfa")
+        return Promise.resolve({ required: true, has_factors: true, can_add_passkey_here: true, preferred_factor_type: "totp", factors: [{ id: "f1", factor_type: "totp", label: null, created_at: "2026-05-12T08:00:00Z", last_used_at: null }] });
+      if (url === "/api/users/me/sessions")
+        return Promise.resolve({ legacy_session: false, sessions: [
+          { id: "s1", current: true, user_agent_family: "iPhone · Safari", host: null, created_at: "2026-12-01T08:00:00Z", last_seen_at: "2026-12-02T08:00:00Z", mfa: true, via_bridge: false },
+          { id: "s2", current: false, user_agent_family: "MacBook · Chrome", host: null, created_at: "2026-11-01T08:00:00Z", last_seen_at: "2026-12-01T08:00:00Z", mfa: true, via_bridge: false },
+        ] });
+      if (url === "/api/users/me/devices") return Promise.resolve([]);
+      if (url === "/api/users/me/sessions/s2" && init?.method === "DELETE") return Promise.resolve({});
+      return Promise.resolve([]);
+    });
+    renderMobile({ hub: false, section: "security" });
+    expect(await screen.findByText("iPhone · Safari")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Passwort ändern/ })).toBeInTheDocument();
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    const other = screen.getByRole("button", { name: /MacBook · Chrome/ });
+    fireEvent.click(other);
+    const sheet = await screen.findByRole("dialog");
+    expect(sheet.closest(".modal-shell") ?? sheet).toHaveClass("modal-sheet");
+    fireEvent.click(within(sheet).getAllByRole("button").find((button) => button.classList.contains("button-danger")) as HTMLElement);
+    await waitFor(() => expect(api).toHaveBeenCalledWith("/api/users/me/sessions/s2", expect.objectContaining({ method: "DELETE" })));
   });
 
   it("Meine Daten: Inhalt des Exports und Hinweis zum Löschen", () => {

@@ -88,7 +88,8 @@
     "codeLabel": "Sechsstelliger Code aus der App",
     "totpLabelPlaceholder": "z.B. iPhone",
     "totpDoneTitle": "Authenticator-App eingerichtet",
-    "totpDoneText": "Ab der nächsten Anmeldung kannst du auch einen Code aus der App verwenden. Du bekommst eine Sicherheits-E-Mail."
+    "totpDoneText": "Ab der nächsten Anmeldung kannst du auch einen Code aus der App verwenden. Du bekommst eine Sicherheits-E-Mail.",
+    "makeDefault": "Als Login-Standard: {method}"
   },
   "mfaAdminModal": {
     "loadFailed": "MFA-Daten konnten nicht geladen werden",
@@ -134,7 +135,7 @@
     "already_has_login": "Diese Person hat bereits einen Login.",
     "inactive_person": "Inaktive Personen können nicht eingeladen werden.",
     "email_required": "Für eine Einladung braucht die Person eine gespeicherte E-Mail-Adresse.",
-    "email_invalid": "Die gespeicherte E-Mail-Adresse der Person ist ungültig. Bitte korrigiere sie vor der Einladung.",
+    "email_invalid": "Ungültige E-Mail-Adresse.",
     "email_not_configured": "Der E-Mail-Versand ist nicht eingerichtet. Bitte die Plattform-Betreiber fragen.",
     "last_admin": "Die Organisation braucht mindestens ein aktives Konto, das Logins und Rollen verwalten darf.",
     "own_access_management": "Die eigene Benutzerverwaltung kannst du dir nicht selbst entziehen. Das macht ein anderer Administrator.",
@@ -182,7 +183,6 @@
     "mfa_last_factor_required": "Dein Konto braucht mindestens einen zweiten Faktor. Richte zuerst einen weiteren ein, bevor du diesen entfernst.",
     "mfa_method_not_configured": "Diese Methode ist für dein Konto noch nicht eingerichtet.",
     "login_email_unavailable": "Diese E-Mail-Adresse kann für dieses Konto nicht verwendet werden.",
-    "email_invalid": "Ungültige E-Mail-Adresse.",
     "passkey_setup_expired": "Die Frist zum Einrichten des Passkeys ist abgelaufen. Eine Owner-Person muss die Einrichtung neu freigeben (Konto reaktivieren bzw. admin_cli allow-passkey-setup)."
   },
   "grace": {
@@ -247,7 +247,8 @@
     "forgetConfirm": "Dieses Gerät vergessen? Seine Sitzungen werden beendet.",
     "forgotten": "Gerät vergessen.",
     "country": "Land: {country}",
-    "countrySource": "Das Land wird auf dem Server mit <link>«IP to Country Lite» von DB-IP.com</link> (CC BY 4.0) ermittelt. Gespeichert wird nur das Land, nie die IP-Adresse."
+    "countrySource": "Das Land wird auf dem Server mit <link>«IP to Country Lite» von DB-IP.com</link> (CC BY 4.0) ermittelt. Gespeichert wird nur das Land, nie die IP-Adresse.",
+    "lastSeenShort": "zuletzt {date}"
   },
   "mfaFactorName": {
     "totp": "Authenticator-App",
@@ -277,5 +278,10 @@
       "abandoned": "Passwort richtig, Anmeldung abgebrochen"
     },
     "incompleteHelp": "Das passiert schnell, zum Beispiel bei einem vertippten Code oder einem abgebrochenen Passkey-Dialog. Warst du das nicht? Dann ändere dein Passwort."
+  },
+  "mobile": {
+    "back": "Sicherheit",
+    "signInTitle": "Anmeldung",
+    "passwordSub": "Andere Geräte werden danach abgemeldet"
   }
 }

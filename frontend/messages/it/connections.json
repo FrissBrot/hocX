@@ -387,6 +387,18 @@
     "newPasswordSub": "Quella attuale non funzionerà più",
     "setupAgainSub": "Ricarica il profilo",
     "removeSub": "Non riceverà più dati",
-    "removeHint": "Rimuovi anche a mano l'account sul dispositivo: Impostazioni › App › Calendario › Account, oppure elimina il profilo."
+    "removeHint": "Rimuovi anche a mano l'account sul dispositivo: Impostazioni › App › Calendario › Account, oppure elimina il profilo.",
+    "calStep1Text": "Appuntamenti e compiti come calendario in abbonamento, in sola lettura. Aggiornato meno spesso di un dispositivo.",
+    "calContent": "Contenuto",
+    "calEventsSub": "Tutti gli appuntamenti di {tenant}",
+    "calTodosSub": "Con scadenza, come voci di tutto il giorno",
+    "calOptions": "Opzioni",
+    "calStep2Title": "Aggiungi abbonamento",
+    "calStep2Text": "Scegli dove vuoi vedere il calendario.",
+    "calApp": "App calendario",
+    "calOpen": "Apri {kind} in {app}",
+    "calUrlTitle": "Indirizzo dell'abbonamento",
+    "calUrlLabel": "Indirizzo dell'abbonamento {kind}",
+    "calAdd": "Aggiungi abbonamento"
   }
 }
