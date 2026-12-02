@@ -179,13 +179,13 @@ class UserService:
 
     def create_user(self, db: Session, payload: UserCreate, actor: CurrentUser):
         require_permission(actor, P.ACCESS_MANAGE)
+        if payload.login_enabled:
+            _ensure_dpa_for_login(db, actor.current_tenant_id)
         if payload.password:
             tenant_name = db.scalar(select(Tenant.name).where(Tenant.id == actor.current_tenant_id))
             ensure_password_acceptable(payload.password, personal=(payload.first_name, payload.last_name, payload.display_name, payload.email, tenant_name))
         if payload.tenant_id is not None and payload.tenant_id != actor.current_tenant_public_id:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Users can only be created in the own tenant")
-        if payload.login_enabled:
-            _ensure_dpa_for_login(db, actor.current_tenant_id)
         if payload.login_enabled and payload.is_active:
             user_limit_service.ensure_login_capacity(db, actor.current_tenant_id)
         confirm_login = payload.login_enabled and account_notifications.mail_configured(db)
