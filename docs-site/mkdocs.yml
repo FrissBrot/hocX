@@ -81,6 +81,7 @@ nav:
   - Für Vereine:
       - Übersicht: benutzer/index.md
       - Erste Schritte: benutzer/erste-schritte.md
+      - Einrichtung: benutzer/einrichtung.md
       - Rollen & Berechtigungen: benutzer/rollen.md
       - Zyklen & Vorlagen: benutzer/vorlagen.md
       - Protokolle: benutzer/protokolle.md
