@@ -297,7 +297,10 @@ def test_clean_file_on_an_extra_element_completes_only_its_todo_and_counts_once(
     assert elements[extra_ref].status == "submitted" and len(elements[extra_ref].files) == 1
     assert elements["manual"].status == "open" and elements["manual"].files == []
     summary = service.summaries(db, [assignment])[assignment.id]
-    assert summary == {"submitted": 1, "quarantine": 0, "infected": 0, "closed": 0, "total": 2}
+    assert summary == {
+        "submitted": 1, "quarantine": 0, "infected": 0, "closed": 0, "total": 2,
+        "box": {"open": 2, "upcoming": 0, "expired": 0, "closed": 0, "next_opens_on": None, "last_window_end": None},
+    }
 
     # Schliessen/Öffnen je Element; abgeschlossen erst, wenn alle erledigt sind
     service.close_element(db, assignment, "manual")

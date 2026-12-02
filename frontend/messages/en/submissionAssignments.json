@@ -537,5 +537,18 @@
   "linkUnlimitedBadge": "No expiry",
   "newLinkExpiryHelp": "Suggestion: {days, number} days. After that the link can no longer be reached; without a date the same period applies.",
   "linkUnlimitedLabel": "No expiry",
-  "linkUnlimitedHelp": "The link stays valid until it is deleted or its key is renewed. Anyone who ever received it also sees future submissions."
+  "linkUnlimitedHelp": "The link stays valid until it is deleted or its key is renewed. Anyone who ever received it also sees future submissions.",
+  "boxHint": {
+    "notInBox": "Currently not in the submission box",
+    "notInBoxReason": "Currently not in the submission box: {reason}",
+    "expired": "{source, select, events {Time window expired for {count, plural, one {# event} other {# events}}} list {Deadline passed for {count, plural, one {# entry} other {# entries}}} other {Time window expired for {count, plural, one {# item} other {# items}}}}",
+    "expiredUntil": "{source, select, events {Time window expired for {count, plural, one {# event} other {# events}}} list {Deadline passed for {count, plural, one {# entry} other {# entries}}} other {Time window expired for {count, plural, one {# item} other {# items}}}} (last until {date})",
+    "opensOn": "Opens on {date}",
+    "opensLater": "Time window starts later",
+    "editWindow": "Edit time window",
+    "expiredGroup": "Time window expired",
+    "expiredGroupCount": "Time window expired ({count, number})",
+    "expiredCount": "{count, plural, one {# submission with expired time window} other {# submissions with expired time window}}",
+    "expiredGroupHelp": "These submissions are not complete but no longer appear in any submission box. Extend the time window, turn on «keep open after the end» or close the missing items."
+  }
 }

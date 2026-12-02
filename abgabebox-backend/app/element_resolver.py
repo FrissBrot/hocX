@@ -63,6 +63,28 @@ def _shift_date(day: date, days: int) -> date:
         return date.max if days > 0 else date.min
 
 
+def element_box_state(
+    *, window_start: date | None, window_end: date | None, today: date, keep_open: bool, closed: bool
+) -> str:
+    """Zustand eines Elements: nur «open» erscheint in der Abgabebox. Bewusst parallel zu
+    backend/app/services/submission_service.py::element_box_state (die Abgabenliste der Verwaltung
+    zeigt damit, warum eine Abgabe hier fehlt); beide Seiten prüfen den Katalog
+    backend/tests/fixtures/submission_window_parity.json."""
+    if closed:
+        return "closed"
+    if window_start is not None and today < window_start:
+        return "upcoming"
+    if window_end is not None and today > window_end and not keep_open:
+        return "expired"
+    return "open"
+
+
+def _is_open(*, window_start: date | None, window_end: date | None, today: date, keep_open: bool, closed: bool) -> bool:
+    return element_box_state(
+        window_start=window_start, window_end=window_end, today=today, keep_open=keep_open, closed=closed
+    ) == "open"
+
+
 def _participant_initials(participant: dict) -> str:
     """Initialen statt vollem Namen.
 
@@ -183,12 +205,8 @@ def _resolve_open_elements(db: Session, assignment: dict) -> list[dict]:
             # Wie SubmissionService (Fälligkeit der Pendenz): ab dem letzten Tag des Termins
             event_end = event.get("event_end_date") or event["event_date"]
             window_end = _shift_date(event_end, offset_after) if offset_after is not None else None
-            if window_start is not None and today < window_start:
-                continue
-            if window_end is not None and today > window_end and not keep_open:
-                continue
-            status = latest_status.get((event["id"], None, None))
-            if status == "closed":
+            closed = latest_status.get((event["id"], None, None)) == "closed"
+            if not _is_open(window_start=window_start, window_end=window_end, today=today, keep_open=keep_open, closed=closed):
                 continue
             element_ref = f"event-{event['public_id']}"
             sort_dates[element_ref] = event["event_date"]
@@ -217,11 +235,8 @@ def _resolve_open_elements(db: Session, assignment: dict) -> list[dict]:
         for item in manual_elements:
             key = (None, None, None if item["is_default"] else item["id"])
             window_start, window_end = item.get("window_start"), item.get("window_end")
-            if window_start is not None and today < window_start:
-                continue
-            if window_end is not None and today > window_end and not keep_open:
-                continue
-            if latest_status.get(key) == "closed":
+            closed = latest_status.get(key) == "closed"
+            if not _is_open(window_start=window_start, window_end=window_end, today=today, keep_open=keep_open, closed=closed):
                 continue
             elements.append(
                 {
@@ -238,7 +253,8 @@ def _resolve_open_elements(db: Session, assignment: dict) -> list[dict]:
         return elements
 
     deadline = assignment["deadline"]
-    if deadline is not None and today > deadline and not keep_open:
+    # Listen: ein gemeinsamer Stichtag als Fensterende aller Einträge (abgelaufen → keiner offen)
+    if not _is_open(window_start=None, window_end=deadline, today=today, keep_open=keep_open, closed=False):
         return []
     definition = repository.get_list_definition(db, list_definition_id=assignment["list_definition_id"])
     if definition is None:
@@ -265,8 +281,7 @@ def _resolve_open_elements(db: Session, assignment: dict) -> list[dict]:
     events_by_id = repository.get_events(db, event_ids=list(event_ids))
 
     for entry in entries:
-        status = latest_status.get((None, entry["id"], None))
-        if status == "closed":
+        if latest_status.get((None, entry["id"], None)) == "closed":
             continue
         element_ref = f"entry-{entry['public_id']}"
         # Listen-Eintraege haben kein eigenes Datum (nur der gemeinsame, optionale Stichtag) -

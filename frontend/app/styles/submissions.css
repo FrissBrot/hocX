@@ -705,6 +705,54 @@
   color: var(--danger);
 }
 
+/* Hinweis «Zurzeit nicht in der Abgabebox» (Zeitfenster abgelaufen / öffnet später) */
+.subm-card-box-hint {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.subm-card-box-hint-text {
+  font-size: var(--text-sm);
+  color: var(--text);
+}
+
+.subm-list-expired-count {
+  margin-right: auto;
+  margin-bottom: var(--space-2);
+  text-decoration: none;
+  border-radius: var(--radius-pill);
+}
+
+.subm-list-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+}
+
+.subm-list-group-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.subm-list-group-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: 600;
+}
+
+.subm-list-group-help {
+  margin: 0;
+  font-size: var(--text-sm);
+  text-wrap: pretty;
+}
+
 .subm-list-empty {
   padding: var(--space-6);
   border: 1.5px dashed var(--border);

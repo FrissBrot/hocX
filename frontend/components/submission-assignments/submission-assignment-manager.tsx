@@ -21,6 +21,8 @@ import {
   assignmentPayload,
 } from "@/components/submission-assignments/submission-assignment-form";
 import { SubmissionLinkManager } from "@/components/submission-assignments/submission-link-manager";
+import { useBoxHintText } from "@/components/submission-assignments/submission-box-hint";
+import { boxHint, splitOpenAssignments } from "@/lib/submissions/box-availability";
 import { AssignmentLinkField, SubmissionCreatedModal } from "@/components/submission-assignments/submission-share-link";
 import { browserApiFetch } from "@/lib/api/client";
 import { formatDate, formatDateTime } from "@/lib/utils/format";
@@ -321,6 +323,7 @@ export function SubmissionAssignmentManager({ initialAssignments, initialLinks, 
   // Reiter «Offen» / «Abgeschlossen» (completed_at, docs/SUBMISSION_OWNER_ACCESS.md Teil 2)
   const [completion, setCompletion] = useState<"open" | "completed">("open");
   const [createdAssignment, setCreatedAssignment] = useState<SubmissionAssignment | null>(null);
+  const boxHintText = useBoxHintText();
 
   const availableTags = Array.from(
     new Set(availableEvents.map((e) => e.tag).filter((t): t is string => Boolean(t)))
@@ -339,9 +342,11 @@ export function SubmissionAssignmentManager({ initialAssignments, initialLinks, 
   }, []);
 
   const completedCount = assignments.filter((a) => a.completed_at).length;
-  const filteredAssignments = assignments
-    .filter((a) => (completion === "completed" ? Boolean(a.completed_at) : !a.completed_at))
-    .filter((a) => !search.trim() || a.title.toLowerCase().includes(search.toLowerCase()));
+  const matchesSearch = (a: SubmissionAssignment) => !search.trim() || a.title.toLowerCase().includes(search.toLowerCase());
+  // «Zeitfenster abgelaufen»: zählt nicht als offen, steht im Reiter «Offen» unten als eigene Gruppe
+  const openSplit = splitOpenAssignments(assignments, summaries);
+  const filteredAssignments = (completion === "completed" ? assignments.filter((a) => a.completed_at) : openSplit.active).filter(matchesSearch);
+  const expiredAssignments = completion === "open" ? openSplit.expired.filter(matchesSearch) : [];
 
   function openCreate() {
     setEditingId(null);
@@ -668,6 +673,77 @@ export function SubmissionAssignmentManager({ initialAssignments, initialLinks, 
     return t("sourceSummary", { source, window: deadline });
   }
 
+  function renderBoxHint(assignment: SubmissionAssignment) {
+    const hint = boxHint(summaries[assignment.id], Boolean(assignment.completed_at));
+    if (!hint) return null;
+    return (
+      <div className="subm-card-box-hint" data-testid="submission-box-hint">
+        <Badge variant={hint.kind === "expired" ? "warning" : "info"} dot>{t("boxHint.notInBox")}</Badge>
+        <span className="subm-card-box-hint-text">{boxHintText(hint, assignment.source_type)}</span>
+        {canManage ? (
+          <button
+            type="button"
+            className="button-secondary subm-card-box-hint-action"
+            onClick={(e) => { e.stopPropagation(); openEdit(assignment); }}
+          >
+            {t("boxHint.editWindow")}
+          </button>
+        ) : null}
+      </div>
+    );
+  }
+
+  function renderCard(assignment: SubmissionAssignment) {
+    return (
+      <article
+        key={assignment.id}
+        className="subm-card"
+        role="button"
+        tabIndex={0}
+        aria-label={assignment.title}
+        onClick={() => void loadElements(assignment.id)}
+        onKeyDown={(e) => {
+          if (e.target !== e.currentTarget) return;
+          if (e.key === "Enter" || e.key === " ") { e.preventDefault(); void loadElements(assignment.id); }
+        }}
+      >
+        <div className="subm-card-main">
+          <div className="subm-card-title-row">
+            <span className="subm-card-title">{assignment.title}</span>
+            {assignment.completed_at ? <Badge variant="success">{t("completedBadge")}</Badge> : null}
+          </div>
+          <span className="subm-card-meta">{metaLine(assignment)}</span>
+          {renderBoxHint(assignment)}
+        </div>
+        <div className="subm-card-progress">
+          <SummaryBar summary={summaries[assignment.id]} />
+        </div>
+        {canManage ? (
+          <div className="subm-card-actions">
+            <button
+              type="button"
+              className="subm-sidebar-icon-button"
+              onClick={(e) => { e.stopPropagation(); openEdit(assignment); }}
+              aria-label={t("editAction")}
+              title={t("editAction")}
+            >
+              <ActionIcon name="edit" />
+            </button>
+            <button
+              type="button"
+              className="subm-sidebar-icon-button subm-sidebar-icon-button-danger"
+              onClick={(e) => { e.stopPropagation(); void deleteAssignment(assignment.id); }}
+              aria-label={t("delete")}
+              title={t("delete")}
+            >
+              <ActionIcon name="delete" />
+            </button>
+          </div>
+        ) : null}
+      </article>
+    );
+  }
+
   const hasNoAssignments = assignments.length === 0;
 
   return (
@@ -733,69 +809,40 @@ export function SubmissionAssignmentManager({ initialAssignments, initialLinks, 
               onClick={() => setCompletion(value)}
             >
               {t(`completionTabs.${value}`)}
-              <span className="subm-list-tab-count">{value === "open" ? assignments.length - completedCount : completedCount}</span>
+              <span className="subm-list-tab-count">{value === "open" ? openSplit.active.length : completedCount}</span>
             </button>
           ))}
         </div>
+        {completion === "open" && openSplit.expired.length > 0 ? (
+          <a className="subm-list-expired-count" href="#subm-expired-group-title">
+            <Badge variant="warning" dot>{t("boxHint.expiredCount", { count: openSplit.expired.length })}</Badge>
+          </a>
+        ) : null}
         <div className="subm-list-search">
           <SearchInput value={search} onChange={setSearch} placeholder={t("searchAssignmentsPlaceholder")} />
         </div>
       </div>
 
-      {filteredAssignments.length === 0 ? (
+      {filteredAssignments.length === 0 && expiredAssignments.length === 0 ? (
         <div className="subm-list-empty">
           {search.trim() ? t("noMatches") : completion === "completed" ? t("completedEmpty") : t("openEmpty")}
         </div>
       ) : (
-        <div className="subm-list">
-          {filteredAssignments.map((assignment) => (
-            <article
-              key={assignment.id}
-              className="subm-card"
-              role="button"
-              tabIndex={0}
-              aria-label={assignment.title}
-              onClick={() => void loadElements(assignment.id)}
-              onKeyDown={(e) => {
-                if (e.target !== e.currentTarget) return;
-                if (e.key === "Enter" || e.key === " ") { e.preventDefault(); void loadElements(assignment.id); }
-              }}
-            >
-              <div className="subm-card-main">
-                <div className="subm-card-title-row">
-                  <span className="subm-card-title">{assignment.title}</span>
-                  {assignment.completed_at ? <Badge variant="success">{t("completedBadge")}</Badge> : null}
-                </div>
-                <span className="subm-card-meta">{metaLine(assignment)}</span>
+        <>
+          {filteredAssignments.length > 0 ? <div className="subm-list">{filteredAssignments.map(renderCard)}</div> : null}
+          {expiredAssignments.length > 0 ? (
+            <section className="subm-list-group" aria-labelledby="subm-expired-group-title">
+              <div className="subm-list-group-head">
+                <h2 id="subm-expired-group-title" className="subm-list-group-title">
+                  {t("boxHint.expiredGroup")}
+                  <span className="subm-list-tab-count">{expiredAssignments.length}</span>
+                </h2>
+                <p className="muted subm-list-group-help">{t("boxHint.expiredGroupHelp")}</p>
               </div>
-              <div className="subm-card-progress">
-                <SummaryBar summary={summaries[assignment.id]} />
-              </div>
-              {canManage ? (
-                <div className="subm-card-actions">
-                  <button
-                    type="button"
-                    className="subm-sidebar-icon-button"
-                    onClick={(e) => { e.stopPropagation(); openEdit(assignment); }}
-                    aria-label={t("editAction")}
-                    title={t("editAction")}
-                  >
-                    <ActionIcon name="edit" />
-                  </button>
-                  <button
-                    type="button"
-                    className="subm-sidebar-icon-button subm-sidebar-icon-button-danger"
-                    onClick={(e) => { e.stopPropagation(); void deleteAssignment(assignment.id); }}
-                    aria-label={t("delete")}
-                    title={t("delete")}
-                  >
-                    <ActionIcon name="delete" />
-                  </button>
-                </div>
-              ) : null}
-            </article>
-          ))}
-        </div>
+              <div className="subm-list">{expiredAssignments.map(renderCard)}</div>
+            </section>
+          ) : null}
+        </>
       )}
       </>
       )}

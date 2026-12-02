@@ -274,6 +274,23 @@ class SubmissionFileRead(BaseModel):
     scan_status: str = "clean"
 
 
+class SubmissionBoxAvailabilityRead(BaseModel):
+    """Sichtbarkeit in der öffentlichen Abgabebox (SubmissionService.box_availability): jedes
+    Element zählt genau einmal. Ohne ``open`` zeigt die Abgabebox die Abgabe nicht."""
+
+    open: int = 0
+    # Fenster beginnt später
+    upcoming: int = 0
+    # Fenster bzw. Stichtag vorbei, nicht geschlossen, ohne «nach dem Ende offen halten»
+    expired: int = 0
+    # von Hand geschlossen
+    closed: int = 0
+    # frühester Beginn eines noch nicht offenen Fensters
+    next_opens_on: date | None = None
+    # spätestes Ende eines abgelaufenen Fensters
+    last_window_end: date | None = None
+
+
 class SubmissionSummaryRead(BaseModel):
     """Fortschritt einer Abgabe; jedes Element zählt höchstens einmal (siehe
     SubmissionRepository.summarize_states)."""
@@ -283,6 +300,7 @@ class SubmissionSummaryRead(BaseModel):
     infected: int
     closed: int
     total: int
+    box: SubmissionBoxAvailabilityRead = Field(default_factory=SubmissionBoxAvailabilityRead)
 
 
 class SubmissionElementRead(BaseModel):

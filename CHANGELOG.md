@@ -8,6 +8,17 @@ Installationen aktualisieren können.
 
 ## [Unveröffentlicht]
 
+### Neu
+
+- **Abgaben: Hinweis, wenn eine Abgabe zurzeit nicht in der Abgabebox steht.** Die Abgabenliste
+  (Desktop und mobil) zählt je Abgabe, wie viele Elemente die Abgabebox heute anbietet und warum die
+  übrigen fehlen (Zeitfenster beginnt später, abgelaufen, von Hand geschlossen) - mit derselben Regel
+  wie die Abgabebox (Paritätskatalog `backend/tests/fixtures/submission_window_parity.json`).
+  Beginnt das Fenster später, steht «Öffnet am …» an der Abgabe; ist nichts mehr einreichbar und
+  öffnet auch nichts mehr, zählt sie nicht mehr als offen, sondern steht unten im Reiter «Offen» in
+  der Gruppe «Zeitfenster abgelaufen» (nicht automatisch geschlossen), mit «Zeitfenster bearbeiten».
+  Gilt für Termine (auch mit Zyklus), Listen mit Stichtag und Einzelabgaben.
+
 ## [1.10.1] - 2026-12-02
 
 ### Wichtig beim Update
