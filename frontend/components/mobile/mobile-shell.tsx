@@ -52,6 +52,13 @@ export function mobileMoreGroups(session: SessionInfo | null): NavGroup[] {
       links: group.links.filter((link) => !TAB_ROUTES.has(link.href)),
     }))
     .filter((group) => group.links.length > 0);
+  // Einrichtung (1.11): Admins die Vereinsübersicht, sonst die eigenen Schritte im Profil
+  if (session) {
+    groups.push({
+      titleKey: "groups.setup",
+      links: [{ href: can(session, "settings.manage") ? "/tenant-settings/setup" : "/profile/setup", labelKey: "setup", icon: "todos", match: [] }],
+    });
+  }
   if (buildSettingsNav(session).length > 0) {
     groups.push({ titleKey: SETTINGS_GROUP, links: [{ href: SETTINGS_HREF, labelKey: "settingsOverview", icon: "tenant", match: [] }] });
   }

@@ -9,7 +9,8 @@
     "appearance": "Image",
     "settings": "Paramètres",
     "organisation": "Organisation",
-    "settingsAreas": "Domaines"
+    "settingsAreas": "Domaines",
+    "setup": "Configuration"
   },
   "protocols": "Procès-verbaux",
   "events": "Événements",
@@ -95,6 +96,9 @@
     "notifications": "Notifications",
     "security": "Sécurité",
     "connections": "Connexions",
-    "data": "Mes données"
-  }
+    "data": "Mes données",
+    "setup": "Configuration"
+  },
+  "setup": "Configuration",
+  "setupOpenBadge": "{count, plural, one {# étape ouverte} other {# étapes ouvertes}}"
 }

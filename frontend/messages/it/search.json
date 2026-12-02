@@ -71,7 +71,8 @@
     "myTasks": "I miei compiti cose da fare consegne",
     "settings": "impostazioni configurazione panoramica opzioni",
     "tenant-settings-search": "ricerca sinonimi parole chiave termini equivalenti",
-    "claudeAccess": "Claude IA assistente MCP connettore Anthropic"
+    "claudeAccess": "Claude IA assistente MCP connettore Anthropic",
+    "setup": "Configurazione primi passi assistente avvio ricordare team lista"
   },
   "blockIn": "Blocco in «{element}»",
   "roleLabel": "Ruolo",

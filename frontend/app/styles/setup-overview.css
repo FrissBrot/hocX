@@ -1,0 +1,170 @@
+/* Einstellungen › Einrichtung und Mein Profil › Einrichtung (1.11, components/setup/setup-overview.tsx,
+   setup-team.tsx). Der Fortschrittsring steht in globals.css. */
+
+.setup-overview {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.setup-overview-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.setup-overview-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  justify-content: flex-end;
+}
+
+.setup-overview-callout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.setup-overview-callout .status-banner {
+  flex: 1;
+  margin: 0;
+}
+
+.setup-overview-done {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--success-bg);
+  color: var(--success-fg);
+}
+
+.setup-overview-done .muted {
+  color: var(--success-fg);
+}
+
+.setup-overview-group {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.setup-overview-group-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.setup-overview-group-head p {
+  margin: 0;
+}
+
+.setup-overview-group-title {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: 700;
+}
+
+.setup-overview-step {
+  display: grid;
+  gap: 2px;
+}
+
+.setup-overview-step-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 600;
+}
+
+.setup-overview-step-desc,
+.setup-overview-state-sub {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.setup-overview-state {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-1);
+}
+
+.setup-overview-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.setup-team {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.setup-team-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: var(--space-3);
+}
+
+.setup-team-name {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 600;
+}
+
+.setup-team-progress {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.setup-team-bar {
+  width: 80px;
+  height: 6px;
+  accent-color: var(--success);
+}
+
+.setup-remind-list {
+  list-style: none;
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.setup-remind-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.setup-remind-label {
+  color: var(--text);
+  flex: 1;
+}
+
+.setup-remind-name {
+  font-weight: 600;
+}
+
+.setup-remind-open {
+  font-size: var(--text-sm);
+}
+
+
+@media (max-width: 640px) {
+  .setup-overview-header {
+    align-items: flex-start;
+  }
+
+  .setup-overview-actions {
+    justify-content: flex-start;
+  }
+}

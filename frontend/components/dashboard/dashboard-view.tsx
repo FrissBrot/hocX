@@ -8,6 +8,7 @@ import { useLocale, useTranslations } from "next-intl";
 
 import { useProtocolsByEvent } from "@/components/mobile/mobile-data";
 import { dateParts, daysBetween, isTodoOverdue, todayIso } from "@/components/mobile/mobile-utils";
+import { SetupCard } from "@/components/setup/setup-card";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { fineTypeLabels } from "@/lib/constants/fine-types";
@@ -238,6 +239,8 @@ export function DashboardView({ todos, fines, fineSummary = null, upcomingSessio
   return (
     <div className="dashboard-page">
       {header}
+      {/* Einrichtung (1.11): Karte nur, solange das Backend sie sichtbar meldet */}
+      <SetupCard />
       <div className="dashboard-columns">
         <div className="dashboard-column">
           {hero}

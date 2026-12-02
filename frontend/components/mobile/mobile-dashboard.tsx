@@ -26,6 +26,7 @@ import { formatMoney } from "@/lib/utils/format";
 import { DashboardAccess, dashboardPermissions } from "@/components/dashboard/dashboard-permissions";
 import { useDashboardData } from "@/components/dashboard/use-dashboard-data";
 import { useSessionAttendance } from "@/components/dashboard/use-session-attendance";
+import { SetupCard } from "@/components/setup/setup-card";
 
 const DASHBOARD_TODO_LIMIT = 4;
 const DASHBOARD_EVENT_LIMIT = 3;
@@ -102,6 +103,8 @@ export function MobileDashboard({
         <div className="mobile-muted-sm">{dateParts.weekdayLongDayMonth(today, locale)}</div>
         <h1 className="mobile-page-title">{t("dashboard.greeting", { name: firstName })}</h1>
       </div>
+
+      <SetupCard variant="mobile" />
 
       {!hasProtocols && !protocol ? (
         <MobileEmpty title={tDashboard("emptyTitle")} hint={t("dashboard.emptyHint")} />

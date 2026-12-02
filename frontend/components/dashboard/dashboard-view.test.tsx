@@ -9,6 +9,8 @@ const toast = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/lib/api/client", () => ({ browserApiFetch: api }));
 vi.mock("@/contexts/toast-context", () => ({ useToast: () => toast }));
+// Einrichtungskarte (1.11) hat eigene Tests (components/setup/setup-card.test.tsx)
+vi.mock("@/components/setup/setup-card", () => ({ SetupCard: () => null }));
 
 const sessions: NextSessionInfo[] = [0, 1].map((index) => ({
   protocol: { id: `protocol-${index}`, title: `Sitzung ${index}`, protocol_number: `2026.${index}`, protocol_date: `2026-10-${12 + index}` } as ProtocolSummary,

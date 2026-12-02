@@ -9,7 +9,8 @@
     "appearance": "Public image",
     "settings": "Settings",
     "organisation": "Organization",
-    "settingsAreas": "Areas"
+    "settingsAreas": "Areas",
+    "setup": "Setup"
   },
   "protocols": "Protocols",
   "events": "Events",
@@ -95,6 +96,9 @@
     "notifications": "Notifications",
     "security": "Security",
     "connections": "Connections",
-    "data": "My data"
-  }
+    "data": "My data",
+    "setup": "Setup"
+  },
+  "setup": "Setup",
+  "setupOpenBadge": "{count, plural, one {# step open} other {# steps open}}"
 }
