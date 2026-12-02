@@ -14,6 +14,7 @@ Installationen aktualisieren können.
 - **Tag-Einstellungen:** zwei kurz nacheinander gespeicherte Änderungen an verschiedenen Tags überschreiben sich nicht mehr gegenseitig (#208).
 - **Aufbewahrungsfristen:** zweimal gleichzeitiges erstes Speichern (Doppelklick, zwei Admins) ergibt keinen Serverfehler mehr (#209).
 - **Adminportal: Speicherkontingent.** Gleichzeitige Änderungen an Plan-Speicher, Speicherpaketen oder Katalog-Import führen das Kontingent eines Mandanten nicht mehr mit einem veralteten Stand nach (#210).
+- **Domain-Prüfung:** wird eine Domain während ihrer Prüfung entfernt, bricht der Prüflauf nicht mehr ab; die übrigen Domains werden weiter geprüft (#211).
 
 ## [1.10.0] - 2026-12-01
 
