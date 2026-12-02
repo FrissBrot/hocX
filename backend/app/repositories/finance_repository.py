@@ -8,6 +8,7 @@ from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session
 
 from app.models.entities import AttendanceFine, FinanceAccount, FinanceTransaction, Protocol, Tenant, TodoFine
+from app.repositories.protocol_repository import ProtocolRepository
 from app.services import public_id_service
 from app.schemas.finance import (
     FinanceAccountCreate,
@@ -346,6 +347,11 @@ class FinanceRepository:
             protocol = public_id_service.get_by_public_id(db, Protocol, payload.protocol_id, tenant_id=tenant_id)
             if protocol is None:
                 return None
+            # Sperre vor der Statusprüfung: ein gerade laufender Abschluss wird abgewartet, sonst
+            # hinge die Buchung danach unveränderbar an einem abgeschlossenen Protokoll.
+            protocol = ProtocolRepository().lock_shared(db, protocol.id)
+            if protocol is None:
+                return None
             # Freeze-Schutz (audit S8, 2026-08-16) - see FinesRepository.create_fine's
             # identical check: finalized protocols are immutable snapshots elsewhere in this
             # codebase, a new transaction retroactively linked to one would change that.
@@ -398,6 +404,9 @@ class FinanceRepository:
         - Audit MAIN-BE-008: Die Buchung einer einkassierten Busse - Präsenz- wie Pendenzen-Busse -
           gehört zur Busse; ändern oder löschen nur über «Busse wiedereröffnen», sonst laufen
           Busse und Saldo auseinander (die Busse bliebe «kassiert», der FK würde NULL)."""
+        if tx.protocol_id is not None:
+            # Laufenden Abschluss abwarten, damit die Statusprüfung unten den Stand danach sieht.
+            ProtocolRepository().lock_shared(db, tx.protocol_id)
         lock = self._lock_reasons(db, [tx]).get(tx.id)
         if lock is None:
             return

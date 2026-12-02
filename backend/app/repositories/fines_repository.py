@@ -317,7 +317,7 @@ class FinesRepository:
         ).scalar_one_or_none()
         if fine is None or fine.status != "pending":
             return None
-        protocol = db.get(Protocol, fine.protocol_id)
+        protocol = self.protocol_repository.lock_shared(db, fine.protocol_id)
         if protocol is None or protocol.tenant_id != tenant_id:
             return None
         if protocol.status != "abgeschlossen":
@@ -330,7 +330,7 @@ class FinesRepository:
             raise FineDeleteError("reason_required", "Für das Löschen einer mitgeführten Busse ist eine Begründung nötig")
         listing_protocol_id = protocol_context_id
         if listing_protocol_id is not None:
-            listing_protocol = db.get(Protocol, listing_protocol_id)
+            listing_protocol = self.protocol_repository.lock_shared(db, listing_protocol_id)
             if listing_protocol is None or listing_protocol.tenant_id != tenant_id:
                 return None
             if listing_protocol.status == "abgeschlossen":
@@ -359,7 +359,7 @@ class FinesRepository:
         if origin_protocol is None or origin_protocol.tenant_id != tenant_id:
             return None
         if fine.closed_in_protocol_id is not None:
-            listing_protocol = db.get(Protocol, fine.closed_in_protocol_id)
+            listing_protocol = self.protocol_repository.lock_shared(db, fine.closed_in_protocol_id)
             if listing_protocol is not None and listing_protocol.status == "abgeschlossen":
                 return None
         fine.status = "pending"
@@ -373,8 +373,16 @@ class FinesRepository:
     def _next_open_protocol_id(self, db: Session, tenant_id: int) -> int | None:
         """Used to auto-attach fines collected outside any protocol context (the standalone
         Bussen tab) to the tenant's next open protocol."""
-        protocol = self.protocol_repository.next_open(db, tenant_id=tenant_id)
-        return protocol.id if protocol else None
+        # Gesperrt zurückgeben: wird das gefundene Protokoll gerade abgeschlossen, nach dem Warten
+        # das nächste offene suchen, statt Inkasso/Löschung an ein eingefrorenes zu hängen.
+        for _ in range(5):
+            protocol = self.protocol_repository.next_open(db, tenant_id=tenant_id)
+            if protocol is None:
+                return None
+            locked = self.protocol_repository.lock_shared(db, protocol.id)
+            if locked is not None and locked.status != "abgeschlossen":
+                return locked.id
+        return None
 
     def collect_fine(
         self,
@@ -396,7 +404,9 @@ class FinesRepository:
         ).scalar_one_or_none()
         if fine is None or fine.status != "pending":
             return None
-        protocol = db.get(Protocol, fine.protocol_id)
+        # Protokolle vor jeder Statusprüfung sperren (lock_shared): ein gleichzeitig laufender
+        # Abschluss wird abgewartet, statt dass Inkasso und Buchung im eingefrorenen Protokoll landen.
+        protocol = self.protocol_repository.lock_shared(db, fine.protocol_id)
         if protocol is None or protocol.tenant_id != tenant_id:
             return None
 
@@ -410,7 +420,7 @@ class FinesRepository:
             # point closed_in_protocol_id at an arbitrary (possibly cross-tenant, possibly
             # permanently-open) protocol, which reopen_fine's freeze check below would then
             # trust instead of the fine's actual origin protocol (audit finding, 2026-08-25).
-            collecting_protocol = db.get(Protocol, effective_protocol_id)
+            collecting_protocol = self.protocol_repository.lock_shared(db, effective_protocol_id)
             if collecting_protocol is None or collecting_protocol.tenant_id != tenant_id:
                 return None
             # Ein abgeschlossenes Protokoll nimmt keine Inkassi mehr auf (MAIN-BE-002).
@@ -462,7 +472,7 @@ class FinesRepository:
         ).scalar_one_or_none()
         if fine is None or fine.status != "collected":
             return None
-        origin_protocol = db.get(Protocol, fine.protocol_id)
+        origin_protocol = self.protocol_repository.lock_shared(db, fine.protocol_id)
         if origin_protocol is None or origin_protocol.tenant_id != tenant_id:
             return None
         # Freeze-Schutz must hold for the fine's actual origin protocol regardless of which
@@ -474,7 +484,7 @@ class FinesRepository:
             return None
 
         tracking_protocol_id = fine.closed_in_protocol_id or fine.protocol_id
-        tracking_protocol = db.get(Protocol, tracking_protocol_id)
+        tracking_protocol = self.protocol_repository.lock_shared(db, tracking_protocol_id)
         if tracking_protocol is not None and tracking_protocol.status == "abgeschlossen":
             return None
 
