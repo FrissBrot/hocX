@@ -25,8 +25,6 @@
     "ctaSecondary": "Produkt ansehen",
     "bulletsLabel": "Auf einen Blick",
     "bulletNoCard": "Keine Kreditkarte",
-    "announceChip": "Neu",
-    "announce": "Fragen Sie Ihre Protokolle mit Claude",
     "bulletProvider": "Schweizer Anbieter",
     "bulletServer": "Server in der EU"
   },
@@ -593,9 +591,17 @@
         "q": "Wo liegen unsere Daten?",
         "a": "Server und Backups stehen in der EU. {hosting}; die verschlüsselten Backups liegen in einem zweiten Rechenzentrum in der EU. hocX ist ein Schweizer Anbieter und richtet sich nach dem Schweizer Datenschutzgesetz und, wo nötig, nach der DSGVO. Welche Dienste wir sonst einsetzen, steht öffentlich in der Liste der beigezogenen Dienstleister."
       },
+      "children": {
+        "q": "Wie schützt hocX Fotos von Kindern?",
+        "a": "Fotos sieht nur, wer in Ihrer Organisation dazu berechtigt ist. Über die Abgabebox eingereichte Fotos kommen ohne Standort, ausser die Person schickt ihn ausdrücklich mit. Teilen Sie ein Album per Link, wählen Sie, ob Standort, Datum und Kamera aus den Dateien entfernt werden, und widerrufen den Link jederzeit. Was Sie zeigen, entscheidet Ihre Organisation – hocX nutzt Ihre Fotos nie für eigene Zwecke."
+      },
       "accounts": {
         "q": "Brauchen alle ein Konto?",
         "a": "Nein. Wer nur Unterlagen abgibt, nutzt einen Link. Mitglieder ohne Login erscheinen trotzdem in Anwesenheit und Pendenzen."
+      },
+      "members": {
+        "q": "Zählen alle Mitglieder zum Benutzerlimit?",
+        "a": "Nein. Zum Benutzerlimit des Abos zählen nur Personen mit Login und offene Einladungen. Mitglieder ohne Login erfassen Sie ohne Begrenzung; sie erscheinen trotzdem in Anwesenheit, Bussen und Pendenzen. Ausgetretene Personen zählen nicht mehr."
       },
       "claude": {
         "q": "Kann ich hocX mit Claude nutzen? Was sieht Claude?",

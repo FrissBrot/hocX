@@ -25,8 +25,6 @@
     "ctaSecondary": "See the product",
     "bulletsLabel": "At a glance",
     "bulletNoCard": "No credit card",
-    "announceChip": "New",
-    "announce": "Ask your minutes with Claude",
     "bulletProvider": "Swiss provider",
     "bulletServer": "Servers in the EU"
   },
@@ -593,9 +591,17 @@
         "q": "Where is our data stored?",
         "a": "Servers and backups are in the EU. {hosting}; the encrypted backups are kept in a second data centre in the EU. hocX is a Swiss provider and follows the Swiss Data Protection Act and, where required, the GDPR. The other services we use are listed publicly in the list of engaged service providers."
       },
+      "children": {
+        "q": "How does hocX protect photos of children?",
+        "a": "Only people authorised in your organisation see photos. Photos submitted via the submission box arrive without location unless the person explicitly includes it. If you share an album via a link, you choose whether location, date and camera are removed from the files, and you can revoke the link at any time. What you show is up to your organisation – hocX never uses your photos for its own purposes."
+      },
       "accounts": {
         "q": "Does everyone need an account?",
         "a": "No. Anyone who only submits documents uses a link. Members without a login still appear in attendance and to-dos."
+      },
+      "members": {
+        "q": "Do all members count towards the user limit?",
+        "a": "No. Only people with a login and open invitations count towards the plan’s user limit. You can record members without a login without any limit; they still appear in attendance, fines and tasks. People who have left no longer count."
       },
       "claude": {
         "q": "Can I use hocX with Claude? What does Claude see?",

@@ -10221,8 +10221,9 @@ button.mobile-more-profile:hover {
 }
 
 /* ── Bottom-Sheets (Modal size="sheet") ────────────────────────── */
-/* Griff oben als Hinweis auf das Bottom-Sheet. */
-body:has(.mobile-shell) .modal-shell::before {
+/* Griff oben als Hinweis auf das Bottom-Sheet (auch im Einrichtungs-Assistenten am Handy). */
+body:has(.mobile-shell) .modal-shell::before,
+body:has(.setup-shell-mobile) .modal-shell::before {
   content: "";
   position: absolute;
   top: var(--space-2);
@@ -10543,12 +10544,14 @@ body:has(.mobile-editor) .app-toast-stack { bottom: calc(76px + env(safe-area-in
 /* ── Mobile: alle Dialoge als Bottom-Sheet ─────────────────────────
    Jeder bestehende Modal-Dialog (Formulare, Rueckfragen, Auswahl) erscheint in der
    Mobile-Shell unten angedockt in voller Breite - auch Dialoge ohne eigene Mobile-Variante. */
-body:has(.mobile-shell) .modal-backdrop {
+body:has(.mobile-shell) .modal-backdrop,
+body:has(.setup-shell-mobile) .modal-backdrop {
   align-items: flex-end;
   padding: 0;
 }
 
-body:has(.mobile-shell) .modal-shell {
+body:has(.mobile-shell) .modal-shell,
+body:has(.setup-shell-mobile) .modal-shell {
   width: 100%;
   max-width: 100%;
   max-height: 93dvh;
@@ -10558,7 +10561,8 @@ body:has(.mobile-shell) .modal-shell {
   animation: mobile-sheet-in var(--dur-slow) var(--ease-out) both;
 }
 
-body:has(.mobile-shell) .modal-shell .modal-footer {
+body:has(.mobile-shell) .modal-shell .modal-footer,
+body:has(.setup-shell-mobile) .modal-shell .modal-footer {
   margin: var(--space-3) calc(-1 * var(--space-4)) calc(-1 * (var(--space-4) + env(safe-area-inset-bottom)));
   padding: var(--space-3) var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom));
   border-radius: 0;
@@ -10566,7 +10570,10 @@ body:has(.mobile-shell) .modal-shell .modal-footer {
 
 body:has(.mobile-shell) .modal-shell input,
 body:has(.mobile-shell) .modal-shell textarea,
-body:has(.mobile-shell) .modal-shell select {
+body:has(.mobile-shell) .modal-shell select,
+body:has(.setup-shell-mobile) .modal-shell input,
+body:has(.setup-shell-mobile) .modal-shell textarea,
+body:has(.setup-shell-mobile) .modal-shell select {
   font-size: var(--text-lg);
 }
 
@@ -10581,37 +10588,10 @@ body:has(.mobile-shell) .modal-shell .four-col {
   grid-template-columns: minmax(0, 1fr);
 }
 
-/* ── Handy: Dialoge des Assistenten als Bottom-Sheet (Einrichtungs-Assistent /setup am Handy:
-   gleiche Optik wie oben, /setup hat keine Mobile-Shell) ── */
-
-body:has(.setup-shell-mobile) .modal-backdrop {
-  align-items: flex-end;
-  padding: 0;
-}
-
-body:has(.setup-shell-mobile) .modal-shell {
-  width: 100%;
-  max-width: 100%;
-  max-height: 93dvh;
-  padding: var(--space-5) var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom));
-  border-bottom: none;
-  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
-  animation: mobile-sheet-in var(--dur-slow) var(--ease-out) both;
-}
-
-body:has(.setup-shell-mobile) .modal-shell::before {
-  content: "";
-  position: absolute;
-  top: var(--space-2);
-  left: 50%;
-  width: 38px;
-  height: 5px;
-  border-radius: var(--radius-pill);
-  background: var(--border-strong);
-  transform: translateX(-50%);
-}
-
-body:has(.mobile-shell) .modal-actions {
+/* Einrichtungs-Assistent /setup am Handy (1.11): die Selektoren oben gelten auch für
+   body:has(.setup-shell-mobile) - /setup hat keine Mobile-Shell, zeigt Dialoge aber gleich. */
+body:has(.mobile-shell) .modal-actions,
+body:has(.setup-shell-mobile) .modal-actions {
   flex-wrap: wrap;
 }
 

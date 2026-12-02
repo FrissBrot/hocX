@@ -25,8 +25,6 @@
     "ctaSecondary": "Découvrir le produit",
     "bulletsLabel": "En bref",
     "bulletNoCard": "Sans carte de crédit",
-    "announceChip": "Nouveau",
-    "announce": "Interrogez vos procès-verbaux avec Claude",
     "bulletProvider": "Prestataire suisse",
     "bulletServer": "Serveurs dans l’UE"
   },
@@ -593,9 +591,17 @@
         "q": "Où sont stockées nos données ?",
         "a": "Serveurs et sauvegardes se trouvent dans l’UE. {hosting} ; les sauvegardes chiffrées sont conservées dans un second centre de données dans l’UE. hocX est un fournisseur suisse et respecte la loi suisse sur la protection des données et, si nécessaire, le RGPD. Les autres services que nous utilisons figurent publiquement dans la liste des prestataires mandatés."
       },
+      "children": {
+        "q": "Comment hocX protège-t-il les photos d’enfants ?",
+        "a": "Seules les personnes autorisées dans votre organisation voient les photos. Les photos remises via la boîte de remise arrivent sans localisation, sauf si la personne l’envoie expressément. Si vous partagez un album par lien, vous choisissez si la localisation, la date et l’appareil sont retirés des fichiers, et vous pouvez révoquer le lien à tout moment. Ce que vous montrez, votre organisation le décide – hocX n’utilise jamais vos photos à ses propres fins."
+      },
       "accounts": {
         "q": "Tout le monde a-t-il besoin d’un compte ?",
         "a": "Non. Qui dépose seulement des documents utilise un lien. Les membres sans login apparaissent quand même dans les présences et les tâches."
+      },
+      "members": {
+        "q": "Tous les membres comptent-ils dans la limite d’utilisateurs ?",
+        "a": "Non. Seules les personnes avec accès et les invitations en cours comptent dans la limite d’utilisateurs de l’abonnement. Vous saisissez les membres sans accès sans limite ; ils apparaissent quand même dans les présences, amendes et tâches. Les personnes qui sont parties ne comptent plus."
       },
       "claude": {
         "q": "Puis-je utiliser hocX avec Claude ? Que voit Claude ?",

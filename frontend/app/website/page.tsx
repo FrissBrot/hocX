@@ -17,8 +17,9 @@ import { toIntlLocale } from "@/lib/utils/format";
 import { featureAvailability, languageSentence, TRIAL_DAYS, type FeatureAvailability } from "@/lib/website/facts";
 import { websiteLegalFacts } from "@/lib/website/legal-facts";
 import { websiteCustomerCount, websiteCustomers } from "@/lib/website/public-data";
-import { tourFeatureCodes } from "@/lib/website/tour";
 import { websiteBasePath, websiteHref } from "@/lib/website/paths";
+import { featureVersionLabel, localized, WEBSITE_RELEASES } from "@/lib/website/releases";
+import { tourFeatureCodes } from "@/lib/website/tour";
 import type { PublicPlanComparison } from "@/types/api";
 
 // Öffentliche Landing Page (Hauptdomain, siehe TRAEFIK_WEBSITE_DOMAIN in proxy.ts), Design «hocX
@@ -57,7 +58,7 @@ const MORE_ITEMS: readonly { key: string; icon: WebsiteIconName }[] = [
 ];
 const AUDIENCES = ["boards", "youth", "companies", "committees"] as const;
 const SECURITY_ITEMS = ["provider", "backup", "login", "photos", "viruses", "noAds"] as const;
-const FAQ_ITEMS = ["notTechnical", "word", "accounts", "mobile", "trial", "data", "claude", "termination", "prices"] as const;
+const FAQ_ITEMS = ["notTechnical", "word", "accounts", "members", "mobile", "trial", "data", "children", "claude", "termination", "prices"] as const;
 const OUTLINE = ["agendaWelcome", "agendaAttendance", "agendaFinances", "agendaAnniversary", "agendaTodos", "agendaEvents", "agendaMisc"] as const;
 const OUTLINE_EDITORS = {
   agendaFinances: { initials: "AM", className: "ws-avatar-1" }, // i18n-ok: Initialen im Mockup
@@ -88,6 +89,8 @@ export default async function WebsitePage() {
   const availability = (feature: string): FeatureAvailability => featureAvailability(feature, comparison);
   const tourAvailability = Object.fromEntries(tourFeatureCodes().map((code) => [code, availability(code)]));
   const claudeAvailability = availability(CLAUDE_FEATURE);
+  const latest = WEBSITE_RELEASES[0] ?? null;
+  const latestLabel = latest ? featureVersionLabel(latest.version) : null;
   const verifyUrl = websiteVerifyUrl();
 
   const navLinks = [
@@ -113,10 +116,11 @@ export default async function WebsitePage() {
       <main>
         <section className="ws-container ws-hero">
           <div className="ws-hero-copy">
-            {claudeAvailability.kind !== "unavailable" ? (
-              <a href="#claude" className="ws-announce">
-                <span className="ws-chip ws-chip-solid">{t("hero.announceChip")}</span>
-                <span>{t("hero.announce")}</span>
+            {/* Neuheit der letzten veröffentlichten Version (website/content, ohne Entwürfe) */}
+            {latest && latestLabel ? (
+              <a href={websiteHref(base, "changes", `v${latest.version.replaceAll(".", "-")}`)} className="ws-announce">
+                <span className="ws-chip ws-chip-solid">{latestLabel}</span>
+                <span>{localized(latest.title, locale)}</span>
                 <span aria-hidden="true">→</span>
               </a>
             ) : null}

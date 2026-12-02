@@ -25,8 +25,6 @@
     "ctaSecondary": "Scoprire il prodotto",
     "bulletsLabel": "In breve",
     "bulletNoCard": "Senza carta di credito",
-    "announceChip": "Novità",
-    "announce": "Interroghi i Suoi verbali con Claude",
     "bulletProvider": "Fornitore svizzero",
     "bulletServer": "Server nell’UE"
   },
@@ -593,9 +591,17 @@
         "q": "Dove si trovano i nostri dati?",
         "a": "Server e backup si trovano nell’UE. {hosting}; i backup cifrati sono conservati in un secondo centro dati nell’UE. hocX è un fornitore svizzero e rispetta la legge svizzera sulla protezione dei dati e, dove necessario, il GDPR. Gli altri servizi che utilizziamo sono elencati pubblicamente nella lista dei fornitori incaricati."
       },
+      "children": {
+        "q": "Come protegge hocX le foto di bambini?",
+        "a": "Le foto le vede solo chi nella vostra organizzazione è autorizzato. Le foto consegnate tramite la casella di consegna arrivano senza posizione, a meno che la persona la invii espressamente. Se condividete un album tramite link, scegliete se rimuovere dai file posizione, data e fotocamera, e potete revocare il link in ogni momento. Cosa mostrare lo decide la vostra organizzazione – hocX non usa mai le vostre foto per scopi propri."
+      },
       "accounts": {
         "q": "Tutti hanno bisogno di un account?",
         "a": "No. Chi consegna solo documenti usa un link. I membri senza login compaiono comunque nelle presenze e nelle pendenze."
+      },
+      "members": {
+        "q": "Tutti i membri contano nel limite di utenti?",
+        "a": "No. Nel limite di utenti dell’abbonamento contano solo le persone con accesso e gli inviti aperti. I membri senza accesso li registrate senza limiti; compaiono comunque in presenze, multe e compiti. Le persone uscite non contano più."
       },
       "claude": {
         "q": "Posso usare hocX con Claude? Che cosa vede Claude?",

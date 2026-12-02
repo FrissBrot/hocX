@@ -103,16 +103,26 @@ describe("WebsitePage", () => {
     expect(screen.queryByText("Fragen Sie Ihre Protokolle mit Claude")).toBeNull();
   });
 
-  it("ohne Abgabebox im Katalog fehlt der Reiter, mit Claude steht der Hinweis im Hero", async () => {
+  it("ohne Abgabebox im Katalog fehlt der Reiter, mit Claude erscheint der Abschnitt", async () => {
     state.comparison = {
       plans: [plan("Basis", { features: [{ code: "claude_access", name: "Claude" }, { code: "finance", name: "Finanzen" }, { code: "todo_fines", name: "Bussen" }] })],
       features: [],
     };
     render(await WebsitePage());
     expect(screen.queryByRole("tab", { name: "Abgabebox" })).toBeNull();
-    expect(screen.getByRole("link", { name: /Fragen Sie Ihre Protokolle mit Claude/ })).toHaveAttribute("href", "#claude");
     expect(document.getElementById("claude")).not.toBeNull();
     expect(screen.getByText(/liegengebliebene Pendenzen, nach Ihrem Tarif/)).toBeVisible();
+  });
+
+  it("Hero zeigt die Neuheit der letzten Version, FAQ nennt Mitgliederlimit und Kinderfotos", async () => {
+    const { WEBSITE_RELEASES, featureVersionLabel } = await import("@/lib/website/releases");
+    render(await WebsitePage());
+    const latest = WEBSITE_RELEASES[0];
+    const badge = screen.getByRole("link", { name: new RegExp(featureVersionLabel(latest.version).replaceAll(".", "\\.")) });
+    expect(badge).toHaveAttribute("href", `/website/changes#v${latest.version.replaceAll(".", "-")}`);
+    expect(badge.textContent).toContain(latest.title.de);
+    expect(screen.getByText("Zählen alle Mitglieder zum Benutzerlimit?")).toBeVisible();
+    expect(screen.getByText("Wie schützt hocX Fotos von Kindern?")).toBeVisible();
   });
 
   it("nennt nur freigegebene Kunden und sonst die gerundete Anzahl", async () => {
