@@ -179,6 +179,8 @@ def upgrade() -> None:
             LANGUAGE plpgsql SET search_path = pg_catalog, public AS $$
             BEGIN
                 IF NEW.app_user_id IS NULL AND OLD.app_user_id IS NOT NULL THEN
+                    -- offene Entscheidungen enthalten Namen/E-Mail der gelöschten Person
+                    DELETE FROM integration_conflict WHERE tenant_id = NEW.tenant_id AND link_id = NEW.id;
                     NEW.state := 'ignored';
                     NEW.applied_values := '{}'::jsonb;
                     NEW.overrides := '[]'::jsonb;

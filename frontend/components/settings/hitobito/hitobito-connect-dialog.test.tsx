@@ -72,7 +72,7 @@ describe("HitobitoConnectDialog", () => {
     const submit = await screen.findByRole("button", { name: "Gruppen laden" });
     expect(screen.getByRole("radio", { name: /Jubla/ })).toBeChecked();
     expect(submit).toBeDisabled();
-    const tokenField = screen.getByLabelText("API-Schlüssel");
+    const tokenField = screen.getByLabelText(/^API-Schlüssel/);
     fireEvent.change(tokenField, { target: { value: TOKEN } });
     expect(submit).toBeDisabled();
     fireEvent.click(screen.getByRole("checkbox", { name: /berechtigt/ }));
@@ -83,7 +83,7 @@ describe("HitobitoConnectDialog", () => {
     const [optionsPath, optionsInit] = apiFetch.mock.calls.find(([path]) => path === "/api/integrations/hitobito/options")!;
     expect(optionsPath).not.toContain(TOKEN);
     expect(JSON.parse(optionsInit.body)).toMatchObject({ host: "db.jubla.ch", token: TOKEN });
-    expect(screen.getByRole("checkbox", { name: "Ehemalige Ehemalige – nicht wählbar" })).toBeDisabled();
+    expect(screen.getByRole("checkbox", { name: /Ehemalige – nicht wählbar/ })).toBeDisabled();
     expect(screen.getByRole("checkbox", { name: /Leitungsteam/ })).toBeChecked();
     expect(screen.getByRole("checkbox", { name: /Kinder/ })).not.toBeChecked();
     expect(screen.queryByText("Austritt")).toBeNull();
@@ -96,7 +96,7 @@ describe("HitobitoConnectDialog", () => {
     });
     const onConnected = vi.fn();
     render(<HitobitoConnectDialog onClose={() => undefined} onConnected={onConnected} />);
-    fireEvent.change(await screen.findByLabelText("API-Schlüssel"), { target: { value: TOKEN } });
+    fireEvent.change(await screen.findByLabelText(/^API-Schlüssel/), { target: { value: TOKEN } });
     fireEvent.click(screen.getByRole("checkbox", { name: /berechtigt/ }));
     fireEvent.click(screen.getByRole("button", { name: "Gruppen laden" }));
     fireEvent.click(await screen.findByRole("button", { name: "Zur Vorschau" }));
@@ -108,7 +108,7 @@ describe("HitobitoConnectDialog", () => {
     const [, init] = apiFetch.mock.calls.find(([path]) => path === "/api/integrations/hitobito/connections")!;
     const body = JSON.parse(init.body);
     expect(body.consent).toBe(true);
-    expect(body.decisions).toEqual([
+    expect([...body.decisions].sort((a: { external_id: string }, b: { external_id: string }) => a.external_id.localeCompare(b.external_id))).toEqual([
       { external_id: "1", action: "link", participant_id: "p1" },
       { external_id: "16", action: "later", participant_id: null },
       { external_id: "2", action: "create", participant_id: null },
@@ -121,7 +121,7 @@ describe("HitobitoConnectDialog", () => {
       "/api/integrations/hitobito/options": new ApiError("x", "validation", 400, { code: "token_rejected" }),
     });
     render(<HitobitoConnectDialog onClose={() => undefined} />);
-    fireEvent.change(await screen.findByLabelText("API-Schlüssel"), { target: { value: TOKEN } });
+    fireEvent.change(await screen.findByLabelText(/^API-Schlüssel/), { target: { value: TOKEN } });
     fireEvent.click(screen.getByRole("checkbox", { name: /berechtigt/ }));
     fireEvent.click(screen.getByRole("button", { name: "Gruppen laden" }));
     expect(await screen.findByText(/hitobito hat den Schlüssel abgelehnt/)).toBeInTheDocument();

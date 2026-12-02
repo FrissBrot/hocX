@@ -256,7 +256,10 @@
       "last_synced_at": "Dernière synchronisation",
       "managed_fields": "Champs gérés par la source",
       "overrides": "Remplacés dans hocX",
-      "connection": "Connexion"
+      "connection": "Connexion",
+      "roles": "Rôles dans la source",
+      "applied_values": "Dernières valeurs reprises",
+      "open_decisions": "Décisions en attente"
     },
     "file": {
       "personalPrefix": "Acces-donnees",

@@ -256,7 +256,10 @@
       "last_synced_at": "Zuletzt abgeglichen",
       "managed_fields": "Aus der Quelle gepflegte Felder",
       "overrides": "In hocX übersteuert",
-      "connection": "Verbindung"
+      "connection": "Verbindung",
+      "roles": "Rollen in der Quelle",
+      "applied_values": "Zuletzt übernommene Werte",
+      "open_decisions": "Offene Entscheidungen"
     },
     "file": {
       "personalPrefix": "Datenauskunft",

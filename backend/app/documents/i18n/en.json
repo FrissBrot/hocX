@@ -256,7 +256,10 @@
       "last_synced_at": "Last synced",
       "managed_fields": "Fields maintained by the source",
       "overrides": "Overridden in hocX",
-      "connection": "Connection"
+      "connection": "Connection",
+      "roles": "Roles in the source",
+      "applied_values": "Last applied values",
+      "open_decisions": "Open decisions"
     },
     "file": {
       "personalPrefix": "Data-access",

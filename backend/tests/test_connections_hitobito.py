@@ -328,12 +328,14 @@ def test_keep_sets_permanent_override(db, server):
 
 def test_exit_uses_end_on_despite_alumnus_role_and_alumni_membership(db, server):
     tenant, user, connection_id = _setup(db, server)
-    server.end_roles(2, TODAY - timedelta(days=3))
+    # Rolle endet zwei Tage nach dem letzten Abgleich; hocX gleicht erst danach wieder ab
+    server.end_roles(2, TODAY + timedelta(days=2))
+    server.advance(5)
     # Austritt-Rolle und Ehemaligenverein sind aktiv - trotzdem Austritt im selben Lauf
     assert any(role.person_id == 2 and role.type.endswith("::Alumnus") for role in server.roles)
     result = _sync(db, user, connection_id)
     tim = _person(db, tenant.id, "Tim", "Berger")
-    assert tim.left_at == TODAY - timedelta(days=3) and tim.is_active
+    assert tim.left_at == TODAY + timedelta(days=2) and tim.is_active
     assert result.deleted == 1
 
 
@@ -341,10 +343,11 @@ def test_exit_of_person_with_login_needs_confirmation(db, server):
     tenant = make_tenant(db, "Login")
     user = _admin(db, tenant)
     pia = make_app_user(db, "pia.keller@example.org", first_name="Pia", last_name="Keller", tenant_id=tenant.id)
-    result = _create(db, user, decisions=[])
+    result = _create(db, user, decisions=[HitobitoDecisionIn(external_id="3", action="link", participant_id=pia.public_id)])
     connection_id = result.connection.id
     assert db.scalar(select(IntegrationPersonLink.state).where(IntegrationPersonLink.app_user_id == pia.id)) == "linked"
-    server.end_roles(3, TODAY - timedelta(days=2))
+    server.end_roles(3, TODAY + timedelta(days=1))
+    server.advance(3)
     _sync(db, user, connection_id)
     assert _person(db, tenant.id, "Pia", "Keller").left_at is None
     conflict = db.scalar(select(IntegrationConflict).where(IntegrationConflict.connection_id == connection_id, IntegrationConflict.kind == "exit"))
@@ -357,16 +360,17 @@ def test_exit_of_person_with_login_needs_confirmation(db, server):
     assert denied.failed == 1 and "access_manage_required" in denied.codes
     hitobito_routes.resolve_hitobito_conflicts(connection_id, HitobitoResolveRequest(ids=[conflict.id], action="take"), db=db, user=user)
     pia = _person(db, tenant.id, "Pia", "Keller")
-    assert pia.left_at == TODAY - timedelta(days=2) and pia.session_revoke_at is not None
+    assert pia.left_at == TODAY + timedelta(days=1) and pia.session_revoke_at is not None
 
 
 def test_role_change_within_grace_keeps_joined_and_returns(db, server):
     tenant, user, connection_id = _setup(db, server, types=[*LEADERS, "Group::ChildGroup::Child"])
     lia = _person(db, tenant.id, "Lia", "Meier")
     joined = lia.joined_at
-    server.end_roles(7, TODAY - timedelta(days=1))
+    server.end_roles(7, TODAY + timedelta(days=1))
+    server.advance(2)
     _sync(db, user, connection_id)
-    assert _person(db, tenant.id, "Lia", "Meier").left_at == TODAY - timedelta(days=1)
+    assert _person(db, tenant.id, "Lia", "Meier").left_at == TODAY + timedelta(days=1)
     # neues Schuljahr: Kind → Leiterin (neue Rolle mit späterem Beginn)
     server.advance(10)
     server.add_role(7, 100, "Group::Flock::Guide", start_on=server.today)
@@ -579,3 +583,46 @@ def test_sync_rejects_non_token_permissions(db, server):
         _sync(db, limited, connection_id)
     assert error.value.status_code == 403
     assert isinstance(base_sync.SyncFailure("x"), Exception)
+
+
+def test_sync_never_auto_links_login_accounts(db, server):
+    tenant, user, connection_id = _setup(db, server)
+    admin = make_app_user(db, "nora.neu@example.org", first_name="Nora", last_name="Neu", tenant_id=tenant.id, role_code="admin")
+    server.people[41] = hitobito_fake.FakePerson(41, "Nora", "Neu", "nora.neu@example.org")
+    server.add_role(41, 100, "Group::Flock::Guide", start_on=TODAY)
+    _sync(db, user, connection_id)
+    db.expire_all()
+    link = db.scalar(select(IntegrationPersonLink).where(IntegrationPersonLink.connection_id == connection_id, IntegrationPersonLink.external_id == "41"))
+    assert link.state == "pending" and link.app_user_id is None
+    conflict = db.scalar(select(IntegrationConflict).where(IntegrationConflict.link_id == link.id))
+    assert conflict.kind == "match" and conflict.candidate_user_id == admin.id
+
+
+def test_email_conflict_of_login_account_cannot_be_taken(db, server):
+    tenant, user, connection_id = _setup(db, server)
+    tim = _person(db, tenant.id, "Tim", "Berger")
+    ParticipantService().update_participant(db, tim.id, ParticipantUpdate(email="tim.privat@example.org"), tenant_id=tenant.id)
+    server.people[2].email = "angreifer@example.org"
+    _sync(db, user, connection_id)
+    conflict = db.scalar(select(IntegrationConflict).where(IntegrationConflict.connection_id == connection_id, IntegrationConflict.field == "email"))
+    assert conflict.kind == "field"
+    # Login wird erst danach vergeben: «übernehmen» darf die Login-Adresse nie ändern
+    tim = _person(db, tenant.id, "Tim", "Berger")
+    tim.login_enabled = True
+    tim.password_hash = "x"
+    db.flush()
+    result = hitobito_routes.resolve_hitobito_conflicts(connection_id, HitobitoResolveRequest(ids=[conflict.id], action="take"), db=db, user=user)
+    assert result.failed == 1 and "email_login_manual" in result.codes
+    assert _person(db, tenant.id, "Tim", "Berger").email == "tim.privat@example.org"
+
+
+def test_deleting_person_removes_its_open_decisions(db, server):
+    tenant, user, connection_id = _setup(db, server)
+    kai = _person(db, tenant.id, "Kai", "Frei")
+    ParticipantService().update_participant(db, kai.id, ParticipantUpdate(last_name="Frey"), tenant_id=tenant.id)
+    server.people[4].last_name = "Freier"
+    _sync(db, user, connection_id)
+    assert db.scalar(select(func.count()).select_from(IntegrationConflict).where(IntegrationConflict.connection_id == connection_id)) == 1
+    ParticipantService().delete_participant(db, kai.id, tenant_id=tenant.id)
+    db.expire_all()
+    assert db.scalar(select(func.count()).select_from(IntegrationConflict).where(IntegrationConflict.connection_id == connection_id)) == 0

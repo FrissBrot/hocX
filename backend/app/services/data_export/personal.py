@@ -286,16 +286,29 @@ def collect(db: Session, person: AppUser) -> dict[str, list[dict[str, Any]]]:
     # abgeglichen, welche Felder die Quelle pflegt und welche in hocX übersteuert sind. Nie der Token.
     data["external_links"] = []
     for row in _rows(db, """
-        SELECT c.display_name AS connection, c.instance_host AS instance, l.external_id, l.state, l.linked_at, l.last_synced_at,
-               l.overrides
+        SELECT l.id AS link_id, c.display_name AS connection, c.instance_host AS instance, l.external_id, l.state, l.linked_at,
+               l.last_synced_at, l.overrides, l.roles_json, l.applied_values
         FROM integration_person_link l
         JOIN integration_connection c ON c.id = l.connection_id AND c.tenant_id = l.tenant_id
         WHERE l.tenant_id = :tenant_id AND l.app_user_id = :pid ORDER BY l.linked_at
     """, params):
-        item = {key: value for key, value in dict(row).items() if key != "overrides"}
+        item = {key: value for key, value in dict(row).items() if key not in ("overrides", "roles_json", "applied_values", "link_id")}
         overrides = [str(value) for value in (row["overrides"] or [])]
         item["overrides"] = ", ".join(overrides)
         item["managed_fields"] = ", ".join(field for field in _HITOBITO_FIELDS if field not in overrides)
+        # Gespeicherte Rollen (Gruppe, Typ, Beginn, Ende) und zuletzt übernommene Werte
+        item["roles"] = "; ".join(
+            " ".join(str(role.get(key) or "") for key in ("type", "group_id", "start_on", "end_on")).strip()
+            for role in (row["roles_json"] or []) if isinstance(role, dict)
+        )
+        item["applied_values"] = ", ".join(f"{key}={value}" for key, value in sorted((row["applied_values"] or {}).items()) if value)
+        item["open_decisions"] = "; ".join(
+            f"{conflict['kind']}:{conflict['field']} ({conflict['hocx_value'] or ''} / {conflict['external_value'] or ''})"
+            for conflict in _rows(db, """
+                SELECT kind, field, hocx_value, external_value FROM integration_conflict
+                WHERE tenant_id = :tenant_id AND link_id = :link_id ORDER BY created_at
+            """, {"tenant_id": tenant_id, "link_id": row["link_id"]})
+        )
         data["external_links"].append(item)
 
     data["mentions"] = _mentions(db, person)
@@ -366,7 +379,8 @@ _SECTIONS: dict[str, list[str]] = {
     "mentions": ["protocol", "date", "block", "excerpt"],
     "claude_connections": ["name", "status", "areas", "created_at", "authorized_at", "expires_at", "last_used_at", "revoked_at", "revoke_reason", "client_host"],
     "claude_access_log": ["at", "name", "tool", "area", "outcome", "deny_reason", "object_count"],
-    "external_links": ["connection", "instance", "external_id", "state", "linked_at", "last_synced_at", "managed_fields", "overrides"],
+    "external_links": ["connection", "instance", "external_id", "state", "linked_at", "last_synced_at", "managed_fields", "overrides",
+                       "roles", "applied_values", "open_decisions"],
 }
 
 

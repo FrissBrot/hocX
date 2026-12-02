@@ -475,6 +475,10 @@ def _apply_linked(
                 _clear_conflict(db, link, name)
                 applied[name] = new
             continue
+        if name == "email" and person.notify_without_login and cur is not None:
+            # Benachrichtigungen gehen an diese Adresse: nie still umleiten
+            _set_conflict(db, link, name, "field", cur, new)
+            continue
         if last is _MISSING or cur == last or cur is None:
             values[name] = new
             applied[name] = new
@@ -732,7 +736,8 @@ def apply_snapshot(
             result.pending += 1
             continue
         match = matches.get(external_id) or Match("new", [])
-        if match.level == "sure" and match.candidates[0].id not in used:
+        if match.level == "sure" and match.candidates[0].id not in used and not match.candidates[0].login:
+            # Konten mit Login verknüpft der Abgleich nie selbst (Entscheidung «match»)
             person = db.get(AppUser, match.candidates[0].id)
             if person is not None and person.tenant_id == tenant_id:
                 used.add(person.id)
@@ -1031,7 +1036,9 @@ def resolve(
     if person is None or person.tenant_id != connection.tenant_id:
         raise base_sync.SyncFailure("not_found", 404)
     if action == "unlink":
-        db.delete(conflict)
+        db.execute(delete(IntegrationConflict).where(
+            IntegrationConflict.tenant_id == link.tenant_id, IntegrationConflict.link_id == link.id,
+        ))
         link.app_user_id = None  # Trigger: ignored, Werte geleert
         db.flush()
         return "unlinked"
@@ -1046,13 +1053,19 @@ def resolve(
         return "kept"
     if action != "take":
         raise base_sync.SyncFailure("invalid_action", 400)
-    if conflict.kind == "email_login":
+    if conflict.kind == "email_login" or (conflict.field == "email" and person.login_enabled):
+        # Login-Adresse nie über den Abgleich ändern (Konto-Übernahme über «Passwort vergessen»):
+        # nur in der Personenverwaltung mit Zugriffsrecht, Schutzregel 1 und frischer Anmeldung
         raise base_sync.SyncFailure("email_login_manual", 409)
-    if conflict.kind in ("exit", "return") and person.login_enabled:
-        # Wie die Personenverwaltung: Austritt sperrt den Login - nur mit Zugriffsrecht
+    if conflict.kind in ("exit", "return") and (person.login_enabled or needs_confirmation(db, person)):
+        # Wie die Personenverwaltung: Austritt sperrt den Login - nur mit Zugriffsrecht und nur für
+        # Konten, deren Rechte eine Teilmenge der eigenen sind (RBAC-Schutzregel 1)
         from app.core.security import require_permission
+        from app.services import role_service
 
         require_permission(user, P.ACCESS_MANAGE)
+        if person.id != user.user_id:
+            role_service.ensure_can_manage_account(db, user, person.id)
     value: Any = conflict.external_value
     if conflict.field in DATE_FIELDS:
         value = _as_date(value)
@@ -1162,6 +1175,10 @@ def creator_may_manage(db: Session, connection: IntegrationConnection) -> bool:
     """Die einrichtende Person braucht weiterhin «Externe Quellen verwalten» und «Personen
     verwalten» (Plan 5.5), sonst pausiert der Abgleich und der Token wird gelöscht."""
     if not base_sync._creator_may_manage(db, connection):
+        return False
+    creator = db.get(AppUser, connection.created_by)
+    if creator is None or creator.has_left:
+        # Ausgetreten: der Token gehört nicht mehr einer verantwortlichen Person des Vereins
         return False
     from app.core.security import load_role_permissions
 

@@ -256,7 +256,10 @@
       "last_synced_at": "Ultima sincronizzazione",
       "managed_fields": "Campi gestiti dalla fonte",
       "overrides": "Sovrascritti in hocX",
-      "connection": "Connessione"
+      "connection": "Connessione",
+      "roles": "Ruoli nella fonte",
+      "applied_values": "Ultimi valori ripresi",
+      "open_decisions": "Decisioni in sospeso"
     },
     "file": {
       "personalPrefix": "Accesso-dati",

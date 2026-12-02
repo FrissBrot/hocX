@@ -402,7 +402,7 @@ def resolve_hitobito_conflicts(
                 codes.append("access_manage_required")
                 continue
             raise
-    _audit(db, user, "integration.conflicts_resolved", connection.id, action=payload.action, resolved=resolved, failed=failed)
+    _audit(db, user, "integration.conflicts_resolved", connection.id, resolve_action=payload.action, resolved=resolved, failed=failed)
     db.commit()
     return HitobitoResolveResult(resolved=resolved, failed=failed, codes=sorted(set(codes))[:20], connection=_read(db, connection, user))
 

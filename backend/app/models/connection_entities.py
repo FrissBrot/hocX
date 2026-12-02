@@ -266,7 +266,8 @@ class IntegrationPersonLink(Base):
     applied_values: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, server_default=text("'{}'::jsonb"), default=dict)
     overrides: Mapped[list[str]] = mapped_column(JSONB, nullable=False, server_default=text("'[]'::jsonb"), default=list)
     roles_json: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, nullable=False, server_default=text("'[]'::jsonb"), default=list)
-    pending_values: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    # none_as_null: None wird SQL-NULL (CHECK ck_integration_person_link_pending), nicht JSON null
+    pending_values: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
     content_hash: Mapped[str | None] = mapped_column(Text)
     missing_count: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default=text("0"), default=0)
     last_seen_on: Mapped[date | None] = mapped_column(Date)
