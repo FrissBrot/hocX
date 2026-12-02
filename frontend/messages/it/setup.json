@@ -182,7 +182,35 @@
     "text": "{tenant} è configurato. I nuovi punti compaiono nella pagina iniziale.",
     "textOpen": "{count, plural, one {# passo è ancora aperto o saltato} other {# passi sono ancora aperti o saltati}}. Puoi completarli in qualsiasi momento.",
     "go": "Alla pagina iniziale",
-    "skipped": "Completare ora i passi saltati"
+    "skipped": "Completare ora i passi saltati",
+    "kpiDone": "Fatto",
+    "kpiOpen": "Saltato o aperto",
+    "openTitle": "Ancora aperto",
+    "doIt": "Fai",
+    "nextTitle": "Prossimi passi",
+    "goodToKnow": "Buono a sapersi",
+    "next": {
+      "session": {
+        "title": "Pianificare la prima riunione",
+        "desc": "Scegliere una data, preparare il verbale"
+      },
+      "members": {
+        "title": "Vedere i membri",
+        "desc": "Tutte le persone, con o senza accesso"
+      },
+      "todos": {
+        "title": "I miei compiti",
+        "desc": "Tutti i tuoi compiti in un unico posto"
+      },
+      "protocols": {
+        "title": "Verbali",
+        "desc": "Rileggere e preparare le riunioni"
+      },
+      "help": {
+        "title": "Aiuto & guide",
+        "desc": "La configurazione spiegata passo dopo passo"
+      }
+    }
   },
   "mobile": {
     "close": "Chiudere la configurazione",
@@ -194,7 +222,24 @@
     "byHand": "Alcuni a mano",
     "calendarSheetTitle": "Collegare il calendario",
     "calendarSheetText": "Le date compaiono nell'app calendario, i compiti nei promemoria. Le modifiche si fanno sempre in hocX.",
-    "calendarOpen": "Collegare ora il calendario"
+    "calendarApps": {
+      "apple": {
+        "title": "Calendario Apple",
+        "desc": "Apre «Abbonati» – basta confermare"
+      },
+      "google": {
+        "title": "Google Calendar",
+        "desc": "Con il tuo account Google"
+      },
+      "outlook": {
+        "title": "Outlook",
+        "desc": "App Outlook o web"
+      },
+      "link": {
+        "title": "Copia link di abbonamento",
+        "desc": "Per qualsiasi altra app di calendario"
+      }
+    }
   },
   "content": {
     "profil": {
@@ -203,7 +248,43 @@
     "brand": {
       "intro": "Colori, carattere e logo valgono per tutti i PDF: verbali, elenchi e rendiconti.",
       "hint": "L'aspetto si definisce nel Document Studio. Senza modifiche hocX usa un modello semplice con il vostro logo.",
-      "open": "Aprire l'aspetto"
+      "open": "Aprire l'aspetto",
+      "revisionNote": "Assistente di configurazione",
+      "saved": "Aspetto salvato",
+      "color": "Colore principale",
+      "colors": {
+        "navy": "Blu marino",
+        "forest": "Verde bosco",
+        "bordeaux": "Bordeaux",
+        "petrol": "Petrolio",
+        "anthracite": "Antracite"
+      },
+      "colorCustom": "Colore personalizzato",
+      "colorCustomActive": "Colore personalizzato (scelto)",
+      "colorHelp": "hocX ne ricava tonalità più chiare e più scure.",
+      "font": "Carattere dei titoli",
+      "fonts": {
+        "liberation_serif": "Serif",
+        "inter": "Inter",
+        "liberation_sans": "Sans"
+      },
+      "layout": "Impaginazione",
+      "layouts": {
+        "classic": {
+          "title": "Classico",
+          "desc": "Intestazione con linea"
+        },
+        "modern": {
+          "title": "Moderno",
+          "desc": "Intestazione colorata"
+        },
+        "compact": {
+          "title": "Compatto",
+          "desc": "Margini stretti, più contenuto"
+        }
+      },
+      "loadFailed": "Impossibile caricare l'aspetto. Puoi impostarlo più tardi nel Document Studio.",
+      "moreTitle": "Altre opzioni"
     },
     "avv": {
       "intro": "Il contratto di elaborazione dei dati regola come il gestore di hocX tratta i vostri dati. Accettalo prima di aggiungere membri e inviti.",
@@ -284,20 +365,28 @@
       "created": "Modello «{name}» creato",
       "wordTitle": "Vecchi verbali in Word?",
       "wordText": "hocX legge i verbali esistenti, con presenze, compiti e date.",
-      "wordOpen": "Aprire l'importazione Word"
+      "wordOpen": "Aprire l'importazione Word",
+      "previewTitle": "{name} del 04.12.2026"
     },
     "events": {
       "intro": "Portate tutte le vostre date in hocX in un colpo solo. Lasciate fuori ciò che non serve.",
       "existing": "Già nel calendario: {count, plural, one {# data} other {# date}}",
       "importTitle": "Programma annuale da Excel o CSV",
-      "importDesc": "In Date › Importazione con assegnazione delle colonne (data, titolo, tag).",
-      "importOpen": "Aprire le date",
+      "importDesc": "Programma annuale con data, titolo e tag; assegni le colonne nella finestra successiva.",
       "holidaysTitle": "Festivi e vacanze scolastiche",
-      "holidaysDesc": "Per il vostro cantone ({region}), aggiornati ogni settimana.",
-      "holidaysNoRegion": "Il cantone si imposta nel passo «Organizzazione».",
+      "holidaysDesc": "Automaticamente per il vostro cantone, aggiornato ogni settimana.",
       "ecampTitle": "Campo da eCamp",
       "ecampDesc": "Programma di un campo per l'assegnazione delle foto.",
-      "sourcesOpen": "Aprire le fonti esterne"
+      "sourcesOpen": "Aprire le fonti esterne",
+      "sources": "Da dove arrivano le vostre date?",
+      "importChoose": "Scegli file",
+      "imported": "{count, plural, one {# data importata} other {# date importate}}",
+      "holidaysConnected": "Già collegato (Impostazioni › Fonti esterne).",
+      "holidaysNoPermission": "Richiede il permesso «Gestire le fonti esterne».",
+      "holidaysSaved": "Festivi e vacanze scolastiche collegati",
+      "holidaysFailed": "Impossibile collegare i festivi.",
+      "next": "Riprendere le date",
+      "nextWithout": "Continua senza date"
     },
     "packages": {
       "intro": "Compiti che tornano ogni anno, come pacchetto: hocX li crea automaticamente. Scegli i modelli da riprendere.",
@@ -353,9 +442,33 @@
       "open": "Configurare il secondo fattore"
     },
     "mobile": {
-      "intro": "Date nel calendario, compiti nei promemoria e hocX come app sulla schermata iniziale.",
-      "app": "hocX come app: nel menu del browser scegliere «Aggiungi a schermata Home» o «Installa app».",
-      "open": "Collegare il calendario"
+      "intro": "Date nel calendario, compiti nei promemoria e hocX come app sulla schermata Home. Le modifiche si fanno sempre in hocX.",
+      "device": "Il tuo dispositivo",
+      "devices": {
+        "iphone": "iPhone",
+        "android": "Android",
+        "computer": "Computer"
+      },
+      "appTitle": "Installare hocX come app",
+      "app": {
+        "iphone": "In Safari tocca «Condividi», poi «Aggiungi alla schermata Home».",
+        "android": "Nel menu del browser ⋮ scegli «Installa app».",
+        "computer": "Scansiona il codice con il telefono – oppure apri hocX nel browser."
+      },
+      "calendarTitle": "Date nel calendario",
+      "calendar": {
+        "ios": "Il Calendario Apple si abbona a hocX e si aggiorna circa ogni ora.",
+        "other": "Google Calendar o Outlook si ricaricano ogni poche ore."
+      },
+      "remindersTitle": "Compiti nel calendario",
+      "remindersTitleIos": "Compiti in Promemoria",
+      "reminders": {
+        "ios": "Elenco proprio nell'app Promemoria. Spuntare completa il compito in hocX, se consentito.",
+        "other": "Come calendario separato con scadenze."
+      },
+      "calendarOpen": "Collega calendario",
+      "remindersOpen": "Collega compiti",
+      "next": "Fatto sul telefono"
     },
     "mprofile": {
       "intro": "Nome, lingua, aspetto e foto. Tutto facoltativo e modificabile in qualsiasi momento nel profilo.",
@@ -385,5 +498,35 @@
       "intro": "Quali e-mail ricevi. Puoi cambiarlo in qualsiasi momento nel profilo.",
       "open": "Aprire le notifiche"
     }
+  },
+  "preview": {
+    "label": "Anteprima",
+    "letterLabel": "Anteprima del verbale PDF",
+    "qrTitle": "Scansiona con il telefono",
+    "sidebar": "Barra laterale",
+    "invitationText": "ti ha invitato su hocX …",
+    "invitation": "E-mail di invito",
+    "letterNumber": "Verbale n. 14",
+    "letterTitle": "Riunione dei responsabili del 04.12.2026",
+    "letterSection": "Trattande",
+    "letterFooter": "{tenant} · Pagina 1 di 3",
+    "phoneTitle": "Calendario · dicembre",
+    "phone": {
+      "event1": {
+        "title": "Natale nel bosco",
+        "meta": "sab 05.12. · 17:00"
+      },
+      "event2": {
+        "title": "Riunione",
+        "meta": "ven 11.12. · 19:30"
+      },
+      "todo": {
+        "title": "Preparare la riunione",
+        "meta": "Compito · scadenza 09.12."
+      }
+    },
+    "phoneNote": "Così appaiono date e compiti di hocX nel tuo calendario.",
+    "qrAlt": "Codice QR che apre questo passo sul telefono",
+    "qrText": "Apre questo passo sul telefono – lì resti connesso."
   }
 }

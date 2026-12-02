@@ -1,6 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import type { Route } from "next";
+import Link from "next/link";
+import { useEffect, useId, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { Modal } from "@/components/ui/modal";
@@ -10,6 +12,7 @@ import { browserApiFetch } from "@/lib/api/client";
 import { featureAccess } from "@/lib/permissions";
 
 import { SetupCheckList, SetupLinkCard, SetupNumberedList } from "../setup-parts";
+import { SetupPreview } from "../setup-preview";
 import { SetupStepForm, type SetupStepProps } from "../setup-step-form";
 
 const FILE_TAGS = ["tagProtocols", "tagCamp", "tagMaterial", "tagCash", "tagForms", "tagTraining"] as const;
@@ -75,40 +78,103 @@ export function SecurityStep({ ctx }: SetupStepProps) {
   const t = useTranslations("setup.content.security");
   const tStep = useTranslations("setup.steps.security");
   return (
-    <SetupStepForm ctx={ctx} mode={ctx.step.required ? "advance" : "complete"}>
+    <SetupStepForm
+      ctx={ctx}
+      mode={ctx.step.required ? "advance" : "complete"}
+      preview={ctx.mobile ? undefined : <SetupPreview kind="qr" tenant={ctx.tenant} step={ctx.step.key} />}
+    >
       <p className="muted setup-step-intro">{ctx.step.required ? t("introRequired") : t("intro")}</p>
       <SetupLinkCard title={tStep("title")} description={tStep("desc")} href="/profile/security" label={t("open")} />
     </SetupStepForm>
   );
 }
 
-/** Kalender aufs Handy: CalDAV-Assistent unter Verknüpfungen; mobil als Blatt «Kalender verbinden». */
+type Device = "iphone" | "android" | "computer";
+const DEVICES: Device[] = ["iphone", "android", "computer"];
+const CALENDAR_APPS = ["apple", "google", "outlook", "link"] as const;
+
+/** Startwert aus dem Browser (nur Vorschlag): iPhone/iPad, Android, sonst Computer. */
+export function guessDevice(userAgent: string, mobile: boolean): Device {
+  if (/iPhone|iPad|iPod/i.test(userAgent)) return "iphone";
+  if (/Android/i.test(userAgent)) return "android";
+  return mobile ? "iphone" : "computer";
+}
+
+/**
+ * hocX aufs Handy (Design «hocX Einrichtung» / «… Mobile»): Gerät wählen, drei Schritte (App auf
+ * den Startbildschirm, Termine im Kalender, Pendenzen in den Erinnerungen). Eingerichtet wird unter
+ * Mein Profil › Verbindungen (dort Abo-Link bzw. CalDAV-Profil mit Bestätigung). Am Computer zeigt
+ * die Vorschau einen QR-Code, der diesen Schritt auf dem Handy öffnet; am Handy öffnet «Termine im
+ * Kalender» ein Blatt mit den Kalender-Apps.
+ */
 export function MobileStep({ ctx }: SetupStepProps) {
   const t = useTranslations("setup.content.mobile");
   const tMobile = useTranslations("setup.mobile");
-  const tStep = useTranslations("setup.steps.mobile");
+  const deviceName = useId();
+  const [device, setDevice] = useState<Device>(ctx.mobile ? "iphone" : "computer");
+  // Vorschlag erst im Browser (sonst unterscheidet sich die Server-Ausgabe)
+  useEffect(() => {
+    setDevice(guessDevice(navigator.userAgent, ctx.mobile));
+  }, [ctx.mobile]);
   const [sheet, setSheet] = useState(false);
+  const ios = device === "iphone";
+  const items = [
+    { key: "app", title: t("appTitle"), description: t(`app.${device}`) },
+    { key: "calendar", title: t("calendarTitle"), description: t(ios ? "calendar.ios" : "calendar.other") },
+    { key: "reminders", title: t(ios ? "remindersTitleIos" : "remindersTitle"), description: t(ios ? "reminders.ios" : "reminders.other") },
+  ];
   return (
-    <SetupStepForm ctx={ctx}>
+    <SetupStepForm
+      ctx={ctx}
+      nextLabel={t("next")}
+      preview={ctx.mobile ? undefined : <SetupPreview kind={device === "computer" ? "qr" : "phone"} tenant={ctx.tenant} step={ctx.step.key} />}
+    >
       <p className="muted setup-step-intro">{t("intro")}</p>
+      <fieldset className="setup-brand-fieldset">
+        <legend className="field-label">{t("device")}</legend>
+        <div className="setup-segmented">
+          {DEVICES.map((entry) => (
+            <label key={entry} className={`setup-segment-option${device === entry ? " setup-segment-option-active" : ""}`}>
+              <input type="radio" name={deviceName} checked={device === entry} onChange={() => setDevice(entry)} />
+              <span>{t(`devices.${entry}`)}</span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <ol className="setup-numbered setup-numbered-actions">
+        {items.map((item) => (
+          <li key={item.key}>
+            <span className="setup-numbered-text">
+              <strong>{item.title}</strong>
+              <span className="muted">{item.description}</span>
+            </span>
+            {item.key === "calendar" && ctx.mobile ? (
+              <button type="button" className="button-secondary" onClick={() => setSheet(true)}>
+                {tMobile("calendarSheetTitle")}
+              </button>
+            ) : item.key !== "app" ? (
+              <Link className="button-secondary" href={"/profile/connections" as Route}>
+                {item.key === "calendar" ? t("calendarOpen") : t("remindersOpen")}
+              </Link>
+            ) : null}
+          </li>
+        ))}
+      </ol>
       {ctx.mobile ? (
-        <>
-          <button type="button" className="button-secondary" onClick={() => setSheet(true)}>
-            {tMobile("calendarSheetTitle")}
-          </button>
-          <Modal open={sheet} onClose={() => setSheet(false)} title={tMobile("calendarSheetTitle")}>
-            <p>{tMobile("calendarSheetText")}</p>
-            <div className="modal-actions">
-              <a className="button-primary" href="/profile/connections">
-                {tMobile("calendarOpen")}
-              </a>
-            </div>
-          </Modal>
-        </>
-      ) : (
-        <SetupLinkCard title={tStep("title")} description={tStep("desc")} href="/profile/connections" label={t("open")} />
-      )}
-      <p className="muted">{t("app")}</p>
+        <Modal open={sheet} size="sheet" className="mobile-sheet setup-calendar-sheet" onClose={() => setSheet(false)} title={tMobile("calendarSheetTitle")}>
+          <p className="muted">{tMobile("calendarSheetText")}</p>
+          <ul className="setup-sheet-list">
+            {CALENDAR_APPS.filter((app) => app !== "apple" || ios).map((app) => (
+              <li key={app}>
+                <Link className={`setup-sheet-row setup-sheet-row-${app}`} href={"/profile/connections" as Route}>
+                  <strong>{tMobile(`calendarApps.${app}.title`)}</strong>
+                  <span className="muted">{tMobile(`calendarApps.${app}.desc`)}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Modal>
+      ) : null}
     </SetupStepForm>
   );
 }

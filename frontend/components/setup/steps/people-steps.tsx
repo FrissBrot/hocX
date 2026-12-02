@@ -13,6 +13,7 @@ import type { ParticipantBulkResult, ParticipantSummary, TenantMfaPolicy } from 
 
 import { apiErrorCode } from "../setup-flow";
 import { SetupChoiceList, SetupLinkCard } from "../setup-parts";
+import { SetupPreview } from "../setup-preview";
 import { SetupStepForm, type SetupStepProps } from "../setup-step-form";
 
 type ProviderInfo = { key: string; enabled: boolean };
@@ -218,7 +219,12 @@ export function InviteStep({ ctx }: SetupStepProps) {
   }
 
   return (
-    <SetupStepForm ctx={ctx} onSubmit={send} nextLabel={t("send", { count: selected.length })}>
+    <SetupStepForm
+      ctx={ctx}
+      onSubmit={send}
+      nextLabel={t("send", { count: selected.length })}
+      preview={ctx.mobile ? undefined : <SetupPreview kind="sidebar" tenant={ctx.tenant} step={ctx.step.key} />}
+    >
       <p className="muted setup-step-intro">{t("intro")}</p>
       {people && people.length === 0 ? <StatusBanner tone="neutral" message={t("empty")} /> : null}
       {people && people.length > 0 ? <h2 className="setup-subtitle">{t("tableTitle")}</h2> : null}

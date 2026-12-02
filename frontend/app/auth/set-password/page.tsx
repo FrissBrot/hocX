@@ -10,7 +10,7 @@ import { apiErrorCode } from "@/lib/api/error-message";
 import { attemptBridgeRedirect } from "@/lib/bridge-redirect";
 import { evaluatePassword } from "@/lib/password-strength";
 import { browserSupportsPasskeys } from "@/lib/webauthn";
-import type { AccountLinkComplete, AccountLinkPreview, PendingMfaLogin } from "@/types/api";
+import type { AccountLinkComplete, AccountLinkPreview, PendingMfaLogin, SetupSummary } from "@/types/api";
 
 import { FactorResult, InviteFactorStep } from "./invite-factor-step";
 import { PasswordStrengthMeter } from "./password-strength-meter";
@@ -133,10 +133,19 @@ export default function SetPasswordPage() {
     setStep("done");
   }
 
-  function goToApp() {
+  async function goToApp() {
     const bridge = result?.session.bridge_redirect_url;
     if (bridge && attemptBridgeRedirect(bridge)) return;
-    router.replace("/");
+    // Einrichtung 1.11 (Design «hocX Einrichtung»): neu eingeladene Konten beginnen im Assistenten,
+    // solange das Willkommen offen ist. Ohne Antwort (Fehler, kein Mandant) wie bisher zur Startseite.
+    let target: "/" | "/setup" = "/";
+    try {
+      const summary = await browserApiFetch<SetupSummary>("/api/setup/summary");
+      if (summary?.welcome_pending && summary.mode !== "off") target = "/setup";
+    } catch {
+      target = "/";
+    }
+    router.replace(target);
   }
 
   const showStepper = invite && ["password", "factor", "done"].includes(step);
@@ -243,7 +252,7 @@ export default function SetPasswordPage() {
           </div>
         </dl>
         {result.factor ? null : <p className="muted invite-footnote">{t("done.recommendLater")}</p>}
-        <button type="button" className="button-primary invite-submit" onClick={goToApp}>{t("done.toApp")}</button>
+        <button type="button" className="button-primary invite-submit" onClick={() => void goToApp()}>{t("done.toApp")}</button>
       </div>
     );
   }

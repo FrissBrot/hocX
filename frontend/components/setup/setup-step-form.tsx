@@ -28,6 +28,16 @@ export type SetupStepContext = {
 
 export type SetupStepProps = { ctx: SetupStepContext };
 
+/** Inhalt links, Vorschau rechts (Design «hocX Einrichtung»); unter 900 px untereinander. */
+export function SetupStepColumns({ preview, children }: { preview: ReactNode; children?: ReactNode }) {
+  return (
+    <div className="setup-step-columns">
+      <div className="setup-step-body">{children}</div>
+      {preview}
+    </div>
+  );
+}
+
 /** Die ID des Schritt-Formulars (Enter in einem Feld = «Speichern und weiter»). */
 export const SETUP_STEP_FORM_ID = "setup-step-form";
 
@@ -44,9 +54,12 @@ export function SetupStepForm({
   nextLabel,
   submitDisabled = false,
   mode = "complete",
+  preview,
 }: {
   ctx: SetupStepContext;
   children?: ReactNode;
+  /** Vorschau «So sieht es aus» rechts neben dem Inhalt (am Handy darunter) */
+  preview?: ReactNode;
   onSubmit?: () => Promise<boolean | void>;
   nextLabel?: string;
   submitDisabled?: boolean;
@@ -103,7 +116,11 @@ export function SetupStepForm({
   const canSkip = step.can_skip && !readOnly && step.status !== "done";
   return (
     <form id={SETUP_STEP_FORM_ID} className="setup-step-form" onSubmit={(event) => void submit(event)} noValidate>
-      <div className="setup-step-body">{children}</div>
+      {preview ? (
+        <SetupStepColumns preview={preview}>{children}</SetupStepColumns>
+      ) : (
+        <div className="setup-step-body">{children}</div>
+      )}
       <div className="setup-step-footer">
         {ctx.back ? (
           <button type="button" className="button-ghost" onClick={ctx.back} disabled={busy}>

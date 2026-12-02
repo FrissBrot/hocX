@@ -11,6 +11,7 @@ import { primaryCycle } from "@/lib/cycles/primary";
 import type { CycleConfigSummary, TaskPackage, TemplateSummary } from "@/types/api";
 
 import { SetupCheckList, SetupChoiceList, SetupLinkCard } from "../setup-parts";
+import { SetupPreview } from "../setup-preview";
 import { SetupStepForm, type SetupStepProps } from "../setup-step-form";
 
 function pad(value: number): string {
@@ -80,6 +81,11 @@ export function TemplateStep({ ctx }: SetupStepProps) {
     <SetupStepForm
       ctx={ctx}
       nextLabel={preset ? t("create") : undefined}
+      preview={
+        ctx.mobile ? undefined : (
+          <SetupPreview kind="letter" tenant={ctx.tenant} step={ctx.step.key} letter={{ color: "", font: "inter", layout: "classic", title: t("previewTitle", { name: t(preset ?? "leitersitzung") }) }} />
+        )
+      }
       onSubmit={async () => {
         if (!preset) return true;
         const created = await browserApiFetch<TemplateSummary>(`/api/templates/presets/${preset}`, { method: "POST", body: JSON.stringify({}) });
@@ -105,26 +111,7 @@ export function TemplateStep({ ctx }: SetupStepProps) {
   );
 }
 
-/** Termine: Import (Seite Termine), Feiertage/Schulferien und eCamp (Externe Quellen). */
-export function EventsStep({ ctx }: SetupStepProps) {
-  const t = useTranslations("setup.content.events");
-  const existing = ctx.step.detail?.count ?? 0;
-  const region = ctx.tenant.region_code;
-  return (
-    <SetupStepForm ctx={ctx}>
-      <p className="muted setup-step-intro">{t("intro")}</p>
-      {existing > 0 ? <p className="setup-step-fact">{t("existing", { count: existing })}</p> : null}
-      <SetupLinkCard title={t("importTitle")} description={t("importDesc")} href="/events" label={t("importOpen")} />
-      <SetupLinkCard
-        title={t("holidaysTitle")}
-        description={region ? t("holidaysDesc", { region }) : t("holidaysNoRegion")}
-        href="/tenant-settings/external-sources"
-        label={t("sourcesOpen")}
-      />
-      <SetupLinkCard title={t("ecampTitle")} description={t("ecampDesc")} href="/tenant-settings/external-sources" label={t("sourcesOpen")} />
-    </SetupStepForm>
-  );
-}
+export { EventsStep } from "./events-step";
 
 const WIZARD_STARTERS = ["summerCamp", "clubYear", "parentsEvening"] as const;
 type WizardStarter = (typeof WIZARD_STARTERS)[number];
