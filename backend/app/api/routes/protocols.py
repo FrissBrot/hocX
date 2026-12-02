@@ -27,7 +27,7 @@ from app.services.protocol_service import ProtocolService
 from app.services.protocol_agenda_service import ChangesOutdated, ProtocolAgendaService
 from app.services.protocol_todo_service import ProtocolTodoService
 from app.models.collaboration_entities import ProtocolRevision
-from app.models.entities import AttendanceFine, CycleConfig, DocumentExport, Participant, Protocol, ProtocolElement, StoredFile, Template, Tenant, UserProtocolScroll, UserProtocolTemplatePreference, WordImportDocument
+from app.models.entities import AttendanceFine, CycleConfig, FinanceTransaction, DocumentExport, Participant, Protocol, ProtocolElement, StoredFile, Template, Tenant, UserProtocolScroll, UserProtocolTemplatePreference, WordImportDocument
 
 router = APIRouter()
 service = ProtocolService()
@@ -782,9 +782,20 @@ def _delete_protocol_with_files(db: Session, existing: Protocol, user: CurrentUs
     # attendance_fine hängt per ON DELETE CASCADE am Protokoll: Löschen entfernte die Bussen
     # (auch einkassierte) mit. Bussen löschen ist fines.manage (+ Modul «finance»), nicht
     # meetings.edit - ohne das Recht zuerst die Kasse die Bussen entfernen lassen.
-    fine_rows = db.execute(
-        select(AttendanceFine.id, AttendanceFine.status).where(AttendanceFine.protocol_id == existing.id)
-    ).all()
+    # Sperren in derselben Reihenfolge wie Kassieren/Wiedereröffnen (erst Busse, dann Protokoll),
+    # damit sich die Wege nicht gegenseitig verklemmen:
+    # 1. Bussen des Protokolls: ein laufendes Kassieren wird abgewartet - sonst nähme das CASCADE
+    #    die inzwischen kassierte Busse mit (Buchung ohne Busse).
+    # 2. Protokollzeile (FOR UPDATE): wartet auf einen laufenden Abschluss, auf gleichzeitig
+    #    angelegte Bussen und Buchungen (deren Fremdschlüssel bzw. Sperre auf das Protokoll); was
+    #    danach kommt, wartet auf das Löschen. Erst danach prüfen, mit frisch gelesenem Stand.
+    db.execute(select(AttendanceFine.id).where(AttendanceFine.protocol_id == existing.id).with_for_update())
+    locked_status = db.scalar(select(Protocol.status).where(Protocol.id == existing.id).with_for_update())
+    if locked_status is None:
+        raise HTTPException(status_code=404, detail="Protocol not found")
+    if locked_status == "abgeschlossen":
+        raise HTTPException(status_code=409, detail="Protocol is already abgeschlossen")
+    fine_rows = db.execute(select(AttendanceFine.id, AttendanceFine.status).where(AttendanceFine.protocol_id == existing.id)).all()
     # Einkassierte Bussen haben eine Buchung in der Kasse: mitlöschen liesse sie verwaist zurück.
     # Unabhängig vom Recht zuerst in der Kasse wieder öffnen.
     if any(row.status == "collected" for row in fine_rows):
@@ -793,6 +804,14 @@ def _delete_protocol_with_files(db: Session, existing: Protocol, user: CurrentUs
         )
     if fine_rows and not user.can(P.FINES_MANAGE):
         raise HTTPException(status_code=409, detail={"code": "protocol_has_fines", "message": "Protocol has attendance fines"})
+    # Buchungen gehören der Kasse, nicht dem Protokoll: ein Protokoll mit Buchungen (von Hand im
+    # Protokoll erfasst oder aus dort kassierten Bussen) lässt sich nicht löschen, sonst änderte
+    # meetings.edit den Kontostand bzw. verlöre den Bezug (Fachentscheid 1.10.1). Zuerst die Kasse
+    # die Buchungen entfernen lassen. Der Fremdschlüssel ist zusätzlich ON DELETE SET NULL (0493).
+    if db.scalar(select(FinanceTransaction.id).where(FinanceTransaction.protocol_id == existing.id).limit(1)) is not None:
+        raise HTTPException(
+            status_code=409, detail={"code": "protocol_has_transactions", "message": "Protocol has finance transactions"}
+        )
     audit_details = {"protocol_number": existing.protocol_number, "title": existing.title, "status": existing.status}
     if fine_rows:
         # Die Bussen verschwinden per ON DELETE CASCADE mit dem Protokoll - nachvollziehbar im Audit
