@@ -8,6 +8,13 @@ Installationen aktualisieren können.
 
 ## [Unveröffentlicht]
 
+### Behoben
+
+- Abhängigkeiten (Patch-Updates, Lockdateien mit `./scripts/lock-python-deps.sh` neu erzeugt):
+  fastapi 0.163.1, SQLAlchemy 2.1.9, python-multipart 0.0.34 (fehlerhaftes Padding nach einer
+  Boundary ergibt einen Parse-Fehler statt Teil-Daten), boto3 1.44.4, maxminddb 3.3.0 (beschädigte
+  GeoIP-Datenbank ergibt einen Lesefehler statt falscher Werte), numpy 2.5.5 (Foto-Analyse-Worker).
+
 ## [1.10.0] - 2026-12-01
 
 Feature-Version 1.10.0: Videos in Freigaben, Import und Abgabebox, Claude liest auf Wunsch auch
