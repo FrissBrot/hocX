@@ -1,7 +1,7 @@
 {
   "meta": {
-    "title": "hocX – Protokolle, Pendenzen und Fotos für Vereine und Organisationen",
-    "description": "Alle schreiben gleichzeitig mit, nach der Sitzung ist das PDF fertig. Protokolle, Pendenzen, Kasse und Fotos für Vereine und Organisationen an einem Ort."
+    "title": "hocX – Protokolle, Pendenzen und Fotos für Organisationen",
+    "description": "Alle schreiben gleichzeitig mit, nach der Sitzung ist das PDF fertig. Protokolle, Pendenzen, Kasse und Fotos für Organisationen an einem Ort."
   },
   "brand": {
     "home": "hocX – zur Startseite"
@@ -29,7 +29,7 @@
     "bulletServer": "Server in der EU"
   },
   "mock": {
-    "url": "ihr-verein.hocx.ch/protokolle",
+    "url": "ihre-organisation.hocx.ch/protokolle",
     "title": "Vorstandssitzung August",
     "meta": "Mi 12.08. · 19:00 · Sitzungszimmer",
     "stepPlanned": "Geplant",
@@ -416,14 +416,14 @@
       "mock": {
         "balance": "Kontostand",
         "balanceValue": "12'480",
-        "balanceSub": "CHF · Vereinskonto",
+        "balanceSub": "CHF · Konto der Organisation",
         "delta": "Seit letzter Sitzung",
         "deltaValue": "+ 1'920",
         "deltaSub": "CHF · 3 Buchungen",
         "fines": "Offene Bussen",
         "finesValue": "35",
         "finesSub": "CHF · 4 Personen",
-        "ledger": "Buchungen · Vereinskonto",
+        "ledger": "Buchungen · Konto der Organisation",
         "add": "+ Buchung erfassen",
         "row1Date": "02.08.",
         "row1Text": "Beiträge Juli",
@@ -636,7 +636,7 @@
     "demo": "Demo vereinbaren"
   },
   "footer": {
-    "tagline": "Protokolle, Pendenzen und Fotos für Vereine und Organisationen.",
+    "tagline": "Protokolle, Pendenzen und Fotos für Organisationen.",
     "navLabel": "Fusszeile",
     "product": "Produkt",
     "features": "Funktionen",

@@ -11,7 +11,7 @@ Feiertage und Schulferien (OpenHolidays) kommen dagegen als **Termine**: siehe
 ## Lager verbinden {#verbinden}
 
 **Einstellungen › Externe Quellen › Quelle verbinden** (Recht «Externe Quellen verwalten»,
-standardmässig nur Vereins-Admins). Der Dialog führt in Schritten durch das Verbinden:
+standardmässig nur Organisations-Admins). Der Dialog führt in Schritten durch das Verbinden:
 
 1. **Weg:** «Mit eCamp-Anmeldung» (empfohlen) oder «Programmdatei hochladen» (ohne Passwort, siehe unten).
 2. **Anmeldung:** E-Mail und Passwort deines eCamp-Kontos eingeben, dann «Meine Lager anzeigen».

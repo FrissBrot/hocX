@@ -275,7 +275,7 @@ Dateinamen, keine Konten), Kennzahlen der letzten 30 Tage je Tag und Quelle (Imp
 importierte Dateien, Volumen, Dateien mit Fehler). **Notfall-Abbruch** (`POST
 /api/admin/cloud-imports/{id}/cancel`, `require_admin_write` und Passkey-Bestätigung
 `require_step_up("cloud-import-cancel")` (1.6), Audit `admin.cloud_import_cancelled`): wie
-der Abbruch im Verein, importierte Dateien bleiben, Tokens werden gelöscht.
+der Abbruch in der Organisation, importierte Dateien bleiben, Tokens werden gelöscht.
 
 ### Monitoring
 
@@ -319,7 +319,7 @@ Entscheid E-3 (a): nur `drive.file` + Google Picker, **kein** `drive.readonly` (
      eigener Auftrag im Entwurf, Scope).
   3. Picker (Liste, Mehrfachauswahl, geteilte Ablagen, keine Ordnerauswahl, höchstens 200), dann
      `POST /cloud-import/picker/google-drive/apply` mit Apply-Ticket und Datei-IDs → `listing`, danach
-     voller Seitenwechsel zur Rücksprung-Adresse (zentrale oder aktive App-Domain des Vereins, sonst
+     voller Seitenwechsel zur Rücksprung-Adresse (zentrale oder aktive App-Domain der Organisation, sonst
      `CLOUD_IMPORT_REDIRECT_BASE_URL` - nie eine Adresse aus dem Browser).
   Ohne `CLOUD_IMPORT_PICKER_DOMAIN` wird Google Drive nicht angeboten (kein Rückfall auf die App-Origin).
   Die Domain ist für Mandanten gesperrt (`traefik_config_service.reserved_system_domains`).

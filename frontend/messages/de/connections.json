@@ -103,7 +103,7 @@
   "tags": {
     "none": "Alle (keine Einschränkung)",
     "search": "Tag suchen",
-    "noTags": "Im Verein gibt es noch keine Tags",
+    "noTags": "In der Organisation gibt es noch keine Tags",
     "noMatch": "Kein passender Tag",
     "selected": "Gewählte Tags",
     "remove": "Tag «{tag}» entfernen",
@@ -222,12 +222,12 @@
       "other": "andere App"
     },
     "writeState": {
-      "blocked": "Dein Verein erlaubt kein Abhaken aus Kalender-Apps – die Liste ist nur zum Anschauen.",
+      "blocked": "Deine Organisation erlaubt kein Abhaken aus Kalender-Apps – die Liste ist nur zum Anschauen.",
       "no_permission": "Du darfst in hocX keine Pendenzen erledigen – die Liste ist nur zum Anschauen.",
       "short": {
         "on": "Abhaken erlaubt",
         "off": "nur anschauen",
-        "blocked": "nur anschauen (Verein)",
+        "blocked": "nur anschauen (Organisation)",
         "no_permission": "nur anschauen"
       }
     },
@@ -346,7 +346,7 @@
       "eventsUrl": "Direkte Adresse «Termine»"
     },
     "mfaWarning": {
-      "message": "Dein Konto nutzt einen zweiten Faktor (bzw. der Verein verlangt ihn). Beim Abhaken ersetzt das Gerätepasswort diese Anmeldung: wer das Gerät hat, kann deine Pendenzen erledigen. Schränke die Verbindung auf das Nötige ein («Nur meine Pendenzen», Tag-Filter) und entferne das Gerät sofort, wenn es verloren geht.",
+      "message": "Dein Konto nutzt einen zweiten Faktor (bzw. die Organisation verlangt ihn). Beim Abhaken ersetzt das Gerätepasswort diese Anmeldung: wer das Gerät hat, kann deine Pendenzen erledigen. Schränke die Verbindung auf das Nötige ein («Nur meine Pendenzen», Tag-Filter) und entferne das Gerät sofort, wenn es verloren geht.",
       "restrict": "Empfohlene Einschränkung übernehmen"
     },
     "eventListName": "hocX – Termine ({tenant})"

@@ -114,7 +114,7 @@ describe("Feiertage & Schulferien", () => {
     const form = () => dialog("Feiertage & Schulferien verbinden");
     // Schritt 2 Zugang: Land vorgeschlagen, keine Anmeldung
     expect(form().getByRole("list", { name: "Schritte" })).toBeInTheDocument();
-    await waitFor(() => expect(form().getByText("Vorgeschlagen nach den Fotostandorten des Vereins.")).toBeInTheDocument());
+    await waitFor(() => expect(form().getByText("Vorgeschlagen nach den Fotostandorten der Organisation.")).toBeInTheDocument());
     expect(form().getByText("Keine – öffentliche Daten der OpenHolidays API (ODbL).")).toBeInTheDocument();
     fireEvent.click(form().getByRole("button", { name: "Weiter" }));
     // Schritt 3 Auswahl: Zusammenfassung zeigt den Zugang

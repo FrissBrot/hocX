@@ -26,7 +26,7 @@ Eingerichtet wird alles unter **Aufgabenpakete** in der Navigation.
 5. Das Paket einem [Zyklus zuweisen](#zyklus).
 
 Solange noch kein Paket besteht, kannst du **mit einer Vorlage beginnen**: «J+S-Lager»,
-«Vereinsjahr» oder «Elternabend». Die Vorlage **J+S-Lager** (Jugend+Sport, mit
+«Geschäftsjahr» oder «Elternabend». Die Vorlage **J+S-Lager** (Jugend+Sport, mit
 J+S-spezifischen Punkten wie J+S-Anmeldung, J+S-Leihmaterial, Coach und J+S-Abschluss) enthält
 15 Aufgaben von «Lagerdaten
 festlegen» (330 Tage vor dem Lager) bis «Abrechnung erstellen» (30 Tage danach). Beim Übernehmen

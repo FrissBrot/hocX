@@ -25,7 +25,7 @@
   "steps": {
     "profil": {
       "title": "Organizzazione",
-      "desc": "Nome, logo, lingua dell'associazione e cantone."
+      "desc": "Nome, logo, lingua dell'organizzazione e cantone."
     },
     "brand": {
       "title": "Aspetto",
@@ -316,7 +316,7 @@
       "hitobitoConnected": "{count, plural, one {# persona ripresa da hitobito} other {# persone riprese da hitobito}}"
     },
     "roles": {
-      "intro": "I ruoli stabiliscono chi vede e può fare cosa. I quattro ruoli standard vanno bene per la maggior parte delle associazioni, qui non devi cambiare nulla.",
+      "intro": "I ruoli stabiliscono chi vede e può fare cosa. I quattro ruoli standard vanno bene per la maggior parte delle organizzazioni, qui non devi cambiare nulla.",
       "colRole": "Ruolo",
       "colFor": "Per chi",
       "colMay": "Può",

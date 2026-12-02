@@ -4,13 +4,13 @@
   "newCycle": "+ Neuer Jahreszyklus",
   "newCycleEyebrow": "Neuer Jahreszyklus",
   "nameLabel": "Name",
-  "namePlaceholder": "z.B. Scharjahr",
+  "namePlaceholder": "z.B. Arbeitsjahr",
   "nameHelp": "Bezeichnung dieses Jahreszyklus.",
   "resetMonthLabel": "Stichtag: Monat",
   "resetDayLabel": "Stichtag: Tag",
   "resetHelp": "Der Stichtag ist der letzte Tag eines Jahres; das neue beginnt am Tag danach, z. B. 31. Juli → Start 1. August.",
   "patternLabel": "Namens-Muster",
-  "patternPlaceholder": "z.B. Scharjahr [cy]/[cy_end]",
+  "patternPlaceholder": "z.B. Arbeitsjahr [cy]/[cy_end]",
   "patternHelpCy": "= Startjahr,",
   "patternHelpCyEnd": "= Endjahr. Ohne Muster: 2025/2026.",
   "patternHelpPreviewLabel": "Vorschau:",
@@ -37,7 +37,7 @@
       "description": "1. Januar bis 31. Dezember"
     },
     "scoutYear": {
-      "name": "Scharjahr",
+      "name": "Scharjahr (Jugendverband)",
       "pattern": "Scharjahr [cy]/[cy_end]",
       "description": "1. August bis 31. Juli, nach dem Sommerlager"
     },
@@ -47,8 +47,8 @@
       "description": "1. Juli bis 30. Juni, Saison August bis Juni mit Sommerpause"
     },
     "agmYear": {
-      "name": "Vereinsjahr",
-      "pattern": "Vereinsjahr [cy]/[cy_end]",
+      "name": "Geschäftsjahr",
+      "pattern": "Geschäftsjahr [cy]/[cy_end]",
       "description": "Von GV zu GV, Stichtag frei wählbar"
     },
     "legend": "Vorlage",

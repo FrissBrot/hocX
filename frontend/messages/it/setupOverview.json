@@ -45,7 +45,7 @@
     "source": {
       "derived": "riconosciuto dai vostri dati",
       "manual": "impostato a mano",
-      "legacy": "associazione esistente"
+      "legacy": "organizzazione esistente"
     },
     "setBy": "{name} · {date}",
     "setAt": "{date}",

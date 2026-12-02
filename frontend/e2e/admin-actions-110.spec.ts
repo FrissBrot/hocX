@@ -49,7 +49,7 @@ test.describe("Admin-Handaktionen 1.10", () => {
     await expect(bar.getByText("1 ausgewählt")).toBeVisible();
 
     await bar.getByRole("button", { name: "E-Mail an Admins" }).click();
-    const dialog = page.getByRole("dialog", { name: "Mitteilung an die Vereins-Admins" });
+    const dialog = page.getByRole("dialog", { name: "Mitteilung an die Admins der Organisationen" });
     await dialog.getByRole("textbox", { name: "Betreff" }).fill("Wartung am Samstag");
     await dialog.getByRole("textbox", { name: "Text" }).fill("Kurzer Unterbruch ab 22 Uhr.");
     await dialog.getByRole("button", { name: "Vorschau" }).click();

@@ -1,7 +1,7 @@
 {
   "meta": {
-    "title": "hocX – minutes, tasks and photos for clubs and organisations",
-    "description": "Everyone takes notes at the same time, and the PDF is ready when the meeting ends. Minutes, to-dos, cash book and photos for clubs and organisations in one place."
+    "title": "hocX – minutes, tasks and photos for organisations",
+    "description": "Everyone takes notes at the same time, and the PDF is ready when the meeting ends. Minutes, to-dos, cash book and photos for organisations in one place."
   },
   "brand": {
     "home": "hocX – go to the home page"
@@ -29,7 +29,7 @@
     "bulletServer": "Servers in the EU"
   },
   "mock": {
-    "url": "your-club.hocx.ch/minutes",
+    "url": "your-organisation.hocx.ch/minutes",
     "title": "Board meeting August",
     "meta": "Wed 12.08. · 19:00 · Meeting room",
     "stepPlanned": "Planned",
@@ -416,14 +416,14 @@
       "mock": {
         "balance": "Balance",
         "balanceValue": "12,480",
-        "balanceSub": "CHF · club account",
+        "balanceSub": "CHF · organisation account",
         "delta": "Since last meeting",
         "deltaValue": "+ 1,920",
         "deltaSub": "CHF · 3 transactions",
         "fines": "Open fines",
         "finesValue": "35",
         "finesSub": "CHF · 4 people",
-        "ledger": "Transactions · club account",
+        "ledger": "Transactions · organisation account",
         "add": "+ Add transaction",
         "row1Date": "02.08.",
         "row1Text": "Membership fees July",
@@ -636,7 +636,7 @@
     "demo": "Book a demo"
   },
   "footer": {
-    "tagline": "Minutes, tasks and photos for clubs and organisations.",
+    "tagline": "Minutes, tasks and photos for organisations.",
     "navLabel": "Footer",
     "product": "Product",
     "features": "Features",

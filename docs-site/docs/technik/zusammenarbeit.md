@@ -27,7 +27,7 @@ Code:
 | `0284_protocol_change_log` | Tabelle `protocol_change_log` (RLS): Revision, Traktandum/Block, Art, Person, Zeit. **Keine Inhalte.** |
 
 Der Verlauf wird 365 Tage aufbewahrt (`protocol_change_log_retention_days`, täglicher Lösch-Job) und
-verschwindet mit dem Protokoll. Er steht im Vereinsexport und in der Datenauskunft.
+verschwindet mit dem Protokoll. Er steht im Datenexport der Organisation und in der Datenauskunft.
 `GET /api/protocols/{id}/block-changes` liefert die letzte Änderung je Block; der Editor zeigt sie
 als «Zuletzt geändert von X, 14:32» unter dem Blocktitel.
 

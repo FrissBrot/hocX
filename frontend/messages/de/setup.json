@@ -25,7 +25,7 @@
   "steps": {
     "profil": {
       "title": "Organisation",
-      "desc": "Name, Logo, Vereinssprache und Kanton."
+      "desc": "Name, Logo, Sprache der Organisation und Kanton."
     },
     "brand": {
       "title": "Erscheinungsbild",
@@ -316,7 +316,7 @@
       "hitobitoConnected": "{count, plural, one {# Person aus hitobito übernommen} other {# Personen aus hitobito übernommen}}"
     },
     "roles": {
-      "intro": "Rollen bestimmen, wer was sieht und darf. Die vier Standardrollen passen für die meisten Vereine, du musst hier nichts ändern.",
+      "intro": "Rollen bestimmen, wer was sieht und darf. Die vier Standardrollen passen für die meisten Organisationen, du musst hier nichts ändern.",
       "colRole": "Rolle",
       "colFor": "Für wen",
       "colMay": "Darf",

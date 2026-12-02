@@ -78,7 +78,7 @@ describe("ImportRulesStep", () => {
     expect(await screen.findByText("1 übersprungen", {}, { timeout: 3000 })).toBeTruthy();
     expect(screen.getByText("Dateien werden importiert")).toBeTruthy();
     expect(screen.getByText(/1 Bild, 1 Dokument/)).toBeTruthy();
-    expect(screen.getByText("Speicher des Vereins")).toBeTruthy();
+    expect(screen.getByText("Speicher der Organisation")).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Grundeinstellungen" })).toBeTruthy();
   });
 

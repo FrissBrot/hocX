@@ -20,7 +20,7 @@ Im Assistenten wählst du nach dem Gerät, was erscheinen soll: **Termine** und/
 
 **Termine**
 
-- Alle Termine des Vereins, die du in hocX siehst, mit Uhrzeit, Ort und Beschreibung – vom
+- Alle Termine der Organisation, die du in hocX siehst, mit Uhrzeit, Ort und Beschreibung – vom
   letzten halben Jahr bis zwei Jahre voraus (wie beim Abo-Link).
 - **Tag-Filter** («mindestens einer der Tags») und **Ferien & Feiertage** (importierte Feiertage
   und Schulferien, Standard aus).
@@ -117,13 +117,13 @@ App erledigt die Pendenz in hocX* einschalten. Dann gilt:
 - Nur **erledigt** bzw. **wieder offen** wird übernommen – und nur bei Pendenzen, die du in hocX
   selbst erledigen darfst. Titel, Fälligkeit, Löschen oder neue Erinnerungen übernimmt hocX nie;
   beim nächsten Abruf zeigt das Gerät wieder den Stand von hocX.
-- **Mit zweitem Faktor (MFA):** Nutzt dein Konto einen zweiten Faktor oder verlangt ihn der Verein,
+- **Mit zweitem Faktor (MFA):** Nutzt dein Konto einen zweiten Faktor oder verlangt ihn die Organisation,
   ersetzt beim Abhaken das Gerätepasswort diese Anmeldung – wer das Gerät hat, kann deine Pendenzen
   erledigen. Der Assistent weist darauf hin. Schränke die Verbindung auf das Nötige ein (*Nur meine
   Pendenzen*, Tag-Filter; Knopf *Empfohlene Einschränkung übernehmen*) und entferne das Gerät sofort,
   wenn es verloren geht.
-- Der Verein kann das Abhaken für alle sperren (*Einstellungen › Zugangslinks › Abhaken aus
-  Kalender-Apps erlauben*). Dann steht in der Verbindung «Verein erlaubt kein Abhaken».
+- Die Organisation kann das Abhaken für alle sperren (*Einstellungen › Zugangslinks › Abhaken aus
+  Kalender-Apps erlauben*). Dann steht in der Verbindung «Organisation erlaubt kein Abhaken».
 
 ## Sicherheit {#sicherheit}
 
@@ -132,5 +132,5 @@ App erledigt die Pendenz in hocX* einschalten. Dann gilt:
 - *Neues Passwort* macht das alte sofort ungültig; *Widerrufen* trennt das Gerät. Nach «überall
   abmelden» oder einem Passwortwechsel wird die Verbindung ungültig («Passwort widerrufen – neu
   einrichten»).
-- Vereins-Admins sehen alle Geräte unter *Einstellungen › Zugangslinks*.
+- Organisations-Admins sehen alle Geräte unter *Einstellungen › Zugangslinks*.
 - Technisch ist das ein CalDAV-Konto (verschlüsselt über HTTPS).

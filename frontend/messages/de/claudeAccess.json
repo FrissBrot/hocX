@@ -11,7 +11,7 @@
     "protocols": "Abgeschlossene Protokolle als Text, ohne Bussen und Finanzen. Entwürfe nie.",
     "photos": "Fotos verkleinert (1024 px) und ohne Standort, Kamera und Seriennummer.",
     "files": "Text von Dokumenten (PDF, Word …), nie die Originaldatei. Cloud-Importe nie.",
-    "submissions": "Einzeln gewählte Abgaben der Abgabebox. Inhalte stammen oft von Personen ausserhalb des Vereins.",
+    "submissions": "Einzeln gewählte Abgaben der Abgabebox. Inhalte stammen oft von Personen ausserhalb der Organisation.",
     "todos": "Pendenzen ohne Bussen; Pendenzen aus Protokoll-Entwürfen nie.",
     "events": "Termine mit Zeit, Ort und Beschreibung, ohne Personenlisten."
   },
@@ -64,21 +64,21 @@
     "allEvents": "Alle Termine",
     "allFiles": "Alle Dokumente der Quellen"
   },
-  "maskingLimits": "Maskiert werden nur bekannte Namen der Vereinspersonen. Kontaktangaben (E-Mail, Telefon, IBAN, AHV-Nummer) werden ebenfalls ausgeblendet. Spitznamen, Abkürzungen, Namen Dritter und ungewöhnlich geschriebene Kontaktangaben bleiben stehen.",
+  "maskingLimits": "Maskiert werden nur bekannte Namen der Personen in der Organisation. Kontaktangaben (E-Mail, Telefon, IBAN, AHV-Nummer) werden ebenfalls ausgeblendet. Spitznamen, Abkürzungen, Namen Dritter und ungewöhnlich geschriebene Kontaktangaben bleiben stehen.",
   "errors": {
     "claude_unavailable": "Der Claude-Zugriff ist für dich gerade nicht möglich.",
     "claude_ack_required": "Bitte bestätige zuerst den Hinweis.",
     "claude_connection_limit": "Du hast bereits {max} Verbindungen. Widerrufe zuerst eine.",
     "claude_expiry_too_long": "Die Laufzeit ist zu lang. Höchstens {max_days} Tage.",
-    "claude_area_not_allowed": "Ein gewählter Bereich ist vom Verein nicht freigegeben.",
-    "claude_originals_not_allowed": "Der Verein erlaubt keine Originale.",
-    "claude_masking_forced": "Der Verein verlangt, dass Namen ausgeblendet werden.",
+    "claude_area_not_allowed": "Ein gewählter Bereich ist von der Organisation nicht freigegeben.",
+    "claude_originals_not_allowed": "Die Organisation erlaubt keine Originale.",
+    "claude_masking_forced": "Die Organisation verlangt, dass Namen ausgeblendet werden.",
     "claude_invalid_reference": "Eine gewählte Vorlage, ein Album oder ein Foto ist nicht mehr verfügbar.",
     "claude_invalid_config": "Die Filter sind ungültig. Bitte prüfe die Eingaben.",
     "claude_connection_not_found": "Die Verbindung gibt es nicht mehr.",
     "claude_connection_ended": "Die Verbindung ist bereits beendet.",
     "claude_user_not_found": "Das Mitglied gibt es nicht mehr.",
-    "feature_not_booked": "Der Claude-Zugriff ist im Abo des Vereins nicht enthalten.",
+    "feature_not_booked": "Der Claude-Zugriff ist im Abo der Organisation nicht enthalten.",
     "rate_limited": "Zu viele Versuche. Bitte warte kurz.",
     "claude_area_without_release": "Ein gewählter Bereich gibt noch nichts frei. Wähle aus, was Claude sehen darf."
   },
@@ -94,7 +94,7 @@
       "templatesHelp": "Nur Protokolle dieser Vorlagen. Ohne Auswahl sieht Claude keine Protokolle.",
       "maskNames": "Personennamen ausblenden",
       "maskHelp": "Entfernt Namen aus Anwesenheit, Zuständigen und Ein-/Austritten und ersetzt bekannte Namen im Text.",
-      "maskForced": "Der Verein verlangt, dass Namen immer ausgeblendet werden.",
+      "maskForced": "Die Organisation verlangt, dass Namen immer ausgeblendet werden.",
       "all": "Alle Vorlagen freigeben",
       "allWarning": "Weit offen: Claude sieht alle abgeschlossenen Protokolle, die du lesen kannst. Wähle wenn möglich einzelne Vorlagen.",
       "noTemplates": "Keine Vorlage gewählt"
@@ -125,7 +125,7 @@
       "unbounded": "Ohne Album und Einzelauswahl sieht Claude alle eigenen Fotos deiner Organisation, eingegrenzt nur durch Quelle, Tags und Zeitraum. Besser einzelne Alben wählen.",
       "originals": "Originale in voller Auflösung erlauben",
       "originalsHelp": "Für Gestaltungsaufgaben: Claude darf das Original laden, ohne Standort, Seriennummer und Besitzer. Eigenes Tageslimit, jeder Abruf steht im Protokoll.",
-      "originalsNotAllowed": "Der Verein erlaubt keine Originale. Claude sieht nur verkleinerte Bilder.",
+      "originalsNotAllowed": "Die Organisation erlaubt keine Originale. Claude sieht nur verkleinerte Bilder.",
       "narrow": "Weiter eingrenzen (gilt für alle Fotos oben):",
       "albumsHelp": "Nur Fotos aus den gewählten Alben, plus einzeln gewählte.",
       "anySourceHelp": "Ohne Auswahl: Galerie-Uploads und Bilder in Protokollen, keine Fotos aus der Abgabebox.",
@@ -183,7 +183,7 @@
     },
     "submissions": {
       "legend": "Abgaben",
-      "outsidersHint": "Abgaben stammen oft von Personen ausserhalb des Vereins, die vom Claude-Zugriff nichts wissen. Gib nur einzelne Abgaben frei, die du wirklich brauchst.",
+      "outsidersHint": "Abgaben stammen oft von Personen ausserhalb der Organisation, die vom Claude-Zugriff nichts wissen. Gib nur einzelne Abgaben frei, die du wirklich brauchst.",
       "assignments": "Abgaben",
       "noneSelected": "Keine Abgabe gewählt",
       "assignmentsHelp": "Nur die gewählten Abgaben sind sichtbar; es gibt bewusst keine Auswahl «alle».",
@@ -211,12 +211,12 @@
       "labelEdit": "Neue Laufzeit ab heute",
       "keep": "Unverändert",
       "days": "{count, plural, one {# Tag} other {# Tage}}",
-      "help": "Danach muss die Verbindung neu angelegt werden. Höchstens {max} Tage (Vorgabe des Vereins).",
+      "help": "Danach muss die Verbindung neu angelegt werden. Höchstens {max} Tage (Vorgabe der Organisation).",
       "hint": "Gültig bis {date}. Danach legst du die Verbindung neu an. Höchstens {max} Tage (Vorgabe deiner Organisation).",
       "hintKeep": "Bleibt gültig bis {date}. Eine neue Laufzeit zählt ab heute, höchstens {max} Tage (Vorgabe deiner Organisation)."
     },
     "optionsFailed": "Die Auswahllisten konnten nicht geladen werden.",
-    "notice": "Du gibst diese Daten an deinen Claude-Zugang weiter. hocX hat keinen Einfluss darauf, was dort damit geschieht. Gib nur frei, was du für deine Vereinsarbeit brauchst.",
+    "notice": "Du gibst diese Daten an deinen Claude-Zugang weiter. hocX hat keinen Einfluss darauf, was dort damit geschieht. Gib nur frei, was du für deine Arbeit in der Organisation brauchst.",
     "consent": "Ich habe den Hinweis gelesen und gebe diese Daten für meinen Claude-Zugang frei.",
     "stepUpHint": "Zum Anlegen bestätigst du deine Anmeldung noch einmal.",
     "actions": {
@@ -403,7 +403,7 @@
   "howTo": {
     "pendingIntro": "Die Verbindung ist 30 Minuten lang bereit. Füge in dieser Zeit die Adresse unten in Claude hinzu und bestätige die Anfrage.",
     "urlLabel": "Connector-Adresse",
-    "urlHelp": "Für alle Vereine dieselbe Adresse. Welche Daten Claude sieht, bestimmt deine Verbindung.",
+    "urlHelp": "Für alle Organisationen dieselbe Adresse. Welche Daten Claude sieht, bestimmt deine Verbindung.",
     "step1": "Öffne in Claude (claude.ai oder die App) Einstellungen › Connectors.",
     "step2": "Wähle «Eigenen Connector hinzufügen» und füge die Adresse ein.",
     "step3": "Claude öffnet hocX: melde dich an und bestätige die Verbindung.",
@@ -453,7 +453,7 @@
       "invalid_arguments": "Ungültige Eingabe",
       "platform_disabled": "Plattformweit abgeschaltet",
       "feature_not_booked": "Nicht im Abo",
-      "tenant_disabled": "Vom Verein ausgeschaltet",
+      "tenant_disabled": "Von der Organisation ausgeschaltet",
       "user_blocked": "Mitglied gesperrt",
       "user_not_allowed": "Mitglied nicht freigeschaltet",
       "area_not_in_connection": "Bereich nicht in der Verbindung",
@@ -477,18 +477,18 @@
   },
   "user": {
     "title": "Claude",
-    "description": "Gib deinem persönlichen Claude ausgewählte Vereinsdaten zum Lesen frei. Claude kann in hocX nichts ändern.",
+    "description": "Gib deinem persönlichen Claude ausgewählte Daten der Organisation zum Lesen frei. Claude kann in hocX nichts ändern.",
     "empty": "Noch keine Verbindung.",
     "limitReached": "Du hast {max} Verbindungen, mehr sind nicht möglich. Widerrufe eine, um eine neue anzulegen.",
     "showFilters": "Filter anzeigen",
     "showHowTo": "So fügst du hocX in Claude hinzu",
     "closed": "{count, plural, one {# beendete Verbindung} other {# beendete Verbindungen}}",
     "unavailable": {
-      "feature_not_booked": "Der Claude-Zugriff ist im Abo des Vereins nicht enthalten.",
+      "feature_not_booked": "Der Claude-Zugriff ist im Abo der Organisation nicht enthalten.",
       "platform_disabled": "Der Claude-Zugriff ist zurzeit für alle abgeschaltet.",
-      "tenant_disabled": "Dein Verein hat den Claude-Zugriff nicht eingeschaltet.",
+      "tenant_disabled": "Deine Organisation hat den Claude-Zugriff nicht eingeschaltet.",
       "user_blocked": "Der Claude-Zugriff ist für dich gesperrt.",
-      "user_not_allowed": "Der Claude-Zugriff ist für dich noch nicht freigeschaltet. Frage bei den Administratoren deines Vereins nach.",
+      "user_not_allowed": "Der Claude-Zugriff ist für dich noch nicht freigeschaltet. Frage bei den Administratoren deiner Organisation nach.",
       "no_readable_area": "Du hast in keinem freigegebenen Bereich Leserechte.",
       "connector_not_configured": "Der Claude-Zugriff ist auf diesem Server noch nicht eingerichtet."
     },
@@ -499,7 +499,7 @@
       "expired": "Abgelaufen am {date}",
       "revokedBy": {
         "user": "Von dir widerrufen am {date}",
-        "admin": "Vom Verein widerrufen am {date}",
+        "admin": "Von der Organisation widerrufen am {date}",
         "client": "In Claude getrennt am {date}",
         "reuse_detected": "Aus Sicherheitsgründen beendet am {date} (Zugangsschlüssel doppelt verwendet)",
         "restore": "Beendet am {date} (nach einer Wiederherstellung)"
@@ -548,7 +548,7 @@
       "photosHint": "Fotos können Kinder und Jugendliche zeigen. Erlaube Fotos nur, wenn die Einverständnisse geklärt sind.",
       "originals": "Zusätzlich Originale in voller Auflösung",
       "originalsHelp": "Ohne Standort, Seriennummer und Besitzer. Mitglieder schalten es je Verbindung zusätzlich ein.",
-      "submissionsHint": "Abgaben enthalten Einreichungen von Personen ausserhalb des Vereins. Mitglieder können sie nur einzeln freigeben."
+      "submissionsHint": "Abgaben enthalten Einreichungen von Personen ausserhalb der Organisation. Mitglieder können sie nur einzeln freigeben."
     },
     "rules": {
       "title": "Regeln",
@@ -787,12 +787,12 @@
   "restrictions": {
     "user": {
       "platform_disabled": "Der Claude-Zugriff ist zurzeit für alle abgeschaltet.",
-      "feature_not_booked": "Das Abo des Vereins enthält den Claude-Zugriff nicht mehr.",
-      "tenant_disabled": "Der Verein hat den Claude-Zugriff ausgeschaltet.",
-      "user_blocked": "Der Verein hat dich für den Claude-Zugriff gesperrt.",
+      "feature_not_booked": "Das Abo der Organisation enthält den Claude-Zugriff nicht mehr.",
+      "tenant_disabled": "Die Organisation hat den Claude-Zugriff ausgeschaltet.",
+      "user_blocked": "Die Organisation hat dich für den Claude-Zugriff gesperrt.",
       "user_not_allowed": "Du bist für den Claude-Zugriff nicht mehr freigeschaltet.",
-      "area_capped": "Mindestens ein Bereich ist vom Verein nicht mehr freigegeben.",
-      "originals_capped": "Der Verein erlaubt keine Originale mehr.",
+      "area_capped": "Mindestens ein Bereich ist von der Organisation nicht mehr freigegeben.",
+      "originals_capped": "Die Organisation erlaubt keine Originale mehr.",
       "session_revoked": "Nach einem Passwortwechsel oder «überall abmelden» musst du neu verbinden.",
       "account_inactive": "Dein Konto ist nicht aktiv.",
       "invalid_config": "Die Filter sind nicht mehr gültig. Bitte ändere die Verbindung.",

@@ -354,7 +354,7 @@
     "emptyFiltered": "Keine Einträge für diese Filter",
     "live": "Live – neue Einträge erscheinen automatisch",
     "livePaused": "Live pausiert – nur auf der ersten Seite",
-    "privacyHint": "Erfolgreiche Anmeldungen bleiben hier 30 Tage sichtbar, Fehlversuche und Änderungen länger. Wer diesen Verlauf öffnet, erscheint selbst darin. Bitte erwähnt die Protokollierung in der Datenschutzerklärung eures Vereins."
+    "privacyHint": "Erfolgreiche Anmeldungen bleiben hier 30 Tage sichtbar, Fehlversuche und Änderungen länger. Wer diesen Verlauf öffnet, erscheint selbst darin. Bitte erwähnt die Protokollierung in der Datenschutzerklärung eurer Organisation."
   },
   "retention": {
     "rulesTitle": "Fristen",
@@ -626,7 +626,7 @@
     "profileImageHelp": "Erscheint in der Seitenleiste und in E-Mails.",
     "domainHintNone": "Noch keine eigene Domain: hocX läuft unter der gemeinsamen Adresse.",
     "domainHintManage": "Domains & Echtheit",
-    "financeDescription": "Eine Währung für alle Konten und Bussen des Vereins."
+    "financeDescription": "Eine Währung für alle Konten und Bussen der Organisation."
   },
   "security": {
     "title": "Sicherheit & Anmeldungen",
@@ -702,7 +702,7 @@
       "critical": "Kritisch"
     },
     "loadFailed": "Die Daten konnten nicht geladen werden.",
-    "privacyHint": "Zur Sicherheit der Konten speichert hocX zu jeder Anmeldung Zeitpunkt, grobes Gerät, ein Pseudonym des Netzes und – falls eingerichtet – das Land (lokal ermittelt mit «IP to Country Lite» von DB-IP.com, CC BY 4.0), nie die IP-Adresse; die Ereignisse werden nach 90 Tagen gelöscht. Neue Passwörter und Passwörter bei jeder Anmeldung werden anonym gegen bekannte Datenlecks geprüft (ohne Personendaten, gespeichert wird nur der Zeitpunkt der Prüfung): nur die ersten 5 Zeichen eines Hashes gehen an «Have I Been Pwned». Bitte erwähnt beides in der Datenschutzerklärung eures Vereins (berechtigtes Interesse: Sicherheit der Konten)."
+    "privacyHint": "Zur Sicherheit der Konten speichert hocX zu jeder Anmeldung Zeitpunkt, grobes Gerät, ein Pseudonym des Netzes und – falls eingerichtet – das Land (lokal ermittelt mit «IP to Country Lite» von DB-IP.com, CC BY 4.0), nie die IP-Adresse; die Ereignisse werden nach 90 Tagen gelöscht. Neue Passwörter und Passwörter bei jeder Anmeldung werden anonym gegen bekannte Datenlecks geprüft (ohne Personendaten, gespeichert wird nur der Zeitpunkt der Prüfung): nur die ersten 5 Zeichen eines Hashes gehen an «Have I Been Pwned». Bitte erwähnt beides in der Datenschutzerklärung eurer Organisation (berechtigtes Interesse: Sicherheit der Konten)."
   },
   "searchSynonyms": {
     "eyebrow": "Suche",
@@ -720,7 +720,7 @@
     "savedToast": "Synonyme gespeichert.",
     "saveError": "Synonyme konnten nicht gespeichert werden.",
     "builtinTitle": "Eingebauter Grundstock ({count, number} Gruppen)",
-    "builtinIntro": "Diese Synonyme gelten immer (Vereinsleben, Schweizer Begriffe, Deutsch/Englisch/Französisch/Italienisch)."
+    "builtinIntro": "Diese Synonyme gelten immer (Alltag in Organisationen, Schweizer Begriffe, Deutsch/Englisch/Französisch/Italienisch)."
   },
   "externalSources": {
     "intro": "Dienste, aus denen hocX regelmässig Aktivitäten und Termine holt.",
@@ -1057,7 +1057,7 @@
       "keptToast": "{count, plural, one {# von Hand geänderter Termin blieb unverändert.} other {# von Hand geänderte Termine blieben unverändert.}}",
       "country": "Land",
       "loading": "Wird geladen …",
-      "suggested": "Vorgeschlagen nach den Fotostandorten des Vereins.",
+      "suggested": "Vorgeschlagen nach den Fotostandorten der Organisation.",
       "regions": "Kantone / Regionen",
       "regionsNone": "Nur landesweite Feiertage",
       "regionsHelp": "Mehrere möglich. Gleiche Tage werden zusammengefasst, sonst steht die Region in Klammern.",
@@ -1145,7 +1145,7 @@
         "server_error": "Die OpenHolidays API meldet einen Fehler. hocX versucht es später wieder.",
         "sync_running": "Der Abgleich läuft gerade. Bitte kurz warten.",
         "throttled": "Zu viele Anfragen an die OpenHolidays API. Bitte später nochmals versuchen.",
-        "too_many_connections": "Höchstens fünf Feiertags-Verbindungen je Verein.",
+        "too_many_connections": "Höchstens fünf Feiertags-Verbindungen je Organisation.",
         "too_many_records": "Zu viele Einträge für diese Auswahl.",
         "creator_no_permission": "Die einrichtende Person hat das Recht «Externe Quellen verwalten» nicht mehr. «Jetzt abgleichen» übernimmt die Verbindung."
       }
@@ -1187,8 +1187,8 @@
         "token": "API-Schlüssel",
         "tokenHelp": "Den Schlüssel gibst du nur hier ein. hocX speichert ihn verschlüsselt und zeigt ihn nie wieder an.",
         "consentLegend": "Zustimmung",
-        "consent": "Ich bin berechtigt, diese Daten für den Verein in hocX zu nutzen.",
-        "consentHint": "Der Verein bleibt verantwortlich für die Daten. hocX liest nur und schreibt nie nach hitobito zurück.",
+        "consent": "Ich bin berechtigt, diese Daten für die Organisation in hocX zu nutzen.",
+        "consentHint": "Die Organisation bleibt verantwortlich für die Daten. hocX liest nur und schreibt nie nach hitobito zurück.",
         "interval": "Abgleich",
         "intervalHours": "alle {hours} h",
         "intervalHelp": "Zusätzlich jederzeit mit «Jetzt abgleichen».",
@@ -1334,7 +1334,7 @@
         "already_linked": "Diese Person ist schon mit jemandem aus hitobito verknüpft.",
         "bad_request": "hitobito hat die Anfrage abgelehnt.",
         "bad_response": "hitobito hat unerwartet geantwortet.",
-        "consent_required": "Bitte bestätige, dass du die Daten für den Verein nutzen darfst.",
+        "consent_required": "Bitte bestätige, dass du die Daten für die Organisation nutzen darfst.",
         "creator_no_permission": "Die Person, die die Verbindung eingerichtet hat, darf Personen oder externe Quellen nicht mehr verwalten. Bitte trage einen neuen Schlüssel ein.",
         "creator_removed": "Die Person, die die Verbindung eingerichtet hat, gibt es nicht mehr. Bitte trage einen neuen Schlüssel ein.",
         "dpa_required": "Zuerst den Auftragsbearbeitungsvertrag annehmen (Einrichtung › Vertrag & Datenschutz). Danach lassen sich Mitglieder aus hitobito übernehmen.",
@@ -1366,7 +1366,7 @@
         "token_rejected": "hitobito hat den Schlüssel abgelehnt. Prüfe, ob er noch existiert und die Bereiche «Personen» und «Gruppen» hat.",
         "token_rejected_paused": "hitobito hat den Schlüssel abgelehnt. Der Abgleich ist pausiert, bis du einen neuen einträgst.",
         "token_required": "Bitte trage zuerst einen neuen API-Schlüssel ein.",
-        "too_many_connections": "Dieser Verein hat schon die maximale Zahl an hitobito-Verbindungen.",
+        "too_many_connections": "Diese Organisation hat schon die maximale Zahl an hitobito-Verbindungen.",
         "too_many_groups": "Diese Ebene hat zu viele Gruppen.",
         "too_many_people": "Der Schlüssel sieht zu viele Personen (mehr als 2000). Lege ihn in deiner Schar bzw. Abteilung an."
       },
@@ -1533,7 +1533,7 @@
     "loadFailed": "Die Einstellung konnte nicht geladen werden."
   },
   "localeRegion": {
-    "languageLabel": "Vereinssprache",
+    "languageLabel": "Sprache der Organisation",
     "languageDefault": "Standard",
     "languageHelp": "Sprache für Einladungen und Mails an Personen, die hocX noch nie geöffnet haben, und für neue Dokumente. Jede Person kann ihre eigene Sprache wählen.",
     "regionLabel": "Kanton",

@@ -50,7 +50,7 @@
         },
         "claude_access": {
           "label": "Claude access (administration)",
-          "hint": "When a connection to Claude reaches a daily limit. Only for people who manage the club settings."
+          "hint": "When a connection to Claude reaches a daily limit. Only for people who manage the organisation settings."
         },
         "platform_announcements": {
           "label": "Messages from the operator",
@@ -58,7 +58,7 @@
         },
         "setup_reminders": {
           "label": "Setup reminders",
-          "hint": "When your club's administrators remind you to finish your setup in hocX (at most once a week)."
+          "hint": "When your organisation's administrators remind you to finish your setup in hocX (at most once a week)."
         },
         "account": {
           "label": "Account and security",

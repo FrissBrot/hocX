@@ -720,7 +720,7 @@
       },
       "camera_serial_backfill": {
         "title": "Compléter les codes d’appareil",
-        "description": "Lit le numéro de série de l’appareil dans les données des photos antérieures à la 1.6 et n’enregistre qu’un code chiffré par club, afin que des modèles identiques apparaissent séparément dans l’historique des téléversements. Par organisation et par lots, reprend après une interruption."
+        "description": "Lit le numéro de série de l’appareil dans les données des photos antérieures à la 1.6 et n’enregistre qu’un code chiffré par organisation, afin que des modèles identiques apparaissent séparément dans l’historique des téléversements. Par organisation et par lots, reprend après une interruption."
       },
       "geo_places_update": {
         "title": "Mettre à jour les données de lieux",
@@ -760,7 +760,7 @@
       },
       "storage_usage_sample": {
         "title": "Mesure du stockage",
-        "description": "Mesure chaque jour le stockage par société et catégorie pour l’historique et la prévision (abonnement & utilisation, aperçu du stockage)."
+        "description": "Mesure chaque jour le stockage par organisation et catégorie pour l’historique et la prévision (abonnement & utilisation, aperçu du stockage)."
       },
       "inbox_maintenance": {
         "title": "Nettoyer les notifications dans l’application",
@@ -2603,13 +2603,13 @@
     },
     "announcement": {
       "action": "E-mail aux admins",
-      "title": "Message aux admins des sociétés",
-      "description": "{count, plural, one {# mandant sélectionné} other {# mandants sélectionnés}}. Les destinataires sont les comptes qui gèrent les paramètres de la société ; ils peuvent désactiver les messages de l'exploitant.",
+      "title": "Message aux admins des organisations",
+      "description": "{count, plural, one {# mandant sélectionné} other {# mandants sélectionnés}}. Les destinataires sont les comptes qui gèrent les paramètres de l'organisation ; ils peuvent désactiver les messages de l'exploitant.",
       "subject": "Objet",
       "message": "Texte",
       "messageHelp": "Texte brut, 4000 caractères au maximum. Les sauts de ligne sont conservés.",
       "previewFailed": "L'aperçu n'a pas pu être chargé.",
-      "recipients": "{count, plural, one {Envoyé à # personne} other {Envoyé à # personnes}} dans {tenants, plural, one {# société} other {# sociétés}}.",
+      "recipients": "{count, plural, one {Envoyé à # personne} other {Envoyé à # personnes}} dans {tenants, plural, one {# organisation} other {# organisations}}.",
       "tooManyPreview": "{count} destinataires, c'est trop – au maximum {max} par message. Merci de sélectionner moins de mandants.",
       "withoutRecipients": "Sans destinataire (aucun admin avec e-mail) : {names}",
       "sampleLabel": "Voici à quoi ressemble l'e-mail",
@@ -2836,12 +2836,12 @@
   },
   "storageUsage": {
     "title": "Aperçu du stockage",
-    "description": "Utilisé, disponible et vendu aux sociétés. Dernière mesure : {date}.",
-    "descriptionNoSample": "Utilisé, disponible et vendu aux sociétés. La mesure quotidienne n’a pas encore eu lieu ; historique et autonomie suivront.",
+    "description": "Utilisé, disponible et vendu aux organisations. Dernière mesure : {date}.",
+    "descriptionNoSample": "Utilisé, disponible et vendu aux organisations. La mesure quotidienne n’a pas encore eu lieu ; historique et autonomie suivront.",
     "loadFailed": "L’aperçu du stockage n’a pas pu être chargé.",
     "kpiLabel": "Chiffres du stockage",
     "kpiUsed": "Utilisé",
-    "kpiUsedHint": "Fichiers de toutes les sociétés · base de données {size}",
+    "kpiUsedHint": "Fichiers de toutes les organisations · base de données {size}",
     "kpiCapacity": "Capacité",
     "capacityUsageBased": "selon l’utilisation",
     "capacityExternalHint": "Le stockage S3 externe est facturé à l’utilisation.",
@@ -2868,17 +2868,17 @@
     "partsColumnSize": "Taille",
     "namespace": "Stockage objet « {name} »",
     "database": "Base de données",
-    "tenantsTitle": "Sociétés",
+    "tenantsTitle": "Organisations",
     "filterAll": "Toutes",
     "filterOver80": "Plus de 80 %",
-    "tenantsLoadFailed": "Les sociétés n’ont pas pu être chargées.",
-    "columnTenant": "Société",
+    "tenantsLoadFailed": "Les organisations n’ont pas pu être chargées.",
+    "columnTenant": "Organisation",
     "columnQuota": "Quota",
     "columnUsed": "Utilisation",
     "columnShare": "Part",
     "columnTrend": "Tendance 30 jours",
-    "empty": "Aucune société active.",
-    "emptyOver80": "Aucune société n’utilise plus de 80 % de son quota.",
+    "empty": "Aucune organisation active.",
+    "emptyOver80": "Aucune organisation n’utilise plus de 80 % de son quota.",
     "noQuota": "sans quota",
     "share": "{value} %",
     "trend": "{sign, select, minus {−{size}} other {+{size}}}",
@@ -2888,7 +2888,7 @@
     "priceHelpExternal": "Prix du fournisseur S3 (p. ex. Hetzner Object Storage). Vide = pas d’affichage des coûts.",
     "priceHelpLocal": "Uniquement pour un stockage S3 externe. Le S3 local est actuellement utilisé.",
     "factorLabel": "Indication dès vendu × capacité",
-    "factorHelp": "Indication lorsque plus que capacité × facteur a été vendu aux sociétés (0.5 à 20).",
+    "factorHelp": "Indication lorsque plus que capacité × facteur a été vendu aux organisations (0.5 à 20).",
     "runwayLabel": "Indication si autonomie inférieure à (jours)",
     "runwayHelp": "7 à 730 jours.",
     "settingsSave": "Enregistrer",
@@ -2898,7 +2898,7 @@
     "hints": {
       "capacity_unknown": "Capacité non configurée : Garage ne communique la taille de son disque qu’en interne. Saisis la valeur dans STORAGE_CAPACITY_BYTES pour voir l’autonomie et la survente.",
       "runway_short": "À ce rythme, le stockage suffit encore environ {days} jours (indication sous {threshold} jours). Planifier une extension.",
-      "oversold": "{ratio}× la capacité a été vendu aux sociétés (indication dès {factor}×). Cela ne pose problème que si les sociétés utilisent réellement leur quota.",
+      "oversold": "{ratio}× la capacité a été vendu aux organisations (indication dès {factor}×). Cela ne pose problème que si les organisations utilisent réellement leur quota.",
       "price_missing": "Stockage S3 externe : saisis ci-dessous le prix par To pour afficher les coûts."
     }
   }

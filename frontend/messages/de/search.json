@@ -67,7 +67,7 @@
     "documentBrand": "Farben Schrift Logo Marke",
     "domainsAndVerification": "Domain Adresse Webadresse Echtheit Prüfung QR",
     "organisationProfile": "Organisation Profil Allgemein Name Logo Einstellungen Konfiguration Verein Stammdaten",
-    "cycles": "Jahreszyklus Zyklen Stichtag Hauptzyklus Arbeitsjahr Vereinsjahr Scharjahr Saison Kalenderjahr",
+    "cycles": "Jahreszyklus Zyklen Stichtag Hauptzyklus Arbeitsjahr Geschäftsjahr Vereinsjahr Scharjahr Saison Kalenderjahr",
     "myTasks": "Meine Pendenzen Aufgaben To-do Abgaben offene Punkte erledigen",
     "settings": "Einstellungen Konfiguration Übersicht Optionen",
     "tenant-settings-search": "Suche Synonyme Keywords Suchbegriffe gleichbedeutend Wörter",
@@ -78,11 +78,11 @@
   "roleLabel": "Rolle",
   "settingEntries": {
     "tenantName": {
-      "label": "Vereinsname",
+      "label": "Name der Organisation",
       "keywords": "Name Organisation Verein umbenennen Stammdaten"
     },
     "tenantLogo": {
-      "label": "Profilbild des Vereins",
+      "label": "Profilbild der Organisation",
       "keywords": "Logo Bild Wappen Avatar"
     },
     "eventFields": {

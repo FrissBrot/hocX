@@ -11,7 +11,7 @@
     "protocols": "Procès-verbaux finalisés sous forme de texte, sans amendes ni finances. Jamais les brouillons.",
     "photos": "Photos réduites (1024 px), sans lieu, appareil ni numéro de série.",
     "files": "Texte des documents (PDF, Word …), jamais le fichier original. Jamais d’importations cloud.",
-    "submissions": "Remises de la boîte de dépôt choisies individuellement. Les contenus proviennent souvent de personnes extérieures à l’association.",
+    "submissions": "Remises de la boîte de dépôt choisies individuellement. Les contenus proviennent souvent de personnes extérieures à l’organisation.",
     "todos": "Tâches sans amendes ; jamais de tâches issues de projets de procès-verbaux.",
     "events": "Rendez-vous avec heure, lieu et description, sans listes de personnes."
   },
@@ -64,7 +64,7 @@
     "allEvents": "Tous les rendez-vous",
     "allFiles": "Tous les documents des sources"
   },
-  "maskingLimits": "Seuls les noms connus des personnes du club sont masqués. Les coordonnées (e-mail, téléphone, IBAN, numéro AVS) sont également masquées. Les surnoms, abréviations, noms de tiers et coordonnées écrites de façon inhabituelle restent visibles.",
+  "maskingLimits": "Seuls les noms connus des personnes de l'organisation sont masqués. Les coordonnées (e-mail, téléphone, IBAN, numéro AVS) sont également masquées. Les surnoms, abréviations, noms de tiers et coordonnées écrites de façon inhabituelle restent visibles.",
   "errors": {
     "claude_unavailable": "L'accès Claude n'est actuellement pas possible pour vous.",
     "claude_ack_required": "Veuillez d'abord confirmer la remarque.",
@@ -183,7 +183,7 @@
     },
     "submissions": {
       "legend": "Remises",
-      "outsidersHint": "Les remises proviennent souvent de personnes extérieures à l’association qui ne savent rien de l’accès Claude. Ne partage que les remises dont tu as vraiment besoin.",
+      "outsidersHint": "Les remises proviennent souvent de personnes extérieures à l’organisation qui ne savent rien de l’accès Claude. Ne partage que les remises dont tu as vraiment besoin.",
       "assignments": "Remises",
       "noneSelected": "Aucune remise choisie",
       "assignmentsHelp": "Seules les remises choisies sont visibles ; il n’y a volontairement pas d’option « toutes ».",
@@ -453,7 +453,7 @@
       "invalid_arguments": "Saisie invalide",
       "platform_disabled": "Désactivé sur toute la plateforme",
       "feature_not_booked": "Pas dans l’abonnement",
-      "tenant_disabled": "Désactivé par le club",
+      "tenant_disabled": "Désactivé par l'organisation",
       "user_blocked": "Membre bloqué",
       "user_not_allowed": "Membre non autorisé",
       "area_not_in_connection": "Domaine absent de la connexion",
@@ -548,7 +548,7 @@
       "photosHint": "Les photos peuvent montrer des enfants et des jeunes. N'autorisez les photos que si les consentements sont clarifiés.",
       "originals": "Également les originaux en pleine résolution",
       "originalsHelp": "Sans lieu, numéro de série ni propriétaire. Les membres l'activent en plus pour chaque connexion.",
-      "submissionsHint": "Les remises contiennent des envois de personnes extérieures à l’association. Les membres ne peuvent les partager qu’individuellement."
+      "submissionsHint": "Les remises contiennent des envois de personnes extérieures à l’organisation. Les membres ne peuvent les partager qu’individuellement."
     },
     "rules": {
       "title": "Règles",

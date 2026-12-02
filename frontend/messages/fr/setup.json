@@ -25,7 +25,7 @@
   "steps": {
     "profil": {
       "title": "Organisation",
-      "desc": "Nom, logo, langue de l'association et canton."
+      "desc": "Nom, logo, langue de l'organisation et canton."
     },
     "brand": {
       "title": "Apparence",
@@ -316,7 +316,7 @@
       "hitobitoConnected": "{count, plural, one {# personne reprise de hitobito} other {# personnes reprises de hitobito}}"
     },
     "roles": {
-      "intro": "Les rôles définissent qui voit et peut faire quoi. Les quatre rôles standard conviennent à la plupart des associations, tu n'as rien à changer ici.",
+      "intro": "Les rôles définissent qui voit et peut faire quoi. Les quatre rôles standard conviennent à la plupart des organisations, tu n'as rien à changer ici.",
       "colRole": "Rôle",
       "colFor": "Pour qui",
       "colMay": "Peut",

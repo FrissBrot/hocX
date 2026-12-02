@@ -220,7 +220,7 @@
     "descriptionWithVideos": "Immagini fino a 100 MB, video (MP4, MOV, M4V) fino a 1 GB, ZIP fino a 10 GB, anche intere cartelle. Le selezioni grandi vengono suddivise automaticamente in più incarichi. Le immagini vengono prima verificate nel browser e quelle già presenti non vengono ritrasferite; tutto viene controllato per virus.",
     "statusVideo": "Video · pronto",
     "largeVideoHint": "Video grande: con una connessione lenta il caricamento dura a lungo e può interrompersi dopo un’ora. Lascia aperta questa finestra finché il caricamento è terminato.",
-    "videoAudioHint": "I video contengono spesso audio – anche le voci di altre persone. Carica solo video che possono essere mostrati all’interno della società.",
+    "videoAudioHint": "I video contengono spesso audio – anche le voci di altre persone. Carica solo video che possono essere mostrati all’interno dell’organizzazione.",
     "uploadCountMedia": "{count, plural, one {Carica # file} other {Carica # file}}",
     "problems": {
       "tooManyFiles": "Al massimo {max, number} file per selezione. Per raccolte più grandi usa un file ZIP.",
@@ -719,7 +719,7 @@
     "resultNoTimeUnchanged": "{count, plural, one {1 immagine invariata – senza ora.} other {# immagini invariate – senza ora.}}",
     "resultDateOnly": "{count, plural, one {1 immagine senza ora spostata solo di giorni interi.} other {# immagini senza ora spostate solo di giorni interi.}}",
     "resultInvalid": "{count, plural, one {1 immagine non modificata: il risultato sarebbe prima del 1826 o nel futuro.} other {# immagini non modificate: il risultato sarebbe prima del 1826 o nel futuro.}}",
-    "resultNotFound": "{count, plural, one {1 immagine non trovata o non modificabile (ad es. foto di un club partner).} other {# immagini non trovate o non modificabili (ad es. foto di un club partner).}}",
+    "resultNotFound": "{count, plural, one {1 immagine non trovata o non modificabile (ad es. foto di un’organizzazione partner).} other {# immagini non trovate o non modificabili (ad es. foto di un’organizzazione partner).}}",
     "error": "Non è stato possibile modificare la data di scatto.",
     "tooMany": "Seleziona al massimo {max, number} immagini.",
     "correctedKicker": "Data di scatto · corretta",

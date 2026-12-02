@@ -38,7 +38,7 @@ Organisationen werden nicht gesperrt, sie sehen den Vertrag als wichtigen Punkt 
 
 | Gruppe | Schritt | Was passiert |
 |---|---|---|
-| Organisation | Organisation | Name, Logo, **Vereinssprache** und **Kanton**. Die Vereinssprache gilt für neue Personen, für Mails an Personen, die hocX noch nie geöffnet haben, und für Dokumente. Der Kanton wird für Feiertage und Schulferien vorgeschlagen. |
+| Organisation | Organisation | Name, Logo, **Sprache der Organisation** und **Kanton**. Die Sprache der Organisation gilt für neue Personen, für Mails an Personen, die hocX noch nie geöffnet haben, und für Dokumente. Der Kanton wird für Feiertage und Schulferien vorgeschlagen. |
 | | Erscheinungsbild | Farbe und Schrift für Protokolle und Dokumente (Document Studio). |
 | | Vertrag & Datenschutz | AVV ansehen und annehmen, Datenschutz-Einstellungen. |
 | Personen und Zugriff | Mitglieder | Aus einer Tabelle (Excel oder CSV) importieren, ein paar von Hand erfassen oder – sobald verfügbar – aus MiData, JublaDB oder Cevi-DB übernehmen. |
@@ -47,7 +47,7 @@ Organisationen werden nicht gesperrt, sie sehen den Vertrag als wichtigen Punkt 
 | Sitzungen und Termine | Jahreszyklus | Wann euer Jahr beginnt (siehe unten). |
 | | Protokollvorlage | Mit einer Vorlage beginnen: Leitersitzung, Vorstandssitzung, Generalversammlung oder leer. Alternativ eine bestehende Word-Vorlage importieren ([Word-Import](word-import.md)). |
 | | Termine | Jahresplan aus Excel/CSV importieren, Feiertage und Schulferien holen, eCamp verbinden. |
-| | Aufgabenpakete | Vorlagen «Sommerlager», «Vereinsjahr» und «Elternabend» übernehmen. |
+| | Aufgabenpakete | Vorlagen «Sommerlager», «Geschäftsjahr» und «Elternabend» übernehmen. |
 | Ablage | Ablage | Tags für Dateien festlegen, Dateien aus Google Drive, OneDrive oder ZIP übernehmen. |
 | | Fotos | Fotos landen automatisch beim passenden Termin (Aufnahmedatum). Teilen nur mit dem Modul «Fotos teilen». |
 | Zusatzmodule | Kasse, Abgabebox, Eigene Domain, Claude-Zugriff | Nur, wenn das Modul im Abo ist. Fehlt es, steht der Schritt unter «Nicht in eurem Abo». |
@@ -68,7 +68,7 @@ das neue Jahr beginnt am Tag danach. Zur Auswahl stehen:
 | Kalenderjahr | 31.12. | 1. Januar bis 31. Dezember | 2027 |
 | Scharjahr | 31.7. | 1. August bis 31. Juli, nach dem Sommerlager | Scharjahr 2026/2027 |
 | Saison | 30.6. | 1. Juli bis 30. Juni (Saison August bis Juni, Juli als Sommerpause) | Saison 2026/2027 |
-| GV-Jahr | frei | von GV zu GV, Stichtag frei wählbar | Vereinsjahr 2026/2027 |
+| GV-Jahr | frei | von GV zu GV, Stichtag frei wählbar | Geschäftsjahr 2026/2027 |
 
 Der erste Jahreszyklus wird automatisch zum **Hauptzyklus**. Mehr dazu unter
 [Jahreszyklen](zyklen.md).

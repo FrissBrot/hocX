@@ -157,8 +157,8 @@ Wie Zyklen funktionieren, steht unter [Zyklen & Vorlagen](vorlagen.md).
     Speichern aus der Datei entfernt (mit «Standort mitsenden» bleiben die Koordinaten nur für
     Personen mit Standortrecht sichtbar), danach entstehen Standbild, Vorschau und – sofern unter
     *Einstellungen* die Abspielkopien eingeschaltet sind – eine abspielbare Kopie. Bis dahin
-    zeigt die Abgabe «Wird verarbeitet». Grosse Videos zählen voll zum Speicherkontingent des
-    Vereins.
+    zeigt die Abgabe «Wird verarbeitet». Grosse Videos zählen voll zum Speicherkontingent der
+    Organisation.
 
 Die Einreichenden sehen in der Abgabebox, wie viele Dateien schon hochgeladen sind. Wäre die
 Höchstzahl überschritten, lehnt die Abgabebox den Upload mit einem Hinweis ab, wie viele Dateien

@@ -7,10 +7,10 @@ halten. Die Daten stammen aus der [OpenHolidays API](https://www.openholidaysapi
 ## Einrichten {#einrichten}
 
 **Einstellungen › Externe Quellen › Feiertage & Schulferien › Verbinden** (Recht «Externe Quellen
-verwalten», standardmässig nur Vereins-Admins).
+verwalten», standardmässig nur Organisations-Admins).
 
-1. **Land und Kantone:** hocX schlägt das Land und den Kanton vor, in dem die meisten Fotos des
-   Vereins aufgenommen wurden, sonst die Schweiz. Mehrere Kantone sind möglich.
+1. **Land und Kantone:** hocX schlägt das Land und den Kanton vor, in dem die meisten Fotos der
+   Organisation aufgenommen wurden, sonst die Schweiz. Mehrere Kantone sind möglich.
 2. **Gemeinden (optional):** nur für lokale Feiertage, z. B. Sechseläuten und Knabenschiessen in
    der Stadt Zürich. Ein kantonaler Feiertag gilt immer auch für seine Gemeinden.
 3. **Schulgruppe:** wo ein Kanton unterscheidet (Volks-, Mittel-, Berufsfachschule; z. B. Zürich,
@@ -22,7 +22,7 @@ verwalten», standardmässig nur Vereins-Admins).
    - **Als normale Termine:** verhalten sich wie jeder andere Termin (Fotos, Zyklen, Statistik).
 6. Die **Vorschau** zeigt je Jahr, wie viele Termine und Tage dazukommen, und die nächsten Einträge.
 
-Namen erscheinen in der Dokumentsprache des Vereins (sonst Deutsch bzw. Englisch). Gilt ein
+Namen erscheinen in der Dokumentsprache der Organisation (sonst Deutsch bzw. Englisch). Gilt ein
 Feiertag nur für einen Teil der gewählten Kantone, steht der Kanton in Klammern, z. B.
 «Fronleichnam (LU)»; gleiche Tage mehrerer Kantone werden zu einem Termin zusammengefasst.
 Halbe Feiertage (z. B. 1. Mai ab 12 Uhr) werden ganztägig mit Hinweis angelegt, Schulferien als

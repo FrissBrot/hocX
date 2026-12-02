@@ -302,7 +302,7 @@
     "invalidFont": "Nur gültige TTF- oder OTF-Schriften sind erlaubt.",
     "invalidKind": "Unbekannte Dateiart.",
     "tooLarge": "Die Datei ist zu gross.",
-    "quotaExceeded": "Das Speicherkontingent des Vereins ist erreicht - die Datei wurde nicht gespeichert.",
+    "quotaExceeded": "Das Speicherkontingent der Organisation ist erreicht - die Datei wurde nicht gespeichert.",
     "infected": "Die Datei wurde vom Virenscanner abgelehnt.",
     "scanFailed": "Die Datei konnte nicht auf Viren geprüft werden. Bitte später erneut versuchen.",
     "assetInUse": "Die Datei wird noch von einem Brand-Profil, einer Vorlage oder einer Komponente verwendet.",
@@ -704,8 +704,8 @@
       "emailChangeAction": "Neue Login-E-Mail bestätigen",
       "emailChangeIgnore": "Hast du das nicht erwartet? Dann ignoriere diese E-Mail. Ohne Bestätigung ändert sich nichts.",
       "loginConfirmSubject": "{tenant}: Login bei hocX bestätigen",
-      "loginConfirmIntro": "Für dich wurde bei {tenant} ein Login für hocX eingerichtet. Bestätige deine E-Mail-Adresse, dann kannst du dich mit dem Passwort anmelden, das du von deinem Verein bekommen hast.",
-      "loginConfirmIntroByAdmin": "Die Verwaltung von {tenant} hat für dich einen Login für hocX eingerichtet. Bestätige deine E-Mail-Adresse, dann kannst du dich mit dem Passwort anmelden, das du von deinem Verein bekommen hast.",
+      "loginConfirmIntro": "Für dich wurde bei {tenant} ein Login für hocX eingerichtet. Bestätige deine E-Mail-Adresse, dann kannst du dich mit dem Passwort anmelden, das du von deiner Organisation bekommen hast.",
+      "loginConfirmIntroByAdmin": "Die Verwaltung von {tenant} hat für dich einen Login für hocX eingerichtet. Bestätige deine E-Mail-Adresse, dann kannst du dich mit dem Passwort anmelden, das du von deiner Organisation bekommen hast.",
       "loginConfirmAction": "Login bestätigen",
       "loginConfirmIgnore": "Hast du das nicht erwartet? Dann ignoriere diese E-Mail. Ohne Bestätigung entsteht kein Login."
     },
@@ -890,7 +890,7 @@
       "reportButton": "Bericht öffnen",
       "reason": {
         "generic": "Im Bericht siehst du den Grund und kannst den Import fortsetzen.",
-        "quota_exceeded": "Das Speicherkontingent des Vereins ist voll. Schaffe Platz und setze den Import im Assistenten fort.",
+        "quota_exceeded": "Das Speicherkontingent der Organisation ist voll. Schaffe Platz und setze den Import im Assistenten fort.",
         "reauth_expired": "Der Cloud-Dienst verlangte eine neue Anmeldung, die 7 Tage lang nicht erfolgte.",
         "requester_unauthorized": "Dein Konto hat die Berechtigung zum Importieren nicht mehr.",
         "provider_unavailable": "Der Cloud-Dienst war wiederholt nicht erreichbar. Setze den Import später fort.",

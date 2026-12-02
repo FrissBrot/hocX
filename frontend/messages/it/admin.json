@@ -720,7 +720,7 @@
       },
       "camera_serial_backfill": {
         "title": "Completare i codici fotocamera",
-        "description": "Legge il numero di serie della fotocamera dai dati delle foto caricate prima della 1.6 e salva solo un codice cifrato per club, così modelli uguali appaiono separati nella cronologia dei caricamenti. Per organizzazione e a blocchi, riprende dopo un'interruzione."
+        "description": "Legge il numero di serie della fotocamera dai dati delle foto caricate prima della 1.6 e salva solo un codice cifrato per organizzazione, così modelli uguali appaiono separati nella cronologia dei caricamenti. Per organizzazione e a blocchi, riprende dopo un'interruzione."
       },
       "geo_places_update": {
         "title": "Aggiorna dati dei luoghi",
@@ -760,7 +760,7 @@
       },
       "storage_usage_sample": {
         "title": "Misurazione spazio",
-        "description": "Misura ogni giorno lo spazio per società e categoria per andamento e previsione (abbonamento e utilizzo, panoramica spazio)."
+        "description": "Misura ogni giorno lo spazio per organizzazione e categoria per andamento e previsione (abbonamento e utilizzo, panoramica spazio)."
       },
       "inbox_maintenance": {
         "title": "Pulire le notifiche nell’app",
@@ -2603,13 +2603,13 @@
     },
     "announcement": {
       "action": "E-mail agli admin",
-      "title": "Comunicazione agli admin delle società",
-      "description": "{count, plural, one {# mandante selezionato} other {# mandanti selezionati}}. I destinatari sono gli account che gestiscono le impostazioni della società; possono disattivare le comunicazioni del gestore.",
+      "title": "Comunicazione agli admin delle organizzazioni",
+      "description": "{count, plural, one {# mandante selezionato} other {# mandanti selezionati}}. I destinatari sono gli account che gestiscono le impostazioni dell'organizzazione; possono disattivare le comunicazioni del gestore.",
       "subject": "Oggetto",
       "message": "Testo",
       "messageHelp": "Testo semplice, al massimo 4000 caratteri. Gli a capo vengono mantenuti.",
       "previewFailed": "Non è stato possibile caricare l'anteprima.",
-      "recipients": "{count, plural, one {Va a # persona} other {Va a # persone}} in {tenants, plural, one {# società} other {# società}}.",
+      "recipients": "{count, plural, one {Va a # persona} other {Va a # persone}} in {tenants, plural, one {# organizzazione} other {# organizzazioni}}.",
       "tooManyPreview": "{count} destinatari sono troppi – al massimo {max} per comunicazione. Seleziona meno mandanti.",
       "withoutRecipients": "Senza destinatari (nessun admin con e-mail): {names}",
       "sampleLabel": "Ecco come appare l'e-mail",
@@ -2836,12 +2836,12 @@
   },
   "storageUsage": {
     "title": "Panoramica spazio",
-    "description": "Occupato, disponibile e venduto alle società. Ultima misurazione: {date}.",
-    "descriptionNoSample": "Occupato, disponibile e venduto alle società. La misurazione giornaliera non è ancora stata eseguita; andamento e autonomia seguiranno.",
+    "description": "Occupato, disponibile e venduto alle organizzazioni. Ultima misurazione: {date}.",
+    "descriptionNoSample": "Occupato, disponibile e venduto alle organizzazioni. La misurazione giornaliera non è ancora stata eseguita; andamento e autonomia seguiranno.",
     "loadFailed": "Non è stato possibile caricare la panoramica dello spazio.",
     "kpiLabel": "Dati dello spazio",
     "kpiUsed": "Occupato",
-    "kpiUsedHint": "File di tutte le società · banca dati {size}",
+    "kpiUsedHint": "File di tutte le organizzazioni · banca dati {size}",
     "kpiCapacity": "Capacità",
     "capacityUsageBased": "in base all’uso",
     "capacityExternalHint": "Lo spazio S3 esterno è fatturato in base all’uso.",
@@ -2868,17 +2868,17 @@
     "partsColumnSize": "Dimensione",
     "namespace": "Spazio a oggetti «{name}»",
     "database": "Banca dati",
-    "tenantsTitle": "Società",
+    "tenantsTitle": "Organizzazioni",
     "filterAll": "Tutte",
     "filterOver80": "Oltre 80 %",
-    "tenantsLoadFailed": "Non è stato possibile caricare le società.",
-    "columnTenant": "Società",
+    "tenantsLoadFailed": "Non è stato possibile caricare le organizzazioni.",
+    "columnTenant": "Organizzazione",
     "columnQuota": "Contingente",
     "columnUsed": "Uso",
     "columnShare": "Quota",
     "columnTrend": "Tendenza 30 giorni",
-    "empty": "Nessuna società attiva.",
-    "emptyOver80": "Nessuna società usa oltre l’80 % del suo contingente.",
+    "empty": "Nessuna organizzazione attiva.",
+    "emptyOver80": "Nessuna organizzazione usa oltre l’80 % del suo contingente.",
     "noQuota": "senza contingente",
     "share": "{value} %",
     "trend": "{sign, select, minus {−{size}} other {+{size}}}",
@@ -2888,7 +2888,7 @@
     "priceHelpExternal": "Prezzo del fornitore S3 (p. es. Hetzner Object Storage). Vuoto = nessuna indicazione dei costi.",
     "priceHelpLocal": "Solo per spazio S3 esterno. Attualmente è in uso l’S3 locale.",
     "factorLabel": "Avviso da venduto × capacità",
-    "factorHelp": "Avviso quando alle società è stato venduto più di capacità × fattore (da 0.5 a 20).",
+    "factorHelp": "Avviso quando alle organizzazioni è stato venduto più di capacità × fattore (da 0.5 a 20).",
     "runwayLabel": "Avviso se l’autonomia è inferiore a (giorni)",
     "runwayHelp": "Da 7 a 730 giorni.",
     "settingsSave": "Salva",
@@ -2898,7 +2898,7 @@
     "hints": {
       "capacity_unknown": "Capacità non configurata: Garage comunica la dimensione del disco solo internamente. Inserisci il valore in STORAGE_CAPACITY_BYTES per vedere autonomia e sovravendita.",
       "runway_short": "A questo ritmo lo spazio basta ancora circa {days} giorni (avviso sotto {threshold} giorni). Pianificare un ampliamento.",
-      "oversold": "Alle società è stato venduto {ratio}× la capacità (avviso da {factor}×). Diventa un problema solo quando le società usano davvero il loro contingente.",
+      "oversold": "Alle organizzazioni è stato venduto {ratio}× la capacità (avviso da {factor}×). Diventa un problema solo quando le organizzazioni usano davvero il loro contingente.",
       "price_missing": "Spazio S3 esterno: inserisci qui sotto il prezzo per TB per vedere i costi."
     }
   }

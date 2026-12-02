@@ -11,7 +11,7 @@
     "protocols": "Finalised minutes as text, without fines and finances. Never drafts.",
     "photos": "Photos reduced (1024 px) and without location, camera and serial number.",
     "files": "Text of documents (PDF, Word …), never the original file. Never cloud imports.",
-    "submissions": "Individually selected submissions from the submission box. Content often comes from people outside the club.",
+    "submissions": "Individually selected submissions from the submission box. Content often comes from people outside the organisation.",
     "todos": "To-dos without fines; never to-dos from draft minutes.",
     "events": "Events with time, place and description, without lists of people."
   },
@@ -64,7 +64,7 @@
     "allEvents": "All events",
     "allFiles": "All documents of the sources"
   },
-  "maskingLimits": "Only known names of the club’s people are masked. Contact details (email, phone, IBAN, AHV number) are hidden as well. Nicknames, abbreviations, names of third parties and unusually written contact details remain.",
+  "maskingLimits": "Only known names of the organisation’s people are masked. Contact details (email, phone, IBAN, AHV number) are hidden as well. Nicknames, abbreviations, names of third parties and unusually written contact details remain.",
   "errors": {
     "claude_unavailable": "Claude access is currently not possible for you.",
     "claude_ack_required": "Please confirm the notice first.",
@@ -183,7 +183,7 @@
     },
     "submissions": {
       "legend": "Submissions",
-      "outsidersHint": "Submissions often come from people outside the club who know nothing about Claude access. Only share individual submissions you really need.",
+      "outsidersHint": "Submissions often come from people outside the organisation who know nothing about Claude access. Only share individual submissions you really need.",
       "assignments": "Submissions",
       "noneSelected": "No submission selected",
       "assignmentsHelp": "Only the selected submissions are visible; there is deliberately no “all” option.",
@@ -453,7 +453,7 @@
       "invalid_arguments": "Invalid input",
       "platform_disabled": "Switched off platform-wide",
       "feature_not_booked": "Not in the plan",
-      "tenant_disabled": "Switched off by the club",
+      "tenant_disabled": "Switched off by the organisation",
       "user_blocked": "Member blocked",
       "user_not_allowed": "Member not enabled",
       "area_not_in_connection": "Area not in this connection",
@@ -548,7 +548,7 @@
       "photosHint": "Photos may show children and young people. Only allow photos once consent has been clarified.",
       "originals": "Also originals in full resolution",
       "originalsHelp": "Without location, serial number and owner. Members additionally switch it on per connection.",
-      "submissionsHint": "Submissions contain entries from people outside the club. Members can only share them individually."
+      "submissionsHint": "Submissions contain entries from people outside the organisation. Members can only share them individually."
     },
     "rules": {
       "title": "Rules",

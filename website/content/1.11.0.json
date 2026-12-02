@@ -16,10 +16,10 @@
         "it": "Configurazione passo dopo passo"
       },
       "text": {
-        "de": "Neue Vereine führt nach der ersten Anmeldung ein Assistent durch die Einrichtung: Organisation, Erscheinungsbild, Vertrag, Mitglieder, Rollen, Team, Jahreszyklus, Vorlagen und Termine – auch auf dem Smartphone. Bestehende Vereine sehen offene Punkte als Karte auf der Startseite und unter Einstellungen › Einrichtung.",
-        "en": "After the first login, a wizard guides new clubs through the setup: organisation, appearance, agreement, members, roles, team, annual cycle, templates and events – on smartphones too. Existing clubs see open items as a card on the home page and under Settings › Setup.",
-        "fr": "Après la première connexion, un assistant guide les nouvelles sociétés à travers la configuration : organisation, apparence, contrat, membres, rôles, équipe, cycle annuel, modèles et événements – aussi sur smartphone. Les sociétés existantes voient les points ouverts sous forme de carte sur la page d’accueil et sous Paramètres › Configuration.",
-        "it": "Dopo il primo accesso, un assistente guida le nuove società nella configurazione: organizzazione, aspetto, contratto, membri, ruoli, team, ciclo annuale, modelli ed eventi – anche su smartphone. Le società esistenti vedono i punti aperti come scheda nella pagina iniziale e in Impostazioni › Configurazione."
+        "de": "Neue Organisationen führt nach der ersten Anmeldung ein Assistent durch die Einrichtung: Organisation, Erscheinungsbild, Vertrag, Mitglieder, Rollen, Team, Jahreszyklus, Vorlagen und Termine – auch auf dem Smartphone. Bestehende Organisationen sehen offene Punkte als Karte auf der Startseite und unter Einstellungen › Einrichtung.",
+        "en": "After the first login, a wizard guides new organisations through the setup: organisation, appearance, agreement, members, roles, team, annual cycle, templates and events – on smartphones too. Existing organisations see open items as a card on the home page and under Settings › Setup.",
+        "fr": "Après la première connexion, un assistant guide les nouvelles organisations à travers la configuration : organisation, apparence, contrat, membres, rôles, équipe, cycle annuel, modèles et événements – aussi sur smartphone. Les organisations existantes voient les points ouverts sous forme de carte sur la page d’accueil et sous Paramètres › Configuration.",
+        "it": "Dopo il primo accesso, un assistente guida le nuove organizzazioni nella configurazione: organizzazione, aspetto, contratto, membri, ruoli, team, ciclo annuale, modelli ed eventi – anche su smartphone. Le organizzazioni esistenti vedono i punti aperti come scheda nella pagina iniziale e in Impostazioni › Configurazione."
       }
     },
     {
@@ -58,10 +58,10 @@
         "it": "Ciclo principale e modelli di cicli annuali"
       },
       "text": {
-        "de": "Ein Jahreszyklus ist Ihr Hauptzyklus und überall vorausgewählt, auch im Termin-Export. Neue Jahreszyklen legen Sie aus Vorlagen an: Kalenderjahr, Scharjahr, Saison oder Vereinsjahr von GV zu GV, je mit passendem Stichtag.",
-        "en": "One annual cycle is your primary cycle and is preselected everywhere, including the event export. You create new annual cycles from templates: calendar year, troop year, season or club year from AGM to AGM, each with a matching key date.",
-        "fr": "Un cycle annuel est votre cycle principal, présélectionné partout, y compris dans l’export des événements. Vous créez de nouveaux cycles annuels à partir de modèles : année civile, année scoute, saison ou année associative d’AG à AG, chacun avec la date de référence adaptée.",
-        "it": "Un ciclo annuale è il vostro ciclo principale ed è preselezionato ovunque, anche nell’esportazione degli eventi. Nuovi cicli annuali li create da modelli: anno civile, anno scout, stagione o anno sociale da assemblea ad assemblea, ciascuno con la data di riferimento adatta."
+        "de": "Ein Jahreszyklus ist Ihr Hauptzyklus und überall vorausgewählt, auch im Termin-Export. Neue Jahreszyklen legen Sie aus Vorlagen an: Kalenderjahr, Scharjahr, Saison oder Geschäftsjahr von GV zu GV, je mit passendem Stichtag.",
+        "en": "One annual cycle is your primary cycle and is preselected everywhere, including the event export. You create new annual cycles from templates: calendar year, troop year, season or financial year from AGM to AGM, each with a matching key date.",
+        "fr": "Un cycle annuel est votre cycle principal, présélectionné partout, y compris dans l’export des événements. Vous créez de nouveaux cycles annuels à partir de modèles : année civile, année scoute, saison ou exercice d’AG à AG, chacun avec la date de référence adaptée.",
+        "it": "Un ciclo annuale è il vostro ciclo principale ed è preselezionato ovunque, anche nell’esportazione degli eventi. Nuovi cicli annuali li create da modelli: anno civile, anno scout, stagione o esercizio da assemblea ad assemblea, ciascuno con la data di riferimento adatta."
       }
     },
     {
@@ -171,10 +171,10 @@
         "it": "Modifiche ai fornitori incaricati"
       },
       "text": {
-        "de": "Ändert sich die Liste der beigezogenen Dienstleister, sehen die Verantwortlichen Ihres Vereins beim Öffnen von hocX und in der E-Mail genau, welche Einträge neu sind, sich ändern oder entfallen.",
-        "en": "When the list of engaged service providers changes, the people responsible in your club see exactly which entries are new, changed or removed – when opening hocX and in the email.",
-        "fr": "Lorsque la liste des prestataires mandatés change, les responsables de votre société voient exactement quelles entrées sont nouvelles, modifiées ou supprimées – à l’ouverture de hocX et dans l’e-mail.",
-        "it": "Quando cambia l’elenco dei fornitori incaricati, i responsabili della vostra società vedono esattamente quali voci sono nuove, modificate o eliminate – all’apertura di hocX e nell’e-mail."
+        "de": "Ändert sich die Liste der beigezogenen Dienstleister, sehen die Verantwortlichen Ihrer Organisation beim Öffnen von hocX und in der E-Mail genau, welche Einträge neu sind, sich ändern oder entfallen.",
+        "en": "When the list of engaged service providers changes, the people responsible in your organisation see exactly which entries are new, changed or removed – when opening hocX and in the email.",
+        "fr": "Lorsque la liste des prestataires mandatés change, les responsables de votre organisation voient exactement quelles entrées sont nouvelles, modifiées ou supprimées – à l’ouverture de hocX et dans l’e-mail.",
+        "it": "Quando cambia l’elenco dei fornitori incaricati, i responsabili della vostra organizzazione vedono esattamente quali voci sono nuove, modificate o eliminate – all’apertura di hocX e nell’e-mail."
       }
     }
   ]

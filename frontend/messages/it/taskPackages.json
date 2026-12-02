@@ -35,7 +35,7 @@
   "activeHelp": "Solo i pacchetti attivi creano e aggiornano attività.",
   "create": "Crea",
   "assignTitle": "Assegna «{name}» a un ciclo",
-  "noCycleConfigs": "Non c'è ancora un ciclo annuale. Creane prima uno in «Ciclo annuale» – per esempio un anno associativo che inizia il 1° settembre.",
+  "noCycleConfigs": "Non c'è ancora un ciclo annuale. Creane prima uno in «Ciclo annuale» – per esempio un esercizio che inizia il 1° settembre.",
   "cycleLabel": "Ciclo",
   "startLabel": "A partire dal ciclo",
   "startCurrentShort": "{label} (in corso)",
@@ -219,7 +219,7 @@
       }
     },
     "clubYear": {
-      "name": "Anno sociale",
+      "name": "Esercizio",
       "description": "Programma annuale, quote sociali, preventivo, rapporto annuale e assemblea",
       "items": {
         "yearProgram": "Definire e inviare il programma annuale",

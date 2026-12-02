@@ -20,7 +20,7 @@ import type { TenantSummary } from "@/types/api";
 
 import { TenantGeneralSettings } from "./tenant-general-settings";
 
-// Einrichtung 1.11 (E1): Vereinssprache und Kanton in den Stammdaten der Organisation.
+// Einrichtung 1.11 (E1): Sprache der Organisation und Kanton in den Stammdaten der Organisation.
 
 const TENANT: TenantSummary = {
   id: "t1", name: "Pfadi Test", profile_image_path: null, profile_image_url: null, enabled_features: [], default_language: null, region_code: null,
@@ -41,7 +41,7 @@ function route(url: string, init?: RequestInit) {
 }
 
 function languageSelect(): HTMLSelectElement {
-  return screen.getByText("Vereinssprache").closest("label")!.querySelector("select")!;
+  return screen.getByText("Sprache der Organisation").closest("label")!.querySelector("select")!;
 }
 
 function sentForm(): FormData {
@@ -56,7 +56,7 @@ describe("TenantGeneralSettings – Sprache und Kanton", () => {
     apiFetch.mockImplementation(route);
   });
 
-  it("speichert Vereinssprache und Kanton mit dem Formular (per Tastatur)", async () => {
+  it("speichert Sprache der Organisation und Kanton mit dem Formular (per Tastatur)", async () => {
     render(<TenantGeneralSettings initialTenant={TENANT} />);
     const save = screen.getByRole("button", { name: "Speichern" });
     expect(save).toBeDisabled();

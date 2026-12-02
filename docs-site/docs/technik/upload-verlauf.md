@@ -126,9 +126,9 @@ werden beim nächsten Tick aufgenommen (ohne Altfotos sofort fertig). Prozesse o
   Dateien löschen.
 - Vorgänge, die nie eine Datei hatten: `retention_service` nach `upload_job_retention_days` (30).
 - Länger als 24 h offene Vorgänge schliesst `log_cleanup` (`upload_job_service.close_stale`).
-- Vereinsexport (`Uploads.xlsx`, verschlüsselt wie der Rest) und Auskunft enthalten die Vorgänge,
-  die Einträge je Datei mit Name, Ergebnis und Grund (auch abgelehnte Dateien), die Datei-Importe mit
-  Quellpfad und die Datumskorrekturen mit Wert davor/danach; die Auskunft nur, was die Person selbst
+- Datenexport der Organisation (`Uploads.xlsx`, verschlüsselt wie der Rest) und Auskunft enthalten
+  die Vorgänge, die Einträge je Datei mit Name, Ergebnis und Grund (auch abgelehnte Dateien), die
+  Datei-Importe mit Quellpfad und die Datumskorrekturen mit Wert davor/danach; die Auskunft nur, was die Person selbst
   ausgelöst hat (User-Entscheid F-6 nach dem Security-Review 1.6, ersetzt «ohne Dateinamen» aus E-9).
 
 ## Altbestand rekonstruieren (E-7)

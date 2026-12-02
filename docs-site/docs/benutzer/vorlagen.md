@@ -16,7 +16,7 @@ Protokolls aus der Vorlage.
 
 Eine neue Vorlage verwendet den [Hauptzyklus](zyklen.md#hauptzyklus). Die Auswahl erscheint nur,
 wenn es mehr als einen Jahreszyklus gibt. Wie du einen Jahreszyklus mit einer Vorlage (Kalenderjahr,
-Scharjahr, Saison, Vereinsjahr) anlegst, steht unter [Jahreszyklus → Vorlagen](zyklen.md#vorlagen).
+Scharjahr, Saison, Geschäftsjahr) anlegst, steht unter [Jahreszyklus → Vorlagen](zyklen.md#vorlagen).
 
 ## Vorlagen {#vorlagen}
 

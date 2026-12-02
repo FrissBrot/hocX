@@ -51,7 +51,7 @@ Im Upload findest du:
 **Termin zuordnen:** In der Auswahlleiste ordnet **Termin** Fotos fest einem Termin zu oder gibt sie
 an die automatische Zuordnung nach Aufnahmedatum zurück.
 Gleich funktioniert **Aktivität** für die [Aktivitäten](externe-quellen.md#zuordnung) (erscheint,
-sobald der Verein Aktivitäten hat).
+sobald die Organisation Aktivitäten hat).
 
 ## Aufnahmedatum verschieben {#verschieben}
 

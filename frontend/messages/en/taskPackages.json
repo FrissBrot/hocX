@@ -35,7 +35,7 @@
   "activeHelp": "Only active packages create and update tasks.",
   "create": "Create",
   "assignTitle": "Assign “{name}” to a cycle",
-  "noCycleConfigs": "There is no annual cycle yet. First create one under “Annual cycle” – for example a club year that starts on 1 September.",
+  "noCycleConfigs": "There is no annual cycle yet. First create one under “Annual cycle” – for example a financial year that starts on 1 September.",
   "cycleLabel": "Cycle",
   "startLabel": "Starting with cycle",
   "startCurrentShort": "{label} (current)",
@@ -219,7 +219,7 @@
       }
     },
     "clubYear": {
-      "name": "Club year",
+      "name": "Financial year",
       "description": "Annual programme, membership fees, budget, annual report and general meeting",
       "items": {
         "yearProgram": "Set and send the annual programme",

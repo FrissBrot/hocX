@@ -1,7 +1,7 @@
 {
   "meta": {
-    "title": "hocX – procès-verbaux, tâches et photos pour associations et organisations",
-    "description": "Tout le monde rédige en même temps, et le PDF est prêt à la fin de la séance. Procès-verbaux, tâches, caisse et photos pour associations et organisations, en un seul endroit."
+    "title": "hocX – procès-verbaux, tâches et photos pour organisations",
+    "description": "Tout le monde rédige en même temps, et le PDF est prêt à la fin de la séance. Procès-verbaux, tâches, caisse et photos pour organisations, en un seul endroit."
   },
   "brand": {
     "home": "hocX – vers la page d’accueil"
@@ -29,7 +29,7 @@
     "bulletServer": "Serveurs dans l’UE"
   },
   "mock": {
-    "url": "votre-societe.hocx.ch/proces-verbaux",
+    "url": "votre-organisation.hocx.ch/proces-verbaux",
     "title": "Séance du comité d’août",
     "meta": "Me 12.08. · 19:00 · Salle de réunion",
     "stepPlanned": "Planifiée",
@@ -416,14 +416,14 @@
       "mock": {
         "balance": "Solde",
         "balanceValue": "12 480",
-        "balanceSub": "CHF · compte de l’association",
+        "balanceSub": "CHF · compte de l’organisation",
         "delta": "Depuis la dernière séance",
         "deltaValue": "+ 1 920",
         "deltaSub": "CHF · 3 écritures",
         "fines": "Amendes ouvertes",
         "finesValue": "35",
         "finesSub": "CHF · 4 personnes",
-        "ledger": "Écritures · compte de l’association",
+        "ledger": "Écritures · compte de l’organisation",
         "add": "+ Saisir une écriture",
         "row1Date": "02.08.",
         "row1Text": "Cotisations juillet",
@@ -636,7 +636,7 @@
     "demo": "Demander une démo"
   },
   "footer": {
-    "tagline": "Procès-verbaux, tâches et photos pour associations et organisations.",
+    "tagline": "Procès-verbaux, tâches et photos pour organisations.",
     "navLabel": "Pied de page",
     "product": "Produit",
     "features": "Fonctions",

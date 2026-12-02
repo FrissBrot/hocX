@@ -25,7 +25,7 @@
   "steps": {
     "profil": {
       "title": "Organisation",
-      "desc": "Name, logo, club language and canton."
+      "desc": "Name, logo, organisation language and canton."
     },
     "brand": {
       "title": "Appearance",
@@ -316,7 +316,7 @@
       "hitobitoConnected": "{count, plural, one {# person taken over from hitobito} other {# people taken over from hitobito}}"
     },
     "roles": {
-      "intro": "Roles decide who sees and may do what. The four default roles fit most clubs, you don't need to change anything here.",
+      "intro": "Roles decide who sees and may do what. The four default roles fit most organisations, you don't need to change anything here.",
       "colRole": "Role",
       "colFor": "For whom",
       "colMay": "May",

@@ -30,7 +30,7 @@
     "permission": "Non hai l’autorizzazione per questo contenuto.",
     "previewOnly": "Queste indicazioni sono consentite solo nell’anteprima.",
     "protocolRequired": "Questo tipo di documento richiede un verbale.",
-    "quotaExceeded": "La quota di archiviazione dell’associazione è esaurita - il file non è stato salvato.",
+    "quotaExceeded": "La quota di archiviazione dell’organizzazione è esaurita - il file non è stato salvato.",
     "scanFailed": "Impossibile controllare il file. Riprova più tardi.",
     "systemTemplate": "I modelli di sistema non possono essere modificati. Duplicalo prima.",
     "templateInUse": "Il modello è già stato usato per esportazioni. Archivialo invece di eliminarlo.",

@@ -35,8 +35,8 @@ Mit **Ctrl+K** (Mac: **⌘K**) oder der Lupe in der Kopfleiste öffnet sich die 
 sofort lostippen. Sie findet:
 
 - Menüs und Reiter, z. B. «Bussen» oder «Datenschutz»,
-- einzelne Einstellungen, z. B. «Vereinsname», «Löschfristen» oder «Tarif je Person». Ein Klick
-  springt direkt in den passenden Abschnitt,
+- einzelne Einstellungen, z. B. «Name der Organisation», «Löschfristen» oder «Tarif je Person».
+  Ein Klick springt direkt in den passenden Abschnitt,
 - Rollen, auch die Standardrollen über ihren Namen,
 - Elemente der Bibliothek und ihre Blöcke. Ein Klick öffnet sie im Editor,
 - Personen und Dateien.

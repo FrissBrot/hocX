@@ -1,13 +1,13 @@
 # Claude-Zugriff
 
 Mit dem Claude-Zugriff gibst du deinem **persönlichen Claude** (claude.ai oder die Claude-App)
-ausgewählte Vereinsdaten zum **Lesen** frei. Claude kann in hocX nichts ändern, nichts löschen
+ausgewählte Daten der Organisation zum **Lesen** frei. Claude kann in hocX nichts ändern, nichts löschen
 und sieht nie Finanzen, Bussen oder Entwürfe. Die Funktion ist ein eigenes Abo-Feature und
 standardmässig überall ausgeschaltet.
 
 !!! warning "Daten gehen an Anthropic (USA)"
     Was du freigibst, liest dein Claude-Konto bei Anthropic. hocX hat keinen Einfluss darauf, was
-    dort damit geschieht. Gib nur frei, was du für deine Vereinsarbeit brauchst.
+    dort damit geschieht. Gib nur frei, was du für deine Arbeit in der Organisation brauchst.
 
 ## Für Administratoren: freischalten
 
@@ -18,7 +18,7 @@ Einstellungen sammelt eine Leiste unten (*Speichern* / *Verwerfen*); Ausschalten
 
 | Einstellung | Bedeutung |
 |---|---|
-| Claude-Zugriff erlauben | Hauptschalter des Vereins. Beim Einschalten bestätigst du den Hinweis zur Datenweitergabe. |
+| Claude-Zugriff erlauben | Hauptschalter der Organisation. Beim Einschalten bestätigst du den Hinweis zur Datenweitergabe. |
 | Was Claude lesen darf | Obergrenze je Bereich: welche Bereiche Mitglieder überhaupt freigeben können: Protokolle, Fotos, Pendenzen, Termine, Dateien, Abgaben. Alles ist zuerst aus. |
 | Originale erlauben | Fotos in voller Auflösung, ohne Standort, Seriennummer und Besitzer. Mitglieder schalten es je Verbindung zusätzlich ein. |
 | Längste Laufzeit | Höchstens 365 Tage; neue Verbindungen laufen standardmässig 90 Tage. |
@@ -33,7 +33,7 @@ beendet eine Verbindung sofort. Jede Verbindung erscheint auch unter *Zugangslin
 
 Fotos können Kinder und Jugendliche zeigen. Erlaube Fotos nur, wenn die Einverständnisse
 geklärt sind, und empfiehl den Mitgliedern, einzelne Alben zu wählen. Abgaben enthalten
-Einreichungen von Personen ausserhalb des Vereins; Mitglieder können sie nur einzeln freigeben.
+Einreichungen von Personen ausserhalb der Organisation; Mitglieder können sie nur einzeln freigeben.
 
 Erreicht eine Verbindung ein **Tageslimit**, bekommen die Admins einmal pro Tag eine E-Mail
 (abschaltbar im Profil unter *Benachrichtigungen › Claude-Zugriff (Verwaltung)*). Meist steckt
@@ -44,7 +44,7 @@ eine grössere Auswertung dahinter; bei ungewöhnlich vielen Abrufen das Zugriff
 Unter *Mein Profil › Verbindungen*, Block *Claude* (noch ohne Verbindung: *Einrichten*):
 
 1. *Claude verbinden* wählen und der Verbindung einen Namen und eine Laufzeit geben.
-2. Bereiche wählen (nur, was der Verein erlaubt).
+2. Bereiche wählen (nur, was die Organisation erlaubt).
 3. Filter setzen:
     - **Protokolle:** immer nur abgeschlossene; Vorlagen und Zeitraum wählbar.
       *Personennamen ausblenden* ist standardmässig an. Strukturierte Namen (Anwesenheit,
@@ -64,7 +64,7 @@ Unter *Mein Profil › Verbindungen*, Block *Claude* (noch ohne Verbindung: *Ein
     - **Dateien:** Quelle, Tags, Zeitraum und/oder einzelne Dateien. Claude bekommt nur den Text der
       Dokumente, nie die Originaldatei; Protokoll-PDFs und Dateien aus Cloud-Importen sind nie dabei.
     - **Abgaben:** nur einzeln gewählte Abgaben (es gibt kein «alle»). Fotos verkleinert,
-      Dokumente als Text. Die Inhalte stammen oft von Personen ausserhalb des Vereins.
+      Dokumente als Text. Die Inhalte stammen oft von Personen ausserhalb der Organisation.
     - In allen Bereichen mit Texten ist *Personennamen ausblenden* standardmässig an.
 4. In der Zusammenfassung zeigt die Vorschau, *was Claude sehen würde*. Hinweis lesen,
    bestätigen, Anmeldung bestätigen.

@@ -225,13 +225,13 @@
     "finance": "Cassa e multe",
     "abgabebox": "Pagina di caricamento pubblica per le consegne dei partecipanti",
     "custom_domain": "Un dominio proprio al posto del dominio standard di hocX (configurato da hocX)",
-    "verify_domain": "Un dominio proprio per la verifica pubblica di autenticità (p. es. verify.club.ch)",
+    "verify_domain": "Un dominio proprio per la verifica pubblica di autenticità (p. es. verify.organizzazione.ch)",
     "task_packages": "Creare automaticamente le attività ricorrenti per ogni ciclo",
     "custom_roles": "Creare ruoli propri e adattare i diritti dei ruoli standard",
-    "photo_sharing": "Link di condivisione pubblici e album condivisi con club partner",
+    "photo_sharing": "Link di condivisione pubblici e album condivisi con organizzazioni partner",
     "document_designer": "Progettare modelli e blocchi di documenti propri nel Document Studio",
     "todo_fines": "Multe per attività completate in ritardo, secondo regole e tariffe",
-    "claude_access": "I membri possono collegare dati selezionati del club, in sola lettura, al proprio Claude"
+    "claude_access": "I membri possono collegare dati selezionati dell'organizzazione, in sola lettura, al proprio Claude"
   },
   "featureNotice": {
     "readOnly": "«{name}» non fa più parte del suo abbonamento. I dati esistenti restano visibili, le modifiche sono bloccate.",

@@ -203,7 +203,7 @@
   },
   "notes": {
     "title": "Note interne",
-    "hint": "Visibili solo agli admin della piattaforma, mai alla società. Non inserire password o credenziali.",
+    "hint": "Visibili solo agli admin della piattaforma, mai all'organizzazione. Non inserire password o credenziali.",
     "add": "Aggiungi nota",
     "edit": "Modifica nota",
     "delete": "Elimina",

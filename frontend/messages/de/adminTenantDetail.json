@@ -203,7 +203,7 @@
   },
   "notes": {
     "title": "Interne Notizen",
-    "hint": "Nur für Plattform-Admins sichtbar, nie für den Verein. Keine Passwörter oder Zugangsdaten eintragen.",
+    "hint": "Nur für Plattform-Admins sichtbar, nie für die Organisation. Keine Passwörter oder Zugangsdaten eintragen.",
     "add": "Notiz hinzufügen",
     "edit": "Notiz bearbeiten",
     "delete": "Löschen",

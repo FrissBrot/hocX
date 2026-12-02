@@ -354,7 +354,7 @@
     "emptyFiltered": "Nessuna voce per questi filtri",
     "live": "In diretta – le nuove voci compaiono automaticamente",
     "livePaused": "Diretta in pausa – solo sulla prima pagina",
-    "privacyHint": "Gli accessi riusciti restano visibili qui per 30 giorni, i tentativi falliti e le modifiche più a lungo. Chi apre questa cronologia vi compare a sua volta. Menziona questa registrazione nell'informativa sulla privacy della tua associazione."
+    "privacyHint": "Gli accessi riusciti restano visibili qui per 30 giorni, i tentativi falliti e le modifiche più a lungo. Chi apre questa cronologia vi compare a sua volta. Menziona questa registrazione nell'informativa sulla privacy della tua organizzazione."
   },
   "retention": {
     "rulesTitle": "Termini",
@@ -626,7 +626,7 @@
     "profileImageHelp": "Visualizzata nella barra laterale e nelle e-mail.",
     "domainHintNone": "Ancora nessun dominio proprio: hocX funziona all'indirizzo comune.",
     "domainHintManage": "Domini e autenticità",
-    "financeDescription": "Una valuta per tutti i conti e le multe dell'associazione."
+    "financeDescription": "Una valuta per tutti i conti e le multe dell'organizzazione."
   },
   "security": {
     "title": "Sicurezza e accessi",
@@ -702,7 +702,7 @@
       "critical": "Critico"
     },
     "loadFailed": "Impossibile caricare i dati.",
-    "privacyHint": "Per la sicurezza degli account, hocX salva per ogni accesso l’ora, il dispositivo approssimativo, uno pseudonimo della rete e – se configurato – il paese (determinato localmente con «IP to Country Lite» di DB-IP.com, CC BY 4.0), mai l’indirizzo IP; gli eventi vengono eliminati dopo 90 giorni. Le nuove password e quelle usate a ogni accesso vengono verificate in forma anonima rispetto alle fughe di dati note (senza dati personali; viene salvata solo l’ora della verifica): solo i primi 5 caratteri di un hash vengono inviati a «Have I Been Pwned». Menziona entrambi nell’informativa sulla privacy della tua associazione (interesse legittimo: sicurezza degli account)."
+    "privacyHint": "Per la sicurezza degli account, hocX salva per ogni accesso l’ora, il dispositivo approssimativo, uno pseudonimo della rete e – se configurato – il paese (determinato localmente con «IP to Country Lite» di DB-IP.com, CC BY 4.0), mai l’indirizzo IP; gli eventi vengono eliminati dopo 90 giorni. Le nuove password e quelle usate a ogni accesso vengono verificate in forma anonima rispetto alle fughe di dati note (senza dati personali; viene salvata solo l’ora della verifica): solo i primi 5 caratteri di un hash vengono inviati a «Have I Been Pwned». Menziona entrambi nell’informativa sulla privacy della tua organizzazione (interesse legittimo: sicurezza degli account)."
   },
   "searchSynonyms": {
     "eyebrow": "Ricerca",
@@ -1057,7 +1057,7 @@
       "keptToast": "{count, plural, one {# appuntamento modificato a mano è rimasto invariato.} other {# appuntamenti modificati a mano sono rimasti invariati.}}",
       "country": "Paese",
       "loading": "Caricamento …",
-      "suggested": "Proposto in base ai luoghi delle foto dell'associazione.",
+      "suggested": "Proposto in base ai luoghi delle foto dell'organizzazione.",
       "regions": "Cantoni / regioni",
       "regionsNone": "Solo festività nazionali",
       "regionsHelp": "Più scelte possibili. I giorni uguali vengono uniti, altrimenti la regione è indicata tra parentesi.",
@@ -1145,7 +1145,7 @@
         "server_error": "L'OpenHolidays API segnala un errore. hocX riproverà più tardi.",
         "sync_running": "È in corso una sincronizzazione. Attendi un momento.",
         "throttled": "Troppe richieste all'OpenHolidays API. Riprova più tardi.",
-        "too_many_connections": "Al massimo cinque connessioni festività per associazione.",
+        "too_many_connections": "Al massimo cinque connessioni festività per organizzazione.",
         "too_many_records": "Troppe voci per questa selezione.",
         "creator_no_permission": "La persona che ha configurato la connessione non ha più il permesso «Gestire le fonti esterne». «Sincronizza ora» rileva la connessione."
       }
@@ -1187,8 +1187,8 @@
         "token": "Chiave API",
         "tokenHelp": "Inserisci la chiave solo qui. hocX la salva cifrata e non la mostra mai più.",
         "consentLegend": "Consenso",
-        "consent": "Sono autorizzato/a a usare questi dati per la società in hocX.",
-        "consentHint": "La società rimane responsabile dei dati. hocX legge soltanto e non scrive mai in hitobito.",
+        "consent": "Sono autorizzato/a a usare questi dati per l'organizzazione in hocX.",
+        "consentHint": "L'organizzazione rimane responsabile dei dati. hocX legge soltanto e non scrive mai in hitobito.",
         "interval": "Sincronizzazione",
         "intervalHours": "ogni {hours} h",
         "intervalHelp": "In più, in qualsiasi momento con «Sincronizza ora».",
@@ -1334,7 +1334,7 @@
         "already_linked": "Questa persona è già collegata a qualcuno di hitobito.",
         "bad_request": "hitobito ha rifiutato la richiesta.",
         "bad_response": "hitobito ha risposto in modo inatteso.",
-        "consent_required": "Conferma di poter usare i dati per la società.",
+        "consent_required": "Conferma di poter usare i dati per l'organizzazione.",
         "creator_no_permission": "La persona che ha configurato il collegamento non può più gestire persone o fonti esterne. Inserisci una nuova chiave.",
         "creator_removed": "La persona che ha configurato il collegamento non esiste più. Inserisci una nuova chiave.",
         "dpa_required": "Accetta prima il contratto di elaborazione dei dati (Configurazione › Contratto & protezione dei dati). Poi i membri possono essere ripresi da hitobito.",
@@ -1366,7 +1366,7 @@
         "token_rejected": "hitobito ha rifiutato la chiave. Controlla che esista ancora e che abbia le aree «Persone» e «Gruppi».",
         "token_rejected_paused": "hitobito ha rifiutato la chiave. La sincronizzazione è in pausa finché non ne inserisci una nuova.",
         "token_required": "Inserisci prima una nuova chiave API.",
-        "too_many_connections": "Questa società ha già il numero massimo di collegamenti a hitobito.",
+        "too_many_connections": "Questa organizzazione ha già il numero massimo di collegamenti a hitobito.",
         "too_many_groups": "Questo livello ha troppi gruppi.",
         "too_many_people": "La chiave vede troppe persone (più di 2000). Creala nel tuo gruppo o nella tua sezione."
       },
@@ -1533,7 +1533,7 @@
     "loadFailed": "Non è stato possibile caricare l'impostazione."
   },
   "localeRegion": {
-    "languageLabel": "Lingua dell'associazione",
+    "languageLabel": "Lingua dell'organizzazione",
     "languageDefault": "Predefinita",
     "languageHelp": "Lingua per inviti ed e-mail alle persone che non hanno ancora mai aperto hocX e per i nuovi documenti. Ognuno può scegliere la propria lingua.",
     "regionLabel": "Cantone",

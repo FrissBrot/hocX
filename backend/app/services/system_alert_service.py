@@ -67,7 +67,7 @@ _CHECK_TITLES_DE = {
     "admin_passkeys": "Admin-Passkeys",
     "admin_without_passkey": "Admin-Konten ohne Passkey",
     "subprocessors": "Beigezogene Dienstleister",
-    "subprocessor_notice": "Beigezogene Dienstleister: Information der Vereine",
+    "subprocessor_notice": "Beigezogene Dienstleister: Information der Organisationen",
     "captcha_endpoint": "Captcha-Endpunkt",
     "security": "Sicherheitsereignisse",
     "auth_protection": "Anmeldeschutz",
@@ -110,7 +110,7 @@ _CHECK_PROBLEM_TITLES_DE = {
     "admin_passkeys": "Admin-Passkey gesperrt (Zähler zurückgelaufen, möglicher Klon)",
     "admin_without_passkey": "Aktives Admin-Konto ohne Passkey",
     "subprocessors": "Liste der beigezogenen Dienstleister ist leer",
-    "subprocessor_notice": "Beigezogene Dienstleister geändert, Vereine noch nicht informiert",
+    "subprocessor_notice": "Beigezogene Dienstleister geändert, Organisationen noch nicht informiert",
     "captcha_endpoint": "Captcha-Endpunkt nicht erreichbar",
     "security": "Auffällige Sicherheitsereignisse",
     "auth_protection": "Anmeldeschutz gestört oder Redis fast voll",
@@ -251,7 +251,7 @@ def _check_message(check) -> str:
         case "subprocessor_notice":
             return (
                 "Die Liste der beigezogenen Dienstleister wurde seit der letzten Information geändert - im Adminportal "
-                "unter Rechtliches «Vereine informieren» auslösen (RUNBOOK Abschnitt 29.2)."
+                "unter Rechtliches «Organisationen informieren» auslösen (RUNBOOK Abschnitt 29.2)."
             )
         case "subprocessors":
             return (

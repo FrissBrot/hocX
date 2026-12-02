@@ -4,13 +4,13 @@
   "newCycle": "+ Nuovo ciclo annuale",
   "newCycleEyebrow": "Nuovo ciclo annuale",
   "nameLabel": "Nome",
-  "namePlaceholder": "ad es. Anno scout",
+  "namePlaceholder": "ad es. Anno di attività",
   "nameHelp": "Nome di questo ciclo annuale.",
   "resetMonthLabel": "Data di riferimento: mese",
   "resetDayLabel": "Data di riferimento: giorno",
   "resetHelp": "La data di riferimento è l'ultimo giorno di un anno; il nuovo inizia il giorno dopo, ad es. 31 luglio → inizio 1 agosto.",
   "patternLabel": "Modello del nome",
-  "patternPlaceholder": "ad es. Anno scout [cy]/[cy_end]",
+  "patternPlaceholder": "ad es. Anno di attività [cy]/[cy_end]",
   "patternHelpCy": "= anno di inizio,",
   "patternHelpCyEnd": "= anno di fine. Senza modello: 2025/2026.",
   "patternHelpPreviewLabel": "Anteprima:",
@@ -37,7 +37,7 @@
       "description": "Dal 1° gennaio al 31 dicembre"
     },
     "scoutYear": {
-      "name": "Anno scout",
+      "name": "Anno scout (associazione giovanile)",
       "pattern": "Anno scout [cy]/[cy_end]",
       "description": "Dal 1° agosto al 31 luglio, dopo il campo estivo"
     },
@@ -47,8 +47,8 @@
       "description": "Dal 1° luglio al 30 giugno, stagione da agosto a giugno con pausa estiva"
     },
     "agmYear": {
-      "name": "Anno sociale",
-      "pattern": "Anno sociale [cy]/[cy_end]",
+      "name": "Esercizio",
+      "pattern": "Esercizio [cy]/[cy_end]",
       "description": "Da un'assemblea generale all'altra, data di riferimento a scelta"
     },
     "legend": "Modello",

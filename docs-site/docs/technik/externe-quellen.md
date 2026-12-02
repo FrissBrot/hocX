@@ -60,7 +60,7 @@ Andere Fehler (Netz, 5xx, 429 mit `Retry-After`): Backoff 5/15/60/180 Minuten, n
 Folge Status `error` (pausiert, Passwort bleibt). Hat die einrichtende Person das Recht verloren oder
 ist inaktiv, pausiert der Job vor jeder Anmeldung (`creator_no_permission`) und löscht das Passwort.
 
-Rate-Limit je Anmeldung bei eCamp: 5 pro 10 Minuten je Person, 20 pro Stunde je Verein. Ein Lauf je
+Rate-Limit je Anmeldung bei eCamp: 5 pro 10 Minuten je Person, 20 pro Stunde je Organisation. Ein Lauf je
 Verbindung gleichzeitig (Zeilensperre, sonst 409 `sync_running`).
 
 ## Sicherheit
@@ -189,7 +189,7 @@ Datenconnector zur [OpenHolidays API](https://openholidaysapi.org) (Lizenz **ODb
 | Endpunkte | `/Countries`, `/Languages`, `/Subdivisions?countryIsoCode=`, `/Groups?countryIsoCode=[&subdivisionCode=]`, `/PublicHolidays`, `/SchoolHolidays` (`countryIsoCode`, `validFrom`, `validTo` Pflicht; `languageIsoCode`, `subdivisionCode`, `groupCode` optional), `…ByDate`, `/Statistics/…` |
 | Zeitraum | höchstens **1095 Tage** je Anfrage (sonst 400 «The maximum date range is 1095 days»). hocX fragt je Kalenderjahr ab (3 Jahre × 2 Arten = 6 Anfragen je Abgleich) |
 | Überschneidung | geliefert wird alles, was den Zeitraum berührt (Weihnachtsferien 2025/26 in 2025 und 2026) – IDs werden zusammengefasst |
-| Sprachen | ohne `languageIsoCode` alle Sprachen in `name[]`/`comment[]` (Codes gross: DE, FR, IT, EN, teils RM); hocX wählt selbst (Vereinssprache → DE → EN) |
+| Sprachen | ohne `languageIsoCode` alle Sprachen in `name[]`/`comment[]` (Codes gross: DE, FR, IT, EN, teils RM); hocX wählt selbst (Sprache der Organisation → DE → EN) |
 | CH-Regionen | `CH-ZH` (Kanton) › `CH-ZH-ZH` (Bezirk) › `CH-ZH-ZH-ZH` (Gemeinde); `/Subdivisions?countryIsoCode=CH` ≈ 650 KB, ≈ 2000 Knoten (24 h im Prozess zwischengespeichert, flach an die Oberfläche) |
 | CH-Gruppen | 11 Schulgruppen in AI, AR, BE, GR, SO, ZH (`CH-ZH-VS` Volksschule, `-MS` Mittelschule, `-BS` Berufsfachschule, `CH-BE-EO` écoles obligatoires); Einträge ohne `groups` gelten für alle |
 | Typen | `Public`, `Optional`, `Bank`, `School`, `BackToSchool`, `EndOfLessons` (letztere zwei = Stichtage, nie importiert); `temporalScope` `FullDay`/`HalfDay` mit `comment` (z. B. «ab 12:00 Uhr»); `regionalScope` National/Regional/Local; `nationwide` |
@@ -245,7 +245,7 @@ Datenconnector zur [OpenHolidays API](https://openholidaysapi.org) (Lizenz **ODb
 - Fehler: Backoff 5/15/60/180 min, nach 6 Fehlschlägen `error` («Pausiert») + Mail
   `integration.paused` + Audit `integration.sync_paused`; «Jetzt abgleichen» setzt fort.
 - Job `holiday_sync` (job-worker, stündlich, Lock-ID 202600360, `/admin/jobs`). Keine eigene
-  Systemprüfung: die Job-Überwachung meldet Ausfälle, Pausen gehen per Mail an den Verein.
+  Systemprüfung: die Job-Überwachung meldet Ausfälle, Pausen gehen per Mail an die Organisation.
 
 ### Wirkung der Kategorie «Ferien & Feiertage»
 
@@ -337,13 +337,13 @@ Einrichtungs-Assistent): `/tenant-settings/external-sources?connect=hitobito` ö
 - **Token abgelehnt (401/403):** `pause_for_auth` (Token gelöscht, `needs_reauth`, Mail). Der Job prüft
   vor jedem Lauf, ob die einrichtende Person noch `integrations.manage` **und** `participants.manage`
   hat, sonst ebenso.
-- **Obergrenzen:** 2000 Personen je Verbindung, 3 Verbindungen je Verein, 40 Seiten je Abruf.
+- **Obergrenzen:** 2000 Personen je Verbindung, 3 Verbindungen je Organisation, 40 Seiten je Abruf.
 
 ### Rechte und Datenschutz
 
 - Alle hitobito-Routen: `integrations.manage` + `participants.manage`; E-Mails nur mit
   `participants.contacts`. «Jetzt abgleichen» und Trennen verlangen zusätzlich `participants.manage`.
-- Rate-Limits: Abrufe mit Token 30/10 min je Person, 120/h je Verein; «Jetzt abgleichen» 6/h je
+- Rate-Limits: Abrufe mit Token 30/10 min je Person, 120/h je Organisation; «Jetzt abgleichen» 6/h je
   Verbindung.
 - Token nie in Antworten, Logs, Audit, URLs. Audit nur Zähler (`integration.people_sync`,
   `integration.token_saved`, `integration.token_removed`, `integration.conflicts_resolved`).

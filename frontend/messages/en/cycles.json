@@ -4,13 +4,13 @@
   "newCycle": "+ New annual cycle",
   "newCycleEyebrow": "New annual cycle",
   "nameLabel": "Name",
-  "namePlaceholder": "e.g. Troop year",
+  "namePlaceholder": "e.g. Working year",
   "nameHelp": "Name of this annual cycle.",
   "resetMonthLabel": "Key date: month",
   "resetDayLabel": "Key date: day",
   "resetHelp": "The key date is the last day of a year; the new one starts the day after, e.g. 31 July → starts 1 August.",
   "patternLabel": "Name pattern",
-  "patternPlaceholder": "e.g. Troop year [cy]/[cy_end]",
+  "patternPlaceholder": "e.g. Working year [cy]/[cy_end]",
   "patternHelpCy": "= start year,",
   "patternHelpCyEnd": "= end year. Without a pattern: 2025/2026.",
   "patternHelpPreviewLabel": "Preview:",
@@ -37,7 +37,7 @@
       "description": "1 January to 31 December"
     },
     "scoutYear": {
-      "name": "Scout year",
+      "name": "Scout year (youth association)",
       "pattern": "Scout year [cy]/[cy_end]",
       "description": "1 August to 31 July, after the summer camp"
     },
@@ -47,8 +47,8 @@
       "description": "1 July to 30 June, season August to June with summer break"
     },
     "agmYear": {
-      "name": "Club year",
-      "pattern": "Club year [cy]/[cy_end]",
+      "name": "Financial year",
+      "pattern": "Financial year [cy]/[cy_end]",
       "description": "From one general meeting to the next, choose the key date"
     },
     "legend": "Template",

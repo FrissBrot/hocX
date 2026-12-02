@@ -70,7 +70,7 @@ describe("ProtocolFilterEditor", () => {
   it("explains the limits of name masking next to the switch", () => {
     render(<ProtocolFilterEditor value={defaultProtocolFilter()} onChange={vi.fn()} templates={[]} forceMask={false} />);
     const mask = screen.getByRole("switch", { name: /Personennamen ausblenden/ });
-    expect(mask).toHaveAccessibleDescription(/Maskiert werden nur bekannte Namen der Vereinspersonen\. Kontaktangaben \(E-Mail, Telefon, IBAN, AHV-Nummer\) werden ebenfalls ausgeblendet\./);
+    expect(mask).toHaveAccessibleDescription(/Maskiert werden nur bekannte Namen der Personen in der Organisation\. Kontaktangaben \(E-Mail, Telefon, IBAN, AHV-Nummer\) werden ebenfalls ausgeblendet\./);
   });
 
   it("takes typed dates as ISO values and warns about an inverted range", () => {

@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { buildXlsx } from "./xlsx-fixture";
 
-// Einrichtungs-Assistent (hocX 1.11, app/setup): Organisation mit Vereinssprache und Kanton, AVV,
+// Einrichtungs-Assistent (hocX 1.11, app/setup): Organisation mit Sprache der Organisation und Kanton, AVV,
 // Mitglieder aus einer zur Laufzeit erzeugten .xlsx mit Spaltenzuordnung, Überspringen, «Später
 // fortsetzen», Willkommen und Abschluss - per Tastatur. Mobil (390 px): «Link an meine E-Mail».
 //
@@ -34,9 +34,9 @@ for (const theme of THEMES) {
     const suffix = `${Date.now()}${theme}`;
     let notifyBefore: string | null = null;
     try {
-      // ── Organisation: Vereinssprache und Kanton im Profilformular ──
+      // ── Organisation: Sprache der Organisation und Kanton im Profilformular ──
       await openStep(page, "profil", "Organisation");
-      await expect(page.getByText("Vereinssprache", { exact: true }).first()).toBeVisible();
+      await expect(page.getByText("Sprache der Organisation", { exact: true }).first()).toBeVisible();
       await expect(page.getByText("Kanton", { exact: true }).first()).toBeVisible();
       const rail = page.getByRole("navigation", { name: "Schritte der Einrichtung" });
       await expect(rail.getByRole("button", { name: /Organisation/ })).toHaveAttribute("aria-current", "step");

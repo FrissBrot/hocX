@@ -300,8 +300,8 @@
       },
       "subprocessor_notice": {
         "title": "Beigezogene Dienstleister: Information",
-        "detail": "Vereine über den aktuellen Stand der Liste informiert",
-        "problem": "Liste der beigezogenen Dienstleister geändert, Vereine noch nicht informiert"
+        "detail": "Organisationen über den aktuellen Stand der Liste informiert",
+        "problem": "Liste der beigezogenen Dienstleister geändert, Organisationen noch nicht informiert"
       },
       "video_queue": {
         "title": "Video-Verarbeitung",
@@ -720,7 +720,7 @@
       },
       "camera_serial_backfill": {
         "title": "Kamera-Kürzel nachtragen",
-        "description": "Liest bei Fotos von vor 1.6 die Seriennummer der Kamera aus den Bilddaten und speichert nur ein verschlüsseltes Kürzel je Verein, damit gleiche Kameramodelle im Upload-Verlauf getrennt erscheinen. Mandantenweise in Teilen, setzt nach einem Abbruch fort."
+        "description": "Liest bei Fotos von vor 1.6 die Seriennummer der Kamera aus den Bilddaten und speichert nur ein verschlüsseltes Kürzel je Organisation, damit gleiche Kameramodelle im Upload-Verlauf getrennt erscheinen. Mandantenweise in Teilen, setzt nach einem Abbruch fort."
       },
       "geo_places_update": {
         "title": "Ortsdaten aktualisieren",
@@ -760,7 +760,7 @@
       },
       "storage_usage_sample": {
         "title": "Speichermessung",
-        "description": "Misst täglich den Speicher je Verein und Kategorie für Verlauf und Prognose (Abo & Nutzung, Speicher-Übersicht)."
+        "description": "Misst täglich den Speicher je Organisation und Kategorie für Verlauf und Prognose (Abo & Nutzung, Speicher-Übersicht)."
       },
       "inbox_maintenance": {
         "title": "Benachrichtigungen in der App aufräumen",
@@ -2603,13 +2603,13 @@
     },
     "announcement": {
       "action": "E-Mail an Admins",
-      "title": "Mitteilung an die Vereins-Admins",
-      "description": "{count, plural, one {# Mandant ausgewählt} other {# Mandanten ausgewählt}}. Empfänger sind die Konten, die die Einstellungen des Vereins verwalten; sie können Mitteilungen des Betreibers abschalten.",
+      "title": "Mitteilung an die Admins der Organisationen",
+      "description": "{count, plural, one {# Mandant ausgewählt} other {# Mandanten ausgewählt}}. Empfänger sind die Konten, die die Einstellungen der Organisation verwalten; sie können Mitteilungen des Betreibers abschalten.",
       "subject": "Betreff",
       "message": "Text",
       "messageHelp": "Reiner Text, höchstens 4000 Zeichen. Zeilenumbrüche bleiben erhalten.",
       "previewFailed": "Die Vorschau konnte nicht geladen werden.",
-      "recipients": "{count, plural, one {Geht an # Person} other {Geht an # Personen}} in {tenants, plural, one {# Verein} other {# Vereinen}}.",
+      "recipients": "{count, plural, one {Geht an # Person} other {Geht an # Personen}} in {tenants, plural, one {# Organisation} other {# Organisationen}}.",
       "tooManyPreview": "{count} Empfänger sind zu viele – höchstens {max} je Mitteilung. Bitte weniger Mandanten wählen.",
       "withoutRecipients": "Ohne Empfänger (keine Admins mit E-Mail): {names}",
       "sampleLabel": "So sieht die E-Mail aus",
@@ -2721,7 +2721,7 @@
       "preventive": "Massnahmen gegen Wiederholung",
       "evidence": "Belege",
       "evidenceHelp": "Verweise, z. B. Vorfall-Nr., geschütztes Backup, Ablageort der Log-Auszüge.",
-      "reportsHelp": "Für Vereinsdaten entscheidet die Organisation über die Meldung an die Behörde und an Betroffene; hier nur festhalten, was der Betreiber selbst meldet oder weiss.",
+      "reportsHelp": "Für die Daten einer Organisation entscheidet die Organisation über die Meldung an die Behörde und an Betroffene; hier nur festhalten, was der Betreiber selbst meldet oder weiss.",
       "authority": "Meldung an die Behörde",
       "authorityName": "Behörde",
       "authorityAt": "Gemeldet",
@@ -2836,12 +2836,12 @@
   },
   "storageUsage": {
     "title": "Speicher-Übersicht",
-    "description": "Verbraucht, vorhanden und an Vereine verkauft. Letzte Messung: {date}.",
-    "descriptionNoSample": "Verbraucht, vorhanden und an Vereine verkauft. Die tägliche Messung ist noch nicht gelaufen; Verlauf und Reichweite folgen.",
+    "description": "Verbraucht, vorhanden und an Organisationen verkauft. Letzte Messung: {date}.",
+    "descriptionNoSample": "Verbraucht, vorhanden und an Organisationen verkauft. Die tägliche Messung ist noch nicht gelaufen; Verlauf und Reichweite folgen.",
     "loadFailed": "Die Speicher-Übersicht konnte nicht geladen werden.",
     "kpiLabel": "Kennzahlen Speicher",
     "kpiUsed": "Verbraucht",
-    "kpiUsedHint": "Dateien aller Vereine · Datenbank {size}",
+    "kpiUsedHint": "Dateien aller Organisationen · Datenbank {size}",
     "kpiCapacity": "Kapazität",
     "capacityUsageBased": "nutzungsbasiert",
     "capacityExternalHint": "Externer S3-Speicher wird nach Nutzung abgerechnet.",
@@ -2868,17 +2868,17 @@
     "partsColumnSize": "Grösse",
     "namespace": "Objektspeicher «{name}»",
     "database": "Datenbank",
-    "tenantsTitle": "Vereine",
+    "tenantsTitle": "Organisationen",
     "filterAll": "Alle",
     "filterOver80": "Über 80 %",
-    "tenantsLoadFailed": "Die Vereine konnten nicht geladen werden.",
-    "columnTenant": "Verein",
+    "tenantsLoadFailed": "Die Organisationen konnten nicht geladen werden.",
+    "columnTenant": "Organisation",
     "columnQuota": "Kontingent",
     "columnUsed": "Verbrauch",
     "columnShare": "Anteil",
     "columnTrend": "Trend 30 Tage",
-    "empty": "Keine aktiven Vereine.",
-    "emptyOver80": "Kein Verein nutzt über 80 % seines Kontingents.",
+    "empty": "Keine aktiven Organisationen.",
+    "emptyOver80": "Keine Organisation nutzt über 80 % ihres Kontingents.",
     "noQuota": "ohne Kontingent",
     "share": "{value} %",
     "trend": "{sign, select, minus {−{size}} other {+{size}}}",
@@ -2888,7 +2888,7 @@
     "priceHelpExternal": "Preis des S3-Anbieters (z. B. Hetzner Object Storage). Leer = keine Kostenanzeige.",
     "priceHelpLocal": "Nur für externen S3-Speicher. Zurzeit läuft das lokale S3.",
     "factorLabel": "Hinweis ab verkauft × Kapazität",
-    "factorHelp": "Hinweis, wenn mehr als Kapazität × Faktor an Vereine verkauft ist (0.5 bis 20).",
+    "factorHelp": "Hinweis, wenn mehr als Kapazität × Faktor an Organisationen verkauft ist (0.5 bis 20).",
     "runwayLabel": "Hinweis bei Reichweite unter (Tage)",
     "runwayHelp": "7 bis 730 Tage.",
     "settingsSave": "Speichern",
@@ -2898,7 +2898,7 @@
     "hints": {
       "capacity_unknown": "Kapazität nicht konfiguriert: Garage meldet seine Plattengrösse nur intern. Trage den Wert als STORAGE_CAPACITY_BYTES ein, dann erscheinen Reichweite und Überbuchung.",
       "runway_short": "Bei diesem Tempo reicht der Speicher noch etwa {days} Tage (Hinweis unter {threshold} Tagen). Erweiterung planen.",
-      "oversold": "An Vereine verkauft ist {ratio}× die Kapazität (Hinweis ab {factor}×). Das ist erst ein Problem, wenn die Vereine ihr Kontingent tatsächlich nutzen.",
+      "oversold": "An Organisationen verkauft ist {ratio}× die Kapazität (Hinweis ab {factor}×). Das ist erst ein Problem, wenn die Organisationen ihr Kontingent tatsächlich nutzen.",
       "price_missing": "Externer S3-Speicher: Trage unten den Preis pro TB ein, damit die Kosten erscheinen."
     }
   }

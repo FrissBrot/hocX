@@ -45,7 +45,7 @@
     "source": {
       "derived": "aus euren Daten erkannt",
       "manual": "von Hand gesetzt",
-      "legacy": "bestehender Verein"
+      "legacy": "bestehende Organisation"
     },
     "setBy": "{name} · {date}",
     "setAt": "{date}",

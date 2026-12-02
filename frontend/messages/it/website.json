@@ -1,7 +1,7 @@
 {
   "meta": {
-    "title": "hocX – verbali, compiti e foto per associazioni e organizzazioni",
-    "description": "Tutti scrivono contemporaneamente e alla fine della seduta il PDF è pronto. Verbali, pendenze, cassa e foto per associazioni e organizzazioni in un unico posto."
+    "title": "hocX – verbali, compiti e foto per organizzazioni",
+    "description": "Tutti scrivono contemporaneamente e alla fine della seduta il PDF è pronto. Verbali, pendenze, cassa e foto per organizzazioni in un unico posto."
   },
   "brand": {
     "home": "hocX – alla pagina iniziale"
@@ -29,7 +29,7 @@
     "bulletServer": "Server nell’UE"
   },
   "mock": {
-    "url": "la-vostra-societa.hocx.ch/verbali",
+    "url": "la-vostra-organizzazione.hocx.ch/verbali",
     "title": "Seduta di comitato di agosto",
     "meta": "Me 12.08. · 19:00 · Sala riunioni",
     "stepPlanned": "Pianificata",
@@ -416,14 +416,14 @@
       "mock": {
         "balance": "Saldo",
         "balanceValue": "12'480",
-        "balanceSub": "CHF · conto dell’associazione",
+        "balanceSub": "CHF · conto dell’organizzazione",
         "delta": "Dall’ultima seduta",
         "deltaValue": "+ 1'920",
         "deltaSub": "CHF · 3 registrazioni",
         "fines": "Multe aperte",
         "finesValue": "35",
         "finesSub": "CHF · 4 persone",
-        "ledger": "Registrazioni · conto dell’associazione",
+        "ledger": "Registrazioni · conto dell’organizzazione",
         "add": "+ Registrare",
         "row1Date": "02.08.",
         "row1Text": "Quote luglio",
@@ -636,7 +636,7 @@
     "demo": "Richiedere una demo"
   },
   "footer": {
-    "tagline": "Verbali, compiti e foto per associazioni e organizzazioni.",
+    "tagline": "Verbali, compiti e foto per organizzazioni.",
     "navLabel": "Piè di pagina",
     "product": "Prodotto",
     "features": "Funzioni",

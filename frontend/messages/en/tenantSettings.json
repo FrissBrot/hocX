@@ -1057,7 +1057,7 @@
       "keptToast": "{count, plural, one {# manually changed event was left unchanged.} other {# manually changed events were left unchanged.}}",
       "country": "Country",
       "loading": "Loading …",
-      "suggested": "Suggested from the club's photo locations.",
+      "suggested": "Suggested from the organisation's photo locations.",
       "regions": "Cantons / regions",
       "regionsNone": "Nationwide holidays only",
       "regionsHelp": "Several possible. Identical days are merged, otherwise the region is shown in brackets.",
@@ -1145,7 +1145,7 @@
         "server_error": "The OpenHolidays API reports an error. hocX will try again later.",
         "sync_running": "A sync is running. Please wait a moment.",
         "throttled": "Too many requests to the OpenHolidays API. Please try again later.",
-        "too_many_connections": "At most five holiday connections per club.",
+        "too_many_connections": "At most five holiday connections per organisation.",
         "too_many_records": "Too many entries for this selection.",
         "creator_no_permission": "The person who set this up no longer has the «Manage external sources» permission. «Sync now» takes over the connection."
       }
@@ -1187,8 +1187,8 @@
         "token": "API key",
         "tokenHelp": "You only enter the key here. hocX stores it encrypted and never shows it again.",
         "consentLegend": "Consent",
-        "consent": "I am authorised to use this data for the club in hocX.",
-        "consentHint": "The club remains responsible for the data. hocX only reads and never writes back to hitobito.",
+        "consent": "I am authorised to use this data for the organisation in hocX.",
+        "consentHint": "The organisation remains responsible for the data. hocX only reads and never writes back to hitobito.",
         "interval": "Sync",
         "intervalHours": "every {hours} h",
         "intervalHelp": "You can also sync at any time with «Sync now».",
@@ -1334,7 +1334,7 @@
         "already_linked": "This person is already linked to someone from hitobito.",
         "bad_request": "hitobito rejected the request.",
         "bad_response": "hitobito gave an unexpected response.",
-        "consent_required": "Please confirm that you may use the data for the club.",
+        "consent_required": "Please confirm that you may use the data for the organisation.",
         "creator_no_permission": "The person who set up the connection is no longer allowed to manage people or external sources. Please enter a new key.",
         "creator_removed": "The person who set up the connection no longer exists. Please enter a new key.",
         "dpa_required": "Accept the data processing agreement first (Setup › Contract & privacy). After that, members can be taken over from hitobito.",
@@ -1366,7 +1366,7 @@
         "token_rejected": "hitobito rejected the key. Check that it still exists and has the «People» and «Groups» permissions.",
         "token_rejected_paused": "hitobito rejected the key. Sync is paused until you enter a new one.",
         "token_required": "Please enter a new API key first.",
-        "too_many_connections": "This club already has the maximum number of hitobito connections.",
+        "too_many_connections": "This organisation already has the maximum number of hitobito connections.",
         "too_many_groups": "This level has too many groups.",
         "too_many_people": "The key sees too many people (more than 2000). Create it in your group or unit."
       },
@@ -1533,7 +1533,7 @@
     "loadFailed": "The setting could not be loaded."
   },
   "localeRegion": {
-    "languageLabel": "Club language",
+    "languageLabel": "Organisation language",
     "languageDefault": "Default",
     "languageHelp": "Language for invitations and emails to people who have never opened hocX, and for new documents. Everyone can choose their own language.",
     "regionLabel": "Canton",

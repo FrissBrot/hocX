@@ -1,13 +1,13 @@
 # Jahreszyklus
 
-Ein **Jahreszyklus** teilt die Zeit eures Vereins in Jahre ein, zum Beispiel ins Scharjahr von
+Ein **Jahreszyklus** teilt die Zeit eurer Organisation in Jahre ein, zum Beispiel ins Scharjahr von
 August bis Juli. hocX nutzt ihn, um Termine, Protokolle und Abgaben sauber nach Jahren zu trennen:
 Protokolle werden pro Jahr nummeriert, Terminlisten zeigen das laufende Jahr, und Abgaben können
 auf Termine bestimmter Jahre beschränkt werden. Ein einzelnes Jahr eines Jahreszyklus heisst in
 Auswahlfeldern kurz **Zyklus** (z. B. «aktueller Zyklus», «vorheriger Zyklus»).
 
 Den Jahreszyklus verwaltest du unter **Sitzungsvorlagen → Jahreszyklus**. Dafür braucht es das
-Recht «Vorlagen verwalten» (Standardrolle: Admin). Neue Vereine legen ihn im
+Recht «Vorlagen verwalten» (Standardrolle: Admin). Neue Organisationen legen ihn im
 Einrichtungs-Assistenten an.
 
 ## Vorlagen {#vorlagen}
@@ -20,7 +20,7 @@ sich danach anpassen.
 | Kalenderjahr | 31. Dezember | 1. Januar – 31. Dezember | 2027 |
 | Scharjahr | 31. Juli | 1. August – 31. Juli (nach dem Sommerlager) | Scharjahr 2026/2027 |
 | Saison | 30. Juni | 1. Juli – 30. Juni | Saison 2026/2027 |
-| Vereinsjahr (GV-Jahr) | frei wählbar, Vorgabe 31. März | von GV zu GV | Vereinsjahr 2026/2027 |
+| Geschäftsjahr (GV-Jahr) | frei wählbar, Vorgabe 31. März | von GV zu GV | Geschäftsjahr 2026/2027 |
 | Eigener | frei | frei | frei |
 
 Zur **Saison**: Gespielt bzw. geübt wird meist von August bis Juni. Der Stichtag liegt trotzdem am
@@ -40,7 +40,7 @@ und verwendet ihn still.
 - Der Hauptzyklus lässt sich **nicht löschen**, solange es weitere Jahreszyklen gibt. Lege zuerst
   einen anderen als Hauptzyklus fest.
 
-Beim Update auf 1.11 hat hocX bestehenden Vereinen einen Hauptzyklus gegeben: bei einem einzigen
+Beim Update auf 1.11 hat hocX bestehenden Organisationen einen Hauptzyklus gegeben: bei einem einzigen
 Jahreszyklus diesen, bei mehreren den, den die meisten Protokollvorlagen nutzen (bei Gleichstand
 den ältesten).
 

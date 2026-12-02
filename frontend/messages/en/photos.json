@@ -220,7 +220,7 @@
     "descriptionWithVideos": "Images up to 100 MB, videos (MP4, MOV, M4V) up to 1 GB, ZIPs up to 10 GB, whole folders too. Large selections are split into several jobs automatically. Images are checked in the browser first and existing ones are not transferred again; everything is checked for viruses.",
     "statusVideo": "Video · ready",
     "largeVideoHint": "Large video: on a slow connection the upload takes a long time and may stop after an hour. Keep this window open until the upload has finished.",
-    "videoAudioHint": "Videos often contain sound – including other people's voices. Only upload videos that may be shown within the club.",
+    "videoAudioHint": "Videos often contain sound – including other people's voices. Only upload videos that may be shown within the organisation.",
     "uploadCountMedia": "{count, plural, one {Upload # file} other {Upload # files}}",
     "problems": {
       "tooManyFiles": "At most {max, number} files per selection. For larger collections, please use a ZIP.",
@@ -719,7 +719,7 @@
     "resultNoTimeUnchanged": "{count, plural, one {1 picture unchanged – no time.} other {# pictures unchanged – no time.}}",
     "resultDateOnly": "{count, plural, one {1 picture without a time moved by whole days only.} other {# pictures without a time moved by whole days only.}}",
     "resultInvalid": "{count, plural, one {1 image not changed: the result would be before 1826 or in the future.} other {# images not changed: the result would be before 1826 or in the future.}}",
-    "resultNotFound": "{count, plural, one {1 image not found or not editable (e.g. a partner club's photo).} other {# images not found or not editable (e.g. partner club photos).}}",
+    "resultNotFound": "{count, plural, one {1 image not found or not editable (e.g. a partner organisation's photo).} other {# images not found or not editable (e.g. partner organisation photos).}}",
     "error": "The capture date could not be changed.",
     "tooMany": "Please select at most {max, number} images.",
     "correctedKicker": "Capture date · corrected",

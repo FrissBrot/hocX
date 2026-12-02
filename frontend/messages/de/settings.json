@@ -50,7 +50,7 @@
         },
         "claude_access": {
           "label": "Claude-Zugriff (Verwaltung)",
-          "hint": "Wenn eine Verbindung zu Claude ein Tageslimit erreicht. Nur für Personen, die die Vereinseinstellungen verwalten."
+          "hint": "Wenn eine Verbindung zu Claude ein Tageslimit erreicht. Nur für Personen, die die Einstellungen der Organisation verwalten."
         },
         "platform_announcements": {
           "label": "Mitteilungen des Betreibers",
@@ -58,7 +58,7 @@
         },
         "setup_reminders": {
           "label": "Erinnerung an die Einrichtung",
-          "hint": "Wenn die Verwaltung deines Vereins dich daran erinnert, deine Einrichtung in hocX abzuschliessen (höchstens einmal pro Woche)."
+          "hint": "Wenn die Verwaltung deiner Organisation dich daran erinnert, deine Einrichtung in hocX abzuschliessen (höchstens einmal pro Woche)."
         },
         "account": {
           "label": "Konto und Sicherheit",
@@ -155,7 +155,7 @@
         "description": "Datenschutzhinweis, Statistiken, Sichtbarkeit und Aufbewahrung."
       },
       "publicLinks": {
-        "description": "Alle Wege, auf denen jemand ohne Anmeldung an Daten des Vereins kommt."
+        "description": "Alle Wege, auf denen jemand ohne Anmeldung an Daten der Organisation kommt."
       },
       "sharedLinks": {
         "description": "Geteilte Dateien, Alben und Dokumente mit öffentlichem Link."
@@ -176,7 +176,7 @@
         "description": "eCamp-Lager verbinden: Aktivitäten für die Fotos holen."
       },
       "claudeAccess": {
-        "description": "Mitglieder geben ihrem Claude ausgewählte Vereinsdaten zum Lesen frei: Freigabe, Grenzen und Verbindungen."
+        "description": "Mitglieder geben ihrem Claude ausgewählte Daten der Organisation zum Lesen frei: Freigabe, Grenzen und Verbindungen."
       },
       "setup": {
         "description": "Schritte für den Start: was erledigt ist, was noch offen ist, und dein Team."
@@ -251,7 +251,7 @@
         "title": "Login-E-Mail",
         "description": "Mit dieser Adresse meldest du dich an und bekommst Mitteilungen.",
         "help": "Eine neue Adresse gilt erst, wenn du den Link in der Mail an sie bestätigst.",
-        "mailOff": "Der Mailversand ist nicht eingerichtet. Wende dich für eine neue Adresse an deinen Verein.",
+        "mailOff": "Der Mailversand ist nicht eingerichtet. Wende dich für eine neue Adresse an deine Organisation.",
         "pending": "Ausstehend: {email} – bestätige den Link in der Mail an diese Adresse (gültig bis {expires}).",
         "pendingQueued": "Ausstehend: {email} – der Bestätigungslink wird gerade versendet.",
         "cancel": "Änderung abbrechen",

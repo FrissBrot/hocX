@@ -1,6 +1,6 @@
 # Übersicht für Organisationen
 
-hocX begleitet eine Organisation durch den kompletten Zyklus einer Sitzung und eines Vereinsjahres:
+hocX begleitet eine Organisation durch den kompletten Zyklus einer Sitzung und eines Arbeitsjahres:
 
 ```mermaid
 flowchart LR

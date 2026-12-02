@@ -720,7 +720,7 @@
       },
       "camera_serial_backfill": {
         "title": "Backfill camera keys",
-        "description": "Reads the camera serial number from the image data of photos uploaded before 1.6 and stores only an encrypted key per club, so identical camera models appear separately in the upload history. Works per tenant in batches and resumes after an interruption."
+        "description": "Reads the camera serial number from the image data of photos uploaded before 1.6 and stores only an encrypted key per organisation, so identical camera models appear separately in the upload history. Works per tenant in batches and resumes after an interruption."
       },
       "geo_places_update": {
         "title": "Update place data",
@@ -760,7 +760,7 @@
       },
       "storage_usage_sample": {
         "title": "Storage measurement",
-        "description": "Measures storage per club and category daily for history and forecast (subscription & usage, storage overview)."
+        "description": "Measures storage per organisation and category daily for history and forecast (subscription & usage, storage overview)."
       },
       "inbox_maintenance": {
         "title": "Clean up in-app notifications",
@@ -2836,12 +2836,12 @@
   },
   "storageUsage": {
     "title": "Storage overview",
-    "description": "Used, available and sold to clubs. Last measurement: {date}.",
-    "descriptionNoSample": "Used, available and sold to clubs. The daily measurement has not run yet; history and runway will follow.",
+    "description": "Used, available and sold to organisations. Last measurement: {date}.",
+    "descriptionNoSample": "Used, available and sold to organisations. The daily measurement has not run yet; history and runway will follow.",
     "loadFailed": "The storage overview could not be loaded.",
     "kpiLabel": "Storage figures",
     "kpiUsed": "Used",
-    "kpiUsedHint": "Files of all clubs · database {size}",
+    "kpiUsedHint": "Files of all organisations · database {size}",
     "kpiCapacity": "Capacity",
     "capacityUsageBased": "usage-based",
     "capacityExternalHint": "External S3 storage is billed by usage.",
@@ -2868,17 +2868,17 @@
     "partsColumnSize": "Size",
     "namespace": "Object storage “{name}”",
     "database": "Database",
-    "tenantsTitle": "Clubs",
+    "tenantsTitle": "Organisations",
     "filterAll": "All",
     "filterOver80": "Over 80 %",
-    "tenantsLoadFailed": "The clubs could not be loaded.",
-    "columnTenant": "Club",
+    "tenantsLoadFailed": "The organisations could not be loaded.",
+    "columnTenant": "Organisation",
     "columnQuota": "Quota",
     "columnUsed": "Usage",
     "columnShare": "Share",
     "columnTrend": "Trend 30 days",
-    "empty": "No active clubs.",
-    "emptyOver80": "No club uses more than 80 % of its quota.",
+    "empty": "No active organisations.",
+    "emptyOver80": "No organisation uses more than 80 % of its quota.",
     "noQuota": "no quota",
     "share": "{value} %",
     "trend": "{sign, select, minus {−{size}} other {+{size}}}",
@@ -2888,7 +2888,7 @@
     "priceHelpExternal": "Price of the S3 provider (e.g. Hetzner Object Storage). Empty = no cost display.",
     "priceHelpLocal": "Only for external S3 storage. The local S3 is currently in use.",
     "factorLabel": "Hint from sold × capacity",
-    "factorHelp": "Hint when more than capacity × factor has been sold to clubs (0.5 to 20).",
+    "factorHelp": "Hint when more than capacity × factor has been sold to organisations (0.5 to 20).",
     "runwayLabel": "Hint when runway is below (days)",
     "runwayHelp": "7 to 730 days.",
     "settingsSave": "Save",
@@ -2898,7 +2898,7 @@
     "hints": {
       "capacity_unknown": "Capacity not configured: Garage reports its disk size only internally. Enter the value as STORAGE_CAPACITY_BYTES to see runway and overselling.",
       "runway_short": "At this rate storage will last about {days} more days (hint below {threshold} days). Plan an expansion.",
-      "oversold": "{ratio}× the capacity has been sold to clubs (hint from {factor}×). This only becomes a problem once clubs actually use their quota.",
+      "oversold": "{ratio}× the capacity has been sold to organisations (hint from {factor}×). This only becomes a problem once organisations actually use their quota.",
       "price_missing": "External S3 storage: enter the price per TB below to see the costs."
     }
   }

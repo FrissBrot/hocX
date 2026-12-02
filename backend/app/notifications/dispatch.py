@@ -78,7 +78,7 @@ def tenant_brand(db: Session, tenant_id: int) -> Brand:
             data = get_object_store().get_bytes(MAIN, tenant.profile_image_path)
             logo = data if len(data) <= LOGO_MAX_BYTES else None
         except Exception:  # noqa: BLE001 - Logo ist Zierde, die Mail geht ohne raus
-            _logger.warning("Vereinslogo für Mail nicht lesbar (Mandant %s)", tenant_id)
+            _logger.warning("Logo der Organisation für Mail nicht lesbar (Mandant %s)", tenant_id)
     return Brand(tenant.name or "hocX", logo)
 
 

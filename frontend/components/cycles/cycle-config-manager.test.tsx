@@ -63,7 +63,7 @@ describe("Seite Jahreszyklus", () => {
       expect.stringContaining("Kalenderjahr"),
       expect.stringContaining("Scharjahr"),
       expect.stringContaining("Saison"),
-      expect.stringContaining("Vereinsjahr"),
+      expect.stringContaining("Geschäftsjahr"),
       expect.stringContaining("Eigener"),
     ]);
     // Native Radio-Gruppe: ein gemeinsamer Name, genau eine Option gewählt
@@ -85,16 +85,16 @@ describe("Seite Jahreszyklus", () => {
     render(<CycleConfigManager initialConfigs={[cfg("a", "Scharjahr", true)]} />);
     fireEvent.click(screen.getByRole("button", { name: /Neuer Jahreszyklus/ }));
     expect(screen.queryByLabelText("Stichtag: Tag")).toBeNull();
-    fireEvent.click(screen.getByRole("radio", { name: /Vereinsjahr/ }));
+    fireEvent.click(screen.getByRole("radio", { name: /Geschäftsjahr/ }));
     fireEvent.change(screen.getByLabelText("Stichtag: Monat"), { target: { value: "4" } });
     fireEvent.change(screen.getByLabelText("Stichtag: Tag"), { target: { value: "30" } });
     fireEvent.click(screen.getByRole("checkbox", { name: /Als Hauptzyklus festlegen/ }));
-    api.mockResolvedValueOnce(cfg("n", "Vereinsjahr", true, 4, 30));
+    api.mockResolvedValueOnce(cfg("n", "Geschäftsjahr", true, 4, 30));
     fireEvent.click(screen.getByRole("button", { name: "Jahreszyklus erstellen" }));
     await waitFor(() => expect(api).toHaveBeenCalled());
     expect(JSON.parse(api.mock.calls[0][1].body)).toMatchObject({ reset_month: 4, reset_day: 30, is_primary: true });
     // Der bisherige Hauptzyklus verliert die Markierung
-    await waitFor(() => expect(document.querySelectorAll(".responsibility-card")[0].textContent).toContain("Vereinsjahr"));
+    await waitFor(() => expect(document.querySelectorAll(".responsibility-card")[0].textContent).toContain("Geschäftsjahr"));
     expect(screen.getAllByText("Hauptzyklus")).toHaveLength(1);
   });
 

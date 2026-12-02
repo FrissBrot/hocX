@@ -1,13 +1,13 @@
 # Dateien importieren
 
-Mit dem Datei-Import übernimmt ein Verein eine bestehende Ablage in einem Durchgang nach hocX -
-zum Beispiel den Vereinsordner aus OneDrive, Google Drive oder Dropbox. Zu finden unter
+Mit dem Datei-Import übernimmt eine Organisation eine bestehende Ablage in einem Durchgang nach hocX -
+zum Beispiel den Ordner der Organisation aus OneDrive, Google Drive oder Dropbox. Zu finden unter
 **Dateien › Importieren**.
 
 !!! info "Wer darf importieren?"
     Die Berechtigung **Dateien importieren** hat standardmässig nur die Rolle *Administrator*. Sie lässt
     sich unter *Rollen* auch eigenen Rollen geben. Für Bilder braucht es zusätzlich «Dateien & Fotos
-    verwalten». Es läuft immer nur ein Import pro Verein gleichzeitig.
+    verwalten». Es läuft immer nur ein Import pro Organisation gleichzeitig.
 
 ## Aufbau des Assistenten
 
@@ -62,7 +62,7 @@ zum Beispiel den Vereinsordner aus OneDrive, Google Drive oder Dropbox. Zu finde
 **«Freigabe durch die IT nötig»:** Viele Firmen- und Schulkonten erlauben neue Apps erst, wenn ein
 Administrator der Organisation zustimmt. Unter **Firmen- oder Schulkonto? Hilfe zur Freigabe durch
 die IT** (beim Verbinden) steht die Anleitung: Domain der
-Organisation (z. B. `verein.onmicrosoft.com`) eingeben, den **Freigabe-Link** kopieren und der IT
+Organisation (z. B. `organisation.onmicrosoft.com`) eingeben, den **Freigabe-Link** kopieren und der IT
 schicken. Nach der Freigabe erneut anmelden. Private Konten sind nicht betroffen.
 
 **Neu anmelden:** Verlangt Microsoft mitten im Import eine neue Anmeldung (z. B. nach einem
@@ -139,7 +139,7 @@ bereitstellen. hocX meldet sich dort mit **Benutzername und App-Passwort** an.
    - **Infomaniak kDrive:** nur Benutzername (die E-Mail-Adresse des Infomaniak-Kontos) und
      App-Passwort. Wer mehrere kDrives hat, gibt zusätzlich die **kDrive-ID** an (die Zahl in der
      Adresse, wenn kDrive im Browser offen ist).
-   - **Nextcloud:** zusätzlich die **Serveradresse** des Vereins, z. B. `cloud.verein.ch` (ohne
+   - **Nextcloud:** zusätzlich die **Serveradresse** der Organisation, z. B. `cloud.organisation.ch` (ohne
      `https://`). Den Pfad ergänzt hocX selbst.
    - **Andere Adresse** (z. B. SwissDisk): die vollständige WebDAV-Adresse mit `https://`,
      wie sie der Anbieter angibt.
@@ -215,9 +215,9 @@ passen) und eine Aktion.
 | Album nach Ordnernamen | Nur Bilder, nur mit eingeschalteter Option: ein Album je Ordner (direkter oder oberster Ordner). |
 
 **Alben sind standardmässig aus.** Ohne die Option kommen Bilder einfach in die Galerie; sie lassen
-sich später über die Mehrfachauswahl einem Album zuordnen. Gibt es im Verein schon ein Album mit
+sich später über die Mehrfachauswahl einem Album zuordnen. Gibt es in der Organisation schon ein Album mit
 genau diesem Namen, wird es ergänzt statt ein zweites anzulegen (bei mehreren gleichnamigen das
-älteste; der Bericht nennt das). Alben anderer Vereine (geteilte Alben) werden nie verändert.
+älteste; der Bericht nennt das). Alben anderer Organisationen (geteilte Alben) werden nie verändert.
 
 **Aufnahmedatum:** Es gilt immer das Datum aus der Datei (EXIF). Fehlt es, übernimmt hocX bei Google
 Takeout das Datum aus der Metadaten-Datei (`photoTakenTime`), sonst das Datum einer Datumsregel. Beide
@@ -232,7 +232,7 @@ Ordnerstruktur bleibt über Tags und Alben erhalten.
 ## Vorschau, Start, Bericht
 
 Die Vorschau fasst zuerst zusammen, wie viele Dateien importiert, übersprungen oder als Konflikt
-markiert werden und wie viel Speicher des Vereins der Import braucht. Darunter zeigt sie für jede
+markiert werden und wie viel Speicher der Organisation der Import braucht. Darunter zeigt sie für jede
 Datei, ob sie importiert wird, mit welchen Tags, welchem Datum und in welchen Alben, und welche
 Regeln getroffen haben. Reicht das Speicherkontingent nicht, lässt sich der Import nicht starten.
 

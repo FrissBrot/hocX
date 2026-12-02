@@ -50,7 +50,7 @@
         },
         "claude_access": {
           "label": "Accesso Claude (amministrazione)",
-          "hint": "Quando una connessione a Claude raggiunge un limite giornaliero. Solo per le persone che gestiscono le impostazioni dell’associazione."
+          "hint": "Quando una connessione a Claude raggiunge un limite giornaliero. Solo per le persone che gestiscono le impostazioni dell’organizzazione."
         },
         "platform_announcements": {
           "label": "Comunicazioni del gestore",
@@ -58,7 +58,7 @@
         },
         "setup_reminders": {
           "label": "Promemoria della configurazione",
-          "hint": "Quando l'amministrazione della tua associazione ti ricorda di completare la configurazione in hocX (al massimo una volta alla settimana)."
+          "hint": "Quando l'amministrazione della tua organizzazione ti ricorda di completare la configurazione in hocX (al massimo una volta alla settimana)."
         },
         "account": {
           "label": "Account e sicurezza",
@@ -155,7 +155,7 @@
         "description": "Informativa sulla privacy, statistiche, visibilità e conservazione."
       },
       "publicLinks": {
-        "description": "Tutti i modi per accedere ai dati dell'associazione senza login."
+        "description": "Tutti i modi per accedere ai dati dell'organizzazione senza login."
       },
       "sharedLinks": {
         "description": "File, album e documenti condivisi con un link pubblico."

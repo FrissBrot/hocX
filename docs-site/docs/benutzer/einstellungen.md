@@ -132,8 +132,8 @@ Auftrag). Der Abschnitt erscheint mit Inhalt, sobald der Betreiber eine Version 
 
 ## Suche & Synonyme {#suche}
 
-Unter **Suche & Synonyme** ergänzt ihr den eingebauten Synonym-Grundstock um eigene Begriffe des
-Vereins: je Zeile eine Gruppe gleichbedeutender Wörter (z. B. «Grümpi», «Grümpelturnier»), ein
+Unter **Suche & Synonyme** ergänzt ihr den eingebauten Synonym-Grundstock um eigene Begriffe der
+Organisation: je Zeile eine Gruppe gleichbedeutender Wörter (z. B. «Grümpi», «Grümpelturnier»), ein
 Eintrag ist ein Wort. Die Suche in Fotos und Ablage findet dann mit jedem Wort der Gruppe auch die
 anderen. Die Liste gilt nur für eure Organisation; ändern braucht die Berechtigung
 «Einstellungen verwalten».

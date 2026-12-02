@@ -94,7 +94,7 @@
       "level1": "Envoyer un rappel de paiement ?",
       "level2": "Envoyer le 2e rappel ?",
       "level3": "Envoyer le dernier rappel ?",
-      "confirm": "{tenant} : {amount} ouverts. {count, plural, one {# admin de la société reçoit} other {# admins de la société reçoivent}} le niveau de rappel {level} par e-mail.",
+      "confirm": "{tenant} : {amount} ouverts. {count, plural, one {# admin de l'organisation reçoit} other {# admins de l'organisation reçoivent}} le niveau de rappel {level} par e-mail.",
       "send": "Envoyer le rappel",
       "sent": "{count, plural, one {Rappel planifié pour # personne.} other {Rappel planifié pour # personnes.}}",
       "badge": "Niveau de rappel {level}",
@@ -102,7 +102,7 @@
         "not_overdue": "Seules les créances ouvertes et échues peuvent faire l'objet d'un rappel.",
         "max_level": "Le dernier niveau de rappel est déjà atteint.",
         "too_soon": "Le dernier rappel date de moins de 7 jours.",
-        "no_recipients": "La société n'a pas d'admin avec e-mail.",
+        "no_recipients": "L'organisation n'a pas d'admin avec e-mail.",
         "tenant_gone": "Le mandant n'existe plus."
       }
     }

@@ -50,10 +50,10 @@
             "it": "Claude conosce anche attività, eventi, file e consegne"
           },
           "text": {
-            "de": "Neben Protokollen und Fotos kann Claude auf Wunsch auch Pendenzen, Termine, den Text von Dateien und ausgewählte Abgaben lesen – nur lesend, nur was der Verein freigibt und jedes Mitglied für seine Verbindung wählt, auf Wunsch mit verdeckten Namen. Mit verdeckten Namen blendet hocX auch E-Mail-Adressen, Telefonnummern, IBAN und AHV-Nummern aus.",
-            "en": "Besides minutes and photos, Claude can also read tasks, events, the text of files and selected submissions if you wish – read-only, only what the club allows and each member chooses for their connection, with names hidden if desired. With hidden names, hocX also hides email addresses, phone numbers, IBANs and AHV numbers.",
-            "fr": "En plus des procès-verbaux et des photos, Claude peut aussi lire, si vous le souhaitez, les tâches, les événements, le texte des fichiers et des dépôts choisis – en lecture seule, uniquement ce que l’association autorise et ce que chaque membre choisit pour sa connexion, avec noms masqués si souhaité. E-mails, téléphones, IBAN et numéros AVS sont alors masqués aussi.",
-            "it": "Oltre a verbali e foto, Claude può leggere su richiesta anche attività, eventi, il testo dei file e consegne selezionate – solo in lettura, solo ciò che l’associazione consente e ogni membro sceglie per la propria connessione, con nomi mascherati se lo si desidera. Con i nomi nascosti, hocX nasconde anche indirizzi e-mail, numeri di telefono, IBAN e numeri AVS."
+            "de": "Neben Protokollen und Fotos kann Claude auf Wunsch auch Pendenzen, Termine, den Text von Dateien und ausgewählte Abgaben lesen – nur lesend, nur was die Organisation freigibt und jedes Mitglied für seine Verbindung wählt, auf Wunsch mit verdeckten Namen. Mit verdeckten Namen blendet hocX auch E-Mail-Adressen, Telefonnummern, IBAN und AHV-Nummern aus.",
+            "en": "Besides minutes and photos, Claude can also read tasks, events, the text of files and selected submissions if you wish – read-only, only what the organisation allows and each member chooses for their connection, with names hidden if desired. With hidden names, hocX also hides email addresses, phone numbers, IBANs and AHV numbers.",
+            "fr": "En plus des procès-verbaux et des photos, Claude peut aussi lire, si vous le souhaitez, les tâches, les événements, le texte des fichiers et des dépôts choisis – en lecture seule, uniquement ce que l’organisation autorise et ce que chaque membre choisit pour sa connexion, avec noms masqués si souhaité. E-mails, téléphones, IBAN et numéros AVS sont alors masqués aussi.",
+            "it": "Oltre a verbali e foto, Claude può leggere su richiesta anche attività, eventi, il testo dei file e consegne selezionate – solo in lettura, solo ciò che l’organizzazione consente e ogni membro sceglie per la propria connessione, con nomi mascherati se lo si desidera. Con i nomi nascosti, hocX nasconde anche indirizzi e-mail, numeri di telefono, IBAN e numeri AVS."
           }
         },
         {
@@ -80,10 +80,10 @@
             "it": "Indirizzi di accesso con conferma"
           },
           "text": {
-            "de": "Eine neue oder geänderte Login-Adresse gilt erst, wenn die Person sie per Link bestätigt hat. So lässt sich nicht mehr erkennen, ob eine Adresse bei einem anderen Verein ein Konto hat. Die eigene Login-Adresse ändern Sie neu selbst im Profil.",
-            "en": "A new or changed login address only takes effect once the person has confirmed it via a link. This way nobody can tell any more whether an address has an account with another club. You can now change your own login address yourself in your profile.",
-            "fr": "Une adresse de connexion nouvelle ou modifiée ne s’applique qu’une fois confirmée par la personne via un lien. Ainsi, on ne peut plus savoir si une adresse a un compte auprès d’une autre association. Vous modifiez désormais vous-même votre adresse de connexion dans votre profil.",
-            "it": "Un indirizzo di accesso nuovo o modificato vale solo dopo che la persona lo ha confermato tramite un link. Così non si può più capire se un indirizzo ha un account presso un’altra associazione. Il proprio indirizzo di accesso ora si modifica da soli nel profilo."
+            "de": "Eine neue oder geänderte Login-Adresse gilt erst, wenn die Person sie per Link bestätigt hat. So lässt sich nicht mehr erkennen, ob eine Adresse bei einer anderen Organisation ein Konto hat. Die eigene Login-Adresse ändern Sie neu selbst im Profil.",
+            "en": "A new or changed login address only takes effect once the person has confirmed it via a link. This way nobody can tell any more whether an address has an account with another organisation. You can now change your own login address yourself in your profile.",
+            "fr": "Une adresse de connexion nouvelle ou modifiée ne s’applique qu’une fois confirmée par la personne via un lien. Ainsi, on ne peut plus savoir si une adresse a un compte auprès d’une autre organisation. Vous modifiez désormais vous-même votre adresse de connexion dans votre profil.",
+            "it": "Un indirizzo di accesso nuovo o modificato vale solo dopo che la persona lo ha confermato tramite un link. Così non si può più capire se un indirizzo ha un account presso un’altra organizzazione. Il proprio indirizzo di accesso ora si modifica da soli nel profilo."
           }
         },
         {
@@ -155,10 +155,10 @@
             "it": "Avviso per un nuovo contratto di trattamento dei dati"
           },
           "text": {
-            "de": "Gibt es eine neue Version des Auftragsbearbeitungsvertrags, erfahren es die Verantwortlichen Ihres Vereins per E-Mail und beim Öffnen von hocX, mit einer kurzen Übersicht, was neu ist. Bis zur Annahme gilt die bisherige Fassung weiter.",
-            "en": "When there is a new version of the data processing agreement, the people in charge of your club learn about it by email and when opening hocX, with a short summary of what is new. The previous version remains in force until it is accepted.",
-            "fr": "Lorsqu’une nouvelle version du contrat de sous-traitance paraît, les responsables de votre association en sont informés par e-mail et à l’ouverture de hocX, avec un bref aperçu des nouveautés. Jusqu’à l’acceptation, la version précédente reste valable.",
-            "it": "Quando esce una nuova versione del contratto di trattamento dei dati, i responsabili della vostra associazione lo vengono a sapere via e-mail e all’apertura di hocX, con una breve sintesi delle novità. Fino all’accettazione resta valida la versione precedente."
+            "de": "Gibt es eine neue Version des Auftragsbearbeitungsvertrags, erfahren es die Verantwortlichen Ihrer Organisation per E-Mail und beim Öffnen von hocX, mit einer kurzen Übersicht, was neu ist. Bis zur Annahme gilt die bisherige Fassung weiter.",
+            "en": "When there is a new version of the data processing agreement, the people in charge of your organisation learn about it by email and when opening hocX, with a short summary of what is new. The previous version remains in force until it is accepted.",
+            "fr": "Lorsqu’une nouvelle version du contrat de sous-traitance paraît, les responsables de votre organisation en sont informés par e-mail et à l’ouverture de hocX, avec un bref aperçu des nouveautés. Jusqu’à l’acceptation, la version précédente reste valable.",
+            "it": "Quando esce una nuova versione del contratto di trattamento dei dati, i responsabili della vostra organizzazione lo vengono a sapere via e-mail e all’apertura di hocX, con una breve sintesi delle novità. Fino all’accettazione resta valida la versione precedente."
           }
         },
         {
@@ -170,10 +170,10 @@
             "it": "Assistenza più rapida dal servizio"
           },
           "text": {
-            "de": "Im Hintergrund hat der Betrieb neue Werkzeuge erhalten, um Fehler, Domains und Zertifikate im Blick zu behalten, Datenschutzvorfälle lückenlos zu dokumentieren und Vereinen schneller zu helfen.",
-            "en": "Behind the scenes, operations got new tools to keep an eye on errors, domains and certificates, to document data protection incidents completely and to help clubs faster.",
-            "fr": "En coulisses, l’exploitation dispose de nouveaux outils pour surveiller les erreurs, les domaines et les certificats, documenter intégralement les incidents de protection des données et aider plus vite les associations.",
-            "it": "Dietro le quinte, il servizio ha nuovi strumenti per tenere d’occhio errori, domini e certificati, documentare in modo completo gli incidenti di protezione dei dati e aiutare più rapidamente le associazioni."
+            "de": "Im Hintergrund hat der Betrieb neue Werkzeuge erhalten, um Fehler, Domains und Zertifikate im Blick zu behalten, Datenschutzvorfälle lückenlos zu dokumentieren und Organisationen schneller zu helfen.",
+            "en": "Behind the scenes, operations got new tools to keep an eye on errors, domains and certificates, to document data protection incidents completely and to help organisations faster.",
+            "fr": "En coulisses, l’exploitation dispose de nouveaux outils pour surveiller les erreurs, les domaines et les certificats, documenter intégralement les incidents de protection des données et aider plus vite les organisations.",
+            "it": "Dietro le quinte, il servizio ha nuovi strumenti per tenere d’occhio errori, domini e certificati, documentare in modo completo gli incidenti di protezione dei dati e aiutare più rapidamente le organizzazioni."
           }
         }
       ]
@@ -293,7 +293,7 @@
         {
           "feature": "claude_access",
           "title": {
-            "de": "Vereinsdaten mit Claude nutzen",
+            "de": "Daten der Organisation mit Claude nutzen",
             "en": "Use organisation data with Claude",
             "fr": "Utiliser les données de l’organisation avec Claude",
             "it": "Usare i dati dell’organizzazione con Claude"

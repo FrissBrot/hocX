@@ -30,7 +30,7 @@
     "permission": "Vous n’avez pas l’autorisation pour ce contenu.",
     "previewOnly": "Ces indications ne sont autorisées que dans l’aperçu.",
     "protocolRequired": "Ce type de document nécessite un procès-verbal.",
-    "quotaExceeded": "Le quota de stockage de l’association est atteint - le fichier n’a pas été enregistré.",
+    "quotaExceeded": "Le quota de stockage de l’organisation est atteint - le fichier n’a pas été enregistré.",
     "scanFailed": "Le fichier n’a pas pu être analysé. Veuillez réessayer plus tard.",
     "systemTemplate": "Les modèles système ne peuvent pas être modifiés. Veuillez d’abord le dupliquer.",
     "templateInUse": "Le modèle a déjà été utilisé pour des exports. Veuillez l’archiver au lieu de le supprimer.",

@@ -19,6 +19,18 @@ if [ -n "$KBD_FILES" ]; then
   (cd "$REPO_ROOT" && python3 scripts/check-keyboard-a11y.py $KBD_FILES)
 fi
 
+# Begriffe (i18n/terminology.json, Nutzer-Entscheid 1.11): gestagte sichtbare Texte sagen
+# «Organisation», nicht «Verein» - Übersetzungen, Mails, Dokumenttexte, Website, Benutzerdoku.
+TERM_FILES="$(git diff --cached --name-only --diff-filter=ACMR | grep -E '^(frontend/messages/|abgabebox-frontend/messages/|backend/app/notifications/|backend/app/documents/i18n/|website/content/|docs-site/docs/)' || true)"
+if [ -n "$TERM_FILES" ] || git diff --cached --name-only | grep -qE '^i18n/terminology\.json$'; then
+  if git diff --cached --name-only | grep -qE '^i18n/terminology\.json$'; then
+    python3 "$REPO_ROOT/scripts/check-terminology.py"
+  else
+    # shellcheck disable=SC2086 # Pfade im Repo enthalten keine Leerzeichen
+    (cd "$REPO_ROOT" && python3 scripts/check-terminology.py $TERM_FILES)
+  fi
+fi
+
 # RBAC: Katalog vollstaendig (Uebersetzungen, Migration, Verwendung) und Rechte-Uebersicht
 # permissions/route-map.json aktuell, sobald Routen, Berechtigungen oder der Katalog gestagt sind.
 if git diff --cached --name-only | grep -qE '^(backend/app/api/routes/|backend/app/documents/permissions\.py|backend/app/main\.py|backend/tests/test_route_permission_inventory\.py|permissions/|backend/alembic/versions/|frontend/messages/[^/]+/roles\.json)'; then

@@ -11,7 +11,7 @@
     "protocols": "Verbali conclusi come testo, senza multe né finanze. Mai le bozze.",
     "photos": "Foto ridotte (1024 px) e senza luogo, fotocamera e numero di serie.",
     "files": "Testo dei documenti (PDF, Word …), mai il file originale. Mai importazioni cloud.",
-    "submissions": "Consegne della casella di consegna scelte singolarmente. I contenuti provengono spesso da persone esterne all’associazione.",
+    "submissions": "Consegne della casella di consegna scelte singolarmente. I contenuti provengono spesso da persone esterne all’organizzazione.",
     "todos": "Compiti senza multe; mai compiti provenienti da bozze di verbali.",
     "events": "Appuntamenti con ora, luogo e descrizione, senza elenchi di persone."
   },
@@ -64,7 +64,7 @@
     "allEvents": "Tutti gli appuntamenti",
     "allFiles": "Tutti i documenti delle fonti"
   },
-  "maskingLimits": "Vengono mascherati solo i nomi noti delle persone del club. Anche i recapiti (e-mail, telefono, IBAN, numero AVS) vengono nascosti. Soprannomi, abbreviazioni, nomi di terzi e recapiti scritti in modo insolito restano visibili.",
+  "maskingLimits": "Vengono mascherati solo i nomi noti delle persone dell'organizzazione. Anche i recapiti (e-mail, telefono, IBAN, numero AVS) vengono nascosti. Soprannomi, abbreviazioni, nomi di terzi e recapiti scritti in modo insolito restano visibili.",
   "errors": {
     "claude_unavailable": "L'accesso Claude al momento non è possibile per te.",
     "claude_ack_required": "Conferma prima l'avviso.",
@@ -183,7 +183,7 @@
     },
     "submissions": {
       "legend": "Consegne",
-      "outsidersHint": "Le consegne provengono spesso da persone esterne all’associazione che non sanno nulla dell’accesso Claude. Condividi solo le singole consegne di cui hai davvero bisogno.",
+      "outsidersHint": "Le consegne provengono spesso da persone esterne all’organizzazione che non sanno nulla dell’accesso Claude. Condividi solo le singole consegne di cui hai davvero bisogno.",
       "assignments": "Consegne",
       "noneSelected": "Nessuna consegna scelta",
       "assignmentsHelp": "Sono visibili solo le consegne scelte; volutamente non esiste l’opzione «tutte».",
@@ -453,7 +453,7 @@
       "invalid_arguments": "Dati non validi",
       "platform_disabled": "Disattivato su tutta la piattaforma",
       "feature_not_booked": "Non incluso nell’abbonamento",
-      "tenant_disabled": "Disattivato dal club",
+      "tenant_disabled": "Disattivato dall'organizzazione",
       "user_blocked": "Membro bloccato",
       "user_not_allowed": "Membro non abilitato",
       "area_not_in_connection": "Ambito non incluso nella connessione",
@@ -548,7 +548,7 @@
       "photosHint": "Le foto possono mostrare bambini e giovani. Consenti le foto solo se i consensi sono chiariti.",
       "originals": "Anche originali a piena risoluzione",
       "originalsHelp": "Senza luogo, numero di serie e proprietario. I membri lo attivano inoltre per ogni collegamento.",
-      "submissionsHint": "Le consegne contengono invii di persone esterne all’associazione. I membri possono condividerle solo singolarmente."
+      "submissionsHint": "Le consegne contengono invii di persone esterne all’organizzazione. I membri possono condividerle solo singolarmente."
     },
     "rules": {
       "title": "Regole",

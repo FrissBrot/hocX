@@ -225,13 +225,13 @@
     "finance": "Cash book and fines",
     "abgabebox": "Public upload page for participant submissions",
     "custom_domain": "Your own domain instead of the hocX default domain (set up by hocX)",
-    "verify_domain": "Your own domain for the public authenticity check (e.g. verify.club.ch)",
+    "verify_domain": "Your own domain for the public authenticity check (e.g. verify.organisation.ch)",
     "task_packages": "Automatically create recurring tasks for each cycle",
     "custom_roles": "Create your own roles and adjust the permissions of the standard roles",
-    "photo_sharing": "Public share links and albums shared with partner clubs",
+    "photo_sharing": "Public share links and albums shared with partner organisations",
     "document_designer": "Design your own document templates and building blocks in the Document Studio",
     "todo_fines": "Fines for tasks completed late, based on rules and rates",
-    "claude_access": "Members can connect selected club data, read-only, to their own Claude"
+    "claude_access": "Members can connect selected organisation data, read-only, to their own Claude"
   },
   "featureNotice": {
     "readOnly": "“{name}” is no longer part of your plan. Existing data stays visible, changes are locked.",
