@@ -1,0 +1,126 @@
+{
+  "groups": {
+    "org": {
+      "title": "Organisation"
+    },
+    "people": {
+      "title": "Personnes et accès"
+    },
+    "meet": {
+      "title": "Séances et dates"
+    },
+    "files": {
+      "title": "Fichiers"
+    },
+    "modules": {
+      "title": "Modules complémentaires"
+    },
+    "safe": {
+      "title": "Sécurité"
+    },
+    "me": {
+      "title": "Pour toi"
+    }
+  },
+  "steps": {
+    "profil": {
+      "title": "Organisation",
+      "desc": "Nom, logo, langue de l'association et canton."
+    },
+    "brand": {
+      "title": "Apparence",
+      "desc": "Couleur et police des procès-verbaux et documents."
+    },
+    "avv": {
+      "title": "Contrat & protection des données",
+      "desc": "Accepter le contrat de sous-traitance avant d'ajouter des données personnelles."
+    },
+    "members": {
+      "title": "Membres",
+      "desc": "Importer depuis un tableau ou saisir à la main."
+    },
+    "roles": {
+      "title": "Rôles",
+      "desc": "Qui peut faire quoi ? Les rôles standard conviennent souvent."
+    },
+    "invite": {
+      "title": "Inviter l'équipe",
+      "desc": "Les responsables reçoivent un accès."
+    },
+    "cycle": {
+      "title": "Cycle annuel",
+      "desc": "Quand commence votre année ? Date de référence pour la numérotation et les statistiques."
+    },
+    "template": {
+      "title": "Modèle de procès-verbal",
+      "desc": "Commencer avec séance des responsables, comité, AG ou vide."
+    },
+    "events": {
+      "title": "Dates",
+      "desc": "Importer le programme annuel, récupérer jours fériés et vacances."
+    },
+    "packages": {
+      "title": "Paquets de tâches",
+      "desc": "Reprendre des tâches récurrentes d'un modèle."
+    },
+    "files": {
+      "title": "Fichiers",
+      "desc": "Définir les tags, reprendre vos fichiers."
+    },
+    "photos": {
+      "title": "Photos",
+      "desc": "Galerie et lien avec les événements."
+    },
+    "finance": {
+      "title": "Caisse",
+      "desc": "Configurer comptes et amendes."
+    },
+    "abgabebox": {
+      "title": "Boîte de dépôt",
+      "desc": "Collecter formulaires et fichiers."
+    },
+    "domain": {
+      "title": "Domaine propre",
+      "desc": "hocX à votre adresse."
+    },
+    "claude": {
+      "title": "Accès Claude",
+      "desc": "Définir ce que Claude peut lire."
+    },
+    "security": {
+      "title": "Deuxième facteur",
+      "desc": "Protéger le compte avec une clé d'accès ou un code d'application."
+    },
+    "mobile": {
+      "title": "Calendrier sur le téléphone",
+      "desc": "Dates et tâches dans l'app calendrier."
+    },
+    "mprofile": {
+      "title": "Ton profil",
+      "desc": "Vérifier nom, langue et photo."
+    },
+    "work": {
+      "title": "Comment tu travailles",
+      "desc": "Procès-verbaux, tâches et dates en un coup d'œil."
+    },
+    "kasse": {
+      "title": "Découvrir la caisse",
+      "desc": "Écritures, comptes et amendes."
+    },
+    "notify": {
+      "title": "Notifications",
+      "desc": "Quels e-mails tu reçois."
+    }
+  },
+  "status": {
+    "open": "Ouvert",
+    "done": "Terminé",
+    "skipped": "Ignoré",
+    "not_needed": "Pas nécessaire"
+  },
+  "featureState": {
+    "locked": "Pas dans votre abonnement",
+    "new": "Nouveau dans l'abonnement"
+  },
+  "progressLabel": "{done} étapes sur {total} terminées"
+}

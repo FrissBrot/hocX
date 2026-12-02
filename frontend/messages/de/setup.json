@@ -1,0 +1,126 @@
+{
+  "groups": {
+    "org": {
+      "title": "Organisation"
+    },
+    "people": {
+      "title": "Personen und Zugriff"
+    },
+    "meet": {
+      "title": "Sitzungen und Termine"
+    },
+    "files": {
+      "title": "Ablage"
+    },
+    "modules": {
+      "title": "Zusatzmodule"
+    },
+    "safe": {
+      "title": "Sicherheit"
+    },
+    "me": {
+      "title": "Für dich"
+    }
+  },
+  "steps": {
+    "profil": {
+      "title": "Organisation",
+      "desc": "Name, Logo, Vereinssprache und Kanton."
+    },
+    "brand": {
+      "title": "Erscheinungsbild",
+      "desc": "Farbe und Schrift für Protokolle und Dokumente."
+    },
+    "avv": {
+      "title": "Vertrag & Datenschutz",
+      "desc": "Auftragsbearbeitungsvertrag annehmen, bevor Personendaten kommen."
+    },
+    "members": {
+      "title": "Mitglieder",
+      "desc": "Aus einer Tabelle importieren oder von Hand erfassen."
+    },
+    "roles": {
+      "title": "Rollen",
+      "desc": "Wer darf was? Standardrollen passen meist."
+    },
+    "invite": {
+      "title": "Team einladen",
+      "desc": "Leiterinnen und Leiter bekommen ein Login."
+    },
+    "cycle": {
+      "title": "Jahreszyklus",
+      "desc": "Wann beginnt euer Jahr? Stichtag für Nummern und Auswertungen."
+    },
+    "template": {
+      "title": "Protokollvorlage",
+      "desc": "Leitersitzung, Vorstand, GV oder leer beginnen."
+    },
+    "events": {
+      "title": "Termine",
+      "desc": "Jahresplan importieren, Feiertage und Ferien holen."
+    },
+    "packages": {
+      "title": "Aufgabenpakete",
+      "desc": "Wiederkehrende Aufgaben aus einer Vorlage übernehmen."
+    },
+    "files": {
+      "title": "Ablage",
+      "desc": "Tags für Dateien festlegen, Dateien übernehmen."
+    },
+    "photos": {
+      "title": "Fotos",
+      "desc": "Galerie und Zuordnung zu Anlässen."
+    },
+    "finance": {
+      "title": "Kasse",
+      "desc": "Konten und Bussen einrichten."
+    },
+    "abgabebox": {
+      "title": "Abgabebox",
+      "desc": "Formulare und Dateien einsammeln."
+    },
+    "domain": {
+      "title": "Eigene Domain",
+      "desc": "hocX unter eurer Adresse."
+    },
+    "claude": {
+      "title": "Claude-Zugriff",
+      "desc": "Festlegen, was Claude lesen darf."
+    },
+    "security": {
+      "title": "Zweiter Faktor",
+      "desc": "Konto mit Passkey oder App-Code schützen."
+    },
+    "mobile": {
+      "title": "Kalender aufs Handy",
+      "desc": "Termine und Pendenzen in der Kalender-App."
+    },
+    "mprofile": {
+      "title": "Dein Profil",
+      "desc": "Name, Sprache und Foto prüfen."
+    },
+    "work": {
+      "title": "So arbeitest du",
+      "desc": "Protokolle, Pendenzen und Termine im Überblick."
+    },
+    "kasse": {
+      "title": "Kasse kennenlernen",
+      "desc": "Buchungen, Konten und Bussen."
+    },
+    "notify": {
+      "title": "Benachrichtigungen",
+      "desc": "Welche Mails du bekommst."
+    }
+  },
+  "status": {
+    "open": "Offen",
+    "done": "Erledigt",
+    "skipped": "Übersprungen",
+    "not_needed": "Nicht nötig"
+  },
+  "featureState": {
+    "locked": "Nicht in eurem Abo",
+    "new": "Neu im Abo"
+  },
+  "progressLabel": "{done} von {total} Schritten erledigt"
+}

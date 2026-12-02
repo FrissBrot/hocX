@@ -1,0 +1,126 @@
+{
+  "groups": {
+    "org": {
+      "title": "Organizzazione"
+    },
+    "people": {
+      "title": "Persone e accesso"
+    },
+    "meet": {
+      "title": "Riunioni e date"
+    },
+    "files": {
+      "title": "File"
+    },
+    "modules": {
+      "title": "Moduli aggiuntivi"
+    },
+    "safe": {
+      "title": "Sicurezza"
+    },
+    "me": {
+      "title": "Per te"
+    }
+  },
+  "steps": {
+    "profil": {
+      "title": "Organizzazione",
+      "desc": "Nome, logo, lingua dell'associazione e cantone."
+    },
+    "brand": {
+      "title": "Aspetto",
+      "desc": "Colore e carattere per verbali e documenti."
+    },
+    "avv": {
+      "title": "Contratto & protezione dei dati",
+      "desc": "Accettare il contratto di elaborazione dei dati prima di aggiungere dati personali."
+    },
+    "members": {
+      "title": "Membri",
+      "desc": "Importare da una tabella o inserire a mano."
+    },
+    "roles": {
+      "title": "Ruoli",
+      "desc": "Chi può fare cosa? I ruoli standard di solito vanno bene."
+    },
+    "invite": {
+      "title": "Invitare il team",
+      "desc": "I responsabili ricevono un accesso."
+    },
+    "cycle": {
+      "title": "Ciclo annuale",
+      "desc": "Quando inizia il vostro anno? Data di riferimento per numerazione e statistiche."
+    },
+    "template": {
+      "title": "Modello di verbale",
+      "desc": "Iniziare con riunione dei responsabili, comitato, assemblea o vuoto."
+    },
+    "events": {
+      "title": "Date",
+      "desc": "Importare il programma annuale, aggiungere festivi e vacanze."
+    },
+    "packages": {
+      "title": "Pacchetti di compiti",
+      "desc": "Riprendere compiti ricorrenti da un modello."
+    },
+    "files": {
+      "title": "File",
+      "desc": "Definire i tag, riprendere i vostri file."
+    },
+    "photos": {
+      "title": "Foto",
+      "desc": "Galleria e collegamento agli eventi."
+    },
+    "finance": {
+      "title": "Cassa",
+      "desc": "Configurare conti e multe."
+    },
+    "abgabebox": {
+      "title": "Casella di consegna",
+      "desc": "Raccogliere moduli e file."
+    },
+    "domain": {
+      "title": "Dominio proprio",
+      "desc": "hocX al vostro indirizzo."
+    },
+    "claude": {
+      "title": "Accesso Claude",
+      "desc": "Stabilire cosa può leggere Claude."
+    },
+    "security": {
+      "title": "Secondo fattore",
+      "desc": "Proteggere l'account con passkey o codice dell'app."
+    },
+    "mobile": {
+      "title": "Calendario sul telefono",
+      "desc": "Date e compiti nell'app calendario."
+    },
+    "mprofile": {
+      "title": "Il tuo profilo",
+      "desc": "Controllare nome, lingua e foto."
+    },
+    "work": {
+      "title": "Come lavori",
+      "desc": "Verbali, compiti e date in sintesi."
+    },
+    "kasse": {
+      "title": "Conoscere la cassa",
+      "desc": "Registrazioni, conti e multe."
+    },
+    "notify": {
+      "title": "Notifiche",
+      "desc": "Quali e-mail ricevi."
+    }
+  },
+  "status": {
+    "open": "Aperto",
+    "done": "Fatto",
+    "skipped": "Saltato",
+    "not_needed": "Non necessario"
+  },
+  "featureState": {
+    "locked": "Non nel vostro abbonamento",
+    "new": "Nuovo nell'abbonamento"
+  },
+  "progressLabel": "{done} passi su {total} completati"
+}

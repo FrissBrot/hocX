@@ -1,0 +1,126 @@
+{
+  "groups": {
+    "org": {
+      "title": "Organisation"
+    },
+    "people": {
+      "title": "People and access"
+    },
+    "meet": {
+      "title": "Meetings and dates"
+    },
+    "files": {
+      "title": "Files"
+    },
+    "modules": {
+      "title": "Add-on modules"
+    },
+    "safe": {
+      "title": "Security"
+    },
+    "me": {
+      "title": "For you"
+    }
+  },
+  "steps": {
+    "profil": {
+      "title": "Organisation",
+      "desc": "Name, logo, club language and canton."
+    },
+    "brand": {
+      "title": "Appearance",
+      "desc": "Colour and font for minutes and documents."
+    },
+    "avv": {
+      "title": "Contract & privacy",
+      "desc": "Accept the data processing agreement before adding personal data."
+    },
+    "members": {
+      "title": "Members",
+      "desc": "Import from a spreadsheet or add by hand."
+    },
+    "roles": {
+      "title": "Roles",
+      "desc": "Who may do what? The default roles usually fit."
+    },
+    "invite": {
+      "title": "Invite the team",
+      "desc": "Leaders get a login."
+    },
+    "cycle": {
+      "title": "Annual cycle",
+      "desc": "When does your year start? Key date for numbering and statistics."
+    },
+    "template": {
+      "title": "Minutes template",
+      "desc": "Start with leaders' meeting, board, general assembly or blank."
+    },
+    "events": {
+      "title": "Dates",
+      "desc": "Import the annual plan, fetch holidays."
+    },
+    "packages": {
+      "title": "Task packages",
+      "desc": "Take over recurring tasks from a template."
+    },
+    "files": {
+      "title": "Files",
+      "desc": "Set file tags, bring in your files."
+    },
+    "photos": {
+      "title": "Photos",
+      "desc": "Gallery and linking to events."
+    },
+    "finance": {
+      "title": "Cash",
+      "desc": "Set up accounts and fines."
+    },
+    "abgabebox": {
+      "title": "Submission box",
+      "desc": "Collect forms and files."
+    },
+    "domain": {
+      "title": "Custom domain",
+      "desc": "hocX at your own address."
+    },
+    "claude": {
+      "title": "Claude access",
+      "desc": "Decide what Claude may read."
+    },
+    "security": {
+      "title": "Second factor",
+      "desc": "Protect your account with a passkey or app code."
+    },
+    "mobile": {
+      "title": "Calendar on your phone",
+      "desc": "Dates and tasks in your calendar app."
+    },
+    "mprofile": {
+      "title": "Your profile",
+      "desc": "Check name, language and photo."
+    },
+    "work": {
+      "title": "How you work",
+      "desc": "Minutes, tasks and dates at a glance."
+    },
+    "kasse": {
+      "title": "Get to know the cash",
+      "desc": "Bookings, accounts and fines."
+    },
+    "notify": {
+      "title": "Notifications",
+      "desc": "Which emails you receive."
+    }
+  },
+  "status": {
+    "open": "Open",
+    "done": "Done",
+    "skipped": "Skipped",
+    "not_needed": "Not needed"
+  },
+  "featureState": {
+    "locked": "Not in your plan",
+    "new": "New in your plan"
+  },
+  "progressLabel": "{done} of {total} steps done"
+}
