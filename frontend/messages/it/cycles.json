@@ -29,5 +29,27 @@
   "resetReassignHelp": "Di norma ogni appuntamento appartiene al ciclo in cui cade la sua data. Un nuovo ciclo riprende così tutti gli appuntamenti esistenti; se la data di reset cambia, queste assegnazioni predefinite si spostano di conseguenza. Le assegnazioni impostate manualmente restano invariate.",
   "deleteInUse": "Questo ciclo è ancora usato da un modello o da una consegna e non può essere eliminato.",
   "deleteImpact": "Vengono eliminati anche: {snapshots, plural, one {# stato di tabella salvato} other {# stati di tabella salvati}}, {packages, plural, one {# assegnazione di pacchetto di compiti} other {# assegnazioni di pacchetti di compiti}} e {albums, plural, one {# album del ciclo} other {# album del ciclo}}. {photos, plural, one {La # foto contenuta resta} other {Le # foto contenute restano}} nella galleria.",
-  "deleteImpactUnknown": "Vengono eliminati anche gli stati di tabella salvati, le assegnazioni di pacchetti di compiti e gli album di questo ciclo (le foto restano nella galleria)."
+  "deleteImpactUnknown": "Vengono eliminati anche gli stati di tabella salvati, le assegnazioni di pacchetti di compiti e gli album di questo ciclo (le foto restano nella galleria).",
+  "presets": {
+    "calendar": {
+      "name": "Anno civile",
+      "pattern": "[cy]",
+      "description": "Dal 1° gennaio al 31 dicembre"
+    },
+    "scoutYear": {
+      "name": "Anno scout",
+      "pattern": "Anno scout [cy]/[cy_end]",
+      "description": "Dal 1° agosto al 31 luglio, dopo il campo estivo"
+    },
+    "season": {
+      "name": "Stagione",
+      "pattern": "Stagione [cy]/[cy_end]",
+      "description": "Dal 1° luglio al 30 giugno, stagione da agosto a giugno con pausa estiva"
+    },
+    "agmYear": {
+      "name": "Anno sociale",
+      "pattern": "Anno sociale [cy]/[cy_end]",
+      "description": "Da un'assemblea generale all'altra, data di riferimento a scelta"
+    }
+  }
 }

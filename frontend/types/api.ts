@@ -1765,6 +1765,8 @@ export type CycleConfigSummary = {
   reset_month: number;
   reset_day: number;
   name_pattern?: string | null;
+  /** Hauptzyklus des Mandanten (1.11): überall vorausgewählt, genau einer je Mandant */
+  is_primary?: boolean;
   created_at?: string;
   updated_at?: string;
 };
