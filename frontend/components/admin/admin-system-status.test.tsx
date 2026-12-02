@@ -202,4 +202,19 @@ describe("AdminSystemStatus", () => {
 
     expect(screen.getByText("In den letzten 7 Tagen wurde niemand wegen Überlast abgewiesen.")).toBeInTheDocument();
   });
+
+  it("zeigt bei Laufzeit und Zusammenarbeit ohne Meldung einen Hinweis statt des Übersetzungsschlüssels", () => {
+    // Backend (_check_runtime/_check_collaboration): hat in der letzten Minute kein Prozess
+    // Messwerte gemeldet (z. B. direkt nach einem Neustart), kommt nur {"instances": 0}.
+    const status = makeStatus();
+    status.snapshot!.checks = [
+      { key: "runtime", status: "unknown", params: { instances: 0 }, error: null },
+      { key: "collaboration", status: "unknown", params: { instances: 0 }, error: null },
+    ];
+    render(<AdminSystemStatus initialStatus={status} />);
+
+    expect(screen.queryAllByText(/admin\.system\.checks\./)).toHaveLength(0);
+    expect(screen.getByText("In der letzten Minute hat kein Prozess Messwerte gemeldet.")).toBeInTheDocument();
+    expect(screen.getByText("In der letzten Minute hat kein Backend-Prozess Messwerte gemeldet.")).toBeInTheDocument();
+  });
 });

@@ -18,6 +18,7 @@ Installationen aktualisieren können.
 - **Echtheitsprüfung:** ein zweiter gleichzeitiger Bestätigungsantrag wird sauber abgelehnt statt mit Serverfehler, und ein Antrag während einer direkten Bestätigung bleibt nicht offen an der bestätigten Organisation hängen (#212).
 - **Adminportal Cashflow:** «Neu berechnen» ändert keine Forderung mehr, die gleichzeitig als bezahlt markiert wurde (#213).
 - **Adminportal, Jobs:** Der Dienst «media-worker» (Videoverarbeitung) erscheint in der Job-Übersicht beschriftet statt als Übersetzungsschlüssel (Nachtlauf #214).
+- **Adminportal, Systemstatus:** Haben in der letzten Minute keine Prozesse Messwerte gemeldet (z. B. direkt nach einem Neustart), zeigen «Auslastung der Dienstprozesse» und «Live-Zusammenarbeit» einen Hinweis statt des Übersetzungsschlüssels (Nachtlauf #215).
 
 ## [1.10.0] - 2026-12-01
 
