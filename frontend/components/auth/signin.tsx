@@ -255,7 +255,8 @@ type OneTimeCodeInputProps = {
 /**
  * Code-Eingabe: EIN echtes Feld für alle sechs Ziffern (Einfügen, Autofill «one-time-code» aus
  * Mail/SMS/App und Passwort-Manager füllen es mit einem Tipp), die sechs Kästchen sind nur Anzeige.
- * Enter sendet das umgebende Formular ab.
+ * Enter sendet das umgebende Formular ab. Bewusst ohne maxLength: ein eingefügter Code mit
+ * Leerzeichen («482 913») würde sonst vor dem Bereinigen abgeschnitten.
  */
 export function OneTimeCodeInput({ label, hint, value, onChange, autoFocus = false, disabled = false, invalid = false, describedBy }: OneTimeCodeInputProps) {
   const id = useId();
@@ -292,7 +293,6 @@ export function OneTimeCodeInput({ label, hint, value, onChange, autoFocus = fal
           inputMode="numeric"
           autoComplete="one-time-code"
           pattern="[0-9]*"
-          maxLength={ONE_TIME_CODE_LENGTH}
           autoFocus={autoFocus}
           disabled={disabled}
           aria-invalid={invalid || undefined}

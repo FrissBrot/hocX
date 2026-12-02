@@ -41,7 +41,7 @@ test("Anmeldung nur mit der Tastatur, gleiche Meldung für unbekannte Adresse", 
   await page.getByLabel("Passwort").focus();
   await page.keyboard.type("irgendwas-falsches-1");
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("alert")).toHaveText("E-Mail oder Passwort stimmt nicht. Prüfe deine Eingabe und versuche es noch einmal.");
+  await expect(page.locator(".signin-alert[role=alert]")).toHaveText("E-Mail oder Passwort stimmt nicht. Prüfe deine Eingabe und versuche es noch einmal.");
   await expect(emailField).toHaveAttribute("aria-invalid", "true");
 
   // Tab-Reihenfolge: E-Mail → (Passwort vergessen?) → Passwort → Anzeigen → Anmelden
@@ -122,7 +122,7 @@ for (const theme of THEMES) {
       await expect(page.getByLabel("E-Mail")).toBeFocused();
       await shot(page, "anmelden");
       await submitPassword(page);
-      await expect(page.getByRole("alert")).toContainText("E-Mail oder Passwort stimmt nicht.");
+      await expect(page.locator(".signin-alert[role=alert]")).toContainText("E-Mail oder Passwort stimmt nicht.");
       await shot(page, "anmelden-fehler");
       await page.close();
 
@@ -142,13 +142,14 @@ for (const theme of THEMES) {
       await expect(page.getByText("anna.meier@beispiel.ch")).toBeVisible();
       // Automatischer Start abgebrochen: kein Fehler, Fokus auf «Passkey verwenden»
       await expect(page.getByRole("button", { name: "Passkey verwenden" })).toBeFocused();
-      await expect(page.getByRole("alert")).toHaveCount(0);
+      await expect(page.locator(".signin-alert[role=alert]")).toHaveCount(0);
       await shot(page, "passkey");
       await page.getByRole("button", { name: "Andere Methode wählen" }).click();
       await expect(page.getByRole("heading", { name: "Wie möchtest du bestätigen?" })).toBeFocused();
       await shot(page, "methode");
+      // Vom Titel aus: Tab → Passkey → Code aus der App
       await page.keyboard.press("Tab");
-      await page.keyboard.press("Tab");
+      await expect(page.getByRole("button", { name: /Passkey/ })).toBeFocused();
       await page.keyboard.press("Tab");
       await expect(page.getByRole("button", { name: /Code aus der App/ })).toBeFocused();
       await page.keyboard.press("Enter");
@@ -159,7 +160,7 @@ for (const theme of THEMES) {
       await page.keyboard.insertText("482 913");
       await expect(code).toHaveValue("482913");
       await page.keyboard.press("Enter");
-      await expect(page.getByRole("alert")).toContainText("Der Code ist nicht gültig.");
+      await expect(page.locator(".signin-alert[role=alert]")).toContainText("Der Code ist nicht gültig.");
       await shot(page, "code-app-fehler");
       await page.close();
 

@@ -441,7 +441,6 @@
   color: var(--text);
   text-align: left;
   cursor: pointer;
-  transition: border-color var(--dur-base) ease, background var(--dur-base) ease;
 }
 
 .signin-choice:hover:not(:disabled):not(.is-disabled) {
