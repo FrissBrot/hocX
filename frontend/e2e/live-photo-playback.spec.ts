@@ -113,7 +113,7 @@ test("Live Photo: Clip deckt genau das Foto, richtig gedreht, Desktop und Smartp
       await tile.locator(".photo-tile-preview").click();
       // Zeiger weg von der Bühne: Überfahren spielt sonst ohnehin ab
       await page.mouse.move(1, 1);
-      const image = page.locator(".photo-viewer-img");
+      const image = page.locator(".photo-viewer-img:not(.photo-viewer-img-layer)");
       await expect(image).toBeVisible();
       await expect.poll(() => image.evaluate((element: HTMLImageElement) => element.complete && element.naturalWidth > 0)).toBe(true);
       await shot(page, "viewer-standbild");

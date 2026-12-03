@@ -606,8 +606,18 @@
       "css_gzip_kb": 62,
       "css_raw_kb": 386
     },
+    "/tenant-settings/events": {
+      "js_gzip_kb": 302,
+      "css_gzip_kb": 62,
+      "css_raw_kb": 386
+    },
     "/tenant-settings/external-sources": {
       "js_gzip_kb": 304,
+      "css_gzip_kb": 62,
+      "css_raw_kb": 386
+    },
+    "/tenant-settings/finance": {
+      "js_gzip_kb": 302,
       "css_gzip_kb": 62,
       "css_raw_kb": 386
     },

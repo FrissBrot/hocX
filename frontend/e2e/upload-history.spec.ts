@@ -96,14 +96,13 @@ test("Upload-Verlauf: Vorgang bearbeiten, Zeit verschieben und rückgängig mach
     await later.focus();
     await page.keyboard.press("ArrowLeft");
     await expect(dialog.getByRole("tab", { name: "Früher" })).toHaveAttribute("aria-selected", "true");
-    await dialog.getByLabel("Stunden").fill("1");
-    await dialog.getByLabel("Minuten").fill("15");
-    await dialog.getByRole("button", { name: "Vorschau" }).click();
-    await expect(dialog.getByText("2 Bilder werden geändert.")).toBeVisible();
-    await expect(dialog.getByText("02.05.2026 10:00 → 02.05.2026 08:45").first()).toBeVisible();
-    await dialog.getByRole("button", { name: "Übernehmen" }).click();
+    // Aufnahmedatum-Dialog 1.12 (Design 2bcd): Stunden/Minuten mit Stufenknöpfen, Live-Vorschau
+    await dialog.getByLabel("Stunden", { exact: true }).fill("1");
+    await dialog.getByLabel("Minuten", { exact: true }).fill("15");
+    await expect(dialog.locator(".capture-preview")).toContainText("2 Bilder werden geändert.");
+    await expect(dialog.locator(".capture-preview")).toContainText("02.05.2026 10:00 → 02.05.2026 08:45");
     const applied = page.waitForResponse((r) => r.url().endsWith("/api/files/bulk-capture-date") && r.request().method() === "POST");
-    await page.getByRole("alertdialog", { name: "Aufnahmedatum ändern?" }).getByRole("button", { name: "Datum ändern" }).click();
+    await dialog.getByRole("button", { name: "2 Bilder ändern" }).click();
     const result = await (await applied).json();
     expect(result.updated_ids).toHaveLength(2);
     expect(result.batch_id).toBeTruthy();

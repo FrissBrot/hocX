@@ -535,6 +535,7 @@ grep -q '\./storage-local/thumbnails:/app/storage-local/thumbnails' docker-compo
 grep -q 'THUMBNAIL_ROOT: /app/storage-local/thumbnails' docker-compose.release.yml
 # 1.12: Ansichtsstufe der Galerie (lokaler Cache mit Obergrenze) in backend und job-worker
 [ "$(grep -c '\./storage-local/photo-display:/app/storage-local/photo-display' docker-compose.release.yml)" -eq 2 ]
+# shellcheck disable=SC2016  # literales Suchmuster
 [ "$(grep -c 'PHOTO_DISPLAY_CACHE_MAX_MB: \${PHOTO_DISPLAY_CACHE_MAX_MB:-2048}' docker-compose.release.yml)" -eq 2 ]
 grep -q 'PHOTO_WORKER_DB_PASSWORD_FILE: /run/secrets/photo_worker_db_password' docker-compose.release.yml
 # 1.6.0: Import-Rolle hocx_geo (Migration 0260) - Passwort fürs Backend (Migration), URL nur im job-worker
