@@ -23,7 +23,9 @@ Installationen aktualisieren können.
   Metadaten, nie grösser als das Original) statt das ganze Original zu laden: bei einem 12-MP-Foto rund
   0.2-0.4 MB statt mehrerer MB. Nachbarn werden im Hintergrund vorgeladen (nicht mit «Datensparen» oder
   über Mobilfunk). Das Original lädt erst beim Hineinzoomen über die Ansichtsgrösse oder per «Original
-  laden»; Download und «Original öffnen» bleiben unverändert.
+  laden»; Download und «Original öffnen» bleiben unverändert. Ist der Server ausgelastet (503), versucht
+  der Viewer die Ansicht kurz danach erneut, bevor er das Original lädt; nicht dekodierbare und sehr
+  grosse Nicht-JPEG-Bilder (über 50 MP) bekommen keine Ansicht (eine Stunde negativ gecacht).
 
 ### Geändert
 
@@ -31,6 +33,15 @@ Installationen aktualisieren können.
   das Original bei jedem Öffnen ohne Cache neu ohne Standort aufbereitet. Die Ansicht enthält keine
   Metadaten und ist deshalb für alle gleich und im Browser cachebar.
 - **Systemstatus**: neue Kennzahl «Cache der Foto-Ansichten» (belegt/Obergrenze, Dateien).
+
+### Behoben
+
+- **Galerie nach dem Schliessen der Foto-Ansicht an anderer Stelle.** Ohne Blättern steht die Galerie
+  wieder exakt dort, wo das Foto geöffnet wurde; nach dem Blättern wird nur so weit gescrollt, dass das
+  zuletzt gezeigte Foto sichtbar ist, und dessen Kachel hat den Fokus. Ursachen: die Fokus-Rückgabe
+  setzte den Fokus (mit Scrollen) auf die Kachel, mit der geöffnet wurde, und die beim Öffnen
+  wegfallende Scrollleiste machte die Galerie breiter (Zeitleiste/Raster neu aufgebaut, Position
+  gekürzt) - die Scrollsperre gleicht die Scrollleiste jetzt aus (betrifft alle Vollbild-Popups).
 
 ## [1.11.0] - 2026-12-02
 

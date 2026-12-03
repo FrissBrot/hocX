@@ -117,6 +117,7 @@ export function PhotoTile({
 
   return (
     <div
+      data-photo-id={item.id}
       className={`photo-tile photo-tile-tone-${placeholderTone}${square ? " photo-tile-square" : ""}${selected ? " photo-tile-selected" : ""}`}
       style={rowSpan && !square ? { gridRowEnd: `span ${rowSpan}` } : undefined}
       onMouseEnter={hoverClipUrl ? () => setLiveActive(true) : undefined}

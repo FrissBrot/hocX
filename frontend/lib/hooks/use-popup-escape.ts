@@ -65,13 +65,29 @@ export function usePopupEscape(open: boolean, onClose: () => void | Promise<void
 
 let scrollLocks = 0;
 let previousOverflow = "";
+let previousPaddingRight = "";
+/** Seite hinter einem Vollbild-Popup nicht scrollen. Die wegfallende Scrollleiste wird durch
+ * gleich viel Innenabstand ersetzt: sonst wird der Inhalt breiter, Raster und Zeitleiste bauen
+ * sich neu auf (andere Spaltenzahl/Höhen), und der Browser kürzt dabei die Scrollposition - nach
+ * dem Schliessen stand man an einer anderen Stelle (Foto-Ansicht, 1.12). */
 export function usePopupScrollLock(open: boolean) {
   useLayoutEffect(() => {
     if (!open) return;
     if (scrollLocks++ === 0) {
+      const scrollbar = window.innerWidth - document.documentElement.clientWidth;
       previousOverflow = document.body.style.overflow;
+      previousPaddingRight = document.body.style.paddingRight;
+      if (scrollbar > 0) {
+        const current = parseFloat(getComputedStyle(document.body).paddingRight) || 0;
+        document.body.style.paddingRight = `${current + scrollbar}px`;
+      }
       document.body.style.overflow = "hidden";
     }
-    return () => { if (--scrollLocks === 0) document.body.style.overflow = previousOverflow; };
+    return () => {
+      if (--scrollLocks === 0) {
+        document.body.style.overflow = previousOverflow;
+        document.body.style.paddingRight = previousPaddingRight;
+      }
+    };
   }, [open]);
 }

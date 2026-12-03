@@ -13,9 +13,12 @@ import {
   buildTimelineLayout,
   chunkDaysForLoading,
   dayIndexAt,
+  GAP,
+  HEADING_HEIGHT,
   scrubberMarks,
   type TimelineDay,
 } from "./timeline-layout";
+import { revealDelta, tilePreview } from "./viewer-return";
 import {
   dateAtRatio,
   eventProgress,
@@ -51,6 +54,9 @@ type Props = {
   onOpen: (item: FileOverviewItem) => void;
   onToggleSelect: (id: string) => void;
   onToggleGroup: (ids: string[]) => void;
+  /** Kachel eines Fotos ins Bild holen und fokussieren, auch wenn sein Tag gerade nicht gerendert
+   * ist (Rückkehr aus der Foto-Ansicht nach dem Blättern, viewer-return.ts). */
+  reveal?: { id: string; key: number } | null;
 };
 
 function useContainerWidth(ref: React.RefObject<HTMLElement | null>) {
@@ -91,6 +97,7 @@ export function PhotoTimeline({
   onOpen,
   onToggleSelect,
   onToggleGroup,
+  reveal = null,
 }: Props) {
   const t = useTranslations("photos.timeline");
   const tGroups = useTranslations("photos.dateGroups");
@@ -238,6 +245,37 @@ export function PhotoTimeline({
   }, [layout, visible, filterQuery, sortDir, onItemsLoaded, loadTick]);
 
   const groups = useMemo(() => new Map(groupPhotosByDate(items).map((group) => [group.date, group])), [items]);
+
+  // Rückkehr aus der Foto-Ansicht: Position der Kachel aus dem Layout (Tag, Reihe), minimal
+  // scrollen, dann - sobald der Tag gerendert ist - fokussieren.
+  useEffect(() => {
+    if (!reveal || !layout) return;
+    let dayIndex = -1;
+    let position = -1;
+    for (const [date, group] of groups) {
+      const index = group.items.findIndex((item) => item.id === reveal.id);
+      if (index >= 0) {
+        dayIndex = layout.days.findIndex((day) => day.date === date);
+        position = index;
+        break;
+      }
+    }
+    if (dayIndex < 0) return;
+    const row = Math.floor(position / layout.columns);
+    const top = documentTop(contentRef.current) + layout.offsets[dayIndex] + HEADING_HEIGHT + row * (layout.tile + GAP) - window.scrollY;
+    const delta = revealDelta({ top, bottom: top + layout.tile }, window.innerHeight);
+    if (delta !== 0) window.scrollBy({ top: delta, behavior: "instant" as ScrollBehavior });
+    let frames = 0;
+    let handle = 0;
+    const focusWhenRendered = () => {
+      const preview = tilePreview(reveal.id);
+      if (preview) preview.focus({ preventScroll: true });
+      else if (frames++ < 30) handle = requestAnimationFrame(focusWhenRendered);
+    };
+    handle = requestAnimationFrame(focusWhenRendered);
+    return () => cancelAnimationFrame(handle);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reveal?.key]);
   const selectionMode = selectedIds.size > 0;
 
   // Ortsangabe oben: Tag unter der Angabe; Anlass nur aus geladenen Fotos (der Tag ist sichtbar,

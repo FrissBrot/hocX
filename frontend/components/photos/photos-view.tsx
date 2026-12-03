@@ -17,6 +17,7 @@ import { PhotoDateGroups } from "./photo-date-groups";
 import { PhotoSimilarGroups } from "./photo-similar-groups";
 import { PhotoSimilarSeries } from "./photo-similar-series";
 import { PhotoViewer } from "./photo-viewer";
+import { returnFromViewer, type ViewerReturn } from "./viewer-return";
 import { PhotosNoResults, PhotosPageHeader, PhotosToolbar } from "./photos-header";
 import { PlaceFilterChip, PlaceSuggestions, placeFilterFromHit } from "./photo-place-filter";
 import { PlaceFilter, placeFilterQuery, radiusForKind, widenRadius } from "@/lib/photos/places";
@@ -184,9 +185,18 @@ export function PhotosView({ albumId, sharePendingOnly = false, onReleased, mobi
   const [isReloading, setIsReloading] = useState(true);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
+  // Rückkehr aus der Foto-Ansicht (viewer-return.ts): Position beim Öffnen und zuletzt gezeigtes Foto
+  const viewerReturnRef = useRef<ViewerReturn | null>(null);
+  const lastViewedIdRef = useRef<string | null>(null);
+  const [timelineReveal, setTimelineReveal] = useState<{ id: string; key: number } | null>(null);
+  function openViewer(index: number) {
+    if (index < 0) return;
+    viewerReturnRef.current = { openedId: items[index]?.id ?? "", scrollY: window.scrollY };
+    setViewerIndex(index);
+  }
   // Treffer aus der globalen Suche (?open=<id>): Suche mit dem Dateinamen vorbelegen und das Foto
   // im Viewer öffnen, sobald es in der geladenen Liste steht.
-  useOpenRequest(items, (_item, index) => setViewerIndex(index), setSearchNow);
+  useOpenRequest(items, (_item, index) => openViewer(index), setSearchNow);
   const [analysisProgress, setAnalysisProgress] = useState<ProgressData | null>(null);
   const [queuedUploadId, setQueuedUploadId] = useState<string | undefined>();
   const [galleryUploadJobs, setGalleryUploadJobs] = useState<GalleryUploadJob[]>([]);
@@ -314,6 +324,7 @@ export function PhotosView({ albumId, sharePendingOnly = false, onReleased, mobi
   // Klick auf den Ort in der Foto-Ansicht: Umgebungssuche um diesen Ort (Suchtext weg, Sortierung «Relevanz» = Distanz)
   function searchAroundPlace(key: string, label: string, kind: string | null) {
     const radius = radiusForKind(kind);
+    viewerReturnRef.current = null; // neue Suche: keine alte Position wiederherstellen
     setViewerIndex(null);
     setTab("all");
     setSearchNow("");
@@ -566,6 +577,24 @@ export function PhotosView({ albumId, sharePendingOnly = false, onReleased, mobi
   function handleViewerRestored() {
     captureDateChangedRef.current = true;
   }
+
+  // Nach dem Schliessen (Esc, ✕, Löschen des letzten Fotos …): ohne Blättern exakt die alte
+  // Position, sonst die Kachel des zuletzt gezeigten Fotos minimal ins Bild holen; Fokus auf die
+  // Kachel. Läuft nach der Fokus-Rückgabe des Viewers (useModalFocus) und korrigiert deren Scrollen.
+  useEffect(() => {
+    if (viewerIndex !== null) {
+      lastViewedIdRef.current = items[viewerIndex]?.id ?? null;
+      return;
+    }
+    const state = viewerReturnRef.current;
+    if (!state) return;
+    viewerReturnRef.current = null;
+    const lastId = lastViewedIdRef.current && items.some((item) => item.id === lastViewedIdRef.current) ? lastViewedIdRef.current : null;
+    lastViewedIdRef.current = null;
+    const focused = returnFromViewer(state, lastId);
+    if (!focused && lastId && lastId !== state.openedId && timelineMode) setTimelineReveal({ id: lastId, key: Date.now() });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [viewerIndex]);
 
   function closeViewer() {
     setViewerIndex(null);
@@ -857,9 +886,10 @@ export function PhotosView({ albumId, sharePendingOnly = false, onReleased, mobi
                 selectedIds={selectedIds}
                 onItemsLoaded={handleTimelineItems}
                 onTotalChange={setTimelineTotal}
-                onOpen={(item) => setViewerIndex(items.findIndex((current) => current.id === item.id))}
+                onOpen={(item) => openViewer(items.findIndex((current) => current.id === item.id))}
                 onToggleSelect={toggleSelect}
                 onToggleGroup={toggleGroup}
+                reveal={timelineReveal}
               />
           ) : items.length === 0 && isReloading ? (
             <div className="photo-loading-grid" role="status" aria-label={t("loadingAriaLabel")}>
@@ -917,7 +947,7 @@ export function PhotosView({ albumId, sharePendingOnly = false, onReleased, mobi
               items={items}
               grouped={grouped && !albumId}
               selectedIds={selectedIds}
-              onOpen={(item) => setViewerIndex(items.findIndex((current) => current.id === item.id))}
+              onOpen={(item) => openViewer(items.findIndex((current) => current.id === item.id))}
               onToggleSelect={toggleSelect}
               onToggleGroup={toggleGroup}
             />
