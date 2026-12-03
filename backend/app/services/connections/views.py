@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from app.core.sql_like import LIKE_ESCAPE, contains_pattern
 from app.models.connection_entities import IntegrationConnection, IntegrationSource, PhotoTimeMarkerLink, TimeMarker
 from app.models.entities import AppUser, StoredFile
+from app.services.media_kind import photo_sql
 from app.schemas.connections import ConnectionRead, FileMarkerRead, HolidayConfigIn, MarkerRead, SourceOption, SourceRead
 from app.services.connections.markers import from_floating
 
@@ -230,7 +231,7 @@ def _preview_thumbnails(db: Session, tenant_id: int, marker_ids: list[uuid.UUID]
         .join(StoredFile, (StoredFile.id == PhotoTimeMarkerLink.stored_file_id) & (StoredFile.tenant_id == PhotoTimeMarkerLink.tenant_id))
         .where(
             PhotoTimeMarkerLink.tenant_id == tenant_id, PhotoTimeMarkerLink.marker_id.in_(marker_ids),
-            StoredFile.mime_type.like("image/%"), *_visible_clause(visible_files),
+            photo_sql(StoredFile.mime_type), *_visible_clause(visible_files),
         )
         .subquery("marker_preview")
     )

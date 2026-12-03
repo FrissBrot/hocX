@@ -42,9 +42,9 @@ def prime(db: Session, events: list) -> None:
             if event is not None:
                 setattr(event, ATTRIBUTE, _info(event, provider, content_hash, modified_at))
         # Anlässe aus hitobito (1.12): verknüpft bzw. Verknüpfung aufgehoben, gesperrte Felder
-        from app.services.connections.hitobito import events as hitobito_events
+        from app.services.connections.hitobito import event_info as hitobito_event_info
 
-        for event_id, info in hitobito_events.source_info(db, tenant_id, list(by_id)).items():
+        for event_id, info in hitobito_event_info.source_info(db, tenant_id, list(by_id)).items():
             event = by_id.get(event_id)
             if event is not None:
                 setattr(event, ATTRIBUTE, info)
