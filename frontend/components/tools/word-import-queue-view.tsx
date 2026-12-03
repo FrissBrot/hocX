@@ -59,9 +59,17 @@ export function WordImportQueueView({ templates, initialDocuments, initialTempla
   const confirm = useConfirm();
   useRefreshOnRestore();
   const [documents, setDocuments] = useState<WordImportDocumentSummary[]>(initialDocuments);
+  // In diesem Tab hochgeladene Dokumente: ein Server-Stand, der vor dem Upload entstand (z. B. ein
+  // router.refresh() der App-Shell mit älterem bzw. vorab geladenem RSC-Stand), darf sie nicht aus
+  // der Liste werfen - sonst verschwindet eine gerade eingelesene Datei bis zum Neuladen.
+  const uploadedHere = useRef<Set<string>>(new Set());
   // Sync when router.refresh() / back-navigation delivers newer server data.
   useEffect(() => {
-    setDocuments(initialDocuments);
+    setDocuments((current) => {
+      const serverIds = new Set(initialDocuments.map((doc) => doc.id));
+      const kept = current.filter((doc) => uploadedHere.current.has(doc.id) && !serverIds.has(doc.id));
+      return [...kept, ...initialDocuments];
+    });
   }, [initialDocuments]);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("eingelesen");
   // Zuletzt gewählte Vorlage (tenant.last_word_import_template_id) wird vorausgewählt,
@@ -99,7 +107,8 @@ export function WordImportQueueView({ templates, initialDocuments, initialTempla
         const placeholderId = queue[index].id;
         try {
           const result = await ingestWordImportDocuments(templateId, [file]);
-          setDocuments((current) => [...result.documents, ...current]);
+          for (const doc of result.documents) uploadedHere.current.add(doc.id);
+          setDocuments((current) => [...result.documents, ...current.filter((doc) => !result.documents.some((added) => added.id === doc.id))]);
           if (result.errors.length) setUploadErrors((current) => [...current, ...result.errors]);
         } catch (err) {
           setUploadErrors((current) => [...current, `${file.name}: ${err instanceof Error ? err.message : t("queueView.uploadFailed")}`]);
