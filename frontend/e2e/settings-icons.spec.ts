@@ -14,6 +14,8 @@ async function shots(page: Page, name: string) {
     await page.waitForTimeout(600);
     for (const theme of ["light", "dark"] as const) {
       await page.evaluate((value) => document.documentElement.setAttribute("data-theme", value), theme);
+      // Farbübergänge (--dur-*) abwarten, sonst zeigt das Dunkel-Bild halb helle Flächen
+      await page.waitForTimeout(500);
       await page.screenshot({ path: `test-results/${PREFIX}-${name}-${theme}-${width}.png` });
     }
     await page.evaluate(() => document.documentElement.setAttribute("data-theme", "light"));
