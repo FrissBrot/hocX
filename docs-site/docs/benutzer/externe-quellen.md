@@ -137,11 +137,33 @@ bis ihn jemand in der jubla.db löscht.
 
 ### Was beim Abgleich passiert {#hitobito-abgleich}
 
-- Änderungen aus hitobito übernimmt hocX still. Hast du ein Feld in hocX geändert, bleibt deine
-  Änderung – ändert sich der Wert danach auch in hitobito, fragt hocX nach («Entscheidungen öffnen»).
-- Austritte trägt hocX automatisch ein. Bei Personen mit Login oder Verwaltungsrecht fragt hocX zuerst.
-  Personen werden nie gelöscht; Protokolle, Bussen und Pendenzen bleiben.
-- Die Login-Adresse einer Person mit Login ändert hocX nie selbst.
+hitobito führt die übernommenen Angaben (ab hocX 1.12): Vorname, Nachname, Anzeigename, E-Mail sowie
+Ein- und Austritt verknüpfter Personen sind in hocX gesperrt und mit «Verwaltet über hitobito
+(jubla.db / MiData / cevi.db)» gekennzeichnet. Ändern kannst du sie nur in hitobito – der Link
+«In jubla.db öffnen» führt direkt zur Person. Der nächste Abgleich übernimmt den Wert. Alle anderen
+Angaben (Rollen, Login, Präsenzlisten, Tarif …) bearbeitest du weiterhin in hocX.
+
+- Der Wert aus hitobito gilt immer; Rückfragen zu einzelnen Feldern gibt es nicht mehr. Ist ein Feld
+  in hitobito leer, bleibt der Wert in hocX stehen (gesperrt).
+- Austritte trägt hocX automatisch ein. Nur bei Personen mit dem Recht «Zugänge verwalten» fragt hocX
+  zuerst («Entscheidungen öffnen»), damit niemand die letzte Administration aussperrt. Einen
+  Wiedereintritt von Personen mit Login bestätigst du dort ebenfalls (er schaltet den Login wieder frei). Personen
+  werden nie gelöscht; Protokolle, Bussen und Pendenzen bleiben.
+- **Login-Adresse:** Die E-Mail aus hitobito wird auch die Login-Adresse – aber erst, wenn die Person
+  sie über den Link bestätigt, den hocX an die neue Adresse schickt. Die bisherige Adresse bekommt
+  einen Hinweis und gilt bis dahin weiter. Ist die neue Adresse nach 24 Stunden nicht bestätigt (oder
+  lässt sie sich nicht verwenden), erscheint sie unter «Entscheidungen öffnen»; dort kannst du die
+  Bestätigung erneut anfordern. Bei Personen mit Verwaltungs-, Export- oder Kontaktrechten schickt
+  hocX den Link erst, wenn jemand mit «Zugänge verwalten» es dort anfordert. Wird die Adresse in
+  hitobito wieder zurückgesetzt, verfällt der Link. Ohne eingerichteten E-Mail-Versand übernimmt hocX keine
+  Login-Adresse.
+- **Verknüpfung aufheben:** auf der Personenseite («Verknüpfung mit hitobito aufheben») oder unter
+  **Verknüpfungen verwalten** in der Seitenleiste der Verbindung. Die Person bleibt mit ihren heutigen
+  Angaben bestehen und ist wieder frei bearbeitbar; der Abgleich verknüpft sie nicht neu und legt sie
+  nicht neu an. Unter «Nicht übernommen» kannst du sie **wieder verknüpfen** (mit dem bisherigen oder
+  einem anderen Mitglied – die Felder sind dann wieder gesperrt) oder **neu zuordnen** (beim nächsten
+  Abgleich wie eine neue Person).
+- Ist die Verbindung pausiert oder getrennt, sind die Felder wieder bearbeitbar.
 - Geburtsdatum, Adresse, Telefon, Übername, J+S- und AHV-Nummer übernimmt hocX nie.
 - **Trennen** beendet den Abgleich und löscht den gespeicherten Schlüssel. Die Personen bleiben.
   Lösche den Schlüssel auch in hitobito.

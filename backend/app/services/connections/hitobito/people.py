@@ -3,32 +3,41 @@
 Richtung: nur hitobito → hocX, nur lesend. Felder (Entscheid E3a): Vorname, Nachname, E-Mail,
 Ein- und Austritt. Anzeigename immer «Vorname Nachname» (E5b). Gruppen nur als Filter (E6).
 
-Feldhoheit je verknüpfter Person (``integration_person_link.applied_values`` = zuletzt
-übernommener Wert):
+Datenhoheit (1.12, Nutzer-Entscheid 03.12.2026, ``ownership.py``): bei verknüpften Personen
+gehören die übernommenen Felder hitobito. In hocX sind sie gesperrt, der Abgleich übernimmt den
+hitobito-Wert immer (keine Feldkonflikte, keine Übersteuerung ``overrides`` mehr - Altbestand löst
+der nächste Abgleich auf, im Audit nur als Zähler ``ownership_resolved``).
 
-- hocX-Wert = zuletzt übernommener Wert → neuen hitobito-Wert still übernehmen.
-- In hocX geändert, hitobito unverändert → nichts tun (die Änderung in hocX bleibt).
-- Beide geändert → Konflikt (``integration_conflict``): «hitobito übernehmen» oder «hocX behalten»
-  (dauerhafte Übersteuerung je Feld, ``overrides``).
-- Leere Werte aus hitobito überschreiben nie einen Wert in hocX.
-- E-Mail einer Person mit Login bleibt immer bei hocX (Login-Adresse); eine abweichende Adresse in
-  hitobito ist nur ein Hinweis (``email_login``) - ändern lässt sie sich in der Personenverwaltung
-  mit Bestätigung an die neue Adresse.
+- Leere Werte aus hitobito überschreiben nie einen Wert in hocX (der Wert bleibt, gesperrt).
+- E-Mail einer Person ohne Login: direkt übernehmen. Mit Login (Login-Adresse = hitobito-Adresse):
+  nur über den Bestätigungsweg (``notifications/account.py``): Link an die NEUE Adresse, Hinweis an
+  die bisherige; bis zur Bestätigung gilt die alte. Offene Anfrage → Hinweis ``email_login`` für
+  die Verwaltung («wartet auf Bestätigung bzw. kann nicht übernommen werden» - gleich, ob die
+  Adresse auf hocX frei ist, kein Orakel). Je hitobito-Adresse nur eine Anfrage
+  (``applied_values.email_requested``); kehrt hitobito zur Login-Adresse zurück oder wechselt erneut,
+  verfällt die offene Anfrage. Konten mit Verwaltungs-, Export- oder Kontaktrechten
+  (``email_needs_approval``): die Anfrage löst erst die Verwaltung aus (Entscheidung ``email_login``
+  «Bestätigung anfordern», mit ``access.manage``, Schutzregel 1 und frischer Anmeldung). Ohne
+  Mailversand wird keine Login-Adresse übernommen.
 - Eintritt: beim ersten Abgleich füllen, danach nur nach vorne (früher) korrigieren - Jubla-Leute
   wechseln jedes Schuljahr die Rolle (Plan 13.7 a). Neu nur bei einem echten Wiedereintritt.
 - Austritt (Entscheid E4a): keine gezählte Rolle mehr → ``left_at``, automatisch; bei Personen
-  mit Login oder Verwaltungsrecht (``access.manage``) erst nach Bestätigung (Konflikt ``exit``).
+  mit Verwaltungsrecht (``access.manage``, Schutz letzter Administrator) erst nach Bestätigung
+  (Konflikt ``exit``). Seit 1.12 gilt der Austritt auch bei Personen mit Login automatisch.
   Datum: ``end_on`` der Rollen über die gezielte Nachfrage ``filter[active][eq]=<zuletzt
   gesehen>``, sonst nach zwei vollständigen Läufen ohne die Person der letzte Tag, an dem sie noch
   da war. Nie löschen, ``is_active`` bleibt.
 - Wiedereintritt innert 30 Tagen nach dem Austritt gilt als Rollenwechsel: Austritt zurück,
-  Eintritt bleibt. Bei Personen mit Login erst nach Bestätigung (``return``).
+  Eintritt bleibt. Bei Personen mit Login oder Verwaltungsrecht erst nach Bestätigung (``return``,
+  ein Wiedereintritt schaltet den Login wieder frei).
 - Neue hitobito-Personen: sichere Zuordnung (gleiche E-Mail und gleicher Vor- und Nachname, genau
   ein Treffer) verknüpft, ohne jeden Treffer wird die Person angelegt (ohne Login,
   Standardrolle), sonst wartet sie als ``pending`` auf eine Entscheidung (``match``). Geschwister
   teilen oft die Eltern-E-Mail: gleiche E-Mail allein ist nie sicher (Plan 13.7 b).
 - In hocX gelöscht → Link ``ignored`` (Trigger der Migration 0520), die Person wird nicht neu
-  angelegt.
+  angelegt. Ebenso «Verknüpfung aufheben» (``unlink_person``, 1.12): Link ``ignored`` mit Verweis
+  auf das bisherige Mitglied (``unlinked_user_id``), das Mitglied bleibt mit seinen Werten und ist
+  wieder frei bearbeitbar; «wieder verknüpfen» (``relink``) sperrt die Felder erneut.
 
 Personenänderungen laufen über ``ParticipantService.update_participant`` (Seiteneffekte: Links
 widerrufen, Sitzungen beenden, letzter Administrator, Zugriffe) mit einem Savepoint je Person.
@@ -377,6 +386,10 @@ class PeopleResult:
     conflicts: int = 0
     errors: int = 0
     ignored: int = 0
+    # 1.12: Login-Adressen aus hitobito, für die ein Bestätigungslink angefordert wurde
+    email_requests: int = 0
+    # 1.12: aufgelöste Übersteuerungen/Feldkonflikte aus der Zeit vor der Datenhoheit
+    ownership_resolved: int = 0
 
     def history_counts(self) -> dict[str, int]:
         """Zähler für den Verlauf (integration_sync_run): neu, geändert, ausgetreten, unverändert,
@@ -422,19 +435,34 @@ def _clear_conflict(db: Session, link: IntegrationPersonLink, field_name: str) -
 
 
 def needs_confirmation(db: Session, person: AppUser) -> bool:
-    """Austritt/Wiedereintritt nur nach Bestätigung: Personen mit Login oder Verwaltungsrecht."""
-    if person.login_enabled:
-        return True
+    """Austritt/Wiedereintritt (und eine Login-Adresse aus hitobito) nur nach Bestätigung durch die
+    Verwaltung: Personen mit Verwaltungsrecht (``access.manage``, Schutz letzter Administrator)."""
     from app.core.security import load_role_permissions
 
     return P.ACCESS_MANAGE in load_role_permissions(db, person.id)[0]
+
+
+# Rechte, bei denen eine Login-Adresse aus hitobito erst nach Anforderung durch die Verwaltung
+# verschickt wird (Security-Review 1.12, HIGH-1): wer in hitobito schreiben darf, soll ein Konto mit
+# Verwaltungs-, Export- oder Kontaktrechten nicht per Bestätigung an eine eigene Adresse übernehmen.
+# («finances.read» hat auch die Standardrolle Mitglied - zählt nicht.)
+_SENSITIVE_PERMISSIONS = frozenset({str(P.PARTICIPANTS_CONTACTS)})
+
+
+def email_needs_approval(db: Session, person: AppUser) -> bool:
+    """Login-Adresse aus hitobito nur nach «Bestätigung anfordern» durch die Verwaltung: Konten mit
+    einem Verwaltungsrecht (``*.manage``), Export oder Kontaktdaten."""
+    from app.core.security import load_role_permissions
+
+    permissions = load_role_permissions(db, person.id)[0]
+    return any(str(key).endswith((".manage", ".export")) or str(key) in _SENSITIVE_PERMISSIONS for key in permissions)
 
 
 def _update_person(db: Session, person: AppUser, values: dict) -> None:
     from app.services.participant_service import ParticipantService
 
     ParticipantService().update_participant(
-        db, person.id, ParticipantUpdate(**values), tenant_id=person.tenant_id, actor=None, commit=False,
+        db, person.id, ParticipantUpdate(**values), tenant_id=person.tenant_id, actor=None, commit=False, source="hitobito",
     )
 
 
@@ -444,10 +472,10 @@ def _update_person(db: Session, person: AppUser, values: dict) -> None:
 def _apply_linked(
     db: Session, link: IntegrationPersonLink, person: AppUser, desired: Desired, result: PeopleResult, *, today: date,
 ) -> None:
-    """Felder nach der Feldhoheit (siehe Modul) - Änderungen in einem Savepoint; scheitert die
-    Änderung (z. B. letzter Administrator), bleibt die Person unverändert und es zählt als Fehler."""
+    """Felder nach der Datenhoheit (siehe Modul) - Änderungen in einem Savepoint; scheitert die
+    Änderung (z. B. Benutzerlimit), bleibt die Person unverändert und es zählt als Fehler."""
     applied = dict(link.applied_values or {})
-    overrides = set(link.overrides or [])
+    _resolve_legacy(db, link, result)
     values: dict[str, Any] = {}
     current = {
         "first_name": person.first_name, "last_name": person.last_name, "display_name": person.display_name,
@@ -458,48 +486,27 @@ def _apply_linked(
         "email": desired.email, "joined_at": desired.joined_at, "left_at": desired.left_at,
     }
     exit_changed = False
+    email_request: str | None = None
     for name in (("left_at",) if desired.absent else FIELDS):
-        if name in overrides:
-            _clear_conflict(db, link, name)
-            continue
         new, cur = wanted[name], current[name]
-        last_raw = applied.get(name, _MISSING)
-        last = _as_date(last_raw) if name in DATE_FIELDS and last_raw is not _MISSING else last_raw
         if name == "left_at":
-            exit_changed = _apply_exit(db, link, person, new, cur, last, values, desired, today=today) or exit_changed
+            exit_changed = _apply_exit(db, link, person, new, cur, values, desired, today=today) or exit_changed
             applied[name] = _iso(new)
             continue
         if name == "joined_at":
+            # Plan 13.7 a: nur nach vorne (früher) korrigieren - Rollenwechsel verschieben den Beginn
             if new is not None and (cur is None or new < cur) and "joined_at" not in values:
                 values["joined_at"] = new
             applied[name] = _iso(new)
             continue
         if name == "email" and person.login_enabled:
-            # Login-Adresse bleibt bei hocX; abweichende Adresse in hitobito nur als Hinweis
-            if new and new != cur and new != last:
-                _set_conflict(db, link, "email", "email_login", cur, new)
-            elif not new or new == cur:
-                _clear_conflict(db, link, "email")
-            applied[name] = new
+            email_request = _login_email(db, link, person, new, cur, applied)
             continue
-        if new is None or new == cur:
-            # Leerer Wert aus hitobito überschreibt nie; gleicher Wert: nichts zu tun
-            if new == cur:
-                _clear_conflict(db, link, name)
-                applied[name] = new
-            continue
-        if name == "email" and person.notify_without_login and cur is not None:
-            # Benachrichtigungen gehen an diese Adresse: nie still umleiten
-            _set_conflict(db, link, name, "field", cur, new)
-            continue
-        if last is _MISSING or cur == last or cur is None:
+        if new is None:
+            continue  # leerer Wert aus hitobito: hocX-Wert bleibt (gesperrt)
+        applied[name] = new
+        if new != cur:
             values[name] = new
-            applied[name] = new
-            _clear_conflict(db, link, name)
-        elif new == last:
-            continue  # in hocX geändert, hitobito unverändert: hocX bleibt
-        else:
-            _set_conflict(db, link, name, "field", cur, new)
     if values:
         try:
             with savepoint(db):
@@ -514,37 +521,112 @@ def _apply_linked(
                 result.exited += 1
         if set(values) - {"left_at"}:
             result.updated += 1
-    elif not exit_changed:
+    elif not exit_changed and email_request is None:
         result.unchanged += 1
+    if email_request is not None:
+        try:
+            with savepoint(db):
+                _request_login_email(db, person, email_request, actor_user_id=None)
+            applied["email_requested"] = email_request
+            result.email_requests += 1
+        except (ValueError, HTTPException):
+            # z. B. keine einfache Adresse: bleibt als Hinweis stehen, wird nicht übernommen
+            result.errors += 1
     link.applied_values = applied
     link.roles_json = desired.roles
     link.updated_at = _now()
 
 
+def _resolve_legacy(db: Session, link: IntegrationPersonLink, result: PeopleResult) -> None:
+    """Altbestand vor 1.12: Übersteuerungen («hocX behalten») und Feldkonflikte entfallen, der
+    hitobito-Wert gilt ab diesem Abgleich (Audit nur als Zähler)."""
+    if link.overrides:
+        result.ownership_resolved += len(link.overrides)
+        link.overrides = []
+    removed = db.execute(delete(IntegrationConflict).where(
+        IntegrationConflict.tenant_id == link.tenant_id, IntegrationConflict.link_id == link.id, IntegrationConflict.kind == "field",
+    ))
+    result.ownership_resolved += int(removed.rowcount or 0)
+
+
+def _login_email(
+    db: Session, link: IntegrationPersonLink, person: AppUser, new: str | None, cur: str | None, applied: dict,
+) -> str | None:
+    """Login-Adresse = hitobito-Adresse, aber nur über den Bestätigungsweg. Rückgabe: Adresse, für die
+    jetzt ein Bestätigungslink angefordert werden soll (sonst None)."""
+    from app.notifications import account as account_notifications
+
+    requested = applied.get("email_requested")
+    if not new or new == cur:
+        # hitobito wieder auf der Login-Adresse bzw. leer: eine offene Anfrage aus hitobito verfällt
+        # (sonst bliebe ein Link an eine zwischenzeitlich eingetragene Adresse 24 h gültig)
+        _cancel_hitobito_request(db, person, requested)
+        _clear_conflict(db, link, "email")
+        applied.pop("email_requested", None)
+        if new:
+            applied["email"] = new
+        return None
+    applied["email"] = new
+    _set_conflict(db, link, "email", "email_login", cur, new)
+    if requested == new:
+        return None  # schon angefragt: wartet auf Bestätigung bzw. ist abgelaufen (Verwaltung kann neu anfordern)
+    # Andere Adresse als die angefragte: die alte Anfrage verfällt in jedem Fall
+    _cancel_hitobito_request(db, person, requested)
+    applied.pop("email_requested", None)
+    if not account_notifications.mail_configured(db) or email_needs_approval(db, person):
+        # Ohne Mailversand nie; Konten mit Verwaltungs-/Export-/Kontaktrechten erst nach Entscheid
+        # der Verwaltung («Bestätigung anfordern»)
+        return None
+    return new
+
+
+def _cancel_hitobito_request(db: Session, person: AppUser, requested: Any) -> None:
+    """Offene Login-Adresse aus hitobito verwerfen (nur, wenn der offene Link genau ihr gilt)."""
+    if not isinstance(requested, str) or not requested:
+        return
+    from app.notifications import account as account_notifications
+
+    pending = account_notifications.pending_email_change(db, person.id)
+    if pending is not None and (pending.new_email or "").strip().lower() == requested:
+        account_notifications.cancel_email_change(db, person.id)
+
+
+def _request_login_email(db: Session, person: AppUser, email: str, *, actor_user_id: int | None) -> None:
+    from app.notifications import account as account_notifications
+
+    account_notifications.request_email_change(db, person, email, actor_user_id=actor_user_id, source="hitobito")
+
+
+def pending_from_hitobito(db: Session, link: IntegrationPersonLink | None, person_id: int) -> bool:
+    """Wartet eine Login-Adresse aus hitobito auf die Bestätigung (offener Link für genau sie)?"""
+    if link is None:
+        return False
+    from app.notifications import account as account_notifications
+
+    requested = (link.applied_values or {}).get("email_requested")
+    pending = account_notifications.pending_email_change(db, person_id)
+    return bool(requested and pending is not None and (pending.new_email or "").strip().lower() == requested)
+
+
 def _apply_exit(
-    db: Session, link: IntegrationPersonLink, person: AppUser, new: date | None, cur: date | None, last: Any, values: dict,
+    db: Session, link: IntegrationPersonLink, person: AppUser, new: date | None, cur: date | None, values: dict,
     desired: Desired, *, today: date,
 ) -> bool:
-    """Austritt bzw. Wiedereintritt nach Entscheid E4a. Rückgabe: Konflikt gesetzt/geändert."""
+    """Austritt bzw. Wiedereintritt nach Entscheid E4a, Wert aus hitobito gewinnt. Rückgabe:
+    Konflikt (Bestätigung durch die Verwaltung) gesetzt/geändert."""
     if new == cur:
         _clear_conflict(db, link, "left_at")
         return False
     if new is not None:
-        if cur is not None and last is not _MISSING and cur != last:
-            return False  # Austritt in hocX selbst erfasst: hocX bleibt
         if needs_confirmation(db, person):
             _set_conflict(db, link, "left_at", "exit", cur, new)
             return True
         values["left_at"] = new
         _clear_conflict(db, link, "left_at")
         return False
-    # hitobito: wieder aktiv, hocX: ausgetreten
-    if last is _MISSING or last != cur:
-        if last is _MISSING:
-            _set_conflict(db, link, "left_at", "return", cur, None)
-            return True
-        return False  # Austritt in hocX selbst erfasst: bleibt
-    if needs_confirmation(db, person):
+    # hitobito: wieder aktiv, hocX: ausgetreten. Ein Wiedereintritt schaltet einen Login wieder frei:
+    # bei Personen mit Login nur nach Bestätigung (Security-Review 1.12, MEDIUM-4)
+    if person.login_enabled or needs_confirmation(db, person):
         _set_conflict(db, link, "left_at", "return", cur, None)
         return True
     values["left_at"] = None
@@ -1011,6 +1093,15 @@ def delete_connection(db: Session, connection: IntegrationConnection) -> dict[st
     """Trennen ohne Löschen (Plan 6): Personen bleiben als gewöhnliche hocX-Personen, Verknüpfungen,
     Konflikte und Token verschwinden (Token vorher überschrieben). Ohne Commit."""
     linked = linked_count(db, connection)
+    # Offene Login-Adressen aus hitobito verfallen mit der Verbindung (Datenhoheit 1.12)
+    for link in db.scalars(select(IntegrationPersonLink).where(
+        IntegrationPersonLink.tenant_id == connection.tenant_id, IntegrationPersonLink.connection_id == connection.id,
+        IntegrationPersonLink.state == "linked",
+    )):
+        if link.app_user_id is not None and pending_from_hitobito(db, link, link.app_user_id):
+            from app.notifications import account as account_notifications
+
+            account_notifications.cancel_email_change(db, link.app_user_id)
     connection.secret_encrypted = None
     db.flush()
     db.delete(connection)
@@ -1034,9 +1125,11 @@ def resolve(
     db: Session, connection: IntegrationConnection, conflict: IntegrationConflict, *, action: str, user,
     participant_id: int | None = None,
 ) -> str:
-    """Eine offene Entscheidung lösen. Aktionen: ``take`` (hitobito übernehmen), ``keep`` (hocX
-    behalten, dauerhaft), ``unlink`` (Verknüpfung lösen → ignoriert); für ``match``: ``link``
-    (mit ``participant_id``), ``create``, ``ignore``. Ohne Commit; Rückgabe: Ergebniscode."""
+    """Eine offene Entscheidung lösen. Aktionen: ``take`` (hitobito übernehmen; bei ``email_login``:
+    Bestätigungslink an die Adresse aus hitobito anfordern), ``unlink`` (Verknüpfung aufheben →
+    ignoriert); für ``match``: ``link`` (mit ``participant_id``), ``create``, ``ignore``. «hocX
+    behalten» (``keep``) gibt es seit der Datenhoheit 1.12 nicht mehr. Ohne Commit; Rückgabe:
+    Ergebniscode."""
     link = db.scalar(select(IntegrationPersonLink).where(
         IntegrationPersonLink.id == conflict.link_id, IntegrationPersonLink.tenant_id == connection.tenant_id,
     ).with_for_update())
@@ -1049,27 +1142,13 @@ def resolve(
     if person is None or person.tenant_id != connection.tenant_id:
         raise base_sync.SyncFailure("not_found", 404)
     if action == "unlink":
-        db.execute(delete(IntegrationConflict).where(
-            IntegrationConflict.tenant_id == link.tenant_id, IntegrationConflict.link_id == link.id,
-        ))
-        link.app_user_id = None  # Trigger: ignored, Werte geleert
-        db.flush()
+        unlink_link(db, link, person)
         return "unlinked"
-    if action == "keep":
-        overrides = list(dict.fromkeys([*(link.overrides or []), conflict.field]))
-        link.overrides = overrides
-        applied = dict(link.applied_values or {})
-        applied[conflict.field] = conflict.external_value
-        link.applied_values = applied
-        db.delete(conflict)
-        db.flush()
-        return "kept"
     if action != "take":
         raise base_sync.SyncFailure("invalid_action", 400)
     if conflict.kind == "email_login" or (conflict.field == "email" and person.login_enabled):
-        # Login-Adresse nie über den Abgleich ändern (Konto-Übernahme über «Passwort vergessen»):
-        # nur in der Personenverwaltung mit Zugriffsrecht, Schutzregel 1 und frischer Anmeldung
-        raise base_sync.SyncFailure("email_login_manual", 409)
+        # auch alte Feldkonflikte zur E-Mail: eine Login-Adresse nie direkt (Security-Review 1.12)
+        return _resolve_login_email(db, link, person, conflict, user=user)
     if conflict.kind in ("exit", "return") and (person.login_enabled or needs_confirmation(db, person)):
         # Wie die Personenverwaltung: Austritt sperrt den Login - nur mit Zugriffsrecht und nur für
         # Konten, deren Rechte eine Teilmenge der eigenen sind (RBAC-Schutzregel 1)
@@ -1093,6 +1172,7 @@ def resolve(
 
             ParticipantService().update_participant(
                 db, person.id, ParticipantUpdate(**values), tenant_id=connection.tenant_id, actor=user, commit=False,
+                source="hitobito",
             )
     except ValueError as exc:
         raise base_sync.SyncFailure("invalid_value", 400) from exc
@@ -1103,6 +1183,92 @@ def resolve(
     db.delete(conflict)
     db.flush()
     return "taken"
+
+
+def _resolve_login_email(db: Session, link: IntegrationPersonLink, person: AppUser, conflict: IntegrationConflict, *, user) -> str:
+    """«Bestätigung anfordern»: Link an die Adresse aus hitobito (die alte gilt bis zur Bestätigung).
+    Wie eine Änderung der Login-Adresse in der Personenverwaltung nur mit Zugriffsrecht, für Konten
+    mit Teilmenge der eigenen Rechte und frischer Anmeldung (Route). Ob die Adresse auf hocX frei ist,
+    erfährt die Verwaltung nicht."""
+    from app.core.security import require_permission
+    from app.notifications import account as account_notifications
+    from app.services import role_service
+
+    new = (conflict.external_value or "").strip().lower()
+    if not person.login_enabled or not new or new == (person.email or "").strip().lower():
+        _clear_conflict(db, link, "email")
+        db.flush()
+        return "taken"
+    require_permission(user, P.ACCESS_MANAGE)
+    if person.id != user.user_id:
+        role_service.ensure_can_manage_account(db, user, person.id)
+    if not account_notifications.mail_configured(db):
+        raise base_sync.SyncFailure("email_not_configured", 409)
+    try:
+        _request_login_email(db, person, new, actor_user_id=user.user_id)
+    except ValueError as exc:
+        raise base_sync.SyncFailure("invalid_value", 400) from exc
+    applied = dict(link.applied_values or {})
+    applied["email_requested"] = new
+    link.applied_values = applied
+    db.flush()
+    return "requested"
+
+
+def unlink_link(db: Session, link: IntegrationPersonLink, person: AppUser | None) -> None:
+    """Verknüpfung aufheben (ohne Commit): eine offene Login-Adresse aus hitobito verfällt (Link
+    ungültig), der Link wird ``ignored`` (Trigger leert Werte und Entscheidungen) und merkt sich das
+    bisherige Mitglied für «wieder verknüpfen». Das Mitglied bleibt mit seinen Werten bestehen."""
+    if person is not None and pending_from_hitobito(db, link, person.id):
+        from app.notifications import account as account_notifications
+
+        account_notifications.cancel_email_change(db, person.id)
+    db.execute(delete(IntegrationConflict).where(
+        IntegrationConflict.tenant_id == link.tenant_id, IntegrationConflict.link_id == link.id,
+    ))
+    link.unlinked_user_id = link.app_user_id
+    link.app_user_id = None  # Trigger: ignored, Werte geleert
+    db.flush()
+    db.refresh(link)
+
+
+def link_for_person(db: Session, tenant_id: int, person_id: int, *, lock: bool = False) -> IntegrationPersonLink | None:
+    query = select(IntegrationPersonLink).where(
+        IntegrationPersonLink.tenant_id == tenant_id, IntegrationPersonLink.app_user_id == person_id,
+        IntegrationPersonLink.state == "linked",
+    ).order_by(IntegrationPersonLink.linked_at).limit(1)
+    if lock:
+        query = query.with_for_update()
+    return db.scalar(query)
+
+
+def relink(db: Session, connection: IntegrationConnection, link: IntegrationPersonLink, *, action: str, person: AppUser | None) -> str:
+    """Ignorierte hitobito-Person wieder aufnehmen (ohne Commit). ``link``: mit einem bestehenden
+    Mitglied verknüpfen (Felder sofort gesperrt, Werte aus hitobito beim nächsten Abgleich, der
+    gleich fällig wird; abweichende Login-Adresse → Bestätigungsweg). ``reevaluate``: beim nächsten
+    Abgleich wie neu behandeln (sichere Zuordnung, sonst Entscheidung oder neu anlegen)."""
+    if link.state != "ignored":
+        raise base_sync.SyncFailure("invalid_action", 400)
+    if action == "reevaluate":
+        db.delete(link)
+    elif action == "link":
+        if person is None or person.tenant_id != connection.tenant_id:
+            raise base_sync.SyncFailure("not_found", 404)
+        taken = db.scalar(select(IntegrationPersonLink.id).where(
+            IntegrationPersonLink.tenant_id == connection.tenant_id, IntegrationPersonLink.app_user_id == person.id,
+        ))
+        if taken is not None:
+            raise base_sync.SyncFailure("already_linked", 409)
+        link.unlinked_user_id = None
+        link.app_user_id, link.state, link.match_method = person.id, "linked", "manual"
+        link.applied_values, link.overrides, link.missing_count = {}, [], 0
+        link.linked_at = link.updated_at = _now()
+    else:
+        raise base_sync.SyncFailure("invalid_action", 400)
+    if connection.status == "active" and connection.secret_encrypted is not None:
+        connection.next_sync_at = _now()
+    db.flush()
+    return "relinked" if action == "link" else "reevaluate"
 
 
 def _resolve_match(

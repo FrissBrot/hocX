@@ -312,6 +312,8 @@ Einrichtungs-Assistent): `/tenant-settings/external-sources?connect=hitobito` ö
   bei hocX bleiben), `roles_json` (nur Gruppe/Typ/Daten), `pending_values` (nur bei `pending`),
   `missing_count`, `last_seen_on`. FK `(tenant_id, app_user_id)` mit `SET NULL`; Trigger setzt den
   Link dann auf `ignored` und leert alle Werte (die Person wird nicht neu angelegt).
+  `unlinked_user_id` (Migration `0640_hitobito_ownership`, nur bei `ignored`): bisheriges Mitglied
+  nach «Verknüpfung aufheben», für «wieder verknüpfen».
 - `integration_conflict`: offene Entscheidungen (`field`, `exit`, `return`, `email_login`, `match`).
 - Beide Tabellen `tenant_id NOT NULL`, mandantengleiche FKs, RLS `tenant_isolation`.
 - Trigger «einrichtende Person gelöscht»: auch für `token` (Token weg, `needs_reauth`).
@@ -326,13 +328,33 @@ Einrichtungs-Assistent): `/tenant-settings/external-sources?connect=hitobito` ö
   eine hocX-Person nie für zwei). Gleiche E-Mail allein ist nur ein Vorschlag (Geschwister mit
   Eltern-E-Mail). Im laufenden Abgleich: sicher → verknüpfen, kein Treffer → anlegen (ohne Login,
   Standardrolle), sonst `pending` + Entscheidung `match`.
-- **Feldhoheit:** siehe Modulkopf `people.py`. Leere Werte überschreiben nie, Login-E-Mail bleibt bei
-  hocX (`email_login` nur als Hinweis), Eintritt nur nach vorne.
+- **Datenhoheit (1.12, `ownership.py`):** bei verknüpften Personen einer Verbindung im Zustand
+  `active`/`error` sind Vorname, Nachname, Anzeigename, E-Mail, Eintritt, Austritt in hocX gesperrt.
+  `ParticipantService.update_participant` (ausser `source="hitobito"`), `UserService._update_user_core`
+  (Verwaltung) und `POST /users/me/email-change` antworten 409 `hitobito_managed` (`fields`,
+  `instance`); unveränderte Werte gehen durch und werden dabei verworfen. Plattform-Admin
+  (`actor=None`) ist die Ausnahme mit Audit `user.hitobito_managed_override` (nur Feldnamen). Lesend:
+  `external_managed_fields`, `external_url` (`https://<host>/people/<id>`, nur zugelassene Hosts),
+  `external_pending_email` in `ParticipantOverviewRead` und `UserRead`.
+  Abgleich: hitobito-Wert gilt immer, keine `field`-Konflikte/`overrides` mehr (Altbestand löst der
+  nächste Lauf auf, Zähler `ownership_resolved`). Leere Werte überschreiben nie. Eintritt nur nach
+  vorne. E-Mail ohne Login direkt; mit Login nur über `account.request_email_change(...,
+  source="hitobito")` (Link an die neue Adresse, Hinweis an die alte), je Adresse einmal
+  (`applied_values.email_requested`; Rückkehr oder neue Adresse in hitobito verwirft die offene
+  Anfrage), Hinweis `email_login` bis zur Bestätigung; Konten mit `*.manage`, `*.export` oder
+  `participants.contacts` (`email_needs_approval`) erst nach «Bestätigung anfordern» (`access.manage`,
+  Schutzregel 1, Step-up); ohne Mailversand nie. Alte `field`-Konflikte zur E-Mail eines Logins laufen
+  ebenfalls über diesen Weg. Wiedereintritt (`return`) von Personen mit Login nur nach Bestätigung.
+- **Verknüpfung aufheben / wieder verknüpfen:** `POST …/people/{link_id}/unlink`,
+  `POST /integrations/hitobito/people/{participant_id}/unlink`, `POST …/people/{link_id}/relink`
+  (`link` mit `participant_id` bzw. `reevaluate`), Liste `GET …/people?state=linked|ignored`. Aufheben
+  verwirft eine offene Login-Adresse aus hitobito; Audit `integration.person_unlinked` /
+  `integration.person_relinked` ohne Namen. Trennen der Verbindung verwirft sie ebenso.
 - **Austritt:** fehlt eine verknüpfte Person im vollständigen Abruf, fragt hocX
   `filter[active][eq]=<last_seen_on>` nach und setzt `left_at = end_on`; ohne Ergebnis nach zwei
   Läufen `left_at = last_seen_on`. Haben alle gezählten Rollen ein (künftiges) Ende, wird es schon
-  vorher übernommen. Personen mit Login oder `access.manage`: nur als Entscheidung `exit`
-  (Bestätigen braucht `access.manage`). Wiedereintritt ≤ 30 Tage: Austritt zurück, Eintritt bleibt.
+  vorher übernommen. Personen mit `access.manage` (seit 1.12 nicht mehr alle mit Login): nur als
+  Entscheidung `exit` (Bestätigen braucht `access.manage`). Wiedereintritt ≤ 30 Tage: Austritt zurück, Eintritt bleibt.
 - **Unvollständiger Abruf** (Fehler auf einer Seite): nichts geändert, Backoff wie eCamp.
 - **Token abgelehnt (401/403):** `pause_for_auth` (Token gelöscht, `needs_reauth`, Mail). Der Job prüft
   vor jedem Lauf, ob die einrichtende Person noch `integrations.manage` **und** `participants.manage`

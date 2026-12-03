@@ -171,13 +171,18 @@ class ParticipantService:
 
     def update_participant(
         self, db: Session, participant_id: int, payload: ParticipantUpdate, *, tenant_id: int, actor=None, commit: bool = True,
+        source: str | None = None,
     ) -> Participant | None:
         """``actor`` (CurrentUser der Route): für die Selbstentzug-Regel (Deaktivieren/Austritt am
         eigenen Konto); ohne Akteur nur «letzter Administrator».
 
         ``commit=False`` (hitobito-Abgleich, services/connections/hitobito/people.py): gleiche Regeln
         und Seiteneffekte, aber nur ``flush`` - der Aufrufer hält einen Savepoint je Person und
-        committet am Schluss; bei einem Fehler rollt er nur den Savepoint zurück."""
+        committet am Schluss; bei einem Fehler rollt er nur den Savepoint zurück.
+
+        ``source="hitobito"``: nur der Abgleich selbst darf die von hitobito geführten Felder einer
+        verknüpften Person ändern (Datenhoheit 1.12, connections/hitobito/ownership.py); alle
+        anderen Wege bekommen 409 ``hitobito_managed``."""
         # Audit D7, 2026-08-16 - see get_participant's identical note above.
         participant = self.repository.get(db, participant_id)
         if participant is None or participant.tenant_id != tenant_id:
@@ -187,6 +192,12 @@ class ParticipantService:
             values.pop("notify_without_login")
         if not values:
             return participant
+        if source != "hitobito":
+            from app.services.connections.hitobito import ownership
+
+            ownership.ensure_editable(db, participant, values)
+            if not values:
+                return participant
         from app.services.user_service import UserService
         pending_email: str | None = None
         if participant.login_enabled:

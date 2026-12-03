@@ -213,6 +213,12 @@ class UserRead(UserBase):
     # Neue Login-Adresse, die noch auf die Bestätigung per Link wartet (1.10); die bisherige gilt weiter
     pending_email: str | None = None
     pending_email_expires_at: datetime | None = None
+    # Datenhoheit hitobito (1.12): verknüpfte Person - diese Felder führt hitobito (nur lesend),
+    # Instanzschlüssel, Link zur Person in hitobito, offene Login-Adresse stammt aus hitobito
+    external_source: str | None = None
+    external_managed_fields: list[str] = Field(default_factory=list)
+    external_url: str | None = None
+    external_pending_email: bool = False
     created_at: datetime
     updated_at: datetime
 

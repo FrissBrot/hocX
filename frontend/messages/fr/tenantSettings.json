@@ -1163,9 +1163,10 @@
       "factOpen": "Décisions en attente",
       "factIgnored": "Personnes ignorées",
       "openTitle": "Décisions en attente",
-      "openText": "{count, plural, one {# décision t'attend} other {# décisions t'attendent}} (conflits, sorties avec login, correspondances incertaines).",
+      "openText": "{count, plural, one {# décision t’attend} other {# décisions t’attendent}} (sorties de personnes ayant des droits d’administration, e-mails de connexion, correspondances incertaines).",
       "openNone": "Aucune décision en attente.",
       "openButton": "Ouvrir les décisions",
+      "peopleButton": "Gérer les liens",
       "drawerNote": "hocX lit uniquement : noms, e-mail ainsi que dates d'entrée et de sortie. La date de naissance, l'adresse, le téléphone et les autres données ne sont jamais reprises.",
       "instances": {
         "midata": {
@@ -1376,7 +1377,8 @@
         "token_required": "Saisis d'abord une nouvelle clé API.",
         "too_many_connections": "Cette organisation a déjà atteint le nombre maximal de connexions hitobito.",
         "too_many_groups": "Ce niveau comporte trop de groupes.",
-        "too_many_people": "La clé voit trop de personnes (plus de 2000). Crée-la dans ton groupe."
+        "too_many_people": "La clé voit trop de personnes (plus de 2000). Crée-la dans ton groupe.",
+        "email_not_configured": "Sans envoi d’e-mails configuré, aucun e-mail de connexion ne peut être repris."
       },
       "conflicts": {
         "title": "Décisions – {name}",
@@ -1384,7 +1386,7 @@
         "loadError": "Les décisions n'ont pas pu être chargées.",
         "partly": "{resolved} réglées, {failed} impossibles. {reason}",
         "reasons": {
-          "access_manage_required": "Seules les personnes autorisées à gérer les accès peuvent confirmer les sorties de personnes avec login.",
+          "access_manage_required": "Seules les personnes pouvant gérer les accès confirment les sorties de personnes ayant des droits d’administration et les nouveaux e-mails de connexion.",
           "other": "Recharge la liste, s'il te plaît."
         },
         "resolved": "{count, plural, one {# décision réglée} other {# décisions réglées}}.",
@@ -1409,21 +1411,56 @@
         "fieldTitle": "Écarts et confirmations ({count})",
         "selected": "{count, plural, =0 {Aucune sélection} one {# sélectionnée} other {# sélectionnées}}",
         "take": "Reprendre hitobito",
-        "keep": "Garder hocX",
         "kinds": {
           "field": "{field}",
           "exit": "Confirmer la sortie",
           "return": "Confirmer le retour",
-          "email_login": "E-mail différent dans hitobito (login)"
+          "email_login": "Nouvel e-mail de connexion venant de hitobito"
         },
         "selectRow": "{name} : sélectionner {field}",
         "login": "Login",
         "takeKind": {
           "field": "Reprendre",
           "exit": "Confirmer la sortie",
-          "return": "Confirmer le retour"
+          "return": "Confirmer le retour",
+          "email_login": "Demander la confirmation"
         },
-        "keepHint": "«Garder hocX» est définitif : hocX ne synchronise plus ce champ pour cette personne."
+        "unlink": "Supprimer le lien",
+        "ownershipHint": "hitobito gère le nom, l’e-mail ainsi que les dates d’entrée et de sortie des personnes liées. Un nouvel e-mail de connexion ne s’applique qu’après confirmation par la personne via le lien envoyé à la nouvelle adresse ; s’il n’est pas confirmé dans les 24 heures, il ne peut pas être repris et tu peux redemander la confirmation."
+      },
+      "people": {
+        "title": "Personnes liées – {name}",
+        "description": "Personnes dont hitobito gère les données, et personnes que la synchronisation ne reprend pas.",
+        "viewLabel": "Affichage",
+        "viewLinked": "Liées ({count})",
+        "viewIgnored": "Non reprises ({count})",
+        "linkedHelp": "Le nom, l’e-mail ainsi que les dates d’entrée et de sortie de ces membres sont verrouillés dans hocX. Si tu supprimes un lien, le membre garde ses données et redevient librement modifiable.",
+        "ignoredHelp": "La synchronisation ne crée ni ne lie ces personnes hitobito. Relier verrouille à nouveau les champs du membre choisi ; « Réattribuer » traite la personne comme nouvelle lors de la prochaine synchronisation.",
+        "loading": "Chargement …",
+        "loadError": "Les personnes n’ont pas pu être chargées.",
+        "actionError": "L’action n’a pas pu être effectuée.",
+        "columns": {
+          "person": "Membre dans hocX",
+          "hitobito": "Dans hitobito",
+          "actions": "Actions"
+        },
+        "emptyLinked": "Aucune personne liée pour l’instant.",
+        "emptyIgnored": "Aucune personne non reprise.",
+        "number": "hitobito n° {id}",
+        "noMember": "sans membre",
+        "login": "Connexion",
+        "unlink": "Supprimer le lien",
+        "unlinkFor": "Supprimer le lien de {name}",
+        "chooseMember": "Choisir un membre",
+        "chooseMemberFor": "Choisir un membre pour {name}",
+        "relink": "Relier à nouveau",
+        "reevaluate": "Réattribuer",
+        "more": "{shown} sur {total} affichées.",
+        "done": {
+          "unlink": "Lien de {name} supprimé.",
+          "link": "{name} relié·e à nouveau – la synchronisation reprend les données sous peu.",
+          "reevaluate": "{name} sera réattribué·e lors de la prochaine synchronisation."
+        }
       },
       "fields": {
         "first_name": "Prénom",

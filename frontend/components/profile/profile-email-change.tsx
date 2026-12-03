@@ -3,8 +3,9 @@
 import { FormEvent, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
+import { HitobitoManagedNotice, isHitobitoManaged } from "@/components/participants/hitobito-managed-notice";
 import { ProfileCard } from "@/components/profile/profile-blocks";
-import { PmButtonRow, PmGroup } from "@/components/profile/profile-mobile-ui";
+import { PmButtonRow, PmGroup, PmLinkRow } from "@/components/profile/profile-mobile-ui";
 import { Modal, ModalSaveForm } from "@/components/ui/modal";
 import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch } from "@/lib/api/client";
@@ -28,6 +29,7 @@ type Props = {
  */
 export function ProfileEmailChange({ me, mailOff, variant = "card" }: Props) {
   const t = useTranslations("settings.profilePage.account.loginEmail");
+  const tManaged = useTranslations("common.hitobitoManaged");
   const tSecurity = useTranslations("security");
   const locale = useLocale();
   const showToast = useToast();
@@ -66,13 +68,25 @@ export function ProfileEmailChange({ me, mailOff, variant = "card" }: Props) {
     }
   }
 
+  // Datenhoheit hitobito (1.12): die Login-Adresse kommt aus hitobito und lässt sich nur dort ändern
+  const managed = isHitobitoManaged(account, "email");
+  const source = tManaged(`instances.${account?.external_source ?? "other"}`);
+  const pendingText = (value: string) => account?.external_pending_email
+    ? account.pending_email_expires_at
+      ? tManaged("pending", { email: value, expires: formatDateTime(account.pending_email_expires_at, locale) })
+      : tManaged("pendingQueued", { email: value })
+    : account?.pending_email_expires_at
+      ? t("pending", { email: value, expires: formatDateTime(account.pending_email_expires_at, locale) })
+      : t("pendingQueued", { email: value });
   const status = pending
-    ? account?.pending_email_expires_at
+    ? account?.external_pending_email ? pendingText(pending) : account?.pending_email_expires_at
       ? t("pending", { email: pending, expires: formatDateTime(account.pending_email_expires_at, locale) })
       : t("pendingQueued", { email: pending })
-    : mailOff
-      ? t("mailOff")
-      : t("help");
+    : managed
+      ? tManaged("loginEmail", { source })
+      : mailOff
+        ? t("mailOff")
+        : t("help");
   const modal = (
     <Modal open={open} onClose={() => setOpen(false)} title={t("modalTitle")} description={t("modalDescription", { email: account?.email ?? "" })}>
       <ModalSaveForm className="grid" onSubmit={submit}>
@@ -96,10 +110,13 @@ export function ProfileEmailChange({ me, mailOff, variant = "card" }: Props) {
           icon="mail"
           title={account?.email ?? ""}
           sub={t("description")}
-          right={t("change")}
-          disabled={busy || mailOff}
-          onClick={() => { setEmail(""); setOpen(true); }}
+          right={managed ? tManaged("mobileLocked", { source }) : t("change")}
+          disabled={busy || mailOff || managed}
+          onClick={() => { if (!managed) { setEmail(""); setOpen(true); } }}
         />
+        {managed && account?.external_url ? (
+          <PmLinkRow icon="globe" title={tManaged("open", { source })} sub={tManaged("title", { source })} href={account.external_url} external />
+        ) : null}
         {pending ? <PmButtonRow icon="remove" title={t("cancel")} chevron={false} disabled={busy} onClick={() => void cancel()} /> : null}
         {modal}
       </PmGroup>
@@ -112,22 +129,23 @@ export function ProfileEmailChange({ me, mailOff, variant = "card" }: Props) {
         <span className="profile-row-text">
           <strong>{account?.email ?? ""}</strong>
           {pending ? (
-            <span className="field-help" role="status">
-              {account?.pending_email_expires_at
-                ? t("pending", { email: pending, expires: formatDateTime(account.pending_email_expires_at, locale) })
-                : t("pendingQueued", { email: pending })}
-            </span>
-          ) : (
+            <span className="field-help" role="status">{pendingText(pending)}</span>
+          ) : managed ? null : (
             <span className="field-help">{mailOff ? t("mailOff") : t("help")}</span>
           )}
         </span>
         {pending ? (
           <button type="button" className="button-ghost" disabled={busy} onClick={() => void cancel()}>{t("cancel")}</button>
         ) : null}
-        <button type="button" className="button-secondary" disabled={busy || mailOff} onClick={() => { setEmail(""); setOpen(true); }}>
-          {t("change")}
-        </button>
+        {managed ? null : (
+          <button type="button" className="button-secondary" disabled={busy || mailOff} onClick={() => { setEmail(""); setOpen(true); }}>
+            {t("change")}
+          </button>
+        )}
       </div>
+      {managed && account ? (
+        <HitobitoManagedNotice person={account} id="profile-hitobito-managed" text={tManaged("loginEmail", { source })} />
+      ) : null}
       {modal}
     </ProfileCard>
   );

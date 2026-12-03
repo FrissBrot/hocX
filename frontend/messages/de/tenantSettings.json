@@ -1163,9 +1163,10 @@
       "factOpen": "Offene Entscheidungen",
       "factIgnored": "Ignorierte Personen",
       "openTitle": "Offene Entscheidungen",
-      "openText": "{count, plural, one {# Entscheidung wartet} other {# Entscheidungen warten}} auf dich (Konflikte, Austritte mit Login, unsichere Zuordnungen).",
+      "openText": "{count, plural, one {# Entscheidung wartet} other {# Entscheidungen warten}} auf dich (Austritte von Verwaltenden, Login-Adressen, unsichere Zuordnungen).",
       "openNone": "Keine offenen Entscheidungen.",
       "openButton": "Entscheidungen öffnen",
+      "peopleButton": "Verknüpfungen verwalten",
       "drawerNote": "hocX liest nur: Namen, E-Mail sowie Ein- und Austritt. Geburtsdatum, Adresse, Telefon und weitere Angaben werden nie übernommen.",
       "instances": {
         "midata": {
@@ -1376,7 +1377,8 @@
         "token_required": "Bitte trage zuerst einen neuen API-Schlüssel ein.",
         "too_many_connections": "Diese Organisation hat schon die maximale Zahl an hitobito-Verbindungen.",
         "too_many_groups": "Diese Ebene hat zu viele Gruppen.",
-        "too_many_people": "Der Schlüssel sieht zu viele Personen (mehr als 2000). Lege ihn in deiner Schar bzw. Abteilung an."
+        "too_many_people": "Der Schlüssel sieht zu viele Personen (mehr als 2000). Lege ihn in deiner Schar bzw. Abteilung an.",
+        "email_not_configured": "Ohne eingerichteten E-Mail-Versand lässt sich keine Login-Adresse übernehmen."
       },
       "conflicts": {
         "title": "Entscheidungen – {name}",
@@ -1384,7 +1386,7 @@
         "loadError": "Die Entscheidungen konnten nicht geladen werden.",
         "partly": "{resolved} erledigt, {failed} nicht möglich. {reason}",
         "reasons": {
-          "access_manage_required": "Austritte von Personen mit Login bestätigt nur, wer Zugänge verwalten darf.",
+          "access_manage_required": "Austritte von Personen mit Verwaltungsrecht und neue Login-Adressen bestätigt nur, wer Zugänge verwalten darf.",
           "other": "Bitte lade die Liste neu."
         },
         "resolved": "{count, plural, one {# Entscheidung} other {# Entscheidungen}} erledigt.",
@@ -1409,21 +1411,56 @@
         "fieldTitle": "Abweichungen und Bestätigungen ({count})",
         "selected": "{count, plural, =0 {Keine ausgewählt} one {# ausgewählt} other {# ausgewählt}}",
         "take": "hitobito übernehmen",
-        "keep": "hocX behalten",
         "kinds": {
           "field": "{field}",
           "exit": "Austritt bestätigen",
           "return": "Wiedereintritt bestätigen",
-          "email_login": "Andere E-Mail in hitobito (Login)"
+          "email_login": "Neue Login-Adresse aus hitobito"
         },
         "selectRow": "{name}: {field} auswählen",
         "login": "Login",
         "takeKind": {
           "field": "Übernehmen",
           "exit": "Austritt bestätigen",
-          "return": "Wiedereintritt bestätigen"
+          "return": "Wiedereintritt bestätigen",
+          "email_login": "Bestätigung anfordern"
         },
-        "keepHint": "«hocX behalten» gilt dauerhaft: dieses Feld gleicht hocX für die Person nicht mehr ab."
+        "unlink": "Verknüpfung aufheben",
+        "ownershipHint": "hitobito führt Name, E-Mail sowie Ein- und Austritt verknüpfter Personen. Eine neue Login-Adresse gilt erst, wenn die Person sie per Link an die neue Adresse bestätigt; ist sie nach 24 Stunden nicht bestätigt, kann sie nicht übernommen werden und du kannst die Bestätigung erneut anfordern."
+      },
+      "people": {
+        "title": "Verknüpfte Personen – {name}",
+        "description": "Personen, deren Angaben hitobito führt, und Personen, die der Abgleich nicht übernimmt.",
+        "viewLabel": "Ansicht",
+        "viewLinked": "Verknüpft ({count})",
+        "viewIgnored": "Nicht übernommen ({count})",
+        "linkedHelp": "Name, E-Mail sowie Ein- und Austritt dieser Mitglieder sind in hocX gesperrt. Hebst du eine Verknüpfung auf, bleibt das Mitglied mit seinen Angaben bestehen und ist wieder frei bearbeitbar.",
+        "ignoredHelp": "Diese hitobito-Personen legt der Abgleich weder an noch verknüpft er sie. Wieder verknüpfen sperrt die Felder des gewählten Mitglieds erneut; «Neu zuordnen» behandelt die Person beim nächsten Abgleich wie neu.",
+        "loading": "Wird geladen …",
+        "loadError": "Die Personen konnten nicht geladen werden.",
+        "actionError": "Die Aktion konnte nicht ausgeführt werden.",
+        "columns": {
+          "person": "Mitglied in hocX",
+          "hitobito": "In hitobito",
+          "actions": "Aktionen"
+        },
+        "emptyLinked": "Noch keine verknüpften Personen.",
+        "emptyIgnored": "Keine nicht übernommenen Personen.",
+        "number": "hitobito-Nr. {id}",
+        "noMember": "ohne Mitglied",
+        "login": "Login",
+        "unlink": "Verknüpfung aufheben",
+        "unlinkFor": "Verknüpfung von {name} aufheben",
+        "chooseMember": "Mitglied wählen",
+        "chooseMemberFor": "Mitglied für {name} wählen",
+        "relink": "Wieder verknüpfen",
+        "reevaluate": "Neu zuordnen",
+        "more": "{shown} von {total} angezeigt.",
+        "done": {
+          "unlink": "Verknüpfung von {name} aufgehoben.",
+          "link": "{name} wieder verknüpft – der Abgleich übernimmt die Angaben gleich.",
+          "reevaluate": "{name} wird beim nächsten Abgleich neu zugeordnet."
+        }
       },
       "fields": {
         "first_name": "Vorname",

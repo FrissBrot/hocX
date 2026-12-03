@@ -1163,9 +1163,10 @@
       "factOpen": "Decisioni aperte",
       "factIgnored": "Persone ignorate",
       "openTitle": "Decisioni aperte",
-      "openText": "{count, plural, one {# decisione ti aspetta} other {# decisioni ti aspettano}} (conflitti, uscite con login, abbinamenti incerti).",
+      "openText": "{count, plural, one {# decisione ti aspetta} other {# decisioni ti aspettano}} (uscite di persone con diritti di amministrazione, e-mail di accesso, abbinamenti incerti).",
       "openNone": "Nessuna decisione aperta.",
       "openButton": "Apri le decisioni",
+      "peopleButton": "Gestisci collegamenti",
       "drawerNote": "hocX legge soltanto: nomi, e-mail nonché entrata e uscita. Data di nascita, indirizzo, telefono e altri dati non vengono mai importati.",
       "instances": {
         "midata": {
@@ -1376,7 +1377,8 @@
         "token_required": "Inserisci prima una nuova chiave API.",
         "too_many_connections": "Questa organizzazione ha già il numero massimo di collegamenti a hitobito.",
         "too_many_groups": "Questo livello ha troppi gruppi.",
-        "too_many_people": "La chiave vede troppe persone (più di 2000). Creala nel tuo gruppo o nella tua sezione."
+        "too_many_people": "La chiave vede troppe persone (più di 2000). Creala nel tuo gruppo o nella tua sezione.",
+        "email_not_configured": "Senza invio e-mail configurato non è possibile riprendere un’e-mail di accesso."
       },
       "conflicts": {
         "title": "Decisioni – {name}",
@@ -1384,7 +1386,7 @@
         "loadError": "Non è stato possibile caricare le decisioni.",
         "partly": "{resolved} risolte, {failed} non possibili. {reason}",
         "reasons": {
-          "access_manage_required": "Le uscite di persone con login può confermarle solo chi può gestire gli accessi.",
+          "access_manage_required": "Solo chi può gestire gli accessi conferma le uscite di persone con diritti di amministrazione e le nuove e-mail di accesso.",
           "other": "Ricarica l'elenco, per favore."
         },
         "resolved": "{count, plural, one {# decisione risolta} other {# decisioni risolte}}.",
@@ -1409,21 +1411,56 @@
         "fieldTitle": "Differenze e conferme ({count})",
         "selected": "{count, plural, =0 {Nessuna selezionata} one {# selezionata} other {# selezionate}}",
         "take": "Importa da hitobito",
-        "keep": "Mantieni hocX",
         "kinds": {
           "field": "{field}",
           "exit": "Conferma uscita",
           "return": "Conferma rientro",
-          "email_login": "E-mail diversa in hitobito (login)"
+          "email_login": "Nuova e-mail di accesso da hitobito"
         },
         "selectRow": "{name}: seleziona {field}",
         "login": "Login",
         "takeKind": {
           "field": "Importa",
           "exit": "Conferma uscita",
-          "return": "Conferma rientro"
+          "return": "Conferma rientro",
+          "email_login": "Richiedi conferma"
         },
-        "keepHint": "«Mantieni hocX» vale in modo permanente: hocX non sincronizza più questo campo per la persona."
+        "unlink": "Rimuovi collegamento",
+        "ownershipHint": "hitobito gestisce nome, e-mail e date di entrata e uscita delle persone collegate. Una nuova e-mail di accesso vale solo dopo che la persona l’ha confermata tramite il link inviato al nuovo indirizzo; se non è confermata entro 24 ore non può essere ripresa e puoi richiedere di nuovo la conferma."
+      },
+      "people": {
+        "title": "Persone collegate – {name}",
+        "description": "Persone i cui dati sono gestiti da hitobito e persone che la sincronizzazione non riprende.",
+        "viewLabel": "Vista",
+        "viewLinked": "Collegate ({count})",
+        "viewIgnored": "Non riprese ({count})",
+        "linkedHelp": "Nome, e-mail e date di entrata e uscita di questi membri sono bloccati in hocX. Se rimuovi un collegamento, il membro conserva i suoi dati e torna liberamente modificabile.",
+        "ignoredHelp": "La sincronizzazione non crea né collega queste persone di hitobito. Collegare di nuovo blocca di nuovo i campi del membro scelto; «Riabbina» tratta la persona come nuova alla prossima sincronizzazione.",
+        "loading": "Caricamento …",
+        "loadError": "Non è stato possibile caricare le persone.",
+        "actionError": "Non è stato possibile eseguire l’azione.",
+        "columns": {
+          "person": "Membro in hocX",
+          "hitobito": "In hitobito",
+          "actions": "Azioni"
+        },
+        "emptyLinked": "Ancora nessuna persona collegata.",
+        "emptyIgnored": "Nessuna persona non ripresa.",
+        "number": "hitobito n. {id}",
+        "noMember": "senza membro",
+        "login": "Accesso",
+        "unlink": "Rimuovi collegamento",
+        "unlinkFor": "Rimuovi il collegamento di {name}",
+        "chooseMember": "Scegli membro",
+        "chooseMemberFor": "Scegli membro per {name}",
+        "relink": "Collega di nuovo",
+        "reevaluate": "Riabbina",
+        "more": "{shown} di {total} visualizzate.",
+        "done": {
+          "unlink": "Collegamento di {name} rimosso.",
+          "link": "{name} collegato/a di nuovo – la sincronizzazione riprende i dati a breve.",
+          "reevaluate": "{name} sarà riabbinato/a alla prossima sincronizzazione."
+        }
       },
       "fields": {
         "first_name": "Nome",

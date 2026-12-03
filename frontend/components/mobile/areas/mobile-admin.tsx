@@ -18,6 +18,7 @@ import {
   MobileSwitch,
 } from "@/components/mobile/mobile-ui";
 import { dateParts, todayIso } from "@/components/mobile/mobile-utils";
+import { HitobitoManagedNotice, hitobitoManaged, isHitobitoManaged, type HitobitoManagedField } from "@/components/participants/hitobito-managed-notice";
 import { MfaAdminModal } from "@/components/security/mfa-admin-modal";
 import { EffectivePermissions, RoleChecklist } from "@/components/users/role-fields";
 import { defaultRoleIds, emptyUserForm, isUserFormValid, primarySystemRole, userFormToPayload, UserFormState } from "@/components/users/user-form-shared";
@@ -399,6 +400,10 @@ function UserSheet({
   const isSelf = !!user && user.id === session?.user?.id;
   const tSecurity = useTranslations("security");
   const [inviting, setInviting] = useState(false);
+  // Datenhoheit hitobito (1.12): übernommene Felder nur lesend
+  const lockedProps = (field: HitobitoManagedField) => (isHitobitoManaged(user, field)
+    ? { readOnly: true, className: "hitobito-locked-input", "aria-describedby": "mobile-admin-hitobito-managed" }
+    : {});
 
   // Einladung per E-Mail auch auf dem Handy (Standardweg statt Passwort, Bereichs-Audit 05).
   async function invite() {
@@ -481,23 +486,24 @@ function UserSheet({
       }
     >
       <div className="grid mobile-sheet-body">
+        {user && hitobitoManaged(user) ? <HitobitoManagedNotice person={user} id="mobile-admin-hitobito-managed" /> : null}
         <div className="two-col">
           <label className="field-stack">
             <span className="field-label">{t("firstName")}</span>
-            <input value={form.first_name} onChange={(event) => update({ first_name: event.target.value })} />
+            <input value={form.first_name} onChange={(event) => update({ first_name: event.target.value })} {...lockedProps("first_name")} />
           </label>
           <label className="field-stack">
             <span className="field-label">{t("lastName")}</span>
-            <input value={form.last_name} onChange={(event) => update({ last_name: event.target.value })} />
+            <input value={form.last_name} onChange={(event) => update({ last_name: event.target.value })} {...lockedProps("last_name")} />
           </label>
         </div>
         <label className="field-stack">
           <span className="field-label">{t("displayName")}</span>
-          <input value={form.display_name} onChange={(event) => update({ display_name: event.target.value })} />
+          <input value={form.display_name} onChange={(event) => update({ display_name: event.target.value })} {...lockedProps("display_name")} />
         </label>
         <label className="field-stack">
           <span className="field-label">{t("email")}</span>
-          <input type="email" inputMode="email" value={form.email} onChange={(event) => update({ email: event.target.value })} />
+          <input type="email" inputMode="email" value={form.email} onChange={(event) => update({ email: event.target.value })} {...lockedProps("email")} />
         </label>
         <RoleChecklist roles={roles} value={form.role_ids} actorPermissions={actorPermissions} onChange={(roleIds) => update({ role_ids: roleIds })} />
         <EffectivePermissions roles={roles} roleIds={form.role_ids} enabledFeatures={enabledFeatures} />

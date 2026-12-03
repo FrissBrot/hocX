@@ -37,11 +37,15 @@ from app.schemas.hitobito import (
     HitobitoInstanceRead,
     HitobitoInstances,
     HitobitoLayerRead,
+    HitobitoLinkActionResult,
     HitobitoOptions,
     HitobitoOptionsRequest,
+    HitobitoPersonLinkPage,
+    HitobitoPersonLinkRead,
     HitobitoPersonRef,
     HitobitoPreview,
     HitobitoPreviewRequest,
+    HitobitoRelinkRequest,
     HitobitoResolveRequest,
     HitobitoResolveResult,
     HitobitoRoleTypeRead,
@@ -54,7 +58,7 @@ from app.services.cloud_import.http import ProviderError, is_upstream_failure
 from app.services.connections import history, providers, secrets, views
 from app.services.connections import sync as base_sync
 from app.services.connections.hitobito import api as hitobito_api
-from app.services.connections.hitobito import instances
+from app.services.connections.hitobito import instances, ownership
 from app.services.connections.hitobito import people as hitobito
 from app.services.connections.providers.base import InvalidSourceData
 from app.services.setup import service as setup_service
@@ -440,6 +444,18 @@ def resolve_hitobito_conflicts(
         participant_id = person.id
     if payload.action == "link" and (participant_id is None or len(payload.ids) != 1):
         raise _fail("participant_required")
+    if payload.action == "keep":
+        # Datenhoheit 1.12: «hocX behalten» gibt es nicht mehr
+        raise _fail("invalid_action")
+    if payload.action == "take" and db.scalar(select(IntegrationConflict.id).where(
+        IntegrationConflict.tenant_id == tenant_id, IntegrationConflict.connection_id == connection.id,
+        IntegrationConflict.id.in_(payload.ids), IntegrationConflict.kind == "email_login",
+    ).limit(1)) is not None:
+        # Bestätigungslink an eine Login-Adresse aus hitobito = Änderung der Login-Adresse durch die
+        # Verwaltung: frische Anmeldung wie in der Personenverwaltung (SEC-AUTH-010)
+        from app.auth_security.step_up import ADMIN, require_recent_auth
+
+        require_recent_auth(user, kind=ADMIN, action="user.update_access")
     resolved, failed, codes = 0, 0, []
     for conflict_id in dict.fromkeys(payload.ids):
         conflict = db.scalar(select(IntegrationConflict).where(
@@ -479,3 +495,122 @@ def reset_hitobito_ignored(connection_id: uuid.UUID, db: Session = Depends(get_d
     _audit(db, user, "integration.ignored_reset", connection.id, count=count)
     db.commit()
     return _read(db, connection, user)
+
+
+# --- Verknüpfungen (Datenhoheit 1.12) -------------------------------------------------------------
+
+LINK_PAGE_MAX = 200
+
+
+def _link_read(db: Session, link: IntegrationPersonLink, host: str, tenant_id: int) -> HitobitoPersonLinkRead:
+    person_id = link.app_user_id if link.state == "linked" else link.unlinked_user_id
+    person = db.get(AppUser, person_id) if person_id else None
+    return HitobitoPersonLinkRead(
+        id=link.id, state=link.state, external_id=link.external_id, person=_person_ref(person, tenant_id),
+        url=ownership.person_url(host, link.external_id), updated_at=link.updated_at,
+    )
+
+
+@router.get("/integrations/hitobito/connections/{connection_id}/people", response_model=HitobitoPersonLinkPage)
+def list_hitobito_people(
+    connection_id: uuid.UUID,
+    state: str = Query(default="linked", pattern="^(linked|ignored)$"),
+    offset: int = Query(default=0, ge=0, le=100_000),
+    limit: int = Query(default=50, ge=1, le=LINK_PAGE_MAX),
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    """Verknüpfte bzw. nicht übernommene (ignorierte) hitobito-Personen der Verbindung. Nur
+    Anzeigename des Mitglieds und die hitobito-Nummer, keine Werte aus hitobito."""
+    tenant_id = _tenant(user)
+    setup_service.ensure_dpa_accepted(db, tenant_id)
+    connection = _load(db, tenant_id, connection_id)
+    base = select(IntegrationPersonLink).where(
+        IntegrationPersonLink.tenant_id == tenant_id, IntegrationPersonLink.connection_id == connection.id,
+        IntegrationPersonLink.state == state,
+    )
+    total = db.scalar(select(func.count()).select_from(base.subquery())) or 0
+    if state == "linked":
+        ordered = base.outerjoin(AppUser, (AppUser.id == IntegrationPersonLink.app_user_id) & (AppUser.tenant_id == tenant_id)).order_by(
+            AppUser.display_name, IntegrationPersonLink.id,
+        )
+    else:
+        ordered = base.order_by(IntegrationPersonLink.updated_at.desc(), IntegrationPersonLink.id)
+    rows = db.scalars(ordered.offset(offset).limit(limit)).all()
+    return HitobitoPersonLinkPage(
+        items=[_link_read(db, link, connection.instance_host, tenant_id) for link in rows], total=int(total),
+    )
+
+
+def _load_link(db: Session, tenant_id: int, connection, link_id: uuid.UUID) -> IntegrationPersonLink:
+    link = db.scalar(select(IntegrationPersonLink).where(
+        IntegrationPersonLink.id == link_id, IntegrationPersonLink.tenant_id == tenant_id,
+        IntegrationPersonLink.connection_id == connection.id,
+    ).with_for_update())
+    if link is None:
+        raise HTTPException(status_code=404, detail="Verknüpfung nicht gefunden")
+    return link
+
+
+@router.post("/integrations/hitobito/connections/{connection_id}/people/{link_id}/unlink", response_model=HitobitoLinkActionResult)
+def unlink_hitobito_link(
+    connection_id: uuid.UUID, link_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user),
+):
+    """«Verknüpfung mit hitobito aufheben»: das Mitglied bleibt mit seinen Werten, die Felder sind
+    wieder frei; die hitobito-Person wird nicht neu verknüpft oder angelegt (ignoriert)."""
+    tenant_id = _tenant(user)
+    connection = _load(db, tenant_id, connection_id, lock=True)
+    link = _load_link(db, tenant_id, connection, link_id)
+    if link.state != "linked":
+        raise _fail("invalid_action")
+    person = db.get(AppUser, link.app_user_id) if link.app_user_id else None
+    person = person if person is not None and person.tenant_id == tenant_id else None
+    hitobito.unlink_link(db, link, person)
+    _audit(db, user, "integration.person_unlinked", connection.id, participant_id=str(person.public_id) if person else None)
+    db.commit()
+    return HitobitoLinkActionResult(result="unlinked", connection=_read(db, connection, user))
+
+
+@router.post("/integrations/hitobito/connections/{connection_id}/people/{link_id}/relink", response_model=HitobitoLinkActionResult)
+def relink_hitobito_link(
+    connection_id: uuid.UUID, link_id: uuid.UUID, payload: HitobitoRelinkRequest, db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    """Ignorierte hitobito-Person wieder verknüpfen (mit einem bestehenden Mitglied) oder beim
+    nächsten Abgleich neu zuordnen bzw. anlegen. Wieder verknüpft sind die Felder sofort gesperrt."""
+    tenant_id = _tenant(user)
+    setup_service.ensure_dpa_accepted(db, tenant_id)
+    connection = _load(db, tenant_id, connection_id, lock=True)
+    link = _load_link(db, tenant_id, connection, link_id)
+    person = None
+    if payload.action == "link":
+        if payload.participant_id is None:
+            raise _fail("participant_required")
+        person = public_id_service.get_by_public_id(db, AppUser, payload.participant_id, tenant_id=tenant_id)
+        if person is None:
+            raise HTTPException(status_code=404, detail="Person nicht gefunden")
+        _ensure_may_link(db, user, person)
+    try:
+        result = hitobito.relink(db, connection, link, action=payload.action, person=person)
+    except base_sync.SyncFailure as exc:
+        _raise_sync_failure(exc)
+    _audit(db, user, "integration.person_relinked", connection.id, relink_action=payload.action,
+           participant_id=str(person.public_id) if person else None)
+    db.commit()
+    return HitobitoLinkActionResult(result=result, connection=_read(db, connection, user))
+
+
+@router.post("/integrations/hitobito/people/{participant_id}/unlink", response_model=HitobitoLinkActionResult)
+def unlink_hitobito_person(participant_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """«Verknüpfung mit hitobito aufheben» auf der Personenseite (Rechte wie die Verbindungsverwaltung)."""
+    tenant_id = _tenant(user)
+    person = public_id_service.get_by_public_id(db, AppUser, participant_id, tenant_id=tenant_id)
+    if person is None:
+        raise HTTPException(status_code=404, detail="Person nicht gefunden")
+    link = hitobito.link_for_person(db, tenant_id, person.id, lock=True)
+    if link is None:
+        raise HTTPException(status_code=404, detail="Verknüpfung nicht gefunden")
+    hitobito.unlink_link(db, link, person)
+    _audit(db, user, "integration.person_unlinked", link.connection_id, participant_id=str(person.public_id))
+    db.commit()
+    return HitobitoLinkActionResult(result="unlinked")

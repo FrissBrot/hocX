@@ -24,6 +24,7 @@ import {
 import { HolidayDeleteDialog, HolidayEditDialog } from "./holiday-sources";
 import { HitobitoConnectDialog } from "./hitobito/hitobito-connect-dialog";
 import { HitobitoConflictsDialog, HitobitoDeleteDialog, HitobitoEditDialog } from "./hitobito/hitobito-dialogs";
+import { HitobitoPeopleDialog } from "./hitobito/hitobito-people-dialog";
 import { HITOBITO_ERRORS, HITOBITO_PROVIDER } from "./hitobito/hitobito-shared";
 
 export type { ExternalConnection, ExternalProvider } from "./external-sources-shared";
@@ -39,6 +40,7 @@ type Dialog =
   | { kind: "add"; provider: string | null }
   | { kind: "hitobito" }
   | { kind: "conflicts"; id: string }
+  | { kind: "people"; id: string }
   | { kind: "detail"; id: string }
   | { kind: "sync"; connection: ExternalConnection }
   | { kind: "upload"; connection: ExternalConnection }
@@ -238,6 +240,10 @@ export function ExternalSourcesSettings({ initialConnections, providers }: { ini
         const target = connections.find((entry) => entry.id === dialog.id);
         return target ? <HitobitoConflictsDialog connection={target} onClose={() => setDialog({ kind: "detail", id: target.id })} onChanged={upsert} /> : null;
       })() : null}
+      {dialog?.kind === "people" ? (() => {
+        const target = connections.find((entry) => entry.id === dialog.id);
+        return target ? <HitobitoPeopleDialog connection={target} onClose={() => setDialog({ kind: "detail", id: target.id })} onChanged={upsert} /> : null;
+      })() : null}
       {detail ? (
         <ConnectionDrawer
           connection={detail}
@@ -250,6 +256,7 @@ export function ExternalSourcesSettings({ initialConnections, providers }: { ini
           onEdit={() => setDialog({ kind: "edit", connection: detail })}
           onDelete={() => setDialog({ kind: "delete", connection: detail })}
           onConflicts={() => setDialog({ kind: "conflicts", id: detail.id })}
+          onPeople={detail.provider === HITOBITO_PROVIDER ? () => setDialog({ kind: "people", id: detail.id }) : undefined}
           onToggle={(source, enabled) => void toggleSource(source, enabled)}
         />
       ) : null}
