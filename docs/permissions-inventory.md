@@ -6,9 +6,9 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 900 (Plattform-Admin: 234)
-- Mandanten-Routen mit Rechteprüfung: 545
-- Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 121
+- Routen gesamt: 904 (Plattform-Admin: 234)
+- Mandanten-Routen mit Rechteprüfung: 547
+- Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 123
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 0
 - Routen, die Dateiinhalt ausliefern: 35
 
@@ -176,6 +176,8 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `DELETE /api/users/me/devices/{device_id}` | eigenes bekanntes Gerät vergessen, fremde ergeben 404 |
 | `DELETE /api/users/me/email-change` | eigene ausstehende Login-Adresse verwerfen |
 | `POST /api/users/me/email-change` | eigene Login-Adresse (Bestätigung per Link an die neue Adresse, Step-up) |
+| `POST /api/users/me/hitobito-email/accept` | eigene Login-Adresse aus hitobito übernehmen (Bestätigung per Link, Step-up) |
+| `POST /api/users/me/hitobito-email/ignore` | eigenen Login-Adress-Vorschlag aus hitobito verwerfen |
 | `GET /api/users/me/mfa` | eigene MFA |
 | `DELETE /api/users/me/mfa/factors/{factor_id}` | eigene MFA |
 | `POST /api/users/me/mfa/passkeys/complete` | eigene MFA |
@@ -546,6 +548,8 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `GET /api/participants/{participant_id}` | participants.read |
 | `PATCH /api/participants/{participant_id}` | participants.manage · je nach Fall: access.manage |
 | `DELETE /api/participants/{participant_id}/email-change` | access.manage, participants.manage |
+| `POST /api/participants/{participant_id}/hitobito-email/accept` | access.manage, participants.manage |
+| `POST /api/participants/{participant_id}/hitobito-email/ignore` | access.manage, participants.manage |
 | `DELETE /api/participants/{participant_id}/invite` | access.manage, participants.manage |
 | `POST /api/participants/{participant_id}/invite` | access.manage, participants.manage |
 | `POST /api/participants/{participant_id}/personal-data` | participants.export |
@@ -836,6 +840,8 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `DELETE /api/users/me/devices/{device_id}` | eigenes bekanntes Gerät vergessen, fremde ergeben 404 |
 | `DELETE /api/users/me/email-change` | eigene ausstehende Login-Adresse verwerfen |
 | `POST /api/users/me/email-change` | eigene Login-Adresse (Bestätigung per Link an die neue Adresse, Step-up) |
+| `POST /api/users/me/hitobito-email/accept` | eigene Login-Adresse aus hitobito übernehmen (Bestätigung per Link, Step-up) |
+| `POST /api/users/me/hitobito-email/ignore` | eigenen Login-Adress-Vorschlag aus hitobito verwerfen |
 | `GET /api/users/me/mfa` | eigene MFA |
 | `DELETE /api/users/me/mfa/factors/{factor_id}` | eigene MFA |
 | `POST /api/users/me/mfa/passkeys/complete` | eigene MFA |

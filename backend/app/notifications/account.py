@@ -208,28 +208,15 @@ def login_email_available(db: Session, email: str, *, excluding_user_id: int | N
         return db.scalar(statement.limit(1)) is None
 
 
-def limit_link_mails(actor_user_id: int | None, *, source: str | None = None, tenant_id: int | None = None) -> None:
+def limit_link_mails(actor_user_id: int | None) -> None:
     """Bestätigungslinks gehen an frei gewählte Adressen: höchstens 60 je Stunde und handelnder
-    Person (wie die Einladung), damit niemand fremde Postfächer damit zuschüttet. Der automatische
-    Abgleich aus hitobito (keine handelnde Person) hat ein eigenes Limit je Organisation
-    (Security-Review 1.12: wer in hitobito Adressen ändert, löst sonst unbegrenzt Mails aus)."""
+    Person (wie die Einladung), damit niemand fremde Postfächer damit zuschüttet. Seit 1.12 löst auch
+    eine Adresse aus hitobito einen Link nur noch durch eine handelnde Person aus («Übernehmen»)."""
+    if actor_user_id is None:
+        return
     from app.core.rate_limit import enforce_rate_limit
 
-    if actor_user_id is None:
-        if source == HITOBITO_SOURCE and tenant_id is not None:
-            enforce_rate_limit(f"login-email-link:hitobito:{tenant_id}", limit=HITOBITO_LINKS_PER_HOUR, period_seconds=60 * 60)
-        return
     enforce_rate_limit(f"login-email-link:{actor_user_id}", limit=60, period_seconds=60 * 60)
-
-
-HITOBITO_SOURCE = "hitobito"
-# Erstabgleich grosser Organisationen: viele Konten auf einmal, aber nicht unbegrenzt
-HITOBITO_LINKS_PER_HOUR = 300
-
-
-class EmailChangePending(ValueError):
-    """Ein Adresswechsel, den die Person oder die Verwaltung angestossen hat, ist noch offen: der
-    automatische Abgleich überschreibt ihn nicht (Security-Review 1.12)."""
 
 
 def is_single_address(email: str) -> bool:
@@ -250,7 +237,8 @@ def request_email_change(
     an die bisherige. Keine Prüfung, ob die Adresse frei ist - die Antwort an die Verwaltung ist für
     freie und vergebene Adressen gleich. Dieselbe Adresse wie bisher bricht eine offene Änderung ab.
 
-    ``source="hitobito"`` (Datenhoheit 1.12): die Adresse kommt aus dem Mitglieder-Abgleich; der
+    ``source="hitobito"`` (Datenhoheit 1.12): die Adresse kommt aus dem Mitglieder-Abgleich und wurde
+    von der Person bzw. der Verwaltung übernommen (nie automatisch, Nutzer-Entscheid 03.12.2026); der
     Hinweis an die bisherige Adresse sagt das und bittet, bei Unklarheit die Verwaltung zu
     informieren (wer in hitobito schreiben darf, könnte sonst die Login-Adresse umbiegen)."""
     new = (new_email or "").strip().lower()
@@ -259,16 +247,10 @@ def request_email_change(
     if not is_single_address(new):
         raise ValueError("Ungültige E-Mail-Adresse")
     _lock_user(db, user.id)
-    if actor_user_id is None and source == HITOBITO_SOURCE:
-        # Automatischer Abgleich: einen offenen Wechsel anderen Ursprungs (Person selbst oder
-        # Verwaltung, created_by gesetzt) nicht widerrufen; der Hinweis bleibt im Abgleich stehen.
-        open_change = pending_email_change(db, user.id)
-        if open_change is not None and open_change.created_by_user_id is not None:
-            raise EmailChangePending("Ein anderer Adresswechsel ist noch offen")
     _revoke_open(db, user.id, "email_change")
     if new == (user.email or "").strip().lower():
         return None
-    limit_link_mails(actor_user_id, source=source, tenant_id=user.tenant_id)
+    limit_link_mails(actor_user_id)
     token = _issue(db, user, "email_change", created_by_user_id=actor_user_id, new_email=new)
     by_admin = actor_user_id is None or actor_user_id != user.id
     payload: dict = {"at": _now().isoformat(), "by_admin": by_admin}

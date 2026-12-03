@@ -149,14 +149,15 @@ Angaben (Rollen, Login, Präsenzlisten, Tarif …) bearbeitest du weiterhin in h
   zuerst («Entscheidungen öffnen»), damit niemand die letzte Administration aussperrt. Einen
   Wiedereintritt von Personen mit Login bestätigst du dort ebenfalls (er schaltet den Login wieder frei). Personen
   werden nie gelöscht; Protokolle, Bussen und Pendenzen bleiben.
-- **Login-Adresse:** Die E-Mail aus hitobito wird auch die Login-Adresse – aber erst, wenn die Person
-  sie über den Link bestätigt, den hocX an die neue Adresse schickt. Die bisherige Adresse bekommt
-  einen Hinweis und gilt bis dahin weiter. Ist die neue Adresse nach 24 Stunden nicht bestätigt (oder
-  lässt sie sich nicht verwenden), erscheint sie unter «Entscheidungen öffnen»; dort kannst du die
-  Bestätigung erneut anfordern. Bei Personen mit Verwaltungs-, Export- oder Kontaktrechten schickt
-  hocX den Link erst, wenn jemand mit «Zugänge verwalten» es dort anfordert. Wird die Adresse in
-  hitobito wieder zurückgesetzt, verfällt der Link. Ohne eingerichteten E-Mail-Versand übernimmt hocX keine
-  Login-Adresse.
+- **Login-Adresse:** Weicht die E-Mail aus hitobito von der Login-Adresse ab, ändert hocX die
+  Login-Adresse nie von selbst und verschickt nichts. Die neue Adresse erscheint als Vorschlag: für die
+  Person unter «Mein Konto», für die Verwaltung auf der Personenseite und unter «Entscheidungen öffnen».
+  «Übernehmen» (die Person selbst oder jemand mit «Zugänge verwalten», mit erneuter Anmeldung) schickt
+  einen Bestätigungslink an die neue Adresse; die bisherige bekommt einen Hinweis und gilt bis zur
+  Bestätigung weiter. «Ignorieren» blendet den Hinweis für genau diese Adresse aus – übernehmen lässt
+  sie sich weiterhin über «E-Mail aus … übernehmen». Wird die Adresse in hitobito wieder
+  zurückgesetzt, verfallen Vorschlag und Link. Ohne eingerichteten E-Mail-Versand lässt sich der
+  Vorschlag nicht übernehmen. Personen ohne Login übernehmen die E-Mail direkt.
 - **Verknüpfung aufheben:** auf der Personenseite («Verknüpfung mit hitobito aufheben») oder unter
   **Verknüpfungen verwalten** in der Seitenleiste der Verbindung. Die Person bleibt mit ihren heutigen
   Angaben bestehen und ist wieder frei bearbeitbar; der Abgleich verknüpft sie nicht neu und legt sie

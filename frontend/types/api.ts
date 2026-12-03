@@ -1932,6 +1932,10 @@ export type ExternalOwnership = {
   external_managed_fields?: string[];
   external_url?: string | null;
   external_pending_email?: boolean;
+  /** Abweichende Login-Adresse aus hitobito (1.12): nur ein Vorschlag, nie automatisch übernommen */
+  external_email_suggestion?: string | null;
+  /** «Ignorieren»: Hinweis ausgeblendet, die Adresse bleibt über eine dezente Aktion übernehmbar */
+  external_email_suggestion_hidden?: boolean;
 };
 
 export type ParticipantBulkResult = {

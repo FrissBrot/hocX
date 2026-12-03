@@ -168,6 +168,10 @@ class ParticipantOverviewRead(ParticipantRead):
     external_managed_fields: list[str] = Field(default_factory=list)
     external_url: str | None = None
     external_pending_email: bool = False
+    # Vorschlag aus hitobito für die Login-Adresse (1.12, nie automatisch übernommen)
+    external_email_suggestion: str | None = None
+    # «Ignorieren»: Hinweis ausgeblendet, Adresse bleibt über eine dezente Aktion übernehmbar
+    external_email_suggestion_hidden: bool = False
 
 
 class ParticipantBulkInvite(BaseModel):

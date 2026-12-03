@@ -1438,7 +1438,7 @@
           "field": "{field}",
           "exit": "Austritt bestätigen",
           "return": "Wiedereintritt bestätigen",
-          "email_login": "Neue Login-Adresse aus hitobito"
+          "email_login": "Neue Login-Adresse vorgeschlagen"
         },
         "selectRow": "{name}: {field} auswählen",
         "login": "Login",
@@ -1446,10 +1446,11 @@
           "field": "Übernehmen",
           "exit": "Austritt bestätigen",
           "return": "Wiedereintritt bestätigen",
-          "email_login": "Bestätigung anfordern"
+          "email_login": "Übernehmen (Bestätigungslink)"
         },
         "unlink": "Verknüpfung aufheben",
-        "ownershipHint": "hitobito führt Name, E-Mail sowie Ein- und Austritt verknüpfter Personen. Eine neue Login-Adresse gilt erst, wenn die Person sie per Link an die neue Adresse bestätigt; ist sie nach 24 Stunden nicht bestätigt, kann sie nicht übernommen werden und du kannst die Bestätigung erneut anfordern."
+        "ownershipHint": "hitobito führt Name, E-Mail sowie Ein- und Austritt verknüpfter Personen. Eine abweichende Login-Adresse ist nur ein Vorschlag: «Übernehmen» schickt der Person einen Bestätigungslink an die neue Adresse (bis zur Bestätigung gilt die bisherige), «Ignorieren» blendet den Hinweis aus – übernehmen lässt sie sich weiterhin auf der Personenseite.",
+        "ignoreSuggestion": "Ignorieren"
       },
       "people": {
         "title": "Verknüpfte Personen – {name}",

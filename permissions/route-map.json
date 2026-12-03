@@ -3608,6 +3608,20 @@
         "participants.manage"
       ]
     },
+    "POST /api/participants/{participant_id}/hitobito-email/accept": {
+      "handler": "participants.accept_participant_hitobito_email",
+      "requires": [
+        "access.manage",
+        "participants.manage"
+      ]
+    },
+    "POST /api/participants/{participant_id}/hitobito-email/ignore": {
+      "handler": "participants.ignore_participant_hitobito_email",
+      "requires": [
+        "access.manage",
+        "participants.manage"
+      ]
+    },
     "DELETE /api/participants/{participant_id}/invite": {
       "handler": "participants.revoke_participant_invite",
       "requires": [
@@ -5622,6 +5636,14 @@
     "POST /api/users/me/email-change": {
       "handler": "users.request_my_email_change",
       "note": "eigene Login-Adresse (Bestätigung per Link an die neue Adresse, Step-up)"
+    },
+    "POST /api/users/me/hitobito-email/accept": {
+      "handler": "users.accept_my_hitobito_email",
+      "note": "eigene Login-Adresse aus hitobito übernehmen (Bestätigung per Link, Step-up)"
+    },
+    "POST /api/users/me/hitobito-email/ignore": {
+      "handler": "users.ignore_my_hitobito_email",
+      "note": "eigenen Login-Adress-Vorschlag aus hitobito verwerfen"
     },
     "GET /api/users/me/mfa": {
       "handler": "users.get_my_mfa",

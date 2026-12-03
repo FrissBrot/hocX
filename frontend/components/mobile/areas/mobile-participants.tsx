@@ -20,6 +20,7 @@ import {
 } from "@/components/mobile/mobile-ui";
 import { dateParts, todayIso } from "@/components/mobile/mobile-utils";
 import { FileTypeTile } from "@/components/mobile/areas/mobile-files";
+import { HitobitoEmailSuggestion } from "@/components/participants/hitobito-email-suggestion";
 import { HitobitoManagedNotice, hitobitoManaged, isHitobitoManaged, type HitobitoManagedField } from "@/components/participants/hitobito-managed-notice";
 import { DateInput } from "@/components/ui/date-input";
 import { Modal } from "@/components/ui/modal";
@@ -307,6 +308,23 @@ function ParticipantSheet({
     }
   }
 
+  // Vorschlag für die Login-Adresse aus der Mitgliederdatenbank (1.12), wie auf der Personenseite
+  async function emailSuggestion(action: "accept" | "ignore") {
+    if (!participant) return;
+    const address = participant.external_email_suggestion ?? "";
+    setUnlinking(true);
+    try {
+      await browserApiFetch(`/api/participants/${participant.id}/hitobito-email/${action}`, { method: "POST" });
+      const fresh = await browserApiFetch<ParticipantSummary>(`/api/participants/${participant.id}`);
+      showToast(action === "accept" ? tManaged("suggestion.acceptedToast", { email: address }) : tManaged("suggestion.ignoredToast"), "success");
+      onSaved(fresh, false);
+    } catch (error) {
+      showToast(apiErrorMessage(error, tSecurity, "apiErrors", tManaged("suggestion.failed")), "error");
+    } finally {
+      setUnlinking(false);
+    }
+  }
+
   const canSave = Boolean(displayName) && (!form.login_enabled || (Boolean(form.email.trim()) && (Boolean(participant?.login_enabled) || form.password.length >= 12))) && (form.password.length === 0 || form.password.length >= 12);
 
   async function save() {
@@ -389,6 +407,10 @@ function ParticipantSheet({
         {participant && managed ? (
           <HitobitoManagedNotice person={participant} id="mobile-hitobito-managed" busy={unlinking}
             onUnlink={canUnlink ? () => void unlink() : undefined} />
+        ) : null}
+        {participant && canAdmin && participant.login_enabled && !participant.pending_email ? (
+          <HitobitoEmailSuggestion person={participant} source={tManaged(`instances.${participant.external_source ?? "other"}`)} busy={unlinking} compact={true}
+            onAccept={() => void emailSuggestion("accept")} onIgnore={() => void emailSuggestion("ignore")} />
         ) : null}
         <div className="two-col">
           <label className="field-stack">

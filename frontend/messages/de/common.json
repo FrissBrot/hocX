@@ -438,8 +438,19 @@
     "pending": "Änderung aus hitobito wartet auf Bestätigung: {email}. Die Person bestätigt sie per Link an die neue Adresse (gültig bis {expires}); bis dahin gilt die bisherige Login-Adresse.",
     "pendingQueued": "Änderung aus hitobito wartet auf Bestätigung: {email}. Der Bestätigungslink an die neue Adresse wird gerade verschickt; bis dahin gilt die bisherige Login-Adresse.",
     "membershipHelp": "Ein- und Austritt kommen aus hitobito (Rollen der gewählten Gruppen).",
-    "loginEmail": "Deine Login-Adresse kommt aus {source}. Ändere sie dort; hocX schickt dir danach einen Bestätigungslink an die neue Adresse.",
-    "mobileLocked": "Verwaltet über hitobito – ändern in {source}"
+    "loginEmail": "Deine Login-Adresse kommt aus {source}. Ändere sie dort; hocX zeigt dir die neue Adresse danach als Vorschlag, den du übernehmen kannst.",
+    "mobileLocked": "Verwaltet über hitobito – ändern in {source}",
+    "suggestion": {
+      "title": "{source} schlägt {email} als neue Login-Adresse vor.",
+      "help": "«Übernehmen» schickt einen Bestätigungslink an die neue Adresse. Bis zur Bestätigung gilt die bisherige Login-Adresse.",
+      "accept": "Übernehmen",
+      "ignore": "Ignorieren",
+      "acceptHidden": "E-Mail aus {source} übernehmen",
+      "acceptHiddenLabel": "E-Mail {email} aus {source} als Login-Adresse übernehmen",
+      "acceptedToast": "Bestätigungslink an {email} verschickt. Bis zur Bestätigung gilt die bisherige Login-Adresse.",
+      "ignoredToast": "Hinweis ausgeblendet. Die Adresse lässt sich weiterhin übernehmen.",
+      "failed": "Die Aktion konnte nicht ausgeführt werden."
+    }
   },
   "backgroundUpload": {
     "indicatorTitle": "Bilder werden hochgeladen",

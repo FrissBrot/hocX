@@ -9,16 +9,19 @@ hitobito-Wert immer (keine Feldkonflikte, keine Übersteuerung ``overrides`` meh
 der nächste Abgleich auf, im Audit nur als Zähler ``ownership_resolved``).
 
 - Leere Werte aus hitobito überschreiben nie einen Wert in hocX (der Wert bleibt, gesperrt).
-- E-Mail einer Person ohne Login: direkt übernehmen. Mit Login (Login-Adresse = hitobito-Adresse):
-  nur über den Bestätigungsweg (``notifications/account.py``): Link an die NEUE Adresse, Hinweis an
-  die bisherige; bis zur Bestätigung gilt die alte. Offene Anfrage → Hinweis ``email_login`` für
-  die Verwaltung («wartet auf Bestätigung bzw. kann nicht übernommen werden» - gleich, ob die
-  Adresse auf hocX frei ist, kein Orakel). Je hitobito-Adresse nur eine Anfrage
-  (``applied_values.email_requested``); kehrt hitobito zur Login-Adresse zurück oder wechselt erneut,
-  verfällt die offene Anfrage. Konten mit Verwaltungs-, Export- oder Kontaktrechten
-  (``email_needs_approval``): die Anfrage löst erst die Verwaltung aus (Entscheidung ``email_login``
-  «Bestätigung anfordern», mit ``access.manage``, Schutzregel 1 und frischer Anmeldung). Ohne
-  Mailversand wird keine Login-Adresse übernommen.
+- E-Mail einer Person ohne Login: direkt übernehmen. Mit Login (Nutzer-Entscheid 03.12.2026, ersetzt
+  die frühere Regel nach Rechten): eine abweichende hitobito-Adresse ändert die Login-Adresse NIE
+  automatisch und löst keinen Bestätigungslink aus. Sie ist nur ein Vorschlag
+  (``applied_values.email_suggested``, Hinweis ``email_login`` in den Entscheidungen), sichtbar für die
+  Person unter «Mein Konto» und für die Verwaltung auf der Personenseite. «Übernehmen»
+  (``accept_email_suggestion``: die Person selbst oder die Verwaltung mit ``access.manage``,
+  Schutzregel 1 und frischer Anmeldung) startet den Bestätigungsweg (``notifications/account.py``:
+  Link an die neue Adresse, Hinweis an die bisherige; bis zur Bestätigung gilt die alte, offene
+  Anfrage in ``email_requested``). «Ignorieren» blendet nur den Hinweis für genau diese Adresse aus
+  (``email_ignored``); sie bleibt über eine dezente Aktion übernehmbar, eine andere Adresse aus
+  hitobito erscheint wieder als Hinweis. Kehrt
+  hitobito zur Login-Adresse zurück, verfallen Vorschlag und offene Anfrage. Ob eine Adresse auf hocX
+  frei ist, erfährt niemand vor der Bestätigung (kein Orakel).
 - Eintritt: beim ersten Abgleich füllen, danach nur nach vorne (früher) korrigieren - Jubla-Leute
   wechseln jedes Schuljahr die Rolle (Plan 13.7 a). Neu nur bei einem echten Wiedereintritt.
 - Austritt (Entscheid E4a): keine gezählte Rolle mehr → ``left_at``, automatisch; bei Personen
@@ -442,22 +445,6 @@ def needs_confirmation(db: Session, person: AppUser) -> bool:
     return P.ACCESS_MANAGE in load_role_permissions(db, person.id)[0]
 
 
-# Rechte, bei denen eine Login-Adresse aus hitobito erst nach Anforderung durch die Verwaltung
-# verschickt wird (Security-Review 1.12, HIGH-1): wer in hitobito schreiben darf, soll ein Konto mit
-# Verwaltungs-, Export- oder Kontaktrechten nicht per Bestätigung an eine eigene Adresse übernehmen.
-# («finances.read» hat auch die Standardrolle Mitglied - zählt nicht.)
-_SENSITIVE_PERMISSIONS = frozenset({str(P.PARTICIPANTS_CONTACTS)})
-
-
-def email_needs_approval(db: Session, person: AppUser) -> bool:
-    """Login-Adresse aus hitobito nur nach «Bestätigung anfordern» durch die Verwaltung: Konten mit
-    einem Verwaltungsrecht (``*.manage``), Export oder Kontaktdaten."""
-    from app.core.security import load_role_permissions
-
-    permissions = load_role_permissions(db, person.id)[0]
-    return any(str(key).endswith((".manage", ".export")) or str(key) in _SENSITIVE_PERMISSIONS for key in permissions)
-
-
 def _update_person(db: Session, person: AppUser, values: dict) -> None:
     from app.services.participant_service import ParticipantService
 
@@ -524,19 +511,8 @@ def _apply_linked(
     elif not exit_changed and email_request is None:
         result.unchanged += 1
     if email_request is not None:
-        from app.notifications.account import EmailChangePending
-
-        try:
-            with savepoint(db):
-                _request_login_email(db, person, email_request, actor_user_id=None)
-            applied["email_requested"] = email_request
-            result.email_requests += 1
-        except EmailChangePending:
-            # Offener Wechsel der Person/Verwaltung hat Vorrang; nächster Abgleich versucht es erneut
-            pass
-        except (ValueError, HTTPException):
-            # z. B. keine einfache Adresse: bleibt als Hinweis stehen, wird nicht übernommen
-            result.errors += 1
+        # Neuer Vorschlag für die Login-Adresse (nie automatisch übernommen, kein Link)
+        result.email_requests += 1
     link.applied_values = applied
     link.roles_json = desired.roles
     link.updated_at = _now()
@@ -557,32 +533,36 @@ def _resolve_legacy(db: Session, link: IntegrationPersonLink, result: PeopleResu
 def _login_email(
     db: Session, link: IntegrationPersonLink, person: AppUser, new: str | None, cur: str | None, applied: dict,
 ) -> str | None:
-    """Login-Adresse = hitobito-Adresse, aber nur über den Bestätigungsweg. Rückgabe: Adresse, für die
-    jetzt ein Bestätigungslink angefordert werden soll (sonst None)."""
-    from app.notifications import account as account_notifications
-
+    """Login-Adresse aus hitobito nur als Vorschlag (siehe Modul). Rückgabe: Adresse, die in diesem
+    Lauf neu vorgeschlagen wird (für den Zähler), sonst None. Verschickt nie etwas."""
     requested = applied.get("email_requested")
     if not new or new == cur:
-        # hitobito wieder auf der Login-Adresse bzw. leer: eine offene Anfrage aus hitobito verfällt
-        # (sonst bliebe ein Link an eine zwischenzeitlich eingetragene Adresse 24 h gültig)
+        # hitobito wieder auf der Login-Adresse bzw. leer: Vorschlag und eine offene, übernommene
+        # Anfrage verfallen (sonst bliebe ein Link an eine zwischenzeitlich eingetragene Adresse gültig)
         _cancel_hitobito_request(db, person, requested)
         _clear_conflict(db, link, "email")
-        applied.pop("email_requested", None)
+        for key in ("email_requested", "email_suggested", "email_ignored"):
+            applied.pop(key, None)
         if new:
             applied["email"] = new
         return None
     applied["email"] = new
-    _set_conflict(db, link, "email", "email_login", cur, new)
     if requested == new:
-        return None  # schon angefragt: wartet auf Bestätigung bzw. ist abgelaufen (Verwaltung kann neu anfordern)
-    # Andere Adresse als die angefragte: die alte Anfrage verfällt in jedem Fall
+        # schon übernommen: wartet auf die Bestätigung durch die Person
+        _set_conflict(db, link, "email", "email_login", cur, new)
+        return None
+    # Andere Adresse als die übernommene: die alte Anfrage verfällt in jedem Fall
     _cancel_hitobito_request(db, person, requested)
     applied.pop("email_requested", None)
-    if not account_notifications.mail_configured(db) or email_needs_approval(db, person):
-        # Ohne Mailversand nie; Konten mit Verwaltungs-/Export-/Kontaktrechten erst nach Entscheid
-        # der Verwaltung («Bestätigung anfordern»)
+    fresh = applied.get("email_suggested") != new
+    applied["email_suggested"] = new
+    if applied.get("email_ignored") == new:
+        # ausgeblendet («Ignorieren»): bleibt übernehmbar, aber ohne Hinweis
+        _clear_conflict(db, link, "email")
         return None
-    return new
+    applied.pop("email_ignored", None)
+    _set_conflict(db, link, "email", "email_login", cur, new)
+    return new if fresh else None
 
 
 def _cancel_hitobito_request(db: Session, person: AppUser, requested: Any) -> None:
@@ -600,6 +580,65 @@ def _request_login_email(db: Session, person: AppUser, email: str, *, actor_user
     from app.notifications import account as account_notifications
 
     account_notifications.request_email_change(db, person, email, actor_user_id=actor_user_id, source="hitobito")
+
+
+def email_suggestion(link: IntegrationPersonLink | None) -> str | None:
+    """Abweichende Login-Adresse aus hitobito, die übernommen werden kann (auch wenn ausgeblendet)."""
+    if link is None or link.state != "linked":
+        return None
+    value = (link.applied_values or {}).get("email_suggested")
+    return value if isinstance(value, str) and value else None
+
+
+def suggestion_hidden(link: IntegrationPersonLink | None) -> bool:
+    """Vorschlag per «Ignorieren» ausgeblendet (nur der Hinweis, die Adresse bleibt übernehmbar)."""
+    suggestion = email_suggestion(link)
+    return bool(suggestion and (link.applied_values or {}).get("email_ignored") == suggestion)
+
+
+def _suggestion_link(db: Session, person: AppUser) -> IntegrationPersonLink:
+    """Verknüpfung der Person mit offenem Vorschlag (gesperrt), sonst 404 ``no_suggestion``."""
+    link = link_for_person(db, person.tenant_id, person.id, lock=True)
+    if link is None or email_suggestion(link) is None or not person.login_enabled:
+        raise base_sync.SyncFailure("no_suggestion", 404)
+    return link
+
+
+def accept_email_suggestion(db: Session, person: AppUser, *, actor_user_id: int) -> str:
+    """«Übernehmen»: startet den Bestätigungsweg für die vorgeschlagene Adresse (Link an die neue,
+    Hinweis an die bisherige). Rechte prüft die Route (Person selbst bzw. Verwaltung mit
+    ``access.manage``, Schutzregel 1, frische Anmeldung). Ohne Commit; Rückgabe: die Adresse."""
+    from app.notifications import account as account_notifications
+
+    link = _suggestion_link(db, person)
+    new = email_suggestion(link) or ""
+    if not account_notifications.mail_configured(db):
+        raise base_sync.SyncFailure("email_not_configured", 409)
+    try:
+        _request_login_email(db, person, new, actor_user_id=actor_user_id)
+    except ValueError as exc:
+        raise base_sync.SyncFailure("invalid_value", 400) from exc
+    applied = dict(link.applied_values or {})
+    applied["email_requested"] = new
+    applied.pop("email_suggested", None)
+    applied.pop("email_ignored", None)
+    link.applied_values = applied
+    db.flush()
+    return new
+
+
+def ignore_email_suggestion(db: Session, person: AppUser) -> str:
+    """«Ignorieren»: blendet den Hinweis für genau diese Adresse aus (Nutzer-Entscheid 03.12.2026: die
+    Adresse bleibt über eine dezente Aktion übernehmbar; eine andere Adresse aus hitobito erscheint
+    wieder als Hinweis). Der Hinweis in den Entscheidungen entfällt. Ohne Commit."""
+    link = _suggestion_link(db, person)
+    new = email_suggestion(link) or ""
+    applied = dict(link.applied_values or {})
+    applied["email_ignored"] = new
+    link.applied_values = applied
+    _clear_conflict(db, link, "email")
+    db.flush()
+    return new
 
 
 def pending_from_hitobito(db: Session, link: IntegrationPersonLink | None, person_id: int) -> bool:
@@ -1149,6 +1188,14 @@ def resolve(
     if action == "unlink":
         unlink_link(db, link, person)
         return "unlinked"
+    if action == "ignore" and conflict.kind == "email_login":
+        _require_login_admin(db, user, person)
+        if email_suggestion(link) is None:
+            _clear_conflict(db, link, "email")
+            db.flush()
+            return "ignored"
+        ignore_email_suggestion(db, person)
+        return "ignored"
     if action != "take":
         raise base_sync.SyncFailure("invalid_action", 400)
     if conflict.kind == "email_login" or (conflict.field == "email" and person.login_enabled):
@@ -1190,33 +1237,34 @@ def resolve(
     return "taken"
 
 
-def _resolve_login_email(db: Session, link: IntegrationPersonLink, person: AppUser, conflict: IntegrationConflict, *, user) -> str:
-    """«Bestätigung anfordern»: Link an die Adresse aus hitobito (die alte gilt bis zur Bestätigung).
-    Wie eine Änderung der Login-Adresse in der Personenverwaltung nur mit Zugriffsrecht, für Konten
-    mit Teilmenge der eigenen Rechte und frischer Anmeldung (Route). Ob die Adresse auf hocX frei ist,
-    erfährt die Verwaltung nicht."""
+def _require_login_admin(db: Session, user, person: AppUser) -> None:
+    """Login-Adresse eines anderen Kontos: wie in der Personenverwaltung nur mit Zugriffsrecht und für
+    Konten mit Teilmenge der eigenen Rechte (RBAC-Schutzregel 1); frische Anmeldung prüft die Route."""
     from app.core.security import require_permission
-    from app.notifications import account as account_notifications
     from app.services import role_service
 
+    require_permission(user, P.ACCESS_MANAGE)
+    if person.id != user.user_id:
+        role_service.ensure_can_manage_account(db, user, person.id)
+
+
+def _resolve_login_email(db: Session, link: IntegrationPersonLink, person: AppUser, conflict: IntegrationConflict, *, user) -> str:
+    """«Übernehmen» in den Entscheidungen: wie auf der Personenseite (accept_email_suggestion). Wartet
+    die Adresse schon auf die Bestätigung, wird der Link neu angefordert (z. B. abgelaufen)."""
     new = (conflict.external_value or "").strip().lower()
     if not person.login_enabled or not new or new == (person.email or "").strip().lower():
         _clear_conflict(db, link, "email")
         db.flush()
         return "taken"
-    require_permission(user, P.ACCESS_MANAGE)
-    if person.id != user.user_id:
-        role_service.ensure_can_manage_account(db, user, person.id)
-    if not account_notifications.mail_configured(db):
-        raise base_sync.SyncFailure("email_not_configured", 409)
-    try:
-        _request_login_email(db, person, new, actor_user_id=user.user_id)
-    except ValueError as exc:
-        raise base_sync.SyncFailure("invalid_value", 400) from exc
+    _require_login_admin(db, user, person)
     applied = dict(link.applied_values or {})
-    applied["email_requested"] = new
-    link.applied_values = applied
-    db.flush()
+    if applied.get("email_requested") == new and email_suggestion(link) is None:
+        applied["email_suggested"] = new
+        link.applied_values = applied
+        db.flush()
+    elif email_suggestion(link) != new:
+        raise base_sync.SyncFailure("no_suggestion", 404)
+    accept_email_suggestion(db, person, actor_user_id=user.user_id)
     return "requested"
 
 

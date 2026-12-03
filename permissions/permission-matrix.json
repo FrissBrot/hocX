@@ -2080,6 +2080,18 @@
         "admin"
       ]
     },
+    "POST /api/participants/{participant_id}/hitobito-email/accept": {
+      "handler": "participants.accept_participant_hitobito_email",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "POST /api/participants/{participant_id}/hitobito-email/ignore": {
+      "handler": "participants.ignore_participant_hitobito_email",
+      "allowed": [
+        "admin"
+      ]
+    },
     "DELETE /api/participants/{participant_id}/invite": {
       "handler": "participants.revoke_participant_invite",
       "allowed": [

@@ -19,6 +19,7 @@ import { StatusBanner } from "@/components/ui/status-banner";
 import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch } from "@/lib/api/client";
+import { HitobitoEmailSuggestion } from "@/components/participants/hitobito-email-suggestion";
 import { apiErrorMessage } from "@/lib/api/error-message";
 import { roleName } from "@/lib/permissions";
 import { avatarTone, participantInitials } from "@/lib/utils/avatar";
@@ -114,6 +115,7 @@ export function PersonPage({
 }: Props) {
   const t = useTranslations("participants");
   const tManaged = useTranslations("common.hitobitoManaged");
+  const tSuggestion = useTranslations("common.hitobitoManaged.suggestion");
   const locale = useLocale();
   const tUsers = useTranslations("users");
   const tNav = useTranslations("nav");
@@ -229,6 +231,22 @@ export function PersonPage({
       showToast(errorText(error, t("toasts.saveFailed")), "error");
     } finally {
       setSaving(false);
+    }
+  }
+
+  // Vorschlag für die Login-Adresse aus der Mitgliederdatenbank (1.12): Übernehmen = Bestätigungsweg
+  // (access.manage, Schutzregel 1, Step-up), Ignorieren blendet nur den Hinweis aus
+  async function emailSuggestion(action: "accept" | "ignore") {
+    const address = person.external_email_suggestion ?? "";
+    setBusy(true);
+    try {
+      await browserApiFetch(`/api/participants/${person.id}/hitobito-email/${action}`, { method: "POST" });
+      await reload();
+      showToast(action === "accept" ? tSuggestion("acceptedToast", { email: address }) : tSuggestion("ignoredToast"), "success");
+    } catch (error) {
+      showToast(apiErrorMessage(error, tSecurity, "apiErrors", tSuggestion("failed")), "error");
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -499,6 +517,10 @@ export function PersonPage({
             ) : (
               <span className="field-help">{hasLoginAddress ? t(inviteAvailable ? "person.emailLoginHelpConfirm" : "person.emailLoginHelp") : t("person.emailHelp")}</span>
             )}
+            {hasLoginAddress && !person.pending_email && permissions.access ? (
+              <HitobitoEmailSuggestion person={person} source={tManaged(`instances.${person.external_source ?? "other"}`)} busy={busy}
+                onAccept={() => void emailSuggestion("accept")} onIgnore={() => void emailSuggestion("ignore")} />
+            ) : null}
             {hasLoginAddress && person.pending_email ? (
               <div className="field-stack" role="status">
                 <span className="person-email-change">

@@ -1438,7 +1438,7 @@
           "field": "{field}",
           "exit": "Confirmer la sortie",
           "return": "Confirmer le retour",
-          "email_login": "Nouvel e-mail de connexion venant de hitobito"
+          "email_login": "Nouvelle adresse de connexion proposée"
         },
         "selectRow": "{name} : sélectionner {field}",
         "login": "Login",
@@ -1446,10 +1446,11 @@
           "field": "Reprendre",
           "exit": "Confirmer la sortie",
           "return": "Confirmer le retour",
-          "email_login": "Demander la confirmation"
+          "email_login": "Reprendre (lien de confirmation)"
         },
         "unlink": "Supprimer le lien",
-        "ownershipHint": "hitobito gère le nom, l’e-mail ainsi que les dates d’entrée et de sortie des personnes liées. Un nouvel e-mail de connexion ne s’applique qu’après confirmation par la personne via le lien envoyé à la nouvelle adresse ; s’il n’est pas confirmé dans les 24 heures, il ne peut pas être repris et tu peux redemander la confirmation."
+        "ownershipHint": "hitobito gère le nom, l’e-mail ainsi que l’entrée et la sortie des personnes reliées. Une adresse de connexion différente n’est qu’une proposition : «Reprendre» envoie à la personne un lien de confirmation à la nouvelle adresse (l’actuelle reste valable jusqu’à la confirmation), «Ignorer» masque l’indication – l’adresse peut toujours être reprise sur la page de la personne.",
+        "ignoreSuggestion": "Ignorer"
       },
       "people": {
         "title": "Personnes liées – {name}",

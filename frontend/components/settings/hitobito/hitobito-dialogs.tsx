@@ -151,6 +151,9 @@ export function HitobitoConflictsDialog({ connection, onClose, onChanged }: {
                     <td>
                       <span className="hitobito-row-actions">
                         <button type="button" className="button-secondary" disabled={busy} onClick={() => void resolve([item.id], "take")}>{t(`conflicts.takeKind.${item.kind}`)}</button>
+                        {item.kind === "email_login" ? (
+                          <button type="button" className="button-ghost" disabled={busy} onClick={() => void resolve([item.id], "ignore")}>{t("conflicts.ignoreSuggestion")}</button>
+                        ) : null}
                         <button type="button" className="button-ghost" disabled={busy} onClick={() => void resolve([item.id], "unlink")}>{t("conflicts.unlink")}</button>
                       </span>
                     </td>

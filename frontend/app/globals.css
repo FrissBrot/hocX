@@ -776,6 +776,30 @@ a.topbar-breadcrumb-link:hover {
 
 .hitobito-managed-actions .field-help { color: inherit; }
 
+/* Vorschlag für die Login-Adresse aus der Mitgliederdatenbank (1.12): nie automatisch übernommen */
+.hitobito-suggestion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--warning);
+  border-radius: var(--radius-md);
+  background: var(--warning-bg);
+  color: var(--warning-fg);
+}
+
+.hitobito-suggestion-text { display: grid; gap: var(--space-1); font-size: var(--text-sm); min-width: 0; overflow-wrap: anywhere; }
+
+.hitobito-suggestion-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+
+.hitobito-suggestion-compact .hitobito-suggestion-actions { width: 100%; }
+
+.hitobito-suggestion-compact .hitobito-suggestion-actions > button { flex: 1 1 auto; }
+
+.hitobito-suggestion-quiet { display: flex; justify-content: flex-start; }
+
 .hitobito-locked-input[readonly],
 .hitobito-locked-input input[readonly] { background: var(--panel); color: var(--muted); cursor: default; }
 

@@ -184,7 +184,8 @@
     "mfa_method_not_configured": "This method is not set up for your account yet.",
     "login_email_unavailable": "This email address cannot be used for this account.",
     "passkey_setup_expired": "The deadline for setting up a passkey has expired. An owner must allow the setup again (reactivate the account or admin_cli allow-passkey-setup).",
-    "hitobito_managed": "These details are managed in hitobito and can only be changed there."
+    "hitobito_managed": "These details are managed in hitobito and can only be changed there.",
+    "no_suggestion": "There is no suggestion for the login email."
   },
   "grace": {
     "title": "Second factor becomes mandatory",

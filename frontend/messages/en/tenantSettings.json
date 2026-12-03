@@ -1438,7 +1438,7 @@
           "field": "{field}",
           "exit": "Confirm leaving",
           "return": "Confirm rejoining",
-          "email_login": "New login email from hitobito"
+          "email_login": "New login email suggested"
         },
         "selectRow": "{name}: select {field}",
         "login": "Login",
@@ -1446,10 +1446,11 @@
           "field": "Take over",
           "exit": "Confirm leaving",
           "return": "Confirm rejoining",
-          "email_login": "Request confirmation"
+          "email_login": "Accept (confirmation link)"
         },
         "unlink": "Unlink",
-        "ownershipHint": "hitobito manages name, email and joining and leaving dates of linked people. A new login email only applies once the person confirms it via the link sent to the new address; if it is not confirmed within 24 hours it cannot be applied and you can request the confirmation again."
+        "ownershipHint": "hitobito manages name, email and joining and leaving dates of linked people. A different login email is only a suggestion: “Accept” sends the person a confirmation link to the new address (the current one stays valid until it is confirmed), “Ignore” hides the notice – the address can still be accepted on the person’s page.",
+        "ignoreSuggestion": "Ignore"
       },
       "people": {
         "title": "Linked people – {name}",

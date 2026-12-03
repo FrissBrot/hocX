@@ -3,6 +3,7 @@
 import { FormEvent, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
+import { HitobitoEmailSuggestion } from "@/components/participants/hitobito-email-suggestion";
 import { HitobitoManagedNotice, isHitobitoManaged } from "@/components/participants/hitobito-managed-notice";
 import { ProfileCard } from "@/components/profile/profile-blocks";
 import { PmButtonRow, PmGroup, PmLinkRow } from "@/components/profile/profile-mobile-ui";
@@ -30,6 +31,7 @@ type Props = {
 export function ProfileEmailChange({ me, mailOff, variant = "card" }: Props) {
   const t = useTranslations("settings.profilePage.account.loginEmail");
   const tManaged = useTranslations("common.hitobitoManaged");
+  const tSuggestion = useTranslations("common.hitobitoManaged.suggestion");
   const tSecurity = useTranslations("security");
   const locale = useLocale();
   const showToast = useToast();
@@ -63,6 +65,21 @@ export function ProfileEmailChange({ me, mailOff, variant = "card" }: Props) {
       showToast(t("cancelledToast"), "success");
     } catch (error) {
       showToast(apiErrorMessage(error, tSecurity, "apiErrors", t("failed")), "error");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  // Vorschlag aus der Mitgliederdatenbank (1.12): übernehmen startet den Bestätigungsweg (Step-up)
+  async function suggestion(action: "accept" | "ignore") {
+    setBusy(true);
+    try {
+      const updated = await browserApiFetch<UserSummary>(`/api/users/me/hitobito-email/${action}`, { method: "POST" });
+      const address = account?.external_email_suggestion ?? "";
+      setAccount(updated);
+      showToast(action === "accept" ? tSuggestion("acceptedToast", { email: address }) : tSuggestion("ignoredToast"), "success");
+    } catch (error) {
+      showToast(apiErrorMessage(error, tSecurity, "apiErrors", tSuggestion("failed")), "error");
     } finally {
       setBusy(false);
     }
@@ -118,6 +135,10 @@ export function ProfileEmailChange({ me, mailOff, variant = "card" }: Props) {
           <PmLinkRow icon="globe" title={tManaged("open", { source })} sub={tManaged("title", { source })} href={account.external_url} external />
         ) : null}
         {pending ? <PmButtonRow icon="remove" title={t("cancel")} chevron={false} disabled={busy} onClick={() => void cancel()} /> : null}
+        {account && !pending ? (
+          <HitobitoEmailSuggestion person={account} source={source} busy={busy} compact={true}
+            onAccept={() => void suggestion("accept")} onIgnore={() => void suggestion("ignore")} />
+        ) : null}
         {modal}
       </PmGroup>
     );
@@ -143,6 +164,10 @@ export function ProfileEmailChange({ me, mailOff, variant = "card" }: Props) {
           </button>
         )}
       </div>
+      {account && !pending ? (
+        <HitobitoEmailSuggestion person={account} source={source} busy={busy}
+          onAccept={() => void suggestion("accept")} onIgnore={() => void suggestion("ignore")} />
+      ) : null}
       {managed && account ? (
         <HitobitoManagedNotice person={account} id="profile-hitobito-managed" text={tManaged("loginEmail", { source })} />
       ) : null}

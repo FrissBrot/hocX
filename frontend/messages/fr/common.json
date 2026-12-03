@@ -438,8 +438,19 @@
     "pending": "Modification venant de hitobito en attente de confirmation : {email}. La personne la confirme via le lien envoyé à la nouvelle adresse (valable jusqu’au {expires}) ; d’ici là, l’e-mail de connexion actuel reste valable.",
     "pendingQueued": "Modification venant de hitobito en attente de confirmation : {email}. Le lien de confirmation vers la nouvelle adresse est en cours d’envoi ; d’ici là, l’e-mail de connexion actuel reste valable.",
     "membershipHelp": "Les dates d’entrée et de sortie viennent de hitobito (rôles des groupes choisis).",
-    "loginEmail": "Ton e-mail de connexion vient de {source}. Modifie-le là-bas ; hocX t’enverra ensuite un lien de confirmation à la nouvelle adresse.",
-    "mobileLocked": "Géré dans hitobito – modifier dans {source}"
+    "loginEmail": "Ton adresse de connexion vient de {source}. Modifie-la là-bas ; hocX te montre ensuite la nouvelle adresse comme proposition à reprendre.",
+    "mobileLocked": "Géré dans hitobito – modifier dans {source}",
+    "suggestion": {
+      "title": "{source} propose {email} comme nouvelle adresse de connexion.",
+      "help": "«Reprendre» envoie un lien de confirmation à la nouvelle adresse. Jusqu’à la confirmation, l’adresse de connexion actuelle reste valable.",
+      "accept": "Reprendre",
+      "ignore": "Ignorer",
+      "acceptHidden": "Reprendre l’e-mail de {source}",
+      "acceptHiddenLabel": "Reprendre l’e-mail {email} de {source} comme adresse de connexion",
+      "acceptedToast": "Lien de confirmation envoyé à {email}. Jusqu’à la confirmation, l’adresse de connexion actuelle reste valable.",
+      "ignoredToast": "Indication masquée. L’adresse peut toujours être reprise.",
+      "failed": "L’action n’a pas pu être exécutée."
+    }
   },
   "backgroundUpload": {
     "indicatorTitle": "Envoi des images",

@@ -56,6 +56,8 @@ ALLOWED = {
     "users.revoke_my_other_sessions": "eigene übrige Sitzungen beenden",
     "users.patch_me": "eigenes Konto",
     "users.request_my_email_change": "eigene Login-Adresse (Bestätigung per Link an die neue Adresse, Step-up)",
+    "users.accept_my_hitobito_email": "eigene Login-Adresse aus hitobito übernehmen (Bestätigung per Link, Step-up)",
+    "users.ignore_my_hitobito_email": "eigenen Login-Adress-Vorschlag aus hitobito verwerfen",
     "users.cancel_my_email_change": "eigene ausstehende Login-Adresse verwerfen",
     "users.export_my_personal_data": "eigene Datenauskunft (rate-limitiert)",
     "users.get_my_mfa": "eigene MFA",

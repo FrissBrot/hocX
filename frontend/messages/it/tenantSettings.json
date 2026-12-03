@@ -1438,7 +1438,7 @@
           "field": "{field}",
           "exit": "Conferma uscita",
           "return": "Conferma rientro",
-          "email_login": "Nuova e-mail di accesso da hitobito"
+          "email_login": "Nuovo indirizzo di accesso proposto"
         },
         "selectRow": "{name}: seleziona {field}",
         "login": "Login",
@@ -1446,10 +1446,11 @@
           "field": "Importa",
           "exit": "Conferma uscita",
           "return": "Conferma rientro",
-          "email_login": "Richiedi conferma"
+          "email_login": "Riprendere (link di conferma)"
         },
         "unlink": "Rimuovi collegamento",
-        "ownershipHint": "hitobito gestisce nome, e-mail e date di entrata e uscita delle persone collegate. Una nuova e-mail di accesso vale solo dopo che la persona l’ha confermata tramite il link inviato al nuovo indirizzo; se non è confermata entro 24 ore non può essere ripresa e puoi richiedere di nuovo la conferma."
+        "ownershipHint": "hitobito gestisce nome, e-mail, entrata e uscita delle persone collegate. Un indirizzo di accesso diverso è solo una proposta: «Riprendere» invia alla persona un link di conferma al nuovo indirizzo (quello attuale vale fino alla conferma), «Ignorare» nasconde l’indicazione – l’indirizzo si può ancora riprendere sulla pagina della persona.",
+        "ignoreSuggestion": "Ignorare"
       },
       "people": {
         "title": "Persone collegate – {name}",

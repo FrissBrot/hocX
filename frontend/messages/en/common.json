@@ -438,8 +438,19 @@
     "pending": "Change from hitobito awaiting confirmation: {email}. The person confirms it via the link sent to the new address (valid until {expires}); until then the current login email stays valid.",
     "pendingQueued": "Change from hitobito awaiting confirmation: {email}. The confirmation link to the new address is being sent; until then the current login email stays valid.",
     "membershipHelp": "Joining and leaving dates come from hitobito (roles of the selected groups).",
-    "loginEmail": "Your login email comes from {source}. Change it there; hocX will then send you a confirmation link to the new address.",
-    "mobileLocked": "Managed in hitobito – change in {source}"
+    "loginEmail": "Your login email comes from {source}. Change it there; hocX then shows you the new address as a suggestion you can accept.",
+    "mobileLocked": "Managed in hitobito – change in {source}",
+    "suggestion": {
+      "title": "{source} suggests {email} as the new login email.",
+      "help": "“Accept” sends a confirmation link to the new address. Until it is confirmed, the current login email stays valid.",
+      "accept": "Accept",
+      "ignore": "Ignore",
+      "acceptHidden": "Use email from {source}",
+      "acceptHiddenLabel": "Use email {email} from {source} as login email",
+      "acceptedToast": "Confirmation link sent to {email}. Until it is confirmed, the current login email stays valid.",
+      "ignoredToast": "Notice hidden. You can still use the address.",
+      "failed": "The action could not be completed."
+    }
   },
   "backgroundUpload": {
     "indicatorTitle": "Uploading images",

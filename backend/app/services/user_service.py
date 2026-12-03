@@ -126,6 +126,8 @@ class UserService:
                     external_managed_fields=list(ownership.MANAGED_FIELDS) if owner else [],
                     external_url=owner.url if owner else None,
                     external_pending_email=bool(owner and pending_new and owner.email_requested == (pending_new or "").strip().lower()),
+                    external_email_suggestion=owner.email_suggested if owner and user.login_enabled else None,
+                    external_email_suggestion_hidden=bool(owner and user.login_enabled and owner.email_suggestion_hidden),
                 )
             )
         return result

@@ -47,6 +47,9 @@ class Managed:
     url: str | None
     # Login-Adresse aus hitobito, für die ein Bestätigungslink unterwegs ist (applied_values)
     email_requested: str | None
+    # Abweichende Login-Adresse aus hitobito, übernehmbar (1.12); hidden = Hinweis ausgeblendet
+    email_suggested: str | None = None
+    email_suggestion_hidden: bool = False
 
 
 def person_url(host: str, external_id: str) -> str | None:
@@ -75,9 +78,12 @@ def managed_for(db: Session, tenant_id: int, user_ids: list[int]) -> dict[int, M
         if link.app_user_id in result:
             continue
         requested = (link.applied_values or {}).get("email_requested")
+        suggested = (link.applied_values or {}).get("email_suggested")
         result[int(link.app_user_id)] = Managed(
             link_id=link.id, connection_id=link.connection_id, instance=instances.instance_key(host),
             url=person_url(host, link.external_id), email_requested=requested if isinstance(requested, str) else None,
+            email_suggested=suggested if isinstance(suggested, str) and suggested else None,
+            email_suggestion_hidden=bool(suggested) and (link.applied_values or {}).get("email_ignored") == suggested,
         )
     return result
 

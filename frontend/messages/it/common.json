@@ -438,8 +438,19 @@
     "pending": "Modifica da hitobito in attesa di conferma: {email}. La persona la conferma tramite il link inviato al nuovo indirizzo (valido fino al {expires}); fino ad allora resta valida l’e-mail di accesso attuale.",
     "pendingQueued": "Modifica da hitobito in attesa di conferma: {email}. Il link di conferma al nuovo indirizzo è in fase di invio; fino ad allora resta valida l’e-mail di accesso attuale.",
     "membershipHelp": "Le date di entrata e uscita provengono da hitobito (ruoli dei gruppi scelti).",
-    "loginEmail": "La tua e-mail di accesso proviene da {source}. Modificala lì; hocX ti invierà poi un link di conferma al nuovo indirizzo.",
-    "mobileLocked": "Gestito in hitobito – modifica in {source}"
+    "loginEmail": "Il tuo indirizzo di accesso proviene da {source}. Modificalo lì; hocX ti mostra poi il nuovo indirizzo come proposta da riprendere.",
+    "mobileLocked": "Gestito in hitobito – modifica in {source}",
+    "suggestion": {
+      "title": "{source} propone {email} come nuovo indirizzo di accesso.",
+      "help": "«Riprendere» invia un link di conferma al nuovo indirizzo. Fino alla conferma vale l’indirizzo di accesso attuale.",
+      "accept": "Riprendere",
+      "ignore": "Ignorare",
+      "acceptHidden": "Riprendere l’e-mail da {source}",
+      "acceptHiddenLabel": "Riprendere l’e-mail {email} da {source} come indirizzo di accesso",
+      "acceptedToast": "Link di conferma inviato a {email}. Fino alla conferma vale l’indirizzo di accesso attuale.",
+      "ignoredToast": "Indicazione nascosta. L’indirizzo si può ancora riprendere.",
+      "failed": "Non è stato possibile eseguire l’azione."
+    }
   },
   "backgroundUpload": {
     "indicatorTitle": "Caricamento immagini",

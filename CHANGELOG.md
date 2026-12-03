@@ -31,10 +31,10 @@ der Konsole und der Abgleich mit dem Design System (grössere Fingerziele, Glock
   Aktive hitobito-Verbindungen werden sofort fällig: der erste Abgleich nach dem Update übernimmt bei
   verknüpften Personen die Werte aus hitobito und löst frühere «hocX behalten»-Übersteuerungen und
   offene Feldkonflikte auf (Audit nur als Zähler `ownership_resolved`). Wer in hocX bewusst andere
-  Namen/E-Mails als in hitobito führte, sollte sie vorher in hitobito nachtragen. Personen mit Login,
-  deren E-Mail in hitobito abweicht, bekommen danach einen Bestätigungslink an die hitobito-Adresse
-  und einen Hinweis an die bisherige Login-Adresse (bei Konten mit Verwaltungs-, Export- oder
-  Kontaktrechten erst, wenn die Verwaltung ihn unter «Entscheidungen» anfordert).
+  Namen/E-Mails als in hitobito führte, sollte sie vorher in hitobito nachtragen. Bei Personen mit
+  Login wird eine abweichende E-Mail aus hitobito **nie automatisch** Login-Adresse und löst keinen
+  Link aus: sie erscheint als Vorschlag («Mein Konto», Personenseite, Entscheidungen) und gilt erst,
+  wenn jemand «Übernehmen» wählt und die Person den Link an die neue Adresse bestätigt.
 - **Migration** `0650_hitobito_events` läuft automatisch (Anlässe aus hitobito): Spalten `event.spezial_count1..3`,
   Tabellen `hitobito_event_sync`, `hitobito_event_link`, `hitobito_event_rule` (mit RLS). **Bestehende
   hitobito-Schlüssel brauchen für Anlässe die zusätzlichen Bereiche «Anlässe» und «Teilnehmende von
@@ -125,10 +125,14 @@ der Konsole und der Abgleich mit dem Design System (grössere Fingerziele, Glock
   zur Person in hitobito. Das Backend lehnt Änderungen auf allen Wegen mit `hitobito_managed` ab
   (auch Self-Service), nur das Plattform-Admin-Panel darf mit Audit. Der Abgleich übernimmt den
   hitobito-Wert immer; «hocX behalten» und Feldkonflikte entfallen, leere Werte in hitobito
-  überschreiben weiterhin nicht. Die Login-Adresse folgt der E-Mail aus hitobito, aber nur nach
-  Bestätigung per Link an die neue Adresse (Hinweis an die alte, kein Hinweis, ob eine Adresse
-  vergeben ist; Konten mit Verwaltungs-, Export- oder Kontaktrechten erst nach Anforderung durch
-  die Verwaltung mit «Zugänge verwalten»; eine Rückkehr in hitobito verwirft die offene Anfrage).
+  überschreiben weiterhin nicht. Eine abweichende E-Mail aus hitobito ändert die Login-Adresse nie
+  automatisch und verschickt nichts (Nutzer-Entscheid 03.12.2026, alle Konten mit Login): sie ist ein
+  Vorschlag unter «Mein Konto», auf der Personenseite (auch Smartphone) und in den Entscheidungen.
+  «Übernehmen» – durch die Person selbst oder die Verwaltung mit «Zugänge verwalten», Schutzregel und
+  frischer Anmeldung – startet den Bestätigungsweg (Link an die neue Adresse, Hinweis an die alte;
+  kein Hinweis, ob eine Adresse vergeben ist). «Ignorieren» blendet den Hinweis für genau diese
+  Adresse aus, übernehmen lässt sie sich weiterhin über «E-Mail aus … übernehmen»; eine Rückkehr in
+  hitobito verwirft Vorschlag und offene Anfrage. Personen ohne Login übernehmen die E-Mail direkt.
   Austritte gelten auch bei Personen mit Login automatisch (Rückfrage nur bei «Zugänge verwalten»);
   ein Wiedereintritt, der einen Login wieder freischaltet, braucht weiterhin eine Bestätigung.
   Neu: «Verknüpfung mit hitobito aufheben» (Personenseite, Smartphone, «Verknüpfungen verwalten» in
