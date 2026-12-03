@@ -5,7 +5,7 @@ import { authFiles, platformAdminSpecPasskeyFile } from "./auth";
 import { SoftPasskey, stepUpHeaders } from "./soft-passkey";
 
 // Sicherheitsbereich 1.7: gebündelte Regeln und Aktionen im Vorfall (Mandanten informieren,
-// Gerät/Passkey widerrufen, Admin-Sessions beenden, «Das war ich»). Eigener Passkey dieser Spec.
+// Gerät/Passkey widerrufen, Admin-Sessions beenden, «Das war ich» - seit 1.12 ohne Passkey). Eigener Passkey dieser Spec.
 //
 // Ein echter Admin-Vorfall bräuchte Anmeldungen des E2E-Plattform-Admins von fremden Geräten; ein
 // echtes «Sessions beenden» oder «Passkey sperren» würde zudem die Sitzung und den Passkey aller
@@ -112,23 +112,26 @@ test.describe("Sicherheitsbereich 1.7: Aktionen im Vorfall", () => {
   test.use({ storageState: authFiles.platformAdmin });
   test.setTimeout(240_000);
 
-  test("Neue Routen: nur mit Passkey (echtes Backend)", async () => {
+  test("Routen mit Wirkung auf Zugänge nur mit Passkey, «Das war ich» ohne (echtes Backend, 1.12)", async () => {
     const passkey = await SoftPasskey.load(passkeyFile);
     expect(passkey, "Software-Passkey aus auth.setup.ts fehlt").toBeTruthy();
     const api = await request.newContext({ baseURL, storageState: authFiles.platformAdmin, extraHTTPHeaders: { Origin: origin } });
     try {
-      for (const [action, body] of [["notify-tenants", { tenant_ids: [tenantA] }], ["revoke-device", { device_id: null }], ["end-admin-sessions", {}], ["self-confirm", {}]] as const) {
+      for (const [action, body] of [["notify-tenants", { tenant_ids: [tenantA] }], ["revoke-device", { device_id: null }], ["end-admin-sessions", {}]] as const) {
         const bare = await api.post(`/api/admin/auth-security/incidents/${ID}/${action}`, { data: body });
         expect(bare.status(), action).toBe(403);
         expect((await bare.json()).detail.code).toBe("admin_step_up_required");
       }
+      // 1.12: «Das war ich» ohne Passkey - kommt bis zur fachlichen Prüfung (nicht vorhandener Vorfall: 404)
+      expect((await api.post(`/api/admin/auth-security/incidents/${ID}/self-confirm`, { data: {} })).status()).toBe(404);
       // Mit gültiger Bestätigung kommt die Anfrage durch: nicht vorhandener Vorfall → 404 ohne Auskunft
-      const data = JSON.stringify({});
-      const headers = await stepUpHeaders(api, passkey!, origin, "security-incident", "POST", `/api/admin/auth-security/incidents/${ID}/self-confirm`, data);
-      const confirmed = await api.post(`/api/admin/auth-security/incidents/${ID}/self-confirm`, { data, headers: { "Content-Type": "application/json", ...headers } });
+      const data = JSON.stringify({ tenant_ids: [tenantA] });
+      const headers = await stepUpHeaders(api, passkey!, origin, "security-incident", "POST", `/api/admin/auth-security/incidents/${ID}/notify-tenants`, data);
+      const confirmed = await api.post(`/api/admin/auth-security/incidents/${ID}/notify-tenants`, { data, headers: { "Content-Type": "application/json", ...headers } });
       expect(confirmed.status()).toBe(404);
       expect((await api.get(`/api/admin/auth-security/incidents/${ID}/devices`)).status()).toBe(404);
     } finally {
+      await passkey!.save(passkeyFile);
       await api.dispose();
     }
   });
@@ -139,14 +142,18 @@ test.describe("Sicherheitsbereich 1.7: Aktionen im Vorfall", () => {
       await page.unrouteAll({ behavior: "ignoreErrors" });
       const posted = await mockIncident(page, "net");
       await page.goto(`/admin/security/incidents?incident=${ID}`);
-      const drawer = page.getByRole("complementary", { name: "Password Spraying aus einem Netz" });
-      await expect(drawer.getByRole("list", { name: "Gebündelte Regeln" })).toBeVisible();
-      await expect(drawer.getByText("Weitere Regel: Viele Fehlversuche aus einem Netz")).toBeVisible();
+      const drawer = page.getByRole("dialog", { name: "Password Spraying aus einem Netz" });
+      await expect(drawer.getByRole("heading", { name: "Gebündelte Regeln" })).toBeVisible();
+      await expect(drawer.getByRole("listitem").filter({ hasText: "Viele Fehlversuche aus einem Netz" })).toBeVisible();
       await shots(page, "net-detail");
+      await drawer.getByRole("tab", { name: /Verlauf/ }).click();
+      await expect(drawer.getByText("Weitere Regel: Viele Fehlversuche aus einem Netz")).toBeVisible();
       const notify = drawer.getByRole("button", { name: "Mandanten informieren" });
       await notify.focus();
       await page.keyboard.press("Enter");
-      const modal = page.getByRole("dialog", { name: "Mandanten informieren" });
+      // 1.12: Unteransicht im Popup statt zweitem Modal
+      const modal = drawer.getByRole("region", { name: "Mandanten informieren" });
+      await expect(modal.getByRole("heading", { name: "Mandanten informieren" })).toBeFocused();
       await expect(modal.getByText(/Jede Organisation sieht nur ihre eigenen Zahlen/)).toBeVisible();
       await modal.getByLabel(/Jungwacht Sursee/).check();
       await shots(page, "notify-modal");
@@ -163,12 +170,12 @@ test.describe("Sicherheitsbereich 1.7: Aktionen im Vorfall", () => {
       await page.unrouteAll({ behavior: "ignoreErrors" });
       const posted = await mockIncident(page, "admin");
       await page.goto(`/admin/security/incidents?incident=${ID}`);
-      const drawer = page.getByRole("complementary", { name: "Fehlgeschlagene Admin-MFA" });
+      const drawer = page.getByRole("dialog", { name: "Fehlgeschlagene Admin-MFA" });
       await expect(drawer.getByRole("heading", { name: "Aktionen" })).toBeVisible();
       await shots(page, "admin-detail");
 
       await drawer.getByRole("button", { name: "Passkey sperren" }).click();
-      const modal = page.getByRole("dialog", { name: "Passkey sperren" });
+      const modal = drawer.getByRole("region", { name: "Passkey sperren" });
       // ohne Bezeichnung: neutrale Nummer; eigene Bezeichnung nur, wenn die API sie liefert (H2)
       const locked = modal.getByRole("row").filter({ hasText: "Passkey 1" });
       const own = modal.getByRole("row").filter({ hasText: "YubiKey" });
@@ -186,7 +193,10 @@ test.describe("Sicherheitsbereich 1.7: Aktionen im Vorfall", () => {
       await expect(modal.getByText(/letzte aktive Passkey/)).toBeVisible();
       await expect(own.getByRole("button", { name: "Sperren" })).toBeDisabled();
       await shots(page, "passkey-modal-last");
+      // Escape in der Unteransicht führt zurück zum Vorfall, das Popup bleibt offen
       await page.keyboard.press("Escape");
+      await expect(modal).toHaveCount(0);
+      await expect(drawer).toBeVisible();
 
       await drawer.getByRole("button", { name: "Admin-Sessions beenden" }).click();
       await page.getByRole("alertdialog").getByRole("button", { name: "Admin-Sessions beenden" }).click();
@@ -194,16 +204,17 @@ test.describe("Sicherheitsbereich 1.7: Aktionen im Vorfall", () => {
       await page.getByRole("alertdialog").getByRole("button", { name: "Das war ich" }).click();
       await expect.poll(() => posted.map((item) => item.path)).toEqual(["revoke-device", "end-admin-sessions", "self-confirm"]);
       expect(posted[0].body).toEqual({ device_id: "11111111-2222-4333-8444-555555555555" });
-      expect(posted.every((item) => item.stepUp)).toBe(true);
+      // Sperren und Sessions beenden mit Passkey, «Das war ich» seit 1.12 ohne
+      expect(posted.map((item) => [item.path, item.stepUp])).toEqual([["revoke-device", true], ["end-admin-sessions", true], ["self-confirm", false]]);
     }
   });
 
   test("Konto-Vorfall: einzelnes Gerät oder alle widerrufen", async ({ page }) => {
     const posted = await mockIncident(page, "account");
     await page.goto(`/admin/security/incidents?incident=${ID}`);
-    const drawer = page.getByRole("complementary", { name: "Konto unter Beschuss" });
+    const drawer = page.getByRole("dialog", { name: "Konto unter Beschuss" });
     await drawer.getByRole("button", { name: "Gerät widerrufen" }).click();
-    const modal = page.getByRole("dialog", { name: "Gerät widerrufen" });
+    const modal = drawer.getByRole("region", { name: "Gerät widerrufen" });
     await expect(modal.getByText("Im Vorfall gesehen")).toBeVisible();
     await shots(page, "device-modal");
     await modal.getByRole("button", { name: "Widerrufen" }).first().click();

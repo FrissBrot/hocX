@@ -482,7 +482,7 @@
   },
   "incidents": {
     "title": "Incidenti",
-    "description": "Regole di allarme scattate, raggruppate per regola e rete, account o organizzazione. Ogni incidente ha uno stato e un responsabile; confermi ogni modifica con la tua passkey e viene registrata nel registro di audit.",
+    "description": "Regole di allarme scattate, raggruppate per regola e rete, account o organizzazione. Ogni incidente ha uno stato e un responsabile. Stato, responsabile e note li modifichi direttamente; bloccare, revocare e terminare sessioni si conferma con la tua passkey. Ogni modifica viene registrata nel registro di audit.",
     "filtersLabel": "Filtri degli incidenti",
     "searchPlaceholder": "Numero, regola o pseudonimo",
     "searchLabel": "Cerca incidenti (numero, regola o pseudonimo)",
@@ -571,7 +571,6 @@
     "detail": {
       "openInSituation": "Apri nella situazione",
       "openInList": "Apri negli incidenti",
-      "close": "Chiudi dettaglio",
       "loading": "Caricamento …",
       "window": "{start} – {end}",
       "statusLabel": "Stato",
@@ -581,9 +580,7 @@
       "takenOver": "Ora sei responsabile.",
       "assigned": "Responsabile salvato.",
       "statusSaved": "Stato «{status}» impostato e registrato nel registro di audit.",
-      "passkeyHint": "Confermi le modifiche con la tua passkey.",
       "failed": "Azione non riuscita: {message}",
-      "participantsTitle": "Coinvolti",
       "participantsHint": "Reti, account, organizzazioni e paesi durante l’incidente (pseudonimi abbreviati).",
       "reasonsTitle": "Perché rischioso",
       "reasonCount": "{count, plural, one {# evento} other {# eventi}}",
@@ -592,12 +589,11 @@
       "stageReached": "Livello massimo raggiunto: {stage}",
       "stageNone": "Nessuna difesa ancora necessaria",
       "notesTitle": "Note",
-      "notesEmpty": "Ancora nessuna nota.",
       "noteMeta": "{name} · {time}",
       "unknownAdmin": "admin eliminato",
       "noteLabel": "Aggiungi nota",
       "noteHelp": "Breve e senza dati personali (nessun nome, indirizzo o e-mail).",
-      "noteSave": "Salva nota con passkey",
+      "noteSave": "Salva nota",
       "noteSaved": "Nota salvata.",
       "allEvents": "Tutti gli eventi",
       "blockAction": "Blocca rete (livello 5)",
@@ -606,7 +602,7 @@
       "closeDescription": "L’incidente viene chiuso. Se in seguito la regola scatta di nuovo con un nuovo evento, nasce un nuovo incidente.",
       "closeReasonLabel": "Motivazione (facoltativa)",
       "cancel": "Annulla",
-      "closeSave": "Conferma con passkey",
+      "closeSave": "Imposta stato",
       "blockTitle": "Blocca la rete {net}",
       "blockDescription": "Blocco manuale (livello 5) della rete di questo incidente, IPv4 /24 o IPv6 /48. Gli admin della piattaforma non vengono mai bloccati. Le reti condivise (azienda, scuola, rete mobile) colpiscono tutti i dispositivi sconosciuti.",
       "rulesLabel": "Regole raggruppate",
@@ -616,7 +612,19 @@
       "privacyBreachHelp": "L'incidente viene allora conservato per almeno 2 anni anziché 365 giorni. Il registro delle violazioni è tenuto separatamente (manuale operativo).",
       "privacyBreachSince": "Contrassegnato il {date}. Conservazione per almeno 2 anni da quel momento.",
       "privacyBreachMarked": "Contrassegnato come violazione della protezione dei dati, annotato nel registro di audit.",
-      "privacyBreachUnmarked": "Contrassegno rimosso, annotato nel registro di audit."
+      "privacyBreachUnmarked": "Contrassegno rimosso, annotato nel registro di audit.",
+      "copyLink": "Copia link",
+      "linkCopied": "Link a {label} copiato.",
+      "copyFailed": "Impossibile copiare il link.",
+      "backToIncident": "Torna all’incidente",
+      "reopen": "Riapri",
+      "falseAlarm": "Falso allarme",
+      "sideLabel": "Azioni e impostazioni dell’incidente",
+      "tabs": {
+        "overview": "Panoramica",
+        "timeline": "Cronologia",
+        "participants": "Coinvolti"
+      }
     },
     "timeline": {
       "title": "Cronologia",
@@ -668,7 +676,7 @@
     "moreRules": "{title} + {count, plural, one {# altra regola} other {# altre regole}}",
     "actions": {
       "title": "Azioni",
-      "hint": "Ogni azione richiede la tua passkey e viene registrata nel log di audit.",
+      "hint": "Revocare, bloccare, terminare sessioni e informare le organizzazioni richiede la tua passkey. Tutto viene registrato nel log di audit.",
       "failed": "Azione non riuscita: {message}",
       "notifyTenants": "Informare i clienti",
       "notifyTitle": "Informare i clienti",
@@ -728,7 +736,8 @@
       "selfConfirmBundledDone": "Nuovo dispositivo confermato, l’incidente resta aperto",
       "adminPasskeysTitle": "Passkey dell’admin della piattaforma",
       "adminPasskeysHint": "Lo stesso indirizzo di accesso appartiene anche a un admin della piattaforma. Le sue passkey si possono bloccare qui una per una; vedi le etichette personalizzate solo per le tue.",
-      "passkeyNumber": "Passkey {number}"
+      "passkeyNumber": "Passkey {number}",
+      "back": "Indietro"
     }
   },
   "situation": {

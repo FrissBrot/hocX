@@ -559,6 +559,18 @@
     "footer": "This message comes from {tenant} via hocX.",
     "greeting": "Hello {name}",
     "greetingNeutral": "Hello",
+    "incidentClosed": {
+      "action": "Open incident",
+      "by": "by {actor}",
+      "hint": "Status and notes can be changed without confirming the passkey again. Were you not informed, or does this look odd? Check the incident and the audit log and reopen it if needed.",
+      "intro": "{actor} set incident {incident} to «{status}» on {at}.",
+      "mandatory": "Security notices to platform owners cannot be turned off.",
+      "status": {
+        "false_positive": "False alarm",
+        "resolved": "Resolved"
+      },
+      "subject": "{incident}: «{status}» set by {actor}"
+    },
     "incidentNotice": {
       "accountsOne": "{count} affected account",
       "accountsOther": "{count} affected accounts",
@@ -760,6 +772,7 @@
       "emailChanged": "Your login email was changed",
       "exportFailed": "Export failed",
       "exportReady": "Your export is ready",
+      "incidentClosed": "Security incident closed",
       "incidentNotice": "Suspicious sign-in attempts at {tenant}",
       "integrationPaused": "Connection paused",
       "invite": "Welcome to hocX",

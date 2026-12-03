@@ -65,6 +65,11 @@ Website und Einstellungs-Navigation ohne Symbole.
   gelesen. Eine gebündelte Anfrage `GET /api/dashboard` (niedrige Priorität im Überlastschutz), jede
   Zusammenfassung mit denselben Prüfungen wie die Fachseite; Migration `0600_user_dashboard_pref`.
   Katalog `permissions/dashboard-widgets.json` (`scripts/sync-dashboard-catalog.py --check` in CI).
+- Sicherheitsmeldung an die anderen Plattform-Owner: Wird ein Vorfall als «Erledigt» oder «Fehlalarm»
+  abgeschlossen (auch über «Das war ich»), bekommen alle anderen aktiven Owner eine Mail mit Nummer,
+  neuem Status, Akteur, Zeit und Link zum Vorfall (ohne Daten der Betroffenen; ohne eingerichtete Mail
+  ersatzweise ntfy). Entprellt je Abschluss (erneutes Schliessen nach Wieder öffnen meldet wieder),
+  nicht abschaltbar.
 
 ### Geändert
 
@@ -113,6 +118,21 @@ Website und Einstellungs-Navigation ohne Symbole.
   mehr aus dem Kanton vor (nur noch aus Fotostandorten); die Kantone wählt man in der Quelle selbst.
   Der Einrichtungsschritt «Organisation» gilt mit Logo und Sprache als erledigt.
 - Design-Restpunkte 1.12: Die Claude-Zustimmungsseite zeigt oben das Logo der Organisation (sonst ihre Initialen). Auf dem Smartphone sind auch Benachrichtigungszeilen, Auswahlmenüs, der Kalender-Hinweis bei Pendenzen und die Trefferfläche der Fragezeichen-Hilfe mindestens 44 px gross.
+- Konsole › Sicherheit › Vorfälle und Lagebild: Ein Vorfall öffnet als Popup nach Design («hocX Incident
+  Popup») statt als Spalte bzw. Panel neben der Liste: Kopf mit Nummer, Schwere, Status und Links
+  («Im Lagebild öffnen», «Link kopieren»), Status-Umschalter und Zuständig, Reiter Überblick, Verlauf (mit
+  Notizen) und Beteiligte, Seitenleiste mit Aktionen, Datenschutz und gebündelten Regeln, unten
+  «Fehlalarm»/«Abschliessen» bzw. «Wieder öffnen». Feste Höhe, nur der Inhalt scrollt; Smartphone
+  ganzer Bildschirm. Öffnen per Zeilenklick oder Enter, `?incident=` öffnet es direkt, Escape/✕ schliessen
+  und geben den Fokus an die Zeile zurück. Abschliessen mit Begründung, Netz sperren, Mandanten
+  informieren und Geräte widerrufen laufen als Unteransicht im Popup statt als zweites Modal.
+- Vorfall-Bearbeitung ohne erneute Passkey-Bestätigung (Entscheid 2026-12-03): Übernehmen, Zuweisen,
+  Status (In Bearbeitung, Erledigt, Fehlalarm, Wieder öffnen), Notizen und «Das war ich» speichert ein
+  angemeldeter Owner direkt; gedrosselt (120 Änderungen je Admin und Stunde) und weiterhin mit Akteur im
+  Audit-Log. Den Passkey verlangen weiterhin Netz sperren, Gerät/Passkey widerrufen, Admin-Sessions
+  beenden, Mandanten informieren und das Kennzeichen «Datenschutzverletzung».
+  `permissions/route-map.json`: `step_up` entfällt bei `incidents/{id}/status`, `/assign`, `/notes`,
+  `/self-confirm` (Rolle owner unverändert).
 
 ### Behoben
 
@@ -129,9 +149,6 @@ Website und Einstellungs-Navigation ohne Symbole.
   erreichbar oder antwortet er unerwartet, zeigt der Dialog wieder die passende Meldung statt
   «hocX wird gerade aktualisiert» bzw. «Das hat nicht geklappt» (Antwort 424 statt 502, die
   Traefik durch die Wartungsseite ersetzte).
-
-### Behoben
-
 - **Sicherheit (Kontowechsel im selben Tab):** Nach Abmelden, Sitzungsablauf oder Anmeldung eines anderen Kontos im selben Browser-Tab konnten Zwischenspeicher (z. B. Pendenzen-Vorschau, Auswahllisten im Dokument-Designer, Statistik, Feldnamen der Termine, Zähler der Glocke) noch Daten des vorherigen Kontos zeigen, und «Zurück» konnte Seiten des vorherigen Kontos wieder anzeigen. Anmelden und Abmelden laden die Seite jetzt vollständig neu, Zwischenspeicher werden zusätzlich geleert.
 - **Sicherheit (Zugangslinks):** Zugangslinks und Partner-Verlauf zeigen den Namen einer eingeladenen Organisation erst, wenn eine Albumfreigabe angenommen wurde (wie im Teilen-Dialog).
 - **Sicherheit (Abgaben):** Wird eine Abgabe oder ein Element gelöscht, während gerade eine Datei hochgeladen wird, bleibt keine Datei ohne Bezug mehr zurück; der Upload wird abgelehnt.

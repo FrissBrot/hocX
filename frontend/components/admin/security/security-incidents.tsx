@@ -13,7 +13,7 @@ import { SearchInput } from "@/components/ui/search-input";
 import { StatTile } from "@/components/ui/stat-tile";
 import { StatusBanner } from "@/components/ui/status-banner";
 import {
-  SecurityIncidentDetailView,
+  SecurityIncidentPopup,
   useAffectedLabel,
   useDurationText,
   useIncidentTitle,
@@ -66,22 +66,16 @@ function useIncidentUrlState() {
 }
 
 /** /admin/security/incidents (1.6, Design «hocX Sicherheit Vorfälle»): Kennzahlen, Filter (in der
- * URL nur Codes und die Vorfall-Nummer), Liste oder Board, Detail mit Status, Zuständig und Notizen. */
+ * URL nur Codes und die Vorfall-Nummer), Liste oder Board; der Vorfall öffnet als Popup (1.12). */
 export function SecurityIncidents() {
   const t = useTranslations("adminSecurity.incidents");
   const tRoot = useTranslations("adminSecurity");
   const { filters, incident, setFilters, setIncident } = useIncidentUrlState();
-  // 1.11: Nach Auswahl geht der Fokus ins Detail (es kann über, neben oder unter der Liste stehen und
-  // wird dabei in den sichtbaren Bereich geholt); beim Schliessen zurück auf die Zeile des Vorfalls.
-  const drawerRef = useRef<HTMLDivElement>(null);
+  // 1.12: Vorfall als Popup (Modal: Fokus hinein, Escape/✕ schliesst). Beim Schliessen kehrt der Fokus
+  // auf den Knopf der Zeile bzw. Karte zurück; ein Deep-Link (?incident=) öffnet das Popup direkt.
   const listRef = useRef<HTMLElement>(null);
-  // Direktaufruf mit ?incident= (z. B. «In der Liste öffnen» aus dem Lagebild) holt das Detail ebenfalls ins Bild
-  const focusDrawer = useRef(incident !== null);
   const lastClosed = useRef<number | null>(null);
-  const openIncident = useCallback((id: number) => {
-    focusDrawer.current = true;
-    setIncident(id);
-  }, [setIncident]);
+  const openIncident = useCallback((id: number) => setIncident(id), [setIncident]);
   const closeIncident = useCallback(() => {
     lastClosed.current = incident;
     setIncident(null);
@@ -104,23 +98,12 @@ export function SecurityIncidents() {
     reloadStats();
   }, [reloadList, reloadStats]);
   useVisibleInterval(reloadAll, POLL_MS);
-  const layoutReady = Boolean((list.data || list.failed || list.forbidden) && (stats.data || stats.failed || stats.forbidden));
   useEffect(() => {
-    if (incident && focusDrawer.current) {
-      // erst nach dem Laden von Kennzahlen und Liste: sie schieben das Detail (schmal über der Liste) nach unten
-      if (!layoutReady) return;
-      focusDrawer.current = false;
-      const drawer = drawerRef.current;
-      drawer?.focus({ preventScroll: true });
-      // Breit steht das Detail als mitlaufende Spalte schon im Bild; schmal steht es über der Liste
-      // und wird mit seinem Anfang (Übernehmen, Abschliessen) ins Bild geholt.
-      const top = drawer?.getBoundingClientRect().top ?? 0;
-      if (drawer && (top < 0 || top > window.innerHeight * 0.5)) drawer.scrollIntoView?.({ block: "start" });
-    } else if (!incident && lastClosed.current) {
+    if (!incident && lastClosed.current) {
       listRef.current?.querySelector<HTMLElement>(`[data-incident="${lastClosed.current}"]`)?.focus();
       lastClosed.current = null;
     }
-  }, [incident, layoutReady]);
+  }, [incident]);
 
   const header = <SecurityPageHeader title={t("title")} description={t("description")} />;
   if (list.forbidden || stats.forbidden) {
@@ -206,35 +189,22 @@ export function SecurityIncidents() {
         ) : null}
       </section>
 
-      <div className="admin-incident-workspace">
-      <div className={`admin-security-events-layout admin-incident-layout${incident ? " admin-security-events-layout-detail" : ""}`}>
-        <section ref={listRef} className="admin-security-events-main" aria-label={t("listLabel")}>
-          {filters.view === "list" ? (
-            <>
-              <IncidentTable items={items} loading={list.loading} selected={incident} onSelect={openIncident} />
-              <Pagination
-                offset={filters.page * PAGE_SIZE}
-                limit={PAGE_SIZE}
-                total={list.data?.total ?? 0}
-                onOffsetChange={(offset) => setFilters({ page: Math.floor(offset / PAGE_SIZE) })}
-              />
-            </>
-          ) : (
-            <IncidentBoard items={items} selected={incident} onSelect={openIncident} />
-          )}
-        </section>
-        {incident ? (
-          <div
-            ref={drawerRef}
-            tabIndex={-1}
-            className="admin-incident-drawer-slot"
-            onKeyDown={(keyEvent) => { if (keyEvent.key === "Escape" && keyEvent.target === keyEvent.currentTarget) closeIncident(); }}
-          >
-            <SecurityIncidentDetailView key={incident} incidentId={incident} variant="drawer" onClose={closeIncident} onChanged={reloadAll} />
-          </div>
-        ) : null}
-      </div>
-      </div>
+      <section ref={listRef} className="admin-security-events-main" aria-label={t("listLabel")}>
+        {filters.view === "list" ? (
+          <>
+            <IncidentTable items={items} loading={list.loading} selected={incident} onSelect={openIncident} />
+            <Pagination
+              offset={filters.page * PAGE_SIZE}
+              limit={PAGE_SIZE}
+              total={list.data?.total ?? 0}
+              onOffsetChange={(offset) => setFilters({ page: Math.floor(offset / PAGE_SIZE) })}
+            />
+          </>
+        ) : (
+          <IncidentBoard items={items} selected={incident} onSelect={openIncident} />
+        )}
+      </section>
+      {incident ? <SecurityIncidentPopup key={incident} incidentId={incident} from="list" onClose={closeIncident} onChanged={reloadAll} /> : null}
     </>
   );
 }

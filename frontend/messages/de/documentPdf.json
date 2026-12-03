@@ -792,7 +792,8 @@
       "privacyBreach": "Meldung einer Verletzung der Datensicherheit",
       "integrationPaused": "Verbindung pausiert",
       "setupReminder": "Einrichtung abschliessen",
-      "setupDesktopLink": "Einrichtung am Computer fortsetzen"
+      "setupDesktopLink": "Einrichtung am Computer fortsetzen",
+      "incidentClosed": "Sicherheitsvorfall abgeschlossen"
     },
     "weekday": {
       "0": "Montag",
@@ -1054,6 +1055,18 @@
       "desktopBody": "Du hast auf dem Handy einen Link angefordert, um die Einrichtung von hocX für {tenant} am Computer fortzusetzen.",
       "desktopButton": "Am Computer öffnen",
       "desktopHint": "Du hast diesen Link nicht angefordert? Dann kannst du diese Mail ignorieren; der Link funktioniert nur mit deiner Anmeldung."
+    },
+    "incidentClosed": {
+      "subject": "{incident}: «{status}» gesetzt von {actor}",
+      "intro": "{actor} hat den Vorfall {incident} am {at} auf «{status}» gesetzt.",
+      "by": "von {actor}",
+      "hint": "Status und Notizen lassen sich ohne erneuten Passkey ändern. Warst du nicht informiert oder kommt dir das seltsam vor? Prüfe den Vorfall und das Audit-Log und öffne ihn bei Bedarf wieder.",
+      "action": "Vorfall öffnen",
+      "mandatory": "Sicherheitsmeldungen an Plattform-Owner lassen sich nicht abschalten.",
+      "status": {
+        "resolved": "Erledigt",
+        "false_positive": "Fehlalarm"
+      }
     }
   },
   "eventField": {
