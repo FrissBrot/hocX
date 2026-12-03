@@ -151,15 +151,15 @@
     "sessions": "Events",
     "sessionsWithParticipants": "With participants",
     "signature": "Signature",
+    "spezialCount1": "Special number 1",
+    "spezialCount2": "Special number 2",
+    "spezialCount3": "Special number 3",
     "status": "Status",
     "tags": "Tags",
     "task": "Task",
     "title": "Title",
     "total": "Total",
-    "value": "Value",
-    "spezialCount1": "Special number 1",
-    "spezialCount2": "Special number 2",
-    "spezialCount3": "Special number 3"
+    "value": "Value"
   },
   "dataExport": {
     "col": {
@@ -718,7 +718,6 @@
       "label": {
         "emailChangeRequested": "New login email requested, valid only after confirmation",
         "emailChangeRequestedByAdmin": "New login email requested by the administrators of your organisation, valid only after confirmation",
-        "emailChangeRequestedHitobito": "Your login email is being changed: a new email was entered in hitobito. It only applies once confirmed via the link sent to the new address. If this was not you, inform the administrators of your organisation immediately. You can cancel it in hocX under “My account”.",
         "emailChanged": "Login email changed",
         "emailChangedByAdmin": "Login email changed by your organization's administration",
         "mfaAdded": "Second factor added",
@@ -878,14 +877,14 @@
     "spezial1_ids": "Special 1",
     "spezial2_ids": "Special 2",
     "spezial3_ids": "Special 3",
+    "spezial_count1": "Special number 1",
+    "spezial_count2": "Special number 2",
+    "spezial_count3": "Special number 3",
     "spezial_text1": "Special text 1",
     "spezial_text2": "Special text 2",
     "spezial_text3": "Special text 3",
     "spezial_time1": "Special time 1",
     "spezial_time2": "Special time 2",
-    "spezial_count1": "Special number 1",
-    "spezial_count2": "Special number 2",
-    "spezial_count3": "Special number 3",
     "start_time": "Start",
     "tag": "Tag",
     "title": "Title"

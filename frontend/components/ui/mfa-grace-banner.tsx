@@ -19,7 +19,8 @@ export function MfaGraceBanner({ until, onSetup }: { until: string | null | unde
 
   useEffect(() => {
     try {
-      setDismissed(window.sessionStorage.getItem(DISMISS_KEY) === until);
+      // Nur ein Merker, kein Wert aus der Sitzung im Speicher (CodeQL «clear text storage»)
+      setDismissed(window.sessionStorage.getItem(DISMISS_KEY) === "1");
     } catch {
       setDismissed(false);
     }
@@ -30,7 +31,7 @@ export function MfaGraceBanner({ until, onSetup }: { until: string | null | unde
   function dismiss() {
     setDismissed(true);
     try {
-      window.sessionStorage.setItem(DISMISS_KEY, until ?? "");
+      window.sessionStorage.setItem(DISMISS_KEY, "1");
     } catch {
       // ohne Speicher erscheint der Hinweis beim nächsten Laden wieder
     }

@@ -151,15 +151,15 @@
     "sessions": "Rendez-vous",
     "sessionsWithParticipants": "Avec participants",
     "signature": "Signature",
+    "spezialCount1": "Nombre spécial 1",
+    "spezialCount2": "Nombre spécial 2",
+    "spezialCount3": "Nombre spécial 3",
     "status": "Statut",
     "tags": "Tags",
     "task": "Tâche",
     "title": "Titre",
     "total": "Total",
-    "value": "Valeur",
-    "spezialCount1": "Nombre spécial 1",
-    "spezialCount2": "Nombre spécial 2",
-    "spezialCount3": "Nombre spécial 3"
+    "value": "Valeur"
   },
   "dataExport": {
     "col": {
@@ -718,7 +718,6 @@
       "label": {
         "emailChangeRequested": "Nouvel e-mail de connexion demandé, valable seulement après confirmation",
         "emailChangeRequestedByAdmin": "Nouvel e-mail de connexion demandé par l’administration de ton organisation, valable seulement après confirmation",
-        "emailChangeRequestedHitobito": "Ton e-mail de connexion va être modifié : un nouvel e-mail a été saisi dans hitobito. Il ne s’applique qu’après confirmation via le lien envoyé à la nouvelle adresse. Si ce n’était pas toi, informe immédiatement l’administration de ton organisation. Tu peux l’annuler dans hocX sous « Mon compte ».",
         "emailChanged": "E-mail de connexion modifié",
         "emailChangedByAdmin": "E-mail de connexion modifié par l'administration de ton organisation",
         "mfaAdded": "Deuxième facteur ajouté",
@@ -878,14 +877,14 @@
     "spezial1_ids": "Spécial 1",
     "spezial2_ids": "Spécial 2",
     "spezial3_ids": "Spécial 3",
+    "spezial_count1": "Nombre spécial 1",
+    "spezial_count2": "Nombre spécial 2",
+    "spezial_count3": "Nombre spécial 3",
     "spezial_text1": "Texte spécial 1",
     "spezial_text2": "Texte spécial 2",
     "spezial_text3": "Texte spécial 3",
     "spezial_time1": "Heure spéciale 1",
     "spezial_time2": "Heure spéciale 2",
-    "spezial_count1": "Nombre spécial 1",
-    "spezial_count2": "Nombre spécial 2",
-    "spezial_count3": "Nombre spécial 3",
     "start_time": "Début",
     "tag": "Tag",
     "title": "Titre"

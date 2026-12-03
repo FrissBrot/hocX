@@ -430,7 +430,8 @@ export function GalleryUploadModal({
                 {files.map((file, index) => (
                   <li key={`${file.name}-${index}`}>
                     <div className="gallery-upload-thumbnail">
-                      {previews[index] ? (
+                      {previews[index]?.startsWith("blob:") ? (
+                        // Nur eigene Objekt-URLs (URL.createObjectURL), nie Text aus der Dateiauswahl
                         <img src={previews[index] ?? undefined} alt="" />
                       ) : (
                         <div className="gallery-upload-thumbnail-fallback">
