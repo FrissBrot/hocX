@@ -213,6 +213,40 @@ def test_ongoing_sync_updates_cancels_and_never_deletes(db, server, setup):
     assert db.get(Event, event.id) is not None
 
 
+
+def test_camp_cancelled_is_free_in_hocx_course_cancelled_follows_hitobito(db, server, setup):
+    """Nutzer-Entscheid 03.12.2026: Lager (Event::Camp) liefern in JSON:API keinen ``state`` -
+    «abgesagt» ist dort in hocX frei setzbar und wird beim Abgleich nie überschrieben. Bei Kursen
+    (mit ``state``) bleibt «abgesagt» übernommen und gesperrt."""
+    tenant, user, connection_id, _ = setup
+    camp = _camp(_pending(db, user, connection_id))
+    _decide(db, user, connection_id, camp.id, role_map=CAMP_ROLES)
+    event = db.scalar(select(Event).where(Event.tenant_id == tenant.id, Event.title.like("Sommerlager%")))
+    source = next(item for item in event_routes.list_events(skip=0, limit=100, db=db, user=user) if item.title.startswith("Sommerlager")).integration_source
+    assert "is_cancelled" not in source["locked_fields"] and "title" in source["locked_fields"]
+    updated = event_routes.patch_event(event.public_id, EventUpdate(is_cancelled=True), db=db, user=user)
+    assert updated.is_cancelled is True
+    _sync_events(db, user, connection_id)
+    db.expire_all()
+    assert db.get(Event, event.id).is_cancelled is True
+    # Wird daraus ein Kurs mit Zustand, gilt wieder hitobito (nicht abgesagt) und das Feld ist gesperrt
+    server.events[0].type, server.events[0].state = "Event::Course", "application_open"
+    _sync_events(db, user, connection_id)
+    db.expire_all()
+    assert db.get(Event, event.id).is_cancelled is False
+    with pytest.raises(HTTPException) as error:
+        event_routes.patch_event(event.public_id, EventUpdate(is_cancelled=True), db=db, user=user)
+    assert error.value.detail == {"code": "managed_by_hitobito", "fields": ["is_cancelled"]}
+
+
+def test_provides_state_falls_back_to_the_event_type_for_older_snapshots():
+    assert hitobito_events.provides_state({"type": "Event::Course"}) is True
+    assert hitobito_events.provides_state({"type": "Event::Camp"}) is False
+    assert hitobito_events.provides_state({"type": "Event::Course", "has_state": False}) is False
+    assert "is_cancelled" in hitobito_events.locked_fields({"cancelled": True}, {})
+    assert "is_cancelled" not in hitobito_events.locked_fields({"cancelled": True}, {}, {"type": "Event::Camp"})
+
+
 def _sync_events(db, user, connection_id):
     return event_link_routes.sync_hitobito_events(connection_id, db=db, user=user)
 

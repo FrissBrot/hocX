@@ -204,10 +204,23 @@ def _entry_for(role_map: dict, role_type: str) -> dict | None:
     return role_map.get(f"kind:{role_kind(role_type)}")
 
 
-def locked_fields(field_map: dict, role_map: dict) -> list[str]:
-    """hocX-Felder mit Datenhoheit hitobito (in hocX gesperrt)."""
+def provides_state(snapshot: dict | None) -> bool:
+    """Liefert hitobito für diesen Anlass einen Zustand (abgesagt ja/nein)? Nur Kurse haben ``state``
+    in JSON:API; bei Lagern (Event::Camp) und einfachen Anlässen ist «abgesagt» in hocX frei setzbar
+    und wird nie übernommen. Ältere Abzüge ohne ``has_state``: nach Art (Kurs ja, sonst nein)."""
+    snap = snapshot or {}
+    if "has_state" in snap:
+        return bool(snap["has_state"])
+    return "Course" in str(snap.get("type") or "")
+
+
+def locked_fields(field_map: dict, role_map: dict, snapshot: dict | None = None) -> list[str]:
+    """hocX-Felder mit Datenhoheit hitobito (in hocX gesperrt). «abgesagt» nur, wenn hitobito einen
+    Zustand liefert (``provides_state``); ohne Abzug (Vorschau der Zuordnung) wie zugeordnet."""
     fields: list[str] = []
     for key, columns in STANDARD_FIELDS.items():
+        if key == "cancelled" and snapshot is not None and not provides_state(snapshot):
+            continue
         if field_map.get(key):
             fields.extend(columns)
     fields.extend((field_map.get("texts") or {}).values())
@@ -288,7 +301,7 @@ def desired_values(
         values["location"] = snap.get("location")
     if field_map.get("description"):
         values["description"] = snap.get("description")
-    if field_map.get("cancelled"):
+    if field_map.get("cancelled") and provides_state(snap):
         values["is_cancelled"] = bool(snap.get("cancelled"))
     for source, target in (field_map.get("texts") or {}).items():
         values[target] = snap.get(source)
@@ -843,7 +856,7 @@ def locked_for_event(db: Session, event_id: int, tenant_id: int) -> list[str]:
     ))
     if link is None:
         return []
-    return locked_fields(link.field_map or {}, link.role_map or {})
+    return locked_fields(link.field_map or {}, link.role_map or {}, link.snapshot or {})
 
 
 # --- Lesen --------------------------------------------------------------------------------------
@@ -909,7 +922,7 @@ def source_info(db: Session, tenant_id: int, event_ids: list[int]) -> dict[int, 
         stats = (link.snapshot or {}).get("stats") or {}
         result[int(link.event_id)] = {
             "provider": PROVIDER_KEY, "managed": linked,
-            "locked_fields": locked_fields(link.field_map or {}, link.role_map or {}) if linked else [],
+            "locked_fields": locked_fields(link.field_map or {}, link.role_map or {}, link.snapshot or {}) if linked else [],
             "link_id": link.id, "link_state": link.state, "remote_state": link.remote_state, "connection_name": name,
             "counts": {key: int(value) for key, value in ((link.snapshot or {}).get("applied") or {}).items() if isinstance(value, int)},
             "unlinked_people": unlinked_people(stats, link.role_map or {}) if linked else 0,

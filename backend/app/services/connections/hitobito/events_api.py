@@ -64,6 +64,9 @@ class EventRecord:
     motto: str | None = None
     cost: str | None = None
     cancelled: bool = False
+    # Liefert hitobito einen Zustand (``state``)? Nur Kurse; Lager (Event::Camp) und einfache
+    # Anlässe nicht - dort führt hocX «abgesagt» selbst (Nutzer-Entscheid 03.12.2026).
+    has_state: bool = False
     group_ids: list[str] = field(default_factory=list)
     updated_at: str | None = None
 
@@ -74,7 +77,7 @@ class EventRecord:
             "start_time": self.start_time.strftime("%H:%M") if self.start_time else None,
             "end_time": self.end_time.strftime("%H:%M") if self.end_time else None,
             "location": self.location, "description": self.description, "motto": self.motto, "cost": self.cost,
-            "cancelled": self.cancelled, "group_ids": self.group_ids[:20],
+            "cancelled": self.cancelled, "has_state": self.has_state, "group_ids": self.group_ids[:20],
         }
 
 
@@ -140,7 +143,7 @@ def parse_event(item: dict, dates: list[dict]) -> EventRecord | None:
         ends_on=end_day if end_day > start_day else None, start_time=_clock(first), end_time=_clock(last) if last != first else None,
         location=api._text(attributes.get("location"), TEXT_MAX), description=description or None,
         motto=api._text(attributes.get("motto"), TEXT_MAX), cost=api._text(attributes.get("cost"), TEXT_MAX),
-        cancelled=state in CANCELLED_STATES, group_ids=group_ids,
+        cancelled=state in CANCELLED_STATES, has_state=bool(state), group_ids=group_ids,
         updated_at=str(attributes.get("updated_at"))[:40] if attributes.get("updated_at") else None,
     )
 
