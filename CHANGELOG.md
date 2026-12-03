@@ -101,6 +101,14 @@ Website und Einstellungs-Navigation ohne Symbole.
   laden»; Download und «Original öffnen» bleiben unverändert. Ist der Server ausgelastet (503), versucht
   der Viewer die Ansicht kurz danach erneut, bevor er das Original lädt; nicht dekodierbare und sehr
   grosse Nicht-JPEG-Bilder (über 50 MP) bekommen keine Ansicht (eine Stunde negativ gecacht).
+- **Aufnahmedatum ändern mit Termin-Suche (Fotos):** Der Dialog der Mehrfachauswahl hat ein Feld
+  «Datum oder Termin»: ein getipptes Datum setzt nur den Tag, ein Name sucht in allen Terminen der
+  Organisation (Treffer hervorgehoben, Termine an einem getippten Tag, Kalender mit markierten
+  Termin-Tagen). Ein gewählter Termin übernimmt Datum und Beginn als Uhrzeit, bei mehrtägigen
+  Terminen wählt man den Tag. Vorschaubilder und aktuelles Datum im Kopf, Versatz mit − / +,
+  Vorschau rechnet live (vorher/nachher je Bild, Termin-Wechsel), Übernehmen ohne Rückfrage mit
+  «Rückgängig» im Hinweis. Daten in der Zukunft sind gesperrt; ohne Leserecht auf Termine bleibt es
+  ein Datumsfeld. Uhrzeit weiter über das Standardfeld (Formatkorrektur). Design 2bcd3836c55a.
 
 ### Geändert
 

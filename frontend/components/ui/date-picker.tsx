@@ -55,9 +55,12 @@ type Props = {
   onClose: () => void;
   /** Bekommt den Fokus zurück, wenn der Kalender per Tastatur geschlossen wird */
   returnFocusRef?: RefObject<HTMLElement | null>;
+  /** Hervorgehobene Tage (ISO), z. B. Tage mit Terminen; `markedLabel` ergänzt ihren Namen. */
+  marked?: ReadonlySet<string>;
+  markedLabel?: string;
 };
 
-export function DatePicker({ anchorRef, value, min, max, onSelect, onClose, returnFocusRef }: Props) {
+export function DatePicker({ anchorRef, value, min, max, onSelect, onClose, returnFocusRef, marked, markedLabel }: Props) {
   const t = useTranslations("common");
   const locale = useLocale();
   const panelRef = useRef<HTMLDivElement | null>(null);
@@ -156,7 +159,9 @@ export function DatePicker({ anchorRef, value, min, max, onSelect, onClose, retu
             day.getUTCMonth() !== monthStart.getUTCMonth() ? "date-picker-day-outside" : "",
             iso === toIsoDate(today) ? "date-picker-day-today" : "",
             isSelected ? "date-picker-day-selected" : "",
+            marked?.has(iso) ? "date-picker-day-marked" : "",
           ].filter(Boolean);
+          const dayLabel = formats.day.format(day);
           return (
             <button
               key={iso}
@@ -165,7 +170,7 @@ export function DatePicker({ anchorRef, value, min, max, onSelect, onClose, retu
               className={classes.join(" ")}
               tabIndex={isFocused ? 0 : -1}
               disabled={outOfRange(day)}
-              aria-label={formats.day.format(day)}
+              aria-label={marked?.has(iso) && markedLabel ? `${dayLabel}, ${markedLabel}` : dayLabel}
               aria-pressed={isSelected}
               aria-current={iso === toIsoDate(today) ? "date" : undefined}
               onClick={() => choose(day)}

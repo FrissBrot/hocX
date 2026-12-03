@@ -1104,6 +1104,22 @@ input[type="number"] {
 .date-picker-day-outside {
   color: var(--muted);
 }
+/* Tage mit Terminen (z. B. Aufnahmedatum): Punkt unter der Zahl */
+.date-picker-day-marked {
+  position: relative;
+  font-weight: 600;
+}
+.date-picker-day-marked::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 4px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+  transform: translateX(-50%);
+}
 .date-picker-day-today {
   border-color: var(--accent);
   font-weight: 600;

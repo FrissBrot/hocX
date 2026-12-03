@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
 
 import { DateInput } from "@/components/ui/date-input";
 import { FilterTabs } from "@/components/ui/filter-tabs";
@@ -10,19 +10,22 @@ import { SearchableSelect } from "@/components/ui/searchable-select";
 import { StatusBanner } from "@/components/ui/status-banner";
 import { TimeInput } from "@/components/ui/time-input";
 import { todayIso } from "@/components/mobile/mobile-utils";
-import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
 import { browserApiBaseUrl, browserApiFetch } from "@/lib/api/client";
 import { runInChunks } from "@/lib/uploads/upload-jobs";
 import { formatDate } from "@/lib/utils/format";
+import { formatTimeValue } from "@/lib/utils/time";
 import {
   CaptureChangeUndoResult,
+  EventSummary,
   FileBulkCaptureDatePreview,
   FileBulkCaptureDateResult,
   FileOverviewItem,
   StoredFileMetadata,
 } from "@/types/api";
 import { RetryImage } from "@/components/ui/retry-image";
+
+import { CaptureDateDayPicker, CaptureDateEventField, shortWeekday } from "./capture-date-event-field";
 
 // Korrigiertes Aufnahmedatum (Backend: capture_date.py, Migration 0200). Hat Vorrang vor EXIF und
 // Schätzung; das EXIF-Datum bleibt gespeichert und die Korrektur lässt sich wieder entfernen.
@@ -34,6 +37,12 @@ import { RetryImage } from "@/components/ui/retry-image";
 export const MAX_CAPTURE_DATE_BULK = 500;
 // Obergrenze einer Auswahl im Dialog (wie GET /upload-jobs/{id}/file-ids)
 export const MAX_CAPTURE_DATE_SELECTION = 10_000;
+
+// Termine für «Datum oder Termin»: Seiten wie /api/events (limit ≤ 500), höchstens 20 Seiten
+const EVENT_PAGE_SIZE = 500;
+const EVENT_MAX_PAGES = 20;
+// Live-Vorschau: Wartezeit nach der letzten Änderung
+const PREVIEW_DEBOUNCE_MS = 350;
 
 export type CaptureCorrectionMode = "set" | "shift" | "reset";
 
@@ -110,27 +119,6 @@ export function captureCorrectionPayload(request: CaptureCorrectionRequest) {
   return { mode: "reset" };
 }
 
-/** Bestätigung mit Hinweis (Reihenfolge im Zeitstrahl, Termin-Zuordnung, Original bleibt
- * erhalten, Anzahl Bilder) - für die Einzelbearbeitung im Viewer und die Mehrfachauswahl. */
-export function useCaptureCorrectionConfirm() {
-  const t = useTranslations("photos.captureCorrection");
-  const confirm = useConfirm();
-  return (request: CaptureCorrectionRequest, count: number) => {
-    let message: string;
-    if (request.mode === "set") {
-      const date = request.time ? t("dateWithTime", { date: formatDate(request.date), time: request.time }) : formatDate(request.date);
-      message = t("confirmSet", { count, date });
-    } else if (request.mode === "shift") {
-      message = t("confirmShift", { count, ...describeOffset(request.days, request.hours, t, request.minutes ?? 0, request.seconds ?? 0) });
-      const note = noTimeShiftNote(request.days, request.hours, t, request.minutes ?? 0, request.seconds ?? 0);
-      if (note) message = `${message} ${note}`;
-    } else {
-      message = t("confirmReset", { count });
-    }
-    return confirm({ title: t("confirmTitle"), message, confirmLabel: t("confirmLabel") });
-  };
-}
-
 /** Nicht negative Ganzzahl aus einem Feld («» = 0), sonst null (ungültig). */
 function parseAmount(value: string): number | null {
   const trimmed = value.trim();
@@ -179,7 +167,9 @@ function mergePreview(previews: FileBulkCaptureDatePreview[]): FileBulkCaptureDa
   };
 }
 
-/** Mehrfachauswahl der Galerie bzw. eines Upload-Vorgangs: «Aufnahmedatum ändern» für alle gewählten Bilder. */
+/** Mehrfachauswahl der Galerie bzw. eines Upload-Vorgangs: «Aufnahmedatum ändern» für alle gewählten Bilder.
+ * Aufbau nach Design 2bcd3836c55a (1.12): Kopf mit Vorschaubildern und aktuellem Datum, «Datum oder
+ * Termin» in einem Feld, Uhrzeit mit TimeInput, Live-Vorschau des Servers, Rückgängig im Hinweis. */
 export function PhotoCaptureDateDialog({
   open,
   fileIds,
@@ -196,7 +186,7 @@ export function PhotoCaptureDateDialog({
   onDone: () => void;
   /** Upload-Verlauf: Korrektur gehört zu diesem Vorgang (Reiter «Datumskorrekturen»). */
   uploadJobId?: string;
-  /** Geladene Fotos für «Nach Referenzfoto» (Auswahl und Foto einer anderen Kamera). */
+  /** Geladene Fotos für Kopf (Vorschaubilder, aktuelles Datum) und «Nach Referenzfoto». */
   referenceItems?: FileOverviewItem[];
   /** Vorschlag (z. B. aus der GPS-Zeit einer Kamera), in Minuten, vorzeichenbehaftet. */
   initialShiftMinutes?: number | null;
@@ -205,11 +195,16 @@ export function PhotoCaptureDateDialog({
 }) {
   const t = useTranslations("photos.captureCorrection");
   const showToast = useToast();
-  const confirmCorrection = useCaptureCorrectionConfirm();
+  const locale = useLocale();
+  const headingId = useId();
+  const today = todayIso();
   const suggested = initialShiftMinutes ? splitOffset(initialShiftMinutes * 60) : null;
   const [mode, setMode] = useState<CaptureCorrectionMode>(initialMode ?? (suggested ? "shift" : "set"));
+  const [query, setQuery] = useState("");
+  const [eventId, setEventId] = useState<string | null>(null);
   const [date, setDate] = useState("");
   const [time, setTime] = useState("");
+  const [events, setEvents] = useState<EventSummary[] | null>(null);
   const [shiftKind, setShiftKind] = useState<ShiftKind>("offset");
   const [direction, setDirection] = useState<"earlier" | "later">((initialShiftMinutes ?? 0) < 0 ? "earlier" : "later"); // i18n-ok: Vergleich, kein Text
   const [days, setDays] = useState(suggested ? String(Math.abs(suggested.days)) : "0");
@@ -224,6 +219,7 @@ export function PhotoCaptureDateDialog({
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [preview, setPreview] = useState<{ key: string; data: FileBulkCaptureDatePreview } | null>(null);
+  const [previewLoading, setPreviewLoading] = useState(false);
   const cancelRef = useRef(false);
 
   const count = fileIds.length;
@@ -232,6 +228,26 @@ export function PhotoCaptureDateDialog({
     const selected = new Set(fileIds);
     return referenceItems.filter((item) => selected.has(item.id));
   }, [referenceItems, fileIds]);
+
+  // Termine der Organisation für «Datum oder Termin» (ohne Leserecht auf Termine: nur Datum)
+  useEffect(() => {
+    if (!open || mode !== "set" || events !== null) return;
+    let cancelled = false;
+    (async () => {
+      const loaded: EventSummary[] = [];
+      try {
+        for (let skip = 0; skip < EVENT_PAGE_SIZE * EVENT_MAX_PAGES; skip += EVENT_PAGE_SIZE) {
+          const page = await browserApiFetch<EventSummary[]>(`/api/events?skip=${skip}&limit=${EVENT_PAGE_SIZE}`);
+          loaded.push(...(page ?? []));
+          if (!page || page.length < EVENT_PAGE_SIZE) break;
+        }
+      } catch {
+        // Best effort: ohne Termine bleibt das Datumsfeld voll nutzbar.
+      }
+      if (!cancelled) setEvents(loaded);
+    })();
+    return () => { cancelled = true; };
+  }, [open, mode, events]);
 
   // Metadaten des Referenzfotos (aktuelle Kamerazeit) bzw. des Fotos der anderen Kamera
   useEffect(() => {
@@ -244,6 +260,8 @@ export function PhotoCaptureDateDialog({
         .catch(() => {});
     }
   }, [referenceId, otherId, metadataById]);
+
+  const selectedEvent = eventId ? (events ?? []).find((event) => event.id === eventId) ?? null : null;
 
   // Vorzeichenbehafteter Versatz in Sekunden (null = unvollständig/ungültig)
   let shiftSeconds: number | null = null;
@@ -266,7 +284,9 @@ export function PhotoCaptureDateDialog({
   const split = shiftSeconds !== null ? splitOffset(shiftSeconds) : null;
   const shiftValid = split !== null && shiftSeconds !== 0;
   const noTimeNote = split ? noTimeShiftNote(split.days, split.hours, t, split.minutes, split.seconds) : null;
-  const valid = !tooMany && count > 0 && (mode === "set" ? Boolean(date) : mode === "shift" ? shiftValid : true);
+  const dateValid = Boolean(date) && date <= today;
+  const dateInFuture = Boolean(date) && !dateValid;
+  const valid = !tooMany && count > 0 && (mode === "set" ? dateValid : mode === "shift" ? shiftValid : true);
 
   function buildRequest(): CaptureCorrectionRequest {
     if (mode === "set") return { mode, date, time };
@@ -276,22 +296,32 @@ export function PhotoCaptureDateDialog({
 
   const payloadKey = valid ? JSON.stringify(captureCorrectionPayload(buildRequest())) : "";
   const currentPreview = preview && preview.key === payloadKey ? preview.data : null;
+  const showPreviewLoading = valid && previewLoading;
 
-  async function loadPreview() {
-    if (!valid || busy) return;
-    setBusy(true);
-    try {
-      const body = captureCorrectionPayload(buildRequest());
-      const outcome = await runInChunks(fileIds, MAX_CAPTURE_DATE_BULK, (ids) =>
-        browserApiFetch<FileBulkCaptureDatePreview>("/api/files/bulk-capture-date/preview", { method: "POST", body: JSON.stringify({ file_ids: ids, ...body }) }),
-      );
-      const merged = mergePreview(outcome.results.filter((result): result is FileBulkCaptureDatePreview => Boolean(result)));
-      if (merged) setPreview({ key: payloadKey, data: merged });
-      if (outcome.failedChunks > 0) showToast(t("previewError"), "error");
-    } finally {
-      setBusy(false);
-    }
-  }
+  // Live-Vorschau: kurz nach jeder Änderung neu rechnen (Server, gestückelt wie das Speichern)
+  useEffect(() => {
+    if (!open || !payloadKey || busy) return;
+    let cancelled = false;
+    const timer = window.setTimeout(async () => {
+      setPreviewLoading(true);
+      try {
+        const body = JSON.parse(payloadKey) as Record<string, unknown>;
+        const outcome = await runInChunks(fileIds, MAX_CAPTURE_DATE_BULK, (ids) =>
+          browserApiFetch<FileBulkCaptureDatePreview>("/api/files/bulk-capture-date/preview", { method: "POST", body: JSON.stringify({ file_ids: ids, ...body }) }),
+          { shouldCancel: () => cancelled }, // veraltete Vorschau nicht zu Ende rechnen
+        );
+        if (cancelled) return;
+        const merged = mergePreview(outcome.results.filter((result): result is FileBulkCaptureDatePreview => Boolean(result)));
+        if (merged) setPreview({ key: payloadKey, data: merged });
+        if (outcome.failedChunks > 0) showToast(t("previewError"), "error");
+      } finally {
+        if (!cancelled) setPreviewLoading(false);
+      }
+    }, PREVIEW_DEBOUNCE_MS);
+    return () => { cancelled = true; window.clearTimeout(timer); };
+    // fileIds als Schlüssel: dieselbe Auswahl löst keine neue Vorschau aus
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, payloadKey, fileIds.join(","), busy]);
 
   async function undo(batchId: string) {
     try {
@@ -308,7 +338,6 @@ export function PhotoCaptureDateDialog({
   async function apply() {
     if (!valid || busy) return;
     const request = buildRequest();
-    if (!(await confirmCorrection(request, count))) return;
     setBusy(true);
     cancelRef.current = false;
     let batchId: string | null = null;
@@ -370,12 +399,45 @@ export function PhotoCaptureDateDialog({
     }
   }
 
+  // Kopf: bis zu zwei Vorschaubilder und das aktuelle Datum, wenn alle bekannten Bilder denselben Tag haben
+  const thumbs = selectedReferenceItems.filter((item) => item.thumbnail_url).slice(0, 2);
+  const knownDates = Array.from(new Set(selectedReferenceItems.map((item) => item.group_date?.slice(0, 10)).filter((value): value is string => Boolean(value))));
+  const nowLabel = selectedReferenceItems.length === count && knownDates.length === 1 ? formatDate(knownDates[0]) : null;
+
+  const header = (
+    <div className="capture-date-head">
+      {thumbs.length ? (
+        <div className="capture-date-thumbs" aria-hidden="true">
+          {thumbs.map((item) => <RetryImage key={item.id} src={`${browserApiBaseUrl}${item.thumbnail_url}`} alt="" loading="lazy" />)}
+        </div>
+      ) : null}
+      <div className="capture-date-head-text">
+        <h2 id={headingId}>{t("dialogTitle")}</h2>
+        <span className="muted">{nowLabel ? t("selectionSummaryNow", { count, date: nowLabel }) : t("selectionSummary", { count })}</span>
+      </div>
+    </div>
+  );
+
+  const timeHelp = selectedEvent && time && time === formatTimeValue(selectedEvent.start_time) ? t("timeFromEvent") : t("timeHelp");
+
+  const footer = (
+    <>
+      <span className="capture-date-foot-note">{t("footNote")}</span>
+      <div className="modal-footer-actions">
+        <button type="button" className="button-ghost" onClick={onClose} disabled={busy}>{t("cancel")}</button>
+        <button type="button" className="button-primary" onClick={() => void apply()} disabled={!valid || busy}>
+          {mode === "reset" ? t("applyReset") : t("applyCount", { count })}
+        </button>
+      </div>
+    </>
+  );
+
   return (
-    <Modal open={open} title={t("dialogTitle")} onClose={onClose} className="capture-date-dialog" size="wide">
+    <Modal open={open} title={t("dialogTitle")} header={header} labelledBy={headingId} onClose={onClose} className="capture-date-dialog" footer={footer}>
       <div className="grid capture-date-dialog-body">
-        <p className="muted">{t("selectionCount", { count })}</p>
         {tooMany ? <StatusBanner tone="error" message={t("tooMany", { max: MAX_CAPTURE_DATE_SELECTION })} /> : null}
         <FilterTabs<CaptureCorrectionMode>
+          ariaLabel={t("modeLabel")}
           options={[
             { value: "set", label: t("modeSet") },
             { value: "shift", label: t("modeShift") },
@@ -385,17 +447,51 @@ export function PhotoCaptureDateDialog({
           onChange={setMode}
         />
         {mode === "set" ? (
-          <div className="two-col">
-            <label className="field-stack">
-              <span className="field-label">{t("dateLabel")}</span>
-              <DateInput value={date} onChange={setDate} max={todayIso()} aria-label={t("dateLabel")} />
-            </label>
-            <label className="field-stack">
-              <span className="field-label">{t("timeLabel")}</span>
-              <TimeInput value={time} onChange={setTime} aria-label={t("timeLabel")} />
-              <span className="field-help">{t("timeHelp")}</span>
-            </label>
-          </div>
+          <>
+            <CaptureDateEventField
+              events={events}
+              query={query}
+              onQueryChange={(value) => {
+                setQuery(value);
+                setEventId(null);
+                setDate("");
+              }}
+              selectedEvent={selectedEvent}
+              date={date}
+              today={today}
+              onPick={(pick, label) => {
+                setQuery(label);
+                setEventId(pick.eventId);
+                setDate(pick.date);
+                if (pick.eventId) setTime(pick.time ?? "");
+              }}
+            />
+            {selectedEvent ? (
+              <CaptureDateDayPicker
+                event={selectedEvent}
+                date={date}
+                today={today}
+                onChange={(day) => {
+                  setDate(day);
+                  setTime(day === selectedEvent.event_date ? formatTimeValue(selectedEvent.start_time) : "");
+                }}
+              />
+            ) : null}
+            <div className="capture-date-row">
+              <div className="field-stack">
+                <span className="field-label">{t("chosenDate")}</span>
+                <div className={`capture-date-chosen${date ? "" : " is-empty"}`} aria-live="polite">
+                  {date ? t("weekdayDate", { weekday: shortWeekday(date, locale), date: formatDate(date) }) : t("chosenNone")}
+                </div>
+                {dateInFuture ? <span className="field-help capture-date-invalid">{t("optionFuture")}</span> : null}
+              </div>
+              <label className="field-stack">
+                <span className="field-label">{t("timeLabel")}</span>
+                <TimeInput value={time} onChange={setTime} aria-label={t("timeLabel")} />
+                <span className="field-help">{timeHelp}</span>
+              </label>
+            </div>
+          </>
         ) : null}
         {mode === "shift" ? (
           <>
@@ -410,27 +506,21 @@ export function PhotoCaptureDateDialog({
             />
             {shiftKind === "offset" ? (
               <>
-                <FilterTabs<"earlier" | "later">
-                  options={[
-                    { value: "earlier", label: t("directionEarlier") },
-                    { value: "later", label: t("directionLater") },
-                  ]}
-                  value={direction}
-                  onChange={setDirection}
-                />
+                <div className="capture-date-direction">
+                  <FilterTabs<"earlier" | "later">
+                    ariaLabel={t("directionLabel")}
+                    options={[
+                      { value: "earlier", label: t("directionEarlier") },
+                      { value: "later", label: t("directionLater") },
+                    ]}
+                    value={direction}
+                    onChange={setDirection}
+                  />
+                </div>
                 <div className="capture-date-offset-fields">
-                  <label className="field-stack">
-                    <span className="field-label">{t("shiftDaysLabel")}</span>
-                    <input type="number" min={0} step={1} inputMode="numeric" value={days} onChange={(event) => setDays(event.target.value)} />
-                  </label>
-                  <label className="field-stack">
-                    <span className="field-label">{t("shiftHoursLabel")}</span>
-                    <input type="number" min={0} step={1} inputMode="numeric" value={hours} onChange={(event) => setHours(event.target.value)} />
-                  </label>
-                  <label className="field-stack">
-                    <span className="field-label">{t("shiftMinutesLabel")}</span>
-                    <input type="number" min={0} step={1} inputMode="numeric" value={minutes} onChange={(event) => setMinutes(event.target.value)} />
-                  </label>
+                  <OffsetStepper label={t("shiftDaysLabel")} value={days} onChange={setDays} max={3650} />
+                  <OffsetStepper label={t("shiftHoursLabel")} value={hours} onChange={setHours} max={23} />
+                  <OffsetStepper label={t("shiftMinutesLabel")} value={minutes} onChange={setMinutes} max={59} />
                 </div>
                 <p className="field-help">{t("shiftHelp")}</p>
               </>
@@ -470,7 +560,7 @@ export function PhotoCaptureDateDialog({
                   <div className="two-col">
                     <label className="field-stack">
                       <span className="field-label">{t("referenceDateLabel")}</span>
-                      <DateInput value={referenceDate} onChange={setReferenceDate} max={todayIso()} aria-label={t("referenceDateLabel")} />
+                      <DateInput value={referenceDate} onChange={setReferenceDate} max={today} aria-label={t("referenceDateLabel")} />
                     </label>
                     <label className="field-stack">
                       <span className="field-label">{t("referenceTimeLabel")}</span>
@@ -503,29 +593,40 @@ export function PhotoCaptureDateDialog({
             <p className="field-help">{t("timezoneNote")}</p>
           </>
         ) : null}
-        {mode === "reset" ? <p className="field-help">{t("resetHelp")}</p> : null}
+        {mode === "reset" ? <StatusBanner tone="neutral" message={t("resetHelp")} /> : null}
         {currentPreview ? <CapturePreview preview={currentPreview} /> : null}
+        {!currentPreview && showPreviewLoading ? <p className="muted capture-preview-loading" role="status">{t("previewLoading")}</p> : null}
         {progress ? (
           <div className="photo-bulk-progress" role="status" aria-live="polite">
             <span>{t("applyProgress", { done: progress.done, total: progress.total })}</span>
             <button type="button" className="button-secondary button-ghost" onClick={() => { cancelRef.current = true; }}>{t("cancel")}</button>
           </div>
         ) : null}
-        <StatusBanner tone="neutral" message={t("hint")} />
-      </div>
-      <div className="modal-actions">
-        <button type="button" className="button-ghost" onClick={onClose} disabled={busy}>{t("cancel")}</button>
-        <button type="button" className="button-secondary" onClick={() => void loadPreview()} disabled={!valid || busy}>{t("previewAction")}</button>
-        <button type="button" className="button-primary" onClick={() => void apply()} disabled={!valid || busy}>{t("apply")}</button>
       </div>
     </Modal>
   );
 }
 
+/** Versatz-Feld mit − / + (Design: Stepper); das Feld bleibt tippbar. */
+function OffsetStepper({ label, value, onChange, max }: { label: string; value: string; onChange: (value: string) => void; max: number }) {
+  const t = useTranslations("photos.captureCorrection");
+  const id = useId();
+  const current = parseAmount(value) ?? 0;
+  return (
+    <div className="field-stack">
+      <label className="field-label" htmlFor={id}>{label}</label>
+      <div className="capture-step">
+        <button type="button" aria-label={t("stepLess", { label })} disabled={current <= 0} onClick={() => onChange(String(Math.max(0, current - 1)))}>−</button>
+        <input id={id} className="capture-step-input" type="number" min={0} max={max} step={1} inputMode="numeric" value={value} onChange={(event) => onChange(event.target.value)} />
+        <button type="button" aria-label={t("stepMore", { label })} disabled={current >= max} onClick={() => onChange(String(Math.min(max, current + 1)))}>+</button>
+      </div>
+    </div>
+  );
+}
+
 function CapturePreview({ preview }: { preview: FileBulkCaptureDatePreview }) {
   const t = useTranslations("photos.captureCorrection");
-  const lines = [
-    t("previewWillChange", { count: preview.will_change }),
+  const notes = [
     preview.unchanged ? t("resultUnchanged", { count: preview.unchanged }) : null,
     preview.no_date ? t("previewNoDate", { count: preview.no_date }) : null,
     preview.date_only_unchanged ? t("resultNoTimeUnchanged", { count: preview.date_only_unchanged }) : null,
@@ -534,26 +635,14 @@ function CapturePreview({ preview }: { preview: FileBulkCaptureDatePreview }) {
     preview.not_found ? t("resultNotFound", { count: preview.not_found }) : null,
     preview.not_image ? t("resultNotImage", { count: preview.not_image }) : null,
     preview.day_changes ? t("previewDayChanges", { count: preview.day_changes }) : null,
-    preview.event_changes ? t("previewEventChanges", { count: preview.event_changes }) : null,
   ].filter((line): line is string => Boolean(line));
   const eventLabel = (event: { title: string; date: string } | null) => (event ? `${event.title} (${formatDate(event.date)})` : t("previewNoEvent"));
   return (
-    <section className="capture-preview" aria-label={t("previewTitle")}>
-      <h3 className="capture-preview-title">{t("previewTitle")}</h3>
-      <ul className="capture-preview-counts">
-        {lines.map((line) => (
-          <li key={line}>{line}</li>
-        ))}
-      </ul>
-      {preview.event_transitions.length > 0 ? (
-        <ul className="capture-preview-counts">
-          {preview.event_transitions.map((transition, index) => (
-            <li key={index}>
-              {t("previewTransition", { count: transition.count, from: eventLabel(transition.from_event), to: eventLabel(transition.to_event) })}
-            </li>
-          ))}
-        </ul>
-      ) : null}
+    <section className="capture-preview" aria-label={t("previewTitle")} aria-live="polite">
+      <div className="capture-preview-head">
+        <h3 className="capture-preview-title">{t("previewTitle")}</h3>
+        <span className="capture-preview-count">{t("previewWillChange", { count: preview.will_change })}</span>
+      </div>
       {preview.samples.length > 0 ? (
         <ul className="capture-preview-samples">
           {preview.samples.map((sample) => (
@@ -561,10 +650,28 @@ function CapturePreview({ preview }: { preview: FileBulkCaptureDatePreview }) {
               <RetryImage src={`${browserApiBaseUrl}${sample.thumbnail_url}`} alt="" loading="lazy" />
               <span className="capture-preview-name">{sample.name}</span>
               <span className="capture-preview-change">
-                {t("previewBeforeAfter", { before: formatMoment(sample.before, sample.before_has_time), after: formatMoment(sample.after, sample.after_has_time) })}
+                <span>{formatMoment(sample.before, sample.before_has_time)}</span>
+                <span className="capture-preview-arrow" aria-hidden="true">→</span>
+                <span className="visually-hidden">{t("previewTo")}</span>
+                <strong>{formatMoment(sample.after, sample.after_has_time)}</strong>
               </span>
             </li>
           ))}
+        </ul>
+      ) : null}
+      {preview.event_transitions.length > 0 ? (
+        <ul className="capture-preview-events">
+          {preview.event_transitions.map((transition, index) => (
+            <li key={index}>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4" /></svg>
+              <span>{t("previewTransition", { count: transition.count, from: eventLabel(transition.from_event), to: eventLabel(transition.to_event) })}</span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {notes.length > 0 ? (
+        <ul className="capture-preview-counts">
+          {notes.map((line) => <li key={line}>{line}</li>)}
         </ul>
       ) : null}
     </section>
