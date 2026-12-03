@@ -157,6 +157,8 @@ export function PhotoViewer({
   const showOriginal = !video && thumbnailUrl !== fileUrl && readyUrl === fileUrl;
   const loadingOriginal = !video && wantsOriginal && readyUrl !== fileUrl && failedUrl !== fileUrl;
   const loadingDisplay = useDisplay && !wantsOriginal && !showDisplay;
+  // Vorschau-<img> der Bühne: Grösse für den Zoom-Abgleich, und der Live-Clip liegt genau auf seiner
+  // sichtbaren Bildfläche (LivePhotoClip fitTo; Ansicht/Original decken sich mit ihr).
   const stageImgRef = useRef<HTMLImageElement>(null);
   const displayImgRef = useRef<HTMLImageElement>(null);
   const [metadata, setMetadata] = useState<StoredFileMetadata | null>(null);
@@ -719,6 +721,7 @@ export function PhotoViewer({
                       src={`${browserApiBaseUrl}${item.live_video_url}`}
                       active={liveHover || livePinned}
                       className="photo-viewer-live-video"
+                      fitTo={stageImgRef}
                     />
                   )}
                 </div>

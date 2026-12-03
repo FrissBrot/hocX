@@ -8,8 +8,8 @@
 
 import { browserApiUpload } from "@/lib/api/client";
 import type { FileAnalysis } from "@/lib/image-analysis/analyze";
-import { fileMetadataHints, needsUpload, precheckToFileResult, precheckUploads } from "@/lib/image-analysis/precheck";
-import { pairLiveClips } from "@/lib/utils/live-photo";
+import { fileMetadataHints, precheckSkips, precheckToFileResult, precheckUploads } from "@/lib/image-analysis/precheck";
+import { livePairName, pairLiveClips, uploadStem } from "@/lib/utils/live-photo";
 import { PHOTO_MAX_FILES, PHOTO_UPLOAD_TIMEOUT_MS, PHOTO_ZIP_MAX_BYTES } from "@/lib/utils/upload-limits";
 import { splitIntoBatches } from "@/lib/utils/upload-results";
 import { completeUploadJob, openUploadJob, reportClientRejections, type ClientRejection } from "@/lib/uploads/upload-jobs";
@@ -113,7 +113,7 @@ export function createGalleryTransferStore(initialHandlers: TransferHandlers = {
 
       // Vorab-Abgleich: nur Hashes und Metadaten, keine Dateibytes. Bereits gespeicherte Bilder
       // werden übersprungen - so setzt eine erneute Auswahl nach einem Abbruch fort.
-      const clipOfImage = pairLiveClips(files.map((file) => file.name));
+      const clipOfImage = pairLiveClips(files.map(livePairName));
       const entries = files.flatMap((file, index) => {
         const analysis = analyses[index];
         return analysis?.sha256 && analysis.kind === "image" ? [{ index, file, analysis }] : [];
@@ -121,18 +121,11 @@ export function createGalleryTransferStore(initialHandlers: TransferHandlers = {
       const precheck = entries.length
         ? await precheckUploads(entries, { context: "gallery", estimatedTakenOn: estimate, signal, includeGps, uploadJobId })
         : new Map();
-      const skip = new Set<number>();
-      for (const [index, result] of precheck ?? []) {
-        if (needsUpload(result)) continue;
-        skip.add(index);
-        // Der Live-Clip eines vorhandenen Fotos wurde mit ihm gespeichert.
-        const clip = clipOfImage.get(index);
-        if (clip !== undefined) skip.add(clip);
-        precheckResults.push(precheckToFileResult(files[index].name, result));
-      }
+      const { skip, skipped } = precheckSkips(precheck, clipOfImage);
+      for (const [index, result] of skipped) precheckResults.push(precheckToFileResult(files[index].name, result));
       skippedCount = skip.size;
       setStates(id, [...skip], "skipped");
-      for (const [index, result] of precheck ?? []) {
+      for (const [index, result] of skipped) {
         if (result.status === "metadata_updated") setStates(id, [index], "metadata_updated");
       }
       signal.throwIfAborted();
@@ -143,7 +136,7 @@ export function createGalleryTransferStore(initialHandlers: TransferHandlers = {
       if (uploadIndexes.length > 0) {
         setStates(id, uploadIndexes, "waiting");
         const uploadFiles = uploadIndexes.map((index) => files[index]);
-        const batches = splitIntoBatches(uploadFiles, pairLiveClips(uploadFiles.map((file) => file.name)), PHOTO_MAX_FILES, PHOTO_ZIP_MAX_BYTES, (file) => file.size)
+        const batches = splitIntoBatches(uploadFiles, pairLiveClips(uploadFiles.map(livePairName)), PHOTO_MAX_FILES, PHOTO_ZIP_MAX_BYTES, (file) => file.size, (file) => uploadStem(file.name))
           .map((batch) => batch.map((position) => uploadIndexes[position]));
         for (const [batchNumber, batch] of batches.entries()) {
           patch({ batch: { current: batchNumber + 1, total: batches.length, indexes: batch }, progress: null }, id);

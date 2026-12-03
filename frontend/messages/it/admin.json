@@ -785,6 +785,10 @@
       "photo_display_cache_cleanup": {
         "title": "Pulizia anteprime foto",
         "description": "Ogni 30 minuti: mantiene la cache delle anteprime foto (versioni ridotte per il visualizzatore) sotto il limite PHOTO_DISPLAY_CACHE_MAX_MB, elimina le voci usate meno di recente e le versioni di foto eliminate o sostituite."
+      },
+      "live_pair_check": {
+        "title": "Verifica coppie Live Photo (una tantum)",
+        "description": "Job una tantum dopo l'aggiornamento a 1.12: controlla ogni foto esistente con video Live per individuare un video associato per errore (proporzioni, durata, somiglianza dell'immagine) e lo stacca solo in caso di sospetto evidente. Poi segnala «completato» ogni giorno."
       }
     },
     "kpis": {

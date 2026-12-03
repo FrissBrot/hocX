@@ -286,7 +286,8 @@
       "camera": "fotocamera",
       "dimensions": "dimensioni",
       "orientation": "orientamento",
-      "estimated_taken_on": "data di scatto stimata"
+      "estimated_taken_on": "data di scatto stimata",
+      "live_video": "video Live"
     },
     "errors": {
       "too_large": "Troppo grande (massimo {max_mb} MB).",

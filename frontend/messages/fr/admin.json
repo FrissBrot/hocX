@@ -785,6 +785,10 @@
       "photo_display_cache_cleanup": {
         "title": "Nettoyer les aperçus photo",
         "description": "Toutes les 30 minutes : maintient le cache des aperçus photo (versions réduites pour la visionneuse) sous la limite PHOTO_DISPLAY_CACHE_MAX_MB, supprime les entrées les moins récemment utilisées et les versions de photos supprimées ou remplacées."
+      },
+      "live_pair_check": {
+        "title": "Vérifier les paires Live Photo (unique)",
+        "description": "Tâche unique après la mise à jour 1.12 : vérifie chaque photo existante avec vidéo Live pour détecter une vidéo mal associée (format, durée, similarité d'image) et ne la détache qu'en cas de soupçon clair. Signale ensuite « terminé » chaque jour."
       }
     },
     "kpis": {

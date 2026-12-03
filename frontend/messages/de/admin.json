@@ -785,6 +785,10 @@
       "photo_display_cache_cleanup": {
         "title": "Foto-Ansichten aufräumen",
         "description": "Alle 30 Minuten: hält den Cache der Foto-Ansichten (verkleinerte Fassungen für den Foto-Viewer) unter der Obergrenze PHOTO_DISPLAY_CACHE_MAX_MB, löscht die am längsten nicht genutzten Einträge und Fassungen gelöschter oder ersetzter Fotos."
+      },
+      "live_pair_check": {
+        "title": "Live-Photo-Paare nachprüfen (einmalig)",
+        "description": "Einmal-Job nach dem Update auf 1.12: prüft jedes vorhandene Foto mit Live-Video auf ein falsch zugeordnetes Video (Seitenverhältnis, Dauer, Bildähnlichkeit) und löst es nur bei klarem Verdacht. Danach täglich «erledigt»."
       }
     },
     "kpis": {

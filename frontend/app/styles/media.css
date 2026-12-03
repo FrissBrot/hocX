@@ -1701,13 +1701,15 @@ button.photo-viewer-place:hover { color: var(--pv-text); text-decoration: underl
   object-fit: contain;
 }
 
-/* Live Photo: Clip exakt über dem Bild, erst sichtbar, wenn sein erstes Bild da ist. */
+/* Live Photo: Clip exakt auf der sichtbaren Bildfläche (Lage/Grösse misst live-photo-clip.tsx),
+   füllt sie wie iOS - ein Clip mit anderem Seitenverhältnis als das Foto lässt keine Ränder des
+   Standbilds stehen. Erst sichtbar, wenn sein erstes Bild da ist. */
 .photo-viewer-live-video {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: contain;
+  object-fit: cover;
   opacity: 0;
   pointer-events: none;
   transition: opacity var(--dur-fast) ease;

@@ -286,7 +286,8 @@
       "camera": "appareil photo",
       "dimensions": "dimensions",
       "orientation": "orientation",
-      "estimated_taken_on": "date de prise de vue estimée"
+      "estimated_taken_on": "date de prise de vue estimée",
+      "live_video": "vidéo Live"
     },
     "errors": {
       "too_large": "Trop volumineux (maximum {max_mb} Mo).",

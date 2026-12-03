@@ -286,7 +286,8 @@
       "camera": "Kamera",
       "dimensions": "Bildmasse",
       "orientation": "Ausrichtung",
-      "estimated_taken_on": "geschätztes Aufnahmedatum"
+      "estimated_taken_on": "geschätztes Aufnahmedatum",
+      "live_video": "Live-Video"
     },
     "errors": {
       "too_large": "Zu gross (maximal {max_mb} MB).",

@@ -12,7 +12,7 @@ import { FileAnalysis } from "@/lib/image-analysis/analyze";
 import { analyzeFiles } from "@/lib/image-analysis/pool";
 import { filesFromDataTransfer, isGalleryCandidate } from "@/lib/utils/folder-files";
 import { formatDateInputValue, formatFileSize } from "@/lib/utils/format";
-import { isHeicName, isLiveClipName, pairLiveClips } from "@/lib/utils/live-photo";
+import { isHeicName, isLiveClipName, livePairName, pairLiveClips } from "@/lib/utils/live-photo";
 import {
   formatLimit,
   hasLargeVideo,
@@ -246,7 +246,7 @@ export function GalleryUploadModal({
   // A ZIP is only a carrier for images - the backend judges its entries once it opens it.
   // A Live Photo's clip (IMG_1.MOV next to IMG_1.HEIC) is part of that photo, not a file of its own -
   // neither for the Abgabe's rules nor for the count on the button.
-  const clipIndexes = useMemo(() => new Set(pairLiveClips(files.map((file) => file.name)).values()), [files]);
+  const clipIndexes = useMemo(() => new Set(pairLiveClips(files.map(livePairName)).values()), [files]);
   const photoCount = files.length - clipIndexes.size;
   // Einzelne Videos (kein gleichnamiges Bild in der Auswahl) - eigene Grenze und Hinweise.
   const videoSet = useMemo(() => videoIndexes(files, clipIndexes), [files, clipIndexes]);

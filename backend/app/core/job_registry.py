@@ -242,6 +242,17 @@ JOB_DEFINITIONS: tuple[JobDefinition, ...] = (
         interval_seconds=None,
         max_silence_seconds=15 * 60,
     ),
+    # Einmal-Job 1.12 (Migration 0670, services/live_pair_check.py): prüft bestehende Live-Photo-Paare
+    # im media-worker; meldet je Prüfung einen Lauf und danach täglich «erledigt».
+    JobDefinition(
+        name="live_pair_check",
+        kind="worker",
+        service="media-worker",
+        category="maintenance",
+        interval_seconds=None,
+        max_silence_seconds=2 * 24 * 60 * 60,
+        keep_history=False,
+    ),
     # Schwere Hintergrundarbeit (eigener Container job-worker, app/workers/job_worker.py,
     # Concurrency-Audit Paket 10): Heartbeat jede Minute; die Läufe der dorthin verlegten Loops
     # melden sich unter ihrem eigenen Namen (service job-worker), PDF-Aufträge über die Prüfung

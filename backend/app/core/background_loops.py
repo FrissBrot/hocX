@@ -149,6 +149,7 @@ RESERVED_LOCK_IDS: dict[str, int] = {
     "backup_worker_repository": 202600024,
     "geo_import_apply": 202600063,  # SQL-Funktion hocx_geo_import_apply (Migration 0260)
     "cashflow_sync": 202600040,  # services/cashflow_service.py::SYNC_LOCK_ID
+    "live_pair_check_report": 202600670,  # services/live_pair_check.py::REPORT_LOCK_ID (media-worker, 1.12)
 }
 
 _ALL_LOCK_IDS = [*BACKGROUND_LOCK_IDS.values(), *EXTERNAL_LOCK_IDS.values(), *RESERVED_LOCK_IDS.values()]

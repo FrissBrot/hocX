@@ -77,7 +77,8 @@
     "zip_entry_corrupt": "ZIP entry damaged or not supported",
     "zip_invalid": "Invalid ZIP file (damaged, encrypted or too large)",
     "zip_no_images": "ZIP contains no images",
-    "videos_disabled": "Video uploads switched off"
+    "videos_disabled": "Video uploads switched off",
+    "live_video_added": "Live video added to the existing photo"
   },
   "ref": {
     "event": "Event",

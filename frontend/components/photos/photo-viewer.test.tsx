@@ -445,6 +445,31 @@ describe("PhotoViewer Live Photo", () => {
     expect(HTMLMediaElement.prototype.play).toHaveBeenCalled();
   });
 
+  it("lays the clip exactly over the visible photo area and fades it in only once it plays", () => {
+    vi.useFakeTimers();
+    const item = makeItem({ live_video_url: "/api/stored-files/clip/content" });
+    render(<PhotoViewer items={[item]} index={0} onIndexChange={vi.fn()} onClose={vi.fn()} onToggleBest={vi.fn()} onTagsSaved={vi.fn()} />);
+    // Hochformat-Foto (3024x4032) in einer breiten Bühne (1000x800): sichtbar 600x800, mittig
+    const image = document.querySelector(".photo-viewer-img")!;
+    for (const [key, value] of Object.entries({ clientWidth: 1000, clientHeight: 800, naturalWidth: 3024, naturalHeight: 4032, offsetLeft: 0, offsetTop: 0 })) {
+      Object.defineProperty(image, key, { configurable: true, value });
+    }
+
+    fireEvent.mouseEnter(document.querySelector(".photo-viewer-stage")!);
+    act(() => { vi.advanceTimersByTime(200); });
+    const video = document.querySelector<HTMLVideoElement>("video.photo-viewer-live-video")!;
+    expect(video.style.left).toBe("200px");
+    expect(video.style.top).toBe("0px");
+    expect(video.style.width).toBe("600px");
+    expect(video.style.height).toBe("800px");
+    expect(video).not.toHaveClass("photo-viewer-live-video-playing");
+
+    fireEvent.playing(video);
+    expect(video).toHaveClass("photo-viewer-live-video-playing");
+    fireEvent.mouseLeave(document.querySelector(".photo-viewer-stage")!);
+    expect(video).not.toHaveClass("photo-viewer-live-video-playing");
+  });
+
   it("lets the user choose image, video or both when downloading a Live Photo", () => {
     const item = makeItem({ id: "live-1", live_video_url: "/api/stored-files/clip/content" });
     render(<PhotoViewer items={[item]} index={0} onIndexChange={vi.fn()} onClose={vi.fn()} onToggleBest={vi.fn()} onTagsSaved={vi.fn()} />);

@@ -137,6 +137,20 @@ def enrich_existing(
     return outcome
 
 
+def _has_live_video(db: Session, matches: list[StoredFile]) -> bool:
+    """Hat eines der vorhandenen Bilder schon ein Live-Video? Sonst lädt der Browser ein mitgewähltes
+    Live Photo trotzdem hoch, und der Upload hängt den Clip an (1.12, file_service)."""
+    from app.models import GalleryImage
+
+    if not matches:
+        return True  # nichts Verwaltbares: der Browser braucht das Paar nicht erneut zu senden
+    return db.scalar(
+        select(GalleryImage.id)
+        .where(GalleryImage.stored_file_id.in_([row.id for row in matches]), GalleryImage.live_video_stored_file_id.is_not(None))
+        .limit(1)
+    ) is not None
+
+
 def _may_manage(viewer, mime_type: str | None) -> bool:
     from app.services.file_trash_service import may_manage
 
@@ -197,6 +211,8 @@ def precheck(
                     file_id=matches[0].public_id,
                     applied=outcome.applied,
                     conflicts=outcome.conflicts,
+                    # Nur verwaltbare Treffer: anhängen darf der Upload den Clip nur dort
+                    has_live_video=_has_live_video(db, matches if viewer is None else [row for row in matches if _may_manage(viewer, row.mime_type)]),
                 )
             )
         db.commit()

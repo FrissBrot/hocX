@@ -2799,6 +2799,24 @@ Fassungen ohne Telemetriespuren in `storage-local/video-cache` - beide regenerie
 Backup, zählen nicht zum Kontingent. Abspielkopien und Hover-Vorschauen sind eigene Dateien im
 Objektspeicher und zählen zum Kontingent («Abspielkopien und Vorschauen»).
 
+**Live Photos: einmalige Nachprüfung (1.12, Migration 0670)**: Bis 1.12 wurden Foto und Live-Clip
+nur über den Dateinamen gepaart; ein gleichnamiges normales Video konnte als Live-Clip angehängt
+werden (Viewer spielte ein schmaleres Video mit anderem Inhalt). Die Migration legt je vorhandenem
+Foto mit Clip eine Zeile in `live_pair_check` an; der media-worker arbeitet sie nach allen anderen
+Aufträgen ab (ffprobe und ein Standbild in der Sandbox, ca. 0.3-1 s je Paar, also z. B. 10 000
+Live Photos in 1-3 h). Merkmale und Schwellen stehen in `services/live_pair_check.py`
+(Seitenverhältnis > Faktor 1.2, Dauer > 4.5 s, pHash-Abstand Mittelbild↔Foto ≥ 26); gehandelt wird
+nur bei mindestens zwei Merkmalen: Clip vom Foto lösen und - da ein Live-Clip nie ein eigener
+Galerie-Eintrag ist - als eigenes Galerie-Video in den Papierkorb der Organisation legen (Foto
+bleibt). Ein Fehlalarm lässt sich dort wiederherstellen (ergibt ein normales Video, wird nicht wieder
+angehängt); sonst löscht der Papierkorb ihn nach der üblichen Frist endgültig. Je Mandant entsteht
+nach Abschluss ein Audit-Eintrag `gallery.live_pair_check` nur mit Zählern (`checked`, `ok`,
+`trashed`, `detached`, `skipped`, `gone`); danach sind seine Zeilen weg. Fortschritt:
+`SELECT state, count(*) FROM live_pair_check GROUP BY 1` (leer = erledigt), `/admin/jobs` →
+`live_pair_check` (meldet je Prüfung und danach täglich). Kein Eingriff nötig. Betroffene Nutzer
+laden das Live Photo (Foto und `.MOV`) einfach erneut hoch: das Foto wird als vorhanden erkannt und
+das Live-Video an das bestehende Foto gehängt.
+
 ## 31. Secrets rotieren (ab 1.9.1)
 
 Security-Audit 2026-11-28, F-03/F-05/F-06 (Massnahme M5). Grundsätze:

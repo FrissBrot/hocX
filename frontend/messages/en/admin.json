@@ -785,6 +785,10 @@
       "photo_display_cache_cleanup": {
         "title": "Clean up photo views",
         "description": "Every 30 minutes: keeps the photo view cache (downscaled versions for the photo viewer) below the limit PHOTO_DISPLAY_CACHE_MAX_MB, deletes the least recently used entries and versions of deleted or replaced photos."
+      },
+      "live_pair_check": {
+        "title": "Check Live Photo pairs (one-off)",
+        "description": "One-off job after the update to 1.12: checks every existing photo with a Live video for a wrongly matched video (aspect ratio, duration, image similarity) and detaches it only when clearly suspicious. Reports «done» daily afterwards."
       }
     },
     "kpis": {

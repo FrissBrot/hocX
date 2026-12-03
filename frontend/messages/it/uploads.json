@@ -77,7 +77,8 @@
     "zip_entry_corrupt": "Voce ZIP danneggiata o non supportata",
     "zip_invalid": "File ZIP non valido (danneggiato, cifrato o troppo grande)",
     "zip_no_images": "Lo ZIP non contiene immagini",
-    "videos_disabled": "Caricamento video disattivato"
+    "videos_disabled": "Caricamento video disattivato",
+    "live_video_added": "Video Live aggiunto alla foto esistente"
   },
   "ref": {
     "event": "Evento",
