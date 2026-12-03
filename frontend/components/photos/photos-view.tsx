@@ -20,7 +20,6 @@ import { PhotoViewer } from "./photo-viewer";
 import { PhotosNoResults, PhotosPageHeader, PhotosToolbar } from "./photos-header";
 import { PlaceFilterChip, PlaceSuggestions, placeFilterFromHit } from "./photo-place-filter";
 import { PlaceFilter, placeFilterQuery, radiusForKind, widenRadius } from "@/lib/photos/places";
-import { TrashModal } from "@/components/files/trash-modal";
 import { UploadResultsModal, uploadResultsSummary } from "@/components/files/upload-results-modal";
 import { EmptyState } from "@/components/ui/empty-state";
 import { FileDropOverlay } from "@/components/ui/file-drop-overlay";
@@ -95,6 +94,8 @@ type Props = {
   canManage?: boolean;
   /** photos.manage oder files.manage: Papierkorb öffnen. */
   canOpenTrash?: boolean;
+  /** files.import: Ordner und Cloud-Import im Menü «Fotos hinzufügen» (Design 53288f050355). */
+  canImport?: boolean;
   /** sharing.public + Abo «Fotos teilen»: Freigabelink für ein Foto in der Foto-Ansicht. */
   canShare?: boolean;
   /** settings.manage: Link «Verwalten» führt zu Einstellungen › Zugangslinks. */
@@ -111,7 +112,7 @@ type Props = {
   videoUploadsEnabled?: boolean;
 };
 
-export function PhotosView({ albumId, sharePendingOnly = false, onReleased, mobile = false, canManage = false, canOpenTrash = false, canShare = false, canManageSettings = false, canShareWithTenants = false, uploadJobId, timeMarkerId, selectionRequest = null, videoUploadsEnabled = false }: Props) {
+export function PhotosView({ albumId, sharePendingOnly = false, onReleased, mobile = false, canManage = false, canOpenTrash = false, canImport = false, canShare = false, canManageSettings = false, canShareWithTenants = false, uploadJobId, timeMarkerId, selectionRequest = null, videoUploadsEnabled = false }: Props) {
   const t = useTranslations("photos.view");
   const tFiles = useTranslations("files");
   // Ein Upload-Vorgang kann aus mehreren Aufträgen (Batches) plus Dateien bestehen, die der
@@ -549,7 +550,6 @@ export function PhotosView({ albumId, sharePendingOnly = false, onReleased, mobi
     );
   }
 
-  const [trashOpen, setTrashOpen] = useState(false);
 
   // Foto-Ansicht: Fotos liegen im Papierkorb (Einzelfoto oder «Vergleichen» anwenden). Die Ansicht
   // springt auf das vorgeschlagene Foto bzw. bleibt an derselben Stelle; leer -> schliessen.
@@ -675,9 +675,9 @@ export function PhotosView({ albumId, sharePendingOnly = false, onReleased, mobi
           {!mobile ? (
             <PhotosPageHeader
               total={analysisProgress?.total_media ?? analysisProgress?.total_images ?? null}
-              onOpenTrash={canOpenTrash ? () => setTrashOpen(true) : undefined}
-              uploadsHref={canManage ? "/photos/uploads" : undefined}
-              activitiesHref="/photos/activities"
+              trashHref={canOpenTrash ? "/photos/trash" : undefined}
+              historyHref={canManage ? "/photos/uploads" : undefined}
+              canImport={canImport}
               onUpload={() => {
                 setDroppedFiles([]);
                 setUploadModalOpen(true);
@@ -964,7 +964,6 @@ export function PhotosView({ albumId, sharePendingOnly = false, onReleased, mobi
         />
       )}
 
-      {canOpenTrash ? <TrashModal open={trashOpen} onClose={() => setTrashOpen(false)} onRestored={() => reload()} /> : null}
 
       {uploadModalOpen && (
         <GalleryUploadModal

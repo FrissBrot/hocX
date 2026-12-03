@@ -293,5 +293,18 @@
     "showHelp": "Importés sous Paramètres › Sources externes (données : OpenHolidays API, ODbL).",
     "managedNotice": "Repris d'OpenHolidays. Si tu le modifies, il ne sera plus mis à jour automatiquement.",
     "modifiedNotice": "Modifié à la main – n'est plus mis à jour."
+  },
+  "activities": {
+    "tab": "Activités",
+    "lead": "Par jour, avec les photos associées",
+    "sourceCount": "de {source} · {count, plural, one {# activité} other {# activités}}",
+    "count": "{count, plural, one {# activité} other {# activités}}",
+    "manage": "Gérer les activités",
+    "listLabel": "Activités par jour",
+    "allDay": "Toute la journée",
+    "photos": "{count, plural, one {# photo} other {# photos}}",
+    "photosLabel": "Voir {count, plural, one {# photo} other {# photos}} de « {title} »",
+    "summary": "{days, plural, one {# jour} other {# jours}} · {count, plural, one {# activité} other {# activités}}",
+    "photosTotal": "{count, plural, =0 {Aucune photo associée pour l'instant} one {{formatted} photo dans l'événement} other {{formatted} photos dans l'événement}}"
   }
 }

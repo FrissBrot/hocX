@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.core.sql_like import LIKE_ESCAPE, contains_pattern
 from app.models.connection_entities import IntegrationConnection, IntegrationSource, PhotoTimeMarkerLink, TimeMarker
-from app.models.entities import AppUser
+from app.models.entities import AppUser, StoredFile
 from app.schemas.connections import ConnectionRead, FileMarkerRead, HolidayConfigIn, MarkerRead, SourceOption, SourceRead
 from app.services.connections.markers import from_floating
 
@@ -180,7 +180,7 @@ def _photo_counts(tenant_id: int, visible_files=None):
 def list_markers(
     db: Session, tenant_id: int, *, source_id: uuid.UUID | None = None, manual_only: bool = False, query: str | None = None,
     date_from: date | None = None, date_to: date | None = None, kind: str | None = None, limit: int = 100, offset: int = 0,
-    visible_files=None,
+    visible_files=None, previews: int = 0,
 ) -> tuple[list[MarkerRead], int]:
     counts = _photo_counts(tenant_id, visible_files)
     base = (
@@ -209,7 +209,35 @@ def list_markers(
         base = base.where(TimeMarker.starts_at < datetime(end.year, end.month, end.day).replace(tzinfo=UTC))
     total = db.scalar(select(func.count()).select_from(base.subquery())) or 0
     rows = db.execute(base.order_by(TimeMarker.starts_at, TimeMarker.ends_at, TimeMarker.title).limit(limit).offset(offset)).all()
-    return [_marker_read(row[0], row[1], row[2], int(row[3])) for row in rows], int(total)
+    items = [_marker_read(row[0], row[1], row[2], int(row[3])) for row in rows]
+    if previews > 0 and items:
+        thumbs = _preview_thumbnails(db, tenant_id, [item.id for item in items], previews, visible_files)
+        for item in items:
+            item.preview_thumbnail_urls = thumbs.get(item.id, [])
+    return items, int(total)
+
+
+def _preview_thumbnails(db: Session, tenant_id: int, marker_ids: list[uuid.UUID], per_marker: int, visible_files) -> dict[uuid.UUID, list[str]]:
+    """Bis zu ``per_marker`` Vorschaubilder je Aktivität (Termin › Aktivitäten, Design 53288f050355):
+    dieselben Fotos wie der Zähler (nur zugeordnete, nur in der Fotoliste sichtbare), älteste
+    Aufnahme zuerst. Liefert die Thumbnail-Pfade des Fotos, die selbst wieder die Leserechte prüfen."""
+    rank = func.row_number().over(
+        partition_by=PhotoTimeMarkerLink.marker_id,
+        order_by=(StoredFile.exif_taken_at.asc().nulls_last(), StoredFile.id.asc()),
+    ).label("rank")
+    ranked = (
+        select(PhotoTimeMarkerLink.marker_id, StoredFile.public_id, rank)
+        .join(StoredFile, (StoredFile.id == PhotoTimeMarkerLink.stored_file_id) & (StoredFile.tenant_id == PhotoTimeMarkerLink.tenant_id))
+        .where(
+            PhotoTimeMarkerLink.tenant_id == tenant_id, PhotoTimeMarkerLink.marker_id.in_(marker_ids),
+            StoredFile.mime_type.like("image/%"), *_visible_clause(visible_files),
+        )
+        .subquery("marker_preview")
+    )
+    result: dict[uuid.UUID, list[str]] = {}
+    for marker_id, public_id, _rank in db.execute(select(ranked).where(ranked.c.rank <= per_marker).order_by(ranked.c.marker_id, ranked.c.rank)):
+        result.setdefault(marker_id, []).append(f"/api/stored-files/{public_id}/thumbnail")
+    return result
 
 
 def marker_read(db: Session, marker: TimeMarker, *, visible_files=None) -> MarkerRead:

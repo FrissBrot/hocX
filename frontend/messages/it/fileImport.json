@@ -629,5 +629,6 @@
       "selection": "Viene letto solo ciò che <strong>selezioni</strong>.",
       "encrypted": "L'accesso è salvato <strong>cifrato</strong> e viene eliminato dopo l'importazione."
     }
-  }
+  },
+  "backToPhotos": "Alle foto"
 }

@@ -371,5 +371,60 @@
     "selectedCount": "{count, plural, one {# fichier sélectionné} other {# fichiers sélectionnés}}",
     "keywords": "Modifier les mots-clés",
     "clear": "Annuler la sélection"
+  },
+  "add": {
+    "photosButton": "Ajouter des photos",
+    "filesButton": "Ajouter des fichiers",
+    "moreLabel": "Autres façons d'ajouter",
+    "menuLabel": "Ajouter",
+    "localSection": "Depuis cet appareil",
+    "pickPhotos": "Choisir des photos et vidéos",
+    "pickFiles": "Choisir des fichiers",
+    "pickHint": "Ou simplement les glisser dans la fenêtre",
+    "folder": "Téléverser un dossier entier",
+    "folderHint": "Avec sous-dossiers, règles pour tags et albums",
+    "cloudSection": "Importer depuis le cloud",
+    "history": "Imports en cours et passés dans l'historique",
+    "providers": {
+      "microsoft": {
+        "mark": "OD",
+        "title": "OneDrive & SharePoint",
+        "hint": "Personnel, Teams et SharePoint"
+      },
+      "google_drive": {
+        "mark": "GD",
+        "title": "Google Drive",
+        "hint": "Choisir des dossiers"
+      },
+      "google_photos": {
+        "mark": "GP",
+        "title": "Google Photos",
+        "hint": "Choisir des photos et vidéos"
+      },
+      "dropbox": {
+        "mark": "DB",
+        "title": "Dropbox",
+        "hint": "Choisir des dossiers"
+      },
+      "webdav": {
+        "mark": "DAV",
+        "title": "WebDAV / Nextcloud",
+        "hint": "Choisir des dossiers"
+      },
+      "zip": {
+        "mark": "ZIP",
+        "title": "Archive ZIP ou Google Takeout",
+        "hint": "Téléchargement depuis un service cloud"
+      }
+    }
+  },
+  "ablage": {
+    "history": "Historique",
+    "trash": "Corbeille",
+    "backToPhotos": "‹ Photos",
+    "backToFiles": "‹ Fichiers",
+    "trashTitle": "Corbeille",
+    "trashDescriptionPhotos": "Photos et vidéos supprimées. Elles sont définitivement supprimées après 30 jours.",
+    "trashDescriptionFiles": "Fichiers supprimés. Ils sont définitivement supprimés après 30 jours."
   }
 }

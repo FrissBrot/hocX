@@ -293,5 +293,18 @@
     "showHelp": "Importate in Impostazioni › Fonti esterne (dati: OpenHolidays API, ODbL).",
     "managedNotice": "Ripreso da OpenHolidays. Se lo modifichi, non verrà più aggiornato automaticamente.",
     "modifiedNotice": "Modificato a mano – non viene più aggiornato."
+  },
+  "activities": {
+    "tab": "Attività",
+    "lead": "Per giorno, con le foto assegnate",
+    "sourceCount": "da {source} · {count, plural, one {# attività} other {# attività}}",
+    "count": "{count, plural, one {# attività} other {# attività}}",
+    "manage": "Gestisci attività",
+    "listLabel": "Attività per giorno",
+    "allDay": "Tutto il giorno",
+    "photos": "{count, plural, one {# foto} other {# foto}}",
+    "photosLabel": "Vedi {count, plural, one {# foto} other {# foto}} di «{title}»",
+    "summary": "{days, plural, one {# giorno} other {# giorni}} · {count, plural, one {# attività} other {# attività}}",
+    "photosTotal": "{count, plural, =0 {Ancora nessuna foto assegnata} one {{formatted} foto nell'evento} other {{formatted} foto nell'evento}}"
   }
 }

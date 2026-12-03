@@ -19,7 +19,7 @@ import { useToast } from "@/contexts/toast-context";
 import { ApiError, browserApiFetch, LONG_RUNNING_TIMEOUT_MS } from "@/lib/api/client";
 import { formatMarkerRange, lastAllDayDate, shiftIsoDay, type TimeMarker, type TimeMarkerPage, type TimeMarkerSource } from "@/lib/photos/time-markers";
 
-// Fotos › «Aktivitäten» (hocX 1.7, backend routes/time_markers.py): Zeiträume mit Titel, denen
+// Termine › «Aktivitäten» (hocX 1.7, seit 1.12 unter Termine statt Fotos, Design 53288f050355; backend routes/time_markers.py): Zeiträume mit Titel, denen
 // Fotos über ihre Aufnahmezeit zugeordnet werden. Aus externen Quellen (eCamp) abgeglichene
 // Aktivitäten sind hier nur lesbar; eigene lassen sich anlegen, ändern und per CSV einlesen.
 
@@ -116,7 +116,7 @@ export function TimeMarkersView({ canManage, canManageSources }: { canManage: bo
     <div className="grid time-markers">
       <div className="page-header">
         <div>
-          <Link className="upload-history-back" href={"/photos" as Route}>{t("backToPhotos")}</Link>
+          <Link className="upload-history-back" href={"/events" as Route}>{t("backToEvents")}</Link>
           <h1 className="page-title">{t("title")}</h1>
           <p className="muted">{t("description")}</p>
         </div>

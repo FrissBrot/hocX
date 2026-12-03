@@ -312,7 +312,7 @@ function ConnectionTable({ kind, connections, providerOf, busyId, onOpen, onSync
           {t(`sections.${kind}`)}
           <Badge variant="neutral">{connections.length}</Badge>
         </h2>
-        {kind === "activities" ? <Link className="button-secondary button-ghost" href="/photos/activities">{t("openActivities")}</Link> : null}
+        {kind === "activities" ? <Link className="button-secondary button-ghost" href="/events/activities">{t("openActivities")}</Link> : null}
       </div>
       <DataTable
         className="external-sources-table"

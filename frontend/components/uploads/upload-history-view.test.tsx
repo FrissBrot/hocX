@@ -74,4 +74,29 @@ describe("RecentUploadHint", () => {
     await waitFor(() => expect(browserApiFetchMock).toHaveBeenCalled());
     expect(screen.queryByText(/hochgeladen/)).not.toBeInTheDocument();
   });
+
+  it("zeigt Cloud-Importe des Bereichs im selben Verlauf, filterbar nach Uploads/Cloud-Importe", async () => {
+    const importJob = {
+      id: "imp1", source: "dropbox", status: "done", type_filter: "media", created_at: new Date(Date.now() + 1000).toISOString(),
+      requested_by_name: "Noé Gamma", counts: { imported: 112, duplicate: 2 },
+    };
+    const docsImport = { ...importJob, id: "imp2", type_filter: "documents", source: "microsoft" };
+    browserApiFetchMock.mockImplementation((url: string) =>
+      Promise.resolve(url === "/api/cloud-import/jobs" ? [importJob, docsImport] : { items: [job("a")], next_cursor: null }),
+    );
+    render(<UploadHistoryView area="photos" canSeeAll canImport />);
+    expect(await screen.findByText("112 importiert · 2 Duplikate")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Verlauf" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "‹ Fotos" })).toHaveAttribute("href", "/photos");
+    expect(screen.getByText("Dropbox")).toBeInTheDocument();
+    expect(screen.queryByText("OneDrive & SharePoint")).not.toBeInTheDocument();
+    const rows = screen.getAllByRole("row").slice(1);
+    expect(rows[0]).toHaveTextContent("Noé Gamma");
+    expect(rows[0].querySelector("a")).toHaveAttribute("href", "/files/import?job=imp1");
+    fireEvent.click(screen.getByRole("tab", { name: "Uploads" }));
+    expect(screen.queryByText("112 importiert · 2 Duplikate")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: "Cloud-Importe" }));
+    expect(screen.getByText("112 importiert · 2 Duplikate")).toBeInTheDocument();
+    expect(screen.queryByText("48 hochgeladen · 3 Duplikate · 1 abgelehnt")).not.toBeInTheDocument();
+  });
 });

@@ -5,7 +5,7 @@ import type { EventSummary, ParticipantSummary } from "@/types/api";
 
 const apiFetch = vi.fn();
 const showToast = vi.fn();
-vi.mock("@/lib/api/client", () => ({ browserApiFetch: (...args: unknown[]) => apiFetch(...args) }));
+vi.mock("@/lib/api/client", () => ({ browserApiBaseUrl: "", browserApiFetch: (...args: unknown[]) => apiFetch(...args) }));
 vi.mock("@/contexts/toast-context", () => ({ useToast: () => showToast }));
 // Rich-Text-Editor (TipTap) als einfaches Textfeld: hier zählt nur der Wert.
 vi.mock("@/components/ui/rich-text-editor-lazy", () => ({
@@ -228,5 +228,55 @@ describe("EventDialog – Herkunft OpenHolidays", () => {
     renderDialog({ event: makeEvent({ integration_source: null }) });
     expect(screen.queryByText(/OpenHolidays/)).not.toBeInTheDocument();
     expect(screen.queryByText(/nicht mehr nachgeführt/)).not.toBeInTheDocument();
+  });
+});
+
+describe("EventDialog – Reiter «Aktivitäten» (Design 53288f050355)", () => {
+  const marker = (id: string, start: string, end: string, extra: Record<string, unknown> = {}) => ({
+    id, origin: "external", kind: "activity", title: `Aktivität ${id}`, description: null, location: "Lagerplatz", url: null,
+    starts_at: start, ends_at: end, all_day: false, tz: "Europe/Zurich", source_id: "s", source_title: "eCamp", provider: "ecamp3",
+    photo_count: 0, metadata: {}, editable: false, preview_thumbnail_urls: [], ...extra,
+  });
+
+  it("zeigt Aktivitäten im Zeitraum nach Tagen, mit Fotozahl und Link zur Verwaltung", async () => {
+    apiFetch.mockImplementation(async (path: string) => {
+      if (path.startsWith("/api/time-markers?")) {
+        return {
+          total: 4,
+          items: [
+            marker("lager", "2026-07-11T00:00", "2026-07-19T00:00", { kind: "period" }),
+            marker("b", "2026-07-12T14:00", "2026-07-12T17:30", { photo_count: 51, preview_thumbnail_urls: ["/api/stored-files/x/thumbnail"] }),
+            marker("a", "2026-07-11T09:00", "2026-07-11T11:30"),
+            marker("c", "2026-07-12T20:00", "2026-07-12T21:00"),
+          ],
+        };
+      }
+      return path === "/api/cycle-configs" ? [] : null;
+    });
+    renderDialog({ event: makeEvent({ event_date: "2026-07-11", event_end_date: "2026-07-18" }), canSeeActivities: true, canManageActivities: true });
+    const tab = await screen.findByRole("tab", { name: /Aktivitäten/ });
+    expect(tab).toHaveTextContent("3");
+    const query = String(apiFetch.mock.calls.find(([path]) => String(path).startsWith("/api/time-markers"))?.[0]);
+    expect(query).toContain("date_from=2026-07-11");
+    expect(query).toContain("date_to=2026-07-18");
+    expect(query).toContain("previews=2");
+    fireEvent.click(tab);
+    expect(screen.getByText("aus eCamp · 3 Aktivitäten")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Aktivitäten verwalten" })).toHaveAttribute("href", "/events/activities");
+    expect(screen.getByRole("link", { name: "51 Fotos von «Aktivität b» ansehen" })).toHaveAttribute("href", "/photos/activities/b");
+    expect(screen.getByText("2 Tage · 3 Aktivitäten")).toBeInTheDocument();
+    expect(screen.getByText("51 Fotos im Termin")).toBeInTheDocument();
+    expect(screen.getByLabelText("Aktivitäten nach Tagen")).toHaveAttribute("tabindex", "0");
+    expect(screen.queryByText("Aktivität lager")).not.toBeInTheDocument();
+  });
+
+  it("ohne Aktivitäten oder ohne Recht gibt es den Reiter nicht", async () => {
+    apiFetch.mockImplementation(async (path: string) => (path.startsWith("/api/time-markers?") ? { total: 0, items: [] } : path === "/api/cycle-configs" ? [] : null));
+    renderDialog({ event: makeEvent(), canSeeActivities: true });
+    await waitFor(() => expect(apiFetch).toHaveBeenCalledWith(expect.stringContaining("/api/time-markers?")));
+    expect(screen.queryByRole("tab", { name: /Aktivitäten/ })).not.toBeInTheDocument();
+    apiFetch.mockClear();
+    renderDialog({ event: makeEvent() });
+    expect(apiFetch).not.toHaveBeenCalledWith(expect.stringContaining("/api/time-markers"));
   });
 });

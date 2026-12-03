@@ -37,6 +37,8 @@ export default async function EventsPage() {
               canEdit={canWrite}
               canManageCycles={can(session, "templates.manage")}
               canManageSettings={can(session, "settings.manage")}
+              canSeeActivities={can(session, "photos.read")}
+              canManageActivities={can(session, "time_markers.manage")}
             />
           </section>
         }

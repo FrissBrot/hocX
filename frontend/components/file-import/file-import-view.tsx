@@ -32,7 +32,19 @@ import { ImportIcon } from "./import-source-mark";
 import { ImportSourceStep } from "./import-source-step";
 import { ImportStepBar } from "./import-step-bar";
 
-export function FileImportView({ initialJobs, providers }: { initialJobs: ImportJob[]; providers: CloudProvider[] }) {
+export function FileImportView({
+  initialJobs,
+  providers,
+  initialSource = null,
+  backTo = "files",
+}: {
+  initialJobs: ImportJob[];
+  providers: CloudProvider[];
+  /** Vorgewählte Quelle aus dem Menü «Fotos/Dateien hinzufügen» (Design 53288f050355). */
+  initialSource?: ImportSource | null;
+  /** Zurück-Knopf: zur Seite, von der das Menü kam. */
+  backTo?: "photos" | "files";
+}) {
   const t = useTranslations("fileImport");
   const showToast = useToast();
   // Rückkehr vom Anbieter (OAuth-Callback): Fehlercode in der Query, Abschluss-Token im Fragment
@@ -42,7 +54,11 @@ export function FileImportView({ initialJobs, providers }: { initialJobs: Import
   const [selectedId, setSelectedId] = useState<string | null>(() => initialJobs.find(isActive)?.id ?? null);
   const [startingNew, setStartingNew] = useState(false);
   // Kachel der Quellenwahl (vor dem Anlegen des Auftrags) und Auswahl im Ordnerbaum
-  const [pendingSource, setPendingSource] = useState<ImportSource>(() => providers[0]?.key ?? "zip");
+  const [pendingSource, setPendingSource] = useState<ImportSource>(() =>
+    initialSource && (!isCloudSource(initialSource) || providers.some((entry) => entry.key === initialSource))
+      ? initialSource
+      : providers[0]?.key ?? "zip",
+  );
   const [selection, setSelection] = useState<CloudSelection>(() => new Map());
   // Ordner-Quelle: die gewählten Dateien bleiben nur im Speicher dieser Seite (nie im Browser-Speicher).
   const folderFiles = useRef<Map<string, File>>(new Map());
@@ -169,9 +185,9 @@ export function FileImportView({ initialJobs, providers }: { initialJobs: Import
           <p className="muted">{t("intro")}</p>
         </div>
         <div className="table-toolbar-actions">
-          <Link href="/files" className="button-secondary">
+          <Link href={backTo === "photos" ? "/photos" : "/files"} className="button-secondary">
             <ImportIcon name="back" />
-            {t("backToFiles")}
+            {t(backTo === "photos" ? "backToPhotos" : "backToFiles")}
           </Link>
           {!active && !startingNew && selected ? (
             <button type="button" className="button-primary" onClick={() => { setSelectedId(null); setStartingNew(true); }}>

@@ -36,6 +36,21 @@ Website und Einstellungs-Navigation ohne Symbole.
 
 ### Geändert
 
+- **Fotos und Dateien mit gleichen Knöpfen (Design «Ablage Aktionen»):** Beide Seiten zeigen in
+  derselben Reihenfolge «Verlauf», «Papierkorb» und den Hauptknopf «Fotos hinzufügen» bzw. «Dateien
+  hinzufügen»; der Pfeil daneben öffnet alle anderen Wege (Auswahl vom Gerät, ganzer Ordner, Cloud-Import
+  über OneDrive/SharePoint, Google Drive, Google Fotos, Dropbox, WebDAV, ZIP/Google Takeout) - der
+  Cloud-Import ist damit auch von Fotos aus erreichbar (`/files/import?source=…`). «Uploads» heisst
+  «Verlauf» und zeigt Uploads und Cloud-Importe in einer Liste (Filter Alle/Uploads/Cloud-Importe).
+  Der Papierkorb ist eine eigene Seite je Bereich (`/photos/trash`, `/files/trash`, nur die Einträge des
+  Bereichs); Verlauf und Papierkorb führen mit «‹ Fotos» bzw. «‹ Dateien» zurück. Dateien zeigt die
+  Anzahl Dokumente neben dem Titel.
+- **Aktivitäten unter Termine:** Die Aktivitätenliste steht unter `/events/activities` (alte Adresse
+  `/photos/activities` leitet um); die Fotos einer Aktivität bleiben unter Fotos. Der Termin-Dialog hat
+  einen Reiter «Aktivitäten» mit den Aktivitäten im Zeitraum des Termins nach Tagen, Herkunft (z. B.
+  eCamp), Mini-Bildern und Fotozahl; ohne Aktivitäten oder ohne Leserecht Fotos fehlt der Reiter.
+  `GET /api/time-markers` liefert mit `previews=1..3` Vorschaubilder je Aktivität (nur Fotos aus der
+  Reichweite der Person, wie der Zähler).
 - **Einrichtungskarte und Widget «Organisation»:** Steht das Widget «Organisation» auf der Übersicht,
   zeigt es den Einrichtungsstand und die Karte «Einrichtung abschliessen» entfällt; ohne das Widget
   bleibt die Karte, jetzt kompakt zweispaltig wie im Design (Ring und Titel links, nächste Schritte

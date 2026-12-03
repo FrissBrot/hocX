@@ -35,7 +35,7 @@ test("Upload-Verlauf: Vorgang bearbeiten, Zeit verschieben und rückgängig mach
   const created: string[] = [];
   try {
     await page.goto("/photos");
-    await page.getByRole("button", { name: "Bilder hochladen", exact: true }).click();
+    await page.getByRole("button", { name: "Fotos hinzufügen", exact: true }).click();
     const modal = page.getByRole("dialog", { name: "Bilder hochladen" });
     const chooser = page.waitForEvent("filechooser");
     await modal.getByText("Bilder hierher ziehen").click();
@@ -132,7 +132,7 @@ test("Upload-Verlauf: Vorgang bearbeiten, Zeit verschieben und rückgängig mach
     // Verlauf auf Smartphone-Breite
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/photos/uploads");
-    await expect(page.getByRole("heading", { name: "Upload-Verlauf" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Verlauf" })).toBeVisible();
     await expect(page.getByRole("link", { name: /\d{2}\.\d{2}\.\d{4}/ }).first()).toBeVisible();
   } finally {
     if (created.length) await request.post("/api/files/bulk-delete", { data: { file_ids: created } }).catch(() => {});

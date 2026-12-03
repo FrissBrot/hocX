@@ -4,10 +4,11 @@ import { FileImportView } from "@/components/file-import/file-import-view";
 import { InboxSubjectSeen } from "@/components/notifications/inbox-subject-seen";
 import { AppShell } from "@/components/ui/app-shell";
 import { backendFetchWithSession, requireSession } from "@/lib/api/server";
-import type { CloudProvider, ImportJob } from "@/lib/files/file-import";
+import { parseImportSource, type CloudProvider, type ImportJob } from "@/lib/files/file-import";
 import { can } from "@/lib/permissions";
 
-export default async function FileImportPage() {
+export default async function FileImportPage({ searchParams }: { searchParams: Promise<{ source?: string; from?: string }> }) {
+  const params = await searchParams;
   const session = await requireSession();
   if (!can(session, "files.import")) {
     redirect("/files");
@@ -21,7 +22,12 @@ export default async function FileImportPage() {
       {/* Link aus einer Benachrichtigung (?job=<id>): Import-Ergebnis geöffnet */}
       <InboxSubjectSeen type="import_job" fromQuery="job" />
       <section className="file-import-shell">
-        <FileImportView initialJobs={jobs ?? []} providers={providers ?? []} />
+        <FileImportView
+          initialJobs={jobs ?? []}
+          providers={providers ?? []}
+          initialSource={parseImportSource(params.source)}
+          backTo={params.from === "photos" ? "photos" : "files"}
+        />
       </section>
     </AppShell>
   );

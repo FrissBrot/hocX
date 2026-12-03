@@ -25,14 +25,16 @@ test("a deleted file goes to the trash, can be restored and deleted permanently"
   await expect(page.locator("tr, li", { hasText: stem })).toHaveCount(0);
 
   // Papierkorb: Eintrag mit Restlaufzeit, wiederherstellen.
-  await page.getByRole("button", { name: "Papierkorb", exact: true }).click();
-  const trash = page.getByRole("dialog", { name: "Papierkorb" });
+  // Papierkorb ist seit 1.12 eine eigene Seite je Bereich (Design 53288f050355)
+  await page.getByRole("link", { name: "Papierkorb", exact: true }).click();
+  await expect(page).toHaveURL(/\/files\/trash$/);
+  const trash = page.locator(".ablage-trash-page");
   const trashRow = trash.locator("tr", { hasText: name });
   await expect(trashRow).toBeVisible();
   await expect(trashRow).toContainText("Noch 30 Tage");
   await trashRow.getByRole("button", { name: "Wiederherstellen" }).click();
   await expect(trash.locator("tr", { hasText: name })).toHaveCount(0);
-  await trash.getByRole("button", { name: "Schliessen" }).first().click();
+  await trash.getByRole("link", { name: "‹ Dateien" }).click();
   // Die Liste zeigt eine fertig verarbeitete Datei unter dem Namen ihrer PDF-Ansicht («….pdf»):
   // nach dem Namen ohne Endung suchen, sonst hängt der Test an der Dokumentverarbeitung.
   await expect(page.locator("tr, li", { hasText: stem }).first()).toBeVisible();
@@ -41,10 +43,10 @@ test("a deleted file goes to the trash, can be restored and deleted permanently"
   await page.locator("tr, li", { hasText: stem }).first().getByRole("button", { name: "Weitere Aktionen" }).click();
   await page.getByRole("menuitem", { name: "In den Papierkorb" }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "In den Papierkorb" }).click();
-  // Erst wenn das Löschen durch ist (Zeile weg), steht die Datei im Papierkorb - der Dialog lädt
-  // seine Liste beim Öffnen einmal.
+  // Erst wenn das Löschen durch ist (Zeile weg), steht die Datei im Papierkorb - die Seite lädt
+  // ihre Liste beim Öffnen einmal.
   await expect(page.locator("tr, li", { hasText: stem })).toHaveCount(0);
-  await page.getByRole("button", { name: "Papierkorb", exact: true }).click();
+  await page.getByRole("link", { name: "Papierkorb", exact: true }).click();
   await trash.locator("tr", { hasText: name }).getByRole("button", { name: "Endgültig löschen" }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Endgültig löschen" }).click();
   await expect(trash.locator("tr", { hasText: name })).toHaveCount(0);
