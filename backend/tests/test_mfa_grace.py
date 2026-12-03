@@ -211,3 +211,63 @@ def test_role_removed_and_assigned_again_gives_a_new_grace(db):
     db.flush()
 
     assert mfa_grace_until(db, person.id, tenant_id=tenant.id) is not None
+
+
+# ── Faktor durch Admin zurückgesetzt (Folgeauftrag 1.12) ─────────────────────────────────────────
+# Ein Reset (z. B. nach Verdacht auf Kontoübernahme) gibt keine neue Frist. Entfällt die Pflicht
+# danach und kommt wieder, löschte forget_ended_grace die alte Markierung (mfa_grace_until) mit -
+# es gab wieder 3 Tage ohne Faktor. Die eigene Markierung bleibt bis zum Einrichten eines Faktors.
+
+
+def _member_with_factor(db, tenant, email: str):
+    from app.core.secret_crypto import encrypt_secret
+    from app.core.totp import generate_totp_secret
+    from app.models import UserMfaFactor
+
+    person = _existing_member(db, tenant, email)
+    factor = UserMfaFactor(user_id=person.id, factor_type="totp", label="App", secret_encrypted=encrypt_secret(generate_totp_secret()))
+    db.add(factor)
+    db.flush()
+    return person, factor
+
+
+def test_admin_reset_then_policy_off_and_on_gives_no_new_grace(db):
+    from app.services.mfa_service import MfaService
+
+    tenant = _club(db)
+    person, factor = _member_with_factor(db, tenant, "reset-aus-ein@example.com")
+    actor = _admin_actor(db, tenant, "reset-aus-ein-admin@example.com")
+
+    MfaService().delete_managed_user_factor(db, actor, person.id, factor.id)
+    assert mfa_grace_until(db, person.id, tenant_id=tenant.id) is None
+
+    MfaService().set_tenant_policy(db, actor, require_mfa=False)
+    tenant.require_mfa = True
+    db.flush()
+
+    assert mfa_grace_until(db, person.id, tenant_id=tenant.id) is None
+
+
+def test_reset_marker_ends_when_the_account_has_a_factor_again(db):
+    """Richtet die Person danach einen Faktor ein und entfernt ihn später selbst (ohne Pflicht),
+    gilt eine neue Pflicht wieder als «neu Pflicht» mit 3 Tagen."""
+    from app.core.secret_crypto import encrypt_secret
+    from app.core.security import build_current_user
+    from app.core.totp import generate_totp_secret
+    from app.models import UserMfaFactor
+    from app.services.mfa_service import MfaService
+
+    tenant = _club(db)
+    person, factor = _member_with_factor(db, tenant, "reset-neu@example.com")
+    actor = _admin_actor(db, tenant, "reset-neu-admin@example.com")
+    MfaService().delete_managed_user_factor(db, actor, person.id, factor.id)
+
+    again = UserMfaFactor(user_id=person.id, factor_type="totp", label="Neu", secret_encrypted=encrypt_secret(generate_totp_secret()))
+    db.add(again)
+    MfaService().set_tenant_policy(db, actor, require_mfa=False)
+    db.flush()
+    MfaService().delete_self_factor(db, build_current_user(db, person, mfa_verified=True), again.id)
+
+    tenant.require_mfa = True
+    db.flush()
+    assert mfa_grace_until(db, person.id, tenant_id=tenant.id) is not None

@@ -52,6 +52,12 @@ Website und Einstellungs-Navigation ohne Symbole.
 - **Sicherheit (Kontowechsel im selben Tab):** Nach Abmelden, Sitzungsablauf oder Anmeldung eines anderen Kontos im selben Browser-Tab konnten Zwischenspeicher (z. B. Pendenzen-Vorschau, Auswahllisten im Dokument-Designer, Statistik, Feldnamen der Termine, Zähler der Glocke) noch Daten des vorherigen Kontos zeigen, und «Zurück» konnte Seiten des vorherigen Kontos wieder anzeigen. Anmelden und Abmelden laden die Seite jetzt vollständig neu, Zwischenspeicher werden zusätzlich geleert.
 - **Sicherheit (Zugangslinks):** Zugangslinks und Partner-Verlauf zeigen den Namen einer eingeladenen Organisation erst, wenn eine Albumfreigabe angenommen wurde (wie im Teilen-Dialog).
 - **Sicherheit (Abgaben):** Wird eine Abgabe oder ein Element gelöscht, während gerade eine Datei hochgeladen wird, bleibt keine Datei ohne Bezug mehr zurück; der Upload wird abgelehnt.
+- **Sicherheit (MFA):** Nach dem Zurücksetzen des zweiten Faktors durch einen Admin gibt es keine neue Frist von 3 Tagen mehr, auch wenn die MFA-Pflicht zwischendurch ab- und wieder eingeschaltet wird; der Faktor muss beim nächsten Login eingerichtet werden.
+- **Sicherheit (Mandant aufräumen):** Werden Termine oder Listeneinträge im Adminportal aufgeräumt, während gerade eine Datei in die Abgabebox hochgeladen wird, bleibt keine Datei ohne Bezug mehr zurück.
+- **Sicherheit (eigene Domains):** Wird eine eigene Domain der Organisation entfernt, enden die Sitzungen, die über diese Domain liefen.
+- Sicherheit & Anmeldungen: «Aktive Sitzungen» zählt nur noch Sitzungen, die nicht wegen Inaktivität abgelaufen sind.
+- Document Studio: Der Markdown-Export nennt jede Pendenz nur einmal, auch wenn sich zwei Pendenzen-Bausteine überschneiden; die Kennzahl «Sitzungen» zählt für eingeschränkte Leser nur die Sitzungen ihrer Vorlagen.
+- Abgaben: Eine Einreichung, die gleichzeitig zweimal gelöscht wird, erscheint nur einmal im Verlauf.
 - Kalenderexport (ICS) aus dem Document Studio behält die Uhrzeit eintägiger Termine (bisher ganztägig).
 - Kennzahl «Termine» im Document Studio zählt keine Ferien und Feiertage mehr.
 - Protokoll-PDF nennt bei Pendenzen alle Verantwortlichen, nicht nur die erste Person.

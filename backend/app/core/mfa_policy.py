@@ -100,6 +100,8 @@ def mfa_grace_until(
     user = db.get(AppUser, user_id)
     if user is None or user.first_login_at is None:
         return None  # neues Konto: MFA beim ersten Login
+    if user.mfa_reset_pending_since is not None:
+        return None  # Faktor zurückgesetzt: sofort einrichten, keine neue Frist (auch nach Wegfall der Pflicht)
     now = now or datetime.now(UTC)
     if user.mfa_grace_until is None:
         deadline = now + MFA_GRACE

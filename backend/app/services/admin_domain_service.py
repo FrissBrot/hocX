@@ -31,6 +31,10 @@ class AdminDomainService:
         # A different tenant claiming the freed-up domain in that window would have their
         # traffic routed to the wrong (stale) backend the whole time.
         was_active = domain.status == "active"
+        # Sitzungen, die über diese Domain liefen, enden mit ihr (Nachtlauf 2026-12-03)
+        from app.auth_security import sessions as session_register
+
+        session_register.revoke_for_host(db, domain.tenant_id, domain.domain, reason="domain_removed")
         db.delete(domain)
         db.commit()
         if was_active:

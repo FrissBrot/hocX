@@ -361,6 +361,9 @@ class Participant(Base, TimestampMixin, UpdatedAtMixin):
     first_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # Frist, bis zu der ein bestehendes Konto MFA einrichten muss (3 Tage, Migration 0192)
     mfa_grace_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Faktor durch Admin zurückgesetzt (Migration 0670): bis ein Faktor eingerichtet ist, gibt es
+    # keine neue 3-Tage-Frist - auch nicht, wenn die Pflicht zwischendurch entfiel.
+    mfa_reset_pending_since: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), nullable=False)
     first_name: Mapped[str | None] = mapped_column(Text)
     last_name: Mapped[str | None] = mapped_column(Text)

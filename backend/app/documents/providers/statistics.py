@@ -171,6 +171,10 @@ def _protocol_count(ctx: BuildContext, bounds) -> int:
     statement = select(func.count(Protocol.id)).where(Protocol.tenant_id == ctx.tenant_id, Protocol.status.in_(["durchgeführt", "abgeschlossen"]))
     if bounds is not None:
         statement = statement.where(Protocol.protocol_date >= bounds[0], Protocol.protocol_date <= bounds[1])
+    # Eingeschränkte Leser: nur Sitzungen ihrer Vorlagen, wie Anwesenheit/Pendenzen/Bussen im selben Block
+    template_ids = _template_ids(ctx)
+    if template_ids is not None:
+        statement = statement.where(Protocol.template_id.in_(template_ids or {-1}))
     return int(ctx.db.scalar(statement) or 0)
 
 

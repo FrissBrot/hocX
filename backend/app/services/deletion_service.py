@@ -262,6 +262,10 @@ def delete_submission_files(
     deferred = eraser is not None
     eraser = eraser or FileEraser(file_service)
     upload_ids = {upload_file.upload_id for upload_file, _ in rows}
+    # Gleiche Sperrreihenfolge auf allen Löschwegen: erst die Einreichungen (aufsteigend), dann ihre
+    # Dateien - die Route «Einreichung löschen» sperrt die Einreichung ebenfalls zuerst.
+    if upload_ids:
+        db.execute(select(SubmissionUpload.id).where(SubmissionUpload.id.in_(upload_ids)).order_by(SubmissionUpload.id).with_for_update()).all()
     erased = 0
     for upload_file, stored_file in rows:
         public_id = upload_file.public_id
