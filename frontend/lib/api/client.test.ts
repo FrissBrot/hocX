@@ -8,7 +8,8 @@ import {
   DEFAULT_BROWSER_TIMEOUT_MS,
   LONG_RUNNING_TIMEOUT_MS,
   safeReturnPath,
-  SERVER_FETCH_TIMEOUT_MS
+  SERVER_FETCH_TIMEOUT_MS,
+  setStepUpHandler
 } from "./client";
 
 class FakeXhr {
@@ -197,5 +198,44 @@ describe("403 der zentralen Prüfungen (require_permission/require_feature)", ()
     expect(other.message).toBe("Tenant not accessible");
     const unknown = await errorFor({ code: "constructor", message: "Andere Prüfung" });
     expect(unknown.message).toBe("Andere Prüfung");
+  });
+});
+
+describe("403 step_up_required (Bugfix 1.12: Erweitern nie still verlieren)", () => {
+  afterEach(() => vi.restoreAllMocks());
+  const STEP_UP = { detail: { code: "step_up_required", message: "Bitte bestätige zuerst deine Identität", max_age_minutes: 10 } };
+
+  function serverAnswers(...bodies: [number, unknown][]) {
+    const spy = vi.spyOn(globalThis, "fetch");
+    for (const [status, body] of bodies) spy.mockImplementationOnce(async () => new Response(JSON.stringify(body), { status }));
+    return spy;
+  }
+
+  it("ohne registrierten Dialog: Fehler mit Code, damit der Aufrufer «nicht gespeichert» zeigen kann", async () => {
+    serverAnswers([403, STEP_UP]);
+    const error = (await browserApiFetch("/api/x", { method: "PATCH" }).catch((err: unknown) => err)) as ApiError;
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error.status).toBe(403);
+    expect((error.detail as { code: string }).code).toBe("step_up_required");
+  });
+
+  it("abgebrochener Dialog: kein zweiter Versuch, derselbe Fehler", async () => {
+    const handler = vi.fn(async () => false);
+    const unregister = setStepUpHandler(handler);
+    const spy = serverAnswers([403, STEP_UP]);
+    const error = (await browserApiFetch("/api/x", { method: "PATCH", stepUpDescription: "Warum" }).catch((err: unknown) => err)) as ApiError;
+    unregister();
+    expect(handler).toHaveBeenCalledWith("Warum");
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect((error.detail as { code: string }).code).toBe("step_up_required");
+  });
+
+  it("bestätigt: genau ein zweiter Versuch, dessen Antwort zählt", async () => {
+    const unregister = setStepUpHandler(async () => true);
+    const spy = serverAnswers([403, STEP_UP], [200, { id: "c1", saved: true }]);
+    const result = await browserApiFetch<{ saved: boolean }>("/api/x", { method: "PATCH" });
+    unregister();
+    expect(result.saved).toBe(true);
+    expect(spy).toHaveBeenCalledTimes(2);
   });
 });

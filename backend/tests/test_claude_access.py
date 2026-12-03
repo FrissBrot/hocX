@@ -312,6 +312,31 @@ def test_update_widening_needs_step_up_narrowing_not(db, club):
     assert foreign.value.status_code == 404
 
 
+def test_legacy_config_is_returned_with_defaults_and_cloud_release_needs_step_up(db, club):
+    """Bugfix 1.12: Verbindungen von vor 1.10.2 haben kein ``exclude_cloud_imports`` (= blockiert). Die
+    Antwort liefert den Server-Stand mit Standardwerten, damit der Editor nicht «freigegeben» zeigt;
+    die Freigabe selbst ist Erweitern (Step-up)."""
+    anna = _user(db, club["anna"])
+    created = _create(db, anna, {"photos": {}})
+    row = db.scalar(select(ClaudeConnection).where(ClaudeConnection.public_id == created["id"]))
+    raw = json.loads(json.dumps(row.config))
+    raw["photos"].pop("exclude_cloud_imports")
+    row.config = raw
+    db.flush()
+    listed = next(item for item in routes.list_my_connections(db, anna) if item["id"] == created["id"])
+    assert listed["config"]["photos"]["exclude_cloud_imports"] is True
+    # Unverändert speichern (alte Anmeldung) ist kein Erweitern und bleibt blockiert
+    stale = _user(db, club["anna"], fresh=False)
+    same = routes.update_my_connection(created["id"], routes.ConnectionUpdate(config=listed["config"]), db, stale)
+    assert same["config"]["photos"]["exclude_cloud_imports"] is True
+    released = {**listed["config"], "photos": {**listed["config"]["photos"], "exclude_cloud_imports": False}}
+    with pytest.raises(HTTPException) as exc:
+        routes.update_my_connection(created["id"], routes.ConnectionUpdate(config=released), db, stale)
+    assert exc.value.detail["code"] == "step_up_required"
+    saved = routes.update_my_connection(created["id"], routes.ConnectionUpdate(config=released), db, _user(db, club["anna"]))
+    assert saved["config"]["photos"]["exclude_cloud_imports"] is False
+
+
 def test_preview_counts_and_masked_sample(db, club):
     preview = routes.preview_my_connection(routes.PreviewRequest(config=explicit_legacy({"protocols": {}, "photos": {}})), db, _user(db, club["anna"]))
     assert preview["counts"]["protocols"] == 2  # zwei abgeschlossene, kein Entwurf

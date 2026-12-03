@@ -356,8 +356,10 @@ function ItemPicker({ selected, onChange, search, namespace, idPrefix }: {
 
 /** Cloud-Importe: standardmässig blockiert, gut sichtbar mit fester Statuszeile; Freigabe nur
  *  ausdrücklich und nur für Microsoft, Dropbox, WebDAV - Google nie (1.10.2). */
-function CloudImportControl({ blocked, onChange }: { blocked: boolean; onChange: (blocked: boolean) => void }) {
+function CloudImportControl({ blocked: stored, onChange }: { blocked: boolean | undefined; onChange: (blocked: boolean) => void }) {
   const t = useTranslations("claudeAccess.filters.cloudImports");
+  // Fehlt der Wert (Verbindung von vor 1.10.2), gilt wie im Backend «blockiert» (Bugfix 1.12)
+  const blocked = stored !== false;
   return (
     <div className="section-stack">
       <p className="claude-filter-fixed">{blocked ? t("statusBlocked") : t("statusReleased")}</p>

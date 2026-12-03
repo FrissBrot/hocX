@@ -8,6 +8,10 @@ Installationen aktualisieren können.
 
 ## [Unveröffentlicht]
 
+### Behoben
+
+- Mein Profil › Verbindungen › Claude: Bei Verbindungen von vor 1.10.2 zeigte «Ändern» den Schalter «Cloud-Importe freigeben» als eingeschaltet, obwohl die Cloud-Importe blockiert waren. Speichern ohne Änderung fragte deshalb nicht nach dem Passkey, meldete «gespeichert», und die Freigabe blieb aus. Der Editor zeigt jetzt den Stand des Servers (fehlende Angaben mit den Standardwerten, Cloud-Importe also blockiert); die Freigabe verlangt wie jede Erweiterung die Bestätigung. Kommt sie nicht zustande (Dialog abgebrochen), bleibt im Editor die Meldung «Nicht gespeichert – bitte mit Passkey oder Code bestätigen» mit dem Knopf «Bestätigen und speichern» stehen; auch andere Speicherfehler bleiben dort sichtbar statt nur als kurze Einblendung. Auf dem Smartphone lädt die Ansicht «Claude» die Verbindungen beim Öffnen frisch.
+
 ## [1.11.0] - 2026-12-02
 
 Feature-Version 1.11.0: Einrichtungs-Assistent für neue Organisationen und Einrichtungskarte für bestehende,

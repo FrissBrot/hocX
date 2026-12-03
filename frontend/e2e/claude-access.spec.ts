@@ -5,9 +5,10 @@ import path from "node:path";
 import { expect, request, test, type APIRequestContext, type BrowserContext } from "@playwright/test";
 import { CONNECTIONS_PATH, startByKeyboard } from "./connections-page";
 
-import { authFiles, platformAdminSpecPasskeyFile } from "./auth";
+import { authFiles, platformAdminSpecPasskeyFile, tenantTotpFile } from "./auth";
 import { SoftPasskey, stepUpHeaders } from "./soft-passkey";
 import { confirmTenantStepUp, withTenantStepUp } from "./step-up";
+import { currentTotpCode, totpCounter, waitForNextTotpWindow } from "./totp";
 import { uniquePng } from "./unique-fixture";
 
 // Claude-Zugriff 1.8/1.10 (MCP-Connector, nur lesend) mit Schein-OAuth-Client (Plan Paket 14):
@@ -443,6 +444,120 @@ test.describe("Claude-Zugriff", () => {
     await expect(menu).toHaveCount(0);
     const after = await callTool(accessToken, "protocols_list");
     expect(after.ok).toBeFalsy();
+  });
+
+  // Bugfix 1.12: Erweitern (Cloud-Importe freigeben) bei abgelaufener Bestätigung. Das Backend antwortet
+  // dann 403 step_up_required; die abgelaufene Anmeldung wird für die ersten beiden PATCH nachgestellt
+  // (dieselbe Antwort wie require_recent_auth, Backend-Test test_legacy_config_is_returned_with_…),
+  // Bestätigung und Speichern laufen echt. Nur Tastatur. Abbrechen → bleibende Meldung im Editor,
+  // «Bestätigen und speichern» → Dialog → TOTP → gespeichert, Karte und Editor zeigen den Server-Stand.
+  test("Erweitern mit abgelaufener Bestätigung: Dialog oder bleibende Meldung, nie still", async ({ browser }) => {
+    test.setTimeout(300_000);
+    const shots = "test-results/claude-stepup-shots";
+    await putTenantSettings(tenant, {
+      enabled: true, areas: { protocols: true, photos: true, todos: true, events: true, files: true, submissions: false },
+      user_mode: "only_listed", allow_photo_originals: false,
+    });
+    const users = (await (await tenant.post("/api/claude-access/tenant/users/search", { data: { q: ADMIN_EMAIL } })).json()) as Json;
+    const admin = (users.items as Json[]).find((item) => item.email === ADMIN_EMAIL)!;
+    const allow = await withTenantStepUp(tenant, ADMIN_EMAIL, () => tenant.put(`/api/claude-access/tenant/users/${admin.id}`, { data: { state: "allowed" } }));
+    expect(allow.ok(), await allow.text()).toBeTruthy();
+    const secret = (JSON.parse(await fs.readFile(tenantTotpFile, "utf-8")) as Record<string, string>)[ADMIN_EMAIL];
+
+    const combos = [["light", 1440], ["dark", 1440], ["light", 390], ["dark", 390]] as const;
+    for (const [scheme, width] of combos) {
+      const tag = `${scheme}-${width}`;
+      const full = tag === "light-1440";
+      const context = await browser.newContext({ baseURL, storageState: authFiles.admin, colorScheme: scheme, viewport: { width, height: width > 600 ? 960 : 844 } });
+      const page = await context.newPage();
+      for (const item of ((await (await page.request.get("/api/claude-access/me/connections")).json()) as Json[])) {
+        if (item.status === "pending" || item.status === "active") await page.request.post(`/api/claude-access/me/connections/${item.id}/revoke`, { headers: { Origin: origin } });
+      }
+      await confirmTenantStepUp(page.request, ADMIN_EMAIL);
+      const name = `Dateien ${tag}`;
+      const created = await page.request.post("/api/claude-access/me/connections", {
+        headers: { Origin: origin },
+        data: { name, expires_in_days: 30, acknowledged: true, config: { schema_version: 1,
+          files: { sources: [], tags_any: [], file_ids: [], all_files: true, date_from: null, date_to: null, mask_names: true, exclude_cloud_imports: true } } },
+      });
+      expect(created.ok(), await created.text()).toBeTruthy();
+      const id = ((await created.json()) as Json).id as string;
+      // Abgelaufene Bestätigung nachstellen: die ersten zwei PATCH antworten wie require_recent_auth
+      let patches = 0;
+      await page.route(`**/api/claude-access/me/connections/${id}`, async (route) => {
+        if (route.request().method() === "PATCH" && (patches += 1) <= 2) {
+          await route.fulfill({ status: 403, contentType: "application/json",
+            json: { detail: { code: "step_up_required", message: "Bitte bestätige zuerst deine Identität", max_age_minutes: 10 } } });
+          return;
+        }
+        await route.continue();
+      });
+
+      await page.goto(width > 600 ? CONNECTIONS_PATH : `${CONNECTIONS_PATH}?view=claude`);
+      await page.evaluate((value) => document.documentElement.setAttribute("data-theme", value), scheme);
+      const menu = page.getByRole("button", { name: `Aktionen für ${name}` });
+      await menu.focus();
+      await page.keyboard.press("Enter");
+      await page.getByRole("menuitem", { name: /^Ändern/ }).press("Enter");
+      const editor = page.getByRole("dialog", { name: "Verbindung ändern" });
+      await expect(editor).toBeVisible();
+      await editor.getByRole("button", { name: "Weiter" }).press("Enter");
+      await editor.getByRole("button", { name: "Weiter" }).press("Enter");
+      const cloud = editor.getByRole("switch", { name: /Cloud-Importe/ });
+      await expect(cloud).not.toBeChecked();
+      await cloud.focus();
+      await page.keyboard.press("Space");
+      await expect(cloud).toBeChecked();
+      await editor.getByRole("button", { name: "Weiter" }).press("Enter");
+      await editor.getByRole("checkbox", { name: /gebe diese Daten/ }).press("Space");
+      await editor.getByRole("button", { name: "Änderungen speichern" }).press("Enter");
+
+      // Faktor-Dialog liegt über dem Editor; Escape bricht ab
+      const stepUp = page.getByRole("dialog", { name: "Identität bestätigen" });
+      await expect(stepUp).toBeVisible();
+      await expect(stepUp.getByRole("textbox", { name: /Code aus der Authenticator-App/ })).toBeFocused();
+      await page.keyboard.press("Escape");
+      await expect(stepUp).toHaveCount(0);
+      // Nicht gespeichert: bleibende Meldung im Editor, Fokus auf «Bestätigen und speichern»
+      await expect(editor).toBeVisible();
+      await expect(editor.getByRole("alert")).toHaveText(/Nicht gespeichert – bitte mit Passkey oder Code bestätigen/);
+      const retry = editor.getByRole("button", { name: "Bestätigen und speichern" });
+      await expect(retry).toBeFocused();
+      await page.waitForTimeout(250);
+      await page.screenshot({ path: `${shots}/nicht-gespeichert-${tag}.png` });
+      const server = async () => ((await (await page.request.get("/api/claude-access/me/connections")).json()) as Json[]).find((item) => item.id === id)!;
+      expect((await server()).config.files.exclude_cloud_imports).toBe(true);
+
+      if (full) {
+        // Erneut: Dialog, TOTP per Tastatur, dann echt gespeichert (Anti-Replay: höchstens drei Fenster)
+        await page.keyboard.press("Enter");
+        await expect(stepUp).toBeVisible();
+        for (let attempt = 0; attempt < 3; attempt += 1) {
+          const counter = totpCounter();
+          await stepUp.getByRole("textbox", { name: /Code aus der Authenticator-App/ }).fill(currentTotpCode(secret));
+          await page.keyboard.press("Enter");
+          if (await stepUp.waitFor({ state: "detached", timeout: 5_000 }).then(() => true, () => false)) break;
+          await waitForNextTotpWindow(counter);
+        }
+        await expect(stepUp).toHaveCount(0);
+        await expect(editor).toHaveCount(0);
+        expect(patches).toBe(3);
+        expect((await server()).config.files.exclude_cloud_imports).toBe(false);
+        // Karte zeigt den Server-Stand, der Editor ebenso
+        const card = page.locator("li.claude-connection", { hasText: name });
+        await card.getByText("Filter anzeigen").click();
+        await expect(card.getByText(/Cloud-Importe: Microsoft, Dropbox, WebDAV freigegeben/)).toBeVisible();
+        await menu.focus();
+        await page.keyboard.press("Enter");
+        await page.getByRole("menuitem", { name: /^Ändern/ }).press("Enter");
+        await editor.getByRole("button", { name: "Weiter" }).press("Enter");
+        await editor.getByRole("button", { name: "Weiter" }).press("Enter");
+        await expect(editor.getByRole("switch", { name: /Cloud-Importe/ })).toBeChecked();
+        await page.keyboard.press("Escape");
+      }
+      await page.request.post(`/api/claude-access/me/connections/${id}/revoke`, { headers: { Origin: origin } });
+      await context.close();
+    }
   });
 
   // Design 1.11 «Claude verbinden»: alle Schritte, «Verbunden», Bearbeiten und die Zustimmungsseite
