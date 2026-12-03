@@ -132,7 +132,7 @@ export function SetupCard({ initialState = null, variant = "desktop" }: Props) {
           {t("showAll", { count: total })}
         </Link>
       </div>
-      <button type="button" className="button-icon setup-card-close" onClick={() => void hide()} aria-label={t("hideCard")} title={t("hideCard")}>
+      <button type="button" className="button-ghost button-icon setup-card-close" onClick={() => void hide()} aria-label={t("hideCard")} title={t("hideCard")}>
         <ActionIcon name="close" />
       </button>
     </section>
