@@ -38,12 +38,23 @@ export function SetupStepColumns({ preview, children }: { preview: ReactNode; ch
   );
 }
 
+/** Hinweis links in der Fusszeile der Schritt-Karte (Design «hocX Einrichtung»): «Alles lässt sich
+ *  später ändern.», bei Pflichtschritten der Hinweis, dass die Organisation ihn vorschreibt. */
+export function SetupStepFooterNote({ step }: { step: SetupStep }) {
+  const t = useTranslations("setup.wizard.step");
+  return (
+    <span className={`setup-step-footer-note${step.required ? " setup-step-footer-note-required" : ""}`}>
+      {step.required ? t("noteRequired") : t("noteLater")}
+    </span>
+  );
+}
+
 /** Die ID des Schritt-Formulars (Enter in einem Feld = «Speichern und weiter»). */
 export const SETUP_STEP_FORM_ID = "setup-step-form";
 
 /**
  * Rahmen jedes Schritts: ein echtes Formular (Enter löst die Hauptaktion aus) mit der Fussleiste
- * «Zurück», «Überspringen» (nicht bei Pflichtschritten) und der Hauptaktion. `onSubmit` erledigt
+ * «Zurück», Hinweis, «Überspringen» (nicht bei Pflichtschritten) und der Hauptaktion. `onSubmit` erledigt
  * die eigentliche Arbeit; `false` heisst «hier bleiben». Danach setzt der Rahmen den Schritt auf
  * «erledigt» (oder geht bei `mode="advance"` nur weiter, z. B. AVV: nur aus den Daten erledigt).
  */
@@ -123,13 +134,13 @@ export function SetupStepForm({
       )}
       <div className="setup-step-footer">
         {ctx.back ? (
-          <button type="button" className="button-ghost" onClick={ctx.back} disabled={busy}>
+          <button type="button" className="button-secondary" onClick={ctx.back} disabled={busy}>
             {t("back")}
           </button>
         ) : null}
-        <span className="setup-step-footer-spacer" />
+        <SetupStepFooterNote step={step} />
         {canSkip ? (
-          <button type="button" className="button-secondary" onClick={() => void skip()} disabled={busy}>
+          <button type="button" className="button-ghost" onClick={() => void skip()} disabled={busy}>
             {t("skip")}
           </button>
         ) : null}

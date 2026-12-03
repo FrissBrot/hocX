@@ -150,3 +150,10 @@
     display: none;
   }
 }
+
+/* Bereichsfilter als Fingerziel (Regel «touch-ziel», check-design-rules.py) */
+@media (max-width: 640px) {
+  .inbox-group {
+    min-height: var(--touch-target);
+  }
+}

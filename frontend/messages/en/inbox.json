@@ -8,6 +8,7 @@
   "readAll": "Mark all read",
   "readAllLong": "Mark all as read",
   "settings": "Settings",
+  "settingsLabel": "Notification settings",
   "showAll": "All notifications",
   "loading": "Loading …",
   "loadFailed": "Notifications could not be loaded.",

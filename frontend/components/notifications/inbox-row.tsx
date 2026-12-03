@@ -38,13 +38,16 @@ export function InboxRow({ item, compact = false, onOpen, onToggleRead, busy = f
   const meta = [group ? t(`groups.${group}`) : null, when].filter(Boolean).join(" · ");
   const body = (
     <>
-      <span className="inbox-row-title">
-        {unread ? <span className="visually-hidden">{t("unreadPrefix")} </span> : null}
-        {title}
+      <span className="inbox-row-text">
+        <span className="inbox-row-title">
+          {unread ? <span className="visually-hidden">{t("unreadPrefix")} </span> : null}
+          {title}
+        </span>
+        {subtitle ? <span className="inbox-row-sub">{subtitle}</span> : null}
+        <span className="inbox-row-meta">{meta}</span>
       </span>
-      {subtitle ? <span className="inbox-row-sub">{subtitle}</span> : null}
-      <span className="inbox-row-meta">{meta}</span>
-      {/* Sichtbarer Hinweis auf die Aktion (Design «Öffnen»), Teil desselben Links statt zweitem Tab-Halt */}
+      {/* Zeilenaktion als Rahmenknopf rechts (Design «Ansehen»/«Öffnen» …). Optisch ein Knopf,
+          technisch Teil desselben Links: weiterhin ein Tab-Halt pro Zeile (Tastaturvertrag). */}
       {!compact ? (
         <span className="inbox-row-action" aria-hidden="true">
           {t.has(`action.${item.subject_type}`) ? t(`action.${item.subject_type}`) : t("action.open")}

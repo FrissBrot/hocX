@@ -7176,7 +7176,7 @@ button.table-row-link.table-row-toggle {
   transition: transform var(--dur-base) var(--ease-out);
 }
 .switch-input:checked + .switch-track {
-  background: var(--primary);
+  background: var(--success);
 }
 .switch-input:checked + .switch-track::after {
   transform: translateX(14px);
@@ -8759,13 +8759,13 @@ button.table-row-link.table-row-toggle {
 }
 
 .album-picker-switch input:checked + .album-picker-switch-track {
-  background: var(--accent);
+  background: var(--success);
 }
 .share-metadata-option input:checked + .album-picker-switch-track {
-  background: var(--accent);
+  background: var(--success);
 }
 .docverify-toggle input:checked + .album-picker-switch-track {
-  background: var(--accent);
+  background: var(--success);
 }
 
 .album-picker-switch input:checked + .album-picker-switch-track::after {
@@ -8887,7 +8887,7 @@ button.table-row-link.table-row-toggle {
 }
 
 .profile-toggle input:checked + .album-picker-switch-track {
-  background: var(--accent);
+  background: var(--success);
 }
 
 .profile-toggle input:checked + .album-picker-switch-track::after {
@@ -9131,7 +9131,7 @@ button.table-row-link.table-row-toggle {
 }
 
 .mini-menu-switch-input:checked + .mini-menu-switch {
-  background: var(--primary);
+  background: var(--success);
 }
 
 .mini-menu-switch-input:checked + .mini-menu-switch::after {
@@ -9564,8 +9564,8 @@ body:has(.mobile-shell) .app-toast-stack {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 44px;
-  height: 44px;
+  width: var(--touch-target);
+  height: var(--touch-target);
   border-radius: var(--radius-md);
   color: var(--text);
 }
@@ -12754,7 +12754,7 @@ a.export-step-meta {
 }
 
 .fine-rule-active input:checked + .album-picker-switch-track {
-  background: var(--accent);
+  background: var(--success);
 }
 
 .fine-rule-active input:checked + .album-picker-switch-track::after {
@@ -13639,13 +13639,6 @@ a.export-step-meta {
   font-weight: 600;
 }
 
-.settings-subnav-icon {
-  flex-shrink: 0;
-  width: 16px;
-  height: 16px;
-  opacity: 0.85;
-}
-
 /* Zahl offener Einrichtungsschritte in der Unternavigation (1.11, settings-frame.tsx) */
 .settings-subnav-badge {
   margin-left: auto;
@@ -14200,9 +14193,9 @@ a.export-step-meta {
 
 .inbox-popover-head {
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-3);
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
 }
 
 .inbox-popover-title {
@@ -14212,21 +14205,56 @@ a.export-step-meta {
 }
 
 .inbox-popover-sub {
-  margin: 2px 0 0;
-  font-size: var(--text-sm);
+  font-size: var(--text-xs);
 }
 
+/* «Alle gelesen»: kleiner Akzent-Link rechts im Kopf (Design), kein Text-Button in Normalgrösse */
+.inbox-popover-readall {
+  --button-bg: transparent;
+  --button-hover-bg: var(--accent-soft);
+  width: auto;
+  min-width: 0;
+  min-height: 0;
+  margin-left: auto;
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--button-bg);
+  color: var(--accent-strong);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  box-shadow: none;
+}
+
+.inbox-popover-readall:hover {
+  --button-bg: var(--accent-soft);
+  background: var(--button-bg);
+}
+
+.inbox-popover-readall:disabled,
+.inbox-popover-readall:disabled:hover {
+  --button-bg: transparent;
+  background: var(--button-bg);
+  color: var(--muted);
+  cursor: default;
+}
+
+/* Fuss: «Alle Benachrichtigungen» als Rahmenknopf, daneben das Zahnrad zu den Einstellungen */
 .inbox-popover-foot {
   display: flex;
-  justify-content: center;
-  padding-top: var(--space-2);
+  align-items: center;
+  gap: var(--space-2);
+  padding-top: var(--space-3);
   border-top: 1px solid var(--border);
 }
 
 .inbox-popover-all {
-  color: var(--accent-strong);
-  font-size: var(--text-sm);
-  font-weight: 600;
+  flex: 1;
+}
+
+.inbox-popover-foot .button-icon {
+  width: var(--button-height);
+  min-width: var(--button-height);
 }
 
 .inbox-list {
@@ -14279,7 +14307,9 @@ a.export-step-meta {
 
 .inbox-row-main {
   display: grid;
-  gap: 2px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
   min-width: 0;
   padding: 0;
   border: 0;
@@ -14320,12 +14350,31 @@ a.export-step-meta {
   font-size: var(--text-xs);
 }
 
+.inbox-row-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+/* Sieht aus wie ein kleiner button-secondary (Design: Rahmenknopf rechts), ist aber Teil des
+   Zeilenlinks - darum eine eigene Klasse ohne button-Präfix */
 .inbox-row-action {
-  justify-self: start;
-  margin-top: var(--space-1);
-  color: var(--accent-strong);
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--panel-solid);
+  color: var(--text);
   font-size: var(--text-sm);
   font-weight: 600;
+  white-space: nowrap;
+  transition: background var(--dur-fast) var(--ease-out);
+}
+
+.inbox-row-main:hover .inbox-row-action {
+  background: var(--neutral-bg);
 }
 
 .inbox-row-side {
@@ -14360,6 +14409,11 @@ a.export-step-meta {
   }
 
   .inbox-row .inbox-row-icon {
+    display: none;
+  }
+
+  /* Smartphone wie im Design: ganze Zeile ist der Link, kein Aktionsknopf */
+  .inbox-row-action {
     display: none;
   }
 
@@ -14652,5 +14706,36 @@ del.legal-notice-change-name {
   .legal-notice-actions {
     flex-direction: column-reverse;
     margin-left: 0;
+  }
+}
+
+/* ── Touch-Ziele (Design-Sichtprüfung 1.12) ──────────────────────────────────────────────
+   Unter 640 px sind gemeinsame Bausteine mindestens --touch-target (44 px) hoch bzw. breit.
+   Die Plattform-Admin-Konsole (.admin-frame) ist bewusst ausgenommen: Desktop-Werkzeug mit
+   dichten Tabellen. :where() hält die Spezifität der Bausteinklasse, damit Bereichs-CSS mit
+   eigener Grösse weiterhin greift. check-design-rules.py (Regel «touch-ziel») prüft diesen Block. */
+@media (max-width: 640px) {
+  .filter-tabs-option:where(:not(.admin-frame *)),
+  .filter-tabs-chips .filter-tabs-option:where(:not(.admin-frame *)),
+  .button-icon:where(:not(.admin-frame *)),
+  .mobile-segment,
+  .mobile-chip,
+  .mobile-text-button,
+  .mobile-sheet-back,
+  .mobile-icon-button,
+  .wizard-copy-button,
+  .search-input input:where(:not(.admin-frame *)) {
+    min-height: var(--touch-target);
+  }
+
+  .button-icon:where(:not(.admin-frame *)),
+  .mobile-icon-button,
+  .wizard-copy-button {
+    min-width: var(--touch-target);
+  }
+
+  .mobile-text-button {
+    display: inline-flex;
+    align-items: center;
   }
 }

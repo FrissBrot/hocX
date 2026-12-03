@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import type { Route } from "next";
-import { ChangeEvent, FormEvent, useRef, useState } from "react";
+import { ChangeEvent, FormEvent, MutableRefObject, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
@@ -18,8 +18,18 @@ import { useToast } from "@/contexts/toast-context";
 import { PROFILE_IMAGE_ACCEPT, profileImageErrorMessage, profileImageProblem } from "@/lib/utils/profile-image";
 import { TenantSummary } from "@/types/api";
 
+/** Eingebettet im Einrichtungs-Assistenten: ohne eigenen «Speichern»-Knopf. Gespeichert wird über
+ *  `saveRef` («Speichern und weiter» des Schritts), Enter in einem Feld löst `onSubmitRequest` aus. */
+export type TenantGeneralEmbedding = {
+  saveRef: MutableRefObject<(() => Promise<boolean>) | null>;
+  onSubmitRequest: () => void;
+  /** false, solange der Name leer ist (Hauptaktion des Schritts gesperrt) */
+  onValidChange?: (valid: boolean) => void;
+};
+
 type Props = {
   initialTenant: TenantSummary;
+  embedded?: TenantGeneralEmbedding;
 };
 
 type TenantFormState = {
@@ -52,16 +62,20 @@ export function useTenantGeneralForm(initialTenant: TenantSummary) {
   const [saving, setSaving] = useState(false);
   const { domains } = useTenantDomains(tenantId);
 
-  async function submitTenant(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (saving) return;
+  /** Speichert die Stammdaten; true = gespeichert oder nichts zu speichern, false = abgebrochen
+   *  oder fehlgeschlagen (Meldung als Toast). */
+  async function saveTenant({ onlyIfChanged = false }: { onlyIfChanged?: boolean } = {}): Promise<boolean> {
+    if (saving) return false;
+    const dirty = tenantForm.name.trim() !== initialTenant.name || tenantForm.profileImage !== null || localeRegionChanged(initialTenant, tenantForm);
+    if (onlyIfChanged && !dirty) return true;
+    if (!tenantForm.name.trim()) return false;
     // Namensänderung hebt die Bestätigung durch hocX auf - vorher fragen statt erst im Toast (Audit 08)
     if (initialTenant.identity_verified && tenantForm.name.trim() !== initialTenant.name) {
       const ok = await confirm({
         message: t("renameRevokesVerificationConfirm"),
         confirmLabel: t("renameConfirmLabel"),
       });
-      if (!ok) return;
+      if (!ok) return false;
     }
     setSaving(true);
     try {
@@ -80,21 +94,28 @@ export function useTenantGeneralForm(initialTenant: TenantSummary) {
       router.refresh();
       // Namensänderung hebt eine Verifizierung durch hocX auf (Prüfseite) - darauf hinweisen
       showToast(updated.identity_verification_revoked ? t("saveSuccessVerificationRevoked") : t("saveSuccess"), updated.identity_verification_revoked ? "info" : "success");
+      return true;
     } catch (error) {
       const code = error instanceof ApiError && error.detail && typeof error.detail === "object" ? (error.detail as { code?: unknown }).code : null;
       if (typeof code === "string" && LOCALE_REGION_ERRORS.has(code)) {
         showToast(t(`localeRegion.errors.${code}`), "error");
-        return;
+        return false;
       }
       showToast(profileImageErrorMessage(error, tCommon) ?? (error instanceof Error ? error.message : t("saveFailed")), "error");
+      return false;
     } finally {
       setSaving(false);
     }
   }
 
+  async function submitTenant(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    await saveTenant();
+  }
+
   const primaryDomain = domains.find((d) => d.purpose === "app") ?? domains[0] ?? null;
 
-  return { tenantForm, setTenantForm, submitTenant, saving, primaryDomain };
+  return { tenantForm, setTenantForm, submitTenant, saveTenant, saving, primaryDomain };
 }
 
 /** Sprache oder Kanton gegenüber dem gespeicherten Stand geändert? */
@@ -102,18 +123,36 @@ export function localeRegionChanged(initialTenant: TenantSummary, form: { defaul
   return form.defaultLanguage !== (initialTenant.default_language ?? "") || form.regionCode !== (initialTenant.region_code ?? "");
 }
 
-export function TenantGeneralSettings({ initialTenant }: Props) {
+export function TenantGeneralSettings({ initialTenant, embedded }: Props) {
   const t = useTranslations("tenantSettings");
   const tCommon = useTranslations("common");
   const showToast = useToast();
-  const { tenantForm, setTenantForm, submitTenant, saving, primaryDomain } = useTenantGeneralForm(initialTenant);
+  const { tenantForm, setTenantForm, submitTenant, saveTenant, saving, primaryDomain } = useTenantGeneralForm(initialTenant);
   const profileImageInputRef = useRef<HTMLInputElement>(null);
   const nameChanged = tenantForm.name.trim() !== initialTenant.name;
   const dirty = nameChanged || tenantForm.profileImage !== null || localeRegionChanged(initialTenant, tenantForm);
+  const valid = Boolean(tenantForm.name.trim());
+  // Eingebettet: der Assistent ruft das aktuelle Speichern auf («Speichern und weiter»); ohne
+  // Änderung wird nichts gesendet. Nach jedem Rendern neu gesetzt, damit es den aktuellen Stand sieht.
+  useEffect(() => {
+    if (!embedded) return;
+    embedded.saveRef.current = () => saveTenant({ onlyIfChanged: true });
+  });
+  const onValidChange = embedded?.onValidChange;
+  useEffect(() => {
+    onValidChange?.(valid);
+  }, [onValidChange, valid]);
 
   return (
     <ProfileSection id="stammdaten" title={t("masterDataEyebrow")} description={t("profile.masterDataDescription")}>
-      <form className="tenant-profile-form" onSubmit={submitTenant}>
+      <form
+        className="tenant-profile-form"
+        onSubmit={(event) => {
+          if (!embedded) return void submitTenant(event);
+          event.preventDefault();
+          embedded.onSubmitRequest();
+        }}
+      >
         <div className="tenant-profile-image">
           <div className="identity-avatar tenant-avatar-preview">
             {tenantForm.profileImageUrl ? (
@@ -174,11 +213,13 @@ export function TenantGeneralSettings({ initialTenant }: Props) {
               <Link href={"/tenant-settings/domains" as Route} className="button-secondary button-ghost">{t("profile.domainHintManage")}</Link>
             </div>
           )}
-          <div className="table-actions table-actions-start">
-            <button type="submit" className="button-primary" disabled={saving || !dirty || !tenantForm.name.trim()}>
-              {tCommon("save")}
-            </button>
-          </div>
+          {embedded ? null : (
+            <div className="table-actions table-actions-start">
+              <button type="submit" className="button-primary" disabled={saving || !dirty || !valid}>
+                {tCommon("save")}
+              </button>
+            </div>
+          )}
         </div>
       </form>
     </ProfileSection>

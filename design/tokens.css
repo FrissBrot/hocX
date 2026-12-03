@@ -110,6 +110,9 @@
   /* Einheitliche Höhe aller Text-Buttons (primary, secondary, danger, ghost): nebeneinander
      immer gleich hoch. Auf dem Smartphone etwas grösser (Fingerziel), siehe unten. */
   --button-height: 40px;
+  /* Mindestgrösse eines Fingerziels auf dem Smartphone (unter 640 px): FilterTabs, Icon-Knöpfe,
+     Segmente, Chips, Textknöpfe der Mobile-Ansicht. Gilt in beiden Themes (DESIGN.md Abschnitt 9). */
+  --touch-target: 44px;
 
   /* --- Bewegung -------------------------------------------------------------------- */
   --dur-fast: 120ms;

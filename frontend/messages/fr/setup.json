@@ -154,7 +154,9 @@
       "blocked": "Accepte d'abord le contrat de sous-traitance : ce n'est qu'ensuite que des données personnelles entrent dans hocX.",
       "blockedButton": "Vers le contrat",
       "dpaRequired": "Merci d'accepter d'abord le contrat de sous-traitance.",
-      "failed": "L'enregistrement a échoué"
+      "failed": "L'enregistrement a échoué",
+      "noteLater": "Tout peut être modifié plus tard.",
+      "noteRequired": "Votre organisation exige cette étape."
     },
     "rail": {
       "label": "Étapes de la configuration",
@@ -243,7 +245,7 @@
   },
   "content": {
     "profil": {
-      "intro": "Voici comment votre organisation apparaît dans hocX, dans les invitations et sur les documents. Enregistre les modifications dans le formulaire, puis continue."
+      "intro": "Voici comment votre organisation apparaît dans hocX, dans les invitations et sur les documents."
     },
     "brand": {
       "intro": "Couleurs, police et logo s'appliquent à tous les PDF : procès-verbaux, listes et décomptes.",

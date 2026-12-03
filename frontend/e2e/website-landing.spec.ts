@@ -41,6 +41,18 @@ test("Landing Page: Daten aus dem Katalog und Bedienung per Tastatur", async ({ 
   await expect(page).toHaveURL(/#mehr$/);
   await expect(page.getByRole("heading", { level: 2, name: "Auch zwischen den Sitzungen." })).toBeInViewport();
 
+  // Sprachwahl kompakt («Globus DE», 1.12): Menüknopf, Pfeil öffnet, Escape schliesst
+  const language = page.getByRole("banner").getByRole("button", { name: "Sprache: Deutsch" });
+  await expect(language).toHaveText("DE");
+  await language.focus();
+  await page.keyboard.press("ArrowDown");
+  const languageMenu = page.getByRole("menu", { name: "Sprache" });
+  await expect(languageMenu).toBeVisible();
+  await expect(languageMenu.getByRole("menuitemradio", { name: "Deutsch" })).toHaveAttribute("aria-checked", "true");
+  await page.keyboard.press("Escape");
+  await expect(languageMenu).not.toBeVisible();
+  await expect(language).toBeFocused();
+
   // Rechtsseite mit neuem Namen
   await expect(page.locator("#sicherheit").getByRole("link", { name: "Beigezogene Dienstleister" })).toBeVisible();
 
@@ -87,6 +99,18 @@ test("Landing Page: Screenshots Light/Dark, 1440 und 390 px", async ({ page }) =
       // Auch das Dokument selbst scrollt nicht waagrecht (1.12: versteckte Screenreader-Texte der
       // Vergleichstabelle lagen ausserhalb ihres Scrollbereichs und machten die Seite 604 px breit)
       expect(await page.evaluate(() => document.documentElement.scrollWidth), `${theme} ${width}`).toBeLessThanOrEqual(width);
+      if (width === 390) {
+        // Fusslinks und Sprachwahl sind Fingerziele (mindestens 44 px hoch, --touch-target)
+        const smallTargets = await page.evaluate(() =>
+          [...document.querySelectorAll(".ws-footer-column a, .ws-language-trigger")]
+            .filter((element) => {
+              const height = element.getBoundingClientRect().height;
+              return height > 0 && height < 44;
+            })
+            .map((element) => `${element.textContent?.trim()} ${Math.round(element.getBoundingClientRect().height)}`)
+        );
+        expect(smallTargets, theme).toEqual([]);
+      }
       // Auf die Viewport-Breite zugeschnitten (body schneidet waagrecht ab, fullPage misst sonst mehr)
       const height = await page.evaluate(() => document.documentElement.scrollHeight);
       await page.screenshot({ path: `test-results/website-v3-${theme}-${width}.png`, fullPage: true, clip: { x: 0, y: 0, width, height } });

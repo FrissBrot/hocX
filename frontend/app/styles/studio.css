@@ -666,8 +666,8 @@
 }
 
 .studio-simple-switch-on {
-  --button-bg: var(--accent);
-  --button-hover-bg: var(--accent-strong);
+  --button-bg: var(--success);
+  --button-hover-bg: var(--success);
   justify-content: flex-end;
 }
 

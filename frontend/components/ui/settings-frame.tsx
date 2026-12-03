@@ -6,7 +6,6 @@ import type { ReactNode, SVGProps } from "react";
 import { useTranslations } from "next-intl";
 
 import { isNavLinkActive, SETTINGS_HREF, type SettingsGroup } from "@/components/ui/app-shell-nav";
-import { NavIcon } from "@/components/ui/nav-icons";
 import { useSetupOpenCount } from "@/lib/setup/use-setup";
 
 /** Zahnrad für den Knopf «Einstellungen» (Seitenleiste) und den Querverweis in der Kopfzeile. */
@@ -30,7 +29,8 @@ export function usesSettingsFrame(pathname: string): boolean {
 
 /**
  * Gemeinsamer Rahmen aller Einstellungsseiten (Design «hocX Einstellungen»): links die
- * Unternavigation (Übersicht + Gruppen), rechts der unveränderte Inhalt der Seite. Kopf-Breadcrumb
+ * Unternavigation (Übersicht + Gruppen, nur Text ohne Symbole wie im Design - Symbole waren
+ * mehrfach gleich und damit irreführend), rechts der unveränderte Inhalt der Seite. Kopf-Breadcrumb
  * und Chip «← Zurück zu <Bereich>» kommen aus der Kopfzeile der App-Shell. Nur Desktop - auf dem
  * Handy führt «Mehr › Einstellungen» zur Übersicht.
  *
@@ -52,7 +52,6 @@ export function SettingsFrame({ groups, pathname, enabled = true, children }: { 
             className={pathname === SETTINGS_HREF ? "settings-subnav-link settings-subnav-link-active" : "settings-subnav-link"}
             aria-current={pathname === SETTINGS_HREF ? "page" : undefined}
           >
-            <NavIcon name="dashboard" className="settings-subnav-icon" />
             <span>{tSettings("overview")}</span>
           </Link>
           {groups.map((group) => (
@@ -67,7 +66,6 @@ export function SettingsFrame({ groups, pathname, enabled = true, children }: { 
                     className={active ? "settings-subnav-link settings-subnav-link-active" : "settings-subnav-link"}
                     aria-current={active ? "page" : undefined}
                   >
-                    <NavIcon name={link.icon} className="settings-subnav-icon" />
                     <span>{t(link.labelKey)}</span>
                     {link.badge === "setupOpen" && setupOpen ? (
                       <span className="settings-subnav-badge" aria-label={t("setupOpenBadge", { count: setupOpen })}>

@@ -293,6 +293,8 @@
 
 .signin-input {
   min-height: 48px;
+  /* Felder weiss wie im Design «Anmeldung» (Eingabefelder = --panel-solid, DESIGN.md Abschnitt 2) */
+  background-color: var(--panel-solid);
 }
 
 .signin-input[aria-invalid="true"] {

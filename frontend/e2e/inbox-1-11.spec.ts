@@ -65,6 +65,9 @@ test.describe("Benachrichtigungen in der App", () => {
     await expect(bell).toBeFocused();
 
     await page.keyboard.press("Enter");
+    // Fuss wie im Design (1.12): «Alle Benachrichtigungen» als Rahmenknopf, Zahnrad zu den Einstellungen
+    await expect(dialog.getByRole("link", { name: /^(Alle Benachrichtigungen|All notifications)$/ })).toHaveAttribute("href", "/notifications");
+    await expect(dialog.getByRole("link", { name: /^(Einstellungen für Benachrichtigungen|Notification settings)$/ })).toHaveAttribute("href", "/profile/notifications");
     const entry = dialog.getByRole("link", { name: new RegExp(`(Neue Pendenz|New task): ${task}`) });
     await expect(entry).toBeVisible();
     await entry.focus();
@@ -93,6 +96,16 @@ test.describe("Benachrichtigungen in der App", () => {
     await expect(page.getByRole("heading", { level: 1, name: TITLE })).toBeVisible();
     await expect(page.getByRole("tab", { name: UNREAD_TAB })).toHaveAttribute("aria-selected", "true");
     await expect(page.locator(".inbox-row", { hasText: task })).toHaveCount(0);
+
+    // Alle Einträge: Zeilenaktion als Rahmenknopf rechts, Teil des Zeilenlinks (ein Tab-Halt)
+    await page.goto("/notifications");
+    const row = page.locator(".inbox-row", { hasText: task });
+    await expect(row).toHaveCount(1);
+    const rowLink = row.locator("a.inbox-row-main");
+    await expect(rowLink.locator(".inbox-row-action")).toBeVisible();
+    await rowLink.focus();
+    await page.keyboard.press("Tab");
+    await expect(row.locator(".inbox-row-toggle")).toBeFocused();
     await context.close();
   });
 });
