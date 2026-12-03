@@ -5,7 +5,7 @@ Bis 1.12 wurden Foto und Live-Clip nur über den Dateinamen gepaart; ein gleichn
 werden. ``live_pair_check`` ist die Warteschlange der einmaligen Nachprüfung im media-worker
 (services/live_pair_check.py): je bestehendem Foto mit Clip eine Zeile, beim Update angelegt. Der
 media-worker prüft Seitenverhältnis, Dauer und Bildähnlichkeit, löst nur bei klarem Verdacht den Clip
-und meldet je Mandant nur Zähler (audit_log ``gallery.live_pair_check``). Ist ein Mandant fertig,
+(als eigenes Video in den Papierkorb) und meldet je Mandant nur Zähler (audit_log ``gallery.live_pair_check``). Ist ein Mandant fertig,
 werden seine Zeilen gelöscht - eine leere Tabelle heisst «erledigt». Neue Uploads kommen nicht hinein
 (sie werden seit 1.12 über die Apple-Kennung gepaart).
 

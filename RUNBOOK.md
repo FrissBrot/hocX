@@ -2794,9 +2794,11 @@ Aufträgen ab (ffprobe und ein Standbild in der Sandbox, ca. 0.3-1 s je Paar, al
 Live Photos in 1-3 h). Merkmale und Schwellen stehen in `services/live_pair_check.py`
 (Seitenverhältnis > Faktor 1.2, Dauer > 4.5 s, pHash-Abstand Mittelbild↔Foto ≥ 26); gehandelt wird
 nur bei mindestens zwei Merkmalen: Clip vom Foto lösen und - da ein Live-Clip nie ein eigener
-Galerie-Eintrag ist - über den normalen Löschweg löschen (Foto bleibt). Je Mandant entsteht nach
-Abschluss ein Audit-Eintrag `gallery.live_pair_check` nur mit Zählern (`checked`, `ok`, `deleted`,
-`detached`, `skipped`, `gone`); danach sind seine Zeilen weg. Fortschritt:
+Galerie-Eintrag ist - als eigenes Galerie-Video in den Papierkorb der Organisation legen (Foto
+bleibt). Ein Fehlalarm lässt sich dort wiederherstellen (ergibt ein normales Video, wird nicht wieder
+angehängt); sonst löscht der Papierkorb ihn nach der üblichen Frist endgültig. Je Mandant entsteht
+nach Abschluss ein Audit-Eintrag `gallery.live_pair_check` nur mit Zählern (`checked`, `ok`,
+`trashed`, `detached`, `skipped`, `gone`); danach sind seine Zeilen weg. Fortschritt:
 `SELECT state, count(*) FROM live_pair_check GROUP BY 1` (leer = erledigt), `/admin/jobs` →
 `live_pair_check` (meldet je Prüfung und danach täglich). Kein Eingriff nötig. Betroffene Nutzer
 laden das Live Photo (Foto und `.MOV`) einfach erneut hoch: das Foto wird als vorhanden erkannt und

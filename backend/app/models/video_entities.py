@@ -138,7 +138,7 @@ LIVE_PAIR_CHECK_STATES = ("pending", "processing", "done")
 class LivePairCheck(Base):
     """Einmalige Nachprüfung eines bestehenden Live-Photo-Paars (Migration 0670, 1.12): Warteschlange
     des media-workers (services/live_pair_check.py). ``verdict`` nach der Prüfung: ok, detached
-    (Clip gelöst, bleibt als eigener Galerie-Eintrag), deleted (Clip gelöst und gelöscht), skipped,
+    (Clip gelöst, bleibt als eigener Galerie-Eintrag), trashed (Clip gelöst, als Galerie-Video im Papierkorb), skipped,
     gone. Ist ein Mandant fertig, werden seine Zeilen nach dem Zähler-Eintrag im Audit gelöscht."""
 
     __tablename__ = "live_pair_check"

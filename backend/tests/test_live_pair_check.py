@@ -15,7 +15,7 @@ from app.core.config import settings
 from app.models import GalleryImage, StoredFile
 from app.models.video_entities import LivePairCheck
 from app.schemas.files import UploadPrecheckFile, UploadPrecheckRequest
-from app.services import file_service as file_service_module, live_pair_check, upload_precheck_service
+from app.services import file_service as file_service_module, file_trash_service, live_pair_check, upload_precheck_service
 from app.services.file_service import FileService
 from app.models.entities import GalleryUploadJob
 from tests.factories import make_app_user, make_current_user, make_tenant
@@ -127,19 +127,29 @@ def test_job_keeps_real_pairs_and_removes_foreign_clips_per_tenant(db, tmp_path)
     db.execute(text("UPDATE live_pair_check SET state = 'pending', verdict = NULL"))
     db.commit()
 
-    assert sorted(_drain(db)) == ["deleted", "deleted", "ok"]
+    assert sorted(_drain(db)) == ["ok", "trashed", "trashed"]
     db.expire_all()
     assert db.get(GalleryImage, good.id).live_video_stored_file_id is not None
     assert db.get(GalleryImage, bad.id).live_video_stored_file_id is None
     assert db.get(GalleryImage, other_bad.id).live_video_stored_file_id is None
-    # Reiner Fremd-Clip (kein eigener Galerie-Eintrag) ist über den Löschweg weg, das Foto bleibt
-    assert db.execute(select(StoredFile).where(StoredFile.id == bad_clip_id).execution_options(include_trashed=True)).scalar_one_or_none() is None
+    # Reiner Fremd-Clip (kein eigener Galerie-Eintrag): eigenes Galerie-Video im Papierkorb, das Foto bleibt
+    trashed_clip = db.execute(select(StoredFile).where(StoredFile.id == bad_clip_id).execution_options(include_trashed=True)).scalar_one()
+    assert trashed_clip.deleted_at is not None and trashed_clip.mime_type == "video/mp4"
+    assert db.scalar(select(GalleryImage.id).where(GalleryImage.stored_file_id == bad_clip_id)) is not None
     assert db.get(StoredFile, bad.stored_file_id) is not None
+    # Fehlalarm? «Wiederherstellen» ergibt ein normales Video, nicht wieder angehängt
+    writer = make_current_user(tenant.id, role="writer")
+    assert trashed_clip.public_id in [entry.stored_file.public_id for entry in file_trash_service.list_trash(db, writer)]
+    restored, _errors = file_trash_service.restore(db, writer, [trashed_clip.public_id])
+    assert restored == [trashed_clip.public_id]
+    db.expire_all()
+    assert db.get(StoredFile, bad_clip_id).deleted_at is None
+    assert db.get(GalleryImage, bad.id).live_video_stored_file_id is None
 
     finished = live_pair_check.report_finished(db)
-    assert finished == {tenant.id: {"ok": 1, "deleted": 1}, other.id: {"deleted": 1}}
-    assert _audit_details(db, tenant.id) == [{"checked": 2, "ok": 1, "deleted": 1}]
-    assert _audit_details(db, other.id) == [{"checked": 1, "deleted": 1}]
+    assert finished == {tenant.id: {"ok": 1, "trashed": 1}, other.id: {"trashed": 1}}
+    assert _audit_details(db, tenant.id) == [{"checked": 2, "ok": 1, "trashed": 1}]
+    assert _audit_details(db, other.id) == [{"checked": 1, "trashed": 1}]
     # Erledigt: Warteschlange leer, ein zweiter Lauf tut nichts
     assert db.scalar(select(LivePairCheck.id).limit(1)) is None
     assert _drain(db) == [] and live_pair_check.report_finished(db) == {}

@@ -14,7 +14,9 @@ Installationen aktualisieren können.
   dem Update jedes vorhandene Foto mit Live-Video im Hintergrund (nach allen anderen Aufträgen, etwa
   0.3-1 s je Live Photo). Weist ein Clip mindestens zwei klare Merkmale eines fremden Videos auf
   (anderes Seitenverhältnis als das Foto, länger als 4.5 s, Bildinhalt passt nicht), wird er vom
-  Foto gelöst und gelöscht; das Foto bleibt. Protokolliert werden nur Zähler je Organisation
+  Foto gelöst und als eigenes Video in den Papierkorb der Organisation gelegt (Fehlalarm:
+  wiederherstellen ergibt ein normales Video; sonst nach der üblichen Frist endgültig gelöscht).
+  Das Foto bleibt. Protokolliert werden nur Zähler je Organisation
   (Audit `gallery.live_pair_check`), Fortschritt unter /admin/jobs › «Live-Photo-Paare nachprüfen».
   Wer ein Live Photo wieder mit Video haben will, lädt Foto und `.MOV` erneut hoch (RUNBOOK
   Abschnitt 30).

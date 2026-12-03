@@ -19,8 +19,9 @@ deshalb prüft dieser Job jedes beim Update vorhandene Paar einmal mit belegbare
 
 Gehandelt wird nur bei klarem Verdacht: mindestens zwei Merkmale (``MIN_FINDINGS``). Dann wird der
 Clip vom Foto gelöst. Hat er einen eigenen Galerie-Eintrag, bleibt er als Video stehen; sonst (der
-Normalfall: ein Live-Clip ist nie ein eigener Eintrag) wird er über den normalen Löschweg
-(FileEraser) gelöscht - Speicher frei, das Foto bleibt unverändert. Wer das Paar richtig haben will,
+Normalfall: ein Live-Clip ist nie ein eigener Eintrag) wird er ein eigenes Galerie-Video im
+Papierkorb der Organisation - ein Fehlalarm lässt sich wiederherstellen (normales Video), sonst
+löscht der Papierkorb ihn nach der üblichen Frist. Das Foto bleibt unverändert. Wer das Paar richtig haben will,
 lädt es neu hoch: seit 1.12 hängt der Upload den Clip an das vorhandene Foto (file_service).
 
 ffprobe/ffmpeg laufen wie alle Clip-Arbeiten nur in der Sandbox des media-workers. Protokolliert
@@ -178,7 +179,7 @@ def _phash_distance(photo: StoredFile, frame: Image.Image | None) -> int | None:
 
 
 def process(db: Session, row_id: int, owner: str, *, dry_run: bool = False) -> str:
-    """Ein Paar prüfen. Ausgang: ok | detached | deleted | suspicious (dry_run) | skipped | gone |
+    """Ein Paar prüfen. Ausgang: ok | detached | trashed | suspicious (dry_run) | skipped | gone |
     postponed | retry (Speicher nicht erreichbar)."""
     row = db.get(LivePairCheck, row_id)
     if row is None or row.lease_owner != owner:
@@ -221,17 +222,13 @@ def process(db: Session, row_id: int, owner: str, *, dry_run: bool = False) -> s
         return _finish(db, row, "ok")
     if dry_run:
         return _finish(db, row, "suspicious")
-    from app.services.file_eraser import FileEraser
-
-    eraser = FileEraser()
-    verdict = _finish(db, row, _detach(db, eraser, image.id, clip_id))
-    eraser.after_commit(db)
+    verdict = _finish(db, row, _detach(db, image.id, clip_id, duration_ms))
     _logger.info("Live-Paar %s (Mandant %s): %s, Merkmale %s", image.id, row.tenant_id, verdict, findings)
     return verdict
 
 
-def _detach(db: Session, eraser, gallery_image_id: int, clip_id: int) -> str:
-    """Clip vom Foto lösen; ohne eigenen Galerie-Eintrag über den normalen Löschweg löschen."""
+def _detach(db: Session, gallery_image_id: int, clip_id: int, duration_ms: int | None) -> str:
+    """Clip vom Foto lösen; ohne eigenen Galerie-Eintrag als Galerie-Video in den Papierkorb."""
     image = db.execute(select(GalleryImage).where(GalleryImage.id == gallery_image_id).with_for_update()).scalar_one_or_none()
     if image is None or image.live_video_stored_file_id != clip_id:
         return "gone"
@@ -239,9 +236,28 @@ def _detach(db: Session, eraser, gallery_image_id: int, clip_id: int) -> str:
     db.flush()
     if db.scalar(select(GalleryImage.id).where(GalleryImage.stored_file_id == clip_id)) is not None:
         return "detached"
-    eraser.erase_if_unreferenced(db, [clip_id])
+    # Reiner Clip (Normalfall): als eigenes Galerie-Video anlegen und in den Papierkorb legen -
+    # ein Fehlalarm lässt sich so wiederherstellen (ergibt ein normales Video), sonst löscht der
+    # Papierkorb ihn nach der üblichen Frist endgültig (Entscheid 1.12).
+    from app.models import Tenant
+    from app.models.video_entities import VideoAsset
+
+    clip = db.execute(select(StoredFile).where(StoredFile.id == clip_id).execution_options(include_trashed=True)).scalar_one_or_none()
+    if clip is None:
+        return "gone"
+    if db.scalar(select(GalleryImage.id).where(GalleryImage.live_video_stored_file_id == clip_id)) is not None:
+        return "detached"  # hängt (gleicher Inhalt) noch an einem anderen Foto - nicht anfassen
+    tenant = db.get(Tenant, image.tenant_id)
+    db.add(GalleryImage(tenant_id=image.tenant_id, stored_file_id=clip_id, created_by=None))
+    if db.scalar(select(VideoAsset.id).where(VideoAsset.stored_file_id == clip_id)) is None:
+        db.add(VideoAsset(
+            tenant_id=image.tenant_id, stored_file_id=clip_id, duration_ms=duration_ms, rotation=0,
+            copies_allowed=bool(tenant.video_playback_copies) if tenant is not None else True, meta_regions={},
+        ))
+    if clip.deleted_at is None:
+        clip.deleted_at, clip.deleted_by = _now(), None
     db.flush()
-    return "deleted"
+    return "trashed"
 
 
 def report_finished(db: Session) -> dict[int, dict[str, int]]:

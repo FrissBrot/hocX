@@ -149,7 +149,7 @@ def _run_live_pair_check(owner: str) -> bool:
             result = live_pair_check.process(db, row_id, owner)
         with system_session("worker:media") as db:
             finished = live_pair_check.report_finished(db)
-        if result in ("detached", "deleted") or finished:
+        if result in ("detached", "trashed") or finished:
             _logger.info("Live-Paar-Prüfung %s: %s; fertige Mandanten: %s", row_id, result, finished)
         record_job_run(live_pair_check.JOB_NAME, status="success", started_at=started_at, finished_at=datetime.now(UTC), keep_history=False)
     except Exception as exc:
