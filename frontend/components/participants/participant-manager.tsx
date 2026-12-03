@@ -29,6 +29,7 @@ import { avatarTone, participantInitials } from "@/lib/utils/avatar";
 import { ParticipantImportDialog, type ParticipantImportResult } from "@/components/participants/participant-import-dialog";
 import { apiErrorMessage } from "@/lib/api/error-message";
 import { defaultRoleIds } from "@/components/users/user-form-shared";
+import { useHitobitoSourceName } from "@/lib/integrations/hitobito-source";
 
 // Alle Personen auf einmal laden (wie die Auswahllisten, Obergrenze der Route 2000): Suche, Tabs
 // und Zähler arbeiten sonst nur über die ersten Seiten (Bereichs-Audit 05). Darüber lädt
@@ -123,6 +124,7 @@ function emptyNewMember(roles: RoleRead[]): NewMemberForm {
 
 export function ParticipantManager({ initialParticipants, templates, tenantId, roles, tariffs, permissions, initialTariffFilter = null }: ParticipantManagerProps) {
   const t = useTranslations("participants");
+  const sourceName = useHitobitoSourceName();
   const tNav = useTranslations("nav");
   const tSecurity = useTranslations("security");
   const tCommon = useTranslations("common");
@@ -555,7 +557,7 @@ export function ParticipantManager({ initialParticipants, templates, tenantId, r
                   {membership.label}
                 </span>
                 {participant.is_active ? null : <> <Badge variant="neutral">{t("statusInactive")}</Badge></>}
-                {participant.external_source ? <> <Badge variant="info">{t(`externalSource.${participant.external_source}`)}</Badge></> : null}
+                {participant.external_source ? <> <Badge variant="info">{t(`externalSource.${participant.external_source}`, { source: sourceName(participant.external_source, participant.external_source_name) })}</Badge></> : null}
               </td>
               <td>
                 {/* Ausgetretene können sich nicht mehr anmelden (Backend: AppUser.has_left): nur «Login gesperrt»,

@@ -1,6 +1,7 @@
-"""Einrichtung 1.11 (E1): Vereinssprache und Kanton - PATCH /tenants/{id}, Prüfung gegen die
-Locale-Konfiguration und die OpenHolidays-Regionen, Rückfälle (neue Personen, Mails, Dokumente)
-und der Feiertags-Vorschlag."""
+"""Einrichtung 1.11 (E1): Sprache der Organisation - PATCH /tenants/{id}, Prüfung gegen die
+Locale-Konfiguration, Rückfälle (neue Personen, Mails, Dokumente). Der Kanton der Organisation
+ist seit 1.12 entfernt (Migration 0620): ein alter Client, der ihn noch schickt, ändert nichts, und
+der Feiertags-Vorschlag kommt nur noch aus den Fotostandorten."""
 from __future__ import annotations
 
 import asyncio
@@ -12,7 +13,6 @@ from sqlalchemy import select, text
 
 from app.api.routes import holiday_sources as holiday_routes
 from app.api.routes import tenants as tenant_routes
-from app.core.config import settings
 from app.core.locale_config_generated import DEFAULT_LOCALE, SUPPORTED_LOCALES
 from app.models import Participant, Tenant
 from app.schemas.participant import ParticipantCreate
@@ -38,42 +38,43 @@ def _code(error) -> str | None:
     return detail.get("code") if isinstance(detail, dict) else None
 
 
-def test_patch_sets_language_and_region_and_audits(db, fake):  # noqa: F811
+def test_patch_sets_language_and_audits(db):
     tenant = make_tenant(db)
     admin = _admin(db, tenant)
-    result = _patch(db, tenant, admin, default_language=OTHER, region_code="ch-zh")
-    assert result.default_language == OTHER and result.region_code == "CH-ZH"
+    result = _patch(db, tenant, admin, default_language=OTHER)
+    assert result.default_language == OTHER
+    assert "region_code" not in result.model_dump()
     details = db.scalar(text("SELECT details_json FROM audit_log WHERE tenant_id = :t AND action = 'tenant.locale_region_changed'"), {"t": tenant.id})
-    assert details["after"] == {"default_language": OTHER, "region_code": "CH-ZH"}
+    assert details["after"] == {"default_language": OTHER}
     # Nicht mitgeschickt = unverändert, leer = zurücksetzen
-    assert _patch(db, tenant, admin).region_code == "CH-ZH"
-    cleared = _patch(db, tenant, admin, default_language="", region_code="")
-    assert cleared.default_language is None and cleared.region_code is None
+    assert _patch(db, tenant, admin).default_language == OTHER
+    assert _patch(db, tenant, admin, default_language="").default_language is None
 
 
-@pytest.mark.parametrize("fields,code", [
-    ({"default_language": "xx"}, "unsupported_language"),
-    ({"region_code": "CH"}, "invalid_region"),
-    ({"region_code": "CH-XX"}, "invalid_region"),
-    ({"region_code": "CH-ZH; DROP"}, "invalid_region"),
-])
-def test_patch_rejects_unknown_values(db, fake, fields, code):  # noqa: F811
+def test_patch_rejects_unknown_language(db):
     tenant = make_tenant(db)
     admin = _admin(db, tenant)
     with pytest.raises(HTTPException) as error:
-        _patch(db, tenant, admin, **fields)
-    assert error.value.status_code == 422 and _code(error) == code
+        _patch(db, tenant, admin, default_language="xx")
+    assert error.value.status_code == 422 and _code(error) == "unsupported_language"
     db.refresh(tenant)
-    assert tenant.default_language is None and tenant.region_code is None
+    assert tenant.default_language is None
 
 
-def test_region_falls_back_to_format_check_without_the_api(db, monkeypatch):
-    monkeypatch.setattr(settings, "openholidays_enabled", False)
-    tenant = make_tenant(db)
-    admin = _admin(db, tenant)
-    assert _patch(db, tenant, admin, region_code="CH-BE").region_code == "CH-BE"
-    with pytest.raises(HTTPException):
-        _patch(db, tenant, admin, region_code="Bern")
+def test_region_column_is_gone(db):
+    """Migration 0620: tenant.region_code existiert nicht mehr (Modell und Datenbank)."""
+    assert not hasattr(Tenant, "region_code")
+    columns = set(db.scalars(text("SELECT column_name FROM information_schema.columns WHERE table_name = 'tenant'")).all())
+    assert "region_code" not in columns and "default_language" in columns
+
+
+def test_old_export_with_region_is_imported_without_error():
+    """Mandantenexport/Klon: ein altes Archiv mit region_code wird ohne Fehler gelesen (Feld ignoriert)."""
+    from app.services.tenant_transfer_common import build_row
+
+    row = build_row(Tenant, {"name": "Alt", "region_code": "CH-BE", "default_language": "de"})
+    assert row.name == "Alt" and row.default_language == "de"
+    assert not hasattr(row, "region_code")
 
 
 def test_patch_needs_settings_manage_and_own_tenant(db, fake):  # noqa: F811
@@ -127,14 +128,13 @@ def test_document_language_falls_back_to_club_language(db):
     assert tenant_locale.tenant_document_language(tenant) == DEFAULT_LOCALE
 
 
-def test_holiday_suggestion_prefers_the_club_region(db, fake):  # noqa: F811
+def test_holiday_suggestion_no_longer_uses_a_club_region(db, fake):  # noqa: F811
+    """Ohne Fotostandorte schlägt hocX die Schweiz ohne Region vor: die Region wählt die Person."""
     tenant = make_tenant(db)
-    tenant.region_code = "CH-ZH"
-    db.flush()
     settings_admin = make_current_user(tenant.id, user_id=make_app_user(db, f"{uuid.uuid4().hex[:8]}@example.com", tenant_id=tenant.id).id,
                                        permissions=frozenset({"settings.manage"}))
     options = holiday_routes.holiday_options(country=None, db=db, user=settings_admin)
-    assert options.suggested_country == "CH" and options.suggested_regions == ["CH-ZH"]
+    assert options.suggested_country == "CH" and options.suggested_regions == []
     reader = _admin(db, tenant, "reader")
     with pytest.raises(HTTPException) as error:
         holiday_routes.holiday_options(country=None, db=db, user=reader)

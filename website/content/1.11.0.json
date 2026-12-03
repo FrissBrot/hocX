@@ -1,10 +1,10 @@
 {
   "version": "1.11.0",
   "title": {
-    "de": "Einrichtung Schritt für Schritt, Benachrichtigungen in hocX und Mitglieder aus hitobito",
-    "en": "Step-by-step setup, notifications in hocX and members from hitobito",
-    "fr": "Configuration pas à pas, notifications dans hocX et membres depuis hitobito",
-    "it": "Configurazione passo dopo passo, notifiche in hocX e membri da hitobito"
+    "de": "Einrichtung Schritt für Schritt, Benachrichtigungen in hocX und Mitglieder aus MiData, jubla.db und cevi.db",
+    "en": "Step-by-step setup, notifications in hocX and members from MiData, jubla.db and cevi.db",
+    "fr": "Configuration pas à pas, notifications dans hocX et membres depuis MiData, jubla.db et cevi.db",
+    "it": "Configurazione passo dopo passo, notifiche in hocX e membri da MiData, jubla.db e cevi.db"
   },
   "items": [
     {

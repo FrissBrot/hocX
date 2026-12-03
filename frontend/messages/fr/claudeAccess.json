@@ -401,6 +401,12 @@
       "announce": "Claude verrait : {counts}",
       "nothing": "rien",
       "counting": "comptage …"
+    },
+    "saveError": {
+      "stepUp": "Non enregistré – veuillez confirmer avec votre passkey ou un code. Cette modification donne à Claude accès à plus de données qu’avant.",
+      "failed": "Non enregistré : {message}",
+      "retryStepUp": "Confirmer et enregistrer",
+      "retry": "Enregistrer à nouveau"
     }
   },
   "preview": {
@@ -557,7 +563,7 @@
     "eyebrow": "Assistant IA",
     "intro": "Les membres peuvent permettre à leur Claude personnel de lire des données choisies de votre organisation. Vous décidez si et dans quelle mesure.",
     "loadFailed": "Les paramètres n'ont pas pu être chargés.",
-    "featureMissing": "L'accès Claude n'est pas inclus dans l'abonnement. Sous « Abonnement et utilisation », vous voyez quels plans l'incluent.",
+    "featureMissing": "L'accès Claude n'est pas inclus dans l'abonnement.",
     "platformDisabled": "L'accès Claude est actuellement désactivé pour toutes les organisations. Vos paramètres sont conservés.",
     "access": {
       "connectorUrl": "Adresse du connecteur pour les membres",

@@ -36,7 +36,7 @@ from app.models.import_entities import ImportItem, ImportJob
 from app.services.audit_service import AuditService
 from app.services.cloud_import import connections, jobs, oauth, paths, providers, remote
 from app.services.cloud_import import report as import_report
-from app.services.cloud_import.http import ProviderError, ProviderThrottled
+from app.services.cloud_import.http import UPSTREAM_FAILED_STATUS, ProviderError, ProviderThrottled
 from app.services.cloud_import.jobs import ImportFailure
 from app.services.cloud_import.providers.base import ReauthRequired
 from app.services.file_service import FileService
@@ -950,8 +950,8 @@ def _webdav_failure(exc: Exception) -> HTTPException:
     if code in ("not_found", "access_denied"):
         return _http(ImportFailure(400, "webdav_not_found"))
     if code == "network":
-        return _http(ImportFailure(502, "webdav_unreachable"))
-    return _http(ImportFailure(502, "webdav_bad_response"))
+        return _http(ImportFailure(UPSTREAM_FAILED_STATUS, "webdav_unreachable"))
+    return _http(ImportFailure(UPSTREAM_FAILED_STATUS, "webdav_bad_response"))
 
 
 @router.post("/cloud-import/jobs/{job_id}/webdav/connect", response_model=ImportJobRead)
@@ -1080,7 +1080,7 @@ def _provider_failure(exc: Exception) -> HTTPException:
     if isinstance(exc, ProviderThrottled):
         return _http(ImportFailure(429, "provider_throttled", {"seconds": exc.retry_after}))
     code = getattr(exc, "code", "provider_error")
-    status_code = 404 if code == "not_found" else 403 if code == "access_denied" else 502
+    status_code = 404 if code == "not_found" else 403 if code == "access_denied" else UPSTREAM_FAILED_STATUS
     return _http(ImportFailure(status_code, f"provider_{code}"))
 
 

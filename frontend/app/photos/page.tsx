@@ -25,6 +25,7 @@ export default async function PhotosPage() {
             <PhotosView
               canManage={can(session, "photos.manage")}
               canOpenTrash={can(session, "photos.manage") || can(session, "files.manage")}
+              canImport={can(session, "files.import")}
               canShare={can(session, "sharing.public") && featureAccess(session, "photo_sharing") === "full"}
               canManageSettings={can(session, "settings.manage")}
               canShareWithTenants={can(session, "photos.manage") && featureAccess(session, "photo_sharing") === "full"}

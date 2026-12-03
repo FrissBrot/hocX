@@ -994,6 +994,22 @@ def _check_video_queue(db: Session, now: datetime) -> HealthCheckRead:
     return HealthCheckRead(key="video_queue", status=status, params={"queued": queued, "oldestMinutes": oldest_minutes, "failed": failed})
 
 
+def _check_photo_display_cache() -> HealthCheckRead:
+    """Ansichtsstufe der Galerie (1.12): Belegung des lokalen Caches. Liegt er deutlich über der
+    Obergrenze, räumt der Job photo_display_cache_cleanup nicht auf (Job/Volume prüfen)."""
+    from app.services import photo_display_cache
+
+    usage = photo_display_cache.cache_usage()
+    limit = photo_display_cache.max_bytes()
+    status: HealthStatus = "warning" if usage.bytes > limit * 1.2 else "ok"
+    mb = 1024 * 1024
+    return HealthCheckRead(
+        key="photo_display_cache",
+        status=status,
+        params={"usedMb": round(usage.bytes / mb), "maxMb": round(limit / mb), "files": usage.files},
+    )
+
+
 # Claude-Zugriff (1.8): Erreichbarkeit des Connectors und Alarmsignale (Plan 8, «Massenabzug»)
 CLAUDE_DENIED_WARNING_PER_HOUR = 50
 CLAUDE_ERRORS_WARNING_PER_HOUR = 10
@@ -1350,6 +1366,7 @@ def collect_checks(db: Session, now: datetime) -> list[HealthCheckRead]:
     checks += _run_check("document_queue", lambda: _check_document_queue(db, now), failure_status="unknown", db=db)
     checks += _run_check("render_queue", lambda: _check_render_queue(db, now), failure_status="unknown", db=db)
     checks += _run_check("video_queue", lambda: _check_video_queue(db, now), failure_status="unknown", db=db)
+    checks += _run_check("photo_display_cache", lambda: _cached_slow_check("photo_display_cache", _check_photo_display_cache), failure_status="unknown", db=db)
     checks += _run_check("cloud_import", lambda: _check_cloud_import(db, now), failure_status="unknown", db=db)
     checks += _run_check("runtime", lambda: _check_runtime(db, now), failure_status="unknown", db=db)
     checks += _run_check("collaboration", lambda: _check_collaboration(db, now), failure_status="unknown", db=db)

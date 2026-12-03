@@ -1,6 +1,10 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn() }),
+}));
+
 import { PhotosNoResults, PhotosPageHeader, PhotosToolbar } from "./photos-header";
 
 // Tausendertrennung wie in der App (de-CH), je nach ICU-Version ' oder ’
@@ -36,22 +40,27 @@ function renderToolbar(overrides: Partial<Parameters<typeof PhotosToolbar>[0]> =
 }
 
 describe("PhotosPageHeader", () => {
-  it("zeigt Titel, Zähler mit Schweizer Tausendertrennung, Papierkorb und Hochladen", () => {
+  it("zeigt Titel, Zähler, Verlauf, Papierkorb und «Fotos hinzufügen» in dieser Reihenfolge (Design 53288f050355)", () => {
     const onUpload = vi.fn();
-    const onOpenTrash = vi.fn();
-    render(<PhotosPageHeader total={1553} onUpload={onUpload} onOpenTrash={onOpenTrash} />);
+    render(<PhotosPageHeader total={1553} onUpload={onUpload} trashHref="/photos/trash" historyHref="/photos/uploads" />);
 
     expect(screen.getByRole("heading", { name: "Fotos" })).toBeInTheDocument();
     expect(screen.getByLabelText(/^1\D?553 Fotos$/)).toHaveTextContent(N1553);
-    fireEvent.click(screen.getByRole("button", { name: "Bilder hochladen" }));
-    fireEvent.click(screen.getByRole("button", { name: "Papierkorb" }));
+    expect(screen.getByRole("link", { name: "Verlauf" })).toHaveAttribute("href", "/photos/uploads");
+    expect(screen.getByRole("link", { name: "Papierkorb" })).toHaveAttribute("href", "/photos/trash");
+    expect(screen.queryByRole("link", { name: "Aktivitäten" })).not.toBeInTheDocument();
+    const actions = screen.getAllByRole("link").concat(screen.getAllByRole("button"));
+    expect(actions.map((element) => element.textContent?.trim() || element.getAttribute("aria-label"))).toEqual([
+      "Verlauf", "Papierkorb", "Fotos hinzufügen", "Weitere Wege zum Hinzufügen",
+    ]);
+    fireEvent.click(screen.getByRole("button", { name: "Fotos hinzufügen" }));
     expect(onUpload).toHaveBeenCalled();
-    expect(onOpenTrash).toHaveBeenCalled();
   });
 
-  it("ohne Recht kein Papierkorb, ohne Zahl kein Zähler", () => {
+  it("ohne Recht kein Papierkorb und kein Verlauf, ohne Zahl kein Zähler", () => {
     render(<PhotosPageHeader total={null} onUpload={vi.fn()} />);
-    expect(screen.queryByRole("button", { name: "Papierkorb" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Papierkorb" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Verlauf" })).not.toBeInTheDocument();
     expect(screen.queryByText(N1553)).not.toBeInTheDocument();
   });
 });

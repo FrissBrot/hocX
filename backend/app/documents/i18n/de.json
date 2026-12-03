@@ -151,6 +151,9 @@
     "sessions": "Termine",
     "sessionsWithParticipants": "Mit Teilnehmenden",
     "signature": "Unterschrift",
+    "spezialCount1": "Spezial Zahl 1",
+    "spezialCount2": "Spezial Zahl 2",
+    "spezialCount3": "Spezial Zahl 3",
     "status": "Status",
     "tags": "Tags",
     "task": "Aufgabe",
@@ -278,7 +281,7 @@
       "claude_connections": "Claude-Verbindungen",
       "dpa_acceptances": "Auftragsbearbeitungsvertrag",
       "events": "Termine",
-      "external_links": "Externe Quellen (hitobito)",
+      "external_links": "Externe Quellen (MiData, jubla.db, cevi.db)",
       "files": "Hochgeladene Dateien",
       "fines": "Bussen",
       "import_items": "Datei-Importe",
@@ -556,6 +559,18 @@
     "footer": "Diese Nachricht kommt von {tenant} über hocX.",
     "greeting": "Hallo {name}",
     "greetingNeutral": "Hallo",
+    "incidentClosed": {
+      "action": "Vorfall öffnen",
+      "by": "von {actor}",
+      "hint": "Status und Notizen lassen sich ohne erneuten Passkey ändern. Warst du nicht informiert oder kommt dir das seltsam vor? Prüfe den Vorfall und das Audit-Log und öffne ihn bei Bedarf wieder.",
+      "intro": "{actor} hat den Vorfall {incident} am {at} auf «{status}» gesetzt.",
+      "mandatory": "Sicherheitsmeldungen an Plattform-Owner lassen sich nicht abschalten.",
+      "status": {
+        "false_positive": "Fehlalarm",
+        "resolved": "Erledigt"
+      },
+      "subject": "{incident}: «{status}» gesetzt von {actor}"
+    },
     "incidentNotice": {
       "accountsOne": "{count} betroffenes Konto",
       "accountsOther": "{count} betroffene Konten",
@@ -703,6 +718,7 @@
       "label": {
         "emailChangeRequested": "Neue Login-E-Mail beantragt, gilt erst nach Bestätigung",
         "emailChangeRequestedByAdmin": "Neue Login-E-Mail durch die Verwaltung deiner Organisation beantragt, gilt erst nach Bestätigung",
+        "emailChangeRequestedHitobito": "Deine Login-Adresse wird geändert: In {source} wurde eine neue E-Mail eingetragen. Sie gilt erst nach der Bestätigung per Link an die neue Adresse. Warst du das nicht, informiere sofort die Verwaltung deiner Organisation. Abbrechen kannst du sie in hocX unter «Mein Konto».",
         "emailChanged": "Login-E-Mail geändert",
         "emailChangedByAdmin": "Login-E-Mail durch die Verwaltung deiner Organisation geändert",
         "mfaAdded": "Zweiter Faktor hinzugefügt",
@@ -717,6 +733,7 @@
       "mfaRemovedByAdmin": "Zweiter Faktor durch die Verwaltung deiner Organisation entfernt ({at})",
       "passwordChanged": "Passwort geändert ({at})",
       "passwordChangedByAdmin": "Passwort durch die Verwaltung deiner Organisation neu gesetzt ({at})",
+      "sourceFallback": "deiner Mitgliederdatenbank",
       "subject": "{tenant}: Sicherheitshinweis zu deinem Konto"
     },
     "settingsHint": "Welche E-Mails du bekommst, stellst du in deinen Benachrichtigungs-Einstellungen ein: {url}",
@@ -756,6 +773,7 @@
       "emailChanged": "Deine Login-E-Mail wurde geändert",
       "exportFailed": "Export fehlgeschlagen",
       "exportReady": "Dein Export ist fertig",
+      "incidentClosed": "Sicherheitsvorfall abgeschlossen",
       "incidentNotice": "Auffällige Anmeldeversuche bei {tenant}",
       "integrationPaused": "Verbindung pausiert",
       "invite": "Willkommen bei hocX",
@@ -861,6 +879,9 @@
     "spezial1_ids": "Spezial 1",
     "spezial2_ids": "Spezial 2",
     "spezial3_ids": "Spezial 3",
+    "spezial_count1": "Spezial Zahl 1",
+    "spezial_count2": "Spezial Zahl 2",
+    "spezial_count3": "Spezial Zahl 3",
     "spezial_text1": "Spezial Text 1",
     "spezial_text2": "Spezial Text 2",
     "spezial_text3": "Spezial Text 3",

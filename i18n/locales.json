@@ -2,9 +2,9 @@
   "defaultLocale": "de",
   "cookieName": "hocx_locale",
   "locales": {
-    "de": { "label": "Deutsch", "nativeLabel": "Deutsch" },
+    "de": { "label": "Deutsch", "nativeLabel": "Deutsch", "htmlLang": "de-CH" },
     "en": { "label": "Englisch", "nativeLabel": "English" },
-    "fr": { "label": "Französisch", "nativeLabel": "Français" },
-    "it": { "label": "Italienisch", "nativeLabel": "Italiano" }
+    "fr": { "label": "Französisch", "nativeLabel": "Français", "htmlLang": "fr-CH" },
+    "it": { "label": "Italienisch", "nativeLabel": "Italiano", "htmlLang": "it-CH" }
   }
 }

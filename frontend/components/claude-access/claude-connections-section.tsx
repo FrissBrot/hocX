@@ -66,6 +66,21 @@ export function ClaudeConnectionsSection({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoStart]);
 
+  // Smartphone: die Ansicht «Claude» wird bei jedem Öffnen neu aufgebaut, die Seitendaten können
+  // älter sein als die letzte Änderung (Zurück per Browser). Server-Stand nachladen (Bugfix 1.12).
+  useEffect(() => {
+    if (!mobile) return;
+    let cancelled = false;
+    fetchClaudeConnections()
+      .then((loaded) => {
+        if (!cancelled && loaded) setConnections(loaded);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [mobile]);
+
   function upsert(saved: ClaudeConnection) {
     setConnections((current) =>
       current.some((item) => item.id === saved.id) ? current.map((item) => (item.id === saved.id ? saved : item)) : [saved, ...current],

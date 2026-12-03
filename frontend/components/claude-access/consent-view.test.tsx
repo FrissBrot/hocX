@@ -112,6 +112,29 @@ describe("ClaudeConsentView", () => {
     expect(screen.queryByRole("radio")).not.toBeInTheDocument();
   });
 
+  it("shows the organisation logo from the session, otherwise the organisation's initials", async () => {
+    const logo = "/api/tenants/0b6e2f1c-0000-4000-8000-000000000001/profile-image?v=abc123";
+    fetchMock.mockResolvedValue({
+      authenticated: true,
+      user: { email: "vera@example.ch", display_name: "Vera Vorstand" },
+      current_tenant: { id: "t1", name: "Pfadi Test", profile_image_url: logo },
+    });
+    const { container, unmount } = render(<ClaudeConsentView />);
+    await screen.findByText("Nur lesen");
+    const image = container.querySelector(".claude-consent-logo-org img");
+    expect(image).toHaveAttribute("src", logo);
+    // Bild kaputt: zurück zu den Initialen der Organisation (nicht der Person)
+    fireEvent.error(image as Element);
+    expect(container.querySelector(".claude-consent-logo-org")).toHaveTextContent("PT");
+    unmount();
+
+    fetchMock.mockResolvedValue({ authenticated: true, user: { email: "vera@example.ch", display_name: "Vera Vorstand" }, current_tenant: null });
+    const second = render(<ClaudeConsentView />);
+    await screen.findByText("Nur lesen");
+    expect(second.container.querySelector(".claude-consent-logo-org img")).toBeNull();
+    expect(second.container.querySelector(".claude-consent-logo-org")).toHaveTextContent("PT");
+  });
+
   it("puts Cancel before Connect in the tab order and connects with a form POST", async () => {
     api.approveClaudeConsent.mockResolvedValue({ redirect_url: COMPLETE_URL, complete_token: TOKEN });
     render(<ClaudeConsentView />);

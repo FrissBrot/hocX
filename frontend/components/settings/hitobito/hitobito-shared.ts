@@ -52,7 +52,15 @@ export type HitobitoConflict = {
   hocx_value: string | null; external_value: string | null; shared_email: boolean; candidate: PersonRef | null; created_at: string;
 };
 export type HitobitoConflictPage = { items: HitobitoConflict[]; total: number };
-export type ResolveAction = "take" | "keep" | "unlink" | "link" | "create" | "ignore";
+// «keep» (hocX behalten) gibt es seit der Datenhoheit 1.12 nicht mehr
+export type ResolveAction = "take" | "unlink" | "link" | "create" | "ignore";
+
+/** Verknüpfte bzw. ignorierte hitobito-Person (1.12); bei «ignored» ist person das bisherige Mitglied. */
+export type HitobitoPersonLink = {
+  id: string; state: "linked" | "ignored"; external_id: string; person: PersonRef | null; url: string | null; updated_at: string;
+};
+export type HitobitoPersonLinkPage = { items: HitobitoPersonLink[]; total: number };
+export type HitobitoLinkAction = "unlink" | "link" | "reevaluate";
 export type ResolveResult = { resolved: number; failed: number; codes: string[]; connection: ExternalConnection };
 
 /** Kategorien der Rollentypen in Anzeigereihenfolge; «never»-Kategorien sind nie wählbar. */
@@ -64,12 +72,23 @@ export const HITOBITO_TIMEOUT_MS = 90_000;
 // Fehlercodes mit eigenem Text (hitobito.errors.<code>), Vorrang vor den allgemeinen Texten.
 export const HITOBITO_ERRORS = new Set([
   "access_denied", "already_linked", "bad_request", "bad_response", "consent_required", "creator_no_permission", "creator_removed",
-  "dpa_required", "duplicate_link", "email_login_manual", "host_not_allowed", "instance_changed", "instance_not_allowed", "internal", "invalid_action",
+  "dpa_required", "duplicate_link", "email_login_manual", "email_not_configured", "host_not_allowed", "instance_changed", "instance_not_allowed", "instance_outdated", "internal", "invalid_action",
   "invalid_config", "invalid_groups", "invalid_layer", "invalid_role_types", "invalid_selection", "invalid_token", "invalid_value",
-  "name_required", "network", "not_found", "nothing_selected", "participant_required", "provider_disabled", "secret_storage_unavailable",
-  "server_error", "sync_running", "throttled", "token_missing", "token_rejected", "token_rejected_paused", "token_required",
+  "name_required", "network", "no_layers", "not_found", "nothing_selected", "participant_required", "provider_disabled", "secret_storage_unavailable",
+  "scope_missing", "scope_missing_groups", "server_error", "sync_running", "throttled", "token_missing", "token_rejected", "token_rejected_paused", "token_required",
   "too_many_connections", "too_many_groups", "too_many_people",
 ]);
+
+/** Übersetzungsschlüssel (``errors.<key>``) zu einem Fehler, sonst null. Ohne Backend-Code: Zeitüberschreitung
+ * des Browsers bzw. 503 (Wartungsseite/Überlast von hocX selbst) bekommen eine eigene Meldung. */
+export function hitobitoErrorKey(error: unknown): string | null {
+  const code = errorCode(error);
+  if (code && HITOBITO_ERRORS.has(code)) return code;
+  if (!(error instanceof ApiError)) return null;
+  if (error.kind === "timeout") return "timeout";
+  if (error.status === 503) return "service_unavailable";
+  return null;
+}
 
 export function errorCode(error: unknown): string | null {
   if (!(error instanceof ApiError)) return null;

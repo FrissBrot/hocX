@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 
 import { usePopupEscape, usePopupScrollLock } from "@/lib/hooks/use-popup-escape";
 import { useModalFocus } from "@/lib/a11y/use-focus-trap";
+import { rovingKeyDown } from "@/lib/a11y/roving";
 import { useShortcut } from "@/lib/keyboard/use-shortcut";
 import { ariaKeyShortcuts } from "@/lib/keyboard/registry";
 import { LivePhotoClip } from "@/components/photos/live-photo-clip";
@@ -29,7 +30,7 @@ import { PhotoViewerCompare } from "./viewer/photo-viewer-compare";
 import { PhotoViewerDelete } from "./viewer/photo-viewer-delete";
 import { PhotoViewerShare } from "./viewer/photo-viewer-share";
 import { PhotoViewerSidebar } from "./viewer/photo-viewer-sidebar";
-import { PhotoViewerPlaceLink, SearchPlaceHandler } from "./viewer/photo-viewer-place";
+import type { SearchPlaceHandler } from "./viewer/photo-viewer-place";
 import type { PhotoPlace } from "@/lib/photos/places";
 import {
   CompareDecisions,
@@ -38,6 +39,9 @@ import {
   filmstripRange,
   groupKey,
   groupsForItem,
+  allowsBackgroundPreload,
+  displaySources,
+  exceedsDisplayResolution,
   isDeletable,
   nextAfterRemoval,
 } from "./viewer/viewer-logic";
@@ -46,6 +50,10 @@ import { formatDuration, hasPlaybackCopy, isVideoItem } from "@/lib/utils/video"
 import { PhotoViewerVideo } from "./viewer/photo-viewer-video";
 
 type TFunc = (key: string, values?: Record<string, string | number | Date>) => string;
+
+/** Ansicht nicht geladen (503 bei Last, Netzfehler): so oft mit diesem Abstand erneut versuchen,
+ * bevor der Viewer aufs Original wechselt. */
+const DISPLAY_RETRY_DELAYS_MS = [400, 1200];
 
 // Was ein Live Photo beim Herunterladen liefert - siehe GET /stored-files/{id}/download?part=.
 function liveDownloadOptions(t: TFunc) {
@@ -135,9 +143,25 @@ export function PhotoViewer({
   const video = isVideoItem(item);
   const fileUrl = `${browserApiBaseUrl}${item.content_url}`;
   const thumbnailUrl = video ? fileUrl : item.thumbnail_url ? `${browserApiBaseUrl}${item.thumbnail_url}` : fileUrl;
+  // Ansichtsstufe (1.12): nach der Vorschau eine verkleinerte Fassung ohne Metadaten (srcset
+  // 1280/2048), das Original erst beim Hineinzoomen oder per «Original laden». Lädt die Ansicht
+  // nicht, gilt das bisherige Verhalten (Original).
+  const display = video ? null : displaySources(item, browserApiBaseUrl);
   const [readyUrl, setReadyUrl] = useState<string | null>(null);
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
-  const loadingOriginal = !video && readyUrl !== fileUrl && failedUrl !== fileUrl;
+  const [displayReady, setDisplayReady] = useState<string | null>(null);
+  const [displayFailed, setDisplayFailed] = useState<string | null>(null);
+  const [originalWanted, setOriginalWanted] = useState<string | null>(null);
+  const useDisplay = display !== null && thumbnailUrl !== fileUrl && displayFailed !== display.src;
+  const wantsOriginal = !useDisplay || originalWanted === fileUrl;
+  const showDisplay = useDisplay && displayReady === display.src;
+  const showOriginal = !video && thumbnailUrl !== fileUrl && readyUrl === fileUrl;
+  const loadingOriginal = !video && wantsOriginal && readyUrl !== fileUrl && failedUrl !== fileUrl;
+  const loadingDisplay = useDisplay && !wantsOriginal && !showDisplay;
+  // Vorschau-<img> der Bühne: Grösse für den Zoom-Abgleich, und der Live-Clip liegt genau auf seiner
+  // sichtbaren Bildfläche (LivePhotoClip fitTo; Ansicht/Original decken sich mit ihr).
+  const stageImgRef = useRef<HTMLImageElement>(null);
+  const displayImgRef = useRef<HTMLImageElement>(null);
   const [metadata, setMetadata] = useState<StoredFileMetadata | null>(null);
   const [tagsValue, setTagsValue] = useState(item.tags.join(","));
   const [albumOverrides, setAlbumOverrides] = useState<Record<string, FileAlbumRef[]>>({});
@@ -186,8 +210,94 @@ export function PhotoViewer({
   const viewing = activeGroup === null;
 
   useEffect(() => {
+    // Ansicht vorladen und erst nach dem Dekodieren einblenden (kein halb gezeichnetes Bild).
+    // Schlägt sie fehl (z. B. 503, weil das Backend gerade viele Ansichten erzeugt), zuerst kurz
+    // später erneut versuchen und erst dann aufs Original wechseln.
+    if (!display || thumbnailUrl === fileUrl) return;
+    let cancelled = false;
+    let timer: number | undefined;
+    let image: HTMLImageElement | null = null;
+    const attempt = (count: number) => {
+      const current = new Image();
+      image = current;
+      current.onload = async () => {
+        try {
+          await current.decode();
+          if (!cancelled) setDisplayReady(display.src);
+        } catch {
+          if (!cancelled) setDisplayFailed(display.src);
+        }
+      };
+      current.onerror = () => {
+        if (cancelled) return;
+        if (count < DISPLAY_RETRY_DELAYS_MS.length) {
+          timer = window.setTimeout(() => attempt(count + 1), DISPLAY_RETRY_DELAYS_MS[count]);
+        } else {
+          setDisplayFailed(display.src);
+        }
+      };
+      current.sizes = display.sizes;
+      current.srcset = display.srcSet;
+      current.src = display.src;
+    };
+    attempt(0);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+      if (image) {
+        image.onload = null;
+        image.onerror = null;
+      }
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [display?.src, thumbnailUrl, fileUrl]);
+
+  // Nachbarn (vorher/nächstes) im Hintergrund vorladen - nur ohne «Datensparen» und nicht über
+  // Mobilfunk. Nur die Ansicht, nie Originale.
+  useEffect(() => {
+    if (typeof navigator === "undefined") return;
+    const connection = (navigator as Navigator & { connection?: { saveData?: boolean; type?: string; effectiveType?: string } }).connection;
+    if (!allowsBackgroundPreload(connection)) return;
+    const timer = window.setTimeout(() => {
+      for (const neighbour of [items[index - 1], items[index + 1]]) {
+        const sources = neighbour ? displaySources(neighbour, browserApiBaseUrl) : null;
+        if (!sources) continue;
+        const image = new Image();
+        image.sizes = sources.sizes;
+        image.srcset = sources.srcSet;
+        image.src = sources.src;
+      }
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [items, index]);
+
+  // Hineinzoomen (Pinch bzw. Browser-Zoom) über die Auflösung der Ansicht: Original nachladen.
+  useEffect(() => {
+    if (!showDisplay || wantsOriginal) return;
+    const viewport = typeof window !== "undefined" ? window.visualViewport : null;
+    function check() {
+      const stage = stageImgRef.current;
+      const shown = displayImgRef.current;
+      if (!stage || !shown) return;
+      if (exceedsDisplayResolution({
+        scale: viewport?.scale ?? 1,
+        devicePixelRatio: window.devicePixelRatio || 1,
+        boxWidth: stage.clientWidth,
+        boxHeight: stage.clientHeight,
+        naturalWidth: shown.naturalWidth,
+        naturalHeight: shown.naturalHeight,
+      })) {
+        setOriginalWanted(fileUrl);
+      }
+    }
+    check();
+    viewport?.addEventListener("resize", check);
+    return () => viewport?.removeEventListener("resize", check);
+  }, [showDisplay, wantsOriginal, fileUrl]);
+
+  useEffect(() => {
     // Videos: thumbnailUrl === fileUrl, es wird also nie ein Original als Bild vorgeladen.
-    if (thumbnailUrl === fileUrl) return;
+    if (thumbnailUrl === fileUrl || !wantsOriginal) return;
     let cancelled = false;
     const original = new Image();
     original.onload = async () => {
@@ -208,7 +318,7 @@ export function PhotoViewer({
       original.onload = null;
       original.onerror = null;
     };
-  }, [fileUrl, thumbnailUrl]);
+  }, [fileUrl, thumbnailUrl, wantsOriginal]);
 
   // Blättern: Pfeile oder J/L (Registry `media.previous`/`media.next`). Der Dispatcher lässt
   // die Tasten beim Tippen (Tag-Feld) und in Widgets aus (Audit MAIN-FE-006). Im Vergleich nicht.
@@ -265,9 +375,18 @@ export function PhotoViewer({
       .catch(() => {});
   }
 
-  function handleCaptureDateSaved(saved: StoredFileMetadata) {
-    setMetadata((current) => (current && current.id === saved.id ? saved : current));
-    onCaptureDateSaved?.(item.id, saved);
+  /** Nach dem Dialog «Aufnahmedatum ändern» (oder dessen «Rückgängig», auch nach dem Blättern): die
+   * Metadaten des betroffenen Fotos neu laden; die Galerie sortiert/gruppiert danach neu. */
+  function reloadCaptureDate(fileId: string) {
+    const entry = items.find((candidate) => candidate.id === fileId);
+    if (!entry) return;
+    browserApiFetch<StoredFileMetadata>(entry.metadata_url)
+      .then((saved) => {
+        if (!saved) return;
+        setMetadata((current) => (current && current.id === saved.id ? saved : current));
+        onCaptureDateSaved?.(fileId, saved);
+      })
+      .catch(() => {});
   }
 
   function handleTagsChange(value: string) {
@@ -378,11 +497,11 @@ export function PhotoViewer({
   return createPortal(
     <div ref={rootRef} className="photo-viewer" role="dialog" aria-modal="true" aria-label={item.original_name} tabIndex={-1}>
       {saveError && <p role="alert" className="photo-viewer-error">{saveError}</p>}
-      <header className="photo-viewer-header">
-        <div className="photo-viewer-header-left">
-          <button type="button" className="photo-viewer-icon-button" aria-label={t("close")} title={t("closeTitle")} onClick={() => void saveAndClose()}>
-            <ActionIcon name="close" />
-          </button>
+      <div className="photo-viewer-body">
+        {/* Kopf der Seitenleiste (Design «hocX Ablage Aktionen»): Dateiname, Aufnahmedatum klein,
+            Schliessen. Feste Höhe (media.css), damit er beim Blättern nicht springt. Unter 900 px steht
+            er mit der Werkzeugleiste über dem Bild. */}
+        <header className="photo-viewer-header">
           <div className="photo-viewer-heading">
             <div className="photo-viewer-title-row">
               <span className="photo-viewer-title" title={item.original_name}>{item.original_name}</span>
@@ -390,48 +509,51 @@ export function PhotoViewer({
               {video && formatDuration(item.duration_ms) ? <span className="photo-viewer-badge-live photo-viewer-badge-duration">{formatDuration(item.duration_ms)}</span> : null}
               {item.is_best && !video ? <span className="photo-viewer-badge-best"><PhotoActionIcon name="star" />{t("bestBadge")}</span> : null}
             </div>
-            {/* Feste Zeilen (media.css): Datum und Position immer einzeilig, der Ort hat unter
-                640 px eine eigene, immer reservierte Zeile - die Kopfzeile ändert beim Blättern
-                ihre Höhe nicht, auch wenn Ort, Uhrzeit oder Hinweise erst mit den Metadaten kommen. */}
             <div className="photo-viewer-subtitle">
               <span className="photo-viewer-subtitle-date">
                 <span className="photo-viewer-subtitle-date-text" title={subtitleDate}>{subtitleDate}</span>
                 {dateKind ? <span className={`photo-viewer-date-badge photo-viewer-date-badge-${dateKind}`}>{t(`dateBadge.${dateKind}`)}</span> : null}
                 {item.group_date && dateSource === "upload" ? <PhotoDateMarker kind="upload" /> : null}
               </span>
-              <span className="photo-viewer-subtitle-place">
-                {place ? (
-                  <>
-                    <span className="photo-viewer-subtitle-sep" aria-hidden="true">·</span>
-                    <PhotoViewerPlaceLink place={place} onSearchPlace={onSearchPlace} />
-                  </>
-                ) : null}
-              </span>
-              <span className="photo-viewer-subtitle-position">
-                <span aria-hidden="true">·</span>
-                <span className="photo-viewer-position">{t("position", { index: index + 1, total: items.length })}</span>
-              </span>
             </div>
           </div>
-        </div>
-        <div className="photo-viewer-actions">
+          <button type="button" className="photo-viewer-icon-button" aria-label={t("close")} title={t("closeTitle")} onClick={() => void saveAndClose()}>
+            <ActionIcon name="close" />
+          </button>
+        </header>
+
+        {/* Kleine Symbolknöpfe mit Tooltip; Papierkorb rechts abgesetzt. Jeder Knopf ist ein Tab-Halt
+            (wie die Werkzeugleiste des Editors); in der Werkzeugleiste gehören Pfeile, Pos1/Ende dem
+            Widget (Dispatcher-Regel für role="toolbar") und wandern zwischen den Knöpfen. */}
+        <div
+          className="photo-viewer-tools"
+          role="toolbar"
+          aria-label={t("toolsLabel")}
+          onKeyDown={(event) => rovingKeyDown(event, { itemSelector: ".photo-viewer-tool" })}
+        >
           {canManage && !video ? (
             <button
               type="button"
-              className={item.is_best ? "button-secondary photo-viewer-action photo-viewer-action-best" : "button-secondary photo-viewer-action"}
+              className={`photo-viewer-tool${item.is_best ? " photo-viewer-tool-best" : ""}`}
               aria-pressed={Boolean(item.is_best)}
+              aria-label={item.is_best ? t("bestOn") : t("bestOff")}
               aria-keyshortcuts={ariaKeyShortcuts("media.toggleBest")}
               title={t("bestTitle")}
               onClick={() => onToggleBest(item)}
             >
               <PhotoActionIcon name="star" />
-              <span className="photo-viewer-action-label">{item.is_best ? t("bestOn") : t("bestOff")}</span>
             </button>
           ) : null}
           {item.live_video_url ? (
-            <button type="button" className="button-secondary photo-viewer-action" aria-pressed={livePinned} onClick={() => setLivePinned((pinned) => !pinned)}>
+            <button
+              type="button"
+              className="photo-viewer-tool"
+              aria-pressed={livePinned}
+              aria-label={t("playLivePhoto")}
+              title={t("playLivePhoto")}
+              onClick={() => setLivePinned((pinned) => !pinned)}
+            >
               <PhotoActionIcon name="live" />
-              <span className="photo-viewer-action-label">{t("playLivePhoto")}</span>
             </button>
           ) : null}
           {item.live_video_url || video ? (
@@ -439,15 +561,16 @@ export function PhotoViewer({
               <button
                 ref={downloadRef}
                 type="button"
-                className="button-secondary photo-viewer-action"
+                className="photo-viewer-tool"
                 aria-haspopup="menu"
                 aria-expanded={pop === "download"}
                 aria-label={t("download")}
+                title={t("download")}
                 onClick={() => setPop((current) => (current === "download" ? null : "download"))}
               >
                 <PhotoActionIcon name="download" />
               </button>
-              <Popover open={pop === "download"} onOpenChange={(open) => setPop(open ? "download" : null)} anchorRef={downloadRef} align="end" label={video ? t("downloadVideo") : t("downloadLive")}>
+              <Popover open={pop === "download"} onOpenChange={(open) => setPop(open ? "download" : null)} anchorRef={downloadRef} label={video ? t("downloadVideo") : t("downloadLive")}>
                 <div className="menu">
                   <div className="menu-section-label" aria-hidden="true">{video ? t("downloadVideo") : t("downloadLive")}</div>
                   {(video ? videoDownloadOptions(t, item) : liveDownloadOptions(t)).map((option) => (
@@ -465,7 +588,7 @@ export function PhotoViewer({
               </Popover>
             </>
           ) : (
-            <a className="button-secondary photo-viewer-action" href={`${browserApiBaseUrl}/api/stored-files/${item.id}/download?part=image`} aria-label={t("download")} title={t("download")}>
+            <a className="photo-viewer-tool" href={`${browserApiBaseUrl}/api/stored-files/${item.id}/download?part=image`} aria-label={t("download")} title={t("download")}>
               <PhotoActionIcon name="download" />
             </a>
           )}
@@ -474,33 +597,46 @@ export function PhotoViewer({
               <button
                 ref={shareRef}
                 type="button"
-                className="button-secondary photo-viewer-action"
+                className="photo-viewer-tool"
                 aria-haspopup="dialog"
                 aria-expanded={pop === "share"}
+                aria-label={t("share.button")}
+                title={t("share.title")}
                 onClick={() => setPop((current) => (current === "share" ? null : "share"))}
               >
-                <PhotoActionIcon name="link" />
-                <span className="photo-viewer-action-label">{t("share.button")}</span>
+                <PhotoActionIcon name="share" />
               </button>
               <Popover open={pop === "share"} onOpenChange={(open) => setPop(open ? "share" : null)} anchorRef={shareRef} align="end" role="dialog" label={t("share.title")} className="photo-viewer-popover">
                 <PhotoViewerShare key={item.id} item={item} manageHref={manageHref} />
               </Popover>
             </>
           ) : null}
+          {/* Ansichtsstufe: Original in voller Auflösung nachladen (danach verschwindet der Knopf) */}
+          {useDisplay && !wantsOriginal ? (
+            <button type="button" className="photo-viewer-tool" aria-label={t("loadOriginal")} title={t("loadOriginalTitle")} onClick={() => setOriginalWanted(fileUrl)}>
+              <PhotoActionIcon name="expand" />
+            </button>
+          ) : null}
+          {/* Ein Video-Original (bis 1 GiB, evtl. HEVC) öffnet der Browser nicht sinnvoll im Tab - Download oben. */}
+          {!video ? (
+            <a href={fileUrl} target="_blank" rel="noreferrer" className="photo-viewer-tool" aria-label={t("openOriginal")} title={t("openOriginalTitle")}>
+              <PhotoActionIcon name="external" />
+            </a>
+          ) : null}
           {canManage ? (
             <>
               <button
                 ref={deleteRef}
                 type="button"
-                className="button-secondary photo-viewer-action photo-viewer-action-danger"
+                className="photo-viewer-tool photo-viewer-tool-danger"
                 aria-haspopup="dialog"
                 aria-expanded={pop === "delete"}
                 aria-keyshortcuts={ariaKeyShortcuts("media.delete")}
+                aria-label={t("delete.button")}
                 title={t("deleteTitle")}
                 onClick={() => setPop((current) => (current === "delete" ? null : "delete"))}
               >
                 <PhotoActionIcon name="delete" />
-                <span className="photo-viewer-action-label">{t("delete.button")}</span>
               </button>
               <Popover
                 open={pop === "delete"}
@@ -515,20 +651,8 @@ export function PhotoViewer({
               </Popover>
             </>
           ) : null}
-          {/* Ein Video-Original (bis 1 GiB, evtl. HEVC) öffnet der Browser nicht sinnvoll im Tab - Download oben. */}
-          {!video ? (
-            <>
-              <span className="photo-viewer-actions-divider" aria-hidden="true" />
-              <a href={fileUrl} target="_blank" rel="noreferrer" className="button-primary photo-viewer-action photo-viewer-action-original">
-                <span className="photo-viewer-action-label">{t("openOriginal")}</span>
-                <PhotoActionIcon name="external" />
-              </a>
-            </>
-          ) : null}
         </div>
-      </header>
 
-      <div className="photo-viewer-body">
         <div className="photo-viewer-main">
           {activeGroup && compare ? (
             <PhotoViewerCompare
@@ -555,6 +679,9 @@ export function PhotoViewer({
                 onMouseEnter={item.live_video_url ? () => setLiveHover(true) : undefined}
                 onMouseLeave={item.live_video_url ? () => setLiveHover(false) : undefined}
               >
+                <span className="photo-viewer-stage-top">
+                  <span className="photo-viewer-position">{t("position", { index: index + 1, total: items.length })}</span>
+                </span>
                 {groups.length > 0 && canManage ? (
                   <button type="button" className="photo-viewer-stage-hint" onClick={() => openCompare(groups[0].key)}>
                     <span className="photo-viewer-dot photo-viewer-dot-flag" aria-hidden="true" />
@@ -568,23 +695,50 @@ export function PhotoViewer({
                 )}
                 <div className={video ? "photo-viewer-frame photo-viewer-frame-video" : "photo-viewer-frame"}>
                   {video ? <PhotoViewerVideo key={item.id} item={item} /> : <img
-                    src={readyUrl === fileUrl ? fileUrl : thumbnailUrl}
+                    ref={stageImgRef}
+                    src={thumbnailUrl}
                     alt={item.original_name}
                     className="photo-viewer-img"
                     onLoad={() => { if (thumbnailUrl === fileUrl) setReadyUrl(fileUrl); }}
                     onError={() => { if (thumbnailUrl === fileUrl) setFailedUrl(fileUrl); }}
                   />}
+                  {/* Ansicht und Original liegen deckungsgleich über der Vorschau und blenden weich
+                      ein (media.css); dekorativ, das Bild selbst beschreibt die Vorschau darunter. */}
+                  {showDisplay && display ? (
+                    <img
+                      key={`display-${item.id}`}
+                      ref={displayImgRef}
+                      src={display.src}
+                      srcSet={display.srcSet}
+                      sizes={display.sizes}
+                      alt=""
+                      aria-hidden="true"
+                      className="photo-viewer-img photo-viewer-img-layer"
+                      data-testid="photo-viewer-display"
+                    />
+                  ) : null}
+                  {showOriginal ? (
+                    <img
+                      key={`original-${item.id}`}
+                      src={fileUrl}
+                      alt=""
+                      aria-hidden="true"
+                      className="photo-viewer-img photo-viewer-img-layer"
+                      data-testid="photo-viewer-original"
+                    />
+                  ) : null}
                   {item.live_video_url && (
                     <LivePhotoClip
                       key={item.id}
                       src={`${browserApiBaseUrl}${item.live_video_url}`}
                       active={liveHover || livePinned}
                       className="photo-viewer-live-video"
+                      fitTo={stageImgRef}
                     />
                   )}
                 </div>
-                {loadingOriginal && (
-                  <div className="photo-viewer-loading" role="status" aria-label={t("originalLoading")}>
+                {(loadingOriginal || loadingDisplay) && (
+                  <div className="photo-viewer-loading" role="status" aria-label={loadingOriginal ? t("originalLoading") : t("imageLoading")}>
                     <span className="photo-viewer-loading-spinner" aria-hidden="true" />
                   </div>
                 )}
@@ -632,7 +786,7 @@ export function PhotoViewer({
           tagsValue={tagsValue}
           saving={saving}
           onOpenGroup={openCompare}
-          onCaptureDateSaved={handleCaptureDateSaved}
+          onCaptureDateChanged={reloadCaptureDate}
           onAlbumsChange={handleAlbumsChange}
           onTagsChange={handleTagsChange}
           place={place}

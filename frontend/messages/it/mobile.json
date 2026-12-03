@@ -5,7 +5,8 @@
     "events": "Appuntamenti",
     "todos": "Attività",
     "more": "Altro",
-    "overdueBadge": "{count, plural, one {# attività scaduta} other {# attività scadute}}"
+    "overdueBadge": "{count, plural, one {# attività scaduta} other {# attività scadute}}",
+    "quickActions": "Azioni rapide"
   },
   "common": {
     "all": "Tutti",

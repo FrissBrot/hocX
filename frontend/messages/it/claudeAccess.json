@@ -401,6 +401,12 @@
       "announce": "Claude vedrebbe: {counts}",
       "nothing": "niente",
       "counting": "conteggio …"
+    },
+    "saveError": {
+      "stepUp": "Non salvato – conferma con la passkey o con un codice. Questa modifica concede a Claude più accesso di prima.",
+      "failed": "Non salvato: {message}",
+      "retryStepUp": "Conferma e salva",
+      "retry": "Salva di nuovo"
     }
   },
   "preview": {
@@ -557,7 +563,7 @@
     "eyebrow": "Assistente IA",
     "intro": "I membri possono consentire al loro Claude personale di leggere dati scelti della vostra organizzazione. Decidi tu se e in che misura.",
     "loadFailed": "Non è stato possibile caricare le impostazioni.",
-    "featureMissing": "L'accesso Claude non è incluso nell'abbonamento. In «Abbonamento e utilizzo» vedi quali piani lo includono.",
+    "featureMissing": "L'accesso Claude non è incluso nell'abbonamento.",
     "platformDisabled": "L'accesso Claude è attualmente disattivato per tutte le organizzazioni. Le tue impostazioni restano salvate.",
     "access": {
       "connectorUrl": "Indirizzo del connettore per i membri",

@@ -509,7 +509,7 @@
 }
 
 .session-studio-switch input:checked + .album-picker-switch-track {
-  background: var(--accent);
+  background: var(--success);
 }
 
 .session-studio-switch input:checked + .album-picker-switch-track::after {

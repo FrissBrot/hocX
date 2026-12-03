@@ -716,7 +716,10 @@
       "end_time": "End",
       "spezial_time1": "Special time 1",
       "spezial_time2": "Special time 2",
-      "program": "Programme"
+      "program": "Programme",
+      "spezial_count1": "Special number 1",
+      "spezial_count2": "Special number 2",
+      "spezial_count3": "Special number 3"
     },
     "matrix": {
       "sectionTitle": "Matrix",
@@ -979,7 +982,7 @@
         "todo": "To-do"
       },
       "aliasOf": "Alias · {name}",
-      "aliasNote": "Names marked «Alias» come from Organization settings › Event fields.",
+      "aliasNote": "Names marked «Alias» come from Settings › Events.",
       "eventRows": "Rows from the event",
       "eventRowsCount": "{count, plural, one {# field} other {# fields}} · on top, drag to sort",
       "eventRowsEmpty": "No fields yet. «+ Field from event» adds e.g. the date or location to the table automatically.",

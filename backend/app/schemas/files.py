@@ -24,7 +24,8 @@ MAX_CAPTURE_DATE_BULK = 500
 # Ergebnis je Datei eines Uploads bzw. Vorab-Abgleichs (siehe UPLOAD_DUPLICATES.md).
 UploadFileStatus = Literal["uploaded", "skipped", "metadata_updated", "failed"]
 PrecheckStatus = Literal["upload_required", "already_exists", "metadata_updated", "fallback_required"]
-MetadataField = Literal["taken_at", "gps", "camera", "dimensions", "orientation", "estimated_taken_on"]
+# live_video (1.12): ein Live-Video wurde an ein vorhandenes Foto gehängt (erneuter Upload)
+MetadataField = Literal["taken_at", "gps", "camera", "dimensions", "orientation", "estimated_taken_on", "live_video"]
 
 
 class FileAlbumRef(BaseModel):
@@ -316,6 +317,8 @@ class UploadPrecheckResult(BaseModel):
     file_id: uuid.UUID | None = None
     applied: list[MetadataField] = []
     conflicts: list[MetadataField] = []
+    # Das vorhandene Bild hat schon ein Live-Video (1.12): ein mitgewählter Clip muss nicht hochgeladen werden
+    has_live_video: bool = False
 
 
 class UploadPrecheckResponse(BaseModel):
@@ -840,6 +843,29 @@ class FileBulkTimeMarkerLink(BaseModel):
     def _check(self) -> "FileBulkTimeMarkerLink":
         if (self.mode == "set") != (self.time_marker_id is not None):
             raise ValueError("time_marker_id nur und immer mit mode 'set'")
+        return self
+
+
+class FileBulkAssignTarget(BaseModel):
+    """POST /files/bulk-assign-target (Upload-Verlauf, Sammelaktion «Zuordnen», 1.12): Fotos
+    nachträglich einem Abgabe-Element oder einem Zyklus zuordnen - wie die frühere Bezugswahl im
+    Upload-Dialog. Das Auto-Album wird bei Bedarf angelegt (Zyklus: Periode nach Aufnahmedatum).
+    Genau ein Ziel: cycle_config_id oder (submission_assignment_id + submission_element_ref)."""
+
+    file_ids: list[uuid.UUID] = Field(min_length=1, max_length=200)
+    cycle_config_id: uuid.UUID | None = None
+    submission_assignment_id: uuid.UUID | None = None
+    submission_element_ref: str | None = Field(default=None, min_length=1, max_length=200)
+    # Wie im Upload-Dialog bestätigt: in ein geteiltes Auto-Album sofort freigeben.
+    release_to_shared_albums: bool = False
+
+    @model_validator(mode="after")
+    def _check(self) -> "FileBulkAssignTarget":
+        submission = self.submission_assignment_id is not None or self.submission_element_ref is not None
+        if (self.cycle_config_id is not None) == submission:
+            raise ValueError("Genau ein Ziel: Zyklus oder Abgabe-Element")
+        if submission and (self.submission_assignment_id is None or self.submission_element_ref is None):
+            raise ValueError("Abgabe und Abgabe-Element müssen zusammen angegeben werden")
         return self
 
 

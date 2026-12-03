@@ -41,6 +41,8 @@ export function ClaudeConsentView() {
   const [busy, setBusy] = useState<Decision | null>(null);
   const [error, setError] = useState<{ stopped: boolean; text: string } | null>(null);
   const [account, setAccount] = useState<{ email: string; name: string } | null>(null);
+  // Logo des eigenen Vereins aus der Sitzung (authentifizierte Route /api/tenants/{id}/profile-image)
+  const [tenantLogo, setTenantLogo] = useState<string | null>(null);
   const [openAreas, setOpenAreas] = useState<Record<string, boolean>>({});
   const [phone, setPhone] = useState(false);
   const headingRef = useRef<HTMLHeadingElement | null>(null);
@@ -69,6 +71,7 @@ export function ClaudeConsentView() {
           return;
         }
         setAccount(session.user ? { email: session.user.email, name: session.user.display_name } : null);
+        setTenantLogo(session.current_tenant?.profile_image_url ?? null);
         const request = await inspectClaudeConsent(id);
         if (cancelled) return;
         setState({ kind: "ready", request });
@@ -160,7 +163,7 @@ export function ClaudeConsentView() {
 
   const header = (
     <>
-      <ConsentLogos client={request.client_host} tenant={request.tenant_name} link={unavailable ? (noPending ? "minus" : "x") : "link"} />
+      <ConsentLogos client={request.client_host} tenant={request.tenant_name} logo={tenantLogo} link={unavailable ? (noPending ? "minus" : "x") : "link"} />
       <div className="claude-consent-heading">
         <h1 id="claude-consent-title" ref={headingRef} tabIndex={-1}>{t("title")}</h1>
         <p id="claude-consent-subtitle">{t.rich("leadRich", { client: request.client_host, tenant: request.tenant_name, strong })}</p>
@@ -331,8 +334,14 @@ function initials(value: string): string {
   return ((parts[0]?.[0] ?? "") + (parts[1]?.[0] ?? "")).toUpperCase() || "?";
 }
 
-/** Client ⇄ Organisation; das Zeichen dazwischen zeigt den Zustand (verbinden, fehlt, gesperrt, abgelaufen). Rein dekorativ. */
-function ConsentLogos({ client, tenant, link }: { client: string | null; tenant: string | null; link: "link" | "minus" | "x" | "clock" }) {
+/**
+ * Client ⇄ Organisation; das Zeichen dazwischen zeigt den Zustand (verbinden, fehlt, gesperrt, abgelaufen). Rein dekorativ.
+ * Rechts das Logo der Organisation (nur nach Anmeldung bekannt, kommt über die authentifizierte
+ * Logo-Route), sonst ihre Initialen.
+ */
+function ConsentLogos({ client, tenant, logo = null, link }: { client: string | null; tenant: string | null; logo?: string | null; link: "link" | "minus" | "x" | "clock" }) {
+  const [logoFailed, setLogoFailed] = useState(false);
+  const showLogo = Boolean(logo) && !logoFailed;
   return (
     <div className="claude-consent-logos" aria-hidden="true">
       <span className="claude-consent-logo claude-consent-logo-client" title={client ?? undefined}>
@@ -343,7 +352,14 @@ function ConsentLogos({ client, tenant, link }: { client: string | null; tenant:
           <ClaudeIcon name={link === "link" ? "link" : link === "minus" ? "minus" : link === "x" ? "close" : "clock"} size={14} strokeWidth={2.4} />
         </span>
       </span>
-      <span className="claude-consent-logo claude-consent-logo-org">{tenant ? initials(tenant) : "hX"}</span>
+      {showLogo ? (
+        <span className="claude-consent-logo claude-consent-logo-org claude-consent-logo-image">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={logo as string} alt="" onError={() => setLogoFailed(true)} />
+        </span>
+      ) : (
+        <span className="claude-consent-logo claude-consent-logo-org">{tenant ? initials(tenant) : "hX"}</span>
+      )}
     </div>
   );
 }

@@ -48,22 +48,36 @@ export function jobHintMessages(errors: string[], results: UploadFileResult[]): 
 /** Teilt eine Auswahl in Upload-Batches (Server: max. 50 Dateien je Auftrag, gezählt werden alle
  * Multipart-Dateien inkl. Live-Photo-Clips). Ein Clip bleibt im Batch seines Bildes und zählt
  * mit; ZIPs zählen als je eine Datei. */
-export function splitIntoBatches<T>(items: T[], clipOf: Map<number, number>, maxFiles: number, maxBytes: number, size: (item: T) => number): number[][] {
+export function splitIntoBatches<T>(
+  items: T[],
+  clipOf: Map<number, number>,
+  maxFiles: number,
+  maxBytes: number,
+  size: (item: T) => number,
+  stemOf?: (item: T) => string,
+): number[][] {
   const clipIndexes = new Set(clipOf.values());
   const batches: number[][] = [];
   let current: number[] = [];
   let currentBytes = 0;
+  // Der Server paart innerhalb eines Auftrags nach Dateinamen (ohne Ordner): zwei Dateien mit
+  // gleichem Namen (IMG_1 aus zwei Ordnern) dürfen deshalb nur als eigenes Paar im selben Auftrag landen.
+  let currentStems = new Set<string>();
   items.forEach((item, index) => {
     if (clipIndexes.has(index)) return;
     const group = clipOf.has(index) ? [index, clipOf.get(index)!] : [index];
     const groupBytes = group.reduce((sum, member) => sum + size(items[member]), 0);
-    if (current.length && (current.length + group.length > maxFiles || currentBytes + groupBytes > maxBytes)) {
+    const stems = stemOf ? group.map((member) => stemOf(items[member])) : [];
+    const stemClash = stems.some((stem) => currentStems.has(stem));
+    if (current.length && (stemClash || current.length + group.length > maxFiles || currentBytes + groupBytes > maxBytes)) {
       batches.push(current);
       current = [];
       currentBytes = 0;
+      currentStems = new Set();
     }
     current.push(...group);
     currentBytes += groupBytes;
+    stems.forEach((stem) => currentStems.add(stem));
   });
   if (current.length) batches.push(current);
   return batches;

@@ -338,6 +338,11 @@
         "title": "Canale di allarme",
         "detail": "{state, select, disabled {ntfy non configurato – allarmi solo nello stato del sistema} undelivered {{undelivered, number} messaggi non recapitati da {oldestMinutes, number} minuti} failing {Ultimo invio a ntfy fallito} other {ntfy recapita}} · {monitor, select, stale {Endpoint di stato non interrogato da {pollMinutes, number} minuti} ok {Monitoraggio esterno attivo} other {Nessun monitoraggio esterno}}",
         "problem": "Gli allarmi non arrivano"
+      },
+      "photo_display_cache": {
+        "title": "Cache anteprime foto",
+        "detail": "{usedMb, number} di {maxMb, number} MB occupati · {files, number} file",
+        "problem": "Cache anteprime foto oltre il limite"
       }
     },
     "problems": {
@@ -762,8 +767,8 @@
         "description": "Ogni minuto: registra come evento di sicurezza neutro i ticket di accesso scaduti dopo una password corretta senza secondo fattore (nessun allarme, nessuna e-mail)."
       },
       "hitobito_sync": {
-        "title": "Sincronizza i membri da hitobito",
-        "description": "Sincronizza i membri da MiData, Jubla e Cevi (hitobito): nomi, e-mail, entrate e uscite (ogni 6-24 ore per connessione, di default ogni giorno)."
+        "title": "Sincronizza i membri dalla banca dati dei membri (MiData, jubla.db, cevi.db)",
+        "description": "Sincronizza i membri da MiData, jubla.db e cevi.db: nomi, e-mail, entrate e uscite (ogni 6-24 ore per connessione, di default ogni giorno)."
       },
       "storage_usage_sample": {
         "title": "Misurazione spazio",
@@ -772,6 +777,18 @@
       "inbox_maintenance": {
         "title": "Pulire le notifiche nell’app",
         "description": "Elimina le notifiche nell’app dopo 90 giorni e segna come risolte le voci aperte la cui attività, multa o esportazione non è più attuale (ogni ora)."
+      },
+      "hitobito_events_sync": {
+        "title": "Eventi dalla banca dati dei membri (MiData, jubla.db, cevi.db)",
+        "description": "Recupera eventi e campi per ogni connessione attivata, segnala i nuovi e aggiorna gli appuntamenti collegati."
+      },
+      "photo_display_cache_cleanup": {
+        "title": "Pulizia anteprime foto",
+        "description": "Ogni 30 minuti: mantiene la cache delle anteprime foto (versioni ridotte per il visualizzatore) sotto il limite PHOTO_DISPLAY_CACHE_MAX_MB, elimina le voci usate meno di recente e le versioni di foto eliminate o sostituite."
+      },
+      "live_pair_check": {
+        "title": "Verifica coppie Live Photo (una tantum)",
+        "description": "Job una tantum dopo l'aggiornamento a 1.12: controlla ogni foto esistente con video Live per individuare un video associato per errore (proporzioni, durata, somiglianza dell'immagine) e lo stacca solo in caso di sospetto evidente. Poi segnala «completato» ogni giorno."
       }
     },
     "kpis": {
@@ -1137,6 +1154,7 @@
     },
     "fields": {
       "tenantName": "Nome organizzazione",
+      "tenantNameVerifiedHelp": "Nome verificato da hocX: l'organizzazione non può modificarlo da sola. Una modifica qui mantiene la verifica e viene registrata nel registro di audit.",
       "profileImage": "Immagine del profilo",
       "profileImageSelected": "{filename} · ",
       "dragHint": "Trascina un'immagine qui oppure ",
@@ -1742,7 +1760,7 @@
   },
   "verification": {
     "title": "Verifica delle organizzazioni",
-    "description": "Le organizzazioni confermate ricevono il badge «Organizzazione verificata» sulla pagina pubblica di verifica (se mostrano nome e logo). Viene confermato il nome al momento della richiesta; un cambio di nome revoca la verifica.",
+    "description": "Le organizzazioni confermate ricevono il distintivo «Organizzazione verificata» sulla pagina di verifica pubblica (se mostrano nome e logo). Viene confermato il nome al momento della richiesta. In seguito l'organizzazione non può più cambiare il nome da sola; solo il supporto può farlo nel mandante in «Anagrafica» (resta verificata, viene registrato).",
     "loading": "Caricamento …",
     "empty": "Nessuna richiesta.",
     "requestedAs": "Richiesta come «{name}»",

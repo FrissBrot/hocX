@@ -39,7 +39,8 @@ def render_ts(data: dict) -> str:
     union_type = " | ".join(f'"{code}"' for code in codes)
     codes_array = ", ".join(f'"{code}"' for code in codes)
     entries = ",\n".join(
-        f'  "{code}": {{ label: {json.dumps(info["label"])}, nativeLabel: {json.dumps(info["nativeLabel"])} }}'
+        f'  "{code}": {{ label: {json.dumps(info["label"])}, nativeLabel: {json.dumps(info["nativeLabel"])}, '
+        f'htmlLang: {json.dumps(info.get("htmlLang") or code)} }}'
         for code, info in locales.items()
     )
     return f"""// {HEADER}
@@ -52,6 +53,9 @@ export interface LocaleInfo {{
   label: string;
   /** Name der Sprache in sich selbst, fuer den Language Selector ("Français", "Italiano"). */
   nativeLabel: string;
+  /** Sprach-Tag fuer <html lang> (Rechtschreibpruefung, Silbentrennung), z.B. "de-CH"; optional
+   * "htmlLang" in i18n/locales.json, sonst der Locale-Code. */
+  htmlLang: string;
 }}
 
 export const defaultLocale: Locale = "{data['defaultLocale']}";
@@ -66,6 +70,11 @@ export const localeConfig: Record<Locale, LocaleInfo> = {{
 
 export function isLocale(value: string | undefined | null): value is Locale {{
   return !!value && (locales as readonly string[]).includes(value);
+}}
+
+/** Wert fuer <html lang> zur UI-Sprache (Schweizer Varianten, siehe i18n/locales.json). */
+export function htmlLangFor(value: string | undefined | null): string {{
+  return localeConfig[isLocale(value) ? value : defaultLocale].htmlLang;
 }}
 """
 

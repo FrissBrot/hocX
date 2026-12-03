@@ -301,6 +301,14 @@ async def hitobito_sync_loop() -> None:
     await run_advisory_locked_loop(name="hitobito_sync", interval_seconds=15 * 60, task=hitobito_people.process_due)
 
 
+async def hitobito_events_sync_loop() -> None:
+    """Anlässe und Lager aus hitobito je Verbindung abrufen (Takt der Verbindung),
+    siehe services/connections/hitobito/events.py::process_due."""
+    from app.services.connections.hitobito import events as hitobito_events
+
+    await run_advisory_locked_loop(name="hitobito_events_sync", interval_seconds=15 * 60, task=hitobito_events.process_due)
+
+
 async def tenant_data_export_loop() -> None:
     """Baut bestellte Vereinsexporte und löscht abgelaufene (services/data_export/tenant.py)."""
     from app.services.data_export import tenant as tenant_data_export_service
@@ -332,6 +340,14 @@ async def file_trash_purge_loop() -> None:
     from app.services import file_trash_service
 
     await run_advisory_locked_loop(name="file_trash_purge", interval_seconds=60 * 60, task=file_trash_service.purge_expired)
+
+
+async def photo_display_cache_cleanup_loop() -> None:
+    """Ansichtsstufe der Galerie (1.12): Cache auf PHOTO_DISPLAY_CACHE_MAX_MB begrenzen (LRU) und
+    Einträge gelöschter bzw. ersetzter Dateien entfernen (services/photo_display_cache.py)."""
+    from app.services import photo_display_cache
+
+    await run_advisory_locked_loop(name="photo_display_cache_cleanup", interval_seconds=30 * 60, task=photo_display_cache.cleanup)
 
 
 async def orphaned_file_cleanup_loop() -> None:
@@ -579,6 +595,7 @@ BACKEND_LOOPS: tuple[LoopFactory, ...] = (
     password_breach_recheck_loop,
     protocol_change_log_cleanup_loop,
     claude_access_cleanup_loop,
+    photo_display_cache_cleanup_loop,
 )
 
 # Schwer: CPU, Speicher, ClamAV, lange Transaktionen oder grosse Löschläufe - job-worker.
@@ -597,6 +614,7 @@ JOB_WORKER_LOOPS: tuple[LoopFactory, ...] = (
     connection_sync_loop,
     holiday_sync_loop,
     hitobito_sync_loop,
+    hitobito_events_sync_loop,
     tenant_data_export_loop,
     notification_dispatch_loop,
     todo_reminders_loop,

@@ -9,7 +9,8 @@ import { initials } from "@/components/protocol/collaboration-presence";
 import { bookablePurposes, domainPurposeLabel, domainsDescriptionText, domainStatus, useMainAppDomain } from "@/components/settings/tenant-domain-row";
 import { useTenantDomains } from "@/components/settings/tenant-domains-manager";
 import { useTenantGeneralForm } from "@/components/settings/tenant-general-settings";
-import { TenantLocaleRegionFields } from "@/components/settings/tenant-locale-region-fields";
+import { TenantLanguageField } from "@/components/settings/tenant-language-field";
+import { TenantNameField } from "@/components/settings/tenant-name-field";
 import { featureDescription, featureName } from "@/lib/feature-labels";
 import { FEATURE_ICONS, subscriptionCostRp, SubscriptionDiscountNote, useTenantSubscriptionData } from "@/components/settings/tenant-subscription-view";
 import { MobileTenantCharges } from "@/components/settings/tenant-charges";
@@ -50,12 +51,12 @@ function DomainRow({ domain, onClick }: { domain: TenantDomain; onClick?: () => 
 
 // ── Allgemein ───────────────────────────────────────────────────────────
 
-export function MobileTenantGeneral({ initialTenant }: { initialTenant: TenantSummary }) {
+export function MobileTenantGeneral({ initialTenant, supportEmail }: { initialTenant: TenantSummary; supportEmail?: string | null }) {
   const t = useTranslations("tenantSettings");
   const tNav = useTranslations("nav");
   const tMobile = useTranslations("mobile");
   const router = useRouter();
-  const { tenantForm, setTenantForm, submitTenant, saving, primaryDomain } = useTenantGeneralForm(initialTenant);
+  const { tenantForm, setTenantForm, submitTenant, saving, primaryDomain, nameLocked, dirty } = useTenantGeneralForm(initialTenant);
   const profileImageInputRef = useRef<HTMLInputElement>(null);
   const previewName = tenantForm.name || initialTenant.name;
 
@@ -88,15 +89,15 @@ export function MobileTenantGeneral({ initialTenant }: { initialTenant: TenantSu
 
       <MobileCard className="mobile-tenant-fields">
         <span className="mobile-eyebrow">{t("masterDataEyebrow")}</span>
-        <label className="field-stack">
-          <span className="field-label">{t("tenantNameLabel")}</span>
-          <input value={tenantForm.name} onChange={(event) => setTenantForm((current) => ({ ...current, name: event.target.value }))} required />
-        </label>
-        <TenantLocaleRegionFields
+        <TenantNameField
+          value={tenantForm.name}
+          onChange={(value) => setTenantForm((current) => ({ ...current, name: value }))}
+          verified={nameLocked}
+          supportEmail={supportEmail}
+        />
+        <TenantLanguageField
           language={tenantForm.defaultLanguage}
-          region={tenantForm.regionCode}
           onLanguageChange={(value) => setTenantForm((current) => ({ ...current, defaultLanguage: value }))}
-          onRegionChange={(value) => setTenantForm((current) => ({ ...current, regionCode: value }))}
         />
         <div className="field-stack">
           <span className="field-label">{t("tenantIdLabel")}</span>
@@ -111,7 +112,7 @@ export function MobileTenantGeneral({ initialTenant }: { initialTenant: TenantSu
         </MobileGroupCard>
       ) : null}
 
-      <button type="submit" className="button-primary mobile-button-block" disabled={saving}>
+      <button type="submit" className="button-primary mobile-button-block" disabled={saving || !dirty || !tenantForm.name.trim()}>
         {tMobile("common.save")}
       </button>
     </form>

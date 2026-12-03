@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 
 import { RecentUploadHint } from "@/components/uploads/recent-upload-hint";
 import { FILE_CHANNELS } from "@/lib/uploads/upload-jobs";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
 import { DocumentUploadModal } from "./document-upload-modal";
 import { UploadResultsModal, uploadResultsSummary } from "./upload-results-modal";
@@ -16,7 +16,7 @@ import { countFrequentTags, FileDetailModal } from "./file-detail-modal";
 import { useFileActions } from "./file-actions";
 import { FilesGrid } from "./files-grid";
 import { FilesTable } from "./files-table";
-import { TrashModal } from "./trash-modal";
+import { AblageAddButton } from "./ablage-add-button";
 import { KeywordsBulkDialog } from "./keywords-bulk-dialog";
 import { ActionIcon } from "@/components/ui/action-icons";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -32,6 +32,7 @@ import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch } from "@/lib/api/client";
 import { useFileDrop } from "@/lib/hooks/use-file-drop";
 import { useInfiniteScroll } from "@/lib/hooks/use-infinite-scroll";
+import { formatInteger } from "@/lib/utils/format";
 import { DocumentUploadResult, FileOverviewItem, FileOverviewSource, FileTrashActionResult, UploadFileResult } from "@/types/api";
 
 const PAGE_SIZE = 60;
@@ -92,10 +93,23 @@ export function FilesView({
   canImport = false,
 }: Props) {
   const t = useTranslations("files");
+  const locale = useLocale();
+  // Zähler neben dem Titel (Design 53288f050355): alle Dokumente, nicht nur die geladene Seite
+  const [totalCount, setTotalCount] = useState<number | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    browserApiFetch<{ document_count: number }>("/api/files/stats")
+      .then((stats) => {
+        if (!cancelled && stats) setTotalCount(stats.document_count);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
   const router = useRouter();
   const showToast = useToast();
   const confirm = useConfirm();
-  const [trashOpen, setTrashOpen] = useState(false);
   const [sourceFilter, setSourceFilter] = useState<SourceFilter>("all");
   const [search, setSearch] = useState("");
   const [tagFilter, setTagFilter] = useState<string[]>([]);
@@ -320,35 +334,38 @@ export function FilesView({
     <div className="grid files-overview">
       <div className="page-header files-page-header">
         <div>
-          <h1 className="page-title">{t("view.title")}</h1>
+          <div className="ablage-title-row">
+            <h1 className="page-title">{t("view.title")}</h1>
+            {hasNoFiles ? null : <span className="ablage-count">{formatInteger(totalCount ?? items.length, locale)}</span>}
+          </div>
           <p className="muted">
             {hasNoFiles
               ? t("view.descriptionEmpty")
               : t.rich("view.descriptionLinked", { photos: (chunks) => <Link href="/photos">{chunks}</Link> })}
           </p>
         </div>
-        {hasNoFiles && !canOpenTrash && !canImport ? null : (
+        {/* Gleiche Knöpfe in gleicher Reihenfolge wie Fotos (Design 53288f050355) */}
+        {!canDelete && !canOpenTrash && !canImport ? null : (
           <div className="table-toolbar-actions">
-            {canImport ? (
-              <Link href="/files/import" className="button-secondary">
-                {t("view.importButton")}
-              </Link>
-            ) : null}
             {canDelete ? (
               <Link href="/files/uploads" className="button-secondary">
-                {t("view.uploadsButton")}
+                <ActionIcon name="history" />
+                {t("ablage.history")}
               </Link>
             ) : null}
             {canOpenTrash ? (
-              <button type="button" className="button-secondary" onClick={() => setTrashOpen(true)}>
-                {t("trash.open")}
-              </button>
+              <Link href="/files/trash" className="button-secondary">
+                <ActionIcon name="delete" />
+                {t("ablage.trash")}
+              </Link>
             ) : null}
-            {hasNoFiles || !canDelete ? null : (
-              <button type="button" className="button-primary" onClick={openUpload}>
-                {t("view.uploadButton")}
-              </button>
-            )}
+            {canDelete ? (
+              <AblageAddButton area="files" onPickLocal={openUpload} canImport={canImport} historyHref="/files/uploads" />
+            ) : canImport ? (
+              <Link href="/files/import" className="button-primary">
+                {t("view.importButton")}
+              </Link>
+            ) : null}
           </div>
         )}
       </div>
@@ -459,7 +476,6 @@ export function FilesView({
 
       {uploadResults && <UploadResultsModal results={uploadResults} onClose={() => setUploadResults(null)} />}
 
-      {canOpenTrash ? <TrashModal open={trashOpen} onClose={() => setTrashOpen(false)} onRestored={() => void reloadFromStart()} /> : null}
 
       <FileDropOverlay active={isFileDragging} title={t("view.dropOverlayTitle")} hint={t("view.dropOverlayHint")} />
 

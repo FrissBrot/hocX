@@ -169,8 +169,7 @@
     "POST /api/admin/auth-security/incidents/{incident_id}/assign": {
       "handler": "admin_auth_security.assign_incident",
       "platform": true,
-      "admin_level": "O",
-      "step_up": "security-incident"
+      "admin_level": "O"
     },
     "POST /api/admin/auth-security/incidents/{incident_id}/block": {
       "handler": "admin_auth_security.block_incident_network",
@@ -192,8 +191,7 @@
     "POST /api/admin/auth-security/incidents/{incident_id}/notes": {
       "handler": "admin_auth_security.add_incident_note",
       "platform": true,
-      "admin_level": "O",
-      "step_up": "security-incident"
+      "admin_level": "O"
     },
     "POST /api/admin/auth-security/incidents/{incident_id}/notify-tenants": {
       "handler": "admin_auth_security.notify_incident_tenants",
@@ -216,14 +214,12 @@
     "POST /api/admin/auth-security/incidents/{incident_id}/self-confirm": {
       "handler": "admin_auth_security.self_confirm_incident",
       "platform": true,
-      "admin_level": "O",
-      "step_up": "security-incident"
+      "admin_level": "O"
     },
     "POST /api/admin/auth-security/incidents/{incident_id}/status": {
       "handler": "admin_auth_security.change_incident_status",
       "platform": true,
-      "admin_level": "O",
-      "step_up": "security-incident"
+      "admin_level": "O"
     },
     "GET /api/admin/auth-security/overview": {
       "handler": "admin_auth_security.auth_security_overview",
@@ -1971,6 +1967,10 @@
         "templates.manage"
       ]
     },
+    "GET /api/dashboard": {
+      "handler": "dashboard.get_dashboard",
+      "note": "eigene Übersicht: je Widget prüft dashboard_service dieselben Rechte wie der Fach-Endpunkt (ruft dessen Route auf); ohne Recht kein Widget"
+    },
     "GET /api/document-assets": {
       "handler": "document_studio.list_document_assets",
       "requires": [
@@ -2554,6 +2554,26 @@
         "meetings.edit"
       ]
     },
+    "POST /api/events/{event_id}/hitobito/relink": {
+      "handler": "hitobito_events.relink_hitobito_event",
+      "requires": [
+        "integrations.manage",
+        "participants.manage"
+      ],
+      "requires_if": [
+        "meetings.edit"
+      ]
+    },
+    "POST /api/events/{event_id}/hitobito/unlink": {
+      "handler": "hitobito_events.unlink_hitobito_event",
+      "requires": [
+        "integrations.manage",
+        "participants.manage"
+      ],
+      "requires_if": [
+        "meetings.edit"
+      ]
+    },
     "GET /api/files": {
       "handler": "files.list_files",
       "requires_any": [
@@ -2678,6 +2698,15 @@
       "handler": "files.get_analysis_progress",
       "requires": [
         "photos.read"
+      ]
+    },
+    "POST /api/files/bulk-assign-target": {
+      "handler": "files.bulk_assign_target",
+      "requires": [
+        "photos.manage"
+      ],
+      "requires_if": [
+        "submissions.manage"
       ]
     },
     "POST /api/files/bulk-capture-date": {
@@ -2923,6 +2952,9 @@
       "handler": "finance_settings.update_finance_settings",
       "requires": [
         "settings.manage"
+      ],
+      "features": [
+        "finance"
       ]
     },
     "GET /api/finance/accounts": {
@@ -3195,6 +3227,66 @@
         "access.manage"
       ]
     },
+    "GET /api/integrations/hitobito/connections/{connection_id}/events": {
+      "handler": "hitobito_events.list_hitobito_events",
+      "requires": [
+        "integrations.manage",
+        "participants.manage"
+      ],
+      "requires_if": [
+        "meetings.edit"
+      ]
+    },
+    "PUT /api/integrations/hitobito/connections/{connection_id}/events/settings": {
+      "handler": "hitobito_events.update_hitobito_event_settings",
+      "requires": [
+        "integrations.manage",
+        "participants.manage"
+      ],
+      "requires_if": [
+        "meetings.edit"
+      ]
+    },
+    "POST /api/integrations/hitobito/connections/{connection_id}/events/sync": {
+      "handler": "hitobito_events.sync_hitobito_events",
+      "requires": [
+        "integrations.manage",
+        "participants.manage"
+      ],
+      "requires_if": [
+        "meetings.edit"
+      ]
+    },
+    "GET /api/integrations/hitobito/connections/{connection_id}/events/{link_id}": {
+      "handler": "hitobito_events.get_hitobito_event",
+      "requires": [
+        "integrations.manage",
+        "participants.manage"
+      ],
+      "requires_if": [
+        "meetings.edit"
+      ]
+    },
+    "POST /api/integrations/hitobito/connections/{connection_id}/events/{link_id}/decide": {
+      "handler": "hitobito_events.decide_hitobito_event",
+      "requires": [
+        "integrations.manage",
+        "participants.manage"
+      ],
+      "requires_if": [
+        "meetings.edit"
+      ]
+    },
+    "POST /api/integrations/hitobito/connections/{connection_id}/events/{link_id}/reopen": {
+      "handler": "hitobito_events.reopen_hitobito_event",
+      "requires": [
+        "integrations.manage",
+        "participants.manage"
+      ],
+      "requires_if": [
+        "meetings.edit"
+      ]
+    },
     "POST /api/integrations/hitobito/connections/{connection_id}/ignored/reset": {
       "handler": "hitobito_sources.reset_hitobito_ignored",
       "requires": [
@@ -3209,6 +3301,30 @@
         "participants.manage"
       ]
     },
+    "GET /api/integrations/hitobito/connections/{connection_id}/people": {
+      "handler": "hitobito_sources.list_hitobito_people",
+      "requires": [
+        "integrations.manage",
+        "participants.manage"
+      ]
+    },
+    "POST /api/integrations/hitobito/connections/{connection_id}/people/{link_id}/relink": {
+      "handler": "hitobito_sources.relink_hitobito_link",
+      "requires": [
+        "integrations.manage",
+        "participants.manage"
+      ],
+      "requires_if": [
+        "access.manage"
+      ]
+    },
+    "POST /api/integrations/hitobito/connections/{connection_id}/people/{link_id}/unlink": {
+      "handler": "hitobito_sources.unlink_hitobito_link",
+      "requires": [
+        "integrations.manage",
+        "participants.manage"
+      ]
+    },
     "GET /api/integrations/hitobito/instances": {
       "handler": "hitobito_sources.hitobito_instances",
       "requires": [
@@ -3218,6 +3334,13 @@
     },
     "POST /api/integrations/hitobito/options": {
       "handler": "hitobito_sources.hitobito_options",
+      "requires": [
+        "integrations.manage",
+        "participants.manage"
+      ]
+    },
+    "POST /api/integrations/hitobito/people/{participant_id}/unlink": {
+      "handler": "hitobito_sources.unlink_hitobito_person",
       "requires": [
         "integrations.manage",
         "participants.manage"
@@ -3482,6 +3605,22 @@
       "handler": "participants.cancel_participant_email_change",
       "requires": [
         "access.manage",
+        "participants.manage"
+      ]
+    },
+    "POST /api/participants/{participant_id}/hitobito-email/accept": {
+      "handler": "participants.accept_participant_hitobito_email",
+      "requires": [
+        "access.manage",
+        "participants.contacts",
+        "participants.manage"
+      ]
+    },
+    "POST /api/participants/{participant_id}/hitobito-email/ignore": {
+      "handler": "participants.ignore_participant_hitobito_email",
+      "requires": [
+        "access.manage",
+        "participants.contacts",
         "participants.manage"
       ]
     },
@@ -4370,6 +4509,13 @@
       "branches": [
         "files.manage",
         "meetings.edit"
+      ],
+      "serves_files": true
+    },
+    "GET /api/stored-files/{stored_file_id}/display": {
+      "handler": "files.get_stored_file_display",
+      "requires": [
+        "meetings.read"
       ],
       "serves_files": true
     },
@@ -5469,6 +5615,14 @@
       "handler": "users.patch_me",
       "note": "eigenes Konto"
     },
+    "GET /api/users/me/dashboard": {
+      "handler": "dashboard.get_my_dashboard_layout",
+      "note": "eigenes Layout der Übersicht (nur Widget-IDs, gefiltert nach eigenen Rechten)"
+    },
+    "PUT /api/users/me/dashboard": {
+      "handler": "dashboard.put_my_dashboard_layout",
+      "note": "eigenes Layout der Übersicht speichern (nur erlaubte Widgets/Schwerpunkte)"
+    },
     "GET /api/users/me/devices": {
       "handler": "users.list_my_devices",
       "note": "eigene bekannte Geräte"
@@ -5484,6 +5638,14 @@
     "POST /api/users/me/email-change": {
       "handler": "users.request_my_email_change",
       "note": "eigene Login-Adresse (Bestätigung per Link an die neue Adresse, Step-up)"
+    },
+    "POST /api/users/me/hitobito-email/accept": {
+      "handler": "users.accept_my_hitobito_email",
+      "note": "eigene Login-Adresse aus hitobito übernehmen (Bestätigung per Link, Step-up)"
+    },
+    "POST /api/users/me/hitobito-email/ignore": {
+      "handler": "users.ignore_my_hitobito_email",
+      "note": "eigenen Login-Adress-Vorschlag aus hitobito verwerfen"
     },
     "GET /api/users/me/mfa": {
       "handler": "users.get_my_mfa",

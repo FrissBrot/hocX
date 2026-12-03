@@ -579,7 +579,7 @@
 }
 
 .inbox-pref-switch input:checked + .album-picker-switch-track {
-  background: var(--accent);
+  background: var(--success);
 }
 
 .inbox-pref-switch input:checked + .album-picker-switch-track::after {

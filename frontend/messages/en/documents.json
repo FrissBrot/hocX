@@ -51,7 +51,7 @@
     "domainStatusNotSetUp": "Not set up",
     "levelDomainText": "Checks happen at your own address. Weaker than verification – anyone can register a domain.",
     "levelVerificationText": "hocX confirms that this account belongs to your organisation.",
-    "verifiedNameChangeNote": "If the name changes, the verification is revoked.",
+    "verifiedNameChangeNote": "The verified name can only be changed via support.",
     "previewExample": "Example: minutes v1.2",
     "previewIssuedBy": "Issued by",
     "previewDomainLevel": "Verification domain verified",

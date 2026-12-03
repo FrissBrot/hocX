@@ -618,3 +618,36 @@ def test_delete_tenant_with_activities_and_linked_photos(db):
     assert db.scalar(text("SELECT count(*) FROM photo_time_marker_link WHERE tenant_id = :t"), {"t": tenant_id}) == 0
     assert db.scalar(text("SELECT count(*) FROM time_marker WHERE tenant_id = :t"), {"t": tenant_id}) == 0
     assert _links(db, kept) == {"Fremd": "auto"}
+
+
+def test_list_previews_follow_the_callers_reach(db, box, monkeypatch):
+    """Termin › Aktivitäten (Design 53288f050355, 1.12): ``previews=n`` liefert bis zu n
+    Vorschaubilder je Aktivität - nur Fotos, die der Zähler auch zählt (Reichweite der Person),
+    älteste Aufnahme zuerst; ohne Parameter bleibt die Liste leer."""
+    from app.services import context_visibility_service
+
+    tenant = box["tenant"]
+    admin = _user(db, tenant)
+    _marker(db, tenant.id, "Postenlauf", datetime(2026, 7, 12, 14), datetime(2026, 7, 12, 17))
+    gallery = [_photo(db, tenant.id, taken=_floating(2026, 7, 12, 14, minute)) for minute in (50, 10, 30)]
+    db.add_all([GalleryImage(tenant_id=tenant.id, stored_file_id=stored.id) for stored in gallery])
+    submitted = _photo(db, tenant.id, taken=_floating(2026, 7, 12, 14, 0))
+    upload = SubmissionUpload(assignment_id=box["assignment"].id, event_id=box["event"].id, status="submitted", submitted_at=datetime.now(UTC))
+    db.add(upload)
+    db.flush()
+    db.add(SubmissionUploadFile(upload_id=upload.id, stored_file_id=submitted.id, sort_index=0))
+    db.flush()
+
+    def previews(count: int) -> list[str]:
+        page = routes.list_markers(db=db, user=admin, source_id=None, origin="all", kind=None, q=None, date_from=date(2026, 7, 12),
+                                   date_to=date(2026, 7, 12), limit=10, offset=0, previews=count)
+        return page.items[0].preview_thumbnail_urls
+
+    def url(stored: StoredFile) -> str:
+        return f"/api/stored-files/{stored.public_id}/thumbnail"
+
+    assert previews(0) == []
+    assert previews(2) == [url(submitted), url(gallery[1])]
+    monkeypatch.setattr(context_visibility_service, "readable_assignment_ids", lambda db_, user: set())
+    assert previews(3) == [url(gallery[1]), url(gallery[2]), url(gallery[0])]
+

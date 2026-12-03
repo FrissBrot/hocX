@@ -59,5 +59,237 @@
   "expectedCount": "{count} attesi",
   "excusedCount": "{count} giustificati",
   "excuseHint": "Fai clic su una persona per giustificarla o ritirare la giustificazione.",
-  "withoutProtocol": "Senza verbale"
+  "withoutProtocol": "Senza verbale",
+  "loading": "Caricamento …",
+  "overdue": "Scaduta",
+  "dueOn": "scadenza {date}",
+  "todoCheck": "{task} completata",
+  "todoDone": "Completata: {task}",
+  "moreSessions": "Altre sedute",
+  "moreCount": "{count, plural, one {# altro} other {# altri}}",
+  "packageSub": "{items, plural, one {# compito} other {# compiti}} · {open} aperti",
+  "attendHint": "Presenze {year} · {count, plural, one {# seduta} other {# sedute}}",
+  "onAccounts": "su {count, plural, one {# conto} other {# conti}}",
+  "fineCollect": "Incassare",
+  "fineCollectAria": "Incassare la multa di {name}",
+  "fineCollected": "Multa di {name} incassata",
+  "myFinesHint": "{count, plural, one {# multa aperta} other {# multe aperte}}",
+  "chartIncome": "Entrate",
+  "chartExpense": "Uscite",
+  "chartMonth": "Mese",
+  "chartTable": "Dati come tabella",
+  "chartSummary": "{period}: entrate {income}, uscite {expense}.",
+  "chartPeriodCycle": "{name} {start} – {end}",
+  "chartFiscalYear": "Esercizio",
+  "chartPeriodRolling": "Ultimi 12 mesi",
+  "deadlineOn": "Scadenza {date}",
+  "submittedOf": "{submitted} di {total} consegnati",
+  "reviewOpen": "Da verificare",
+  "focusLabel": "Priorità",
+  "focus": {
+    "admin": "Amministrazione",
+    "cash": "Cassa",
+    "meet": "Sedute",
+    "member": "Membro"
+  },
+  "quickActions": {
+    "invite": "Invitare un membro",
+    "new_protocol": "Nuovo verbale",
+    "new_transaction": "Registrare un movimento",
+    "new_fine": "Registrare una multa",
+    "new_todo": "Aggiungere un compito"
+  },
+  "footer": {
+    "requestSubmission": "Richiedere una consegna",
+    "upload": "Caricare"
+  },
+  "state": {
+    "readOnly": "Solo lettura nel tuo abbonamento.",
+    "stepUp": "Vedrai questi dati non appena il secondo fattore sarà configurato.",
+    "stepUpButton": "Configurare il secondo fattore",
+    "error": "Impossibile caricare.",
+    "loadFailed": "Impossibile caricare la panoramica.",
+    "retry": "Ricaricare"
+  },
+  "customize": {
+    "button": "Personalizzare",
+    "done": "Fatto",
+    "hint": "Stai personalizzando la priorità «{focus}». Ordine, dimensione e selezione valgono solo per te.",
+    "reset": "Ripristinare predefinito",
+    "resetTitle": "Ripristinare il predefinito?",
+    "resetMessage": "Le tue modifiche per questa priorità andranno perse.",
+    "resetDone": "Predefinito ripristinato",
+    "saved": "Panoramica salvata",
+    "saveFailed": "Impossibile salvare la panoramica",
+    "addTitle": "Aggiungere widget",
+    "addHint": "Vedi solo i widget che puoi usare.",
+    "addEmpty": "Tutti i widget disponibili sono già nella tua panoramica.",
+    "add": "Aggiungere {title}",
+    "hide": "Nascondere {title}",
+    "sizeGroup": "Dimensione di {title}",
+    "sizeAria": "Dimensione {size}",
+    "size": {
+      "S": "piccola",
+      "M": "media",
+      "L": "grande",
+      "XL": "larghezza piena"
+    },
+    "pending": "Si carica dopo il salvataggio.",
+    "layoutEmpty": "La tua panoramica è vuota. Aggiungi dei widget.",
+    "mobileTitle": "Personalizzare la panoramica",
+    "onDashboard": "Nella tua panoramica · {count}",
+    "mobileHint": "Sul telefono tutti i widget sono uno sotto l’altro. La dimensione si imposta al computer; ordine e selezione valgono ovunque."
+  },
+  "org": {
+    "setupTitle": "Configurazione",
+    "setupProgress": "{done} di {total} passi completati",
+    "setupContinue": "Continuare la configurazione",
+    "storageTitle": "Spazio di archiviazione",
+    "storageUsed": "{percent, number} % occupato",
+    "storageAlmostFull": "Quasi pieno",
+    "storageLink": "Vedere lo spazio",
+    "dpaTitle": "Contratto di trattamento dei dati",
+    "dpaPending": "Una nuova versione attende la tua accettazione.",
+    "dpaLink": "Vedere"
+  },
+  "access": {
+    "logins": "{count, plural, one {persona con accesso} other {persone con accesso}}",
+    "withMfa": "{count} con secondo fattore",
+    "pendingEmail": "{count, plural, one {# nuovo indirizzo non confermato} other {# nuovi indirizzi non confermati}}"
+  },
+  "security": {
+    "warnings": "{count, plural, one {avviso negli ultimi 7 giorni} other {avvisi negli ultimi 7 giorni}}",
+    "failures": "{count, plural, one {# tentativo fallito in 24 ore} other {# tentativi falliti in 24 ore}}",
+    "newDevices": "{count, plural, one {# accesso da un nuovo dispositivo} other {# accessi da nuovi dispositivi}}"
+  },
+  "widgets": {
+    "session": {
+      "title": "Prossima seduta",
+      "description": "Data, verbale e partecipanti",
+      "empty": "Nessuna seduta pianificata.",
+      "link": "Tutti gli appuntamenti"
+    },
+    "todos": {
+      "title": "I miei compiti",
+      "description": "I tuoi compiti aperti da spuntare",
+      "empty": "Nessun compito aperto. Ben fatto.",
+      "link": "Tutti i compiti"
+    },
+    "agenda": {
+      "title": "Appuntamenti e scadenze",
+      "description": "I prossimi appuntamenti e le scadenze di consegna",
+      "empty": "Niente in programma nelle prossime 4 settimane.",
+      "link": "Calendario"
+    },
+    "drafts": {
+      "title": "Verbali in corso",
+      "description": "Verbali non ancora chiusi",
+      "empty": "Nessun verbale in corso.",
+      "link": "Verbali"
+    },
+    "approve": {
+      "title": "Da approvare",
+      "description": "Sedute svolte il cui verbale attende l’approvazione",
+      "empty": "Niente attende la tua approvazione.",
+      "link": "Verbali"
+    },
+    "packages": {
+      "title": "Pacchetti di compiti",
+      "description": "Compiti ricorrenti per ciclo",
+      "empty": "Ancora nessun pacchetto di compiti.",
+      "link": "Pacchetti di compiti"
+    },
+    "attend": {
+      "title": "Presenze",
+      "description": "Quota dell’anno in corso",
+      "empty": "Ancora nessuna seduta quest’anno.",
+      "link": "Statistiche"
+    },
+    "cash": {
+      "title": "Cassa",
+      "description": "Saldi dei conti e registrazione di movimenti",
+      "empty": "Ancora nessun conto. Crea il primo in Finanze.",
+      "link": "Finanze"
+    },
+    "fines": {
+      "title": "Multe aperte",
+      "description": "Multe di tutte le persone, da incassare direttamente",
+      "empty": "Nessuna multa aperta.",
+      "link": "Multe"
+    },
+    "tx": {
+      "title": "Ultimi movimenti",
+      "description": "I movimenti più recenti di tutti i conti",
+      "empty": "Ancora nessun movimento.",
+      "link": "Finanze"
+    },
+    "chart": {
+      "title": "Entrate e uscite",
+      "description": "Per mese nell’esercizio corrente (ciclo principale), altrimenti negli ultimi 12 mesi",
+      "empty": "Nessun movimento in questo periodo.",
+      "link": "Finanze"
+    },
+    "myfines": {
+      "title": "Le mie multe",
+      "description": "Le tue multe aperte",
+      "empty": "Non hai multe aperte.",
+      "link": "Multe"
+    },
+    "subs": {
+      "title": "Consegne",
+      "description": "Consegne aperte con scadenza e avanzamento",
+      "empty": "Nessuna consegna aperta.",
+      "link": "Consegne"
+    },
+    "review": {
+      "title": "Verificare consegne",
+      "description": "Consegne ricevute in attesa di verifica",
+      "empty": "Tutto verificato.",
+      "link": "Consegne"
+    },
+    "files": {
+      "title": "File",
+      "description": "File caricati di recente",
+      "empty": "Ancora nessun file.",
+      "link": "File"
+    },
+    "org": {
+      "title": "Organizzazione",
+      "description": "Configurazione, spazio e contratto",
+      "empty": "Tutto fatto: nessun punto aperto.",
+      "link": "Impostazioni"
+    },
+    "access": {
+      "title": "Membri e accesso",
+      "description": "Accessi e secondo fattore",
+      "empty": "Ancora nessuna persona con accesso.",
+      "link": "Utenti"
+    },
+    "security": {
+      "title": "Sicurezza",
+      "description": "Avvisi e accessi degli ultimi giorni",
+      "empty": "Niente di insolito negli ultimi 7 giorni.",
+      "link": "Sicurezza"
+    },
+    "counts": {
+      "title": "Numeri per appuntamento",
+      "description": "Partecipanti e campi numerici propri dei prossimi appuntamenti",
+      "empty": "Ancora nessun appuntamento con numeri.",
+      "link": "Appuntamenti"
+    }
+  },
+  "cashForm": {
+    "title": "Registrare un movimento",
+    "expense": "Uscita",
+    "income": "Entrata",
+    "amount": "Importo",
+    "description": "Descrizione",
+    "date": "Data",
+    "account": "Conto",
+    "save": "Salvare",
+    "saved": "Movimento salvato: {amount}",
+    "failed": "Impossibile salvare il movimento",
+    "invalid": "Inserisci un importo superiore a 0 e una descrizione."
+  },
+  "countsSummary": "{count, plural, one {Numeri per # appuntamento} other {Numeri per # appuntamenti}}"
 }

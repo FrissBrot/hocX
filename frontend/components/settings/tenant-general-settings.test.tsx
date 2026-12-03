@@ -11,7 +11,6 @@ vi.mock("@/lib/api/client", () => {
   return { browserApiFetch: apiFetch, ApiError };
 });
 vi.mock("@/contexts/toast-context", () => ({ useToast: () => toast }));
-vi.mock("@/contexts/confirm-context", () => ({ useConfirm: () => vi.fn(async () => true) }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 vi.mock("@/components/settings/tenant-domains-manager", () => ({ useTenantDomains: () => ({ domains: [] }) }));
 
@@ -20,23 +19,15 @@ import type { TenantSummary } from "@/types/api";
 
 import { TenantGeneralSettings } from "./tenant-general-settings";
 
-// Einrichtung 1.11 (E1): Sprache der Organisation und Kanton in den Stammdaten der Organisation.
+// Stammdaten der Organisation (Design «hocX Organisationsprofil», 1.12): Sprache der Organisation
+// (der Kanton ist entfernt), verifizierter Name nur lesend, Hinweis auf ungespeicherte Änderungen.
 
 const TENANT: TenantSummary = {
-  id: "t1", name: "Pfadi Test", profile_image_path: null, profile_image_url: null, enabled_features: [], default_language: null, region_code: null,
-};
-const OPTIONS = {
-  country: "CH",
-  subdivisions: [
-    { code: "CH-BE", short: "BE", name: "Bern", level: 1 },
-    { code: "CH-ZH", short: "ZH", name: "Zürich", level: 1 },
-    { code: "CH-ZH-ZH", short: "ZH-ZH", name: "Bezirk Zürich", level: 2 },
-  ],
+  id: "t1", name: "Pfadi Test", profile_image_path: null, profile_image_url: null, enabled_features: [], default_language: null,
 };
 
 function route(url: string, init?: RequestInit) {
-  if (url.startsWith("/api/integrations/openholidays/options")) return Promise.resolve(OPTIONS);
-  if (url === "/api/tenants/t1" && init?.method === "PATCH") return Promise.resolve({ ...TENANT, default_language: "fr", region_code: "CH-BE" });
+  if (url === "/api/tenants/t1" && init?.method === "PATCH") return Promise.resolve({ ...TENANT, default_language: "fr" });
   return Promise.reject(new Error(`unerwartet: ${url}`));
 }
 
@@ -49,51 +40,68 @@ function sentForm(): FormData {
   return call![1].body as FormData;
 }
 
-describe("TenantGeneralSettings – Sprache und Kanton", () => {
+describe("TenantGeneralSettings", () => {
   beforeEach(() => {
     apiFetch.mockReset();
     toast.mockReset();
     apiFetch.mockImplementation(route);
   });
 
-  it("speichert Sprache der Organisation und Kanton mit dem Formular (per Tastatur)", async () => {
+  it("speichert die Sprache der Organisation, ohne Kanton, und zeigt ungespeicherte Änderungen", async () => {
     render(<TenantGeneralSettings initialTenant={TENANT} />);
     const save = screen.getByRole("button", { name: "Speichern" });
     expect(save).toBeDisabled();
+    expect(screen.queryByText("Kanton")).not.toBeInTheDocument();
+    expect(screen.queryByText("Ungespeicherte Änderungen")).not.toBeInTheDocument();
 
     fireEvent.change(languageSelect(), { target: { value: "fr" } });
     expect(save).toBeEnabled();
-
-    // Kantonsliste: nur Kantone (Ebene 1), Auswahl per Tastatur
-    const trigger = await screen.findByRole("button", { name: /Kanton/ });
-    trigger.focus();
-    fireEvent.keyDown(trigger, { key: "ArrowDown" });
-    expect(await screen.findByRole("option", { name: "Bern" })).toBeInTheDocument();
-    expect(screen.queryByRole("option", { name: "Bezirk Zürich" })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("option", { name: "Bern" }));
+    expect(screen.getByRole("status")).toHaveTextContent("Ungespeicherte Änderungen");
 
     fireEvent.submit(save.closest("form")!);
     await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.any(String), "success"));
     const form = sentForm();
     expect(form.get("default_language")).toBe("fr");
-    expect(form.get("region_code")).toBe("CH-BE");
+    expect(form.get("name")).toBe("Pfadi Test");
+    expect(form.has("region_code")).toBe(false);
   });
 
-  it("übersetzt den Fehlercode eines unbekannten Kantons", async () => {
+  it("übersetzt den Fehlercode einer unbekannten Sprache", async () => {
     apiFetch.mockImplementation((url: string, init?: RequestInit) =>
       init?.method === "PATCH"
-        ? Promise.reject(new ApiError("invalid_region", "validation", 422, { code: "invalid_region" }))
+        ? Promise.reject(new ApiError("unsupported_language", "validation", 422, { code: "unsupported_language" }))
         : route(url, init));
-    render(<TenantGeneralSettings initialTenant={{ ...TENANT, region_code: "CH-ZH" }} />);
+    render(<TenantGeneralSettings initialTenant={TENANT} />);
     fireEvent.change(languageSelect(), { target: { value: "fr" } });
     fireEvent.submit(screen.getByRole("button", { name: "Speichern" }).closest("form")!);
-    await waitFor(() => expect(toast).toHaveBeenCalledWith("Diesen Kanton kennen wir nicht. Bitte aus der Liste wählen.", "error"));
+    await waitFor(() => expect(toast).toHaveBeenCalledWith("Diese Sprache wird nicht unterstützt.", "error"));
   });
 
-  it("zeigt den gespeicherten Kanton, wenn die Liste nicht verfügbar ist", async () => {
-    apiFetch.mockImplementation((url: string) => (url.startsWith("/api/integrations/openholidays/options") ? Promise.reject(new Error("aus")) : Promise.reject(new Error(url))));
-    render(<TenantGeneralSettings initialTenant={{ ...TENANT, region_code: "CH-ZH" }} />);
-    expect(await screen.findByText("Die Kantonsliste ist gerade nicht verfügbar. Der gespeicherte Kanton bleibt erhalten.")).toBeInTheDocument();
-    expect(screen.getByText("CH-ZH")).toBeInTheDocument();
+  it("verifizierter Name: nur lesend, mit Hinweis und Support-Link, Name wird nicht mitgeschickt", async () => {
+    render(<TenantGeneralSettings initialTenant={{ ...TENANT, identity_verified: true }} supportEmail="support@example.org" />);
+    const name = screen.getByLabelText("Name der Organisation");
+    expect(name).toHaveAttribute("readonly");
+    expect(name).toHaveAccessibleDescription(/Verifizierter Name – Änderung nur über den Support/);
+    expect(screen.getByText("Von hocX verifiziert")).toBeInTheDocument();
+    const support = screen.getByRole("link", { name: "Support kontaktieren" });
+    expect(support.getAttribute("href")).toMatch(/^mailto:support@example\.org\?subject=/);
+    // Tastatur: das Feld bleibt erreichbar (Name und Hinweis werden vorgelesen), Tippen ändert nichts
+    name.focus();
+    expect(name).toHaveFocus();
+    fireEvent.change(languageSelect(), { target: { value: "fr" } });
+    fireEvent.submit(screen.getByRole("button", { name: "Speichern" }).closest("form")!);
+    await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.any(String), "success"));
+    expect(sentForm().has("name")).toBe(false);
+  });
+
+  it("zeigt die Meldung des Backends, wenn der Name inzwischen verifiziert ist (409)", async () => {
+    apiFetch.mockImplementation((url: string, init?: RequestInit) =>
+      init?.method === "PATCH"
+        ? Promise.reject(new ApiError("locked", "conflict", 409, { code: "tenant_name_verified" }))
+        : route(url, init));
+    render(<TenantGeneralSettings initialTenant={TENANT} />);
+    fireEvent.change(screen.getByLabelText("Name der Organisation"), { target: { value: "Pfadi Neu" } });
+    fireEvent.submit(screen.getByRole("button", { name: "Speichern" }).closest("form")!);
+    await waitFor(() => expect(toast).toHaveBeenCalledWith("Der Name ist von hocX verifiziert und kann nur über den Support geändert werden.", "error"));
   });
 });

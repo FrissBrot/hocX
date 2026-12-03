@@ -85,6 +85,9 @@ JOB_DEFINITIONS: tuple[JobDefinition, ...] = (
     # Mitglieder aus hitobito (services/connections/hitobito/people.py): prüft alle 15 min, welche
     # Verbindungen fällig sind (Abgleich je Verbindung 6-24 h, Standard täglich).
     _loop("hitobito_sync", "maintenance", 15, service="job-worker", manual=True),
+    # Anlässe und Lager aus hitobito (services/connections/hitobito/events.py): prüft alle 15 min,
+    # welche Verbindungen mit eingeschalteten Anlässen fällig sind (Takt der Verbindung).
+    _loop("hitobito_events_sync", "maintenance", 15, service="job-worker", manual=True),
     _loop("retention_proposals", "cleanup", 24 * 60),
     _loop("notification_dispatch", "maintenance", 1, max_silence_seconds=30 * 60, service="job-worker", manual=True),
     _loop("todo_reminders", "maintenance", 30, service="job-worker"),
@@ -147,6 +150,9 @@ JOB_DEFINITIONS: tuple[JobDefinition, ...] = (
     # Claude-Zugriff: abgelaufene Verbindungen beenden, Tokens, Protokoll (90 T) und beendete
     # Verbindungen (90 T nach Ende) löschen (app/claude_access/cleanup.py)
     _loop("claude_access_cleanup", "cleanup", settings.claude_access_cleanup_interval_minutes),
+    # Ansichtsstufe der Galerie (1.12): Obergrenze und Einträge gelöschter Dateien. Im Backend, weil
+    # dort das Cache-Volume liegt; nur Cache-Dateien, darum auch von Hand auslösbar.
+    _loop("photo_display_cache_cleanup", "cleanup", 30, manual=True),
     # Leak-Prüfung: Konten mit veralteter Prüfung für die nächste Anmeldung vormerken (täglich)
     _loop("password_breach_recheck", "maintenance", 24 * 60),
     # Kennzahlen-Rollup (Dashboard/Analysen): tickt stündlich, rechnet nur fehlende Tage.
@@ -235,6 +241,17 @@ JOB_DEFINITIONS: tuple[JobDefinition, ...] = (
         category="uploads",
         interval_seconds=None,
         max_silence_seconds=15 * 60,
+    ),
+    # Einmal-Job 1.12 (Migration 0670, services/live_pair_check.py): prüft bestehende Live-Photo-Paare
+    # im media-worker; meldet je Prüfung einen Lauf und danach täglich «erledigt».
+    JobDefinition(
+        name="live_pair_check",
+        kind="worker",
+        service="media-worker",
+        category="maintenance",
+        interval_seconds=None,
+        max_silence_seconds=2 * 24 * 60 * 60,
+        keep_history=False,
     ),
     # Schwere Hintergrundarbeit (eigener Container job-worker, app/workers/job_worker.py,
     # Concurrency-Audit Paket 10): Heartbeat jede Minute; die Läufe der dorthin verlegten Loops

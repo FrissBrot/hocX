@@ -296,6 +296,16 @@ async def _upload_impl(  # loop-ok: nur über run_coroutine_in_thread (core/offl
             to_save.append((name, content))
     file_results: list[dict] = []
     errors: list[str] = []
+
+    def drop_late_duplicates(pending: list[tuple[str, bytes]]) -> list[tuple[str, bytes]]:
+        # Unter dem Upload-Lock des Mandanten erneut prüfen (wie die Abgabebox): eine gleichzeitige
+        # Anfrage mit derselben Datei (Doppelklick, Wiederholung, zweiter Tab) hat ihre Kopie
+        # inzwischen gespeichert - die Prüfung oben lief ohne Sperre und sah sie noch nicht.
+        latest = _element_checksums(db, access.assignment, element_ref, raw)
+        known.update(latest)
+        to_save[:] = [file for file in pending if hashlib.sha256(file[1]).hexdigest() not in latest]
+        return list(to_save)
+
     # Upload-Verlauf (0250): Vorgang «persönlicher Link» nur für die Verwaltung sichtbar (E-15) -
     # ohne Personendaten im Vorgang (actor_kind statt Name); Konto, falls die Person eines hat.
     history = upload_job_service.open_job(
@@ -312,9 +322,14 @@ async def _upload_impl(  # loop-ok: nur über run_coroutine_in_thread (core/offl
             # mit fremder ID, kein Duplikat-Text) - ausserhalb des Elements wird gespeichert.
             allow_duplicates=True,
             before_commit=lambda: upload_job_service.record_results(db, history, file_results),
+            locked_filter=drop_late_duplicates,
         )
         if history is not None:
-            upload_job_service.finish(db, history)
+            if to_save:
+                upload_job_service.finish(db, history)
+            else:
+                # Alles inzwischen vorhanden: kein leerer Vorgang im Upload-Verlauf
+                db.delete(history)
             db.commit()
     file_results = _merge_element_duplicates(planned, to_save, file_results, known)
     # Aufgabe nachführen (erledigt, sobald eine geprüfte Datei da ist; sonst erledigt der Scan sie)

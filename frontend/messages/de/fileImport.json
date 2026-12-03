@@ -629,5 +629,6 @@
       "selection": "Gelesen wird nur, was du <strong>auswählst</strong>.",
       "encrypted": "Der Zugang liegt <strong>verschlüsselt</strong> und wird nach dem Import gelöscht."
     }
-  }
+  },
+  "backToPhotos": "Zu den Fotos"
 }

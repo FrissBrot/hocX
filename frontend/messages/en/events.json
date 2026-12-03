@@ -31,7 +31,8 @@
     "special2": "Special 2",
     "special3": "Special 3",
     "tag": "Tag",
-    "title": "Title"
+    "title": "Title",
+    "specialCounts": "Special number fields"
   },
   "contextMenu": {
     "markCancelled": "Mark as cancelled",
@@ -92,7 +93,10 @@
     "specialTime1Label": "Special time 1",
     "specialTime2Label": "Special time 2",
     "specialFieldTag": "Special field",
-    "specialFieldTitle": "Special field: its name and visibility can be changed in the settings."
+    "specialFieldTitle": "Special field: its name and visibility can be changed in the settings.",
+    "specialCount1Label": "Special number 1",
+    "specialCount2Label": "Special number 2",
+    "specialCount3Label": "Special number 3"
   },
   "detailModal": {
     "fallbackTitle": "Event"
@@ -243,7 +247,7 @@
     "csvImport": "Start date and title are required. hocX does not check for duplicates: importing a file twice creates the events twice. Imported events are assigned to their cycle by date.",
     "docsLink": "Guide to events",
     "calendarDocsLink": "Subscribe to events in your own calendar",
-    "roles": "Assign people to the event's roles. The «Special» fields are free to use; they can be renamed or hidden in the tenant settings."
+    "roles": "Assign people to the event's roles. The «Special» fields are free to use; they can be renamed or hidden under Settings › Events."
   },
   "deleteDialog": {
     "title": "Delete event?",
@@ -293,5 +297,36 @@
     "showHelp": "Imported under Settings › External sources (data: OpenHolidays API, ODbL).",
     "managedNotice": "Imported from OpenHolidays. If you change it, it will no longer be updated automatically.",
     "modifiedNotice": "Changed by hand – no longer updated."
+  },
+  "hitobito": {
+    "managedTag": "Managed via {source}",
+    "managedNotice": "Managed via {source} ({name}): marked fields come from the event in {source} and cannot be changed here. Programme, tag and all other fields stay editable.",
+    "unlinkedNotice": "The link to {source} ({name}) has been removed. All fields are editable and {source} no longer changes this event.",
+    "deletedNotice": "The event was deleted in {source} or is no longer visible to the API key. The event stays in hocX.",
+    "cancelledNotice": "The event is cancelled in {source}.",
+    "unlinkedPeople": "{count, plural, one {# person from {source} is not linked to hocX and only counts in the numbers.} other {# people from {source} are not linked to hocX and only count in the numbers.}}",
+    "countManaged": "Comes from {source} (all participants of the mapped roles).",
+    "unlink": "Remove link",
+    "unlinkTitle": "Remove the link to {source}?",
+    "unlinkConfirm": "The event keeps its current values. Afterwards all fields are editable in hocX and {source} no longer changes the event. You can link it again later.",
+    "relink": "Link again",
+    "unlinkedToast": "Link removed",
+    "relinkedToast": "Linked to {source} again",
+    "noPermission": "You need the permissions «Manage external sources» and «Manage people» for this.",
+    "actionFailed": "That did not work. Please try again later.",
+    "listBadge": "From {source}"
+  },
+  "activities": {
+    "tab": "Activities",
+    "lead": "By day, with assigned photos",
+    "sourceCount": "from {source} · {count, plural, one {# activity} other {# activities}}",
+    "count": "{count, plural, one {# activity} other {# activities}}",
+    "manage": "Manage activities",
+    "listLabel": "Activities by day",
+    "allDay": "All day",
+    "photos": "{count, plural, one {# photo} other {# photos}}",
+    "photosLabel": "View {count, plural, one {# photo} other {# photos}} of “{title}”",
+    "summary": "{days, plural, one {# day} other {# days}} · {count, plural, one {# activity} other {# activities}}",
+    "photosTotal": "{count, plural, =0 {No photos assigned yet} one {{formatted} photo in this event} other {{formatted} photos in this event}}"
   }
 }

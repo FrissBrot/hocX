@@ -136,6 +136,10 @@ class FileEraser:
         get_object_store().delete(db, namespace, storage_key)
         if thumbnail is not None:
             self._thumbnails.append(thumbnail)
+        # Ansichtsstufe (1.12, lokaler Cache): ebenfalls erst nach dem Commit entfernen
+        from app.services import photo_display_cache
+
+        self._thumbnails.extend(photo_display_cache.entry_paths(stored_file.id, storage_key))
         return True
 
     def _erase_video_companions(self, db: Session, stored_file: StoredFile) -> None:

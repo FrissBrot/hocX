@@ -32,7 +32,9 @@ import { NavIcon } from "@/components/ui/nav-icons";
 import { StepUpProvider } from "@/contexts/step-up-context";
 import { ToastProvider, useToast } from "@/contexts/toast-context";
 import { ConfirmProvider, useConfirm } from "@/contexts/confirm-context";
-import { clearSimilarityGroupsCache } from "@/components/photos/use-similarity-groups";
+import { bindSessionCachesToUser, clearSessionCaches, reloadForSession } from "@/lib/session-caches";
+import { BackgroundUploadProvider, useBackgroundUpload } from "@/components/uploads/background-upload-provider";
+import { backgroundUploads, logoutAfterUploads } from "@/lib/uploads/background-upload-controller";
 import { clearOfflineStore, getOfflineSnapshot } from "@/lib/offline-store";
 import { Menu, MenuDivider, MenuItem, menuButtonKeyDown, Popover } from "@/components/ui/popover";
 import { ConnectivityStatus } from "@/components/ui/connectivity-status";
@@ -79,14 +81,18 @@ let browserSessionChecked = false;
 // (nicht SPA-Routing) zur Hauptdomain erfolgen, sonst gäbe es dort keine Login-Seite zu zeigen.
 const PROFILE_LINK_KEY = "hocx.profileLink";
 
-function redirectToLogin(router: ReturnType<typeof useRouter>): void {
+function redirectToLogin(): void {
+  // Sitzung zu Ende: laufenden Galerie-Upload abbrechen, nichts für ein anderes Konto im Tab lassen.
+  void backgroundUploads.reset();
   const mainDomain = getRuntimeConfig().mainAppDomain;
   if (mainDomain && window.location.hostname !== mainDomain) {
     // `from` laesst die Login-Seite den Mandanten anhand der Domain automatisch waehlen.
     window.location.href = `https://${mainDomain}/login?from=${encodeURIComponent(window.location.hostname)}`;
     return;
   }
-  router.replace("/login");
+  // Volles Neuladen statt router.replace: der Router-Cache von Next hielte sonst die Seiten dieses
+  // Kontos für «Zurück» bereit, und modulweite Speicher blieben stehen (Nachtlauf 2026-12-03).
+  reloadForSession("/login");
 }
 
 function readStoredThemePreference(): "light" | "dark" | "auto" {
@@ -108,7 +114,10 @@ export function AppShell({ children, initialSession = null }: { children: ReactN
     <ToastProvider>
       <ConfirmProvider>
         <StepUpProvider>
-          <AppShellInner initialSession={initialSession}>{children}</AppShellInner>
+          {/* Galerie-Upload im Hintergrund: überdauert Seitenwechsel (1.12) */}
+          <BackgroundUploadProvider>
+            <AppShellInner initialSession={initialSession}>{children}</AppShellInner>
+          </BackgroundUploadProvider>
         </StepUpProvider>
       </ConfirmProvider>
     </ToastProvider>
@@ -122,6 +131,7 @@ function AppShellInner({ children, initialSession = null }: { children: ReactNod
   const t = useTranslations("nav");
   const tSettings = useTranslations("settings");
   const confirm = useConfirm();
+  const backgroundUpload = useBackgroundUpload();
   const tCommon = useTranslations("common");
   const tInbox = useTranslations("inbox");
   const showToast = useToast();
@@ -266,10 +276,18 @@ function AppShellInner({ children, initialSession = null }: { children: ReactNod
     function applySession(current: SessionInfo) {
       if (!current.authenticated) {
         // Explicit "not logged in" from the server → redirect.
-        redirectToLogin(router);
+        redirectToLogin();
         return;
       }
       if (current.bridge_redirect_url && attemptBridgeRedirect(current.bridge_redirect_url)) {
+        return;
+      }
+      // Vor dem Anwenden: gehört die Sitzung inzwischen einem anderen Konto (Anmeldung in einem
+      // anderen Tab), dürfen die Ansichten keinen Speicherstand des vorherigen mehr lesen.
+      if (bindSessionCachesToUser(current.user?.id)) {
+        // Anderes Konto (Anmeldung in einem anderen Tab): ganze Seite neu laden, sonst blieben
+        // Router-Cache («Zurück») und schon gerenderte Seitendaten des vorherigen Kontos stehen.
+        reloadForSession(`${window.location.pathname}${window.location.search}` as `/${string}`);
         return;
       }
       setSession(current);
@@ -372,15 +390,19 @@ function AppShellInner({ children, initialSession = null }: { children: ReactNod
       const ok = await confirm({ tone: "danger", message: tSettings("logoutPendingConfirm"), confirmLabel: tSettings("logoutAnyway") });
       if (!ok) return;
     }
-    try {
-      await browserApiFetch("/api/auth/logout", { method: "POST" });
-      clearOfflineStore();
-      clearSimilarityGroupsCache();
-      window.sessionStorage.removeItem("hocx-tenant-prompted");
-      redirectToLogin(router);
-    } catch {
+    // Laufender Galerie-Upload: nachfragen; abgebrochen wird erst nach erfolgreichem Logout
+    // (fertige Pakete bleiben), bei einem Fehler läuft er weiter.
+    const outcome = await logoutAfterUploads(backgroundUpload.confirmLeave, () => browserApiFetch("/api/auth/logout", { method: "POST" }));
+    if (outcome === "stayed") return;
+    if (outcome === "failed") {
       showToast(tSettings("logoutFailed"), "error");
+      return;
     }
+    clearOfflineStore();
+    // Alle Zwischenspeicher mit Konto-/Mandantendaten (lib/session-caches.ts), nicht nur einzelne
+    clearSessionCaches();
+    window.sessionStorage.removeItem("hocx-tenant-prompted");
+    redirectToLogin();
   }
 
   function openProfile(href: string = PROFILE_HREF) {

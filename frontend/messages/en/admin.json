@@ -338,6 +338,11 @@
         "title": "Alert channel",
         "detail": "{state, select, disabled {ntfy not configured – alerts only in system status} undelivered {{undelivered, number} messages undelivered for {oldestMinutes, number} minutes} failing {Last delivery to ntfy failed} other {ntfy delivers}} · {monitor, select, stale {Status endpoint not polled for {pollMinutes, number} minutes} ok {External monitoring active} other {No external monitoring}}",
         "problem": "Alerts are not delivered"
+      },
+      "photo_display_cache": {
+        "title": "Photo view cache",
+        "detail": "{usedMb, number} of {maxMb, number} MB used · {files, number} files",
+        "problem": "Photo view cache above its limit"
       }
     },
     "problems": {
@@ -762,8 +767,8 @@
         "description": "Every minute: records sign-in tickets that expired after a correct password without a second factor as a neutral security event (no alert, no email)."
       },
       "hitobito_sync": {
-        "title": "Sync members from hitobito",
-        "description": "Syncs members from MiData, Jubla and Cevi (hitobito): names, email, joining and leaving dates (every 6 to 24 hours per connection, daily by default)."
+        "title": "Sync members from the member database (MiData, jubla.db, cevi.db)",
+        "description": "Syncs members from MiData, jubla.db and cevi.db: names, email, joining and leaving dates (every 6 to 24 hours per connection, daily by default)."
       },
       "storage_usage_sample": {
         "title": "Storage measurement",
@@ -772,6 +777,18 @@
       "inbox_maintenance": {
         "title": "Clean up in-app notifications",
         "description": "Deletes in-app notifications after 90 days and marks open entries as done whose task, fine or export is no longer current (hourly)."
+      },
+      "hitobito_events_sync": {
+        "title": "Events from the member database (MiData, jubla.db, cevi.db)",
+        "description": "Fetches events and camps for each connection with events switched on, reports new ones and updates linked events."
+      },
+      "photo_display_cache_cleanup": {
+        "title": "Clean up photo views",
+        "description": "Every 30 minutes: keeps the photo view cache (downscaled versions for the photo viewer) below the limit PHOTO_DISPLAY_CACHE_MAX_MB, deletes the least recently used entries and versions of deleted or replaced photos."
+      },
+      "live_pair_check": {
+        "title": "Check Live Photo pairs (one-off)",
+        "description": "One-off job after the update to 1.12: checks every existing photo with a Live video for a wrongly matched video (aspect ratio, duration, image similarity) and detaches it only when clearly suspicious. Reports «done» daily afterwards."
       }
     },
     "kpis": {
@@ -1137,6 +1154,7 @@
     },
     "fields": {
       "tenantName": "Organization name",
+      "tenantNameVerifiedHelp": "Name verified by hocX: the organisation cannot change it itself. A change here keeps the verification and is recorded in the audit log.",
       "profileImage": "Profile picture",
       "profileImageSelected": "{filename} · ",
       "dragHint": "Drag an image here or ",
@@ -1742,7 +1760,7 @@
   },
   "verification": {
     "title": "Verification of organisations",
-    "description": "Confirmed organisations get the “Verified organisation” badge on the public verification page (if they show name and logo). The name at the time of the request is confirmed; renaming revokes the verification.",
+    "description": "Confirmed organisations receive the “Verified organisation” badge on the public verification page (if they show their name and logo). The name at the time of the request is confirmed. Afterwards the organisation can no longer change its name itself; only support can rename it in the tenant under “Master data” (stays verified, is logged).",
     "loading": "Loading …",
     "empty": "No requests.",
     "requestedAs": "Requested as “{name}”",

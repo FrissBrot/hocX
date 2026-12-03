@@ -118,12 +118,16 @@ BACKGROUND_LOCK_IDS: dict[str, int] = {
     "privacy_breach_retention": 202600431,
     # Mitglieder aus hitobito (1.11, Migration 0520_hitobito_people, services/connections/hitobito/people.py).
     "hitobito_sync": 202600520,
+    # Anlässe und Lager aus hitobito (1.12, Migration 0650_hitobito_events, services/connections/hitobito/events.py).
+    "hitobito_events_sync": 202600650,
     # Tägliche Speichermessung je Mandant und Kategorie (1.11, Migration 0530,
     # services/storage_usage_history_service.py). 202600530 nach der Migrationsnummer.
     "storage_usage_sample": 202600530,
     # Benachrichtigungen in der App (1.11, Migration 0540): 90 Tage, gegenstandslose erledigen.
     # 202600540 nach der Migrationsnummer (wie holiday_sync).
     "inbox_maintenance": 202600540,
+    # Ansichtsstufe der Galerie (1.12, services/photo_display_cache.py)
+    "photo_display_cache_cleanup": 202600610,
 }
 
 # Lock-IDs anderer Dienste auf derselben Datenbank - Advisory Locks gelten datenbankweit, nicht
@@ -145,6 +149,7 @@ RESERVED_LOCK_IDS: dict[str, int] = {
     "backup_worker_repository": 202600024,
     "geo_import_apply": 202600063,  # SQL-Funktion hocx_geo_import_apply (Migration 0260)
     "cashflow_sync": 202600040,  # services/cashflow_service.py::SYNC_LOCK_ID
+    "live_pair_check_report": 202600670,  # services/live_pair_check.py::REPORT_LOCK_ID (media-worker, 1.12)
 }
 
 _ALL_LOCK_IDS = [*BACKGROUND_LOCK_IDS.values(), *EXTERNAL_LOCK_IDS.values(), *RESERVED_LOCK_IDS.values()]

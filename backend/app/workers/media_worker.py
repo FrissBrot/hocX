@@ -1,5 +1,6 @@
 """media-worker: verarbeitet Galerie-Videos (video_asset, Migration 0337) und Live-Photo-Clips
-(live_clip_job, Migration 0400).
+(live_clip_job, Migration 0400) und prüft einmalig bestehende Live-Photo-Paare (live_pair_check,
+Migration 0670, services/live_pair_check.py).
 
 Eigener Container mit Backend-Image (docker-compose*.yml), ohne eingehende Ports, ohne Anmelde- und
 Admin-Secrets (HOCX_PROCESS_KIND=media-worker, SECRETLESS_PROCESS_KINDS), ohne Internet: fremde
@@ -26,6 +27,7 @@ from app.core.config import settings
 from app.core.db import engine, system_session
 from app.core.error_log import record_system_error
 from app.core.job_runs import format_job_error, record_job_run
+from app.services import live_pair_check
 from app.services import media_processing_service as processing
 from app.services.documents import landlock
 from app.services.maintenance_service import current_effective_state
@@ -35,6 +37,8 @@ _logger = logging.getLogger("hocx.media_worker")
 JOB_NAME = "media_worker"
 HEARTBEAT_SECONDS = 60
 EXPIRY_INTERVAL_SECONDS = 60 * 60
+# Einmal-Job live_pair_check: ist die Warteschlange leer, täglich «erledigt» melden (/admin/jobs)
+PAIR_CHECK_IDLE_REPORT_SECONDS = 24 * 60 * 60
 
 
 def _heartbeat() -> None:
@@ -133,6 +137,48 @@ def _run_live_clip(owner: str, mode: str) -> bool:
     return True
 
 
+def _run_live_pair_check(owner: str) -> bool:
+    """Einmalige Nachprüfung eines bestehenden Live-Photo-Paars (1.12), nach allem anderen."""
+    with system_session("worker:media") as db:
+        row_id = live_pair_check.claim(db, owner)
+    if row_id is None:
+        return False
+    started_at = datetime.now(UTC)
+    try:
+        with system_session("worker:media") as db:
+            result = live_pair_check.process(db, row_id, owner)
+        with system_session("worker:media") as db:
+            finished = live_pair_check.report_finished(db)
+        if result in ("detached", "trashed") or finished:
+            _logger.info("Live-Paar-Prüfung %s: %s; fertige Mandanten: %s", row_id, result, finished)
+        record_job_run(live_pair_check.JOB_NAME, status="success", started_at=started_at, finished_at=datetime.now(UTC), keep_history=False)
+    except Exception as exc:
+        _logger.exception("Live-Paar-Prüfung %s: unerwarteter Fehler", row_id)
+        with system_session("worker:media") as db:
+            record_system_error(db, exc=exc)
+        record_job_run(
+            live_pair_check.JOB_NAME, status="failure", started_at=started_at, finished_at=datetime.now(UTC),
+            error=format_job_error(exc), keep_history=False,
+        )
+    return True
+
+
+def _report_pair_check_idle() -> None:
+    """Warteschlange leer: der Einmal-Job ist erledigt - als Lauf melden, damit /admin/jobs ihn nicht
+    als verstummt anzeigt."""
+    try:
+        started_at = datetime.now(UTC)
+        with system_session("worker:media") as db:
+            if live_pair_check.pending_count(db):
+                return
+            live_pair_check.report_finished(db)
+        record_job_run(live_pair_check.JOB_NAME, status="success", started_at=started_at, finished_at=datetime.now(UTC), keep_history=False)
+    except Exception as exc:  # noqa: BLE001 - nächster Versuch morgen
+        _logger.exception("Live-Paar-Prüfung: Abschluss konnte nicht gemeldet werden")
+        with system_session("worker:media") as db:
+            record_system_error(db, exc=exc)
+
+
 _sandbox_missing_reported = False
 
 
@@ -153,10 +199,14 @@ def _sandbox_ready() -> bool:
 
 def run_once(owner: str) -> bool:
     """Höchstens ein Auftrag; bereinigte Fassungen haben Vorrang (eine Person wartet darauf), dann neue
-    Live-Clips (Sekunden), Galerie-Videos und zuletzt die Bereinigung alter Live-Clips (Bestand)."""
+    Live-Clips (Sekunden), Galerie-Videos, die Bereinigung alter Live-Clips (Bestand) und zuletzt die
+    einmalige Nachprüfung alter Live-Photo-Paare (1.12)."""
     if current_effective_state().full_active or not _sandbox_ready():
         return False
-    return _run_clean() or _run_live_clip(owner, "transcode") or _run_video(owner) or _run_live_clip(owner, "sanitize")
+    return (
+        _run_clean() or _run_live_clip(owner, "transcode") or _run_video(owner) or _run_live_clip(owner, "sanitize")
+        or _run_live_pair_check(owner)
+    )
 
 
 def _expire() -> None:
@@ -180,6 +230,7 @@ def main() -> None:
     _logger.info("media-worker %s gestartet", owner)
     last_heartbeat = 0.0
     last_expiry = 0.0
+    last_pair_report = 0.0
     while not stopping.is_set():
         now = time.monotonic()
         if now - last_heartbeat >= HEARTBEAT_SECONDS:
@@ -188,6 +239,9 @@ def main() -> None:
         if now - last_expiry >= EXPIRY_INTERVAL_SECONDS:
             _expire()
             last_expiry = now
+        if now - last_pair_report >= PAIR_CHECK_IDLE_REPORT_SECONDS:
+            _report_pair_check_idle()
+            last_pair_report = now
         try:
             worked = run_once(owner)
         except Exception as exc:  # noqa: BLE001 - z. B. DB nicht erreichbar: weiter versuchen

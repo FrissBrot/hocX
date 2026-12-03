@@ -104,92 +104,56 @@ describe("Foto-Ansicht: Aufnahmedatum", () => {
     expect(screen.getByText("-33.86882, -70.66933 · 540 m ü. M.")).toBeInTheDocument();
   });
 
-  it("korrigiert ein falsches EXIF-Datum erst nach der zweiten Bestätigung", async () => {
-    const onCaptureDateSaved = vi.fn();
-    const exif = { exif_taken_at: "2001-01-01T00:05:00Z", date_source: "exif" as const, effective_date: "2001-01-01" };
-    api(() => metadata(exif), (_url, init) => {
-      const { corrected_date, corrected_time } = JSON.parse(init?.body ?? "{}");
-      return metadata({ ...exif, capture_corrected_at: `${corrected_date}T${corrected_time}:00Z`, capture_corrected_has_time: true, date_source: "corrected", effective_date: corrected_date, capture_file_state: "pending" });
-    });
-    renderViewer(makeItem({ id: "x" }), { onCaptureDateSaved });
-    fireEvent.click(await screen.findByRole("button", { name: "Ändern" }));
-    const date = screen.getByLabelText("Datum") as HTMLInputElement;
-    expect(date.value).toBe("01.01.2001"); // vorbelegt mit dem gültigen Datum
-    fireEvent.change(date, { target: { value: "14.07.2023" } });
-    fireEvent.blur(date);
-    const time = screen.getByLabelText("Uhrzeit (optional)");
-    fireEvent.change(time, { target: { value: "10:30" } });
-    fireEvent.blur(time);
-    fireEvent.click(screen.getByRole("button", { name: "Übernehmen" }));
-
-    // Erster Klick: nur der Hinweis, noch nichts gespeichert.
-    expect(screen.getByText("Datum auf 14.07.2023, 10:30 setzen?")).toBeInTheDocument();
-    expect(screen.getByText(/im Zeitstrahl neu einsortiert/)).toHaveTextContent("bleibt in hocX gespeichert");
-    expect(browserApiFetchMock.mock.calls.some(([, init]) => init?.method === "PATCH")).toBe(false);
-    fireEvent.click(screen.getByRole("button", { name: "Bestätigen" }));
-
-    await waitFor(() => expect(onCaptureDateSaved).toHaveBeenCalledWith("x", expect.objectContaining({ date_source: "corrected" })));
-    const patch = browserApiFetchMock.mock.calls.find(([, init]) => init?.method === "PATCH")!;
-    expect(patch[0]).toBe("/api/stored-files/x/capture-correction");
-    expect(JSON.parse(patch[1].body)).toEqual({ corrected_date: "2023-07-14", corrected_time: "10:30" });
-    expect(await screen.findByText("Aufnahmedatum · Korrigiert")).toBeInTheDocument();
-    expect(screen.getByText("14.07.2023, 10:30")).toBeInTheDocument();
-    expect(screen.getByText("Ursprünglich (EXIF): 01.01.2001, 00:05")).toBeInTheDocument();
-    expect(screen.getByText("Die Bilddatei wird im Hintergrund aktualisiert.")).toBeInTheDocument();
-  });
-
-  it("verschiebt um Tage und Stunden mit Vorschau über den Mehrfach-Endpunkt", async () => {
-    let shifted = false;
-    const exif = { exif_taken_at: "2001-01-01T00:05:00Z", date_source: "exif" as const };
-    api(
-      () => metadata(shifted ? { ...exif, capture_corrected_at: "2000-12-31T02:05:00Z", capture_corrected_has_time: true, date_source: "corrected" } : exif),
-      () => {
-        shifted = true;
-        return { updated_ids: ["x"], unchanged_ids: [], skipped_no_date_ids: [], invalid_ids: [], not_found_ids: [] };
-      }
-    );
+  it("«Ändern» öffnet den Dialog «Aufnahmedatum ändern» der Galerie für dieses Foto", async () => {
+    api(() => metadata({ exif_taken_at: "2001-01-01T00:05:00Z", date_source: "exif" }));
     renderViewer();
-    fireEvent.click(await screen.findByRole("button", { name: "Ändern" }));
-    fireEvent.click(screen.getByRole("radio", { name: "Verschieben" }));
-    fireEvent.change(screen.getByLabelText("Tage"), { target: { value: "-1" } });
-    fireEvent.change(screen.getByLabelText("Stunden"), { target: { value: "2" } });
-    expect(screen.getByText("Neu: 31.12.2000, 02:05")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Übernehmen" }));
-    expect(screen.getByText("Datum auf 31.12.2000, 02:05 verschieben?")).toBeInTheDocument();
-    // Eingabe ändern verlangt eine neue Bestätigung
-    fireEvent.change(screen.getByLabelText("Stunden"), { target: { value: "3" } });
-    expect(screen.queryByRole("button", { name: "Bestätigen" })).toBeNull();
-    fireEvent.change(screen.getByLabelText("Stunden"), { target: { value: "2" } });
-    fireEvent.click(screen.getByRole("button", { name: "Übernehmen" }));
-    fireEvent.click(screen.getByRole("button", { name: "Bestätigen" }));
-    await waitFor(() => expect(screen.getByText("Aufnahmedatum · Korrigiert")).toBeInTheDocument());
-    const post = browserApiFetchMock.mock.calls.find(([url]) => url === "/api/files/bulk-capture-date")!;
-    expect(JSON.parse(post[1].body)).toEqual({ file_ids: ["x"], mode: "shift", shift_days: -1, shift_hours: 2 });
+    const change = await screen.findByRole("button", { name: "Aufnahmedatum ändern" });
+    expect(change).toHaveTextContent("Ändern");
+    expect(screen.queryByRole("dialog", { name: "Aufnahmedatum ändern" })).toBeNull();
+    fireEvent.click(change);
+    const dialog = await screen.findByRole("dialog", { name: "Aufnahmedatum ändern" });
+    // Setzen, Verschieben und Zurücksetzen («Original») stehen im Dialog, nicht mehr in der Seitenleiste
+    expect(within(dialog).getByRole("tab", { name: "Auf Datum setzen" })).toBeInTheDocument();
+    expect(within(dialog).getByRole("tab", { name: "Verschieben" })).toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "1 Bild ändern" })).toBeInTheDocument();
   });
 
-  it("Verschieben ist ohne Aufnahmedatum nicht möglich", async () => {
+  it("lädt nach dem Dialog die Metadaten neu und meldet das neue Datum an die Galerie", async () => {
+    const onCaptureDateSaved = vi.fn();
+    const corrected = { exif_taken_at: "2001-01-01T00:05:00Z", capture_corrected_at: "2023-07-14T12:00:00Z", capture_corrected_has_time: false, date_source: "corrected" as const };
+    let reset = false;
+    api(
+      () => metadata(reset ? { exif_taken_at: corrected.exif_taken_at, date_source: "exif" } : corrected),
+      (url) => {
+        if (url === "/api/files/bulk-capture-date") {
+          reset = true;
+          return { updated_ids: ["x"], unchanged_ids: [], skipped_no_date_ids: [], invalid_ids: [], not_found_ids: [], batch_id: "b-1" };
+        }
+        return null;
+      },
+    );
+    renderViewer(makeItem({ id: "x" }), { onCaptureDateSaved });
+    expect(await screen.findByText("14.07.2023")).toBeInTheDocument(); // ohne Uhrzeit nur der Tag
+    expect(screen.getByText("Aufnahmedatum · Korrigiert")).toBeInTheDocument();
+    expect(screen.getByText("Ursprünglich (EXIF): 01.01.2001, 00:05")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Aufnahmedatum ändern" }));
+    const dialog = await screen.findByRole("dialog", { name: "Aufnahmedatum ändern" });
+    fireEvent.click(within(dialog).getByRole("tab", { name: "Original" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Wiederherstellen" }));
+
+    await waitFor(() => expect(onCaptureDateSaved).toHaveBeenCalledWith("x", expect.objectContaining({ date_source: "exif" })));
+    const post = browserApiFetchMock.mock.calls.find(([url]) => url === "/api/files/bulk-capture-date")!;
+    expect(JSON.parse(post[1].body)).toEqual({ file_ids: ["x"], mode: "reset" });
+    expect(await screen.findByText("Aufnahmedatum · Aus der Kamera (EXIF)")).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Aufnahmedatum ändern" })).toBeNull());
+  });
+
+  it("zeigt ohne Aufnahmedatum den Hinweis zum Uploaddatum", async () => {
     api(() => metadata({ date_source: "upload" }));
     renderViewer();
     expect(await screen.findByText("Datum setzen, damit das Foto richtig einsortiert wird. Bis dahin gilt das Uploaddatum.")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Ändern" }));
-    expect(screen.getByRole("radio", { name: "Verschieben" })).toBeDisabled();
-  });
-
-  it("setzt eine Korrektur zurück, mit Hinweis auf das wieder gültige Datum", async () => {
-    const corrected = { exif_taken_at: "2001-01-01T00:05:00Z", capture_corrected_at: "2023-07-14T12:00:00Z", capture_corrected_has_time: false, date_source: "corrected" as const };
-    api(() => metadata(corrected), () => metadata({ exif_taken_at: corrected.exif_taken_at, date_source: "exif" }));
-    renderViewer();
-    expect(await screen.findByText("14.07.2023")).toBeInTheDocument(); // ohne Uhrzeit nur der Tag
-    fireEvent.click(screen.getByRole("button", { name: "Ändern" }));
-    fireEvent.click(screen.getByRole("radio", { name: "Zurücksetzen" }));
-    expect(screen.getByText("Die Korrektur wird entfernt – es gilt wieder das EXIF-Datum 01.01.2001, 00:05.")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Übernehmen" }));
-    expect(screen.getByText("Korrektur entfernen?")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Bestätigen" }));
-    await waitFor(() => expect(browserApiFetchMock.mock.calls.some(([, init]) => init?.method === "PATCH")).toBe(true));
-    const patch = browserApiFetchMock.mock.calls.find(([, init]) => init?.method === "PATCH")!;
-    expect(JSON.parse(patch[1].body)).toEqual({ corrected_date: null });
-    expect(await screen.findByText("Aufnahmedatum · Aus der Kamera (EXIF)")).toBeInTheDocument();
+    expect(screen.getByText("Aufnahmedatum · Unbekannt")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Aufnahmedatum ändern" })).toBeInTheDocument();
   });
 
   it("zeigt, ob die Datei das korrigierte Datum schon enthält oder das Format es nicht kann", async () => {

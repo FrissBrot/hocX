@@ -1,5 +1,5 @@
 {
-  "pageTitle": "Impostazioni organizzazione",
+  "pageTitle": "Impostazioni",
   "pageDescription": "Anagrafica, domini e abbonamento per {tenant}.",
   "masterDataEyebrow": "Anagrafica",
   "changeProfileImage": "Cambia immagine del profilo",
@@ -82,7 +82,6 @@
   "noModulesBooked": "Nessun modulo prenotato.",
   "pricePerMonth": "+{price}/mese",
   "moduleActive": "Attivo",
-  "saveSuccessVerificationRevoked": "Salvato. Poiché il nome è cambiato, la verifica da parte di hocX è stata revocata (Impostazioni organizzazione → Verifica di autenticità).",
   "purposeVerify": "Pagina di verifica",
   "wizardPurposeVerifyDescription": "Fai verificare i tuoi documenti con il tuo indirizzo, ad es. verify.example.ch.",
   "domainPlaceholderVerify": "ad es. verify.example.ch",
@@ -428,8 +427,6 @@
     "description": "Assegna nomi propri ai campi speciali o nascondili. Vale ovunque gli eventi vengono mostrati e modificati.",
     "columnField": "Campo",
     "columnAlias": "Nome personalizzato",
-    "columnHidden": "Visibilità",
-    "hide": "Nascondi",
     "aliasFor": "Nome personalizzato per {field}",
     "help": "Vuoto = nome predefinito. I campi nascosti mantengono i loro valori e possono essere mostrati di nuovo in qualsiasi momento.",
     "saved": "Campi speciali salvati",
@@ -442,9 +439,23 @@
       "spezial_text2": "Testo speciale 2",
       "spezial_text3": "Testo speciale 3",
       "spezial_time1": "Orario speciale 1",
-      "spezial_time2": "Orario speciale 2"
+      "spezial_time2": "Orario speciale 2",
+      "spezial_count1": "Numero speciale 1",
+      "spezial_count2": "Numero speciale 2",
+      "spezial_count3": "Numero speciale 3"
     },
-    "hideFor": "Nascondi {field}"
+    "columnVisible": "Visibile",
+    "stateVisible": "Visibile",
+    "stateHidden": "Nascosto",
+    "visibleFor": "{field} visibile",
+    "kinds": {
+      "persons": "Persone",
+      "text": "Testo",
+      "time": "Ora"
+    }
+  },
+  "eventSettingsPage": {
+    "description": "Come appaiono gli appuntamenti nel calendario, nei verbali e nelle consegne."
   },
   "replacesDomainHint": "Sostituisce {domain} dopo una verifica riuscita. Fino ad allora {domain} resta attivo senza modifiche.",
   "recheckDomain": "Verifica di nuovo",
@@ -471,8 +482,6 @@
     "domain_not_found": "Questo dominio non esiste più. Ricarica la pagina.",
     "domain_server_not_configured": "Il dominio del server non è configurato. Contatta il gestore della piattaforma."
   },
-  "renameRevokesVerificationConfirm": "La vostra organizzazione è verificata da hocX. Se modifichi il nome, questa verifica viene revocata e i nuovi PDF non risulteranno più verificati. Potrai richiederla di nuovo in Impostazioni › Domini e autenticità. Salvare comunque?",
-  "renameConfirmLabel": "Modifica nome",
   "moduleReadOnly": "Sola lettura",
   "moduleReadOnlyHint": "Non più nell'abbonamento: i dati restano leggibili, le modifiche sono bloccate.",
   "changePlanHint": "Per cambiare piano o prenotare moduli, rivolgiti al gestore della tua istanza hocX.",
@@ -483,6 +492,9 @@
     "currencyHelpPopover": "hocX non converte: una modifica cambia solo la denominazione su tutti i conti, multe ed esportazioni. Gli importi restano invariati.",
     "saved": "Valuta salvata: {currency}",
     "saveFailed": "Non è stato possibile salvare la valuta."
+  },
+  "financeSettingsPage": {
+    "description": "Impostazioni per i conti e le multe dell'organizzazione."
   },
   "publicLinks": {
     "intro": "Tutti i link tramite i quali qualcuno accede ai dati della tua organizzazione senza login – con motivo, scadenza e il luogo in cui li gestisci. I link scaduti, revocati o usati non vengono mostrati.",
@@ -517,12 +529,14 @@
       "share_files": "Link pubblico a {count, plural, one {# file} other {# file}}",
       "share_album": "Link pubblico all'album «{album}» ({count, plural, one {# foto} other {# foto}})",
       "share_album_partner": "{partner} ha creato un link pubblico al vostro album «{album}»",
+      "share_album_partner_unknown": "Un’organizzazione partner ha creato un link pubblico al vostro album «{album}»",
       "submission_link": "{count, plural, =0 {Link della casella di consegna, attualmente senza consegna attiva} one {Caricare file per # consegna: {assignments}} other {Caricare file per # consegne: {assignments}}}",
       "calendar_events": "Abbonamento al calendario degli eventi, di {person}",
       "calendar_todos": "{scope, select, all {Abbonamento al calendario di tutte le attività, di {person}} other {Abbonamento al calendario delle attività di {person}}}",
       "account_invite": "Invito a {person}: configurare l'account{sent, select, 0 { (in invio)} other {}}",
       "account_password_reset": "Link per reimpostare la password di {person}",
       "album_partner": "Album condiviso con {partner}{status, select, pending { (invito in sospeso)} other {}}{publicLinks, select, 1 {; il partner può creare link pubblici} other {}}",
+      "album_partner_unknown": "Album condiviso con un’organizzazione non ancora confermata{status, select, pending { (invito in sospeso)} other {}}{publicLinks, select, 1 {; il partner può creare link pubblici} other {}}",
       "unknown": "Accesso pubblico (nuovo tipo)",
       "submission_access": "Link personale di {person} per «{assignment}»: {level, select, manage {visualizzare, ritirare e riconsegnare} other {visualizzare}}",
       "claude_connection": "Connessione Claude «{name}» di {person} (sola lettura: {areas}){status, select, pending { – non ancora collegata} other {{hasClient, select, yes { – collegata a {client}} other {}}}}",
@@ -569,10 +583,12 @@
       "allPartners": "Tutti i partner",
       "ownPerson": "{name} (voi)",
       "ownOrganisation": "La vostra organizzazione (voi)",
+      "unknownPartner": "Organizzazione sconosciuta",
       "empty": "Ancora nessuna voce.",
       "footer": "Senza indirizzi IP ed e-mail. La cronologia completa si trova in <link>Organizzazione › Cronologia</link>.",
       "event": {
         "invited": "Album condiviso con {partner} – invito inviato",
+        "invitedUnknown": "Album condiviso – invito inviato",
         "accepted": "Condivisione accettata",
         "declined": "Condivisione rifiutata",
         "publicLinkCreated": "Link pubblico «{name}» creato",
@@ -628,7 +644,13 @@
     "profileImageHelp": "Visualizzata nella barra laterale e nelle e-mail.",
     "domainHintNone": "Ancora nessun dominio proprio: hocX funziona all'indirizzo comune.",
     "domainHintManage": "Domini e autenticità",
-    "financeDescription": "Una valuta per tutti i conti e le multe dell'organizzazione."
+    "financeDescription": "Una valuta per tutti i conti e le multe dell'organizzazione.",
+    "verifiedBadge": "Verificata da hocX",
+    "verifiedNameHint": "Nome verificato – modificabile solo tramite il supporto.",
+    "verifiedNameSupport": "Contatta il supporto",
+    "verifiedNameSupportSubject": "Cambio di nome per «{name}»",
+    "verifiedNameLocked": "Il nome è stato verificato da hocX e può essere modificato solo tramite il supporto.",
+    "unsavedChanges": "Modifiche non salvate"
   },
   "security": {
     "title": "Sicurezza e accessi",
@@ -948,7 +970,7 @@
         "auth": "Dati pubblici, senza accesso"
       },
       "hitobito": {
-        "name": "Membri da hitobito",
+        "name": "hitobito (MiData, jubla.db, cevi.db)",
         "mark": "Hi",
         "brings": "Membri da MiData, jubla.db o cevi.db con nome, e-mail, entrata e uscita – sincronizzati di continuo.",
         "auth": "Chiave API del tuo gruppo o sezione"
@@ -1163,9 +1185,10 @@
       "factOpen": "Decisioni aperte",
       "factIgnored": "Persone ignorate",
       "openTitle": "Decisioni aperte",
-      "openText": "{count, plural, one {# decisione ti aspetta} other {# decisioni ti aspettano}} (conflitti, uscite con login, abbinamenti incerti).",
+      "openText": "{count, plural, one {# decisione ti aspetta} other {# decisioni ti aspettano}} (uscite di persone con diritti di amministrazione, e-mail di accesso, abbinamenti incerti).",
       "openNone": "Nessuna decisione aperta.",
       "openButton": "Apri le decisioni",
+      "peopleButton": "Gestisci collegamenti",
       "drawerNote": "hocX legge soltanto: nomi, e-mail nonché entrata e uscita. Data di nascita, indirizzo, telefono e altri dati non vengono mai importati.",
       "instances": {
         "midata": {
@@ -1183,14 +1206,14 @@
       },
       "loadError": "Non è stato possibile caricare i dati.",
       "genericError": "Non ha funzionato. Riprova, per favore.",
-      "disabled": "Il collegamento a hitobito è disattivato su questo server.",
+      "disabled": "Il collegamento a MiData, jubla.db e cevi.db è disattivato su questo server.",
       "form": {
         "instance": "Banca dati della tua associazione",
         "token": "Chiave API",
         "tokenHelp": "Inserisci la chiave solo qui. hocX la salva cifrata e non la mostra mai più.",
         "consentLegend": "Consenso",
         "consent": "Sono autorizzato/a a usare questi dati per l'organizzazione in hocX.",
-        "consentHint": "L'organizzazione rimane responsabile dei dati. hocX legge soltanto e non scrive mai in hitobito.",
+        "consentHint": "L'organizzazione rimane responsabile dei dati. hocX legge soltanto e non scrive mai in {source}.",
         "interval": "Sincronizzazione",
         "intervalHours": "ogni {hours} h",
         "intervalHelp": "In più, in qualsiasi momento con «Sincronizza ora».",
@@ -1204,7 +1227,7 @@
           "step2": "Clicca sulla freccia accanto a «Modifica» («Bearbeiten») e scegli «Chiavi API» («API-Keys»).",
           "step3": "Clicca su «Aggiungi chiave API» («API-Key hinzufügen»).",
           "step4": "Nome: hocX. Autorizzazione: «Diritti di lettura a questo livello» («Leserechte auf dieser Ebene»).",
-          "step5": "Spunta solo «Persone» e «Gruppi». Lascia vuoto tutto il resto, anche i siti web.",
+          "step5": "Spunta solo «Persone» e «Gruppi». Lascia vuoto tutto il resto, anche «Qualifiche» e il campo «Host con accesso API»: hocX recupera i dati dal suo server, non dal browser. Se {source} mostra una riga vuota, rimuovila; se non è possibile, inserisci l'indirizzo del tuo hocX (ad es. https://app.hocx.ch).",
           "step6": "Salva, copia la chiave mostrata e incollala qui.",
           "who": "La voce di menu «Chiavi API» («API-Keys») è visibile solo alla direzione del gruppo, alla direzione del campo e alla gestione indirizzi del gruppo."
         },
@@ -1214,14 +1237,15 @@
           "step2": "Clicca sulla freccia accanto a «Modifica» («Bearbeiten») e scegli «Chiavi API» («API-Keys»).",
           "step3": "Clicca su «Aggiungi chiave API» («API-Key hinzufügen»).",
           "step4": "Nome: hocX. Autorizzazione: «Diritti di lettura a questo livello» («Leserechte auf dieser Ebene»).",
-          "step5": "Spunta solo «Persone» e «Gruppi». Lascia vuoto tutto il resto.",
+          "step5": "Spunta solo «Persone» e «Gruppi». Lascia vuoto tutto il resto, anche il campo «Host con accesso API»: hocX recupera i dati dal suo server, non dal browser. Se {source} mostra una riga vuota, rimuovila; se non è possibile, inserisci l'indirizzo del tuo hocX (ad es. https://app.hocx.ch).",
           "step6": "Salva, copia la chiave mostrata e incollala qui.",
           "who": "Possono creare chiavi API solo le persone con pieni diritti di scrittura a quel livello (p. es. la direzione della sezione o la gestione indirizzi)."
         },
-        "validity": "La chiave resta valida finché qualcuno non la elimina nella banca dati – anche se esci dall'associazione. Se scolleghi la connessione, eliminala anche lì."
+        "validity": "La chiave resta valida finché qualcuno non la elimina nella banca dati – anche se esci dall'associazione. Se scolleghi la connessione, eliminala anche lì.",
+        "events": "Vuoi riprendere anche eventi e campi? Spunta anche «Eventi» e «Partecipanti ad eventi». hocX legge solo date, luogo e titolo e il numero di partecipanti per ruolo."
       },
       "wizard": {
-        "title": "Collega i membri da hitobito",
+        "title": "Collega i membri da MiData, jubla.db o cevi.db",
         "description": "Importa i membri da MiData, jubla.db o cevi.db e sincronizzali continuamente.",
         "loadGroups": "Carica i gruppi",
         "toPreview": "All'anteprima",
@@ -1256,7 +1280,7 @@
         "layer": "Livello",
         "selection": "Selezione",
         "selectionValue": "{groups, plural, one {# gruppo} other {# gruppi}}, {roles, plural, one {# ruolo} other {# ruoli}}",
-        "people": "Persone in hitobito",
+        "people": "Persone in {source}",
         "peopleValue": "{count, plural, one {# persona} other {# persone}}",
         "decisions": "Decisioni",
         "decisionsValue": "{link} da collegare, {create} nuove, {later} più tardi, {ignore} da ignorare"
@@ -1332,19 +1356,20 @@
         "pendingHint": "Le trovi nel collegamento sotto «Apri le decisioni»."
       },
       "errors": {
-        "access_denied": "hitobito ha negato l'accesso. Nella chiave manca l'area «Persone» o «Gruppi»?",
-        "already_linked": "Questa persona è già collegata a qualcuno di hitobito.",
-        "bad_request": "hitobito ha rifiutato la richiesta.",
-        "bad_response": "hitobito ha risposto in modo inatteso.",
+        "access_denied": "{source} ha negato l'accesso. Nella chiave manca l'area «Persone» o «Gruppi»?",
+        "already_linked": "Questa persona è già collegata a qualcuno di {source}.",
+        "bad_request": "{source} ha rifiutato la richiesta.",
+        "bad_response": "{source} ha risposto in modo inatteso. L'errore è stato registrato per l'esercizio; riprova più tardi.",
         "consent_required": "Conferma di poter usare i dati per l'organizzazione.",
         "creator_no_permission": "La persona che ha configurato il collegamento non può più gestire persone o fonti esterne. Inserisci una nuova chiave.",
         "creator_removed": "La persona che ha configurato il collegamento non esiste più. Inserisci una nuova chiave.",
-        "dpa_required": "Accetta prima il contratto di elaborazione dei dati (Configurazione › Contratto & protezione dei dati). Poi i membri possono essere ripresi da hitobito.",
-        "duplicate_link": "Una persona di hocX può essere collegata solo a una persona di hitobito.",
+        "dpa_required": "Accetta prima il contratto di elaborazione dei dati (Configurazione › Contratto & protezione dei dati). Poi i membri possono essere ripresi da {source}.",
+        "duplicate_link": "Una persona di hocX può essere collegata solo a una persona di {source}.",
         "email_login_manual": "L'indirizzo di login lo modifichi nella gestione delle persone (con conferma al nuovo indirizzo).",
-        "host_not_allowed": "hitobito ha rimandato a un altro server. La richiesta è stata interrotta.",
+        "host_not_allowed": "{source} ha rimandato a un altro server. La richiesta è stata interrotta per proteggere la tua chiave.",
         "instance_changed": "Questa banca dati non è più abilitata sul server. La sincronizzazione è ferma.",
         "instance_not_allowed": "Questa banca dati non è abilitata.",
+        "instance_outdated": "{source} non offre ancora l'interfaccia necessaria (tipi di ruolo). Riprova dopo il prossimo aggiornamento di {source}.",
         "internal": "Errore interno durante la sincronizzazione.",
         "invalid_action": "Questa azione non è adatta a questa decisione.",
         "invalid_config": "L'impostazione del collegamento non è valida. Configuralo di nuovo.",
@@ -1353,24 +1378,30 @@
         "invalid_role_types": "Almeno un ruolo scelto non è consentito (p. es. uscita o ex membri).",
         "invalid_selection": "La selezione non è valida.",
         "invalid_token": "Non sembra una chiave API. Copiala per intero.",
-        "invalid_value": "Il valore di hitobito non è adatto (p. es. uscita prima dell'entrata).",
+        "invalid_value": "Il valore di {source} non è adatto (p. es. uscita prima dell'entrata).",
         "name_required": "Inserisci un nome.",
-        "network": "hitobito al momento non è raggiungibile.",
-        "not_found": "Non trovato.",
+        "network": "{source} al momento non è raggiungibile. Riprova tra qualche minuto.",
+        "no_layers": "La chiave non vede alcun ruolo. Controlla che sia stata creata al livello del tuo gruppo locale («diritti di lettura su questo livello») e che abbia le aree di accesso «Persone» e «Gruppi».",
+        "not_found": "{source} non conosce un'interfaccia necessaria. È selezionata la banca dati giusta?",
         "nothing_selected": "Scegli almeno un gruppo e un ruolo.",
         "participant_required": "Scegli una persona.",
-        "provider_disabled": "Il collegamento a hitobito è disattivato.",
+        "provider_disabled": "Il collegamento a MiData, jubla.db e cevi.db è disattivato.",
+        "scope_missing": "Alla chiave API manca un'area di accesso. In {source} attiva «Persone» e «Gruppi» per la chiave e riprova.",
+        "scope_missing_groups": "Alla chiave API manca l'area di accesso «Gruppi». Attivala per la chiave in {source} e riprova.",
         "secret_storage_unavailable": "Su questo server non è configurata alcuna chiave di cifratura. Rivolgiti a chi gestisce il servizio.",
-        "server_error": "hitobito ha avuto un errore. hocX riproverà più tardi.",
+        "server_error": "{source} ha avuto un errore. hocX riproverà più tardi.",
+        "service_unavailable": "hocX è brevemente non disponibile. Riprova tra qualche secondo.",
         "sync_running": "È già in corso una sincronizzazione.",
-        "throttled": "hitobito sta rallentando le richieste. hocX riproverà più tardi.",
+        "throttled": "{source} sta rallentando le richieste. hocX riproverà più tardi.",
+        "timeout": "{source} ha impiegato troppo tempo a rispondere. Riprova tra qualche minuto.",
         "token_missing": "Non è salvata nessuna chiave.",
-        "token_rejected": "hitobito ha rifiutato la chiave. Controlla che esista ancora e che abbia le aree «Persone» e «Gruppi».",
-        "token_rejected_paused": "hitobito ha rifiutato la chiave. La sincronizzazione è in pausa finché non ne inserisci una nuova.",
+        "token_rejected": "{source} non riconosce (più) questa chiave API. Controlla di averla copiata per intero e che esista ancora in {source} sotto «Chiavi API».",
+        "token_rejected_paused": "{source} ha rifiutato la chiave. La sincronizzazione è in pausa finché non ne inserisci una nuova.",
         "token_required": "Inserisci prima una nuova chiave API.",
-        "too_many_connections": "Questa organizzazione ha già il numero massimo di collegamenti a hitobito.",
+        "too_many_connections": "Questa organizzazione ha già il numero massimo di collegamenti a MiData, jubla.db e cevi.db.",
         "too_many_groups": "Questo livello ha troppi gruppi.",
-        "too_many_people": "La chiave vede troppe persone (più di 2000). Creala nel tuo gruppo o nella tua sezione."
+        "too_many_people": "La chiave vede troppe persone (più di 2000). Creala nel tuo gruppo o nella tua sezione.",
+        "email_not_configured": "Senza invio e-mail configurato non è possibile riprendere un’e-mail di accesso."
       },
       "conflicts": {
         "title": "Decisioni – {name}",
@@ -1378,7 +1409,7 @@
         "loadError": "Non è stato possibile caricare le decisioni.",
         "partly": "{resolved} risolte, {failed} non possibili. {reason}",
         "reasons": {
-          "access_manage_required": "Le uscite di persone con login può confermarle solo chi può gestire gli accessi.",
+          "access_manage_required": "Solo chi può gestire gli accessi conferma le uscite di persone con diritti di amministrazione e le nuove e-mail di accesso.",
           "other": "Ricarica l'elenco, per favore."
         },
         "resolved": "{count, plural, one {# decisione risolta} other {# decisioni risolte}}.",
@@ -1388,7 +1419,7 @@
         "none": "Nessuna decisione aperta.",
         "matchTitle": "Abbina le nuove persone ({count})",
         "columns": {
-          "hitobito": "In hitobito",
+          "hitobito": "In {source}",
           "suggestion": "Suggerimento in hocX",
           "actions": "Azioni",
           "select": "Seleziona",
@@ -1402,22 +1433,58 @@
         "ignore": "Ignora",
         "fieldTitle": "Differenze e conferme ({count})",
         "selected": "{count, plural, =0 {Nessuna selezionata} one {# selezionata} other {# selezionate}}",
-        "take": "Importa da hitobito",
-        "keep": "Mantieni hocX",
+        "take": "Importa da {source}",
         "kinds": {
           "field": "{field}",
           "exit": "Conferma uscita",
           "return": "Conferma rientro",
-          "email_login": "E-mail diversa in hitobito (login)"
+          "email_login": "Nuovo indirizzo di accesso proposto"
         },
         "selectRow": "{name}: seleziona {field}",
         "login": "Login",
         "takeKind": {
           "field": "Importa",
           "exit": "Conferma uscita",
-          "return": "Conferma rientro"
+          "return": "Conferma rientro",
+          "email_login": "Riprendere (link di conferma)"
         },
-        "keepHint": "«Mantieni hocX» vale in modo permanente: hocX non sincronizza più questo campo per la persona."
+        "unlink": "Rimuovi collegamento",
+        "ownershipHint": "{source} gestisce nome, e-mail, entrata e uscita delle persone collegate. Un indirizzo di accesso diverso è solo una proposta: «Riprendere» invia alla persona un link di conferma al nuovo indirizzo (quello attuale vale fino alla conferma), «Ignorare» nasconde l’indicazione – l’indirizzo si può ancora riprendere sulla pagina della persona.",
+        "ignoreSuggestion": "Ignorare"
+      },
+      "people": {
+        "title": "Persone collegate – {name}",
+        "description": "Persone i cui dati sono gestiti da {source} e persone che la sincronizzazione non riprende.",
+        "viewLabel": "Vista",
+        "viewLinked": "Collegate ({count})",
+        "viewIgnored": "Non riprese ({count})",
+        "linkedHelp": "Nome, e-mail e date di entrata e uscita di questi membri sono bloccati in hocX. Se rimuovi un collegamento, il membro conserva i suoi dati e torna liberamente modificabile.",
+        "ignoredHelp": "La sincronizzazione non crea né collega queste persone di {source}. Collegare di nuovo blocca di nuovo i campi del membro scelto; «Riabbina» tratta la persona come nuova alla prossima sincronizzazione.",
+        "loading": "Caricamento …",
+        "loadError": "Non è stato possibile caricare le persone.",
+        "actionError": "Non è stato possibile eseguire l’azione.",
+        "columns": {
+          "person": "Membro in hocX",
+          "hitobito": "In {source}",
+          "actions": "Azioni"
+        },
+        "emptyLinked": "Ancora nessuna persona collegata.",
+        "emptyIgnored": "Nessuna persona non ripresa.",
+        "number": "{source} n. {id}",
+        "noMember": "senza membro",
+        "login": "Accesso",
+        "unlink": "Rimuovi collegamento",
+        "unlinkFor": "Rimuovi il collegamento di {name}",
+        "chooseMember": "Scegli membro",
+        "chooseMemberFor": "Scegli membro per {name}",
+        "relink": "Collega di nuovo",
+        "reevaluate": "Riabbina",
+        "more": "{shown} di {total} visualizzate.",
+        "done": {
+          "unlink": "Collegamento di {name} rimosso.",
+          "link": "{name} collegato/a di nuovo – la sincronizzazione riprende i dati a breve.",
+          "reevaluate": "{name} sarà riabbinato/a alla prossima sincronizzazione."
+        }
       },
       "fields": {
         "first_name": "Nome",
@@ -1435,7 +1502,7 @@
         "paused": "Metti in pausa la sincronizzazione",
         "pausedHelp": "La chiave resta salvata; hocX non sincronizza finché non riprendi.",
         "newToken": "Nuova chiave API (facoltativo)",
-        "tokenHelp": "Una nuova chiave viene controllata subito. Quella vecchia la elimini in hitobito.",
+        "tokenHelp": "Una nuova chiave viene controllata subito. Quella vecchia la elimini in {source}.",
         "ignoredTitle": "{count, plural, one {# persona ignorata} other {# persone ignorate}}",
         "ignoredText": "La sincronizzazione non ricrea le persone ignorate o eliminate in hocX. Riprenderle significa: abbinarle di nuovo alla prossima sincronizzazione.",
         "ignoredReset": "Riprendi",
@@ -1448,11 +1515,194 @@
       },
       "disconnect": {
         "title": "Scollegare {name}?",
-        "description": "La sincronizzazione termina. In hitobito non cambia nulla.",
+        "description": "La sincronizzazione termina. In {source} non cambia nulla.",
         "keep": "{count, plural, one {# persona resta} other {# persone restano}} in hocX come persone normali – con verbali, multe e compiti.",
-        "token": "La chiave API salvata viene eliminata subito. Eliminala anche in hitobito sotto «Chiavi API».",
+        "token": "La chiave API salvata viene eliminata subito. Eliminala anche in {source} sotto «Chiavi API».",
         "confirm": "Scollega",
         "error": "Non è stato possibile scollegare il collegamento."
+      },
+      "events": {
+        "drawerTitle": "Eventi e campi",
+        "drawerText": "Riprendere nuovi eventi da {source} come appuntamenti, collegarli o ignorarli.",
+        "drawerButton": "Apri eventi",
+        "title": "Eventi da {source} – {name}",
+        "description": "Qui compaiono i nuovi eventi e campi del livello. Per ognuno decidi se crearlo in hocX, collegarlo a un appuntamento esistente o ignorarlo.",
+        "enable": "Riprendere eventi e campi",
+        "enableHelp": "hocX recupera gli eventi del livello al ritmo della connessione. La campanella segnala i nuovi eventi.",
+        "disabledHint": "Disattivato. Gli appuntamenti già collegati restano, ma non vengono più aggiornati.",
+        "lastSync": "Ultimo recupero: {time}",
+        "neverSynced": "Mai recuperato",
+        "syncNow": "Recupera ora",
+        "syncing": "Recupero in corso …",
+        "syncedToast": "Eventi recuperati",
+        "loading": "Caricamento …",
+        "loadError": "Impossibile caricare gli eventi.",
+        "actionError": "Non ha funzionato.",
+        "stateLabel": "Stato",
+        "states": {
+          "pending": "Nuovi",
+          "linked": "Collegati",
+          "ignored": "Ignorati",
+          "unlinked": "Scollegati"
+        },
+        "empty": {
+          "pending": "Nessun nuovo evento.",
+          "linked": "Ancora nessun evento collegato.",
+          "ignored": "Nessun evento ignorato.",
+          "unlinked": "Nessun collegamento rimosso."
+        },
+        "columns": {
+          "event": "Evento in {source}",
+          "numbers": "Numeri",
+          "hocx": "Appuntamento in hocX",
+          "actions": "Azioni"
+        },
+        "types": {
+          "camp": "Campo",
+          "course": "Corso",
+          "event": "Evento"
+        },
+        "remote": {
+          "cancelled": "Annullato",
+          "deleted": "Eliminato in {source}",
+          "deletedLong": "Questo evento è stato eliminato in {source} o non è più visibile. L'appuntamento in hocX resta."
+        },
+        "deletedHint": "{count, plural, one {# evento collegato è stato eliminato in {source} o non è più visibile. L'appuntamento resta in hocX.} other {# eventi collegati sono stati eliminati in {source} o non sono più visibili. Gli appuntamenti restano in hocX.}}",
+        "fromRule": "Modello dell'anno precedente",
+        "dateRange": "{start} – {end}",
+        "numbers": {
+          "participants": "{count, plural, one {# partecipante} other {# partecipanti}}",
+          "leaders": "{count, plural, one {# responsabile} other {# responsabili}}"
+        },
+        "suggestionCount": "{count, plural, one {# appuntamento adatto} other {# appuntamenti adatti}}",
+        "decide": "Decidi",
+        "editMapping": "Modifica assegnazione",
+        "ignore": "Ignora",
+        "reopen": "Riprendi",
+        "unlinkedHint": "Ricollega nell'appuntamento",
+        "ignoredToast": "Evento ignorato",
+        "reopenedToast": "Evento ripreso",
+        "createdToast": "Appuntamento creato",
+        "linkedToast": "Appuntamento collegato",
+        "remappedToast": "Assegnazione salvata",
+        "scope": {
+          "title": "Come completare la chiave API in {source}",
+          "step1": "In {source} apri la pagina del tuo livello e poi «Chiavi API».",
+          "step2": "Modifica la chiave di hocX e spunta «Eventi» e «Partecipanti ad eventi».",
+          "step3": "Salva e scegli qui «Recupera ora». La chiave stessa resta uguale."
+        },
+        "errors": {
+          "events_scope_missing": "Alla chiave API manca l'ambito «Eventi». Aggiungilo in {source} (istruzioni sotto).",
+          "participations_scope_missing": "Alla chiave API manca l'ambito «Partecipanti ad eventi». Senza di esso mancano i numeri per ruolo.",
+          "events_disabled": "Attiva prima «Riprendere eventi e campi».",
+          "event_required": "Scegli l'appuntamento da collegare.",
+          "event_deleted": "L'evento è stato eliminato in {source} e non può più essere collegato.",
+          "invalid_mapping": "L'assegnazione non è valida (ogni campo di testo o orario una sola volta).",
+          "connection_inactive": "La connessione è in pausa o attende una nuova chiave.",
+          "too_many_events": "Il livello ha troppi eventi per un recupero.",
+          "already_linked": "Questo appuntamento è già collegato a un altro evento.",
+          "other": "L'ultimo recupero non è riuscito. hocX riproverà più tardi.",
+          "event_not_linkable": "Questo appuntamento non può essere collegato (vacanze/festivi, data di seduta o già da un'altra fonte)."
+        },
+        "mapping": {
+          "title": "Riprendere l'evento: {title}",
+          "back": "Indietro",
+          "save": "Salva assegnazione",
+          "link": "Collega",
+          "create": "Crea appuntamento",
+          "fromRule": "Precompilato secondo il modello dell'anno precedente. Controlla i dati e conferma.",
+          "decision": "Decisione",
+          "modeCreate": "Crea nuovo in hocX",
+          "modeLink": "Collega a un appuntamento esistente",
+          "suggestions": "Proposte",
+          "sameDay": "Stessa data",
+          "similarTitle": "Titolo simile",
+          "noSuggestions": "Nessun appuntamento con data simile trovato.",
+          "otherEvent": "Scegli appuntamento",
+          "chooseEvent": "Cerca appuntamento",
+          "neverAuto": "hocX non collega mai da solo, nemmeno con una corrispondenza univoca.",
+          "standardFields": "Dati da {source}",
+          "standardHelp": "I campi ripresi sono gestiti da {source} e bloccati in hocX. Gli altri restano liberi.",
+          "fields": {
+            "title": "Titolo",
+            "dates": "Data e ora",
+            "location": "Luogo",
+            "description": "Descrizione",
+            "cancelled": "Annullato"
+          },
+          "texts": {
+            "motto": "Motto",
+            "cost": "Costi"
+          },
+          "times": {
+            "start_time": "Inizio (p. es. ritrovo)",
+            "end_time": "Fine (p. es. rientro)"
+          },
+          "notTaken": "Non riprendere",
+          "asGroup": "Come il gruppo",
+          "category": "Categoria",
+          "categoryDefault": "Standard",
+          "categories": {
+            "1": "Campo",
+            "2": "Incontro di gruppo",
+            "3": "Evento responsabili",
+            "4": "Altro"
+          },
+          "tag": "Tag",
+          "roles": "Ruoli nell'evento",
+          "rolesHelp": "hocX riempie i campi persone solo con membri collegati a {source}. I numeri contano tutti i partecipanti del ruolo.",
+          "roleColumns": {
+            "role": "Ruolo",
+            "numbers": "In {source}",
+            "people": "Persone in",
+            "count": "Numero in"
+          },
+          "roleNumbers": "{total} · {linked} collegati",
+          "peopleFor": "Persone del ruolo {role}",
+          "countFor": "Numero del ruolo {role}",
+          "kinds": {
+            "leader": "Direzione (tutti i ruoli di direzione)",
+            "helper": "Aiutanti (cucina, cassa …)",
+            "participant": "Partecipanti",
+            "other": "Altri (coach …)"
+          },
+          "roleNames": {
+            "leader": "Direzione principale",
+            "assistant_leader": "Direzione",
+            "cook": "Cucina",
+            "helper": "Aiutante",
+            "treasurer": "Cassa",
+            "speaker": "Relatore/relatrice",
+            "participant": "Partecipante",
+            "coach": "Coach",
+            "class_leader": "Direzione di classe",
+            "advisor": "Accompagnamento"
+          },
+          "unlinkedPeople": "{count, plural, one {# persona non è collegata a hocX e compare solo nei numeri. Collegala prima nella sincronizzazione dei membri.} other {# persone non sono collegate a hocX e compaiono solo nei numeri. Collegale prima nella sincronizzazione dei membri.}}",
+          "privacy": "hocX non riprende da {source} nomi o dati dei partecipanti, solo il numero per ruolo.",
+          "nextYear": "Per l'anno prossimo",
+          "saveRule": "Memorizza come modello",
+          "saveRuleHelp": "Un evento simile l'anno seguente riprende questa assegnazione come preimpostazione.",
+          "autoApply": "Riprendere automaticamente in futuro",
+          "autoApplyHelp": "Crea l'appuntamento senza chiedere, purché in hocX non esista un appuntamento adatto.",
+          "targets": {
+            "leadership_ids": "Team di direzione",
+            "participant_ids": "Partecipanti",
+            "organizer_ids": "Organizzatori",
+            "spezial1_ids": "Speciale 1",
+            "spezial2_ids": "Speciale 2",
+            "spezial3_ids": "Speciale 3",
+            "participant_count": "Numero di partecipanti",
+            "spezial_count1": "Numero speciale 1",
+            "spezial_count2": "Numero speciale 2",
+            "spezial_count3": "Numero speciale 3",
+            "spezial_text1": "Testo speciale 1",
+            "spezial_text2": "Testo speciale 2",
+            "spezial_text3": "Testo speciale 3",
+            "spezial_time1": "Orario speciale 1",
+            "spezial_time2": "Orario speciale 2"
+          }
+        }
       }
     }
   },
@@ -1538,15 +1788,8 @@
     "languageLabel": "Lingua dell'organizzazione",
     "languageDefault": "Predefinita",
     "languageHelp": "Lingua per inviti ed e-mail alle persone che non hanno ancora mai aperto hocX e per i nuovi documenti. Ognuno può scegliere la propria lingua.",
-    "regionLabel": "Cantone",
-    "regionNone": "Nessun cantone",
-    "regionSearch": "Cerca cantone",
-    "regionEmpty": "Nessun risultato",
-    "regionHelp": "Serve a proporre giorni festivi e vacanze scolastiche.",
-    "regionUnavailable": "L'elenco dei cantoni non è al momento disponibile. Il cantone salvato viene mantenuto.",
     "errors": {
-      "unsupported_language": "Questa lingua non è supportata.",
-      "invalid_region": "Non conosciamo questo cantone. Sceglilo dall'elenco."
+      "unsupported_language": "Questa lingua non è supportata."
     }
   },
   "storageTab": {

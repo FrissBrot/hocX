@@ -1,5 +1,6 @@
 "use client";
 
+import { applyHtmlLang } from "@/components/ui/html-lang-sync";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
@@ -60,6 +61,7 @@ export function ProfileLanguageModal({ current, onClose, onSaved }: Props) {
     try {
       await browserApiFetch("/api/users/me", { method: "PATCH", body: JSON.stringify({ preferred_language: pick }) });
       // Neu rendern mit der neuen Sprache (Cookie hocx_locale ist gesetzt), die Shell übernimmt die Sitzung
+      applyHtmlLang(pick);
       router.refresh();
       onSaved();
     } catch {

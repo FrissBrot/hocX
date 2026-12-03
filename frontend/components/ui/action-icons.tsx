@@ -1,6 +1,6 @@
 import { SVGProps } from "react";
 
-export type ActionIconKey = "edit" | "delete" | "close" | "add" | "copy" | "upload" | "download" | "link" | "hide" | "postpone" | "lock" | "list" | "grid";
+export type ActionIconKey = "edit" | "delete" | "close" | "add" | "copy" | "upload" | "download" | "link" | "hide" | "postpone" | "lock" | "list" | "grid" | "history" | "chevronDown" | "device" | "folder";
 
 type IconProps = Omit<SVGProps<SVGSVGElement>, "viewBox" | "fill">;
 
@@ -24,6 +24,30 @@ function Icon({ children, ...rest }: IconProps & { children: React.ReactNode }) 
 }
 
 const ICONS: Record<ActionIconKey, (props: IconProps) => React.ReactElement> = {
+  // Verlauf, Hinzufügen-Menü der Ablage (Design 53288f050355)
+  history: (props) => (
+    <Icon {...props}>
+      {/* Gleiche Form wie nav-icons «history» (Design c4b6e59fe9a5 «Einstellungen Symbole») */}
+      <path d="M4.3 12a7.7 7.7 0 102.3-5.5L4.5 8.6" />
+      <path d="M4.5 4.5v4.1h4.1" />
+      <path d="M12 8v4.3l2.8 1.8" />
+    </Icon>
+  ),
+  chevronDown: (props) => (
+    <Icon {...props}>
+      <path d="m6 9 6 6 6-6" />
+    </Icon>
+  ),
+  device: (props) => (
+    <Icon {...props}>
+      <path d="M4 5h16v11H4zM8 20h8M12 16v4" />
+    </Icon>
+  ),
+  folder: (props) => (
+    <Icon {...props}>
+      <path d="M3 6h6l2 2h10v11H3z" />
+    </Icon>
+  ),
   list: (props) => (
     <Icon {...props}>
       <path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01" />

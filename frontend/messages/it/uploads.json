@@ -1,9 +1,9 @@
 {
-  "title": "Cronologia caricamenti",
-  "descriptionPhotos": "Tutti i caricamenti di foto con il risultato per file. Modificare un caricamento nel suo insieme: tag, album, evento, data di scatto.",
-  "descriptionFiles": "Tutti i caricamenti nell'archivio con il risultato per file: caricato, duplicato, rifiutato.",
+  "title": "Cronologia",
+  "descriptionPhotos": "Caricamenti e importazioni cloud di foto e video, con il risultato per file. Modificare un caricamento nel suo insieme: tag, album, evento, data di scatto.",
+  "descriptionFiles": "Caricamenti e importazioni cloud di file, con il risultato per file: caricato, duplicato, rifiutato.",
   "backToPhotos": "‹ Foto",
-  "backToFiles": "‹ Archivio",
+  "backToFiles": "‹ File",
   "backToHistory": "‹ Cronologia caricamenti",
   "loading": "Caricamento …",
   "loadError": "Non è stato possibile caricare la cronologia dei caricamenti.",
@@ -77,7 +77,8 @@
     "zip_entry_corrupt": "Voce ZIP danneggiata o non supportata",
     "zip_invalid": "File ZIP non valido (danneggiato, cifrato o troppo grande)",
     "zip_no_images": "Lo ZIP non contiene immagini",
-    "videos_disabled": "Caricamento video disattivato"
+    "videos_disabled": "Caricamento video disattivato",
+    "live_video_added": "Video Live aggiunto alla foto esistente"
   },
   "ref": {
     "event": "Evento",
@@ -182,5 +183,20 @@
     "all": "Imposta data …",
     "selected": "Imposta data …",
     "none": "Nessuna foto selezionata di cui si possa modificare la data."
+  },
+  "imports": {
+    "kindAll": "Tutti",
+    "kindUploads": "Caricamenti",
+    "kindImports": "Importazioni cloud",
+    "channel": "Importazione cloud",
+    "imported": "{count, plural, one {# importato} other {# importati}}",
+    "status": {
+      "draft": "Bozza",
+      "running": "In corso",
+      "needsReauth": "Accedi di nuovo",
+      "cancelled": "Annullato",
+      "done": "Completato",
+      "failed": "Non riuscito"
+    }
   }
 }

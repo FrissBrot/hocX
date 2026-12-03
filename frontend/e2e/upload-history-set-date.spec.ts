@@ -47,24 +47,28 @@ test("Upload-Verlauf: «Datum setzen» für alle Fotos eines Vorgangs, Auswahl u
     // Kopf-Aktion: alle Fotos des Uploads, Dialog startet im Modus «Auf Datum setzen»
     await page.locator(".page-header").getByRole("button", { name: "Datum setzen …" }).click();
     const dialog = page.getByRole("dialog", { name: "Aufnahmedatum ändern" });
-    await expect(dialog.getByText("Gilt für 1 ausgewähltes Bild.")).toBeVisible();
+    await expect(dialog.getByText(/^Gilt für 1 ausgewähltes Bild/)).toBeVisible();
     await expect(dialog.getByRole("tab", { name: "Auf Datum setzen" })).toHaveAttribute("aria-selected", "true");
 
-    // Datum und Uhrzeit per Tastatur (Kurzformen werden korrigiert: 1430 → 14:30)
-    await dialog.getByRole("textbox", { name: "Datum", exact: true }).focus();
+    // Aufnahmedatum-Dialog 1.12 (Design 2bcd): Datum ins Feld «Datum oder Termin» tippen, Uhrzeit per
+    // Tastatur (Kurzform 1430 → 14:30), Live-Vorschau, ein Knopf «1 Bild ändern» ohne Rückfrage
+    const combo = dialog.getByRole("combobox", { name: "Datum oder Termin" });
+    await combo.focus();
     await page.keyboard.type("02.05.2026");
-    await page.keyboard.press("Tab"); // Kalender-Knopf des Datumsfelds
-    await page.keyboard.press("Tab");
-    await expect(dialog.getByRole("textbox", { name: "Uhrzeit (optional)", exact: true })).toBeFocused();
+    await expect(dialog.getByRole("option").first()).toBeVisible();
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("Enter");
+    await expect(dialog.getByRole("listbox")).toHaveCount(0);
+    const time = dialog.getByLabel("Uhrzeit (optional)");
+    await time.focus();
     await page.keyboard.type("1430");
     await page.keyboard.press("Tab");
-    await dialog.getByRole("button", { name: "Vorschau" }).click();
-    await expect(dialog.getByText("1 Bild wird geändert.")).toBeVisible();
-    await expect(dialog.getByText(/→ 02\.05\.2026 14:30/).first()).toBeVisible();
+    await expect(time).toHaveValue("14:30");
+    await expect(dialog.locator(".capture-preview")).toContainText("1 Bild wird geändert.");
+    await expect(dialog.locator(".capture-preview")).toContainText("02.05.2026 14:30");
 
     const applied = page.waitForResponse((r) => r.url().endsWith("/api/files/bulk-capture-date") && r.request().method() === "POST");
-    await dialog.getByRole("button", { name: "Übernehmen" }).click();
-    await page.getByRole("alertdialog", { name: "Aufnahmedatum ändern?" }).getByRole("button", { name: "Datum ändern" }).click();
+    await dialog.getByRole("button", { name: "1 Bild ändern" }).click();
     const result = await (await applied).json();
     expect(result.updated_ids).toHaveLength(1);
     expect(result.batch_id).toBeTruthy();
@@ -88,11 +92,15 @@ test("Upload-Verlauf: «Datum setzen» für alle Fotos eines Vorgangs, Auswahl u
     await expect(toolbar).toBeVisible();
     await toolbar.getByRole("button", { name: "Datum setzen …" }).click();
     const selectionDialog = page.getByRole("dialog", { name: "Aufnahmedatum ändern" });
-    await selectionDialog.getByRole("textbox", { name: "Datum", exact: true }).fill("03.05.2026");
-    await selectionDialog.getByRole("textbox", { name: "Datum", exact: true }).blur();
+    const selectionCombo = selectionDialog.getByRole("combobox", { name: "Datum oder Termin" });
+    await selectionCombo.focus();
+    await page.keyboard.type("03.05.2026");
+    await expect(selectionDialog.getByRole("option").first()).toBeVisible();
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("Enter");
+    await expect(selectionDialog.locator(".capture-preview")).toContainText("1 Bild wird geändert.");
     const second = page.waitForResponse((r) => r.url().endsWith("/api/files/bulk-capture-date") && r.request().method() === "POST");
-    await selectionDialog.getByRole("button", { name: "Übernehmen" }).click();
-    await page.getByRole("alertdialog", { name: "Aufnahmedatum ändern?" }).getByRole("button", { name: "Datum ändern" }).click();
+    await selectionDialog.getByRole("button", { name: "1 Bild ändern" }).click();
     expect((await (await second).json()).updated_ids).toEqual(ids);
     const dateOnly = await (await request.get(`/api/stored-files/${ids[0]}/metadata`)).json();
     expect(dateOnly.capture_corrected_at).toContain("2026-05-03");

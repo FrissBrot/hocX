@@ -124,12 +124,11 @@ class Tenant(Base, TimestampMixin):
     # Pendenzen in Kalender-Apps (CalDAV, 0350): «Abhaken aus Kalender-Apps erlauben». Aus = jede
     # Verbindung nur lesend, unabhängig von ihrer eigenen Einstellung (services/caldav).
     caldav_write_allowed: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("TRUE"), default=True)
-    # Vereinssprache und Kanton (Einrichtung 1.11, Migration 0505, services/tenant_locale.py):
+    # Sprache der Organisation (Einrichtung 1.11, Migration 0505, services/tenant_locale.py):
     # Rückfall für Mails an Personen, die hocX noch nie geöffnet haben, Standardsprache neuer
     # Personen und Rückfall für document_language. NULL = Standard aus i18n/locales.json.
+    # Der Kanton der Organisation (region_code) ist seit 1.12 entfernt (Migration 0620).
     default_language: Mapped[str | None] = mapped_column(Text)
-    # ISO 3166-2 (z. B. CH-BE), geprüft gegen die OpenHolidays-Regionen; Vorschlag für Feiertage
-    region_code: Mapped[str | None] = mapped_column(Text)
     # Einrichtungs-Assistent (Migration 0510, services/setup): wizard | card | off. Spaltenstandard
     # card (Bestand, Kopien, Testdaten); nur AdminTenantService.create_tenant legt wizard an.
     setup_mode: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'card'"), default="card")
@@ -361,6 +360,9 @@ class Participant(Base, TimestampMixin, UpdatedAtMixin):
     first_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # Frist, bis zu der ein bestehendes Konto MFA einrichten muss (3 Tage, Migration 0192)
     mfa_grace_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Faktor durch Admin zurückgesetzt (Migration 0680): bis ein Faktor eingerichtet ist, gibt es
+    # keine neue 3-Tage-Frist - auch nicht, wenn die Pflicht zwischendurch entfiel.
+    mfa_reset_pending_since: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), nullable=False)
     first_name: Mapped[str | None] = mapped_column(Text)
     last_name: Mapped[str | None] = mapped_column(Text)
@@ -559,6 +561,10 @@ class Event(Base, TimestampMixin, UpdatedAtMixin):
     # Frei benennbare Uhrzeiten (Alias wie die übrigen Spezialfelder) und das Programm (Markdown)
     spezial_time1: Mapped[time | None] = mapped_column(Time)
     spezial_time2: Mapped[time | None] = mapped_column(Time)
+    # Frei benennbare Zahlen (Migration 0650), z. B. «Anzahl Kinder» aus einem hitobito-Lager
+    spezial_count1: Mapped[int | None] = mapped_column(Integer)
+    spezial_count2: Mapped[int | None] = mapped_column(Integer)
+    spezial_count3: Mapped[int | None] = mapped_column(Integer)
     program: Mapped[str | None] = mapped_column(Text)
     cycle_assignments: Mapped[list[EventCycle]] = relationship(
         "EventCycle",
@@ -1771,6 +1777,19 @@ class UserAgendaTemplatePreference(Base):
     user_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="CASCADE"), primary_key=True)
     tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), primary_key=True)
     template_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("template.id", ondelete="SET NULL"))
+
+
+class UserDashboardPreference(Base):
+    """Persönliches Layout der Übersicht je Person und Mandant (Dashboard-System 1.12, Migration 0600).
+    ``layout``: aktiver Schwerpunkt und je Schwerpunkt die Widgets (``services/dashboard_service.py``)."""
+
+    __tablename__ = "user_dashboard_preference"
+
+    user_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="CASCADE"), primary_key=True)
+    tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), primary_key=True)
+    layout: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
+    layout_version: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("1"))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
 
 
 class TaskPackage(Base, TimestampMixin, UpdatedAtMixin):

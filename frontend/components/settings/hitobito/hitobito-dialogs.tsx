@@ -10,6 +10,7 @@ import { SegmentedControl } from "@/components/ui/segmented-control";
 import { StatusBanner } from "@/components/ui/status-banner";
 import { Switch } from "@/components/ui/switch";
 import { browserApiFetch } from "@/lib/api/client";
+import { useConnectionSourceName } from "@/lib/integrations/hitobito-source";
 import { formatDate } from "@/lib/utils/format";
 
 import type { ExternalConnection } from "../external-sources-shared";
@@ -34,7 +35,9 @@ export function HitobitoConflictsDialog({ connection, onClose, onChanged }: {
   connection: ExternalConnection; onClose: () => void; onChanged: (connection: ExternalConnection) => void;
 }) {
   const t = useTranslations("tenantSettings.externalSources.hitobito");
-  const errorText = useHitobitoErrorText();
+  // Name der Datenbank dieser Verbindung (MiData, jubla.db, cevi.db bzw. Verbindungsname)
+  const source = useConnectionSourceName()(connection);
+  const errorText = useHitobitoErrorText(source);
   const [page, setPage] = useState<HitobitoConflictPage | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
@@ -62,7 +65,7 @@ export function HitobitoConflictsDialog({ connection, onClose, onChanged }: {
       onChanged(result.connection);
       setSelected([]);
       if (result.failed) {
-        const code = result.codes.find((entry) => !["kept", "taken", "unlinked", "linked", "created", "ignored"].includes(entry));
+        const code = result.codes.find((entry) => !["taken", "requested", "unlinked", "linked", "created", "ignored"].includes(entry));
         setMessage({ tone: "warning", text: t("conflicts.partly", { resolved: result.resolved, failed: result.failed, reason: code ? t(`conflicts.reasons.${code === "access_manage_required" ? code : "other"}`) : "" }) });
       } else {
         setMessage({ tone: "success", text: t("conflicts.resolved", { count: result.resolved }) });
@@ -88,7 +91,7 @@ export function HitobitoConflictsDialog({ connection, onClose, onChanged }: {
         {matchRows.length ? (
           <section className="external-sources-block" aria-labelledby={`hito-match-${connection.id}`}>
             <h3 className="external-sources-block-title" id={`hito-match-${connection.id}`}>{t("conflicts.matchTitle", { count: matchRows.length })}</h3>
-            <DataTable columns={[t("conflicts.columns.hitobito"), t("conflicts.columns.suggestion"), t("conflicts.columns.actions")]} className="external-sources-mini-table">
+            <DataTable columns={[t("conflicts.columns.hitobito", { source }), t("conflicts.columns.suggestion"), t("conflicts.columns.actions")]} className="external-sources-mini-table">
               {matchRows.map((item) => (
                 <tr key={item.id}>
                   <td>
@@ -119,8 +122,7 @@ export function HitobitoConflictsDialog({ connection, onClose, onChanged }: {
             <h3 className="external-sources-block-title" id={`hito-fields-${connection.id}`}>{t("conflicts.fieldTitle", { count: fieldRows.length })}</h3>
             <div className="hitobito-bulk-actions">
               <span className="muted">{t("conflicts.selected", { count: selected.length })}</span>
-              <button type="button" className="button-secondary" disabled={busy || selected.length === 0} onClick={() => void resolve(selected, "take")}>{t("conflicts.take")}</button>
-              <button type="button" className="button-secondary" disabled={busy || selected.length === 0} onClick={() => void resolve(selected, "keep")}>{t("conflicts.keep")}</button>
+              <button type="button" className="button-secondary" disabled={busy || selected.length === 0} onClick={() => void resolve(selected, "take")}>{t("conflicts.take", { source })}</button>
             </div>
             <DataTable
               columns={[
@@ -128,7 +130,7 @@ export function HitobitoConflictsDialog({ connection, onClose, onChanged }: {
                 { key: "person", label: t("conflicts.columns.person") },
                 { key: "field", label: t("conflicts.columns.field") },
                 { key: "hocx", label: t("conflicts.columns.hocx") },
-                { key: "hitobito", label: t("conflicts.columns.hitobito") },
+                { key: "hitobito", label: t("conflicts.columns.hitobito", { source }) },
                 { key: "actions", label: t("conflicts.columns.actions") },
               ]}
               className="external-sources-mini-table"
@@ -151,17 +153,18 @@ export function HitobitoConflictsDialog({ connection, onClose, onChanged }: {
                     <td>{valueText(item.field, item.external_value, empty)}</td>
                     <td>
                       <span className="hitobito-row-actions">
-                        {item.kind !== "email_login" ? (
-                          <button type="button" className="button-secondary" disabled={busy} onClick={() => void resolve([item.id], "take")}>{t(`conflicts.takeKind.${item.kind}`)}</button>
+                        <button type="button" className="button-secondary" disabled={busy} onClick={() => void resolve([item.id], "take")}>{t(`conflicts.takeKind.${item.kind}`)}</button>
+                        {item.kind === "email_login" ? (
+                          <button type="button" className="button-ghost" disabled={busy} onClick={() => void resolve([item.id], "ignore")}>{t("conflicts.ignoreSuggestion")}</button>
                         ) : null}
-                        <button type="button" className="button-ghost" disabled={busy} onClick={() => void resolve([item.id], "keep")}>{t("conflicts.keep")}</button>
+                        <button type="button" className="button-ghost" disabled={busy} onClick={() => void resolve([item.id], "unlink")}>{t("conflicts.unlink")}</button>
                       </span>
                     </td>
                   </tr>
                 );
               })}
             </DataTable>
-            <p className="field-help">{t("conflicts.keepHint")}</p>
+            <p className="field-help">{t("conflicts.ownershipHint", { source })}</p>
           </section>
         ) : null}
       </div>
@@ -173,7 +176,9 @@ export function HitobitoEditDialog({ connection, onClose, onSaved }: {
   connection: ExternalConnection; onClose: () => void; onSaved: (connection: ExternalConnection) => void;
 }) {
   const t = useTranslations("tenantSettings.externalSources.hitobito");
-  const errorText = useHitobitoErrorText();
+  // Name der Datenbank dieser Verbindung (MiData, jubla.db, cevi.db bzw. Verbindungsname)
+  const source = useConnectionSourceName()(connection);
+  const errorText = useHitobitoErrorText(source);
   const formId = useId();
   const intervalLabel = useId();
   const [name, setName] = useState(connection.display_name);
@@ -279,14 +284,14 @@ export function HitobitoEditDialog({ connection, onClose, onSaved }: {
         <label className="field-stack">
           <span className="field-label">{needsToken ? t("form.token") : t("edit.newToken")}</span>
           <input type="password" value={token} onChange={(event) => setToken(event.target.value)} autoComplete="off" spellCheck={false} maxLength={200} disabled={busy} />
-          <span className="field-help">{t("edit.tokenHelp")}</span>
+          <span className="field-help">{t("edit.tokenHelp", { source })}</span>
         </label>
         {token ? (
           <label className={`external-sources-choice${consent ? " is-checked" : ""}`}>
             <input type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)} disabled={busy} />
             <span className="external-sources-choice-text">
               <span className="external-sources-choice-title">{t("form.consent")}</span>
-              <span className="external-sources-choice-description">{t("form.consentHint")}</span>
+              <span className="external-sources-choice-description">{t("form.consentHint", { source })}</span>
             </span>
           </label>
         ) : null}
@@ -322,7 +327,9 @@ export function HitobitoEditDialog({ connection, onClose, onSaved }: {
 
 export function HitobitoDeleteDialog({ connection, onClose, onDone }: { connection: ExternalConnection; onClose: () => void; onDone: () => void }) {
   const t = useTranslations("tenantSettings.externalSources.hitobito");
-  const errorText = useHitobitoErrorText();
+  // Name der Datenbank dieser Verbindung (MiData, jubla.db, cevi.db bzw. Verbindungsname)
+  const source = useConnectionSourceName()(connection);
+  const errorText = useHitobitoErrorText(source);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -340,10 +347,10 @@ export function HitobitoDeleteDialog({ connection, onClose, onDone }: { connecti
   }
 
   return (
-    <Modal open title={t("disconnect.title", { name: connection.display_name })} description={t("disconnect.description")} onClose={onClose}>
+    <Modal open title={t("disconnect.title", { name: connection.display_name })} description={t("disconnect.description", { source })} onClose={onClose}>
       <div className="section-stack">
         <StatusBanner tone="neutral" message={t("disconnect.keep", { count: connection.people?.linked ?? 0 })} />
-        <p className="muted">{t("disconnect.token")}</p>
+        <p className="muted">{t("disconnect.token", { source })}</p>
         {error ? <StatusBanner tone="error" message={error} /> : null}
         <div className="modal-actions">
           <button type="button" className="button-ghost" onClick={onClose} disabled={busy}>{t("wizard.cancel")}</button>

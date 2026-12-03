@@ -24,6 +24,7 @@ const GROUP_OF: Record<string, GroupKey> = {
   exports: "submissions",
   imports: "submissions",
   integrations: "connections",
+  integration_events: "connections",
   security_logins: "security",
   account: "security",
   claude_access: "org",

@@ -336,6 +336,82 @@ def check_button_variants() -> None:
                     break
 
 
+# Touch-Ziele (DESIGN.md Abschnitt 9): diese gemeinsamen Bausteine sind unter 640 px mindestens
+# --touch-target hoch (und Icon-Knöpfe ebenso breit). Datei -> Klasse -> verlangte Eigenschaften.
+TOUCH_TARGETS = {
+    ROOT / "frontend/app/globals.css": {
+        "filter-tabs-option": ("min-height",),
+        "button-icon": ("min-height", "min-width"),
+        "mobile-segment": ("min-height",),
+        "mobile-chip": ("min-height",),
+        "mobile-text-button": ("min-height",),
+        "mobile-sheet-back": ("min-height",),
+        "wizard-copy-button": ("min-height", "min-width"),
+        "mini-menu-trigger": ("min-height",),
+        "inbox-row-main": ("min-height",),
+        "calendar-link-hint": ("min-height",),
+    },
+    ROOT / "frontend/app/styles/inbox.css": {
+        "inbox-group": ("min-height",),
+    },
+}
+
+
+# Kleine Symbole (Fragezeichen-Hilfe), die sichtbar klein bleiben: Trefferfläche über ein
+# unsichtbares ::before in --touch-target-Grösse.
+TOUCH_HIT_AREAS = {
+    ROOT / "frontend/app/globals.css": ("help-popover-trigger",),
+}
+
+
+def _media_blocks(text: str, query: str) -> list[tuple[str, int]]:
+    """Inhalt (und Startzeile) aller ``@media <query> { ... }``-Blöcke."""
+    blocks = []
+    for match in re.finditer(r"@media\s*" + re.escape(query) + r"\s*\{", text):
+        depth, index = 1, match.end()
+        while index < len(text) and depth:
+            depth += {"{": 1, "}": -1}.get(text[index], 0)
+            index += 1
+        blocks.append((text[match.end():index - 1], text.count("\n", 0, match.start()) + 1))
+    return blocks
+
+
+def check_touch_targets() -> None:
+    """[touch-ziel] Unter 640 px setzen FilterTabs, Icon-Knöpfe, Segmente, Chips, Textknöpfe der
+    Mobile-Ansicht, Bereichsfilter der Benachrichtigungen und der Kopierknopf ihre Mindestgrösse
+    über das Token --touch-target (44 px). Admin-Konsole bewusst ausgenommen (Desktop-Werkzeug)."""
+    for path, wanted in TOUCH_TARGETS.items():
+        text = re.sub(r"/\*.*?\*/", lambda m: "\n" * m.group(0).count("\n"), path.read_text(), flags=re.S)
+        found: dict[str, set[str]] = {name: set() for name in wanted}
+        for block, _line in _media_blocks(text, "(max-width: 640px)"):
+            for selector, body, _ in _css_rules(block):
+                props = {m.group(1).lower() for m in re.finditer(r"(?:^|;)\s*(min-height|min-width)\s*:\s*var\(--touch-target\)", body)}
+                if not props:
+                    continue
+                for part in _split_selectors(selector):
+                    # :where(:not(.admin-frame *)) (Ausnahme Admin-Konsole) ist keine Bausteinklasse
+                    part = re.sub(r":where\((?:[^()]|\([^()]*\))*\)", "", part)
+                    last = re.split(r"[\s>+~]+", part.strip())[-1]
+                    for name in re.findall(r"\.([a-z][a-z0-9-]*)", last.split(":")[0]):
+                        if name in found:
+                            found[name] |= props
+        for name, props in wanted.items():
+            missing = [prop for prop in props if prop not in found[name]]
+            if missing:
+                report(path, 1, "touch-ziel", f"«.{name}» braucht unter 640 px {', '.join(missing)}: var(--touch-target) (DESIGN.md Abschnitt 9)")
+        if path in TOUCH_HIT_AREAS:
+            blocks = "".join(block for block, _line in _media_blocks(text, "(max-width: 640px)"))
+            for name in TOUCH_HIT_AREAS[path]:
+                hit = any(
+                    re.search(rf"\.{re.escape(name)}\b[^,{{]*::before", selector)
+                    and re.search(r"(?:^|;)\s*width\s*:\s*var\(--touch-target\)", body)
+                    and re.search(r"(?:^|;)\s*height\s*:\s*var\(--touch-target\)", body)
+                    for selector, body, _ in _css_rules(blocks)
+                )
+                if not hit:
+                    report(path, 1, "touch-ziel", f"«.{name}» braucht unter 640 px eine Trefferfläche ::before mit width/height: var(--touch-target) (DESIGN.md Abschnitt 9)")
+
+
 def main() -> int:
     defined = defined_vars()
     targets = [Path(a).resolve() for a in sys.argv[1:]]
@@ -352,6 +428,8 @@ def main() -> int:
     check_shared_copies()
     if not targets or any(path.suffix == ".css" for path in targets):
         check_button_variants()
+    if not targets or any(path.suffix == ".css" for path in targets):
+        check_touch_targets()
     if not targets:
         check_shortcut_texts()
         # Bereichs-CSS: nur im Gesamtlauf, die Prüfung braucht den ganzen Importgraphen.

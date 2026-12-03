@@ -1,23 +1,13 @@
-# Statistik und Dashboard
+# Statistik
 
-hocX zeigt auf zwei Seiten Kennzahlen: das **Dashboard** (Startseite) mit dem, was gerade
+hocX zeigt auf zwei Seiten Kennzahlen: die **Übersicht** (Startseite) mit dem, was gerade
 ansteht, und die **Statistiken** mit Auswertungen über längere Zeit. Beide lesen dieselben Daten
 wie die übrigen Seiten. Es gibt keine eigene Erfassung.
 
-## Dashboard {#dashboard}
+## Übersicht {#dashboard}
 
-Die Startseite fasst den Alltag zusammen. Welche Kacheln erscheinen, hängt von den Rechten und vom
-Abo ab:
-
-- **Nächste Sitzung** und **Teilnehmer entschuldigen**: die Anwesenheitsliste des nächsten
-  Protokolls. Ein Klick auf einen Namen entschuldigt die Person bzw. hebt das wieder auf. Das geht
-  nur mit dem Recht, Protokolle zu bearbeiten; sonst sind die Namen gesperrt und ein Hinweis
-  erklärt das.
-- **Meine Todos** und **Kommende Termine**.
-- **Offene Bussen**: mit dem Recht für persönliche Auswertungen alle offenen Bussen, sonst nur die
-  eigenen («Meine offenen Bussen»). Nur sichtbar, wenn Finanzen gebucht sind.
-- **Kontostände** für alle, die Finanzen verbuchen dürfen, und **Abgaben mit Frist** für alle,
-  die Abgaben verwalten.
+Die Startseite besteht aus Widgets, die du anpassen kannst. Was sie zeigen und wie du sie einstellst,
+steht unter [Übersicht (Startseite)](uebersicht.md).
 
 ## Statistiken {#statistiken}
 

@@ -193,18 +193,14 @@ export type TenantSummary = {
   updated_at?: string | null;
   enabled_features: string[];
   read_only_features?: string[];
-  /** Währung des Vereins für Konten und Bussen (Mandanten-Einstellungen). */
+  /** Währung der Organisation für Konten und Bussen (Einstellungen › Finanzen). */
   finance_currency?: string;
-  // Nur in der Antwort auf eine Änderung: die Namensänderung hat die Verifizierung durch hocX aufgehoben
-  identity_verification_revoked?: boolean;
-  /** Organisation durch hocX bestätigt - eine Namensänderung hebt das auf. */
+  /** Organisation durch hocX bestätigt: der Name ist dann gesperrt, ändern nur über den Support (1.12). */
   identity_verified?: boolean;
   /** MFA für alle Logins der Organisation verlangt (Zugriff › Sicherheit) */
   require_mfa?: boolean;
-  /** Vereinssprache (null = Standard aus i18n/locales.json), Einrichtung 1.11 */
+  /** Sprache der Organisation (null = Standard aus i18n/locales.json), Einrichtung 1.11 */
   default_language?: string | null;
-  /** Kanton/Region nach ISO 3166-2 (z. B. «CH-BE»), Vorschlag für Feiertage */
-  region_code?: string | null;
 };
 
 /** GET/PUT /api/users/mfa-policy */
@@ -981,7 +977,7 @@ export type GalleryUploadJob = {
 
 export type PhotoDateSource = "corrected" | "exif" | "estimated" | "upload" | "context";
 
-export type MetadataField = "taken_at" | "gps" | "camera" | "dimensions" | "orientation" | "estimated_taken_on";
+export type MetadataField = "taken_at" | "gps" | "camera" | "dimensions" | "orientation" | "estimated_taken_on" | "live_video";
 
 // Per-file outcome of an upload (see backend UploadFileResult).
 export type UploadFileStatus = "uploaded" | "skipped" | "metadata_updated" | "failed";
@@ -1030,6 +1026,8 @@ export type UploadPrecheckResult = {
   file_id: string | null;
   applied: MetadataField[];
   conflicts: MetadataField[];
+  /** Das vorhandene Bild hat schon ein Live-Video (1.12). */
+  has_live_video?: boolean;
 };
 
 export type GpsMetadata = {
@@ -1133,7 +1131,7 @@ export type UserSummary = {
   pending_email_expires_at?: string | null;
   created_at: string;
   updated_at: string;
-};
+} & ExternalOwnership;
 
 export type AdminTenantUser = {
   user_id: string;
@@ -1925,6 +1923,21 @@ export type ParticipantSummary = {
   tariff_id?: string | null;
   /** Von hitobito gepflegt (1.11): midata | jubla | cevi | other, sonst null */
   external_source?: string | null;
+} & ExternalOwnership;
+
+/** Datenhoheit hitobito (1.12): verknüpfte Person - diese Felder führt hitobito (in hocX nur
+ * lesend), Link zur Person in hitobito, offene Login-Adresse stammt aus hitobito. */
+export type ExternalOwnership = {
+  external_source?: string | null;
+  /** Name der Datenbank (MiData, jubla.db, cevi.db bzw. Verbindungsname) für sichtbare Texte statt «hitobito» */
+  external_source_name?: string | null;
+  external_managed_fields?: string[];
+  external_url?: string | null;
+  external_pending_email?: boolean;
+  /** Abweichende Login-Adresse aus hitobito (1.12): nur ein Vorschlag, nie automatisch übernommen */
+  external_email_suggestion?: string | null;
+  /** «Ignorieren»: Hinweis ausgeblendet, die Adresse bleibt über eine dezente Aktion übernehmbar */
+  external_email_suggestion_hidden?: boolean;
 };
 
 export type ParticipantBulkResult = {
@@ -1959,13 +1972,32 @@ export type EventSummary = {
   end_time?: string | null;
   spezial_time1?: string | null;
   spezial_time2?: string | null;
+  /** Frei benennbare Zahlen (1.12, Alias/Ausblenden wie die übrigen Spezialfelder); null = keine Angabe. */
+  spezial_count1?: number | null;
+  spezial_count2?: number | null;
+  spezial_count3?: number | null;
   /** Programm (Markdown), wie Beschreibung und Spezial-Texte. */
   program?: string | null;
   cycle_assignments: CycleAssignment[];
-  /** Aus einer externen Quelle verwaltet (OpenHolidays); managed false = von Hand geändert. */
-  integration_source?: { provider: string; managed: boolean } | null;
+  /** Aus einer externen Quelle verwaltet (OpenHolidays bzw. hitobito-Anlass); managed false = von Hand
+   * geändert bzw. Verknüpfung aufgehoben. Nur hitobito: gesperrte Felder, Zustand, Zahlen. */
+  integration_source?: EventIntegrationSource | null;
   created_at: string;
   updated_at: string;
+};
+
+export type EventIntegrationSource = {
+  provider: string;
+  managed: boolean;
+  locked_fields?: string[];
+  link_id?: string | null;
+  link_state?: "linked" | "unlinked" | null;
+  remote_state?: "active" | "cancelled" | "deleted" | null;
+  connection_name?: string | null;
+  /** Name der Datenbank (MiData, jubla.db, cevi.db bzw. Verbindungsname) für sichtbare Texte */
+  source_name?: string | null;
+  counts?: Record<string, number>;
+  unlinked_people?: number;
 };
 
 export type EventRoleField = "organizer_ids" | "leadership_ids" | "participant_ids" | "spezial1_ids" | "spezial2_ids" | "spezial3_ids";
@@ -3612,7 +3644,8 @@ export type PartnerHistoryEntry = {
   at: string;
   event: "invited" | "accepted" | "declined" | "public_link_created";
   actor: "partner" | "own";
-  partner: string;
+  /** null: kein Trust mit dieser Organisation (Name erst nach angenommener Freigabe) */
+  partner: string | null;
   person: string | null;
   album: string;
   link_name: string | null;

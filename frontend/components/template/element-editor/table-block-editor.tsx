@@ -17,6 +17,7 @@ import { Select } from "@/components/ui/select";
 import { browserApiFetch } from "@/lib/api/client";
 import { applyEventFilter } from "@/lib/element-types/event-filter";
 import { useEventFieldConfig } from "@/lib/hooks/use-event-field-config";
+import { registerSessionCache } from "@/lib/session-caches";
 import { formatDate, formatDateRange } from "@/lib/utils/format";
 import { markdownToPlainText } from "@/lib/utils/markdown-text";
 import { formatTimeValue } from "@/lib/utils/time";
@@ -28,7 +29,7 @@ import { RowValueFields, type RowInspectorData, useListValueDescriber } from "./
 export const EVENT_FIELDS = [
   "title", "description", "program", "event_date", "event_end_date", "start_time", "end_time", "tag", "participant_count", "organizer_ids",
   "leadership_ids", "participant_ids", "spezial1_ids", "spezial2_ids", "spezial3_ids", "location", "spezial_text1", "spezial_text2",
-  "spezial_text3", "spezial_time1", "spezial_time2",
+  "spezial_text3", "spezial_time1", "spezial_time2", "spezial_count1", "spezial_count2", "spezial_count3",
 ] as const;
 
 const TIME_FIELDS = new Set(["start_time", "end_time", "spezial_time1", "spezial_time2"]);
@@ -40,7 +41,7 @@ type EventFieldConfig = { field: string; label: string; enabled: boolean };
 const FIELD_GROUPS: Array<{ key: string; fields: readonly EventField[] }> = [
   { key: "event", fields: ["title", "description", "program", "event_date", "event_end_date", "start_time", "end_time", "tag", "participant_count", "location"] },
   { key: "people", fields: ["organizer_ids", "leadership_ids", "participant_ids", "spezial1_ids", "spezial2_ids", "spezial3_ids"] },
-  { key: "texts", fields: ["spezial_text1", "spezial_text2", "spezial_text3", "spezial_time1", "spezial_time2"] },
+  { key: "texts", fields: ["spezial_text1", "spezial_text2", "spezial_text3", "spezial_time1", "spezial_time2", "spezial_count1", "spezial_count2", "spezial_count3"] },
 ];
 
 /** «Pro Pendenz»: Felder der Pendenz, gleiche Reihenfolge wie im Backend (services/linked_todo.py). */
@@ -144,6 +145,12 @@ function todayIso() {
 }
 
 let todoCache: Promise<TodoListItem[]> | null = null;
+// Pendenzen des Mandanten: ein anderes Konto im selben Tab darf sie nicht als Beispiele sehen.
+let todoGeneration = 0;
+registerSessionCache(() => {
+  todoGeneration++;
+  todoCache = null;
+});
 
 /** Pendenzen des Mandanten als Beispiele für die Vorschau «Pro Pendenz» (einmal je Seite geladen). */
 function useTenantTodos(enabled: boolean): TodoListItem[] {
@@ -151,8 +158,10 @@ function useTenantTodos(enabled: boolean): TodoListItem[] {
   useEffect(() => {
     if (!enabled) return;
     let active = true;
+    const generation = todoGeneration;
     todoCache ??= browserApiFetch<TodoListItem[]>("/api/todos?limit=500").catch(() => {
-      todoCache = null;
+      // Scheitert eine Anfrage des vorherigen Kontos erst nach dem Wechsel, bleibt der neue Stand stehen
+      if (generation === todoGeneration) todoCache = null;
       return [];
     });
     void todoCache.then((loaded) => {

@@ -2,8 +2,7 @@
 
 Schwerpunkte (Plan 2026-11-29, Abschnitte 10 und 13.7 f): Rollenkategorien (Austritt-Rolle und
 Ehemaligenverein zählen nie), Token nur im Header und nie in Antworten/Logs/Audit, Zuordnung
-(Geschwister mit Eltern-E-Mail nie «sicher»), Einrichten mit Entscheidungen, Feldhoheit und
-Konflikte, Austritt über end_on (nicht erst nach zwei Läufen), Austritt bei Login nur mit
+(Geschwister mit Eltern-E-Mail nie «sicher»), Einrichten mit Entscheidungen, Datenhoheit, Austritt über end_on (nicht erst nach zwei Läufen), Austritt bei Login nur mit
 Bestätigung, Wiedereintritt/Rollenwechsel, Eintritt nur nach vorne, Tombstone, unvollständiger
 Abruf ohne Austritte, gelöschte Person → ignoriert, Token abgelehnt → pausiert, fremder Host in
 links.next, Datenminimierung, Host-Allowlist, Mandantentrennung, Rechte, Datenauskunft, Trennen.
@@ -106,6 +105,15 @@ def _code(error) -> str:
 
 
 # --- Rollen einordnen ------------------------------------------------------------------------------
+
+
+def test_display_name_names_the_database_never_hitobito(monkeypatch):
+    """Sichtbare Texte nennen MiData, jubla.db, cevi.db bzw. den Namen der Verbindung (Fallback Host)."""
+    assert instances.display_name("db.scout.ch", "Pfadi Muster") == "MiData"
+    assert instances.display_name("db.jubla.ch") == "jubla.db"
+    assert instances.display_name("db.cevi.ch", None) == "cevi.db"
+    assert instances.display_name("hitobito.example.org", "Testverbindung") == "Testverbindung"
+    assert instances.display_name("hitobito.example.org", "  ") == "hitobito.example.org"
 
 
 def test_jubla_profile_never_counts_alumni_and_dispatch_roles():
@@ -293,37 +301,22 @@ def _setup(db, server, *, types=None, decisions=None):
     return tenant, user, result.connection.id
 
 
-def test_field_authority_silent_update_keep_and_conflict(db, server):
+def test_field_authority_hitobito_wins_and_hocx_is_locked(db, server):
+    """Datenhoheit 1.12 (Details: test_hitobito_ownership.py)."""
     tenant, user, connection_id = _setup(db, server)
     server.people[2].last_name = "Berger-Neu"
     _sync(db, user, connection_id)
     tim = _person(db, tenant.id, "Tim", "Berger-Neu")
     assert tim is not None and tim.display_name == "Tim Berger-Neu"
-    # in hocX geändert, hitobito unverändert: bleibt
-    ParticipantService().update_participant(db, tim.id, ParticipantUpdate(first_name="Timo"), tenant_id=tenant.id)
-    _sync(db, user, connection_id)
-    assert _person(db, tenant.id, "Timo", "Berger-Neu") is not None
-    # beide geändert: Konflikt
+    with pytest.raises(HTTPException) as error:
+        ParticipantService().update_participant(db, tim.id, ParticipantUpdate(first_name="Timo"), tenant_id=tenant.id)
+    assert _code(error) == "hitobito_managed"
+    # Meldung nennt die Datenbank, nie «hitobito» (Nutzer-Entscheid 03.12.2026; Frontend apiErrors {source})
+    assert error.value.detail["params"] == {"source": "jubla.db"} and "hitobito" not in error.value.detail["message"]
     server.people[2].first_name = "Timotheus"
     _sync(db, user, connection_id)
-    conflict = db.scalar(select(IntegrationConflict).where(IntegrationConflict.connection_id == connection_id, IntegrationConflict.field == "first_name"))
-    assert conflict.kind == "field" and conflict.hocx_value == "Timo" and conflict.external_value == "Timotheus"
-    resolved = hitobito_routes.resolve_hitobito_conflicts(connection_id, HitobitoResolveRequest(ids=[conflict.id], action="take"), db=db, user=user)
-    assert resolved.resolved == 1 and _person(db, tenant.id, "Timotheus", "Berger-Neu") is not None
-
-
-def test_keep_sets_permanent_override(db, server):
-    tenant, user, connection_id = _setup(db, server)
-    kai = _person(db, tenant.id, "Kai", "Frei")
-    ParticipantService().update_participant(db, kai.id, ParticipantUpdate(last_name="Frey"), tenant_id=tenant.id)
-    server.people[4].last_name = "Freier"
-    _sync(db, user, connection_id)
-    conflict = db.scalar(select(IntegrationConflict).where(IntegrationConflict.connection_id == connection_id, IntegrationConflict.field == "last_name"))
-    hitobito_routes.resolve_hitobito_conflicts(connection_id, HitobitoResolveRequest(ids=[conflict.id], action="keep"), db=db, user=user)
-    server.people[4].last_name = "Freiest"
-    _sync(db, user, connection_id)
-    assert _person(db, tenant.id, "Kai", "Frey") is not None
-    assert db.scalar(select(func.count()).select_from(IntegrationConflict).where(IntegrationConflict.field == "last_name")) == 0
+    assert _person(db, tenant.id, "Timotheus", "Berger-Neu") is not None
+    assert db.scalar(select(func.count()).select_from(IntegrationConflict).where(IntegrationConflict.connection_id == connection_id)) == 0
 
 
 def test_exit_uses_end_on_despite_alumnus_role_and_alumni_membership(db, server):
@@ -339,10 +332,11 @@ def test_exit_uses_end_on_despite_alumnus_role_and_alumni_membership(db, server)
     assert result.deleted == 1
 
 
-def test_exit_of_person_with_login_needs_confirmation(db, server):
+def test_exit_of_person_with_access_manage_needs_confirmation(db, server):
     tenant = make_tenant(db, "Login")
     user = _admin(db, tenant)
-    pia = make_app_user(db, "pia.keller@example.org", first_name="Pia", last_name="Keller", tenant_id=tenant.id)
+    # Seit 1.12 nur noch Personen mit Verwaltungsrecht (Schutz letzter Administrator)
+    pia = make_app_user(db, "pia.keller@example.org", first_name="Pia", last_name="Keller", tenant_id=tenant.id, role_code="admin")
     result = _create(db, user, decisions=[HitobitoDecisionIn(external_id="3", action="link", participant_id=pia.public_id)])
     connection_id = result.connection.id
     assert db.scalar(select(IntegrationPersonLink.state).where(IntegrationPersonLink.app_user_id == pia.id)) == "linked"
@@ -411,6 +405,8 @@ def test_incomplete_fetch_changes_nothing(db, server):
     with pytest.raises(HTTPException) as error:
         _sync(db, user, connection_id)
     assert _code(error) == "server_error"
+    # 424 statt 502 (Traefik), Ursache in der Kette → Fehlerprotokoll
+    assert error.value.status_code == 424 and error.value.__cause__ is not None
     assert _person(db, tenant.id, "Tim", "Berger").left_at is None
     db.expire_all()
     connection = db.get(IntegrationConnection, connection_id)
@@ -598,30 +594,13 @@ def test_sync_never_auto_links_login_accounts(db, server):
     assert conflict.kind == "match" and conflict.candidate_user_id == admin.id
 
 
-def test_email_conflict_of_login_account_cannot_be_taken(db, server):
-    tenant, user, connection_id = _setup(db, server)
-    tim = _person(db, tenant.id, "Tim", "Berger")
-    ParticipantService().update_participant(db, tim.id, ParticipantUpdate(email="tim.privat@example.org"), tenant_id=tenant.id)
-    server.people[2].email = "angreifer@example.org"
-    _sync(db, user, connection_id)
-    conflict = db.scalar(select(IntegrationConflict).where(IntegrationConflict.connection_id == connection_id, IntegrationConflict.field == "email"))
-    assert conflict.kind == "field"
-    # Login wird erst danach vergeben: «übernehmen» darf die Login-Adresse nie ändern
-    tim = _person(db, tenant.id, "Tim", "Berger")
-    tim.login_enabled = True
-    tim.password_hash = "x"
-    db.flush()
-    result = hitobito_routes.resolve_hitobito_conflicts(connection_id, HitobitoResolveRequest(ids=[conflict.id], action="take"), db=db, user=user)
-    assert result.failed == 1 and "email_login_manual" in result.codes
-    assert _person(db, tenant.id, "Tim", "Berger").email == "tim.privat@example.org"
-
-
 def test_deleting_person_removes_its_open_decisions(db, server):
     tenant, user, connection_id = _setup(db, server)
     kai = _person(db, tenant.id, "Kai", "Frei")
-    ParticipantService().update_participant(db, kai.id, ParticipantUpdate(last_name="Frey"), tenant_id=tenant.id)
-    server.people[4].last_name = "Freier"
-    _sync(db, user, connection_id)
+    link = db.scalar(select(IntegrationPersonLink).where(IntegrationPersonLink.app_user_id == kai.id))
+    db.add(IntegrationConflict(tenant_id=tenant.id, connection_id=connection_id, link_id=link.id, field="left_at", kind="exit",
+                               hocx_value=None, external_value="2026-06-02"))
+    db.flush()
     assert db.scalar(select(func.count()).select_from(IntegrationConflict).where(IntegrationConflict.connection_id == connection_id)) == 1
     ParticipantService().delete_participant(db, kai.id, tenant_id=tenant.id)
     db.expire_all()
@@ -734,3 +713,96 @@ def test_manual_link_of_login_account_needs_access_manage(db, server):
     assert error.value.status_code == 403
     hitobito_routes._ensure_may_link(db, limited, plain)  # ohne Login: frei
     hitobito_routes._ensure_may_link(db, _admin(db, tenant), plain)
+
+
+# --- «Gruppen laden»: Paginierung und Fehlercodes (1.12.0, Prod-Fund host_not_allowed: scheme) ------
+
+
+def _options(user, token=TOKEN):
+    return hitobito_routes.hitobito_options(HitobitoOptionsRequest(host="db.jubla.ch", token=SecretStr(token)), user=user)
+
+
+@pytest.mark.parametrize("style", ["relative", "schemeless", "http", "absolute"])
+def test_options_follow_next_links_in_every_form_hitobito_sends(db, server, style):
+    """hitobito (Graphiti ohne base_url) liefert links.next relativ; vorher brach jeder Abruf mit
+    mehr als einer Seite mit host_not_allowed: scheme ab. Gesendet wird immer https an den Host."""
+    user = _admin(db, make_tenant(db, f"Seiten {style}"))
+    server.page_size_cap = 2
+    server.next_link = style
+    result = _options(user)
+    assert result.layer_group_id == "100" and len(result.groups) >= 4
+    pages = [request for request in server.requests if request.path == "/api/roles"]
+    assert len(pages) > 2 and any("page%5Bnumber%5D=2" in request.target or "page[number]=2" in request.target for request in pages)
+    assert all(request.host == "db.jubla.ch" for request in server.requests)
+
+
+@pytest.mark.parametrize("following", [
+    "https://evil.example.org/api/roles?page[number]=2", "//evil.example.org/api/roles?page[number]=2",
+    "evil.example.org/api/roles?page[number]=2", "https://db.jubla.ch:8443/api/roles?page[number]=2",
+    "https://user:pw@db.jubla.ch/api/roles?page[number]=2", "https://db.jubla.ch/api/people?page[number]=2",
+    "/api/people?page[number]=2", "/api/roles/../people?page[number]=2", "javascript:alert(1)", "ftp://db.jubla.ch/api/roles?page[number]=2",
+    "/api/roles?page[number]=2\nX-Token: 1", "/api/roles?page[number]=2&x=\u00e4", 42, "", "/api/roles", "/api/roles?page[number]=1",
+    "/api/roles?page[number]=x", "/api/roles?page[number]=2&page[number]=3",
+])
+def test_next_link_never_leaves_host_or_path(following):
+    with pytest.raises(hitobito_api.ProviderError) as error:
+        hitobito_api._next_page("db.jubla.ch", "/api/roles", following, 1)
+    assert error.value.code == "bad_response"
+
+
+def test_next_link_only_yields_the_page_number():
+    """Nur page[number] wird übernommen: hitobito kann Filter/Felder/include nicht verändern."""
+    query = "fields%5Broles%5D=id&filter%5Bgroup_id%5D%5Beq%5D=999&include=person&page%5Bnumber%5D=2&page%5Bsize%5D=200"
+    for following in (f"/api/roles?{query}", f"db.jubla.ch/api/roles?{query}", f"http://DB.jubla.ch/api/roles?{query}",
+                      f"https://db.jubla.ch/api/roles?{query}", f"//db.jubla.ch/api/roles?{query}"):
+        assert hitobito_api._next_page("db.jubla.ch", "/api/roles", following, 1) == 2
+
+
+def test_foreign_next_on_options_is_curated_and_logged(db, server):
+    user = _admin(db, make_tenant(db, "Fremd"))
+    server.page_size_cap = 2
+    server.foreign_next = True
+    with pytest.raises(HTTPException) as error:
+        _options(user)
+    assert _code(error) == "bad_response" and error.value.status_code == hitobito_api.UPSTREAM_STATUS
+    # Ursache in der Kette → system_error_log (CLAUDE.md, Zentrale Fehlererfassung)
+    assert isinstance(error.value.__cause__, hitobito_api.ProviderError)
+    assert all(request.host == "db.jubla.ch" for request in server.requests)
+
+
+def test_options_never_answer_502_which_traefik_would_replace(db, server):
+    """Traefik (maintenance-errors-api) ersetzt jede 502 durch die Wartungs-JSON ohne Code."""
+    user = _admin(db, make_tenant(db, "Ausfall"))
+    server.fail_status = 500
+    with pytest.raises(HTTPException) as error:
+        _options(user)
+    assert error.value.status_code == 424 and _code(error) == "server_error"
+    assert error.value.__cause__ is not None and TOKEN not in str(error.value.__cause__)
+
+
+def test_options_explain_rejected_key_and_missing_scopes(db, server):
+    user = _admin(db, make_tenant(db, "Bereiche"))
+    with pytest.raises(HTTPException) as error:
+        _options(user, token="x" * 40)
+    assert _code(error) == "token_rejected" and error.value.status_code == 400 and error.value.__cause__ is None
+    server.scopes = frozenset({"groups"})
+    with pytest.raises(HTTPException) as error:
+        _options(user)
+    assert _code(error) == "scope_missing" and error.value.status_code == 400
+    assert hitobito_api.TokenRejected(403, "/api/groups").reason == "scope_missing_groups"
+    assert hitobito_api.TokenRejected(401, "/api/groups").reason == "token_rejected"
+
+
+def test_options_without_visible_roles_and_old_hitobito(db, server):
+    user = _admin(db, make_tenant(db, "Leer"))
+    roles = server.roles
+    server.roles = []
+    with pytest.raises(HTTPException) as error:
+        _options(user)
+    assert _code(error) == "no_layers"
+    server.roles = roles
+    server.role_types_endpoint = False
+    hitobito_api.clear_cache()
+    with pytest.raises(HTTPException) as error:
+        _options(user)
+    assert _code(error) == "instance_outdated"

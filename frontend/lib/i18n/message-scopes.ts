@@ -94,6 +94,8 @@ export const AREA_NAMESPACES = {
   documents: ["documentPdf", "documentStudio", "files", "photos", "protocols", "sharedLinks", "templates", "uploads"],
   elements: ["documentStudio", "files", "photos", "protocols", "sharedLinks", "submissionAssignments", "templates", "uploads"],
   events: ["connections", "documentStudio", "events"],
+  // Termine › Aktivitäten (app/events/activities, 1.12): Liste aus dem Fotobereich
+  eventActivities: ["connections", "documentStudio", "events", "files", "photos", "sharedLinks", "uploads"],
   files: ["files", "sharedLinks", "uploads"],
   // Upload-Verlauf der Ablage (app/files/uploads): Vorgangsdetail bettet das Fotoraster ein.
   fileUploads: ["files", "photos", "protocols", "sharedLinks", "uploads"],

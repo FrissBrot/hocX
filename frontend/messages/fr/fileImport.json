@@ -629,5 +629,6 @@
       "selection": "Seul ce que tu <strong>sélectionnes</strong> est lu.",
       "encrypted": "L'accès est stocké <strong>chiffré</strong> et supprimé après l'import."
     }
-  }
+  },
+  "backToPhotos": "Vers les photos"
 }

@@ -71,6 +71,10 @@
         "storage_alerts": {
           "label": "Speicher",
           "hint": "Ab 80 % und ab 95 % Belegung des Speichers. Nur in hocX."
+        },
+        "integration_events": {
+          "label": "Anlässe aus der Mitgliederdatenbank",
+          "hint": "Wenn neue Anlässe oder Lager aus MiData, jubla.db oder cevi.db auf einen Entscheid warten. Nur in hocX, nur für Personen, die externe Quellen verwalten dürfen."
         }
       },
       "securityNote": "Sicherheitshinweise (Passwort oder zweiter Faktor geändert, verdächtige Anmeldungen, viele Fehlversuche) und Links zum Zurücksetzen des Passworts bekommst du immer per E-Mail. Mitglieder ohne Login bekommen keine Benachrichtigungen in hocX. Was schon als Aufgabe auf der Übersicht steht, erscheint nicht zusätzlich.",
@@ -146,7 +150,13 @@
         "description": "Eigene Domains für hocX und die Abgabebox, Echtheitsprüfung von Dokumenten."
       },
       "organisationProfile": {
-        "description": "Name, Profilbild, Währung und Spezialfelder der Termine."
+        "description": "Name, Profilbild, Sprache und Organisations-ID."
+      },
+      "eventSettings": {
+        "description": "Eigene Namen und Sichtbarkeit der Spezialfelder der Termine."
+      },
+      "financeSettings": {
+        "description": "Währung für alle Konten und Bussen. Weitere Finanz-Einstellungen folgen."
       },
       "subscriptionAndUsage": {
         "description": "Gebuchte Module, Benutzer und Speicherplatz."

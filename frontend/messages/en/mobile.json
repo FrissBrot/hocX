@@ -5,7 +5,8 @@
     "events": "Events",
     "todos": "Todos",
     "more": "More",
-    "overdueBadge": "{count, plural, one {# overdue todo} other {# overdue todos}}"
+    "overdueBadge": "{count, plural, one {# overdue todo} other {# overdue todos}}",
+    "quickActions": "Quick actions"
   },
   "common": {
     "all": "All",

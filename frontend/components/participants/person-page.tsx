@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 
+import { HitobitoManagedNotice, hitobitoManaged, isHitobitoManaged } from "@/components/participants/hitobito-managed-notice";
 import { MfaAdminModal } from "@/components/security/mfa-admin-modal";
 import { mfaState, rolesNeedMfa } from "@/components/users/access-helpers";
 import { AccessPreviewModal } from "@/components/users/access-preview-modal";
@@ -18,12 +19,14 @@ import { StatusBanner } from "@/components/ui/status-banner";
 import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch } from "@/lib/api/client";
+import { HitobitoEmailSuggestion } from "@/components/participants/hitobito-email-suggestion";
 import { apiErrorMessage } from "@/lib/api/error-message";
 import { roleName } from "@/lib/permissions";
 import { avatarTone, participantInitials } from "@/lib/utils/avatar";
 import { formatDate, formatDateTime } from "@/lib/utils/format";
 import { swissDateToday } from "@/lib/utils/participant-membership";
 import type { FineTariffGroup, ParticipantInvite, ParticipantSummary, RoleRead, TemplateSummary, UserMfaOverview } from "@/types/api";
+import { hitobitoSourceName } from "@/lib/integrations/hitobito-source";
 
 export type PersonPermissions = {
   // Login, Rollen, MFA: access.manage
@@ -33,6 +36,8 @@ export type PersonPermissions = {
   financeManage: boolean;
   // Datenauskunft (data.export)
   dataExport: boolean;
+  // Verknüpfung mit hitobito aufheben (integrations.manage + participants.manage, wie die Verbindung)
+  integrations?: boolean;
 };
 
 type Props = {
@@ -110,6 +115,8 @@ export function PersonPage({
   permissions, actorPermissions, enabledFeatures, ownUserId, tenantRequiresMfa,
 }: Props) {
   const t = useTranslations("participants");
+  const tManaged = useTranslations("common.hitobitoManaged");
+  const tSuggestion = useTranslations("common.hitobitoManaged.suggestion");
   const locale = useLocale();
   const tUsers = useTranslations("users");
   const tNav = useTranslations("nav");
@@ -228,6 +235,22 @@ export function PersonPage({
     }
   }
 
+  // Vorschlag für die Login-Adresse aus der Mitgliederdatenbank (1.12): Übernehmen = Bestätigungsweg
+  // (access.manage, Schutzregel 1, Step-up), Ignorieren blendet nur den Hinweis aus
+  async function emailSuggestion(action: "accept" | "ignore") {
+    const address = person.external_email_suggestion ?? "";
+    setBusy(true);
+    try {
+      await browserApiFetch(`/api/participants/${person.id}/hitobito-email/${action}`, { method: "POST" });
+      await reload();
+      showToast(action === "accept" ? tSuggestion("acceptedToast", { email: address }) : tSuggestion("ignoredToast"), "success");
+    } catch (error) {
+      showToast(apiErrorMessage(error, tSecurity, "apiErrors", tSuggestion("failed")), "error");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function reload() {
     const updated = await browserApiFetch<ParticipantSummary>(`/api/participants/${person.id}`);
     setPerson(updated);
@@ -282,6 +305,28 @@ export function PersonPage({
       showToast(updated.login_enabled ? tUsers("toasts.loginEnabled") : t("person.loginConfirmSentToast", { email: person.email ?? "" }), "success");
     } catch (error) {
       showToast(errorText(error, tUsers("toasts.loginEnableFailed")), "error");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function unlinkHitobito() {
+    const source = hitobitoSourceName(tManaged, person.external_source, person.external_source_name);
+    const ok = await confirm({
+      title: tManaged("unlinkTitle", { source }),
+      message: tManaged("unlinkMessage", { source, name: person.display_name }),
+      confirmLabel: tManaged("unlinkConfirm"),
+    });
+    if (!ok) return;
+    setBusy(true);
+    try {
+      await browserApiFetch(`/api/integrations/hitobito/people/${person.id}/unlink`, { method: "POST" });
+      const updated = await browserApiFetch<ParticipantSummary>(`/api/participants/${person.id}`);
+      setPerson(updated);
+      setDraft(draftOf(updated, draft.template_ids));
+      showToast(tManaged("unlinkedToast", { source }), "success");
+    } catch (error) {
+      showToast(errorText(error, t("toasts.saveFailed")), "error");
     } finally {
       setBusy(false);
     }
@@ -365,6 +410,12 @@ export function PersonPage({
   // Mit aktivem Login ist die E-Mail zugleich die Login-Adresse (Backend verlangt sie dann)
   const hasLoginAddress = Boolean(person.login_enabled);
   const composedName = [draft.first_name.trim(), draft.last_name.trim()].filter(Boolean).join(" ");
+  // Datenhoheit hitobito (1.12): übernommene Felder nur lesend, Änderung in hitobito
+  const managed = hitobitoManaged(person);
+  const locked = (field: Parameters<typeof isHitobitoManaged>[1]) => isHitobitoManaged(person, field);
+  const lockedProps = (field: Parameters<typeof isHitobitoManaged>[1]) => (locked(field)
+    ? { readOnly: true, className: "hitobito-locked-input", "aria-describedby": "person-hitobito-managed" }
+    : {});
   const selectedTemplates = draft.template_ids.filter((id) => templates.some((template) => template.id === id)).length;
 
   const status = person.left_at
@@ -400,11 +451,8 @@ export function PersonPage({
           <div className="person-hero-title-row">
             <h1 className="person-hero-title">{person.display_name}</h1>
             <Badge variant={status.variant} dot>{status.label}</Badge>
-            {person.external_source ? <Badge variant="info">{t(`externalSource.${person.external_source}`)}</Badge> : null}
+            {person.external_source ? <Badge variant="info">{t(`externalSource.${person.external_source}`, { source: hitobitoSourceName(tManaged, person.external_source, person.external_source_name) })}</Badge> : null}
           </div>
-          {person.external_source ? (
-            <p className="field-help">{t("person.externalHint", { source: t(`externalSource.${person.external_source}`) })}</p>
-          ) : null}
           <p className="person-hero-meta">
             <span>{person.joined_at ? t("person.memberSince", { date: formatDate(person.joined_at) }) : t("membership.noJoinDate")}</span>
             {permissions.financeRead && tariffs.length ? (
@@ -424,33 +472,44 @@ export function PersonPage({
           <p className="person-card-description">{t("person.descriptions.master")}</p>
         </div>
         <div className="person-card-body">
+          {managed ? (
+            <HitobitoManagedNotice
+              person={person}
+              id="person-hitobito-managed"
+              busy={busy}
+              onUnlink={permissions.integrations ? () => void unlinkHitobito() : undefined}
+            />
+          ) : null}
           <div className="two-col">
             <label className="field-stack">
               <span className="field-label">{t("editModal.firstName")}</span>
-              <input value={draft.first_name} onChange={(event) => set("first_name", event.target.value)} />
+              <input value={draft.first_name} onChange={(event) => set("first_name", event.target.value)} {...lockedProps("first_name")} />
             </label>
             <label className="field-stack">
               <span className="field-label">{t("editModal.lastName")}</span>
-              <input value={draft.last_name} onChange={(event) => set("last_name", event.target.value)} />
+              <input value={draft.last_name} onChange={(event) => set("last_name", event.target.value)} {...lockedProps("last_name")} />
             </label>
           </div>
           <div className="field-stack">
             <div className="person-field-head">
               <label htmlFor="person-display-name" className="field-label">{t("editModal.displayName")}</label>
-              <button type="button" className="person-inline-action" disabled={!composedName || composedName === draft.display_name}
-                onClick={() => set("display_name", composedName)}>
-                {t("person.displayNameFromParts")}
-              </button>
+              {locked("display_name") ? null : (
+                <button type="button" className="person-inline-action" disabled={!composedName || composedName === draft.display_name}
+                  onClick={() => set("display_name", composedName)}>
+                  {t("person.displayNameFromParts")}
+                </button>
+              )}
             </div>
-            <input id="person-display-name" value={draft.display_name} onChange={(event) => set("display_name", event.target.value)} required />
+            <input id="person-display-name" required value={draft.display_name} {...lockedProps("display_name")}
+              onChange={(event) => set("display_name", event.target.value)} />
           </div>
           <div className="field-stack">
             <div className="person-field-head">
               <label htmlFor="person-email" className="field-label">{t("editModal.email")}</label>
               {hasLoginAddress ? <Badge variant="info">{t("person.loginBadge")}</Badge> : null}
             </div>
-            <input id="person-email" type="email" value={draft.email} onChange={(event) => set("email", event.target.value)} />
-            {hasLoginAddress && emailChanged ? (
+            <input id="person-email" type="email" value={draft.email} onChange={(event) => set("email", event.target.value)} {...lockedProps("email")} />
+            {locked("email") ? null : hasLoginAddress && emailChanged ? (
               <span className="person-email-change" role="status">
                 {draft.email.trim()
                   ? t(inviteAvailable ? "person.emailLoginChangedConfirm" : "person.emailLoginChanged", { email: person.email ?? "" })
@@ -459,12 +518,20 @@ export function PersonPage({
             ) : (
               <span className="field-help">{hasLoginAddress ? t(inviteAvailable ? "person.emailLoginHelpConfirm" : "person.emailLoginHelp") : t("person.emailHelp")}</span>
             )}
+            {hasLoginAddress && !person.pending_email && permissions.access ? (
+              <HitobitoEmailSuggestion person={person} source={hitobitoSourceName(tManaged, person.external_source, person.external_source_name)} busy={busy}
+                onAccept={() => void emailSuggestion("accept")} onIgnore={() => void emailSuggestion("ignore")} />
+            ) : null}
             {hasLoginAddress && person.pending_email ? (
               <div className="field-stack" role="status">
                 <span className="person-email-change">
-                  {person.pending_email_expires_at
-                    ? t("person.emailPending", { email: person.pending_email, expires: formatDateTime(person.pending_email_expires_at, locale) })
-                    : t("person.emailPendingQueued", { email: person.pending_email })}
+                  {person.external_pending_email
+                    ? person.pending_email_expires_at
+                      ? tManaged("pending", { source: hitobitoSourceName(tManaged, person.external_source, person.external_source_name), email: person.pending_email, expires: formatDateTime(person.pending_email_expires_at, locale) })
+                      : tManaged("pendingQueued", { source: hitobitoSourceName(tManaged, person.external_source, person.external_source_name), email: person.pending_email })
+                    : person.pending_email_expires_at
+                      ? t("person.emailPending", { email: person.pending_email, expires: formatDateTime(person.pending_email_expires_at, locale) })
+                      : t("person.emailPendingQueued", { email: person.pending_email })}
                 </span>
                 {permissions.access ? (
                   <div className="table-actions table-actions-start">
@@ -504,14 +571,14 @@ export function PersonPage({
           <div className="two-col">
             <label className="field-stack">
               <span className="field-label">{t("editModal.joinedAt")}</span>
-              <DateInput value={draft.joined_at} onChange={(value) => set("joined_at", value)} />
+              <DateInput value={draft.joined_at} onChange={(value) => set("joined_at", value)} {...lockedProps("joined_at")} />
             </label>
             <label className="field-stack">
               <span className="field-label">{t("editModal.leftAt")}</span>
-              <DateInput value={draft.left_at} min={draft.joined_at || undefined} onChange={(value) => set("left_at", value)} />
+              <DateInput value={draft.left_at} min={draft.joined_at || undefined} onChange={(value) => set("left_at", value)} {...lockedProps("left_at")} />
             </label>
           </div>
-          <span className="field-help">{t("person.membershipHelp")}</span>
+          <span className="field-help">{locked("joined_at") ? tManaged("membershipHelp", { source: hitobitoSourceName(tManaged, person.external_source, person.external_source_name) }) : t("person.membershipHelp")}</span>
           <div className="field-stack" role="group" aria-labelledby="person-templates-label">
             <div className="person-field-head">
               <span id="person-templates-label" className="field-label">{t("person.attendanceLists")}</span>

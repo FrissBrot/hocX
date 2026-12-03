@@ -333,9 +333,54 @@ def request_my_email_change(
     if account is None or account.tenant_id != user.current_tenant_id:
         raise HTTPException(status_code=404, detail="User not found")
     email = payload.email.strip().lower()
+    # Datenhoheit hitobito (1.12): die Login-Adresse einer verknüpften Person kommt aus hitobito
+    from app.services.connections.hitobito import ownership
+
+    ownership.ensure_editable(db, account, {"email": email})
     if not account_links.is_single_address(email):
         raise HTTPException(status_code=400, detail={"code": "email_invalid", "message": "Ungültige E-Mail-Adresse."})
     account_links.request_email_change(db, account, email, actor_user_id=user.user_id)
+    db.commit()
+    return service.get_self(db, user)
+
+
+@router.post("/me/hitobito-email/accept", response_model=UserRead)
+def accept_my_hitobito_email(db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """Vorschlag aus hitobito für die eigene Login-Adresse übernehmen (1.12): startet den
+    Bestätigungsweg wie eine eigene Änderung (frische Anmeldung, Link an die neue Adresse)."""
+    from app.api.routes.participants import suggestion_failure
+    from app.services.connections import sync as base_sync
+    from app.services.connections.hitobito import people as hitobito_people
+
+    require_recent_auth(user, kind=ADMIN, action="user.email_change")
+    enforce_rate_limit(f"email-change:{user.user_id}", limit=10, period_seconds=60 * 60)
+    account = db.get(AppUser, user.user_id)
+    if account is None or account.tenant_id != user.current_tenant_id:
+        raise HTTPException(status_code=404, detail="User not found")
+    try:
+        hitobito_people.accept_email_suggestion(db, account, actor_user_id=user.user_id)
+    except base_sync.SyncFailure as exc:
+        raise suggestion_failure(exc) from None  # kuratiert, kein unerwarteter Fehler
+    audit.log(db, action="user.hitobito_email_accepted", actor=user, entity_type="app_user", entity_id=user.user_id, commit=False)
+    db.commit()
+    return service.get_self(db, user)
+
+
+@router.post("/me/hitobito-email/ignore", response_model=UserRead)
+def ignore_my_hitobito_email(db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """Vorschlag aus hitobito für die eigene Login-Adresse ignorieren (nur genau diese Adresse)."""
+    from app.api.routes.participants import suggestion_failure
+    from app.services.connections import sync as base_sync
+    from app.services.connections.hitobito import people as hitobito_people
+
+    account = db.get(AppUser, user.user_id)
+    if account is None or account.tenant_id != user.current_tenant_id:
+        raise HTTPException(status_code=404, detail="User not found")
+    try:
+        hitobito_people.ignore_email_suggestion(db, account)
+    except base_sync.SyncFailure as exc:
+        raise suggestion_failure(exc) from None  # kuratiert, kein unerwarteter Fehler
+    audit.log(db, action="user.hitobito_email_ignored", actor=user, entity_type="app_user", entity_id=user.user_id, commit=False)
     db.commit()
     return service.get_self(db, user)
 
@@ -420,12 +465,23 @@ def _after_factor_change(db: Session, response: Response, user: CurrentUser, *, 
 
 @router.get("/me/sessions", response_model=SessionListRead)
 def list_my_sessions(db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
-    """Eigene aktive Sessions (keine Permission nötig, nur eigene Daten)."""
+    """Eigene aktive Sessions (keine Permission nötig, nur eigene Daten).
+
+    ``current`` gilt für die ganze aktuelle Anmeldung: auf einer Vereins-Domain auch für die
+    Eltern-Session der Hauptdomain (Domain-Bridge). Sie ist dasselbe Gerät und dieselbe Anmeldung;
+    wer sie einzeln abmeldet, beendet die eigene Sitzung mit (sessions.validate, ``parent_ended``).
+    Die Oberfläche bietet «Abmelden» deshalb nur für nicht-aktuelle Zeilen an."""
     rows = session_register.list_active(db, user.user_id)
+    by_id = {row.id: row for row in rows}
+    own_chain = set()
+    link = by_id.get(user.session_id) if user.session_id else None
+    while link is not None and link.id not in own_chain:
+        own_chain.add(link.id)
+        link = by_id.get(link.parent_id) if link.parent_id else None
     return SessionListRead(
         sessions=[
             SessionDeviceRead(
-                id=row.public_id, current=row.id == user.session_id, user_agent_family=row.user_agent_family, host=row.host,
+                id=row.public_id, current=row.id in own_chain, user_agent_family=row.user_agent_family, host=row.host,
                 created_at=row.created_at, last_seen_at=row.last_seen_at, mfa=row.mfa, via_bridge=row.parent_id is not None,
                 country=row.country,
             )

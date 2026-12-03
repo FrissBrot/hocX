@@ -84,6 +84,7 @@ _CHECK_TITLES_DE = {
     "overload": "Überlast-Schutz",
     "render_queue": "PDF-Aufträge",
     "video_queue": "Video-Warteschlange",
+    "photo_display_cache": "Cache der Foto-Ansichten",
     "cloud_import": "Cloud-Import",
     "document_verification": "Öffentliche Prüfseite",
     "claude_connector": "Claude-Connector",
@@ -128,6 +129,7 @@ _CHECK_PROBLEM_TITLES_DE = {
     "overload": "Überlast: neue Nutzer werden abgewiesen",
     "render_queue": "PDF-Aufträge stauen sich oder scheitern",
     "video_queue": "Videos stauen sich in der Verarbeitung",
+    "photo_display_cache": "Cache der Foto-Ansichten über der Obergrenze",
     "cloud_import": "Cloud-Import: Client-Secret läuft ab oder Importe hängen",
     "document_verification": "Öffentliche Prüfseite langsam",
     "claude_connector": "Claude-Zugriff: auffällige Abrufe",
@@ -299,6 +301,11 @@ def _check_message(check) -> str:
             return (
                 f"{params.get('queued')} Videos warten (ältestes seit {params.get('oldestMinutes')} Minuten), "
                 f"{params.get('failed')} in 24 h nicht verarbeitbar - media-worker prüfen (docker compose logs media-worker)."
+            )
+        case "photo_display_cache":
+            return (
+                f"{params.get('usedMb')} von {params.get('maxMb')} MB belegt ({params.get('files')} Dateien) - "
+                "Job photo_display_cache_cleanup unter /admin/jobs und das Volume storage-local/photo-display prüfen."
             )
         case "cloud_import":
             parts = []

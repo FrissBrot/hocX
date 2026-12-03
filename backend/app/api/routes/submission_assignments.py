@@ -375,6 +375,18 @@ def _get_own_upload_or_404(db: Session, upload_id: uuid.UUID, user: CurrentUser)
     return upload
 
 
+def _lock_upload_or_404(db: Session, upload: SubmissionUpload) -> SubmissionUpload:
+    """Einreichung sperren und neu lesen: zwei gleichzeitige Löschungen (Doppelklick, zwei
+    Personen) laufen nacheinander; die zweite findet die Einreichung bzw. Datei nicht mehr (404)
+    statt sie noch einmal zu zählen und zu auditieren."""
+    locked = db.scalar(
+        select(SubmissionUpload).where(SubmissionUpload.id == upload.id).with_for_update().execution_options(populate_existing=True)
+    )
+    if locked is None:
+        raise HTTPException(status_code=404, detail="Einreichung nicht gefunden")
+    return locked
+
+
 @router.delete("/submission-uploads/{upload_id}", response_model=dict[str, int])
 def delete_submission_upload(
     upload_id: uuid.UUID,
@@ -383,7 +395,7 @@ def delete_submission_upload(
 ):
     """Eine Einreichung samt Dateien endgültig löschen (z. B. auf Wunsch der einreichenden Person)."""
     require_permission(user, P.SUBMISSIONS_MANAGE)
-    upload = _get_own_upload_or_404(db, upload_id, user)
+    upload = _lock_upload_or_404(db, _get_own_upload_or_404(db, upload_id, user))
     rows = [(upload_file, stored_file) for upload_file, stored_file in service.repository.list_upload_files(db, upload_id=upload.id)]
     upload_internal_id = upload.id
     try:
@@ -409,7 +421,7 @@ def delete_submission_file(
 ):
     """Eine eingereichte Datei endgültig löschen; eine dadurch leere Einreichung verschwindet mit."""
     require_permission(user, P.SUBMISSIONS_MANAGE)
-    upload = _get_own_upload_or_404(db, upload_id, user)
+    upload = _lock_upload_or_404(db, _get_own_upload_or_404(db, upload_id, user))
     rows = [(upload_file, stored_file) for upload_file, stored_file in service.repository.list_upload_files(db, upload_id=upload.id) if stored_file.public_id == file_id]
     if not rows:
         raise HTTPException(status_code=404, detail="Datei nicht gefunden")

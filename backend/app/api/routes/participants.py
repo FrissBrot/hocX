@@ -125,9 +125,11 @@ def _overview_reads(db: Session, user: CurrentUser, participants: list[Participa
     # E-Mail nur mit participants.contacts, Login/Rollen nur für Verwaltende.
     show_contacts = user.can(P.PARTICIPANTS_CONTACTS)
     show_access = user.can(P.PARTICIPANTS_MANAGE) or user.can(P.ACCESS_MANAGE)
+    from app.services.connections.hitobito import ownership
     from app.services.connections.hitobito.people import sources_for_people
 
     external = sources_for_people(db, user.current_tenant_id, ids)
+    managed = ownership.managed_for(db, user.current_tenant_id, ids)
     result = []
     for participant in participants:
         read = ParticipantOverviewRead.model_validate(participant)
@@ -145,7 +147,20 @@ def _overview_reads(db: Session, user: CurrentUser, participants: list[Participa
             read.login_enabled = False
             read.notify_without_login = False
         read.tariff_id = tariffs.get(participant.fine_tariff_group_id) if participant.fine_tariff_group_id else None
-        read.external_source = external.get(participant.id)
+        source = external.get(participant.id)
+        if source is not None:
+            read.external_source, read.external_source_name = source
+        owner = managed.get(participant.id)
+        if owner is not None:
+            read.external_managed_fields = list(ownership.MANAGED_FIELDS)
+            read.external_url = owner.url
+            read.external_pending_email = bool(
+                read.pending_email and owner.email_requested and read.pending_email.strip().lower() == owner.email_requested
+            )
+            # Vorschlag nur für die Verwaltung des Zugangs (wie pending_email) und nur bei Konten mit Login
+            if show_access and show_contacts and participant.login_enabled:
+                read.external_email_suggestion = owner.email_suggested
+                read.external_email_suggestion_hidden = owner.email_suggestion_hidden
         result.append(read)
     return result
 
@@ -737,6 +752,63 @@ def cancel_participant_email_change(participant_id: uuid.UUID, db: Session = Dep
         audit.log(db, action="user.email_change_cancelled", actor=user, entity_type="app_user", entity_id=participant.id, commit=False)
     db.commit()
     return {"status": "cancelled"}
+
+
+_SUGGESTION_MESSAGES = {
+    "no_suggestion": "Kein Vorschlag aus der Mitgliederdatenbank vorhanden.",
+    "email_not_configured": "Der E-Mail-Versand ist nicht eingerichtet.",
+    "invalid_value": "Ungültige E-Mail-Adresse.",
+}
+
+
+def suggestion_failure(exc) -> HTTPException:
+    """Kuratierte Antwort zu einem Login-Adress-Vorschlag aus hitobito (Code wird übersetzt)."""
+    return HTTPException(status_code=exc.status, detail={"code": exc.code, "message": _SUGGESTION_MESSAGES.get(exc.code, exc.code)})
+
+
+@router.post("/participants/{participant_id}/hitobito-email/accept", response_model=dict[str, str])
+def accept_participant_hitobito_email(participant_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """Vorschlag aus hitobito für die Login-Adresse übernehmen (1.12): startet den Bestätigungsweg
+    (Link an die neue Adresse, Hinweis an die bisherige). Wie eine Änderung der Login-Adresse durch die
+    Verwaltung: ``access.manage``, Schutzregel 1, frische Anmeldung. Fremde/unbekannte Person: 404."""
+    from app.services.connections import sync as base_sync
+    from app.services.connections.hitobito import people as hitobito_people
+
+    require_permission(user, P.PARTICIPANTS_MANAGE)
+    # Adresse ist eine Kontaktangabe: ohne Kontaktrecht weder sehen noch auslösen (Review I-2)
+    require_permission(user, P.PARTICIPANTS_CONTACTS)
+    require_permission(user, P.ACCESS_MANAGE)
+    participant = _get_participant_or_404(db, participant_id, user)
+    _ensure_can_manage_login(db, user, participant)
+    require_recent_auth(user, kind=ADMIN, action="user.update_access")
+    try:
+        hitobito_people.accept_email_suggestion(db, participant, actor_user_id=user.user_id)
+    except base_sync.SyncFailure as exc:
+        raise suggestion_failure(exc) from None  # kuratiert, kein unerwarteter Fehler
+    audit.log(db, action="user.hitobito_email_accepted", actor=user, entity_type="app_user", entity_id=participant.id, commit=False)
+    db.commit()
+    return {"status": "requested"}
+
+
+@router.post("/participants/{participant_id}/hitobito-email/ignore", response_model=dict[str, str])
+def ignore_participant_hitobito_email(participant_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """Vorschlag aus hitobito für die Login-Adresse ignorieren (nur genau diese Adresse)."""
+    from app.services.connections import sync as base_sync
+    from app.services.connections.hitobito import people as hitobito_people
+
+    require_permission(user, P.PARTICIPANTS_MANAGE)
+    # Adresse ist eine Kontaktangabe: ohne Kontaktrecht weder sehen noch auslösen (Review I-2)
+    require_permission(user, P.PARTICIPANTS_CONTACTS)
+    require_permission(user, P.ACCESS_MANAGE)
+    participant = _get_participant_or_404(db, participant_id, user)
+    _ensure_can_manage_login(db, user, participant)
+    try:
+        hitobito_people.ignore_email_suggestion(db, participant)
+    except base_sync.SyncFailure as exc:
+        raise suggestion_failure(exc) from None  # kuratiert, kein unerwarteter Fehler
+    audit.log(db, action="user.hitobito_email_ignored", actor=user, entity_type="app_user", entity_id=participant.id, commit=False)
+    db.commit()
+    return {"status": "ignored"}
 
 
 # Nach /participants/invites: sonst fängt der UUID-Pfad diese Route ab (422).

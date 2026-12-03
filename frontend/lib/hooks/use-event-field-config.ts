@@ -1,14 +1,16 @@
 "use client";
 
-// Spezialfelder der Termine (Spezial 1–3, Spezial Text 1–3, Spezial Zeit 1–2): eigener Name (Alias) und
-// Ausblenden je Mandant, eingestellt unter Mandant-Einstellungen. Einmal pro Seite geladen und
+// Spezialfelder der Termine (Spezial 1–3, Spezial Text 1–3, Spezial Zeit 1–2, Spezial Zahl 1–3): eigener Name (Alias) und
+// Ausblenden je Mandant, eingestellt unter Einstellungen › Termine (1.12). Einmal pro Seite geladen und
 // geteilt; nach dem Speichern in den Einstellungen sofort überall aktualisiert.
 import { useCallback, useEffect, useState } from "react";
 
 import { browserApiFetch } from "@/lib/api/client";
+import { registerSessionCache } from "@/lib/session-caches";
 
 export const EVENT_SPECIAL_FIELDS = [
   "spezial1_ids", "spezial2_ids", "spezial3_ids", "spezial_text1", "spezial_text2", "spezial_text3", "spezial_time1", "spezial_time2",
+  "spezial_count1", "spezial_count2", "spezial_count3",
 ] as const;
 export type EventSpecialField = (typeof EVENT_SPECIAL_FIELDS)[number];
 export type EventFieldSetting = { label: string; hidden: boolean };
@@ -24,17 +26,33 @@ const listeners = new Set<(config: EventFieldConfig) => void>();
 
 function load(): Promise<EventFieldConfig> {
   if (cached) return Promise.resolve(cached);
-  loading ??= browserApiFetch<EventFieldConfig>("/api/event-field-config")
+  if (loading) return loading;
+  // Antworten einer Anfrage, die vor einem Kontowechsel begann, füllen den Speicher nicht mehr.
+  const request: Promise<EventFieldConfig> = browserApiFetch<EventFieldConfig>("/api/event-field-config")
     .then((config) => {
-      cached = { ...DEFAULT_EVENT_FIELD_CONFIG, ...(config ?? {}) };
-      return cached;
+      const loaded = { ...DEFAULT_EVENT_FIELD_CONFIG, ...(config ?? {}) };
+      if (loading === request) cached = loaded;
+      return loaded;
     })
     .catch(() => {
-      loading = null;
+      if (loading === request) loading = null;
       return DEFAULT_EVENT_FIELD_CONFIG;
     });
-  return loading;
+  loading = request;
+  return request;
 }
+
+// Namen und Sichtbarkeit gehören dem Mandanten: nach Abmelden/Kontowechsel neu laden.
+registerSessionCache(() => {
+  cached = null;
+  loading = null;
+  // Schon offene Ansichten zeigen sofort die neutralen Namen und danach die des neuen Kontos.
+  if (listeners.size === 0) return;
+  for (const listener of listeners) listener(DEFAULT_EVENT_FIELD_CONFIG);
+  void load().then((loaded) => {
+    if (cached === loaded) for (const listener of listeners) listener(loaded);
+  });
+});
 
 /** Nach dem Speichern in den Einstellungen: alle offenen Ansichten übernehmen die neuen Namen. */
 export function publishEventFieldConfig(config: EventFieldConfig) {

@@ -81,131 +81,158 @@ describe("Vorfälle (1.6)", () => {
     search = "";
   });
 
-  it("zeigt Kennzahlen, Liste und öffnet den Vorfall per Tastatur, Nummer in der URL", async () => {
-    respond({
-      "/api/admin/auth-security/incidents/stats": STATS,
-      "/api/admin/auth-security/incidents/42": detail,
-      "/api/admin/auth-security/incidents?": { items: [incident], total: 1, offset: 0, limit: 50, counts: { open: 1, new: 1, in_progress: 0, closed: 0, all: 1 } },
-    });
+  const LIST = { items: [incident], total: 1, offset: 0, limit: 50, counts: { open: 1, new: 1, in_progress: 0, closed: 0, all: 1 } };
+  const routes = (detailValue: unknown = detail) => ({
+    "/api/admin/auth-security/incidents/stats": STATS,
+    "/api/admin/auth-security/incidents/42": detailValue,
+    "/api/admin/auth-security/incidents?": LIST,
+  });
+  const TITLE = "Password Spraying aus einem Netz";
+
+  it("1.12: Zeilenklick öffnet den Vorfall als Popup, Nummer in der URL, Escape schliesst, Fokus zurück auf die Zeile", async () => {
+    respond(routes());
     render(<SecurityIncidents />);
     expect(await screen.findByText("29 min")).toBeInTheDocument();
     expect(screen.getByText("22 %")).toBeInTheDocument();
-    const open = await screen.findByRole("button", { name: "INC-0042 öffnen" });
-    expect(screen.getByText("Netz 3f9a1c07be42")).toBeInTheDocument();
-    open.focus();
-    fireEvent.click(open);
-    const drawer = await screen.findByRole("complementary", { name: "Password Spraying aus einem Netz" });
-    expect(within(drawer).getAllByText("412").length).toBeGreaterThan(0);
-    expect(within(drawer).getByText("Erstes Ereignis: login.password · Fehlschlag")).toBeInTheDocument();
-    await waitFor(() => expect(replaceMock).toHaveBeenLastCalledWith("/admin/security/incidents?incident=42", { scroll: false }));
-    fireEvent.keyDown(drawer, { key: "Escape" });
-    await waitFor(() => expect(screen.queryByRole("complementary")).toBeNull());
-  });
-
-  it("1.11: Klick irgendwo in die Zeile öffnet das Detail, Fokus im Detail, Escape zurück auf die Zeile", async () => {
-    respond({
-      "/api/admin/auth-security/incidents/stats": STATS,
-      "/api/admin/auth-security/incidents/42": detail,
-      "/api/admin/auth-security/incidents?": { items: [incident], total: 1, offset: 0, limit: 50, counts: { open: 1, new: 1, in_progress: 0, closed: 0, all: 1 } },
-    });
-    render(<SecurityIncidents />);
     const rowButton = await screen.findByRole("button", { name: "INC-0042 öffnen" });
-    expect(rowButton).toHaveAttribute("aria-pressed", "false");
-    // Klick auf die Zelle mit dem Titel (nicht die Nummer)
+    rowButton.focus();
+    // Klick auf die Zelle mit dem Betroffenen (nicht die Nummer) öffnet ebenfalls
     fireEvent.click(screen.getByText("Netz 3f9a1c07be42"));
-    const drawer = await screen.findByRole("complementary", { name: "Password Spraying aus einem Netz" });
-    await waitFor(() => expect(document.activeElement).toBe(drawer.parentElement));
-    expect(drawer.parentElement).toHaveAttribute("tabindex", "-1");
-    expect(screen.getByRole("button", { name: "INC-0042 öffnen" })).toHaveAttribute("aria-pressed", "true");
+    const dialog = await screen.findByRole("dialog", { name: TITLE });
+    expect(dialog).toHaveAttribute("aria-modal", "true");
+    expect(dialog.classList.contains("admin-incident-popup")).toBe(true);
+    // Fokus liegt im Popup
+    await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true));
+    expect(within(dialog).getAllByText("412").length).toBeGreaterThan(0);
+    // Steuerleiste, Fuss und Kopf nach Design
+    expect(within(dialog).getByRole("radiogroup", { name: "Status" })).toBeInTheDocument();
+    expect(within(dialog).getByRole("radio", { name: "Neu" })).toHaveAttribute("aria-checked", "true");
+    expect(within(dialog).getByRole("button", { name: "Übernehmen" })).toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "Abschliessen" })).toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "Fehlalarm" })).toBeInTheDocument();
+    expect(within(dialog).getByRole("link", { name: "Im Lagebild öffnen" })).toHaveAttribute("href", "/admin/security?incident=42");
     await waitFor(() => expect(replaceMock).toHaveBeenLastCalledWith("/admin/security/incidents?incident=42", { scroll: false }));
-    // Übernehmen und Abschliessen direkt im Detail erreichbar
-    expect(within(drawer).getByRole("button", { name: "Übernehmen" })).toBeInTheDocument();
-    expect(within(drawer).getByRole("button", { name: "Abschliessen" })).toBeInTheDocument();
-    // Escape auf dem fokussierten Detail schliesst es, der Fokus kehrt zur Zeile zurück
-    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
-    await waitFor(() => expect(screen.queryByRole("complementary")).toBeNull());
+    // Reiter wechseln: Verlauf zeigt Zeitleiste, Beteiligte die Netze
+    fireEvent.click(within(dialog).getByRole("tab", { name: /Verlauf/ }));
+    expect(within(dialog).getByText("Erstes Ereignis: login.password · Fehlschlag")).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole("tab", { name: "Beteiligte" }));
+    expect(within(dialog).getByRole("link", { name: "Alle Ereignisse" })).toBeInTheDocument();
+    // Escape schliesst, Fokus kehrt auf den Knopf der Zeile zurück
+    fireEvent.keyDown(document.activeElement ?? dialog, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "INC-0042 öffnen" })));
   });
 
-  it("1.11: Tastatur – die Nummer ist der Knopf der Zeile (Tab-Ziel), Enter/Leertaste lösen ihn nativ aus", async () => {
-    respond({
-      "/api/admin/auth-security/incidents/stats": STATS,
-      "/api/admin/auth-security/incidents/42": detail,
-      "/api/admin/auth-security/incidents?": { items: [incident], total: 1, offset: 0, limit: 50, counts: { open: 1, new: 1, in_progress: 0, closed: 0, all: 1 } },
-    });
+  it("1.12: Tastatur – Enter auf der Nummer öffnet, ✕ schliesst, Fokus zurück; Reiter per Pfeiltaste", async () => {
+    respond(routes());
     render(<SecurityIncidents />);
     const rowButton = await screen.findByRole("button", { name: "INC-0042 öffnen" });
     expect(rowButton.tagName).toBe("BUTTON");
-    expect(rowButton).toHaveAttribute("type", "button");
     expect(rowButton.closest("tr")).toHaveClass("table-row-clickable");
     rowButton.focus();
-    expect(document.activeElement).toBe(rowButton);
-    // Aktivierung per Tastatur = click-Ereignis des Knopfs; die Zeile darf es nicht doppelt auslösen
+    // Enter/Leertaste auf einem <button> = click-Ereignis
     fireEvent.click(rowButton);
-    const drawer = await screen.findByRole("complementary", { name: "Password Spraying aus einem Netz" });
-    await waitFor(() => expect(document.activeElement).toBe(drawer.parentElement));
-    const firstControl = within(drawer).getByRole("link", { name: /Lagebild/ });
-    firstControl.focus();
-    // Escape aus einem Bedienelement im Detail schliesst ebenfalls
-    fireEvent.keyDown(firstControl, { key: "Escape" });
-    await waitFor(() => expect(screen.queryByRole("complementary")).toBeNull());
+    const dialog = await screen.findByRole("dialog", { name: TITLE });
+    const overview = within(dialog).getByRole("tab", { name: "Überblick" });
+    overview.focus();
+    fireEvent.keyDown(overview, { key: "ArrowRight" });
+    expect(within(dialog).getByRole("tab", { name: /Verlauf/ })).toHaveAttribute("aria-selected", "true");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Schliessen" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "INC-0042 öffnen" })));
   });
 
-  it("1.11: «Abschliessen» setzt «Erledigt» mit Begründung über den Passkey", async () => {
+  it("1.12: Deep-Link ?incident= öffnet das Popup direkt", async () => {
     search = "incident=42";
-    stepUpFetchMock.mockResolvedValue({});
-    respond({
-      "/api/admin/auth-security/incidents/stats": STATS,
-      "/api/admin/auth-security/incidents/42": detail,
-      "/api/admin/auth-security/incidents?": { items: [incident], total: 1, offset: 0, limit: 50, counts: { open: 1, new: 1, in_progress: 0, closed: 0, all: 1 } },
+    respond(routes());
+    render(<SecurityIncidents />);
+    expect(await screen.findByRole("dialog", { name: TITLE })).toBeInTheDocument();
+  });
+
+  it("1.12: Übernehmen, Status, Abschliessen mit Begründung, Wieder öffnen und Notiz ohne Passkey", async () => {
+    search = "incident=42";
+    browserApiFetchMock.mockReset();
+    respond(routes());
+    const posts: [string, unknown][] = [];
+    const base = browserApiFetchMock.getMockImplementation()!;
+    browserApiFetchMock.mockImplementation((path: unknown, init?: { method?: string; body?: string }) => {
+      if (init?.method === "POST") {
+        posts.push([String(path), JSON.parse(init.body ?? "null")]);
+        return Promise.resolve({});
+      }
+      return base(path);
     });
     render(<SecurityIncidents />);
-    fireEvent.click(await screen.findByRole("button", { name: "Abschliessen" }));
-    const dialog = await screen.findByRole("dialog", { name: "Status «Erledigt» setzen" });
+    const dialog = await screen.findByRole("dialog", { name: TITLE });
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "Übernehmen" }));
+    await waitFor(() => expect(posts).toContainEqual(["/api/admin/auth-security/incidents/42/assign", { admin_id: "me-id" }]));
+
+    fireEvent.click(within(dialog).getByRole("radio", { name: "In Bearbeitung" }));
+    await waitFor(() => expect(posts).toContainEqual(["/api/admin/auth-security/incidents/42/status", { status: "in_progress" }]));
+
+    // Abschliessen: Unteransicht im Popup (kein zweites Modal), Begründung optional
+    fireEvent.click(within(dialog).getByRole("button", { name: "Abschliessen" }));
+    const heading = await within(dialog).findByRole("heading", { name: "Status «Erledigt» setzen" });
+    await waitFor(() => expect(document.activeElement).toBe(heading));
+    expect(screen.getAllByRole("dialog")).toHaveLength(1);
     fireEvent.change(within(dialog).getByLabelText(/^Begründung \(optional\)/), { target: { value: "Behoben" } });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Mit Passkey bestätigen" }));
-    await waitFor(() => expect(stepUpFetchMock).toHaveBeenCalledWith("security-incident", "/api/admin/auth-security/incidents/42/status", {
-      method: "POST", body: JSON.stringify({ status: "resolved", note: "Behoben" }),
-    }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Status setzen" }));
+    await waitFor(() => expect(posts).toContainEqual(["/api/admin/auth-security/incidents/42/status", { status: "resolved", note: "Behoben" }]));
+    await waitFor(() => expect(within(dialog).queryByRole("heading", { name: "Status «Erledigt» setzen" })).toBeNull());
+
+    // Fehlalarm über den Fuss, Escape in der Unteransicht führt zurück statt zu schliessen
+    const falseAlarm = within(dialog).getByRole("button", { name: "Fehlalarm" });
+    falseAlarm.focus();
+    fireEvent.click(falseAlarm);
+    await within(dialog).findByRole("heading", { name: "Status «Fehlalarm» setzen" });
+    fireEvent.keyDown(document.activeElement ?? dialog, { key: "Escape" });
+    await waitFor(() => expect(within(dialog).queryByRole("heading", { name: "Status «Fehlalarm» setzen" })).toBeNull());
+    expect(screen.getByRole("dialog", { name: TITLE })).toBeInTheDocument();
+    await waitFor(() => expect(document.activeElement).toBe(within(dialog).getByRole("button", { name: "Fehlalarm" })));
+
+    fireEvent.click(within(dialog).getByRole("tab", { name: /Verlauf/ }));
+    fireEvent.change(within(dialog).getByLabelText(/^Notiz hinzufügen/), { target: { value: "Hosting-Netz" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Notiz speichern" }));
+    await waitFor(() => expect(posts).toContainEqual(["/api/admin/auth-security/incidents/42/notes", { note: "Hosting-Netz" }]));
+    expect(stepUpFetchMock).not.toHaveBeenCalled();
   });
 
-  it("Übernehmen, Abschliessen mit Begründung und Notiz laufen über den Passkey", async () => {
+  it("1.12: abgeschlossener Vorfall – «Wieder öffnen» ohne Passkey", async () => {
     search = "incident=42";
-    stepUpFetchMock.mockResolvedValue({});
-    respond({
-      "/api/admin/auth-security/incidents/stats": STATS,
-      "/api/admin/auth-security/incidents/42": detail,
-      "/api/admin/auth-security/incidents?": { items: [incident], total: 1, offset: 0, limit: 50, counts: { open: 1, new: 1, in_progress: 0, closed: 0, all: 1 } },
-    });
+    respond(routes({ ...detail, status: "resolved", closed_at: "2026-11-26T11:00:00Z" }));
+    const base = browserApiFetchMock.getMockImplementation()!;
+    browserApiFetchMock.mockImplementation((path: unknown, init?: { method?: string }) => (init?.method === "POST" ? Promise.resolve({}) : base(path)));
     render(<SecurityIncidents />);
-    fireEvent.click(await screen.findByRole("button", { name: "Übernehmen" }));
-    await waitFor(() => expect(stepUpFetchMock).toHaveBeenCalledWith("security-incident", "/api/admin/auth-security/incidents/42/assign", { method: "POST", body: JSON.stringify({ admin_id: "me-id" }) }));
-
-    fireEvent.click(screen.getByRole("button", { name: /^Neu/ }));
-    fireEvent.click(await screen.findByRole("menuitemradio", { name: /Fehlalarm/ }));
-    const dialog = await screen.findByRole("dialog", { name: "Status «Fehlalarm» setzen" });
-    fireEvent.change(within(dialog).getByLabelText(/^Begründung \(optional\)/), { target: { value: "Vereinsabend" } });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Mit Passkey bestätigen" }));
-    await waitFor(() => expect(stepUpFetchMock).toHaveBeenCalledWith("security-incident", "/api/admin/auth-security/incidents/42/status", {
-      method: "POST", body: JSON.stringify({ status: "false_positive", note: "Vereinsabend" }),
+    const dialog = await screen.findByRole("dialog", { name: TITLE });
+    expect(within(dialog).queryByRole("button", { name: "Abschliessen" })).toBeNull();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Wieder öffnen" }));
+    await waitFor(() => expect(browserApiFetchMock).toHaveBeenCalledWith("/api/admin/auth-security/incidents/42/status", {
+      method: "POST", body: JSON.stringify({ status: "in_progress" }),
     }));
+    expect(stepUpFetchMock).not.toHaveBeenCalled();
+  });
 
-    fireEvent.change(screen.getByLabelText(/^Notiz hinzufügen/), { target: { value: "Hosting-Netz" } });
-    fireEvent.click(screen.getByRole("button", { name: "Notiz mit Passkey speichern" }));
-    await waitFor(() => expect(stepUpFetchMock).toHaveBeenCalledWith("security-incident", "/api/admin/auth-security/incidents/42/notes", {
-      method: "POST", body: JSON.stringify({ note: "Hosting-Netz" }),
+  it("Netz sperren bleibt mit Passkey (security-block), als Unteransicht im Popup", async () => {
+    search = "incident=42";
+    stepUpFetchMock.mockResolvedValue({});
+    respond(routes());
+    render(<SecurityIncidents />);
+    const dialog = await screen.findByRole("dialog", { name: TITLE });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Netz sperren (Stufe 5)" }));
+    await within(dialog).findByRole("heading", { name: `Netz ${NET_SHORT} sperren` });
+    expect(screen.getAllByRole("dialog")).toHaveLength(1);
+    fireEvent.change(within(dialog).getByLabelText(/^Grund/), { target: { value: "Spraying" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Mit Passkey sperren" }));
+    await waitFor(() => expect(stepUpFetchMock).toHaveBeenCalledWith("security-block", "/api/admin/auth-security/incidents/42/block", {
+      method: "POST", body: JSON.stringify({ minutes: 60, reason: "Spraying" }),
     }));
   });
 
-  it("Kennzeichen «Datenschutzverletzung»: Schalter per Tastatur erreichbar, Änderung über den Passkey", async () => {
+  it("Kennzeichen «Datenschutzverletzung»: Schalter per Tastatur erreichbar, Änderung weiter über den Passkey", async () => {
     search = "incident=42";
     stepUpFetchMock.mockResolvedValue({});
-    respond({
-      "/api/admin/auth-security/incidents/stats": STATS,
-      "/api/admin/auth-security/incidents/42": detail,
-      "/api/admin/auth-security/incidents?": { items: [incident], total: 1, offset: 0, limit: 50, counts: { open: 1, new: 1, in_progress: 0, closed: 0, all: 1 } },
-    });
+    respond(routes());
     render(<SecurityIncidents />);
 
     const toggle = await screen.findByRole("switch", { name: /Als Datenschutzverletzung kennzeichnen/ });
@@ -222,11 +249,7 @@ describe("Vorfälle (1.6)", () => {
 
   it("zeigt einen gekennzeichneten Vorfall mit Badge und Datum", async () => {
     search = "incident=42";
-    respond({
-      "/api/admin/auth-security/incidents/stats": STATS,
-      "/api/admin/auth-security/incidents/42": { ...detail, privacy_breach: true, privacy_breach_marked_at: "2026-11-27T08:00:00Z" },
-      "/api/admin/auth-security/incidents?": { items: [incident], total: 1, offset: 0, limit: 50, counts: { open: 1, new: 1, in_progress: 0, closed: 0, all: 1 } },
-    });
+    respond(routes({ ...detail, privacy_breach: true, privacy_breach_marked_at: "2026-11-27T08:00:00Z" }));
     render(<SecurityIncidents />);
 
     expect(await screen.findByRole("switch", { name: /Als Datenschutzverletzung kennzeichnen/ })).toBeChecked();
@@ -289,14 +312,17 @@ describe("Lagebild (1.6)", () => {
     expect(screen.getByRole("heading", { name: "Betroffene Konten (24 h)" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "7c2e91a0f3b1" })).toHaveAttribute("href", "/admin/security/events?range=7d&subject=7c2e91a0f3b1");
     // ohne Auswahl kein Detail (kein leerer Platzhalter); die Lage-Karte öffnet den wichtigsten offenen Vorfall
-    expect(screen.queryByRole("complementary")).toBeNull();
+    expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.queryByText("Kein Vorfall ausgewählt.")).toBeNull();
     const posture = screen.getByRole("region", { name: "Lage" });
     fireEvent.click(await within(posture).findByRole("button", { name: /INC-0042.*Password Spraying aus einem Netz/ }));
-    expect(await screen.findByRole("complementary", { name: "Password Spraying aus einem Netz" })).toBeInTheDocument();
-    // Schliessen gibt den Platz wieder frei
-    fireEvent.click(screen.getByRole("button", { name: "Detail schliessen" }));
-    await waitFor(() => expect(screen.queryByRole("complementary")).toBeNull());
+    // 1.12: auch im Lagebild als Popup, mit Link in die Vorfall-Liste
+    const dialog = await screen.findByRole("dialog", { name: "Password Spraying aus einem Netz" });
+    expect(within(dialog).getByRole("link", { name: "In Vorfällen öffnen" })).toHaveAttribute("href", "/admin/security/incidents?incident=42");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Schliessen" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    // Fokus zurück auf die Karte des Vorfalls in der Warteschlange
+    await waitFor(() => expect(document.activeElement).toHaveAttribute("data-incident", "42"));
     const heatmap = screen.getByRole("img", { name: "Fehlversuche nach Wochentag und Stunde" });
     expect(heatmap).toHaveAttribute("aria-describedby");
     const toggles = screen.getAllByRole("button", { name: "Daten als Tabelle" });
@@ -323,6 +349,6 @@ describe("Lagebild (1.6)", () => {
     expect(await screen.findByText("Fehlversuche im gewohnten Rahmen, keine offenen Vorfälle.")).toBeInTheDocument();
     expect(await screen.findByText(/^Keine offenen Vorfälle\. Neue Warnungen/)).toBeInTheDocument();
     expect(within(screen.getByRole("region", { name: "Lage" })).queryByRole("button")).toBeNull();
-    expect(screen.queryByRole("complementary")).toBeNull();
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });

@@ -25,7 +25,7 @@
   "steps": {
     "profil": {
       "title": "Organisation",
-      "desc": "Nom, logo, langue de l'organisation et canton."
+      "desc": "Nom, logo et langue de l'organisation."
     },
     "brand": {
       "title": "Apparence",
@@ -154,7 +154,9 @@
       "blocked": "Accepte d'abord le contrat de sous-traitance : ce n'est qu'ensuite que des données personnelles entrent dans hocX.",
       "blockedButton": "Vers le contrat",
       "dpaRequired": "Merci d'accepter d'abord le contrat de sous-traitance.",
-      "failed": "L'enregistrement a échoué"
+      "failed": "L'enregistrement a échoué",
+      "noteLater": "Tout peut être modifié plus tard.",
+      "noteRequired": "Votre organisation exige cette étape."
     },
     "rail": {
       "label": "Étapes de la configuration",
@@ -243,7 +245,7 @@
   },
   "content": {
     "profil": {
-      "intro": "Voici comment votre organisation apparaît dans hocX, dans les invitations et sur les documents. Enregistre les modifications dans le formulaire, puis continue."
+      "intro": "Voici comment votre organisation apparaît dans hocX, dans les invitations et sur les documents."
     },
     "brand": {
       "intro": "Couleurs, police et logo s'appliquent à tous les PDF : procès-verbaux, listes et décomptes.",
@@ -313,7 +315,7 @@
       "hitobitoTitle": "Depuis MiData, JublaDB ou Cevi-DB",
       "hitobitoDesc": "Reprendre les membres directement de la base de données de la fédération et les tenir à jour.",
       "hitobitoOpen": "Configurer la connexion",
-      "hitobitoConnected": "{count, plural, one {# personne reprise de hitobito} other {# personnes reprises de hitobito}}"
+      "hitobitoConnected": "{count, plural, one {# personne reprise de {source}} other {# personnes reprises de {source}}}"
     },
     "roles": {
       "intro": "Les rôles définissent qui voit et peut faire quoi. Les quatre rôles standard conviennent à la plupart des organisations, tu n'as rien à changer ici.",
@@ -375,7 +377,7 @@
       "importTitle": "Programme annuel depuis Excel ou CSV",
       "importDesc": "Programme annuel avec date, titre et tag ; tu attribues les colonnes dans la fenêtre suivante.",
       "holidaysTitle": "Jours fériés et vacances scolaires",
-      "holidaysDesc": "Automatiquement pour votre canton, mis à jour chaque semaine.",
+      "holidaysDesc": "Pour les cantons que vous choisissez, mis à jour chaque semaine.",
       "ecampTitle": "Camp depuis eCamp",
       "ecampDesc": "Programme d'un camp pour l'attribution des photos.",
       "sourcesOpen": "Ouvrir les sources externes",
@@ -387,7 +389,10 @@
       "holidaysSaved": "Jours fériés et vacances scolaires connectés",
       "holidaysFailed": "Les jours fériés n'ont pas pu être connectés.",
       "next": "Reprendre les dates",
-      "nextWithout": "Continuer sans dates"
+      "nextWithout": "Continuer sans dates",
+      "fieldsTitle": "Champs spéciaux des rendez-vous",
+      "fieldsDesc": "Noms personnalisés pour des champs comme le lieu de rendez-vous ou la direction ; masquez ceux dont vous n'avez pas besoin.",
+      "fieldsOpen": "Ouvrir les rendez-vous"
     },
     "packages": {
       "intro": "Les tâches qui reviennent chaque année, sous forme de paquet : hocX les crée automatiquement. Choisis des modèles à reprendre.",

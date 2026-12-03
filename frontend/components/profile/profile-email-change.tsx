@@ -3,14 +3,17 @@
 import { FormEvent, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
+import { HitobitoEmailSuggestion } from "@/components/participants/hitobito-email-suggestion";
+import { HitobitoManagedNotice, isHitobitoManaged } from "@/components/participants/hitobito-managed-notice";
 import { ProfileCard } from "@/components/profile/profile-blocks";
-import { PmButtonRow, PmGroup } from "@/components/profile/profile-mobile-ui";
+import { PmButtonRow, PmGroup, PmLinkRow } from "@/components/profile/profile-mobile-ui";
 import { Modal, ModalSaveForm } from "@/components/ui/modal";
 import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch } from "@/lib/api/client";
 import { apiErrorMessage } from "@/lib/api/error-message";
 import { formatDateTime } from "@/lib/utils/format";
 import type { UserSummary } from "@/types/api";
+import { hitobitoSourceName } from "@/lib/integrations/hitobito-source";
 
 type Props = {
   me: UserSummary | null;
@@ -28,6 +31,8 @@ type Props = {
  */
 export function ProfileEmailChange({ me, mailOff, variant = "card" }: Props) {
   const t = useTranslations("settings.profilePage.account.loginEmail");
+  const tManaged = useTranslations("common.hitobitoManaged");
+  const tSuggestion = useTranslations("common.hitobitoManaged.suggestion");
   const tSecurity = useTranslations("security");
   const locale = useLocale();
   const showToast = useToast();
@@ -66,13 +71,40 @@ export function ProfileEmailChange({ me, mailOff, variant = "card" }: Props) {
     }
   }
 
+  // Vorschlag aus der Mitgliederdatenbank (1.12): übernehmen startet den Bestätigungsweg (Step-up)
+  async function suggestion(action: "accept" | "ignore") {
+    setBusy(true);
+    try {
+      const updated = await browserApiFetch<UserSummary>(`/api/users/me/hitobito-email/${action}`, { method: "POST" });
+      const address = account?.external_email_suggestion ?? "";
+      setAccount(updated);
+      showToast(action === "accept" ? tSuggestion("acceptedToast", { email: address }) : tSuggestion("ignoredToast"), "success");
+    } catch (error) {
+      showToast(apiErrorMessage(error, tSecurity, "apiErrors", tSuggestion("failed")), "error");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  // Datenhoheit hitobito (1.12): die Login-Adresse kommt aus hitobito und lässt sich nur dort ändern
+  const managed = isHitobitoManaged(account, "email");
+  const source = hitobitoSourceName(tManaged, account?.external_source, account?.external_source_name);
+  const pendingText = (value: string) => account?.external_pending_email
+    ? account.pending_email_expires_at
+      ? tManaged("pending", { source, email: value, expires: formatDateTime(account.pending_email_expires_at, locale) })
+      : tManaged("pendingQueued", { source, email: value })
+    : account?.pending_email_expires_at
+      ? t("pending", { email: value, expires: formatDateTime(account.pending_email_expires_at, locale) })
+      : t("pendingQueued", { email: value });
   const status = pending
-    ? account?.pending_email_expires_at
+    ? account?.external_pending_email ? pendingText(pending) : account?.pending_email_expires_at
       ? t("pending", { email: pending, expires: formatDateTime(account.pending_email_expires_at, locale) })
       : t("pendingQueued", { email: pending })
-    : mailOff
-      ? t("mailOff")
-      : t("help");
+    : managed
+      ? tManaged("loginEmail", { source })
+      : mailOff
+        ? t("mailOff")
+        : t("help");
   const modal = (
     <Modal open={open} onClose={() => setOpen(false)} title={t("modalTitle")} description={t("modalDescription", { email: account?.email ?? "" })}>
       <ModalSaveForm className="grid" onSubmit={submit}>
@@ -96,11 +128,18 @@ export function ProfileEmailChange({ me, mailOff, variant = "card" }: Props) {
           icon="mail"
           title={account?.email ?? ""}
           sub={t("description")}
-          right={t("change")}
-          disabled={busy || mailOff}
-          onClick={() => { setEmail(""); setOpen(true); }}
+          right={managed ? tManaged("mobileLocked", { source }) : t("change")}
+          disabled={busy || mailOff || managed}
+          onClick={() => { if (!managed) { setEmail(""); setOpen(true); } }}
         />
+        {managed && account?.external_url ? (
+          <PmLinkRow icon="globe" title={tManaged("open", { source })} sub={tManaged("title", { source })} href={account.external_url} external />
+        ) : null}
         {pending ? <PmButtonRow icon="remove" title={t("cancel")} chevron={false} disabled={busy} onClick={() => void cancel()} /> : null}
+        {account && !pending ? (
+          <HitobitoEmailSuggestion person={account} source={source} busy={busy} compact={true}
+            onAccept={() => void suggestion("accept")} onIgnore={() => void suggestion("ignore")} />
+        ) : null}
         {modal}
       </PmGroup>
     );
@@ -112,22 +151,27 @@ export function ProfileEmailChange({ me, mailOff, variant = "card" }: Props) {
         <span className="profile-row-text">
           <strong>{account?.email ?? ""}</strong>
           {pending ? (
-            <span className="field-help" role="status">
-              {account?.pending_email_expires_at
-                ? t("pending", { email: pending, expires: formatDateTime(account.pending_email_expires_at, locale) })
-                : t("pendingQueued", { email: pending })}
-            </span>
-          ) : (
+            <span className="field-help" role="status">{pendingText(pending)}</span>
+          ) : managed ? null : (
             <span className="field-help">{mailOff ? t("mailOff") : t("help")}</span>
           )}
         </span>
         {pending ? (
           <button type="button" className="button-ghost" disabled={busy} onClick={() => void cancel()}>{t("cancel")}</button>
         ) : null}
-        <button type="button" className="button-secondary" disabled={busy || mailOff} onClick={() => { setEmail(""); setOpen(true); }}>
-          {t("change")}
-        </button>
+        {managed ? null : (
+          <button type="button" className="button-secondary" disabled={busy || mailOff} onClick={() => { setEmail(""); setOpen(true); }}>
+            {t("change")}
+          </button>
+        )}
       </div>
+      {account && !pending ? (
+        <HitobitoEmailSuggestion person={account} source={source} busy={busy}
+          onAccept={() => void suggestion("accept")} onIgnore={() => void suggestion("ignore")} />
+      ) : null}
+      {managed && account ? (
+        <HitobitoManagedNotice person={account} id="profile-hitobito-managed" text={tManaged("loginEmail", { source })} />
+      ) : null}
       {modal}
     </ProfileCard>
   );

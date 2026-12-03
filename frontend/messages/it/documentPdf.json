@@ -90,7 +90,10 @@
     "avgParticipants": "Media partecipanti",
     "total": "Totale",
     "joined": "Entrata",
-    "left": "Uscita"
+    "left": "Uscita",
+    "spezialCount1": "Numero speciale 1",
+    "spezialCount2": "Numero speciale 2",
+    "spezialCount3": "Numero speciale 3"
   },
   "group": {
     "unassigned": "Non assegnato",
@@ -486,7 +489,7 @@
       "claude_connections": "Connessioni Claude",
       "claude_access_log": "Registro accessi Claude",
       "inbox": "Notifiche in hocX",
-      "external_links": "Fonti esterne (hitobito)"
+      "external_links": "Fonti esterne (MiData, jubla.db, cevi.db)"
     },
     "col": {
       "first_name": "Nome",
@@ -732,8 +735,10 @@
         "emailChanged": "E-mail di accesso modificata",
         "emailChangedByAdmin": "E-mail di accesso modificata dall'amministrazione della tua organizzazione",
         "emailChangeRequested": "Nuova e-mail di accesso richiesta, valida solo dopo la conferma",
-        "emailChangeRequestedByAdmin": "Nuova e-mail di accesso richiesta dall’amministrazione della tua organizzazione, valida solo dopo la conferma"
-      }
+        "emailChangeRequestedByAdmin": "Nuova e-mail di accesso richiesta dall’amministrazione della tua organizzazione, valida solo dopo la conferma",
+        "emailChangeRequestedHitobito": "La tua e-mail di accesso sta per essere modificata: in {source} è stata inserita una nuova e-mail. Vale solo dopo la conferma tramite il link inviato al nuovo indirizzo. Se non sei stato tu, informa subito l’amministrazione della tua organizzazione. Puoi annullarla in hocX in «Il mio account»."
+      },
+      "sourceFallback": "banca dati dei membri"
     },
     "export": {
       "subjectReady": "{tenant}: esportazione dati pronta",
@@ -789,7 +794,8 @@
       "privacyBreach": "Notifica di una violazione della sicurezza dei dati",
       "integrationPaused": "Connessione in pausa",
       "setupReminder": "Completa la configurazione",
-      "setupDesktopLink": "Continuare la configurazione al computer"
+      "setupDesktopLink": "Continuare la configurazione al computer",
+      "incidentClosed": "Incidente di sicurezza chiuso"
     },
     "weekday": {
       "0": "lunedì",
@@ -1051,6 +1057,18 @@
       "desktopBody": "Hai richiesto sul telefono un link per continuare la configurazione di hocX per {tenant} al computer.",
       "desktopButton": "Apri al computer",
       "desktopHint": "Non hai richiesto questo link? Puoi ignorare questa e-mail; il link funziona solo con il tuo accesso."
+    },
+    "incidentClosed": {
+      "subject": "{incident}: «{status}» impostato da {actor}",
+      "intro": "{actor} ha impostato l’incidente {incident} su «{status}» il {at}.",
+      "by": "da {actor}",
+      "hint": "Stato e note si modificano senza confermare di nuovo con la passkey. Non eri informato o ti sembra strano? Controlla l’incidente e il registro di audit e riaprilo se necessario.",
+      "action": "Apri incidente",
+      "mandatory": "Le notifiche di sicurezza ai proprietari della piattaforma non si possono disattivare.",
+      "status": {
+        "resolved": "Risolto",
+        "false_positive": "Falso allarme"
+      }
     }
   },
   "eventField": {
@@ -1074,7 +1092,10 @@
     "program": "Programma",
     "spezial_time1": "Orario speciale 1",
     "spezial_time2": "Orario speciale 2",
-    "start_time": "Inizio"
+    "start_time": "Inizio",
+    "spezial_count1": "Numero speciale 1",
+    "spezial_count2": "Numero speciale 2",
+    "spezial_count3": "Numero speciale 3"
   },
   "restricted": {
     "banner": "Versione limitata: questo documento è incompleto perché ti manca l’autorizzazione per una parte dei dati. I punti interessati sono segnalati. È una bozza, non un documento ufficiale.",

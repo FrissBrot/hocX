@@ -8,6 +8,11 @@ vi.mock("@/lib/api/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/api/client")>();
   return { ...actual, browserApiFetch: (url: string, init?: { method?: string; body?: string }) => api(url, init) };
 });
+// Anmelden lädt das Ziel vollständig neu (Router-Cache, Nachtlauf 2026-12-03)
+vi.mock("@/lib/session-caches", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/session-caches")>()),
+  reloadForSession: (path: string) => replace(path),
+}));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace, push: vi.fn() }) }));
 
 import { ConfirmProvider } from "@/contexts/confirm-context";

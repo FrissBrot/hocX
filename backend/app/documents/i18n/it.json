@@ -151,6 +151,9 @@
     "sessions": "Appuntamenti",
     "sessionsWithParticipants": "Con partecipanti",
     "signature": "Firma",
+    "spezialCount1": "Numero speciale 1",
+    "spezialCount2": "Numero speciale 2",
+    "spezialCount3": "Numero speciale 3",
     "status": "Stato",
     "tags": "Tag",
     "task": "Compito",
@@ -278,7 +281,7 @@
       "claude_connections": "Connessioni Claude",
       "dpa_acceptances": "Contratto trattamento dati",
       "events": "Appuntamenti",
-      "external_links": "Fonti esterne (hitobito)",
+      "external_links": "Fonti esterne (MiData, jubla.db, cevi.db)",
       "files": "File caricati",
       "fines": "Multe",
       "import_items": "Importazioni di file",
@@ -556,6 +559,18 @@
     "footer": "Questo messaggio proviene da {tenant} tramite hocX.",
     "greeting": "Ciao {name}",
     "greetingNeutral": "Ciao",
+    "incidentClosed": {
+      "action": "Apri incidente",
+      "by": "da {actor}",
+      "hint": "Stato e note si modificano senza confermare di nuovo con la passkey. Non eri informato o ti sembra strano? Controlla l’incidente e il registro di audit e riaprilo se necessario.",
+      "intro": "{actor} ha impostato l’incidente {incident} su «{status}» il {at}.",
+      "mandatory": "Le notifiche di sicurezza ai proprietari della piattaforma non si possono disattivare.",
+      "status": {
+        "false_positive": "Falso allarme",
+        "resolved": "Risolto"
+      },
+      "subject": "{incident}: «{status}» impostato da {actor}"
+    },
     "incidentNotice": {
       "accountsOne": "{count} account interessato",
       "accountsOther": "{count} account interessati",
@@ -703,6 +718,7 @@
       "label": {
         "emailChangeRequested": "Nuova e-mail di accesso richiesta, valida solo dopo la conferma",
         "emailChangeRequestedByAdmin": "Nuova e-mail di accesso richiesta dall’amministrazione della tua organizzazione, valida solo dopo la conferma",
+        "emailChangeRequestedHitobito": "La tua e-mail di accesso sta per essere modificata: in {source} è stata inserita una nuova e-mail. Vale solo dopo la conferma tramite il link inviato al nuovo indirizzo. Se non sei stato tu, informa subito l’amministrazione della tua organizzazione. Puoi annullarla in hocX in «Il mio account».",
         "emailChanged": "E-mail di accesso modificata",
         "emailChangedByAdmin": "E-mail di accesso modificata dall'amministrazione della tua organizzazione",
         "mfaAdded": "Secondo fattore aggiunto",
@@ -717,6 +733,7 @@
       "mfaRemovedByAdmin": "Secondo fattore rimosso dall’amministrazione della tua organizzazione ({at})",
       "passwordChanged": "Password modificata ({at})",
       "passwordChangedByAdmin": "Password reimpostata dall’amministrazione della tua organizzazione ({at})",
+      "sourceFallback": "banca dati dei membri",
       "subject": "{tenant}: avviso di sicurezza sul tuo account"
     },
     "settingsHint": "Scegli quali e-mail ricevere nelle tue impostazioni delle notifiche: {url}",
@@ -756,6 +773,7 @@
       "emailChanged": "L'e-mail di accesso è stata modificata",
       "exportFailed": "Esportazione non riuscita",
       "exportReady": "La tua esportazione è pronta",
+      "incidentClosed": "Incidente di sicurezza chiuso",
       "incidentNotice": "Tentativi di accesso sospetti presso {tenant}",
       "integrationPaused": "Connessione in pausa",
       "invite": "Benvenuto su hocX",
@@ -861,6 +879,9 @@
     "spezial1_ids": "Speciale 1",
     "spezial2_ids": "Speciale 2",
     "spezial3_ids": "Speciale 3",
+    "spezial_count1": "Numero speciale 1",
+    "spezial_count2": "Numero speciale 2",
+    "spezial_count3": "Numero speciale 3",
     "spezial_text1": "Testo speciale 1",
     "spezial_text2": "Testo speciale 2",
     "spezial_text3": "Testo speciale 3",

@@ -18,7 +18,7 @@ export const GROUP_CATEGORIES: Record<InboxGroup, string[]> = {
   fines: ["fines"],
   submissions: ["submission_changes"],
   background: ["exports", "imports"],
-  connections: ["integrations"],
+  connections: ["integrations", "integration_events"],
   security: ["security_logins", "account"],
   // Für Vereins-Admins (Kategorien mit settings.manage)
   org: ["platform_notices", "platform_announcements", "claude_access", "storage_alerts"],
@@ -34,7 +34,9 @@ export function kindKey(kind: string): string {
 }
 
 function values(item: InboxItem): Record<string, string | number> {
-  return { ...item.params, title: item.title, count: item.count };
+  // source: Name der Datenbank (Anlässe aus MiData …); ältere Einträge ohne source fallen auf den Titel
+  // (Name der Verbindung) zurück, sonst wirft next-intl FORMATTING_ERROR
+  return { source: item.title, ...item.params, title: item.title, count: item.count };
 }
 
 export function inboxTitle(item: InboxItem, t: TFunc): string {
@@ -78,6 +80,8 @@ export function inboxHref(item: InboxItem): string | null {
       return `/files/import?job=${ref}`;
     case "integration":
       return "/tenant-settings/external-sources";
+    case "hitobito_events":
+      return `/tenant-settings/external-sources?hitobito_events=${ref}`;
     case "account":
       return "/profile/security";
     case "claude_connection":

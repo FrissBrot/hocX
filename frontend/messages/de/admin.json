@@ -338,6 +338,11 @@
         "title": "Alarmkanal",
         "detail": "{state, select, disabled {ntfy nicht eingerichtet – Alarme nur im Systemstatus} undelivered {{undelivered, number} Meldungen seit {oldestMinutes, number} Minuten nicht zugestellt} failing {Letzter Versand an ntfy gescheitert} other {ntfy stellt zu}} · {monitor, select, stale {Statusendpunkt seit {pollMinutes, number} Minuten nicht abgefragt} ok {Überwachung von aussen aktiv} other {Keine Überwachung von aussen}}",
         "problem": "Alarme kommen nicht an"
+      },
+      "photo_display_cache": {
+        "title": "Cache der Foto-Ansichten",
+        "detail": "{usedMb, number} von {maxMb, number} MB belegt · {files, number} Dateien",
+        "problem": "Cache der Foto-Ansichten über der Obergrenze"
       }
     },
     "problems": {
@@ -762,8 +767,8 @@
         "description": "Jede Minute: Login-Tickets, die nach richtigem Passwort ohne zweiten Faktor abgelaufen sind, als neutrales Sicherheitsereignis erfassen (kein Alarm, keine Mail)."
       },
       "hitobito_sync": {
-        "title": "Mitglieder aus hitobito abgleichen",
-        "description": "Gleicht Mitglieder aus MiData, Jubla und Cevi (hitobito) ab: Namen, E-Mail, Ein- und Austritte (je Verbindung 6 bis 24 Stunden, Standard täglich)."
+        "title": "Mitglieder aus der Mitgliederdatenbank abgleichen (MiData, jubla.db, cevi.db)",
+        "description": "Gleicht Mitglieder aus MiData, jubla.db und cevi.db ab: Namen, E-Mail, Ein- und Austritte (je Verbindung 6 bis 24 Stunden, Standard täglich)."
       },
       "storage_usage_sample": {
         "title": "Speichermessung",
@@ -772,6 +777,18 @@
       "inbox_maintenance": {
         "title": "Benachrichtigungen in der App aufräumen",
         "description": "Löscht Benachrichtigungen in der App nach 90 Tagen und markiert offene Einträge als erledigt, deren Pendenz, Busse oder Export nicht mehr aktuell ist (stündlich)."
+      },
+      "hitobito_events_sync": {
+        "title": "Anlässe aus der Mitgliederdatenbank (MiData, jubla.db, cevi.db)",
+        "description": "Ruft je Verbindung mit eingeschalteten Anlässen die Anlässe und Lager ab, meldet neue und führt verknüpfte Termine nach."
+      },
+      "photo_display_cache_cleanup": {
+        "title": "Foto-Ansichten aufräumen",
+        "description": "Alle 30 Minuten: hält den Cache der Foto-Ansichten (verkleinerte Fassungen für den Foto-Viewer) unter der Obergrenze PHOTO_DISPLAY_CACHE_MAX_MB, löscht die am längsten nicht genutzten Einträge und Fassungen gelöschter oder ersetzter Fotos."
+      },
+      "live_pair_check": {
+        "title": "Live-Photo-Paare nachprüfen (einmalig)",
+        "description": "Einmal-Job nach dem Update auf 1.12: prüft jedes vorhandene Foto mit Live-Video auf ein falsch zugeordnetes Video (Seitenverhältnis, Dauer, Bildähnlichkeit) und löst es nur bei klarem Verdacht. Danach täglich «erledigt»."
       }
     },
     "kpis": {
@@ -1137,6 +1154,7 @@
     },
     "fields": {
       "tenantName": "Mandantenname",
+      "tenantNameVerifiedHelp": "Name von hocX verifiziert: die Organisation kann ihn nicht selbst ändern. Eine Änderung hier behält die Verifizierung und wird im Audit-Log protokolliert.",
       "profileImage": "Profilbild",
       "profileImageSelected": "{filename} · ",
       "dragHint": "Bild hierher ziehen oder ",
@@ -1742,7 +1760,7 @@
   },
   "verification": {
     "title": "Verifizierung von Organisationen",
-    "description": "Bestätigte Organisationen erhalten auf der öffentlichen Prüfseite das Abzeichen «Verifizierte Organisation» (sofern sie Name und Logo anzeigen). Bestätigt wird der Name zum Zeitpunkt des Antrags; eine Umbenennung hebt die Verifizierung auf.",
+    "description": "Bestätigte Organisationen erhalten auf der öffentlichen Prüfseite das Abzeichen «Verifizierte Organisation» (sofern sie Name und Logo anzeigen). Bestätigt wird der Name zum Zeitpunkt des Antrags. Danach kann die Organisation ihren Namen nicht mehr selbst ändern; eine Namensänderung macht nur der Support im Mandanten unter «Stammdaten» (bleibt verifiziert, wird protokolliert).",
     "loading": "Wird geladen …",
     "empty": "Keine Anträge.",
     "requestedAs": "Beantragt als «{name}»",

@@ -148,6 +148,25 @@ describe("PublicLinksOverview", () => {
     expect(screen.getByText("Freigabe angenommen")).toBeInTheDocument();
   });
 
+  it("zeigt Partner ohne Trust ohne Namen (offene oder abgelehnte Einladung)", () => {
+    const links = [
+      link({ kind: "album_partner", id: "a2:7", label: "Herbstlager", params: { partner: "", status: "pending", publicLinks: 0 }, manage_href: "/photos" }),
+    ];
+    const history: PartnerHistoryEntry[] = [
+      { at: "2026-11-03T09:00:00Z", event: "declined", actor: "partner", partner: null, person: null, album: "Herbstlager", link_name: null, expires_at: null },
+      { at: "2026-11-01T09:00:00Z", event: "invited", actor: "own", partner: null, person: "Timo Weber", album: "Herbstlager", link_name: null, expires_at: null },
+    ];
+    render(<PublicLinksOverview links={links} history={history} />);
+    expect(screen.getByText("Album mit einer noch nicht bestätigten Organisation geteilt (Einladung noch offen)")).toBeInTheDocument();
+    // ohne Namen kein Sprung in den Verlauf eines Partners
+    expect(screen.queryByRole("button", { name: "Verlauf" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: /Partner-Organisationen/ }));
+    expect(screen.getByText("Album geteilt – Einladung gesendet")).toBeInTheDocument();
+    expect(screen.getByText("Unbekannte Organisation")).toBeInTheDocument();
+    // kein Filter-Chip für einen Partner ohne Namen
+    expect(screen.queryByRole("group", { name: "Nach Partner filtern" })).not.toBeInTheDocument();
+  });
+
   it("springt über «Verlauf» in den Partner-Reiter mit gewähltem Partner", () => {
     render(<PublicLinksOverview links={LINKS} history={HISTORY} />);
     const row = screen.getByText("Sommerlager 2026").closest("li") as HTMLElement;

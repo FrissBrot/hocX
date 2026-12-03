@@ -210,7 +210,8 @@ def login_email_available(db: Session, email: str, *, excluding_user_id: int | N
 
 def limit_link_mails(actor_user_id: int | None) -> None:
     """Bestätigungslinks gehen an frei gewählte Adressen: höchstens 60 je Stunde und handelnder
-    Person (wie die Einladung), damit niemand fremde Postfächer damit zuschüttet."""
+    Person (wie die Einladung), damit niemand fremde Postfächer damit zuschüttet. Seit 1.12 löst auch
+    eine Adresse aus hitobito einen Link nur noch durch eine handelnde Person aus («Übernehmen»)."""
     if actor_user_id is None:
         return
     from app.core.rate_limit import enforce_rate_limit
@@ -229,10 +230,19 @@ def is_single_address(email: str) -> bool:
     return bool(sep and local and domain and "@" not in local)
 
 
-def request_email_change(db: Session, user: AppUser, new_email: str, *, actor_user_id: int | None) -> AccountToken | None:
+def request_email_change(
+    db: Session, user: AppUser, new_email: str, *, actor_user_id: int | None, source: str | None = None,
+    source_name: str | None = None,
+) -> AccountToken | None:
     """Neue Login-Adresse als ausstehend speichern (ohne Commit): Link an die neue Adresse, Hinweis
     an die bisherige. Keine Prüfung, ob die Adresse frei ist - die Antwort an die Verwaltung ist für
-    freie und vergebene Adressen gleich. Dieselbe Adresse wie bisher bricht eine offene Änderung ab."""
+    freie und vergebene Adressen gleich. Dieselbe Adresse wie bisher bricht eine offene Änderung ab.
+
+    ``source="hitobito"`` (Datenhoheit 1.12): die Adresse kommt aus dem Mitglieder-Abgleich und wurde
+    von der Person bzw. der Verwaltung übernommen (nie automatisch, Nutzer-Entscheid 03.12.2026); der
+    Hinweis an die bisherige Adresse sagt das und bittet, bei Unklarheit die Verwaltung zu
+    informieren (wer in hitobito schreiben darf, könnte sonst die Login-Adresse umbiegen).
+    ``source_name``: Name der Datenbank für den Hinweis (MiData, jubla.db, cevi.db bzw. Verbindungsname)."""
     new = (new_email or "").strip().lower()
     if not new:
         raise ValueError("Eine E-Mail-Adresse ist für einen Login erforderlich")
@@ -245,10 +255,16 @@ def request_email_change(db: Session, user: AppUser, new_email: str, *, actor_us
     limit_link_mails(actor_user_id)
     token = _issue(db, user, "email_change", created_by_user_id=actor_user_id, new_email=new)
     by_admin = actor_user_id is None or actor_user_id != user.id
-    publish(db, kind="security.email_change_requested", tenant_id=user.tenant_id, recipient_ids=[user.id], payload={"at": _now().isoformat(), "by_admin": by_admin})
+    payload: dict = {"at": _now().isoformat(), "by_admin": by_admin}
+    details: dict = {"by_admin": by_admin}
+    if source is not None:
+        payload["source"] = details["source"] = source
+        if source_name:
+            payload["source_name"] = source_name
+    publish(db, kind="security.email_change_requested", tenant_id=user.tenant_id, recipient_ids=[user.id], payload=payload)
     AuditService().log(
         db, action="user.email_change_requested", tenant_id=user.tenant_id, actor_user_id=actor_user_id,
-        entity_type="app_user", entity_id=user.id, details={"by_admin": by_admin}, commit=False,
+        entity_type="app_user", entity_id=user.id, details=details, commit=False,
     )
     from app.auth_security import events
 
@@ -544,6 +560,8 @@ def security_items_for(db: Session, notifications: list, recipient_id: int, **_)
             "kind": notification.kind,
             "at": datetime.fromisoformat(at) if at else notification.created_at,
             "by_admin": bool(notification.payload.get("by_admin")),
+            "source": notification.payload.get("source") if notification.payload.get("source") == "hitobito" else None,
+            "source_name": str(notification.payload.get("source_name") or "") if notification.payload.get("source") == "hitobito" else "",
         }
     return items
 

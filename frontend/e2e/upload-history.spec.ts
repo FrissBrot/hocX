@@ -5,7 +5,7 @@ import { authFiles } from "./auth";
 import { uniquePng } from "./unique-fixture";
 
 // Upload-Verlauf (Migration 0250, 1.6): Upload über den Dialog mit einem Duplikat -> Toast
-// «Bearbeiten» -> Vorgangsdetail mit Ergebnisliste -> «Alle dieses Uploads auswählen» -> Tag setzen
+// «Im Upload-Verlauf zuordnen/taggen» -> Vorgangsdetail mit Ergebnisliste -> «Alle dieses Uploads auswählen» -> Tag setzen
 // -> Aufnahmedatum «früher 1 h 15 min» mit Vorschau (per Tastatur bedient) -> Anwenden -> Zeit im
 // Foto-Viewer prüfen -> Rückgängig. Dazu der Verlauf auf Smartphone-Breite.
 test.use({ storageState: authFiles.admin });
@@ -35,7 +35,7 @@ test("Upload-Verlauf: Vorgang bearbeiten, Zeit verschieben und rückgängig mach
   const created: string[] = [];
   try {
     await page.goto("/photos");
-    await page.getByRole("button", { name: "Bilder hochladen", exact: true }).click();
+    await page.getByRole("button", { name: "Fotos hinzufügen", exact: true }).click();
     const modal = page.getByRole("dialog", { name: "Bilder hochladen" });
     const chooser = page.waitForEvent("filechooser");
     await modal.getByText("Bilder hierher ziehen").click();
@@ -53,10 +53,10 @@ test("Upload-Verlauf: Vorgang bearbeiten, Zeit verschieben und rückgängig mach
     // Parallele Tests desselben Mandanten zeigen eigene Upload-Toasts: auf diesen Vorgang einschränken
     // (2 neue Bilder, 1 Duplikat).
     const toast = page
-      .locator(".app-toast", { has: page.getByRole("button", { name: "Bearbeiten" }) })
+      .locator(".app-toast", { has: page.getByRole("button", { name: "Im Upload-Verlauf zuordnen/taggen" }) })
       .filter({ hasText: /2 hochgeladen, 1 übersprungen/ });
     await expect(toast).toBeVisible({ timeout: 90_000 });
-    await toast.getByRole("button", { name: "Bearbeiten" }).click();
+    await toast.getByRole("button", { name: "Im Upload-Verlauf zuordnen/taggen" }).click();
     await expect(page).toHaveURL(new RegExp(`/photos/uploads/${jobId}$`));
     await expect(page.getByText("2 hochgeladen · 1 Duplikat")).toBeVisible();
 
@@ -96,14 +96,14 @@ test("Upload-Verlauf: Vorgang bearbeiten, Zeit verschieben und rückgängig mach
     await later.focus();
     await page.keyboard.press("ArrowLeft");
     await expect(dialog.getByRole("tab", { name: "Früher" })).toHaveAttribute("aria-selected", "true");
-    await dialog.getByLabel("Stunden").fill("1");
-    await dialog.getByLabel("Minuten").fill("15");
-    await dialog.getByRole("button", { name: "Vorschau" }).click();
-    await expect(dialog.getByText("2 Bilder werden geändert.")).toBeVisible();
-    await expect(dialog.getByText("02.05.2026 10:00 → 02.05.2026 08:45").first()).toBeVisible();
-    await dialog.getByRole("button", { name: "Übernehmen" }).click();
+    // Aufnahmedatum-Dialog 1.12 (Design 2bcd): Stunden/Minuten mit Stufenknöpfen, Live-Vorschau
+    await dialog.getByLabel("Stunden", { exact: true }).fill("1");
+    await dialog.getByLabel("Minuten", { exact: true }).fill("15");
+    await expect(dialog.locator(".capture-preview")).toContainText("2 Bilder werden geändert.");
+    await expect(dialog.locator(".capture-preview")).toContainText("02.05.2026 10:00");
+    await expect(dialog.locator(".capture-preview")).toContainText("neu:02.05.2026 08:45");
     const applied = page.waitForResponse((r) => r.url().endsWith("/api/files/bulk-capture-date") && r.request().method() === "POST");
-    await page.getByRole("alertdialog", { name: "Aufnahmedatum ändern?" }).getByRole("button", { name: "Datum ändern" }).click();
+    await dialog.getByRole("button", { name: "2 Bilder ändern" }).click();
     const result = await (await applied).json();
     expect(result.updated_ids).toHaveLength(2);
     expect(result.batch_id).toBeTruthy();
@@ -118,6 +118,8 @@ test("Upload-Verlauf: Vorgang bearbeiten, Zeit verschieben und rückgängig mach
     await page.locator(".photo-tile", { has: page.getByRole("checkbox", { name: `a-${stamp}.png auswählen` }) }).locator(".photo-tile-preview").click();
     const viewer = page.getByRole("dialog", { name: `a-${stamp}.png` });
     await expect(viewer.getByText(/08:45/).first()).toBeVisible();
+    // Seitenleiste 1.12: Herkunft/Upload stehen im zugeklappten Abschnitt «Details»
+    await viewer.locator("summary", { hasText: "Details" }).click();
     await expect(viewer.getByRole("link", { name: /über Upload mit 2 Dateien/ })).toBeVisible();
     await page.keyboard.press("Escape");
 
@@ -132,7 +134,7 @@ test("Upload-Verlauf: Vorgang bearbeiten, Zeit verschieben und rückgängig mach
     // Verlauf auf Smartphone-Breite
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/photos/uploads");
-    await expect(page.getByRole("heading", { name: "Upload-Verlauf" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Verlauf" })).toBeVisible();
     await expect(page.getByRole("link", { name: /\d{2}\.\d{2}\.\d{4}/ }).first()).toBeVisible();
   } finally {
     if (created.length) await request.post("/api/files/bulk-delete", { data: { file_ids: created } }).catch(() => {});

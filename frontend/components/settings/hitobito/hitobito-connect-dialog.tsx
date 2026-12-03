@@ -12,10 +12,11 @@ import { Select } from "@/components/ui/select";
 import { StatTile } from "@/components/ui/stat-tile";
 import { StatusBanner } from "@/components/ui/status-banner";
 import { browserApiFetch } from "@/lib/api/client";
+import { useHitobitoSourceName } from "@/lib/integrations/hitobito-source";
 
 import { ChoiceCard } from "../external-sources-shared";
 import {
-  CATEGORY_ORDER, defaultDecision, errorCode, groupDepth, groupTree, HITOBITO_ERRORS, HITOBITO_TIMEOUT_MS, INTERVAL_HOURS, NEVER_CATEGORIES,
+  CATEGORY_ORDER, defaultDecision, errorCode, groupDepth, groupTree, HITOBITO_TIMEOUT_MS, hitobitoErrorKey, INTERVAL_HOURS, NEVER_CATEGORIES,
   type Decision, type HitobitoInstance, type HitobitoInstances, type HitobitoOptions, type HitobitoPreview, type HitobitoPreviewPerson,
   type HitobitoSyncResult,
 } from "./hitobito-shared";
@@ -46,18 +47,21 @@ type HitobitoConnectDialogProps = {
 
 type PersonOption = { id: string; display_name: string };
 
-/** Übersetzter Fehlertext zu einem Backend-Fehler. */
-export function useHitobitoErrorText(): (error: unknown, fallback: string) => string {
+/** Übersetzter Fehlertext zu einem Backend-Fehler. ``source``: Name der Datenbank (MiData, jubla.db,
+ * cevi.db bzw. Verbindungsname) für {source} in den Texten, ohne ihn ein neutraler Begriff. */
+export function useHitobitoErrorText(source?: string | null): (error: unknown, fallback: string) => string {
   const t = useTranslations("tenantSettings.externalSources.hitobito");
+  const sourceName = useHitobitoSourceName();
+  const name = source || sourceName(null, null);
   return (error, fallback) => {
-    const code = errorCode(error);
-    return code && HITOBITO_ERRORS.has(code) ? t(`errors.${code}`) : fallback;
+    const key = hitobitoErrorKey(error);
+    return key ? t(`errors.${key}`, { source: name }) : fallback;
   };
 }
 
 export function HitobitoConnectDialog({ onClose, onConnected, initialHost, onDpaRequired }: HitobitoConnectDialogProps) {
   const t = useTranslations("tenantSettings.externalSources.hitobito");
-  const errorText = useHitobitoErrorText();
+  const sourceNameOf = useHitobitoSourceName();
   const formId = useId();
   const instanceName = useId();
   const layerName = useId();
@@ -79,6 +83,11 @@ export function HitobitoConnectDialog({ onClose, onConnected, initialHost, onDpa
   const [name, setName] = useState("");
   const [result, setResult] = useState<HitobitoSyncResult | null>(null);
   const key = STEPS[step];
+  const instance: HitobitoInstance | null = meta?.instances.find((entry) => entry.host === host) ?? null;
+  const instanceKey = instance?.key ?? "other";
+  // Name der gewählten Datenbank für die Texte (MiData, jubla.db, cevi.db; weitere Instanzen: Host)
+  const source = sourceNameOf(instance ? instanceKey : null, instance ? host : null);
+  const errorText = useHitobitoErrorText(source);
 
   useEffect(() => {
     let cancelled = false;
@@ -96,9 +105,6 @@ export function HitobitoConnectDialog({ onClose, onConnected, initialHost, onDpa
   useEffect(() => { setError(null); }, [step]);
   // Token nie länger halten als nötig: beim Schliessen des Dialogs verwerfen
   useEffect(() => () => { setToken(""); }, []);
-
-  const instance: HitobitoInstance | null = meta?.instances.find((entry) => entry.host === host) ?? null;
-  const instanceKey = instance?.key ?? "other";
 
   async function run(action: () => Promise<void>) {
     if (busy) return;
@@ -197,7 +203,7 @@ export function HitobitoConnectDialog({ onClose, onConnected, initialHost, onDpa
     { label: t("summary.instance"), value: instance ? t(`instances.${instanceKey}.name`, { host }) : null },
     { label: t("summary.layer"), value: step > 0 && options?.layer_group_id ? options.layers.find((layer) => layer.id === options.layer_group_id)?.name ?? null : null },
     { label: t("summary.selection"), value: step > 1 ? t("summary.selectionValue", { groups: groupIds.length, roles: roleTypes.length }) : null },
-    { label: t("summary.people"), value: preview ? t("summary.peopleValue", { count: preview.people.length }) : null },
+    { label: t("summary.people", { source }), value: preview ? t("summary.peopleValue", { count: preview.people.length }) : null },
     { label: t("summary.decisions"), value: step > 2 ? t("summary.decisionsValue", actionCounts) : null },
   ];
 
@@ -206,7 +212,7 @@ export function HitobitoConnectDialog({ onClose, onConnected, initialHost, onDpa
     body = (
       <>
         {meta && !meta.enabled ? <StatusBanner tone="neutral" message={t("disabled")} /> : null}
-        {meta && meta.enabled && !meta.token_storage_available ? <StatusBanner tone="warning" message={t("errors.secret_storage_unavailable")} /> : null}
+        {meta && meta.enabled && !meta.token_storage_available ? <StatusBanner tone="warning" message={t("errors.secret_storage_unavailable", { source })} /> : null}
         <fieldset className="external-sources-fieldset" disabled={busy}>
           <legend className="field-label">{t("form.instance")}</legend>
           <div className="external-sources-choices external-sources-choices-row">
@@ -221,10 +227,11 @@ export function HitobitoConnectDialog({ onClose, onConnected, initialHost, onDpa
         <section className="external-sources-callout hitobito-guide" aria-labelledby={`${formId}-guide`}>
           <strong id={`${formId}-guide`}>{t(`guide.${instanceKey === "jubla" ? "jubla" : "generic"}.title`)}</strong>
           <ol className="hitobito-guide-steps">
-            {[1, 2, 3, 4, 5, 6].map((index) => <li key={index}>{t(`guide.${instanceKey === "jubla" ? "jubla" : "generic"}.step${index}`, { host })}</li>)}
+            {[1, 2, 3, 4, 5, 6].map((index) => <li key={index}>{t(`guide.${instanceKey === "jubla" ? "jubla" : "generic"}.step${index}`, { host, source })}</li>)}
           </ol>
           <span className="field-help">{t(`guide.${instanceKey === "jubla" ? "jubla" : "generic"}.who`)}</span>
           <span className="field-help">{t("guide.validity")}</span>
+          <span className="field-help">{t("guide.events")}</span>
         </section>
         <label className="field-stack">
           <span className="field-label">{t("form.token")}</span>
@@ -240,7 +247,7 @@ export function HitobitoConnectDialog({ onClose, onConnected, initialHost, onDpa
             <input type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)} />
             <span className="external-sources-choice-text">
               <span className="external-sources-choice-title">{t("form.consent")}</span>
-              <span className="external-sources-choice-description">{t("form.consentHint")}</span>
+              <span className="external-sources-choice-description">{t("form.consentHint", { source })}</span>
             </span>
           </label>
         </fieldset>

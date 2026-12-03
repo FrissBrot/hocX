@@ -90,7 +90,10 @@
     "avgParticipants": "Ø Teilnehmende",
     "total": "Total",
     "joined": "Eintritt",
-    "left": "Austritt"
+    "left": "Austritt",
+    "spezialCount1": "Spezial Zahl 1",
+    "spezialCount2": "Spezial Zahl 2",
+    "spezialCount3": "Spezial Zahl 3"
   },
   "group": {
     "unassigned": "Ohne Zuweisung",
@@ -486,7 +489,7 @@
       "claude_connections": "Claude-Verbindungen",
       "claude_access_log": "Claude-Zugriffsprotokoll",
       "inbox": "Benachrichtigungen in hocX",
-      "external_links": "Externe Quellen (hitobito)"
+      "external_links": "Externe Quellen (MiData, jubla.db, cevi.db)"
     },
     "col": {
       "first_name": "Vorname",
@@ -732,8 +735,10 @@
         "emailChanged": "Login-E-Mail geändert",
         "emailChangedByAdmin": "Login-E-Mail durch die Verwaltung deiner Organisation geändert",
         "emailChangeRequested": "Neue Login-E-Mail beantragt, gilt erst nach Bestätigung",
-        "emailChangeRequestedByAdmin": "Neue Login-E-Mail durch die Verwaltung deiner Organisation beantragt, gilt erst nach Bestätigung"
-      }
+        "emailChangeRequestedByAdmin": "Neue Login-E-Mail durch die Verwaltung deiner Organisation beantragt, gilt erst nach Bestätigung",
+        "emailChangeRequestedHitobito": "Deine Login-Adresse wird geändert: In {source} wurde eine neue E-Mail eingetragen. Sie gilt erst nach der Bestätigung per Link an die neue Adresse. Warst du das nicht, informiere sofort die Verwaltung deiner Organisation. Abbrechen kannst du sie in hocX unter «Mein Konto»."
+      },
+      "sourceFallback": "deiner Mitgliederdatenbank"
     },
     "export": {
       "subjectReady": "{tenant}: Datenexport bereit",
@@ -789,7 +794,8 @@
       "privacyBreach": "Meldung einer Verletzung der Datensicherheit",
       "integrationPaused": "Verbindung pausiert",
       "setupReminder": "Einrichtung abschliessen",
-      "setupDesktopLink": "Einrichtung am Computer fortsetzen"
+      "setupDesktopLink": "Einrichtung am Computer fortsetzen",
+      "incidentClosed": "Sicherheitsvorfall abgeschlossen"
     },
     "weekday": {
       "0": "Montag",
@@ -1051,6 +1057,18 @@
       "desktopBody": "Du hast auf dem Handy einen Link angefordert, um die Einrichtung von hocX für {tenant} am Computer fortzusetzen.",
       "desktopButton": "Am Computer öffnen",
       "desktopHint": "Du hast diesen Link nicht angefordert? Dann kannst du diese Mail ignorieren; der Link funktioniert nur mit deiner Anmeldung."
+    },
+    "incidentClosed": {
+      "subject": "{incident}: «{status}» gesetzt von {actor}",
+      "intro": "{actor} hat den Vorfall {incident} am {at} auf «{status}» gesetzt.",
+      "by": "von {actor}",
+      "hint": "Status und Notizen lassen sich ohne erneuten Passkey ändern. Warst du nicht informiert oder kommt dir das seltsam vor? Prüfe den Vorfall und das Audit-Log und öffne ihn bei Bedarf wieder.",
+      "action": "Vorfall öffnen",
+      "mandatory": "Sicherheitsmeldungen an Plattform-Owner lassen sich nicht abschalten.",
+      "status": {
+        "resolved": "Erledigt",
+        "false_positive": "Fehlalarm"
+      }
     }
   },
   "eventField": {
@@ -1074,7 +1092,10 @@
     "program": "Programm",
     "spezial_time1": "Spezial Zeit 1",
     "spezial_time2": "Spezial Zeit 2",
-    "start_time": "Beginn"
+    "start_time": "Beginn",
+    "spezial_count1": "Spezial Zahl 1",
+    "spezial_count2": "Spezial Zahl 2",
+    "spezial_count3": "Spezial Zahl 3"
   },
   "restricted": {
     "banner": "Eingeschränkte Fassung: Dieses Dokument ist unvollständig, weil dir für einen Teil der Daten die Berechtigung fehlt. Die betroffenen Stellen sind markiert. Es ist ein Entwurf und kein offizielles Dokument.",

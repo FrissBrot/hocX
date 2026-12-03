@@ -11,6 +11,7 @@ import { DataTable } from "@/components/ui/data-table";
 import { StatusBanner } from "@/components/ui/status-banner";
 import { useToast } from "@/contexts/toast-context";
 import { ApiError, browserApiFetch } from "@/lib/api/client";
+import { useConnectionSourceName } from "@/lib/integrations/hitobito-source";
 import { formatDateTime } from "@/lib/utils/format";
 
 import { ConnectWizard } from "./external-sources-connect";
@@ -24,6 +25,8 @@ import {
 import { HolidayDeleteDialog, HolidayEditDialog } from "./holiday-sources";
 import { HitobitoConnectDialog } from "./hitobito/hitobito-connect-dialog";
 import { HitobitoConflictsDialog, HitobitoDeleteDialog, HitobitoEditDialog } from "./hitobito/hitobito-dialogs";
+import { HitobitoEventsDialog } from "./hitobito/hitobito-events-dialog";
+import { HitobitoPeopleDialog } from "./hitobito/hitobito-people-dialog";
 import { HITOBITO_ERRORS, HITOBITO_PROVIDER } from "./hitobito/hitobito-shared";
 
 export type { ExternalConnection, ExternalProvider } from "./external-sources-shared";
@@ -39,6 +42,8 @@ type Dialog =
   | { kind: "add"; provider: string | null }
   | { kind: "hitobito" }
   | { kind: "conflicts"; id: string }
+  | { kind: "events"; id: string }
+  | { kind: "people"; id: string }
   | { kind: "detail"; id: string }
   | { kind: "sync"; connection: ExternalConnection }
   | { kind: "upload"; connection: ExternalConnection }
@@ -50,6 +55,7 @@ export function ExternalSourcesSettings({ initialConnections, providers }: { ini
   const t = useTranslations("tenantSettings.externalSources");
   const showToast = useToast();
   const providerName = useProviderName();
+  const connectionSourceName = useConnectionSourceName();
   const router = useRouter();
   const [connections, setConnections] = useState(initialConnections);
   // Nach jeder Änderung lädt router.refresh() die Serverdaten neu: mountet die Seite neu (Wechsel
@@ -58,7 +64,12 @@ export function ExternalSourcesSettings({ initialConnections, providers }: { ini
   // ?connect=hitobito öffnet direkt «Mitglieder aus hitobito verbinden» (Einstieg aus dem
   // Einrichtungs-Assistenten, Schritt «Mitglieder»)
   const searchParams = useSearchParams();
-  const [dialog, setDialog] = useState<Dialog>(() => (searchParams?.get("connect") === HITOBITO_PROVIDER ? { kind: "hitobito" } : null));
+  // ?hitobito_events=<Verbindung> öffnet die Anlässe (Meldung «Neue Anlässe» in der Glocke)
+  const [dialog, setDialog] = useState<Dialog>(() => {
+    if (searchParams?.get("connect") === HITOBITO_PROVIDER) return { kind: "hitobito" };
+    const eventsFor = searchParams?.get("hitobito_events");
+    return eventsFor ? { kind: "events", id: eventsFor } : null;
+  });
   const [busyId, setBusyId] = useState<string | null>(null);
   const [togglingId, setTogglingId] = useState<string | null>(null);
   const known = providers.filter((entry) => KNOWN_PROVIDERS.has(entry.key));
@@ -66,10 +77,13 @@ export function ExternalSourcesSettings({ initialConnections, providers }: { ini
   const usable = known.filter((entry) => entry.enabled);
   const disabledProviders = known.filter((entry) => !entry.enabled);
 
-  function errorText(error: unknown, fallback: string, holiday = false): string {
+  // connection: Verbindung, zu der der Fehler gehört (Name der Datenbank für {source}); ohne sie neutral
+  function errorText(error: unknown, fallback: string, holiday = false, connection?: ExternalConnection): string {
     const code = errorCodeOf(error);
     if (code && holiday && HOLIDAY_ERRORS.has(code)) return t(`holidays.errors.${code}`);
-    if (code && HITOBITO_ERRORS.has(code) && !KNOWN_ERRORS.has(code)) return t(`hitobito.errors.${code}`);
+    if (code && HITOBITO_ERRORS.has(code) && !KNOWN_ERRORS.has(code)) {
+      return t(`hitobito.errors.${code}`, { source: connectionSourceName(connection?.provider === HITOBITO_PROVIDER ? connection : null) });
+    }
     if (code && KNOWN_ERRORS.has(code)) return t(`errors.${code}`);
     if (error instanceof ApiError && error.kind !== "validation" && error.kind !== "conflict" && error.message) return error.message;
     return fallback;
@@ -112,7 +126,7 @@ export function ExternalSourcesSettings({ initialConnections, providers }: { ini
         method: "POST", body: JSON.stringify({}), timeoutMs: SYNC_TIMEOUT_MS,
       }));
     } catch (error) {
-      showToast(errorText(error, t("syncError"), connection.provider === HOLIDAY_PROVIDER), "error");
+      showToast(errorText(error, t("syncError"), connection.provider === HOLIDAY_PROVIDER, connection), "error");
       await reload();
     } finally {
       setBusyId(null);
@@ -231,12 +245,20 @@ export function ExternalSourcesSettings({ initialConnections, providers }: { ini
       {dialog?.kind === "hitobito" ? (
         <HitobitoConnectDialog
           onClose={() => setDialog(null)}
-          onConnected={(result) => { upsert(result.connection); showToast(t("hitobito.connectedToast", { count: result.created + result.linked }), "success"); }}
+          onConnected={(result) => { upsert(result.connection); showToast(t("hitobito.connectedToast", { count: result.created + result.linked, source: connectionSourceName(result.connection) }), "success"); }}
         />
       ) : null}
+      {dialog?.kind === "events" ? (() => {
+        const target = connections.find((entry) => entry.id === dialog.id && entry.provider === HITOBITO_PROVIDER);
+        return target ? <HitobitoEventsDialog connection={target} onClose={() => setDialog({ kind: "detail", id: target.id })} /> : null;
+      })() : null}
       {dialog?.kind === "conflicts" ? (() => {
         const target = connections.find((entry) => entry.id === dialog.id);
         return target ? <HitobitoConflictsDialog connection={target} onClose={() => setDialog({ kind: "detail", id: target.id })} onChanged={upsert} /> : null;
+      })() : null}
+      {dialog?.kind === "people" ? (() => {
+        const target = connections.find((entry) => entry.id === dialog.id);
+        return target ? <HitobitoPeopleDialog connection={target} onClose={() => setDialog({ kind: "detail", id: target.id })} onChanged={upsert} /> : null;
       })() : null}
       {detail ? (
         <ConnectionDrawer
@@ -250,6 +272,8 @@ export function ExternalSourcesSettings({ initialConnections, providers }: { ini
           onEdit={() => setDialog({ kind: "edit", connection: detail })}
           onDelete={() => setDialog({ kind: "delete", connection: detail })}
           onConflicts={() => setDialog({ kind: "conflicts", id: detail.id })}
+          onEvents={detail.provider === HITOBITO_PROVIDER ? () => setDialog({ kind: "events", id: detail.id }) : undefined}
+          onPeople={detail.provider === HITOBITO_PROVIDER ? () => setDialog({ kind: "people", id: detail.id }) : undefined}
           onToggle={(source, enabled) => void toggleSource(source, enabled)}
         />
       ) : null}
@@ -304,6 +328,8 @@ function ConnectionTable({ kind, connections, providerOf, busyId, onOpen, onSync
   const t = useTranslations("tenantSettings.externalSources");
   const locale = useLocale();
   const providerName = useProviderName();
+  // hitobito-Verbindung: Name der Datenbank (MiData, jubla.db, cevi.db) statt der Anbieter-Kategorie
+  const connectionSourceName = useConnectionSourceName();
   const titleId = `external-sources-table-${kind}`;
   return (
     <section className="external-sources-section" aria-labelledby={titleId}>
@@ -312,7 +338,7 @@ function ConnectionTable({ kind, connections, providerOf, busyId, onOpen, onSync
           {t(`sections.${kind}`)}
           <Badge variant="neutral">{connections.length}</Badge>
         </h2>
-        {kind === "activities" ? <Link className="button-secondary button-ghost" href="/photos/activities">{t("openActivities")}</Link> : null}
+        {kind === "activities" ? <Link className="button-secondary button-ghost" href="/events/activities">{t("openActivities")}</Link> : null}
       </div>
       <DataTable
         className="external-sources-table"
@@ -341,7 +367,7 @@ function ConnectionTable({ kind, connections, providerOf, busyId, onOpen, onSync
                   <ProviderMark provider={connection.provider} size="sm" />
                   <span className="external-sources-cell-text">
                     <button type="button" className="table-row-link" aria-haspopup="dialog" onClick={() => onOpen(connection)}>{connection.display_name}</button>
-                    <span className="muted">{providerName(connection.provider)} · {content}</span>
+                    <span className="muted">{connection.provider === HITOBITO_PROVIDER ? connectionSourceName(connection) : providerName(connection.provider)} · {content}</span>
                     <span className="muted external-sources-cell-mobile">{t("table.lastSyncShort", { time: last })}</span>
                   </span>
                 </span>

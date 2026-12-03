@@ -15,6 +15,10 @@ gelöscht).
 
 Datenschutz: nur Alben dieses Mandanten; Partner erscheinen nur als Organisationsname (keine
 Personen des Partners), eigene Personen mit Anzeigenamen; keine IP- oder E-Mail-Adressen.
+Der Organisationsname steht nur bei Trust da (``tenant_trust_service``, entsteht mit der ersten
+angenommenen Freigabe) - dieselbe Regel wie ``GET /tenants/lookup`` und der Teilen-Dialog. Eine
+offene oder abgelehnte Einladung an eine beliebige Mandanten-ID verrät den Namen nicht
+(``partner=None``).
 """
 from __future__ import annotations
 
@@ -26,6 +30,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models.entities import AppUser, PhotoAlbum, PhotoAlbumTenantShare, ShareLink, Tenant
+from app.services import tenant_trust_service
 
 PartnerEvent = Literal["invited", "accepted", "declined", "public_link_created"]
 
@@ -39,7 +44,8 @@ class PartnerHistoryEntry:
     event: PartnerEvent
     # «partner»: Aktion der Partner-Organisation · «own»: Aktion einer eigenen Person
     actor: Literal["partner", "own"]
-    partner: str
+    # None: kein Trust mit dieser Organisation (Name bleibt verborgen)
+    partner: str | None
     # Nur bei eigenen Aktionen: Anzeigename der eigenen Person (None: Person gelöscht/unbekannt)
     person: str | None
     album: str
@@ -49,6 +55,7 @@ class PartnerHistoryEntry:
 
 def collect(db: Session, tenant_id: int, *, limit: int = HISTORY_LIMIT) -> list[PartnerHistoryEntry]:
     entries: list[PartnerHistoryEntry] = []
+    trusted = tenant_trust_service.trusted_tenant_ids(db, tenant_id)
 
     shares = db.execute(
         select(PhotoAlbumTenantShare, PhotoAlbum.name.label("album"), Tenant.name.label("partner"))
@@ -63,25 +70,30 @@ def collect(db: Session, tenant_id: int, *, limit: int = HISTORY_LIMIT) -> list[
     ) if inviter_ids else {}
     for row in shares:
         share = row.PhotoAlbumTenantShare
+        partner = row.partner if share.tenant_id in trusted else None
         entries.append(PartnerHistoryEntry(
-            at=share.created_at, event="invited", actor="own", partner=row.partner,
+            at=share.created_at, event="invited", actor="own", partner=partner,
             person=names.get(share.invited_by) if share.invited_by is not None else None, album=row.album,
         ))
         if share.responded_at is not None and share.status in ("accepted", "declined"):
             entries.append(PartnerHistoryEntry(
                 at=share.responded_at, event="accepted" if share.status == "accepted" else "declined",
-                actor="partner", partner=row.partner, person=None, album=row.album,
+                actor="partner", partner=partner, person=None, album=row.album,
             ))
 
     partner_links = db.execute(
-        select(ShareLink.name, ShareLink.created_at, ShareLink.expires_at, PhotoAlbum.name.label("album"), Tenant.name.label("partner"))
+        select(
+            ShareLink.name, ShareLink.created_at, ShareLink.expires_at, PhotoAlbum.name.label("album"), Tenant.name.label("partner"),
+            ShareLink.tenant_id.label("partner_id"),
+        )
         .join(PhotoAlbum, PhotoAlbum.id == ShareLink.album_id)
         .join(Tenant, Tenant.id == ShareLink.tenant_id)
         .where(PhotoAlbum.tenant_id == tenant_id, ShareLink.tenant_id != tenant_id)
     ).all()
     for row in partner_links:
         entries.append(PartnerHistoryEntry(
-            at=row.created_at, event="public_link_created", actor="partner", partner=row.partner, person=None,
+            at=row.created_at, event="public_link_created", actor="partner",
+            partner=row.partner if row.partner_id in trusted else None, person=None,
             album=row.album, link_name=row.name, expires_at=row.expires_at,
         ))
 

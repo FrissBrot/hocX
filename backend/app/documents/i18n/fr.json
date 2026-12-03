@@ -151,6 +151,9 @@
     "sessions": "Rendez-vous",
     "sessionsWithParticipants": "Avec participants",
     "signature": "Signature",
+    "spezialCount1": "Nombre spécial 1",
+    "spezialCount2": "Nombre spécial 2",
+    "spezialCount3": "Nombre spécial 3",
     "status": "Statut",
     "tags": "Tags",
     "task": "Tâche",
@@ -278,7 +281,7 @@
       "claude_connections": "Connexions Claude",
       "dpa_acceptances": "Contrat de sous-traitance",
       "events": "Rendez-vous",
-      "external_links": "Sources externes (hitobito)",
+      "external_links": "Sources externes (MiData, jubla.db, cevi.db)",
       "files": "Fichiers téléversés",
       "fines": "Amendes",
       "import_items": "Importations de fichiers",
@@ -556,6 +559,18 @@
     "footer": "Ce message vient de {tenant} via hocX.",
     "greeting": "Bonjour {name}",
     "greetingNeutral": "Bonjour",
+    "incidentClosed": {
+      "action": "Ouvrir l’incident",
+      "by": "par {actor}",
+      "hint": "Le statut et les notes se modifient sans nouvelle confirmation par passkey. Tu n’étais pas au courant ou cela te paraît étrange ? Vérifie l’incident et le journal d’audit et rouvre-le si nécessaire.",
+      "intro": "{actor} a défini l’incident {incident} sur « {status} » le {at}.",
+      "mandatory": "Les alertes de sécurité adressées aux propriétaires de la plateforme ne peuvent pas être désactivées.",
+      "status": {
+        "false_positive": "Fausse alerte",
+        "resolved": "Résolu"
+      },
+      "subject": "{incident} : « {status} » défini par {actor}"
+    },
     "incidentNotice": {
       "accountsOne": "{count} compte concerné",
       "accountsOther": "{count} comptes concernés",
@@ -703,6 +718,7 @@
       "label": {
         "emailChangeRequested": "Nouvel e-mail de connexion demandé, valable seulement après confirmation",
         "emailChangeRequestedByAdmin": "Nouvel e-mail de connexion demandé par l’administration de ton organisation, valable seulement après confirmation",
+        "emailChangeRequestedHitobito": "Ton e-mail de connexion va être modifié : un nouvel e-mail a été saisi dans {source}. Il ne s’applique qu’après confirmation via le lien envoyé à la nouvelle adresse. Si ce n’était pas toi, informe immédiatement l’administration de ton organisation. Tu peux l’annuler dans hocX sous « Mon compte ».",
         "emailChanged": "E-mail de connexion modifié",
         "emailChangedByAdmin": "E-mail de connexion modifié par l'administration de ton organisation",
         "mfaAdded": "Deuxième facteur ajouté",
@@ -717,6 +733,7 @@
       "mfaRemovedByAdmin": "Deuxième facteur supprimé par l’administration de ton organisation ({at})",
       "passwordChanged": "Mot de passe modifié ({at})",
       "passwordChangedByAdmin": "Mot de passe redéfini par l’administration de ton organisation ({at})",
+      "sourceFallback": "ta base de données des membres",
       "subject": "{tenant} : avis de sécurité concernant ton compte"
     },
     "settingsHint": "Choisis les e-mails que tu reçois dans tes réglages de notifications : {url}",
@@ -756,6 +773,7 @@
       "emailChanged": "Ton e-mail de connexion a été modifié",
       "exportFailed": "L'export a échoué",
       "exportReady": "Ton export est prêt",
+      "incidentClosed": "Incident de sécurité clôturé",
       "incidentNotice": "Tentatives de connexion suspectes chez {tenant}",
       "integrationPaused": "Connexion en pause",
       "invite": "Bienvenue sur hocX",
@@ -861,6 +879,9 @@
     "spezial1_ids": "Spécial 1",
     "spezial2_ids": "Spécial 2",
     "spezial3_ids": "Spécial 3",
+    "spezial_count1": "Nombre spécial 1",
+    "spezial_count2": "Nombre spécial 2",
+    "spezial_count3": "Nombre spécial 3",
     "spezial_text1": "Texte spécial 1",
     "spezial_text2": "Texte spécial 2",
     "spezial_text3": "Texte spécial 3",

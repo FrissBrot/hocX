@@ -59,10 +59,22 @@ Koordinaten stehen weiterhin nur für Berechtigte unter *Details*.
 
 1. Klicke auf **+ Bilder hochladen** oder ziehe Bilder direkt auf die Seite.
 2. Wähle Einzelbilder, ganze Ordner oder ZIP-Dateien.
-3. Optional: einen Bezug (Termin, Abgabe, Zyklus) und Tags. Mit einem Bezug landen die Fotos
-   automatisch im passenden Album.
-4. Starte den Upload. Die Übertragung zeigt einen Fortschritt in MB; danach werden die
-   Fotos im Hintergrund geprüft und eingeordnet. Du kannst die Seite in dieser Zeit verlassen.
+3. Starte den Upload. Mit **Zuordnen** (Album, Zyklus, Abgabe-Element oder Termin) und **Tags**
+   im [Upload-Verlauf](upload-verlauf.md) ordnest du danach alle Fotos des Uploads auf einmal ein;
+   fehlende Zyklus- oder Abgabe-Alben legt hocX dabei an.
+
+**Im Hintergrund weiter:** Die Übertragung läuft weiter, wenn du den Dialog mit **Im
+Hintergrund weiter** schliesst oder in hocX die Seite wechselst. Unten rechts (Smartphone: über
+der Tableiste) zeigt eine kleine Anzeige «12 von 80 übertragen»; ein Klick darauf öffnet den
+Dialog wieder. Danach werden die Fotos geprüft und eingeordnet, die Zusammenfassung erscheint
+auf der Seite, auf der du gerade bist. Nur den Browser-Tab nicht schliessen oder neu laden –
+der Browser fragt in diesem Fall nach. Beim Abmelden während der Übertragung fragt hocX nach und
+bricht den Upload sauber ab.
+
+**Abbrechen und fortsetzen:** **Abbrechen** oder ✕ während der Übertragung fragt, ob du den
+Upload abbrechen oder im Hintergrund weiterlaufen lassen willst. Bereits übertragene Pakete
+bleiben erhalten; die Meldung nennt, wie viele Dateien es waren. Zum Fortsetzen wählst du
+dieselben Dateien erneut – bereits vorhandene Bilder überspringt hocX.
 
 **Grenzen:** Einzelbilder bis 100 MB, ZIP-Dateien bis 10 GB mit höchstens 10 000 Einträgen und
 20 GB entpackt. Grosse Auswahlen teilt hocX automatisch in mehrere Aufträge.
@@ -83,7 +95,7 @@ der [Virenprüfung](#virenpruefung) gesperrt ist, zählt nicht als vorhanden –
 einfach erneut hochladen.
 
 **Nach dem Upload:** Jeder Upload erscheint im [Upload-Verlauf](upload-verlauf.md). Über
-**Bearbeiten** in der Zusammenfassung oder **Uploads** im Seitenkopf bearbeitest du alle Fotos eines
+**Im Upload-Verlauf zuordnen/taggen** in der Zusammenfassung oder **Uploads** im Seitenkopf bearbeitest du alle Fotos eines
 Uploads auf einmal (Tags, Album, Termin, Aufnahmedatum) und verschiebst die Zeit einer falsch
 gestellten Kamera – mit Vorschau und Rückgängig.
 

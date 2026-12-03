@@ -5,7 +5,7 @@ import type { EventSummary, ParticipantSummary } from "@/types/api";
 
 const apiFetch = vi.fn();
 const showToast = vi.fn();
-vi.mock("@/lib/api/client", () => ({ browserApiFetch: (...args: unknown[]) => apiFetch(...args) }));
+vi.mock("@/lib/api/client", () => ({ browserApiBaseUrl: "", browserApiFetch: (...args: unknown[]) => apiFetch(...args) }));
 vi.mock("@/contexts/toast-context", () => ({ useToast: () => showToast }));
 // Rich-Text-Editor (TipTap) als einfaches Textfeld: hier zählt nur der Wert.
 vi.mock("@/components/ui/rich-text-editor-lazy", () => ({
@@ -17,6 +17,7 @@ vi.mock("@/components/ui/rich-text-editor-lazy", () => ({
 import { blankEvent, clampParticipantCount, createEventBody, EVENT_PARTICIPANT_COUNT_MAX, EventDialog } from "./event-dialog";
 import { EVENT_TEXT_SAVE_DELAY_MS } from "./use-event-autosave";
 import { DEFAULT_EVENT_FIELD_CONFIG, publishEventFieldConfig } from "@/lib/hooks/use-event-field-config";
+import { ConfirmProvider } from "@/contexts/confirm-context";
 
 const participants = [
   { id: "p-1", display_name: "Anna Muster" },
@@ -184,13 +185,13 @@ describe("EventDialog – Zusatzfelder (event_field_config)", () => {
       spezial2_ids: { label: "", hidden: true },
       spezial1_ids: { label: "Fahrer", hidden: false },
     });
-    renderDialog({ event: makeEvent(), onUpdate: vi.fn(), fieldSettingsHref: "/tenant-settings" });
+    renderDialog({ event: makeEvent(), onUpdate: vi.fn(), fieldSettingsHref: "/tenant-settings/events" });
 
     fireEvent.click(screen.getByRole("tab", { name: /Weitere Felder/ }));
     expect(screen.getByText("Material")).toBeInTheDocument();
     expect(screen.getByText("Treffpunkt-Zeit")).toBeInTheDocument();
     expect(screen.queryByText("Spezial Text 2")).toBeNull();
-    expect(screen.getByRole("link", { name: "Zu den Einstellungen" })).toHaveAttribute("href", "/tenant-settings#event-fields");
+    expect(screen.getByRole("link", { name: "Zu den Einstellungen" })).toHaveAttribute("href", "/tenant-settings/events#event-fields");
 
     fireEvent.click(screen.getByRole("tab", { name: /Teilnehmer & Status/ }));
     expect(screen.getByText("Fahrer")).toBeInTheDocument();
@@ -215,6 +216,38 @@ describe("Hilfsfunktionen", () => {
   });
 });
 
+describe("EventDialog – Anlass aus hitobito", () => {
+  const hitobito = {
+    provider: "hitobito", managed: true, link_state: "linked" as const, remote_state: "active" as const, connection_name: "Jungwacht", source_name: "jubla.db",
+    locked_fields: ["title", "event_date", "location", "spezial_count1", "leadership_ids"], counts: { spezial_count1: 10 }, unlinked_people: 4,
+  };
+
+  it("sperrt übernommene Felder und bietet «Verknüpfung aufheben» an", async () => {
+    const onUpdate = vi.fn(() => true);
+    apiFetch.mockImplementation(async () => ({ state: "unlinked" }));
+    render(
+      <ConfirmProvider>
+        <EventDialog open onClose={vi.fn()} event={makeEvent({ title: "Sommerlager", spezial_count1: 10, integration_source: hitobito })}
+          availableParticipants={participants} knownEventTags={[]} cycleConfigs={[]} onUpdate={onUpdate} />
+      </ConfirmProvider>
+    );
+    expect(screen.getByLabelText("Titel")).toHaveAttribute("readonly");
+    expect(screen.getByText(/Verwaltet über jubla.db \(Jungwacht\)/)).toBeInTheDocument();
+    expect(screen.getByText(/4 Personen aus jubla.db sind nicht mit hocX verknüpft/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: /Weitere Felder/ }));
+    expect(screen.getByRole("spinbutton", { name: /Spezial Zahl 1/ })).toHaveAttribute("readonly");
+    expect(screen.getByRole("spinbutton", { name: /Spezial Zahl 2/ })).not.toHaveAttribute("readonly");
+    fireEvent.click(screen.getByRole("tab", { name: /Übersicht/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Verknüpfung aufheben" }));
+    await waitFor(() => expect(screen.getAllByRole("button", { name: "Verknüpfung aufheben" }).length).toBeGreaterThan(1));
+    fireEvent.click(screen.getAllByRole("button", { name: "Verknüpfung aufheben" }).at(-1)!);
+    await waitFor(() => expect(apiFetch).toHaveBeenCalledWith("/api/events/e-1/hitobito/unlink", expect.objectContaining({ method: "POST" })));
+    await waitFor(() => expect(onUpdate).toHaveBeenCalledWith({}));
+    expect(await screen.findByText(/Die Verknüpfung mit jubla.db \(Jungwacht\) ist aufgehoben/)).toBeInTheDocument();
+    expect(screen.getByLabelText("Titel")).not.toHaveAttribute("readonly");
+  });
+});
+
 describe("EventDialog – Herkunft OpenHolidays", () => {
   it("zeigt den Hinweis für nachgeführte und von Hand geänderte Termine", () => {
     const { unmount } = renderDialog({ event: makeEvent({ title: "Bundesfeiertag", event_category_id: 5, integration_source: { provider: "openholidays", managed: true } }) });
@@ -228,5 +261,55 @@ describe("EventDialog – Herkunft OpenHolidays", () => {
     renderDialog({ event: makeEvent({ integration_source: null }) });
     expect(screen.queryByText(/OpenHolidays/)).not.toBeInTheDocument();
     expect(screen.queryByText(/nicht mehr nachgeführt/)).not.toBeInTheDocument();
+  });
+});
+
+describe("EventDialog – Reiter «Aktivitäten» (Design 53288f050355)", () => {
+  const marker = (id: string, start: string, end: string, extra: Record<string, unknown> = {}) => ({
+    id, origin: "external", kind: "activity", title: `Aktivität ${id}`, description: null, location: "Lagerplatz", url: null,
+    starts_at: start, ends_at: end, all_day: false, tz: "Europe/Zurich", source_id: "s", source_title: "eCamp", provider: "ecamp3",
+    photo_count: 0, metadata: {}, editable: false, preview_thumbnail_urls: [], ...extra,
+  });
+
+  it("zeigt Aktivitäten im Zeitraum nach Tagen, mit Fotozahl und Link zur Verwaltung", async () => {
+    apiFetch.mockImplementation(async (path: string) => {
+      if (path.startsWith("/api/time-markers?")) {
+        return {
+          total: 4,
+          items: [
+            marker("lager", "2026-07-11T00:00", "2026-07-19T00:00", { kind: "period" }),
+            marker("b", "2026-07-12T14:00", "2026-07-12T17:30", { photo_count: 51, preview_thumbnail_urls: ["/api/stored-files/x/thumbnail"] }),
+            marker("a", "2026-07-11T09:00", "2026-07-11T11:30"),
+            marker("c", "2026-07-12T20:00", "2026-07-12T21:00"),
+          ],
+        };
+      }
+      return path === "/api/cycle-configs" ? [] : null;
+    });
+    renderDialog({ event: makeEvent({ event_date: "2026-07-11", event_end_date: "2026-07-18" }), canSeeActivities: true, canManageActivities: true });
+    const tab = await screen.findByRole("tab", { name: /Aktivitäten/ });
+    expect(tab).toHaveTextContent("3");
+    const query = String(apiFetch.mock.calls.find(([path]) => String(path).startsWith("/api/time-markers"))?.[0]);
+    expect(query).toContain("date_from=2026-07-11");
+    expect(query).toContain("date_to=2026-07-18");
+    expect(query).toContain("previews=2");
+    fireEvent.click(tab);
+    expect(screen.getByText("aus eCamp · 3 Aktivitäten")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Aktivitäten verwalten" })).toHaveAttribute("href", "/events/activities");
+    expect(screen.getByRole("link", { name: "51 Fotos von «Aktivität b» ansehen" })).toHaveAttribute("href", "/photos/activities/b");
+    expect(screen.getByText("2 Tage · 3 Aktivitäten")).toBeInTheDocument();
+    expect(screen.getByText("51 Fotos im Termin")).toBeInTheDocument();
+    expect(screen.getByLabelText("Aktivitäten nach Tagen")).toHaveAttribute("tabindex", "0");
+    expect(screen.queryByText("Aktivität lager")).not.toBeInTheDocument();
+  });
+
+  it("ohne Aktivitäten oder ohne Recht gibt es den Reiter nicht", async () => {
+    apiFetch.mockImplementation(async (path: string) => (path.startsWith("/api/time-markers?") ? { total: 0, items: [] } : path === "/api/cycle-configs" ? [] : null));
+    renderDialog({ event: makeEvent(), canSeeActivities: true });
+    await waitFor(() => expect(apiFetch).toHaveBeenCalledWith(expect.stringContaining("/api/time-markers?")));
+    expect(screen.queryByRole("tab", { name: /Aktivitäten/ })).not.toBeInTheDocument();
+    apiFetch.mockClear();
+    renderDialog({ event: makeEvent() });
+    expect(apiFetch).not.toHaveBeenCalledWith(expect.stringContaining("/api/time-markers"));
   });
 });

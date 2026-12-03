@@ -151,6 +151,9 @@
     "sessions": "Events",
     "sessionsWithParticipants": "With participants",
     "signature": "Signature",
+    "spezialCount1": "Special number 1",
+    "spezialCount2": "Special number 2",
+    "spezialCount3": "Special number 3",
     "status": "Status",
     "tags": "Tags",
     "task": "Task",
@@ -278,7 +281,7 @@
       "claude_connections": "Claude connections",
       "dpa_acceptances": "Data processing agreement",
       "events": "Events",
-      "external_links": "External sources (hitobito)",
+      "external_links": "External sources (MiData, jubla.db, cevi.db)",
       "files": "Uploaded files",
       "fines": "Fines",
       "import_items": "File imports",
@@ -556,6 +559,18 @@
     "footer": "This message comes from {tenant} via hocX.",
     "greeting": "Hello {name}",
     "greetingNeutral": "Hello",
+    "incidentClosed": {
+      "action": "Open incident",
+      "by": "by {actor}",
+      "hint": "Status and notes can be changed without confirming the passkey again. Were you not informed, or does this look odd? Check the incident and the audit log and reopen it if needed.",
+      "intro": "{actor} set incident {incident} to «{status}» on {at}.",
+      "mandatory": "Security notices to platform owners cannot be turned off.",
+      "status": {
+        "false_positive": "False alarm",
+        "resolved": "Resolved"
+      },
+      "subject": "{incident}: «{status}» set by {actor}"
+    },
     "incidentNotice": {
       "accountsOne": "{count} affected account",
       "accountsOther": "{count} affected accounts",
@@ -703,6 +718,7 @@
       "label": {
         "emailChangeRequested": "New login email requested, valid only after confirmation",
         "emailChangeRequestedByAdmin": "New login email requested by the administrators of your organisation, valid only after confirmation",
+        "emailChangeRequestedHitobito": "Your login email is being changed: a new email was entered in {source}. It only applies once confirmed via the link sent to the new address. If this was not you, inform the administrators of your organisation immediately. You can cancel it in hocX under “My account”.",
         "emailChanged": "Login email changed",
         "emailChangedByAdmin": "Login email changed by your organization's administration",
         "mfaAdded": "Second factor added",
@@ -717,6 +733,7 @@
       "mfaRemovedByAdmin": "Second factor removed by your organization's administration ({at})",
       "passwordChanged": "Password changed ({at})",
       "passwordChangedByAdmin": "Password reset by your organization's administration ({at})",
+      "sourceFallback": "your member database",
       "subject": "{tenant}: Security notice for your account"
     },
     "settingsHint": "Choose which emails you receive in your notification settings: {url}",
@@ -756,6 +773,7 @@
       "emailChanged": "Your login email was changed",
       "exportFailed": "Export failed",
       "exportReady": "Your export is ready",
+      "incidentClosed": "Security incident closed",
       "incidentNotice": "Suspicious sign-in attempts at {tenant}",
       "integrationPaused": "Connection paused",
       "invite": "Welcome to hocX",
@@ -861,6 +879,9 @@
     "spezial1_ids": "Special 1",
     "spezial2_ids": "Special 2",
     "spezial3_ids": "Special 3",
+    "spezial_count1": "Special number 1",
+    "spezial_count2": "Special number 2",
+    "spezial_count3": "Special number 3",
     "spezial_text1": "Special text 1",
     "spezial_text2": "Special text 2",
     "spezial_text3": "Special text 3",

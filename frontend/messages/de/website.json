@@ -15,6 +15,7 @@
     "login": "Anmelden",
     "tryFree": "{days} Tage testen",
     "language": "Sprache",
+    "languageCurrent": "Sprache: {language}",
     "features": "Funktionen"
   },
   "hero": {

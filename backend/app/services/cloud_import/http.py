@@ -55,6 +55,17 @@ GOOGLE_RATE_LIMIT_REASONS = frozenset({"userRateLimitExceeded", "rateLimitExceed
 
 # --- Fehler (kuratierte Codes, ohne URL/Token im Text) ---------------------------------------
 
+# HTTP-Status an den Browser, wenn ein externer Anbieter versagt (nicht erreichbar, Fehler,
+# unerwartete Antwort). Nie 502/504: Traefik (infra/traefik/dynamic/maintenance.yml,
+# maintenance-errors-api) ersetzt diese Antworten des Backends durch die Wartungs-JSON - der
+# kuratierte Fehlercode käme nie im Dialog an («Das hat nicht geklappt», hitobito-Fund 1.12.0).
+UPSTREAM_FAILED_STATUS = 424
+
+
+def is_upstream_failure(status: int) -> bool:
+    """Ausfall des Anbieters bzw. Serverfehler: mit Ursache ins Fehlerprotokoll (``from exc``)."""
+    return status >= 500 or status == UPSTREAM_FAILED_STATUS
+
 
 class ProviderError(Exception):
     """Fehler beim Anbieter. ``code`` ist kuratiert und wird übersetzt bzw. im Bericht gezeigt."""

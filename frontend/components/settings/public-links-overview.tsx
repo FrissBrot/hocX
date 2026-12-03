@@ -140,7 +140,7 @@ export function PublicLinksOverview({
 
   const partners = useMemo(() => {
     const names = new Set<string>();
-    for (const entry of history) names.add(entry.partner);
+    for (const entry of history) if (entry.partner) names.add(entry.partner);
     for (const link of links) {
       const name = partnerOf(link);
       if (name) names.add(name);
@@ -182,6 +182,10 @@ export function PublicLinksOverview({
   function reason(link: PublicLinkItem) {
     if (!t.has(`reason.${link.kind}`)) return t("reason.unknown");
     const params = link.kind === "claude_connection" ? claudeConnectionParams(link.params, tClaude) : link.params;
+    // Partner ohne Trust: das Backend liefert keinen Namen (erst nach angenommener Freigabe)
+    if (linkGroup(link.kind) === "partners" && !partnerOf(link) && t.has(`reason.${link.kind}_unknown`)) {
+      return t(`reason.${link.kind}_unknown`, params);
+    }
     return t(`reason.${link.kind}`, params);
   }
 
@@ -323,7 +327,7 @@ export function PublicLinksOverview({
   }
 
   function historyWhat(entry: PartnerHistoryEntry) {
-    if (entry.event === "invited") return t("history.event.invited", { partner: entry.partner });
+    if (entry.event === "invited") return entry.partner ? t("history.event.invited", { partner: entry.partner }) : t("history.event.invitedUnknown");
     if (entry.event === "accepted") return t("history.event.accepted");
     if (entry.event === "declined") return t("history.event.declined");
     return entry.expires_at
@@ -332,7 +336,7 @@ export function PublicLinksOverview({
   }
 
   function historyActor(entry: PartnerHistoryEntry) {
-    if (entry.actor === "partner") return entry.partner;
+    if (entry.actor === "partner") return entry.partner ?? t("history.unknownPartner");
     return entry.person ? t("history.ownPerson", { name: entry.person }) : t("history.ownOrganisation");
   }
 

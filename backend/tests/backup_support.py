@@ -50,6 +50,17 @@ def local_config(tmp_path: Path, **overrides) -> BackupConfig:
     return replace(config, **overrides)
 
 
+def _sshd_supports(config: Path, option: str) -> bool:
+    """Prüft mit ``sshd -t``, ob die Konfiguration samt ``option`` gültig ist."""
+    sshd = shutil.which("sshd") or "/usr/sbin/sshd"
+    probe = config.with_name(config.name + ".probe")
+    probe.write_text(config.read_text() + option + "\n")
+    try:
+        return subprocess.run([sshd, "-t", "-f", str(probe)], capture_output=True, check=False, timeout=30).returncode == 0
+    finally:
+        probe.unlink(missing_ok=True)
+
+
 def _free_port() -> int:
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
@@ -90,6 +101,14 @@ class SshBorgServer:
             # parallelen Testläufen auf einem ausgelasteten Runner.
             "MaxStartups 100\nLoginGraceTime 60\n"
         )
+        # OpenSSH ab 9.8 bestraft Quelladressen, deren Verbindungen ohne Anmeldung enden
+        # (PerSourcePenalties, u. a. «noauth»): Tests mit absichtlich falschem Host-Key brechen
+        # genau so ab, danach verwirft sshd weitere Verbindungen von 127.0.0.1 schon vor dem
+        # Schlüsseltausch - borg meldet dann connection_lost bzw. repository_unreachable statt
+        # host_key_mismatch (zeitweise rot, je nach Reihenfolge und Anzahl vorheriger Versuche).
+        # Für den Test-sshd abschalten; ältere sshd kennen die Option nicht.
+        if _sshd_supports(config, "PerSourcePenalties no"):
+            config.write_text(config.read_text() + "PerSourcePenalties no\n")
         Path("/run/sshd").mkdir(exist_ok=True)
         self._sshd_config = config
         self.start()

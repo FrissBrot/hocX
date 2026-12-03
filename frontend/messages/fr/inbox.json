@@ -8,6 +8,7 @@
   "readAll": "Tout marquer lu",
   "readAllLong": "Tout marquer comme lu",
   "settings": "Paramètres",
+  "settingsLabel": "Paramètres des notifications",
   "showAll": "Toutes les notifications",
   "loading": "Chargement …",
   "loadFailed": "Impossible de charger les notifications.",
@@ -67,7 +68,8 @@
     "dpa": "Voir",
     "charge": "Facture",
     "storage": "Voir le stockage",
-    "notice": "Lire"
+    "notice": "Lire",
+    "hitobito_events": "Voir les événements"
   },
   "detail": {
     "reference": "Référence : {reference}"
@@ -211,6 +213,10 @@
     },
     "setup_reminder": {
       "title": "Configuration pas encore terminée"
+    },
+    "hitobito_events_new": {
+      "title": "{new, plural, one {Nouvel événement de {source}} other {# nouveaux événements de {source}}}",
+      "sub": "{title} : décider s'il faut créer, relier ou ignorer."
     }
   }
 }

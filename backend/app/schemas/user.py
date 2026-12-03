@@ -44,17 +44,13 @@ class TenantRead(BaseModel):
     finance_currency: str = "CHF"
     # Nach Downgrade nur noch lesend gebuchte Features (permissions/features.json)
     read_only_features: list[str] = []
-    # Nur in der Antwort auf eine Änderung: die Namensänderung hat die Bestätigung der
-    # Organisation durch hocX aufgehoben (Hinweis im UI).
-    identity_verification_revoked: bool = False
     # MFA-Pflicht für alle Logins der Organisation (tenant.require_mfa, Migration 0188)
     require_mfa: bool = False
-    # Organisation ist durch hocX bestätigt - die Stammdaten fragen vor einer Namensänderung
-    # nach, weil sie die Bestätigung aufhebt (Audit 08, 2026-11).
+    # Organisation ist durch hocX bestätigt: der Name ist dann gesperrt und nur über den Support
+    # änderbar (1.12, identity_verification_service.rename_by_tenant -> 409 tenant_name_verified).
     identity_verified: bool = False
-    # Vereinssprache (NULL = Standard) und Kanton (ISO 3166-2), Einrichtung 1.11
+    # Sprache der Organisation (NULL = Standard), Einrichtung 1.11
     default_language: str | None = None
-    region_code: str | None = None
 
 
 class TenantLookupRead(BaseModel):
@@ -213,6 +209,18 @@ class UserRead(UserBase):
     # Neue Login-Adresse, die noch auf die Bestätigung per Link wartet (1.10); die bisherige gilt weiter
     pending_email: str | None = None
     pending_email_expires_at: datetime | None = None
+    # Datenhoheit hitobito (1.12): verknüpfte Person - diese Felder führt hitobito (nur lesend),
+    # Instanzschlüssel, Link zur Person in hitobito, offene Login-Adresse stammt aus hitobito
+    external_source: str | None = None
+    # Anzeigename der Datenbank (MiData, jubla.db, cevi.db bzw. Name der Verbindung), für Texte statt «hitobito»
+    external_source_name: str | None = None
+    external_managed_fields: list[str] = Field(default_factory=list)
+    external_url: str | None = None
+    external_pending_email: bool = False
+    # Vorschlag aus hitobito für die Login-Adresse (1.12, nie automatisch übernommen)
+    external_email_suggestion: str | None = None
+    # «Ignorieren»: Hinweis ausgeblendet, Adresse bleibt über eine dezente Aktion übernehmbar
+    external_email_suggestion_hidden: bool = False
     created_at: datetime
     updated_at: datetime
 
@@ -281,9 +289,9 @@ class BridgeRedeemRequest(BaseModel):
 class TenantUpdate(BaseModel):
     name: str | None = None
     # Einrichtung 1.11: nur gesetzt, wenn mitgeschickt (model_fields_set); "" = zurücksetzen.
-    # Geprüft in services/tenant_locale.py (Locale-Konfiguration bzw. OpenHolidays-Regionen).
+    # Geprüft in services/tenant_locale.py (Locale-Konfiguration). Der Kanton der Organisation ist
+    # seit 1.12 entfernt; ein mitgeschicktes region_code ignoriert das Modell (extra = ignore).
     default_language: str | None = Field(default=None, max_length=10)
-    region_code: str | None = Field(default=None, max_length=20)
 
 
 class TenantDomainCreate(BaseModel):

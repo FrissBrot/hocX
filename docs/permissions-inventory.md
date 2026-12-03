@@ -6,11 +6,11 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 883 (Plattform-Admin: 234)
-- Mandanten-Routen mit Rechteprüfung: 531
-- Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 118
+- Routen gesamt: 904 (Plattform-Admin: 234)
+- Mandanten-Routen mit Rechteprüfung: 547
+- Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 123
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 0
-- Routen, die Dateiinhalt ausliefern: 34
+- Routen, die Dateiinhalt ausliefern: 35
 
 ## Lücken (Routen ohne Prüfung und ohne Begründung)
 
@@ -56,6 +56,7 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `GET /api/public/share/{token}/files/{file_id}/view` | public_share.view_public_share_file | öffentliche Freigabelinks: Token + Rate-Limit (share_link_service) |
 | `POST /api/public/submission-access/download` | public_submission_access.download_submission_file | persönlicher Abgabe-Link: Token im Body + Rate-Limit (submission_access_service) |
 | `GET /api/stored-files/{stored_file_id}/content` | files.get_stored_file_content | meetings.read |
+| `GET /api/stored-files/{stored_file_id}/display` | files.get_stored_file_display | meetings.read |
 | `GET /api/stored-files/{stored_file_id}/download` | files.download_stored_file | meetings.read |
 | `GET /api/stored-files/{stored_file_id}/playback` | files.get_video_playback | meetings.read |
 | `GET /api/stored-files/{stored_file_id}/poster` | files.get_video_poster | meetings.read |
@@ -118,6 +119,7 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `GET /api/claude-access/me/connections/{connection_id}/status` | Zustand der eigenen Claude-Verbindung (Assistent wartet auf Claude); Rate-Limit |
 | `GET /api/cloud-import/oauth/{provider_key}/callback` | OAuth-Callback ohne Sitzung: einmaliger state (Person/Mandant), PKCE, Rate-Limit; Verbindung erst mit Sitzung über finish (files.import) |
 | `POST /api/cloud-import/oauth/{provider_key}/callback` | OAuth-Callback ohne Sitzung: einmaliger state (Person/Mandant), PKCE, Rate-Limit; Verbindung erst mit Sitzung über finish (files.import) |
+| `GET /api/dashboard` | eigene Übersicht: je Widget prüft dashboard_service dieselben Rechte wie der Fach-Endpunkt (ruft dessen Route auf); ohne Recht kein Widget |
 | `GET /api/fines` | eigene Bussen; alle nur mit reports.personal (im Rumpf) |
 | `GET /api/fines/open-summary` | Summe der eigenen Bussen; alle nur mit reports.personal (im Rumpf, wie list_fines) |
 | `GET /api/inbox` | eigene Benachrichtigungen in der App |
@@ -168,10 +170,14 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `POST /api/users` | UserService (access.manage) |
 | `GET /api/users/me` | eigenes Konto |
 | `PATCH /api/users/me` | eigenes Konto |
+| `GET /api/users/me/dashboard` | eigenes Layout der Übersicht (nur Widget-IDs, gefiltert nach eigenen Rechten) |
+| `PUT /api/users/me/dashboard` | eigenes Layout der Übersicht speichern (nur erlaubte Widgets/Schwerpunkte) |
 | `GET /api/users/me/devices` | eigene bekannte Geräte |
 | `DELETE /api/users/me/devices/{device_id}` | eigenes bekanntes Gerät vergessen, fremde ergeben 404 |
 | `DELETE /api/users/me/email-change` | eigene ausstehende Login-Adresse verwerfen |
 | `POST /api/users/me/email-change` | eigene Login-Adresse (Bestätigung per Link an die neue Adresse, Step-up) |
+| `POST /api/users/me/hitobito-email/accept` | eigene Login-Adresse aus hitobito übernehmen (Bestätigung per Link, Step-up) |
+| `POST /api/users/me/hitobito-email/ignore` | eigenen Login-Adress-Vorschlag aus hitobito verwerfen |
 | `GET /api/users/me/mfa` | eigene MFA |
 | `DELETE /api/users/me/mfa/factors/{factor_id}` | eigene MFA |
 | `POST /api/users/me/mfa/passkeys/complete` | eigene MFA |
@@ -318,6 +324,7 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `GET /api/cycle-configs/{cycle_config_id}/cycles` | meetings.read |
 | `GET /api/cycle-configs/{cycle_config_id}/delete-impact` | templates.manage |
 | `POST /api/cycle-configs/{cycle_config_id}/primary` | templates.manage |
+| `GET /api/dashboard` | eigene Übersicht: je Widget prüft dashboard_service dieselben Rechte wie der Fach-Endpunkt (ruft dessen Route auf); ohne Recht kein Widget |
 | `GET /api/document-assets` | meetings.read |
 | `POST /api/document-assets` | settings.manage |
 | `POST /api/document-assets/merge-duplicates` | settings.manage |
@@ -402,6 +409,8 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `DELETE /api/events/{event_id}` | meetings.edit |
 | `PATCH /api/events/{event_id}` | meetings.edit |
 | `GET /api/events/{event_id}/delete-impact` | meetings.edit |
+| `POST /api/events/{event_id}/hitobito/relink` | integrations.manage, participants.manage · je nach Fall: meetings.edit |
+| `POST /api/events/{event_id}/hitobito/unlink` | integrations.manage, participants.manage · je nach Fall: meetings.edit |
 | `GET /api/files` | files.read oder photos.read · je nach Fall: photos.read |
 | `GET /api/files/album-pending-releases` | photos.read |
 | `GET /api/files/album-share-requests` | photos.read |
@@ -419,6 +428,7 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `DELETE /api/files/albums/{album_id}/shares/{tenant_public_id}` | photos.manage |
 | `PATCH /api/files/albums/{album_id}/shares/{tenant_public_id}` | photos.manage · Feature photo_sharing |
 | `GET /api/files/analysis-progress` | photos.read |
+| `POST /api/files/bulk-assign-target` | photos.manage · je nach Fall: submissions.manage |
 | `POST /api/files/bulk-capture-date` | photos.manage |
 | `POST /api/files/bulk-capture-date/preview` | photos.manage |
 | `POST /api/files/bulk-delete` | photos.manage |
@@ -447,7 +457,7 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `GET /api/files/upload-target-shared-albums` | photos.manage · je nach Fall: submissions.manage |
 | `PATCH /api/files/{file_id}/best` | photos.manage |
 | `GET /api/finance-settings` | meetings.read |
-| `PATCH /api/finance-settings` | settings.manage |
+| `PATCH /api/finance-settings` | settings.manage · Feature finance |
 | `GET /api/finance/accounts` | finances.read |
 | `POST /api/finance/accounts` | finances.manage |
 | `DELETE /api/finance/accounts/{account_id}` | finances.manage |
@@ -486,10 +496,20 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `PATCH /api/integrations/hitobito/connections/{connection_id}` | integrations.manage, participants.manage |
 | `GET /api/integrations/hitobito/connections/{connection_id}/conflicts` | integrations.manage, participants.manage |
 | `POST /api/integrations/hitobito/connections/{connection_id}/conflicts/resolve` | integrations.manage, participants.manage · je nach Fall: access.manage |
+| `GET /api/integrations/hitobito/connections/{connection_id}/events` | integrations.manage, participants.manage · je nach Fall: meetings.edit |
+| `PUT /api/integrations/hitobito/connections/{connection_id}/events/settings` | integrations.manage, participants.manage · je nach Fall: meetings.edit |
+| `POST /api/integrations/hitobito/connections/{connection_id}/events/sync` | integrations.manage, participants.manage · je nach Fall: meetings.edit |
+| `GET /api/integrations/hitobito/connections/{connection_id}/events/{link_id}` | integrations.manage, participants.manage · je nach Fall: meetings.edit |
+| `POST /api/integrations/hitobito/connections/{connection_id}/events/{link_id}/decide` | integrations.manage, participants.manage · je nach Fall: meetings.edit |
+| `POST /api/integrations/hitobito/connections/{connection_id}/events/{link_id}/reopen` | integrations.manage, participants.manage · je nach Fall: meetings.edit |
 | `POST /api/integrations/hitobito/connections/{connection_id}/ignored/reset` | integrations.manage, participants.manage |
 | `GET /api/integrations/hitobito/connections/{connection_id}/options` | integrations.manage, participants.manage |
+| `GET /api/integrations/hitobito/connections/{connection_id}/people` | integrations.manage, participants.manage |
+| `POST /api/integrations/hitobito/connections/{connection_id}/people/{link_id}/relink` | integrations.manage, participants.manage · je nach Fall: access.manage |
+| `POST /api/integrations/hitobito/connections/{connection_id}/people/{link_id}/unlink` | integrations.manage, participants.manage |
 | `GET /api/integrations/hitobito/instances` | integrations.manage, participants.manage |
 | `POST /api/integrations/hitobito/options` | integrations.manage, participants.manage |
+| `POST /api/integrations/hitobito/people/{participant_id}/unlink` | integrations.manage, participants.manage |
 | `POST /api/integrations/hitobito/preview` | integrations.manage, participants.manage |
 | `POST /api/integrations/openholidays/connections` | integrations.manage |
 | `PATCH /api/integrations/openholidays/connections/{connection_id}` | integrations.manage |
@@ -528,6 +548,8 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `GET /api/participants/{participant_id}` | participants.read |
 | `PATCH /api/participants/{participant_id}` | participants.manage · je nach Fall: access.manage |
 | `DELETE /api/participants/{participant_id}/email-change` | access.manage, participants.manage |
+| `POST /api/participants/{participant_id}/hitobito-email/accept` | access.manage, participants.contacts, participants.manage |
+| `POST /api/participants/{participant_id}/hitobito-email/ignore` | access.manage, participants.contacts, participants.manage |
 | `DELETE /api/participants/{participant_id}/invite` | access.manage, participants.manage |
 | `POST /api/participants/{participant_id}/invite` | access.manage, participants.manage |
 | `POST /api/participants/{participant_id}/personal-data` | participants.export |
@@ -662,6 +684,7 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `PATCH /api/stored-files/{stored_file_id}/capture-correction` | photos.manage |
 | `PATCH /api/stored-files/{stored_file_id}/capture-date` | photos.manage |
 | `GET /api/stored-files/{stored_file_id}/content` | meetings.read |
+| `GET /api/stored-files/{stored_file_id}/display` | meetings.read |
 | `GET /api/stored-files/{stored_file_id}/download` | meetings.read |
 | `GET /api/stored-files/{stored_file_id}/keywords` | files.read oder photos.read · je nach Fall: files.read, photos.read |
 | `PATCH /api/stored-files/{stored_file_id}/keywords` | files.manage oder photos.manage · je nach Fall: files.manage, photos.manage |
@@ -811,10 +834,14 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `POST /api/users` | UserService (access.manage) |
 | `GET /api/users/me` | eigenes Konto |
 | `PATCH /api/users/me` | eigenes Konto |
+| `GET /api/users/me/dashboard` | eigenes Layout der Übersicht (nur Widget-IDs, gefiltert nach eigenen Rechten) |
+| `PUT /api/users/me/dashboard` | eigenes Layout der Übersicht speichern (nur erlaubte Widgets/Schwerpunkte) |
 | `GET /api/users/me/devices` | eigene bekannte Geräte |
 | `DELETE /api/users/me/devices/{device_id}` | eigenes bekanntes Gerät vergessen, fremde ergeben 404 |
 | `DELETE /api/users/me/email-change` | eigene ausstehende Login-Adresse verwerfen |
 | `POST /api/users/me/email-change` | eigene Login-Adresse (Bestätigung per Link an die neue Adresse, Step-up) |
+| `POST /api/users/me/hitobito-email/accept` | eigene Login-Adresse aus hitobito übernehmen (Bestätigung per Link, Step-up) |
+| `POST /api/users/me/hitobito-email/ignore` | eigenen Login-Adress-Vorschlag aus hitobito verwerfen |
 | `GET /api/users/me/mfa` | eigene MFA |
 | `DELETE /api/users/me/mfa/factors/{factor_id}` | eigene MFA |
 | `POST /api/users/me/mfa/passkeys/complete` | eigene MFA |

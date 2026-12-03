@@ -17,6 +17,7 @@ vi.mock("@/lib/claude-access/api", () => api);
 vi.mock("@/contexts/toast-context", () => ({ useToast: () => showToast }));
 
 import { ConnectionWizard } from "@/components/claude-access/connection-wizard";
+import { ApiError } from "@/lib/api/client";
 import { defaultProtocolFilter, defaultTodoFilter } from "@/lib/claude-access/config";
 import type { ClaudeAccessMe, ClaudeConnection } from "@/lib/claude-access/types";
 
@@ -299,6 +300,98 @@ describe("ConnectionWizard", () => {
       ),
     );
     expect(onClose).toHaveBeenCalled();
+  });
+
+  describe("Erweitern speichern (Bugfix 1.12: nie still)", () => {
+    // Verbindung von vor 1.10.2: kein exclude_cloud_imports gespeichert (Server: blockiert)
+    const legacy = () => saved({ status: "active", effective_status: "active", summary: { areas: ["photos"] },
+      config: { schema_version: 1, photos: { album_ids: [], file_ids: [], all_photos: true, sources: [], tags_any: [], date_from: null, date_to: null,
+        allow_originals: false } as never } });
+    const PHOTO_ME = { ...ME, areas_allowed: ["photos"] as ClaudeAccessMe["areas_allowed"] };
+    const stepUpError = () => new ApiError("Bitte bestätige zuerst deine Identität", "auth", 403, { code: "step_up_required", message: "x", max_age_minutes: 10 });
+
+    async function toCloudSwitch() {
+      next();
+      await screen.findByRole("heading", { name: "Was darf Claude lesen?" });
+      next();
+      return screen.findByRole("switch", { name: /Cloud-Importe/ });
+    }
+
+    async function releaseCloudAndSave() {
+      fireEvent.click(await toCloudSwitch());
+      next();
+      fireEvent.click(await screen.findByRole("checkbox", { name: /gebe diese Daten/ }));
+      next();
+    }
+
+    it("zeigt fehlende Cloud-Freigabe wie der Server als blockiert und sendet die Freigabe ausdrücklich", async () => {
+      api.updateClaudeConnection.mockResolvedValue(legacy());
+      render(<ConnectionWizard open me={PHOTO_ME} connection={legacy()} onClose={vi.fn()} onSaved={vi.fn()} />);
+      const cloud = await toCloudSwitch();
+      expect(cloud).not.toBeChecked();
+      expect(screen.getByText(/Cloud-Importe: blockiert/)).toBeInTheDocument();
+      fireEvent.click(cloud);
+      next();
+      fireEvent.click(await screen.findByRole("checkbox", { name: /gebe diese Daten/ }));
+      next();
+      await waitFor(() => expect(api.updateClaudeConnection).toHaveBeenCalled());
+      expect(api.updateClaudeConnection.mock.calls[0][1].config.photos.exclude_cloud_imports).toBe(false);
+    });
+
+    it("403 step_up_required ohne Bestätigung (kein Dialog/abgebrochen): bleibende Meldung, Editor bleibt offen, Erneut speichert", async () => {
+      const onClose = vi.fn();
+      const onSaved = vi.fn();
+      const server = { ...legacy(), config: { ...legacy().config, photos: { ...legacy().config.photos!, exclude_cloud_imports: false } } };
+      api.updateClaudeConnection.mockRejectedValueOnce(stepUpError()).mockResolvedValueOnce(server);
+      render(<ConnectionWizard open me={PHOTO_ME} connection={legacy()} onClose={onClose} onSaved={onSaved} />);
+      await releaseCloudAndSave();
+
+      const alert = await screen.findByRole("alert");
+      expect(alert).toHaveTextContent("Nicht gespeichert – bitte mit Passkey oder Code bestätigen.");
+      expect(onClose).not.toHaveBeenCalled();
+      expect(onSaved).not.toHaveBeenCalled();
+      expect(screen.getByRole("dialog", { name: "Verbindung ändern" })).toBeInTheDocument();
+      const retry = screen.getByRole("button", { name: "Bestätigen und speichern" });
+      await waitFor(() => expect(retry).toHaveFocus());
+      // bleibt stehen (kein flüchtiger Toast allein)
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      });
+      expect(screen.getByRole("alert")).toBeInTheDocument();
+
+      fireEvent.click(retry);
+      await waitFor(() => expect(onClose).toHaveBeenCalled());
+      expect(api.updateClaudeConnection).toHaveBeenCalledTimes(2);
+      // Liste übernimmt die Antwort des Servers, nicht den lokalen Stand
+      expect(onSaved).toHaveBeenCalledWith(server);
+    });
+
+    it("anderer Fehler: Meldung mit Grund bleibt im Editor, dazu Toast", async () => {
+      api.updateClaudeConnection.mockRejectedValueOnce(new ApiError("Verbindung beendet", "conflict", 409, { code: "claude_connection_ended", message: "Verbindung beendet" }));
+      render(<ConnectionWizard open me={PHOTO_ME} connection={legacy()} onClose={vi.fn()} onSaved={vi.fn()} />);
+      await releaseCloudAndSave();
+      expect(await screen.findByRole("alert")).toHaveTextContent(/^Nicht gespeichert: /);
+      expect(screen.getByRole("button", { name: "Erneut speichern" })).toBeInTheDocument();
+      expect(showToast).toHaveBeenCalledWith(expect.any(String), "error");
+      // Hinweis wieder abgewählt: Meldung weg, ohne Bestätigung wird nicht gespeichert
+      fireEvent.click(screen.getByRole("checkbox", { name: /gebe diese Daten/ }));
+      expect(screen.queryByRole("button", { name: "Erneut speichern" })).not.toBeInTheDocument();
+      next();
+      expect(screen.getByRole("status")).toHaveTextContent("Bestätige zuerst den Hinweis.");
+      expect(api.updateClaudeConnection).toHaveBeenCalledTimes(1);
+    });
+
+    it("Erfolg: schliesst und meldet die Antwort des Servers", async () => {
+      const onClose = vi.fn();
+      const onSaved = vi.fn();
+      const server = legacy();
+      api.updateClaudeConnection.mockResolvedValueOnce(server);
+      render(<ConnectionWizard open me={PHOTO_ME} connection={legacy()} onClose={onClose} onSaved={onSaved} />);
+      await releaseCloudAndSave();
+      await waitFor(() => expect(onClose).toHaveBeenCalled());
+      expect(onSaved).toHaveBeenCalledWith(server);
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    });
   });
 
   it("closes with Escape like every dialog", () => {

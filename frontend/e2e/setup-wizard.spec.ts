@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { buildXlsx } from "./xlsx-fixture";
 
-// Einrichtungs-Assistent (hocX 1.11, app/setup): Organisation mit Sprache der Organisation und Kanton, AVV,
+// Einrichtungs-Assistent (hocX 1.11, app/setup): Organisation mit Sprache der Organisation (Kanton seit 1.12 entfernt), AVV,
 // Mitglieder aus einer zur Laufzeit erzeugten .xlsx mit Spaltenzuordnung, Überspringen, «Später
 // fortsetzen», Willkommen und Abschluss - per Tastatur. Mobil (390 px): «Link an meine E-Mail».
 //
@@ -33,11 +33,13 @@ for (const theme of THEMES) {
     const createdEventIds: string[] = [];
     const suffix = `${Date.now()}${theme}`;
     let notifyBefore: string | null = null;
+    let profilBefore: string | null = null;
+    let tenantRestore: { url: string; form: Record<string, string> } | null = null;
     try {
-      // ── Organisation: Sprache der Organisation und Kanton im Profilformular ──
+      // ── Organisation: Sprache der Organisation im Profilformular, kein Kanton mehr (1.12) ──
       await openStep(page, "profil", "Organisation");
       await expect(page.getByText("Sprache der Organisation", { exact: true }).first()).toBeVisible();
-      await expect(page.getByText("Kanton", { exact: true }).first()).toBeVisible();
+      await expect(page.getByText("Kanton", { exact: true })).toHaveCount(0);
       const rail = page.getByRole("navigation", { name: "Schritte der Einrichtung" });
       await expect(rail.getByRole("button", { name: /Organisation/ })).toHaveAttribute("aria-current", "step");
       await expect(page.getByRole("complementary", { name: "So sieht es aus" })).toContainText("Seitenleiste");
@@ -49,6 +51,33 @@ for (const theme of THEMES) {
       await expect(page.getByRole("heading", { level: 1, name: /Richten wir .* ein/ })).toBeVisible();
       await expect(page.getByRole("button", { name: "Los geht's" })).toBeVisible();
       await shot("welcome");
+
+      // ── Organisation: nur «Speichern und weiter» (kein eigener «Speichern»-Knopf), speichert die
+      //    Stammdaten und schliesst den Schritt ab (Design-Sichtprüfung 1.12). Sprache der
+      //    Organisation ändern, per Tastatur absenden, danach im finally zurücksetzen. ──
+      const setupBefore: { steps: { key: string; status: string }[] } = await (await page.request.get("/api/setup")).json();
+      profilBefore = setupBefore.steps.find((step) => step.key === "profil")?.status ?? null;
+      await openStep(page, "profil", "Organisation");
+      await expect(page.getByRole("button", { name: "Speichern", exact: true })).toHaveCount(0);
+      await expect(page.getByText("Alles lässt sich später ändern.")).toBeVisible();
+      const languageSelect = page.locator("label", { hasText: "Sprache der Organisation" }).locator("select");
+      const languageBefore = await languageSelect.inputValue();
+      const languageValues = await languageSelect.locator("option").evaluateAll((options) => options.map((option) => (option as HTMLOptionElement).value));
+      const languageNew = languageValues.find((value) => value !== languageBefore)!;
+      await languageSelect.selectOption(languageNew);
+      const patchResponse = page.waitForResponse((response) => /\/api\/tenants\/[^/]+$/.test(new URL(response.url()).pathname) && response.request().method() === "PATCH");
+      const stepResponse = page.waitForResponse((response) => response.url().endsWith("/api/setup/steps/profil") && response.request().method() === "PUT");
+      await page.getByRole("button", { name: /Speichern und weiter|Weiter/ }).focus();
+      await page.keyboard.press("Enter");
+      const patched = await patchResponse;
+      expect(patched.ok()).toBe(true);
+      const savedTenant: { name: string; default_language: string | null } = await patched.json();
+      tenantRestore = {
+        url: new URL(patched.url()).pathname,
+        form: { name: savedTenant.name, default_language: languageBefore },
+      };
+      expect(savedTenant.default_language ?? "").toBe(languageNew);
+      expect((await stepResponse).ok()).toBe(true);
 
       // ── Erscheinungsbild: Farbe per Tastatur, Vorschau Protokoll-PDF (nicht speichern: Demo-Brand
       //    bleibt für andere Specs unverändert) ──
@@ -68,6 +97,8 @@ for (const theme of THEMES) {
       // ── Termine: Import aus .xlsx im Assistenten (Termin danach wieder löschen) ──
       await openStep(page, "events", "Termine");
       await expect(page.getByRole("checkbox", { name: "Jahresprogramm aus Excel oder CSV" })).toBeChecked();
+      // Spezialfelder der Termine (1.12): Verweis auf Einstellungen › Termine
+      await expect(page.getByRole("link", { name: /Termine öffnen/ })).toHaveAttribute("href", "/tenant-settings/events");
       await shot("events");
       await page.getByRole("button", { name: "Datei wählen", exact: true }).focus();
       await page.keyboard.press("Enter");
@@ -150,6 +181,11 @@ for (const theme of THEMES) {
       for (const id of createdIds) await page.request.delete(`/api/participants/${id}`);
       for (const id of createdEventIds) await page.request.delete(`/api/events/${id}`);
       if (notifyBefore === "open") await page.request.put("/api/setup/steps/notify", { data: { status: "open" } });
+      if (tenantRestore) {
+        const restored = await page.request.patch(tenantRestore.url, { multipart: tenantRestore.form });
+        expect(restored.ok(), await restored.text()).toBe(true);
+      }
+      if (profilBefore && profilBefore !== "done") await page.request.put("/api/setup/steps/profil", { data: { status: profilBefore } });
       await context.close();
     }
   });

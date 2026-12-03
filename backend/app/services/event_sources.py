@@ -1,4 +1,5 @@
-"""Herkunft eines Termins aus einer externen Quelle (OpenHolidays, services/connections/holidays).
+"""Herkunft eines Termins aus einer externen Quelle (OpenHolidays, services/connections/holidays;
+Anlässe aus hitobito, services/connections/hitobito/events.py).
 
 Für ``EventRead.integration_source``: ``{"provider": "openholidays", "managed": bool}`` oder None.
 ``managed`` = der Abgleich führt den Termin noch nach; False, sobald er von Hand geändert wurde
@@ -40,6 +41,13 @@ def prime(db: Session, events: list) -> None:
             event = by_id.get(event_id)
             if event is not None:
                 setattr(event, ATTRIBUTE, _info(event, provider, content_hash, modified_at))
+        # Anlässe aus hitobito (1.12): verknüpft bzw. Verknüpfung aufgehoben, gesperrte Felder
+        from app.services.connections.hitobito import event_info as hitobito_event_info
+
+        for event_id, info in hitobito_event_info.source_info(db, tenant_id, list(by_id)).items():
+            event = by_id.get(event_id)
+            if event is not None:
+                setattr(event, ATTRIBUTE, info)
 
 
 def for_event(event) -> dict | None:

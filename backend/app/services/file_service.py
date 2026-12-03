@@ -57,11 +57,15 @@ from app.services import document_service, public_id_service
 from app.services.stored_file_location import abgabebox_stored_file_ids
 from app.services.apple_media import (
     convert_heic_to_jpeg,
+    image_content_identifier,
     is_heic,
+    is_live_clip_name,
     jpeg_filename,
+    live_pair_candidates,
     MAX_LIVE_CLIP_BYTES,
     pair_live_clips,
 )
+from app.services.video_container import clip_content_identifier
 from app.core.tenant_scope import bind_tenant_scope, tenant_scope_suspended
 from app.services import gps_strip, image_metadata_service, photo_event_link_service, upload_precheck_service
 from app.services.capture_date import effective_capture
@@ -1782,14 +1786,16 @@ class FileService:
         # CONC-008: vorher warteten alle anderen Uploads des Vereins inkl. Abgabebox so lange).
         # viewer (Auftraggeber des Galerie-Jobs): nur sichtbare Duplikate überspringen/ergänzen,
         # unsichtbare werden eigene Kopien (keine fremde ID, keine Metadaten - Security-Review V-2)
-        files, duplicate_errors = self._filter_exact_duplicates(db, tenant_id, files, duplicates, viewer=viewer)
         live_clips = live_clips or {}
+        # Auch Clips zu Bildern, die schon vorhanden sind: sie werden an das vorhandene Foto gehängt,
+        # wenn es noch keinen Clip hat (1.12, _attach_clips_to_duplicates) - also mitprüfen.
         clip_names = [filename for filename, _content in files if filename in live_clips]
+        files, duplicate_errors = self._filter_exact_duplicates(db, tenant_id, files, duplicates, viewer=viewer)
         scan_results = await scanner.scan_many(
             [content for _filename, content in files] + [live_clips[name] for name in clip_names],
             host=settings.clamav_host,
             port=settings.clamav_port,
-        ) if files else []
+        ) if files or clip_names else []
         scanned = list(zip(files, scan_results[: len(files)]))
         clip_scan_status = dict(zip(clip_names, scan_results[len(files) :]))
         # Ab hier bis zum Commit unter Lock: erneut auf Duplikate prüfen - ein paralleler Upload
@@ -1804,6 +1810,10 @@ class FileService:
         self._enrich_duplicates(
             db, tenant_id, duplicates, file_hints=file_hints, estimated_taken_on=estimated_taken_on, user_id=created_by, results=results,
             viewer=viewer,
+        )
+        duplicate_errors += await self._attach_clips_to_duplicates(
+            db, tenant_id, duplicates, live_clips, clip_scan_status, results=results, created_by=created_by,
+            include_gps=include_gps, viewer=viewer,
         )
         if not files:
             if before_commit:
@@ -2105,6 +2115,68 @@ class FileService:
             )
         db.flush()
 
+    async def _attach_clips_to_duplicates(  # loop-ok: nur im Worker-Thread (core/offload.run_coroutine_in_thread bzw. Galerie-Ingest)
+        self,
+        db: Session,
+        tenant_id: int,
+        duplicates: list[tuple[str, str]],
+        live_clips: dict[str, bytes],
+        clip_scan_status: dict[str, str],
+        *,
+        results: list[dict],
+        created_by: int | None,
+        include_gps: bool,
+        viewer=None,
+    ) -> list[str]:
+        """Live Photo erneut hochgeladen, das Bild ist schon da (1.12): der Clip kommt an das vorhandene
+        Foto, wenn es noch keinen hat - so lässt sich ein Foto, dessen falscher Clip entfernt wurde
+        (live_pair_check), durch erneutes Hochladen reparieren. Dass Bild und Clip zusammengehören,
+        hat die Paarung schon über die Apple-Kennung geprüft (das Bild ist bytegleich mit dem
+        vorhandenen). Hat das Foto schon einen Clip, bleibt alles, wie es ist («bereits vorhanden»).
+        Mit viewer nur Fotos, die die Person sieht und verwalten darf. Gibt Hinweise zurück."""
+        wanted = [(name, checksum) for name, checksum in duplicates if name in live_clips]
+        if not wanted:
+            return []
+        from app.services import live_clip_service
+        from app.services.file_trash_service import may_manage
+
+        existing = upload_precheck_service.find_existing(db, tenant_id, [checksum for _name, checksum in wanted], lock=True)
+        notes: list[str] = []
+        for name, checksum in wanted:
+            rows = existing.get(checksum, [])
+            if viewer is not None:
+                visible = self.visible_overview_items(db, viewer, [row.public_id for row in rows])
+                rows = [row for row in rows if row.public_id in visible and may_manage(viewer, row.mime_type)]
+            gallery = None
+            target = None
+            for row in rows:
+                gallery = db.execute(
+                    select(GalleryImage).where(GalleryImage.stored_file_id == row.id, GalleryImage.tenant_id == tenant_id).with_for_update()
+                ).scalar_one_or_none()
+                if gallery is not None:
+                    target = row
+                    break
+            if gallery is None or target is None or gallery.live_video_stored_file_id is not None:
+                continue
+            clip, note = await self._store_live_clip(
+                db, tenant_id=tenant_id, image_filename=target.original_name, clip=live_clips[name],
+                scan_status=clip_scan_status.get(name, "error"), created_by=created_by, include_gps=include_gps,
+            )
+            if clip is None:
+                notes.append(f"{name}: {note}")
+                continue
+            gallery.live_video_stored_file_id = clip.id
+            db.flush()
+            live_clip_service.enqueue(db, tenant_id=tenant_id, gallery_image_id=gallery.id, clip_id=clip.id, mode="transcode")
+            db.flush()
+            for result in reversed(results):
+                if result.get("name") == name and result.get("status") in ("skipped", "metadata_updated"):
+                    result["status"] = "metadata_updated"
+                    result["applied"] = [*(result.get("applied") or []), "live_video"]
+                    result["file_id"] = str(target.public_id)
+                    break
+        return notes
+
     async def _store_live_clip(  # loop-ok: nur im Worker-Thread (core/offload.run_coroutine_in_thread bzw. Galerie-Ingest)
         self,
         db: Session,
@@ -2183,6 +2255,7 @@ class FileService:
         viewer=None,
         include_gps: bool = True,
         before_commit: Callable[[], None] | None = None,
+        locked_filter: Callable[[list[tuple[str, bytes]]], list[tuple[str, bytes]]] | None = None,
     ) -> tuple[list[FileOverviewItem], list[str]]:
         """"Dateien"-page counterpart of save_gallery_uploads for non-image documents (PDF,
         Office/OpenDocument, RTF, plain text, ZIP - see _sniff_document_mime). Same shared
@@ -2203,7 +2276,12 @@ class FileService:
         before_commit (Datei-Import, services/cloud_import/worker.py): wird aufgerufen, wenn
         file_results vollständig ist, noch in derselben Transaktion wie die neuen Dateien - so
         halten Import-Einträge und gespeicherte Dateien immer denselben Stand. Ohne neue Dateien
-        (nur Duplikate) committet diese Methode nicht; der Aufrufer committet dann selbst."""
+        (nur Duplikate) committet diese Methode nicht; der Aufrufer committet dann selbst.
+
+        locked_filter (persönlicher Abgabe-Link): wird unter dem Upload-Lock des Mandanten mit den
+        noch zu speichernden Dateien aufgerufen und gibt die zurück, die bleiben (dieselben
+        Tupel). Der Aufrufer prüft damit seine eigene Duplikatregel erneut, nachdem eine
+        gleichzeitige Anfrage committet hat; verworfene Dateien erscheinen nicht in file_results."""
         self.ensure_storage()
         normalized_tags = _normalize_tags(tags)
         results: list[dict] = file_results if file_results is not None else []
@@ -2230,6 +2308,8 @@ class FileService:
         if not allow_duplicates:
             still_new, late_duplicate_errors = self._filter_exact_duplicates(db, tenant_id, files, duplicates, viewer=viewer)
             duplicate_errors += late_duplicate_errors
+        if locked_filter is not None:
+            still_new = locked_filter(still_new)
         keep = {id(file) for file in still_new}
         scanned = [(file, status) for file, status in scanned if id(file) in keep]
         files = [file for file, _status in scanned]
@@ -2508,9 +2588,27 @@ class FileService:
         # together with its image below and skipped as a file of its own. A ZIP is never
         # paired with a clip - only its own entries are (see iter_gallery_zip_entries).
         plain_indexes = [i for i, path in enumerate(job.staged_paths) if not path.lower().endswith(".zip")]
-        pairs_by_plain_position = pair_live_clips([job.original_filenames[i] for i in plain_indexes])
+        plain_names = [job.original_filenames[i] for i in plain_indexes]
+        # Seit 1.12 entscheidet die Apple-Kennung mit (apple_media.pair_live_clips): ein gleichnamiges
+        # normales Video oder der Clip eines anderen Fotos wird nicht mehr angehängt.
+        def read_identifiers() -> list[str | None]:
+            candidates = live_pair_candidates(plain_names)
+            return [
+                (clip_content_identifier if is_live_clip_name(name) else image_content_identifier)(
+                    Path(settings.storage_root) / job.staged_paths[plain_indexes[position]]
+                )
+                if position in candidates
+                else None
+                for position, name in enumerate(plain_names)
+            ]
+
+        pairs_by_plain_position = pair_live_clips(plain_names, await asyncio.to_thread(read_identifiers))
         clip_index_for_image = {plain_indexes[image]: plain_indexes[clip] for image, clip in pairs_by_plain_position.items()}
         paired_clip_indexes = set(clip_index_for_image.values())
+        if not counting_incrementally:
+            # Die Route zählt nur nach Namen; ein nicht gepaarter Clip ist eine eigene Datei
+            job.total_files = len(job.staged_paths) - len(paired_clip_indexes)
+            db.commit()
 
         for index, (relative_path, original_filename) in enumerate(zip(job.staged_paths, job.original_filenames)):
             if index in paired_clip_indexes:

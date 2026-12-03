@@ -111,6 +111,21 @@ def instance_key(host: str) -> str:
     return FIXED_INSTANCES[host][0] if host in FIXED_INSTANCES else "other"
 
 
+# Anzeigename je Instanz (Nutzer-Entscheid 03.12.2026): sichtbare Texte nennen die verbundene
+# Datenbank, nie «hitobito». Markennamen, in allen Sprachen gleich (Frontend:
+# common.hitobitoManaged.instances.<key>).
+INSTANCE_NAMES = {"midata": "MiData", "jubla": "jubla.db", "cevi": "cevi.db"}
+
+
+def display_name(host: str | None, fallback: str | None = None) -> str:
+    """Name der verbundenen Datenbank für Texte: MiData, jubla.db, cevi.db; sonst ``fallback``
+    (Name der Verbindung) bzw. der Host."""
+    key = instance_key(host or "")
+    if key in INSTANCE_NAMES:
+        return INSTANCE_NAMES[key]
+    return (fallback or "").strip() or (host or "").strip()
+
+
 def profile_for(host: str) -> Profile:
     return FIXED_INSTANCES[host][1] if host in FIXED_INSTANCES else GENERIC
 

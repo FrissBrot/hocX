@@ -23,7 +23,7 @@ export default async function TenantSecurityPage() {
     backendFetchWithSession<TenantSecurityActivity>("/api/auth-security/activity"),
   ]);
   const content = state ? (
-    <SecurityActivity initial={state} canRevoke={can(session, "access.manage")} />
+    <SecurityActivity initial={state} canRevoke={can(session, "access.manage")} ownUserId={session.user?.id} />
   ) : (
     <StatusBanner tone="error" message={t("loadFailed")} />
   );

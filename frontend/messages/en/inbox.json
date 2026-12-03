@@ -8,6 +8,7 @@
   "readAll": "Mark all read",
   "readAllLong": "Mark all as read",
   "settings": "Settings",
+  "settingsLabel": "Notification settings",
   "showAll": "All notifications",
   "loading": "Loading …",
   "loadFailed": "Notifications could not be loaded.",
@@ -67,7 +68,8 @@
     "dpa": "View",
     "charge": "Invoice",
     "storage": "View storage",
-    "notice": "Read"
+    "notice": "Read",
+    "hitobito_events": "View events"
   },
   "detail": {
     "reference": "Reference: {reference}"
@@ -211,6 +213,10 @@
     },
     "setup_reminder": {
       "title": "Setup not finished yet"
+    },
+    "hitobito_events_new": {
+      "title": "{new, plural, one {New event from {source}} other {# new events from {source}}}",
+      "sub": "{title}: decide whether to create, link or ignore."
     }
   }
 }

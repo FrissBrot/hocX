@@ -2,20 +2,28 @@
 
 import Link from "next/link";
 import type { Route } from "next";
-import { useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { Badge } from "@/components/ui/badge";
 import { DataTable } from "@/components/ui/data-table";
 import { Modal, ModalSaveForm } from "@/components/ui/modal";
-import { PillMenu } from "@/components/ui/pill-menu";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Select } from "@/components/ui/select";
 import { StatusBanner } from "@/components/ui/status-banner";
+import { Tabs } from "@/components/ui/tabs";
 import { DurationField } from "@/components/admin/security/security-blocks";
-import { IncidentActionsSection } from "@/components/admin/security/security-incident-actions";
+import {
+  IncidentActionsSection,
+  IncidentPaneHead,
+  NotifyTenantsPane,
+  RevokeDevicePane,
+  type IncidentPane,
+} from "@/components/admin/security/security-incident-actions";
 import { useAdminResource } from "@/components/admin/security/use-admin-resource";
 import { useToast } from "@/contexts/toast-context";
-import { stepUpFetch } from "@/lib/admin-step-up";
+import { stepUpFetch, type StepUpPurpose } from "@/lib/admin-step-up";
+import { browserApiFetch } from "@/lib/api/client";
 import { parseBlockMinutes } from "@/lib/admin/security-blocks";
 import {
   INCIDENT_STATUSES,
@@ -86,18 +94,26 @@ function eventsHref(detail: SecurityIncidentDetail): string {
 }
 
 /**
- * Vorfall im Detail (Drawer der Vorfall-Seite und Panel im Lagebild): Status, Zuständig, Fakten,
- * Zeitleiste, Beteiligte, Gründe, Abwehrstufe, Notizen und Netzsperre. Jede Änderung mit Passkey.
+ * Vorfall als Popup (1.12, Design «hocX Incident Popup»; Vorfälle-Seite und Lagebild): Kopf mit Nummer,
+ * Schwere, Status und Links; Steuerleiste mit Status und Zuständig; Reiter Überblick, Verlauf (mit
+ * Notizen) und Beteiligte; Seitenleiste mit Aktionen, Datenschutz und gebündelten Regeln; unten
+ * Fehlalarm/Abschliessen bzw. Wieder öffnen. Feste Höhe, nur Reiterinhalt und Seitenleiste scrollen.
+ *
+ * Status, Zuständig, Notizen und «Das war ich» speichern seit 1.12 ohne Passkey (Nutzer-Entscheid
+ * 2026-12-03, Audit-Log bleibt); Sperren, Widerrufen, Sessions beenden, Mandanten informieren und das
+ * Kennzeichen «Datenschutzverletzung» verlangen ihn weiter. Unteransichten (Abschliessen mit
+ * Begründung, Netz sperren, Mandanten informieren, Geräte) ersetzen den Inhalt statt eines zweiten Modals.
  */
-export function SecurityIncidentDetailView({
+export function SecurityIncidentPopup({
   incidentId,
-  variant,
+  from,
   onClose,
   onChanged,
 }: {
   incidentId: number;
-  variant: "drawer" | "panel";
-  onClose?: () => void;
+  /** Seite, aus der das Popup geöffnet wurde: bestimmt den Link «Im Lagebild öffnen»/«In Vorfällen öffnen» */
+  from: "list" | "situation";
+  onClose: () => void;
   onChanged?: () => void;
 }) {
   const t = useTranslations("adminSecurity.incidents");
@@ -107,21 +123,28 @@ export function SecurityIncidentDetailView({
   const headingId = useId();
   const ruleTitle = useRuleTitle();
   const affected = useAffectedLabel();
-  const durationText = useDurationText();
   const resource = useAdminResource<SecurityIncidentDetail>(`/api/admin/auth-security/incidents/${incidentId}`);
   const [busy, setBusy] = useState(false);
-  const [closing, setClosing] = useState<IncidentStatus | null>(null);
-  const [blockOpen, setBlockOpen] = useState(false);
-  const [note, setNote] = useState("");
+  const [pane, setPane] = useState<Pane | null>(null);
+  const [tab, setTab] = useState("overview");
+  const paneReturn = useRef<{ element: HTMLElement; key: string | null } | null>(null);
   const detail = resource.data;
 
-  async function mutate(path: string, body: unknown, success: string, purpose: "security-incident" | "security-block" = "security-incident") {
+  function reloadAll() {
+    resource.reload();
+    onChanged?.();
+  }
+
+  /** Vorfall-Bearbeitung ohne Passkey (1.12); `stepUp` nur für Aktionen mit Wirkung auf Zugänge/Aufbewahrung. */
+  async function mutate(path: string, body: unknown, success: string, stepUp?: StepUpPurpose) {
     setBusy(true);
     try {
-      await stepUpFetch(purpose, `/api/admin/auth-security/incidents/${incidentId}/${path}`, { method: "POST", body: JSON.stringify(body) });
+      const url = `/api/admin/auth-security/incidents/${incidentId}/${path}`;
+      const init = { method: "POST", body: JSON.stringify(body) };
+      if (stepUp) await stepUpFetch(stepUp, url, init);
+      else await browserApiFetch(url, init);
       showToast(success, "success");
-      resource.reload();
-      onChanged?.();
+      reloadAll();
       return true;
     } catch (error) {
       showToast(t("detail.failed", { message: errorMessage(error) }), "error");
@@ -131,80 +154,117 @@ export function SecurityIncidentDetailView({
     }
   }
 
+  function openPane(next: Pane) {
+    const active = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    // Knöpfe im Fuss verschwinden während der Unteransicht: über ihr data-pane-return wiederfinden
+    paneReturn.current = active ? { element: active, key: active.dataset.paneReturn ?? null } : null;
+    setPane(next);
+  }
+
+  function closePane() {
+    setPane(null);
+  }
+
+  // Unteransicht offen: Fokus auf ihre Überschrift; zurück: auf den auslösenden Knopf (bleibt gerendert, nur verborgen)
+  useEffect(() => {
+    if (pane) {
+      document.getElementById(`incident-${incidentId}-pane-${pane.kind}`)?.focus();
+    } else if (paneReturn.current) {
+      const { element, key } = paneReturn.current;
+      paneReturn.current = null;
+      const target = element.isConnected ? element : key ? document.querySelector<HTMLElement>(`[data-pane-return="${key}"]`) : null;
+      target?.focus();
+    }
+  }, [pane, incidentId]);
+
   function changeStatus(status: IncidentStatus) {
-    if (!detail || status === detail.status) return;
-    // Abschliessen mit optionaler Begründung (Design: «Begründung in den Notizen»)
+    if (!detail || busy || status === detail.status) return;
+    // Abschliessen mit optionaler Begründung (Unteransicht), Neu/In Bearbeitung sofort
     if (!isOpenStatus(status)) {
-      setClosing(status);
+      openPane({ kind: "close", status });
       return;
     }
     void mutate("status", { status }, t("detail.statusSaved", { status: tRoot(`statuses.${status}`) }));
   }
 
-  const heading = (
-    <div className="audit-detail-head admin-incident-head">
-      <span className="admin-incident-badges">
-        <code className="admin-incident-id">{incidentLabel(incidentId)}</code>
-        {detail ? <Badge variant={severityVariant(detail.severity)} dot>{tRoot(`severity.${detail.severity}`)}</Badge> : null}
-        {detail ? <Badge variant="neutral">{detail.active ? t("active") : t("cleared")}</Badge> : null}
-        {detail?.privacy_breach ? <Badge variant="warning">{t("detail.privacyBreachBadge")}</Badge> : null}
-      </span>
-      <span className="admin-incident-head-actions">
-        {variant === "drawer" ? (
-          <Link href={`/admin/security?incident=${incidentId}` as Route} className="admin-security-inline-link">{t("detail.openInSituation")}</Link>
-        ) : (
-          <Link href={`/admin/security/incidents?incident=${incidentId}` as Route} className="admin-security-inline-link">{t("detail.openInList")}</Link>
-        )}
-        {onClose ? (
-          <button type="button" className="button-icon" aria-label={t("detail.close")} title={t("detail.close")} onClick={onClose}>✕</button>
-        ) : null}
-      </span>
-    </div>
-  );
-
-  if (resource.failed || resource.forbidden) {
-    return (
-      <aside className="audit-detail card admin-security-drawer" aria-label={incidentLabel(incidentId)}>
-        {heading}
-        <StatusBanner tone={resource.forbidden ? "neutral" : "error"} message={resource.forbidden ? tRoot("ownerOnly") : tRoot("loadFailed")} />
-      </aside>
-    );
+  async function copyLink() {
+    try {
+      await navigator.clipboard.writeText(`${window.location.origin}/admin/security/incidents?incident=${incidentId}`);
+      showToast(t("detail.linkCopied", { label: incidentLabel(incidentId) }), "success");
+    } catch {
+      showToast(t("detail.copyFailed"), "error");
+    }
   }
 
   const open = detail ? isOpenStatus(detail.status) : false;
-  const takeOverPossible = detail ? open && detail.assignee?.id !== detail.me : false;
-  const acknowledged = detail?.acknowledged_at ? (new Date(detail.acknowledged_at).getTime() - new Date(detail.first_seen_at).getTime()) / 1000 : null;
-  const closedAfter = detail?.closed_at ? (new Date(detail.closed_at).getTime() - new Date(detail.first_seen_at).getTime()) / 1000 : null;
+  const otherPage = from === "list"
+    ? <Link href={`/admin/security?incident=${incidentId}` as Route} className="admin-security-inline-link">{t("detail.openInSituation")}</Link>
+    : <Link href={`/admin/security/incidents?incident=${incidentId}` as Route} className="admin-security-inline-link">{t("detail.openInList")}</Link>;
 
-  return (
-    <aside
-      className={`audit-detail card admin-security-drawer admin-incident-detail admin-incident-detail-${variant}`}
-      aria-labelledby={headingId}
-      onKeyDown={(keyEvent) => { if (keyEvent.key === "Escape" && onClose) onClose(); }}
-    >
-      {heading}
-      {!detail ? <p className="muted">{resource.loading ? t("detail.loading") : null}</p> : (
+  const header = (
+    <div className="admin-incident-popup-head">
+      <div className="admin-incident-badges">
+        <code className="admin-incident-id">{incidentLabel(incidentId)}</code>
+        {detail ? <Badge variant={severityVariant(detail.severity)} dot>{tRoot(`severity.${detail.severity}`)}</Badge> : null}
+        {detail ? <Badge variant={statusVariant(detail.status)}>{tRoot(`statuses.${detail.status}`)}</Badge> : null}
+        {detail ? <span className="muted">{detail.active ? t("active") : t("cleared")}</span> : null}
+        {detail?.privacy_breach ? <Badge variant="warning">{t("detail.privacyBreachBadge")}</Badge> : null}
+      </div>
+      <h2 id={headingId} className="admin-incident-popup-title">{detail ? ruleTitle(detail.rule) : incidentLabel(incidentId)}</h2>
+      {detail ? (
+        <p className="muted admin-incident-popup-sub">
+          {affected(detail)} · {t("detail.window", { start: formatDateTime(detail.window.start, locale), end: formatDateTime(detail.window.end, locale) })}
+        </p>
+      ) : null}
+    </div>
+  );
+  const headerActions = (
+    <span className="admin-incident-head-actions">
+      {otherPage}
+      <button type="button" className="button-secondary button-ghost admin-incident-copy" onClick={() => void copyLink()}>{t("detail.copyLink")}</button>
+    </span>
+  );
+
+  const footer = detail && !pane ? (
+    <div className="modal-footer-actions">
+      {open ? (
         <>
-          <h2 id={headingId} className="section-title">{ruleTitle(detail.rule)}</h2>
-          {(detail.rules ?? []).length > 1 ? (
-            <ul className="admin-incident-rules" aria-label={t("detail.rulesLabel")}>
-              {detail.rules.map((rule) => <li key={rule}><Badge variant="neutral">{ruleTitle(rule)}</Badge></li>)}
-            </ul>
-          ) : null}
-          <p className="muted">
-            {affected(detail)} · {t("detail.window", { start: formatDateTime(detail.window.start, locale), end: formatDateTime(detail.window.end, locale) })}
-          </p>
+          <button type="button" className="button-secondary" data-pane-return="false_positive" disabled={busy} onClick={() => openPane({ kind: "close", status: "false_positive" })}>
+            {t("detail.falseAlarm")}
+          </button>
+          <button type="button" className="button-primary" data-pane-return="resolved" disabled={busy} onClick={() => openPane({ kind: "close", status: "resolved" })}>
+            {t("detail.resolve")}
+          </button>
+        </>
+      ) : (
+        <button type="button" className="button-secondary" disabled={busy} onClick={() => changeStatus("in_progress")}>{t("detail.reopen")}</button>
+      )}
+    </div>
+  ) : undefined;
 
-          <div className="admin-incident-controls">
-            <div className="field-stack" role="group" aria-label={t("detail.statusLabel")}>
-              <span className="field-label" aria-hidden="true">{t("detail.statusLabel")}</span>
-              <PillMenu
+  let body: ReactNode;
+  if (resource.failed || resource.forbidden) {
+    body = <StatusBanner tone={resource.forbidden ? "neutral" : "error"} message={resource.forbidden ? tRoot("ownerOnly") : tRoot("loadFailed")} />;
+  } else if (!detail) {
+    body = <p className="muted">{resource.loading ? t("detail.loading") : null}</p>;
+  } else {
+    const takeOverPossible = open && detail.assignee?.id !== detail.me;
+    const statusLabelId = `${headingId}-status`;
+    body = (
+      <>
+        <div className="admin-incident-popup-view" hidden={pane !== null}>
+          <div className="admin-incident-popup-bar">
+            <div className="admin-incident-popup-field">
+              <span className="field-label" id={statusLabelId}>{t("detail.statusLabel")}</span>
+              <SegmentedControl
+                aria-labelledby={statusLabelId}
+                className="admin-incident-status-control"
+                options={INCIDENT_STATUSES.map((status) => ({ value: status, label: tRoot(`statuses.${status}`) }))}
                 value={detail.status}
-                options={INCIDENT_STATUSES.map((status) => ({ value: status, label: tRoot(`statuses.${status}`), variant: statusVariant(status) }))}
                 onChange={changeStatus}
               />
             </div>
-            <label className="field-stack admin-incident-assignee">
+            <label className="admin-incident-popup-field admin-incident-assignee">
               <span className="field-label">{t("detail.assigneeLabel")}</span>
               <Select
                 value={detail.assignee?.id ?? ""}
@@ -219,155 +279,212 @@ export function SecurityIncidentDetailView({
               </Select>
             </label>
             {takeOverPossible ? (
-              <button type="button" className="button-primary" disabled={busy} onClick={() => void mutate("assign", { admin_id: detail.me }, t("detail.takenOver"))}>
+              <button type="button" className="button-primary admin-incident-takeover" disabled={busy} onClick={() => void mutate("assign", { admin_id: detail.me }, t("detail.takenOver"))}>
                 {t("detail.takeOver")}
               </button>
             ) : null}
-            {open ? (
-              // 1.11: Abschliessen direkt sichtbar (bisher nur über das Status-Menü); Begründung und
-              // Passkey wie beim Statuswechsel über CloseIncidentModal
-              <button type="button" className="button-secondary" disabled={busy} onClick={() => setClosing("resolved")}>
-                {t("detail.resolve")}
-              </button>
-            ) : null}
           </div>
-          <p className="field-help">{t("detail.passkeyHint")}</p>
-
-          <dl className="admin-incident-facts">
-            {(["failures", "accounts", "networks", "tenants", "blocked", "successes"] as const).map((key) => (
-              <div key={key}><dt>{t(`facts.${key}`)}</dt><dd>{detail.facts[key].toLocaleString(locale)}</dd></div>
-            ))}
-            <div><dt>{t("facts.maxRisk")}</dt><dd>{detail.max_risk ?? "–"}</dd></div>
-            <div><dt>{t("facts.untilTakeover")}</dt><dd>{durationText(acknowledged)}</dd></div>
-            <div><dt>{t("facts.untilClosed")}</dt><dd>{durationText(closedAfter)}</dd></div>
-            <div><dt>{t("facts.triggers")}</dt><dd>{detail.trigger_count}</dd></div>
-          </dl>
-
-          <IncidentTimeline detail={detail} />
-
-          <section className="audit-detail-section" aria-labelledby={`${headingId}-participants`}>
-            <h3 id={`${headingId}-participants`} className="audit-detail-title">{t("detail.participantsTitle")}</h3>
-            <p className="field-help">{t("detail.participantsHint")}</p>
-            <Participants detail={detail} />
-          </section>
-
-          <section className="audit-detail-section" aria-labelledby={`${headingId}-reasons`}>
-            <h3 id={`${headingId}-reasons`} className="audit-detail-title">{t("detail.reasonsTitle")}</h3>
-            {detail.reasons.length === 0 ? <p className="muted">{t("detail.noReasons")}</p> : (
-              <ul className="admin-security-reason-list">
-                {detail.reasons.map((reason) => (
-                  <li key={reason.code}>
-                    <span>{tRoot.has(`events.reasons.${reason.code}`) ? tRoot(`events.reasons.${reason.code}`) : reason.code}</span>
-                    <span className="muted">{t("detail.reasonCount", { count: reason.count })}</span>
-                    <span className="admin-security-mono">{reason.weight !== null ? `+${reason.weight}` : null}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-
-          <section className="audit-detail-section" aria-labelledby={`${headingId}-stage`}>
-            <h3 id={`${headingId}-stage`} className="audit-detail-title">{t("detail.stageTitle")}</h3>
-            <ol className="admin-incident-stages" aria-label={detail.stage ? t("detail.stageReached", { stage: detail.stage }) : t("detail.stageNone")}>
-              {STAGES.map((stage) => (
-                <li key={stage} className={`admin-incident-stage${stage <= detail.stage ? " admin-incident-stage-reached" : ""}${stage === detail.stage ? " admin-incident-stage-current" : ""}`}>
-                  <span className="admin-incident-stage-bar" aria-hidden="true" />
-                  <span>{t(`stages.${stage}`)}</span>
-                </li>
-              ))}
-            </ol>
-          </section>
-
-          <section className="audit-detail-section" aria-labelledby={`${headingId}-privacy`}>
-            <h3 id={`${headingId}-privacy`} className="audit-detail-title">{t("detail.privacyBreachTitle")}</h3>
-            <label className="share-metadata-option">
-              <input
-                type="checkbox"
-                role="switch"
-                checked={detail.privacy_breach}
-                disabled={busy}
-                onChange={(event) =>
-                  void mutate(
-                    "privacy-breach",
-                    { privacy_breach: event.target.checked },
-                    event.target.checked ? t("detail.privacyBreachMarked") : t("detail.privacyBreachUnmarked"),
-                  )
-                }
+          <div className="admin-incident-popup-body">
+            <div className="admin-incident-popup-main">
+              <Tabs
+                activeId={tab}
+                onChange={setTab}
+                tabs={[
+                  { id: "overview", label: t("detail.tabs.overview"), content: <IncidentOverview detail={detail} headingId={headingId} /> },
+                  {
+                    id: "timeline", label: t("detail.tabs.timeline"), count: detail.timeline.length + detail.notes.length,
+                    content: <IncidentNotesAndTimeline detail={detail} busy={busy} onSave={(note) => mutate("notes", { note }, t("detail.noteSaved"))} />,
+                  },
+                  {
+                    id: "participants", label: t("detail.tabs.participants"),
+                    content: (
+                      <div className="section-stack">
+                        <p className="field-help">{t("detail.participantsHint")}</p>
+                        <Participants detail={detail} />
+                        <Link href={eventsHref(detail) as Route} className="admin-security-inline-link">{t("detail.allEvents")}</Link>
+                      </div>
+                    ),
+                  },
+                ]}
               />
-              <span className="album-picker-switch-track" aria-hidden="true" />
-              <span className="share-metadata-text">
-                <span>{t("detail.privacyBreachLabel")}</span>
-                <span className="field-help">
-                  {detail.privacy_breach && detail.privacy_breach_marked_at
-                    ? t("detail.privacyBreachSince", { date: formatDateTime(detail.privacy_breach_marked_at, locale) })
-                    : t("detail.privacyBreachHelp")}
-                </span>
-              </span>
-            </label>
-          </section>
-
-          <section className="audit-detail-section" aria-labelledby={`${headingId}-notes`}>
-            <h3 id={`${headingId}-notes`} className="audit-detail-title">{t("detail.notesTitle")}</h3>
-            {detail.notes.length === 0 ? <p className="muted">{t("detail.notesEmpty")}</p> : (
-              <ul className="admin-incident-notes">
-                {detail.notes.map((item) => (
-                  <li key={item.id}>
-                    <span className="muted">{t("detail.noteMeta", { name: item.admin ?? t("detail.unknownAdmin"), time: formatDateTime(item.at, locale) })}</span>
-                    <span>{item.note}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-            <ModalSaveForm
-              className="section-stack"
-              onSubmit={async (event) => {
-                event.preventDefault();
-                if (!note.trim()) return;
-                if (await mutate("notes", { note: note.trim() }, t("detail.noteSaved"))) setNote("");
-              }}
-            >
-              <label className="field-stack">
-                <span className="field-label">{t("detail.noteLabel")}</span>
-                <textarea value={note} onChange={(event) => setNote(event.target.value)} maxLength={1000} rows={2} />
-                <span className="field-help">{t("detail.noteHelp")}</span>
-              </label>
-              <div className="admin-security-block-actions">
-                <button type="submit" className="button-secondary" disabled={busy || !note.trim()}>{t("detail.noteSave")}</button>
-              </div>
-            </ModalSaveForm>
-          </section>
-
-          <IncidentActionsSection detail={detail} onChanged={() => { resource.reload(); onChanged?.(); }} />
-
-          <div className="admin-security-block-actions">
-            <Link href={eventsHref(detail) as Route} className="button-secondary button-ghost">{t("detail.allEvents")}</Link>
-            {detail.can_block ? (
-              <button type="button" className="button-danger" onClick={() => setBlockOpen(true)}>{t("detail.blockAction")}</button>
-            ) : null}
+            </div>
+            <aside className="admin-incident-popup-side" aria-label={t("detail.sideLabel")}>
+              <IncidentActionsSection detail={detail} canBlock={detail.can_block} onPane={(kind) => openPane({ kind })} onChanged={reloadAll} />
+              <section className="admin-incident-side-section" aria-labelledby={`${headingId}-privacy`}>
+                <h3 id={`${headingId}-privacy`} className="audit-detail-title">{t("detail.privacyBreachTitle")}</h3>
+                <label className="share-metadata-option">
+                  <input
+                    type="checkbox"
+                    role="switch"
+                    checked={detail.privacy_breach}
+                    disabled={busy}
+                    onChange={(event) =>
+                      void mutate(
+                        "privacy-breach",
+                        { privacy_breach: event.target.checked },
+                        event.target.checked ? t("detail.privacyBreachMarked") : t("detail.privacyBreachUnmarked"),
+                        "security-incident",
+                      )
+                    }
+                  />
+                  <span className="album-picker-switch-track" aria-hidden="true" />
+                  <span className="share-metadata-text">
+                    <span>{t("detail.privacyBreachLabel")}</span>
+                    <span className="field-help">
+                      {detail.privacy_breach && detail.privacy_breach_marked_at
+                        ? t("detail.privacyBreachSince", { date: formatDateTime(detail.privacy_breach_marked_at, locale) })
+                        : t("detail.privacyBreachHelp")}
+                    </span>
+                  </span>
+                </label>
+              </section>
+              <section className="admin-incident-side-section" aria-labelledby={`${headingId}-rules`}>
+                <h3 id={`${headingId}-rules`} className="audit-detail-title">{t("detail.rulesLabel")}</h3>
+                <ul className="admin-incident-rules">
+                  {(detail.rules ?? [detail.rule]).map((rule) => <li key={rule}>{ruleTitle(rule)}</li>)}
+                </ul>
+              </section>
+            </aside>
           </div>
-
-          <CloseIncidentModal
-            status={closing}
+        </div>
+        {pane?.kind === "close" ? (
+          <CloseIncidentPane
+            id={`incident-${incidentId}-pane-close`}
+            status={pane.status}
             busy={busy}
-            onClose={() => setClosing(null)}
+            onBack={closePane}
             onSubmit={async (status, reason) => {
               const ok = await mutate("status", reason ? { status, note: reason } : { status }, t("detail.statusSaved", { status: tRoot(`statuses.${status}`) }));
-              if (ok) setClosing(null);
+              if (ok) closePane();
             }}
           />
-          <BlockNetworkModal
-            open={blockOpen}
+        ) : null}
+        {pane?.kind === "block" ? (
+          <BlockNetworkPane
+            id={`incident-${incidentId}-pane-block`}
             net={detail.subject ?? ""}
             busy={busy}
-            onClose={() => setBlockOpen(false)}
+            onBack={closePane}
             onSubmit={async (minutes, reason) => {
               const ok = await mutate("block", { minutes, reason }, t("detail.blocked"), "security-block");
-              if (ok) setBlockOpen(false);
+              if (ok) closePane();
             }}
           />
-        </>
-      )}
-    </aside>
+        ) : null}
+        {pane?.kind === "notify" ? <NotifyTenantsPane detail={detail} onBack={closePane} onChanged={reloadAll} /> : null}
+        {pane?.kind === "revoke" ? <RevokeDevicePane detail={detail} onBack={closePane} onChanged={reloadAll} /> : null}
+      </>
+    );
+  }
+
+  return (
+    <Modal
+      open
+      title={incidentLabel(incidentId)}
+      header={header}
+      labelledBy={headingId}
+      headerActions={headerActions}
+      onClose={onClose}
+      // Escape in einer Unteransicht führt zurück zum Vorfall, sonst schliesst sie das Popup
+      onEscape={() => (pane ? closePane() : onClose())}
+      size="wide"
+      className="admin-incident-popup"
+      footer={footer}
+    >
+      {body}
+    </Modal>
+  );
+}
+
+type Pane = { kind: "close"; status: IncidentStatus } | { kind: IncidentPane };
+
+function IncidentOverview({ detail, headingId }: { detail: SecurityIncidentDetail; headingId: string }) {
+  const t = useTranslations("adminSecurity.incidents");
+  const tRoot = useTranslations("adminSecurity");
+  const locale = useLocale();
+  const durationText = useDurationText();
+  const acknowledged = detail.acknowledged_at ? (new Date(detail.acknowledged_at).getTime() - new Date(detail.first_seen_at).getTime()) / 1000 : null;
+  const closedAfter = detail.closed_at ? (new Date(detail.closed_at).getTime() - new Date(detail.first_seen_at).getTime()) / 1000 : null;
+  return (
+    <div className="admin-incident-overview">
+      <dl className="admin-incident-facts">
+        {(["failures", "successes", "accounts", "networks", "tenants", "blocked"] as const).map((key) => (
+          <div key={key}><dt>{t(`facts.${key}`)}</dt><dd>{detail.facts[key].toLocaleString(locale)}</dd></div>
+        ))}
+        <div><dt>{t("facts.maxRisk")}</dt><dd>{detail.max_risk ?? "–"}</dd></div>
+        <div><dt>{t("facts.triggers")}</dt><dd>{detail.trigger_count}</dd></div>
+        <div><dt>{t("facts.untilTakeover")}</dt><dd>{durationText(acknowledged)}</dd></div>
+        <div><dt>{t("facts.untilClosed")}</dt><dd>{durationText(closedAfter)}</dd></div>
+      </dl>
+
+      <section className="audit-detail-section" aria-labelledby={`${headingId}-reasons`}>
+        <h3 id={`${headingId}-reasons`} className="audit-detail-title">{t("detail.reasonsTitle")}</h3>
+        {detail.reasons.length === 0 ? <p className="muted">{t("detail.noReasons")}</p> : (
+          <ul className="admin-security-reason-list">
+            {detail.reasons.map((reason) => (
+              <li key={reason.code}>
+                <span>{tRoot.has(`events.reasons.${reason.code}`) ? tRoot(`events.reasons.${reason.code}`) : reason.code}</span>
+                <span className="muted">{t("detail.reasonCount", { count: reason.count })}</span>
+                <span className="admin-security-mono">{reason.weight !== null ? `+${reason.weight}` : null}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className="audit-detail-section" aria-labelledby={`${headingId}-stage`}>
+        <h3 id={`${headingId}-stage`} className="audit-detail-title">{t("detail.stageTitle")}</h3>
+        <ol className="admin-incident-stages" aria-label={detail.stage ? t("detail.stageReached", { stage: detail.stage }) : t("detail.stageNone")}>
+          {STAGES.map((stage) => (
+            <li key={stage} className={`admin-incident-stage${stage <= detail.stage ? " admin-incident-stage-reached" : ""}${stage === detail.stage ? " admin-incident-stage-current" : ""}`}>
+              <span className="admin-incident-stage-bar" aria-hidden="true" />
+              <span>{t(`stages.${stage}`)}</span>
+            </li>
+          ))}
+        </ol>
+      </section>
+    </div>
+  );
+}
+
+function IncidentNotesAndTimeline({ detail, busy, onSave }: { detail: SecurityIncidentDetail; busy: boolean; onSave: (note: string) => Promise<boolean> }) {
+  const t = useTranslations("adminSecurity.incidents.detail");
+  const locale = useLocale();
+  const [note, setNote] = useState("");
+  return (
+    <div className="section-stack">
+      <ModalSaveForm
+        className="section-stack"
+        onSubmit={async (event) => {
+          event.preventDefault();
+          if (!note.trim()) return;
+          if (await onSave(note.trim())) setNote("");
+        }}
+      >
+        <label className="field-stack">
+          <span className="field-label">{t("noteLabel")}</span>
+          <textarea value={note} onChange={(event) => setNote(event.target.value)} maxLength={1000} rows={2} />
+          <span className="field-help">{t("noteHelp")}</span>
+        </label>
+        <div className="admin-security-block-actions">
+          <button type="submit" className="button-secondary" disabled={busy || !note.trim()}>{t("noteSave")}</button>
+        </div>
+      </ModalSaveForm>
+      {detail.notes.length > 0 ? (
+        <section className="audit-detail-section" aria-labelledby={`incident-${detail.id}-notes`}>
+          <h3 id={`incident-${detail.id}-notes`} className="audit-detail-title">{t("notesTitle")}</h3>
+          <ul className="admin-incident-notes">
+            {detail.notes.map((item) => (
+              <li key={item.id}>
+                <span className="muted">{t("noteMeta", { name: item.admin ?? t("unknownAdmin"), time: formatDateTime(item.at, locale) })}</span>
+                <span>{item.note}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+      <IncidentTimeline detail={detail} />
+    </div>
   );
 }
 
@@ -480,24 +597,25 @@ function Participants({ detail }: { detail: SecurityIncidentDetail }) {
   );
 }
 
-function CloseIncidentModal({
-  status, busy, onClose, onSubmit,
+function CloseIncidentPane({
+  id, status, busy, onBack, onSubmit,
 }: {
-  status: IncidentStatus | null;
+  id: string;
+  status: IncidentStatus;
   busy: boolean;
-  onClose: () => void;
+  onBack: () => void;
   onSubmit: (status: IncidentStatus, reason: string | null) => Promise<void>;
 }) {
   const t = useTranslations("adminSecurity.incidents.detail");
   const tRoot = useTranslations("adminSecurity");
   const [reason, setReason] = useState("");
   return (
-    <Modal open={status !== null} title={t("closeTitle", { status: status ? tRoot(`statuses.${status}`) : "" })} description={t("closeDescription")} onClose={onClose}>
+    <section className="admin-incident-pane" aria-labelledby={id}>
+      <IncidentPaneHead id={id} title={t("closeTitle", { status: tRoot(`statuses.${status}`) })} description={t("closeDescription")} onBack={onBack} />
       <ModalSaveForm
         className="section-stack"
         onSubmit={async (event) => {
           event.preventDefault();
-          if (!status) return;
           await onSubmit(status, reason.trim() || null);
           setReason("");
         }}
@@ -508,21 +626,21 @@ function CloseIncidentModal({
           <span className="field-help">{t("noteHelp")}</span>
         </label>
         <div className="modal-actions">
-          <button type="button" className="button-ghost" onClick={onClose}>{t("cancel")}</button>
+          <button type="button" className="button-ghost" onClick={onBack}>{t("cancel")}</button>
           <button type="submit" className="button-primary" disabled={busy}>{t("closeSave")}</button>
         </div>
       </ModalSaveForm>
-    </Modal>
+    </section>
   );
 }
 
-function BlockNetworkModal({
-  open, net, busy, onClose, onSubmit,
+function BlockNetworkPane({
+  id, net, busy, onBack, onSubmit,
 }: {
-  open: boolean;
+  id: string;
   net: string;
   busy: boolean;
-  onClose: () => void;
+  onBack: () => void;
   onSubmit: (minutes: number, reason: string) => Promise<void>;
 }) {
   const t = useTranslations("adminSecurity.incidents.detail");
@@ -533,7 +651,8 @@ function BlockNetworkModal({
   const minutes = parseBlockMinutes(preset, custom, MAX_MINUTES);
   const valid = reason.trim().length > 2 && minutes !== null;
   return (
-    <Modal open={open} title={t("blockTitle", { net })} description={t("blockDescription")} onClose={onClose}>
+    <section className="admin-incident-pane" aria-labelledby={id}>
+      <IncidentPaneHead id={id} title={t("blockTitle", { net })} description={t("blockDescription")} onBack={onBack} />
       <ModalSaveForm
         className="section-stack"
         onSubmit={async (event) => {
@@ -550,10 +669,10 @@ function BlockNetworkModal({
           <span className="field-help">{tBlocks("reasonHelp")}</span>
         </label>
         <div className="modal-actions">
-          <button type="button" className="button-ghost" onClick={onClose}>{tBlocks("cancel")}</button>
-          <button type="submit" className="button-primary" disabled={!valid || busy}>{tBlocks("save")}</button>
+          <button type="button" className="button-ghost" onClick={onBack}>{tBlocks("cancel")}</button>
+          <button type="submit" className="button-danger" disabled={!valid || busy}>{tBlocks("save")}</button>
         </div>
       </ModalSaveForm>
-    </Modal>
+    </section>
   );
 }

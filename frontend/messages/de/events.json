@@ -31,7 +31,8 @@
     "special2": "Spezial 2",
     "special3": "Spezial 3",
     "tag": "Tag",
-    "title": "Titel"
+    "title": "Titel",
+    "specialCounts": "Zahlen-Spezialfelder"
   },
   "contextMenu": {
     "markCancelled": "Als abgesagt markieren",
@@ -92,7 +93,10 @@
     "specialTime1Label": "Spezial Zeit 1",
     "specialTime2Label": "Spezial Zeit 2",
     "specialFieldTag": "Spezialfeld",
-    "specialFieldTitle": "Spezialfeld: Name und Sichtbarkeit lassen sich in den Einstellungen anpassen."
+    "specialFieldTitle": "Spezialfeld: Name und Sichtbarkeit lassen sich in den Einstellungen anpassen.",
+    "specialCount1Label": "Spezial Zahl 1",
+    "specialCount2Label": "Spezial Zahl 2",
+    "specialCount3Label": "Spezial Zahl 3"
   },
   "detailModal": {
     "fallbackTitle": "Termin"
@@ -243,7 +247,7 @@
     "csvImport": "Pflichtspalten sind Startdatum und Titel. hocX prüft keine Duplikate: eine Datei zweimal importieren legt die Termine doppelt an. Importierte Termine werden ihrem Zyklus nach Datum zugeordnet.",
     "docsLink": "Anleitung zu Terminen",
     "calendarDocsLink": "Termine im eigenen Kalender abonnieren",
-    "roles": "Ordne Personen den Rollen des Termins zu. Die Felder «Spezial» sind frei verwendbar; in den Mandant-Einstellungen lassen sie sich umbenennen oder ausblenden."
+    "roles": "Ordne Personen den Rollen des Termins zu. Die Felder «Spezial» sind frei verwendbar; unter Einstellungen › Termine lassen sie sich umbenennen oder ausblenden."
   },
   "deleteDialog": {
     "title": "Termin löschen?",
@@ -293,5 +297,36 @@
     "showHelp": "Importiert unter Einstellungen › Externe Quellen (Daten: OpenHolidays API, ODbL).",
     "managedNotice": "Aus OpenHolidays übernommen. Änderst du ihn, wird er nicht mehr automatisch nachgeführt.",
     "modifiedNotice": "Von Hand geändert – wird nicht mehr nachgeführt."
+  },
+  "hitobito": {
+    "managedTag": "Verwaltet über {source}",
+    "managedNotice": "Verwaltet über {source} ({name}): Markierte Felder kommen aus dem Anlass in {source} und lassen sich hier nicht ändern. Programm, Tag und alle übrigen Felder bleiben frei.",
+    "unlinkedNotice": "Die Verknüpfung mit {source} ({name}) ist aufgehoben. Alle Felder sind frei, {source} ändert diesen Termin nicht mehr.",
+    "deletedNotice": "Der Anlass ist in {source} gelöscht oder für den API-Schlüssel nicht mehr sichtbar. Der Termin bleibt in hocX bestehen.",
+    "cancelledNotice": "Der Anlass ist in {source} abgesagt.",
+    "unlinkedPeople": "{count, plural, one {# Person aus {source} ist nicht mit hocX verknüpft und zählt nur in den Zahlen.} other {# Personen aus {source} sind nicht mit hocX verknüpft und zählen nur in den Zahlen.}}",
+    "countManaged": "Kommt aus {source} (alle Teilnehmenden der zugeordneten Rollen).",
+    "unlink": "Verknüpfung aufheben",
+    "unlinkTitle": "Verknüpfung mit {source} aufheben?",
+    "unlinkConfirm": "Der Termin behält die aktuellen Werte. Danach sind alle Felder in hocX frei und {source} ändert den Termin nicht mehr. Du kannst ihn später wieder verknüpfen.",
+    "relink": "Wieder verknüpfen",
+    "unlinkedToast": "Verknüpfung aufgehoben",
+    "relinkedToast": "Wieder mit {source} verknüpft",
+    "noPermission": "Dafür brauchst du die Rechte «Externe Quellen verwalten» und «Personen verwalten».",
+    "actionFailed": "Das hat nicht geklappt. Versuche es später noch einmal.",
+    "listBadge": "Aus {source}"
+  },
+  "activities": {
+    "tab": "Aktivitäten",
+    "lead": "Nach Tagen, mit zugeordneten Fotos",
+    "sourceCount": "aus {source} · {count, plural, one {# Aktivität} other {# Aktivitäten}}",
+    "count": "{count, plural, one {# Aktivität} other {# Aktivitäten}}",
+    "manage": "Aktivitäten verwalten",
+    "listLabel": "Aktivitäten nach Tagen",
+    "allDay": "Ganztägig",
+    "photos": "{count, plural, one {# Foto} other {# Fotos}}",
+    "photosLabel": "{count, plural, one {# Foto} other {# Fotos}} von «{title}» ansehen",
+    "summary": "{days, plural, one {# Tag} other {# Tage}} · {count, plural, one {# Aktivität} other {# Aktivitäten}}",
+    "photosTotal": "{count, plural, =0 {Noch keine Fotos zugeordnet} one {{formatted} Foto im Termin} other {{formatted} Fotos im Termin}}"
   }
 }

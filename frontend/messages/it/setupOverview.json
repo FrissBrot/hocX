@@ -9,6 +9,7 @@
     "doNow": "Fallo ora",
     "showAll": "{count, plural, one {Vedi il passo} other {Vedi tutti i # passi}}",
     "hide": "Nascondi",
+    "hideCard": "Nascondi la scheda",
     "hideTitle": "Nascondere la scheda?",
     "hideMessage": "I passi aperti restano in Impostazioni › Configurazione. hocX te lo ricorda una volta dopo 14 giorni.",
     "hidden": "Scheda nascosta",

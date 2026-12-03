@@ -3,6 +3,8 @@ import { getServerVersion } from "@/lib/server-version";
 import { headers } from "next/headers";
 import { Inter } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
+import { HtmlLangSync } from "@/components/ui/html-lang-sync";
+import { htmlLangFor } from "@/i18n/locale-config.generated";
 import { getLocale, getMessages, getTranslations } from "next-intl/server";
 import { getMainAppUrl } from "@/lib/site-config";
 import { cleanStatusPageUrl } from "@/lib/status-page-url";
@@ -76,7 +78,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   const nonce = requestHeaders.get(NONCE_HEADER) ?? undefined;
 
   return (
-    <html lang={locale} className={inter.variable} suppressHydrationWarning>
+    <html lang={htmlLangFor(locale)} className={inter.variable} suppressHydrationWarning>
       {/* Plain script statt next/script: Next 16/React 19 warnt bei Script strategy beforeInteractive
           im body ("Encountered a script tag while rendering React component"). Das Layout ist eine
           Server Component, die Tags landen also unveraendert im initialen HTML und laufen vor der Hydration. */}
@@ -110,6 +112,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
       </head>
       <body suppressHydrationWarning>
         <NextIntlClientProvider locale={locale} messages={messages}>
+          <HtmlLangSync />
           <ClientMessagesBridge />
           <ViewportProvider initialMobile={initialMobile}>{children}</ViewportProvider>
         </NextIntlClientProvider>

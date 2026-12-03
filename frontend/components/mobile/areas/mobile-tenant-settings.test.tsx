@@ -12,8 +12,8 @@ import { MobileTenantSettings } from "./mobile-admin";
 
 describe("MobileTenantSettings (Bereichsauswahl)", () => {
   it("zeigt auf /tenant-settings/search «Suche & Synonyme» als gewählten Bereich", () => {
-    render(<MobileTenantSettings title="Mandant-Einstellungen"><p>Inhalt</p></MobileTenantSettings>);
-    const select = screen.getByLabelText("Mandant-Einstellungen") as HTMLSelectElement;
+    render(<MobileTenantSettings title="Einstellungen"><p>Inhalt</p></MobileTenantSettings>);
+    const select = screen.getByLabelText("Einstellungen") as HTMLSelectElement;
     expect(select.value).toBe("search");
     expect(select.selectedOptions[0].textContent).toBe("Suche & Synonyme");
   });

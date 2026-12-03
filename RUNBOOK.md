@@ -1690,16 +1690,29 @@ ist: vom gewohnten Gerät anmelden (bekannte Geräte sind ausgenommen) oder `res
 Alarmregel zu genau einem offenen Vorfall je Regelschlüssel `auth:<regel>[:<pseudonym>]`
 (Migration `0282_security_incidents`, Tabellen `security_incident`, `security_incident_activity`).
 Vorfälle schliessen nie von selbst; nach dem Abschliessen eröffnet erst ein neues auslösendes Ereignis
-einen neuen. Status, Zuständig, Notizen und «Netz sperren (Stufe 5)» nur für Owner mit Passkey
-(`security-incident` bzw. `security-block`), je Änderung ein Audit-Eintrag `admin.security_incident_*`
-(Notiztext nicht im Audit-Log). Glocke und Nav-Zahl zählen Vorfälle im Status «Neu» (ersetzt die
+einen neuen. Bearbeiten nur für Owner; je Änderung ein Audit-Eintrag `admin.security_incident_*` mit
+Akteur (Notiztext nicht im Audit-Log). Ab 1.12 (Entscheid 2026-12-03) speichern Status, Zuständig/
+Übernehmen, Notizen und «Das war ich» **ohne erneuten Passkey** (gedrosselt, 120 Änderungen je Admin und
+Stunde); mit Passkey bleiben «Netz sperren (Stufe 5)» (`security-block`), Gerät/Passkey widerrufen,
+Admin-Sessions beenden, Mandanten informieren und das Kennzeichen «Datenschutzverletzung»
+(`security-incident`). Wechselt ein Vorfall auf «Erledigt» oder «Fehlalarm» (auch über «Das war ich»), bekommen alle
+**anderen** aktiven Owner eine Sicherheitsmeldung (nicht abschaltbar; `app/auth_security/incident_notice.py`):
+Vorfall-Nummer, neuer Status, Akteur, Zeit und Link `?incident=<id>` (Basis: «Admin-URL» unter
+Benachrichtigungen), keine Daten der Betroffenen. Kanal: Plattform-Mail an jede Owner-Adresse; ohne
+eingerichtete Mail ersatzweise der ntfy-Kanal. Entprellt wird nur die Wiederholung desselben Abschlusses
+(Redis); jedes erneute Schliessen nach Wieder öffnen meldet wieder. Kein Versand bei «Neu», «In
+Bearbeitung» oder Wieder öffnen. Gibt es nur einen Owner, entfällt die Meldung. Fehlgeschlagene Zustellungen stehen im Fehlerprotokoll.
+Eine unerwartete Meldung ist ein Hinweis auf eine übernommene Session (Vorgehen unten). Verdacht auf eine übernommene Owner-Session: im Audit-Log nach
+`admin.security_incident_status`/`_assigned` des Kontos suchen (ungewohnte Fehlalarm-Abschlüsse),
+Sitzungen des Admins beenden und die Vorfälle wieder öffnen. Der Vorfall öffnet als Popup über Liste
+bzw. Lagebild (`?incident=<id>` öffnet es direkt). Glocke und Nav-Zahl zählen Vorfälle im Status «Neu» (ersetzt die
 Quittung aus 1.5.1; 0282 hat aktive Quittungen als «In Bearbeitung» übernommen). Aufbewahrung:
 Job `security_incident_retention` (täglich) löscht Vorfälle 365 Tage nach der letzten Aktivität
 (`SECURITY_INCIDENT_RETENTION_DAYS`); mit einem Mandanten verschwinden seine Vorfälle (CASCADE).
 Als «Datenschutzverletzung» gekennzeichnete Vorfälle bleiben mindestens 730 Tage (Abschnitt 28.7).
 ntfy-Meldungen des Anmeldeschutzes verlinken jetzt `/admin/security/incidents`. Das Lagebild
 (`/admin/security`) liest `/api/admin/auth-security/situation?range=24h|7d` (30 s Cache). Vorgehen
-bei einem neuen Vorfall: übernehmen, «Alle Ereignisse» prüfen, bei einem fremden Netz ggf. sperren,
+bei einem neuen Vorfall: übernehmen, «Alle Ereignisse» (Reiter «Beteiligte») prüfen, bei einem fremden Netz ggf. sperren,
 mit Begründung «Erledigt» oder «Fehlalarm» setzen. Details: `docs-site/docs/technik/sicherheitsbereich.md`.
 
 **Redis voll (noeviction):** Die Zählerschlüssel sind kurz und laufen nach höchstens 2 h ab; der Check
@@ -2786,6 +2799,24 @@ Fassungen ohne Telemetriespuren in `storage-local/video-cache` - beide regenerie
 Backup, zählen nicht zum Kontingent. Abspielkopien und Hover-Vorschauen sind eigene Dateien im
 Objektspeicher und zählen zum Kontingent («Abspielkopien und Vorschauen»).
 
+**Live Photos: einmalige Nachprüfung (1.12, Migration 0670)**: Bis 1.12 wurden Foto und Live-Clip
+nur über den Dateinamen gepaart; ein gleichnamiges normales Video konnte als Live-Clip angehängt
+werden (Viewer spielte ein schmaleres Video mit anderem Inhalt). Die Migration legt je vorhandenem
+Foto mit Clip eine Zeile in `live_pair_check` an; der media-worker arbeitet sie nach allen anderen
+Aufträgen ab (ffprobe und ein Standbild in der Sandbox, ca. 0.3-1 s je Paar, also z. B. 10 000
+Live Photos in 1-3 h). Merkmale und Schwellen stehen in `services/live_pair_check.py`
+(Seitenverhältnis > Faktor 1.2, Dauer > 4.5 s, pHash-Abstand Mittelbild↔Foto ≥ 26); gehandelt wird
+nur bei mindestens zwei Merkmalen: Clip vom Foto lösen und - da ein Live-Clip nie ein eigener
+Galerie-Eintrag ist - als eigenes Galerie-Video in den Papierkorb der Organisation legen (Foto
+bleibt). Ein Fehlalarm lässt sich dort wiederherstellen (ergibt ein normales Video, wird nicht wieder
+angehängt); sonst löscht der Papierkorb ihn nach der üblichen Frist endgültig. Je Mandant entsteht
+nach Abschluss ein Audit-Eintrag `gallery.live_pair_check` nur mit Zählern (`checked`, `ok`,
+`trashed`, `detached`, `skipped`, `gone`); danach sind seine Zeilen weg. Fortschritt:
+`SELECT state, count(*) FROM live_pair_check GROUP BY 1` (leer = erledigt), `/admin/jobs` →
+`live_pair_check` (meldet je Prüfung und danach täglich). Kein Eingriff nötig. Betroffene Nutzer
+laden das Live Photo (Foto und `.MOV`) einfach erneut hoch: das Foto wird als vorhanden erkannt und
+das Live-Video an das bestehende Foto gehängt.
+
 ## 31. Secrets rotieren (ab 1.9.1)
 
 Security-Audit 2026-11-28, F-03/F-05/F-06 (Massnahme M5). Grundsätze:
@@ -3250,3 +3281,38 @@ einem Service-Token (Details: `docs-site/docs/technik/externe-quellen.md#hitobit
   `/admin/jobs`. Ein abgelehnter Token pausiert die Verbindung (Mail an die einrichtende Person).
 - **Schlüsselrotation:** wie eCamp (Abschnitt 31): `CONNECTIONS_SECRET_KEY_PREVIOUS`, der Job
   `connection_sync` verschlüsselt auch hitobito-Tokens neu.
+
+## 36. Foto-Ansichten der Galerie (1.12)
+
+Der Foto-Viewer zeigt sofort das Vorschaubild (480 px) und lädt dann statt des Originals eine
+**Ansicht** (`GET /api/stored-files/{id}/display?w=1280|2048`): WebP, Qualität 80, Orientierung
+angewendet, nie grösser als das Original, **ohne Metadaten** (kein EXIF/GPS/XMP, Farbprofil nach
+sRGB umgerechnet). Weil die Ansicht keinen Standort enthält, ist sie für alle gleich und lange im
+Browser cachebar - auch für Personen ohne Standortrecht. Das Original lädt der Viewer erst beim
+Hineinzoomen über die Ansichtsgrösse oder per «Original laden»; Download bleibt unverändert.
+
+**Update**: neuer Ordner `storage-local/photo-display` (legt `deploy.sh` mit den Rechten der anderen
+`storage-local`-Ordner an), gemountet in `backend` und `job-worker`. Keine Migration.
+
+**Variable**: `PHOTO_DISPLAY_CACHE_MAX_MB` (Standard 2048, mindestens 64). Pfad fest
+`PHOTO_DISPLAY_CACHE_ROOT=/app/storage-local/photo-display` (Compose). Grösse grob: rund 0.2-0.6 MB
+je Foto und Breite; 2 GB reichen für einige tausend zuletzt angesehene Fotos.
+
+**Speicher und Last**: Cache mit fester Obergrenze, LRU nach letzter Nutzung (mtime, beim Abruf
+höchstens alle 10 min aufgefrischt). Aufgeräumt wird nach dem Schreiben (höchstens jede Minute)
+und vom Job `photo_display_cache_cleanup` (Backend, alle 30 min, Lock 202600610, auch von Hand
+unter `/admin/jobs`), der zusätzlich Ansichten gelöschter oder ersetzter Dateien entfernt (auch
+nach einem Restore). Endgültiges Löschen (Papierkorb, Mandant) entfernt die Einträge sofort. Je
+Backend-Prozess höchstens 2 Erzeugungen gleichzeitig (JPEG verkleinert dekodiert per `draft()`),
+weitere warten kurz bzw. bekommen 503 - der Viewer versucht die Ansicht nach 0.4 s und 1.2 s erneut
+und fällt erst dann aufs Original zurück. Die DB-Verbindung ist während Download und Dekodierung
+frei. Formate ausser JPEG werden voll dekodiert und darum für die Ansicht auf 50 MP begrenzt
+(JPEG bis 80 MP, verkleinert dekodiert); grössere Bilder und nicht dekodierbare Dateien bekommen
+404 (Viewer zeigt das Original), sie werden eine Stunde negativ gecacht (Marker `.<eintrag>.bad`)
+und nicht bei jedem Abruf neu geladen.
+
+**Überwachung**: `/admin/system` → Prüfung `photo_display_cache` (belegte MB von Obergrenze, Anzahl
+Dateien; Warnung über 120 % der Obergrenze = Aufräumjob läuft nicht oder Ordner nicht beschreibbar).
+Ist der Ordner nicht beschreibbar, liefert das Backend die Ansicht trotzdem (ohne Ablage) und
+schreibt eine Warnung ins Log. Löschen des Ordnerinhalts ist jederzeit gefahrlos (regenerierbar,
+nicht im Backup, kein Kontingent).

@@ -16,7 +16,7 @@ from app.auth_security.guard import consume_factor_attempt, count_invalid_token,
 from app.core.audit_context import current_client_ip
 from app.core.rate_limit import enforce_rate_limit
 from app.core.secret_crypto import decrypt_secret, encrypt_secret
-from app.core.mfa_policy import account_requires_mfa, mfa_grace_until
+from app.core.mfa_policy import account_requires_mfa, forget_ended_grace, mfa_grace_until
 from app.core.permissions import P
 from app.core.tenant_mfa import tenant_requires_mfa
 from app.core.tenant_scope import tenant_scope_suspended
@@ -258,6 +258,10 @@ class MfaService:
         changed = bool(tenant.require_mfa) != require_mfa
         if changed:
             tenant.require_mfa = require_mfa
+            if not require_mfa:
+                # Pflicht entfällt: gespeicherte Fristen sind erledigt, ein späteres Einschalten
+                # ist wieder «neu Pflicht» mit 3 Tagen (app.core.mfa_policy.forget_ended_grace)
+                forget_ended_grace(db, tenant.id)
             db.commit()
         return self.get_tenant_policy(db, actor), changed
 
@@ -308,9 +312,13 @@ class MfaService:
         factor = self._get_factor(db, factor_id=factor_id, user_id=actor.user_id)
         if factor is None:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="MFA-Faktor nicht gefunden")
-        user = db.get(AppUser, actor.user_id)
+        # Konto sperren: ein gleichzeitiger Admin-Reset desselben Faktors setzt sonst die
+        # Reset-Markierung, die dieser Weg danach wieder löschte
+        user = db.scalar(select(AppUser).where(AppUser.id == actor.user_id).with_for_update().execution_options(populate_existing=True))
         if user is None:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+        if self._get_factor(db, factor_id=factor_id, user_id=actor.user_id) is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="MFA-Faktor nicht gefunden")
         remaining = db.scalar(
             select(func.count())
             .select_from(UserMfaFactor)
@@ -329,6 +337,8 @@ class MfaService:
             # MFA später erneut Pflicht, gilt das wieder als «neu Pflicht» mit 3 Tagen
             # (app.core.mfa_policy); das Zurücksetzen durch Admins setzt die Frist bewusst auf jetzt.
             user.mfa_grace_until = None
+            # Hatte das Konto einen Faktor, ist ein früherer Reset erledigt (z. B. Faktor aus Import)
+            user.mfa_reset_pending_since = None
         account_notifications.notify_security(db, user, "security.mfa_removed")
         db.commit()
         # Eigene Faktor-Löschung war nicht auditiert (SEC-AUTH-012)
@@ -341,6 +351,8 @@ class MfaService:
 
     def delete_managed_user_factor(self, db: Session, actor: CurrentUser, user_id: int, factor_id: int) -> UserMfaRead:
         user = self._managed_user(db, actor, user_id)
+        # Wie delete_self_factor: Konto sperren, beide Wege laufen nacheinander
+        db.execute(select(AppUser.id).where(AppUser.id == user.id).with_for_update())
         factor = self._get_factor(db, factor_id=factor_id, user_id=user.id)
         if factor is None:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="MFA-Faktor nicht gefunden")
@@ -351,6 +363,9 @@ class MfaService:
         # Keine neue 3-Tage-Frist nach einem Zurücksetzen: ist MFA Pflicht, richtet die Person den
         # Faktor beim nächsten Login ein (Security-Review Phase 3)
         user.mfa_grace_until = user.session_revoke_at
+        # Eigene Markierung: forget_ended_grace löscht mfa_grace_until beim Wegfall der Pflicht,
+        # diese bleibt bis zum Einrichten eines Faktors (keine neue Frist nach Reset).
+        user.mfa_reset_pending_since = user.session_revoke_at
         db.add(user)
         account_notifications.notify_security(db, user, "security.mfa_removed", by_admin=True)
         from app.auth_security import sessions as session_register
@@ -373,6 +388,7 @@ class MfaService:
         # den zweiten Faktor zurücksetzt, soll keine bestehende Anmeldung weiterlaufen lassen.
         user.session_revoke_at = datetime.now(UTC)
         user.mfa_grace_until = user.session_revoke_at  # keine neue Frist nach dem Zurücksetzen
+        user.mfa_reset_pending_since = user.session_revoke_at
         db.add(user)
         account_notifications.notify_security(db, user, "security.mfa_removed", by_admin=True)
         db.commit()
@@ -504,6 +520,7 @@ class MfaService:
             last_used_at=datetime.now(UTC),
         )
         db.add(factor)
+        user.mfa_reset_pending_since = None  # Faktor eingerichtet: Reset erledigt
         account_notifications.notify_security(db, user, "security.mfa_added")
         db.commit()
         db.refresh(factor)
@@ -694,6 +711,7 @@ class MfaService:
             **passkey_factor_fields(registered, rp_id=rp_id),
         )
         db.add(factor)
+        user.mfa_reset_pending_since = None  # Faktor eingerichtet: Reset erledigt
         account_notifications.notify_security(db, user, "security.mfa_added")
         credential_taken = False
         try:

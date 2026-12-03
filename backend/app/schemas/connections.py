@@ -277,6 +277,8 @@ class MarkerRead(BaseModel):
     photo_count: int
     metadata: dict
     editable: bool
+    # Termin › Aktivitäten (1.12): bis zu 3 Vorschaubilder, nur mit ?previews=n gefüllt
+    preview_thumbnail_urls: list[str] = []
 
 
 class MarkerPage(BaseModel):

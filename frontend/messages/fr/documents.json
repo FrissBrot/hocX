@@ -51,7 +51,7 @@
     "domainStatusNotSetUp": "Non configuré",
     "levelDomainText": "La vérification se fait à votre adresse. Moins fort que la vérification – n’importe qui peut enregistrer un domaine.",
     "levelVerificationText": "hocX confirme que ce compte appartient à votre organisation.",
-    "verifiedNameChangeNote": "Si le nom change, la vérification est révoquée.",
+    "verifiedNameChangeNote": "Le nom vérifié ne peut être modifié que via le support.",
     "previewExample": "Exemple : procès-verbal v1.2",
     "previewIssuedBy": "Émis par",
     "previewDomainLevel": "Domaine de vérification vérifié",

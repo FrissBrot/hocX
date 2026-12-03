@@ -81,6 +81,7 @@ nav:
   - Für Vereine:
       - Übersicht: benutzer/index.md
       - Erste Schritte: benutzer/erste-schritte.md
+      - Übersicht (Startseite): benutzer/uebersicht.md
       - Einrichtung: benutzer/einrichtung.md
       - Rollen & Berechtigungen: benutzer/rollen.md
       - Zyklen & Vorlagen: benutzer/vorlagen.md
@@ -96,7 +97,7 @@ nav:
       - Todos: benutzer/todos.md
       - Aufgabenpakete: benutzer/aufgabenpakete.md
       - Anliegen: benutzer/anliegen.md
-      - Statistik und Dashboard: benutzer/statistik.md
+      - Statistik: benutzer/statistik.md
       - Verbindungen (Kalender-Abo): benutzer/verknuepfungen.md
       - Termine und Pendenzen auf dem Gerät: benutzer/erinnerungen.md
       - Claude-Zugriff: benutzer/claude-zugriff.md

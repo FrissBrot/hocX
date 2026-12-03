@@ -25,7 +25,18 @@ export type NavIconKey =
   | "tenant"
   | "activity"
   | "tools"
-  | "storage";
+  | "storage"
+  | "search"
+  | "plug"
+  | "globe"
+  | "building"
+  | "gauge"
+  | "shield"
+  | "link"
+  | "spark"
+  | "history"
+  | "lock"
+  | "import";
 
 type IconProps = Omit<SVGProps<SVGSVGElement>, "viewBox" | "fill">;
 
@@ -218,6 +229,81 @@ const ICONS: Record<NavIconKey, (props: IconProps) => React.ReactElement> = {
       <path d="M4 6.2c0-1.5 3.6-2.7 8-2.7s8 1.2 8 2.7-3.6 2.7-8 2.7-8-1.2-8-2.7z" />
       <path d="M4 6.2v5.8c0 1.5 3.6 2.7 8 2.7s8-1.2 8-2.7V6.2" />
       <path d="M4 12v5.8c0 1.5 3.6 2.7 8 2.7s8-1.2 8-2.7V12" />
+    </Icon>
+  ),
+  // Eigene Symbole je Einstellungs-Menüpunkt (Design c4b6e59fe9a5 «Einstellungen Symbole»)
+  search: (props) => (
+    <Icon {...props}>
+      <circle cx="10.5" cy="10.5" r="6.8" />
+      <path d="M20.5 20.5l-5.1-5.1" />
+      <path d="M7.8 10.5h5.4" />
+    </Icon>
+  ),
+  plug: (props) => (
+    <Icon {...props}>
+      <path d="M9 3.5v4M15 3.5v4" />
+      <path d="M6.5 7.5h11v3.2a5.5 5.5 0 01-11 0z" />
+      <path d="M12 16.2v4.3" />
+    </Icon>
+  ),
+  globe: (props) => (
+    <Icon {...props}>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M3.5 12h17" />
+      <path d="M12 3.5c2.4 2.4 3.6 5.2 3.6 8.5s-1.2 6.1-3.6 8.5c-2.4-2.4-3.6-5.2-3.6-8.5s1.2-6.1 3.6-8.5z" />
+    </Icon>
+  ),
+  building: (props) => (
+    <Icon {...props}>
+      <path d="M5 20.5V5a1.5 1.5 0 011.5-1.5h7A1.5 1.5 0 0115 5v15.5" />
+      <path d="M15 9.5h3a1.5 1.5 0 011.5 1.5v9.5" />
+      <path d="M3.5 20.5h17" />
+      <path d="M8.5 7.5h3M8.5 11h3M8.5 14.5h3" />
+    </Icon>
+  ),
+  gauge: (props) => (
+    <Icon {...props}>
+      <path d="M4.6 17.5a8 8 0 1114.8 0" />
+      <path d="M12 13.5l3.6-3.6" />
+      <circle cx="12" cy="13.5" r="1.2" fill="currentColor" stroke="none" />
+    </Icon>
+  ),
+  shield: (props) => (
+    <Icon {...props}>
+      <path d="M12 3.5l7 2.8v5.4c0 4.3-2.9 7.6-7 8.8-4.1-1.2-7-4.5-7-8.8V6.3z" />
+      <path d="M9 12l2.1 2.1 3.9-4" />
+    </Icon>
+  ),
+  link: (props) => (
+    <Icon {...props}>
+      <path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1" />
+      <path d="M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1" />
+    </Icon>
+  ),
+  spark: (props) => (
+    <Icon {...props}>
+      <path d="M11 4l1.8 4.9 4.9 1.8-4.9 1.8L11 17.4l-1.8-4.9-4.9-1.8 4.9-1.8z" />
+      <path d="M18 15.5v4M16 17.5h4" />
+    </Icon>
+  ),
+  history: (props) => (
+    <Icon {...props}>
+      <path d="M4.3 12a7.7 7.7 0 102.3-5.5L4.5 8.6" />
+      <path d="M4.5 4.5v4.1h4.1" />
+      <path d="M12 8v4.3l2.8 1.8" />
+    </Icon>
+  ),
+  lock: (props) => (
+    <Icon {...props}>
+      <rect x="5" y="10.5" width="14" height="10" rx="2" />
+      <path d="M8 10.5V8a4 4 0 018 0v2.5" />
+      <path d="M12 14.5v2.5" />
+    </Icon>
+  ),
+  import: (props) => (
+    <Icon {...props}>
+      <path d="M12 3.5v10m0 0l-4-4m4 4l4-4" />
+      <path d="M4 14.5v4a1.5 1.5 0 001.5 1.5h13a1.5 1.5 0 001.5-1.5v-4" />
     </Icon>
   ),
 };

@@ -71,6 +71,10 @@
         "storage_alerts": {
           "label": "Storage",
           "hint": "When storage reaches 80 % and 95 %. Only in hocX."
+        },
+        "integration_events": {
+          "label": "Events from the member database",
+          "hint": "When new events or camps from MiData, jubla.db or cevi.db wait for a decision. Only in hocX, only for people who may manage external sources."
         }
       },
       "securityNote": "Security notices (password or second factor changed, suspicious sign-ins, many failed attempts) and password reset links are always sent by email. Members without a login receive no notifications in hocX. Anything already listed as a task on the overview does not appear again.",
@@ -146,7 +150,13 @@
         "description": "Custom domains for hocX and the drop box, document authenticity check."
       },
       "organisationProfile": {
-        "description": "Name, profile picture, currency and special fields of events."
+        "description": "Name, profile picture, language and organisation ID."
+      },
+      "eventSettings": {
+        "description": "Custom names and visibility of the special event fields."
+      },
+      "financeSettings": {
+        "description": "Currency for all accounts and fines. More finance settings will follow."
       },
       "subscriptionAndUsage": {
         "description": "Booked modules, users and storage."

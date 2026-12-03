@@ -27,7 +27,7 @@ export function MobilePhotos() {
         onBack={openMore}
         actions={
           // Aktivitäten (Zeitmarker, 1.7): mobiler Einstieg, am Desktop der Knopf im Foto-Kopf
-          <button type="button" className="mobile-icon-button" aria-label={t("activitiesLink")} onClick={() => router.push("/photos/activities" as Route)}>
+          <button type="button" className="mobile-icon-button" aria-label={t("activitiesLink")} onClick={() => router.push("/events/activities" as Route)}>
             <MobileIcon name="calendar" />
           </button>
         }

@@ -30,7 +30,8 @@ export function usesSettingsFrame(pathname: string): boolean {
 
 /**
  * Gemeinsamer Rahmen aller Einstellungsseiten (Design «hocX Einstellungen»): links die
- * Unternavigation (Übersicht + Gruppen), rechts der unveränderte Inhalt der Seite. Kopf-Breadcrumb
+ * Unternavigation (Übersicht + Gruppen, je Menüpunkt ein eigenes Symbol nach Design c4b6e59fe9a5
+ * «Einstellungen Symbole» - kein Symbol doppelt), rechts der unveränderte Inhalt der Seite. Kopf-Breadcrumb
  * und Chip «← Zurück zu <Bereich>» kommen aus der Kopfzeile der App-Shell. Nur Desktop - auf dem
  * Handy führt «Mehr › Einstellungen» zur Übersicht.
  *

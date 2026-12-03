@@ -1,7 +1,6 @@
 import { SessionInfo } from "@/types/api";
 import { can, featureAccess, rolesLabel } from "@/lib/permissions";
 import { NavIconKey } from "@/components/ui/nav-icons";
-import { claudeFeatureEnabled } from "@/lib/claude-access/paths";
 
 // labelKey/titleKey sind next-intl-Schluessel im "nav"-Namespace (frontend/messages/<locale>/nav.json),
 // keine fertigen Texte - uebersetzt wird erst beim Rendern (app-shell.tsx), weil buildNav selbst
@@ -141,8 +140,13 @@ export function buildSettingsNav(session: NavSession | null): SettingsGroup[] {
         ...(editsTemplates
           ? [{
               href: "/templates", labelKey: "sessionTemplates", icon: "templates" as const, match: ["/elements", "/cycles"],
-              area: { titleKey: "groups.sessions", hrefs: ["/protocols", "/events", "/agenda"] },
+              area: { titleKey: "groups.sessions", hrefs: ["/protocols", "/agenda"] },
             }]
+          : []),
+        // Termine (1.12): Spezialfelder der Termine, vorher im Organisationsprofil. Zahnrad im
+        // Kalender führt hierher (vorher zu den Sitzungsvorlagen, die mit Terminen nichts regeln).
+        ...(managesSettings
+          ? [{ href: "/tenant-settings/events", labelKey: "eventSettings", icon: "events" as const, area: { titleKey: "groups.sessions", hrefs: ["/events"] } }]
           : []),
         ...(managesTemplates
           ? [{ href: "/task-packages", labelKey: "taskPackages", icon: "cycles" as const, area: { titleKey: "groups.tasks", hrefs: ["/todos", "/submission-assignments"] } }]
@@ -151,16 +155,22 @@ export function buildSettingsNav(session: NavSession | null): SettingsGroup[] {
         ...(can(session, "finances.read") && featureAccess(session, "finance") !== "none"
           ? [{ href: "/fine-settings", labelKey: "fineSettings", icon: "fines" as const, area: { titleKey: "groups.cash", hrefs: ["/finances", "/fines"] } }]
           : []),
+        // Finanzen (1.12): Währung, vorher im Organisationsprofil; das Finanzpaket (1.13 ff.)
+        // erweitert die Seite. settings.manage und Feature finance (auch nur lesend: Seite zeigt
+        // dann den Hinweis und keinen Speichern-Knopf).
+        ...(managesSettings && featureAccess(session, "finance") !== "none"
+          ? [{ href: "/tenant-settings/finance", labelKey: "financeSettings", icon: "finances" as const, area: { titleKey: "groups.cash", hrefs: ["/finances", "/fines"] } }]
+          : []),
         ...(can(session, "access.manage")
           ? [{ href: "/users", labelKey: "users", icon: "users" as const, area: { titleKey: "participants", hrefs: ["/participants"] } }]
           : []),
         // Suche (Synonyme) für Fotos und Ablage: Vereinseinstellung (settings.manage)
         ...(managesSettings
-          ? [{ href: "/tenant-settings/search", labelKey: "searchSynonyms", icon: "files" as const, area: { titleKey: "groups.storage", hrefs: ["/files", "/photos"] } }]
+          ? [{ href: "/tenant-settings/search", labelKey: "searchSynonyms", icon: "search" as const, area: { titleKey: "groups.storage", hrefs: ["/files", "/photos"] } }]
           : []),
         // Externe Quellen (eCamp, 1.7): Aktivitäten für Fotos, eigenes Recht integrations.manage
         ...(can(session, "integrations.manage")
-          ? [{ href: "/tenant-settings/external-sources", labelKey: "externalSources", icon: "share" as const, area: { titleKey: "groups.storage", hrefs: ["/photos"] } }]
+          ? [{ href: "/tenant-settings/external-sources", labelKey: "externalSources", icon: "plug" as const, area: { titleKey: "groups.storage", hrefs: ["/photos"] } }]
           : []),
       ],
     },
@@ -174,7 +184,7 @@ export function buildSettingsNav(session: NavSession | null): SettingsGroup[] {
             ]
           : []),
         ...(managesSettings
-          ? [{ href: "/tenant-settings/domains", labelKey: "domainsAndVerification", icon: "tenant" as const, match: ["/tenant-settings/verification"] }]
+          ? [{ href: "/tenant-settings/domains", labelKey: "domainsAndVerification", icon: "globe" as const, match: ["/tenant-settings/verification"] }]
           : []),
       ],
     },
@@ -183,23 +193,23 @@ export function buildSettingsNav(session: NavSession | null): SettingsGroup[] {
       links: [
         ...(managesSettings
           ? [
-              { href: "/tenant-settings", labelKey: "organisationProfile", icon: "tenant" as const, exact: true },
-              { href: "/tenant-settings/abo", labelKey: "subscriptionAndUsage", icon: "storage" as const },
-              { href: "/tenant-settings/privacy", labelKey: "privacy", icon: "activity" as const, match: ["/tenant-settings/retention"] },
-              { href: "/tenant-settings/links", labelKey: "publicLinks", icon: "share" as const },
+              { href: "/tenant-settings", labelKey: "organisationProfile", icon: "building" as const, exact: true },
+              { href: "/tenant-settings/abo", labelKey: "subscriptionAndUsage", icon: "gauge" as const },
+              { href: "/tenant-settings/privacy", labelKey: "privacy", icon: "shield" as const, match: ["/tenant-settings/retention"] },
+              { href: "/tenant-settings/links", labelKey: "publicLinks", icon: "link" as const },
             ]
           : []),
-        // Claude-Zugriff (1.8, MCP-Connector nur lesend): eigenes buchbares Feature
-        ...(managesSettings && claudeFeatureEnabled(session)
-          ? [{ href: "/tenant-settings/claude", labelKey: "claudeAccess", icon: "share" as const }]
-          : []),
+        // Claude-Zugriff (1.8, MCP-Connector nur lesend): eigenes buchbares Feature. Der Eintrag steht
+        // auch ohne Feature da (Design «Claude-Zugriff», Zustand «Nicht im Abo»): die Seite zeigt dann
+        // den Hinweis mit Link auf «Abo & Nutzung» im Einstellungsrahmen statt ohne Navigation.
+        ...(managesSettings ? [{ href: "/tenant-settings/claude", labelKey: "claudeAccess", icon: "spark" as const }] : []),
         ...(can(session, "sharing.public") ? [{ href: "/shared-links", labelKey: "sharedLinks", icon: "share" as const }] : []),
         // Aktivitätsprotokoll ist ein eigenes Recht (activity.read, Plan «Berechtigungen» Phase 3)
-        ...(can(session, "activity.read") ? [{ href: "/tenant-settings/activity", labelKey: "activity", icon: "activity" as const }] : []),
+        ...(can(session, "activity.read") ? [{ href: "/tenant-settings/activity", labelKey: "activity", icon: "history" as const }] : []),
         // Sicherheit & Anmeldungen: eigenes Recht security.read (Standardrolle admin, Admin-Redesign Phase E)
-        ...(can(session, "security.read") ? [{ href: "/tenant-settings/security", labelKey: "securityLogins", icon: "activity" as const }] : []),
+        ...(can(session, "security.read") ? [{ href: "/tenant-settings/security", labelKey: "securityLogins", icon: "lock" as const }] : []),
         // Wie bisher nur in der Administration sichtbar (Navigation wie vor RBAC: Rolle admin).
-        ...(managesTemplates ? [{ href: "/tools/import", labelKey: "import", icon: "tools" as const, match: ["/tools"] }] : []),
+        ...(managesTemplates ? [{ href: "/tools/import", labelKey: "import", icon: "import" as const, match: ["/tools"] }] : []),
       ],
     },
   ];

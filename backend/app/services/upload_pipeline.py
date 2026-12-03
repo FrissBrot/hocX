@@ -41,7 +41,15 @@ from app.core.storage import MAIN, get_object_store, new_object_key
 from app.models import StoredFile, Tenant
 from app.models.entities import GalleryUploadJob
 from app.repositories.file_repository import StoredFileRepository
-from app.services.apple_media import MAX_LIVE_CLIP_BYTES, is_heic, is_live_clip, pair_live_clips
+from app.services.apple_media import (
+    MAX_LIVE_CLIP_BYTES,
+    identifiers_compatible,
+    image_content_identifier,
+    is_heic,
+    is_live_clip,
+    pair_live_clips,
+)
+from app.services.video_container import clip_content_identifier
 from app.services.photo_quality import compute_quality_scores
 
 _logger = logging.getLogger(__name__)
@@ -363,14 +371,30 @@ def iter_gallery_zip_entries(path: Path) -> Iterator[tuple[str, bytes] | Gallery
             if clip_index is None:
                 continue
             clip_info = entries[clip_index]
+            clip_name = safe_entry_name(clip_info.filename)
+            own_video = bool(clip_name) and _zip_video_wanted(clip_name) and clip_info.file_size <= GALLERY_VIDEO_MAX_BYTES
             if clip_info.file_size > MAX_LIVE_CLIP_BYTES:
-                yield f"{name}: Live-Photo-Video zu gross, als normales Foto gespeichert"
+                # Kein Live-Photo-Clip (die sind wenige MB), sondern ein gleichnamiges Video
+                if own_video:
+                    yield GalleryZipVideo(name=clip_name, size=int(clip_info.file_size), extract=lambda target_dir, info=clip_info: _extract_zip_video(archive, info, target_dir))
+                elif clip_name and _zip_video_wanted(clip_name):
+                    yield GalleryZipRejection(clip_name, "too_large", f"{clip_name}: zu gross (maximal {GALLERY_VIDEO_MAX_BYTES // 1024**2} MB), übersprungen", clip_info.file_size)
+                else:
+                    yield f"{name}: Live-Photo-Video zu gross, als normales Foto gespeichert"
                 continue
             try:
                 with archive.open(clip_info) as source:
                     clip_bytes = source.read(MAX_LIVE_CLIP_BYTES + 1)
             except (zipfile.BadZipFile, zlib.error, OSError, RuntimeError, NotImplementedError):
                 yield f"{name}: Live-Photo-Video beschädigt, als normales Foto gespeichert"
+                continue
+            if not identifiers_compatible(image_content_identifier(entry_bytes), clip_content_identifier(clip_bytes)):
+                # Apple-Kennungen passen nicht (1.12): gleichnamiges, aber fremdes Video - nicht als
+                # Live Photo anhängen, sondern wie jedes andere Video behandeln
+                if own_video:
+                    yield GalleryZipVideo(name=clip_name, size=int(clip_info.file_size), extract=lambda target_dir, info=clip_info: _extract_zip_video(archive, info, target_dir))
+                else:
+                    yield f"{name}: gleichnamiges Video gehört nicht zu diesem Foto, als normales Foto gespeichert"
                 continue
             if len(clip_bytes) <= MAX_LIVE_CLIP_BYTES and _sniff_live_clip_mime(clip_bytes) is not None:
                 yield GalleryZipClip(image_name=name, content=clip_bytes)

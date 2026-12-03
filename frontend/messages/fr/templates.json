@@ -716,7 +716,10 @@
       "end_time": "Fin",
       "spezial_time1": "Heure spéciale 1",
       "spezial_time2": "Heure spéciale 2",
-      "program": "Programme"
+      "program": "Programme",
+      "spezial_count1": "Nombre spécial 1",
+      "spezial_count2": "Nombre spécial 2",
+      "spezial_count3": "Nombre spécial 3"
     },
     "matrix": {
       "sectionTitle": "Matrice",
@@ -979,7 +982,7 @@
         "todo": "Tâche"
       },
       "aliasOf": "Alias · {name}",
-      "aliasNote": "Les noms marqués «Alias» viennent de Organisation › Champs d’événement.",
+      "aliasNote": "Les noms marqués «Alias» viennent de Paramètres › Rendez-vous.",
       "eventRows": "Lignes issues de l’événement",
       "eventRowsCount": "{count, plural, one {# champ} other {# champs}} · en haut, glisser pour trier",
       "eventRowsEmpty": "Aucun champ pour l’instant. «+ Champ de l’événement» reprend par ex. la date ou le lieu automatiquement dans le tableau.",

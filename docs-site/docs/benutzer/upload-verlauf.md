@@ -20,14 +20,18 @@ Abgabe, Zyklus, Protokoll) und das Ergebnis, z. B. «48 hochgeladen · 3 Duplika
 
 ## Einen Upload bearbeiten {#bearbeiten}
 
-Nach jedem Upload bietet die Zusammenfassung **Bearbeiten** an; zusätzlich erscheint oben auf der
+Nach jedem Upload bietet die Zusammenfassung **Bearbeiten** an (bei Fotos: **Im Upload-Verlauf
+zuordnen/taggen**); zusätzlich erscheint oben auf der
 Seite ein Hinweis «48 Fotos hochgeladen – Bearbeiten» (24 Stunden, mit ✕ ausblendbar).
 
 Im Upload findest du:
 
 - **Fotos:** das bekannte Raster, nur mit den Fotos dieses Uploads. **Alle dieses Uploads
   auswählen** wählt auch die noch nicht geladenen Fotos (bis 10 000). Tags, Alben, Keywords, Beste,
-  Termin, Aufnahmedatum und Papierkorb wirken wie gewohnt; grosse Auswahlen werden in Teilen
+  Termin, Aufnahmedatum und Papierkorb wirken wie gewohnt. **Zuordnen** ordnet die Auswahl in
+  einem Schritt einem Album, einem Zyklus (Periode nach Aufnahmedatum), einem Abgabe-Element oder
+  einem Termin zu; fehlende Zyklus- und Abgabe-Alben legt hocX an (Abgabe-Elemente brauchen das
+  Recht, Abgaben zu verwalten); grosse Auswahlen werden in Teilen
   gespeichert, du siehst den Fortschritt («Tags werden gesetzt … 400/1240») und kannst abbrechen.
   Fotos, die du nicht ändern darfst, bleiben ausgenommen – hocX nennt die Anzahl.
 - **Ergebnisliste:** jede Datei mit Ergebnis und Grund: hochgeladen, Duplikat (mit Link auf die

@@ -8,6 +8,7 @@
   "readAll": "Alle gelesen",
   "readAllLong": "Alle als gelesen markieren",
   "settings": "Einstellungen",
+  "settingsLabel": "Einstellungen für Benachrichtigungen",
   "showAll": "Alle Benachrichtigungen",
   "loading": "Wird geladen …",
   "loadFailed": "Benachrichtigungen konnten nicht geladen werden.",
@@ -67,7 +68,8 @@
     "dpa": "Ansehen",
     "charge": "Rechnung",
     "storage": "Speicher ansehen",
-    "notice": "Lesen"
+    "notice": "Lesen",
+    "hitobito_events": "Anlässe ansehen"
   },
   "detail": {
     "reference": "Referenz: {reference}"
@@ -211,6 +213,10 @@
     },
     "setup_reminder": {
       "title": "Einrichtung noch nicht abgeschlossen"
+    },
+    "hitobito_events_new": {
+      "title": "{new, plural, one {Neuer Anlass aus {source}} other {# neue Anlässe aus {source}}}",
+      "sub": "{title}: entscheiden, ob neu erstellen, verknüpfen oder ignorieren."
     }
   }
 }

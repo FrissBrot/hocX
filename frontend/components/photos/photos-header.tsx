@@ -6,6 +6,7 @@ import { ReactNode, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { MobileSegmented } from "@/components/mobile/mobile-ui";
+import { AblageAddButton } from "@/components/files/ablage-add-button";
 import { ActionIcon } from "@/components/ui/action-icons";
 import { FilterTabs } from "@/components/ui/filter-tabs";
 import { menuButtonKeyDown, Popover } from "@/components/ui/popover";
@@ -29,17 +30,20 @@ type HeaderProps = {
   total: number | null;
   /** Hinweise rechts vor den Knöpfen (Analyse läuft, Upload läuft). */
   pills?: ReactNode;
-  onOpenTrash?: () => void;
+  /** Papierkorb (/photos/trash) - nur mit Löschrecht. */
+  trashHref?: string;
   onUpload: () => void;
-  /** Upload-Verlauf (/photos/uploads) - nur mit Recht des Bereichs. */
-  uploadsHref?: string;
-  /** Aktivitäten (/photos/activities, 1.7): Zeiträume, denen Fotos zugeordnet werden. */
-  activitiesHref?: string;
+  /** Verlauf der Uploads und Importe (/photos/uploads) - nur mit Recht des Bereichs. */
+  historyHref?: string;
+  /** files.import: Ordner und Cloud-Import im Menü des Hauptknopfs. */
+  canImport?: boolean;
 };
 
-export function PhotosPageHeader({ total, pills, onOpenTrash, onUpload, uploadsHref, activitiesHref }: HeaderProps) {
+// Gleiche Knöpfe in gleicher Reihenfolge wie Dateien (Design 53288f050355): Verlauf, Papierkorb,
+// «Fotos hinzufügen» mit Pfeil für Ordner und Cloud-Import. Aktivitäten stehen unter Termine.
+export function PhotosPageHeader({ total, pills, trashHref, onUpload, historyHref, canImport = false }: HeaderProps) {
   const t = useTranslations("photos.view");
-  const tFiles = useTranslations("files");
+  const tAblage = useTranslations("files.ablage");
   const locale = useLocale();
   return (
     <div className="page-header photos-page-header">
@@ -56,27 +60,19 @@ export function PhotosPageHeader({ total, pills, onOpenTrash, onUpload, uploadsH
       </div>
       <div className="table-toolbar-actions photos-header-actions">
         {pills}
-        {activitiesHref ? (
-          <Link className="button-secondary photos-header-button" href={activitiesHref as Route}>
-            {t("activitiesLink")}
+        {historyHref ? (
+          <Link className="button-secondary photos-header-button" href={historyHref as Route}>
+            <ActionIcon name="history" />
+            {tAblage("history")}
           </Link>
         ) : null}
-        {uploadsHref ? (
-          <Link className="button-secondary photos-header-button" href={uploadsHref as Route}>
-            <ActionIcon name="upload" />
-            {t("uploadsLink")}
-          </Link>
-        ) : null}
-        {onOpenTrash ? (
-          <button type="button" className="button-secondary photos-header-button" onClick={onOpenTrash}>
+        {trashHref ? (
+          <Link className="button-secondary photos-header-button" href={trashHref as Route}>
             <ActionIcon name="delete" />
-            {tFiles("trash.open")}
-          </button>
+            {tAblage("trash")}
+          </Link>
         ) : null}
-        <button type="button" className="button-primary photos-upload-button" onClick={onUpload}>
-          <ActionIcon name="add" />
-          {t("uploadButton")}
-        </button>
+        <AblageAddButton area="photos" onPickLocal={onUpload} canImport={canImport} historyHref={historyHref} />
       </div>
     </div>
   );

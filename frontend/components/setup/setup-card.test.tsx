@@ -58,12 +58,13 @@ describe("SetupCard", () => {
 
   it("blendet nach Bestätigung per Tastatur aus", async () => {
     renderCard(makeState());
-    const hide = screen.getByRole("button", { name: "Ausblenden" });
+    // Kompakt wie im Design: «×» oben rechts
+    const hide = screen.getByRole("button", { name: "Karte ausblenden" });
     hide.focus();
     fireEvent.click(hide);
     const dialog = await screen.findByRole("alertdialog");
     expect(dialog).toHaveTextContent("Karte ausblenden?");
-    fireEvent.click(screen.getAllByRole("button", { name: "Ausblenden" }).at(-1)!);
+    fireEvent.click(screen.getByRole("button", { name: "Ausblenden" }));
     await waitFor(() =>
       expect(browserApiFetchMock).toHaveBeenCalledWith("/api/setup/card", { method: "POST", body: JSON.stringify({ hidden: true }) }),
     );

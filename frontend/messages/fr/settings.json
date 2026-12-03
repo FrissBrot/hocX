@@ -71,6 +71,10 @@
         "storage_alerts": {
           "label": "Stockage",
           "hint": "À partir de 80 % et de 95 % d’occupation. Uniquement dans hocX."
+        },
+        "integration_events": {
+          "label": "Événements de la base de données des membres",
+          "hint": "Lorsque de nouveaux événements ou camps de MiData, jubla.db ou cevi.db attendent une décision. Uniquement dans hocX, pour les personnes qui gèrent les sources externes."
         }
       },
       "securityNote": "Les avis de sécurité (mot de passe ou second facteur modifié, connexions suspectes, nombreuses tentatives échouées) et les liens de réinitialisation du mot de passe te sont toujours envoyés par e-mail. Les membres sans accès ne reçoivent pas de notifications dans hocX. Ce qui figure déjà comme tâche sur l’aperçu n’apparaît pas en plus.",
@@ -146,7 +150,13 @@
         "description": "Domaines propres pour hocX et la boîte de dépôt, vérification d'authenticité des documents."
       },
       "organisationProfile": {
-        "description": "Nom, photo de profil, devise et champs spéciaux des rendez-vous."
+        "description": "Nom, photo de profil, langue et ID de l'organisation."
+      },
+      "eventSettings": {
+        "description": "Noms personnalisés et visibilité des champs spéciaux des rendez-vous."
+      },
+      "financeSettings": {
+        "description": "Devise pour tous les comptes et amendes. D'autres réglages financiers suivront."
       },
       "subscriptionAndUsage": {
         "description": "Modules réservés, utilisateurs et espace de stockage."

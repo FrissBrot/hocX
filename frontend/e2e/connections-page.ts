@@ -26,8 +26,9 @@ export async function openFeedRow(page: Page, kind: "events" | "todos"): Promise
 /** Einstieg in einen Assistenten per Tastatur: «Einrichten» der kurzen Zeile öffnet ihn direkt,
  * sonst der Knopf im Block (`entryName`). */
 export async function startByKeyboard(page: Page, kind: "reminders" | "claude", entryName: string | RegExp) {
-  const line = kindLine(page, kind);
-  const target = (await line.isVisible()) ? line : page.getByRole("button", { name: entryName });
+  // Nicht per isVisible() vorab wählen: auf schmalen Bildschirmen steht kurz die Desktop-Ansicht da,
+  // bis die Mobile-Ansicht übernimmt - die gewählte Zeile verschwindet dann. `or` löst erst beim Fokus auf.
+  const target = kindLine(page, kind).or(page.getByRole("button", { name: entryName })).first();
   await target.focus();
   await page.keyboard.press("Enter");
 }

@@ -31,7 +31,8 @@
     "special2": "Speciale 2",
     "special3": "Speciale 3",
     "tag": "Tag",
-    "title": "Titolo"
+    "title": "Titolo",
+    "specialCounts": "Campi numerici speciali"
   },
   "contextMenu": {
     "markCancelled": "Segna come annullato",
@@ -92,7 +93,10 @@
     "specialTime1Label": "Orario speciale 1",
     "specialTime2Label": "Orario speciale 2",
     "specialFieldTag": "Campo speciale",
-    "specialFieldTitle": "Campo speciale: nome e visibilità si possono modificare nelle impostazioni."
+    "specialFieldTitle": "Campo speciale: nome e visibilità si possono modificare nelle impostazioni.",
+    "specialCount1Label": "Numero speciale 1",
+    "specialCount2Label": "Numero speciale 2",
+    "specialCount3Label": "Numero speciale 3"
   },
   "detailModal": {
     "fallbackTitle": "Evento"
@@ -243,7 +247,7 @@
     "csvImport": "Data d'inizio e titolo sono obbligatori. hocX non controlla i doppioni: importare due volte un file crea gli appuntamenti due volte. Gli appuntamenti importati vengono assegnati al loro ciclo in base alla data.",
     "docsLink": "Guida agli appuntamenti",
     "calendarDocsLink": "Abbonarsi agli appuntamenti nel proprio calendario",
-    "roles": "Assegna le persone ai ruoli dell'appuntamento. I campi «Speciale» sono liberi; si possono rinominare o nascondere nelle impostazioni del mandante."
+    "roles": "Assegna le persone ai ruoli dell'appuntamento. I campi «Speciale» sono liberi; si possono rinominare o nascondere in Impostazioni › Appuntamenti."
   },
   "deleteDialog": {
     "title": "Eliminare l'appuntamento?",
@@ -293,5 +297,36 @@
     "showHelp": "Importate in Impostazioni › Fonti esterne (dati: OpenHolidays API, ODbL).",
     "managedNotice": "Ripreso da OpenHolidays. Se lo modifichi, non verrà più aggiornato automaticamente.",
     "modifiedNotice": "Modificato a mano – non viene più aggiornato."
+  },
+  "hitobito": {
+    "managedTag": "Gestito tramite {source}",
+    "managedNotice": "Gestito tramite {source} ({name}): i campi contrassegnati provengono dall'evento in {source} e non si possono modificare qui. Programma, tag e tutti gli altri campi restano liberi.",
+    "unlinkedNotice": "Il collegamento con {source} ({name}) è stato rimosso. Tutti i campi sono liberi, {source} non modifica più questo appuntamento.",
+    "deletedNotice": "L'evento è stato eliminato in {source} o non è più visibile per la chiave API. L'appuntamento resta in hocX.",
+    "cancelledNotice": "L'evento è annullato in {source}.",
+    "unlinkedPeople": "{count, plural, one {# persona di {source} non è collegata a hocX e conta solo nei numeri.} other {# persone di {source} non sono collegate a hocX e contano solo nei numeri.}}",
+    "countManaged": "Proviene da {source} (tutti i partecipanti dei ruoli assegnati).",
+    "unlink": "Rimuovi collegamento",
+    "unlinkTitle": "Rimuovere il collegamento con {source}?",
+    "unlinkConfirm": "L'appuntamento mantiene i valori attuali. Dopo tutti i campi sono liberi in hocX e {source} non modifica più l'appuntamento. Puoi ricollegarlo più tardi.",
+    "relink": "Ricollega",
+    "unlinkedToast": "Collegamento rimosso",
+    "relinkedToast": "Di nuovo collegato a {source}",
+    "noPermission": "Per questo servono i permessi «Gestire fonti esterne» e «Gestire persone».",
+    "actionFailed": "Non ha funzionato. Riprova più tardi.",
+    "listBadge": "Da {source}"
+  },
+  "activities": {
+    "tab": "Attività",
+    "lead": "Per giorno, con le foto assegnate",
+    "sourceCount": "da {source} · {count, plural, one {# attività} other {# attività}}",
+    "count": "{count, plural, one {# attività} other {# attività}}",
+    "manage": "Gestisci attività",
+    "listLabel": "Attività per giorno",
+    "allDay": "Tutto il giorno",
+    "photos": "{count, plural, one {# foto} other {# foto}}",
+    "photosLabel": "Vedi {count, plural, one {# foto} other {# foto}} di «{title}»",
+    "summary": "{days, plural, one {# giorno} other {# giorni}} · {count, plural, one {# attività} other {# attività}}",
+    "photosTotal": "{count, plural, =0 {Ancora nessuna foto assegnata} one {{formatted} foto nell'evento} other {{formatted} foto nell'evento}}"
   }
 }

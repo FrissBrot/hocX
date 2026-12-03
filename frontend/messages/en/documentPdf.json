@@ -90,7 +90,10 @@
     "avgParticipants": "Avg. participants",
     "total": "Total",
     "joined": "Joined",
-    "left": "Left"
+    "left": "Left",
+    "spezialCount1": "Special number 1",
+    "spezialCount2": "Special number 2",
+    "spezialCount3": "Special number 3"
   },
   "group": {
     "unassigned": "Unassigned",
@@ -486,7 +489,7 @@
       "claude_connections": "Claude connections",
       "claude_access_log": "Claude access log",
       "inbox": "Notifications in hocX",
-      "external_links": "External sources (hitobito)"
+      "external_links": "External sources (MiData, jubla.db, cevi.db)"
     },
     "col": {
       "first_name": "First name",
@@ -732,8 +735,10 @@
         "emailChanged": "Login email changed",
         "emailChangedByAdmin": "Login email changed by your organization's administration",
         "emailChangeRequested": "New login email requested, valid only after confirmation",
-        "emailChangeRequestedByAdmin": "New login email requested by the administrators of your organisation, valid only after confirmation"
-      }
+        "emailChangeRequestedByAdmin": "New login email requested by the administrators of your organisation, valid only after confirmation",
+        "emailChangeRequestedHitobito": "Your login email is being changed: a new email was entered in {source}. It only applies once confirmed via the link sent to the new address. If this was not you, inform the administrators of your organisation immediately. You can cancel it in hocX under “My account”."
+      },
+      "sourceFallback": "your member database"
     },
     "export": {
       "subjectReady": "{tenant}: Data export ready",
@@ -789,7 +794,8 @@
       "privacyBreach": "Notification of a personal data breach",
       "integrationPaused": "Connection paused",
       "setupReminder": "Finish your setup",
-      "setupDesktopLink": "Continue setup on your computer"
+      "setupDesktopLink": "Continue setup on your computer",
+      "incidentClosed": "Security incident closed"
     },
     "weekday": {
       "0": "Monday",
@@ -1051,6 +1057,18 @@
       "desktopBody": "You requested a link on your phone to continue setting up hocX for {tenant} on your computer.",
       "desktopButton": "Open on computer",
       "desktopHint": "Didn't request this link? You can ignore this email; the link only works when you sign in."
+    },
+    "incidentClosed": {
+      "subject": "{incident}: «{status}» set by {actor}",
+      "intro": "{actor} set incident {incident} to «{status}» on {at}.",
+      "by": "by {actor}",
+      "hint": "Status and notes can be changed without confirming the passkey again. Were you not informed, or does this look odd? Check the incident and the audit log and reopen it if needed.",
+      "action": "Open incident",
+      "mandatory": "Security notices to platform owners cannot be turned off.",
+      "status": {
+        "resolved": "Resolved",
+        "false_positive": "False alarm"
+      }
     }
   },
   "eventField": {
@@ -1074,7 +1092,10 @@
     "program": "Programme",
     "spezial_time1": "Special time 1",
     "spezial_time2": "Special time 2",
-    "start_time": "Start"
+    "start_time": "Start",
+    "spezial_count1": "Special number 1",
+    "spezial_count2": "Special number 2",
+    "spezial_count3": "Special number 3"
   },
   "restricted": {
     "banner": "Restricted version: this document is incomplete because you lack permission for part of the data. The affected places are marked. It is a draft, not an official document.",

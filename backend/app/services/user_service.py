@@ -90,8 +90,15 @@ class UserService:
             db.scalars(select(UserMfaFactor.user_id).where(UserMfaFactor.user_id.in_([user.id for user in users])).distinct())
         )
         pending = account_notifications.pending_email_changes(db, [user.id for user in users])
+        from app.services.connections.hitobito import ownership
+
+        managed: dict[int, ownership.Managed] = {}
+        for tenant_id in {user.tenant_id for user in users}:
+            managed.update(ownership.managed_for(db, tenant_id, [user.id for user in users if user.tenant_id == tenant_id]))
         result = []
         for user in users:
+            owner = managed.get(user.id)
+            pending_new = pending[user.id].new_email if user.id in pending else None
             external_identity = user.external_identity_json or {}
             tenant = tenants[user.tenant_id]
             result.append(
@@ -115,6 +122,13 @@ class UserService:
                     left_at=user.left_at,
                     created_at=user.created_at,
                     updated_at=user.updated_at,
+                    external_source=owner.instance if owner else None,
+                    external_source_name=owner.source_name if owner else None,
+                    external_managed_fields=list(ownership.MANAGED_FIELDS) if owner else [],
+                    external_url=owner.url if owner else None,
+                    external_pending_email=bool(owner and pending_new and owner.email_requested == (pending_new or "").strip().lower()),
+                    external_email_suggestion=owner.email_suggested if owner and user.login_enabled else None,
+                    external_email_suggestion_hidden=bool(owner and user.login_enabled and owner.email_suggestion_hidden),
                 )
             )
         return result
@@ -271,6 +285,14 @@ class UserService:
         _drop_null_required(values)
         if "email" in values:
             values["email"] = values["email"].strip().lower() if values["email"] and values["email"].strip() else None
+        from app.services.connections.hitobito import ownership
+
+        if actor is not None:
+            # Datenhoheit hitobito (1.12): übernommene Felder nur in hitobito ändern
+            ownership.ensure_editable(db, user, values)
+        else:
+            # Plattform-Admin-Panel: Ausnahme, aber protokolliert (nur Feldnamen)
+            ownership.audit_platform_override(db, user, values)
         if actor is not None and user.id != actor.user_id:
             # Keine Konto-Übernahme Höherberechtigter (Passwort, Login, E-Mail, Aktiv).
             role_service.ensure_can_manage_account(db, actor, user.id)

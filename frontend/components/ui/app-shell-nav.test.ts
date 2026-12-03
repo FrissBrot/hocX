@@ -92,12 +92,19 @@ describe("buildNav", () => {
     const settings = settingsOf(adminSession());
     expect(settings.map((group) => group.titleKey)).toEqual(["groups.setup", "groups.settingsAreas", "groups.appearance", "groups.organisation"]);
     expect(hrefsOf(settings, "groups.setup")).toEqual(["/tenant-settings/setup"]);
-    expect(hrefsOf(settings, "groups.settingsAreas")).toEqual(["/templates", "/task-packages", "/fine-settings", "/users", "/tenant-settings/search", "/tenant-settings/external-sources"]);
+    expect(hrefsOf(settings, "groups.settingsAreas")).toEqual([
+      "/templates", "/tenant-settings/events", "/task-packages", "/fine-settings", "/tenant-settings/finance", "/users", "/tenant-settings/search", "/tenant-settings/external-sources",
+    ]);
     expect(hrefsOf(settings, "groups.appearance")).toEqual(["/documents", "/documents/brand", "/tenant-settings/domains"]);
     expect(hrefsOf(settings, "groups.organisation")).toEqual([
-      "/tenant-settings", "/tenant-settings/abo", "/tenant-settings/privacy", "/tenant-settings/links", "/shared-links", "/tenant-settings/activity",
-      "/tenant-settings/security", "/tools/import",
+      "/tenant-settings", "/tenant-settings/abo", "/tenant-settings/privacy", "/tenant-settings/links", "/tenant-settings/claude", "/shared-links",
+      "/tenant-settings/activity", "/tenant-settings/security", "/tools/import",
     ]);
+  });
+
+  it("Claude-Zugriff steht auch ohne gebuchtes Feature in den Einstellungen (Design «Nicht im Abo»)", () => {
+    const hrefs = settingsOf(adminSession()).flatMap((group) => group.links.map((link) => link.href));
+    expect(hrefs).toContain("/tenant-settings/claude");
   });
 
   it("Einrichtung (1.11): erste Gruppe mit Badge, nur mit settings.manage", () => {
@@ -111,6 +118,27 @@ describe("buildNav", () => {
       const t = translatorFor(locale);
       expect(t("groups.setup")).not.toBe("groups.setup");
       expect(t("setup")).not.toBe("setup");
+    }
+  });
+
+  it("Termine und Finanzen (1.12): eigene Einstellungen mit settings.manage, Finanzen nur mit Feature finance", () => {
+    const all = (session: SessionInfo) => settingsOf(session).flatMap((group) => group.links.map((link) => link.href));
+    expect(all(adminSession())).toEqual(expect.arrayContaining(["/tenant-settings/events", "/tenant-settings/finance"]));
+    for (const role of ["writer", "kassier", "reader"] as const) {
+      expect(all(sessionFor(role))).not.toContain("/tenant-settings/events");
+      expect(all(sessionFor(role))).not.toContain("/tenant-settings/finance");
+    }
+    const admin = adminSession();
+    const noFinance = { ...admin, current_tenant: { ...admin.current_tenant!, enabled_features: ["abgabebox"] } } as SessionInfo;
+    expect(all(noFinance)).not.toContain("/tenant-settings/finance");
+    expect(all(noFinance)).toContain("/tenant-settings/events");
+    // Nur-Lesen-Abo: Seite bleibt sichtbar (nur lesend)
+    const readOnly = { ...admin, current_tenant: { ...admin.current_tenant!, enabled_features: ["abgabebox"], read_only_features: ["finance"] } } as SessionInfo;
+    expect(all(readOnly)).toContain("/tenant-settings/finance");
+    for (const locale of locales) {
+      const t = translatorFor(locale);
+      expect(t("eventSettings")).not.toBe("eventSettings");
+      expect(t("financeSettings")).not.toBe("financeSettings");
     }
   });
 
@@ -163,6 +191,10 @@ describe("buildNav", () => {
     const settings = settingsOf(adminSession());
     expect(relatedNavLink(admin, settings, "/fines")).toMatchObject({ kind: "settings", link: { href: "/fine-settings" } });
     expect(relatedNavLink(admin, settings, "/protocols/abc")).toMatchObject({ kind: "settings", link: { href: "/templates" } });
+    // Kalender: Zahnrad zu den Termin-Einstellungen (1.12), von dort zurück zum Kalender
+    expect(relatedNavLink(admin, settings, "/events")).toMatchObject({ kind: "settings", link: { href: "/tenant-settings/events" } });
+    expect(relatedNavLink(admin, settings, "/tenant-settings/events")).toMatchObject({ kind: "area", groupTitleKey: "groups.sessions", link: { href: "/events" } });
+    expect(relatedNavLink(admin, settings, "/tenant-settings/finance")).toMatchObject({ kind: "area", groupTitleKey: "groups.cash", link: { href: "/finances" } });
     expect(relatedNavLink(admin, settings, "/participants")).toMatchObject({ kind: "settings", link: { href: "/users" } });
     expect(relatedNavLink(admin, settings, "/fine-settings")).toMatchObject({ kind: "area", groupTitleKey: "groups.cash", link: { href: "/finances" } });
     expect(relatedNavLink(admin, settings, "/cycles")).toMatchObject({ kind: "area", groupTitleKey: "groups.sessions" });
@@ -252,5 +284,20 @@ describe("settings hub cards", () => {
       }
     }
     expect(missing).toEqual([]);
+  });
+
+  // Design c4b6e59fe9a5 «Einstellungen Symbole»: jeder Menüpunkt der Einstellungen hat ein eigenes
+  // Symbol - mehrfach gleiche Symbole waren irreführend (Claude-Zugriff, Zugangslinks, Freigaben …).
+  it("uses a distinct icon for every settings link", () => {
+    for (const role of Object.keys(SYSTEM_ROLE_PERMISSIONS) as SystemRoleKey[]) {
+      const icons = buildSettingsNav(sessionFor(role)).flatMap((group) => group.links.map((link) => `${link.icon}:${link.href}`));
+      const byIcon = new Map<string, string[]>();
+      for (const entry of icons) {
+        const [icon, href] = entry.split(":");
+        byIcon.set(icon, [...(byIcon.get(icon) ?? []), href]);
+      }
+      const duplicates = [...byIcon.entries()].filter(([, hrefs]) => hrefs.length > 1);
+      expect(duplicates, role).toEqual([]);
+    }
   });
 });

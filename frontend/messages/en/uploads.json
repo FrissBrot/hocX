@@ -1,7 +1,7 @@
 {
-  "title": "Upload history",
-  "descriptionPhotos": "All photo uploads with the result per file. Edit an upload as a whole: tags, albums, event, capture date.",
-  "descriptionFiles": "All uploads to the file storage with the result per file: uploaded, duplicate, rejected.",
+  "title": "History",
+  "descriptionPhotos": "Uploads and cloud imports of photos and videos, with the result per file. Edit an upload as a whole: tags, albums, event, capture date.",
+  "descriptionFiles": "Uploads and cloud imports of files, with the result per file: uploaded, duplicate, rejected.",
   "backToPhotos": "‹ Photos",
   "backToFiles": "‹ Files",
   "backToHistory": "‹ Upload history",
@@ -77,7 +77,8 @@
     "zip_entry_corrupt": "ZIP entry damaged or not supported",
     "zip_invalid": "Invalid ZIP file (damaged, encrypted or too large)",
     "zip_no_images": "ZIP contains no images",
-    "videos_disabled": "Video uploads switched off"
+    "videos_disabled": "Video uploads switched off",
+    "live_video_added": "Live video added to the existing photo"
   },
   "ref": {
     "event": "Event",
@@ -182,5 +183,20 @@
     "all": "Set date …",
     "selected": "Set date …",
     "none": "No photos selected whose date can be changed."
+  },
+  "imports": {
+    "kindAll": "All",
+    "kindUploads": "Uploads",
+    "kindImports": "Cloud imports",
+    "channel": "Cloud import",
+    "imported": "{count, plural, one {# imported} other {# imported}}",
+    "status": {
+      "draft": "Draft",
+      "running": "Running",
+      "needsReauth": "Sign in again",
+      "cancelled": "Cancelled",
+      "done": "Done",
+      "failed": "Failed"
+    }
   }
 }

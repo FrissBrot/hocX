@@ -428,6 +428,28 @@ class ElementClosedError(Exception):
     """Das Element wurde geschlossen, während der Upload lief."""
 
 
+def _upload_target_exists(db: Session, *, assignment_id: int, key: ElementKey) -> bool:
+    """Unter dem Element-Lock: gibt es die Abgabe und (bei Einzelabgaben) das Element noch? Das
+    Backend löscht beides unter demselben Lock (deletion_service.delete_assignment,
+    SubmissionService._delete_manual_element); ein Upload, der währenddessen lief, darf danach
+    nichts mehr speichern. Das Standard-Element hat kein Ziel in der Einreichung (kein
+    Fremdschlüssel) - ohne diese Prüfung entstünde eine Einreichung an einem entfernten Element.
+    Termin und Listeneintrag sichert der Fremdschlüssel (Backend sperrt die Zeile beim Löschen)."""
+    exists = db.execute(
+        select(submission_assignment_table.c.id).where(submission_assignment_table.c.id == assignment_id)
+    ).first()
+    if exists is None:
+        return False
+    event_id, list_entry_id, manual_element_id = key
+    if event_id is not None or list_entry_id is not None:
+        return True
+    elements = list_manual_elements(db, assignment_id=assignment_id)
+    if manual_element_id is not None:
+        return any(element["id"] == manual_element_id for element in elements)
+    # Ohne Elemente (Altbestand, Listen-/Terminabgabe ohne Ziel gibt es nicht): die Abgabe selbst
+    return not elements or any(element["is_default"] for element in elements)
+
+
 def insert_full_upload(
     db: Session,
     *,
@@ -452,6 +474,9 @@ def insert_full_upload(
         {"ns": SUBMISSION_ELEMENT_LOCK_NAMESPACE, "assignment_id": assignment_id},
     )
     if latest_status_by_element(db, assignment_id=assignment_id).get((event_id, list_entry_id, manual_element_id)) == "closed":
+        db.rollback()
+        raise ElementClosedError()
+    if not _upload_target_exists(db, assignment_id=assignment_id, key=(event_id, list_entry_id, manual_element_id)):
         db.rollback()
         raise ElementClosedError()
     upload_result = db.execute(

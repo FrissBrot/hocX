@@ -15,6 +15,7 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.auth_security import blocks
 from app.auth_security.risk import level_for
 
@@ -202,10 +203,12 @@ def tenant_accounts(db: Session, tenant_id: int) -> list[dict]:
             "(SELECT count(*) FROM auth_event e WHERE e.actor_user_id = u.id AND e.tenant_id = :tenant_id AND e.outcome = 'failure' "
             " AND e.ts > now() - interval '7 days') AS failures_7d, "
             "(SELECT count(*) FROM auth_session s WHERE s.user_id = u.id AND s.tenant_id = :tenant_id AND s.revoked_at IS NULL "
-            " AND s.expires_at > now()) AS active_sessions "
+            # Wie sessions.list_active: nach der Inaktivitätsgrenze gilt eine Sitzung nicht mehr,
+            # auch wenn sie erst beim nächsten Vorzeigen als widerrufen markiert wird
+            " AND s.expires_at > now() AND s.last_seen_at >= now() - make_interval(mins => :idle_minutes)) AS active_sessions "
             "FROM app_user u WHERE u.tenant_id = :tenant_id AND u.login_enabled ORDER BY u.display_name"
         ),
-        {"tenant_id": tenant_id},
+        {"tenant_id": tenant_id, "idle_minutes": int(settings.auth_session_idle_minutes)},
     ).mappings()
     return [dict(row) for row in rows]
 

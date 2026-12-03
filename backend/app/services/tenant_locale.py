@@ -1,4 +1,4 @@
-"""Vereinssprache und Kanton (Einrichtung 1.11, Migration 0505).
+"""Sprache der Organisation (Einrichtung 1.11, Migration 0505).
 
 Eine Stelle für die Rückfälle, damit sie überall gleich gelten:
 
@@ -10,21 +10,15 @@ Eine Stelle für die Rückfälle, damit sie überall gleich gelten:
   Standardsprache erhalten. Wer sich einmal angemeldet hat, bekommt immer seine eigene Sprache.
 - ``tenant_document_language``: Dokumentsprache, sonst Vereinssprache, sonst Standard.
 
-Der Kanton (``region_code``, ISO 3166-2) wird gegen die Regionen der OpenHolidays API geprüft
-(Antwort 24 h zwischengespeichert). Ist die API nicht erreichbar oder abgeschaltet, gilt nur die
-Formatprüfung - der Kanton dient bloss als Vorschlag für Feiertage und Schulferien.
+Der Kanton der Organisation (``region_code``) ist seit 1.12 entfernt (Migration 0620); Feiertags-
+und Schulferienquellen speichern ihre Regionen selbst.
 """
 from __future__ import annotations
-
-import re
 
 from sqlalchemy.orm import Session
 
 from app.core.locale_config_generated import DEFAULT_LOCALE, SUPPORTED_LOCALES
 from app.models import Tenant
-
-
-REGION_RE = re.compile(r"^[A-Z]{2}-[A-Z0-9]{1,12}$")
 
 
 class TenantLocaleError(ValueError):

@@ -34,6 +34,7 @@ Quelle ist `design/tokens.css`. Nach jeder Änderung: `./scripts/sync-design-tok
 | Bewegung | `--dur-fast` 120 · `-base` 160 · `-slow` 240 ms, `--ease-out` | Kein `0.15s` |
 | Ebenen | `--z-dropdown` < `--z-sticky` < `--z-flyout` < `--z-popover` < `--z-overlay` < `--z-modal` < `--z-confirm` < `--z-portal` < `--z-fullscreen` < `--z-menu` < `--z-toast` | Lokales Stapeln (0–5) darf literal bleiben, alles darüber ist ein Token |
 | Tabellenbreite | `--table-max-width` 1200 px | Gemeinsame Maximalbreite für `.table-shell`, in beiden Themes gleich |
+| Touch-Ziel | `--touch-target` 44 px | Mindesthöhe/-breite von Fingerzielen unter 640 px (Abschnitt 9) |
 | Breakpoints | `max-width: 640px` (Smartphone) · `900px`/`901px` (Tablet/Desktop) | Keine weiteren Werte. Media Queries können keine Variablen, daher hier festgelegt |
 
 **Neues Token** nur, wenn keine Stufe passt und der Wert an mehreren Stellen gebraucht wird: in `design/tokens.css` (Light **und** Dark), Sync ausführen, hier dokumentieren.
@@ -165,7 +166,7 @@ Für **jede** Uhrzeit (Beginn, Ende, Erinnerung, Zeitfenster …): `TimeInput` a
 | `button-ghost` | Nebenaktion ohne Gewicht (Abbrechen, Schliessen, Zurück) |
 | `button-danger` | Zerstörerische Aktion (Löschen) |
 | `button-toggle` / `-active` | Umschalter mit zwei Zuständen |
-| `button-icon` | Quadratischer Icon-Button (36 px, mit Rahmen). Braucht `aria-label` |
+| `button-icon` | Quadratischer Icon-Button (36 px, Smartphone `--touch-target`, mit Rahmen). Braucht `aria-label` |
 | `button-icon-soft` / `-sm` / `-danger` | Kleiner, getönter Icon-Button in Listenzeilen. Braucht `aria-label` |
 | `button-pill` | Filter-Chip als Button |
 
@@ -225,6 +226,8 @@ Der Schliessen-Button oben rechts ist immer der Icon-Button (`✕`, `button-icon
 - Icon-Buttons haben `aria-label`, Modals einen Titel, Tabellen echte `<th>`.
 - Kontrast: Text auf `--x-bg` immer `--x-fg`, Text auf Vollfarbe immer `--on-solid`.
 - Interaktive Flächen mindestens 28 px hoch (`button-icon-soft`), Standard 36–48 px.
+- **Touch-Ziele auf dem Smartphone:** unter 640 px sind die gemeinsamen Bausteine mindestens `--touch-target` (44 px) hoch, Icon-Knöpfe auch so breit: `FilterTabs` (auch `filter-tabs-chips`), `button-icon`, `SearchInput`, `mobile-segment`, `mobile-chip`, `mobile-text-button`, `mobile-sheet-back`, `mobile-icon-button`, `wizard-copy-button`, Bereichsfilter `.inbox-group`, Auswahlmenü `mini-menu-trigger` (kompakte Bereichsvarianten mit eigener Höhe ausgenommen), Zeilenlink der Benachrichtigungen `.inbox-row-main` und Kalender-Hinweis `.calendar-link-hint`. Kleine Symbole wie die Fragezeichen-Hilfe (`help-popover-trigger`) bleiben sichtbar klein, ihre Trefferfläche ist ein unsichtbares `::before` in `--touch-target`-Grösse. Die Regeln stehen gesammelt am Ende von `globals.css` (bzw. in `styles/inbox.css`); der Checker (`touch-ziel`) meldet, wenn einem Baustein `min-height`/`min-width: var(--touch-target)` fehlt. Neue Fingerziele nehmen das Token, keine 44 px als Literal. Ausgenommen ist die Plattform-Admin-Konsole (`.admin-frame`, Desktop-Werkzeug).
+- **Symbole der Einstellungs-Navigation:** jeder Menüpunkt hat ein eigenes Symbol aus `components/ui/nav-icons.tsx` (24er-Raster, Strich 1.75, runde Enden, `currentColor`, `aria-hidden`), kein Symbol doppelt (Ausnahme: dieselbe Seite in Seitenleiste und Einstellungen). Neuer Menüpunkt in `app-shell-nav.ts` = eigenes Symbol, nicht ein bestehendes wiederverwenden. Vorlage: Design c4b6e59fe9a5 «Einstellungen Symbole».
 - **Tastenkürzel** nie fest als «Ctrl+K» oder «Strg+Z» beschriften: auf Mac, iPhone und iPad heisst die Taste ⌘. Texte bekommen einen Platzhalter (`"Rückgängig ({shortcut})"`), die Komponente füllt ihn mit `useShortcutLabel()("Z")` aus `@/lib/search/shortcuts` (Apple `⌘Z`, sonst `Strg+Z`/`Ctrl+Z` je Sprache); nur der Tastenname allein: `useModifierLabel()`. Der Checker meldet feste Kürzel in Übersetzungen (`kuerzel`). Neue Kürzel nur über die Registry `lib/keyboard/registry.ts` + `useShortcut` (erkennt Strg und ⌘, Layouts, Eingabefelder, Dialoge; erscheint in der Hilfe «?»).
 - **Tastaturvertrag:** Jeder Baustein in Abschnitt 4 hat einen (Tabelle in `design/KEYBOARD_ACCESSIBILITY.md` Abschnitt 2); ein neuer gemeinsamer Baustein braucht einen, mit Test. Klickbare Zeilen behalten einen Knopf/Link in der Zeile (`button.table-row-link`), Drag-and-Drop hat eine Tastatur-Alternative (`ReorderButtons`), Hover-Aktionen erscheinen auch bei `:focus-within`. `python3 scripts/check-keyboard-a11y.py` prüft das mit.
 

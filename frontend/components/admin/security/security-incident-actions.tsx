@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 
 import { Badge } from "@/components/ui/badge";
 import { DataTable } from "@/components/ui/data-table";
-import { Modal, ModalSaveForm } from "@/components/ui/modal";
+import { ModalSaveForm } from "@/components/ui/modal";
 import { StatusBanner } from "@/components/ui/status-banner";
 import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
@@ -19,26 +19,37 @@ function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
+/** Unteransichten des Vorfall-Popups (statt eines zweiten Modals im Modal, DESIGN.md Abschnitt 8). */
+export type IncidentPane = "notify" | "revoke" | "block";
+
 /**
- * Aktionen im Vorfall (1.7): Mandanten informieren, Gerät bzw. Passkey widerrufen, Admin-Sessions
- * beenden, «Das war ich». Nur owner (die Vorfall-Seite ist owner-only), jede Aktion mit Passkey
- * (Zweck security-incident) - das Backend prüft Zuständigkeit und Bereich noch einmal.
+ * Aktionen im Vorfall-Popup (1.7, ab 1.12 in der Seitenleiste): «Das war ich», Gerät bzw. Passkey
+ * widerrufen, Admin-Sessions beenden, Mandanten informieren, Netz sperren. Nur owner (die Seiten sind
+ * owner-only), das Backend prüft Zuständigkeit und Bereich noch einmal.
+ * Passkey (Zweck security-incident bzw. security-block) nur für Aktionen mit Wirkung auf Konten oder
+ * Zugänge; «Das war ich» betrifft nur den Vorfall und läuft seit 1.12 ohne (Nutzer-Entscheid 2026-12-03).
  */
-export function IncidentActionsSection({ detail, onChanged }: { detail: SecurityIncidentDetail; onChanged: () => void }) {
+export function IncidentActionsSection({
+  detail, canBlock = false, onPane, onChanged,
+}: {
+  detail: SecurityIncidentDetail;
+  canBlock?: boolean;
+  onPane: (pane: IncidentPane) => void;
+  onChanged: () => void;
+}) {
   const t = useTranslations("adminSecurity.incidents.actions");
+  const tDetail = useTranslations("adminSecurity.incidents.detail");
   const showToast = useToast();
   const confirm = useConfirm();
   const [busy, setBusy] = useState(false);
-  const [notifyOpen, setNotifyOpen] = useState(false);
-  const [devicesOpen, setDevicesOpen] = useState(false);
   const actions = detail.actions;
   const path = `/api/admin/auth-security/incidents/${detail.id}`;
-  const any = !!actions && (actions.notify_tenants.length > 0 || actions.revoke_device !== null || actions.end_admin_sessions || actions.self_confirm);
+  const any = canBlock || (!!actions && (actions.notify_tenants.length > 0 || actions.revoke_device !== null || actions.end_admin_sessions || actions.self_confirm));
 
-  async function post(action: string, body: unknown, success: string): Promise<boolean> {
+  async function post(success: string, request: () => unknown) {
     setBusy(true);
     try {
-      await stepUpFetch("security-incident", `${path}/${action}`, { method: "POST", body: JSON.stringify(body) });
+      await request();
       showToast(success, "success");
       onChanged();
       return true;
@@ -57,82 +68,94 @@ export function IncidentActionsSection({ detail, onChanged }: { detail: Security
       title: t("endSessionsTitle"), message: t(self ? "endSessionsSelfConfirm" : "endSessionsConfirm"), confirmLabel: t("endSessions"), tone: "danger",
     });
     if (!ok) return;
-    if (await post("end-admin-sessions", {}, t(self ? "endSessionsSelfDone" : "endSessionsDone")) && self) {
-      window.location.assign("/admin/login");
-    }
+    const done = await post(t(self ? "endSessionsSelfDone" : "endSessionsDone"), () =>
+      stepUpFetch("security-incident", `${path}/end-admin-sessions`, { method: "POST", body: "{}" }));
+    if (done && self) window.location.assign("/admin/login");
   }
 
   async function selfConfirm() {
     // gebündelter Vorfall: nur die eigene Regel (neues Gerät) fällt weg, der Vorfall bleibt offen
     const bundled = (detail.rules?.length ?? 1) > 1;
     const ok = await confirm({ title: t("selfConfirmTitle"), message: t(bundled ? "selfConfirmBundledMessage" : "selfConfirmMessage"), confirmLabel: t("selfConfirm") });
-    if (ok) await post("self-confirm", {}, t(bundled ? "selfConfirmBundledDone" : "selfConfirmDone"));
+    if (!ok) return;
+    // 1.12: ohne Passkey - wirkt nur auf den Vorfall (wie ein Statuswechsel)
+    await post(t(bundled ? "selfConfirmBundledDone" : "selfConfirmDone"), () =>
+      browserApiFetch(`${path}/self-confirm`, { method: "POST", body: "{}" }));
   }
 
   if (!any) return null;
   return (
-    <section className="audit-detail-section" aria-labelledby={`incident-${detail.id}-actions`}>
+    <section className="admin-incident-side-section" aria-labelledby={`incident-${detail.id}-actions`}>
       <h3 id={`incident-${detail.id}-actions`} className="audit-detail-title">{t("title")}</h3>
-      <p className="field-help">{t("hint")}</p>
-      <div className="admin-security-block-actions admin-incident-actions">
+      <div className="admin-incident-actions">
         {actions.self_confirm ? (
           <button type="button" className="button-secondary" disabled={busy} onClick={() => void selfConfirm()}>{t("selfConfirm")}</button>
         ) : null}
-        {actions.notify_tenants.length > 0 ? (
-          <button type="button" className="button-secondary" disabled={busy} onClick={() => setNotifyOpen(true)}>{t("notifyTenants")}</button>
-        ) : null}
         {actions.revoke_device ? (
-          <button type="button" className="button-secondary" disabled={busy} onClick={() => setDevicesOpen(true)}>
+          <button type="button" className="button-secondary" disabled={busy} onClick={() => onPane("revoke")}>
             {actions.revoke_device === "passkey" ? t("revokePasskey") : t("revokeDevice")}
           </button>
         ) : null}
         {actions.end_admin_sessions ? (
-          <button type="button" className="button-danger" disabled={busy} onClick={() => void endSessions()}>{t("endSessions")}</button>
+          <button type="button" className="button-secondary" disabled={busy} onClick={() => void endSessions()}>{t("endSessions")}</button>
+        ) : null}
+        {actions.notify_tenants.length > 0 ? (
+          <button type="button" className="button-secondary" disabled={busy} onClick={() => onPane("notify")}>{t("notifyTenants")}</button>
+        ) : null}
+        {canBlock ? (
+          <button type="button" className="button-danger" disabled={busy} onClick={() => onPane("block")}>{tDetail("blockAction")}</button>
         ) : null}
       </div>
-      <NotifyTenantsModal
-        open={notifyOpen}
-        detail={detail}
-        busy={busy}
-        onClose={() => setNotifyOpen(false)}
-        onSubmit={async (ids) => {
-          if (await post("notify-tenants", { tenant_ids: ids }, t("notifyDone", { count: ids.length }))) setNotifyOpen(false);
-        }}
-      />
-      {devicesOpen ? (
-        <RevokeDeviceModal
-          detail={detail}
-          busy={busy}
-          onClose={() => setDevicesOpen(false)}
-          onRevoke={async (deviceId) => post("revoke-device", { device_id: deviceId }, deviceId ? t("revokeDone") : t("revokeAllDone"))}
-        />
-      ) : null}
+      <p className="field-help">{t("hint")}</p>
     </section>
   );
 }
 
-function NotifyTenantsModal({
-  open, detail, busy, onClose, onSubmit,
-}: {
-  open: boolean;
-  detail: SecurityIncidentDetail;
-  busy: boolean;
-  onClose: () => void;
-  onSubmit: (ids: string[]) => Promise<void>;
-}) {
+/** Kopf einer Unteransicht: Zurück zum Vorfall, Titel (bekommt beim Öffnen den Fokus), Beschreibung. */
+export function IncidentPaneHead({ id, title, description, onBack }: { id: string; title: string; description?: string; onBack: () => void }) {
+  const t = useTranslations("adminSecurity.incidents.detail");
+  return (
+    <div className="admin-incident-pane-head">
+      <button type="button" className="button-ghost admin-incident-pane-back" onClick={onBack}>
+        <span aria-hidden="true">←</span> {t("backToIncident")}
+      </button>
+      <h3 id={id} className="section-title" tabIndex={-1}>{title}</h3>
+      {description ? <p className="muted">{description}</p> : null}
+    </div>
+  );
+}
+
+/** Mandanten informieren (Passkey security-incident): Auswahl der beteiligten Mandanten. */
+export function NotifyTenantsPane({ detail, onBack, onChanged }: { detail: SecurityIncidentDetail; onBack: () => void; onChanged: () => void }) {
   const t = useTranslations("adminSecurity.incidents.actions");
   const locale = useLocale();
+  const showToast = useToast();
   const candidates = detail.actions.notify_tenants;
+  const [busy, setBusy] = useState(false);
   const [selected, setSelected] = useState<string[]>(() => candidates.filter((tenant) => !tenant.notified_at).slice(0, 1).map((tenant) => tenant.id));
   const toggle = (id: string) => setSelected((current) => (current.includes(id) ? current.filter((value) => value !== id) : [...current, id]));
+  const headingId = `incident-${detail.id}-pane-notify`;
   return (
-    <Modal open={open} title={t("notifyTitle")} description={t("notifyDescription")} onClose={onClose}>
+    <section className="admin-incident-pane" aria-labelledby={headingId}>
+      <IncidentPaneHead id={headingId} title={t("notifyTitle")} description={t("notifyDescription")} onBack={onBack} />
       <ModalSaveForm
         className="section-stack"
         onSubmit={async (event) => {
           event.preventDefault();
           if (selected.length === 0) return;
-          await onSubmit(selected);
+          setBusy(true);
+          try {
+            await stepUpFetch("security-incident", `/api/admin/auth-security/incidents/${detail.id}/notify-tenants`, {
+              method: "POST", body: JSON.stringify({ tenant_ids: selected }),
+            });
+            showToast(t("notifyDone", { count: selected.length }), "success");
+            onChanged();
+            onBack();
+          } catch (error) {
+            showToast(t("failed", { message: errorMessage(error) }), "error");
+          } finally {
+            setBusy(false);
+          }
         }}
       >
         <fieldset className="admin-incident-tenant-list">
@@ -150,28 +173,24 @@ function NotifyTenantsModal({
         </fieldset>
         <StatusBanner tone="neutral" message={t("notifyPrivacy")} />
         <div className="modal-actions">
-          <button type="button" className="button-ghost" onClick={onClose}>{t("cancel")}</button>
+          <button type="button" className="button-ghost" onClick={onBack}>{t("cancel")}</button>
           <button type="submit" className="button-primary" disabled={busy || selected.length === 0}>{t("notifySend", { count: selected.length })}</button>
         </div>
       </ModalSaveForm>
-    </Modal>
+    </section>
   );
 }
 
-function RevokeDeviceModal({
-  detail, busy, onClose, onRevoke,
-}: {
-  detail: SecurityIncidentDetail;
-  busy: boolean;
-  onClose: () => void;
-  onRevoke: (deviceId: string | null) => Promise<boolean>;
-}) {
+/** Gerät bzw. Passkey widerrufen (Passkey security-incident): lädt die Geräte des betroffenen Kontos. */
+export function RevokeDevicePane({ detail, onBack, onChanged }: { detail: SecurityIncidentDetail; onBack: () => void; onChanged: () => void }) {
   const t = useTranslations("adminSecurity.incidents.actions");
   const tMfa = useTranslations("security.mfaFactorName");
   const locale = useLocale();
   const confirm = useConfirm();
+  const showToast = useToast();
   const [devices, setDevices] = useState<IncidentDevices | null>(null);
   const [failed, setFailed] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [tick, setTick] = useState(0);
 
   useEffect(() => {
@@ -191,12 +210,25 @@ function RevokeDeviceModal({
       tone: "danger",
     });
     if (!ok) return;
-    if (await onRevoke(deviceId)) setTick((value) => value + 1);
+    setBusy(true);
+    try {
+      await stepUpFetch("security-incident", `/api/admin/auth-security/incidents/${detail.id}/revoke-device`, {
+        method: "POST", body: JSON.stringify({ device_id: deviceId }),
+      });
+      showToast(deviceId ? t("revokeDone") : t("revokeAllDone"), "success");
+      onChanged();
+      setTick((value) => value + 1);
+    } catch (error) {
+      showToast(t("failed", { message: errorMessage(error) }), "error");
+    } finally {
+      setBusy(false);
+    }
   }
 
   const passkey = devices?.kind === "passkey";
   // gleiche Login-Adresse auch als Plattform-Admin: dessen Passkeys zusätzlich zu den Geräten des Vereinskontos
   const extraPasskeys = devices?.kind === "device" ? devices.passkeys ?? [] : [];
+  const headingId = `incident-${detail.id}-pane-revoke`;
   const passkeyTable = (items: IncidentPasskey[]) => {
     const active = items.filter((item) => !item.locked).length;
     return (
@@ -219,8 +251,16 @@ function RevokeDeviceModal({
       </>
     );
   };
+  // Geräte-Tabelle ohne Gerät: in der Tabelle steht «Keine aktiven Geräte»
+  const revokeAllPossible = devices?.kind === "device" && devices.items.length > 1;
   return (
-    <Modal open title={passkey ? t("revokePasskey") : t("revokeDevice")} description={passkey ? t("passkeyDescription") : t("deviceDescription")} onClose={onClose} size="wide">
+    <section className="admin-incident-pane" aria-labelledby={headingId}>
+      <IncidentPaneHead
+        id={headingId}
+        title={passkey ? t("revokePasskey") : t("revokeDevice")}
+        description={passkey ? t("passkeyDescription") : t("deviceDescription")}
+        onBack={onBack}
+      />
       {failed ? <StatusBanner tone="error" message={t("devicesFailed")} /> : null}
       {!devices && !failed ? <p className="muted">{t("loading")}</p> : null}
       {devices && devices.kind === null ? <StatusBanner tone="neutral" message={t("noAccount")} /> : null}
@@ -238,18 +278,19 @@ function RevokeDeviceModal({
         </DataTable>
       ) : null}
       {devices?.kind === "passkey" ? passkeyTable(devices.items) : null}
-      {devices?.kind === "device" && devices.items.length > 1 ? (
-        <div className="modal-actions">
-          <button type="button" className="button-danger" disabled={busy} onClick={() => void revoke(null)}>{t("revokeAll")}</button>
-        </div>
-      ) : null}
       {extraPasskeys.length > 0 ? (
         <section className="admin-incident-twin" aria-labelledby={`incident-${detail.id}-twin`}>
-          <h3 id={`incident-${detail.id}-twin`} className="audit-detail-title">{t("adminPasskeysTitle")}</h3>
+          <h4 id={`incident-${detail.id}-twin`} className="audit-detail-title">{t("adminPasskeysTitle")}</h4>
           <p className="muted">{t("adminPasskeysHint")}</p>
           {passkeyTable(extraPasskeys)}
         </section>
       ) : null}
-    </Modal>
+      <div className="modal-actions">
+        <button type="button" className="button-ghost" onClick={onBack}>{t("back")}</button>
+        {revokeAllPossible ? (
+          <button type="button" className="button-danger" disabled={busy} onClick={() => void revoke(null)}>{t("revokeAll")}</button>
+        ) : null}
+      </div>
+    </section>
   );
 }

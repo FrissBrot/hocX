@@ -312,6 +312,8 @@ Einrichtungs-Assistent): `/tenant-settings/external-sources?connect=hitobito` ö
   bei hocX bleiben), `roles_json` (nur Gruppe/Typ/Daten), `pending_values` (nur bei `pending`),
   `missing_count`, `last_seen_on`. FK `(tenant_id, app_user_id)` mit `SET NULL`; Trigger setzt den
   Link dann auf `ignored` und leert alle Werte (die Person wird nicht neu angelegt).
+  `unlinked_user_id` (Migration `0640_hitobito_ownership`, nur bei `ignored`): bisheriges Mitglied
+  nach «Verknüpfung aufheben», für «wieder verknüpfen».
 - `integration_conflict`: offene Entscheidungen (`field`, `exit`, `return`, `email_login`, `match`).
 - Beide Tabellen `tenant_id NOT NULL`, mandantengleiche FKs, RLS `tenant_isolation`.
 - Trigger «einrichtende Person gelöscht»: auch für `token` (Token weg, `needs_reauth`).
@@ -326,13 +328,33 @@ Einrichtungs-Assistent): `/tenant-settings/external-sources?connect=hitobito` ö
   eine hocX-Person nie für zwei). Gleiche E-Mail allein ist nur ein Vorschlag (Geschwister mit
   Eltern-E-Mail). Im laufenden Abgleich: sicher → verknüpfen, kein Treffer → anlegen (ohne Login,
   Standardrolle), sonst `pending` + Entscheidung `match`.
-- **Feldhoheit:** siehe Modulkopf `people.py`. Leere Werte überschreiben nie, Login-E-Mail bleibt bei
-  hocX (`email_login` nur als Hinweis), Eintritt nur nach vorne.
+- **Datenhoheit (1.12, `ownership.py`):** bei verknüpften Personen einer Verbindung im Zustand
+  `active`/`error` sind Vorname, Nachname, Anzeigename, E-Mail, Eintritt, Austritt in hocX gesperrt.
+  `ParticipantService.update_participant` (ausser `source="hitobito"`), `UserService._update_user_core`
+  (Verwaltung) und `POST /users/me/email-change` antworten 409 `hitobito_managed` (`fields`,
+  `instance`); unveränderte Werte gehen durch und werden dabei verworfen. Plattform-Admin
+  (`actor=None`) ist die Ausnahme mit Audit `user.hitobito_managed_override` (nur Feldnamen). Lesend:
+  `external_managed_fields`, `external_url` (`https://<host>/people/<id>`, nur zugelassene Hosts),
+  `external_pending_email` in `ParticipantOverviewRead` und `UserRead`.
+  Abgleich: hitobito-Wert gilt immer, keine `field`-Konflikte/`overrides` mehr (Altbestand löst der
+  nächste Lauf auf, Zähler `ownership_resolved`). Leere Werte überschreiben nie. Eintritt nur nach
+  vorne. E-Mail ohne Login direkt; mit Login nur über `account.request_email_change(...,
+  source="hitobito")` (Link an die neue Adresse, Hinweis an die alte), je Adresse einmal
+  (`applied_values.email_requested`; Rückkehr oder neue Adresse in hitobito verwirft die offene
+  Anfrage), Hinweis `email_login` bis zur Bestätigung; Konten mit `*.manage`, `*.export` oder
+  `participants.contacts` (`email_needs_approval`) erst nach «Bestätigung anfordern» (`access.manage`,
+  Schutzregel 1, Step-up); ohne Mailversand nie. Alte `field`-Konflikte zur E-Mail eines Logins laufen
+  ebenfalls über diesen Weg. Wiedereintritt (`return`) von Personen mit Login nur nach Bestätigung.
+- **Verknüpfung aufheben / wieder verknüpfen:** `POST …/people/{link_id}/unlink`,
+  `POST /integrations/hitobito/people/{participant_id}/unlink`, `POST …/people/{link_id}/relink`
+  (`link` mit `participant_id` bzw. `reevaluate`), Liste `GET …/people?state=linked|ignored`. Aufheben
+  verwirft eine offene Login-Adresse aus hitobito; Audit `integration.person_unlinked` /
+  `integration.person_relinked` ohne Namen. Trennen der Verbindung verwirft sie ebenso.
 - **Austritt:** fehlt eine verknüpfte Person im vollständigen Abruf, fragt hocX
   `filter[active][eq]=<last_seen_on>` nach und setzt `left_at = end_on`; ohne Ergebnis nach zwei
   Läufen `left_at = last_seen_on`. Haben alle gezählten Rollen ein (künftiges) Ende, wird es schon
-  vorher übernommen. Personen mit Login oder `access.manage`: nur als Entscheidung `exit`
-  (Bestätigen braucht `access.manage`). Wiedereintritt ≤ 30 Tage: Austritt zurück, Eintritt bleibt.
+  vorher übernommen. Personen mit `access.manage` (seit 1.12 nicht mehr alle mit Login): nur als
+  Entscheidung `exit` (Bestätigen braucht `access.manage`). Wiedereintritt ≤ 30 Tage: Austritt zurück, Eintritt bleibt.
 - **Unvollständiger Abruf** (Fehler auf einer Seite): nichts geändert, Backoff wie eCamp.
 - **Token abgelehnt (401/403):** `pause_for_auth` (Token gelöscht, `needs_reauth`, Mail). Der Job prüft
   vor jedem Lauf, ob die einrichtende Person noch `integrations.manage` **und** `participants.manage`
@@ -375,3 +397,24 @@ unvollständiger Abruf, fremder `links.next`, gelöschte Person, Token abgelehnt
 Host-Allowlist, Mandantentrennung, Datenauskunft, Trennen, Job),
 `frontend/components/settings/hitobito/hitobito-connect-dialog.test.tsx`, E2E
 `frontend/e2e/external-sources-hitobito.spec.ts`.
+
+## hitobito: Anlässe und Lager (1.12) {#hitobito-anlaesse}
+
+- Code: `backend/app/services/connections/hitobito/events_api.py` (Abruf, Belege im hitobito-Quellcode),
+  `events.py` (Entscheide, Zuordnung, Abgleich, Regeln, Sperre), Routen `api/routes/hitobito_events.py`,
+  Fake `fake_events.py`, Migration `0650_hitobito_events`, Job `hitobito_events_sync` (Lock 202600650).
+- Endpunkte: `GET /api/events?filter[group_id][eq]=…&filter[after_or_on][eq]=…&include=dates`
+  (Bereich `events`, sonst 403 über `ApiScopeAbility`), gezielt `filter[id][eq]=…` für verknüpfte
+  Anlässe ausserhalb des Fensters (fehlt → `remote_state=deleted`), `GET /api/event_participations?
+  filter[event_id][eq]=…&include=roles` mit Sparse Fieldsets `event_id,participant_id,participant_type`
+  bzw. `type` (Bereich `event_participations`). Kein `include=person`: hitobito-Personen-IDs dienen nur
+  dem Abgleich mit `integration_person_link` und werden nicht gespeichert.
+- Abgesagt: nur `Event::Course` liefert `state` (`canceled`); Lager (`Event::Camp`) haben in der
+  JSON:API keinen Zustand.
+- Rollengruppen (`kind`) aus `app/models/event/role/*.rb` (leader/helper/participant) bzw. Wagons
+  (`Event::Camp::Role::Coach` = weitere). Zuordnung `role_map`: Schlüssel Rollentyp oder `kind:<gruppe>`,
+  Werte `{people, count}`; Zahlen = verschiedene aktive Teilnahmen mit einer zugeordneten Rolle.
+- Sperre: `EventService.update_event` → `ManagedFieldsError` (409 `managed_by_hitobito`) für Felder aus
+  `locked_fields(field_map, role_map)`, solange `state=linked`. Schreiben nur über
+  `EventService.create_external_event`/`apply_external_values` (ohne Commit, Absage-Folgen, Zyklen).
+- Termin in hocX gelöscht → Trigger `hocx_hitobito_event_link_check` setzt den Link auf `ignored`.

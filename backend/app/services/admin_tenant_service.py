@@ -860,10 +860,9 @@ class AdminTenantService:
         tenant = db.get(Tenant, tenant_id)
         if tenant is None:
             return None
-        old_name = tenant.name
-        if payload.name is not None:
-            tenant.name = payload.name
-        identity_verification_service.handle_rename(db, tenant, old_name, actor_email=admin_email)
+        if payload.name is not None and payload.name != tenant.name:
+            # Support-Weg (1.12): auch ein verifizierter Name darf hier geändert werden, mit Audit
+            identity_verification_service.rename_by_admin(db, tenant, payload.name, admin_email=admin_email)
         if profile_image is not None:
             await apply_tenant_profile_image(db, tenant, profile_image)
         db.add(tenant)
@@ -1006,6 +1005,11 @@ class AdminTenantService:
             self._delete_object_quietly(db, MAIN, profile_image_path)
         for thumbnail_path in thumbnail_paths:
             self._unlink_quietly(settings.thumbnail_root, thumbnail_path)
+        # Ansichtsstufe (1.12): verkleinerte Fassungen im lokalen Cache
+        from app.services import photo_display_cache
+
+        for row in stored_files:
+            photo_display_cache.unlink_entries(row.id, row.storage_path)
         # Videos (0337): Standbilder und bereinigte Fassungen (lokale Caches) aller Dateien des Vereins
         from app.services import video_service
 

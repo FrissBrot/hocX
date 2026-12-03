@@ -1193,6 +1193,18 @@
         "writer"
       ]
     },
+    "POST /api/events/{event_id}/hitobito/relink": {
+      "handler": "hitobito_events.relink_hitobito_event",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "POST /api/events/{event_id}/hitobito/unlink": {
+      "handler": "hitobito_events.unlink_hitobito_event",
+      "allowed": [
+        "admin"
+      ]
+    },
     "GET /api/files": {
       "handler": "files.list_files",
       "allowed": [
@@ -1307,6 +1319,13 @@
     },
     "GET /api/files/analysis-progress": {
       "handler": "files.get_analysis_progress",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "POST /api/files/bulk-assign-target": {
+      "handler": "files.bulk_assign_target",
       "allowed": [
         "admin",
         "writer"
@@ -1726,6 +1745,42 @@
         "admin"
       ]
     },
+    "GET /api/integrations/hitobito/connections/{connection_id}/events": {
+      "handler": "hitobito_events.list_hitobito_events",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "PUT /api/integrations/hitobito/connections/{connection_id}/events/settings": {
+      "handler": "hitobito_events.update_hitobito_event_settings",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "POST /api/integrations/hitobito/connections/{connection_id}/events/sync": {
+      "handler": "hitobito_events.sync_hitobito_events",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "GET /api/integrations/hitobito/connections/{connection_id}/events/{link_id}": {
+      "handler": "hitobito_events.get_hitobito_event",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "POST /api/integrations/hitobito/connections/{connection_id}/events/{link_id}/decide": {
+      "handler": "hitobito_events.decide_hitobito_event",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "POST /api/integrations/hitobito/connections/{connection_id}/events/{link_id}/reopen": {
+      "handler": "hitobito_events.reopen_hitobito_event",
+      "allowed": [
+        "admin"
+      ]
+    },
     "POST /api/integrations/hitobito/connections/{connection_id}/ignored/reset": {
       "handler": "hitobito_sources.reset_hitobito_ignored",
       "allowed": [
@@ -1738,6 +1793,24 @@
         "admin"
       ]
     },
+    "GET /api/integrations/hitobito/connections/{connection_id}/people": {
+      "handler": "hitobito_sources.list_hitobito_people",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "POST /api/integrations/hitobito/connections/{connection_id}/people/{link_id}/relink": {
+      "handler": "hitobito_sources.relink_hitobito_link",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "POST /api/integrations/hitobito/connections/{connection_id}/people/{link_id}/unlink": {
+      "handler": "hitobito_sources.unlink_hitobito_link",
+      "allowed": [
+        "admin"
+      ]
+    },
     "GET /api/integrations/hitobito/instances": {
       "handler": "hitobito_sources.hitobito_instances",
       "allowed": [
@@ -1746,6 +1819,12 @@
     },
     "POST /api/integrations/hitobito/options": {
       "handler": "hitobito_sources.hitobito_options",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "POST /api/integrations/hitobito/people/{participant_id}/unlink": {
+      "handler": "hitobito_sources.unlink_hitobito_person",
       "allowed": [
         "admin"
       ]
@@ -1997,6 +2076,18 @@
     },
     "DELETE /api/participants/{participant_id}/email-change": {
       "handler": "participants.cancel_participant_email_change",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "POST /api/participants/{participant_id}/hitobito-email/accept": {
+      "handler": "participants.accept_participant_hitobito_email",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "POST /api/participants/{participant_id}/hitobito-email/ignore": {
+      "handler": "participants.ignore_participant_hitobito_email",
       "allowed": [
         "admin"
       ]
@@ -2765,6 +2856,16 @@
     },
     "GET /api/stored-files/{stored_file_id}/content": {
       "handler": "files.get_stored_file_content",
+      "allowed": [
+        "admin",
+        "writer",
+        "kassier",
+        "reader"
+      ],
+      "serves_files": true
+    },
+    "GET /api/stored-files/{stored_file_id}/display": {
+      "handler": "files.get_stored_file_display",
       "allowed": [
         "admin",
         "writer",

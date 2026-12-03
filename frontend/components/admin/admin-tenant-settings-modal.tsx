@@ -558,6 +558,8 @@ export function AdminTenantSettingsModal({ open, onClose, tenant, onSaved, embed
                 <label className="field-stack">
                   <span className="field-label">{t("tenantModal.fields.tenantName")}</span>
                   <input value={tenantForm.name} onChange={(event) => setTenantForm((current) => ({ ...current, name: event.target.value }))} required />
+                  {/* 1.12: verifizierter Name ist für die Organisation gesperrt, hier ist der Support-Weg */}
+                  {tenant?.identity_verified_at ? <span className="field-help">{t("tenantModal.fields.tenantNameVerifiedHelp")}</span> : null}
                 </label>
                 <div className="field-stack">
                   <span className="field-label">{t("tenantModal.fields.profileImage")}</span>

@@ -1,9 +1,9 @@
 {
-  "title": "Historique des téléversements",
-  "descriptionPhotos": "Tous les téléversements de photos avec le résultat par fichier. Modifier un téléversement en entier : tags, albums, événement, date de prise de vue.",
-  "descriptionFiles": "Tous les téléversements du classement avec le résultat par fichier : téléversé, doublon, refusé.",
+  "title": "Historique",
+  "descriptionPhotos": "Téléversements et imports cloud de photos et vidéos, avec le résultat par fichier. Modifier un téléversement en entier : tags, albums, événement, date de prise de vue.",
+  "descriptionFiles": "Téléversements et imports cloud de fichiers, avec le résultat par fichier : téléversé, doublon, refusé.",
   "backToPhotos": "‹ Photos",
-  "backToFiles": "‹ Classement",
+  "backToFiles": "‹ Fichiers",
   "backToHistory": "‹ Historique des téléversements",
   "loading": "Chargement …",
   "loadError": "L'historique des téléversements n'a pas pu être chargé.",
@@ -77,7 +77,8 @@
     "zip_entry_corrupt": "Entrée ZIP endommagée ou non prise en charge",
     "zip_invalid": "Fichier ZIP non valide (endommagé, chiffré ou trop volumineux)",
     "zip_no_images": "Le ZIP ne contient aucune image",
-    "videos_disabled": "Envoi de vidéos désactivé"
+    "videos_disabled": "Envoi de vidéos désactivé",
+    "live_video_added": "Vidéo Live ajoutée à la photo existante"
   },
   "ref": {
     "event": "Événement",
@@ -182,5 +183,20 @@
     "all": "Définir la date …",
     "selected": "Définir la date …",
     "none": "Aucune photo sélectionnée dont la date peut être modifiée."
+  },
+  "imports": {
+    "kindAll": "Tous",
+    "kindUploads": "Téléversements",
+    "kindImports": "Imports cloud",
+    "channel": "Import cloud",
+    "imported": "{count, plural, one {# importé} other {# importés}}",
+    "status": {
+      "draft": "Brouillon",
+      "running": "En cours",
+      "needsReauth": "Se reconnecter",
+      "cancelled": "Annulé",
+      "done": "Terminé",
+      "failed": "Échoué"
+    }
   }
 }

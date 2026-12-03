@@ -389,7 +389,7 @@ export function ConnectWizard({ providers, initialProvider, errorText, holidayEr
       footer={
         <div className="modal-actions">
           {done ? (
-            <Link className="button-secondary" href="/photos/activities">{t("openActivities")}</Link>
+            <Link className="button-secondary" href="/events/activities">{t("openActivities")}</Link>
           ) : step === 0 ? (
             <button type="button" className="button-ghost" onClick={onClose} disabled={busy}>{t("cancel")}</button>
           ) : (

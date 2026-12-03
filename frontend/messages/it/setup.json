@@ -25,7 +25,7 @@
   "steps": {
     "profil": {
       "title": "Organizzazione",
-      "desc": "Nome, logo, lingua dell'organizzazione e cantone."
+      "desc": "Nome, logo e lingua dell'organizzazione."
     },
     "brand": {
       "title": "Aspetto",
@@ -154,7 +154,9 @@
       "blocked": "Accetta prima il contratto di elaborazione dei dati: solo dopo i dati personali entrano in hocX.",
       "blockedButton": "Al contratto",
       "dpaRequired": "Accetta prima il contratto di elaborazione dei dati.",
-      "failed": "Salvataggio non riuscito"
+      "failed": "Salvataggio non riuscito",
+      "noteLater": "Puoi modificare tutto in seguito.",
+      "noteRequired": "Questo passaggio è richiesto dalla vostra organizzazione."
     },
     "rail": {
       "label": "Passi della configurazione",
@@ -243,7 +245,7 @@
   },
   "content": {
     "profil": {
-      "intro": "Così appare la vostra organizzazione in hocX, negli inviti e sui documenti. Salva le modifiche nel modulo e poi continua."
+      "intro": "Così appare la vostra organizzazione in hocX, negli inviti e sui documenti."
     },
     "brand": {
       "intro": "Colori, carattere e logo valgono per tutti i PDF: verbali, elenchi e rendiconti.",
@@ -313,7 +315,7 @@
       "hitobitoTitle": "Da MiData, JublaDB o Cevi-DB",
       "hitobitoDesc": "Riprendere i membri direttamente dalla banca dati della federazione e mantenerli aggiornati.",
       "hitobitoOpen": "Configurare il collegamento",
-      "hitobitoConnected": "{count, plural, one {# persona ripresa da hitobito} other {# persone riprese da hitobito}}"
+      "hitobitoConnected": "{count, plural, one {# persona ripresa da {source}} other {# persone riprese da {source}}}"
     },
     "roles": {
       "intro": "I ruoli stabiliscono chi vede e può fare cosa. I quattro ruoli standard vanno bene per la maggior parte delle organizzazioni, qui non devi cambiare nulla.",
@@ -375,7 +377,7 @@
       "importTitle": "Programma annuale da Excel o CSV",
       "importDesc": "Programma annuale con data, titolo e tag; assegni le colonne nella finestra successiva.",
       "holidaysTitle": "Festivi e vacanze scolastiche",
-      "holidaysDesc": "Automaticamente per il vostro cantone, aggiornato ogni settimana.",
+      "holidaysDesc": "Per i cantoni che scegliete, aggiornato ogni settimana.",
       "ecampTitle": "Campo da eCamp",
       "ecampDesc": "Programma di un campo per l'assegnazione delle foto.",
       "sourcesOpen": "Aprire le fonti esterne",
@@ -387,7 +389,10 @@
       "holidaysSaved": "Festivi e vacanze scolastiche collegati",
       "holidaysFailed": "Impossibile collegare i festivi.",
       "next": "Riprendere le date",
-      "nextWithout": "Continua senza date"
+      "nextWithout": "Continua senza date",
+      "fieldsTitle": "Campi speciali degli appuntamenti",
+      "fieldsDesc": "Nomi personalizzati per campi come punto d'incontro o responsabile; nascondi quelli che non servono.",
+      "fieldsOpen": "Apri gli appuntamenti"
     },
     "packages": {
       "intro": "Compiti che tornano ogni anno, come pacchetto: hocX li crea automaticamente. Scegli i modelli da riprendere.",

@@ -1,8 +1,10 @@
 """Verifizierung der Organisation: Antrag (Mandanten-Admin), Bestätigung/Ablehnung/Entzug
-(Plattform-Admin), automatisches Aufheben bei Namensänderung; Einstellungen der Prüfseite."""
+(Plattform-Admin), gesperrter Name nach der Verifizierung (1.12: nur der Support ändert ihn);
+Einstellungen der Prüfseite."""
 from __future__ import annotations
 
 import asyncio
+import re
 
 import pytest
 from fastapi import HTTPException
@@ -98,30 +100,82 @@ def test_withdraw_and_admin_revoke(db, setup):
         admin_routes.revoke_identity_verification(tenant.public_id, admin_routes.AdminVerificationDecision(), db=db, admin=admin)
 
 
-@pytest.mark.parametrize("by_platform_admin", [False, True])
-def test_renaming_a_verified_tenant_revokes_the_verification(db, setup, by_platform_admin):
-    tenant, user, admin = setup
+def _verify(db, tenant, user, admin) -> None:
     routes.request_identity_verification(routes.VerificationRequestWrite(), db=db, user=user)
     admin_routes.approve_identity_verification(tenant.public_id, admin_routes.AdminVerificationDecision(expected_name=tenant.name), db=db, admin=admin)
-    if by_platform_admin:
-        asyncio.run(AdminTenantService().update_tenant(db, tenant.id, TenantUpdate(name="Ganz anderer Verein"), admin_email=admin.email))
-    else:
-        result = asyncio.run(TenantService().update_tenant(db, tenant.id, user, TenantUpdate(name="Ganz anderer Verein")))
-        assert result.identity_verification_revoked is True
+
+
+def test_tenant_cannot_rename_a_verified_organisation(db, setup):
+    """1.12: Ist der Name verifiziert, lehnt PATCH /tenants/{id} eine Namensänderung mit 409 und
+    stabilem Code ab (gilt auch für den Einrichtungs-Assistenten, der dieselbe Route nutzt).
+    Die Verifizierung bleibt, der Name ebenso."""
+    tenant, user, admin = setup
+    _verify(db, tenant, user, admin)
+    with pytest.raises(HTTPException) as exc:
+        asyncio.run(TenantService().update_tenant(db, tenant.id, user, TenantUpdate(name="Ganz anderer Verein")))
+    assert exc.value.status_code == 409
+    assert exc.value.detail["code"] == "tenant_name_verified"
     db.refresh(tenant)
-    assert tenant.identity_verified_at is None and tenant.identity_verification_revoked_reason == "name_changed"
-    assert _audit_count(db, "identity_verification.revoked") == 1
+    assert tenant.name == "Musikverein Beispiel"
+    assert tenant.identity_verified_at is not None
+    assert _audit_count(db, "tenant.renamed") == 0
+
+
+def test_verified_tenant_can_still_save_other_master_data(db, setup):
+    """Gleicher Name (das Formular schickt ihn mit) und Sprache: erlaubt, keine Sperre."""
+    tenant, user, admin = setup
+    _verify(db, tenant, user, admin)
+    result = asyncio.run(TenantService().update_tenant(db, tenant.id, user, TenantUpdate(name="Musikverein Beispiel", default_language="fr")))
+    assert result.name == "Musikverein Beispiel" and result.default_language == "fr"
+    assert result.identity_verified is True
+
+
+def test_platform_admin_renames_a_verified_organisation_with_audit(db, setup):
+    """Support-Weg: der Plattform-Admin darf umbenennen, die Verifizierung bleibt, Audit mit altem
+    und neuem Namen."""
+    tenant, user, admin = setup
+    _verify(db, tenant, user, admin)
+    asyncio.run(AdminTenantService().update_tenant(db, tenant.id, TenantUpdate(name="Musikverein Beispiel-Dorf"), admin_email=admin.email))
+    db.refresh(tenant)
+    assert tenant.name == "Musikverein Beispiel-Dorf"
+    assert tenant.identity_verified_at is not None
+    details = db.scalar(text("SELECT details_json FROM audit_log WHERE action = 'admin.tenant_renamed'"))
+    assert details == {"old_name": "Musikverein Beispiel", "new_name": "Musikverein Beispiel-Dorf", "identity_verified": True}
+    # Vermerk in der Verifizierungsnotiz (die Notiz vom Bestätigen bleibt davor stehen)
+    note = tenant.identity_verification_note or ""
+    assert note.splitlines()[-1].startswith("umbenannt von Musikverein Beispiel am ")
+    assert re.fullmatch(r"umbenannt von Musikverein Beispiel am \d{2}\.\d{2}\.\d{4}", note.splitlines()[-1])
+
+
+def test_admin_rename_of_unverified_organisation_leaves_the_note_alone(db, setup):
+    tenant, _, admin = setup
+    asyncio.run(AdminTenantService().update_tenant(db, tenant.id, TenantUpdate(name="Musikverein Neu"), admin_email=admin.email))
+    db.refresh(tenant)
+    assert tenant.name == "Musikverein Neu"
+    assert tenant.identity_verification_note is None
+
+
+def test_rename_note_keeps_the_limit_and_the_newest_entry():
+    from datetime import UTC, datetime
+
+    from app.services.identity_verification_service import _note_with_rename
+
+    now = datetime(2026, 12, 31, 23, 30, tzinfo=UTC)  # in Zürich schon der 1.1.
+    assert _note_with_rename(None, "Alt", now) == "umbenannt von Alt am 01.01.2027"
+    assert _note_with_rename("Geprüft per Handelsregister", "Alt", now) == "Geprüft per Handelsregister\numbenannt von Alt am 01.01.2027"
+    long = _note_with_rename("x" * 2000, "Alt", now)
+    assert len(long) == 2000 and long.endswith("umbenannt von Alt am 01.01.2027")
 
 
 def test_rename_withdraws_a_pending_request_and_same_name_changes_nothing(db, setup):
     tenant, user, _ = setup
     routes.request_identity_verification(routes.VerificationRequestWrite(), db=db, user=user)
-    result = asyncio.run(TenantService().update_tenant(db, tenant.id, user, TenantUpdate(name="Musikverein Beispiel")))
-    assert result.identity_verification_revoked is False
+    asyncio.run(TenantService().update_tenant(db, tenant.id, user, TenantUpdate(name="Musikverein Beispiel")))
     assert db.query(IdentityVerificationRequest).filter_by(tenant_id=tenant.id, status="pending").count() == 1
     asyncio.run(TenantService().update_tenant(db, tenant.id, user, TenantUpdate(name="Neuer Name")))
     assert db.query(IdentityVerificationRequest).filter_by(tenant_id=tenant.id, status="pending").count() == 0
     assert db.get(Tenant, tenant.id).identity_verified_at is None
+    assert _audit_count(db, "tenant.renamed") == 1
 
 
 def test_approve_requires_and_checks_the_expected_name(db, setup):

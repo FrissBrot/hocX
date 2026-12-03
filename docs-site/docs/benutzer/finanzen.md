@@ -22,7 +22,7 @@ Buchung auf dem Konto, das im Bussentarif hinterlegt ist.
 - **Konto anlegen**: In *Finanzen* auf **Konto anlegen** (bzw. **+** neben «Konten»). Der Name
   ist Pflicht, die Beschreibung ist optional und lässt sich jederzeit wieder leeren.
 - **Währung**: gilt für die ganze Organisation, also für alle Konten und Bussen. Ändern lässt sie sich
-  unter *Organisation → Profil → Finanzen* ([Einstellungen](einstellungen.md#finanzen)).
+  unter *Einstellungen › Finanzen* ([Einstellungen](einstellungen.md#finanzen)).
   Sie ist nur eine Beschriftung (z. B. «CHF», «EUR» oder «Fr.»): hocX rechnet nicht um.
 - **Konto löschen** geht nur, solange es keine Buchungen und keine Bussen hat. So geht keine
   Finanzhistorie verloren. Ein Konto mit Buchungen benennst du stattdessen um.

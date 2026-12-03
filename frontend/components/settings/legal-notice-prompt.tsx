@@ -8,6 +8,7 @@ import { useTranslations } from "next-intl";
 import { SubprocessorNoticeBody, SubprocessorNoticeFooter, SubprocessorNoticeHeader, type SubprocessorNoticeData } from "@/components/settings/subprocessor-notice";
 import { Modal } from "@/components/ui/modal";
 import { browserApiFetch } from "@/lib/api/client";
+import { registerSessionCache } from "@/lib/session-caches";
 import { formatDate } from "@/lib/utils/format";
 
 export type LegalNotices = {
@@ -44,11 +45,14 @@ function snooze(tenantId: string, versionId: string) {
   }
 }
 
-/** Nur für Tests: Stand «noch nicht gefragt» wiederherstellen. */
+/** Stand «noch nicht gefragt» wiederherstellen (Tests; Abmelden/Kontowechsel: ein anderer Admin
+ * im selben Tab bekommt den Hinweis selbst gezeigt). */
 export function resetLegalNoticeCheck() {
   checkedTenant = null;
   pending = null;
 }
+
+registerSessionCache(resetLegalNoticeCheck);
 
 /**
  * Hinweise des Betreibers beim Öffnen (1.10, nur Vereins-Admins mit settings.manage):

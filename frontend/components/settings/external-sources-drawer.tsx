@@ -9,6 +9,7 @@ import { Modal } from "@/components/ui/modal";
 import { StatusBanner } from "@/components/ui/status-banner";
 import { Switch } from "@/components/ui/switch";
 import { ApiError, browserApiFetch } from "@/lib/api/client";
+import { useConnectionSourceName } from "@/lib/integrations/hitobito-source";
 import { formatDateRange, formatDateTime } from "@/lib/utils/format";
 import type { SyncRun } from "@/types/api";
 
@@ -52,17 +53,23 @@ function ListPending({ failed }: { failed: boolean }) {
   return <p className="muted" role={failed ? undefined : "status"}>{failed ? t("drawer.loadFailed") : t("drawer.loading")}</p>;
 }
 
-export function ConnectionDrawer({ connection, provider, busy, anyBusy, togglingId, onClose, onSync, onEdit, onDelete, onToggle, onConflicts }: {
+export function ConnectionDrawer({ connection, provider, busy, anyBusy, togglingId, onClose, onSync, onEdit, onDelete, onToggle, onConflicts, onEvents, onPeople }: {
   connection: ExternalConnection; provider: ExternalProvider | null; busy: boolean; anyBusy: boolean; togglingId: string | null;
   onClose: () => void; onSync: () => void; onEdit: () => void; onDelete: () => void; onToggle: (source: ExternalSource, enabled: boolean) => void;
   /** Nur hitobito: offene Entscheidungen öffnen */
   onConflicts?: () => void;
+  /** Nur hitobito: Anlässe und Lager (1.12) öffnen */
+  onEvents?: () => void;
+  /** hitobito (1.12): verknüpfte bzw. nicht übernommene Personen */
+  onPeople?: () => void;
 }) {
   const t = useTranslations("tenantSettings.externalSources");
   const tHolidays = useTranslations("tenantSettings.externalSources.holidays");
   const locale = useLocale();
   const providerName = useProviderName();
   const errorFor = useConnectionErrorText();
+  // Name der Datenbank einer hitobito-Verbindung (MiData, jubla.db, cevi.db bzw. Verbindungsname)
+  const sourceName = useConnectionSourceName()(connection);
   const selectionText = useHolidaySelectionText();
   const holiday = connection.provider === HOLIDAY_PROVIDER;
   const people = connection.provider === HITOBITO_PROVIDER ? connection.people ?? null : null;
@@ -110,7 +117,7 @@ export function ConnectionDrawer({ connection, provider, busy, anyBusy, toggling
       size="wide"
       className="external-sources-drawer"
       title={connection.display_name}
-      description={`${providerName(connection.provider)} · ${connection.instance_host}`}
+      description={`${connection.provider === HITOBITO_PROVIDER ? sourceName : providerName(connection.provider)} · ${connection.instance_host}`}
       onClose={onClose}
       footer={
         <div className="modal-actions">
@@ -126,8 +133,8 @@ export function ConnectionDrawer({ connection, provider, busy, anyBusy, toggling
       }
     >
       <div className="external-sources-drawer-body">
-        {off ? <StatusBanner tone="neutral" message={t("providerDisabledCard", { provider: providerName(connection.provider) })} /> : null}
-        {problem ? <StatusBanner tone="warning" message={errorFor(connection.provider, connection.last_error_code)} /> : null}
+        {off ? <StatusBanner tone="neutral" message={t("providerDisabledCard", { provider: connection.provider === HITOBITO_PROVIDER ? sourceName : providerName(connection.provider) })} /> : null}
+        {problem ? <StatusBanner tone="warning" message={errorFor(connection.provider, connection.last_error_code, sourceName)} /> : null}
 
         <dl className="external-sources-facts">
           <div><dt>{t("facts.state")}</dt><dd><Badge variant={state.variant} dot>{t(`status.${state.key}`)}</Badge></dd></div>
@@ -172,10 +179,25 @@ export function ConnectionDrawer({ connection, provider, busy, anyBusy, toggling
           <section className="external-sources-block" aria-labelledby={`es-people-${connection.id}`}>
             <h3 className="external-sources-block-title" id={`es-people-${connection.id}`}>{tPeople("openTitle")}</h3>
             <p className="muted">{people.conflicts + people.pending ? tPeople("openText", { count: people.conflicts + people.pending }) : tPeople("openNone")}</p>
-            {onConflicts ? (
-              <button type="button" className="button-secondary" aria-haspopup="dialog" disabled={anyBusy} onClick={onConflicts}>{tPeople("openButton")}</button>
+            {onConflicts || onPeople ? (
+              <span className="hitobito-row-actions">
+                {onConflicts ? (
+                  <button type="button" className="button-secondary" aria-haspopup="dialog" disabled={anyBusy} onClick={onConflicts}>{tPeople("openButton")}</button>
+                ) : null}
+                {onPeople ? (
+                  <button type="button" className="button-secondary" aria-haspopup="dialog" disabled={anyBusy} onClick={onPeople}>{tPeople("peopleButton")}</button>
+                ) : null}
+              </span>
             ) : null}
             <p className="field-help">{tPeople("drawerNote")}</p>
+          </section>
+        ) : null}
+
+        {people && onEvents ? (
+          <section className="external-sources-block" aria-labelledby={`es-events-${connection.id}`}>
+            <h3 className="external-sources-block-title" id={`es-events-${connection.id}`}>{tPeople("events.drawerTitle")}</h3>
+            <p className="muted">{tPeople("events.drawerText", { source: sourceName })}</p>
+            <button type="button" className="button-secondary" aria-haspopup="dialog" disabled={anyBusy} onClick={onEvents}>{tPeople("events.drawerButton")}</button>
           </section>
         ) : null}
 

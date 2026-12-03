@@ -1,3 +1,4 @@
+import { WEBSITE_CONTACT_FALLBACK } from "@/lib/contact";
 import { cleanStatusPageUrl } from "@/lib/status-page-url";
 import { websiteHref } from "@/lib/website/paths";
 
@@ -5,7 +6,7 @@ import { WebsiteBrand } from "./website-brand";
 
 // Fusszeile aller Website-Seiten (Startseite, Neuigkeiten und Rechtstexte). Bewusst synchron: die
 // Seite übergibt die Übersetzungsfunktion des Namespaces website.footer (CLAUDE.md, i18n Regel 3).
-export const WEBSITE_CONTACT_FALLBACK = "info@hocx.ch"; // i18n-ok: E-Mail-Adresse des Betreibers, kein UI-Text
+export { WEBSITE_CONTACT_FALLBACK };
 
 type FooterT = (key: string, values?: { year: number }) => string;
 

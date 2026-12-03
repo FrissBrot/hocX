@@ -16,6 +16,7 @@ from collections.abc import Iterable
 
 from fastapi import HTTPException, status
 from sqlalchemy import delete, select
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
 from app.core.permissions import P
@@ -183,22 +184,39 @@ def set_reviewers(db: Session, actor: CurrentUser, assignment: SubmissionAssignm
     if assignment.tenant_id != actor.current_tenant_id:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Abgabe nicht gefunden")
     current = _current_user_ids(db, assignment)
-    added, removed = sorted(user_ids - current), sorted(current - user_ids)
-    if removed:
-        db.execute(
-            delete(ResourceAssignment).where(
-                ResourceAssignment.tenant_id == assignment.tenant_id,
-                ResourceAssignment.resource_type == RESOURCE_TYPE,
-                ResourceAssignment.function == FUNCTION_REVIEWER,
-                ResourceAssignment.resource_id == assignment.id,
-                ResourceAssignment.user_id.in_(removed),
+    to_add, to_remove = sorted(user_ids - current), sorted(current - user_ids)
+    # Zwei gleichzeitige Speicherungen (Doppelklick, zwei Admins) sehen beide denselben Stand:
+    # Löschen und Einfügen melden deshalb nur die Zeilen, die diese Anfrage wirklich geändert hat
+    # (kein IntegrityError an uq_resource_assignment, kein doppelter Audit-Eintrag).
+    removed: list[int] = []
+    if to_remove:
+        removed = sorted(
+            db.scalars(
+                delete(ResourceAssignment)
+                .where(
+                    ResourceAssignment.tenant_id == assignment.tenant_id,
+                    ResourceAssignment.resource_type == RESOURCE_TYPE,
+                    ResourceAssignment.function == FUNCTION_REVIEWER,
+                    ResourceAssignment.resource_id == assignment.id,
+                    ResourceAssignment.user_id.in_(to_remove),
+                )
+                .returning(ResourceAssignment.user_id)
             )
         )
-    for user_id in added:
-        db.add(
-            ResourceAssignment(
-                tenant_id=assignment.tenant_id, resource_type=RESOURCE_TYPE, resource_id=assignment.id,
-                user_id=user_id, function=FUNCTION_REVIEWER, created_by=actor.user_id,
+    added: list[int] = []
+    if to_add:
+        added = sorted(
+            db.scalars(
+                pg_insert(ResourceAssignment)
+                .values([
+                    {
+                        "tenant_id": assignment.tenant_id, "resource_type": RESOURCE_TYPE, "resource_id": assignment.id,
+                        "user_id": user_id, "function": FUNCTION_REVIEWER, "created_by": actor.user_id,
+                    }
+                    for user_id in to_add
+                ])
+                .on_conflict_do_nothing(constraint="uq_resource_assignment")
+                .returning(ResourceAssignment.user_id)
             )
         )
     db.flush()

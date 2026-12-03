@@ -244,8 +244,7 @@
     "emailPendingCancelled": "Pending login address change discarded",
     "emailPendingToast": "Confirmation link sent to {email}. The login address only changes after confirmation.",
     "loginConfirmSentToast": "Confirmation link sent to {email}. The login becomes active once the person confirms their address.",
-    "passwordDescriptionConfirm": "Share the password with the person securely. The login only becomes active once they confirm the link in the email sent to their address. An email invitation is easier.",
-    "externalHint": "Maintained {source}. If you change the name, email or joining/leaving date here, your change stays until the value also changes in hitobito – then hocX asks you."
+    "passwordDescriptionConfirm": "Share the password with the person securely. The login only becomes active once they confirm the link in the email sent to their address. An email invitation is easier."
   },
   "newMember": {
     "description": "The person then appears in the member list. Without an invitation they remain a member without a login.",
@@ -332,6 +331,6 @@
     "midata": "from MiData",
     "jubla": "from jubla.db",
     "cevi": "from cevi.db",
-    "other": "from hitobito"
+    "other": "from {source}"
   }
 }

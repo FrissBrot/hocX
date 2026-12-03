@@ -42,7 +42,9 @@ test("Keyword setzen, dann mit Tippfehler und Synonym finden", async ({ page, re
     await page.locator(".photo-tile", { has: select }).locator(".photo-tile-preview").click();
 
     const viewer = page.getByRole("dialog", { name });
-    const input = viewer.getByRole("textbox", { name: "Keywords" });
+    // Seitenleiste 1.12 (Design «Ablage Aktionen»): Suchbegriffe sind eingeklappt
+    await viewer.getByRole("button", { name: /^Suchbegriffe \(nur für die Suche\)/ }).click();
+    const input = viewer.getByRole("textbox", { name: "Suchbegriffe" });
     await input.click();
     await input.fill(keyword);
     const saved = page.waitForResponse((r) => r.url().endsWith(`/api/stored-files/${fileId}/keywords`) && r.request().method() === "PATCH");

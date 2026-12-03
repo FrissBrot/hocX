@@ -21,7 +21,7 @@ import uuid
 from dataclasses import dataclass, field
 from datetime import date
 
-from sqlalchemy import and_, delete, func, or_, select, update
+from sqlalchemy import and_, delete, func, or_, select, text, true, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -400,14 +400,32 @@ def drop_items_for_files(db: Session, file_ids: list[uuid.UUID]) -> set[uuid.UUI
     return touched_album_ids
 
 
+# Namensraum für pg_advisory_xact_lock(ns, tenant_id): Anlegen eines Auto-Albums. Upload-Ingest,
+# Datumskorrektur und die Sammelaktion «Zuordnen» (1.12) können dasselbe Album gleichzeitig
+# anlegen wollen; ohne Sperre scheitert der zweite an uq_photo_album_* (500).
+AUTO_ALBUM_LOCK_NAMESPACE = 909100040
+
+
+def _find_or_lock(db: Session, tenant_id: int, statement) -> PhotoAlbum | None:
+    """Vorhandenes Album; sonst Sperre bis zum Commit nehmen und erneut suchen (ein paralleler
+    Aufruf kann es inzwischen angelegt haben)."""
+    album = db.scalar(statement)
+    if album is not None:
+        return album
+    db.execute(text("SELECT pg_advisory_xact_lock(:ns, :tenant_id)"), {"ns": AUTO_ALBUM_LOCK_NAMESPACE, "tenant_id": tenant_id})
+    return db.scalar(statement)
+
+
 def get_or_create_cycle_album(db: Session, *, tenant_id: int, cycle_config: CycleConfig, cycle_year: int) -> PhotoAlbum:
-    album = db.scalar(
+    album = _find_or_lock(
+        db,
+        tenant_id,
         select(PhotoAlbum).where(
             PhotoAlbum.tenant_id == tenant_id,
             PhotoAlbum.kind == "cycle",
             PhotoAlbum.cycle_config_id == cycle_config.id,
             PhotoAlbum.cycle_year == cycle_year,
-        )
+        ),
     )
     if album is not None:
         return album
@@ -424,12 +442,14 @@ def get_or_create_cycle_album(db: Session, *, tenant_id: int, cycle_config: Cycl
 
 
 def get_or_create_submission_album(db: Session, *, tenant_id: int, assignment: SubmissionAssignment) -> PhotoAlbum:
-    album = db.scalar(
+    album = _find_or_lock(
+        db,
+        tenant_id,
         select(PhotoAlbum).where(
             PhotoAlbum.tenant_id == tenant_id,
             PhotoAlbum.kind == "submission",
             PhotoAlbum.submission_assignment_id == assignment.id,
-        )
+        ),
     )
     if album is not None:
         return album
@@ -442,13 +462,15 @@ def get_or_create_submission_album(db: Session, *, tenant_id: int, assignment: S
 def get_or_create_submission_element_album(
     db: Session, *, tenant_id: int, assignment: SubmissionAssignment, element_ref: str, element_label: str
 ) -> PhotoAlbum:
-    album = db.scalar(
+    album = _find_or_lock(
+        db,
+        tenant_id,
         select(PhotoAlbum).where(
             PhotoAlbum.tenant_id == tenant_id,
             PhotoAlbum.kind == "submission_element",
             PhotoAlbum.submission_assignment_id == assignment.id,
             PhotoAlbum.submission_element_ref == element_ref,
-        )
+        ),
     )
     if album is not None:
         return album
@@ -631,6 +653,53 @@ def follow_capture_date_change(db: Session, *, tenant_id: int, stored_files: lis
         target = get_or_create_cycle_album(db, tenant_id=tenant_id, cycle_config=configs[config_id], cycle_year=cycle_year)
         add_items(db, target, file_ids, auto_source=AUTO_SOURCE_CAPTURE_DATE)
         touched.add(target.id)
+    db.flush()
+    return touched
+
+
+def remove_from_previous_element(
+    db: Session, *, tenant_id: int, moves: dict[tuple[int, str], list[uuid.UUID]], new_assignment_id: int,
+) -> set[uuid.UUID]:
+    """«Zuordnen» Abgabe-Element → anderes Abgabe-Element verschiebt (Nutzer-Entscheid 03.12.2026):
+    die Fotos verlassen das automatische Album des bisherigen Elements und - wenn es eine andere
+    Abgabe war - das Abgabe-Album der bisherigen Abgabe. Manuelle Alben, Zyklus-Alben und Alben
+    anderer Elemente bleiben. ``moves``: (bisherige Abgabe, bisheriges Element) → Dateien.
+    Rückgabe: geänderte Album-IDs (Bestenauswahl neu berechnen). Committet nicht."""
+    touched: set[uuid.UUID] = set()
+    for (assignment_id, element_ref), file_ids in moves.items():
+        conditions = [and_(
+            PhotoAlbum.kind == "submission_element", PhotoAlbum.submission_assignment_id == assignment_id,
+            PhotoAlbum.submission_element_ref == element_ref,
+        )]
+        if assignment_id != new_assignment_id:
+            conditions.append(and_(PhotoAlbum.kind == "submission", PhotoAlbum.submission_assignment_id == assignment_id))
+        for album in db.scalars(select(PhotoAlbum).where(PhotoAlbum.tenant_id == tenant_id, or_(*conditions))):
+            if remove_items(db, album, file_ids):
+                touched.add(album.id)
+    return touched
+
+
+def remove_from_other_cycle_periods(
+    db: Session, *, tenant_id: int, file_ids: list[uuid.UUID], keep_album_ids: set[uuid.UUID],
+) -> set[uuid.UUID]:
+    """«Zuordnen» zu einem Zyklus verschiebt: datumsabhängige Einträge (auto_source capture_date,
+    also aus einer früheren Zyklus-Zuordnung) in anderen Perioden-Alben fallen weg. Zyklus-Alben
+    eines Termins (ohne auto_source), manuelle und Abgabe-Alben bleiben. Committet nicht."""
+    if not file_ids:
+        return set()
+    rows = db.execute(
+        select(PhotoAlbumItem.album_id, PhotoAlbumItem.file_id)
+        .join(PhotoAlbum, PhotoAlbum.id == PhotoAlbumItem.album_id)
+        .where(
+            PhotoAlbum.tenant_id == tenant_id, PhotoAlbum.kind == "cycle",
+            PhotoAlbumItem.auto_source == AUTO_SOURCE_CAPTURE_DATE, PhotoAlbumItem.file_id.in_(file_ids),
+            PhotoAlbumItem.album_id.notin_(list(keep_album_ids)) if keep_album_ids else true(),
+        )
+    ).all()
+    touched: set[uuid.UUID] = set()
+    for row in rows:
+        db.execute(delete(PhotoAlbumItem).where(PhotoAlbumItem.album_id == row.album_id, PhotoAlbumItem.file_id == row.file_id))
+        touched.add(row.album_id)
     db.flush()
     return touched
 

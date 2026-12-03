@@ -81,7 +81,7 @@ test("a public Abgabebox photo upload is folded into its Abgabe-Element auto-alb
       await publicPage.goto(`/${linkToken}/${assignmentSlug}/${elementRef}`);
       // A real filechooser interaction (via the visible drop-zone's own click handler),
       // not a direct setInputFiles() on the hidden #files input - see
-      // gallery-upload-cycle-target.spec.ts's note on the same input-vs-state quirk.
+      // the same input-vs-state quirk once noted in gallery-upload-cycle-target.spec.ts (removed in 1.12).
       // Kein waitForLoadState("networkidle"): im Dev-Stack wird das Netz der Abgabebox nie
       // still (Wartungsstatus-Abfrage, HMR). Stattdessen klicken, bis die hydrierte Seite den
       // Dateidialog öffnet.

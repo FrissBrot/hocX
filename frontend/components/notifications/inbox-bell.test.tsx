@@ -76,6 +76,23 @@ describe("InboxBell", () => {
     await waitFor(() => expect(api).toHaveBeenCalledWith("/api/inbox/read-all", expect.objectContaining({ method: "POST" })));
   });
 
+  it("hat unten «Alle Benachrichtigungen» als Rahmenknopf und das Zahnrad zu den Einstellungen (Design)", async () => {
+    render(<InboxBell />);
+    fireEvent.click(await screen.findByRole("button", { name: /Benachrichtigungen/ }));
+    const dialog = await screen.findByRole("dialog");
+    const all = within(dialog).getByRole("link", { name: "Alle Benachrichtigungen" });
+    expect(all).toHaveAttribute("href", "/notifications");
+    expect(all).toHaveClass("button-secondary");
+    const settings = within(dialog).getByRole("link", { name: "Einstellungen für Benachrichtigungen" });
+    expect(settings).toHaveAttribute("href", "/profile/notifications");
+    expect(settings).toHaveClass("button-icon");
+    // «Alle gelesen» ist der kleine Link im Kopf, kein Text-Button der Varianten
+    expect(within(dialog).getByRole("button", { name: "Alle gelesen" })).toHaveClass("inbox-popover-readall");
+    // Klick auf das Zahnrad schliesst das Popover
+    fireEvent.click(settings);
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  });
+
   it("öffnet eine Mitteilung ohne Ziel im Dialog und markiert sie gelesen", async () => {
     render(<InboxBell />);
     fireEvent.click(await screen.findByRole("button", { name: /Benachrichtigungen/ }));

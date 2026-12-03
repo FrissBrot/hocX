@@ -5,6 +5,7 @@ import type { Route } from "next";
 import { useTranslations } from "next-intl";
 
 import { SetupProgressRing } from "@/components/setup/setup-progress-ring";
+import { ActionIcon } from "@/components/ui/action-icons";
 import { Badge } from "@/components/ui/badge";
 import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
@@ -86,8 +87,10 @@ export function SetupCard({ initialState = null, variant = "desktop" }: Props) {
     );
   }
 
+  // Kompakt wie im Design (Einrichtung abschliessen, 11-30): links Ring und Titel, rechts die
+  // nächsten Schritte und der Link auf alle Schritte, «×» oben rechts blendet aus (mit Rückfrage).
   return (
-    <section className={className} aria-labelledby="setup-card-title">
+    <section className={`${className} setup-card-compact`} aria-labelledby="setup-card-title">
       <div className="setup-card-head">
         <SetupProgressRing done={done} total={total} label={t("ringLabel", { done, total })} />
         <div className="setup-card-head-text">
@@ -97,41 +100,41 @@ export function SetupCard({ initialState = null, variant = "desktop" }: Props) {
           <p className="muted">{state.can_manage ? t("subAdmin", { count: open }) : t("subMember")}</p>
         </div>
       </div>
-      {next.length > 0 ? (
-        <ul className="setup-card-steps">
-          {next.map((step, index) => (
-            <li key={step.key} className="setup-card-step">
-              <span
-                className={`setup-card-dot${step.feature_state === "new" ? " setup-card-dot-new" : step.key === "avv" ? " setup-card-dot-warn" : ""}`}
-                aria-hidden="true"
-              />
-              <span className="setup-card-step-text">
-                <span className="setup-card-step-title">
-                  {tSetup(`steps.${step.key}.title`)}
-                  {step.feature_state === "new" ? <Badge variant="info">{t("newInPlan")}</Badge> : null}
-                  {step.status === "skipped" ? <Badge variant="warning">{tSetup("status.skipped")}</Badge> : null}
+      <div className="setup-card-body">
+        {next.length > 0 ? (
+          <ul className="setup-card-steps">
+            {next.map((step, index) => (
+              <li key={step.key} className="setup-card-step">
+                <span
+                  className={`setup-card-dot${step.feature_state === "new" ? " setup-card-dot-new" : step.key === "avv" ? " setup-card-dot-warn" : ""}`}
+                  aria-hidden="true"
+                />
+                <span className="setup-card-step-text">
+                  <span className="setup-card-step-title">
+                    {tSetup(`steps.${step.key}.title`)}
+                    {step.feature_state === "new" ? <Badge variant="info">{t("newInPlan")}</Badge> : null}
+                    {step.status === "skipped" ? <Badge variant="warning">{tSetup("status.skipped")}</Badge> : null}
+                  </span>
+                  <span className="setup-card-step-sub">{tSetup(`steps.${step.key}.desc`)}</span>
                 </span>
-                <span className="setup-card-step-sub">{tSetup(`steps.${step.key}.desc`)}</span>
-              </span>
-              <Link
-                href={setupStepHref(step.key, state.mode) as Route}
-                className={index === 0 ? "button-primary" : "button-secondary"}
-                aria-label={`${t("doNow")}: ${tSetup(`steps.${step.key}.title`)}`}
-              >
-                {t("doNow")}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      ) : null}
-      <div className="setup-card-actions">
-        <button type="button" className="button-ghost" onClick={() => void hide()}>
-          {t("hide")}
-        </button>
-        <Link href={allHref} className="button-secondary">
+                <Link
+                  href={setupStepHref(step.key, state.mode) as Route}
+                  className={index === 0 ? "button-primary" : "button-secondary"}
+                  aria-label={`${t("doNow")}: ${tSetup(`steps.${step.key}.title`)}`}
+                >
+                  {t("doNow")}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        <Link href={allHref} className="setup-card-more">
           {t("showAll", { count: total })}
         </Link>
       </div>
+      <button type="button" className="button-ghost button-icon setup-card-close" onClick={() => void hide()} aria-label={t("hideCard")} title={t("hideCard")}>
+        <ActionIcon name="close" />
+      </button>
     </section>
   );
 }

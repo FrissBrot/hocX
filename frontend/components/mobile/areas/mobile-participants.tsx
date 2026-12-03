@@ -20,6 +20,8 @@ import {
 } from "@/components/mobile/mobile-ui";
 import { dateParts, todayIso } from "@/components/mobile/mobile-utils";
 import { FileTypeTile } from "@/components/mobile/areas/mobile-files";
+import { HitobitoEmailSuggestion } from "@/components/participants/hitobito-email-suggestion";
+import { HitobitoManagedNotice, hitobitoManaged, isHitobitoManaged, type HitobitoManagedField } from "@/components/participants/hitobito-managed-notice";
 import { DateInput } from "@/components/ui/date-input";
 import { Modal } from "@/components/ui/modal";
 import { SearchInput } from "@/components/ui/search-input";
@@ -31,6 +33,7 @@ import { apiErrorMessage } from "@/lib/api/error-message";
 import type { ParticipantSummary, TemplateSummary } from "@/types/api";
 import { can } from "@/lib/permissions";
 import { parseParticipantCsv } from "@/lib/utils/participant-csv";
+import { hitobitoSourceName, useHitobitoSourceName } from "@/lib/integrations/hitobito-source";
 
 type ImportResult = { imported: ParticipantSummary[]; duplicates: string[]; errors: string[] };
 type StatusFilter = "active" | "inactive" | "left" | "all";
@@ -50,6 +53,7 @@ function membershipNote(participant: ParticipantSummary, t: (key: string, values
 
 export function MobileParticipants({ initialParticipants, templates, tenantId }: { initialParticipants: ParticipantSummary[]; templates: TemplateSummary[]; tenantId: string | null }) {
   const t = useTranslations("participants");
+  const sourceName = useHitobitoSourceName();
   const tSecurity = useTranslations("security");
   const tMobile = useTranslations("mobile");
   const locale = useLocale();
@@ -173,7 +177,7 @@ export function MobileParticipants({ initialParticipants, templates, tenantId }:
                     </span>
                   }
                   trailing={!participant.is_active ? <span className="mobile-status-pill">{t("statusInactive")}</span>
-                    : participant.external_source ? <span className="mobile-status-pill">{t(`externalSource.${participant.external_source}`)}</span> : undefined}
+                    : participant.external_source ? <span className="mobile-status-pill">{t(`externalSource.${participant.external_source}`, { source: sourceName(participant.external_source, participant.external_source_name) })}</span> : undefined}
                 />
               );
             })}
@@ -235,9 +239,13 @@ function ParticipantSheet({
   onDeleted: (id: string) => void;
 }) {
   const t = useTranslations("participants");
+  const tManaged = useTranslations("common.hitobitoManaged");
   const tUsers = useTranslations("users");
   const tSecurity = useTranslations("security");
-  const canAdmin = can(useMobileSession(), "access.manage");
+  const session = useMobileSession();
+  const canAdmin = can(session, "access.manage");
+  // Verknüpfung mit hitobito aufheben: Rechte wie die Verbindungsverwaltung
+  const canUnlink = can(session, "integrations.manage") && can(session, "participants.manage");
   const tMobile = useTranslations("mobile");
   const confirm = useConfirm();
   const showToast = useToast();
@@ -274,6 +282,51 @@ function ParticipantSheet({
     };
   }, [participant, showToast, t]);
 
+  // Datenhoheit hitobito (1.12): übernommene Felder nur lesend
+  const managed = hitobitoManaged(participant);
+  const lockedProps = (field: HitobitoManagedField) => (isHitobitoManaged(participant, field)
+    ? { readOnly: true, className: "hitobito-locked-input", "aria-describedby": "mobile-hitobito-managed" }
+    : {});
+  const [unlinking, setUnlinking] = useState(false);
+
+  async function unlink() {
+    if (!participant) return;
+    const source = hitobitoSourceName(tManaged, participant.external_source, participant.external_source_name);
+    if (!(await confirm({
+      title: tManaged("unlinkTitle", { source }),
+      message: tManaged("unlinkMessage", { source, name: participant.display_name }),
+      confirmLabel: tManaged("unlinkConfirm"),
+    }))) return;
+    setUnlinking(true);
+    try {
+      await browserApiFetch(`/api/integrations/hitobito/people/${participant.id}/unlink`, { method: "POST" });
+      const fresh = await browserApiFetch<ParticipantSummary>(`/api/participants/${participant.id}`);
+      showToast(tManaged("unlinkedToast", { source }), "success");
+      onSaved(fresh, false);
+    } catch (error) {
+      showToast(apiErrorMessage(error, tSecurity, "apiErrors", t("toasts.saveFailed")), "error");
+    } finally {
+      setUnlinking(false);
+    }
+  }
+
+  // Vorschlag für die Login-Adresse aus der Mitgliederdatenbank (1.12), wie auf der Personenseite
+  async function emailSuggestion(action: "accept" | "ignore") {
+    if (!participant) return;
+    const address = participant.external_email_suggestion ?? "";
+    setUnlinking(true);
+    try {
+      await browserApiFetch(`/api/participants/${participant.id}/hitobito-email/${action}`, { method: "POST" });
+      const fresh = await browserApiFetch<ParticipantSummary>(`/api/participants/${participant.id}`);
+      showToast(action === "accept" ? tManaged("suggestion.acceptedToast", { email: address }) : tManaged("suggestion.ignoredToast"), "success");
+      onSaved(fresh, false);
+    } catch (error) {
+      showToast(apiErrorMessage(error, tSecurity, "apiErrors", tManaged("suggestion.failed")), "error");
+    } finally {
+      setUnlinking(false);
+    }
+  }
+
   const canSave = Boolean(displayName) && (!form.login_enabled || (Boolean(form.email.trim()) && (Boolean(participant?.login_enabled) || form.password.length >= 12))) && (form.password.length === 0 || form.password.length >= 12);
 
   async function save() {
@@ -306,7 +359,7 @@ function ParticipantSheet({
       showToast(participant ? t("toasts.updated", { name: saved.display_name }) : t("toasts.created", { name: saved.display_name }), "success");
       onSaved(saved, !participant);
     } catch (error) {
-      showToast(error instanceof Error ? error.message : t("toasts.saveFailed"), "error");
+      showToast(apiErrorMessage(error, tSecurity, "apiErrors", t("toasts.saveFailed")), "error");
     } finally {
       setSaving(false);
     }
@@ -353,19 +406,28 @@ function ParticipantSheet({
       }
     >
       <div className="grid mobile-sheet-body">
+        {participant && managed ? (
+          <HitobitoManagedNotice person={participant} id="mobile-hitobito-managed" busy={unlinking}
+            onUnlink={canUnlink ? () => void unlink() : undefined} />
+        ) : null}
+        {participant && canAdmin && participant.login_enabled && !participant.pending_email ? (
+          <HitobitoEmailSuggestion person={participant} source={hitobitoSourceName(tManaged, participant.external_source, participant.external_source_name)} busy={unlinking} compact={true}
+            onAccept={() => void emailSuggestion("accept")} onIgnore={() => void emailSuggestion("ignore")} />
+        ) : null}
         <div className="two-col">
           <label className="field-stack">
             <span className="field-label">{t("editModal.firstName")}</span>
-            <input value={form.first_name} onChange={(event) => update({ first_name: event.target.value })} />
+            <input value={form.first_name} onChange={(event) => update({ first_name: event.target.value })} {...lockedProps("first_name")} />
           </label>
           <label className="field-stack">
             <span className="field-label">{t("editModal.lastName")}</span>
-            <input value={form.last_name} onChange={(event) => update({ last_name: event.target.value })} />
+            <input value={form.last_name} onChange={(event) => update({ last_name: event.target.value })} {...lockedProps("last_name")} />
           </label>
         </div>
         <label className="field-stack">
           <span className="field-label">{t("editModal.displayName")}</span>
-          <input value={form.display_name} placeholder={displayName} onChange={(event) => update({ display_name: event.target.value })} />
+          <input value={form.display_name} placeholder={displayName} onChange={(event) => update({ display_name: event.target.value })}
+            {...lockedProps("display_name")} />
         </label>
         {participant && canAdmin ? (
           <>
@@ -384,16 +446,16 @@ function ParticipantSheet({
         ) : null}
         <label className="field-stack">
           <span className="field-label">{t("editModal.email")}</span>
-          <input type="email" inputMode="email" value={form.email} onChange={(event) => update({ email: event.target.value })} />
+          <input type="email" inputMode="email" value={form.email} onChange={(event) => update({ email: event.target.value })} {...lockedProps("email")} />
         </label>
         <label className="field-stack">
           <span className="field-label">{t("editModal.joinedAt")}</span>
-          <DateInput value={form.joined_at} onChange={(value) => update({ joined_at: value })} />
+          <DateInput value={form.joined_at} onChange={(value) => update({ joined_at: value })} {...lockedProps("joined_at")} />
           <span className="field-help">{t("editModal.joinedAtHint")}</span>
         </label>
         <label className="field-stack">
           <span className="field-label">{t("editModal.leftAt")}</span>
-          <DateInput value={form.left_at} min={form.joined_at || undefined} onChange={(value) => update({ left_at: value })} />
+          <DateInput value={form.left_at} min={form.joined_at || undefined} onChange={(value) => update({ left_at: value })} {...lockedProps("left_at")} />
           <span className="field-help">{t("editModal.leftAtHint")}</span>
         </label>
         <div className="mobile-card mobile-group-card">

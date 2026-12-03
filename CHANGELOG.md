@@ -8,6 +8,295 @@ Installationen aktualisieren können.
 
 ## [Unveröffentlicht]
 
+## [1.12.0] - 2026-12-03
+
+Feature-Version 1.12.0: Übersicht mit Widgets (Startseite je nach Rechten und Abo, Schwerpunkte,
+Schnellaktionen, persönliches Layout), Anlässe und Lager aus hitobito samt Datenhoheit der Mitgliederfelder,
+Galerie-Upload im Hintergrund, schnellere Foto-Ansicht mit verkleinerten Ansichten, richtig abspielende
+Live Photos, Ablage mit einheitlichen Knöpfen und neuem Aufnahmedatum-Dialog, aufgeteilte
+Organisationseinstellungen (Profil, Termine, Finanzen) mit eigenen Symbolen je Menüpunkt, Vorfall-Popup in
+der Konsole und der Abgleich mit dem Design System (grössere Fingerziele, Glocke, Einrichtung als Karte).
+
+### Wichtig beim Update
+
+- **Migrationen** (automatisch, eine Kette): `0555` → `0600_user_dashboard_pref` → `0620_drop_tenant_region`
+  → `0640_hitobito_ownership` → `0650_hitobito_events` → `0670_live_pair_check` → `0680_mfa_reset_pending`.
+  Einzelheiten je Migration unten.
+- **Migration** `0600_user_dashboard_pref` läuft automatisch: neue Tabelle für das
+  persönliche Übersicht-Layout je Konto und Organisation (mit RLS). Bestehende Konten sehen den
+  Standard ihres Schwerpunkts, bis sie «Anpassen» nutzen.
+- **Migration** `0620_drop_tenant_region` läuft automatisch: entfernt die Spalte
+  `tenant.region_code` (Kanton der Organisation). Feiertags- und Schulferienquellen behalten ihre
+  eigenen Regionen; alte Mandantenexporte mit Kanton werden weiter ohne Fehler importiert.
+- **Migration** `0640_hitobito_ownership` läuft automatisch: neue Spalte
+  `integration_person_link.unlinked_user_id` (bisheriges Mitglied nach «Verknüpfung aufheben»).
+  Aktive hitobito-Verbindungen werden sofort fällig: der erste Abgleich nach dem Update übernimmt bei
+  verknüpften Personen die Werte aus hitobito und löst frühere «hocX behalten»-Übersteuerungen und
+  offene Feldkonflikte auf (Audit nur als Zähler `ownership_resolved`). Wer in hocX bewusst andere
+  Namen/E-Mails als in hitobito führte, sollte sie vorher in hitobito nachtragen. Bei Personen mit
+  Login wird eine abweichende E-Mail aus hitobito **nie automatisch** Login-Adresse und löst keinen
+  Link aus: sie erscheint als Vorschlag («Mein Konto», Personenseite, Entscheidungen) und gilt erst,
+  wenn jemand «Übernehmen» wählt und die Person den Link an die neue Adresse bestätigt.
+- **Migration** `0650_hitobito_events` läuft automatisch (Anlässe aus hitobito): Spalten `event.spezial_count1..3`,
+  Tabellen `hitobito_event_sync`, `hitobito_event_link`, `hitobito_event_rule` (mit RLS). **Bestehende
+  hitobito-Schlüssel brauchen für Anlässe die zusätzlichen Bereiche «Anlässe» und «Teilnehmende von
+  Anlässen»** (in hitobito beim Schlüssel ergänzen, der Schlüssel bleibt gleich).
+- **Migration** `0670_live_pair_check` **und Einmal-Job «Live-Photo-Paare nachprüfen»** (`live_pair_check`, automatisch): Der media-worker prüft nach
+  dem Update jedes vorhandene Foto mit Live-Video im Hintergrund (nach allen anderen Aufträgen, etwa
+  0.3-1 s je Live Photo). Weist ein Clip mindestens zwei klare Merkmale eines fremden Videos auf
+  (anderes Seitenverhältnis als das Foto, länger als 4.5 s, Bildinhalt passt nicht), wird er vom
+  Foto gelöst und als eigenes Video in den Papierkorb der Organisation gelegt (Fehlalarm:
+  wiederherstellen ergibt ein normales Video; sonst nach der üblichen Frist endgültig gelöscht).
+  Das Foto bleibt. Protokolliert werden nur Zähler je Organisation
+  (Audit `gallery.live_pair_check`), Fortschritt unter /admin/jobs › «Live-Photo-Paare nachprüfen».
+  Wer ein Live Photo wieder mit Video haben will, lädt Foto und `.MOV` erneut hoch (RUNBOOK
+  Abschnitt 30).
+- **Migration** `0680_mfa_reset_pending` läuft automatisch: neue Spalte
+  `app_user.mfa_reset_pending_since` (zweiter Faktor durch einen Admin zurückgesetzt). Konten, deren
+  Faktor schon vor dem Update zurückgesetzt wurde und die noch keinen neuen haben, werden nachgetragen.
+- **Volume `photo-display` / Foto-Ansichten (neuer lokaler Cache):** neuer Ordner `storage-local/photo-display` (legt `deploy.sh`
+  an, gemountet in `backend` und `job-worker`), Obergrenze über `PHOTO_DISPLAY_CACHE_MAX_MB`
+  (Standard 2048). Regenerierbar, nicht im Backup, kein Kontingent. Neuer Job
+  `photo_display_cache_cleanup` (Backend, alle 30 min) und Prüfung «Cache der Foto-Ansichten» unter
+  `/admin/system`. Keine Migration (RUNBOOK Abschnitt 36).
+
+### Neu
+
+- **Anlässe und Lager aus hitobito:** Je hitobito-Verbindung zuschaltbar (Einstellungen › Externe
+  Quellen › Anlässe). hocX ruft die Anlässe der Ebene über die JSON:API ab (`/api/events`,
+  `/api/event_participations`; API-Schlüssel braucht zusätzlich «Anlässe» und «Teilnehmende von
+  Anlässen», fehlt ein Bereich, erklärt der Dialog den Schritt in hitobito). Neue Anlässe meldet die
+  Glocke (Kategorie «Anlässe aus hitobito», nur App); Entscheid je Anlass: neu erstellen, mit
+  bestehendem Termin verknüpfen (Vorschläge nach Datum/Titel, nie automatisch) oder ignorieren.
+  Zuordnung: Standardfelder einzeln, Motto/Kosten → Spezial-Text, Zeiten → Spezial-Zeit, Rollen (je
+  Rolle oder Rollengruppe) → Personenfeld (nur verknüpfte Mitglieder) und/oder Anzahl (alle
+  Teilnehmenden, ohne Personendaten). Übernommene Felder sind gesperrt («Verwaltet über hitobito»,
+  409 `managed_by_hitobito`), Verknüpfung je Termin aufheben/wieder verknüpfen, abgesagt/gelöscht
+  in hitobito nur als Hinweis bzw. «abgesagt», nie gelöscht. Zuordnung als Vorlage fürs Folgejahr,
+  optional «künftig automatisch übernehmen». Job `hitobito_events_sync` (Lock 202600650),
+  Migration `0650_hitobito_events`.
+- **Zahlen-Spezialfelder am Termin (Spezial Zahl 1–3):** frei benennbar/ausblendbar wie die übrigen
+  Spezialfelder, im Termin-Dialog, in der Terminliste («Ansicht»), im Document Studio (Terminliste,
+  «Pro Termin») und im neuen Übersicht-Widget «Anzahlen je Termin».
+- **Übersicht mit Widgets (Dashboard-System):** Die Startseite besteht aus Widgets, die allein nach
+  Berechtigungen und Abo erscheinen (18 Widgets, u. a. Kasse mit Buchungsformular, Offene Bussen
+  zum Einkassieren, Zur Freigabe, Abgaben prüfen, Organisation mit Einrichtung, Speicher-Hinweis und
+  AVV). Schwerpunkte Verwaltung, Kasse, Sitzungen und Mitglied mit Schnellaktionen; «Anpassen»
+  (ein-/ausblenden, Reihenfolge, Grösse, hinzufügen, Standard wiederherstellen, auch per Tastatur)
+  speichert ein persönliches Layout je Schwerpunkt. Auf dem Smartphone eine Spalte, Schnellaktionen
+  als «+» in der unteren Navigation. Erledigen im Widget markiert passende Benachrichtigungen als
+  gelesen. Eine gebündelte Anfrage `GET /api/dashboard` (niedrige Priorität im Überlastschutz), jede
+  Zusammenfassung mit denselben Prüfungen wie die Fachseite; Migration `0600_user_dashboard_pref`.
+  Katalog `permissions/dashboard-widgets.json` (`scripts/sync-dashboard-catalog.py --check` in CI).
+- Sicherheitsmeldung an die anderen Plattform-Owner: Wird ein Vorfall als «Erledigt» oder «Fehlalarm»
+  abgeschlossen (auch über «Das war ich»), bekommen alle anderen aktiven Owner eine Mail mit Nummer,
+  neuem Status, Akteur, Zeit und Link zum Vorfall (ohne Daten der Betroffenen; ohne eingerichtete Mail
+  ersatzweise ntfy). Entprellt je Abschluss (erneutes Schliessen nach Wieder öffnen meldet wieder),
+  nicht abschaltbar.
+- **Galerie-Upload im Hintergrund:** Die Übertragung läuft weiter, wenn man den Upload-Dialog schliesst
+  («Im Hintergrund weiter») oder in hocX die Seite wechselt. Eine kleine Anzeige unten rechts (Smartphone:
+  über der Tableiste) zeigt «12 von 80 übertragen» und danach die Verarbeitung; ein Klick öffnet den Dialog
+  wieder, die Zusammenfassung erscheint auf jeder Seite. ✕/Abbrechen während der Übertragung fragt
+  «abbrechen oder im Hintergrund weiterlaufen lassen?» (Standard: weiter); beim Abbruch bleiben fertige Pakete
+  erhalten, die Meldung nennt die Anzahl und wie man fortsetzt (dieselben Dateien erneut wählen, vorhandene
+  werden übersprungen). Der Browser warnt nur während der Übertragung vor dem Schliessen des Tabs; Abmelden
+  fragt nach und bricht sauber ab.
+- **Foto-Ansicht lädt schneller.** Der Foto-Viewer zeigt sofort die Vorschau und blendet danach eine
+  Ansicht in Bildschirmgrösse ein (`GET /api/stored-files/{id}/display?w=1280|2048`, WebP, ohne
+  Metadaten, nie grösser als das Original) statt das ganze Original zu laden: bei einem 12-MP-Foto rund
+  0.2-0.4 MB statt mehrerer MB. Nachbarn werden im Hintergrund vorgeladen (nicht mit «Datensparen» oder
+  über Mobilfunk). Das Original lädt erst beim Hineinzoomen über die Ansichtsgrösse oder per «Original
+  laden»; Download und «Original öffnen» bleiben unverändert. Ist der Server ausgelastet (503), versucht
+  der Viewer die Ansicht kurz danach erneut, bevor er das Original lädt; nicht dekodierbare und sehr
+  grosse Nicht-JPEG-Bilder (über 50 MP) bekommen keine Ansicht (eine Stunde negativ gecacht).
+- **Aufnahmedatum ändern mit Termin-Suche (Fotos):** Der Dialog der Mehrfachauswahl hat ein Feld
+  «Datum oder Termin»: ein getipptes Datum setzt nur den Tag, ein Name sucht in allen Terminen der
+  Organisation (Treffer hervorgehoben, Termine an einem getippten Tag, Kalender mit markierten
+  Termin-Tagen). Ein gewählter Termin übernimmt Datum und Beginn als Uhrzeit, bei mehrtägigen
+  Terminen wählt man den Tag. Vorschaubilder und aktuelles Datum im Kopf, Versatz mit − / +,
+  Vorschau rechnet live (vorher/nachher je Bild, Termin-Wechsel), Übernehmen ohne Rückfrage mit
+  «Rückgängig» im Hinweis. Daten in der Zukunft sind gesperrt; ohne Leserecht auf Termine bleibt es
+  ein Datumsfeld. Uhrzeit weiter über das Standardfeld (Formatkorrektur). Design 2bcd3836c55a.
+
+### Geändert
+
+- **hitobito führt die übernommenen Felder (Datenhoheit):** Bei Personen, die mit MiData, jubla.db
+  oder cevi.db verknüpft sind, sind Vorname, Nachname, Anzeigename, E-Mail sowie Ein- und Austritt in
+  hocX nur noch lesbar – auf der Personenseite, auf dem Smartphone, in «Mein Konto» und im
+  Benutzer-Bereich, gekennzeichnet mit «Verwaltet über hitobito (jubla.db/MiData/cevi.db)» und Link
+  zur Person in hitobito. Das Backend lehnt Änderungen auf allen Wegen mit `hitobito_managed` ab
+  (auch Self-Service), nur das Plattform-Admin-Panel darf mit Audit. Der Abgleich übernimmt den
+  hitobito-Wert immer; «hocX behalten» und Feldkonflikte entfallen, leere Werte in hitobito
+  überschreiben weiterhin nicht. Eine abweichende E-Mail aus hitobito ändert die Login-Adresse nie
+  automatisch und verschickt nichts (Nutzer-Entscheid 03.12.2026, alle Konten mit Login): sie ist ein
+  Vorschlag unter «Mein Konto», auf der Personenseite (auch Smartphone) und in den Entscheidungen.
+  «Übernehmen» – durch die Person selbst oder die Verwaltung mit «Zugänge verwalten», Schutzregel und
+  frischer Anmeldung – startet den Bestätigungsweg (Link an die neue Adresse, Hinweis an die alte;
+  kein Hinweis, ob eine Adresse vergeben ist). «Ignorieren» blendet den Hinweis für genau diese
+  Adresse aus, übernehmen lässt sie sich weiterhin über «E-Mail aus … übernehmen»; eine Rückkehr in
+  hitobito verwirft Vorschlag und offene Anfrage. Personen ohne Login übernehmen die E-Mail direkt.
+  Austritte gelten auch bei Personen mit Login automatisch (Rückfrage nur bei «Zugänge verwalten»);
+  ein Wiedereintritt, der einen Login wieder freischaltet, braucht weiterhin eine Bestätigung.
+  Neu: «Verknüpfung mit hitobito aufheben» (Personenseite, Smartphone, «Verknüpfungen verwalten» in
+  der Verbindung) gibt die Felder frei; unter «Nicht übernommen» lässt sich wieder verknüpfen oder
+  neu zuordnen. Pausiert oder getrennt: Felder wieder frei. Migration `0640_hitobito_ownership`.
+- **Einrichtungskarte und Widget «Organisation»:** Steht das Widget «Organisation» auf der Übersicht,
+  zeigt es den Einrichtungsstand und die Karte «Einrichtung abschliessen» entfällt; ohne das Widget
+  bleibt die Karte, jetzt kompakt zweispaltig wie im Design (Ring und Titel links, nächste Schritte
+  rechts, «×» zum Ausblenden, Link auf alle Schritte). «Einrichtung fortsetzen» führt im Kartenmodus
+  zu Einstellungen › Einrichtung.
+- **«Einnahmen und Ausgaben»:** zeigt das aktuelle Geschäftsjahr (Periode des Hauptzyklus) statt der
+  letzten sechs Monate; ohne Hauptzyklus die letzten 12 Monate. Der Zeitraum steht über dem Diagramm.
+- Design-Sichtprüfung 1.12 (Abgleich mit dem Design System): «Claude-Zugriff» steht für Einstellungs-Admins immer in den Einstellungen und zeigt ohne gebuchtes Modul einen kurzen Hinweis im Einstellungsrahmen; Seitentitel von Anmeldung, Einrichtung und Claude-Zustimmung in der Serifenschrift; Aktionen auf «Benachrichtigungen» und «Aufgabenpakete» rechts im Seitenkopf (mit Plus-Symbol bei «Neues Paket»); Landingpage: «Ohne Nacharbeit.» in Akzentfarbe, Konflikthinweis unter statt über dem Editor-Fenster; grössere Touch-Ziele (Gelesen-Knopf in Benachrichtigungen, Link «Abo & Nutzung») auf dem Smartphone.
+- Design-Entscheide 1.12: auf dem Smartphone sind Filter, Icon-Knöpfe, Segmente, Chips und Textknöpfe mindestens 44 px gross (Token `--touch-target`, Design-Check `touch-ziel`; Plattform-Konsole ausgenommen); Glocke mit kleinem «Alle gelesen» im Kopf, Knopf «Alle Benachrichtigungen» und Zahnrad zu den Einstellungen; Benachrichtigungen mit Aktionsknopf rechts in der Zeile; Einrichtung: Schritt als Karte mit Fusszeile, im Schritt «Organisation» speichert «Speichern und weiter» die Angaben (kein eigener «Speichern»-Knopf mehr); Schalter «an» grün; Anmeldefelder weiss; Sprachwahl der Website kompakt («DE» mit Menü), Fusslinks als Fingerziele.
+- Neue Symbole in den Einstellungen (Design «Einstellungen Symbole»): jeder Menüpunkt hat ein eigenes Symbol statt mehrfach gleicher – Lupe für Suche & Synonyme, Stecker für Externe Quellen, Globus für Domains & Echtheit, Gebäude für das Organisationsprofil, Messuhr für Abo & Nutzung, Schild für Datenschutz, Kettenglied für Zugangslinks, Funke für Claude-Zugriff, Uhr mit Pfeil für Verlauf, Schloss für Sicherheit & Anmeldungen, Pfeil in die Ablage für Import. Die Einstellungs-Unternavigation zeigt die Symbole wieder; Übersichtskarten (auch auf dem Smartphone) und die Suche nutzen dieselben.
+- **Einstellungen › Organisation › Profil nach neuem Design:** nur noch Stammdaten (Name, Logo,
+  Sprache der Organisation, Organisations-ID, Domain) mit Hinweis «Ungespeicherte Änderungen». Die
+  **Währung** liegt neu unter Einstellungen › **Finanzen** (`/tenant-settings/finance`, nur mit
+  «Einstellungen verwalten» und Modul Finanzen; im Nur-Lesen-Abo nur lesend, `PATCH
+  /api/finance-settings` verlangt das Modul voll), die **Spezialfelder der Termine** unter
+  Einstellungen › **Termine** (`/tenant-settings/events`, Bereich «Bereiche», Zahnrad im Kalender,
+  Schalter «Sichtbar»). Links aus dem Termin-Dialog, Ctrl+K und der Einrichtungs-Assistent
+  (Schritt «Termine») zeigen auf die neuen Seiten.
+- **Verifizierter Name gesperrt:** Ist die Organisation durch hocX verifiziert, ist der Name in den
+  Einstellungen, im Einrichtungs-Assistenten und über `PATCH /api/tenants/{id}` nicht mehr änderbar
+  (409 `tenant_name_verified`, Hinweis «Verifizierter Name – Änderung nur über den Support» mit
+  Support-Link). Bisher hob eine Umbenennung die Verifizierung auf. Der Plattform-Admin kann den
+  Namen weiter ändern (Support-Weg, Verifizierung bleibt, Audit `admin.tenant_renamed` mit altem
+  und neuem Namen); Umbenennungen durch die Organisation stehen als `tenant.renamed` im Audit-Log.
+- **Kanton der Organisation entfernt:** Profil, Einrichtungs-Assistent, API (`region_code`) und
+  Datenbank kennen keinen Kanton der Organisation mehr. Die Feiertagsquelle schlägt keine Region
+  mehr aus dem Kanton vor (nur noch aus Fotostandorten); die Kantone wählt man in der Quelle selbst.
+  Der Einrichtungsschritt «Organisation» gilt mit Logo und Sprache als erledigt.
+- Design-Restpunkte 1.12: Die Claude-Zustimmungsseite zeigt oben das Logo der Organisation (sonst ihre Initialen). Auf dem Smartphone sind auch Benachrichtigungszeilen, Auswahlmenüs, der Kalender-Hinweis bei Pendenzen und die Trefferfläche der Fragezeichen-Hilfe mindestens 44 px gross.
+- Konsole › Sicherheit › Vorfälle und Lagebild: Ein Vorfall öffnet als Popup nach Design («hocX Incident
+  Popup») statt als Spalte bzw. Panel neben der Liste: Kopf mit Nummer, Schwere, Status und Links
+  («Im Lagebild öffnen», «Link kopieren»), Status-Umschalter und Zuständig, Reiter Überblick, Verlauf (mit
+  Notizen) und Beteiligte, Seitenleiste mit Aktionen, Datenschutz und gebündelten Regeln, unten
+  «Fehlalarm»/«Abschliessen» bzw. «Wieder öffnen». Feste Höhe, nur der Inhalt scrollt; Smartphone
+  ganzer Bildschirm. Öffnen per Zeilenklick oder Enter, `?incident=` öffnet es direkt, Escape/✕ schliessen
+  und geben den Fokus an die Zeile zurück. Abschliessen mit Begründung, Netz sperren, Mandanten
+  informieren und Geräte widerrufen laufen als Unteransicht im Popup statt als zweites Modal.
+- Vorfall-Bearbeitung ohne erneute Passkey-Bestätigung (Entscheid 2026-12-03): Übernehmen, Zuweisen,
+  Status (In Bearbeitung, Erledigt, Fehlalarm, Wieder öffnen), Notizen und «Das war ich» speichert ein
+  angemeldeter Owner direkt; gedrosselt (120 Änderungen je Admin und Stunde) und weiterhin mit Akteur im
+  Audit-Log. Den Passkey verlangen weiterhin Netz sperren, Gerät/Passkey widerrufen, Admin-Sessions
+  beenden, Mandanten informieren und das Kennzeichen «Datenschutzverletzung».
+  `permissions/route-map.json`: `step_up` entfällt bei `incidents/{id}/status`, `/assign`, `/notes`,
+  `/self-confirm` (Rolle owner unverändert).
+- **Galerie-Upload-Dialog vereinfacht:** Bezug (Termin/Abgabe/Zyklus) und «Tags für alle Bilder» sind aus dem
+  Dialog entfernt; Termin, Album und Tags setzt man danach im Upload-Verlauf für alle Fotos des Vorgangs
+  (Link «Im Upload-Verlauf zuordnen/taggen» in der Zusammenfassung). Die Backend-Felder bleiben optional
+  bestehen.
+- **Upload-Verlauf: Sammelaktion «Zuordnen»:** Fotos eines Vorgangs (oder einer Auswahl) nachträglich einem
+  Album, Zyklus (Periode nach Aufnahmedatum), Abgabe-Element oder Termin zuordnen - in einer gruppierten
+  Auswahl. Fehlende Zyklus- und Abgabe-Alben legt hocX dabei an (neue Route `POST /api/files/bulk-assign-target`,
+  gleiche Rechte wie die frühere Bezugswahl im Upload, höchstens 200 Dateien je Aufruf). Paralleles Anlegen
+  eines Auto-Albums ist jetzt gesperrt (Advisory-Lock-Namensraum 909100040).
+- **Foto-Viewer für Personen ohne Standortrecht** (Leser, Partner ohne Standortfreigabe): bisher wurde
+  das Original bei jedem Öffnen ohne Cache neu ohne Standort aufbereitet. Die Ansicht enthält keine
+  Metadaten und ist deshalb für alle gleich und im Browser cachebar.
+- **Systemstatus**: neue Kennzahl «Cache der Foto-Ansichten» (belegt/Obergrenze, Dateien).
+- **Fotos und Dateien mit gleichen Knöpfen (Design «Ablage Aktionen»):** Beide Seiten zeigen in
+  derselben Reihenfolge «Verlauf», «Papierkorb» und den Hauptknopf «Fotos hinzufügen» bzw. «Dateien
+  hinzufügen»; der Pfeil daneben öffnet alle anderen Wege (Auswahl vom Gerät, ganzer Ordner, Cloud-Import
+  über OneDrive/SharePoint, Google Drive, Google Fotos, Dropbox, WebDAV, ZIP/Google Takeout) - der
+  Cloud-Import ist damit auch von Fotos aus erreichbar (`/files/import?source=…`). «Uploads» heisst
+  «Verlauf» und zeigt Uploads und Cloud-Importe in einer Liste (Filter Alle/Uploads/Cloud-Importe).
+  Der Papierkorb ist eine eigene Seite je Bereich (`/photos/trash`, `/files/trash`, nur die Einträge des
+  Bereichs); Verlauf und Papierkorb führen mit «‹ Fotos» bzw. «‹ Dateien» zurück. Dateien zeigt die
+  Anzahl Dokumente neben dem Titel.
+- **Aktivitäten unter Termine:** Die Aktivitätenliste steht unter `/events/activities` (alte Adresse
+  `/photos/activities` leitet um); die Fotos einer Aktivität bleiben unter Fotos. Der Termin-Dialog hat
+  einen Reiter «Aktivitäten» mit den Aktivitäten im Zeitraum des Termins nach Tagen, Herkunft (z. B.
+  eCamp), Mini-Bildern und Fotozahl; ohne Aktivitäten oder ohne Leserecht Fotos fehlt der Reiter.
+  `GET /api/time-markers` liefert mit `previews=1..3` Vorschaubilder je Aktivität (nur Fotos aus der
+  Reichweite der Person, wie der Zähler).
+- **Name der Mitgliederdatenbank statt «hitobito»:** Alle sichtbaren Texte (Kennzeichnungen «Verwaltet
+  über …» bei Personen und Terminen, Vorschlag der Login-Adresse, Glocke, Mails, Fehlermeldungen,
+  Dialoge der Verbindung, Einrichtung, Benutzerdoku, Website) nennen die verbundene Datenbank – MiData,
+  jubla.db, cevi.db bzw. den Verbindungsnamen. Nur die Kategorie in Einstellungen › Externe Quellen
+  heisst «hitobito (MiData, jubla.db, cevi.db)». `check-terminology` prüft das (Regel `hitobito`).
+- **«Zuordnen» im Upload-Verlauf verschiebt:** Ein Foto, das einem anderen Abgabe-Element (bzw. einem
+  anderen Zyklus) zugeordnet wird, verlässt das automatische Album des bisherigen Elements bzw. der
+  bisherigen Zyklus-Periode; bei einer anderen Abgabe auch deren Abgabe-Album. Eigene (manuelle) Alben
+  bleiben, Audit mit Anzahl.
+- **hitobito-Lager: «abgesagt» bleibt in hocX frei.** hitobito liefert für Lager keinen Zustand; «abgesagt»
+  ist dort nicht gesperrt und wird beim Abgleich nicht überschrieben. Bei Kursen mit Zustand bleibt die
+  Übernahme.
+- **Adminportal: Umbenennen einer verifizierten Organisation** hängt «umbenannt von <alt> am <Datum>» an
+  die Verifizierungsnotiz an (Audit wie bisher).
+- **Mobile Kopfzeilen** sagen «Einstellungen» statt «Mandant-Einstellungen»; Hinweise auf die Spezialfelder
+  nennen Einstellungen › Termine.
+- **Rechtschreibprüfung in der UI-Sprache:** `<html lang>` ist die Schweizer Variante (de-CH, fr-CH,
+  it-CH; Englisch en), auch nach einem Sprachwechsel ohne Neuladen; Quelle `htmlLang` in
+  `i18n/locales.json`. Das Document Studio behält die Dokumentsprache.
+- **Datenschutzerklärung:** neuer Abschnitt «Mitgliederverwaltung und Lagerplanung (hitobito, eCamp)»,
+  Stand 03.12.2026.
+
+### Behoben
+
+- Mein Profil › Verbindungen › Claude: Bei Verbindungen von vor 1.10.2 zeigte «Ändern» den Schalter «Cloud-Importe freigeben» als eingeschaltet, obwohl die Cloud-Importe blockiert waren. Speichern ohne Änderung fragte deshalb nicht nach dem Passkey, meldete «gespeichert», und die Freigabe blieb aus. Der Editor zeigt jetzt den Stand des Servers (fehlende Angaben mit den Standardwerten, Cloud-Importe also blockiert); die Freigabe verlangt wie jede Erweiterung die Bestätigung. Kommt sie nicht zustande (Dialog abgebrochen), bleibt im Editor die Meldung «Nicht gespeichert – bitte mit Passkey oder Code bestätigen» mit dem Knopf «Bestätigen und speichern» stehen; auch andere Speicherfehler bleiben dort sichtbar statt nur als kurze Einblendung. Auf dem Smartphone lädt die Ansicht «Claude» die Verbindungen beim Öffnen frisch.
+- **hitobito-Verbindung, «Gruppen laden»:** brach bei Scharen mit mehr als 200 Rollen mit «Das hat
+  nicht geklappt» ab. hitobito liefert den Link auf die nächste Seite ohne `https://` (relativ);
+  hocX übernimmt davon jetzt nur Pfad und Abfrage und fragt immer über https beim gewählten Server
+  nach (fremder Server oder Pfad bricht weiter ab). Fehler von hitobito kommen nicht mehr als 502
+  zurück (Traefik ersetzte sie durch die Wartungsmeldung), sondern mit eigener Meldung: Schlüssel
+  unbekannt, Zugriffsbereich «Personen»/«Gruppen» fehlt, Schlüssel sieht keine Rollen (falsche
+  Ebene), hitobito zu alt, nicht erreichbar bzw. zu langsam, unerwartete Antwort (mit Eintrag im
+  Fehlerprotokoll).
+- **Externe Anbieter (eCamp, Feiertage, Cloud-Import/WebDAV, hitobito):** Ist der Anbieter nicht
+  erreichbar oder antwortet er unerwartet, zeigt der Dialog wieder die passende Meldung statt
+  «hocX wird gerade aktualisiert» bzw. «Das hat nicht geklappt» (Antwort 424 statt 502, die
+  Traefik durch die Wartungsseite ersetzte).
+- **Sicherheit (Kontowechsel im selben Tab):** Nach Abmelden, Sitzungsablauf oder Anmeldung eines anderen Kontos im selben Browser-Tab konnten Zwischenspeicher (z. B. Pendenzen-Vorschau, Auswahllisten im Dokument-Designer, Statistik, Feldnamen der Termine, Zähler der Glocke) noch Daten des vorherigen Kontos zeigen, und «Zurück» konnte Seiten des vorherigen Kontos wieder anzeigen. Anmelden und Abmelden laden die Seite jetzt vollständig neu, Zwischenspeicher werden zusätzlich geleert.
+- **Sicherheit (Zugangslinks):** Zugangslinks und Partner-Verlauf zeigen den Namen einer eingeladenen Organisation erst, wenn eine Albumfreigabe angenommen wurde (wie im Teilen-Dialog).
+- **Sicherheit (Abgaben):** Wird eine Abgabe oder ein Element gelöscht, während gerade eine Datei hochgeladen wird, bleibt keine Datei ohne Bezug mehr zurück; der Upload wird abgelehnt.
+- **Sicherheit (MFA):** Nach dem Zurücksetzen des zweiten Faktors durch einen Admin gibt es keine neue Frist von 3 Tagen mehr, auch wenn die MFA-Pflicht zwischendurch ab- und wieder eingeschaltet wird; der Faktor muss beim nächsten Login eingerichtet werden.
+- **Sicherheit (Mandant aufräumen):** Werden Termine oder Listeneinträge im Adminportal aufgeräumt, während gerade eine Datei in die Abgabebox hochgeladen wird, bleibt keine Datei ohne Bezug mehr zurück.
+- **Sicherheit (eigene Domains):** Wird eine eigene Domain der Organisation entfernt, enden die Sitzungen, die über diese Domain liefen.
+- Sicherheit & Anmeldungen: «Aktive Sitzungen» zählt nur noch Sitzungen, die nicht wegen Inaktivität abgelaufen sind.
+- Document Studio: Der Markdown-Export nennt jede Pendenz nur einmal, auch wenn sich zwei Pendenzen-Bausteine überschneiden; die Kennzahl «Sitzungen» zählt für eingeschränkte Leser nur die Sitzungen ihrer Vorlagen.
+- Abgaben: Eine Einreichung, die gleichzeitig zweimal gelöscht wird, erscheint nur einmal im Verlauf.
+- Kalenderexport (ICS) aus dem Document Studio behält die Uhrzeit eintägiger Termine (bisher ganztägig).
+- Kennzahl «Termine» im Document Studio zählt keine Ferien und Feiertage mehr.
+- Protokoll-PDF nennt bei Pendenzen alle Verantwortlichen, nicht nur die erste Person.
+- Word-Import erkennt ein ausgeschriebenes Datum am Zeilenanfang («3. März 2026») als Protokoll- bzw. Termindatum.
+- Ausgetretene Mitglieder zählen in der Kachel «Mitglieder» nicht mehr mit und stehen in der Statusspalte als «Inaktiv».
+- Zeitraum «Letzte 12 Monate» umfasst genau zwölf Kalendermonate (laufender Monat und die elf davor) statt dreizehn.
+- Sicherheit & Anmeldungen: «Sitzungen beenden» erscheint nicht mehr beim eigenen Konto (das Backend lehnte es immer ab).
+- MFA-Pflicht: Wird die Pflicht abgeschaltet und später wieder eingeschaltet (Organisation oder Rolle), bekommen Konten ohne zweiten Faktor wieder die Frist von 3 Tagen statt einer sofortigen Sperre.
+- Angemeldete Geräte auf einer eigenen Domain der Organisation: die Anmeldung auf der Hauptdomain gilt als «Dieses Gerät» und wird nicht mehr als fremdes Gerät zum Abmelden angeboten.
+- Abgaben: Nachscan und «Erneut prüfen» gleichzeitig führen nicht mehr zu fälschlich gesperrten Dateien oder abgebrochenen Läufen; gleichzeitige Uploads über den persönlichen Abgabe-Link speichern dieselbe Datei nur einmal; doppeltes «Zurückziehen» benachrichtigt nur einmal; gleichzeitiges Speichern von Kontext-Freigabe oder Prüfern im Abgabe-Dialog meldet keinen Fehler mehr.
+- **Galerie nach dem Schliessen der Foto-Ansicht an anderer Stelle.** Ohne Blättern steht die Galerie
+  wieder exakt dort, wo das Foto geöffnet wurde; nach dem Blättern wird nur so weit gescrollt, dass das
+  zuletzt gezeigte Foto sichtbar ist, und dessen Kachel hat den Fokus. Ursachen: die Fokus-Rückgabe
+  setzte den Fokus (mit Scrollen) auf die Kachel, mit der geöffnet wurde, und die beim Öffnen
+  wegfallende Scrollleiste machte die Galerie breiter (Zeitleiste/Raster neu aufgebaut, Position
+  gekürzt) - die Scrollsperre gleicht die Scrollleiste jetzt aus (betrifft alle Vollbild-Popups).
+- **Live Photos spielen richtig ab:** Im Foto-Viewer liegt der Clip jetzt genau auf der sichtbaren
+  Bildfläche und füllt sie wie auf dem iPhone (`object-fit: cover`), statt als eigenes, schmaleres
+  Rechteck über dem Standbild zu stehen (zugeschnittenes Foto oder anderes Seitenverhältnis als der
+  4:3-Clip). Beim Zurück zum Standbild springt der Clip erst nach dem Ausblenden auf Anfang.
+- **Live Photos bekommen nicht mehr ein fremdes Video:** Foto und Clip wurden nur über den Dateinamen
+  gepaart; ein gleichnamiges normales Video (zweites iPhone, Nummern-Überlauf IMG_9999 → IMG_0001)
+  oder gleichnamige Live Photos aus zwei Ordnern im selben Upload bekamen den falschen Clip. Jetzt
+  entscheidet die Apple-Kennung beider Teile (ContentIdentifier in der MakerNote bzw.
+  `com.apple.quicktime.content.identifier`); der Name gilt nur noch, wenn das Foto keine Kennung hat,
+  und nur innerhalb desselben Ordners bzw. Upload-Auftrags. Ein nicht passendes Video wird als
+  eigenes Video gespeichert (auch im ZIP, auch über 30 MB) statt verworfen. Umgewandelte Clips haben
+  quadratische Pixel (`setsar=1`).
+- **Live Photo erneut hochladen ergänzt das Live-Video:** Ist das Foto schon vorhanden (gleicher
+  Inhalt) und hat es noch kein Live-Video, lädt der Upload-Dialog Foto und Clip trotzdem hoch, und
+  der Clip wird an das vorhandene Foto gehängt (auch per ZIP und Ordner). Ergebnis «Übersprungen ·
+  Ergänzt: Live-Video», im Upload-Verlauf «Live-Video an vorhandenes Foto angehängt». Hat das Foto
+  schon ein Live-Video, ändert sich nichts.
+- **Protokoll-Word-Import:** verschiebt Ein- und Austritt von Personen, die über hitobito geführt
+  werden, nicht mehr auf das Protokolldatum (Datenhoheit hitobito).
+- Tests: Der Test-sshd der Backup-Tests schaltet `PerSourcePenalties` ab (OpenSSH ≥ 9.8 sperrte
+  127.0.0.1 nach absichtlich abgebrochenen Verbindungen, `test_ssh_append_only_and_host_key_pinning`
+  meldete dann zeitweise `connection_lost` statt `host_key_mismatch`).
+
 ## [1.11.0] - 2026-12-02
 
 Feature-Version 1.11.0: Einrichtungs-Assistent für neue Organisationen und Einrichtungskarte für bestehende,

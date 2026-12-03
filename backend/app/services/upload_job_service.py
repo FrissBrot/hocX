@@ -101,7 +101,8 @@ def item_status_for(result: dict) -> tuple[str, str | None]:
     if status == "skipped":
         return "duplicate", "duplicate_exact"
     if status == "metadata_updated":
-        return "metadata_updated", "duplicate_exact"
+        # Live-Video an ein vorhandenes Foto gehängt (1.12, erneuter Upload eines Live Photos)
+        return "metadata_updated", "live_video_added" if "live_video" in (result.get("applied") or []) else "duplicate_exact"
     if status == "discarded":
         return "discarded", code or "cancelled"
     if code == "infected":

@@ -88,6 +88,10 @@ jobs:
       - name: Feature-Katalog ist aktuell generiert
         run: python3 scripts/sync-feature-catalog.py --check
 
+      # Übersicht (1.12): Widgets, Schwerpunkte und Schnellaktionen nur aus permissions/dashboard-widgets.json
+      - name: Dashboard-Katalog ist aktuell generiert
+        run: python3 scripts/sync-dashboard-catalog.py --check
+
       # Rechte-Übersicht der API (Route -> geprüfte Berechtigung): jede Änderung an einer
       # Rechteprüfung erscheint als Diff in permissions/route-map.json und wird im PR bewusst geprüft.
       - name: Rechte-Übersicht ist aktuell
@@ -348,6 +352,7 @@ jobs:
           # für Nachscan/Medienverarbeitung und der Video-Cache.
           STORAGE_WORK_ROOT: ${{ github.workspace }}/storage-local/work
           VIDEO_CACHE_ROOT: ${{ github.workspace }}/storage-local/video-cache
+          PHOTO_DISPLAY_CACHE_ROOT: ${{ github.workspace }}/storage-local/photo-display
           # Same for the Traefik dynamic-config dir (default /app/traefik_dynamic) that the
           # app lifespan writes on startup (tests/test_app_lifespan_smoke.py).
           TRAEFIK_DYNAMIC_CONFIG_DIR: ${{ runner.temp }}/traefik_dynamic

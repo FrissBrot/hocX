@@ -45,6 +45,9 @@ ALLOWED = {
     "tenants.tenant_profile_image": "Vereinslogo: angemeldet eigener Mandant/vertraute Partner, ohne Anmeldung nur Login-Branding der App-Domain bzw. Prüfseite (tenant_logo_is_public), IP-Rate-Limit, sonst 404",
     # Eigene Daten (Ressourcenregel R4): ohne Permission, nur das eigene Konto.
     "users.get_me": "eigenes Konto",
+    "dashboard.get_dashboard": "eigene Übersicht: je Widget prüft dashboard_service dieselben Rechte wie der Fach-Endpunkt (ruft dessen Route auf); ohne Recht kein Widget",
+    "dashboard.get_my_dashboard_layout": "eigenes Layout der Übersicht (nur Widget-IDs, gefiltert nach eigenen Rechten)",
+    "dashboard.put_my_dashboard_layout": "eigenes Layout der Übersicht speichern (nur erlaubte Widgets/Schwerpunkte)",
     "users.list_my_sessions": "eigene Sitzungen (Angemeldete Geräte)",
     "users.list_my_devices": "eigene bekannte Geräte",
     "users.list_my_security_activity": "eigene Sicherheitsaktivität (nur eigenes Konto)",
@@ -53,6 +56,8 @@ ALLOWED = {
     "users.revoke_my_other_sessions": "eigene übrige Sitzungen beenden",
     "users.patch_me": "eigenes Konto",
     "users.request_my_email_change": "eigene Login-Adresse (Bestätigung per Link an die neue Adresse, Step-up)",
+    "users.accept_my_hitobito_email": "eigene Login-Adresse aus hitobito übernehmen (Bestätigung per Link, Step-up)",
+    "users.ignore_my_hitobito_email": "eigenen Login-Adress-Vorschlag aus hitobito verwerfen",
     "users.cancel_my_email_change": "eigene ausstehende Login-Adresse verwerfen",
     "users.export_my_personal_data": "eigene Datenauskunft (rate-limitiert)",
     "users.get_my_mfa": "eigene MFA",

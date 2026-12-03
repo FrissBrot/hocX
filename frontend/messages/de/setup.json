@@ -25,7 +25,7 @@
   "steps": {
     "profil": {
       "title": "Organisation",
-      "desc": "Name, Logo, Sprache der Organisation und Kanton."
+      "desc": "Name, Logo und Sprache der Organisation."
     },
     "brand": {
       "title": "Erscheinungsbild",
@@ -154,7 +154,9 @@
       "blocked": "Zuerst den Auftragsbearbeitungsvertrag annehmen: Erst danach kommen Personendaten in hocX.",
       "blockedButton": "Zum Vertrag",
       "dpaRequired": "Bitte zuerst den Auftragsbearbeitungsvertrag annehmen.",
-      "failed": "Speichern fehlgeschlagen"
+      "failed": "Speichern fehlgeschlagen",
+      "noteLater": "Alles lässt sich später ändern.",
+      "noteRequired": "Dieser Schritt ist von eurer Organisation vorgeschrieben."
     },
     "rail": {
       "label": "Schritte der Einrichtung",
@@ -243,7 +245,7 @@
   },
   "content": {
     "profil": {
-      "intro": "So erscheint eure Organisation in hocX, in Einladungen und auf Dokumenten. Speichere Änderungen im Formular und geh dann weiter."
+      "intro": "So erscheint eure Organisation in hocX, in Einladungen und auf Dokumenten."
     },
     "brand": {
       "intro": "Farben, Schrift und Logo gelten für alle PDFs: Protokolle, Listen und Abrechnungen.",
@@ -313,7 +315,7 @@
       "hitobitoTitle": "Aus MiData, JublaDB oder Cevi-DB",
       "hitobitoDesc": "Mitglieder direkt aus der Verbandsdatenbank übernehmen und aktuell halten.",
       "hitobitoOpen": "Verbindung einrichten",
-      "hitobitoConnected": "{count, plural, one {# Person aus hitobito übernommen} other {# Personen aus hitobito übernommen}}"
+      "hitobitoConnected": "{count, plural, one {# Person aus {source} übernommen} other {# Personen aus {source} übernommen}}"
     },
     "roles": {
       "intro": "Rollen bestimmen, wer was sieht und darf. Die vier Standardrollen passen für die meisten Organisationen, du musst hier nichts ändern.",
@@ -375,7 +377,7 @@
       "importTitle": "Jahresprogramm aus Excel oder CSV",
       "importDesc": "Jahresprogramm mit Datum, Titel und Tag; die Spalten ordnest du im nächsten Fenster zu.",
       "holidaysTitle": "Feiertage und Schulferien",
-      "holidaysDesc": "Automatisch für euren Kanton, jede Woche nachgeführt.",
+      "holidaysDesc": "Für die Kantone, die ihr wählt, jede Woche nachgeführt.",
       "ecampTitle": "Lager aus eCamp",
       "ecampDesc": "Programm eines Lagers für die Foto-Zuordnung.",
       "sourcesOpen": "Externe Quellen öffnen",
@@ -387,7 +389,10 @@
       "holidaysSaved": "Feiertage und Schulferien verbunden",
       "holidaysFailed": "Feiertage konnten nicht verbunden werden.",
       "next": "Termine übernehmen",
-      "nextWithout": "Ohne Termine weiter"
+      "nextWithout": "Ohne Termine weiter",
+      "fieldsTitle": "Spezialfelder der Termine",
+      "fieldsDesc": "Eigene Namen für Felder wie Treffpunkt oder Leitung, nicht benötigte ausblenden.",
+      "fieldsOpen": "Termine öffnen"
     },
     "packages": {
       "intro": "Pendenzen, die jedes Jahr wiederkommen, als Paket: hocX legt sie automatisch an. Wähle Vorlagen zum Übernehmen.",

@@ -122,8 +122,8 @@ test("Videos: hochladen, verarbeiten, ansehen, abspielen, mit Pfeiltasten blätt
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
     await page.goto("/photos");
-    // Desktop: «Bilder hochladen» im Kopf, Smartphone: schwebender Knopf «Bilder»
-    await page.getByRole("button", { name: width === 390 ? /^Bilder/ : /hochladen/i }).first().click();
+    // Desktop: «Fotos hinzufügen» im Kopf, Smartphone: schwebender Knopf «Bilder»
+    await page.getByRole("button", { name: width === 390 ? /^Bilder/ : "Fotos hinzufügen" }).first().click();
     await expect(page.getByRole("dialog")).toBeVisible();
     await shot(page, "upload-dialog");
     await page.keyboard.press("Escape");

@@ -716,7 +716,10 @@
       "end_time": "Ende",
       "spezial_time1": "Spezial Zeit 1",
       "spezial_time2": "Spezial Zeit 2",
-      "program": "Programm"
+      "program": "Programm",
+      "spezial_count1": "Spezial Zahl 1",
+      "spezial_count2": "Spezial Zahl 2",
+      "spezial_count3": "Spezial Zahl 3"
     },
     "matrix": {
       "sectionTitle": "Matrix",
@@ -979,7 +982,7 @@
         "todo": "Pendenz"
       },
       "aliasOf": "Alias · {name}",
-      "aliasNote": "Namen mit «Alias» kommen aus Mandant-Einstellungen › Terminfelder.",
+      "aliasNote": "Namen mit «Alias» kommen aus Einstellungen › Termine.",
       "eventRows": "Zeilen aus dem Termin",
       "eventRowsCount": "{count, plural, one {# Feld} other {# Felder}} · zuoberst, Ziehen sortiert",
       "eventRowsEmpty": "Noch keine Felder. «+ Feld aus Termin» übernimmt z. B. Datum oder Standort automatisch in die Tabelle.",

@@ -716,7 +716,10 @@
       "end_time": "Fine",
       "spezial_time1": "Orario speciale 1",
       "spezial_time2": "Orario speciale 2",
-      "program": "Programma"
+      "program": "Programma",
+      "spezial_count1": "Numero speciale 1",
+      "spezial_count2": "Numero speciale 2",
+      "spezial_count3": "Numero speciale 3"
     },
     "matrix": {
       "sectionTitle": "Matrice",
@@ -979,7 +982,7 @@
         "todo": "Attività"
       },
       "aliasOf": "Alias · {name}",
-      "aliasNote": "I nomi con «Alias» provengono da Organizzazione › Campi evento.",
+      "aliasNote": "I nomi con «Alias» provengono da Impostazioni › Appuntamenti.",
       "eventRows": "Righe dall’evento",
       "eventRowsCount": "{count, plural, one {# campo} other {# campi}} · in alto, trascina per ordinare",
       "eventRowsEmpty": "Ancora nessun campo. «+ Campo dall’evento» riprende ad es. data o luogo automaticamente nella tabella.",

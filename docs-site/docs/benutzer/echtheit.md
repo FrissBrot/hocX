@@ -71,8 +71,10 @@ angezeigt werden. Ohne Verifizierung steht dort «Erstellt im hocX-Konto von …
 2. hocX prüft den Antrag und bestätigt oder lehnt ihn mit Begründung ab. Der Stand ist auf
    derselben Seite sichtbar; ein offener Antrag lässt sich zurückziehen.
 
-Bestätigt wird der Name zum Zeitpunkt des Antrags. **Ändert sich der Name der Organisation, wird die
-Verifizierung automatisch aufgehoben** und kann neu beantragt werden. Ein neues Logo ändert nichts.
+Bestätigt wird der Name zum Zeitpunkt des Antrags. **Danach ist der Name gesperrt:** unter
+Einstellungen › Profil, im Einrichtungs-Assistenten und über die Schnittstelle lässt er sich nicht
+mehr ändern. Eine Namensänderung macht nur der Support von hocX; die Verifizierung bleibt dabei
+bestehen und die Änderung wird protokolliert. Ein neues Logo ändert nichts.
 
 ## Eigene Prüf-Domain {#pruef-domain}
 

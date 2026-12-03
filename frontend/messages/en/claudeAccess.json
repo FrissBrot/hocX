@@ -401,6 +401,12 @@
       "announce": "Claude would see: {counts}",
       "nothing": "nothing",
       "counting": "counting …"
+    },
+    "saveError": {
+      "stepUp": "Not saved – please confirm with your passkey or code. This change gives Claude access to more than before.",
+      "failed": "Not saved: {message}",
+      "retryStepUp": "Confirm and save",
+      "retry": "Save again"
     }
   },
   "preview": {
@@ -557,7 +563,7 @@
     "eyebrow": "AI assistant",
     "intro": "Members can let their personal Claude read selected data of your organisation. You decide whether and to what extent.",
     "loadFailed": "The settings could not be loaded.",
-    "featureMissing": "Claude access is not included in the plan. Under “Plan & usage” you can see which plans include it.",
+    "featureMissing": "Claude access is not included in the plan.",
     "platformDisabled": "Claude access is currently switched off for all organisations. Your settings are kept.",
     "access": {
       "connectorUrl": "Connector address for members",

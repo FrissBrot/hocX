@@ -10,7 +10,8 @@ halten. Die Daten stammen aus der [OpenHolidays API](https://www.openholidaysapi
 verwalten», standardmässig nur Organisations-Admins).
 
 1. **Land und Kantone:** hocX schlägt das Land und den Kanton vor, in dem die meisten Fotos der
-   Organisation aufgenommen wurden, sonst die Schweiz. Mehrere Kantone sind möglich.
+   Organisation aufgenommen wurden, sonst die Schweiz ohne Kanton. Die Kantone wählst du hier
+   selbst; mehrere sind möglich.
 2. **Gemeinden (optional):** nur für lokale Feiertage, z. B. Sechseläuten und Knabenschiessen in
    der Stadt Zürich. Ein kantonaler Feiertag gilt immer auch für seine Gemeinden.
 3. **Schulgruppe:** wo ein Kanton unterscheidet (Volks-, Mittel-, Berufsfachschule; z. B. Zürich,

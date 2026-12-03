@@ -178,7 +178,8 @@ def test_manual_change_and_manual_delete_are_never_overwritten(db, fake):
 
     reader = make_current_user(tenant.id, role="reader", permissions=frozenset({"meetings.read"}))
     listed = {read.id: read for read in (EventRead.model_validate(item) for item in event_routes.list_events(skip=0, limit=500, db=db, user=reader))}
-    assert listed[edited.public_id].integration_source.model_dump() == {"provider": "openholidays", "managed": False}
+    source = listed[edited.public_id].integration_source.model_dump(exclude_defaults=True)
+    assert source == {"provider": "openholidays", "managed": False}  # hitobito-Felder (1.12) bleiben leer
     managed = next(item for item in listed.values() if item.title == "Neujahrstag" and item.event_date == date(2026, 1, 1))
     assert managed.integration_source.managed is True
     other = make_tenant(db, "Ohne Feiertage")
@@ -485,13 +486,13 @@ def test_api_failures_keep_cause_for_error_log_but_curated_errors_do_not(db, fak
     fake.fail_status = 500
     with pytest.raises(HTTPException) as error:
         holiday_routes.holiday_preview(_config(), db=db, user=admin)
-    assert error.value.status_code == 502
+    assert error.value.status_code == 424  # nie 502: Traefik ersetzt sie durch die Wartungsmeldung
     assert error.value.__cause__ is not None and not isinstance(error.value.__cause__, ValueError)
     cause = error.value.__cause__
     assert isinstance(cause, (ProviderError, base_sync.SyncFailure))
     with pytest.raises(HTTPException) as error:
         _create(db, admin)
-    assert error.value.status_code == 502 and error.value.__cause__ is not None
+    assert error.value.status_code == 424 and error.value.__cause__ is not None
     fake.fail_status = None
     # Quelle abgeschaltet: erwarteter Zustand, kein Eintrag im Fehlerprotokoll
     monkeypatch.setattr(settings, "openholidays_enabled", False)

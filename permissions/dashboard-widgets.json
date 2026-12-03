@@ -1,0 +1,48 @@
+{
+  "$comment": "Einzige Quelle des Dashboard-Systems (1.12): Widgets, Schwerpunkte und Schnellaktionen. Gelesen von backend/app/services/dashboard_service.py; das Frontend bekommt nur, was GET /api/dashboard für das Konto freigibt. visible: mindestens eine der Berechtigungen (leer = jedes Konto mit Login); feature: Abo-Feature (Nur-Lesen-Zustand erlaubt); requires_mfa: Inhalt nur mit bestätigtem zweitem Faktor; actions: Aktion -> nötige Berechtigung. Grössen: S=4, M=6, L=8, XL=12 Spalten. Neue oder entfernte Widgets: layout_version erhöhen und die Umstellung in dashboard_service._migrate_layout beschreiben. Texte: frontend/messages/<locale>/dashboard.json (widgets.<id>.*), nie hier.",
+  "layout_version": 1,
+  "max_default_widgets": 8,
+  "sizes": {"S": 4, "M": 6, "L": 8, "XL": 12},
+  "widgets": [
+    {"id": "session", "area": "meetings", "feature": null, "visible": ["meetings.read"], "requires_mfa": false, "actions": {"excuse": "meetings.edit"}, "sizes": ["M", "L", "XL"], "default_size": "L"},
+    {"id": "todos", "area": "meetings", "feature": null, "visible": ["todos.complete_own"], "requires_mfa": false, "actions": {"complete": "todos.complete_own"}, "sizes": ["S", "M", "L", "XL"], "default_size": "M"},
+    {"id": "agenda", "area": "meetings", "feature": null, "visible": ["meetings.read"], "requires_mfa": false, "actions": {}, "sizes": ["S", "M", "L", "XL"], "default_size": "M"},
+    {"id": "drafts", "area": "meetings", "feature": null, "visible": ["meetings.edit"], "requires_mfa": false, "actions": {"create_protocol": "meetings.edit"}, "sizes": ["S", "M", "L", "XL"], "default_size": "M"},
+    {"id": "approve", "area": "meetings", "feature": null, "visible": ["meetings.approve"], "requires_mfa": false, "actions": {}, "sizes": ["S", "M", "L", "XL"], "default_size": "M"},
+    {"id": "packages", "area": "meetings", "feature": "task_packages", "visible": ["templates.manage"], "requires_mfa": false, "actions": {}, "sizes": ["S", "M", "L", "XL"], "default_size": "M"},
+    {"id": "attend", "area": "meetings", "feature": null, "visible": ["reports.personal"], "requires_mfa": false, "actions": {}, "sizes": ["S", "M"], "default_size": "S"},
+    {"id": "counts", "area": "meetings", "feature": null, "visible": ["meetings.edit"], "requires_mfa": false, "actions": {}, "sizes": ["M", "L"], "default_size": "M"},
+    {"id": "cash", "area": "finances", "feature": "finance", "visible": ["finances.read"], "requires_mfa": false, "actions": {"create_transaction": "finances.manage"}, "sizes": ["M", "L", "XL"], "default_size": "L"},
+    {"id": "fines", "area": "finances", "feature": "finance", "visible": ["fines.manage"], "requires_mfa": false, "actions": {"collect": "fines.manage"}, "sizes": ["S", "M", "L", "XL"], "default_size": "M"},
+    {"id": "tx", "area": "finances", "feature": "finance", "visible": ["finances.read"], "requires_mfa": false, "actions": {}, "sizes": ["S", "M", "L", "XL"], "default_size": "M"},
+    {"id": "chart", "area": "finances", "feature": "finance", "visible": ["finances.read"], "requires_mfa": false, "actions": {}, "sizes": ["M", "L", "XL"], "default_size": "M"},
+    {"id": "myfines", "area": "finances", "feature": "finance", "visible": [], "requires_mfa": false, "actions": {}, "sizes": ["S", "M", "L"], "default_size": "S"},
+    {"id": "subs", "area": "submissions", "feature": "abgabebox", "visible": ["submissions.manage"], "requires_mfa": false, "actions": {"request": "submissions.manage"}, "sizes": ["S", "M", "L", "XL"], "default_size": "M"},
+    {"id": "review", "area": "submissions", "feature": "abgabebox", "visible": ["submissions.review"], "requires_mfa": false, "actions": {}, "sizes": ["S", "M", "L", "XL"], "default_size": "M"},
+    {"id": "files", "area": "files", "feature": null, "visible": ["files.read"], "requires_mfa": false, "actions": {"upload": "files.manage"}, "sizes": ["S", "M", "L", "XL"], "default_size": "M"},
+    {"id": "org", "area": "administration", "feature": null, "visible": ["settings.manage"], "requires_mfa": true, "actions": {}, "sizes": ["M", "L", "XL"], "default_size": "L"},
+    {"id": "access", "area": "administration", "feature": null, "visible": ["access.manage"], "requires_mfa": true, "actions": {"invite": "access.manage"}, "sizes": ["S", "M", "L"], "default_size": "M"},
+    {"id": "security", "area": "administration", "feature": null, "visible": ["security.read"], "requires_mfa": true, "actions": {}, "sizes": ["S", "M", "L"], "default_size": "S"}
+  ],
+  "focus": [
+    {"id": "admin", "when": ["settings.manage"], "feature": null, "hero": "org", "hero_after_setup": "session",
+     "widgets": [["org", "L"], ["access", "S"], ["session", "L"], ["approve", "S"], ["todos", "M"], ["agenda", "M"]],
+     "quick_actions": ["invite", "new_protocol"]},
+    {"id": "cash", "when": ["finances.manage"], "feature": "finance", "hero": "cash", "hero_after_setup": null,
+     "widgets": [["cash", "L"], ["fines", "S"], ["tx", "M"], ["chart", "M"], ["todos", "M"], ["agenda", "M"]],
+     "quick_actions": ["new_transaction", "new_fine"]},
+    {"id": "meet", "when": ["meetings.edit"], "feature": null, "hero": "session", "hero_after_setup": null,
+     "widgets": [["session", "L"], ["drafts", "S"], ["todos", "M"], ["subs", "M"], ["agenda", "M"], ["files", "M"]],
+     "quick_actions": ["new_protocol", "new_todo"]},
+    {"id": "member", "when": [], "feature": null, "hero": "session", "hero_after_setup": null,
+     "widgets": [["session", "L"], ["myfines", "S"], ["todos", "M"], ["agenda", "M"]],
+     "quick_actions": []}
+  ],
+  "quick_actions": {
+    "invite": {"permission": "access.manage", "feature": null},
+    "new_protocol": {"permission": "meetings.edit", "feature": null},
+    "new_transaction": {"permission": "finances.manage", "feature": "finance"},
+    "new_fine": {"permission": "fines.manage", "feature": "finance"},
+    "new_todo": {"permission": "meetings.edit", "feature": null}
+  }
+}

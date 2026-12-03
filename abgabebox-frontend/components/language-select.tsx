@@ -1,5 +1,6 @@
 "use client";
 
+import { applyHtmlLang } from "@/components/html-lang-sync";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
@@ -16,6 +17,7 @@ export function LanguageSelect({ currentLocale }: { currentLocale: string }) {
   function changeLocale(next: Locale) {
     const maxAgeSeconds = 60 * 60 * 24 * 365;
     document.cookie = `${localeCookieName}=${next}; path=/; max-age=${maxAgeSeconds}; samesite=lax`;
+    applyHtmlLang(next);
     router.refresh();
   }
 

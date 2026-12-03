@@ -136,7 +136,6 @@ def tenant_facts(db: Session, tenant: Tenant, viewer_id: int) -> dict[str, Any]:
         facts.update({key: int(value or 0) for key, value in row.items()})
     facts["has_logo"] = bool(tenant.profile_image_path)
     facts["default_language"] = tenant.default_language
-    facts["region_code"] = tenant.region_code
     current = dpa_service.current_version(db)
     facts["dpa_available"] = current is not None
     facts["dpa_accepted"] = current is not None and dpa_service.has_accepted(db, tenant.id, current.id)
@@ -169,8 +168,8 @@ def _n(facts: dict[str, Any], key: str) -> int:
 def tenant_step_done(key: str, facts: dict[str, Any]) -> tuple[bool, dict[str, Any] | None]:
     """Ist der Vereinsschritt aus den Daten erledigt? Detail: Zahlen für die Anzeige."""
     if key == "profil":
-        # Logo und Sprache/Kanton gesetzt
-        return bool(facts.get("has_logo") and (facts.get("default_language") or facts.get("region_code"))), None
+        # Logo und Sprache der Organisation gesetzt (der Kanton ist seit 1.12 entfernt)
+        return bool(facts.get("has_logo") and facts.get("default_language")), None
     if key == "brand":
         return _n(facts, "brand_customized") > 0 or _n(facts, "brand_logo_assets") > 0, None
     if key == "avv":

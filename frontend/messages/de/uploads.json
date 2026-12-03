@@ -1,9 +1,9 @@
 {
-  "title": "Upload-Verlauf",
-  "descriptionPhotos": "Alle Uploads von Fotos mit Ergebnis je Datei. Ein Upload lässt sich als Ganzes bearbeiten: Tags, Alben, Termin, Aufnahmedatum.",
-  "descriptionFiles": "Alle Uploads der Ablage mit Ergebnis je Datei: hochgeladen, Duplikat, abgelehnt.",
+  "title": "Verlauf",
+  "descriptionPhotos": "Uploads und Cloud-Importe von Fotos und Videos, mit Ergebnis je Datei. Ein Upload lässt sich als Ganzes bearbeiten: Tags, Alben, Termin, Aufnahmedatum.",
+  "descriptionFiles": "Uploads und Cloud-Importe von Dateien, mit Ergebnis je Datei: hochgeladen, Duplikat, abgelehnt.",
   "backToPhotos": "‹ Fotos",
-  "backToFiles": "‹ Ablage",
+  "backToFiles": "‹ Dateien",
   "backToHistory": "‹ Upload-Verlauf",
   "loading": "Wird geladen …",
   "loadError": "Der Upload-Verlauf konnte nicht geladen werden.",
@@ -77,7 +77,8 @@
     "zip_entry_corrupt": "ZIP-Eintrag beschädigt oder nicht unterstützt",
     "zip_invalid": "ZIP-Datei ungültig (beschädigt, verschlüsselt oder zu gross)",
     "zip_no_images": "ZIP enthält keine Bilder",
-    "videos_disabled": "Video-Uploads abgeschaltet"
+    "videos_disabled": "Video-Uploads abgeschaltet",
+    "live_video_added": "Live-Video an vorhandenes Foto angehängt"
   },
   "ref": {
     "event": "Termin",
@@ -182,5 +183,20 @@
     "all": "Datum setzen …",
     "selected": "Datum setzen …",
     "none": "Keine Fotos ausgewählt, deren Datum sich ändern lässt."
+  },
+  "imports": {
+    "kindAll": "Alle",
+    "kindUploads": "Uploads",
+    "kindImports": "Cloud-Importe",
+    "channel": "Cloud-Import",
+    "imported": "{count, plural, one {# importiert} other {# importiert}}",
+    "status": {
+      "draft": "Entwurf",
+      "running": "Läuft",
+      "needsReauth": "Neu anmelden",
+      "cancelled": "Abgebrochen",
+      "done": "Fertig",
+      "failed": "Fehlgeschlagen"
+    }
   }
 }

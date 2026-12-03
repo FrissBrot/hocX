@@ -87,3 +87,60 @@ def test_upload_is_refused_early_when_closed_by_hand(monkeypatch):
     with pytest.raises(HTTPException) as excinfo:
         upload([NEW])
     assert excinfo.value.status_code == 400
+
+
+class _Result:
+    def __init__(self, row):
+        self._row = row
+
+    def first(self):
+        return self._row
+
+
+class _AssignmentDb:
+    """Liefert für die Abfrage «gibt es die Abgabe noch?» die gegebene Zeile."""
+
+    def __init__(self, row):
+        self._row = row
+
+    def execute(self, statement, params=None):
+        return _Result(self._row)
+
+
+def test_insert_refuses_when_target_was_deleted_meanwhile(monkeypatch):
+    """Abgabe bzw. Element während des Uploads gelöscht (Backend löscht unter demselben Lock):
+    nichts speichern, sonst fiele die Einreichung per Kaskade weg und die Datei bliebe verwaist."""
+    monkeypatch.setattr(repository, "latest_status_by_element", lambda db, assignment_id: {})
+    monkeypatch.setattr(repository, "_upload_target_exists", lambda db, **kwargs: False)
+    db = _FakeDb()
+    with pytest.raises(repository.ElementClosedError):
+        repository.insert_full_upload(db, assignment_id=3, event_id=None, list_entry_id=None, manual_element_id=9, files=[])
+    assert len(db.statements) == 1 and db.rolled_back == 1  # nur der Lock, nichts eingefügt
+
+
+def test_target_is_gone_when_the_assignment_was_deleted():
+    assert repository._upload_target_exists(_AssignmentDb(None), assignment_id=3, key=(None, None, None)) is False
+
+
+@pytest.mark.parametrize(
+    ("elements", "key", "expected"),
+    [
+        ([{"id": 5, "is_default": False}], (None, None, 5), True),
+        ([{"id": 5, "is_default": False}], (None, None, 6), False),  # Element entfernt
+        ([{"id": 5, "is_default": False}], (None, None, None), False),  # Standard-Element entfernt
+        ([{"id": 4, "is_default": True}], (None, None, None), True),
+        ([], (None, None, None), True),  # Altbestand ohne Elemente: die Abgabe selbst
+    ],
+)
+def test_target_of_a_manual_assignment(monkeypatch, elements, key, expected):
+    monkeypatch.setattr(repository, "list_manual_elements", lambda db, assignment_id: elements)
+    assert repository._upload_target_exists(_AssignmentDb((3,)), assignment_id=3, key=key) is expected
+
+
+def test_event_and_list_targets_rely_on_the_foreign_key(monkeypatch):
+    def unexpected(db, assignment_id):
+        raise AssertionError("Elemente werden für Termine/Listeneinträge nicht gelesen")
+
+    monkeypatch.setattr(repository, "list_manual_elements", unexpected)
+    assert repository._upload_target_exists(_AssignmentDb((3,)), assignment_id=3, key=(7, None, None)) is True
+    assert repository._upload_target_exists(_AssignmentDb((3,)), assignment_id=3, key=(None, 8, None)) is True
