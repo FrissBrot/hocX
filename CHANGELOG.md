@@ -47,6 +47,17 @@ Website und Einstellungs-Navigation ohne Symbole.
 - Design-Entscheide 1.12: auf dem Smartphone sind Filter, Icon-Knöpfe, Segmente, Chips und Textknöpfe mindestens 44 px gross (Token `--touch-target`, Design-Check `touch-ziel`; Plattform-Konsole ausgenommen); Glocke mit kleinem «Alle gelesen» im Kopf, Knopf «Alle Benachrichtigungen» und Zahnrad zu den Einstellungen; Benachrichtigungen mit Aktionsknopf rechts in der Zeile; Einrichtung: Schritt als Karte mit Fusszeile, im Schritt «Organisation» speichert «Speichern und weiter» die Angaben (kein eigener «Speichern»-Knopf mehr); Schalter «an» grün; Anmeldefelder weiss; Sprachwahl der Website kompakt («DE» mit Menü), Fusslinks als Fingerziele; Einstellungs-Navigation ohne Symbole.
 - Design-Restpunkte 1.12: Die Claude-Zustimmungsseite zeigt oben das Logo der Organisation (sonst ihre Initialen). Auf dem Smartphone sind auch Benachrichtigungszeilen, Auswahlmenüs (z. B. Kanton), der Kalender-Hinweis bei Pendenzen und die Trefferfläche der Fragezeichen-Hilfe mindestens 44 px gross.
 
+### Behoben
+
+- **hitobito-Verbindung, «Gruppen laden»:** brach bei Scharen mit mehr als 200 Rollen mit «Das hat
+  nicht geklappt» ab. hitobito liefert den Link auf die nächste Seite ohne `https://` (relativ);
+  hocX übernimmt davon jetzt nur Pfad und Abfrage und fragt immer über https beim gewählten Server
+  nach (fremder Server oder Pfad bricht weiter ab). Fehler von hitobito kommen nicht mehr als 502
+  zurück (Traefik ersetzte sie durch die Wartungsmeldung), sondern mit eigener Meldung: Schlüssel
+  unbekannt, Zugriffsbereich «Personen»/«Gruppen» fehlt, Schlüssel sieht keine Rollen (falsche
+  Ebene), hitobito zu alt, nicht erreichbar bzw. zu langsam, unerwartete Antwort (mit Eintrag im
+  Fehlerprotokoll).
+
 ## [1.11.0] - 2026-12-02
 
 Feature-Version 1.11.0: Einrichtungs-Assistent für neue Organisationen und Einrichtungskarte für bestehende,

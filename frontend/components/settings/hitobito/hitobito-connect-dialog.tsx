@@ -15,7 +15,7 @@ import { browserApiFetch } from "@/lib/api/client";
 
 import { ChoiceCard } from "../external-sources-shared";
 import {
-  CATEGORY_ORDER, defaultDecision, errorCode, groupDepth, groupTree, HITOBITO_ERRORS, HITOBITO_TIMEOUT_MS, INTERVAL_HOURS, NEVER_CATEGORIES,
+  CATEGORY_ORDER, defaultDecision, errorCode, groupDepth, groupTree, HITOBITO_TIMEOUT_MS, hitobitoErrorKey, INTERVAL_HOURS, NEVER_CATEGORIES,
   type Decision, type HitobitoInstance, type HitobitoInstances, type HitobitoOptions, type HitobitoPreview, type HitobitoPreviewPerson,
   type HitobitoSyncResult,
 } from "./hitobito-shared";
@@ -50,8 +50,8 @@ type PersonOption = { id: string; display_name: string };
 export function useHitobitoErrorText(): (error: unknown, fallback: string) => string {
   const t = useTranslations("tenantSettings.externalSources.hitobito");
   return (error, fallback) => {
-    const code = errorCode(error);
-    return code && HITOBITO_ERRORS.has(code) ? t(`errors.${code}`) : fallback;
+    const key = hitobitoErrorKey(error);
+    return key ? t(`errors.${key}`) : fallback;
   };
 }
 

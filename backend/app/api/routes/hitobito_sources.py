@@ -76,11 +76,12 @@ def _fail(code: str, status_code: int = 400) -> HTTPException:
     return HTTPException(status_code=status_code, detail={"code": code, "message": code})
 
 
-def _raise_sync_failure(exc: base_sync.SyncFailure) -> NoReturn:
+def _raise_sync_failure(exc: base_sync.SyncFailure, cause: BaseException | None = None) -> NoReturn:
     """Kuratierte Fehler (4xx) sind erwartet; ein Ausfall von hitobito (5xx) landet mit Ursache im
     Fehlerprotokoll (CLAUDE.md, Zentrale Fehlererfassung)."""
-    if exc.status >= 500:
-        raise _fail(exc.code, exc.status) from exc
+    if exc.status >= 500 or exc.status == hitobito_api.UPSTREAM_STATUS:
+        # cause: die ursprüngliche Ausnahme (samt ProviderError in der Kette), wenn exc umgebaut wurde
+        raise _fail(exc.code, exc.status) from (cause or exc)
     raise _fail(exc.code, exc.status) from None
 
 
@@ -127,10 +128,13 @@ def _load(db: Session, tenant_id: int, connection_id: uuid.UUID, *, lock: bool =
 
 
 def _provider_failure(exc: Exception) -> NoReturn:
+    """Erwartete Ursachen (Schlüssel, Zugriffsbereich, Auswahl) als kuratierter 4xx-Code ohne
+    Fehlerprotokoll; Ausfälle und unerwartete Antworten von hitobito mit Ursache (``from exc``) ins
+    Fehlerprotokoll. Nie 502: siehe ``hitobito_api.UPSTREAM_STATUS``."""
     if isinstance(exc, hitobito_api.TokenRejected):
-        raise _fail("token_rejected") from None
+        raise _fail(exc.reason) from None
     if isinstance(exc, ProviderError):
-        raise _fail(base_sync._provider_code(exc), status.HTTP_502_BAD_GATEWAY) from exc
+        raise _fail(base_sync._provider_code(exc), hitobito_api.UPSTREAM_STATUS) from exc
     if isinstance(exc, InvalidSourceData):
         raise _fail(exc.code) from None
     if isinstance(exc, base_sync.SyncFailure):
@@ -284,7 +288,7 @@ def create_hitobito_connection(payload: HitobitoConnectionCreate, db: Session = 
     except base_sync.SyncFailure as exc:
         # Der Savepoint ist schon zurückgerollt (keine Verbindung, kein Token)
         code = "token_rejected" if exc.code == "token_rejected_paused" else exc.code
-        _raise_sync_failure(base_sync.SyncFailure(code, 400 if code == "token_rejected" else exc.status))
+        _raise_sync_failure(base_sync.SyncFailure(code, 400 if code == "token_rejected" else exc.status), exc)
     except (ProviderError, InvalidSourceData) as exc:
         _provider_failure(exc)
     _audit(db, user, "integration.connection_created", connection.id, auth_mode="token", token_stored=True,
@@ -365,7 +369,7 @@ def update_hitobito_connection(
             db.expire(connection)
             history.record(db, tenant_id=tenant_id, connection_id=connection_id, trigger="manual", error_code=exc.code)
             code = "token_rejected" if exc.code == "token_rejected_paused" else exc.code
-            _raise_sync_failure(base_sync.SyncFailure(code, 400 if code == "token_rejected" else exc.status))
+            _raise_sync_failure(base_sync.SyncFailure(code, 400 if code == "token_rejected" else exc.status), exc)
     elif connection.status == "active" and connection.next_sync_at is None:
         hitobito.schedule_next(connection)
     _audit(db, user, "integration.connection_updated", connection.id, **changes)

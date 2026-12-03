@@ -124,7 +124,37 @@ describe("HitobitoConnectDialog", () => {
     fireEvent.change(await screen.findByLabelText(/^API-Schlüssel/), { target: { value: TOKEN } });
     fireEvent.click(screen.getByRole("checkbox", { name: /berechtigt/ }));
     fireEvent.click(screen.getByRole("button", { name: "Gruppen laden" }));
-    expect(await screen.findByText(/hitobito hat den Schlüssel abgelehnt/)).toBeInTheDocument();
+    expect(await screen.findByText(/hitobito kennt diesen API-Schlüssel nicht/)).toBeInTheDocument();
+  });
+
+  // 1.12.0: jede bekannte Ursache beim «Gruppen laden» bekommt eine eigene Meldung statt «Das hat nicht geklappt»
+  it.each([
+    [new ApiError("x", "validation", 400, { code: "scope_missing" }), /fehlt ein Zugriffsbereich.*«Personen» und «Gruppen»/],
+    [new ApiError("x", "validation", 400, { code: "scope_missing_groups" }), /fehlt der Zugriffsbereich «Gruppen»/],
+    [new ApiError("x", "validation", 400, { code: "no_layers" }), /sieht keine Rollen/],
+    [new ApiError("x", "validation", 400, { code: "instance_outdated" }), /noch nicht an/],
+    [new ApiError("x", "validation", 424, { code: "network" }), /gerade nicht erreichbar/],
+    [new ApiError("x", "validation", 424, { code: "bad_response" }), /unerwartet geantwortet/],
+    [new ApiError("x", "validation", 424, { code: "host_not_allowed" }), /anderen Server verwiesen/],
+    [new ApiError("x", "timeout"), /zu lange nicht geantwortet/],
+    [new ApiError("x", "backend", 503, "hocX wird gerade aktualisiert"), /hocX ist gerade kurz nicht erreichbar/],
+  ])("explains the cause when loading groups fails (%#)", async (failure, text) => {
+    route({ "/api/integrations/hitobito/instances": INSTANCES, "/api/integrations/hitobito/options": failure });
+    render(<HitobitoConnectDialog onClose={() => undefined} />);
+    fireEvent.change(await screen.findByLabelText(/^API-Schlüssel/), { target: { value: TOKEN } });
+    fireEvent.click(screen.getByRole("checkbox", { name: /berechtigt/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Gruppen laden" }));
+    expect(await screen.findByText(text)).toBeInTheDocument();
+    expect(screen.queryByText(/Das hat nicht geklappt/)).not.toBeInTheDocument();
+  });
+
+  it("keeps the generic text only for unknown failures", async () => {
+    route({ "/api/integrations/hitobito/instances": INSTANCES, "/api/integrations/hitobito/options": new ApiError("x", "backend", 500, "boom") });
+    render(<HitobitoConnectDialog onClose={() => undefined} />);
+    fireEvent.change(await screen.findByLabelText(/^API-Schlüssel/), { target: { value: TOKEN } });
+    fireEvent.click(screen.getByRole("checkbox", { name: /berechtigt/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Gruppen laden" }));
+    expect(await screen.findByText(/Das hat nicht geklappt/)).toBeInTheDocument();
   });
 });
 
