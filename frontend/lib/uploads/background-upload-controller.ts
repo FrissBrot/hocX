@@ -231,3 +231,21 @@ export type BackgroundUploadController = ReturnType<typeof createBackgroundUploa
 
 // Ein Controller je Tab: überdauert das Neu-Einhängen des App-Shells beim Seitenwechsel.
 export const backgroundUploads = createBackgroundUploadController();
+
+/** Abmelden mit laufendem Galerie-Upload: erst nachfragen, dann abmelden und erst nach
+ * erfolgreichem Logout-Aufruf abbrechen und alles vergessen. Schlägt der Logout fehl, läuft der
+ * Upload weiter ("failed", der Aufrufer zeigt die Fehlermeldung). */
+export async function logoutAfterUploads(
+  confirmLeave: () => Promise<boolean>,
+  logoutRequest: () => Promise<unknown>,
+  controller: BackgroundUploadController = backgroundUploads,
+): Promise<"stayed" | "failed" | "done"> {
+  if (!(await confirmLeave())) return "stayed";
+  try {
+    await logoutRequest();
+  } catch {
+    return "failed";
+  }
+  await controller.reset();
+  return "done";
+}

@@ -25,7 +25,7 @@ type BackgroundUploadContextValue = {
   store: GalleryTransferStore;
   /** ✕/Abbrechen während der Übertragung: Rückfrage, Standard «Im Hintergrund weiter». */
   requestCancel: () => Promise<CancelChoice>;
-  /** Vor Abmelden: läuft eine Übertragung, nachfragen und sauber abbrechen. */
+  /** Vor Abmelden: läuft eine Übertragung, nachfragen (abgebrochen wird erst nach dem Logout). */
   confirmLeave: () => Promise<boolean>;
   /** Auftrag stammt aus einem Vorgang dieses Tabs (Zusammenfassung zeigt der Provider). */
   isOwnJob: (jobId: string) => boolean;
@@ -147,15 +147,12 @@ export function BackgroundUploadProvider({ children, controller = backgroundUplo
     return "stay";
   }, [choose, store, t]);
 
+  // Nur nachfragen: abgebrochen wird erst nach erfolgreichem Logout (logoutAfterUploads bzw.
+  // redirectToLogin) - schlägt der Logout fehl, läuft der Upload weiter.
   const confirmLeave = useCallback(async (): Promise<boolean> => {
-    if (store.isRunning()) {
-      const ok = await confirm({ tone: "danger", title: t("leaveTitle"), message: t("leaveMessage"), confirmLabel: t("leaveConfirm") });
-      if (!ok) return false;
-    }
-    // Nichts für ein anderes Konto im selben Tab zurücklassen.
-    await controller.reset();
-    return true;
-  }, [confirm, controller, store, t]);
+    if (!store.isRunning()) return true;
+    return confirm({ tone: "danger", title: t("leaveTitle"), message: t("leaveMessage"), confirmLabel: t("leaveConfirm") });
+  }, [confirm, store, t]);
 
   const value = useMemo<BackgroundUploadContextValue>(
     () => ({

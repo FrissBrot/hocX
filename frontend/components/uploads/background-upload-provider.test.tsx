@@ -21,7 +21,7 @@ import { BackgroundUploadProvider, useBackgroundUpload } from "./background-uplo
 import { GalleryUploadModal } from "@/components/photos/gallery-upload-modal";
 import { ConfirmProvider } from "@/contexts/confirm-context";
 import { ToastProvider } from "@/contexts/toast-context";
-import { backgroundUploads } from "@/lib/uploads/background-upload-controller";
+import { backgroundUploads, logoutAfterUploads } from "@/lib/uploads/background-upload-controller";
 
 type UploadOptions = { signal: AbortSignal; onProgress?: (loaded: number, total: number) => void };
 
@@ -37,10 +37,11 @@ function Page({ which, onClose }: { which: "photos" | "other"; onClose: () => vo
   return which === "photos" ? <GalleryUploadModal videoUploadsEnabled initialFiles={[clip("IMG_1.MOV"), clip("IMG_2.MOV")]} onClose={onClose} /> : <p>Andere Seite</p>;
 }
 
-function LogoutButton({ onResult }: { onResult: (ok: boolean) => void }) {
+// Wie das Abmelden im App-Shell: nachfragen, Logout-Aufruf, erst danach abbrechen.
+function LogoutButton({ onResult, request = () => Promise.resolve() }: { onResult: (outcome: string) => void; request?: () => Promise<unknown> }) {
   const { confirmLeave } = useBackgroundUpload();
   return (
-    <button type="button" onClick={() => void confirmLeave().then(onResult)}>
+    <button type="button" onClick={() => void logoutAfterUploads(confirmLeave, request).then(onResult)}>
       Abmelden-Test
     </button>
   );
@@ -168,12 +169,14 @@ describe("Galerie-Upload im Hintergrund", () => {
     expect(beforeUnloadPrevented()).toBe(false);
   });
 
-  it("Abmelden während der Übertragung fragt nach und bricht sauber ab", async () => {
+  it("Abmelden während der Übertragung fragt nach und bricht erst nach dem Logout ab", async () => {
     const onResult = vi.fn();
+    let finishLogout!: () => void;
+    const request = vi.fn(() => new Promise<void>((resolve) => { finishLogout = resolve; }));
     renderShell(
       <>
         <Page which="photos" onClose={vi.fn()} />
-        <LogoutButton onResult={onResult} />
+        <LogoutButton onResult={onResult} request={request} />
       </>,
     );
     await startUpload();
@@ -182,15 +185,55 @@ describe("Galerie-Upload im Hintergrund", () => {
     fireEvent.click(screen.getByRole("button", { name: "Abmelden-Test" }));
     await screen.findByRole("alertdialog");
     fireEvent.click(screen.getByRole("button", { name: "Upload abbrechen und abmelden" }));
-    await waitFor(() => expect(onResult).toHaveBeenCalledWith(true));
+    await waitFor(() => expect(request).toHaveBeenCalled());
+    // Logout-Aufruf läuft noch: der Upload auch.
+    expect(pending!.options.signal.aborted).toBe(false);
+    await act(async () => finishLogout());
+    await waitFor(() => expect(onResult).toHaveBeenCalledWith("done"));
     expect(pending!.options.signal.aborted).toBe(true);
+  });
+
+  it("schlägt der Logout fehl, läuft der Upload weiter", async () => {
+    const onResult = vi.fn();
+    renderShell(
+      <>
+        <Page which="photos" onClose={vi.fn()} />
+        <LogoutButton onResult={onResult} request={() => Promise.reject(new Error("offline"))} />
+      </>,
+    );
+    await startUpload();
+    fireEvent.click(screen.getByRole("button", { name: "Im Hintergrund weiter" }));
+    fireEvent.click(screen.getByRole("button", { name: "Abmelden-Test" }));
+    fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Upload abbrechen und abmelden" }));
+    await waitFor(() => expect(onResult).toHaveBeenCalledWith("failed"));
+    expect(pending!.options.signal.aborted).toBe(false);
+    expect(backgroundUploads.store.isRunning()).toBe(true);
+    expect(beforeUnloadPrevented()).toBe(true);
+  });
+
+  it("Abbrechen der Rückfrage meldet nicht ab", async () => {
+    const onResult = vi.fn();
+    const request = vi.fn(() => Promise.resolve());
+    renderShell(
+      <>
+        <Page which="photos" onClose={vi.fn()} />
+        <LogoutButton onResult={onResult} request={request} />
+      </>,
+    );
+    await startUpload();
+    fireEvent.click(screen.getByRole("button", { name: "Im Hintergrund weiter" }));
+    fireEvent.click(screen.getByRole("button", { name: "Abmelden-Test" }));
+    fireEvent.keyDown((await screen.findByRole("alertdialog")) as HTMLElement, { key: "Escape" });
+    await waitFor(() => expect(onResult).toHaveBeenCalledWith("stayed"));
+    expect(request).not.toHaveBeenCalled();
+    expect(pending!.options.signal.aborted).toBe(false);
   });
 
   it("Abmelden ohne laufende Übertragung fragt nicht", async () => {
     const onResult = vi.fn();
     renderShell(<LogoutButton onResult={onResult} />);
     fireEvent.click(screen.getByRole("button", { name: "Abmelden-Test" }));
-    await waitFor(() => expect(onResult).toHaveBeenCalledWith(true));
+    await waitFor(() => expect(onResult).toHaveBeenCalledWith("done"));
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
   });
 });

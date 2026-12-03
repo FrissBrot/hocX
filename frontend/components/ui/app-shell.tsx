@@ -33,7 +33,7 @@ import { StepUpProvider } from "@/contexts/step-up-context";
 import { ToastProvider, useToast } from "@/contexts/toast-context";
 import { ConfirmProvider, useConfirm } from "@/contexts/confirm-context";
 import { BackgroundUploadProvider, useBackgroundUpload } from "@/components/uploads/background-upload-provider";
-import { backgroundUploads } from "@/lib/uploads/background-upload-controller";
+import { backgroundUploads, logoutAfterUploads } from "@/lib/uploads/background-upload-controller";
 import { clearSimilarityGroupsCache } from "@/components/photos/use-similarity-groups";
 import { clearOfflineStore, getOfflineSnapshot } from "@/lib/offline-store";
 import { Menu, MenuDivider, MenuItem, menuButtonKeyDown, Popover } from "@/components/ui/popover";
@@ -380,17 +380,18 @@ function AppShellInner({ children, initialSession = null }: { children: ReactNod
       const ok = await confirm({ tone: "danger", message: tSettings("logoutPendingConfirm"), confirmLabel: tSettings("logoutAnyway") });
       if (!ok) return;
     }
-    // Laufender Galerie-Upload: nachfragen und sauber abbrechen (fertige Pakete bleiben).
-    if (!(await backgroundUpload.confirmLeave())) return;
-    try {
-      await browserApiFetch("/api/auth/logout", { method: "POST" });
-      clearOfflineStore();
-      clearSimilarityGroupsCache();
-      window.sessionStorage.removeItem("hocx-tenant-prompted");
-      redirectToLogin(router);
-    } catch {
+    // Laufender Galerie-Upload: nachfragen; abgebrochen wird erst nach erfolgreichem Logout
+    // (fertige Pakete bleiben), bei einem Fehler läuft er weiter.
+    const outcome = await logoutAfterUploads(backgroundUpload.confirmLeave, () => browserApiFetch("/api/auth/logout", { method: "POST" }));
+    if (outcome === "stayed") return;
+    if (outcome === "failed") {
       showToast(tSettings("logoutFailed"), "error");
+      return;
     }
+    clearOfflineStore();
+    clearSimilarityGroupsCache();
+    window.sessionStorage.removeItem("hocx-tenant-prompted");
+    redirectToLogin(router);
   }
 
   function openProfile(href: string = PROFILE_HREF) {
