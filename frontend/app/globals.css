@@ -14749,14 +14749,14 @@ del.legal-notice-change-name {
   .mobile-text-button,
   .mobile-sheet-back,
   .mobile-icon-button,
-  .wizard-copy-button,
+  .wizard-copy-button:where(:not(.admin-frame *)),
   .search-input input:where(:not(.admin-frame *)) {
     min-height: var(--touch-target);
   }
 
   .button-icon:where(:not(.admin-frame *)),
   .mobile-icon-button,
-  .wizard-copy-button {
+  .wizard-copy-button:where(:not(.admin-frame *)) {
     min-width: var(--touch-target);
   }
 
