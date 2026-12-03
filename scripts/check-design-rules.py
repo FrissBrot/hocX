@@ -347,10 +347,20 @@ TOUCH_TARGETS = {
         "mobile-text-button": ("min-height",),
         "mobile-sheet-back": ("min-height",),
         "wizard-copy-button": ("min-height", "min-width"),
+        "mini-menu-trigger": ("min-height",),
+        "inbox-row-main": ("min-height",),
+        "calendar-link-hint": ("min-height",),
     },
     ROOT / "frontend/app/styles/inbox.css": {
         "inbox-group": ("min-height",),
     },
+}
+
+
+# Kleine Symbole (Fragezeichen-Hilfe), die sichtbar klein bleiben: Trefferfläche über ein
+# unsichtbares ::before in --touch-target-Grösse.
+TOUCH_HIT_AREAS = {
+    ROOT / "frontend/app/globals.css": ("help-popover-trigger",),
 }
 
 
@@ -389,6 +399,17 @@ def check_touch_targets() -> None:
             missing = [prop for prop in props if prop not in found[name]]
             if missing:
                 report(path, 1, "touch-ziel", f"«.{name}» braucht unter 640 px {', '.join(missing)}: var(--touch-target) (DESIGN.md Abschnitt 9)")
+        if path in TOUCH_HIT_AREAS:
+            blocks = "".join(block for block, _line in _media_blocks(text, "(max-width: 640px)"))
+            for name in TOUCH_HIT_AREAS[path]:
+                hit = any(
+                    re.search(rf"\.{re.escape(name)}\b[^,{{]*::before", selector)
+                    and re.search(r"(?:^|;)\s*width\s*:\s*var\(--touch-target\)", body)
+                    and re.search(r"(?:^|;)\s*height\s*:\s*var\(--touch-target\)", body)
+                    for selector, body, _ in _css_rules(blocks)
+                )
+                if not hit:
+                    report(path, 1, "touch-ziel", f"«.{name}» braucht unter 640 px eine Trefferfläche ::before mit width/height: var(--touch-target) (DESIGN.md Abschnitt 9)")
 
 
 def main() -> int:
