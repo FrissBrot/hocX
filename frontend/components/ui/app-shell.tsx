@@ -33,6 +33,7 @@ import { StepUpProvider } from "@/contexts/step-up-context";
 import { ToastProvider, useToast } from "@/contexts/toast-context";
 import { ConfirmProvider, useConfirm } from "@/contexts/confirm-context";
 import { BackgroundUploadProvider, useBackgroundUpload } from "@/components/uploads/background-upload-provider";
+import { backgroundUploads } from "@/lib/uploads/background-upload-controller";
 import { clearSimilarityGroupsCache } from "@/components/photos/use-similarity-groups";
 import { clearOfflineStore, getOfflineSnapshot } from "@/lib/offline-store";
 import { Menu, MenuDivider, MenuItem, menuButtonKeyDown, Popover } from "@/components/ui/popover";
@@ -81,6 +82,8 @@ let browserSessionChecked = false;
 const PROFILE_LINK_KEY = "hocx.profileLink";
 
 function redirectToLogin(router: ReturnType<typeof useRouter>): void {
+  // Sitzung zu Ende: laufenden Galerie-Upload abbrechen, nichts für ein anderes Konto im Tab lassen.
+  void backgroundUploads.reset();
   const mainDomain = getRuntimeConfig().mainAppDomain;
   if (mainDomain && window.location.hostname !== mainDomain) {
     // `from` laesst die Login-Seite den Mandanten anhand der Domain automatisch waehlen.

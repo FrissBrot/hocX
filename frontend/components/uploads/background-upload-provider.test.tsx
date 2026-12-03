@@ -21,6 +21,7 @@ import { BackgroundUploadProvider, useBackgroundUpload } from "./background-uplo
 import { GalleryUploadModal } from "@/components/photos/gallery-upload-modal";
 import { ConfirmProvider } from "@/contexts/confirm-context";
 import { ToastProvider } from "@/contexts/toast-context";
+import { backgroundUploads } from "@/lib/uploads/background-upload-controller";
 
 type UploadOptions = { signal: AbortSignal; onProgress?: (loaded: number, total: number) => void };
 
@@ -67,7 +68,8 @@ async function startUpload() {
 }
 
 describe("Galerie-Upload im Hintergrund", () => {
-  beforeEach(() => {
+  beforeEach(async () => {
+    await backgroundUploads.reset();
     pathname = "/photos";
     pending = null;
     pushMock.mockReset();
@@ -116,16 +118,10 @@ describe("Galerie-Upload im Hintergrund", () => {
     // «Im Hintergrund weiter» schliesst nur die Ansicht; dann Seitenwechsel innerhalb von hocX.
     fireEvent.click(screen.getByRole("button", { name: "Im Hintergrund weiter" }));
     expect(onClose).toHaveBeenCalled();
+    // Jede Seite rendert ihr eigenes <AppShell>: der ganze Shell wird abgebaut und neu eingehängt.
     pathname = "/events";
-    view.rerender(
-      <ToastProvider>
-        <ConfirmProvider>
-          <BackgroundUploadProvider>
-            <Page which="other" onClose={onClose} />
-          </BackgroundUploadProvider>
-        </ConfirmProvider>
-      </ToastProvider>,
-    );
+    view.unmount();
+    renderShell(<Page which="other" onClose={onClose} />);
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(pending!.options.signal.aborted).toBe(false);
     expect(beforeUnloadPrevented()).toBe(true);
