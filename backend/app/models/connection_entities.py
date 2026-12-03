@@ -251,6 +251,10 @@ class IntegrationPersonLink(Base):
             ["tenant_id", "app_user_id"], ["app_user.tenant_id", "app_user.id"],
             ondelete="SET NULL (app_user_id)", name="fk_integration_person_link_user",
         ),
+        ForeignKeyConstraint(
+            ["tenant_id", "unlinked_user_id"], ["app_user.tenant_id", "app_user.id"],
+            ondelete="SET NULL (unlinked_user_id)", name="fk_integration_person_link_unlinked_user",
+        ),
         UniqueConstraint("tenant_id", "connection_id", "external_id", name="uq_integration_person_link_external"),
         UniqueConstraint("tenant_id", "connection_id", "app_user_id", name="uq_integration_person_link_user"),
         UniqueConstraint("tenant_id", "id", name="uq_integration_person_link_tenant_id"),
@@ -268,6 +272,9 @@ class IntegrationPersonLink(Base):
     roles_json: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, nullable=False, server_default=text("'[]'::jsonb"), default=list)
     # none_as_null: None wird SQL-NULL (CHECK ck_integration_person_link_pending), nicht JSON null
     pending_values: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
+    # «Verknüpfung aufheben» (1.12, Migration 0640): bisheriges Mitglied eines ignorierten Links,
+    # für «wieder verknüpfen»; nur im Zustand ``ignored``
+    unlinked_user_id: Mapped[int | None] = mapped_column(BigInteger)
     content_hash: Mapped[str | None] = mapped_column(Text)
     missing_count: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default=text("0"), default=0)
     last_seen_on: Mapped[date | None] = mapped_column(Date)

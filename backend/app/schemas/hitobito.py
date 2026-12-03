@@ -176,6 +176,7 @@ class HitobitoConflictPage(BaseModel):
 
 class HitobitoResolveRequest(BaseModel):
     ids: list[uuid.UUID] = Field(min_length=1, max_length=200)
+    # «keep» (hocX behalten) gibt es seit der Datenhoheit 1.12 nicht mehr (400 invalid_action)
     action: Literal["take", "keep", "unlink", "link", "create", "ignore"]
     participant_id: uuid.UUID | None = None
 
@@ -199,3 +200,31 @@ class HitobitoSyncResult(BaseModel):
     pending: int
     conflicts: int
     errors: int
+
+
+class HitobitoPersonLinkRead(BaseModel):
+    """Verknüpfte bzw. ignorierte hitobito-Person (Verbindungsverwaltung, 1.12). Bei ``ignored``
+    ist ``person`` das bisherige Mitglied, falls die Verknüpfung von Hand aufgehoben wurde."""
+
+    id: uuid.UUID
+    state: Literal["linked", "ignored"]
+    external_id: str
+    person: HitobitoPersonRef | None
+    url: str | None
+    updated_at: datetime
+
+
+class HitobitoPersonLinkPage(BaseModel):
+    items: list[HitobitoPersonLinkRead]
+    total: int
+
+
+class HitobitoRelinkRequest(BaseModel):
+    # link: mit bestehendem Mitglied (participant_id), reevaluate: beim nächsten Abgleich wie neu
+    action: Literal["link", "reevaluate"]
+    participant_id: uuid.UUID | None = None
+
+
+class HitobitoLinkActionResult(BaseModel):
+    result: str
+    connection: ConnectionRead | None = None

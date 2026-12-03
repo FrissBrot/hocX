@@ -183,7 +183,8 @@
     "mfa_last_factor_required": "Il tuo account deve mantenere almeno un secondo fattore. Configurane un altro prima di rimuovere questo.",
     "mfa_method_not_configured": "Questo metodo non è ancora configurato per il tuo account.",
     "login_email_unavailable": "Questo indirizzo e-mail non può essere usato per questo account.",
-    "passkey_setup_expired": "Il termine per configurare la passkey è scaduto. Una persona owner deve autorizzare di nuovo la configurazione (riattivare l’account o admin_cli allow-passkey-setup)."
+    "passkey_setup_expired": "Il termine per configurare la passkey è scaduto. Una persona owner deve autorizzare di nuovo la configurazione (riattivare l’account o admin_cli allow-passkey-setup).",
+    "hitobito_managed": "Questi dati sono gestiti in hitobito e si possono modificare solo lì."
   },
   "grace": {
     "title": "Il secondo fattore diventa obbligatorio",

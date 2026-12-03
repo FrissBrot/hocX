@@ -417,5 +417,28 @@
     "cancel": "Annulla",
     "importing": "Importazione…"
   },
-  "cycleFilterOnly": "Solo il ciclo annuale «{name}»"
+  "cycleFilterOnly": "Solo il ciclo annuale «{name}»",
+  "hitobitoManaged": {
+    "instances": {
+      "midata": "MiData",
+      "jubla": "jubla.db",
+      "cevi": "cevi.db",
+      "other": "hitobito"
+    },
+    "title": "Gestito in hitobito ({source})",
+    "text": "Nome, cognome, nome visualizzato, e-mail e date di entrata e uscita provengono da {source} e si possono modificare solo lì. hocX riprende le modifiche alla prossima sincronizzazione.",
+    "open": "Apri in {source}",
+    "newTab": "(si apre in una nuova scheda)",
+    "changeIn": "Modifica in {source}",
+    "unlink": "Rimuovi il collegamento con hitobito",
+    "unlinkTitle": "Rimuovere il collegamento con hitobito?",
+    "unlinkMessage": "{name} resta in hocX con i dati attuali, ma non è più collegato/a a {source}. Nome, e-mail e date di entrata/uscita tornano modificabili in hocX. La sincronizzazione non ricollega questa persona e non la ricrea; puoi ricollegarla in Impostazioni › Fonti esterne. Una modifica in sospeso dell’e-mail di accesso proveniente da hitobito viene annullata.",
+    "unlinkConfirm": "Rimuovi collegamento",
+    "unlinkedToast": "Collegamento con hitobito rimosso – i dati sono di nuovo modificabili in hocX.",
+    "pending": "Modifica da hitobito in attesa di conferma: {email}. La persona la conferma tramite il link inviato al nuovo indirizzo (valido fino al {expires}); fino ad allora resta valida l’e-mail di accesso attuale.",
+    "pendingQueued": "Modifica da hitobito in attesa di conferma: {email}. Il link di conferma al nuovo indirizzo è in fase di invio; fino ad allora resta valida l’e-mail di accesso attuale.",
+    "membershipHelp": "Le date di entrata e uscita provengono da hitobito (ruoli dei gruppi scelti).",
+    "loginEmail": "La tua e-mail di accesso proviene da {source}. Modificala lì; hocX ti invierà poi un link di conferma al nuovo indirizzo.",
+    "mobileLocked": "Gestito in hitobito – modifica in {source}"
+  }
 }

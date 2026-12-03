@@ -52,13 +52,15 @@ function ListPending({ failed }: { failed: boolean }) {
   return <p className="muted" role={failed ? undefined : "status"}>{failed ? t("drawer.loadFailed") : t("drawer.loading")}</p>;
 }
 
-export function ConnectionDrawer({ connection, provider, busy, anyBusy, togglingId, onClose, onSync, onEdit, onDelete, onToggle, onConflicts, onEvents }: {
+export function ConnectionDrawer({ connection, provider, busy, anyBusy, togglingId, onClose, onSync, onEdit, onDelete, onToggle, onConflicts, onEvents, onPeople }: {
   connection: ExternalConnection; provider: ExternalProvider | null; busy: boolean; anyBusy: boolean; togglingId: string | null;
   onClose: () => void; onSync: () => void; onEdit: () => void; onDelete: () => void; onToggle: (source: ExternalSource, enabled: boolean) => void;
   /** Nur hitobito: offene Entscheidungen öffnen */
   onConflicts?: () => void;
   /** Nur hitobito: Anlässe und Lager (1.12) öffnen */
   onEvents?: () => void;
+  /** hitobito (1.12): verknüpfte bzw. nicht übernommene Personen */
+  onPeople?: () => void;
 }) {
   const t = useTranslations("tenantSettings.externalSources");
   const tHolidays = useTranslations("tenantSettings.externalSources.holidays");
@@ -174,8 +176,15 @@ export function ConnectionDrawer({ connection, provider, busy, anyBusy, toggling
           <section className="external-sources-block" aria-labelledby={`es-people-${connection.id}`}>
             <h3 className="external-sources-block-title" id={`es-people-${connection.id}`}>{tPeople("openTitle")}</h3>
             <p className="muted">{people.conflicts + people.pending ? tPeople("openText", { count: people.conflicts + people.pending }) : tPeople("openNone")}</p>
-            {onConflicts ? (
-              <button type="button" className="button-secondary" aria-haspopup="dialog" disabled={anyBusy} onClick={onConflicts}>{tPeople("openButton")}</button>
+            {onConflicts || onPeople ? (
+              <span className="hitobito-row-actions">
+                {onConflicts ? (
+                  <button type="button" className="button-secondary" aria-haspopup="dialog" disabled={anyBusy} onClick={onConflicts}>{tPeople("openButton")}</button>
+                ) : null}
+                {onPeople ? (
+                  <button type="button" className="button-secondary" aria-haspopup="dialog" disabled={anyBusy} onClick={onPeople}>{tPeople("peopleButton")}</button>
+                ) : null}
+              </span>
             ) : null}
             <p className="field-help">{tPeople("drawerNote")}</p>
           </section>

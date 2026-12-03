@@ -125,9 +125,11 @@ def _overview_reads(db: Session, user: CurrentUser, participants: list[Participa
     # E-Mail nur mit participants.contacts, Login/Rollen nur für Verwaltende.
     show_contacts = user.can(P.PARTICIPANTS_CONTACTS)
     show_access = user.can(P.PARTICIPANTS_MANAGE) or user.can(P.ACCESS_MANAGE)
+    from app.services.connections.hitobito import ownership
     from app.services.connections.hitobito.people import sources_for_people
 
     external = sources_for_people(db, user.current_tenant_id, ids)
+    managed = ownership.managed_for(db, user.current_tenant_id, ids)
     result = []
     for participant in participants:
         read = ParticipantOverviewRead.model_validate(participant)
@@ -146,6 +148,13 @@ def _overview_reads(db: Session, user: CurrentUser, participants: list[Participa
             read.notify_without_login = False
         read.tariff_id = tariffs.get(participant.fine_tariff_group_id) if participant.fine_tariff_group_id else None
         read.external_source = external.get(participant.id)
+        owner = managed.get(participant.id)
+        if owner is not None:
+            read.external_managed_fields = list(ownership.MANAGED_FIELDS)
+            read.external_url = owner.url
+            read.external_pending_email = bool(
+                read.pending_email and owner.email_requested and read.pending_email.strip().lower() == owner.email_requested
+            )
         result.append(read)
     return result
 

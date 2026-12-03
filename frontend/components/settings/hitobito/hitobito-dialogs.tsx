@@ -62,7 +62,7 @@ export function HitobitoConflictsDialog({ connection, onClose, onChanged }: {
       onChanged(result.connection);
       setSelected([]);
       if (result.failed) {
-        const code = result.codes.find((entry) => !["kept", "taken", "unlinked", "linked", "created", "ignored"].includes(entry));
+        const code = result.codes.find((entry) => !["taken", "requested", "unlinked", "linked", "created", "ignored"].includes(entry));
         setMessage({ tone: "warning", text: t("conflicts.partly", { resolved: result.resolved, failed: result.failed, reason: code ? t(`conflicts.reasons.${code === "access_manage_required" ? code : "other"}`) : "" }) });
       } else {
         setMessage({ tone: "success", text: t("conflicts.resolved", { count: result.resolved }) });
@@ -120,7 +120,6 @@ export function HitobitoConflictsDialog({ connection, onClose, onChanged }: {
             <div className="hitobito-bulk-actions">
               <span className="muted">{t("conflicts.selected", { count: selected.length })}</span>
               <button type="button" className="button-secondary" disabled={busy || selected.length === 0} onClick={() => void resolve(selected, "take")}>{t("conflicts.take")}</button>
-              <button type="button" className="button-secondary" disabled={busy || selected.length === 0} onClick={() => void resolve(selected, "keep")}>{t("conflicts.keep")}</button>
             </div>
             <DataTable
               columns={[
@@ -151,17 +150,15 @@ export function HitobitoConflictsDialog({ connection, onClose, onChanged }: {
                     <td>{valueText(item.field, item.external_value, empty)}</td>
                     <td>
                       <span className="hitobito-row-actions">
-                        {item.kind !== "email_login" ? (
-                          <button type="button" className="button-secondary" disabled={busy} onClick={() => void resolve([item.id], "take")}>{t(`conflicts.takeKind.${item.kind}`)}</button>
-                        ) : null}
-                        <button type="button" className="button-ghost" disabled={busy} onClick={() => void resolve([item.id], "keep")}>{t("conflicts.keep")}</button>
+                        <button type="button" className="button-secondary" disabled={busy} onClick={() => void resolve([item.id], "take")}>{t(`conflicts.takeKind.${item.kind}`)}</button>
+                        <button type="button" className="button-ghost" disabled={busy} onClick={() => void resolve([item.id], "unlink")}>{t("conflicts.unlink")}</button>
                       </span>
                     </td>
                   </tr>
                 );
               })}
             </DataTable>
-            <p className="field-help">{t("conflicts.keepHint")}</p>
+            <p className="field-help">{t("conflicts.ownershipHint")}</p>
           </section>
         ) : null}
       </div>

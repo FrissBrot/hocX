@@ -417,5 +417,28 @@
     "cancel": "Cancel",
     "importing": "Importing…"
   },
-  "cycleFilterOnly": "Only annual cycle “{name}”"
+  "cycleFilterOnly": "Only annual cycle “{name}”",
+  "hitobitoManaged": {
+    "instances": {
+      "midata": "MiData",
+      "jubla": "jubla.db",
+      "cevi": "cevi.db",
+      "other": "hitobito"
+    },
+    "title": "Managed in hitobito ({source})",
+    "text": "First name, last name, display name, email and joining and leaving dates come from {source} and can only be changed there. hocX applies changes at the next sync.",
+    "open": "Open in {source}",
+    "newTab": "(opens in a new tab)",
+    "changeIn": "Change in {source}",
+    "unlink": "Unlink from hitobito",
+    "unlinkTitle": "Unlink from hitobito?",
+    "unlinkMessage": "{name} stays in hocX with the current details but is no longer linked to {source}. Name, email and joining/leaving dates can be edited in hocX again. The sync will neither link this person again nor create them anew; you can link them again under Settings › External sources. A pending login email change from hitobito is discarded.",
+    "unlinkConfirm": "Unlink",
+    "unlinkedToast": "Unlinked from hitobito – the details can be edited in hocX again.",
+    "pending": "Change from hitobito awaiting confirmation: {email}. The person confirms it via the link sent to the new address (valid until {expires}); until then the current login email stays valid.",
+    "pendingQueued": "Change from hitobito awaiting confirmation: {email}. The confirmation link to the new address is being sent; until then the current login email stays valid.",
+    "membershipHelp": "Joining and leaving dates come from hitobito (roles of the selected groups).",
+    "loginEmail": "Your login email comes from {source}. Change it there; hocX will then send you a confirmation link to the new address.",
+    "mobileLocked": "Managed in hitobito – change in {source}"
+  }
 }

@@ -417,5 +417,28 @@
     "cancel": "Annuler",
     "importing": "Importation…"
   },
-  "cycleFilterOnly": "Uniquement le cycle annuel « {name} »"
+  "cycleFilterOnly": "Uniquement le cycle annuel « {name} »",
+  "hitobitoManaged": {
+    "instances": {
+      "midata": "MiData",
+      "jubla": "jubla.db",
+      "cevi": "cevi.db",
+      "other": "hitobito"
+    },
+    "title": "Géré dans hitobito ({source})",
+    "text": "Le prénom, le nom, le nom affiché, l’e-mail ainsi que les dates d’entrée et de sortie viennent de {source} et ne peuvent être modifiés que là-bas. hocX reprend les modifications lors de la prochaine synchronisation.",
+    "open": "Ouvrir dans {source}",
+    "newTab": "(s’ouvre dans un nouvel onglet)",
+    "changeIn": "Modifier dans {source}",
+    "unlink": "Supprimer le lien avec hitobito",
+    "unlinkTitle": "Supprimer le lien avec hitobito ?",
+    "unlinkMessage": "{name} reste dans hocX avec les données actuelles, mais n’est plus lié·e à {source}. Le nom, l’e-mail et les dates d’entrée/de sortie redeviennent modifiables dans hocX. La synchronisation ne relie pas à nouveau cette personne et ne la recrée pas ; tu peux la relier à nouveau sous Paramètres › Sources externes. Une modification en attente de l’e-mail de connexion venant de hitobito est abandonnée.",
+    "unlinkConfirm": "Supprimer le lien",
+    "unlinkedToast": "Lien avec hitobito supprimé – les données sont à nouveau modifiables dans hocX.",
+    "pending": "Modification venant de hitobito en attente de confirmation : {email}. La personne la confirme via le lien envoyé à la nouvelle adresse (valable jusqu’au {expires}) ; d’ici là, l’e-mail de connexion actuel reste valable.",
+    "pendingQueued": "Modification venant de hitobito en attente de confirmation : {email}. Le lien de confirmation vers la nouvelle adresse est en cours d’envoi ; d’ici là, l’e-mail de connexion actuel reste valable.",
+    "membershipHelp": "Les dates d’entrée et de sortie viennent de hitobito (rôles des groupes choisis).",
+    "loginEmail": "Ton e-mail de connexion vient de {source}. Modifie-le là-bas ; hocX t’enverra ensuite un lien de confirmation à la nouvelle adresse.",
+    "mobileLocked": "Géré dans hitobito – modifier dans {source}"
+  }
 }

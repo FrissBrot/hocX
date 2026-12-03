@@ -6,8 +6,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 894 (Plattform-Admin: 234)
-- Mandanten-Routen mit Rechteprüfung: 539
+- Routen gesamt: 898 (Plattform-Admin: 234)
+- Mandanten-Routen mit Rechteprüfung: 543
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 121
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 0
 - Routen, die Dateiinhalt ausliefern: 34
@@ -500,8 +500,12 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `POST /api/integrations/hitobito/connections/{connection_id}/events/{link_id}/reopen` | integrations.manage, participants.manage · je nach Fall: meetings.edit |
 | `POST /api/integrations/hitobito/connections/{connection_id}/ignored/reset` | integrations.manage, participants.manage |
 | `GET /api/integrations/hitobito/connections/{connection_id}/options` | integrations.manage, participants.manage |
+| `GET /api/integrations/hitobito/connections/{connection_id}/people` | integrations.manage, participants.manage |
+| `POST /api/integrations/hitobito/connections/{connection_id}/people/{link_id}/relink` | integrations.manage, participants.manage · je nach Fall: access.manage |
+| `POST /api/integrations/hitobito/connections/{connection_id}/people/{link_id}/unlink` | integrations.manage, participants.manage |
 | `GET /api/integrations/hitobito/instances` | integrations.manage, participants.manage |
 | `POST /api/integrations/hitobito/options` | integrations.manage, participants.manage |
+| `POST /api/integrations/hitobito/people/{participant_id}/unlink` | integrations.manage, participants.manage |
 | `POST /api/integrations/hitobito/preview` | integrations.manage, participants.manage |
 | `POST /api/integrations/openholidays/connections` | integrations.manage |
 | `PATCH /api/integrations/openholidays/connections/{connection_id}` | integrations.manage |

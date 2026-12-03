@@ -24,6 +24,15 @@ Website und Einstellungs-Navigation ohne Symbole.
 - **Migration** `0600_user_dashboard_pref` läuft automatisch (Kette 0555 → 0600): neue Tabelle für das
   persönliche Übersicht-Layout je Konto und Organisation (mit RLS). Bestehende Konten sehen den
   Standard ihres Schwerpunkts, bis sie «Anpassen» nutzen.
+- **Migration** `0640_hitobito_ownership` läuft automatisch: neue Spalte
+  `integration_person_link.unlinked_user_id` (bisheriges Mitglied nach «Verknüpfung aufheben»).
+  Aktive hitobito-Verbindungen werden sofort fällig: der erste Abgleich nach dem Update übernimmt bei
+  verknüpften Personen die Werte aus hitobito und löst frühere «hocX behalten»-Übersteuerungen und
+  offene Feldkonflikte auf (Audit nur als Zähler `ownership_resolved`). Wer in hocX bewusst andere
+  Namen/E-Mails als in hitobito führte, sollte sie vorher in hitobito nachtragen. Personen mit Login,
+  deren E-Mail in hitobito abweicht, bekommen danach einen Bestätigungslink an die hitobito-Adresse
+  und einen Hinweis an die bisherige Login-Adresse (bei Konten mit Verwaltungs-, Export- oder
+  Kontaktrechten erst, wenn die Verwaltung ihn unter «Entscheidungen» anfordert).
 
 ### Neu
 
@@ -55,6 +64,23 @@ Website und Einstellungs-Navigation ohne Symbole.
   Katalog `permissions/dashboard-widgets.json` (`scripts/sync-dashboard-catalog.py --check` in CI).
 
 ### Geändert
+
+- **hitobito führt die übernommenen Felder (Datenhoheit):** Bei Personen, die mit MiData, jubla.db
+  oder cevi.db verknüpft sind, sind Vorname, Nachname, Anzeigename, E-Mail sowie Ein- und Austritt in
+  hocX nur noch lesbar – auf der Personenseite, auf dem Smartphone, in «Mein Konto» und im
+  Benutzer-Bereich, gekennzeichnet mit «Verwaltet über hitobito (jubla.db/MiData/cevi.db)» und Link
+  zur Person in hitobito. Das Backend lehnt Änderungen auf allen Wegen mit `hitobito_managed` ab
+  (auch Self-Service), nur das Plattform-Admin-Panel darf mit Audit. Der Abgleich übernimmt den
+  hitobito-Wert immer; «hocX behalten» und Feldkonflikte entfallen, leere Werte in hitobito
+  überschreiben weiterhin nicht. Die Login-Adresse folgt der E-Mail aus hitobito, aber nur nach
+  Bestätigung per Link an die neue Adresse (Hinweis an die alte, kein Hinweis, ob eine Adresse
+  vergeben ist; Konten mit Verwaltungs-, Export- oder Kontaktrechten erst nach Anforderung durch
+  die Verwaltung mit «Zugänge verwalten»; eine Rückkehr in hitobito verwirft die offene Anfrage).
+  Austritte gelten auch bei Personen mit Login automatisch (Rückfrage nur bei «Zugänge verwalten»);
+  ein Wiedereintritt, der einen Login wieder freischaltet, braucht weiterhin eine Bestätigung.
+  Neu: «Verknüpfung mit hitobito aufheben» (Personenseite, Smartphone, «Verknüpfungen verwalten» in
+  der Verbindung) gibt die Felder frei; unter «Nicht übernommen» lässt sich wieder verknüpfen oder
+  neu zuordnen. Pausiert oder getrennt: Felder wieder frei. Migration `0640_hitobito_ownership`.
 
 - **Einrichtungskarte und Widget «Organisation»:** Steht das Widget «Organisation» auf der Übersicht,
   zeigt es den Einrichtungsstand und die Karte «Einrichtung abschliessen» entfällt; ohne das Widget

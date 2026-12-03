@@ -1133,7 +1133,7 @@ export type UserSummary = {
   pending_email_expires_at?: string | null;
   created_at: string;
   updated_at: string;
-};
+} & ExternalOwnership;
 
 export type AdminTenantUser = {
   user_id: string;
@@ -1925,6 +1925,15 @@ export type ParticipantSummary = {
   tariff_id?: string | null;
   /** Von hitobito gepflegt (1.11): midata | jubla | cevi | other, sonst null */
   external_source?: string | null;
+} & ExternalOwnership;
+
+/** Datenhoheit hitobito (1.12): verknüpfte Person - diese Felder führt hitobito (in hocX nur
+ * lesend), Link zur Person in hitobito, offene Login-Adresse stammt aus hitobito. */
+export type ExternalOwnership = {
+  external_source?: string | null;
+  external_managed_fields?: string[];
+  external_url?: string | null;
+  external_pending_email?: boolean;
 };
 
 export type ParticipantBulkResult = {

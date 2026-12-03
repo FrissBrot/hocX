@@ -527,6 +527,8 @@ SECURITY_KEYS = {
     ("security.mfa_removed", True): "email.security.label.mfaRemovedByAdmin",
     ("security.email_change_requested", False): "email.security.label.emailChangeRequested",
     ("security.email_change_requested", True): "email.security.label.emailChangeRequestedByAdmin",
+    # Datenhoheit hitobito (1.12): neue Login-Adresse aus dem Mitglieder-Abgleich
+    ("security.email_change_requested", "hitobito"): "email.security.label.emailChangeRequestedHitobito",
 }
 
 
@@ -716,7 +718,7 @@ def render_account(
             subject = text(lang, "email.security.emailChangedSubject", tenant=tenant_name)
             title = text(lang, "email.title.emailChanged")
         else:
-            rows = [Row(title=text(lang, SECURITY_KEYS[(item["kind"], item["by_admin"])]), right=_local_time(item["at"]), marker="none") for item in items]
+            rows = [Row(title=text(lang, SECURITY_KEYS[(item["kind"], item.get("source") or item["by_admin"])]), right=_local_time(item["at"]), marker="none") for item in items]
             intro = text(lang, "email.security.intro", tenant=tenant_name)
             subject = text(lang, "email.security.subject", tenant=tenant_name)
             title = text(lang, "email.title.security")
