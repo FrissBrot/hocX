@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import Annotated, Literal
 from zoneinfo import ZoneInfo
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Response
 from fastapi import Path as PathParam
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
@@ -28,7 +28,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 from starlette.background import BackgroundTask
 
-from app.auth_security import blocks, event_query, incident_actions, incidents, read_service, situation
+from app.auth_security import blocks, event_query, incident_actions, incident_notice, incidents, read_service, situation
 from app.core.admin_security import CurrentAdmin, get_current_admin, require_admin_owner, require_admin_write
 from app.core.config import settings
 from app.core.error_log import record_system_error
@@ -658,7 +658,7 @@ class IncidentNote(BaseModel):
 
 @router.post("/auth-security/incidents/{incident_id}/status")
 def change_incident_status(
-    incident_id: Annotated[int, _INCIDENT_ID], payload: IncidentStatusChange, db: Session = Depends(get_db),
+    incident_id: Annotated[int, _INCIDENT_ID], payload: IncidentStatusChange, background: BackgroundTasks, db: Session = Depends(get_db),
     admin: CurrentAdmin = Depends(require_admin_owner),
 ):
     """Status setzen (Neu, In Bearbeitung, Erledigt, Fehlalarm); Wiederöffnen nur, wenn zur Regel kein
@@ -672,6 +672,10 @@ def change_incident_status(
     audit.log(db, action="admin.security_incident_status", actor_email=admin.email, entity_type="security_incident", entity_id=incident_id,
               details={"incident": incident_id, "from": result["from"], "to": result["to"], "with_note": note is not None})
     _incident_changed()
+    # 1.12: Abschluss (Erledigt/Fehlalarm) ohne Passkey - die anderen Owner erfahren es (incident_notice)
+    if result["from"] != result["to"]:
+        incident_notice.schedule(db, background, incident_id=incident_id, status=result["to"], actor_admin_id=admin.admin_id,
+                                 actor_name=admin.display_name or admin.email)
     return result
 
 
@@ -859,7 +863,8 @@ def end_incident_admin_sessions(
 
 @router.post("/auth-security/incidents/{incident_id}/self-confirm")
 def self_confirm_incident(
-    incident_id: Annotated[int, _INCIDENT_ID], db: Session = Depends(get_db), admin: CurrentAdmin = Depends(require_admin_owner),
+    incident_id: Annotated[int, _INCIDENT_ID], background: BackgroundTasks, db: Session = Depends(get_db),
+    admin: CurrentAdmin = Depends(require_admin_owner),
 ):
     """«Das war ich»: die eigene Anmeldung von einem neuen Gerät bestätigen. Enthält der Vorfall nur
     diese Regel, wird er als Fehlalarm abgeschlossen; sonst fällt nur sie weg und er bleibt offen.
@@ -872,4 +877,7 @@ def self_confirm_incident(
     audit.log(db, action="admin.security_incident_self_confirmed", actor_email=admin.email, entity_type="security_incident",
               entity_id=incident_id, details={"incident": incident_id, "from": result["from"], "to": result["to"], "rule": result["rule"], "closed": result["closed"]})
     _incident_changed()
+    if result["closed"]:
+        incident_notice.schedule(db, background, incident_id=incident_id, status=result["to"], actor_admin_id=admin.admin_id,
+                                 actor_name=admin.display_name or admin.email)
     return result

@@ -1695,7 +1695,14 @@ Akteur (Notiztext nicht im Audit-Log). Ab 1.12 (Entscheid 2026-12-03) speichern 
 Übernehmen, Notizen und «Das war ich» **ohne erneuten Passkey** (gedrosselt, 120 Änderungen je Admin und
 Stunde); mit Passkey bleiben «Netz sperren (Stufe 5)» (`security-block`), Gerät/Passkey widerrufen,
 Admin-Sessions beenden, Mandanten informieren und das Kennzeichen «Datenschutzverletzung»
-(`security-incident`). Verdacht auf eine übernommene Owner-Session: im Audit-Log nach
+(`security-incident`). Wechselt ein Vorfall auf «Erledigt» oder «Fehlalarm» (auch über «Das war ich»), bekommen alle
+**anderen** aktiven Owner eine Sicherheitsmeldung (nicht abschaltbar; `app/auth_security/incident_notice.py`):
+Vorfall-Nummer, neuer Status, Akteur, Zeit und Link `?incident=<id>` (Basis: «Admin-URL» unter
+Benachrichtigungen), keine Daten der Betroffenen. Kanal: Plattform-Mail an jede Owner-Adresse; ohne
+eingerichtete Mail ersatzweise der ntfy-Kanal. Entprellt wird nur die Wiederholung desselben Abschlusses
+(Redis); jedes erneute Schliessen nach Wieder öffnen meldet wieder. Kein Versand bei «Neu», «In
+Bearbeitung» oder Wieder öffnen. Gibt es nur einen Owner, entfällt die Meldung. Fehlgeschlagene Zustellungen stehen im Fehlerprotokoll.
+Eine unerwartete Meldung ist ein Hinweis auf eine übernommene Session (Vorgehen unten). Verdacht auf eine übernommene Owner-Session: im Audit-Log nach
 `admin.security_incident_status`/`_assigned` des Kontos suchen (ungewohnte Fehlalarm-Abschlüsse),
 Sitzungen des Admins beenden und die Vorfälle wieder öffnen. Der Vorfall öffnet als Popup über Liste
 bzw. Lagebild (`?incident=<id>` öffnet es direkt). Glocke und Nav-Zahl zählen Vorfälle im Status «Neu» (ersetzt die

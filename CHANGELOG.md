@@ -8,6 +8,14 @@ Installationen aktualisieren können.
 
 ## [Unveröffentlicht]
 
+### Neu
+
+- Sicherheitsmeldung an die anderen Plattform-Owner: Wird ein Vorfall als «Erledigt» oder «Fehlalarm»
+  abgeschlossen (auch über «Das war ich»), bekommen alle anderen aktiven Owner eine Mail mit Nummer,
+  neuem Status, Akteur, Zeit und Link zum Vorfall (ohne Daten der Betroffenen; ohne eingerichtete Mail
+  ersatzweise ntfy). Entprellt je Abschluss (erneutes Schliessen nach Wieder öffnen meldet wieder),
+  nicht abschaltbar.
+
 ### Geändert
 
 - Konsole › Sicherheit › Vorfälle und Lagebild: Ein Vorfall öffnet als Popup nach Design («hocX Incident

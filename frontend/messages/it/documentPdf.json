@@ -789,7 +789,8 @@
       "privacyBreach": "Notifica di una violazione della sicurezza dei dati",
       "integrationPaused": "Connessione in pausa",
       "setupReminder": "Completa la configurazione",
-      "setupDesktopLink": "Continuare la configurazione al computer"
+      "setupDesktopLink": "Continuare la configurazione al computer",
+      "incidentClosed": "Incidente di sicurezza chiuso"
     },
     "weekday": {
       "0": "lunedì",
@@ -1051,6 +1052,18 @@
       "desktopBody": "Hai richiesto sul telefono un link per continuare la configurazione di hocX per {tenant} al computer.",
       "desktopButton": "Apri al computer",
       "desktopHint": "Non hai richiesto questo link? Puoi ignorare questa e-mail; il link funziona solo con il tuo accesso."
+    },
+    "incidentClosed": {
+      "subject": "{incident}: «{status}» impostato da {actor}",
+      "intro": "{actor} ha impostato l’incidente {incident} su «{status}» il {at}.",
+      "by": "da {actor}",
+      "hint": "Stato e note si modificano senza confermare di nuovo con la passkey. Non eri informato o ti sembra strano? Controlla l’incidente e il registro di audit e riaprilo se necessario.",
+      "action": "Apri incidente",
+      "mandatory": "Le notifiche di sicurezza ai proprietari della piattaforma non si possono disattivare.",
+      "status": {
+        "resolved": "Risolto",
+        "false_positive": "Falso allarme"
+      }
     }
   },
   "eventField": {

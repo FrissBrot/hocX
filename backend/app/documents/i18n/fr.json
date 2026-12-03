@@ -556,6 +556,18 @@
     "footer": "Ce message vient de {tenant} via hocX.",
     "greeting": "Bonjour {name}",
     "greetingNeutral": "Bonjour",
+    "incidentClosed": {
+      "action": "Ouvrir l’incident",
+      "by": "par {actor}",
+      "hint": "Le statut et les notes se modifient sans nouvelle confirmation par passkey. Tu n’étais pas au courant ou cela te paraît étrange ? Vérifie l’incident et le journal d’audit et rouvre-le si nécessaire.",
+      "intro": "{actor} a défini l’incident {incident} sur « {status} » le {at}.",
+      "mandatory": "Les alertes de sécurité adressées aux propriétaires de la plateforme ne peuvent pas être désactivées.",
+      "status": {
+        "false_positive": "Fausse alerte",
+        "resolved": "Résolu"
+      },
+      "subject": "{incident} : « {status} » défini par {actor}"
+    },
     "incidentNotice": {
       "accountsOne": "{count} compte concerné",
       "accountsOther": "{count} comptes concernés",
@@ -756,6 +768,7 @@
       "emailChanged": "Ton e-mail de connexion a été modifié",
       "exportFailed": "L'export a échoué",
       "exportReady": "Ton export est prêt",
+      "incidentClosed": "Incident de sécurité clôturé",
       "incidentNotice": "Tentatives de connexion suspectes chez {tenant}",
       "integrationPaused": "Connexion en pause",
       "invite": "Bienvenue sur hocX",

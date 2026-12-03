@@ -556,6 +556,18 @@
     "footer": "Diese Nachricht kommt von {tenant} über hocX.",
     "greeting": "Hallo {name}",
     "greetingNeutral": "Hallo",
+    "incidentClosed": {
+      "action": "Vorfall öffnen",
+      "by": "von {actor}",
+      "hint": "Status und Notizen lassen sich ohne erneuten Passkey ändern. Warst du nicht informiert oder kommt dir das seltsam vor? Prüfe den Vorfall und das Audit-Log und öffne ihn bei Bedarf wieder.",
+      "intro": "{actor} hat den Vorfall {incident} am {at} auf «{status}» gesetzt.",
+      "mandatory": "Sicherheitsmeldungen an Plattform-Owner lassen sich nicht abschalten.",
+      "status": {
+        "false_positive": "Fehlalarm",
+        "resolved": "Erledigt"
+      },
+      "subject": "{incident}: «{status}» gesetzt von {actor}"
+    },
     "incidentNotice": {
       "accountsOne": "{count} betroffenes Konto",
       "accountsOther": "{count} betroffene Konten",
@@ -756,6 +768,7 @@
       "emailChanged": "Deine Login-E-Mail wurde geändert",
       "exportFailed": "Export fehlgeschlagen",
       "exportReady": "Dein Export ist fertig",
+      "incidentClosed": "Sicherheitsvorfall abgeschlossen",
       "incidentNotice": "Auffällige Anmeldeversuche bei {tenant}",
       "integrationPaused": "Verbindung pausiert",
       "invite": "Willkommen bei hocX",

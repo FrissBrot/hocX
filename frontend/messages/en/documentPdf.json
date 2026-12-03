@@ -789,7 +789,8 @@
       "privacyBreach": "Notification of a personal data breach",
       "integrationPaused": "Connection paused",
       "setupReminder": "Finish your setup",
-      "setupDesktopLink": "Continue setup on your computer"
+      "setupDesktopLink": "Continue setup on your computer",
+      "incidentClosed": "Security incident closed"
     },
     "weekday": {
       "0": "Monday",
@@ -1051,6 +1052,18 @@
       "desktopBody": "You requested a link on your phone to continue setting up hocX for {tenant} on your computer.",
       "desktopButton": "Open on computer",
       "desktopHint": "Didn't request this link? You can ignore this email; the link only works when you sign in."
+    },
+    "incidentClosed": {
+      "subject": "{incident}: «{status}» set by {actor}",
+      "intro": "{actor} set incident {incident} to «{status}» on {at}.",
+      "by": "by {actor}",
+      "hint": "Status and notes can be changed without confirming the passkey again. Were you not informed, or does this look odd? Check the incident and the audit log and reopen it if needed.",
+      "action": "Open incident",
+      "mandatory": "Security notices to platform owners cannot be turned off.",
+      "status": {
+        "resolved": "Resolved",
+        "false_positive": "False alarm"
+      }
     }
   },
   "eventField": {

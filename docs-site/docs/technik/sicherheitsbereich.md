@@ -34,6 +34,9 @@ Audit-Log kamen mit 1.6.
   Admin-Sessions beenden, Mandanten informieren, dazu das Kennzeichen «Datenschutzverletzung»
   (verkürzt beim Entfernen die Aufbewahrung). Jede Änderung steht im Audit-Log
   (`admin.security_incident_*`, mit Akteur, ohne Notiztext).
+- Schliesst jemand einen Vorfall als **Erledigt** oder **Fehlalarm** (auch «Das war ich»), bekommen
+  alle anderen Owner eine Mail (ohne Mail-Einrichtung: ntfy) mit Nummer, Status, wer und wann, plus
+  Link zum Vorfall. Die Meldung lässt sich nicht abschalten.
 - Filter (Status, Schwere, Zuständig, Ansicht Liste/Board) und der geöffnete Vorfall stehen in der
   Adresse und lassen sich teilen; die Suche (Nummer `INC-0042`, Regel, Pseudonym-Präfix) bleibt
   bewusst draussen.

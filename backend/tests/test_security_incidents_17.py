@@ -591,3 +591,125 @@ def _denied(db, statement: str, params: dict | None = None) -> None:
             db.execute(text(statement), params or {})
         finally:
             nested.rollback()
+
+
+# ── 1.12: Meldung an die anderen Owner beim Abschliessen ohne Passkey ──────────────────────
+
+
+@pytest.fixture
+def owner_mails(db):
+    from app.notifications import email_transport
+    from app.services.notification_settings_service import NotificationSettingsService
+
+    client = get_redis_sync()
+    for key in client.scan_iter("incident-closed-notice:*"):
+        client.delete(key)
+    row = NotificationSettingsService().get_row(db)
+    row.email_enabled = True
+    row.smtp_host = "smtp.example.com"
+    row.email_from_address = "noreply@example.com"
+    row.admin_url = "https://admin.example.com"
+    db.flush()
+    mails: list = []
+    email_transport.override_transport(lambda config, email: mails.append(email))
+    yield mails
+    email_transport.override_transport(None)
+    for key in client.scan_iter("incident-closed-notice:*"):
+        client.delete(key)
+
+
+def _to(mails: list, admin: CurrentAdmin) -> list:
+    return [mail for mail in mails if mail.to == admin.email]
+
+
+def test_closing_notifies_other_owners_not_the_actor(db, owner_mails):
+    actor, other, third = _admin(db), _admin(db), _admin(db)
+    support = _admin(db, "support")
+    inactive = _admin(db)
+    db.query(PlatformAdmin).filter(PlatformAdmin.id == inactive.admin_id).update({"is_active": False})
+    incidents.correlate(db, [_threat()])
+    incident_id = _incident(db)["id"]
+    client = _client(db, actor, step_up=False)
+
+    assert client.post(f"/api/admin/auth-security/incidents/{incident_id}/status", json={"status": "resolved", "note": "geheim"}).status_code == 200
+    label = f"INC-{incident_id:04d}"
+    for admin in (other, third):
+        [mail] = _to(owner_mails, admin)
+        assert label in mail.subject and "Erledigt" in mail.subject and actor.display_name in mail.subject
+        assert f"https://admin.example.com/admin/security/incidents?incident={incident_id}" in mail.text
+        assert actor.display_name in mail.text
+        # keine Daten der Betroffenen, keine Notiz
+        assert NET[:12] not in mail.text + mail.html and "geheim" not in mail.text + mail.html
+    assert _to(owner_mails, actor) == [] and _to(owner_mails, support) == [] and _to(owner_mails, inactive) == []
+
+
+def test_false_positive_notifies_and_is_debounced_per_close(db, owner_mails):
+    from app.auth_security import incident_notice
+
+    actor, other = _admin(db), _admin(db)
+    incidents.correlate(db, [_threat()])
+    incident_id = _incident(db)["id"]
+    client = _client(db, actor, step_up=False)
+    base = f"/api/admin/auth-security/incidents/{incident_id}/status"
+
+    assert client.post(base, json={"status": "false_positive"}).status_code == 200
+    assert len(_to(owner_mails, other)) == 1 and "Fehlalarm" in _to(owner_mails, other)[0].subject
+    # derselbe Abschluss ein zweites Mal (Wiederholung): entprellt, keine zweite Meldung
+    assert incident_notice.prepare(db, incident_id=incident_id, status="false_positive", actor_admin_id=actor.admin_id, actor_name="x") is None
+    # Wieder öffnen meldet nichts; erneutes Schliessen ist ein neuer Abschluss und meldet wieder (Review M1)
+    assert client.post(base, json={"status": "in_progress"}).status_code == 200
+    assert len(_to(owner_mails, other)) == 1
+    assert client.post(base, json={"status": "false_positive"}).status_code == 200
+    assert len(_to(owner_mails, other)) == 2
+    # anderer Abschluss-Status (Erledigt) meldet ebenfalls
+    assert client.post(base, json={"status": "in_progress"}).status_code == 200
+    assert client.post(base, json={"status": "resolved"}).status_code == 200
+    assert ["Erledigt" in mail.subject for mail in _to(owner_mails, other)] == [False, False, True]
+
+
+def test_no_notice_for_new_in_progress_reopen_or_assign(db, owner_mails):
+    actor, other = _admin(db), _admin(db)
+    incidents.correlate(db, [_threat()])
+    incident_id = _incident(db)["id"]
+    client = _client(db, actor, step_up=False)
+    base = f"/api/admin/auth-security/incidents/{incident_id}"
+    assert client.post(f"{base}/assign", json={"admin_id": str(actor.admin_public_id)}).status_code == 200
+    assert client.post(f"{base}/status", json={"status": "new"}).status_code == 200
+    assert client.post(f"{base}/status", json={"status": "in_progress"}).status_code == 200
+    assert client.post(f"{base}/notes", json={"note": "x"}).status_code == 201
+    assert _to(owner_mails, other) == []
+
+
+def test_self_confirm_closing_notifies_other_owners(db, owner_mails):
+    target, other = _admin(db), _admin(db)
+    incidents.correlate(db, [_threat("admin_new_device", str(target.admin_id))])
+    incident_id = db.scalar(text("SELECT id FROM security_incident WHERE 'admin_new_device' = ANY(rules) ORDER BY id DESC LIMIT 1"))
+    response = _client(db, target, step_up=False).post(f"/api/admin/auth-security/incidents/{incident_id}/self-confirm", json={})
+    assert response.status_code == 200 and response.json()["closed"] is True
+    [mail] = _to(owner_mails, other)
+    assert "Fehlalarm" in mail.subject and target.display_name in mail.subject
+    assert _to(owner_mails, target) == []
+
+
+def test_without_mail_falls_back_to_ntfy(db, monkeypatch):
+    from app.auth_security import incident_notice
+    from app.services.notification_settings_service import NotificationSettingsService
+
+    client_redis = get_redis_sync()
+    for key in client_redis.scan_iter("incident-closed-notice:*"):
+        client_redis.delete(key)
+    row = NotificationSettingsService().get_row(db)
+    row.email_enabled = False
+    row.ntfy_enabled = True
+    db.flush()
+    delivered: list = []
+    monkeypatch.setattr(incident_notice, "deliver", lambda notice: delivered.append(notice))
+    actor, _other = _admin(db), _admin(db)
+    incidents.correlate(db, [_threat()])
+    incident_id = _incident(db)["id"]
+    assert _client(db, actor, step_up=False).post(f"/api/admin/auth-security/incidents/{incident_id}/status", json={"status": "resolved"}).status_code == 200
+    [notice] = delivered
+    assert notice.emails == [] and notice.ntfy is not None
+    assert f"INC-{incident_id:04d}" in notice.ntfy.title and notice.ntfy.click == f"/admin/security/incidents?incident={incident_id}"
+    for key in client_redis.scan_iter("incident-closed-notice:*"):
+        client_redis.delete(key)
