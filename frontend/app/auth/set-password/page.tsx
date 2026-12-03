@@ -1,7 +1,7 @@
 "use client";
 
+import { reloadForSession } from "@/lib/session-caches";
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
 import { PasswordInput, SigninActions, SigninAlert, SigninBack, SigninBrand, SigninFrame, SigninHeading, SigninIcon, SigninSpinner } from "@/components/auth/signin";
@@ -54,7 +54,6 @@ function initials(name: string): string {
 
 export default function SetPasswordPage() {
   const t = useTranslations("auth.setPassword");
-  const router = useRouter();
   const [token, setToken] = useState("");
   const [preview, setPreview] = useState<AccountLinkPreview | null>(null);
   const [step, setStep] = useState<Step>("loading");
@@ -152,7 +151,8 @@ export default function SetPasswordPage() {
     } catch {
       target = "/";
     }
-    router.replace(target);
+    // Volles Laden: kein Router-Cache eines vorher im Tab angemeldeten Kontos
+    reloadForSession(target);
   }
 
   const showStepper = invite && ["password", "factor", "done"].includes(step);

@@ -49,6 +49,21 @@ describe("SecurityActivity (Mandant)", () => {
     expect(browserApiFetchMock.mock.calls[0][1]).toMatchObject({ method: "POST" });
   });
 
+  it("bietet «Sitzungen beenden» für das eigene Konto nicht an (Backend lehnt es immer ab)", () => {
+    // POST /auth-security/accounts/{eigene ID}/revoke-sessions antwortet immer mit 400
+    // (own_account_use_revoke_others): eigene Sitzungen beendet man im Profil. Der Knopf stand
+    // trotzdem in der eigenen Zeile und endete in «Sitzungen konnten nicht beendet werden.».
+    const accounts = [
+      { ...DATA.accounts[0], user_id: "u-self", display_name: "Ich Selbst", active_sessions: 1 },
+      DATA.accounts[0],
+    ];
+    render(<SecurityActivity initial={{ ...DATA, accounts }} canRevoke ownUserId="u-self" />);
+    const buttons = screen.getAllByRole("button", { name: "Sitzungen beenden" });
+    expect(buttons).toHaveLength(1);
+    expect(buttons[0].closest("tr")).toHaveTextContent("Anna Muster");
+    expect(screen.getByText("Ich Selbst").closest("tr")?.querySelector("button")).toBeNull();
+  });
+
   it("übersetzt auch Bestätigung verlangt, Gerät vergessen und übersprungene MFA-Einrichtung", () => {
     // Diese Ereignisse schreibt das Backend mit tenant_id (step_up.py, users.py, mfa_service.py);
     // sie standen als roher Typ («stepup.required») in der Liste.

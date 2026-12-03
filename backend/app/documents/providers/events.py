@@ -257,12 +257,13 @@ def provide_agenda(ctx: BuildContext, spec: BlockSpec, params: EventAgendaParams
 
 
 def ics(events: list[Event], *, tenant_name: str) -> str:
-    """Termine als iCalendar (ganztägig, wie in der App erfasst)."""
+    """Termine als iCalendar: ganztägig, eintägige Termine mit Uhrzeit zur erfassten Zeit (wie
+    das Kalender-Abo, calendar_feed_service.vevent_lines)."""
     from datetime import UTC, date, datetime, timedelta
 
     # Gleiche Regeln wie das Kalender-Abo: Steuerzeichen (auch ein einzelnes CR) entfernen, damit
     # kein Termintext eine neue iCal-Zeile beginnt, und Zeilen auf 75 Oktette falten.
-    from app.services.calendar_feed_service import _escape, _fold
+    from app.services.calendar_feed_service import _LOCAL_TZ, TIMED_EVENT_DURATION, _escape, _fold
 
     def escape(value: str) -> str:
         return _escape(str(value or ""))
@@ -274,14 +275,21 @@ def ics(events: list[Event], *, tenant_name: str) -> str:
         # DTEND ist exklusiv (+1 Tag), ein Altdatum 9999-12-31 liefe sonst mit OverflowError über.
         last = event.event_end_date if event.event_end_date and event.event_end_date >= event.event_date else event.event_date
         end = min(last, date.max - timedelta(days=1)) + timedelta(days=1)
-        lines += [
-            "BEGIN:VEVENT",
-            f"UID:{event.public_id}@hocx",
-            f"DTSTAMP:{stamp}",
-            f"DTSTART;VALUE=DATE:{event.event_date.strftime('%Y%m%d')}",
-            f"DTEND;VALUE=DATE:{end.strftime('%Y%m%d')}",
-            f"SUMMARY:{escape(event.title)}",
-        ]
+        lines += ["BEGIN:VEVENT", f"UID:{event.public_id}@hocx", f"DTSTAMP:{stamp}"]
+        start_time = getattr(event, "start_time", None)
+        if start_time is not None and last == event.event_date:
+            # Mit Uhrzeit (Schweizer Zeit): in UTC mit Suffix Z, ohne VTIMEZONE-Block. Ohne Endzeit
+            # (oder Ende nicht nach dem Beginn) gilt die Dauer des Kalender-Abos.
+            start_utc = datetime.combine(event.event_date, start_time, tzinfo=_LOCAL_TZ).astimezone(UTC)
+            end_time = getattr(event, "end_time", None)
+            if end_time is not None and end_time > start_time:
+                end_utc = datetime.combine(event.event_date, end_time, tzinfo=_LOCAL_TZ).astimezone(UTC)
+            else:
+                end_utc = start_utc + TIMED_EVENT_DURATION
+            lines += [f"DTSTART:{start_utc.strftime('%Y%m%dT%H%M%SZ')}", f"DTEND:{end_utc.strftime('%Y%m%dT%H%M%SZ')}"]
+        else:
+            lines += [f"DTSTART;VALUE=DATE:{event.event_date.strftime('%Y%m%d')}", f"DTEND;VALUE=DATE:{end.strftime('%Y%m%d')}"]
+        lines.append(f"SUMMARY:{escape(event.title)}")
         if event.description:
             lines.append(f"DESCRIPTION:{escape(event.description)}")
         if event.location:

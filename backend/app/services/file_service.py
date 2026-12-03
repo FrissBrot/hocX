@@ -2183,6 +2183,7 @@ class FileService:
         viewer=None,
         include_gps: bool = True,
         before_commit: Callable[[], None] | None = None,
+        locked_filter: Callable[[list[tuple[str, bytes]]], list[tuple[str, bytes]]] | None = None,
     ) -> tuple[list[FileOverviewItem], list[str]]:
         """"Dateien"-page counterpart of save_gallery_uploads for non-image documents (PDF,
         Office/OpenDocument, RTF, plain text, ZIP - see _sniff_document_mime). Same shared
@@ -2203,7 +2204,12 @@ class FileService:
         before_commit (Datei-Import, services/cloud_import/worker.py): wird aufgerufen, wenn
         file_results vollständig ist, noch in derselben Transaktion wie die neuen Dateien - so
         halten Import-Einträge und gespeicherte Dateien immer denselben Stand. Ohne neue Dateien
-        (nur Duplikate) committet diese Methode nicht; der Aufrufer committet dann selbst."""
+        (nur Duplikate) committet diese Methode nicht; der Aufrufer committet dann selbst.
+
+        locked_filter (persönlicher Abgabe-Link): wird unter dem Upload-Lock des Mandanten mit den
+        noch zu speichernden Dateien aufgerufen und gibt die zurück, die bleiben (dieselben
+        Tupel). Der Aufrufer prüft damit seine eigene Duplikatregel erneut, nachdem eine
+        gleichzeitige Anfrage committet hat; verworfene Dateien erscheinen nicht in file_results."""
         self.ensure_storage()
         normalized_tags = _normalize_tags(tags)
         results: list[dict] = file_results if file_results is not None else []
@@ -2230,6 +2236,8 @@ class FileService:
         if not allow_duplicates:
             still_new, late_duplicate_errors = self._filter_exact_duplicates(db, tenant_id, files, duplicates, viewer=viewer)
             duplicate_errors += late_duplicate_errors
+        if locked_filter is not None:
+            still_new = locked_filter(still_new)
         keep = {id(file) for file in still_new}
         scanned = [(file, status) for file, status in scanned if id(file) in keep]
         files = [file for file, _status in scanned]

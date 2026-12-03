@@ -1,5 +1,6 @@
 "use client";
 
+import { registerSessionCache } from "@/lib/session-caches";
 import { Dispatch, SetStateAction, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { browserApiFetch } from "@/lib/api/client";
@@ -17,6 +18,9 @@ type Entry = { status: Status; computedAt: string | null; groups: SimilarityGrou
 export const SIMILARITY_PENDING_POLL_MS = 10_000;
 
 const cache = new Map<string, Entry>();
+// Zählt bei jedem Leeren hoch: Antworten, die noch für das vorherige Konto unterwegs waren,
+// füllen den Speicher danach nicht mehr.
+let generation = 0;
 
 // Als geprüft markierte Gruppen («Serie behalten», «Als geprüft markieren» im Vergleich der
 // Foto-Ansicht): Schlüssel `<kind>:<best_id>` (viewer-logic.ts::groupKey). Gilt für die Sitzung im
@@ -69,9 +73,14 @@ const cacheListeners = new Set<() => void>();
 
 /** Beim Abmelden leeren - ein anderer Benutzer im selben Tab darf nichts davon sehen. */
 export function clearSimilarityGroupsCache(): void {
+  generation += 1;
   cache.clear();
   setReviewed(new Set());
+  // Offene Ansichten verwerfen ihren Stand und fragen für das neue Konto neu
+  cacheListeners.forEach((notify) => notify());
 }
+
+registerSessionCache(clearSimilarityGroupsCache);
 
 function toEntry(data: SimilarityGroupList | null): Entry {
   return { status: data?.status ?? "ready", computedAt: data?.computed_at ?? null, groups: data?.groups ?? [] };
@@ -109,16 +118,17 @@ export function useSimilarityGroups(
     tagFilter.forEach((tag) => params.append("tags", tag));
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    const requestGeneration = generation;
     browserApiFetch<SimilarityGroupList>(`/api/files/similarity-groups?${params.toString()}`)
       .then((data) => {
-        if (keyRef.current !== key) return;
+        if (cancelled || requestGeneration !== generation || keyRef.current !== key) return;
         const entry = toEntry(data);
         cache.set(key, entry);
         setState({ key, entry, error: null });
         if (entry.status === "pending" && !cancelled) timer = setTimeout(() => setPollTick((tick) => tick + 1), SIMILARITY_PENDING_POLL_MS);
       })
       .catch(() => {
-        if (keyRef.current !== key) return;
+        if (cancelled || requestGeneration !== generation || keyRef.current !== key) return;
         // Mit Daten aus dem Cache bleibt die Ansicht stehen; nur ohne sie den Fehler zeigen.
         if (cache.has(key)) return;
         setState({ key, entry: null, error: loadError });
@@ -132,10 +142,20 @@ export function useSimilarityGroups(
 
   // Löschen an anderer Stelle (Foto-Ansicht) schreibt in den Cache: hier nachziehen.
   useEffect(() => {
-    const notify = () => setState((current) => {
-      const cached = cache.get(current.key) ?? null;
-      return cached && cached !== current.entry ? { ...current, entry: cached } : current;
-    });
+    const notify = () => {
+      let reset = false;
+      setState((current) => {
+        const cached = cache.get(current.key) ?? null;
+        if (cached && cached !== current.entry) return { ...current, entry: cached };
+        // Speicher geleert (Abmelden/Kontowechsel): Stand des vorherigen Kontos verwerfen
+        if (!cached && current.entry) {
+          reset = true;
+          return { key: current.key, entry: null, error: null };
+        }
+        return current;
+      });
+      if (reset) setPollTick((tick) => tick + 1);
+    };
     cacheListeners.add(notify);
     return () => {
       cacheListeners.delete(notify);

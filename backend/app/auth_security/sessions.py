@@ -20,7 +20,7 @@ from __future__ import annotations
 import uuid
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import or_, select, update
+from sqlalchemy import func, or_, select, update
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
@@ -136,6 +136,24 @@ def revoke(db: Session, session_ids: list[uuid.UUID], *, reason: str) -> int:
     return db.execute(
         update(AuthSession).where(AuthSession.id.in_(ids), AuthSession.revoked_at.is_(None)).values(revoked_at=_now(), revoked_reason=reason)
     ).rowcount or 0
+
+
+def revoke_for_host(db: Session, tenant_id: int, host: str, *, reason: str) -> int:
+    """Sessions dieses Mandanten, die auf ``host`` ausgestellt wurden (Kind-Sessions der
+    Domain-Bridge), samt Kindern widerrufen (ohne Commit). Für das Entfernen einer Vereins-Domain:
+    Cookies sind nicht an den Host gebunden; übernähme jemand später den DNS-Namen, schickten
+    Browser der Mitglieder ihm sonst noch gültige Session-Cookies."""
+    name = (host or "").strip().lower()
+    if not name:
+        return 0
+    ids = list(db.scalars(
+        select(AuthSession.id).where(
+            AuthSession.tenant_id == tenant_id,
+            AuthSession.revoked_at.is_(None),
+            or_(func.lower(AuthSession.host) == name, func.lower(AuthSession.host).startswith(f"{name}:", autoescape=True)),
+        )
+    ))
+    return revoke(db, ids, reason=reason)
 
 
 def revoke_all(db: Session, user_id: int, *, reason: str, except_id: uuid.UUID | None = None) -> int:

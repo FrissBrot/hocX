@@ -1,7 +1,7 @@
 "use client";
 
+import { reloadForSession } from "@/lib/session-caches";
 import { FormEvent, useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
 import { browserApiFetch } from "@/lib/api/client";
@@ -20,7 +20,6 @@ export default function AdminLoginPage() {
   // Fehlercodes des Backends (invalid_credentials, passkey_invalid, rate_limited …) teilt sich der
   // Admin-Login mit dem Mandanten-Login
   const tSecurity = useTranslations("security");
-  const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [statusMsg, setStatusMsg] = useState("");
@@ -40,12 +39,12 @@ export default function AdminLoginPage() {
       try {
         const session = await browserApiFetch<AdminSessionInfo>("/api/admin/auth/session");
         if (session.authenticated) {
-          router.replace("/admin");
+          reloadForSession("/admin");
         }
       } catch {}
     }
     void checkSession();
-  }, [router]);
+  }, []);
 
   // Passkey direkt abfragen, sobald der Bestätigungsschritt erscheint (ohne Extraklick). Lehnt der
   // Browser ohne Nutzergeste ab (Safari: NotAllowedError) oder bricht der Nutzer ab, fällt
@@ -68,9 +67,9 @@ export default function AdminLoginPage() {
   }, [refocusVerifyButton, loading]);
 
   function finishLogin() {
-    // Nur replace(), kein zusätzliches refresh() - beide lösen sonst nahezu gleichzeitig
-    // eine Server-Neuladen für die Zielroute aus (spürbar als Login-Loop).
-    router.replace("/admin");
+    // Volles Laden (kein Router-Cache einer vorherigen Anmeldung im Tab); ersetzt den Eintrag
+    // der Anmeldeseite wie bisher replace().
+    reloadForSession("/admin");
   }
 
   function resetMfaFlow() {

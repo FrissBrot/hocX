@@ -12,6 +12,7 @@ import {
   setNetworkOnline,
   subscribeOfflineStore,
 } from "@/lib/offline-store";
+import { bindSessionCachesToUser } from "@/lib/session-caches";
 
 export function ConnectivityStatus({ userId }: { userId?: string | null }) {
   const t = useTranslations("common.connectivity");
@@ -22,6 +23,8 @@ export function ConnectivityStatus({ userId }: { userId?: string | null }) {
     // Ohne bekanntes Konto (Session lädt noch) wird nichts gesendet.
     if (!userId) return;
     bindOfflineStoreToUser(userId);
+    // Ebenso die Zwischenspeicher im Arbeitsspeicher: nie Daten des vorherigen Kontos zeigen
+    bindSessionCachesToUser(userId);
     initializeOfflineStore();
     const online = () => { setNetworkOnline(true); void flushOutbox(); };
     const offline = () => setNetworkOnline(false);

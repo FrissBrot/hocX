@@ -10,7 +10,8 @@ from fastapi import HTTPException
 
 from app.api.routes import public_links as route
 from app.models.entities import PhotoAlbum, PhotoAlbumTenantShare, ShareLink
-from app.public_links import partner_history
+from app.public_links import collect_all, partner_history
+from app.services import tenant_trust_service
 from tests.factories import make_current_user, make_participant, make_tenant
 
 
@@ -47,6 +48,8 @@ def world(db):
         # unser Link auf das Partner-Album: Aktion auf fremdem Album
         ShareLink(tenant_id=own.id, name="Link aufs Partneralbum", token=uuid.uuid4().hex, album_id=partner_album.id),
     ])
+    # Angenommene Freigaben begründen Trust (photo_album_share_service.respond)
+    tenant_trust_service.establish(db, own.id, partner.id)
     db.flush()
     return {"own": own, "partner": partner, "third": third}
 
@@ -85,6 +88,32 @@ def test_history_never_shows_foreign_albums(db, world):
     assert {entry.album for entry in third_entries} == {"Drittalbum"}
     assert {(entry.event, entry.person) for entry in third_entries} == {("invited", None), ("public_link_created", None)}
     assert "Sommerlager" not in {entry.album for entry in third_entries}
+
+
+def test_partner_name_only_with_trust(db, world):
+    """Der Name einer fremden Organisation erscheint nur bei Trust (angenommene Freigabe) - wie in
+    GET /tenants/lookup und im Teilen-Dialog. Eine offene oder abgelehnte Einladung an eine
+    beliebige Mandanten-ID darf den Namen nicht verraten."""
+    third, partner = world["third"], world["partner"]
+    # Dritter hat den Partner nur eingeladen (offen): kein Trust
+    assert not tenant_trust_service.is_trusted(db, third.id, partner.id)
+    invited = next(entry for entry in partner_history.collect(db, third.id) if entry.event == "invited")
+    assert invited.partner is None
+    shared = next(link for link in collect_all(db, third.id) if link.kind == "album_partner")
+    assert shared.params["partner"] == ""
+    assert shared.params["status"] == "pending"
+    # Kennung ohne fortlaufende Mandanten-ID des Partners, nur seine public_id
+    assert shared.id.split(":", 1)[1] == str(partner.public_id)
+    # Abgelehnt: weiterhin kein Name, weder bei der Einladung noch bei der Antwort
+    share = db.query(PhotoAlbumTenantShare).filter_by(tenant_id=partner.id, status="pending").one()
+    share.status, share.responded_at = "declined", datetime.now(UTC)
+    db.flush()
+    assert {(entry.event, entry.partner) for entry in partner_history.collect(db, third.id) if entry.event != "public_link_created"} == {
+        ("invited", None), ("declined", None),
+    }
+    # Mit Trust (eigener Verein ↔ Partner) steht der Name da
+    own_shared = next(link for link in collect_all(db, world["own"].id) if link.kind == "album_partner")
+    assert own_shared.params["partner"] == "Pfadi Partner"
 
 
 def test_route_requires_settings_manage_and_returns_no_contact_data(db, world):

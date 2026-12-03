@@ -10,6 +10,7 @@ import { useTranslations } from "next-intl";
 
 import { DateInput } from "@/components/ui/date-input";
 import { SearchableMultiSelect, SearchableSelect } from "@/components/ui/searchable-select";
+import { registerSessionCache } from "@/lib/session-caches";
 import { fetchSourceOptions, JsonSchema, resolveSchema, SourceOption, unwrapNullable } from "@/lib/documents/api";
 import { Select } from "@/components/ui/select";
 
@@ -22,17 +23,17 @@ type Props = {
 };
 
 const sourceCache = new Map<string, Promise<SourceOption[]>>();
+// Auswahllisten aus Mandantendaten (Listen, Protokolle, Elemente): nach Abmelden/Kontowechsel leer.
+registerSessionCache(() => sourceCache.clear());
 
 export function loadSource(source: string, protocolId?: string | null, extra?: Record<string, string>): Promise<SourceOption[]> { // i18n-ok: TypeScript-Signatur, kein UI-Text
   const key = `${source}:${protocolId ?? ""}:${JSON.stringify(extra ?? {})}`;
   if (!sourceCache.has(key)) {
-    sourceCache.set(
-      key,
-      fetchSourceOptions(source, protocolId, extra).catch(() => {
-        sourceCache.delete(key);
-        return [];
-      })
-    );
+    const request: Promise<SourceOption[]> = fetchSourceOptions(source, protocolId, extra).catch(() => {
+      if (sourceCache.get(key) === request) sourceCache.delete(key);
+      return [];
+    });
+    sourceCache.set(key, request);
   }
   return sourceCache.get(key)!;
 }

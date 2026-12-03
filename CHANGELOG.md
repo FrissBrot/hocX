@@ -130,6 +130,28 @@ Website und Einstellungs-Navigation ohne Symbole.
   «hocX wird gerade aktualisiert» bzw. «Das hat nicht geklappt» (Antwort 424 statt 502, die
   Traefik durch die Wartungsseite ersetzte).
 
+### Behoben
+
+- **Sicherheit (Kontowechsel im selben Tab):** Nach Abmelden, Sitzungsablauf oder Anmeldung eines anderen Kontos im selben Browser-Tab konnten Zwischenspeicher (z. B. Pendenzen-Vorschau, Auswahllisten im Dokument-Designer, Statistik, Feldnamen der Termine, Zähler der Glocke) noch Daten des vorherigen Kontos zeigen, und «Zurück» konnte Seiten des vorherigen Kontos wieder anzeigen. Anmelden und Abmelden laden die Seite jetzt vollständig neu, Zwischenspeicher werden zusätzlich geleert.
+- **Sicherheit (Zugangslinks):** Zugangslinks und Partner-Verlauf zeigen den Namen einer eingeladenen Organisation erst, wenn eine Albumfreigabe angenommen wurde (wie im Teilen-Dialog).
+- **Sicherheit (Abgaben):** Wird eine Abgabe oder ein Element gelöscht, während gerade eine Datei hochgeladen wird, bleibt keine Datei ohne Bezug mehr zurück; der Upload wird abgelehnt.
+- **Sicherheit (MFA):** Nach dem Zurücksetzen des zweiten Faktors durch einen Admin gibt es keine neue Frist von 3 Tagen mehr, auch wenn die MFA-Pflicht zwischendurch ab- und wieder eingeschaltet wird; der Faktor muss beim nächsten Login eingerichtet werden.
+- **Sicherheit (Mandant aufräumen):** Werden Termine oder Listeneinträge im Adminportal aufgeräumt, während gerade eine Datei in die Abgabebox hochgeladen wird, bleibt keine Datei ohne Bezug mehr zurück.
+- **Sicherheit (eigene Domains):** Wird eine eigene Domain der Organisation entfernt, enden die Sitzungen, die über diese Domain liefen.
+- Sicherheit & Anmeldungen: «Aktive Sitzungen» zählt nur noch Sitzungen, die nicht wegen Inaktivität abgelaufen sind.
+- Document Studio: Der Markdown-Export nennt jede Pendenz nur einmal, auch wenn sich zwei Pendenzen-Bausteine überschneiden; die Kennzahl «Sitzungen» zählt für eingeschränkte Leser nur die Sitzungen ihrer Vorlagen.
+- Abgaben: Eine Einreichung, die gleichzeitig zweimal gelöscht wird, erscheint nur einmal im Verlauf.
+- Kalenderexport (ICS) aus dem Document Studio behält die Uhrzeit eintägiger Termine (bisher ganztägig).
+- Kennzahl «Termine» im Document Studio zählt keine Ferien und Feiertage mehr.
+- Protokoll-PDF nennt bei Pendenzen alle Verantwortlichen, nicht nur die erste Person.
+- Word-Import erkennt ein ausgeschriebenes Datum am Zeilenanfang («3. März 2026») als Protokoll- bzw. Termindatum.
+- Ausgetretene Mitglieder zählen in der Kachel «Mitglieder» nicht mehr mit und stehen in der Statusspalte als «Inaktiv».
+- Zeitraum «Letzte 12 Monate» umfasst genau zwölf Kalendermonate (laufender Monat und die elf davor) statt dreizehn.
+- Sicherheit & Anmeldungen: «Sitzungen beenden» erscheint nicht mehr beim eigenen Konto (das Backend lehnte es immer ab).
+- MFA-Pflicht: Wird die Pflicht abgeschaltet und später wieder eingeschaltet (Organisation oder Rolle), bekommen Konten ohne zweiten Faktor wieder die Frist von 3 Tagen statt einer sofortigen Sperre.
+- Angemeldete Geräte auf einer eigenen Domain der Organisation: die Anmeldung auf der Hauptdomain gilt als «Dieses Gerät» und wird nicht mehr als fremdes Gerät zum Abmelden angeboten.
+- Abgaben: Nachscan und «Erneut prüfen» gleichzeitig führen nicht mehr zu fälschlich gesperrten Dateien oder abgebrochenen Läufen; gleichzeitige Uploads über den persönlichen Abgabe-Link speichern dieselbe Datei nur einmal; doppeltes «Zurückziehen» benachrichtigt nur einmal; gleichzeitiges Speichern von Kontext-Freigabe oder Prüfern im Abgabe-Dialog meldet keinen Fehler mehr.
+
 ## [1.11.0] - 2026-12-02
 
 Feature-Version 1.11.0: Einrichtungs-Assistent für neue Organisationen und Einrichtungskarte für bestehende,

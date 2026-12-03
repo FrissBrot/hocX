@@ -524,6 +524,10 @@ class TenantService:
         # Erst jetzt ersetzt die neue Domain die bisher aktive desselben Zwecks (Migration 0179).
         previous = self._active_domain_for_purpose(db, tenant_id, row.purpose, lock=True)
         if previous is not None and previous.id != row.id:
+            # Sitzungen über die abgelöste Domain enden mit ihr (wie beim Entfernen)
+            from app.auth_security import sessions as session_register
+
+            session_register.revoke_for_host(db, tenant_id, previous.domain, reason="domain_replaced")
             db.delete(previous)
             db.flush()
 
@@ -550,6 +554,10 @@ class TenantService:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=_domain_error("not_found", "Domain nicht gefunden"))
 
         was_active = row.status == "active"
+        # Sitzungen, die über diese Domain liefen, enden mit ihr (Nachtlauf 2026-12-03)
+        from app.auth_security import sessions as session_register
+
+        session_register.revoke_for_host(db, tenant_id, row.domain, reason="domain_removed")
         db.delete(row)
         db.commit()
 

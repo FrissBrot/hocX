@@ -317,10 +317,17 @@ def markdown_content(prepared: Any, *, exclude_columns: Iterable[str] = ()) -> b
     if not specs:
         raise ValueError("noTable")
     rows: list[Any] = []
+    seen: set[int] = set()
     group_by_person = show_status = False
     for spec in specs:
         params = validate_spec(spec)
-        rows.extend(todos.filter_rows(ctx, todos.list_tenant_todo_rows(ctx), params))
+        # Überlappen die Filter zweier Pendenzen-Bausteine, steht jede Pendenz nur einmal im Text
+        # (wie der ICS-Export nach ID dedupliziert)
+        for row in todos.filter_rows(ctx, todos.list_tenant_todo_rows(ctx), params):
+            todo_id = row.ProtocolTodo.id
+            if todo_id not in seen:
+                seen.add(todo_id)
+                rows.append(row)
         group_by_person = group_by_person or params.group_by == "person"
         show_status = show_status or params.status != "open"
     strings = prepared.compiled.data["strings"]
