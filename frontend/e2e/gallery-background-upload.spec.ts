@@ -114,7 +114,34 @@ test("Galerie-Upload läuft beim Seitenwechsel weiter und endet im Ergebnis", as
     const meta = await (await request.get(`/api/stored-files/${id}/metadata`)).json();
     expect(meta.tags).toContain(tag);
   }
-  await request.post("/api/files/bulk-delete", { data: { file_ids: ids } }).catch(() => undefined);
+
+  // «Zuordnen»: Zyklus nachträglich - das Perioden-Album gibt es noch nicht, hocX legt es an.
+  const cycleName = `E2E Zyklus ${stamp}`;
+  const created = await request.post("/api/cycle-configs", { data: { name: cycleName, name_pattern: `${cycleName} [cy]` } });
+  expect(created.ok(), await created.text()).toBeTruthy();
+  const cycleConfig = await created.json();
+  try {
+    await page.getByRole("checkbox", { name: `a-${stamp}.png auswählen` }).click();
+    await bar.getByRole("button", { name: "Alle dieses Uploads auswählen" }).click();
+    await bar.getByRole("button", { name: "Zuordnen", exact: true }).click();
+    const picker = page.getByRole("dialog", { name: "Zuordnen" });
+    const trigger = picker.getByRole("button", { name: /Ziel wählen/ });
+    await expect(trigger).toBeEnabled({ timeout: 30_000 });
+    // Tastatur: Pfeil runter öffnet, Suche tippen, Enter wählt
+    await trigger.focus();
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.type(cycleName);
+    await page.keyboard.press("Enter");
+    const assigned = page.waitForResponse((r) => r.url().endsWith("/api/files/bulk-assign-target") && r.request().method() === "POST");
+    await picker.getByRole("button", { name: "Zuordnen", exact: true }).click();
+    const result = await (await assigned).json();
+    expect(result.updated_ids).toHaveLength(2);
+    await expect(page.getByText(`2 Fotos zugeordnet: Zyklus · ${cycleName}`)).toBeVisible();
+    const albums = (await (await request.get("/api/files/albums")).json()) as { name: string; kind?: string; photo_count?: number }[];
+    expect(albums.some((album) => album.name.startsWith(cycleName))).toBeTruthy();
+  } finally {
+    await request.delete(`/api/cycle-configs/${cycleConfig.id}`).catch(() => undefined);
+  }
 });
 
 test("Galerie-Upload im Hintergrund: Screenshots Light/Dark 1440/390", async ({ browser }) => {

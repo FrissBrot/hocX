@@ -25,6 +25,11 @@ Installationen aktualisieren können.
   Dialog entfernt; Termin, Album und Tags setzt man danach im Upload-Verlauf für alle Fotos des Vorgangs
   (Link «Im Upload-Verlauf zuordnen/taggen» in der Zusammenfassung). Die Backend-Felder bleiben optional
   bestehen.
+- **Upload-Verlauf: Sammelaktion «Zuordnen»:** Fotos eines Vorgangs (oder einer Auswahl) nachträglich einem
+  Album, Zyklus (Periode nach Aufnahmedatum), Abgabe-Element oder Termin zuordnen - in einer gruppierten
+  Auswahl. Fehlende Zyklus- und Abgabe-Alben legt hocX dabei an (neue Route `POST /api/files/bulk-assign-target`,
+  gleiche Rechte wie die frühere Bezugswahl im Upload, höchstens 200 Dateien je Aufruf). Paralleles Anlegen
+  eines Auto-Albums ist jetzt gesperrt (Advisory-Lock-Namensraum 909100040).
 
 ## [1.11.0] - 2026-12-02
 

@@ -157,7 +157,23 @@
     "activitySet": "Attribuer définitivement",
     "activityAuto": "Automatiquement selon l'heure de prise de vue",
     "activityLinkedToast": "{count, plural, one {1 photo attribuée à l'activité.} other {# photos attribuées à l'activité.}}",
-    "activityAutoToast": "{count, plural, one {1 photo est de nouveau attribuée automatiquement selon l'heure de prise de vue.} other {# photos sont de nouveau attribuées automatiquement selon l'heure de prise de vue.}}"
+    "activityAutoToast": "{count, plural, one {1 photo est de nouveau attribuée automatiquement selon l'heure de prise de vue.} other {# photos sont de nouveau attribuées automatiquement selon l'heure de prise de vue.}}",
+    "assign": {
+      "action": "Attribuer",
+      "help": "Album, cycle (période selon la date de prise de vue), élément de dépôt ou rendez-vous. hocX crée les albums manquants.",
+      "placeholder": "Choisir une cible…",
+      "loading": "Chargement…",
+      "searchPlaceholder": "Rechercher album, cycle, dépôt ou rendez-vous",
+      "apply": "Attribuer",
+      "progress": "Attribution en cours",
+      "doneToast": "{count, plural, one {1 photo attribuée} other {# photos attribuées}} : {target}",
+      "noneToast": "Aucune photo attribuée.",
+      "error": "L’attribution a échoué.",
+      "groupAlbum": "Album · {name}",
+      "groupCycle": "Cycle · {name}",
+      "groupElement": "Dépôt · {assignment} – {element}",
+      "groupEvent": "Rendez-vous · {name} ({date})"
+    }
   },
   "dateGroups": {
     "groupCount": "· {count, plural, one {# photo} other {# photos}}",

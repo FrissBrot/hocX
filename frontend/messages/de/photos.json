@@ -157,7 +157,23 @@
     "activitySet": "Fest zuordnen",
     "activityAuto": "Automatisch nach Aufnahmezeit",
     "activityLinkedToast": "{count, plural, one {1 Foto der Aktivität zugeordnet.} other {# Fotos der Aktivität zugeordnet.}}",
-    "activityAutoToast": "{count, plural, one {1 Foto wird wieder automatisch nach Aufnahmezeit zugeordnet.} other {# Fotos werden wieder automatisch nach Aufnahmezeit zugeordnet.}}"
+    "activityAutoToast": "{count, plural, one {1 Foto wird wieder automatisch nach Aufnahmezeit zugeordnet.} other {# Fotos werden wieder automatisch nach Aufnahmezeit zugeordnet.}}",
+    "assign": {
+      "action": "Zuordnen",
+      "help": "Album, Zyklus (Periode nach Aufnahmedatum), Abgabe-Element oder Termin. Fehlende Alben legt hocX an.",
+      "placeholder": "Ziel wählen…",
+      "loading": "Lädt…",
+      "searchPlaceholder": "Album, Zyklus, Abgabe oder Termin suchen",
+      "apply": "Zuordnen",
+      "progress": "Wird zugeordnet",
+      "doneToast": "{count, plural, one {1 Foto} other {# Fotos}} zugeordnet: {target}",
+      "noneToast": "Keine Fotos zugeordnet.",
+      "error": "Zuordnen fehlgeschlagen.",
+      "groupAlbum": "Album · {name}",
+      "groupCycle": "Zyklus · {name}",
+      "groupElement": "Abgabe · {assignment} – {element}",
+      "groupEvent": "Termin · {name} ({date})"
+    }
   },
   "dateGroups": {
     "groupCount": "· {count, plural, one {# Foto} other {# Fotos}}",

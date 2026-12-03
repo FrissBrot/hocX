@@ -2680,6 +2680,15 @@
         "photos.read"
       ]
     },
+    "POST /api/files/bulk-assign-target": {
+      "handler": "files.bulk_assign_target",
+      "requires": [
+        "photos.manage"
+      ],
+      "requires_if": [
+        "submissions.manage"
+      ]
+    },
     "POST /api/files/bulk-capture-date": {
       "handler": "files.bulk_update_capture_date",
       "requires": [

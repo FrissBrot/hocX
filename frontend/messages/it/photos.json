@@ -157,7 +157,23 @@
     "activitySet": "Assegna in modo fisso",
     "activityAuto": "Automaticamente per ora di scatto",
     "activityLinkedToast": "{count, plural, one {1 foto assegnata all'attività.} other {# foto assegnate all'attività.}}",
-    "activityAutoToast": "{count, plural, one {1 foto è di nuovo assegnata automaticamente per ora di scatto.} other {# foto sono di nuovo assegnate automaticamente per ora di scatto.}}"
+    "activityAutoToast": "{count, plural, one {1 foto è di nuovo assegnata automaticamente per ora di scatto.} other {# foto sono di nuovo assegnate automaticamente per ora di scatto.}}",
+    "assign": {
+      "action": "Assegna",
+      "help": "Album, ciclo (periodo secondo la data di scatto), elemento di consegna o appuntamento. hocX crea gli album mancanti.",
+      "placeholder": "Scegli una destinazione…",
+      "loading": "Caricamento…",
+      "searchPlaceholder": "Cerca album, ciclo, consegna o appuntamento",
+      "apply": "Assegna",
+      "progress": "Assegnazione in corso",
+      "doneToast": "{count, plural, one {1 foto assegnata} other {# foto assegnate}}: {target}",
+      "noneToast": "Nessuna foto assegnata.",
+      "error": "Assegnazione non riuscita.",
+      "groupAlbum": "Album · {name}",
+      "groupCycle": "Ciclo · {name}",
+      "groupElement": "Consegna · {assignment} – {element}",
+      "groupEvent": "Appuntamento · {name} ({date})"
+    }
   },
   "dateGroups": {
     "groupCount": "· {count, plural, one {# foto} other {# foto}}",

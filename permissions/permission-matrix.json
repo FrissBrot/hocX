@@ -1312,6 +1312,13 @@
         "writer"
       ]
     },
+    "POST /api/files/bulk-assign-target": {
+      "handler": "files.bulk_assign_target",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
     "POST /api/files/bulk-capture-date": {
       "handler": "files.bulk_update_capture_date",
       "allowed": [

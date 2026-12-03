@@ -6,8 +6,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 883 (Plattform-Admin: 234)
-- Mandanten-Routen mit Rechteprüfung: 531
+- Routen gesamt: 884 (Plattform-Admin: 234)
+- Mandanten-Routen mit Rechteprüfung: 532
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 118
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 0
 - Routen, die Dateiinhalt ausliefern: 34
@@ -419,6 +419,7 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `DELETE /api/files/albums/{album_id}/shares/{tenant_public_id}` | photos.manage |
 | `PATCH /api/files/albums/{album_id}/shares/{tenant_public_id}` | photos.manage · Feature photo_sharing |
 | `GET /api/files/analysis-progress` | photos.read |
+| `POST /api/files/bulk-assign-target` | photos.manage · je nach Fall: submissions.manage |
 | `POST /api/files/bulk-capture-date` | photos.manage |
 | `POST /api/files/bulk-capture-date/preview` | photos.manage |
 | `POST /api/files/bulk-delete` | photos.manage |

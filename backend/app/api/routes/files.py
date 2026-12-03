@@ -74,6 +74,7 @@ from app.schemas.files import (
     SimilarityGroupList,
     StoredFileMetadata,
     FileBulkCaptureDatePreview,
+    FileBulkAssignTarget,
     FileBulkEventLink,
     FileBulkEventLinkResult,
     FileBulkTimeMarkerLink,
@@ -91,6 +92,8 @@ from app.schemas.files import (
 )
 from app.schemas.protocol import ProtocolImageCaptionUpdate, ProtocolImageRead
 from app.services import upload_precheck_service
+from app.services.capture_date import effective_capture_date
+from app.core.cycle_utils import get_cycle_year
 from app.services import upload_job_service
 from app.services import capture_change_service, photo_event_link_service
 from app.models.upload_history_entities import CaptureChangeBatch
@@ -112,7 +115,7 @@ from app.core.storage import MAIN, ObjectNotFound, _content_disposition, get_obj
 from app.services.photo_metadata_privacy import ImageSanitizeError, MetadataPolicy, sanitize_image
 from app.services.file_service import BLOCKED_SCAN_STATUSES, MAX_UPLOAD_BYTES, FileService
 from app.services import submission_upload_rules
-from app.services.submission_service import SubmissionService, _element_ref, _parse_element_ref, raw_element_key
+from app.services.submission_service import SubmissionService, _element_ref, _parse_element_ref, raw_element_key, raw_element_ref
 from app.services.upload_pipeline import _CONTROL_CHARS, GALLERY_DIRECT_IMAGE_MAX_BYTES, INLINE_SAFE_MIME_TYPES, GALLERY_VIDEO_MAX_BYTES, GALLERY_ZIP_MAX_BYTES, stage_upload_to_disk, inspect_gallery_zip, _enforce_tenant_storage_quota, safe_entry_name
 from app.repositories.file_repository import StoredFileRepository
 from app.services.upload_lock import acquire_upload_lock
@@ -452,6 +455,9 @@ class _UploadTarget:
     assignment: SubmissionAssignment | None = None
     element_label: str | None = None
     cycle_config_id: int | None = None
+    # Kanonische Referenz des gefundenen Elements (Kleinschreibung, Bindestriche): die Anfrage
+    # darf dieselbe UUID anders schreiben, gezählt und gespeichert wird nur diese Form.
+    element_ref: str | None = None
 
 
 def _resolve_upload_target(
@@ -507,6 +513,7 @@ def _resolve_upload_target(
             raise HTTPException(status_code=404, detail="Abgabe-Element nicht gefunden")
         target.event_id = match["event_id"]
         target.element_label = match["label"]
+        target.element_ref = raw_element_ref(match)
     elif cycle_config_id is not None:
         target.cycle_config_id = public_id_service.resolve_internal_id(db, CycleConfig, cycle_config_id, tenant_id=user.current_tenant_id)
         if target.cycle_config_id is None:
@@ -3019,6 +3026,100 @@ def bulk_link_event(payload: FileBulkEventLink, db: Session = Depends(get_db), u
         details={"mode": payload.mode, "event_id": event.id if event else None, "file_ids": [str(i) for i in updated]},
         commit=False,
     )
+    db.commit()
+    done = set(updated)
+    return FileBulkEventLinkResult(updated_ids=updated, not_found_ids=[file_id for file_id in ids if file_id not in done])
+
+
+@router.post("/files/bulk-assign-target", response_model=FileBulkEventLinkResult)
+def bulk_assign_target(payload: FileBulkAssignTarget, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """Sammelaktion «Zuordnen» im Upload-Verlauf (1.12): Fotos nachträglich einem Abgabe-Element
+    oder einem Zyklus zuordnen, wie es früher die Bezugswahl im Upload-Dialog tat. Gleiche Rechte
+    und Auflösung wie dort (_resolve_upload_target: Abgabe verlangt submissions.manage, Ziele nur
+    aus dem eigenen Mandanten, sonst 404), gleicher Service für die Alben
+    (photo_album_service.assign_uploaded_files legt fehlende Auto-Alben an, parallel sicher).
+    Je Datei dieselbe Schreibprüfung wie bulk-event-link; fremde, unbekannte und nicht
+    beschreibbare Dateien kommen gleich als not_found_ids zurück (kein Existenz-Orakel)."""
+    require_permission(user, P.PHOTOS_MANAGE)
+    if user.current_tenant_id is None:
+        raise HTTPException(status_code=400, detail="No active tenant")
+    tenant_id = user.current_tenant_id
+    target = _resolve_upload_target(
+        db,
+        user,
+        event_id=None,
+        submission_assignment_id=payload.submission_assignment_id,
+        submission_element_ref=payload.submission_element_ref,
+        cycle_config_id=payload.cycle_config_id,
+    )
+    ids = list(dict.fromkeys(payload.file_ids))
+    hidden = _files_outside_scope(db, user, ids)
+    readable = _readable_own_ids(db, user, [file_id for file_id in ids if file_id not in hidden], write=True)
+    rows = db.execute(
+        select(GalleryImage, StoredFile)
+        .join(StoredFile, StoredFile.id == GalleryImage.stored_file_id)
+        .where(
+            GalleryImage.tenant_id == tenant_id, StoredFile.tenant_id == tenant_id,
+            StoredFile.public_id.in_(list(readable)), gallery_media_sql(StoredFile.mime_type),
+            # Wie «Zum Album hinzufügen»: gesperrte Fotos (Virenfund, Prüffehler) in kein Album.
+            StoredFile.scan_status.notin_(BLOCKED_SCAN_STATUSES),
+        )
+    ).all()
+    updated = [stored.public_id for _, stored in rows]
+    if not updated:
+        return FileBulkEventLinkResult(updated_ids=[], not_found_ids=ids)
+
+    if target.cycle_config_id is not None:
+        cycle_config = db.get(CycleConfig, target.cycle_config_id)
+        # Wie beim Upload: Periode nach Aufnahmedatum (Korrektur, EXIF, Schätzung, Uploadtag).
+        groups: dict[int, list[uuid.UUID]] = {}
+        representative: dict[int, date] = {}
+        for _, stored in rows:
+            on_date = effective_capture_date(stored)
+            year = get_cycle_year(on_date, cycle_config.reset_month, cycle_config.reset_day)
+            groups.setdefault(year, []).append(stored.public_id)
+            representative.setdefault(year, on_date)
+        audit.log(
+            db, action="photo.target_assigned", actor=user, entity_type="stored_file", entity_id=None,
+            details={"target": "cycle", "cycle_config_id": cycle_config.id, "count": len(updated)}, commit=False,
+        )
+        for year, file_ids in groups.items():
+            photo_album_service.assign_uploaded_files(
+                db, service, tenant_id=tenant_id, stored_file_public_ids=file_ids, cycle_config=cycle_config,
+                fallback_date=representative[year], release_shared=payload.release_to_shared_albums,
+            )
+    else:
+        assignment = target.assignment
+        element_ref = target.element_ref
+        # Wie beim Upload zählen die Fotos fürs Abgabe-Element (Kapazität, Übersicht) und gelten
+        # seine Dateiregeln (Typ, Grösse); nur neu hinzukommende Fotos zählen gegen die Grenze,
+        # geprüft unter der Upload-Sperre des Mandanten.
+        incoming = [
+            (gallery_image, stored) for gallery_image, stored in rows
+            if gallery_image.submission_assignment_id != assignment.id or gallery_image.submission_element_ref != element_ref
+        ]
+        rules = submission_upload_rules.load_rules(db, assignment, element_ref)
+        for _, stored in incoming:
+            problem = rules.check_extension(stored.original_name) or rules.check_size(stored.file_size_bytes or 0, stored.original_name)
+            if problem is not None:
+                raise HTTPException(status_code=400, detail=f"{stored.original_name}: {problem}")
+        if incoming:
+            service._recheck_element_capacity(db, tenant_id, assignment, element_ref, len(incoming))
+        for gallery_image, _ in incoming:
+            gallery_image.submission_assignment_id = assignment.id
+            gallery_image.submission_element_ref = element_ref
+            gallery_image.submission_element_label = target.element_label
+            # Ein früher zurückgezogenes Foto gilt im neuen Element wieder als eingereicht.
+            gallery_image.submission_withdrawn_at = None
+        audit.log(
+            db, action="photo.target_assigned", actor=user, entity_type="stored_file", entity_id=None,
+            details={"target": "submission_element", "submission_assignment_id": assignment.id, "count": len(updated)}, commit=False,
+        )
+        photo_album_service.assign_uploaded_files(
+            db, service, tenant_id=tenant_id, stored_file_public_ids=updated, event_id=target.event_id,
+            assignment=assignment, element_ref=element_ref, element_label=target.element_label,
+            release_shared=payload.release_to_shared_albums,
+        )
     db.commit()
     done = set(updated)
     return FileBulkEventLinkResult(updated_ids=updated, not_found_ids=[file_id for file_id in ids if file_id not in done])

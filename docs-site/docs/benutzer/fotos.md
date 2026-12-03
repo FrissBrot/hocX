@@ -59,8 +59,9 @@ Koordinaten stehen weiterhin nur für Berechtigte unter *Details*.
 
 1. Klicke auf **+ Bilder hochladen** oder ziehe Bilder direkt auf die Seite.
 2. Wähle Einzelbilder, ganze Ordner oder ZIP-Dateien.
-3. Starte den Upload. Termin, Album (auch die Alben von Zyklen und Abgaben) und Tags setzt du
-   danach im [Upload-Verlauf](upload-verlauf.md) für alle Fotos des Uploads auf einmal.
+3. Starte den Upload. Mit **Zuordnen** (Album, Zyklus, Abgabe-Element oder Termin) und **Tags**
+   im [Upload-Verlauf](upload-verlauf.md) ordnest du danach alle Fotos des Uploads auf einmal ein;
+   fehlende Zyklus- oder Abgabe-Alben legt hocX dabei an.
 
 **Im Hintergrund weiter:** Die Übertragung läuft weiter, wenn du den Dialog mit **Im
 Hintergrund weiter** schliesst oder in hocX die Seite wechselst. Unten rechts (Smartphone: über

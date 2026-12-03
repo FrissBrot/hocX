@@ -21,7 +21,7 @@ import uuid
 from dataclasses import dataclass, field
 from datetime import date
 
-from sqlalchemy import and_, delete, func, or_, select, update
+from sqlalchemy import and_, delete, func, or_, select, text, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -400,14 +400,32 @@ def drop_items_for_files(db: Session, file_ids: list[uuid.UUID]) -> set[uuid.UUI
     return touched_album_ids
 
 
+# Namensraum für pg_advisory_xact_lock(ns, tenant_id): Anlegen eines Auto-Albums. Upload-Ingest,
+# Datumskorrektur und die Sammelaktion «Zuordnen» (1.12) können dasselbe Album gleichzeitig
+# anlegen wollen; ohne Sperre scheitert der zweite an uq_photo_album_* (500).
+AUTO_ALBUM_LOCK_NAMESPACE = 909100040
+
+
+def _find_or_lock(db: Session, tenant_id: int, statement) -> PhotoAlbum | None:
+    """Vorhandenes Album; sonst Sperre bis zum Commit nehmen und erneut suchen (ein paralleler
+    Aufruf kann es inzwischen angelegt haben)."""
+    album = db.scalar(statement)
+    if album is not None:
+        return album
+    db.execute(text("SELECT pg_advisory_xact_lock(:ns, :tenant_id)"), {"ns": AUTO_ALBUM_LOCK_NAMESPACE, "tenant_id": tenant_id})
+    return db.scalar(statement)
+
+
 def get_or_create_cycle_album(db: Session, *, tenant_id: int, cycle_config: CycleConfig, cycle_year: int) -> PhotoAlbum:
-    album = db.scalar(
+    album = _find_or_lock(
+        db,
+        tenant_id,
         select(PhotoAlbum).where(
             PhotoAlbum.tenant_id == tenant_id,
             PhotoAlbum.kind == "cycle",
             PhotoAlbum.cycle_config_id == cycle_config.id,
             PhotoAlbum.cycle_year == cycle_year,
-        )
+        ),
     )
     if album is not None:
         return album
@@ -424,12 +442,14 @@ def get_or_create_cycle_album(db: Session, *, tenant_id: int, cycle_config: Cycl
 
 
 def get_or_create_submission_album(db: Session, *, tenant_id: int, assignment: SubmissionAssignment) -> PhotoAlbum:
-    album = db.scalar(
+    album = _find_or_lock(
+        db,
+        tenant_id,
         select(PhotoAlbum).where(
             PhotoAlbum.tenant_id == tenant_id,
             PhotoAlbum.kind == "submission",
             PhotoAlbum.submission_assignment_id == assignment.id,
-        )
+        ),
     )
     if album is not None:
         return album
@@ -442,13 +462,15 @@ def get_or_create_submission_album(db: Session, *, tenant_id: int, assignment: S
 def get_or_create_submission_element_album(
     db: Session, *, tenant_id: int, assignment: SubmissionAssignment, element_ref: str, element_label: str
 ) -> PhotoAlbum:
-    album = db.scalar(
+    album = _find_or_lock(
+        db,
+        tenant_id,
         select(PhotoAlbum).where(
             PhotoAlbum.tenant_id == tenant_id,
             PhotoAlbum.kind == "submission_element",
             PhotoAlbum.submission_assignment_id == assignment.id,
             PhotoAlbum.submission_element_ref == element_ref,
-        )
+        ),
     )
     if album is not None:
         return album

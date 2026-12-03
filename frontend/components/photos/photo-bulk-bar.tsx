@@ -7,6 +7,7 @@ import { HelpPopover } from "@/components/ui/help-popover";
 
 import { isVideoItem } from "@/lib/utils/video";
 import { PhotoActionIcon } from "./photo-action-icon";
+import { PhotoBulkAssign } from "./photo-bulk-assign";
 import { PhotoCaptureDateDialog } from "./photo-capture-date-dialog";
 import { PhotoPlaceDialog } from "./photo-place-dialog";
 import { KeywordsBulkDialog } from "@/components/files/keywords-bulk-dialog";
@@ -314,6 +315,8 @@ export function PhotoBulkBar({
             <button type="button" className="button-primary" onClick={() => void addToAlbum()} disabled={busy || !selectedAlbumId}>{t("addToAlbum")}</button>
           </Popover>
         </div>
+        {/* Upload-Verlauf: Zyklus/Abgabe-Element/Album/Termin nachträglich (1.12, statt Bezug im Upload-Dialog) */}
+        {onSelectAllInJob && <PhotoBulkAssign selectedCount={selectedIds.length} busy={busy} setBusy={setBusy} chunked={chunked} onDone={onDone} />}
         <button type="button" className="button-secondary button-ghost" onClick={() => setTaggingOpen((open) => !open)} disabled={busy} aria-expanded={taggingOpen}><PhotoActionIcon name="tag" />{t("tagsAction")}</button>
         <button type="button" className="button-secondary button-ghost" onClick={() => setKeywordsOpen(true)} disabled={busy}><PhotoActionIcon name="tag" />{t("keywordsAction")}</button>
         {/* «Beste» gibt es nur für Fotos: bei einer reinen Video-Auswahl ausgeblendet. */}

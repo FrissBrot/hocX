@@ -157,7 +157,23 @@
     "activitySet": "Link permanently",
     "activityAuto": "Automatically by capture time",
     "activityLinkedToast": "{count, plural, one {1 photo linked to the activity.} other {# photos linked to the activity.}}",
-    "activityAutoToast": "{count, plural, one {1 photo is linked automatically by capture time again.} other {# photos are linked automatically by capture time again.}}"
+    "activityAutoToast": "{count, plural, one {1 photo is linked automatically by capture time again.} other {# photos are linked automatically by capture time again.}}",
+    "assign": {
+      "action": "Assign",
+      "help": "Album, cycle (period by capture date), submission element or event. hocX creates missing albums.",
+      "placeholder": "Choose a target…",
+      "loading": "Loading…",
+      "searchPlaceholder": "Search album, cycle, submission or event",
+      "apply": "Assign",
+      "progress": "Assigning",
+      "doneToast": "{count, plural, one {1 photo} other {# photos}} assigned: {target}",
+      "noneToast": "No photos assigned.",
+      "error": "Assigning failed.",
+      "groupAlbum": "Album · {name}",
+      "groupCycle": "Cycle · {name}",
+      "groupElement": "Submission · {assignment} – {element}",
+      "groupEvent": "Event · {name} ({date})"
+    }
   },
   "dateGroups": {
     "groupCount": "· {count, plural, one {# photo} other {# photos}}",
