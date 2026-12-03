@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 
 from app.documents.catalog import BlockSpec, ChartParams, KpiTilesParams, StatTableParams
 from app.documents.context import BuildContext, format_amount, format_number, format_percent
@@ -207,7 +207,11 @@ def provide_kpis(ctx: BuildContext, spec: BlockSpec, params: KpiTilesParams):
         elif key == "events":
             tiles.append(KpiTile(label_key="kpi.events", value=format_number(_event_count(ctx, bounds))))
         elif key == "members":
-            count = ctx.db.scalar(select(func.count(Participant.id)).where(Participant.tenant_id == ctx.tenant_id, Participant.is_active.is_(True))) or 0
+            # Aktiv = nicht deaktiviert und nicht ausgetreten (wie members.active_count, has_left)
+            count = ctx.db.scalar(select(func.count(Participant.id)).where(
+                Participant.tenant_id == ctx.tenant_id, Participant.is_active.is_(True),
+                or_(Participant.left_at.is_(None), Participant.left_at >= ctx.today),
+            )) or 0
             tiles.append(KpiTile(label_key="kpi.members", value=format_number(count)))
         elif key == "finesTotal":
             totals: dict[str, float] = {}
