@@ -417,5 +417,35 @@
     "cancel": "Annuler",
     "importing": "Importation…"
   },
-  "cycleFilterOnly": "Uniquement le cycle annuel « {name} »"
+  "cycleFilterOnly": "Uniquement le cycle annuel « {name} »",
+  "backgroundUpload": {
+    "indicatorTitle": "Envoi des images",
+    "indicatorProcessingTitle": "Traitement des images",
+    "indicatorChecking": "Vérification…",
+    "indicatorTransfer": "{done, number} sur {total, number} transférées",
+    "indicatorProcessing": "{processed, number} sur {total, number} traitées",
+    "indicatorProcessingNoTotal": "En cours…",
+    "indicatorAria": "Envoi vers la galerie : {status}. Ouvrir les détails",
+    "keepTabHint": "L’envoi continue si tu fermes cette fenêtre ou changes de page dans hocX. Ne ferme simplement pas cet onglet du navigateur.",
+    "continueInBackground": "Continuer en arrière-plan",
+    "cancelUpload": "Annuler l’envoi",
+    "back": "Retour",
+    "cancelTitle": "Envoi en cours",
+    "cancelMessage": "Annuler l’envoi ou le laisser continuer en arrière-plan ? Les paquets déjà transférés sont traités dans tous les cas.",
+    "cancelledToast": "{done, plural, =0 {Envoi annulé, aucun fichier transféré.} one {Envoi annulé : 1 fichier sur {total, number} transféré, il sera traité.} other {Envoi annulé : # fichiers sur {total, number} transférés, ils seront traités.}} Sélectionne à nouveau les mêmes fichiers, ceux déjà transférés seront ignorés.",
+    "failedToast": "L’envoi vers la galerie a échoué. Sélectionne à nouveau les mêmes fichiers, ceux déjà transférés seront ignorés.",
+    "leaveTitle": "Envoi toujours en cours",
+    "leaveMessage": "La déconnexion annule l’envoi en cours vers la galerie. Les paquets déjà transférés sont tout de même traités.",
+    "leaveConfirm": "Annuler l’envoi et se déconnecter",
+    "assignLater": "Attribuer/étiqueter dans l’historique",
+    "openGallery": "Vers la galerie",
+    "queuedToast": "Importation en cours, traitement en arrière-plan…",
+    "jobFailed": "Le téléversement n’a pas pu être terminé en raison d’une erreur technique. Les photos déjà enregistrées sont conservées – veuillez téléverser à nouveau les autres.",
+    "detailsAction": "Détails",
+    "summaryImages": "{count, plural, one {1 image traitée} other {# images traitées}} : {parts}.",
+    "partUploaded": "{count} envoyé(s)",
+    "partSkipped": "{count} ignoré(s)",
+    "partMetadataUpdated": "{count} ignoré(s) avec métadonnées complétées",
+    "partFailed": "{count} en échec"
+  }
 }

@@ -417,5 +417,35 @@
     "cancel": "Cancel",
     "importing": "Importing…"
   },
-  "cycleFilterOnly": "Only annual cycle “{name}”"
+  "cycleFilterOnly": "Only annual cycle “{name}”",
+  "backgroundUpload": {
+    "indicatorTitle": "Uploading images",
+    "indicatorProcessingTitle": "Processing images",
+    "indicatorChecking": "Checking…",
+    "indicatorTransfer": "{done, number} of {total, number} transferred",
+    "indicatorProcessing": "{processed, number} of {total, number} processed",
+    "indicatorProcessingNoTotal": "Running…",
+    "indicatorAria": "Gallery upload: {status}. Open details",
+    "keepTabHint": "The upload continues if you close this window or switch pages in hocX. Just don't close this browser tab.",
+    "continueInBackground": "Continue in background",
+    "cancelUpload": "Cancel upload",
+    "back": "Back",
+    "cancelTitle": "Upload in progress",
+    "cancelMessage": "Cancel the upload or let it continue in the background? Packages already transferred are processed either way.",
+    "cancelledToast": "{done, plural, =0 {Upload cancelled, no file transferred yet.} one {Upload cancelled: 1 of {total, number} files transferred, it will be processed.} other {Upload cancelled: # of {total, number} files transferred, they will be processed.}} Select the same files again; those already transferred are skipped.",
+    "failedToast": "Gallery upload failed. Select the same files again; those already transferred are skipped.",
+    "leaveTitle": "Upload still running",
+    "leaveMessage": "Signing out cancels the running gallery upload. Packages already transferred are still processed.",
+    "leaveConfirm": "Cancel upload and sign out",
+    "assignLater": "Assign/tag in upload history",
+    "openGallery": "Go to gallery",
+    "queuedToast": "Uploading and processing in the background…",
+    "jobFailed": "The upload could not be completed due to a technical error. Photos already saved are kept – please upload the remaining ones again.",
+    "detailsAction": "Details",
+    "summaryImages": "{count, plural, one {1 image processed} other {# images processed}}: {parts}.",
+    "partUploaded": "{count} uploaded",
+    "partSkipped": "{count} skipped",
+    "partMetadataUpdated": "{count} skipped with metadata added",
+    "partFailed": "{count} failed"
+  }
 }

@@ -2,16 +2,15 @@
 
 import type { Route } from "next";
 import { usePathname, useRouter } from "next/navigation";
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useSyncExternalStore, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 
-import { UploadResultsModal, uploadResultsSummary } from "@/components/files/upload-results-modal";
 import { useChoice, useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
 import { backgroundUploads, type BackgroundNotice, type BackgroundUploadController, type BackgroundUploadEvent } from "@/lib/uploads/background-upload-controller";
 import { isTransferRunning, transferredFileCount, type GalleryTransfer, type GalleryTransferStore } from "@/lib/uploads/gallery-transfer-store";
 import { countUploadResults, jobHintMessages, normalizeResult } from "@/lib/utils/upload-results";
-import type { GalleryUploadJob, UploadFileResult } from "@/types/api";
+import type { GalleryUploadJob } from "@/types/api";
 
 // Galerie-Upload im Hintergrund (1.12). Zustand und Übertragung liegen im Controller je Tab
 // (lib/uploads/background-upload-controller.ts), weil jede Seite ihr eigenes <AppShell> rendert.
@@ -79,9 +78,7 @@ export function useGalleryTransfer(): GalleryTransfer | null {
 }
 
 export function BackgroundUploadProvider({ children, controller = backgroundUploads }: { children: ReactNode; controller?: BackgroundUploadController }) {
-  const t = useTranslations("uploads.background");
-  const tView = useTranslations("photos.view");
-  const tFiles = useTranslations("files");
+  const t = useTranslations("common.backgroundUpload");
   const showToast = useToast();
   const confirm = useConfirm();
   const choose = useChoice();
@@ -92,31 +89,38 @@ export function BackgroundUploadProvider({ children, controller = backgroundUplo
   const dialogOpen = useSyncExternalStore(store.subscribe, () => store.getAttached() > 0, () => false);
   const processing = useSyncExternalStore(controller.subscribe, controller.getProcessing, () => EMPTY_JOBS);
   const notices = useSyncExternalStore(controller.subscribe, controller.getNotices, () => EMPTY_NOTICES);
-  const [results, setResults] = useState<UploadFileResult[] | null>(null);
   const onPhotos = pathname === "/photos" || pathname.startsWith("/photos/");
 
   // Meldungen abholen - auch solche, die während eines Seitenwechsels angefallen sind.
   useEffect(() => {
     if (notices.length === 0) return;
     for (const notice of controller.takeNotices()) {
-      if (notice.kind === "queued") showToast(tView("uploadQueuedToast"), "info");
+      if (notice.kind === "queued") showToast(t("queuedToast"), "info");
       else if (notice.kind === "cancelled") showToast(t("cancelledToast", { done: notice.done, total: notice.total }), "info");
       else if (notice.kind === "failed") showToast(t("failedToast"), "error");
       else if (notice.kind === "hints") {
         const hints = jobHintMessages(notice.job.errors, notice.job.file_results ?? []);
         if (hints.length > 0) showToast(hints.join(" · "), "info");
         // Kuratierter Fehlercode des Backends (GALLERY_JOB_FAILED_CODE) - nie interne Details.
-        if (notice.job.error) showToast(notice.job.error === "ingest_failed" ? tView("galleryJobFailed") : notice.job.error, "error");
+        if (notice.job.error) showToast(notice.job.error === "ingest_failed" ? t("jobFailed") : notice.job.error, "error");
       } else {
         const normalized = notice.results.map(normalizeResult);
         if (normalized.length === 0) continue;
         const uploadJobId = notice.uploadJobId;
         const counts = countUploadResults(normalized);
         const tone = counts.failed > 0 ? (counts.failed === counts.total ? "error" : "info") : "success";
-        showToast(uploadResultsSummary(normalized, tFiles, "images"), tone, {
+        // Nur Namespaces, die auf jeder Seite geladen sind (common): der Provider sitzt im App-Shell.
+        const parts = [
+          counts.uploaded ? t("partUploaded", { count: counts.uploaded }) : null,
+          counts.skipped ? t("partSkipped", { count: counts.skipped }) : null,
+          counts.metadataUpdated ? t("partMetadataUpdated", { count: counts.metadataUpdated }) : null,
+          counts.failed ? t("partFailed", { count: counts.failed }) : null,
+        ].filter(Boolean);
+        // Die Ergebnisliste zeigt die Galerie (UploadResultsModal); anderswo führt der Verlauf dorthin.
+        const galleryListening = onPhotos && controller.hasEventListeners();
+        showToast(t("summaryImages", { count: counts.total, parts: parts.join(", ") }), tone, {
           actions: [
-            // Die Ergebnisliste ist für die Fotos-Seiten gestaltet; anderswo führt der Verlauf dorthin.
-            ...(onPhotos ? [{ label: tFiles("uploadResults.detailsAction"), onClick: () => setResults(normalized) }] : []),
+            ...(galleryListening ? [{ label: t("detailsAction"), onClick: () => controller.showResults(normalized) }] : []),
             // Bezug und Tags setzt man nachträglich im Upload-Verlauf (Sammelaktionen des Vorgangs).
             ...(uploadJobId ? [{ label: t("assignLater"), onClick: () => router.push(`/photos/uploads/${encodeURIComponent(uploadJobId)}` as Route) }] : []),
             ...(!onPhotos ? [{ label: t("openGallery"), onClick: () => router.push("/photos" as Route) }] : []),
@@ -124,7 +128,7 @@ export function BackgroundUploadProvider({ children, controller = backgroundUplo
         });
       }
     }
-  }, [notices, controller, showToast, t, tView, tFiles, onPhotos, router]);
+  }, [notices, controller, showToast, t, onPhotos, router]);
 
   const requestCancel = useCallback(async (): Promise<CancelChoice> => {
     if (!store.isRunning()) return "stay";
@@ -176,7 +180,6 @@ export function BackgroundUploadProvider({ children, controller = backgroundUplo
     <BackgroundUploadContext.Provider value={value}>
       {children}
       <BackgroundUploadIndicator transfer={transfer} dialogOpen={dialogOpen} processing={processing} onOpen={openDetails} />
-      {results && <UploadResultsModal results={results} noun="images" onClose={() => setResults(null)} />}
     </BackgroundUploadContext.Provider>
   );
 }
@@ -212,7 +215,7 @@ export function BackgroundUploadIndicator({
   processing: GalleryUploadJob[];
   onOpen: () => void;
 }) {
-  const t = useTranslations("uploads.background");
+  const t = useTranslations("common.backgroundUpload");
 
   const running = isTransferRunning(transfer);
   // Offener Dialog zeigt alles selbst.

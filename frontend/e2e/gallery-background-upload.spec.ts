@@ -65,8 +65,8 @@ test("Galerie-Upload läuft beim Seitenwechsel weiter und endet im Ergebnis", as
   await expect(modal).toBeHidden();
 
   // Seitenwechsel innerhalb von hocX (Client-Navigation): Anzeige bleibt mit Fortschritt.
-  await page.locator('a[href="/events"]').first().click();
-  await expect(page).toHaveURL(/\/events/);
+  await page.locator('a[href="/my-tasks"]').first().click();
+  await expect(page).toHaveURL(/\/my-tasks/);
   const indicator = page.locator(".bg-upload-indicator-card");
   await expect(indicator).toContainText("Bilder werden hochgeladen");
   await expect(indicator).toContainText(/von 2 übertragen/);
@@ -81,11 +81,11 @@ test("Galerie-Upload läuft beim Seitenwechsel weiter und endet im Ergebnis", as
   await expect(modal.locator(".gallery-upload-file-list")).toContainText(`a-${stamp}.png`);
   await page.keyboard.press("Escape");
   await expect(modal).toBeHidden();
-  await page.locator('a[href="/events"]').first().click();
-  await expect(page).toHaveURL(/\/events/);
+  await page.locator('a[href="/my-tasks"]').first().click();
+  await expect(page).toHaveURL(/\/my-tasks/);
   await expect(indicator).toBeVisible();
 
-  // Übertragung freigeben: Verarbeitung, dann Zusammenfassung auch auf der Termin-Seite.
+  // Übertragung freigeben: Verarbeitung, dann Zusammenfassung auch auf der Seite «Meine Aufgaben».
   release();
   const toast = page
     .locator(".app-toast", { has: page.getByRole("button", { name: "Im Upload-Verlauf zuordnen/taggen" }) })

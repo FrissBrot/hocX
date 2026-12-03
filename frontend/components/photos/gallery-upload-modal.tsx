@@ -115,7 +115,7 @@ export function GalleryUploadModal({
   onClose: () => void;
 }) {
   const t = useTranslations("photos.galleryUpload");
-  const tBg = useTranslations("uploads.background");
+  const tBg = useTranslations("common.backgroundUpload");
   const locale = useLocale();
   const { store, requestCancel } = useBackgroundUpload();
   const transfer = useGalleryTransfer();

@@ -21,7 +21,8 @@ export type BackgroundNotice =
 export type BackgroundUploadEvent =
   | { type: "queued"; jobId: string }
   | { type: "summary"; results: UploadFileResult[] }
-  | { type: "open-dialog" };
+  | { type: "open-dialog" }
+  | { type: "show-results"; results: UploadFileResult[] };
 
 type Session = { pending: Set<string>; results: UploadFileResult[]; closed: boolean; uploadJobId: string | null };
 
@@ -193,6 +194,10 @@ export function createBackgroundUploadController(options: { pollIntervalMs?: num
       };
     },
     hasEventListeners: () => eventListeners.size > 0,
+    /** «Details» in der Zusammenfassung: die Galerie zeigt die Ergebnisliste. */
+    showResults(results: UploadFileResult[]) {
+      emit({ type: "show-results", results });
+    },
     requestOpenDialog() {
       if (eventListeners.size > 0) emit({ type: "open-dialog" });
       else openRequested = true;

@@ -5747,7 +5747,7 @@ body:has(.mobile-shell) .bg-upload-indicator {
   left: var(--space-4);
   right: auto;
   bottom: calc(var(--mobile-bottom-inset) + var(--space-4));
-  width: min(260px, calc(100vw - 112px));
+  width: min(240px, calc(100vw - 150px));
 }
 body:has(.mobile-shell) .bg-upload-indicator-card { padding: var(--space-2) var(--space-3); border-radius: var(--radius-pill); }
 body:has(.mobile-shell) .bg-upload-indicator-card .bg-upload-indicator-progress { display: none; }

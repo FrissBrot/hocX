@@ -417,5 +417,35 @@
     "cancel": "Annulla",
     "importing": "Importazione…"
   },
-  "cycleFilterOnly": "Solo il ciclo annuale «{name}»"
+  "cycleFilterOnly": "Solo il ciclo annuale «{name}»",
+  "backgroundUpload": {
+    "indicatorTitle": "Caricamento immagini",
+    "indicatorProcessingTitle": "Elaborazione immagini",
+    "indicatorChecking": "Verifica…",
+    "indicatorTransfer": "{done, number} di {total, number} trasferite",
+    "indicatorProcessing": "{processed, number} di {total, number} elaborate",
+    "indicatorProcessingNoTotal": "In corso…",
+    "indicatorAria": "Caricamento in galleria: {status}. Apri i dettagli",
+    "keepTabHint": "Il caricamento continua se chiudi questa finestra o cambi pagina in hocX. Basta non chiudere questa scheda del browser.",
+    "continueInBackground": "Continua in background",
+    "cancelUpload": "Annulla caricamento",
+    "back": "Indietro",
+    "cancelTitle": "Caricamento in corso",
+    "cancelMessage": "Annullare il caricamento o lasciarlo continuare in background? I pacchetti già trasferiti vengono comunque elaborati.",
+    "cancelledToast": "{done, plural, =0 {Caricamento annullato, nessun file trasferito.} one {Caricamento annullato: 1 file su {total, number} trasferito, verrà elaborato.} other {Caricamento annullato: # file su {total, number} trasferiti, verranno elaborati.}} Seleziona di nuovo gli stessi file, quelli già trasferiti vengono saltati.",
+    "failedToast": "Caricamento in galleria non riuscito. Seleziona di nuovo gli stessi file, quelli già trasferiti vengono saltati.",
+    "leaveTitle": "Caricamento ancora in corso",
+    "leaveMessage": "Disconnettendoti il caricamento in galleria in corso viene annullato. I pacchetti già trasferiti vengono comunque elaborati.",
+    "leaveConfirm": "Annulla caricamento ed esci",
+    "assignLater": "Assegna/aggiungi tag nella cronologia",
+    "openGallery": "Alla galleria",
+    "queuedToast": "Caricamento in corso, elaborazione in background…",
+    "jobFailed": "Il caricamento non è stato completato a causa di un errore tecnico. Le foto già salvate restano – carica di nuovo le altre.",
+    "detailsAction": "Dettagli",
+    "summaryImages": "{count, plural, one {1 immagine elaborata} other {# immagini elaborate}}: {parts}.",
+    "partUploaded": "{count} caricati",
+    "partSkipped": "{count} saltati",
+    "partMetadataUpdated": "{count} saltati con metadati completati",
+    "partFailed": "{count} non riusciti"
+  }
 }

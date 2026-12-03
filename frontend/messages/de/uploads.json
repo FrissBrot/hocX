@@ -182,27 +182,5 @@
     "all": "Datum setzen …",
     "selected": "Datum setzen …",
     "none": "Keine Fotos ausgewählt, deren Datum sich ändern lässt."
-  },
-  "background": {
-    "indicatorTitle": "Bilder werden hochgeladen",
-    "indicatorProcessingTitle": "Bilder werden verarbeitet",
-    "indicatorChecking": "Wird geprüft…",
-    "indicatorTransfer": "{done, number} von {total, number} übertragen",
-    "indicatorProcessing": "{processed, number} von {total, number} verarbeitet",
-    "indicatorProcessingNoTotal": "Läuft…",
-    "indicatorAria": "Galerie-Upload: {status}. Details öffnen",
-    "keepTabHint": "Der Upload läuft weiter, wenn du dieses Fenster schliesst oder in hocX die Seite wechselst. Nur diesen Browser-Tab nicht schliessen.",
-    "continueInBackground": "Im Hintergrund weiter",
-    "cancelUpload": "Upload abbrechen",
-    "back": "Zurück",
-    "cancelTitle": "Upload läuft",
-    "cancelMessage": "Upload abbrechen oder im Hintergrund weiterlaufen lassen? Bereits übertragene Pakete werden in jedem Fall verarbeitet.",
-    "cancelledToast": "{done, plural, =0 {Upload abgebrochen, noch keine Datei übertragen.} one {Upload abgebrochen: 1 von {total, number} Dateien übertragen, sie wird verarbeitet.} other {Upload abgebrochen: # von {total, number} Dateien übertragen, sie werden verarbeitet.}} Wähle dieselben Dateien erneut, bereits übertragene werden übersprungen.",
-    "failedToast": "Galerie-Upload fehlgeschlagen. Wähle dieselben Dateien erneut, bereits übertragene werden übersprungen.",
-    "leaveTitle": "Upload läuft noch",
-    "leaveMessage": "Beim Abmelden wird der laufende Galerie-Upload abgebrochen. Bereits übertragene Pakete werden weiter verarbeitet.",
-    "leaveConfirm": "Upload abbrechen und abmelden",
-    "assignLater": "Im Upload-Verlauf zuordnen/taggen",
-    "openGallery": "Zur Galerie"
   }
 }

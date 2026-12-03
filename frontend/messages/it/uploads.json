@@ -182,27 +182,5 @@
     "all": "Imposta data …",
     "selected": "Imposta data …",
     "none": "Nessuna foto selezionata di cui si possa modificare la data."
-  },
-  "background": {
-    "indicatorTitle": "Caricamento immagini",
-    "indicatorProcessingTitle": "Elaborazione immagini",
-    "indicatorChecking": "Verifica…",
-    "indicatorTransfer": "{done, number} di {total, number} trasferite",
-    "indicatorProcessing": "{processed, number} di {total, number} elaborate",
-    "indicatorProcessingNoTotal": "In corso…",
-    "indicatorAria": "Caricamento in galleria: {status}. Apri i dettagli",
-    "keepTabHint": "Il caricamento continua se chiudi questa finestra o cambi pagina in hocX. Basta non chiudere questa scheda del browser.",
-    "continueInBackground": "Continua in background",
-    "cancelUpload": "Annulla caricamento",
-    "back": "Indietro",
-    "cancelTitle": "Caricamento in corso",
-    "cancelMessage": "Annullare il caricamento o lasciarlo continuare in background? I pacchetti già trasferiti vengono comunque elaborati.",
-    "cancelledToast": "{done, plural, =0 {Caricamento annullato, nessun file trasferito.} one {Caricamento annullato: 1 file su {total, number} trasferito, verrà elaborato.} other {Caricamento annullato: # file su {total, number} trasferiti, verranno elaborati.}} Seleziona di nuovo gli stessi file, quelli già trasferiti vengono saltati.",
-    "failedToast": "Caricamento in galleria non riuscito. Seleziona di nuovo gli stessi file, quelli già trasferiti vengono saltati.",
-    "leaveTitle": "Caricamento ancora in corso",
-    "leaveMessage": "Disconnettendoti il caricamento in galleria in corso viene annullato. I pacchetti già trasferiti vengono comunque elaborati.",
-    "leaveConfirm": "Annulla caricamento ed esci",
-    "assignLater": "Assegna/aggiungi tag nella cronologia",
-    "openGallery": "Alla galleria"
   }
 }

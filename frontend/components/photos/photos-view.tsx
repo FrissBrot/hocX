@@ -592,6 +592,7 @@ export function PhotosView({ albumId, sharePendingOnly = false, onReleased, mobi
     return backgroundUpload.subscribe((event) => {
       if (event.type === "queued") setQueuedUploadId(event.jobId);
       else if (event.type === "open-dialog") open();
+      else if (event.type === "show-results") setUploadResults(event.results);
       else if (countUploadResults(event.results).metadataUpdated > 0) reload();
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
