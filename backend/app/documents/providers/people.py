@@ -221,6 +221,8 @@ def provide_member_list(ctx: BuildContext, spec: BlockSpec, params: MemberListPa
     columns += [col(key, labels[key]) for key in wanted]
     rows: list[TableRow] = []
     for member in members:
+        # Aktiv = nicht deaktiviert und nicht ausgetreten (Austritt vor dem Stichtag, wie _members)
+        active = bool(member.is_active) and not (member.left_at is not None and member.left_at < ctx.today)
         cells = [text_cell(member.display_name)]
         for key in wanted:
             if key == "email":
@@ -232,8 +234,8 @@ def provide_member_list(ctx: BuildContext, spec: BlockSpec, params: MemberListPa
             elif key == "left_at":
                 cells.append(text_cell(format_date(member.left_at)))
             elif key == "status":
-                cells.append(Cell(k="text", v="", note_key="memberStatus.active" if member.is_active else "memberStatus.inactive"))
-        rows.append(TableRow(cells=cells, muted=not member.is_active))
+                cells.append(Cell(k="text", v="", note_key="memberStatus.active" if active else "memberStatus.inactive"))
+        rows.append(TableRow(cells=cells, muted=not active))
     return [MemberListBlock(**spec_fields(spec), table=TableData(columns=columns, groups=[TableGroup(rows=rows)] if rows else []))]
 
 
