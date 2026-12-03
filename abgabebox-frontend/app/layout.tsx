@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { Inter, Source_Serif_4 } from "next/font/google";
 import { headers } from "next/headers";
 import { NextIntlClientProvider } from "next-intl";
+import { HtmlLangSync } from "@/components/html-lang-sync";
+import { htmlLangFor } from "@/i18n/locale-config.generated";
 import { getLocale, getMessages, getTranslations } from "next-intl/server";
 import { FlowProvider, FlowStepBar, FlowStepList } from "@/components/flow-steps";
 import { BrandIntro, BrandNote, BrandSubtitle } from "@/components/brand-intro";
@@ -32,7 +34,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   const nonce = (await headers()).get(NONCE_HEADER) ?? undefined;
 
   return (
-    <html lang={locale} className={`${inter.variable} ${serif.variable}`} suppressHydrationWarning>
+    <html lang={htmlLangFor(locale)} className={`${inter.variable} ${serif.variable}`} suppressHydrationWarning>
       <head>
         {/* Gleiche Theme-Logik wie die Haupt-App (frontend/app/layout.tsx): gespeicherte
             Praeferenz, sonst System. Ohne JS greift der prefers-color-scheme-Block in tokens.css. */}
@@ -58,6 +60,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
       </head>
       <body suppressHydrationWarning>
         <NextIntlClientProvider locale={locale} messages={messages}>
+          <HtmlLangSync />
         <FlowProvider>
           <div className="box-shell">
             <aside className="box-brand">

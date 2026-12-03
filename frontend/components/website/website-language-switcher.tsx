@@ -1,5 +1,6 @@
 "use client";
 
+import { applyHtmlLang } from "@/components/ui/html-lang-sync";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
@@ -31,6 +32,7 @@ export function WebsiteLanguageSwitcher() {
     }
     const secure = window.location.protocol === "https:" ? "; secure" : "";
     document.cookie = `${localeCookieName}=${value}; path=/; max-age=${ONE_YEAR_SECONDS}; samesite=lax${secure}`;
+    applyHtmlLang(value);
     router.refresh();
   }
 
