@@ -13775,6 +13775,18 @@ a.export-step-meta {
   font-weight: 600;
 }
 
+/* Eigenes Symbol je Menüpunkt (Design c4b6e59fe9a5 «Einstellungen Symbole»): gedämpft, aktiv in Akzentfarbe */
+.settings-subnav-icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--muted);
+}
+
+.settings-subnav-link-active .settings-subnav-icon {
+  color: var(--accent-strong);
+}
+
 /* Zahl offener Einrichtungsschritte in der Unternavigation (1.11, settings-frame.tsx) */
 .settings-subnav-badge {
   margin-left: auto;

@@ -166,11 +166,11 @@ export function buildSettingsNav(session: NavSession | null): SettingsGroup[] {
           : []),
         // Suche (Synonyme) für Fotos und Ablage: Vereinseinstellung (settings.manage)
         ...(managesSettings
-          ? [{ href: "/tenant-settings/search", labelKey: "searchSynonyms", icon: "files" as const, area: { titleKey: "groups.storage", hrefs: ["/files", "/photos"] } }]
+          ? [{ href: "/tenant-settings/search", labelKey: "searchSynonyms", icon: "search" as const, area: { titleKey: "groups.storage", hrefs: ["/files", "/photos"] } }]
           : []),
         // Externe Quellen (eCamp, 1.7): Aktivitäten für Fotos, eigenes Recht integrations.manage
         ...(can(session, "integrations.manage")
-          ? [{ href: "/tenant-settings/external-sources", labelKey: "externalSources", icon: "share" as const, area: { titleKey: "groups.storage", hrefs: ["/photos"] } }]
+          ? [{ href: "/tenant-settings/external-sources", labelKey: "externalSources", icon: "plug" as const, area: { titleKey: "groups.storage", hrefs: ["/photos"] } }]
           : []),
       ],
     },
@@ -184,7 +184,7 @@ export function buildSettingsNav(session: NavSession | null): SettingsGroup[] {
             ]
           : []),
         ...(managesSettings
-          ? [{ href: "/tenant-settings/domains", labelKey: "domainsAndVerification", icon: "tenant" as const, match: ["/tenant-settings/verification"] }]
+          ? [{ href: "/tenant-settings/domains", labelKey: "domainsAndVerification", icon: "globe" as const, match: ["/tenant-settings/verification"] }]
           : []),
       ],
     },
@@ -193,23 +193,23 @@ export function buildSettingsNav(session: NavSession | null): SettingsGroup[] {
       links: [
         ...(managesSettings
           ? [
-              { href: "/tenant-settings", labelKey: "organisationProfile", icon: "tenant" as const, exact: true },
-              { href: "/tenant-settings/abo", labelKey: "subscriptionAndUsage", icon: "storage" as const },
-              { href: "/tenant-settings/privacy", labelKey: "privacy", icon: "activity" as const, match: ["/tenant-settings/retention"] },
-              { href: "/tenant-settings/links", labelKey: "publicLinks", icon: "share" as const },
+              { href: "/tenant-settings", labelKey: "organisationProfile", icon: "building" as const, exact: true },
+              { href: "/tenant-settings/abo", labelKey: "subscriptionAndUsage", icon: "gauge" as const },
+              { href: "/tenant-settings/privacy", labelKey: "privacy", icon: "shield" as const, match: ["/tenant-settings/retention"] },
+              { href: "/tenant-settings/links", labelKey: "publicLinks", icon: "link" as const },
             ]
           : []),
         // Claude-Zugriff (1.8, MCP-Connector nur lesend): eigenes buchbares Feature. Der Eintrag steht
         // auch ohne Feature da (Design «Claude-Zugriff», Zustand «Nicht im Abo»): die Seite zeigt dann
         // den Hinweis mit Link auf «Abo & Nutzung» im Einstellungsrahmen statt ohne Navigation.
-        ...(managesSettings ? [{ href: "/tenant-settings/claude", labelKey: "claudeAccess", icon: "share" as const }] : []),
+        ...(managesSettings ? [{ href: "/tenant-settings/claude", labelKey: "claudeAccess", icon: "spark" as const }] : []),
         ...(can(session, "sharing.public") ? [{ href: "/shared-links", labelKey: "sharedLinks", icon: "share" as const }] : []),
         // Aktivitätsprotokoll ist ein eigenes Recht (activity.read, Plan «Berechtigungen» Phase 3)
-        ...(can(session, "activity.read") ? [{ href: "/tenant-settings/activity", labelKey: "activity", icon: "activity" as const }] : []),
+        ...(can(session, "activity.read") ? [{ href: "/tenant-settings/activity", labelKey: "activity", icon: "history" as const }] : []),
         // Sicherheit & Anmeldungen: eigenes Recht security.read (Standardrolle admin, Admin-Redesign Phase E)
-        ...(can(session, "security.read") ? [{ href: "/tenant-settings/security", labelKey: "securityLogins", icon: "activity" as const }] : []),
+        ...(can(session, "security.read") ? [{ href: "/tenant-settings/security", labelKey: "securityLogins", icon: "lock" as const }] : []),
         // Wie bisher nur in der Administration sichtbar (Navigation wie vor RBAC: Rolle admin).
-        ...(managesTemplates ? [{ href: "/tools/import", labelKey: "import", icon: "tools" as const, match: ["/tools"] }] : []),
+        ...(managesTemplates ? [{ href: "/tools/import", labelKey: "import", icon: "import" as const, match: ["/tools"] }] : []),
       ],
     },
   ];

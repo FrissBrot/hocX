@@ -285,4 +285,19 @@ describe("settings hub cards", () => {
     }
     expect(missing).toEqual([]);
   });
+
+  // Design c4b6e59fe9a5 «Einstellungen Symbole»: jeder Menüpunkt der Einstellungen hat ein eigenes
+  // Symbol - mehrfach gleiche Symbole waren irreführend (Claude-Zugriff, Zugangslinks, Freigaben …).
+  it("uses a distinct icon for every settings link", () => {
+    for (const role of Object.keys(SYSTEM_ROLE_PERMISSIONS) as SystemRoleKey[]) {
+      const icons = buildSettingsNav(sessionFor(role)).flatMap((group) => group.links.map((link) => `${link.icon}:${link.href}`));
+      const byIcon = new Map<string, string[]>();
+      for (const entry of icons) {
+        const [icon, href] = entry.split(":");
+        byIcon.set(icon, [...(byIcon.get(icon) ?? []), href]);
+      }
+      const duplicates = [...byIcon.entries()].filter(([, hrefs]) => hrefs.length > 1);
+      expect(duplicates, role).toEqual([]);
+    }
+  });
 });
