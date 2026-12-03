@@ -206,6 +206,13 @@ def _erase_gallery_photo(db: Session, eraser: FileEraser, stored_file: StoredFil
 
 
 def delete_assignment(db: Session, assignment: SubmissionAssignment, *, delete_file_ids: set[uuid.UUID] | None, actor_user_id: int | None, file_service=None) -> DeletionResult:
+    from app.services.submission_service import lock_submission_element
+
+    # Element-Lock der Abgabe (gemeinsam mit abgabebox insert_full_upload), bevor die Dateien
+    # gelesen werden: eine Einreichung, die zwischen Lesen und Löschen gespeichert würde, fiele per
+    # Kaskade weg und liesse ihre Datei verwaist zurück (PRIV-003). So wartet sie bis zum Commit
+    # und findet die Abgabe danach nicht mehr; eine schon gespeicherte sieht die Vorschau unten.
+    lock_submission_element(db, assignment.id)
     result = DeletionResult()
     eraser = FileEraser(file_service)
     tag = f"Abgabe {assignment.title}".strip()

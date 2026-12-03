@@ -393,6 +393,11 @@ class SubmissionService:
         Listeneintrags, PRIV-003), App-Verknüpfungen lösen. Pendenzen gleicht der Abgleich danach ab."""
         from app.services import deletion_service
 
+        # Wie beim Löschen der Abgabe (deletion_service.delete_assignment): unter dem Element-Lock,
+        # damit keine Einreichung zwischen dem Löschen der Dateien und dem Löschen des Elements
+        # gespeichert wird (Kaskade, Datei verwaist). Die Abgabebox prüft unter demselben Lock, ob
+        # ihr Element noch da ist. Der Lock gilt bis zum Commit der ganzen Änderung.
+        lock_submission_element(db, assignment.id)
         ref = manual_element_ref(element)
         if element.is_default:
             deletion_service.erase_uploads_of(db, manual_default_assignment_id=assignment.id, eraser=eraser)
