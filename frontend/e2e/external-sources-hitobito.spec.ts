@@ -171,7 +171,7 @@ for (const width of [1440, 390]) {
     // Aufheben mit Rückfrage (Enter), danach wieder bearbeitbar
     await unlink.focus();
     await page.keyboard.press("Enter");
-    const confirm = page.getByRole("dialog", { name: "Verknüpfung mit hitobito aufheben?" });
+    const confirm = page.getByRole("alertdialog", { name: "Verknüpfung mit hitobito aufheben?" });
     await expect(confirm).toBeVisible();
     await shoot(page, `11-aufheben-${width > 640 ? "desktop" : "mobil"}`, width);
     await confirm.getByRole("button", { name: "Verknüpfung aufheben" }).click();
@@ -188,7 +188,7 @@ for (const width of [1440, 390]) {
     const linkedView = people.getByRole("radio", { name: /Verknüpft/ });
     await linkedView.focus();
     await page.keyboard.press("ArrowRight");
-    await expect(people.getByRole("cell", { name: "Tim Berger" })).toBeVisible({ timeout: 30_000 });
+    await expect(people.getByRole("cell", { name: "Tim Berger", exact: true }).first()).toBeVisible({ timeout: 30_000 });
     await shoot(page, `12-nicht-uebernommen-${width > 640 ? "desktop" : "mobil"}`, width);
     await people.getByRole("button", { name: "Wieder verknüpfen" }).click();
     await expect(people.getByText("Tim Berger wieder verknüpft", { exact: false })).toBeVisible({ timeout: 30_000 });
