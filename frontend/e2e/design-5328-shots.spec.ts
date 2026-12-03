@@ -46,22 +46,25 @@ test("Design 53288f050355: Ablage und Termin aufnehmen", async ({ page, request 
       await page.goto(name.startsWith("fotos") ? "/photos/trash" : "/files/trash");
       if (await page.locator("h1").first().isVisible().catch(() => false)) await shots(page, name);
     }
-    // Hinzufügen-Menü (neu) bzw. Kopf (vorher)
+    // Hinzufügen-Menü (neu; nur Desktop, mobil hat eigene Kopfzeile)
+    await page.setViewportSize({ width: 1440, height: 1000 });
     await page.goto("/photos");
     const more = page.getByRole("button", { name: "Weitere Wege zum Hinzufügen" });
     if (await more.isVisible().catch(() => false)) {
-      await shots(page, "fotos-menu", async () => {
-        if (!(await page.getByRole("menu").isVisible().catch(() => false))) await page.getByRole("button", { name: "Weitere Wege zum Hinzufügen" }).click();
-      });
+      await more.click();
+      await expect(page.getByRole("menu")).toBeVisible();
+      for (const theme of ["light", "dark"] as const) {
+        await page.evaluate((value) => document.documentElement.setAttribute("data-theme", value), theme);
+        await page.screenshot({ path: `test-results/${PREFIX}-fotos-menu-${theme}-1440.png` });
+      }
+      await page.evaluate(() => document.documentElement.setAttribute("data-theme", "light"));
+      await page.keyboard.press("Escape");
     }
-    // Termin-Dialog
-    await page.goto(`/events?open=${eventId}`);
-    let dialog = page.getByRole("dialog").filter({ has: page.getByRole("tab", { name: "Übersicht" }) });
-    if (!(await dialog.isVisible().catch(() => false))) {
-      await page.goto("/events");
-      await page.getByText(title).first().click();
-    }
-    dialog = page.getByRole("dialog").filter({ has: page.getByRole("tab", { name: "Übersicht" }) });
+    // Termin-Dialog (Desktop-Liste öffnet den Dialog über den Titel)
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.goto("/events");
+    await page.getByRole("button", { name: title }).click();
+    const dialog = page.getByRole("dialog").filter({ has: page.getByRole("tab", { name: "Übersicht" }) });
     await expect(dialog).toBeVisible();
     await shots(page, "termin");
     const acts = dialog.getByRole("tab", { name: /Aktivitäten/ });

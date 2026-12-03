@@ -635,6 +635,7 @@ a.event-special-field-tag:hover { background: var(--accent-soft); color: var(--a
 }
 
 .event-activities-manage {
+  color: var(--accent);
   font-size: var(--text-sm);
   font-weight: 600;
 }

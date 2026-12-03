@@ -63,13 +63,14 @@ test("Ablage: gleiche Knöpfe, Hinzufügen-Menü per Tastatur, Verlauf und Papie
 
 test("Termin: Reiter «Aktivitäten» mit Tagen, per Tastatur erreichbar; Liste unter Termine", async ({ page, request }) => {
   test.setTimeout(180_000);
+  // Eigener Zeitraum (27.–29.12., Aufnahme-Spec nutzt 20.–22.12.), damit parallele Specs mit Aktivitäten den Zähler nicht verändern
   const stamp = Date.now();
   const title = `E2E Lager Akt ${stamp}`;
-  const event = await request.post("/api/events", { data: { event_date: "2026-12-20", event_end_date: "2026-12-22", title } });
+  const event = await request.post("/api/events", { data: { event_date: "2026-12-27", event_end_date: "2026-12-29", title } });
   expect(event.ok(), await event.text()).toBeTruthy();
   const eventId = (await event.json()).id as string;
   const markers: string[] = [];
-  for (const [day, from, to, name] of [["20", "09:00", "11:30", "Anreise"], ["20", "14:00", "17:00", "Postenlauf"], ["21", "08:00", "16:00", "Wanderung"]]) {
+  for (const [day, from, to, name] of [["27", "09:00", "11:30", "Anreise"], ["27", "14:00", "17:00", "Postenlauf"], ["28", "08:00", "16:00", "Wanderung"]]) {
     const created = await request.post("/api/time-markers", {
       data: { title: `${name} ${stamp}`, starts_at: `2026-12-${day}T${from}`, ends_at: `2026-12-${day}T${to}`, location: "Lagerplatz" },
     });
