@@ -982,7 +982,7 @@
         "todo": "Tâche"
       },
       "aliasOf": "Alias · {name}",
-      "aliasNote": "Les noms marqués «Alias» viennent de Organisation › Champs d’événement.",
+      "aliasNote": "Les noms marqués «Alias» viennent de Paramètres › Rendez-vous.",
       "eventRows": "Lignes issues de l’événement",
       "eventRowsCount": "{count, plural, one {# champ} other {# champs}} · en haut, glisser pour trier",
       "eventRowsEmpty": "Aucun champ pour l’instant. «+ Champ de l’événement» reprend par ex. la date ou le lieu automatiquement dans le tableau.",

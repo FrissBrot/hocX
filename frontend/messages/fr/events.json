@@ -247,7 +247,7 @@
     "csvImport": "La date de début et le titre sont obligatoires. hocX ne vérifie pas les doublons : importer un fichier deux fois crée les rendez-vous en double. Les rendez-vous importés sont attribués à leur cycle selon la date.",
     "docsLink": "Guide des rendez-vous",
     "calendarDocsLink": "S'abonner aux rendez-vous dans son propre calendrier",
-    "roles": "Attribue des personnes aux rôles du rendez-vous. Les champs «Spécial» sont libres ; ils peuvent être renommés ou masqués dans les paramètres du mandant."
+    "roles": "Attribue des personnes aux rôles du rendez-vous. Les champs «Spécial» sont libres ; ils peuvent être renommés ou masqués sous Paramètres › Rendez-vous."
   },
   "deleteDialog": {
     "title": "Supprimer le rendez-vous ?",

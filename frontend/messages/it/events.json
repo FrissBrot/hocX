@@ -247,7 +247,7 @@
     "csvImport": "Data d'inizio e titolo sono obbligatori. hocX non controlla i doppioni: importare due volte un file crea gli appuntamenti due volte. Gli appuntamenti importati vengono assegnati al loro ciclo in base alla data.",
     "docsLink": "Guida agli appuntamenti",
     "calendarDocsLink": "Abbonarsi agli appuntamenti nel proprio calendario",
-    "roles": "Assegna le persone ai ruoli dell'appuntamento. I campi «Speciale» sono liberi; si possono rinominare o nascondere nelle impostazioni del mandante."
+    "roles": "Assegna le persone ai ruoli dell'appuntamento. I campi «Speciale» sono liberi; si possono rinominare o nascondere in Impostazioni › Appuntamenti."
   },
   "deleteDialog": {
     "title": "Eliminare l'appuntamento?",

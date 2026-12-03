@@ -247,7 +247,7 @@
     "csvImport": "Start date and title are required. hocX does not check for duplicates: importing a file twice creates the events twice. Imported events are assigned to their cycle by date.",
     "docsLink": "Guide to events",
     "calendarDocsLink": "Subscribe to events in your own calendar",
-    "roles": "Assign people to the event's roles. The «Special» fields are free to use; they can be renamed or hidden in the tenant settings."
+    "roles": "Assign people to the event's roles. The «Special» fields are free to use; they can be renamed or hidden under Settings › Events."
   },
   "deleteDialog": {
     "title": "Delete event?",

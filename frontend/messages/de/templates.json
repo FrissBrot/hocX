@@ -982,7 +982,7 @@
         "todo": "Pendenz"
       },
       "aliasOf": "Alias · {name}",
-      "aliasNote": "Namen mit «Alias» kommen aus Mandant-Einstellungen › Terminfelder.",
+      "aliasNote": "Namen mit «Alias» kommen aus Einstellungen › Termine.",
       "eventRows": "Zeilen aus dem Termin",
       "eventRowsCount": "{count, plural, one {# Feld} other {# Felder}} · zuoberst, Ziehen sortiert",
       "eventRowsEmpty": "Noch keine Felder. «+ Feld aus Termin» übernimmt z. B. Datum oder Standort automatisch in die Tabelle.",

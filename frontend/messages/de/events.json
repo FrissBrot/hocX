@@ -247,7 +247,7 @@
     "csvImport": "Pflichtspalten sind Startdatum und Titel. hocX prüft keine Duplikate: eine Datei zweimal importieren legt die Termine doppelt an. Importierte Termine werden ihrem Zyklus nach Datum zugeordnet.",
     "docsLink": "Anleitung zu Terminen",
     "calendarDocsLink": "Termine im eigenen Kalender abonnieren",
-    "roles": "Ordne Personen den Rollen des Termins zu. Die Felder «Spezial» sind frei verwendbar; in den Mandant-Einstellungen lassen sie sich umbenennen oder ausblenden."
+    "roles": "Ordne Personen den Rollen des Termins zu. Die Felder «Spezial» sind frei verwendbar; unter Einstellungen › Termine lassen sie sich umbenennen oder ausblenden."
   },
   "deleteDialog": {
     "title": "Termin löschen?",
