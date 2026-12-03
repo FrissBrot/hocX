@@ -3612,6 +3612,7 @@
       "handler": "participants.accept_participant_hitobito_email",
       "requires": [
         "access.manage",
+        "participants.contacts",
         "participants.manage"
       ]
     },
@@ -3619,6 +3620,7 @@
       "handler": "participants.ignore_participant_hitobito_email",
       "requires": [
         "access.manage",
+        "participants.contacts",
         "participants.manage"
       ]
     },

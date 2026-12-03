@@ -84,5 +84,62 @@ class TerminologyTests(unittest.TestCase):
         self.assertEqual(module.main(["--root", str(self.root)]), 1)
 
 
+HITOBITO_CONFIG = {
+    "terms": {
+        "de": [
+            {"id": "organisation", "pattern": "\\bverein\\b", "replacement": "Organisation"},
+            {"id": "hitobito", "pattern": "\\bhitobito\\b", "replacement": "{source}",
+             "files": ["frontend/messages/*/*.json", "docs-site/docs/benutzer/*.md"]},
+        ],
+    },
+    "exceptions": {
+        "keys": [
+            {"file": "frontend/messages/*/tenantSettings.json", "keys": ["providers.hitobito.name"], "rules": ["hitobito"]},
+        ],
+        "phrases": [{"phrase": "hitobito (MiData, jubla.db, cevi.db)", "file": "docs-site/docs/benutzer/externe-quellen.md"}],
+    },
+}
+
+
+class HitobitoTermTests(unittest.TestCase):
+    """Nutzer-Entscheid 03.12.2026: «hitobito» nur als Kategorie-Überschrift, sonst der Name der Datenbank."""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self._tmp.name)
+        (self.root / "i18n").mkdir()
+        (self.root / "i18n/terminology.json").write_text(json.dumps(HITOBITO_CONFIG), encoding="utf-8")
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def write(self, rel: str, text: str) -> None:
+        path = self.root / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+
+    def findings(self):
+        return [(f.path, f.where, f.word) for f in module.check(self.root)]
+
+    def test_only_allowed_key_and_rule_specific_exception(self):
+        self.write("frontend/messages/de/tenantSettings.json", json.dumps({
+            "providers": {"hitobito": {"name": "hitobito (MiData, jubla.db, cevi.db)", "brings": "Mitglieder aus hitobito"}},
+            "verein": "Verein",
+            "ok": "Verwaltet über {source}",
+        }))
+        self.write("frontend/messages/de/tenantSettingsX.json", json.dumps({"providers": {"hitobito": {"name": "Verein"}}}))
+        self.assertEqual(self.findings(), [
+            ("frontend/messages/de/tenantSettings.json", "providers.hitobito.brings", "hitobito"),
+            ("frontend/messages/de/tenantSettings.json", "verein", "Verein"),
+            ("frontend/messages/de/tenantSettingsX.json", "providers.hitobito.name", "Verein"),
+        ])
+
+    def test_files_scope_phrase_per_file_and_heading_anchors(self):
+        self.write("backend/app/notifications/x.py", 'KIND = "hitobito.events_new"\n')
+        self.write("docs-site/docs/benutzer/externe-quellen.md", "## Mitglieder {#hitobito}\nQuelle hitobito (MiData, jubla.db, cevi.db)\n")
+        self.write("docs-site/docs/benutzer/mitglieder.md", "Quelle hitobito (MiData, jubla.db, cevi.db)\n")
+        self.assertEqual(self.findings(), [("docs-site/docs/benutzer/mitglieder.md", "1", "hitobito")])
+
+
 if __name__ == "__main__":
     unittest.main()

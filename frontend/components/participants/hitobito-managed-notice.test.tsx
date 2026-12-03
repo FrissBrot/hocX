@@ -13,11 +13,11 @@ const PERSON = {
 describe("HitobitoManagedNotice", () => {
   it("kennzeichnet die Instanz und verlinkt die Person in hitobito in einem neuen Tab", () => {
     render(<HitobitoManagedNotice person={PERSON} id="n1" />);
-    expect(screen.getByText("Verwaltet über hitobito (MiData)")).toBeInTheDocument();
+    expect(screen.getByText("Verwaltet über MiData")).toBeInTheDocument();
     const link = screen.getByRole("link", { name: /In MiData öffnen/ });
     expect(link).toHaveAttribute("href", "https://db.scout.ch/people/42");
     expect(link).toHaveAttribute("target", "_blank");
-    expect(screen.queryByRole("button", { name: "Verknüpfung mit hitobito aufheben" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Verknüpfung mit MiData aufheben" })).toBeNull();
   });
 
   it("ohne sicheren Link nur der Hinweis, wo man ändert", () => {
@@ -30,8 +30,8 @@ describe("HitobitoManagedNotice", () => {
     const onUnlink = vi.fn();
     render(<HitobitoManagedNotice person={PERSON} id="n3" onUnlink={onUnlink} />);
     const focusable = Array.from(document.querySelectorAll<HTMLElement>("a[href], button:not([disabled])"));
-    expect(focusable.map((element) => element.textContent)).toEqual([expect.stringMatching(/In MiData öffnen/), "Verknüpfung mit hitobito aufheben"]);
-    const button = screen.getByRole("button", { name: "Verknüpfung mit hitobito aufheben" });
+    expect(focusable.map((element) => element.textContent)).toEqual([expect.stringMatching(/In MiData öffnen/), "Verknüpfung mit MiData aufheben"]);
+    const button = screen.getByRole("button", { name: "Verknüpfung mit MiData aufheben" });
     expect(button).toHaveAttribute("type", "button");
     button.focus();
     expect(button).toHaveFocus();

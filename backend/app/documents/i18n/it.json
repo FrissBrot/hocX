@@ -281,7 +281,7 @@
       "claude_connections": "Connessioni Claude",
       "dpa_acceptances": "Contratto trattamento dati",
       "events": "Appuntamenti",
-      "external_links": "Fonti esterne (hitobito)",
+      "external_links": "Fonti esterne (MiData, jubla.db, cevi.db)",
       "files": "File caricati",
       "fines": "Multe",
       "import_items": "Importazioni di file",
@@ -718,7 +718,7 @@
       "label": {
         "emailChangeRequested": "Nuova e-mail di accesso richiesta, valida solo dopo la conferma",
         "emailChangeRequestedByAdmin": "Nuova e-mail di accesso richiesta dall’amministrazione della tua organizzazione, valida solo dopo la conferma",
-        "emailChangeRequestedHitobito": "La tua e-mail di accesso sta per essere modificata: in hitobito è stata inserita una nuova e-mail. Vale solo dopo la conferma tramite il link inviato al nuovo indirizzo. Se non sei stato tu, informa subito l’amministrazione della tua organizzazione. Puoi annullarla in hocX in «Il mio account».",
+        "emailChangeRequestedHitobito": "La tua e-mail di accesso sta per essere modificata: in {source} è stata inserita una nuova e-mail. Vale solo dopo la conferma tramite il link inviato al nuovo indirizzo. Se non sei stato tu, informa subito l’amministrazione della tua organizzazione. Puoi annullarla in hocX in «Il mio account».",
         "emailChanged": "E-mail di accesso modificata",
         "emailChangedByAdmin": "E-mail di accesso modificata dall'amministrazione della tua organizzazione",
         "mfaAdded": "Secondo fattore aggiunto",
@@ -733,6 +733,7 @@
       "mfaRemovedByAdmin": "Secondo fattore rimosso dall’amministrazione della tua organizzazione ({at})",
       "passwordChanged": "Password modificata ({at})",
       "passwordChangedByAdmin": "Password reimpostata dall’amministrazione della tua organizzazione ({at})",
+      "sourceFallback": "banca dati dei membri",
       "subject": "{tenant}: avviso di sicurezza sul tuo account"
     },
     "settingsHint": "Scegli quali e-mail ricevere nelle tue impostazioni delle notifiche: {url}",

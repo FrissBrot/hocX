@@ -163,6 +163,8 @@ class ParticipantOverviewRead(ParticipantRead):
     pending_email_expires_at: datetime | None = None
     # Von hitobito gepflegt (1.11): Instanzschlüssel midata/jubla/cevi/other, sonst None
     external_source: str | None = None
+    # Anzeigename der Datenbank (MiData, jubla.db, cevi.db bzw. Name der Verbindung), für Texte statt «hitobito»
+    external_source_name: str | None = None
     # Datenhoheit (1.12): diese Felder führt hitobito (in hocX gesperrt), Link zur Person in
     # hitobito und ob die offene Login-Adresse (pending_email) aus hitobito stammt
     external_managed_fields: list[str] = Field(default_factory=list)

@@ -299,22 +299,22 @@
     "modifiedNotice": "Modifié à la main – n'est plus mis à jour."
   },
   "hitobito": {
-    "managedTag": "Géré via hitobito",
-    "managedNotice": "Géré via hitobito ({name}) : les champs marqués proviennent de l'événement dans hitobito et ne peuvent pas être modifiés ici. Le programme, le tag et tous les autres champs restent libres.",
-    "unlinkedNotice": "Le lien avec hitobito ({name}) est supprimé. Tous les champs sont libres, hitobito ne modifie plus cette date.",
-    "deletedNotice": "L'événement a été supprimé dans hitobito ou n'est plus visible pour la clé API. La date reste dans hocX.",
-    "cancelledNotice": "L'événement est annulé dans hitobito.",
-    "unlinkedPeople": "{count, plural, one {# personne de hitobito n'est pas liée à hocX et ne compte que dans les nombres.} other {# personnes de hitobito ne sont pas liées à hocX et ne comptent que dans les nombres.}}",
-    "countManaged": "Provient de hitobito (tous les participants des rôles attribués).",
+    "managedTag": "Géré via {source}",
+    "managedNotice": "Géré via {source} ({name}) : les champs marqués proviennent de l'événement dans {source} et ne peuvent pas être modifiés ici. Le programme, le tag et tous les autres champs restent libres.",
+    "unlinkedNotice": "Le lien avec {source} ({name}) est supprimé. Tous les champs sont libres, {source} ne modifie plus cette date.",
+    "deletedNotice": "L'événement a été supprimé dans {source} ou n'est plus visible pour la clé API. La date reste dans hocX.",
+    "cancelledNotice": "L'événement est annulé dans {source}.",
+    "unlinkedPeople": "{count, plural, one {# personne de {source} n'est pas liée à hocX et ne compte que dans les nombres.} other {# personnes de {source} ne sont pas liées à hocX et ne comptent que dans les nombres.}}",
+    "countManaged": "Provient de {source} (tous les participants des rôles attribués).",
     "unlink": "Supprimer le lien",
-    "unlinkTitle": "Supprimer le lien avec hitobito ?",
-    "unlinkConfirm": "La date conserve ses valeurs actuelles. Ensuite, tous les champs sont libres dans hocX et hitobito ne modifie plus la date. Tu peux la relier plus tard.",
+    "unlinkTitle": "Supprimer le lien avec {source} ?",
+    "unlinkConfirm": "La date conserve ses valeurs actuelles. Ensuite, tous les champs sont libres dans hocX et {source} ne modifie plus la date. Tu peux la relier plus tard.",
     "relink": "Relier à nouveau",
     "unlinkedToast": "Lien supprimé",
-    "relinkedToast": "Relié à nouveau à hitobito",
+    "relinkedToast": "Relié à nouveau à {source}",
     "noPermission": "Pour cela, il te faut les droits «Gérer les sources externes» et «Gérer les personnes».",
     "actionFailed": "Cela n'a pas fonctionné. Réessaie plus tard.",
-    "listBadge": "De hitobito"
+    "listBadge": "De {source}"
   },
   "activities": {
     "tab": "Activités",

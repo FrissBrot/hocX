@@ -200,6 +200,8 @@ class EventIntegrationSource(BaseModel):
     link_state: str | None = None
     remote_state: str | None = None
     connection_name: str | None = None
+    # Name der Datenbank (MiData, jubla.db, cevi.db bzw. Verbindungsname) für sichtbare Texte statt «hitobito»
+    source_name: str | None = None
     counts: dict[str, int] = {}
     unlinked_people: int = 0
 

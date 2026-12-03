@@ -139,6 +139,8 @@ def test_fetch_reports_new_events_with_counts_and_bell(db, server, setup):
     assert camp.field_map["category_id"] == 1 and camp.role_map["kind:leader"]["people"] == "leadership_ids"
     items = db.scalars(select(InboxItem).where(InboxItem.tenant_id == tenant.id, InboxItem.kind == "hitobito.events_new")).all()
     assert len(items) == 1 and items[0].subject_type == "hitobito_events" and items[0].params["new"] == 2
+    # Glocke: «Neue Anlässe aus jubla.db» (Name der Datenbank, nie «hitobito»)
+    assert items[0].params["source"] == "jubla.db"
 
 
 def test_no_person_data_from_hitobito_is_stored_or_requested(db, server, setup):

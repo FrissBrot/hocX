@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 
 import type { ExternalOwnership } from "@/types/api";
+import { hitobitoSourceName } from "@/lib/integrations/hitobito-source";
 
 /** Felder, die hitobito bei einer verknüpften Person führt (Backend ownership.MANAGED_FIELDS). */
 export const HITOBITO_MANAGED_FIELDS = ["first_name", "last_name", "display_name", "email", "joined_at", "left_at"] as const;
@@ -36,7 +37,7 @@ type Props = {
  */
 export function HitobitoManagedNotice({ person, id, onUnlink, busy = false, text }: Props) {
   const t = useTranslations("common.hitobitoManaged");
-  const source = t(`instances.${person.external_source ?? "other"}`);
+  const source = hitobitoSourceName(t, person.external_source, person.external_source_name);
   return (
     <div className="hitobito-managed" id={id} role="note">
       <div className="hitobito-managed-text">
@@ -53,7 +54,7 @@ export function HitobitoManagedNotice({ person, id, onUnlink, busy = false, text
           <span className="field-help">{t("changeIn", { source })}</span>
         )}
         {onUnlink ? (
-          <button type="button" className="button-ghost" disabled={busy} onClick={onUnlink}>{t("unlink")}</button>
+          <button type="button" className="button-ghost" disabled={busy} onClick={onUnlink}>{t("unlink", { source })}</button>
         ) : null}
       </div>
     </div>

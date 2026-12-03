@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 
 from app.models.connection_entities import IntegrationConnection
 from app.models.hitobito_event_entities import HitobitoEventLink
+from app.services.connections.hitobito import instances
 
 PROVIDER_KEY = "hitobito"
 STANDARD_FIELDS: dict[str, tuple[str, ...]] = {
@@ -108,7 +109,7 @@ def source_info(db: Session, tenant_id: int, event_ids: list[int]) -> dict[int, 
     if not event_ids:
         return {}
     rows = db.execute(
-        select(HitobitoEventLink, IntegrationConnection.display_name)
+        select(HitobitoEventLink, IntegrationConnection.display_name, IntegrationConnection.instance_host)
         .join(IntegrationConnection, and_(
             IntegrationConnection.id == HitobitoEventLink.connection_id, IntegrationConnection.tenant_id == HitobitoEventLink.tenant_id,
         ))
@@ -116,13 +117,15 @@ def source_info(db: Session, tenant_id: int, event_ids: list[int]) -> dict[int, 
                HitobitoEventLink.state.in_(("linked", "unlinked")))
     ).all()
     result: dict[int, dict[str, Any]] = {}
-    for link, name in rows:
+    for link, name, host in rows:
         linked = link.state == "linked"
         stats = (link.snapshot or {}).get("stats") or {}
         result[int(link.event_id)] = {
             "provider": PROVIDER_KEY, "managed": linked,
             "locked_fields": locked_fields(link.field_map or {}, link.role_map or {}, link.snapshot or {}) if linked else [],
             "link_id": link.id, "link_state": link.state, "remote_state": link.remote_state, "connection_name": name,
+            # Name der Datenbank für «Verwaltet über {source}» (MiData, jubla.db, cevi.db bzw. Verbindungsname)
+            "source_name": instances.display_name(host, name),
             "counts": {key: int(value) for key, value in ((link.snapshot or {}).get("applied") or {}).items() if isinstance(value, int)},
             "unlinked_people": unlinked_people(stats, link.role_map or {}) if linked else 0,
         }

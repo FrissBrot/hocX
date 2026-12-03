@@ -34,7 +34,9 @@ export function kindKey(kind: string): string {
 }
 
 function values(item: InboxItem): Record<string, string | number> {
-  return { ...item.params, title: item.title, count: item.count };
+  // source: Name der Datenbank (Anlässe aus MiData …); ältere Einträge ohne source fallen auf den Titel
+  // (Name der Verbindung) zurück, sonst wirft next-intl FORMATTING_ERROR
+  return { source: item.title, ...item.params, title: item.title, count: item.count };
 }
 
 export function inboxTitle(item: InboxItem, t: TFunc): string {

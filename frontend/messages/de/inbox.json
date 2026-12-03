@@ -215,7 +215,7 @@
       "title": "Einrichtung noch nicht abgeschlossen"
     },
     "hitobito_events_new": {
-      "title": "{new, plural, one {Neuer Anlass aus hitobito} other {# neue Anlässe aus hitobito}}",
+      "title": "{new, plural, one {Neuer Anlass aus {source}} other {# neue Anlässe aus {source}}}",
       "sub": "{title}: entscheiden, ob neu erstellen, verknüpfen oder ignorieren."
     }
   }

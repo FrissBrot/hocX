@@ -39,7 +39,7 @@ for (const width of [1440, 390]) {
     await removeHitobitoConnections(request);
 
     await page.goto("/tenant-settings/external-sources?connect=hitobito");
-    const dialog = page.getByRole("dialog", { name: "Mitglieder aus hitobito verbinden" });
+    const dialog = page.getByRole("dialog", { name: "Mitglieder aus MiData, jubla.db oder cevi.db verbinden" });
     await expect(dialog).toBeVisible();
 
     // Schritt 1 Zugang: Instanz, Token, Zustimmung - per Tastatur
@@ -147,7 +147,7 @@ for (const width of [1440, 390]) {
     const id = await personId(request, "Tim Berger");
 
     await page.goto(`/participants/${id}`);
-    const notice = page.getByRole("note").filter({ hasText: "Verwaltet über hitobito (jubla.db)" });
+    const notice = page.getByRole("note").filter({ hasText: "Verwaltet über jubla.db" });
     await expect(notice).toBeVisible({ timeout: 30_000 });
     for (const label of ["Vorname", "Nachname", "E-Mail"]) {
       await expect(page.getByLabel(label, { exact: true }).first()).toHaveAttribute("readonly", "");
@@ -158,7 +158,7 @@ for (const width of [1440, 390]) {
     await link.focus();
     await expect(link).toBeFocused();
     await page.keyboard.press("Tab");
-    const unlink = notice.getByRole("button", { name: "Verknüpfung mit hitobito aufheben" });
+    const unlink = notice.getByRole("button", { name: "Verknüpfung mit jubla.db aufheben" });
     await expect(unlink).toBeFocused();
     await shoot(page, `10-gesperrt-${width > 640 ? "desktop" : "mobil"}`, width);
 
@@ -171,11 +171,11 @@ for (const width of [1440, 390]) {
     // Aufheben mit Rückfrage (Enter), danach wieder bearbeitbar
     await unlink.focus();
     await page.keyboard.press("Enter");
-    const confirm = page.getByRole("alertdialog", { name: "Verknüpfung mit hitobito aufheben?" });
+    const confirm = page.getByRole("alertdialog", { name: "Verknüpfung mit jubla.db aufheben?" });
     await expect(confirm).toBeVisible();
     await shoot(page, `11-aufheben-${width > 640 ? "desktop" : "mobil"}`, width);
     await confirm.getByRole("button", { name: "Verknüpfung aufheben" }).click();
-    await expect(page.getByText("Verknüpfung mit hitobito aufgehoben", { exact: false })).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText("Verknüpfung mit jubla.db aufgehoben", { exact: false })).toBeVisible({ timeout: 30_000 });
     await expect(notice).toHaveCount(0);
     await expect(page.getByLabel("Vorname", { exact: true }).first()).not.toHaveAttribute("readonly", "");
 
@@ -195,7 +195,7 @@ for (const width of [1440, 390]) {
     await page.keyboard.press("Escape");
 
     await page.goto(`/participants/${id}`);
-    await expect(page.getByRole("note").filter({ hasText: "Verwaltet über hitobito (jubla.db)" })).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByRole("note").filter({ hasText: "Verwaltet über jubla.db" })).toBeVisible({ timeout: 30_000 });
     await removeHitobitoConnections(request);
   });
 }

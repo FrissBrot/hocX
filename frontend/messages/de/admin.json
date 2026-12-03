@@ -767,8 +767,8 @@
         "description": "Jede Minute: Login-Tickets, die nach richtigem Passwort ohne zweiten Faktor abgelaufen sind, als neutrales Sicherheitsereignis erfassen (kein Alarm, keine Mail)."
       },
       "hitobito_sync": {
-        "title": "Mitglieder aus hitobito abgleichen",
-        "description": "Gleicht Mitglieder aus MiData, Jubla und Cevi (hitobito) ab: Namen, E-Mail, Ein- und Austritte (je Verbindung 6 bis 24 Stunden, Standard täglich)."
+        "title": "Mitglieder aus der Mitgliederdatenbank abgleichen (MiData, jubla.db, cevi.db)",
+        "description": "Gleicht Mitglieder aus MiData, jubla.db und cevi.db ab: Namen, E-Mail, Ein- und Austritte (je Verbindung 6 bis 24 Stunden, Standard täglich)."
       },
       "storage_usage_sample": {
         "title": "Speichermessung",
@@ -779,7 +779,7 @@
         "description": "Löscht Benachrichtigungen in der App nach 90 Tagen und markiert offene Einträge als erledigt, deren Pendenz, Busse oder Export nicht mehr aktuell ist (stündlich)."
       },
       "hitobito_events_sync": {
-        "title": "Anlässe aus hitobito",
+        "title": "Anlässe aus der Mitgliederdatenbank (MiData, jubla.db, cevi.db)",
         "description": "Ruft je Verbindung mit eingeschalteten Anlässen die Anlässe und Lager ab, meldet neue und führt verknüpfte Termine nach."
       },
       "photo_display_cache_cleanup": {

@@ -1929,6 +1929,8 @@ export type ParticipantSummary = {
  * lesend), Link zur Person in hitobito, offene Login-Adresse stammt aus hitobito. */
 export type ExternalOwnership = {
   external_source?: string | null;
+  /** Name der Datenbank (MiData, jubla.db, cevi.db bzw. Verbindungsname) für sichtbare Texte statt «hitobito» */
+  external_source_name?: string | null;
   external_managed_fields?: string[];
   external_url?: string | null;
   external_pending_email?: boolean;
@@ -1992,6 +1994,8 @@ export type EventIntegrationSource = {
   link_state?: "linked" | "unlinked" | null;
   remote_state?: "active" | "cancelled" | "deleted" | null;
   connection_name?: string | null;
+  /** Name der Datenbank (MiData, jubla.db, cevi.db bzw. Verbindungsname) für sichtbare Texte */
+  source_name?: string | null;
   counts?: Record<string, number>;
   unlinked_people?: number;
 };

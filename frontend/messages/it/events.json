@@ -299,22 +299,22 @@
     "modifiedNotice": "Modificato a mano – non viene più aggiornato."
   },
   "hitobito": {
-    "managedTag": "Gestito tramite hitobito",
-    "managedNotice": "Gestito tramite hitobito ({name}): i campi contrassegnati provengono dall'evento in hitobito e non si possono modificare qui. Programma, tag e tutti gli altri campi restano liberi.",
-    "unlinkedNotice": "Il collegamento con hitobito ({name}) è stato rimosso. Tutti i campi sono liberi, hitobito non modifica più questo appuntamento.",
-    "deletedNotice": "L'evento è stato eliminato in hitobito o non è più visibile per la chiave API. L'appuntamento resta in hocX.",
-    "cancelledNotice": "L'evento è annullato in hitobito.",
-    "unlinkedPeople": "{count, plural, one {# persona di hitobito non è collegata a hocX e conta solo nei numeri.} other {# persone di hitobito non sono collegate a hocX e contano solo nei numeri.}}",
-    "countManaged": "Proviene da hitobito (tutti i partecipanti dei ruoli assegnati).",
+    "managedTag": "Gestito tramite {source}",
+    "managedNotice": "Gestito tramite {source} ({name}): i campi contrassegnati provengono dall'evento in {source} e non si possono modificare qui. Programma, tag e tutti gli altri campi restano liberi.",
+    "unlinkedNotice": "Il collegamento con {source} ({name}) è stato rimosso. Tutti i campi sono liberi, {source} non modifica più questo appuntamento.",
+    "deletedNotice": "L'evento è stato eliminato in {source} o non è più visibile per la chiave API. L'appuntamento resta in hocX.",
+    "cancelledNotice": "L'evento è annullato in {source}.",
+    "unlinkedPeople": "{count, plural, one {# persona di {source} non è collegata a hocX e conta solo nei numeri.} other {# persone di {source} non sono collegate a hocX e contano solo nei numeri.}}",
+    "countManaged": "Proviene da {source} (tutti i partecipanti dei ruoli assegnati).",
     "unlink": "Rimuovi collegamento",
-    "unlinkTitle": "Rimuovere il collegamento con hitobito?",
-    "unlinkConfirm": "L'appuntamento mantiene i valori attuali. Dopo tutti i campi sono liberi in hocX e hitobito non modifica più l'appuntamento. Puoi ricollegarlo più tardi.",
+    "unlinkTitle": "Rimuovere il collegamento con {source}?",
+    "unlinkConfirm": "L'appuntamento mantiene i valori attuali. Dopo tutti i campi sono liberi in hocX e {source} non modifica più l'appuntamento. Puoi ricollegarlo più tardi.",
     "relink": "Ricollega",
     "unlinkedToast": "Collegamento rimosso",
-    "relinkedToast": "Di nuovo collegato a hitobito",
+    "relinkedToast": "Di nuovo collegato a {source}",
     "noPermission": "Per questo servono i permessi «Gestire fonti esterne» e «Gestire persone».",
     "actionFailed": "Non ha funzionato. Riprova più tardi.",
-    "listBadge": "Da hitobito"
+    "listBadge": "Da {source}"
   },
   "activities": {
     "tab": "Attività",

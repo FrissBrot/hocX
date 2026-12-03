@@ -38,10 +38,10 @@
     },
     {
       "title": {
-        "de": "Anlässe und Lager aus hitobito",
-        "en": "Events and camps from hitobito",
-        "fr": "Événements et camps de hitobito",
-        "it": "Eventi e campi da hitobito"
+        "de": "Anlässe und Lager aus MiData, jubla.db oder cevi.db",
+        "en": "Events and camps from MiData, jubla.db or cevi.db",
+        "fr": "Événements et camps de MiData, jubla.db ou cevi.db",
+        "it": "Eventi e campi da MiData, jubla.db o cevi.db"
       },
       "text": {
         "de": "Anlässe und Lager aus MiData, jubla.db oder cevi.db erscheinen als Meldung in hocX: Sie erstellen daraus einen Termin, verknüpfen ihn mit einem bestehenden oder ignorieren ihn. Daten, Ort, Leitung und die Zahl der Teilnehmenden – etwa die Anzahl Kinder im Lager – bleiben danach automatisch aktuell, und im nächsten Jahr ist die Zuordnung schon vorbereitet.",
@@ -52,16 +52,16 @@
     },
     {
       "title": {
-        "de": "Mitgliederdaten bleiben in hitobito führend",
-        "en": "Member data stays led by hitobito",
-        "fr": "Les données des membres restent gérées dans hitobito",
-        "it": "I dati dei membri restano gestiti in hitobito"
+        "de": "Mitgliederdaten bleiben in MiData, jubla.db oder cevi.db führend",
+        "en": "Member data stays led by MiData, jubla.db or cevi.db",
+        "fr": "Les données des membres restent gérées dans MiData, jubla.db ou cevi.db",
+        "it": "I dati dei membri restano gestiti in MiData, jubla.db o cevi.db"
       },
       "text": {
-        "de": "Bei Personen, die mit hitobito verknüpft sind, übernimmt hocX Name, E-Mail sowie Ein- und Austritt immer aus hitobito und zeigt sie als «Verwaltet über hitobito». So gibt es keine widersprüchlichen Angaben mehr – geändert wird an einem Ort.",
-        "en": "For people linked with hitobito, hocX always takes over name, email and joining and leaving dates from hitobito and shows them as «Managed via hitobito». No more conflicting data – changes are made in one place.",
-        "fr": "Pour les personnes reliées à hitobito, hocX reprend toujours le nom, l’e-mail ainsi que les dates d’entrée et de sortie depuis hitobito et les affiche comme «Géré via hitobito». Plus d’indications contradictoires – on modifie à un seul endroit.",
-        "it": "Per le persone collegate a hitobito, hocX riprende sempre nome, e-mail e date di entrata e uscita da hitobito e le mostra come «Gestito tramite hitobito». Niente più dati contraddittori – si modifica in un solo posto."
+        "de": "Bei Personen, die mit MiData, jubla.db oder cevi.db verknüpft sind, übernimmt hocX Name, E-Mail sowie Ein- und Austritt immer aus dieser Mitgliederdatenbank und zeigt sie als «Verwaltet über MiData» (bzw. jubla.db oder cevi.db). So gibt es keine widersprüchlichen Angaben mehr – geändert wird an einem Ort.",
+        "en": "For people linked with MiData, jubla.db or cevi.db, hocX always takes over name, email and joining and leaving dates from that member database and shows them as «Managed via MiData» (or jubla.db or cevi.db). No more conflicting data – changes are made in one place.",
+        "fr": "Pour les personnes reliées à MiData, jubla.db ou cevi.db, hocX reprend toujours le nom, l’e-mail ainsi que les dates d’entrée et de sortie depuis cette base de données des membres et les affiche comme «Géré via MiData» (ou jubla.db ou cevi.db). Plus d’indications contradictoires – on modifie à un seul endroit.",
+        "it": "Per le persone collegate a MiData, jubla.db o cevi.db, hocX riprende sempre nome, e-mail e date di entrata e uscita da questo database dei membri e le mostra come «Gestito tramite MiData» (o jubla.db o cevi.db). Niente più dati contraddittori – si modifica in un solo posto."
       }
     },
     {

@@ -141,6 +141,7 @@ def test_self_service_cannot_change_own_managed_login_email(db, server, mail):
     # Mein Konto zeigt die Kennzeichnung
     read = UserService().get_self(db, me)
     assert read.external_source == "jubla" and set(read.external_managed_fields) == set(MANAGED)
+    assert read.external_source_name == "jubla.db"
     assert read.external_url == "https://db.jubla.ch/people/3"
 
 
@@ -158,6 +159,7 @@ def test_overview_marks_managed_people_with_link_to_hitobito(db, server):
     tim = _person(db, tenant.id, "Tim", "Berger")
     read = participant_routes.get_participant(tim.public_id, db=db, user=user)
     assert read.external_source == "jubla" and read.external_url == "https://db.jubla.ch/people/2"
+    assert read.external_source_name == "jubla.db"
     assert set(read.external_managed_fields) == set(MANAGED) and read.external_pending_email is False
     admin = db.get(AppUser, user.user_id)
     assert participant_routes.get_participant(admin.public_id, db=db, user=user).external_managed_fields == []
@@ -306,7 +308,8 @@ def test_person_accepts_the_suggestion_and_confirms_by_link(db, server, mail, se
     assert len(_open_changes(db, pia.id)) == 1 and _suggestion(db, pia.id) is None
     _deliver(db)
     notice = next(item for item in sent if item.to == "pia.keller@example.org")
-    assert "In hitobito wurde eine neue E-Mail eingetragen" in notice.text and "pia.neu@example.org" not in notice.text
+    assert "In jubla.db wurde eine neue E-Mail eingetragen" in notice.text and "pia.neu@example.org" not in notice.text
+    assert "hitobito" not in notice.text and "hitobito" not in notice.html
     confirm_mail = next(item for item in sent if item.to == "pia.neu@example.org")
     token = confirm_mail.text.split("/auth/confirm-email#token=")[1].split()[0]
     account.confirm(db, token)
@@ -401,6 +404,36 @@ def test_ignore_hides_the_hint_but_the_address_stays_acceptable(db, server, mail
     read = user_routes.accept_my_hitobito_email(db=db, user=_fresh(me))
     assert read.pending_email == "pia.drei@example.org" and read.external_email_suggestion is None
     assert [row.new_email for row in _open_changes(db, pia.id)] == ["pia.drei@example.org"]
+
+
+def test_expired_link_turns_back_into_a_suggestion(db, server, mail):
+    """Abgelaufener bzw. verworfener Link: der nächste Abgleich zeigt die Adresse wieder als Vorschlag,
+    die Person kann sie erneut übernehmen."""
+    tenant, user, connection_id, pia = _with_login_pia(db)
+    server.people[3].email = "pia.neu@example.org"
+    _sync(db, user, connection_id)
+    participant_routes.accept_participant_hitobito_email(pia.public_id, db=db, user=_fresh(user))
+    account.cancel_email_change(db, pia.id)
+    db.flush()
+    _sync(db, user, connection_id)
+    assert _suggestion(db, pia.id) == "pia.neu@example.org" and _open_changes(db, pia.id) == []
+    me = _fresh(make_current_user(tenant.id, user_id=pia.id))
+    assert user_routes.accept_my_hitobito_email(db=db, user=me).pending_email == "pia.neu@example.org"
+
+
+def test_admin_suggestion_routes_need_the_contact_right(db, server, mail):
+    tenant, user, connection_id, pia = _with_login_pia(db)
+    server.people[3].email = "pia.neu@example.org"
+    _sync(db, user, connection_id)
+    account_row = make_app_user(db, f"{uuid.uuid4().hex[:8]}@example.org", tenant_id=tenant.id)
+    no_contacts = _fresh(make_current_user(tenant.id, user_id=account_row.id, permissions=frozenset({
+        str(P.PARTICIPANTS_MANAGE), str(P.PARTICIPANTS_READ), str(P.ACCESS_MANAGE),
+    })))
+    for route in (participant_routes.accept_participant_hitobito_email, participant_routes.ignore_participant_hitobito_email):
+        with pytest.raises(HTTPException) as error:
+            route(pia.public_id, db=db, user=no_contacts)
+        assert error.value.status_code == 403
+    assert _open_changes(db, pia.id) == []
 
 
 def test_suggestion_routes_stay_in_the_tenant(db, server, mail):

@@ -215,7 +215,7 @@
       "title": "Setup not finished yet"
     },
     "hitobito_events_new": {
-      "title": "{new, plural, one {New event from hitobito} other {# new events from hitobito}}",
+      "title": "{new, plural, one {New event from {source}} other {# new events from {source}}}",
       "sub": "{title}: decide whether to create, link or ignore."
     }
   }

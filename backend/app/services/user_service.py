@@ -123,6 +123,7 @@ class UserService:
                     created_at=user.created_at,
                     updated_at=user.updated_at,
                     external_source=owner.instance if owner else None,
+                    external_source_name=owner.source_name if owner else None,
                     external_managed_fields=list(ownership.MANAGED_FIELDS) if owner else [],
                     external_url=owner.url if owner else None,
                     external_pending_email=bool(owner and pending_new and owner.email_requested == (pending_new or "").strip().lower()),

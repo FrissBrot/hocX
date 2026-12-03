@@ -9,6 +9,7 @@ import { Modal } from "@/components/ui/modal";
 import { StatusBanner } from "@/components/ui/status-banner";
 import { Switch } from "@/components/ui/switch";
 import { ApiError, browserApiFetch } from "@/lib/api/client";
+import { useConnectionSourceName } from "@/lib/integrations/hitobito-source";
 import { formatDateRange, formatDateTime } from "@/lib/utils/format";
 import type { SyncRun } from "@/types/api";
 
@@ -67,6 +68,8 @@ export function ConnectionDrawer({ connection, provider, busy, anyBusy, toggling
   const locale = useLocale();
   const providerName = useProviderName();
   const errorFor = useConnectionErrorText();
+  // Name der Datenbank einer hitobito-Verbindung (MiData, jubla.db, cevi.db bzw. Verbindungsname)
+  const sourceName = useConnectionSourceName()(connection);
   const selectionText = useHolidaySelectionText();
   const holiday = connection.provider === HOLIDAY_PROVIDER;
   const people = connection.provider === HITOBITO_PROVIDER ? connection.people ?? null : null;
@@ -114,7 +117,7 @@ export function ConnectionDrawer({ connection, provider, busy, anyBusy, toggling
       size="wide"
       className="external-sources-drawer"
       title={connection.display_name}
-      description={`${providerName(connection.provider)} · ${connection.instance_host}`}
+      description={`${connection.provider === HITOBITO_PROVIDER ? sourceName : providerName(connection.provider)} · ${connection.instance_host}`}
       onClose={onClose}
       footer={
         <div className="modal-actions">
@@ -130,8 +133,8 @@ export function ConnectionDrawer({ connection, provider, busy, anyBusy, toggling
       }
     >
       <div className="external-sources-drawer-body">
-        {off ? <StatusBanner tone="neutral" message={t("providerDisabledCard", { provider: providerName(connection.provider) })} /> : null}
-        {problem ? <StatusBanner tone="warning" message={errorFor(connection.provider, connection.last_error_code)} /> : null}
+        {off ? <StatusBanner tone="neutral" message={t("providerDisabledCard", { provider: connection.provider === HITOBITO_PROVIDER ? sourceName : providerName(connection.provider) })} /> : null}
+        {problem ? <StatusBanner tone="warning" message={errorFor(connection.provider, connection.last_error_code, sourceName)} /> : null}
 
         <dl className="external-sources-facts">
           <div><dt>{t("facts.state")}</dt><dd><Badge variant={state.variant} dot>{t(`status.${state.key}`)}</Badge></dd></div>
@@ -193,7 +196,7 @@ export function ConnectionDrawer({ connection, provider, busy, anyBusy, toggling
         {people && onEvents ? (
           <section className="external-sources-block" aria-labelledby={`es-events-${connection.id}`}>
             <h3 className="external-sources-block-title" id={`es-events-${connection.id}`}>{tPeople("events.drawerTitle")}</h3>
-            <p className="muted">{tPeople("events.drawerText")}</p>
+            <p className="muted">{tPeople("events.drawerText", { source: sourceName })}</p>
             <button type="button" className="button-secondary" aria-haspopup="dialog" disabled={anyBusy} onClick={onEvents}>{tPeople("events.drawerButton")}</button>
           </section>
         ) : null}

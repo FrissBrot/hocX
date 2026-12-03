@@ -281,7 +281,7 @@
       "claude_connections": "Claude connections",
       "dpa_acceptances": "Data processing agreement",
       "events": "Events",
-      "external_links": "External sources (hitobito)",
+      "external_links": "External sources (MiData, jubla.db, cevi.db)",
       "files": "Uploaded files",
       "fines": "Fines",
       "import_items": "File imports",
@@ -718,7 +718,7 @@
       "label": {
         "emailChangeRequested": "New login email requested, valid only after confirmation",
         "emailChangeRequestedByAdmin": "New login email requested by the administrators of your organisation, valid only after confirmation",
-        "emailChangeRequestedHitobito": "Your login email is being changed: a new email was entered in hitobito. It only applies once confirmed via the link sent to the new address. If this was not you, inform the administrators of your organisation immediately. You can cancel it in hocX under “My account”.",
+        "emailChangeRequestedHitobito": "Your login email is being changed: a new email was entered in {source}. It only applies once confirmed via the link sent to the new address. If this was not you, inform the administrators of your organisation immediately. You can cancel it in hocX under “My account”.",
         "emailChanged": "Login email changed",
         "emailChangedByAdmin": "Login email changed by your organization's administration",
         "mfaAdded": "Second factor added",
@@ -733,6 +733,7 @@
       "mfaRemovedByAdmin": "Second factor removed by your organization's administration ({at})",
       "passwordChanged": "Password changed ({at})",
       "passwordChangedByAdmin": "Password reset by your organization's administration ({at})",
+      "sourceFallback": "your member database",
       "subject": "{tenant}: Security notice for your account"
     },
     "settingsHint": "Choose which emails you receive in your notification settings: {url}",

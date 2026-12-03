@@ -767,8 +767,8 @@
         "description": "Chaque minute : enregistre comme événement de sécurité neutre les tickets de connexion expirés après un mot de passe correct sans deuxième facteur (aucune alerte, aucun e-mail)."
       },
       "hitobito_sync": {
-        "title": "Synchroniser les membres depuis hitobito",
-        "description": "Synchronise les membres depuis MiData, Jubla et Cevi (hitobito) : noms, e-mail, entrées et sorties (toutes les 6 à 24 heures par connexion, chaque jour par défaut)."
+        "title": "Synchroniser les membres depuis la base de données des membres (MiData, jubla.db, cevi.db)",
+        "description": "Synchronise les membres depuis MiData, jubla.db et cevi.db : noms, e-mail, entrées et sorties (toutes les 6 à 24 heures par connexion, chaque jour par défaut)."
       },
       "storage_usage_sample": {
         "title": "Mesure du stockage",
@@ -779,7 +779,7 @@
         "description": "Supprime les notifications dans l’application après 90 jours et marque comme réglées les entrées ouvertes dont la tâche, l’amende ou l’export n’est plus d’actualité (toutes les heures)."
       },
       "hitobito_events_sync": {
-        "title": "Événements de hitobito",
+        "title": "Événements de la base de données des membres (MiData, jubla.db, cevi.db)",
         "description": "Récupère les événements et camps de chaque connexion activée, signale les nouveaux et met à jour les dates reliées."
       },
       "photo_display_cache_cleanup": {

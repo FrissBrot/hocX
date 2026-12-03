@@ -331,6 +331,6 @@
     "midata": "from MiData",
     "jubla": "from jubla.db",
     "cevi": "from cevi.db",
-    "other": "from hitobito"
+    "other": "from {source}"
   }
 }

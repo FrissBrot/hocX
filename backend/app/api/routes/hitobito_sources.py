@@ -18,7 +18,7 @@ import uuid
 from typing import NoReturn
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.core.db import get_db
@@ -449,7 +449,9 @@ def resolve_hitobito_conflicts(
         raise _fail("invalid_action")
     if payload.action == "take" and db.scalar(select(IntegrationConflict.id).where(
         IntegrationConflict.tenant_id == tenant_id, IntegrationConflict.connection_id == connection.id,
-        IntegrationConflict.id.in_(payload.ids), IntegrationConflict.kind == "email_login",
+        IntegrationConflict.id.in_(payload.ids),
+        # auch alte Feldkonflikte zur E-Mail laufen über den Login-Adress-Weg (Security-Review I-1)
+        or_(IntegrationConflict.kind == "email_login", IntegrationConflict.field == "email"),
     ).limit(1)) is not None:
         # Bestätigungslink an eine Login-Adresse aus hitobito = Änderung der Login-Adresse durch die
         # Verwaltung: frische Anmeldung wie in der Personenverwaltung (SEC-AUTH-010)

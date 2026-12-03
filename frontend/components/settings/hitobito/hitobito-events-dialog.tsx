@@ -14,6 +14,7 @@ import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch } from "@/lib/api/client";
 import { useEventFieldConfig } from "@/lib/hooks/use-event-field-config";
+import { useConnectionSourceName } from "@/lib/integrations/hitobito-source";
 import { formatDate, formatDateTime } from "@/lib/utils/format";
 import type { EventSummary } from "@/types/api";
 
@@ -34,19 +35,21 @@ import { errorCode } from "./hitobito-shared";
 const STATES: EventLinkState[] = ["pending", "linked", "ignored", "unlinked"];
 
 /** Fehlertext: eigene Codes der Anlässe (events.errors.<code>), sonst die der hitobito-Verbindung. */
-function useEventsErrorText(): (error: unknown, fallback: string) => string {
+function useEventsErrorText(source: string): (error: unknown, fallback: string) => string {
   const t = useTranslations("tenantSettings.externalSources.hitobito.events");
-  const base = useHitobitoErrorText();
+  const base = useHitobitoErrorText(source);
   return (error, fallback) => {
     const code = errorCode(error);
-    return code && t.has(`errors.${code}`) ? t(`errors.${code}`) : base(error, fallback);
+    return code && t.has(`errors.${code}`) ? t(`errors.${code}`, { source }) : base(error, fallback);
   };
 }
 
 export function HitobitoEventsDialog({ connection, onClose }: { connection: ExternalConnection; onClose: () => void }) {
   const t = useTranslations("tenantSettings.externalSources.hitobito.events");
   const locale = useLocale();
-  const errorText = useEventsErrorText();
+  // Name der Datenbank dieser Verbindung (MiData, jubla.db, cevi.db bzw. Verbindungsname)
+  const source = useConnectionSourceName()(connection);
+  const errorText = useEventsErrorText(source);
   const showToast = useToast();
   const [state, setState] = useState<EventLinkState>("pending");
   const [page, setPage] = useState<EventLinkPage | null>(null);
@@ -121,7 +124,7 @@ export function HitobitoEventsDialog({ connection, onClose }: { connection: Exte
       open
       size="wide"
       className="hitobito-events"
-      title={t("title", { name: connection.display_name })}
+      title={t("title", { source, name: connection.display_name })}
       description={t("description")}
       onClose={onClose}
     >
@@ -145,9 +148,9 @@ export function HitobitoEventsDialog({ connection, onClose }: { connection: Exte
           </div>
         </div>
         {status?.last_error_code ? (
-          <StatusBanner tone="warning" message={t.has(`errors.${status.last_error_code}`) ? t(`errors.${status.last_error_code}`) : t("errors.other")} />
+          <StatusBanner tone="warning" message={t.has(`errors.${status.last_error_code}`) ? t(`errors.${status.last_error_code}`, { source }) : t("errors.other", { source })} />
         ) : null}
-        {scopeProblem ? <ScopeGuide /> : null}
+        {scopeProblem ? <ScopeGuide source={source} /> : null}
         {status?.enabled ? (
           <>
             <FilterTabs
@@ -156,15 +159,15 @@ export function HitobitoEventsDialog({ connection, onClose }: { connection: Exte
               onChange={(value) => { setPage(null); setState(value); }}
               options={STATES.map((value) => ({ value, label: t(`states.${value}`), count: counts[value] }))}
             />
-            {counts.deleted ? <StatusBanner tone="warning" message={t("deletedHint", { count: counts.deleted })} /> : null}
+            {counts.deleted ? <StatusBanner tone="warning" message={t("deletedHint", { source, count: counts.deleted })} /> : null}
             {page === null ? <p className="muted" role="status">{t("loading")}</p> : (
               <DataTable
                 className="hitobito-events-table"
-                columns={[t("columns.event"), t("columns.numbers"), t("columns.hocx"), t("columns.actions")]}
+                columns={[t("columns.event", { source }), t("columns.numbers"), t("columns.hocx"), t("columns.actions")]}
                 emptyMessage={t(`empty.${state}`)}
               >
                 {page.items.map((link) => (
-                  <EventRow key={link.id} link={link} busy={busy} onEdit={() => setEditing(link)} onQuick={(action) => void quick(link, action)} />
+                  <EventRow key={link.id} link={link} source={source} busy={busy} onEdit={() => setEditing(link)} onQuick={(action) => void quick(link, action)} />
                 ))}
               </DataTable>
             )}
@@ -175,13 +178,13 @@ export function HitobitoEventsDialog({ connection, onClose }: { connection: Exte
   );
 }
 
-function ScopeGuide() {
+function ScopeGuide({ source }: { source: string }) {
   const t = useTranslations("tenantSettings.externalSources.hitobito.events");
   return (
     <div className="hitobito-events-scope">
-      <strong>{t("scope.title")}</strong>
+      <strong>{t("scope.title", { source })}</strong>
       <ol>
-        <li>{t("scope.step1")}</li>
+        <li>{t("scope.step1", { source })}</li>
         <li>{t("scope.step2")}</li>
         <li>{t("scope.step3")}</li>
       </ol>
@@ -189,8 +192,8 @@ function ScopeGuide() {
   );
 }
 
-function EventRow({ link, busy, onEdit, onQuick }: {
-  link: EventLink; busy: boolean; onEdit: () => void; onQuick: (action: "ignore" | "reopen") => void;
+function EventRow({ link, source, busy, onEdit, onQuick }: {
+  link: EventLink; source: string; busy: boolean; onEdit: () => void; onQuick: (action: "ignore" | "reopen") => void;
 }) {
   const t = useTranslations("tenantSettings.externalSources.hitobito.events");
   const numbers = summaryCounts(link);
@@ -206,7 +209,7 @@ function EventRow({ link, busy, onEdit, onQuick }: {
           <span className="hitobito-events-badges">
             <Badge variant="neutral">{t(`types.${typeKey(link.type)}`)}</Badge>
             {link.remote_state === "cancelled" ? <Badge variant="warning">{t("remote.cancelled")}</Badge> : null}
-            {link.remote_state === "deleted" ? <Badge variant="danger">{t("remote.deleted")}</Badge> : null}
+            {link.remote_state === "deleted" ? <Badge variant="danger">{t("remote.deleted", { source })}</Badge> : null}
             {link.from_rule ? <Badge variant="info">{t("fromRule")}</Badge> : null}
           </span>
         </span>
@@ -261,7 +264,9 @@ export function HitobitoEventMappingDialog({ connection, link, onBack, onDone }:
   connection: ExternalConnection; link: EventLink; onBack: () => void; onDone: () => void | Promise<void>;
 }) {
   const t = useTranslations("tenantSettings.externalSources.hitobito.events");
-  const errorText = useEventsErrorText();
+  // Name der Datenbank dieser Verbindung (MiData, jubla.db, cevi.db bzw. Verbindungsname)
+  const source = useConnectionSourceName()(connection);
+  const errorText = useEventsErrorText(source);
   const showToast = useToast();
   const eventFields = useEventFieldConfig();
   const formId = useId();
@@ -345,7 +350,7 @@ export function HitobitoEventMappingDialog({ connection, link, onBack, onDone }:
     >
       <form id={formId} className="hitobito-event-mapping-body section-stack" onSubmit={(event) => { event.preventDefault(); void submit(); }}>
         {link.from_rule ? <StatusBanner tone="neutral" message={t("mapping.fromRule")} /> : null}
-        {link.remote_state === "deleted" ? <StatusBanner tone="warning" message={t("remote.deletedLong")} /> : null}
+        {link.remote_state === "deleted" ? <StatusBanner tone="warning" message={t("remote.deletedLong", { source })} /> : null}
 
         {!linked ? (
           <fieldset className="hitobito-mapping-section">
@@ -393,8 +398,8 @@ export function HitobitoEventMappingDialog({ connection, link, onBack, onDone }:
         ) : null}
 
         <fieldset className="hitobito-mapping-section">
-          <legend className="field-label">{t("mapping.standardFields")}</legend>
-          <span className="field-help">{t("mapping.standardHelp")}</span>
+          <legend className="field-label">{t("mapping.standardFields", { source })}</legend>
+          <span className="field-help">{t("mapping.standardHelp", { source })}</span>
           <div className="hitobito-mapping-checks">
             {STANDARD_KEYS.map((key) => (
               <label key={key} className="studio-inline-check">
@@ -442,8 +447,8 @@ export function HitobitoEventMappingDialog({ connection, link, onBack, onDone }:
 
         <fieldset className="hitobito-mapping-section">
           <legend className="field-label">{t("mapping.roles")}</legend>
-          <span className="field-help">{t("mapping.rolesHelp")}</span>
-          <DataTable className="hitobito-role-table" columns={[t("mapping.roleColumns.role"), t("mapping.roleColumns.numbers"), t("mapping.roleColumns.people"), t("mapping.roleColumns.count")]}>
+          <span className="field-help">{t("mapping.rolesHelp", { source })}</span>
+          <DataTable className="hitobito-role-table" columns={[t("mapping.roleColumns.role"), t("mapping.roleColumns.numbers", { source }), t("mapping.roleColumns.people"), t("mapping.roleColumns.count")]}>
             {rows.map((row) => {
               const entry = roleMap[row.key] ?? { people: null, count: null };
               const label = row.group ? t(`mapping.kinds.${row.kind}`) : t.has(`mapping.roleNames.${row.roleKey}`) ? t(`mapping.roleNames.${row.roleKey}`) : row.roleKey;
@@ -468,7 +473,7 @@ export function HitobitoEventMappingDialog({ connection, link, onBack, onDone }:
             })}
           </DataTable>
           {numbers.unlinked > 0 ? <p className="field-help">{t("mapping.unlinkedPeople", { count: numbers.unlinked })}</p> : null}
-          <p className="field-help">{t("mapping.privacy")}</p>
+          <p className="field-help">{t("mapping.privacy", { source })}</p>
         </fieldset>
 
         <fieldset className="hitobito-mapping-section">

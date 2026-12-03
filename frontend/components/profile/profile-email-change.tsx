@@ -13,6 +13,7 @@ import { browserApiFetch } from "@/lib/api/client";
 import { apiErrorMessage } from "@/lib/api/error-message";
 import { formatDateTime } from "@/lib/utils/format";
 import type { UserSummary } from "@/types/api";
+import { hitobitoSourceName } from "@/lib/integrations/hitobito-source";
 
 type Props = {
   me: UserSummary | null;
@@ -87,11 +88,11 @@ export function ProfileEmailChange({ me, mailOff, variant = "card" }: Props) {
 
   // Datenhoheit hitobito (1.12): die Login-Adresse kommt aus hitobito und lässt sich nur dort ändern
   const managed = isHitobitoManaged(account, "email");
-  const source = tManaged(`instances.${account?.external_source ?? "other"}`);
+  const source = hitobitoSourceName(tManaged, account?.external_source, account?.external_source_name);
   const pendingText = (value: string) => account?.external_pending_email
     ? account.pending_email_expires_at
-      ? tManaged("pending", { email: value, expires: formatDateTime(account.pending_email_expires_at, locale) })
-      : tManaged("pendingQueued", { email: value })
+      ? tManaged("pending", { source, email: value, expires: formatDateTime(account.pending_email_expires_at, locale) })
+      : tManaged("pendingQueued", { source, email: value })
     : account?.pending_email_expires_at
       ? t("pending", { email: value, expires: formatDateTime(account.pending_email_expires_at, locale) })
       : t("pendingQueued", { email: value });

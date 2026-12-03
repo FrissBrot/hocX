@@ -767,8 +767,8 @@
         "description": "Ogni minuto: registra come evento di sicurezza neutro i ticket di accesso scaduti dopo una password corretta senza secondo fattore (nessun allarme, nessuna e-mail)."
       },
       "hitobito_sync": {
-        "title": "Sincronizza i membri da hitobito",
-        "description": "Sincronizza i membri da MiData, Jubla e Cevi (hitobito): nomi, e-mail, entrate e uscite (ogni 6-24 ore per connessione, di default ogni giorno)."
+        "title": "Sincronizza i membri dalla banca dati dei membri (MiData, jubla.db, cevi.db)",
+        "description": "Sincronizza i membri da MiData, jubla.db e cevi.db: nomi, e-mail, entrate e uscite (ogni 6-24 ore per connessione, di default ogni giorno)."
       },
       "storage_usage_sample": {
         "title": "Misurazione spazio",
@@ -779,7 +779,7 @@
         "description": "Elimina le notifiche nell’app dopo 90 giorni e segna come risolte le voci aperte la cui attività, multa o esportazione non è più attuale (ogni ora)."
       },
       "hitobito_events_sync": {
-        "title": "Eventi da hitobito",
+        "title": "Eventi dalla banca dati dei membri (MiData, jubla.db, cevi.db)",
         "description": "Recupera eventi e campi per ogni connessione attivata, segnala i nuovi e aggiorna gli appuntamenti collegati."
       },
       "photo_display_cache_cleanup": {

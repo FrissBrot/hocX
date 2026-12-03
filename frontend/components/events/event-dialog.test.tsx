@@ -218,7 +218,7 @@ describe("Hilfsfunktionen", () => {
 
 describe("EventDialog – Anlass aus hitobito", () => {
   const hitobito = {
-    provider: "hitobito", managed: true, link_state: "linked" as const, remote_state: "active" as const, connection_name: "Jungwacht",
+    provider: "hitobito", managed: true, link_state: "linked" as const, remote_state: "active" as const, connection_name: "Jungwacht", source_name: "jubla.db",
     locked_fields: ["title", "event_date", "location", "spezial_count1", "leadership_ids"], counts: { spezial_count1: 10 }, unlinked_people: 4,
   };
 
@@ -232,8 +232,8 @@ describe("EventDialog – Anlass aus hitobito", () => {
       </ConfirmProvider>
     );
     expect(screen.getByLabelText("Titel")).toHaveAttribute("readonly");
-    expect(screen.getByText(/Verwaltet über hitobito \(Jungwacht\)/)).toBeInTheDocument();
-    expect(screen.getByText(/4 Personen aus hitobito sind nicht mit hocX verknüpft/)).toBeInTheDocument();
+    expect(screen.getByText(/Verwaltet über jubla.db \(Jungwacht\)/)).toBeInTheDocument();
+    expect(screen.getByText(/4 Personen aus jubla.db sind nicht mit hocX verknüpft/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("tab", { name: /Weitere Felder/ }));
     expect(screen.getByRole("spinbutton", { name: /Spezial Zahl 1/ })).toHaveAttribute("readonly");
     expect(screen.getByRole("spinbutton", { name: /Spezial Zahl 2/ })).not.toHaveAttribute("readonly");
@@ -243,7 +243,7 @@ describe("EventDialog – Anlass aus hitobito", () => {
     fireEvent.click(screen.getAllByRole("button", { name: "Verknüpfung aufheben" }).at(-1)!);
     await waitFor(() => expect(apiFetch).toHaveBeenCalledWith("/api/events/e-1/hitobito/unlink", expect.objectContaining({ method: "POST" })));
     await waitFor(() => expect(onUpdate).toHaveBeenCalledWith({}));
-    expect(await screen.findByText(/Die Verknüpfung mit hitobito \(Jungwacht\) ist aufgehoben/)).toBeInTheDocument();
+    expect(await screen.findByText(/Die Verknüpfung mit jubla.db \(Jungwacht\) ist aufgehoben/)).toBeInTheDocument();
     expect(screen.getByLabelText("Titel")).not.toHaveAttribute("readonly");
   });
 });

@@ -56,7 +56,7 @@ it("mit hitobito verknüpft: Login-Adresse nur lesend, Hinweis und Link zu hitob
   } as UserSummary;
   render(<ProfileEmailChange me={managed} mailOff={false} />);
   expect(screen.queryByRole("button", { name: "Ändern" })).toBeNull();
-  expect(screen.getByText("Verwaltet über hitobito (jubla.db)")).toBeInTheDocument();
+  expect(screen.getByText("Verwaltet über jubla.db")).toBeInTheDocument();
   const link = screen.getByRole("link", { name: /In jubla.db öffnen/ });
   expect(link).toHaveAttribute("href", "https://db.jubla.ch/people/3");
   expect(link).toHaveAttribute("rel", "noopener noreferrer");
@@ -68,7 +68,7 @@ it("zeigt eine Login-Adresse aus hitobito als wartend auf Bestätigung", () => {
     pending_email: "neu@example.org", pending_email_expires_at: null,
   } as unknown as UserSummary;
   render(<ProfileEmailChange me={managed} mailOff={false} />);
-  expect(screen.getByText(/Änderung aus hitobito wartet auf Bestätigung: neu@example.org/)).toBeInTheDocument();
+  expect(screen.getByText(/Änderung aus jubla.db wartet auf Bestätigung: neu@example.org/)).toBeInTheDocument();
   expect(screen.getByText("Ändern in jubla.db")).toBeInTheDocument();
   // Die Person selbst kann eine unerwartete Änderung abbrechen
   expect(screen.getByRole("button", { name: "Änderung abbrechen" })).toBeEnabled();

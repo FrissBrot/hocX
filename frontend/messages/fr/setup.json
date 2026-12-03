@@ -315,7 +315,7 @@
       "hitobitoTitle": "Depuis MiData, JublaDB ou Cevi-DB",
       "hitobitoDesc": "Reprendre les membres directement de la base de données de la fédération et les tenir à jour.",
       "hitobitoOpen": "Configurer la connexion",
-      "hitobitoConnected": "{count, plural, one {# personne reprise de hitobito} other {# personnes reprises de hitobito}}"
+      "hitobitoConnected": "{count, plural, one {# personne reprise de {source}} other {# personnes reprises de {source}}}"
     },
     "roles": {
       "intro": "Les rôles définissent qui voit et peut faire quoi. Les quatre rôles standard conviennent à la plupart des organisations, tu n'as rien à changer ici.",

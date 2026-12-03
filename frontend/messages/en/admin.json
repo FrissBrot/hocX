@@ -767,8 +767,8 @@
         "description": "Every minute: records sign-in tickets that expired after a correct password without a second factor as a neutral security event (no alert, no email)."
       },
       "hitobito_sync": {
-        "title": "Sync members from hitobito",
-        "description": "Syncs members from MiData, Jubla and Cevi (hitobito): names, email, joining and leaving dates (every 6 to 24 hours per connection, daily by default)."
+        "title": "Sync members from the member database (MiData, jubla.db, cevi.db)",
+        "description": "Syncs members from MiData, jubla.db and cevi.db: names, email, joining and leaving dates (every 6 to 24 hours per connection, daily by default)."
       },
       "storage_usage_sample": {
         "title": "Storage measurement",
@@ -779,7 +779,7 @@
         "description": "Deletes in-app notifications after 90 days and marks open entries as done whose task, fine or export is no longer current (hourly)."
       },
       "hitobito_events_sync": {
-        "title": "Events from hitobito",
+        "title": "Events from the member database (MiData, jubla.db, cevi.db)",
         "description": "Fetches events and camps for each connection with events switched on, reports new ones and updates linked events."
       },
       "photo_display_cache_cleanup": {

@@ -210,6 +210,11 @@ der Konsole und der Abgleich mit dem Design System (grössere Fingerziele, Glock
   eCamp), Mini-Bildern und Fotozahl; ohne Aktivitäten oder ohne Leserecht Fotos fehlt der Reiter.
   `GET /api/time-markers` liefert mit `previews=1..3` Vorschaubilder je Aktivität (nur Fotos aus der
   Reichweite der Person, wie der Zähler).
+- **Name der Mitgliederdatenbank statt «hitobito»:** Alle sichtbaren Texte (Kennzeichnungen «Verwaltet
+  über …» bei Personen und Terminen, Vorschlag der Login-Adresse, Glocke, Mails, Fehlermeldungen,
+  Dialoge der Verbindung, Einrichtung, Benutzerdoku, Website) nennen die verbundene Datenbank – MiData,
+  jubla.db, cevi.db bzw. den Verbindungsnamen. Nur die Kategorie in Einstellungen › Externe Quellen
+  heisst «hitobito (MiData, jubla.db, cevi.db)». `check-terminology` prüft das (Regel `hitobito`).
 - **«Zuordnen» im Upload-Verlauf verschiebt:** Ein Foto, das einem anderen Abgabe-Element (bzw. einem
   anderen Zyklus) zugeordnet wird, verlässt das automatische Album des bisherigen Elements bzw. der
   bisherigen Zyklus-Periode; bei einer anderen Abgabe auch deren Abgabe-Album. Eigene (manuelle) Alben

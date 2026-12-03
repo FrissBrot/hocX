@@ -147,7 +147,9 @@ def _overview_reads(db: Session, user: CurrentUser, participants: list[Participa
             read.login_enabled = False
             read.notify_without_login = False
         read.tariff_id = tariffs.get(participant.fine_tariff_group_id) if participant.fine_tariff_group_id else None
-        read.external_source = external.get(participant.id)
+        source = external.get(participant.id)
+        if source is not None:
+            read.external_source, read.external_source_name = source
         owner = managed.get(participant.id)
         if owner is not None:
             read.external_managed_fields = list(ownership.MANAGED_FIELDS)
@@ -753,7 +755,7 @@ def cancel_participant_email_change(participant_id: uuid.UUID, db: Session = Dep
 
 
 _SUGGESTION_MESSAGES = {
-    "no_suggestion": "Kein Vorschlag aus hitobito vorhanden.",
+    "no_suggestion": "Kein Vorschlag aus der Mitgliederdatenbank vorhanden.",
     "email_not_configured": "Der E-Mail-Versand ist nicht eingerichtet.",
     "invalid_value": "Ungültige E-Mail-Adresse.",
 }
@@ -773,6 +775,8 @@ def accept_participant_hitobito_email(participant_id: uuid.UUID, db: Session = D
     from app.services.connections.hitobito import people as hitobito_people
 
     require_permission(user, P.PARTICIPANTS_MANAGE)
+    # Adresse ist eine Kontaktangabe: ohne Kontaktrecht weder sehen noch auslösen (Review I-2)
+    require_permission(user, P.PARTICIPANTS_CONTACTS)
     require_permission(user, P.ACCESS_MANAGE)
     participant = _get_participant_or_404(db, participant_id, user)
     _ensure_can_manage_login(db, user, participant)
@@ -793,6 +797,8 @@ def ignore_participant_hitobito_email(participant_id: uuid.UUID, db: Session = D
     from app.services.connections.hitobito import people as hitobito_people
 
     require_permission(user, P.PARTICIPANTS_MANAGE)
+    # Adresse ist eine Kontaktangabe: ohne Kontaktrecht weder sehen noch auslösen (Review I-2)
+    require_permission(user, P.PARTICIPANTS_CONTACTS)
     require_permission(user, P.ACCESS_MANAGE)
     participant = _get_participant_or_404(db, participant_id, user)
     _ensure_can_manage_login(db, user, participant)

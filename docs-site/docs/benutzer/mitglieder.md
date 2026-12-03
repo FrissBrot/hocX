@@ -39,16 +39,16 @@ Ist **Speichern** ausgegraut, steht daneben, was noch fehlt.
 Die Filter über der Liste (Aktiv, Inaktiv, Ausgetreten) nutzen diese Angaben. Für ausgetretene
 Mitglieder ist ein Austrittsdatum besser als Löschen: die Geschichte bleibt vollständig.
 
-### Mitglieder aus hitobito {#hitobito}
+### Mitglieder aus MiData, jubla.db oder cevi.db {#hitobito}
 
 Ist eine Verbindung zu MiData, jubla.db oder cevi.db eingerichtet ([Externe Quellen](externe-quellen.md#hitobito)),
 tragen die Personen das Abzeichen «aus MiData», «aus jubla.db» bzw. «aus cevi.db». Vorname, Nachname,
-Anzeigename, E-Mail sowie Ein- und Austritt führt dann hitobito: auf der Personenseite, auf dem
-Smartphone und unter «Mein Konto» sind sie nur lesbar und mit «Verwaltet über hitobito» gekennzeichnet,
-mit Link zur Person in hitobito. Ändere sie dort; hocX übernimmt sie beim nächsten Abgleich. Eine abweichende
-E-Mail aus hitobito ist bei Konten mit Login nur ein Vorschlag («Übernehmen» oder «Ignorieren»); sie
+Anzeigename, E-Mail sowie Ein- und Austritt führt dann die Mitgliederdatenbank: auf der Personenseite, auf dem
+Smartphone und unter «Mein Konto» sind sie nur lesbar und mit «Verwaltet über MiData» (bzw. jubla.db oder cevi.db) gekennzeichnet,
+mit Link zur Person dort. Ändere sie dort; hocX übernimmt sie beim nächsten Abgleich. Eine abweichende
+E-Mail aus der Mitgliederdatenbank ist bei Konten mit Login nur ein Vorschlag («Übernehmen» oder «Ignorieren»); sie
 gilt erst nach «Übernehmen» und der Bestätigung per Link an die neue Adresse. Mit «Verknüpfung mit
-hitobito aufheben» (Rechte «Externe Quellen verwalten» und «Personen verwalten») sind die Felder wieder
+MiData aufheben» (bzw. jubla.db oder cevi.db) (Rechte «Externe Quellen verwalten» und «Personen verwalten») sind die Felder wieder
 in hocX bearbeitbar ([Details](externe-quellen.md#hitobito-abgleich)).
 
 ## Login vergeben {#login}

@@ -107,6 +107,15 @@ def _code(error) -> str:
 # --- Rollen einordnen ------------------------------------------------------------------------------
 
 
+def test_display_name_names_the_database_never_hitobito(monkeypatch):
+    """Sichtbare Texte nennen MiData, jubla.db, cevi.db bzw. den Namen der Verbindung (Fallback Host)."""
+    assert instances.display_name("db.scout.ch", "Pfadi Muster") == "MiData"
+    assert instances.display_name("db.jubla.ch") == "jubla.db"
+    assert instances.display_name("db.cevi.ch", None) == "cevi.db"
+    assert instances.display_name("hitobito.example.org", "Testverbindung") == "Testverbindung"
+    assert instances.display_name("hitobito.example.org", "  ") == "hitobito.example.org"
+
+
 def test_jubla_profile_never_counts_alumni_and_dispatch_roles():
     profile = instances.JUBLA
 
@@ -302,6 +311,8 @@ def test_field_authority_hitobito_wins_and_hocx_is_locked(db, server):
     with pytest.raises(HTTPException) as error:
         ParticipantService().update_participant(db, tim.id, ParticipantUpdate(first_name="Timo"), tenant_id=tenant.id)
     assert _code(error) == "hitobito_managed"
+    # Meldung nennt die Datenbank, nie «hitobito» (Nutzer-Entscheid 03.12.2026; Frontend apiErrors {source})
+    assert error.value.detail["params"] == {"source": "jubla.db"} and "hitobito" not in error.value.detail["message"]
     server.people[2].first_name = "Timotheus"
     _sync(db, user, connection_id)
     assert _person(db, tenant.id, "Timotheus", "Berger-Neu") is not None

@@ -124,7 +124,7 @@ describe("HitobitoConnectDialog", () => {
     fireEvent.change(await screen.findByLabelText(/^API-Schlüssel/), { target: { value: TOKEN } });
     fireEvent.click(screen.getByRole("checkbox", { name: /berechtigt/ }));
     fireEvent.click(screen.getByRole("button", { name: "Gruppen laden" }));
-    expect(await screen.findByText(/hitobito kennt diesen API-Schlüssel nicht/)).toBeInTheDocument();
+    expect(await screen.findByText(/jubla.db kennt diesen API-Schlüssel nicht/)).toBeInTheDocument();
   });
 
   // 1.12.0: jede bekannte Ursache beim «Gruppen laden» bekommt eine eigene Meldung statt «Das hat nicht geklappt»

@@ -215,7 +215,7 @@
       "title": "Configurazione non ancora completata"
     },
     "hitobito_events_new": {
-      "title": "{new, plural, one {Nuovo evento da hitobito} other {# nuovi eventi da hitobito}}",
+      "title": "{new, plural, one {Nuovo evento da {source}} other {# nuovi eventi da {source}}}",
       "sub": "{title}: decidi se creare, collegare o ignorare."
     }
   }

@@ -4,6 +4,7 @@ import { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 
 import { ApiError } from "@/lib/api/client";
+import { useHitobitoSourceName } from "@/lib/integrations/hitobito-source";
 
 import { HITOBITO_ERRORS, HITOBITO_PROVIDER } from "./hitobito/hitobito-shared";
 
@@ -172,10 +173,12 @@ export function connectionState(connection: ExternalConnection, providerEnabled:
 }
 
 /** Fehlertext zum Code einer Verbindung (Feiertage zuerst, weil die allgemeinen Texte von eCamp sprechen). */
-export function useConnectionErrorText(): (provider: string, code: string | null) => string {
+export function useConnectionErrorText(): (provider: string, code: string | null, source?: string) => string {
   const t = useTranslations("tenantSettings.externalSources");
-  return (provider, code) => (code && provider === HOLIDAY_PROVIDER && HOLIDAY_ERRORS.has(code) ? t(`holidays.errors.${code}`)
-    : code && provider === HITOBITO_PROVIDER && HITOBITO_ERRORS.has(code) ? t(`hitobito.errors.${code}`)
+  const sourceName = useHitobitoSourceName();
+  // source: Name der Datenbank (hitobito-Texte mit {source}), ohne ihn ein neutraler Begriff
+  return (provider, code, source) => (code && provider === HOLIDAY_PROVIDER && HOLIDAY_ERRORS.has(code) ? t(`holidays.errors.${code}`)
+    : code && provider === HITOBITO_PROVIDER && HITOBITO_ERRORS.has(code) ? t(`hitobito.errors.${code}`, { source: source || sourceName(null, null) })
       : code && KNOWN_ERRORS.has(code) ? t(`errors.${code}`) : t("errors.unknown"));
 }
 

@@ -30,6 +30,7 @@ import { sortTagsByImportance, useTagConfig } from "@/lib/hooks/use-tag-config";
 import { formatCycleName, getCycleYear } from "@/lib/utils/cycle";
 import { formatDateRange, toIntlLocale } from "@/lib/utils/format";
 import { markdownToPlainText } from "@/lib/utils/markdown-text";
+import { useEventSourceName } from "@/lib/integrations/hitobito-source";
 import {
   CycleConfigSummary,
   EventSummary,
@@ -100,6 +101,7 @@ export function EventManager({
   canManageActivities = false,
 }: Props) {
   const t = useTranslations("events");
+  const eventSourceName = useEventSourceName();
   const locale = useLocale();
   const ROW_FIELD_OPTIONS = useMemo(() => rowFieldOptions(t), [t]);
   const showToast = useToast();
@@ -574,7 +576,7 @@ export function EventManager({
                 </span>
               ) : null}
               {item.is_cancelled ? <Badge variant="danger">{t("columns.cancelled")}</Badge> : null}
-              {item.integration_source?.provider === "hitobito" && item.integration_source.managed ? <Badge variant="info">{t("hitobito.listBadge")}</Badge> : null}
+              {item.integration_source?.provider === "hitobito" && item.integration_source.managed ? <Badge variant="info">{t("hitobito.listBadge", { source: eventSourceName(item.integration_source) })}</Badge> : null}
               {isHolidayEvent(item) ? <Badge variant="info">{t("holidays.label")}</Badge> : null}
               {item.event_end_date && item.event_end_date !== item.event_date ? (
                 <span className="event-list-meta-item">{formatDateRange(item.event_date, item.event_end_date)}</span>

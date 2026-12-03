@@ -26,6 +26,7 @@ import { avatarTone, participantInitials } from "@/lib/utils/avatar";
 import { formatDate, formatDateTime } from "@/lib/utils/format";
 import { swissDateToday } from "@/lib/utils/participant-membership";
 import type { FineTariffGroup, ParticipantInvite, ParticipantSummary, RoleRead, TemplateSummary, UserMfaOverview } from "@/types/api";
+import { hitobitoSourceName } from "@/lib/integrations/hitobito-source";
 
 export type PersonPermissions = {
   // Login, Rollen, MFA: access.manage
@@ -310,9 +311,9 @@ export function PersonPage({
   }
 
   async function unlinkHitobito() {
-    const source = tManaged(`instances.${person.external_source ?? "other"}`);
+    const source = hitobitoSourceName(tManaged, person.external_source, person.external_source_name);
     const ok = await confirm({
-      title: tManaged("unlinkTitle"),
+      title: tManaged("unlinkTitle", { source }),
       message: tManaged("unlinkMessage", { source, name: person.display_name }),
       confirmLabel: tManaged("unlinkConfirm"),
     });
@@ -323,7 +324,7 @@ export function PersonPage({
       const updated = await browserApiFetch<ParticipantSummary>(`/api/participants/${person.id}`);
       setPerson(updated);
       setDraft(draftOf(updated, draft.template_ids));
-      showToast(tManaged("unlinkedToast"), "success");
+      showToast(tManaged("unlinkedToast", { source }), "success");
     } catch (error) {
       showToast(errorText(error, t("toasts.saveFailed")), "error");
     } finally {
@@ -450,7 +451,7 @@ export function PersonPage({
           <div className="person-hero-title-row">
             <h1 className="person-hero-title">{person.display_name}</h1>
             <Badge variant={status.variant} dot>{status.label}</Badge>
-            {person.external_source ? <Badge variant="info">{t(`externalSource.${person.external_source}`)}</Badge> : null}
+            {person.external_source ? <Badge variant="info">{t(`externalSource.${person.external_source}`, { source: hitobitoSourceName(tManaged, person.external_source, person.external_source_name) })}</Badge> : null}
           </div>
           <p className="person-hero-meta">
             <span>{person.joined_at ? t("person.memberSince", { date: formatDate(person.joined_at) }) : t("membership.noJoinDate")}</span>
@@ -518,7 +519,7 @@ export function PersonPage({
               <span className="field-help">{hasLoginAddress ? t(inviteAvailable ? "person.emailLoginHelpConfirm" : "person.emailLoginHelp") : t("person.emailHelp")}</span>
             )}
             {hasLoginAddress && !person.pending_email && permissions.access ? (
-              <HitobitoEmailSuggestion person={person} source={tManaged(`instances.${person.external_source ?? "other"}`)} busy={busy}
+              <HitobitoEmailSuggestion person={person} source={hitobitoSourceName(tManaged, person.external_source, person.external_source_name)} busy={busy}
                 onAccept={() => void emailSuggestion("accept")} onIgnore={() => void emailSuggestion("ignore")} />
             ) : null}
             {hasLoginAddress && person.pending_email ? (
@@ -526,8 +527,8 @@ export function PersonPage({
                 <span className="person-email-change">
                   {person.external_pending_email
                     ? person.pending_email_expires_at
-                      ? tManaged("pending", { email: person.pending_email, expires: formatDateTime(person.pending_email_expires_at, locale) })
-                      : tManaged("pendingQueued", { email: person.pending_email })
+                      ? tManaged("pending", { source: hitobitoSourceName(tManaged, person.external_source, person.external_source_name), email: person.pending_email, expires: formatDateTime(person.pending_email_expires_at, locale) })
+                      : tManaged("pendingQueued", { source: hitobitoSourceName(tManaged, person.external_source, person.external_source_name), email: person.pending_email })
                     : person.pending_email_expires_at
                       ? t("person.emailPending", { email: person.pending_email, expires: formatDateTime(person.pending_email_expires_at, locale) })
                       : t("person.emailPendingQueued", { email: person.pending_email })}
@@ -577,7 +578,7 @@ export function PersonPage({
               <DateInput value={draft.left_at} min={draft.joined_at || undefined} onChange={(value) => set("left_at", value)} {...lockedProps("left_at")} />
             </label>
           </div>
-          <span className="field-help">{locked("joined_at") ? tManaged("membershipHelp") : t("person.membershipHelp")}</span>
+          <span className="field-help">{locked("joined_at") ? tManaged("membershipHelp", { source: hitobitoSourceName(tManaged, person.external_source, person.external_source_name) }) : t("person.membershipHelp")}</span>
           <div className="field-stack" role="group" aria-labelledby="person-templates-label">
             <div className="person-field-head">
               <span id="person-templates-label" className="field-label">{t("person.attendanceLists")}</span>

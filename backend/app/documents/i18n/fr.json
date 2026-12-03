@@ -281,7 +281,7 @@
       "claude_connections": "Connexions Claude",
       "dpa_acceptances": "Contrat de sous-traitance",
       "events": "Rendez-vous",
-      "external_links": "Sources externes (hitobito)",
+      "external_links": "Sources externes (MiData, jubla.db, cevi.db)",
       "files": "Fichiers téléversés",
       "fines": "Amendes",
       "import_items": "Importations de fichiers",
@@ -718,7 +718,7 @@
       "label": {
         "emailChangeRequested": "Nouvel e-mail de connexion demandé, valable seulement après confirmation",
         "emailChangeRequestedByAdmin": "Nouvel e-mail de connexion demandé par l’administration de ton organisation, valable seulement après confirmation",
-        "emailChangeRequestedHitobito": "Ton e-mail de connexion va être modifié : un nouvel e-mail a été saisi dans hitobito. Il ne s’applique qu’après confirmation via le lien envoyé à la nouvelle adresse. Si ce n’était pas toi, informe immédiatement l’administration de ton organisation. Tu peux l’annuler dans hocX sous « Mon compte ».",
+        "emailChangeRequestedHitobito": "Ton e-mail de connexion va être modifié : un nouvel e-mail a été saisi dans {source}. Il ne s’applique qu’après confirmation via le lien envoyé à la nouvelle adresse. Si ce n’était pas toi, informe immédiatement l’administration de ton organisation. Tu peux l’annuler dans hocX sous « Mon compte ».",
         "emailChanged": "E-mail de connexion modifié",
         "emailChangedByAdmin": "E-mail de connexion modifié par l'administration de ton organisation",
         "mfaAdded": "Deuxième facteur ajouté",
@@ -733,6 +733,7 @@
       "mfaRemovedByAdmin": "Deuxième facteur supprimé par l’administration de ton organisation ({at})",
       "passwordChanged": "Mot de passe modifié ({at})",
       "passwordChangedByAdmin": "Mot de passe redéfini par l’administration de ton organisation ({at})",
+      "sourceFallback": "ta base de données des membres",
       "subject": "{tenant} : avis de sécurité concernant ton compte"
     },
     "settingsHint": "Choisis les e-mails que tu reçois dans tes réglages de notifications : {url}",

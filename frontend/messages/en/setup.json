@@ -315,7 +315,7 @@
       "hitobitoTitle": "From MiData, JublaDB or Cevi-DB",
       "hitobitoDesc": "Take members directly from the association database and keep them up to date.",
       "hitobitoOpen": "Set up connection",
-      "hitobitoConnected": "{count, plural, one {# person taken over from hitobito} other {# people taken over from hitobito}}"
+      "hitobitoConnected": "{count, plural, one {# person taken over from {source}} other {# people taken over from {source}}}"
     },
     "roles": {
       "intro": "Roles decide who sees and may do what. The four default roles fit most organisations, you don't need to change anything here.",

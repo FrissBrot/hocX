@@ -11,6 +11,7 @@ import { SegmentedControl } from "@/components/ui/segmented-control";
 import { StatusBanner } from "@/components/ui/status-banner";
 import { useConfirm } from "@/contexts/confirm-context";
 import { browserApiFetch } from "@/lib/api/client";
+import { useConnectionSourceName } from "@/lib/integrations/hitobito-source";
 import type { ParticipantSummary } from "@/types/api";
 
 import type { ExternalConnection } from "../external-sources-shared";
@@ -29,7 +30,9 @@ export function HitobitoPeopleDialog({ connection, onClose, onChanged }: {
 }) {
   const t = useTranslations("tenantSettings.externalSources.hitobito.people");
   const tSource = useTranslations("common.hitobitoManaged");
-  const errorText = useHitobitoErrorText();
+  // Name der Datenbank dieser Verbindung (MiData, jubla.db, cevi.db bzw. Verbindungsname)
+  const source = useConnectionSourceName()(connection);
+  const errorText = useHitobitoErrorText(source);
   const confirm = useConfirm();
   const [view, setView] = useState<View>("linked");
   const [page, setPage] = useState<HitobitoPersonLinkPage | null>(null);
@@ -59,11 +62,11 @@ export function HitobitoPeopleDialog({ connection, onClose, onChanged }: {
 
   async function act(row: HitobitoPersonLink, action: HitobitoLinkAction) {
     if (busy) return;
-    const name = row.person?.display_name ?? t("number", { id: row.external_id });
+    const name = row.person?.display_name ?? t("number", { source, id: row.external_id });
     if (action === "unlink") {
       const ok = await confirm({
-        title: tSource("unlinkTitle"),
-        message: tSource("unlinkMessage", { source: connection.instance_host, name }),
+        title: tSource("unlinkTitle", { source }),
+        message: tSource("unlinkMessage", { source, name }),
         confirmLabel: tSource("unlinkConfirm"),
       });
       if (!ok) return;
@@ -92,7 +95,7 @@ export function HitobitoPeopleDialog({ connection, onClose, onChanged }: {
   const more = page !== null && page.total > items.length;
 
   return (
-    <Modal open size="wide" className="hitobito-conflicts" title={t("title", { name: connection.display_name })} description={t("description")} onClose={onClose}>
+    <Modal open size="wide" className="hitobito-conflicts" title={t("title", { name: connection.display_name })} description={t("description", { source })} onClose={onClose}>
       <div className="hitobito-conflicts-body section-stack">
         <SegmentedControl
           aria-label={t("viewLabel")} value={view} onChange={(value) => { setMessage(null); setView(value); }}
@@ -101,20 +104,20 @@ export function HitobitoPeopleDialog({ connection, onClose, onChanged }: {
             { value: "ignored", label: t("viewIgnored", { count: connection.people?.ignored ?? 0 }) },
           ]}
         />
-        <p className="field-help">{view === "linked" ? t("linkedHelp") : t("ignoredHelp")}</p>
+        <p className="field-help">{view === "linked" ? t("linkedHelp") : t("ignoredHelp", { source })}</p>
         {message ? <StatusBanner tone={message.tone} message={message.text} /> : null}
         {page === null ? <p className="muted" role="status">{t("loading")}</p> : (
           <DataTable
             columns={[
               { key: "person", label: t("columns.person") },
-              { key: "hitobito", label: t("columns.hitobito") },
+              { key: "hitobito", label: t("columns.hitobito", { source }) },
               { key: "actions", label: t("columns.actions") },
             ]}
             emptyMessage={view === "linked" ? t("emptyLinked") : t("emptyIgnored")}
             className="external-sources-mini-table"
           >
             {items.map((row) => {
-              const name = row.person?.display_name ?? t("number", { id: row.external_id });
+              const name = row.person?.display_name ?? t("number", { source, id: row.external_id });
               return (
                 <tr key={row.id}>
                   <td>
@@ -126,9 +129,9 @@ export function HitobitoPeopleDialog({ connection, onClose, onChanged }: {
                   <td>
                     {row.url ? (
                       <a href={row.url} target="_blank" rel="noopener noreferrer">
-                        {t("number", { id: row.external_id })}<span className="visually-hidden"> {tSource("newTab")}</span>
+                        {t("number", { source, id: row.external_id })}<span className="visually-hidden"> {tSource("newTab")}</span>
                       </a>
-                    ) : t("number", { id: row.external_id })}
+                    ) : t("number", { source, id: row.external_id })}
                   </td>
                   <td>
                     {view === "linked" ? (

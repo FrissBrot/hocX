@@ -40,7 +40,7 @@ describe("HitobitoPeopleDialog", () => {
     confirm.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
     render(<HitobitoPeopleDialog connection={CONNECTION} onClose={() => undefined} onChanged={() => undefined} />);
     const button = await screen.findByRole("button", { name: "Verknüpfung von Tim Berger aufheben" });
-    expect(screen.getByRole("link", { name: /hitobito-Nr. 2/ })).toHaveAttribute("href", "https://db.jubla.ch/people/2");
+    expect(screen.getByRole("link", { name: /jubla.db-Nr. 2/ })).toHaveAttribute("href", "https://db.jubla.ch/people/2");
     fireEvent.click(button);
     await waitFor(() => expect(confirm).toHaveBeenCalledTimes(1));
     expect(apiFetch).not.toHaveBeenCalledWith(expect.stringContaining("/unlink"), expect.anything());

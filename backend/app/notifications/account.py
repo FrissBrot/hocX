@@ -232,6 +232,7 @@ def is_single_address(email: str) -> bool:
 
 def request_email_change(
     db: Session, user: AppUser, new_email: str, *, actor_user_id: int | None, source: str | None = None,
+    source_name: str | None = None,
 ) -> AccountToken | None:
     """Neue Login-Adresse als ausstehend speichern (ohne Commit): Link an die neue Adresse, Hinweis
     an die bisherige. Keine Prüfung, ob die Adresse frei ist - die Antwort an die Verwaltung ist für
@@ -240,7 +241,8 @@ def request_email_change(
     ``source="hitobito"`` (Datenhoheit 1.12): die Adresse kommt aus dem Mitglieder-Abgleich und wurde
     von der Person bzw. der Verwaltung übernommen (nie automatisch, Nutzer-Entscheid 03.12.2026); der
     Hinweis an die bisherige Adresse sagt das und bittet, bei Unklarheit die Verwaltung zu
-    informieren (wer in hitobito schreiben darf, könnte sonst die Login-Adresse umbiegen)."""
+    informieren (wer in hitobito schreiben darf, könnte sonst die Login-Adresse umbiegen).
+    ``source_name``: Name der Datenbank für den Hinweis (MiData, jubla.db, cevi.db bzw. Verbindungsname)."""
     new = (new_email or "").strip().lower()
     if not new:
         raise ValueError("Eine E-Mail-Adresse ist für einen Login erforderlich")
@@ -257,6 +259,8 @@ def request_email_change(
     details: dict = {"by_admin": by_admin}
     if source is not None:
         payload["source"] = details["source"] = source
+        if source_name:
+            payload["source_name"] = source_name
     publish(db, kind="security.email_change_requested", tenant_id=user.tenant_id, recipient_ids=[user.id], payload=payload)
     AuditService().log(
         db, action="user.email_change_requested", tenant_id=user.tenant_id, actor_user_id=actor_user_id,
@@ -557,6 +561,7 @@ def security_items_for(db: Session, notifications: list, recipient_id: int, **_)
             "at": datetime.fromisoformat(at) if at else notification.created_at,
             "by_admin": bool(notification.payload.get("by_admin")),
             "source": notification.payload.get("source") if notification.payload.get("source") == "hitobito" else None,
+            "source_name": str(notification.payload.get("source_name") or "") if notification.payload.get("source") == "hitobito" else "",
         }
     return items
 

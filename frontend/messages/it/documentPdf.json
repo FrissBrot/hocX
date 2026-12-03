@@ -489,7 +489,7 @@
       "claude_connections": "Connessioni Claude",
       "claude_access_log": "Registro accessi Claude",
       "inbox": "Notifiche in hocX",
-      "external_links": "Fonti esterne (hitobito)"
+      "external_links": "Fonti esterne (MiData, jubla.db, cevi.db)"
     },
     "col": {
       "first_name": "Nome",
@@ -736,8 +736,9 @@
         "emailChangedByAdmin": "E-mail di accesso modificata dall'amministrazione della tua organizzazione",
         "emailChangeRequested": "Nuova e-mail di accesso richiesta, valida solo dopo la conferma",
         "emailChangeRequestedByAdmin": "Nuova e-mail di accesso richiesta dall’amministrazione della tua organizzazione, valida solo dopo la conferma",
-        "emailChangeRequestedHitobito": "La tua e-mail di accesso sta per essere modificata: in hitobito è stata inserita una nuova e-mail. Vale solo dopo la conferma tramite il link inviato al nuovo indirizzo. Se non sei stato tu, informa subito l’amministrazione della tua organizzazione. Puoi annullarla in hocX in «Il mio account»."
-      }
+        "emailChangeRequestedHitobito": "La tua e-mail di accesso sta per essere modificata: in {source} è stata inserita una nuova e-mail. Vale solo dopo la conferma tramite il link inviato al nuovo indirizzo. Se non sei stato tu, informa subito l’amministrazione della tua organizzazione. Puoi annullarla in hocX in «Il mio account»."
+      },
+      "sourceFallback": "banca dati dei membri"
     },
     "export": {
       "subjectReady": "{tenant}: esportazione dati pronta",

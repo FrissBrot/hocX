@@ -6,6 +6,13 @@ fr organisation, it organizzazione). Die Liste nennt je Locale verbotene Wörter
 (reguläre Ausdrücke mit Wortgrenzen) und den empfohlenen Ersatz, dazu Ausnahmen (Rechtstexte,
 Beispiele für Jugendverbände, Zitate/Eigennamen).
 
+Nutzer-Entscheid 03.12.2026 (1.12): Sichtbare Texte sagen nie «hitobito», sondern den Namen der
+verbundenen Datenbank (MiData, jubla.db, cevi.db bzw. Verbindungsname, ICU ``{source}``).
+
+Eine Regel kann mit ``files`` (Globs) auf bestimmte Quellen beschränkt sein und mit ``id`` benannt
+werden; Ausnahmen (``exceptions.keys``) mit ``rules`` gelten dann nur für diese Regeln, Wendungen
+(``exceptions.phrases``) dürfen statt eines Texts ``{"phrase": …, "file": <Glob>}`` sein.
+
 Geprüft werden
 - ``frontend/messages/<locale>/*.json`` und ``abgabebox-frontend/messages/<locale>/*.json``
   (Werte; Fundstelle ``Datei:Schlüssel``),
@@ -48,12 +55,21 @@ class Finding(NamedTuple):
 class Rule(NamedTuple):
     pattern: re.Pattern[str]
     replacement: str
+    # Name der Regel (für Ausnahmen mit «rules») und Dateien, für die sie gilt (leer: alle)
+    id: str = ""
+    files: tuple[str, ...] = ()
+
+    def applies_to(self, rel: str) -> bool:
+        return not self.files or any(fnmatch.fnmatch(rel, pattern) for pattern in self.files)
 
 
-def load_config(root: Path) -> tuple[dict[str, list[Rule]], list[dict], list[str]]:
+def load_config(root: Path) -> tuple[dict[str, list[Rule]], list[dict], list]:
     data = json.loads((root / CONFIG).read_text(encoding="utf-8"))
     rules = {
-        locale: [Rule(re.compile(entry["pattern"], re.IGNORECASE), entry["replacement"]) for entry in entries]
+        locale: [
+            Rule(re.compile(entry["pattern"], re.IGNORECASE), entry["replacement"], entry.get("id", ""), tuple(entry.get("files", ())))
+            for entry in entries
+        ]
         for locale, entries in data["terms"].items()
     }
     return rules, data.get("exceptions", {}).get("keys", []), data.get("exceptions", {}).get("phrases", [])
@@ -70,19 +86,31 @@ def _flatten(value, prefix: str = "") -> Iterator[tuple[str, str]]:
         yield prefix, value
 
 
-def _excepted(rel: str, key: str, exceptions: list[dict]) -> bool:
+def _excepted(rel: str, key: str, exceptions: list[dict], rule: Rule) -> bool:
     for entry in exceptions:
+        if "rules" in entry and rule.id not in entry["rules"]:
+            continue
         if fnmatch.fnmatch(rel, entry["file"]) and any(fnmatch.fnmatch(key, pattern) for pattern in entry.get("keys", ["*"])):
             return True
     return False
 
 
-def _scan_text(text: str, rules: list[Rule], phrases: list[str]) -> Iterator[tuple[str, str]]:
+def _phrases_for(rel: str, phrases: list) -> list[str]:
+    result = []
+    for phrase in phrases:
+        if isinstance(phrase, str):
+            result.append(phrase)
+        elif fnmatch.fnmatch(rel, phrase.get("file", "*")):
+            result.append(phrase["phrase"])
+    return result
+
+
+def _scan_text(text: str, rules: list[Rule], phrases: list[str]) -> Iterator[tuple[Rule, str]]:
     for phrase in phrases:
         text = re.sub(re.escape(phrase), " ", text, flags=re.IGNORECASE)
     for rule in rules:
         for match in rule.pattern.finditer(text):
-            yield match.group(0), rule.replacement
+            yield rule, match.group(0)
 
 
 def _locale_of_messages(rel: str) -> str:
@@ -123,7 +151,8 @@ def _markdown_lines(path: Path) -> Iterator[tuple[str, str, str]]:
             fenced = not fenced
             continue
         if not fenced:
-            yield "de", f"{number}", re.sub(r"`[^`]*`|\]\([^)]*\)", " ", line)
+            # Inline-Code, Link-Ziele und Überschriften-Anker ({#id}) sind keine sichtbaren Texte
+            yield "de", f"{number}", re.sub(r"`[^`]*`|\]\([^)]*\)|\{#[^}]*\}", " ", line)
 
 
 def sources(root: Path) -> Iterator[tuple[Path, str]]:
@@ -161,11 +190,12 @@ def check(root: Path, only: set[str] | None = None) -> list[Finding]:
     for path, rel in sources(root):
         if only is not None and rel not in only:
             continue
+        file_rules = {locale: [rule for rule in entries if rule.applies_to(rel)] for locale, entries in rules.items()}
+        file_phrases = _phrases_for(rel, phrases)
         for locale, where, text in strings_of(path, rel):
-            if _excepted(rel, where, exceptions):
-                continue
-            for word, replacement in _scan_text(text, rules.get(locale, []), phrases):
-                findings.append(Finding(rel, where, word, replacement))
+            active = [rule for rule in file_rules.get(locale, []) if not _excepted(rel, where, exceptions, rule)]
+            for rule, word in _scan_text(text, active, file_phrases):
+                findings.append(Finding(rel, where, word, rule.replacement))
     return findings
 
 
@@ -181,8 +211,8 @@ def main(argv: list[str] | None = None) -> int:
         print(finding.format())
     if findings:
         print(
-            f"\nBegriffe: {len(findings)} Fundstelle(n). Sichtbare Texte sagen «Organisation», nicht «Verein» "
-            f"(Liste und Ausnahmen: {CONFIG}).",
+            f"\nBegriffe: {len(findings)} Fundstelle(n). Sichtbare Texte sagen «Organisation», nicht «Verein», und "
+            f"nennen die Datenbank (MiData, jubla.db, cevi.db, ICU {{source}}) statt «hitobito» (Liste und Ausnahmen: {CONFIG}).",
             file=sys.stderr,
         )
         return 1

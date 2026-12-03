@@ -489,7 +489,7 @@
       "claude_connections": "Claude-Verbindungen",
       "claude_access_log": "Claude-Zugriffsprotokoll",
       "inbox": "Benachrichtigungen in hocX",
-      "external_links": "Externe Quellen (hitobito)"
+      "external_links": "Externe Quellen (MiData, jubla.db, cevi.db)"
     },
     "col": {
       "first_name": "Vorname",
@@ -736,8 +736,9 @@
         "emailChangedByAdmin": "Login-E-Mail durch die Verwaltung deiner Organisation geändert",
         "emailChangeRequested": "Neue Login-E-Mail beantragt, gilt erst nach Bestätigung",
         "emailChangeRequestedByAdmin": "Neue Login-E-Mail durch die Verwaltung deiner Organisation beantragt, gilt erst nach Bestätigung",
-        "emailChangeRequestedHitobito": "Deine Login-Adresse wird geändert: In hitobito wurde eine neue E-Mail eingetragen. Sie gilt erst nach der Bestätigung per Link an die neue Adresse. Warst du das nicht, informiere sofort die Verwaltung deiner Organisation. Abbrechen kannst du sie in hocX unter «Mein Konto»."
-      }
+        "emailChangeRequestedHitobito": "Deine Login-Adresse wird geändert: In {source} wurde eine neue E-Mail eingetragen. Sie gilt erst nach der Bestätigung per Link an die neue Adresse. Warst du das nicht, informiere sofort die Verwaltung deiner Organisation. Abbrechen kannst du sie in hocX unter «Mein Konto»."
+      },
+      "sourceFallback": "deiner Mitgliederdatenbank"
     },
     "export": {
       "subjectReady": "{tenant}: Datenexport bereit",

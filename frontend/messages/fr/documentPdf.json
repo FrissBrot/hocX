@@ -489,7 +489,7 @@
       "claude_connections": "Connexions Claude",
       "claude_access_log": "Journal d’accès Claude",
       "inbox": "Notifications dans hocX",
-      "external_links": "Sources externes (hitobito)"
+      "external_links": "Sources externes (MiData, jubla.db, cevi.db)"
     },
     "col": {
       "first_name": "Prénom",
@@ -736,8 +736,9 @@
         "emailChangedByAdmin": "E-mail de connexion modifié par l'administration de ton organisation",
         "emailChangeRequested": "Nouvel e-mail de connexion demandé, valable seulement après confirmation",
         "emailChangeRequestedByAdmin": "Nouvel e-mail de connexion demandé par l’administration de ton organisation, valable seulement après confirmation",
-        "emailChangeRequestedHitobito": "Ton e-mail de connexion va être modifié : un nouvel e-mail a été saisi dans hitobito. Il ne s’applique qu’après confirmation via le lien envoyé à la nouvelle adresse. Si ce n’était pas toi, informe immédiatement l’administration de ton organisation. Tu peux l’annuler dans hocX sous « Mon compte »."
-      }
+        "emailChangeRequestedHitobito": "Ton e-mail de connexion va être modifié : un nouvel e-mail a été saisi dans {source}. Il ne s’applique qu’après confirmation via le lien envoyé à la nouvelle adresse. Si ce n’était pas toi, informe immédiatement l’administration de ton organisation. Tu peux l’annuler dans hocX sous « Mon compte »."
+      },
+      "sourceFallback": "ta base de données des membres"
     },
     "export": {
       "subjectReady": "{tenant} : export de données prêt",

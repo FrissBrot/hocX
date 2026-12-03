@@ -585,7 +585,7 @@ def test_word_import_never_widens_join_or_leave_of_a_hitobito_managed_person(db,
     tenant, template = ctx["tenant"], ctx["template"]
     people = {p.display_name: p for p in db.scalars(select(Participant).where(Participant.tenant_id == tenant.id))}
     timo, nevio = people["Timo Weber"], people["Nevio Muster"]
-    managed = ownership.Managed(link_id=None, connection_id=None, instance="jubla", url=None, email_requested=None)
+    managed = ownership.Managed(link_id=None, connection_id=None, instance="jubla", url=None, source_name="jubla.db", email_requested=None)
     calls: list[int] = []
 
     def fake_is_managed(_db, tenant_id, user_id):

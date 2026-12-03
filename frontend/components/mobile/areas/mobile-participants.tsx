@@ -33,6 +33,7 @@ import { apiErrorMessage } from "@/lib/api/error-message";
 import type { ParticipantSummary, TemplateSummary } from "@/types/api";
 import { can } from "@/lib/permissions";
 import { parseParticipantCsv } from "@/lib/utils/participant-csv";
+import { hitobitoSourceName, useHitobitoSourceName } from "@/lib/integrations/hitobito-source";
 
 type ImportResult = { imported: ParticipantSummary[]; duplicates: string[]; errors: string[] };
 type StatusFilter = "active" | "inactive" | "left" | "all";
@@ -52,6 +53,7 @@ function membershipNote(participant: ParticipantSummary, t: (key: string, values
 
 export function MobileParticipants({ initialParticipants, templates, tenantId }: { initialParticipants: ParticipantSummary[]; templates: TemplateSummary[]; tenantId: string | null }) {
   const t = useTranslations("participants");
+  const sourceName = useHitobitoSourceName();
   const tSecurity = useTranslations("security");
   const tMobile = useTranslations("mobile");
   const locale = useLocale();
@@ -175,7 +177,7 @@ export function MobileParticipants({ initialParticipants, templates, tenantId }:
                     </span>
                   }
                   trailing={!participant.is_active ? <span className="mobile-status-pill">{t("statusInactive")}</span>
-                    : participant.external_source ? <span className="mobile-status-pill">{t(`externalSource.${participant.external_source}`)}</span> : undefined}
+                    : participant.external_source ? <span className="mobile-status-pill">{t(`externalSource.${participant.external_source}`, { source: sourceName(participant.external_source, participant.external_source_name) })}</span> : undefined}
                 />
               );
             })}
@@ -289,9 +291,9 @@ function ParticipantSheet({
 
   async function unlink() {
     if (!participant) return;
-    const source = tManaged(`instances.${participant.external_source ?? "other"}`);
+    const source = hitobitoSourceName(tManaged, participant.external_source, participant.external_source_name);
     if (!(await confirm({
-      title: tManaged("unlinkTitle"),
+      title: tManaged("unlinkTitle", { source }),
       message: tManaged("unlinkMessage", { source, name: participant.display_name }),
       confirmLabel: tManaged("unlinkConfirm"),
     }))) return;
@@ -299,7 +301,7 @@ function ParticipantSheet({
     try {
       await browserApiFetch(`/api/integrations/hitobito/people/${participant.id}/unlink`, { method: "POST" });
       const fresh = await browserApiFetch<ParticipantSummary>(`/api/participants/${participant.id}`);
-      showToast(tManaged("unlinkedToast"), "success");
+      showToast(tManaged("unlinkedToast", { source }), "success");
       onSaved(fresh, false);
     } catch (error) {
       showToast(apiErrorMessage(error, tSecurity, "apiErrors", t("toasts.saveFailed")), "error");
@@ -409,7 +411,7 @@ function ParticipantSheet({
             onUnlink={canUnlink ? () => void unlink() : undefined} />
         ) : null}
         {participant && canAdmin && participant.login_enabled && !participant.pending_email ? (
-          <HitobitoEmailSuggestion person={participant} source={tManaged(`instances.${participant.external_source ?? "other"}`)} busy={unlinking} compact={true}
+          <HitobitoEmailSuggestion person={participant} source={hitobitoSourceName(tManaged, participant.external_source, participant.external_source_name)} busy={unlinking} compact={true}
             onAccept={() => void emailSuggestion("accept")} onIgnore={() => void emailSuggestion("ignore")} />
         ) : null}
         <div className="two-col">

@@ -184,7 +184,7 @@
     "mfa_method_not_configured": "Cette méthode n'est pas encore configurée pour votre compte.",
     "login_email_unavailable": "Cette adresse e-mail ne peut pas être utilisée pour ce compte.",
     "passkey_setup_expired": "Le délai pour configurer la passkey est expiré. Une personne owner doit à nouveau autoriser la configuration (réactiver le compte ou admin_cli allow-passkey-setup).",
-    "hitobito_managed": "Ces données sont gérées dans hitobito et ne peuvent être modifiées que là-bas.",
+    "hitobito_managed": "Ces données sont gérées dans {source} et ne peuvent être modifiées que là-bas.",
     "no_suggestion": "Il n’y a pas de proposition pour l’adresse de connexion."
   },
   "grace": {

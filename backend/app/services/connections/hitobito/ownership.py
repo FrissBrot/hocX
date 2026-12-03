@@ -45,6 +45,8 @@ class Managed:
     connection_id: Any
     instance: str
     url: str | None
+    # Anzeigename der Datenbank (MiData, jubla.db, cevi.db bzw. Name der Verbindung), instances.display_name
+    source_name: str
     # Login-Adresse aus hitobito, für die ein Bestätigungslink unterwegs ist (applied_values)
     email_requested: str | None
     # Abweichende Login-Adresse aus hitobito, übernehmbar (1.12); hidden = Hinweis ausgeblendet
@@ -63,7 +65,7 @@ def managed_for(db: Session, tenant_id: int, user_ids: list[int]) -> dict[int, M
     if not user_ids:
         return {}
     rows = db.execute(
-        select(IntegrationPersonLink, IntegrationConnection.instance_host)
+        select(IntegrationPersonLink, IntegrationConnection.instance_host, IntegrationConnection.display_name)
         .join(IntegrationConnection, (IntegrationConnection.id == IntegrationPersonLink.connection_id)
               & (IntegrationConnection.tenant_id == IntegrationPersonLink.tenant_id))
         .where(
@@ -74,14 +76,15 @@ def managed_for(db: Session, tenant_id: int, user_ids: list[int]) -> dict[int, M
         .order_by(IntegrationPersonLink.linked_at)
     ).all()
     result: dict[int, Managed] = {}
-    for link, host in rows:
+    for link, host, connection_name in rows:
         if link.app_user_id in result:
             continue
         requested = (link.applied_values or {}).get("email_requested")
         suggested = (link.applied_values or {}).get("email_suggested")
         result[int(link.app_user_id)] = Managed(
             link_id=link.id, connection_id=link.connection_id, instance=instances.instance_key(host),
-            url=person_url(host, link.external_id), email_requested=requested if isinstance(requested, str) else None,
+            url=person_url(host, link.external_id), source_name=instances.display_name(host, connection_name),
+            email_requested=requested if isinstance(requested, str) else None,
             email_suggested=suggested if isinstance(suggested, str) and suggested else None,
             email_suggestion_hidden=bool(suggested) and (link.applied_values or {}).get("email_ignored") == suggested,
         )
@@ -112,12 +115,13 @@ def changed_fields(person, values: dict) -> list[str]:
     ]
 
 
-def managed_error(fields: list[str], instance: str) -> HTTPException:
+def managed_error(fields: list[str], instance: str, source_name: str) -> HTTPException:
+    # source_name: Anzeigename der Datenbank für die Meldung (security.apiErrors.hitobito_managed {source})
     return HTTPException(
         status_code=status.HTTP_409_CONFLICT,
         detail={
-            "code": MANAGED_ERROR, "fields": fields, "instance": instance,
-            "message": "Diese Angaben werden über hitobito verwaltet und lassen sich nur dort ändern.",
+            "code": MANAGED_ERROR, "fields": fields, "instance": instance, "params": {"source": source_name},
+            "message": f"Diese Angaben werden über {source_name} verwaltet und lassen sich nur dort ändern.",
         },
     )
 
@@ -133,7 +137,7 @@ def ensure_editable(db: Session, person, values: dict) -> None:
         return
     fields = changed_fields(person, values)
     if fields:
-        raise managed_error(fields, managed.instance)
+        raise managed_error(fields, managed.instance, managed.source_name)
     for name in MANAGED_FIELDS:
         values.pop(name, None)
 

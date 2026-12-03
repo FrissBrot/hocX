@@ -718,7 +718,10 @@ def render_account(
             subject = text(lang, "email.security.emailChangedSubject", tenant=tenant_name)
             title = text(lang, "email.title.emailChanged")
         else:
-            rows = [Row(title=text(lang, SECURITY_KEYS[(item["kind"], item.get("source") or item["by_admin"])]), right=_local_time(item["at"]), marker="none") for item in items]
+            # {source}: Name der Datenbank (MiData, jubla.db, cevi.db bzw. Verbindungsname), nie «hitobito»
+            rows = [Row(title=text(lang, SECURITY_KEYS[(item["kind"], item.get("source") or item["by_admin"])],
+                                   source=item.get("source_name") or text(lang, "email.security.sourceFallback")),
+                        right=_local_time(item["at"]), marker="none") for item in items]
             intro = text(lang, "email.security.intro", tenant=tenant_name)
             subject = text(lang, "email.security.subject", tenant=tenant_name)
             title = text(lang, "email.title.security")

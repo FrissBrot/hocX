@@ -281,7 +281,7 @@
       "claude_connections": "Claude-Verbindungen",
       "dpa_acceptances": "Auftragsbearbeitungsvertrag",
       "events": "Termine",
-      "external_links": "Externe Quellen (hitobito)",
+      "external_links": "Externe Quellen (MiData, jubla.db, cevi.db)",
       "files": "Hochgeladene Dateien",
       "fines": "Bussen",
       "import_items": "Datei-Importe",
@@ -718,7 +718,7 @@
       "label": {
         "emailChangeRequested": "Neue Login-E-Mail beantragt, gilt erst nach Bestätigung",
         "emailChangeRequestedByAdmin": "Neue Login-E-Mail durch die Verwaltung deiner Organisation beantragt, gilt erst nach Bestätigung",
-        "emailChangeRequestedHitobito": "Deine Login-Adresse wird geändert: In hitobito wurde eine neue E-Mail eingetragen. Sie gilt erst nach der Bestätigung per Link an die neue Adresse. Warst du das nicht, informiere sofort die Verwaltung deiner Organisation. Abbrechen kannst du sie in hocX unter «Mein Konto».",
+        "emailChangeRequestedHitobito": "Deine Login-Adresse wird geändert: In {source} wurde eine neue E-Mail eingetragen. Sie gilt erst nach der Bestätigung per Link an die neue Adresse. Warst du das nicht, informiere sofort die Verwaltung deiner Organisation. Abbrechen kannst du sie in hocX unter «Mein Konto».",
         "emailChanged": "Login-E-Mail geändert",
         "emailChangedByAdmin": "Login-E-Mail durch die Verwaltung deiner Organisation geändert",
         "mfaAdded": "Zweiter Faktor hinzugefügt",
@@ -733,6 +733,7 @@
       "mfaRemovedByAdmin": "Zweiter Faktor durch die Verwaltung deiner Organisation entfernt ({at})",
       "passwordChanged": "Passwort geändert ({at})",
       "passwordChangedByAdmin": "Passwort durch die Verwaltung deiner Organisation neu gesetzt ({at})",
+      "sourceFallback": "deiner Mitgliederdatenbank",
       "subject": "{tenant}: Sicherheitshinweis zu deinem Konto"
     },
     "settingsHint": "Welche E-Mails du bekommst, stellst du in deinen Benachrichtigungs-Einstellungen ein: {url}",

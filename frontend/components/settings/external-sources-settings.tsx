@@ -11,6 +11,7 @@ import { DataTable } from "@/components/ui/data-table";
 import { StatusBanner } from "@/components/ui/status-banner";
 import { useToast } from "@/contexts/toast-context";
 import { ApiError, browserApiFetch } from "@/lib/api/client";
+import { useConnectionSourceName } from "@/lib/integrations/hitobito-source";
 import { formatDateTime } from "@/lib/utils/format";
 
 import { ConnectWizard } from "./external-sources-connect";
@@ -54,6 +55,7 @@ export function ExternalSourcesSettings({ initialConnections, providers }: { ini
   const t = useTranslations("tenantSettings.externalSources");
   const showToast = useToast();
   const providerName = useProviderName();
+  const connectionSourceName = useConnectionSourceName();
   const router = useRouter();
   const [connections, setConnections] = useState(initialConnections);
   // Nach jeder Änderung lädt router.refresh() die Serverdaten neu: mountet die Seite neu (Wechsel
@@ -75,10 +77,13 @@ export function ExternalSourcesSettings({ initialConnections, providers }: { ini
   const usable = known.filter((entry) => entry.enabled);
   const disabledProviders = known.filter((entry) => !entry.enabled);
 
-  function errorText(error: unknown, fallback: string, holiday = false): string {
+  // connection: Verbindung, zu der der Fehler gehört (Name der Datenbank für {source}); ohne sie neutral
+  function errorText(error: unknown, fallback: string, holiday = false, connection?: ExternalConnection): string {
     const code = errorCodeOf(error);
     if (code && holiday && HOLIDAY_ERRORS.has(code)) return t(`holidays.errors.${code}`);
-    if (code && HITOBITO_ERRORS.has(code) && !KNOWN_ERRORS.has(code)) return t(`hitobito.errors.${code}`);
+    if (code && HITOBITO_ERRORS.has(code) && !KNOWN_ERRORS.has(code)) {
+      return t(`hitobito.errors.${code}`, { source: connectionSourceName(connection?.provider === HITOBITO_PROVIDER ? connection : null) });
+    }
     if (code && KNOWN_ERRORS.has(code)) return t(`errors.${code}`);
     if (error instanceof ApiError && error.kind !== "validation" && error.kind !== "conflict" && error.message) return error.message;
     return fallback;
@@ -121,7 +126,7 @@ export function ExternalSourcesSettings({ initialConnections, providers }: { ini
         method: "POST", body: JSON.stringify({}), timeoutMs: SYNC_TIMEOUT_MS,
       }));
     } catch (error) {
-      showToast(errorText(error, t("syncError"), connection.provider === HOLIDAY_PROVIDER), "error");
+      showToast(errorText(error, t("syncError"), connection.provider === HOLIDAY_PROVIDER, connection), "error");
       await reload();
     } finally {
       setBusyId(null);
@@ -240,7 +245,7 @@ export function ExternalSourcesSettings({ initialConnections, providers }: { ini
       {dialog?.kind === "hitobito" ? (
         <HitobitoConnectDialog
           onClose={() => setDialog(null)}
-          onConnected={(result) => { upsert(result.connection); showToast(t("hitobito.connectedToast", { count: result.created + result.linked }), "success"); }}
+          onConnected={(result) => { upsert(result.connection); showToast(t("hitobito.connectedToast", { count: result.created + result.linked, source: connectionSourceName(result.connection) }), "success"); }}
         />
       ) : null}
       {dialog?.kind === "events" ? (() => {
@@ -323,6 +328,8 @@ function ConnectionTable({ kind, connections, providerOf, busyId, onOpen, onSync
   const t = useTranslations("tenantSettings.externalSources");
   const locale = useLocale();
   const providerName = useProviderName();
+  // hitobito-Verbindung: Name der Datenbank (MiData, jubla.db, cevi.db) statt der Anbieter-Kategorie
+  const connectionSourceName = useConnectionSourceName();
   const titleId = `external-sources-table-${kind}`;
   return (
     <section className="external-sources-section" aria-labelledby={titleId}>
@@ -360,7 +367,7 @@ function ConnectionTable({ kind, connections, providerOf, busyId, onOpen, onSync
                   <ProviderMark provider={connection.provider} size="sm" />
                   <span className="external-sources-cell-text">
                     <button type="button" className="table-row-link" aria-haspopup="dialog" onClick={() => onOpen(connection)}>{connection.display_name}</button>
-                    <span className="muted">{providerName(connection.provider)} · {content}</span>
+                    <span className="muted">{connection.provider === HITOBITO_PROVIDER ? connectionSourceName(connection) : providerName(connection.provider)} · {content}</span>
                     <span className="muted external-sources-cell-mobile">{t("table.lastSyncShort", { time: last })}</span>
                   </span>
                 </span>

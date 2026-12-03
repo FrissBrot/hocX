@@ -9,6 +9,7 @@ import { DataTable } from "@/components/ui/data-table";
 import { StatusBanner } from "@/components/ui/status-banner";
 import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch } from "@/lib/api/client";
+import { useConnectionSourceName } from "@/lib/integrations/hitobito-source";
 import { can } from "@/lib/permissions";
 import type { ParticipantBulkResult, ParticipantSummary, TenantMfaPolicy } from "@/types/api";
 
@@ -45,6 +46,7 @@ type HandRow = { first: string; last: string };
 
 export function MembersStep({ ctx }: SetupStepProps) {
   const t = useTranslations("setup.content.members");
+  const connectionSourceName = useConnectionSourceName();
   const showToast = useToast();
   const [way, setWay] = useState<Way>("table");
   const [importOpen, setImportOpen] = useState(false);
@@ -139,7 +141,7 @@ export function MembersStep({ ctx }: SetupStepProps) {
         <HitobitoConnectDialog
           onClose={() => setHitobitoOpen(false)}
           onConnected={(result) => {
-            showToast(t("hitobitoConnected", { count: result.created + result.linked }), "success");
+            showToast(t("hitobitoConnected", { count: result.created + result.linked, source: connectionSourceName(result.connection) }), "success");
             void ctx.refresh();
           }}
           onDpaRequired={() => {

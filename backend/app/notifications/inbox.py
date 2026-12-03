@@ -214,7 +214,11 @@ def _hitobito_events_subject(db: Session, tenant_id: int, subject_id: int | None
     if connection is None or connection.tenant_id != tenant_id:
         return None
     count = payload.get("count") if isinstance(payload.get("count"), int) else 0
-    return Subject("hitobito_events", ref, _short(connection.display_name), {"new": int(count)})
+    from app.services.connections.hitobito import instances
+
+    # source: Name der Datenbank (MiData, jubla.db, cevi.db bzw. Verbindungsname) für «Neuer Anlass aus {source}»
+    source = _short(instances.display_name(connection.instance_host, connection.display_name))
+    return Subject("hitobito_events", ref, _short(connection.display_name), {"new": int(count), "source": source})
 
 
 _RESOLVERS = {

@@ -112,12 +112,12 @@ sich einzeln vergeben oder entziehen. Ansehen kann die Aktivitäten, wer Fotos a
 
 ## Mitglieder aus MiData, jubla.db oder cevi.db {#hitobito}
 
-Pflegt euer Verband die Mitglieder in hitobito (Pfadi: MiData, Jubla: jubla.db, Cevi: cevi.db),
+Pflegt euer Verband die Mitglieder in einer Mitgliederdatenbank (Pfadi: MiData, Jubla: jubla.db, Cevi: cevi.db),
 übernimmt hocX Namen, E-Mail sowie Ein- und Austritt automatisch. hocX liest nur und schreibt nie
 zurück. Einrichten können Personen mit den Rechten «Externe Quellen verwalten» und «Personen
 verwalten».
 
-1. **Einstellungen › Externe Quellen › Quelle hinzufügen › Mitglieder aus hitobito.**
+1. **Einstellungen › Externe Quellen › Quelle hinzufügen › hitobito (MiData, jubla.db, cevi.db).**
 2. **Zugang:** Datenbank wählen und einen API-Schlüssel einfügen.
 3. **Gruppen und Rollen:** Voreingestellt ist das Leitungsteam. Kinder schaltest du per Häkchen dazu.
    Austritte, Ehemalige und Versandadressen zählen nie.
@@ -137,28 +137,28 @@ bis ihn jemand in der jubla.db löscht.
 
 ### Was beim Abgleich passiert {#hitobito-abgleich}
 
-hitobito führt die übernommenen Angaben (ab hocX 1.12): Vorname, Nachname, Anzeigename, E-Mail sowie
-Ein- und Austritt verknüpfter Personen sind in hocX gesperrt und mit «Verwaltet über hitobito
-(jubla.db / MiData / cevi.db)» gekennzeichnet. Ändern kannst du sie nur in hitobito – der Link
+Deine Mitgliederdatenbank führt die übernommenen Angaben (ab hocX 1.12): Vorname, Nachname, Anzeigename, E-Mail sowie
+Ein- und Austritt verknüpfter Personen sind in hocX gesperrt und mit «Verwaltet über MiData»
+(bzw. jubla.db oder cevi.db) gekennzeichnet. Ändern kannst du sie nur dort – der Link
 «In jubla.db öffnen» führt direkt zur Person. Der nächste Abgleich übernimmt den Wert. Alle anderen
 Angaben (Rollen, Login, Präsenzlisten, Tarif …) bearbeitest du weiterhin in hocX.
 
-- Der Wert aus hitobito gilt immer; Rückfragen zu einzelnen Feldern gibt es nicht mehr. Ist ein Feld
-  in hitobito leer, bleibt der Wert in hocX stehen (gesperrt).
+- Der Wert aus der Mitgliederdatenbank gilt immer; Rückfragen zu einzelnen Feldern gibt es nicht mehr. Ist ein Feld
+  dort leer, bleibt der Wert in hocX stehen (gesperrt).
 - Austritte trägt hocX automatisch ein. Nur bei Personen mit dem Recht «Zugänge verwalten» fragt hocX
   zuerst («Entscheidungen öffnen»), damit niemand die letzte Administration aussperrt. Einen
   Wiedereintritt von Personen mit Login bestätigst du dort ebenfalls (er schaltet den Login wieder frei). Personen
   werden nie gelöscht; Protokolle, Bussen und Pendenzen bleiben.
-- **Login-Adresse:** Weicht die E-Mail aus hitobito von der Login-Adresse ab, ändert hocX die
+- **Login-Adresse:** Weicht die E-Mail aus der Mitgliederdatenbank von der Login-Adresse ab, ändert hocX die
   Login-Adresse nie von selbst und verschickt nichts. Die neue Adresse erscheint als Vorschlag: für die
   Person unter «Mein Konto», für die Verwaltung auf der Personenseite und unter «Entscheidungen öffnen».
   «Übernehmen» (die Person selbst oder jemand mit «Zugänge verwalten», mit erneuter Anmeldung) schickt
   einen Bestätigungslink an die neue Adresse; die bisherige bekommt einen Hinweis und gilt bis zur
   Bestätigung weiter. «Ignorieren» blendet den Hinweis für genau diese Adresse aus – übernehmen lässt
-  sie sich weiterhin über «E-Mail aus … übernehmen». Wird die Adresse in hitobito wieder
+  sie sich weiterhin über «E-Mail aus … übernehmen». Wird die Adresse in der Mitgliederdatenbank wieder
   zurückgesetzt, verfallen Vorschlag und Link. Ohne eingerichteten E-Mail-Versand lässt sich der
   Vorschlag nicht übernehmen. Personen ohne Login übernehmen die E-Mail direkt.
-- **Verknüpfung aufheben:** auf der Personenseite («Verknüpfung mit hitobito aufheben») oder unter
+- **Verknüpfung aufheben:** auf der Personenseite («Verknüpfung mit MiData aufheben» bzw. jubla.db oder cevi.db) oder unter
   **Verknüpfungen verwalten** in der Seitenleiste der Verbindung. Die Person bleibt mit ihren heutigen
   Angaben bestehen und ist wieder frei bearbeitbar; der Abgleich verknüpft sie nicht neu und legt sie
   nicht neu an. Unter «Nicht übernommen» kannst du sie **wieder verknüpfen** (mit dem bisherigen oder
@@ -167,27 +167,27 @@ Angaben (Rollen, Login, Präsenzlisten, Tarif …) bearbeitest du weiterhin in h
 - Ist die Verbindung pausiert oder getrennt, sind die Felder wieder bearbeitbar.
 - Geburtsdatum, Adresse, Telefon, Übername, J+S- und AHV-Nummer übernimmt hocX nie.
 - **Trennen** beendet den Abgleich und löscht den gespeicherten Schlüssel. Die Personen bleiben.
-  Lösche den Schlüssel auch in hitobito.
+  Lösche den Schlüssel auch in MiData, jubla.db oder cevi.db.
 
-## Anlässe und Lager aus hitobito {#hitobito-anlaesse}
+## Anlässe und Lager aus MiData, jubla.db oder cevi.db {#hitobito-anlaesse}
 
-Ist eine hitobito-Verbindung eingerichtet, kann hocX auch die **Anlässe und Lager** eurer Ebene
+Ist eine Verbindung zu MiData, jubla.db oder cevi.db eingerichtet, kann hocX auch die **Anlässe und Lager** eurer Ebene
 übernehmen – nur lesend, nie umgekehrt.
 
 1. Der API-Schlüssel braucht dafür zusätzlich die Bereiche **«Anlässe»** und **«Teilnehmende von
-   Anlässen»**. In hitobito: Seite eurer Ebene › «API-Keys» › Schlüssel von hocX bearbeiten ›
+   Anlässen»**. In der Mitgliederdatenbank: Seite eurer Ebene › «API-Keys» › Schlüssel von hocX bearbeiten ›
    beide Häkchen setzen. Der Schlüssel selbst bleibt gleich. Fehlt ein Bereich, zeigt hocX das
    im Dialog mit dieser Anleitung an.
-2. **Einstellungen › Externe Quellen ›** hitobito-Verbindung öffnen **› Anlässe öffnen** und
+2. **Einstellungen › Externe Quellen ›** Verbindung zu MiData, jubla.db oder cevi.db öffnen **› Anlässe öffnen** und
    «Anlässe und Lager übernehmen» einschalten.
-3. Neue Anlässe meldet die **Glocke** («Neue Anlässe aus hitobito», nur für Personen, die externe
+3. Neue Anlässe meldet die **Glocke** («Neue Anlässe aus MiData» bzw. jubla.db oder cevi.db, nur für Personen, die externe
    Quellen und Personen verwalten). Je Anlass entscheidest du:
    - **Neu in hocX erstellen**,
    - **mit einem bestehenden Termin verknüpfen** (hocX schlägt Termine mit gleichem oder nahem
      Datum und ähnlichem Titel vor, verknüpft aber nie von selbst) oder
    - **ignorieren** (später unter «Ignoriert» wieder aufnehmen).
 
-Ein Lager wird **ein Termin von–bis** (Beginn und Ende aus hitobito).
+Ein Lager wird **ein Termin von–bis** (Beginn und Ende aus der Mitgliederdatenbank).
 
 ### Zuordnung {#hitobito-anlaesse-zuordnung}
 
@@ -197,9 +197,9 @@ Ein Lager wird **ein Termin von–bis** (Beginn und Ende aus hitobito).
 - **Rollen:** Je Rollengruppe (Leitung, Helfende, Teilnehmende, Weitere) oder je einzelner Rolle
   wählst du ein **Personenfeld** (Leitung, Teilnehmende, Organisatoren, Spezial 1–3 mit euren
   Namen) und/oder eine **Anzahl** (Teilnehmende oder **Spezial Zahl 1–3**).
-- **Personenfelder** enthalten nur Mitglieder, die über den Mitglieder-Abgleich mit hitobito
+- **Personenfelder** enthalten nur Mitglieder, die über den Mitglieder-Abgleich mit der Mitgliederdatenbank
   verknüpft sind. Alle anderen erscheinen nur als Zahl mit einem Hinweis.
-- **Anzahlen** zählen alle Teilnehmenden der Rolle in hitobito, auch nicht verknüpfte – z. B.
+- **Anzahlen** zählen alle Teilnehmenden der Rolle in der Mitgliederdatenbank, auch nicht verknüpfte – z. B.
   «Anzahl Kinder» im Lager. hocX übernimmt dafür keine Namen und keine Angaben zu den Personen.
 
 Die **Zahlen-Spezialfelder** (Spezial Zahl 1–3) benennst oder blendest du wie die übrigen
@@ -207,18 +207,18 @@ Spezialfelder unter **Einstellungen › Termine** um bzw. aus. Sie erscheinen im
 («Weitere Felder»), in der Terminliste («Ansicht › Zahlen-Spezialfelder»), im Document Studio
 (Terminliste und «Pro Termin») und im Widget **«Anzahlen je Termin»** der Übersicht.
 
-### Verwaltet über hitobito {#hitobito-anlaesse-sperre}
+### Verwaltet über MiData, jubla.db oder cevi.db {#hitobito-anlaesse-sperre}
 
-Übernommene Felder sind im Termin gesperrt und mit **«Verwaltet über hitobito»** markiert. Der
+Übernommene Felder sind im Termin gesperrt und mit **«Verwaltet über MiData»** (bzw. jubla.db oder cevi.db) markiert. Der
 Abgleich führt sie im Takt der Verbindung nach (Personenlisten werden ersetzt). Programm, Tag und
 alle nicht übernommenen Felder bleiben frei.
 
-- **In hitobito abgesagt** (bei Kursen meldet hitobito den Zustand): der Termin wird als abgesagt
+- **In der Mitgliederdatenbank abgesagt** (bei Kursen meldet sie den Zustand): der Termin wird als abgesagt
   markiert, wenn «abgesagt» übernommen wird, sonst erscheint ein Hinweis.
-- **In hitobito gelöscht** oder nicht mehr sichtbar: hocX löscht den Termin nie, sondern zeigt
+- **In der Mitgliederdatenbank gelöscht** oder nicht mehr sichtbar: hocX löscht den Termin nie, sondern zeigt
   einen Hinweis.
 - **Verknüpfung aufheben** (im Termin): der Termin behält die letzten Werte, alles ist wieder frei,
-  hitobito ändert ihn nicht mehr. «Wieder verknüpfen» stellt die Zuordnung wieder her.
+  die Mitgliederdatenbank ändert ihn nicht mehr. «Wieder verknüpfen» stellt die Zuordnung wieder her.
 - Löschst du den Termin in hocX, gilt der Anlass als ignoriert und wird nicht neu angelegt.
 
 ### Für das nächste Jahr {#hitobito-anlaesse-vorlage}

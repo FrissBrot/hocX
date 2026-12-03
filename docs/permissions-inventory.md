@@ -548,8 +548,8 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `GET /api/participants/{participant_id}` | participants.read |
 | `PATCH /api/participants/{participant_id}` | participants.manage · je nach Fall: access.manage |
 | `DELETE /api/participants/{participant_id}/email-change` | access.manage, participants.manage |
-| `POST /api/participants/{participant_id}/hitobito-email/accept` | access.manage, participants.manage |
-| `POST /api/participants/{participant_id}/hitobito-email/ignore` | access.manage, participants.manage |
+| `POST /api/participants/{participant_id}/hitobito-email/accept` | access.manage, participants.contacts, participants.manage |
+| `POST /api/participants/{participant_id}/hitobito-email/ignore` | access.manage, participants.contacts, participants.manage |
 | `DELETE /api/participants/{participant_id}/invite` | access.manage, participants.manage |
 | `POST /api/participants/{participant_id}/invite` | access.manage, participants.manage |
 | `POST /api/participants/{participant_id}/personal-data` | participants.export |

@@ -23,7 +23,7 @@ const CONNECTION = {
   id: "c1", provider: "hitobito", display_name: "Jungwacht Muster", status: "active", auth_mode: "token", instance_host: "db.jubla.ch",
   account_label: null, has_stored_password: true, consent_at: null, sync_interval_minutes: 1440, next_sync_at: null, last_attempt_at: null,
   last_success_at: null, last_error_code: null, paused_at: null, created_at: "2026-12-01T10:00:00Z", created_by_name: "Anna", is_own: true,
-  sources: [],
+  sources: [], people: { instance: "jubla" },
 } as unknown as ExternalConnection;
 
 const CAMP: EventLink = {
@@ -82,7 +82,7 @@ describe("HitobitoEventsDialog", () => {
     fireEvent.click(decide);
     const helperCount = await screen.findByRole("combobox", { name: "Anzahl der Rolle Leitung (alle Leitungsrollen)" });
     fireEvent.change(helperCount, { target: { value: "spezial_count1" } });
-    expect(screen.getByText(/Aus hitobito übernimmt hocX keine Namen/)).toBeTruthy();
+    expect(screen.getByText(/Aus jubla.db übernimmt hocX keine Namen/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Termin erstellen" }));
     await waitFor(() => expect(showToast).toHaveBeenCalledWith("Termin erstellt", "success"));
     const [path, init] = apiFetch.mock.calls.find(([, options]) => options?.method === "POST")!;

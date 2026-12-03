@@ -63,7 +63,7 @@ for (const width of [1440, 390]) {
     await page.goto("/tenant-settings/external-sources");
     await page.getByRole("button", { name: "Jungwacht Muster" }).first().click();
     await page.getByRole("dialog", { name: "Jungwacht Muster" }).getByRole("button", { name: "Anlässe öffnen" }).click();
-    const dialog = page.getByRole("dialog", { name: /Anlässe aus hitobito/ });
+    const dialog = page.getByRole("dialog", { name: /Anlässe aus jubla.db/ });
     await expect(dialog).toBeVisible();
     const toggle = dialog.getByRole("switch", { name: "Anlässe und Lager übernehmen" });
     await expect(toggle).toBeEnabled({ timeout: 15_000 });
@@ -107,12 +107,12 @@ for (const width of [1440, 390]) {
     if (width <= 640) {
       // Smartphone: Detailblatt mit Hinweis, Bearbeiten öffnet den Termin-Dialog
       const sheet = page.getByRole("dialog", { name: `Sommerlager ${year}` });
-      await expect(sheet.getByText(/Verwaltet über hitobito/).first()).toBeVisible();
+      await expect(sheet.getByText(/Verwaltet über jubla.db/).first()).toBeVisible();
       await shoot(page, "03a-detailblatt", width);
       await sheet.getByRole("button", { name: "Bearbeiten" }).first().click();
     }
     const eventDialog = page.getByRole("dialog").filter({ has: page.getByRole("tab", { name: "Übersicht" }) });
-    await expect(eventDialog.getByText(/Verwaltet über hitobito/).first()).toBeVisible();
+    await expect(eventDialog.getByText(/Verwaltet über jubla.db/).first()).toBeVisible();
     await expect(eventDialog.getByLabel("Titel", { exact: true })).toHaveAttribute("readonly", "");
     await eventDialog.getByRole("tab", { name: "Weitere Felder" }).click();
     await expect(eventDialog.getByRole("spinbutton", { name: /Spezial Zahl 1/ })).toHaveValue("10");
@@ -121,8 +121,8 @@ for (const width of [1440, 390]) {
     // Verknüpfung aufheben: danach frei
     await eventDialog.getByRole("tab", { name: "Übersicht" }).click();
     await eventDialog.getByRole("button", { name: "Verknüpfung aufheben" }).click();
-    await page.getByRole("alertdialog", { name: "Verknüpfung mit hitobito aufheben?" }).getByRole("button", { name: "Verknüpfung aufheben" }).click();
-    await expect(eventDialog.getByText(/Verknüpfung mit hitobito \(.*\) ist aufgehoben/)).toBeVisible({ timeout: 15_000 });
+    await page.getByRole("alertdialog", { name: "Verknüpfung mit jubla.db aufheben?" }).getByRole("button", { name: "Verknüpfung aufheben" }).click();
+    await expect(eventDialog.getByText(/Verknüpfung mit jubla.db \(.*\) ist aufgehoben/)).toBeVisible({ timeout: 15_000 });
     const free = await request.patch(`/api/events/${eventId}`, { data: { title: "Sommerlager (eigen)" } });
     expect(free.ok()).toBeTruthy();
     await shoot(page, "04-aufgehoben", width);

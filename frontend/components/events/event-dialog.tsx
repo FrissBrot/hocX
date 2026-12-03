@@ -32,6 +32,7 @@ import { getCycleYear } from "@/lib/utils/cycle";
 import { toggleRolePatch } from "@/lib/utils/event-patch";
 import { formatDateTileParts, formatWeekdayDate } from "@/lib/utils/format";
 import { formatTimeValue } from "@/lib/utils/time";
+import { useEventSourceName } from "@/lib/integrations/hitobito-source";
 import type { CycleAssignment, CycleConfigSummary, EventIntegrationSource, EventPatch, EventRoleField, EventSummary, ParticipantSummary } from "@/types/api";
 
 /** Gültiger Datumsbereich wie im Backend (`EVENT_DATE_MIN`/`EVENT_DATE_MAX`, schemas/event.py). */
@@ -291,6 +292,8 @@ export function EventDialog({
   const source = sourceOverride ?? current.integration_source ?? null;
   const lockedFields = new Set(source?.provider === "hitobito" && source.managed ? source.locked_fields ?? [] : []);
   const isLocked = (field: string) => lockedFields.has(field);
+  // Name der Datenbank (MiData, jubla.db, cevi.db bzw. Verbindungsname) für «Verwaltet über …»
+  const sourceName = useEventSourceName()(source);
   const settingsHref = readOnly ? null : fieldSettingsHref;
 
   const effectiveCycleConfigs = cycleConfigs ?? loadedCycleConfigs ?? [];
@@ -638,7 +641,7 @@ export function EventDialog({
           <div className="event-dialog-card event-dialog-count-card">
             <span className="event-dialog-card-text">
               <strong id="event-dialog-count-label">{t("form.participantCount")}</strong>
-              <span className="field-help">{isLocked("participant_count") ? t("hitobito.countManaged") : t("dialog.participantCountHint")}</span>
+              <span className="field-help">{isLocked("participant_count") ? t("hitobito.countManaged", { source: sourceName }) : t("dialog.participantCountHint")}</span>
             </span>
             <div className="event-dialog-stepper">
               <button
@@ -692,7 +695,7 @@ export function EventDialog({
                     <span className="event-dialog-role-name">
                       {label}
                       {SPECIAL_ROLE_FIELDS.includes(field) ? <SpecialFieldTag href={settingsHref} t={t} /> : null}
-                      {isLocked(field) ? <ManagedTag t={t} /> : null}
+                      {isLocked(field) ? <ManagedTag t={t} source={sourceName} /> : null}
                     </span>
                     <span className="event-dialog-role-count">{ids.length}</span>
                   </div>
@@ -769,7 +772,7 @@ export function EventDialog({
                 <span className="field-label event-special-field-label">
                   {label}
                   <SpecialFieldTag href={settingsHref} t={t} />
-                  {isLocked(field) ? <ManagedTag t={t} /> : null}
+                  {isLocked(field) ? <ManagedTag t={t} source={sourceName} /> : null}
                 </span>
                 <TimeInput value={timeValue(field)} disabled={isLocked(field)} onChange={(value) => commit({ [field]: value || null } as EventPatch)} />
               </label>
@@ -783,7 +786,7 @@ export function EventDialog({
                 <span className="field-label event-special-field-label">
                   {label}
                   <SpecialFieldTag href={settingsHref} t={t} />
-                  {isLocked(field) ? <ManagedTag t={t} /> : null}
+                  {isLocked(field) ? <ManagedTag t={t} source={sourceName} /> : null}
                 </span>
                 <input
                   type="number"
@@ -804,7 +807,7 @@ export function EventDialog({
             <span className="field-label event-special-field-label">
               {label}
               <SpecialFieldTag href={settingsHref} t={t} />
-              {isLocked(field) ? <ManagedTag t={t} /> : null}
+              {isLocked(field) ? <ManagedTag t={t} source={sourceName} /> : null}
             </span>
             <RichTextEditor value={textValue(field)} readOnly={readOnly || isLocked(field)} onChange={(markdown) => queue({ [field]: markdown || null } as EventPatch)} />
           </div>
@@ -872,8 +875,8 @@ export function EventSourceNotice({ source }: { source: EventSummary["integratio
 }
 
 /** Kennzeichen an gesperrten Feldern eines hitobito-Anlasses. */
-function ManagedTag({ t }: { t: TFunc }) {
-  return <span className="event-managed-tag">{t("hitobito.managedTag")}</span>;
+function ManagedTag({ t, source }: { t: TFunc; source: string }) {
+  return <span className="event-managed-tag">{t("hitobito.managedTag", { source })}</span>;
 }
 
 /** Termin aus einem hitobito-Anlass (1.12): «Verwaltet über hitobito», Hinweise zu abgesagt/gelöscht
@@ -887,16 +890,17 @@ export function HitobitoEventNotice({ eventId, source, readOnly, onChanged }: {
   const confirm = useConfirm();
   const [busy, setBusy] = useState(false);
   const linked = source.link_state === "linked";
+  const sourceName = useEventSourceName()(source);
 
   async function run(action: "unlink" | "relink") {
     if (action === "unlink") {
-      const ok = await confirm({ title: t("hitobito.unlinkTitle"), message: t("hitobito.unlinkConfirm"), confirmLabel: t("hitobito.unlink") });
+      const ok = await confirm({ title: t("hitobito.unlinkTitle", { source: sourceName }), message: t("hitobito.unlinkConfirm", { source: sourceName }), confirmLabel: t("hitobito.unlink") });
       if (!ok) return;
     }
     setBusy(true);
     try {
       await browserApiFetch(`/api/events/${eventId}/hitobito/${action}`, { method: "POST", body: JSON.stringify({}) });
-      showToast(action === "unlink" ? t("hitobito.unlinkedToast") : t("hitobito.relinkedToast"), "success");
+      showToast(action === "unlink" ? t("hitobito.unlinkedToast") : t("hitobito.relinkedToast", { source: sourceName }), "success");
       onChanged(action === "unlink" ? "unlinked" : "linked");
     } catch (error) {
       showToast((error as { status?: number } | null)?.status === 403 ? t("hitobito.noPermission") : t("hitobito.actionFailed"), "error");
@@ -906,15 +910,15 @@ export function HitobitoEventNotice({ eventId, source, readOnly, onChanged }: {
   }
 
   const message = linked
-    ? t("hitobito.managedNotice", { name: source.connection_name ?? "hitobito" })
-    : t("hitobito.unlinkedNotice", { name: source.connection_name ?? "hitobito" });
+    ? t("hitobito.managedNotice", { source: sourceName, name: source.connection_name ?? sourceName })
+    : t("hitobito.unlinkedNotice", { source: sourceName, name: source.connection_name ?? sourceName });
   return (
     <div className="event-hitobito-notice" id="event-dialog-managed-note">
       <StatusBanner tone="neutral" message={message} />
-      {source.remote_state === "deleted" ? <StatusBanner tone="warning" message={t("hitobito.deletedNotice")} /> : null}
-      {source.remote_state === "cancelled" ? <StatusBanner tone="warning" message={t("hitobito.cancelledNotice")} /> : null}
+      {source.remote_state === "deleted" ? <StatusBanner tone="warning" message={t("hitobito.deletedNotice", { source: sourceName })} /> : null}
+      {source.remote_state === "cancelled" ? <StatusBanner tone="warning" message={t("hitobito.cancelledNotice", { source: sourceName })} /> : null}
       {linked && (source.unlinked_people ?? 0) > 0 ? (
-        <p className="field-help">{t("hitobito.unlinkedPeople", { count: source.unlinked_people ?? 0 })}</p>
+        <p className="field-help">{t("hitobito.unlinkedPeople", { source: sourceName, count: source.unlinked_people ?? 0 })}</p>
       ) : null}
       {!readOnly ? (
         <div className="event-hitobito-actions">

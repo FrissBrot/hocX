@@ -548,9 +548,15 @@ def _login_email(
         return None
     applied["email"] = new
     if requested == new:
-        # schon übernommen: wartet auf die Bestätigung durch die Person
-        _set_conflict(db, link, "email", "email_login", cur, new)
-        return None
+        from app.notifications import account as account_notifications
+
+        pending = account_notifications.pending_email_change(db, person.id)
+        if pending is not None and (pending.new_email or "").strip().lower() == new:
+            # schon übernommen: wartet auf die Bestätigung durch die Person
+            _set_conflict(db, link, "email", "email_login", cur, new)
+            return None
+        # Link abgelaufen oder verworfen: wieder ein Vorschlag, den man erneut übernehmen kann
+        applied.pop("email_requested", None)
     # Andere Adresse als die übernommene: die alte Anfrage verfällt in jedem Fall
     _cancel_hitobito_request(db, person, requested)
     applied.pop("email_requested", None)
@@ -576,10 +582,17 @@ def _cancel_hitobito_request(db: Session, person: AppUser, requested: Any) -> No
         account_notifications.cancel_email_change(db, person.id)
 
 
-def _request_login_email(db: Session, person: AppUser, email: str, *, actor_user_id: int | None) -> None:
+def _request_login_email(
+    db: Session, person: AppUser, email: str, *, actor_user_id: int | None, link: IntegrationPersonLink,
+) -> None:
     from app.notifications import account as account_notifications
 
-    account_notifications.request_email_change(db, person, email, actor_user_id=actor_user_id, source="hitobito")
+    # Name der Datenbank für den Hinweis an die bisherige Adresse (MiData, jubla.db, cevi.db bzw. Verbindungsname)
+    connection = db.get(IntegrationConnection, link.connection_id)
+    source_name = instances.display_name(connection.instance_host, connection.display_name) if connection else None
+    account_notifications.request_email_change(
+        db, person, email, actor_user_id=actor_user_id, source="hitobito", source_name=source_name,
+    )
 
 
 def email_suggestion(link: IntegrationPersonLink | None) -> str | None:
@@ -615,7 +628,7 @@ def accept_email_suggestion(db: Session, person: AppUser, *, actor_user_id: int)
     if not account_notifications.mail_configured(db):
         raise base_sync.SyncFailure("email_not_configured", 409)
     try:
-        _request_login_email(db, person, new, actor_user_id=actor_user_id)
+        _request_login_email(db, person, new, actor_user_id=actor_user_id, link=link)
     except ValueError as exc:
         raise base_sync.SyncFailure("invalid_value", 400) from exc
     applied = dict(link.applied_values or {})
@@ -1195,6 +1208,11 @@ def resolve(
             db.flush()
             return "ignored"
         ignore_email_suggestion(db, person)
+        from app.services.audit_service import AuditService
+
+        AuditService().log(
+            db, action="user.hitobito_email_ignored", actor=user, entity_type="app_user", entity_id=person.id, commit=False,
+        )
         return "ignored"
     if action != "take":
         raise base_sync.SyncFailure("invalid_action", 400)
@@ -1265,6 +1283,11 @@ def _resolve_login_email(db: Session, link: IntegrationPersonLink, person: AppUs
     elif email_suggestion(link) != new:
         raise base_sync.SyncFailure("no_suggestion", 404)
     accept_email_suggestion(db, person, actor_user_id=user.user_id)
+    from app.services.audit_service import AuditService
+
+    AuditService().log(
+        db, action="user.hitobito_email_accepted", actor=user, entity_type="app_user", entity_id=person.id, commit=False,
+    )
     return "requested"
 
 
@@ -1386,18 +1409,19 @@ def counts(db: Session, connection: IntegrationConnection) -> dict[str, int]:
     }
 
 
-def sources_for_people(db: Session, tenant_id: int, user_ids: list[int]) -> dict[int, str]:
-    """Badge «aus MiData/Jubla/Cevi» der Mitgliederliste: Instanzschlüssel je verknüpfter Person."""
+def sources_for_people(db: Session, tenant_id: int, user_ids: list[int]) -> dict[int, tuple[str, str]]:
+    """Badge «aus MiData/jubla.db/cevi.db» der Mitgliederliste: Instanzschlüssel und Anzeigename der
+    Datenbank (instances.display_name, bei weiteren Instanzen der Name der Verbindung) je verknüpfter Person."""
     if not user_ids:
         return {}
     rows = db.execute(
-        select(IntegrationPersonLink.app_user_id, IntegrationConnection.instance_host)
+        select(IntegrationPersonLink.app_user_id, IntegrationConnection.instance_host, IntegrationConnection.display_name)
         .join(IntegrationConnection, (IntegrationConnection.id == IntegrationPersonLink.connection_id)
               & (IntegrationConnection.tenant_id == IntegrationPersonLink.tenant_id))
         .where(IntegrationPersonLink.tenant_id == tenant_id, IntegrationPersonLink.state == "linked",
                IntegrationPersonLink.app_user_id.in_(user_ids))
     ).all()
-    return {int(user_id): instances.instance_key(host) for user_id, host in rows}
+    return {int(user_id): (instances.instance_key(host), instances.display_name(host, name)) for user_id, host, name in rows}
 
 
 # --- Hintergrund -----------------------------------------------------------------------------------

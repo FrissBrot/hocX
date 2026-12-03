@@ -1,28 +1,80 @@
 {
-  "_hinweis": "Begriffsliste für sichtbare Texte (scripts/check-terminology.py, CI und Pre-Commit). Nutzer-Entscheid 1.11: Organisation statt Verein. terms: je Locale reguläre Ausdrücke (ohne Rücksicht auf Gross-/Kleinschreibung, mit Wortgrenzen) und empfohlener Ersatz - nur eindeutige Begriffe, keine Fehlalarme. exceptions.keys: Dateien (Glob) und Schlüssel/Zeilen (Glob), die nicht geprüft werden (Rechtstexte). exceptions.phrases: Wendungen, die vor der Prüfung entfernt werden (Beispiele für Jugendverbände, Eigennamen).",
+  "_hinweis": "Begriffsliste für sichtbare Texte (scripts/check-terminology.py, CI und Pre-Commit). Nutzer-Entscheid 1.11: Organisation statt Verein. terms: je Locale reguläre Ausdrücke (ohne Rücksicht auf Gross-/Kleinschreibung, mit Wortgrenzen) und empfohlener Ersatz - nur eindeutige Begriffe, keine Fehlalarme. exceptions.keys: Dateien (Glob) und Schlüssel/Zeilen (Glob), die nicht geprüft werden (Rechtstexte). exceptions.phrases: Wendungen, die vor der Prüfung entfernt werden (Beispiele für Jugendverbände, Eigennamen). Nutzer-Entscheid 03.12.2026: sichtbare Texte sagen nie «hitobito», sondern den Namen der verbundenen Datenbank (MiData, jubla.db, cevi.db bzw. Verbindungsname per ICU {source}); Regel-id «hitobito», nur in den unter files genannten Quellen. terms[].files: Globs, für die eine Regel gilt (leer: alle); terms[].id: Name für exceptions.keys[].rules (Ausnahme nur für diese Regeln). exceptions.phrases: Text oder {phrase, file}.",
   "terms": {
     "de": [
       {
         "pattern": "\\b\\w*?verein(?:s\\w*|e[ns]?)?\\b",
-        "replacement": "Organisation (deiner/Ihrer Organisation, Organisations-Admin, Organisationen …)"
+        "replacement": "Organisation (deiner/Ihrer Organisation, Organisations-Admin, Organisationen …)",
+        "id": "organisation"
+      },
+      {
+        "id": "hitobito",
+        "pattern": "\\bhitobito\\b",
+        "replacement": "Name der verbundenen Datenbank ({source}: MiData, jubla.db, cevi.db bzw. Verbindungsname); ohne konkrete Verbindung «MiData, jubla.db oder cevi.db»",
+        "files": [
+          "frontend/messages/*/*.json",
+          "abgabebox-frontend/messages/*/*.json",
+          "backend/app/documents/i18n/*.json",
+          "website/content/*.json",
+          "docs-site/docs/benutzer/*.md"
+        ]
       }
     ],
     "en": [
       {
         "pattern": "\\bclubs?\\b",
-        "replacement": "organisation"
+        "replacement": "organisation",
+        "id": "organisation"
+      },
+      {
+        "id": "hitobito",
+        "pattern": "\\bhitobito\\b",
+        "replacement": "Name der verbundenen Datenbank ({source}: MiData, jubla.db, cevi.db bzw. Verbindungsname); ohne konkrete Verbindung «MiData, jubla.db oder cevi.db»",
+        "files": [
+          "frontend/messages/*/*.json",
+          "abgabebox-frontend/messages/*/*.json",
+          "backend/app/documents/i18n/*.json",
+          "website/content/*.json",
+          "docs-site/docs/benutzer/*.md"
+        ]
       }
     ],
     "fr": [
       {
         "pattern": "\\bsociétés?\\b",
-        "replacement": "organisation"
+        "replacement": "organisation",
+        "id": "organisation"
+      },
+      {
+        "id": "hitobito",
+        "pattern": "\\bhitobito\\b",
+        "replacement": "Name der verbundenen Datenbank ({source}: MiData, jubla.db, cevi.db bzw. Verbindungsname); ohne konkrete Verbindung «MiData, jubla.db oder cevi.db»",
+        "files": [
+          "frontend/messages/*/*.json",
+          "abgabebox-frontend/messages/*/*.json",
+          "backend/app/documents/i18n/*.json",
+          "website/content/*.json",
+          "docs-site/docs/benutzer/*.md"
+        ]
       }
     ],
     "it": [
       {
         "pattern": "\\bsociet[àa]\\b",
-        "replacement": "organizzazione"
+        "replacement": "organizzazione",
+        "id": "organisation"
+      },
+      {
+        "id": "hitobito",
+        "pattern": "\\bhitobito\\b",
+        "replacement": "Name der verbundenen Datenbank ({source}: MiData, jubla.db, cevi.db bzw. Verbindungsname); ohne konkrete Verbindung «MiData, jubla.db oder cevi.db»",
+        "files": [
+          "frontend/messages/*/*.json",
+          "abgabebox-frontend/messages/*/*.json",
+          "backend/app/documents/i18n/*.json",
+          "website/content/*.json",
+          "docs-site/docs/benutzer/*.md"
+        ]
       }
     ]
   },
@@ -50,11 +102,29 @@
           "searchSynonyms.builtinIntro",
           "externalSources.hitobito.guide.validity"
         ],
-        "_grund": "Vereinsleben als Synonym-Beispiel; hitobito-Austritt aus dem Verband"
+        "_grund": "Vereinsleben als Synonym-Beispiel; hitobito-Austritt aus dem Verband",
+        "rules": [
+          "organisation"
+        ]
+      },
+      {
+        "file": "frontend/messages/*/tenantSettings.json",
+        "keys": [
+          "externalSources.providers.hitobito.name"
+        ],
+        "rules": [
+          "hitobito"
+        ],
+        "_grund": "Kategorie-Überschrift der Anbieterliste «hitobito (MiData, jubla.db, cevi.db)», damit Admins die Verbindung finden (einzige erlaubte Stelle)"
       }
     ],
     "phrases": [
-      "Scharjahr (Jugendverband)"
+      "Scharjahr (Jugendverband)",
+      {
+        "phrase": "hitobito (MiData, jubla.db, cevi.db)",
+        "file": "docs-site/docs/benutzer/externe-quellen.md",
+        "_grund": "Name der Anbieter-Karte in der Benutzerdoku (Menüpfad), wie in der App"
+      }
     ]
   }
 }
