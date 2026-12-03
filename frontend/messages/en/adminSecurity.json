@@ -482,7 +482,7 @@
   },
   "incidents": {
     "title": "Incidents",
-    "description": "Triggered alert rules, bundled per rule and network, account or tenant. Each incident has a status and an assignee; you confirm every change with your passkey and it is recorded in the audit log.",
+    "description": "Triggered alert rules, bundled per rule and network, account or tenant. Each incident has a status and an assignee. You change status, assignee and notes directly; blocking, revoking and ending sessions are confirmed with your passkey. Every change is recorded in the audit log.",
     "filtersLabel": "Incident filters",
     "searchPlaceholder": "Number, rule or pseudonym",
     "searchLabel": "Search incidents (number, rule or pseudonym)",
@@ -571,7 +571,6 @@
     "detail": {
       "openInSituation": "Open in situation",
       "openInList": "Open in incidents",
-      "close": "Close details",
       "loading": "Loading …",
       "window": "{start} – {end}",
       "statusLabel": "Status",
@@ -581,9 +580,7 @@
       "takenOver": "You are now assigned.",
       "assigned": "Assignee saved.",
       "statusSaved": "Status «{status}» set and recorded in the audit log.",
-      "passkeyHint": "You confirm changes with your passkey.",
       "failed": "Action failed: {message}",
-      "participantsTitle": "Involved",
       "participantsHint": "Networks, accounts, tenants and countries during the incident (shortened pseudonyms).",
       "reasonsTitle": "Why risky",
       "reasonCount": "{count, plural, one {# event} other {# events}}",
@@ -592,12 +589,11 @@
       "stageReached": "Highest stage reached: {stage}",
       "stageNone": "No defence needed yet",
       "notesTitle": "Notes",
-      "notesEmpty": "No notes yet.",
       "noteMeta": "{name} · {time}",
       "unknownAdmin": "deleted admin",
       "noteLabel": "Add note",
       "noteHelp": "Short and without personal data (no names, addresses or emails).",
-      "noteSave": "Save note with passkey",
+      "noteSave": "Save note",
       "noteSaved": "Note saved.",
       "allEvents": "All events",
       "blockAction": "Block network (stage 5)",
@@ -606,7 +602,7 @@
       "closeDescription": "The incident will be closed. If the rule fires again with a new event afterwards, a new incident is created.",
       "closeReasonLabel": "Reason (optional)",
       "cancel": "Cancel",
-      "closeSave": "Confirm with passkey",
+      "closeSave": "Set status",
       "blockTitle": "Block network {net}",
       "blockDescription": "Manual block (stage 5) of this incident's network, IPv4 /24 or IPv6 /48. Platform admins are never blocked. Shared networks (company, school, mobile) affect everyone without a known device.",
       "rulesLabel": "Bundled rules",
@@ -616,7 +612,19 @@
       "privacyBreachHelp": "The incident is then kept for at least 2 years instead of 365 days. The register of breaches is kept separately (operations manual).",
       "privacyBreachSince": "Marked on {date}. Kept for at least 2 years from that time.",
       "privacyBreachMarked": "Marked as data breach, recorded in the audit log.",
-      "privacyBreachUnmarked": "Mark removed, recorded in the audit log."
+      "privacyBreachUnmarked": "Mark removed, recorded in the audit log.",
+      "copyLink": "Copy link",
+      "linkCopied": "Link to {label} copied.",
+      "copyFailed": "The link could not be copied.",
+      "backToIncident": "Back to incident",
+      "reopen": "Reopen",
+      "falseAlarm": "False alarm",
+      "sideLabel": "Incident actions and settings",
+      "tabs": {
+        "overview": "Overview",
+        "timeline": "Timeline",
+        "participants": "Involved"
+      }
     },
     "timeline": {
       "title": "Timeline",
@@ -668,7 +676,7 @@
     "moreRules": "{title} + {count, plural, one {# more rule} other {# more rules}}",
     "actions": {
       "title": "Actions",
-      "hint": "Every action requires your passkey and is recorded in the audit log.",
+      "hint": "Revoking, blocking, ending sessions and notifying tenants require your passkey. Everything is recorded in the audit log.",
       "failed": "Action failed: {message}",
       "notifyTenants": "Notify tenants",
       "notifyTitle": "Notify tenants",
@@ -728,7 +736,8 @@
       "selfConfirmBundledDone": "New device confirmed, the incident stays open",
       "adminPasskeysTitle": "Passkeys of the platform admin",
       "adminPasskeysHint": "The same sign-in address also belongs to a platform admin. Their passkeys can be locked here one by one; you only see custom labels on your own.",
-      "passkeyNumber": "Passkey {number}"
+      "passkeyNumber": "Passkey {number}",
+      "back": "Back"
     }
   },
   "situation": {

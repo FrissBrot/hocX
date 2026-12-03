@@ -569,10 +569,18 @@ def resolve_event_subject(event_id: uuid.UUID, db: Session = Depends(get_db), ad
 
 
 # ── Vorfälle und Lagebild (1.6, Migration 0282) ──────────────────────────────────────────────
-# Lesen und Ändern nur owner (Pseudonyme sind Personenbezug); jede Änderung mit Passkey (Zweck
-# security-incident, Sperre: security-block) und Audit-Eintrag. Notiztexte stehen nicht im Audit-Log.
+# Lesen und Ändern nur owner (Pseudonyme sind Personenbezug), jede Änderung mit Audit-Eintrag.
+# 1.12 (Nutzer-Entscheid 2026-12-03): Bearbeiten des Vorfalls selbst - Status, Zuständig/Übernehmen,
+# Notizen, «Das war ich» - ohne erneute Passkey-Bestätigung (Owner-Session genügt, gedrosselt).
+# Passkey bleibt für alles mit Wirkung auf Konten oder Zugänge (Sperre: security-block; Geräte/Passkeys
+# widerrufen, Admin-Sessions beenden, Mandanten informieren: security-incident) und für das Kennzeichen
+# «Datenschutzverletzung» (verkürzt beim Entfernen die Aufbewahrung). Notiztexte stehen nicht im Audit-Log.
 
 IncidentStatus = Literal["new", "in_progress", "resolved", "false_positive"]
+# Status, Zuständig und Notizen zusammen je Admin und Stunde (ohne Passkey seit 1.12: begrenzt, was eine
+# übernommene Session in kurzer Zeit umstellen kann; normale Bearbeitung bleibt weit darunter). Redis weg:
+# lokale Notgrenze, damit Vorfälle gerade während eines Angriffs bearbeitbar bleiben.
+_EDIT_LIMIT = 120
 _INCIDENT_ID = PathParam(ge=1, le=2**62)
 
 
@@ -648,13 +656,14 @@ class IncidentNote(BaseModel):
     note: str = Field(min_length=1, max_length=incidents.NOTE_MAX)
 
 
-@router.post("/auth-security/incidents/{incident_id}/status", dependencies=[Depends(require_step_up("security-incident"))])
+@router.post("/auth-security/incidents/{incident_id}/status")
 def change_incident_status(
     incident_id: Annotated[int, _INCIDENT_ID], payload: IncidentStatusChange, db: Session = Depends(get_db),
     admin: CurrentAdmin = Depends(require_admin_owner),
 ):
     """Status setzen (Neu, In Bearbeitung, Erledigt, Fehlalarm); Wiederöffnen nur, wenn zur Regel kein
-    anderer Vorfall offen ist. Optional mit Notiz (Begründung)."""
+    anderer Vorfall offen ist. Optional mit Notiz (Begründung). Ohne Passkey (1.12), gedrosselt."""
+    _action_limit(admin, "edit", _EDIT_LIMIT, fail_open=True)
     note = (payload.note or "").strip() or None
     try:
         result = incidents.set_status(db, incident_id, payload.status, admin_id=admin.admin_id, note=note)
@@ -666,13 +675,14 @@ def change_incident_status(
     return result
 
 
-@router.post("/auth-security/incidents/{incident_id}/assign", dependencies=[Depends(require_step_up("security-incident"))])
+@router.post("/auth-security/incidents/{incident_id}/assign")
 def assign_incident(
     incident_id: Annotated[int, _INCIDENT_ID], payload: IncidentAssign, db: Session = Depends(get_db),
     admin: CurrentAdmin = Depends(require_admin_owner),
 ):
     """Zuständig setzen (aktiver owner) oder entfernen; «Übernehmen» = eigene ID, setzt einen neuen
-    Vorfall auf «In Bearbeitung»."""
+    Vorfall auf «In Bearbeitung». Ohne Passkey (1.12), gedrosselt."""
+    _action_limit(admin, "edit", _EDIT_LIMIT, fail_open=True)
     try:
         result = incidents.assign(db, incident_id, payload.admin_id, admin_id=admin.admin_id)
     except (incidents.IncidentNotFound, incidents.IncidentConflict) as exc:
@@ -706,12 +716,14 @@ def mark_incident_privacy_breach(
     return result
 
 
-@router.post("/auth-security/incidents/{incident_id}/notes", status_code=201, dependencies=[Depends(require_step_up("security-incident"))])
+@router.post("/auth-security/incidents/{incident_id}/notes", status_code=201)
 def add_incident_note(
     incident_id: Annotated[int, _INCIDENT_ID], payload: IncidentNote, db: Session = Depends(get_db),
     admin: CurrentAdmin = Depends(require_admin_owner),
 ):
-    """Notiz zum Vorfall (ohne Personendaten, Hinweis in der Oberfläche); der Text steht nicht im Audit-Log."""
+    """Notiz zum Vorfall (ohne Personendaten, Hinweis in der Oberfläche); der Text steht nicht im Audit-Log.
+    Ohne Passkey (1.12), gedrosselt."""
+    _action_limit(admin, "edit", _EDIT_LIMIT, fail_open=True)
     note = payload.note.strip()
     if not note:
         raise HTTPException(status_code=422, detail="Notiz fehlt")
@@ -754,7 +766,8 @@ def block_incident_network(
 
 
 # ── Aktionen im Vorfall (1.7, app/auth_security/incident_actions.py) ────────────────────────
-# owner, Passkey (Zweck security-incident), Audit je Aktion; Rate-Limit gegen Massen-Mails/-Widerrufe.
+# owner, Audit je Aktion; Rate-Limit gegen Massen-Mails/-Widerrufe. Passkey (Zweck security-incident)
+# für Mandanten informieren, Gerät/Passkey widerrufen und Admin-Sessions beenden; «Das war ich» ohne (1.12).
 
 
 class IncidentNotifyTenants(BaseModel):
@@ -766,8 +779,8 @@ class IncidentRevokeDevice(BaseModel):
     device_id: uuid.UUID | None = None
 
 
-def _action_limit(admin: CurrentAdmin, action: str, limit: int = 20) -> None:
-    enforce_rate_limit(f"admin-incident-action:{action}:{admin.admin_id}", limit=limit, period_seconds=60 * 60)
+def _action_limit(admin: CurrentAdmin, action: str, limit: int = 20, *, fail_open: bool = False) -> None:
+    enforce_rate_limit(f"admin-incident-action:{action}:{admin.admin_id}", limit=limit, period_seconds=60 * 60, fail_open=fail_open)
 
 
 @router.get("/auth-security/incidents/{incident_id}/devices")
@@ -844,12 +857,13 @@ def end_incident_admin_sessions(
     return {"ended": True, "self": result["self"]}
 
 
-@router.post("/auth-security/incidents/{incident_id}/self-confirm", dependencies=[Depends(require_step_up("security-incident"))])
+@router.post("/auth-security/incidents/{incident_id}/self-confirm")
 def self_confirm_incident(
     incident_id: Annotated[int, _INCIDENT_ID], db: Session = Depends(get_db), admin: CurrentAdmin = Depends(require_admin_owner),
 ):
     """«Das war ich»: die eigene Anmeldung von einem neuen Gerät bestätigen. Enthält der Vorfall nur
-    diese Regel, wird er als Fehlalarm abgeschlossen; sonst fällt nur sie weg und er bleibt offen."""
+    diese Regel, wird er als Fehlalarm abgeschlossen; sonst fällt nur sie weg und er bleibt offen.
+    Ohne Passkey (1.12): wirkt nur auf den Vorfall (wie ein Statuswechsel), nicht auf Geräte oder Zugänge."""
     _action_limit(admin, "self-confirm")
     try:
         result = incident_actions.self_confirm(db, incident_id, admin_id=admin.admin_id)

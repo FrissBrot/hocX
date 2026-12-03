@@ -8,6 +8,24 @@ Installationen aktualisieren können.
 
 ## [Unveröffentlicht]
 
+### Geändert
+
+- Konsole › Sicherheit › Vorfälle und Lagebild: Ein Vorfall öffnet als Popup nach Design («hocX Incident
+  Popup») statt als Spalte bzw. Panel neben der Liste: Kopf mit Nummer, Schwere, Status und Links
+  («Im Lagebild öffnen», «Link kopieren»), Status-Umschalter und Zuständig, Reiter Überblick, Verlauf (mit
+  Notizen) und Beteiligte, Seitenleiste mit Aktionen, Datenschutz und gebündelten Regeln, unten
+  «Fehlalarm»/«Abschliessen» bzw. «Wieder öffnen». Feste Höhe, nur der Inhalt scrollt; Smartphone
+  ganzer Bildschirm. Öffnen per Zeilenklick oder Enter, `?incident=` öffnet es direkt, Escape/✕ schliessen
+  und geben den Fokus an die Zeile zurück. Abschliessen mit Begründung, Netz sperren, Mandanten
+  informieren und Geräte widerrufen laufen als Unteransicht im Popup statt als zweites Modal.
+- Vorfall-Bearbeitung ohne erneute Passkey-Bestätigung (Entscheid 2026-12-03): Übernehmen, Zuweisen,
+  Status (In Bearbeitung, Erledigt, Fehlalarm, Wieder öffnen), Notizen und «Das war ich» speichert ein
+  angemeldeter Owner direkt; gedrosselt (120 Änderungen je Admin und Stunde) und weiterhin mit Akteur im
+  Audit-Log. Den Passkey verlangen weiterhin Netz sperren, Gerät/Passkey widerrufen, Admin-Sessions
+  beenden, Mandanten informieren und das Kennzeichen «Datenschutzverletzung».
+  `permissions/route-map.json`: `step_up` entfällt bei `incidents/{id}/status`, `/assign`, `/notes`,
+  `/self-confirm` (Rolle owner unverändert).
+
 ## [1.11.0] - 2026-12-02
 
 Feature-Version 1.11.0: Einrichtungs-Assistent für neue Organisationen und Einrichtungskarte für bestehende,

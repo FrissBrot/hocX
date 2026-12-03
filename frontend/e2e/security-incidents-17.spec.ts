@@ -2,46 +2,18 @@ import { mkdirSync } from "node:fs";
 import { randomBytes } from "node:crypto";
 import AxeBuilder from "@axe-core/playwright";
 import { test, expect, request, type APIRequestContext, type Page } from "@playwright/test";
-import { authFiles, platformAdminSpecPasskeyFile } from "./auth";
-import { SoftPasskey, stepUpHeaders } from "./soft-passkey";
+import { authFiles } from "./auth";
 
-// Sicherheitsbereich 1.6: Vorfälle (Bündelung, Übernehmen, Status, Notiz mit Passkey) und Lagebild.
-//
-// Eigener Passkey dieser Spec (auth.ts, platformAdminSpecPasskeys): ein geteilter Signaturzähler über
-// parallele Worker sperrt den Passkey als möglichen Klon. Die Oberfläche läuft echt (step-up/start,
-// navigator.credentials); die Route ersetzt nur den Header der eigentlichen Anfrage durch eine echte,
-// an Methode, Pfad und Body gebundene Bestätigung des Software-Passkeys (wie security-admin-16).
-const passkeyFile = platformAdminSpecPasskeyFile("security-incidents");
+// Sicherheitsbereich 1.6: Vorfälle (Bündelung, Übernehmen, Status, Notiz) und Lagebild. Ab 1.12 öffnet
+// der Vorfall als Popup und seine Bearbeitung (Status, Zuständig, Notizen) braucht keinen Passkey mehr;
+// Netz sperren weiterhin schon (hier nur die Ablehnung ohne Bestätigung geprüft).
 const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? "http://127.0.0.1:13000";
 const origin = new URL(baseURL).origin;
 // Screenshots hell/dunkel bei 1440 und 390 px (test-results ist nicht eingecheckt)
 const SHOTS = "test-results/secadm-17";
-const SHOTS_111 = "test-results/secadm-111";
+const SHOTS_112 = "test-results/secadm-112";
 
 type IncidentRow = { id: number; rule: string; status: string; key: string };
-
-async function confirmStepUps(page: Page): Promise<{ api: APIRequestContext; passkey: SoftPasskey }> {
-  const passkey = await SoftPasskey.load(passkeyFile);
-  expect(passkey, "Software-Passkey aus auth.setup.ts fehlt").toBeTruthy();
-  const api = await request.newContext({ baseURL, storageState: authFiles.platformAdmin, extraHTTPHeaders: { Origin: origin } });
-  await page.addInitScript(() => {
-    const one = new Uint8Array([1]).buffer;
-    Object.defineProperty(navigator.credentials, "get", {
-      configurable: true,
-      value: async () => ({ id: "AQ", rawId: one, type: "public-key", response: { clientDataJSON: one, authenticatorData: one, signature: one, userHandle: null } }),
-    });
-  });
-  await page.route("**/api/admin/mfa/step-up/start", (route) => route.fulfill({ json: { flow_token: "e2e", public_key: { challenge: "AQ", rpId: "localhost" } } }));
-  await page.route(/\/api\/admin\/auth-security\/incidents\/\d+\/(assign|status|notes|block)$/, async (route) => {
-    const original = route.request();
-    const url = new URL(original.url());
-    const purpose = url.pathname.endsWith("/block") ? "security-block" : "security-incident";
-    const confirm = await stepUpHeaders(api, passkey!, origin, purpose, original.method(), url.pathname, original.postData() ?? "");
-    const headers = Object.fromEntries(Object.entries(original.headers()).filter(([name]) => name.toLowerCase() !== "x-hocx-step-up"));
-    await route.continue({ headers: { ...headers, ...confirm } });
-  });
-  return { api, passkey: passkey! };
-}
 
 /** Password Spraying aus dem Netz des Testrunners: Fehlversuche auf verschiedene, unbekannte Adressen. */
 async function spray(count: number) {
@@ -111,17 +83,17 @@ test.describe("Sicherheitsbereich 1.6: Vorfälle und Lagebild", () => {
   test.describe.configure({ mode: "serial" });
   test.setTimeout(360_000);
 
-  // 1.11 (Befund Prod, ~1365 px): Klick auf den Vorfall schien nichts zu tun - das Detail lag rechts
-  // neben einer zu breiten Seite ausserhalb des sichtbaren Bereichs. Jetzt: ganze Zeile klickbar,
-  // Detail immer sichtbar (schmal über der Liste, breit als Spalte), Seite ohne waagrechten Überlauf.
-  test("1.11: Zeilenklick öffnet das Detail sichtbar bei 1280/1365/1440/390 px, Übernehmen und Abschliessen erreichbar", async ({ page }) => {
+  // 1.12 (Design «hocX Incident Popup»): der Vorfall öffnet als Popup über der Liste - per Zeilenklick
+  // oder Enter auf der Nummer, Deep-Link ?incident= öffnet es direkt, Escape/✕ schliessen, der Fokus
+  // kehrt auf die Zeile zurück. Feste Höhe: der Reiterwechsel verändert die Popup-Grösse nicht.
+  test("1.12: Popup per Zeilenklick und Tastatur bei 1280/1440/390 px, feste Höhe, hell/dunkel", async ({ page }) => {
     const api = await request.newContext({ baseURL, storageState: authFiles.platformAdmin, extraHTTPHeaders: { Origin: origin } });
-    mkdirSync(SHOTS_111, { recursive: true });
+    mkdirSync(SHOTS_112, { recursive: true });
     try {
       await spray(12);
       const incident = await waitForIncident(api, "spraying");
       const label = `INC-${String(incident.id).padStart(4, "0")}`;
-      for (const width of [1280, 1365, 1440, 390]) {
+      for (const width of [1280, 1440, 390]) {
         await page.setViewportSize({ width, height: width > 600 ? 800 : 844 });
         await page.goto("/admin/security/incidents");
         const rowButton = page.getByRole("button", { name: `${label} öffnen` });
@@ -131,49 +103,57 @@ test.describe("Sicherheitsbereich 1.6: Vorfälle und Lagebild", () => {
         // Maus: Klick auf die Zeile (Spalte «Betroffen», nicht die Nummer)
         await rowButton.locator("xpath=ancestor::tr").locator("td").nth(2).click();
         await expect(page).toHaveURL(new RegExp(`incident=${incident.id}`));
-        const drawer = page.getByRole("complementary", { name: "Password Spraying aus einem Netz" });
-        await expect(drawer).toBeVisible();
-        await expect(page.locator(".admin-incident-drawer-slot")).toBeFocused();
-        await expect(drawer).toBeInViewport();
-        await expectNoHorizontalOverflow(page, width);
-        const takeOver = drawer.getByRole("button", { name: "Übernehmen" });
-        const resolve = drawer.getByRole("button", { name: "Abschliessen" });
-        await expect(takeOver).toBeVisible();
-        await expect(resolve).toBeVisible();
-        await expect(takeOver).toBeInViewport();
+        const popup = page.getByRole("dialog", { name: "Password Spraying aus einem Netz" });
+        await expect(popup).toBeVisible();
+        await expect(popup).toBeInViewport({ ratio: 0.99 });
+        await expect(popup.getByRole("radiogroup", { name: "Status" })).toBeVisible();
+        const resolve = popup.getByRole("button", { name: "Abschliessen" });
         await expect(resolve).toBeInViewport();
-        await page.screenshot({ path: `${SHOTS_111}/vorfall-drawer-${width}.png` });
-        // Abschliessen öffnet die Bestätigung mit Begründung und Passkey (hier abgebrochen; der echte
-        // Statuswechsel per Passkey folgt im nächsten Test)
-        await resolve.click();
-        const dialog = page.getByRole("dialog", { name: "Status «Erledigt» setzen" });
-        await expect(dialog.getByRole("button", { name: "Mit Passkey bestätigen" })).toBeVisible();
-        await dialog.getByRole("button", { name: "Abbrechen" }).click();
-        await expect(dialog).toHaveCount(0);
+        await expectNoHorizontalOverflow(page, width);
+        // feste Höhe (ab 901 px): Reiterwechsel ändert die Grösse nicht
+        const before = await popup.boundingBox();
+        await popup.getByRole("tab", { name: /Verlauf/ }).click();
+        await expect(popup.getByText("Regel ausgelöst")).toBeVisible();
+        if (width > 900) expect((await popup.boundingBox())?.height).toBeCloseTo(before?.height ?? 0, 0);
+        await popup.getByRole("tab", { name: "Beteiligte" }).click();
+        if (width > 900) expect((await popup.boundingBox())?.height).toBeCloseTo(before?.height ?? 0, 0);
+        await popup.getByRole("tab", { name: "Überblick" }).click();
+        await page.screenshot({ path: `${SHOTS_112}/vorfall-popup-light-${width}.png` });
 
-        // Tastatur: Escape schliesst, Fokus zurück auf die Zeile; Enter auf der Nummer öffnet wieder
-        await page.locator(".admin-incident-drawer-slot").focus();
+        // Abschliessen öffnet die Unteransicht mit Begründung (ohne Passkey, kein zweites Modal); hier abgebrochen
+        await resolve.click();
+        await expect(popup.getByRole("heading", { name: "Status «Erledigt» setzen" })).toBeFocused();
+        await expect(page.getByRole("dialog")).toHaveCount(1);
+        await expect(popup.getByRole("button", { name: "Status setzen" })).toBeVisible();
+        await popup.getByRole("button", { name: "Abbrechen" }).click();
+        await expect(popup.getByRole("heading", { name: "Status «Erledigt» setzen" })).toHaveCount(0);
+
+        // Tastatur: Escape schliesst, Fokus zurück auf die Zeile; Enter/Leertaste auf der Nummer öffnet wieder
         await page.keyboard.press("Escape");
-        await expect(drawer).toHaveCount(0);
+        await expect(popup).toHaveCount(0);
         await expect(page).not.toHaveURL(/incident=/);
         await expect(rowButton).toBeFocused();
         await page.keyboard.press("Enter");
-        await expect(drawer).toBeInViewport();
-        await expect(page.locator(".admin-incident-drawer-slot")).toBeFocused();
-        await page.keyboard.press("Escape");
+        await expect(popup).toBeVisible();
+        // Fokus liegt im Popup, Tab bleibt drin
+        await expect.poll(() => popup.evaluate((element) => element.contains(document.activeElement))).toBe(true);
+        for (let index = 0; index < 25; index += 1) await page.keyboard.press("Tab");
+        expect(await popup.evaluate((element) => element.contains(document.activeElement))).toBe(true);
+        await popup.getByRole("button", { name: "Schliessen", exact: true }).click();
+        await expect(popup).toHaveCount(0);
         await expect(rowButton).toBeFocused();
         await page.keyboard.press(" ");
-        await expect(drawer).toBeInViewport();
+        await expect(popup).toBeVisible();
         await page.keyboard.press("Escape");
-        await expect(drawer).toHaveCount(0);
+        await expect(popup).toHaveCount(0);
       }
-      // Dunkel bei 1440 und 390 px mit offenem Detail (Direktaufruf über die URL bleibt möglich)
+      // Dunkel bei 1440 und 390 px über den Deep-Link
       for (const width of [1440, 390]) {
         await page.emulateMedia({ colorScheme: "dark" });
         await page.setViewportSize({ width, height: width > 600 ? 800 : 844 });
         await page.goto(`/admin/security/incidents?incident=${incident.id}`);
-        await expect(page.getByRole("complementary", { name: "Password Spraying aus einem Netz" })).toBeInViewport();
-        await page.screenshot({ path: `${SHOTS_111}/vorfall-drawer-dark-${width}.png` });
+        await expect(page.getByRole("dialog", { name: "Password Spraying aus einem Netz" })).toBeInViewport({ ratio: 0.99 });
+        await page.screenshot({ path: `${SHOTS_112}/vorfall-popup-dark-${width}.png` });
       }
       await page.emulateMedia({ colorScheme: "light" });
     } finally {
@@ -181,8 +161,11 @@ test.describe("Sicherheitsbereich 1.6: Vorfälle und Lagebild", () => {
     }
   });
 
-  test("Spraying wird zu einem Vorfall; Übernehmen, Fehlalarm mit Begründung und Notiz per Tastatur und Passkey", async ({ page }) => {
-    const { api, passkey } = await confirmStepUps(page);
+  test("Spraying wird zu einem Vorfall; Übernehmen, Fehlalarm mit Begründung und Notiz per Tastatur ohne Passkey (1.12)", async ({ page }) => {
+    const api = await request.newContext({ baseURL, storageState: authFiles.platformAdmin, extraHTTPHeaders: { Origin: origin } });
+    // 1.12: Vorfall-Bearbeitung fragt keinen Passkey ab - jeder Start einer Bestätigung wäre ein Fehler
+    const stepUps: string[] = [];
+    page.on("request", (req) => { if (req.url().includes("/api/admin/mfa/step-up/start")) stepUps.push(req.url()); });
     try {
       await spray(12);
       const incident = await waitForIncident(api, "spraying");
@@ -199,51 +182,54 @@ test.describe("Sicherheitsbereich 1.6: Vorfälle und Lagebild", () => {
       await row.focus();
       await page.keyboard.press("Enter");
       await expect(page).toHaveURL(new RegExp(`incident=${incident.id}`));
-      const drawer = page.getByRole("complementary", { name: "Password Spraying aus einem Netz" });
-      await expect(drawer.getByRole("heading", { name: "Zeitleiste" })).toBeVisible();
-      await expect(drawer.getByText("Regel ausgelöst")).toBeVisible();
+      const popup = page.getByRole("dialog", { name: "Password Spraying aus einem Netz" });
+      await expect(popup).toBeVisible();
 
-      await drawer.getByRole("button", { name: "Übernehmen" }).click();
+      await popup.getByRole("button", { name: "Übernehmen" }).click();
       await expect(page.getByText("Du bist jetzt zuständig.")).toBeVisible();
-      await expect(drawer.getByRole("button", { name: /^In Bearbeitung/ })).toBeVisible();
+      await expect(popup.getByRole("radio", { name: "In Bearbeitung" })).toHaveAttribute("aria-checked", "true");
 
-      // Status per Tastatur: Menü öffnen, Pfeile, Enter
-      await drawer.getByRole("button", { name: /^In Bearbeitung/ }).focus();
+      // Fehlalarm per Tastatur aus dem Fuss: Unteransicht mit Begründung, Enter speichert
+      await popup.getByRole("button", { name: "Fehlalarm" }).focus();
       await page.keyboard.press("Enter");
-      await page.getByRole("menuitemradio", { name: "Fehlalarm" }).focus();
-      await page.keyboard.press("Enter");
-      const dialog = page.getByRole("dialog", { name: "Status «Fehlalarm» setzen" });
-      await dialog.getByLabel(/^Begründung/).fill("E2E: Testnetz");
-      await dialog.getByRole("button", { name: "Mit Passkey bestätigen" }).click();
+      await expect(popup.getByRole("heading", { name: "Status «Fehlalarm» setzen" })).toBeFocused();
+      await popup.getByLabel(/^Begründung/).fill("E2E: Testnetz");
+      await popup.getByRole("button", { name: "Status setzen" }).click();
       await expect(page.getByText("Status «Fehlalarm» gesetzt, im Audit-Log vermerkt.")).toBeVisible();
+      await expect(popup.getByRole("button", { name: "Wieder öffnen" })).toBeVisible();
 
-      await drawer.getByLabel(/^Notiz hinzufügen/).fill("Nur Test-Fehlversuche");
-      await drawer.getByRole("button", { name: "Notiz mit Passkey speichern" }).click();
+      await popup.getByRole("tab", { name: /Verlauf/ }).click();
+      await popup.getByLabel(/^Notiz hinzufügen/).fill("Nur Test-Fehlversuche");
+      await popup.getByRole("button", { name: "Notiz speichern" }).click();
       await expect(page.getByText("Notiz gespeichert.")).toBeVisible();
-      await expect(drawer.getByText("Nur Test-Fehlversuche")).toBeVisible();
+      await expect(popup.getByText("Nur Test-Fehlversuche")).toBeVisible();
+      expect(stepUps).toEqual([]);
 
       const detail = await (await api.get(`/api/admin/auth-security/incidents/${incident.id}`)).json();
       expect(detail.status).toBe("false_positive");
       expect(detail.notes.map((item: { note: string }) => item.note)).toEqual(["E2E: Testnetz", "Nur Test-Fehlversuche"]);
-      // Audit je Änderung, Notiztext nicht im Audit-Log
+      // Audit je Änderung mit Akteur, Notiztext nicht im Audit-Log
       const audit = JSON.stringify(await (await api.get("/api/admin/audit-log?action=admin.security_incident&limit=50")).json());
       expect(audit).toContain("admin.security_incident_status");
+      expect(audit).toContain("admin.security_incident_assigned");
       expect(audit).not.toContain("Nur Test-Fehlversuche");
 
-      // Ohne Passkey-Bestätigung keine Änderung
+      // Ohne Passkey-Bestätigung: Notiz ja (1.12), Netz sperren weiterhin nein
       const raw = await api.post(`/api/admin/auth-security/incidents/${incident.id}/notes`, { data: { note: "ohne Passkey" } });
-      expect(raw.status()).toBe(403);
+      expect(raw.status()).toBe(201);
+      const block = await api.post(`/api/admin/auth-security/incidents/${incident.id}/block`, { data: { minutes: 5, reason: "E2E" } });
+      expect(block.status()).toBe(403);
+      expect((await block.json()).detail.code).toBe("admin_step_up_required");
 
       // Keine Personendaten in der URL
       expect(page.url()).not.toMatch(/@|example|spray/);
       await page.keyboard.press("Escape");
     } finally {
-      await passkey.save(passkeyFile);
       await api.dispose();
     }
   });
 
-  test("Lagebild: Zeitraum in der URL, Tabellenalternativen, Vorfall-Markierung öffnet das Detail", async ({ page }) => {
+  test("Lagebild: Zeitraum in der URL, Tabellenalternativen, Vorfall-Markierung öffnet das Popup", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/admin/security");
     await expect(page.getByRole("heading", { name: "Lagebild", level: 1 })).toBeVisible();
@@ -252,7 +238,7 @@ test.describe("Sicherheitsbereich 1.6: Vorfälle und Lagebild", () => {
     await expect(page.getByRole("region", { name: "Kennzahlen" }).locator(".stat-tile")).toHaveCount(4);
     const chart = page.getByRole("img", { name: "Anmeldungen im Zeitraum" });
     await expect(chart).toBeInViewport();
-    await expect(page.locator("aside.admin-incident-detail")).toHaveCount(0);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(page.getByText("Kein Vorfall ausgewählt.")).toHaveCount(0);
     await expect(page.getByRole("heading", { name: "Auffällige Netze (24 h)" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Betroffene Konten (24 h)" })).toBeVisible();
@@ -263,13 +249,13 @@ test.describe("Sicherheitsbereich 1.6: Vorfälle und Lagebild", () => {
     await marker.focus();
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL(/incident=\d+/);
-    const detail = page.locator("aside.admin-incident-detail");
-    await expect(detail).toBeVisible();
-    await expect(page.locator(".admin-situation-detail")).toBeFocused();
-    // Escape im Detail schliesst es, die Liste bekommt den Platz zurück
-    await detail.getByRole("link").first().focus();
+    // 1.12: auch im Lagebild als Popup, mit Link in die Vorfall-Liste
+    const popup = page.locator(".admin-incident-popup");
+    await expect(popup).toBeVisible();
+    await expect(popup.getByRole("link", { name: "In Vorfällen öffnen" })).toBeVisible();
+    await page.screenshot({ path: `${SHOTS_112}/lagebild-popup-light-1440.png` });
     await page.keyboard.press("Escape");
-    await expect(detail).toHaveCount(0);
+    await expect(popup).toHaveCount(0);
     await expect(page).not.toHaveURL(/incident=/);
     await page.getByRole("button", { name: "Daten als Tabelle" }).first().click();
     await expect(page.getByRole("columnheader", { name: "Abschnitt ab" })).toBeVisible();

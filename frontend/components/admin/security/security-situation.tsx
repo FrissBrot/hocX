@@ -15,7 +15,7 @@ import { StatTile, type StatTileDelta } from "@/components/ui/stat-tile";
 import { StatusBanner } from "@/components/ui/status-banner";
 import { TimeRangeTabs } from "@/components/ui/time-range-tabs";
 import {
-  SecurityIncidentDetailView,
+  SecurityIncidentPopup,
   useAffectedLabel,
   useDurationText,
   useIncidentTitle,
@@ -104,25 +104,17 @@ export function SecuritySituationView() {
   }, [reloadData, reloadQueue, reloadTop, reloadRules]);
   useVisibleInterval(poll, live ? POLL_MS : null);
 
-  // Detail nur nach Auswahl. Aus Lage-Karte oder Markierung geht der Fokus ins Detail (es steht weiter
-  // unten); beim Schliessen zurück auf die Karte des Vorfalls in der Liste, sonst auf die Überschrift.
-  const detailRef = useRef<HTMLDivElement>(null);
+  // 1.12: Vorfall als Popup (wie auf der Vorfälle-Seite). Beim Schliessen zurück auf die Karte des
+  // Vorfalls in der Warteschlange, sonst (geöffnet aus Lage-Karte oder Markierung) auf deren Überschrift.
   const queueRef = useRef<HTMLElement>(null);
-  const focusDetail = useRef(false);
   const lastClosed = useRef<number | null>(null);
-  const openIncident = useCallback((id: number, moveFocus: boolean) => {
-    focusDetail.current = moveFocus;
-    update({ incident: id });
-  }, [update]);
+  const openIncident = useCallback((id: number) => update({ incident: id }), [update]);
   const closeIncident = useCallback(() => {
     lastClosed.current = incident;
     update({ incident: null });
   }, [incident, update]);
   useEffect(() => {
-    if (incident && focusDetail.current) {
-      focusDetail.current = false;
-      detailRef.current?.focus();
-    } else if (!incident && lastClosed.current) {
+    if (!incident && lastClosed.current) {
       const card = queueRef.current?.querySelector<HTMLElement>(`[data-incident="${lastClosed.current}"]`);
       (card ?? queueRef.current?.querySelector<HTMLElement>("h2"))?.focus();
       lastClosed.current = null;
@@ -168,39 +160,34 @@ export function SecuritySituationView() {
       {data.failed || queueList.failed ? <StatusBanner tone="error" message={tRoot("loadFailed")} /> : null}
       {data.data ? (
         <>
-          <Posture situation={data.data} top={top} onOpen={(id) => openIncident(id, true)} />
+          <Posture situation={data.data} top={top} onOpen={openIncident} />
           <Kpis situation={data.data} />
-          <TrafficChart situation={data.data} onSelect={(id) => openIncident(id, true)} />
+          <TrafficChart situation={data.data} onSelect={openIncident} />
         </>
       ) : null}
 
-      <div className={`admin-situation-incidents${selectedClass(incident)}`}>
-        <section ref={queueRef} className="card section-stack" aria-labelledby="situation-queue">
-          <div className="admin-security-section-head">
-            <h2 id="situation-queue" className="section-title" tabIndex={-1}>{t("queue.title")}</h2>
-            <Link href={"/admin/security/incidents" as Route} className="admin-security-inline-link">{t("queue.all")}</Link>
-          </div>
-          <FilterTabs
-            variant="chips"
-            options={QUEUE_FILTERS.map((value) => ({ value, label: t(`queue.filters.${value}`), count: queueList.data?.counts[value] }))}
-            value={queue}
-            onChange={(value) => update({ queue: value })}
-          />
-          <IncidentQueue
-            list={queueList.data}
-            loading={queueList.loading}
-            calm={queue === "open"}
-            selected={incident}
-            onSelect={(id) => (id === incident ? closeIncident() : openIncident(id, false))}
-          />
-        </section>
-        {incident ? (
-          <div ref={detailRef} tabIndex={-1} className="admin-situation-detail">
-            <SecurityIncidentDetailView key={incident} incidentId={incident} variant="panel" onClose={closeIncident} onChanged={poll} />
-          </div>
-        ) : null}
+      <div className="admin-situation-incidents">
+      <section ref={queueRef} className="card section-stack" aria-labelledby="situation-queue">
+        <div className="admin-security-section-head">
+          <h2 id="situation-queue" className="section-title" tabIndex={-1}>{t("queue.title")}</h2>
+          <Link href={"/admin/security/incidents" as Route} className="admin-security-inline-link">{t("queue.all")}</Link>
+        </div>
+        <FilterTabs
+          variant="chips"
+          options={QUEUE_FILTERS.map((value) => ({ value, label: t(`queue.filters.${value}`), count: queueList.data?.counts[value] }))}
+          value={queue}
+          onChange={(value) => update({ queue: value })}
+        />
+        <IncidentQueue
+          list={queueList.data}
+          loading={queueList.loading}
+          calm={queue === "open"}
+          selected={incident}
+          onSelect={openIncident}
+        />
+      </section>
       </div>
-
+      {incident ? <SecurityIncidentPopup key={incident} incidentId={incident} from="situation" onClose={closeIncident} onChanged={poll} /> : null}
       {data.data ? (
         <>
           <div className="admin-situation-row">
@@ -219,10 +206,6 @@ export function SecuritySituationView() {
       </p>
     </>
   );
-}
-
-function selectedClass(incident: number | null) {
-  return incident ? " admin-situation-incidents-selected" : "";
 }
 
 function Posture({ situation, top, onOpen }: { situation: SecuritySituation; top: SecurityIncident | null; onOpen: (id: number) => void }) {

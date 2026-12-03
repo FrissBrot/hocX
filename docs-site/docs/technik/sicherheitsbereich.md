@@ -23,8 +23,17 @@ Audit-Log kamen mit 1.6.
 - **Netz sperren (Stufe 5)** gibt es bei Vorfällen eines Netzes (Spraying, viele Fehlversuche aus
   einem Netz, mehrere Mandanten): manuelle Sperre des Netz-Fingerprints (/24 bzw. /48) mit Dauer und
   Begründung, wie «Quelle sperren» bei den Anmeldeereignissen.
-- Jede Änderung (Status, Zuständig, Notiz, Sperre) bestätigst du mit deinem **Passkey**; sie steht
-  im Audit-Log (`admin.security_incident_*`, ohne Notiztext).
+- Ab 1.12 öffnet ein Vorfall als **Popup** über der Liste (Zeile anklicken oder Enter auf der Nummer;
+  Escape oder ✕ schliessen, der Fokus kehrt auf die Zeile zurück). Kopf mit Nummer, Schwere und Status,
+  darunter Status und Zuständig, die Reiter **Überblick**, **Verlauf** (mit Notizen) und **Beteiligte**,
+  rechts Aktionen, Datenschutz und gebündelte Regeln, unten «Fehlalarm»/«Abschliessen» bzw.
+  «Wieder öffnen». Ein Link mit `?incident=` öffnet das Popup direkt.
+- **Status, Zuständig/Übernehmen, Notizen und «Das war ich»** speicherst du ab 1.12 **ohne erneuten
+  Passkey** (Entscheid 2026-12-03): sie wirken nur auf den Vorfall. **Mit Passkey** bleiben alle Aktionen
+  mit Wirkung auf Konten oder Zugänge: Netz sperren, Gerät/Passkey widerrufen bzw. sperren,
+  Admin-Sessions beenden, Mandanten informieren, dazu das Kennzeichen «Datenschutzverletzung»
+  (verkürzt beim Entfernen die Aufbewahrung). Jede Änderung steht im Audit-Log
+  (`admin.security_incident_*`, mit Akteur, ohne Notiztext).
 - Filter (Status, Schwere, Zuständig, Ansicht Liste/Board) und der geöffnete Vorfall stehen in der
   Adresse und lassen sich teilen; die Suche (Nummer `INC-0042`, Regel, Pseudonym-Präfix) bleibt
   bewusst draussen.
@@ -35,8 +44,8 @@ Audit-Log kamen mit 1.6.
 - **Lage**: Ruhig, Erhöht (offene Vorfälle oder eine Regel nahe der Schwelle), Angriff (offener
   kritischer Vorfall, dessen Regel noch auslöst), Angriffsmodus (Credential Stuffing: unbekannte
   Geräte werden zusätzlich geprüft).
-- Kennzahlen für 24 h oder 7 Tage mit Vergleich zur Vorperiode und Verlauf; Vorfälle links, das
-  gewählte Detail rechts; Verlauf der Anmeldungen mit Vorfall-Markierungen; Fehlversuche nach
+- Kennzahlen für 24 h oder 7 Tage mit Vergleich zur Vorperiode und Verlauf; Warteschlange der Vorfälle,
+  ein gewählter Vorfall öffnet als Popup (wie auf der Vorfälle-Seite); Verlauf der Anmeldungen mit Vorfall-Markierungen; Fehlversuche nach
   Wochentag und Stunde; Messwert jeder Alarmregel gegen die Schwelle; Herkunft (Ländercode),
   auffällige Netze und Konten (gekürzte Pseudonyme).
 - Jedes Diagramm hat «Daten als Tabelle». «Live» aktualisiert alle 30 Sekunden und lässt sich pausieren.
@@ -85,7 +94,9 @@ bis zum Abklingen, höchstens 14 Tage. Ältere Ereignisse sind nach `AUTH_EVENT_
 |---|---|
 | `GET situation?range=24h\|7d` | owner, 30 s Cache |
 | `GET incidents`, `incidents/stats`, `incidents/{id}` | owner |
-| `POST incidents/{id}/status`, `/assign`, `/notes`, `/privacy-breach` | owner + Passkey `security-incident`, Audit |
+| `POST incidents/{id}/status`, `/assign`, `/notes`, `/self-confirm` | owner, **ohne Passkey** (1.12), Audit, gedrosselt (120/h je Admin für Status/Zuständig/Notizen, bei Redis-Ausfall lokale Notgrenze; «Das war ich» 20/h) |
+| `POST incidents/{id}/privacy-breach` | owner + Passkey `security-incident`, Audit |
+| `POST incidents/{id}/notify-tenants`, `/revoke-device`, `/end-admin-sessions` | owner + Passkey `security-incident`, Audit, gedrosselt |
 | `POST incidents/{id}/block` | owner + Passkey `security-block`, Audit, Sperre trägt `incident_id` |
 
 ### Aufbewahrung

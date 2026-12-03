@@ -482,7 +482,7 @@
   },
   "incidents": {
     "title": "Vorfälle",
-    "description": "Ausgelöste Alarmregeln, gebündelt je Regel und Netz, Konto oder Mandant. Jeder Vorfall hat einen Status und eine zuständige Person; jede Änderung bestätigst du mit dem Passkey, sie landet im Audit-Log.",
+    "description": "Ausgelöste Alarmregeln, gebündelt je Regel und Netz, Konto oder Mandant. Jeder Vorfall hat einen Status und eine zuständige Person. Status, Zuständigkeit und Notizen änderst du direkt; Sperren, Widerrufen und Sitzungen beenden bestätigst du mit dem Passkey. Jede Änderung landet im Audit-Log.",
     "filtersLabel": "Filter der Vorfälle",
     "searchPlaceholder": "Nummer, Regel oder Pseudonym",
     "searchLabel": "Vorfälle suchen (Nummer, Regel oder Pseudonym)",
@@ -571,7 +571,6 @@
     "detail": {
       "openInSituation": "Im Lagebild öffnen",
       "openInList": "In Vorfällen öffnen",
-      "close": "Detail schliessen",
       "loading": "Lädt …",
       "window": "{start} – {end}",
       "statusLabel": "Status",
@@ -581,9 +580,7 @@
       "takenOver": "Du bist jetzt zuständig.",
       "assigned": "Zuständigkeit gespeichert.",
       "statusSaved": "Status «{status}» gesetzt, im Audit-Log vermerkt.",
-      "passkeyHint": "Änderungen bestätigst du mit deinem Passkey.",
       "failed": "Aktion fehlgeschlagen: {message}",
-      "participantsTitle": "Beteiligte",
       "participantsHint": "Netze, Konten, Mandanten und Länder im Zeitraum des Vorfalls (gekürzte Pseudonyme).",
       "reasonsTitle": "Warum riskant",
       "reasonCount": "{count, plural, one {# Ereignis} other {# Ereignisse}}",
@@ -592,12 +589,11 @@
       "stageReached": "Höchste erreichte Stufe: {stage}",
       "stageNone": "Noch keine Abwehr nötig",
       "notesTitle": "Notizen",
-      "notesEmpty": "Noch keine Notizen.",
       "noteMeta": "{name} · {time}",
       "unknownAdmin": "gelöschter Admin",
       "noteLabel": "Notiz hinzufügen",
       "noteHelp": "Kurz und ohne Personendaten (keine Namen, Adressen oder E-Mails).",
-      "noteSave": "Notiz mit Passkey speichern",
+      "noteSave": "Notiz speichern",
       "noteSaved": "Notiz gespeichert.",
       "allEvents": "Alle Ereignisse",
       "blockAction": "Netz sperren (Stufe 5)",
@@ -606,7 +602,7 @@
       "closeDescription": "Der Vorfall wird abgeschlossen. Löst die Regel danach mit einem neuen Ereignis erneut aus, entsteht ein neuer Vorfall.",
       "closeReasonLabel": "Begründung (optional)",
       "cancel": "Abbrechen",
-      "closeSave": "Mit Passkey bestätigen",
+      "closeSave": "Status setzen",
       "blockTitle": "Netz {net} sperren",
       "blockDescription": "Manuelle Sperre (Stufe 5) des Netzes dieses Vorfalls, IPv4 /24 bzw. IPv6 /48. Plattform-Admins werden nie gesperrt. Geteilte Netze (Firma, Schule, Mobilfunk) treffen alle ohne bekanntes Gerät.",
       "rulesLabel": "Gebündelte Regeln",
@@ -616,7 +612,19 @@
       "privacyBreachHelp": "Der Vorfall bleibt dann mindestens 2 Jahre erhalten statt 365 Tage. Das Verzeichnis der Verletzungen wird separat geführt (Betriebshandbuch).",
       "privacyBreachSince": "Gekennzeichnet am {date}. Aufbewahrung mindestens 2 Jahre ab diesem Zeitpunkt.",
       "privacyBreachMarked": "Als Datenschutzverletzung gekennzeichnet, im Audit-Log vermerkt.",
-      "privacyBreachUnmarked": "Kennzeichen entfernt, im Audit-Log vermerkt."
+      "privacyBreachUnmarked": "Kennzeichen entfernt, im Audit-Log vermerkt.",
+      "copyLink": "Link kopieren",
+      "linkCopied": "Link zu {label} kopiert.",
+      "copyFailed": "Link konnte nicht kopiert werden.",
+      "backToIncident": "Zurück zum Vorfall",
+      "reopen": "Wieder öffnen",
+      "falseAlarm": "Fehlalarm",
+      "sideLabel": "Aktionen und Einstellungen des Vorfalls",
+      "tabs": {
+        "overview": "Überblick",
+        "timeline": "Verlauf",
+        "participants": "Beteiligte"
+      }
     },
     "timeline": {
       "title": "Zeitleiste",
@@ -668,7 +676,7 @@
     "moreRules": "{title} + {count, plural, one {# weitere Regel} other {# weitere Regeln}}",
     "actions": {
       "title": "Aktionen",
-      "hint": "Jede Aktion verlangt deinen Passkey und steht im Audit-Log.",
+      "hint": "Widerrufen, Sperren, Sitzungen beenden und Mandanten informieren verlangen deinen Passkey. Alles steht im Audit-Log.",
       "failed": "Aktion fehlgeschlagen: {message}",
       "notifyTenants": "Mandanten informieren",
       "notifyTitle": "Mandanten informieren",
@@ -728,7 +736,8 @@
       "selfConfirmBundledDone": "Neues Gerät bestätigt, der Vorfall bleibt offen",
       "adminPasskeysTitle": "Passkeys des Plattform-Admins",
       "adminPasskeysHint": "Dieselbe Login-Adresse gehört auch zu einem Plattform-Admin. Seine Passkeys lassen sich hier einzeln sperren, eigene Bezeichnungen siehst du nur bei deinen eigenen.",
-      "passkeyNumber": "Passkey {number}"
+      "passkeyNumber": "Passkey {number}",
+      "back": "Zurück"
     }
   },
   "situation": {

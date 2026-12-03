@@ -234,14 +234,71 @@ def test_only_owner_reads_and_changes_incidents(db):
 
 
 def test_incident_mutations_need_step_up(db):
+    """Sperre und Datenschutz-Kennzeichen brauchen weiterhin den Passkey (Wirkung auf Zugänge bzw.
+    Aufbewahrung); Status, Zuständig und Notizen seit 1.12 nicht mehr (eigener Test unten)."""
     incidents.correlate(db, [_threat()])
     incident_id = _incident(db)["id"]
     client = _client(db, _admin(db), step_up=False)
-    for path, body in (("status", {"status": "resolved"}), ("assign", {"admin_id": None}), ("notes", {"note": "x"}),
-                       ("block", {"minutes": 5, "reason": "Test"})):
+    for path, body in (("block", {"minutes": 5, "reason": "Test"}), ("privacy-breach", {"privacy_breach": True})):
         response = client.post(f"/api/admin/auth-security/incidents/{incident_id}/{path}", json=body)
         assert response.status_code == 403 and response.json()["detail"]["code"] == "admin_step_up_required", path
+    assert _incident(db)["status"] == "new" and not _incident(db)["privacy_breach"]
+
+
+def _actors(db, action: str) -> list[str]:
+    return list(db.scalars(text("SELECT actor_email FROM audit_log WHERE action = :action ORDER BY id"), {"action": action}))
+
+
+def test_incident_edit_without_step_up_is_audited(db):
+    """1.12 (Nutzer-Entscheid): Übernehmen, Zuweisen, Status (in Bearbeitung, erledigt, Fehlalarm,
+    wieder öffnen) und Notizen mit der Owner-Session allein - jede Änderung mit Akteur im Audit-Log."""
+    owner = _admin(db)
+    other = _admin(db)
+    incidents.correlate(db, [_threat()])
+    incident_id = _incident(db)["id"]
+    client = _client(db, owner, step_up=False)
+    base = f"/api/admin/auth-security/incidents/{incident_id}"
+
+    assert client.post(f"{base}/assign", json={"admin_id": str(owner.admin_public_id)}).status_code == 200
+    assert _incident(db)["status"] == "in_progress"
+    assert client.post(f"{base}/assign", json={"admin_id": str(other.admin_public_id)}).status_code == 200
+    assert client.post(f"{base}/notes", json={"note": "Hosting-Netz"}).status_code == 201
+    assert client.post(f"{base}/status", json={"status": "resolved", "note": "Behoben"}).status_code == 200
+    assert client.post(f"{base}/status", json={"status": "in_progress"}).status_code == 200  # wieder öffnen
+    assert client.post(f"{base}/status", json={"status": "false_positive"}).status_code == 200
+    assert _incident(db)["status"] == "false_positive"
+
+    assert _actors(db, "admin.security_incident_assigned") == [owner.email, owner.email]
+    assert _actors(db, "admin.security_incident_note") == [owner.email]
+    assert _actors(db, "admin.security_incident_status") == [owner.email] * 3
+    transitions = [(row["details"]["from"], row["details"]["to"]) for row in _audit(db, "admin.security_incident_status")]
+    assert transitions == [("in_progress", "resolved"), ("resolved", "in_progress"), ("in_progress", "false_positive")]
+
+
+def test_incident_edit_stays_owner_only_and_unknown_is_404(db):
+    """Ohne Passkey bleibt die Rolle: support 403, unbekannter Vorfall 404, nichts geändert."""
+    incidents.correlate(db, [_threat()])
+    incident_id = _incident(db)["id"]
+    support = _client(db, _admin(db, "support"), step_up=False)
+    for path, body in (("status", {"status": "resolved"}), ("assign", {"admin_id": None}), ("notes", {"note": "x"}),
+                       ("self-confirm", {})):
+        assert support.post(f"/api/admin/auth-security/incidents/{incident_id}/{path}", json=body).status_code == 403, path
+    owner = _client(db, _admin(db), step_up=False)
+    for path, body in (("status", {"status": "resolved"}), ("assign", {"admin_id": None}), ("notes", {"note": "x"})):
+        assert owner.post(f"/api/admin/auth-security/incidents/999999999/{path}", json=body).status_code == 404, path
     assert _incident(db)["status"] == "new"
+    assert not _audit(db, "admin.security_incident_status") and not _audit(db, "admin.security_incident_note")
+
+
+def test_incident_edit_is_rate_limited_fail_open(db, monkeypatch):
+    calls = []
+    monkeypatch.setattr(admin_auth_security, "enforce_rate_limit", lambda key, **kwargs: calls.append((key, kwargs)))
+    owner = _admin(db)
+    incidents.correlate(db, [_threat()])
+    incident_id = _incident(db)["id"]
+    client = _client(db, owner, step_up=False)
+    assert client.post(f"/api/admin/auth-security/incidents/{incident_id}/notes", json={"note": "x"}).status_code == 201
+    assert (f"admin-incident-action:edit:{owner.admin_id}", {"limit": 120, "period_seconds": 3600, "fail_open": True}) in calls
 
 
 def test_take_over_status_note_and_audit(db):

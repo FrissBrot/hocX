@@ -482,7 +482,7 @@
   },
   "incidents": {
     "title": "Incidents",
-    "description": "Règles d’alerte déclenchées, regroupées par règle et réseau, compte ou organisation. Chaque incident a un statut et un responsable ; vous confirmez chaque modification avec votre passkey et elle est consignée dans le journal d’audit.",
+    "description": "Règles d’alerte déclenchées, regroupées par règle et réseau, compte ou organisation. Chaque incident a un statut et un responsable. Tu modifies directement le statut, le responsable et les notes ; bloquer, révoquer et mettre fin aux sessions se confirment avec ta passkey. Chaque modification est consignée dans le journal d’audit.",
     "filtersLabel": "Filtres des incidents",
     "searchPlaceholder": "Numéro, règle ou pseudonyme",
     "searchLabel": "Rechercher des incidents (numéro, règle ou pseudonyme)",
@@ -571,7 +571,6 @@
     "detail": {
       "openInSituation": "Ouvrir dans la situation",
       "openInList": "Ouvrir dans les incidents",
-      "close": "Fermer le détail",
       "loading": "Chargement …",
       "window": "{start} – {end}",
       "statusLabel": "Statut",
@@ -581,9 +580,7 @@
       "takenOver": "Vous êtes maintenant responsable.",
       "assigned": "Responsable enregistré.",
       "statusSaved": "Statut « {status} » défini et consigné dans le journal d’audit.",
-      "passkeyHint": "Vous confirmez les modifications avec votre passkey.",
       "failed": "Échec de l’action : {message}",
-      "participantsTitle": "Impliqués",
       "participantsHint": "Réseaux, comptes, organisations et pays pendant l’incident (pseudonymes abrégés).",
       "reasonsTitle": "Pourquoi risqué",
       "reasonCount": "{count, plural, one {# événement} other {# événements}}",
@@ -592,12 +589,11 @@
       "stageReached": "Niveau le plus élevé atteint : {stage}",
       "stageNone": "Aucune défense nécessaire pour l’instant",
       "notesTitle": "Notes",
-      "notesEmpty": "Pas encore de notes.",
       "noteMeta": "{name} · {time}",
       "unknownAdmin": "admin supprimé",
       "noteLabel": "Ajouter une note",
       "noteHelp": "Courte et sans données personnelles (ni noms, ni adresses, ni e-mails).",
-      "noteSave": "Enregistrer la note avec la passkey",
+      "noteSave": "Enregistrer la note",
       "noteSaved": "Note enregistrée.",
       "allEvents": "Tous les événements",
       "blockAction": "Bloquer le réseau (niveau 5)",
@@ -606,7 +602,7 @@
       "closeDescription": "L’incident sera clôturé. Si la règle se déclenche ensuite à nouveau avec un nouvel événement, un nouvel incident est créé.",
       "closeReasonLabel": "Justification (facultative)",
       "cancel": "Annuler",
-      "closeSave": "Confirmer avec la passkey",
+      "closeSave": "Définir le statut",
       "blockTitle": "Bloquer le réseau {net}",
       "blockDescription": "Blocage manuel (niveau 5) du réseau de cet incident, IPv4 /24 ou IPv6 /48. Les admins de la plateforme ne sont jamais bloqués. Les réseaux partagés (entreprise, école, mobile) touchent tous les appareils inconnus.",
       "rulesLabel": "Règles regroupées",
@@ -616,7 +612,19 @@
       "privacyBreachHelp": "L'incident est alors conservé au moins 2 ans au lieu de 365 jours. Le registre des violations est tenu séparément (manuel d'exploitation).",
       "privacyBreachSince": "Marqué le {date}. Conservation d'au moins 2 ans à partir de ce moment.",
       "privacyBreachMarked": "Marqué comme violation de la protection des données, consigné dans le journal d'audit.",
-      "privacyBreachUnmarked": "Marquage retiré, consigné dans le journal d'audit."
+      "privacyBreachUnmarked": "Marquage retiré, consigné dans le journal d'audit.",
+      "copyLink": "Copier le lien",
+      "linkCopied": "Lien vers {label} copié.",
+      "copyFailed": "Le lien n’a pas pu être copié.",
+      "backToIncident": "Retour à l’incident",
+      "reopen": "Rouvrir",
+      "falseAlarm": "Fausse alerte",
+      "sideLabel": "Actions et réglages de l’incident",
+      "tabs": {
+        "overview": "Aperçu",
+        "timeline": "Historique",
+        "participants": "Impliqués"
+      }
     },
     "timeline": {
       "title": "Chronologie",
@@ -668,7 +676,7 @@
     "moreRules": "{title} + {count, plural, one {# autre règle} other {# autres règles}}",
     "actions": {
       "title": "Actions",
-      "hint": "Chaque action demande ta clé d'accès et figure dans le journal d'audit.",
+      "hint": "Révoquer, bloquer, mettre fin aux sessions et informer les organisations demandent ta passkey. Tout figure dans le journal d’audit.",
       "failed": "Échec de l'action : {message}",
       "notifyTenants": "Informer les clients",
       "notifyTitle": "Informer les clients",
@@ -728,7 +736,8 @@
       "selfConfirmBundledDone": "Nouvel appareil confirmé, l’incident reste ouvert",
       "adminPasskeysTitle": "Passkeys de l’admin de la plateforme",
       "adminPasskeysHint": "La même adresse de connexion appartient aussi à un admin de la plateforme. Ses passkeys peuvent être verrouillées ici une par une ; tu ne vois les libellés personnalisés que pour les tiennes.",
-      "passkeyNumber": "Passkey {number}"
+      "passkeyNumber": "Passkey {number}",
+      "back": "Retour"
     }
   },
   "situation": {

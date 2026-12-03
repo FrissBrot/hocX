@@ -184,9 +184,28 @@ def test_actions_need_owner_and_step_up(db):
         assert client.post(f"/api/admin/auth-security/incidents/{incident_id}/{path}", json=body).status_code == 403, path
     owner, _ = _admin(db)
     client = _client(db, owner, step_up=False)
+    # Wirkung auf Konten/Zugänge (Mandanten informieren, Widerrufen, Sessions beenden): weiterhin Passkey
     for path, body in ACTIONS:
+        if path == "self-confirm":
+            continue
         response = client.post(f"/api/admin/auth-security/incidents/{incident_id}/{path}", json=body)
         assert response.status_code == 403 and response.json()["detail"]["code"] == "admin_step_up_required", path
+    # 1.12: «Das war ich» ohne Passkey - fachlich geprüft (fremder Vorfall: 409), kein step_up_required
+    response = client.post(f"/api/admin/auth-security/incidents/{incident_id}/self-confirm", json={})
+    assert response.status_code == 409 and response.json()["detail"]["code"] == "not_own"
+
+
+def test_self_confirm_without_step_up_closes_own_incident_with_audit(db):
+    """1.12: der betroffene Admin bestätigt die eigene Anmeldung ohne erneuten Passkey."""
+    target, _row = _admin(db)
+    incidents.correlate(db, [_threat("admin_new_device", str(target.admin_id))])
+    incident_id = _open(db)[0]["id"]
+    own = _client(db, target, step_up=False)
+    response = own.post(f"/api/admin/auth-security/incidents/{incident_id}/self-confirm", json={})
+    assert response.status_code == 200, response.text
+    assert response.json()["closed"] is True
+    audit = _audit(db, "admin.security_incident_self_confirmed")[-1]
+    assert audit["details"]["incident"] == incident_id and audit["details"]["to"] == "false_positive"
 
 
 # ── Mandanten informieren ────────────────────────────────────────────────────────────────
@@ -435,7 +454,7 @@ def test_self_confirm_is_rate_limited(db, monkeypatch):
     incidents.correlate(db, [_threat("admin_new_device", str(target.admin_id))])
     incident_id = _open(db)[0]["id"]
     assert _client(db, target).post(f"/api/admin/auth-security/incidents/{incident_id}/self-confirm", json={}).status_code == 200
-    assert (f"admin-incident-action:self-confirm:{target.admin_id}", {"limit": 20, "period_seconds": 3600}) in calls
+    assert (f"admin-incident-action:self-confirm:{target.admin_id}", {"limit": 20, "period_seconds": 3600, "fail_open": False}) in calls
 
 
 def test_admin_incident_locks_passkey_ends_sessions_and_self_confirm(db):

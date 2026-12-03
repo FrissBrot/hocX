@@ -169,8 +169,7 @@
     "POST /api/admin/auth-security/incidents/{incident_id}/assign": {
       "handler": "admin_auth_security.assign_incident",
       "platform": true,
-      "admin_level": "O",
-      "step_up": "security-incident"
+      "admin_level": "O"
     },
     "POST /api/admin/auth-security/incidents/{incident_id}/block": {
       "handler": "admin_auth_security.block_incident_network",
@@ -192,8 +191,7 @@
     "POST /api/admin/auth-security/incidents/{incident_id}/notes": {
       "handler": "admin_auth_security.add_incident_note",
       "platform": true,
-      "admin_level": "O",
-      "step_up": "security-incident"
+      "admin_level": "O"
     },
     "POST /api/admin/auth-security/incidents/{incident_id}/notify-tenants": {
       "handler": "admin_auth_security.notify_incident_tenants",
@@ -216,14 +214,12 @@
     "POST /api/admin/auth-security/incidents/{incident_id}/self-confirm": {
       "handler": "admin_auth_security.self_confirm_incident",
       "platform": true,
-      "admin_level": "O",
-      "step_up": "security-incident"
+      "admin_level": "O"
     },
     "POST /api/admin/auth-security/incidents/{incident_id}/status": {
       "handler": "admin_auth_security.change_incident_status",
       "platform": true,
-      "admin_level": "O",
-      "step_up": "security-incident"
+      "admin_level": "O"
     },
     "GET /api/admin/auth-security/overview": {
       "handler": "admin_auth_security.auth_security_overview",

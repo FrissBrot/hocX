@@ -137,10 +137,7 @@ STEP_UP = {
     ("POST", "/api/admin/cashflow/charges/bulk"): "charge-bulk",
     ("POST", "/api/admin/jobs/{job_name}/run"): "job-run",
     ("POST", "/api/admin/auth-security/events/{event_id}/block"): "security-block",
-    # 1.6: Vorfälle (Status, Zuständig, Notizen) und Netzsperre aus dem Vorfall
-    ("POST", "/api/admin/auth-security/incidents/{incident_id}/status"): "security-incident",
-    ("POST", "/api/admin/auth-security/incidents/{incident_id}/assign"): "security-incident",
-    ("POST", "/api/admin/auth-security/incidents/{incident_id}/notes"): "security-incident",
+    # 1.6: Netzsperre aus dem Vorfall (Status, Zuständig, Notizen seit 1.12 ohne Passkey, s. EXEMPT)
     ("POST", "/api/admin/auth-security/incidents/{incident_id}/block"): "security-block",
     # 1.5.1: Zurücksetzungslink statt Passwort setzen
     ("POST", "/api/admin/users/{user_id}/password-reset"): "user-credentials",
@@ -173,7 +170,6 @@ STEP_UP = {
     ("POST", "/api/admin/auth-security/incidents/{incident_id}/notify-tenants"): "security-incident",
     ("POST", "/api/admin/auth-security/incidents/{incident_id}/revoke-device"): "security-incident",
     ("POST", "/api/admin/auth-security/incidents/{incident_id}/end-admin-sessions"): "security-incident",
-    ("POST", "/api/admin/auth-security/incidents/{incident_id}/self-confirm"): "security-incident",
     # 1.7 Datenschutz: Kennzeichen «Datenschutzverletzung», AVV-Versionen, Unterauftragsbearbeiter
     ("POST", "/api/admin/auth-security/incidents/{incident_id}/privacy-breach"): "security-incident",
     ("POST", "/api/admin/dpa/versions"): "platform-settings",
@@ -195,6 +191,7 @@ STEP_UP = {
 # Mutierende Admin-Routen ohne Passkey-Bestätigung - jede mit Begründung (Review-Inventar).
 _LOGIN = "Anmeldung selbst (führt erst zur Session)"
 _OPERATIONAL = "betrieblich und umkehrbar, kein Zugang zu Daten oder Konten; Audit-Log"
+_INCIDENT_EDIT = "Vorfall-Bearbeitung ohne Wirkung auf Konten oder Zugänge; Owner, gedrosselt, Audit"
 _COMMERCIAL = "kaufmännisch (Abo, Preise, Forderungen), kein Zugang zu Daten oder Konten; Audit-Log"
 EXEMPT = {
     ("POST", "/api/admin/auth/login"): _LOGIN,
@@ -269,6 +266,14 @@ EXEMPT = {
     ("POST", "/api/admin/notifications/log/{notification_id}/retry"): "fehlgeschlagene Mail erneut einplanen (ohne Einmal-Links); Audit",
     ("POST", "/api/admin/domains/{domain_id}/check"): "DNS-/TLS-Prüfung einer Domain; gedrosselt, Audit",
     ("POST", "/api/admin/domains/check"): "stösst nur den Domain-Prüf-Job an; gedrosselt, Audit",
+    # 1.12 (Nutzer-Entscheid 2026-12-03): Vorfall bearbeiten ohne erneuten Passkey. Wirkt nur auf den
+    # Vorfall selbst (Status, Zuständig, Notiz, eigene Regel bestätigen), nicht auf Konten oder Zugänge;
+    # Sperren, Widerrufen, Sessions beenden und Mandanten informieren behalten ihren Passkey (STEP_UP).
+    ("POST", "/api/admin/auth-security/incidents/{incident_id}/status"): _INCIDENT_EDIT,
+    ("POST", "/api/admin/auth-security/incidents/{incident_id}/assign"): _INCIDENT_EDIT,
+    ("POST", "/api/admin/auth-security/incidents/{incident_id}/notes"): _INCIDENT_EDIT + " (Text nicht im Audit-Log)",
+    ("POST", "/api/admin/auth-security/incidents/{incident_id}/self-confirm"): "nur der betroffene Admin, nur offene Vorfälle "
+                                                                            "mit der Regel «neues Gerät»; wirkt wie ein Statuswechsel; Owner, gedrosselt, Audit",
     ("PUT", "/api/admin/storage/usage-settings"): "nur Anzeige-Parameter der Speicher-Übersicht (Preis je TB, Überbuchungsfaktor, Reichweiten-Schwelle), require_admin_write und auditiert; ändert weder Daten noch Kontingente",
 }
 
