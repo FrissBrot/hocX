@@ -14158,6 +14158,8 @@ a.export-step-meta {
   place-items: center;
   width: 36px;
   height: 36px;
+  /* Gleich hoch wie .global-search-trigger: die globale button-Regel setzt sonst min-height 48 px */
+  min-height: 36px;
   padding: 0;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
