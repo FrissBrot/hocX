@@ -16,7 +16,7 @@ from app.auth_security.guard import consume_factor_attempt, count_invalid_token,
 from app.core.audit_context import current_client_ip
 from app.core.rate_limit import enforce_rate_limit
 from app.core.secret_crypto import decrypt_secret, encrypt_secret
-from app.core.mfa_policy import account_requires_mfa, mfa_grace_until
+from app.core.mfa_policy import account_requires_mfa, forget_ended_grace, mfa_grace_until
 from app.core.permissions import P
 from app.core.tenant_mfa import tenant_requires_mfa
 from app.core.tenant_scope import tenant_scope_suspended
@@ -258,6 +258,10 @@ class MfaService:
         changed = bool(tenant.require_mfa) != require_mfa
         if changed:
             tenant.require_mfa = require_mfa
+            if not require_mfa:
+                # Pflicht entfällt: gespeicherte Fristen sind erledigt, ein späteres Einschalten
+                # ist wieder «neu Pflicht» mit 3 Tagen (app.core.mfa_policy.forget_ended_grace)
+                forget_ended_grace(db, tenant.id)
             db.commit()
         return self.get_tenant_policy(db, actor), changed
 

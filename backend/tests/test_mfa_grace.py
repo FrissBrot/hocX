@@ -103,3 +103,111 @@ def test_new_requirement_after_removed_factor_gets_a_new_grace(db):
     tenant.require_mfa = True
     db.flush()
     assert mfa_grace_until(db, person.id, tenant_id=tenant.id) is not None
+
+
+# ── Pflicht entfällt und kommt wieder (Nachtlauf 2026-12-03) ────────────────────────────────────
+# Die Frist ist «einmal, fest gespeichert». Entfiel die Pflicht zwischendurch ganz (Organisation
+# schaltet MFA ab, Rolle verlangt es nicht mehr, Rolle entzogen), blieb die alte Frist stehen: beim
+# nächsten Einschalten galt sie als längst abgelaufen und das Konto wurde sofort gesperrt statt
+# wieder 3 Tage Zeit zu bekommen (Entscheid 18.11.2026: «neu Pflicht» = 3 Tage).
+
+
+def _existing_member(db, tenant, email: str):
+    from tests.factories import make_app_user
+
+    person = make_app_user(db, email=email, tenant_id=tenant.id, role_code="reader")
+    person.first_login_at = datetime.now(UTC) - timedelta(days=400)
+    db.flush()
+    return person
+
+
+def _admin_actor(db, tenant, email: str):
+    from app.core.security import build_current_user
+    from tests.factories import make_app_user
+
+    admin = make_app_user(db, email=email, tenant_id=tenant.id, role_code="admin")
+    db.flush()
+    return build_current_user(db, admin, mfa_verified=True)
+
+
+def _expire_grace(db, person, tenant):
+    """Erste Pflicht vor einem Jahr erkannt: Frist damals gestartet, heute längst abgelaufen."""
+    assert mfa_grace_until(db, person.id, tenant_id=tenant.id, now=datetime.now(UTC) - timedelta(days=365)) is not None
+    assert mfa_grace_until(db, person.id, tenant_id=tenant.id) is None
+
+
+def test_tenant_policy_switched_off_and_on_again_gives_a_new_grace(db):
+    from app.services.mfa_service import MfaService
+
+    tenant = _club(db)
+    person = _existing_member(db, tenant, "frist-aus-ein@example.com")
+    actor = _admin_actor(db, tenant, "frist-aus-ein-admin@example.com")
+    _expire_grace(db, person, tenant)
+
+    MfaService().set_tenant_policy(db, actor, require_mfa=False)
+    tenant.require_mfa = True
+    db.flush()
+
+    assert mfa_grace_until(db, person.id, tenant_id=tenant.id) is not None
+
+
+def test_tenant_policy_off_keeps_the_grace_of_accounts_still_required_by_a_role(db):
+    """Verlangt weiterhin eine Rolle MFA, war die Pflicht nie weg: keine neue Frist durch das
+    Aus- und Einschalten der Organisations-Pflicht."""
+    from app.services.mfa_service import MfaService
+
+    tenant = _club(db)
+    person = _existing_member(db, tenant, "frist-rolle-bleibt@example.com")
+    actor = _admin_actor(db, tenant, "frist-rolle-bleibt-admin@example.com")
+    reader_role = db.scalar(select(TenantRole).where(TenantRole.tenant_id == tenant.id, TenantRole.system_key == "reader"))
+    reader_role.require_mfa = True
+    db.flush()
+    _expire_grace(db, person, tenant)
+
+    MfaService().set_tenant_policy(db, actor, require_mfa=False)
+    tenant.require_mfa = True
+    db.flush()
+
+    assert mfa_grace_until(db, person.id, tenant_id=tenant.id) is None
+
+
+def test_role_flag_switched_off_and_on_again_gives_a_new_grace(db):
+    from app.schemas.role import RoleUpdate
+    from app.services import role_service
+
+    tenant = _club(db, require_mfa=False)
+    person = _existing_member(db, tenant, "frist-rollenflag@example.com")
+    actor = _admin_actor(db, tenant, "frist-rollenflag-admin@example.com")
+    reader_role = db.scalar(select(TenantRole).where(TenantRole.tenant_id == tenant.id, TenantRole.system_key == "reader"))
+    reader_role.require_mfa = True
+    db.flush()
+    _expire_grace(db, person, tenant)
+
+    role_service.update_role(db, actor, reader_role, RoleUpdate(require_mfa=False))
+    db.flush()
+    reader_role.require_mfa = True
+    db.flush()
+
+    assert mfa_grace_until(db, person.id, tenant_id=tenant.id) is not None
+
+
+def test_role_removed_and_assigned_again_gives_a_new_grace(db):
+    from app.services import role_service
+
+    tenant = _club(db, require_mfa=False)
+    person = _existing_member(db, tenant, "frist-rollenwechsel@example.com")
+    actor = _admin_actor(db, tenant, "frist-rollenwechsel-admin@example.com")
+    board = TenantRole(tenant_id=tenant.id, name="Vorstand", require_mfa=True)
+    db.add(board)
+    db.flush()
+    reader_role = db.scalar(select(TenantRole).where(TenantRole.tenant_id == tenant.id, TenantRole.system_key == "reader"))
+    assert role_service.set_user_roles(db, actor, person, [reader_role, board])
+    db.flush()
+    _expire_grace(db, person, tenant)
+
+    assert role_service.set_user_roles(db, actor, person, [reader_role])
+    db.flush()
+    assert role_service.set_user_roles(db, actor, person, [reader_role, board])
+    db.flush()
+
+    assert mfa_grace_until(db, person.id, tenant_id=tenant.id) is not None

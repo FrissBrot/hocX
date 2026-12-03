@@ -350,6 +350,11 @@ def set_user_roles(db: Session, actor: CurrentUser | None, user: AppUser, roles:
             db.execute(delete(UserRole).where(UserRole.user_id == user.id, UserRole.role_id.in_(current - wanted)))
         for role_id in wanted - current:
             db.add(UserRole(tenant_id=user.tenant_id, user_id=user.id, role_id=role_id))
+    if current - wanted:
+        # Verlangte nur eine entzogene Rolle MFA, ist die gespeicherte 3-Tage-Frist erledigt
+        from app.core.mfa_policy import forget_ended_grace
+
+        forget_ended_grace(db, user.tenant_id, user_id=user.id)
     if actor is not None:
         # Nachvollziehbarkeit (Plan «Berechtigungen», Phase 8): jede Zuweisung mit vorher/nachher,
         # in derselben Transaktion - egal über welchen Weg (Zugriff, Konto anlegen/ändern, Mehrfachauswahl)
@@ -505,11 +510,17 @@ def update_role(db: Session, actor: CurrentUser, role: TenantRole, payload: Role
         role.name = name
         if "description" in fields:
             role.description = _clean_description(payload.description)
+        required_mfa = bool(role.require_mfa)
         if "require_mfa" in fields and payload.require_mfa is not None:
             role.require_mfa = payload.require_mfa
         if after != before or after_scopes != before_scopes:
             _replace_permissions(db, role, after, after_scopes)
         db.add(role)
+    if required_mfa and not role.require_mfa:
+        # Rolle verlangt MFA nicht mehr: gespeicherte 3-Tage-Fristen ihrer Konten sind erledigt
+        from app.core.mfa_policy import forget_ended_grace
+
+        forget_ended_grace(db, role.tenant_id)
     return before, after
 
 
