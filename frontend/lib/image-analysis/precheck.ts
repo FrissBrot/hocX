@@ -63,6 +63,30 @@ export function needsUpload(result: UploadPrecheckResult | undefined): boolean {
   return !result || result.status === "upload_required" || result.status === "fallback_required";
 }
 
+/**
+ * Welche Dateien der Vorab-Abgleich erspart: vorhandene Bilder samt ihrem Live-Clip. Ausnahme (1.12):
+ * Ein Live Photo, dessen Bild schon da ist, aber noch kein Live-Video hat, wird samt Bild hochgeladen -
+ * der Server erkennt das Bild als Duplikat und hängt den Clip an das vorhandene Foto (z. B. nachdem
+ * ein falsch zugeordnetes Video entfernt wurde).
+ */
+export function precheckSkips(
+  precheck: Map<number, UploadPrecheckResult> | null,
+  clipOfImage: Map<number, number>,
+): { skip: Set<number>; skipped: [number, UploadPrecheckResult][] } {
+  const skip = new Set<number>();
+  const skipped: [number, UploadPrecheckResult][] = [];
+  for (const [index, result] of precheck ?? []) {
+    if (needsUpload(result)) continue;
+    const clip = clipOfImage.get(index);
+    if (clip !== undefined && !result.has_live_video) continue;
+    skip.add(index);
+    // Der Live-Clip eines vorhandenen Fotos mit Live-Video wurde schon mit ihm gespeichert.
+    if (clip !== undefined) skip.add(clip);
+    skipped.push([index, result]);
+  }
+  return { skip, skipped };
+}
+
 /** Vorab-Ergebnis als Upload-Ergebnis für die gemeinsame Ergebnisanzeige. */
 export function precheckToFileResult(name: string, result: UploadPrecheckResult): UploadFileResult {
   return {

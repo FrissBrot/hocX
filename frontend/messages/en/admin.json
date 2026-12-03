@@ -772,6 +772,10 @@
       "inbox_maintenance": {
         "title": "Clean up in-app notifications",
         "description": "Deletes in-app notifications after 90 days and marks open entries as done whose task, fine or export is no longer current (hourly)."
+      },
+      "live_pair_check": {
+        "title": "Check Live Photo pairs (one-off)",
+        "description": "One-off job after the update to 1.12: checks every existing photo with a Live video for a wrongly matched video (aspect ratio, duration, image similarity) and detaches it only when clearly suspicious. Reports «done» daily afterwards."
       }
     },
     "kpis": {

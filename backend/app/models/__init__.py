@@ -335,9 +335,9 @@ from app.models.connection_entities import (  # noqa: E402 - eigene Datei, siehe
 
 __all__ += ["IntegrationConflict", "IntegrationConnection", "IntegrationEventLink", "IntegrationPersonLink", "IntegrationSource", "IntegrationSyncRun", "PhotoTimeMarkerLink", "TimeMarker"]
 
-from app.models.video_entities import LiveClipJob, VideoAsset  # noqa: E402 - eigene Datei, siehe Migration 0337/0400
+from app.models.video_entities import LiveClipJob, LivePairCheck, VideoAsset  # noqa: E402 - eigene Datei, siehe Migration 0337/0400/0670
 
-__all__ += ["LiveClipJob", "VideoAsset"]
+__all__ += ["LiveClipJob", "LivePairCheck", "VideoAsset"]
 
 from app.models.claude_access_entities import (  # noqa: E402 - Claude-Zugriff, Migration 0338
     ClaudeAccessLog,

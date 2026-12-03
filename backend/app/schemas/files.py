@@ -24,7 +24,8 @@ MAX_CAPTURE_DATE_BULK = 500
 # Ergebnis je Datei eines Uploads bzw. Vorab-Abgleichs (siehe UPLOAD_DUPLICATES.md).
 UploadFileStatus = Literal["uploaded", "skipped", "metadata_updated", "failed"]
 PrecheckStatus = Literal["upload_required", "already_exists", "metadata_updated", "fallback_required"]
-MetadataField = Literal["taken_at", "gps", "camera", "dimensions", "orientation", "estimated_taken_on"]
+# live_video (1.12): ein Live-Video wurde an ein vorhandenes Foto gehängt (erneuter Upload)
+MetadataField = Literal["taken_at", "gps", "camera", "dimensions", "orientation", "estimated_taken_on", "live_video"]
 
 
 class FileAlbumRef(BaseModel):
@@ -316,6 +317,8 @@ class UploadPrecheckResult(BaseModel):
     file_id: uuid.UUID | None = None
     applied: list[MetadataField] = []
     conflicts: list[MetadataField] = []
+    # Das vorhandene Bild hat schon ein Live-Video (1.12): ein mitgewählter Clip muss nicht hochgeladen werden
+    has_live_video: bool = False
 
 
 class UploadPrecheckResponse(BaseModel):

@@ -77,7 +77,8 @@
     "zip_entry_corrupt": "Entrée ZIP endommagée ou non prise en charge",
     "zip_invalid": "Fichier ZIP non valide (endommagé, chiffré ou trop volumineux)",
     "zip_no_images": "Le ZIP ne contient aucune image",
-    "videos_disabled": "Envoi de vidéos désactivé"
+    "videos_disabled": "Envoi de vidéos désactivé",
+    "live_video_added": "Vidéo Live ajoutée à la photo existante"
   },
   "ref": {
     "event": "Événement",

@@ -148,3 +148,64 @@ test("Live Photo: Clip deckt genau das Foto, richtig gedreht, Desktop und Smartp
     await request.post("/api/files/bulk-delete", { data: { file_ids: [id] } }).catch(() => {});
   }
 });
+
+test("Live Photo erneut hochladen: Bild schon da, Live-Video kommt an das vorhandene Foto", async ({ page, request }) => {
+  test.setTimeout(600_000);
+  const stem = `livereup${Date.now()}`;
+  const photo = uniqueJpeg(await fs.readFile(path.join(FIXTURES, "live-portrait.jpg")));
+  const clip = uniqueMov(await fs.readFile(path.join(FIXTURES, "live-portrait.mov")));
+  // 1. Nur das Foto (wie nach dem Entfernen eines falschen Clips): kein Live-Knopf
+  const form = new FormData();
+  form.append("files", new Blob([new Uint8Array(photo)], { type: "image/jpeg" }), `${stem}.jpeg`);
+  const first = await request.post("/api/files/gallery-uploads", { multipart: form });
+  expect(first.ok(), await first.text()).toBeTruthy();
+  const firstJob = await first.json();
+  await expect.poll(async () => (await (await request.get(`/api/files/gallery-upload-jobs/${firstJob.id}`)).json()).status, { timeout: 120_000 }).toBe("done");
+  const id = (await (await request.get(`/api/files/gallery-upload-jobs/${firstJob.id}`)).json()).imported_items[0].id as string;
+  try {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/photos");
+    // 2. Im Upload-Dialog Foto und Clip erneut wählen: der Vorab-Abgleich überspringt das Paar nicht
+    await page.getByRole("button", { name: "Bilder hochladen", exact: true }).click();
+    const modal = page.getByRole("dialog", { name: "Bilder hochladen" });
+    const chooser = page.waitForEvent("filechooser");
+    await modal.getByText("Bilder hierher ziehen").click();
+    await (await chooser).setFiles([
+      { name: `${stem}.jpeg`, mimeType: "image/jpeg", buffer: photo },
+      { name: `${stem}.MOV`, mimeType: "video/quicktime", buffer: clip },
+    ]);
+    await expect(modal.locator(".gallery-upload-file-list")).toContainText(`${stem}.MOV`);
+    await shot(page, "reupload-dialog");
+    const uploaded = page.waitForResponse((response) => response.url().endsWith("/api/files/gallery-uploads") && response.request().method() === "POST");
+    // Tastatur: Upload-Knopf fokussieren und mit Enter auslösen
+    await page.getByRole("button", { name: "1 Bild hochladen" }).focus();
+    await page.keyboard.press("Enter");
+    const response = await uploaded;
+    expect(response.ok(), await response.text()).toBeTruthy();
+    const job = await response.json();
+    await expect.poll(async () => (await (await request.get(`/api/files/gallery-upload-jobs/${job.id}`)).json()).status, { timeout: 120_000 }).toBe("done");
+    const detail = await (await request.get(`/api/files/gallery-upload-jobs/${job.id}`)).json();
+    expect(detail.file_results).toEqual([expect.objectContaining({ status: "metadata_updated", applied: expect.arrayContaining(["live_video"]) })]);
+    // Kein zweites Foto, aber nach dem Umwandeln ein Live-Video am vorhandenen
+    await expect
+      .poll(
+        async () => {
+          const items = await (await request.get(`/api/files?only_images=true&search=${encodeURIComponent(stem)}&limit=5`)).json();
+          return items.map((item: { id: string; live_video_url: string | null }) => [item.id, Boolean(item.live_video_url)]);
+        },
+        { timeout: 240_000, intervals: [2_000] },
+      )
+      .toEqual([[id, true]]);
+
+    await page.keyboard.press("Escape");
+    await page.goto("/photos");
+    await page.getByPlaceholder(/^Suchen nach Name, Tag/).fill(stem);
+    await expect(page.locator(".photo-tile")).toHaveCount(1, { timeout: 30_000 });
+    await page.locator(".photo-tile .photo-tile-preview").first().click();
+    await page.mouse.move(1, 1);
+    await expect(page.getByRole("button", { name: "Live Photo abspielen" })).toBeVisible();
+    await shot(page, "reupload-viewer");
+  } finally {
+    await request.post("/api/files/bulk-delete", { data: { file_ids: [id] } }).catch(() => {});
+  }
+});

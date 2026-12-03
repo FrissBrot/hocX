@@ -8,6 +8,17 @@ Installationen aktualisieren können.
 
 ## [Unveröffentlicht]
 
+### Wichtig beim Update
+
+- **Live Photos werden einmal nachgeprüft (Migration 0670, automatisch):** Der media-worker prüft nach
+  dem Update jedes vorhandene Foto mit Live-Video im Hintergrund (nach allen anderen Aufträgen, etwa
+  0.3-1 s je Live Photo). Weist ein Clip mindestens zwei klare Merkmale eines fremden Videos auf
+  (anderes Seitenverhältnis als das Foto, länger als 4.5 s, Bildinhalt passt nicht), wird er vom
+  Foto gelöst und gelöscht; das Foto bleibt. Protokolliert werden nur Zähler je Organisation
+  (Audit `gallery.live_pair_check`), Fortschritt unter /admin/jobs › «Live-Photo-Paare nachprüfen».
+  Wer ein Live Photo wieder mit Video haben will, lädt Foto und `.MOV` erneut hoch (RUNBOOK
+  Abschnitt 30).
+
 ### Behoben
 
 - **Live Photos spielen richtig ab:** Im Foto-Viewer liegt der Clip jetzt genau auf der sichtbaren
@@ -21,7 +32,12 @@ Installationen aktualisieren können.
   `com.apple.quicktime.content.identifier`); der Name gilt nur noch, wenn das Foto keine Kennung hat,
   und nur innerhalb desselben Ordners bzw. Upload-Auftrags. Ein nicht passendes Video wird als
   eigenes Video gespeichert (auch im ZIP, auch über 30 MB) statt verworfen. Umgewandelte Clips haben
-  quadratische Pixel (`setsar=1`). Bereits gespeicherte Paare werden nicht automatisch geändert.
+  quadratische Pixel (`setsar=1`).
+- **Live Photo erneut hochladen ergänzt das Live-Video:** Ist das Foto schon vorhanden (gleicher
+  Inhalt) und hat es noch kein Live-Video, lädt der Upload-Dialog Foto und Clip trotzdem hoch, und
+  der Clip wird an das vorhandene Foto gehängt (auch per ZIP und Ordner). Ergebnis «Übersprungen ·
+  Ergänzt: Live-Video», im Upload-Verlauf «Live-Video an vorhandenes Foto angehängt». Hat das Foto
+  schon ein Live-Video, ändert sich nichts.
 
 ## [1.11.0] - 2026-12-02
 

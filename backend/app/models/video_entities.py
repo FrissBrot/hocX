@@ -130,3 +130,34 @@ class LiveClipJob(Base):
     error_code: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("NOW()"))
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("NOW()"))
+
+
+LIVE_PAIR_CHECK_STATES = ("pending", "processing", "done")
+
+
+class LivePairCheck(Base):
+    """Einmalige Nachprüfung eines bestehenden Live-Photo-Paars (Migration 0670, 1.12): Warteschlange
+    des media-workers (services/live_pair_check.py). ``verdict`` nach der Prüfung: ok, detached
+    (Clip gelöst, bleibt als eigener Galerie-Eintrag), deleted (Clip gelöst und gelöscht), skipped,
+    gone. Ist ein Mandant fertig, werden seine Zeilen nach dem Zähler-Eintrag im Audit gelöscht."""
+
+    __tablename__ = "live_pair_check"
+    __table_args__ = (
+        CheckConstraint("state IN ('pending', 'processing', 'done')", name="ck_live_pair_check_state"),
+        Index("idx_live_pair_check_tenant", "tenant_id"),
+        Index("idx_live_pair_check_queue", "next_attempt_at", postgresql_where=text("state IN ('pending', 'processing')")),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), nullable=False)
+    gallery_image_id: Mapped[int] = mapped_column(
+        BigInteger, ForeignKey("gallery_image.id", ondelete="CASCADE"), nullable=False, unique=True
+    )
+    state: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'pending'"), default="pending")
+    verdict: Mapped[str | None] = mapped_column(Text)
+    attempts: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"), default=0)
+    lease_owner: Mapped[str | None] = mapped_column(Text)
+    lease_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    next_attempt_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("NOW()"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("NOW()"))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("NOW()"))

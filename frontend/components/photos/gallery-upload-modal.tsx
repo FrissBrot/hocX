@@ -13,7 +13,7 @@ import { TagInput } from "@/components/ui/tag-input";
 import { browserApiFetch, browserApiUpload } from "@/lib/api/client";
 import { FileAnalysis } from "@/lib/image-analysis/analyze";
 import { analyzeFiles } from "@/lib/image-analysis/pool";
-import { fileMetadataHints, needsUpload, precheckToFileResult, precheckUploads } from "@/lib/image-analysis/precheck";
+import { fileMetadataHints, precheckSkips, precheckToFileResult, precheckUploads } from "@/lib/image-analysis/precheck";
 import { filesFromDataTransfer, isGalleryCandidate } from "@/lib/utils/folder-files";
 import { formatDateInputValue, formatFileSize } from "@/lib/utils/format";
 import { isHeicName, isLiveClipName, livePairName, pairLiveClips, uploadStem } from "@/lib/utils/live-photo";
@@ -343,17 +343,10 @@ export function GalleryUploadModal({
       const precheck = entries.length
         ? await precheckUploads(entries, { context: "gallery", estimatedTakenOn: estimate, signal: controller.signal, includeGps, uploadJobId })
         : new Map();
-      const skip = new Set<number>();
-      for (const [index, result] of precheck ?? []) {
-        if (needsUpload(result)) continue;
-        skip.add(index);
-        // Der Live-Clip eines vorhandenen Fotos wurde mit ihm gespeichert.
-        const clip = clipOfImage.get(index);
-        if (clip !== undefined) skip.add(clip);
-        precheckResults.push(precheckToFileResult(selectedFiles[index].name, result));
-      }
+      const { skip, skipped } = precheckSkips(precheck, clipOfImage);
+      for (const [index, result] of skipped) precheckResults.push(precheckToFileResult(selectedFiles[index].name, result));
       setStates([...skip], "skipped");
-      for (const [index, result] of precheck ?? []) {
+      for (const [index, result] of skipped) {
         if (result.status === "metadata_updated") setStates([index], "metadata_updated");
       }
       setChecking(false);

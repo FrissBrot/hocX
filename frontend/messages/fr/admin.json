@@ -772,6 +772,10 @@
       "inbox_maintenance": {
         "title": "Nettoyer les notifications dans l’application",
         "description": "Supprime les notifications dans l’application après 90 jours et marque comme réglées les entrées ouvertes dont la tâche, l’amende ou l’export n’est plus d’actualité (toutes les heures)."
+      },
+      "live_pair_check": {
+        "title": "Vérifier les paires Live Photo (unique)",
+        "description": "Tâche unique après la mise à jour 1.12 : vérifie chaque photo existante avec vidéo Live pour détecter une vidéo mal associée (format, durée, similarité d'image) et ne la détache qu'en cas de soupçon clair. Signale ensuite « terminé » chaque jour."
       }
     },
     "kpis": {

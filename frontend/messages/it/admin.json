@@ -772,6 +772,10 @@
       "inbox_maintenance": {
         "title": "Pulire le notifiche nell’app",
         "description": "Elimina le notifiche nell’app dopo 90 giorni e segna come risolte le voci aperte la cui attività, multa o esportazione non è più attuale (ogni ora)."
+      },
+      "live_pair_check": {
+        "title": "Verifica coppie Live Photo (una tantum)",
+        "description": "Job una tantum dopo l'aggiornamento a 1.12: controlla ogni foto esistente con video Live per individuare un video associato per errore (proporzioni, durata, somiglianza dell'immagine) e lo stacca solo in caso di sospetto evidente. Poi segnala «completato» ogni giorno."
       }
     },
     "kpis": {

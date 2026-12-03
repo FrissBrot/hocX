@@ -772,6 +772,10 @@
       "inbox_maintenance": {
         "title": "Benachrichtigungen in der App aufräumen",
         "description": "Löscht Benachrichtigungen in der App nach 90 Tagen und markiert offene Einträge als erledigt, deren Pendenz, Busse oder Export nicht mehr aktuell ist (stündlich)."
+      },
+      "live_pair_check": {
+        "title": "Live-Photo-Paare nachprüfen (einmalig)",
+        "description": "Einmal-Job nach dem Update auf 1.12: prüft jedes vorhandene Foto mit Live-Video auf ein falsch zugeordnetes Video (Seitenverhältnis, Dauer, Bildähnlichkeit) und löst es nur bei klarem Verdacht. Danach täglich «erledigt»."
       }
     },
     "kpis": {

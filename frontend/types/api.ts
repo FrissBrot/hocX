@@ -981,7 +981,7 @@ export type GalleryUploadJob = {
 
 export type PhotoDateSource = "corrected" | "exif" | "estimated" | "upload" | "context";
 
-export type MetadataField = "taken_at" | "gps" | "camera" | "dimensions" | "orientation" | "estimated_taken_on";
+export type MetadataField = "taken_at" | "gps" | "camera" | "dimensions" | "orientation" | "estimated_taken_on" | "live_video";
 
 // Per-file outcome of an upload (see backend UploadFileResult).
 export type UploadFileStatus = "uploaded" | "skipped" | "metadata_updated" | "failed";
@@ -1030,6 +1030,8 @@ export type UploadPrecheckResult = {
   file_id: string | null;
   applied: MetadataField[];
   conflicts: MetadataField[];
+  /** Das vorhandene Bild hat schon ein Live-Video (1.12). */
+  has_live_video?: boolean;
 };
 
 export type GpsMetadata = {
