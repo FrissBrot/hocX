@@ -63,6 +63,7 @@ export function refreshInboxCount(): Promise<void> {
       emit({ unread, loaded: true });
     })
     .catch(() => {
+      if (requestGeneration !== generation) return;
       delay = nextDelay(delay, false, true);
     })
     .finally(() => {

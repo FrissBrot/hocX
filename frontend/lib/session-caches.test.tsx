@@ -225,4 +225,12 @@ describe("Nachträge Security-Review (1.12)", () => {
     view.unmount();
     resetInboxStoreForTests();
   });
+
+  it("meldet einen Kontowechsel nur bei einem anderen Konto", () => {
+    clearSessionCaches();
+    expect(bindSessionCachesToUser("user-a")).toBe(false);
+    expect(bindSessionCachesToUser("user-a")).toBe(false);
+    expect(bindSessionCachesToUser("user-b")).toBe(true);
+    expect(bindSessionCachesToUser(null)).toBe(false);
+  });
 });

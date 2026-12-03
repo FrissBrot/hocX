@@ -276,7 +276,12 @@ function AppShellInner({ children, initialSession = null }: { children: ReactNod
       }
       // Vor dem Anwenden: gehört die Sitzung inzwischen einem anderen Konto (Anmeldung in einem
       // anderen Tab), dürfen die Ansichten keinen Speicherstand des vorherigen mehr lesen.
-      bindSessionCachesToUser(current.user?.id);
+      if (bindSessionCachesToUser(current.user?.id)) {
+        // Anderes Konto (Anmeldung in einem anderen Tab): ganze Seite neu laden, sonst blieben
+        // Router-Cache («Zurück») und schon gerenderte Seitendaten des vorherigen Kontos stehen.
+        reloadForSession(`${window.location.pathname}${window.location.search}` as `/${string}`);
+        return;
+      }
       setSession(current);
       setSessionStatus(t("sessionReady"));
     }

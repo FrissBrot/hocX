@@ -34,10 +34,12 @@ export function clearSessionCaches(): void {
 }
 
 /** Gehört die Sitzung einem anderen Konto als die bisherigen Speicherinhalte, werden sie verworfen. */
-export function bindSessionCachesToUser(userId: string | null | undefined): void {
-  if (!userId) return;
-  if (owner !== null && owner !== userId) clearSessionCaches();
+export function bindSessionCachesToUser(userId: string | null | undefined): boolean {
+  if (!userId) return false;
+  const changed = owner !== null && owner !== userId;
+  if (changed) clearSessionCaches();
   owner = userId;
+  return changed;
 }
 
 /**
@@ -48,5 +50,7 @@ export function bindSessionCachesToUser(userId: string | null | undefined): void
  * anderen Tab). Nur feste, relative Ziele aus dem Code übergeben.
  */
 export function reloadForSession(path: `/${string}`): void {
-  window.location.replace(path);
+  // Nur Pfade dieser Origin (kein «//host» oder «/\\host»)
+  const safe = path.startsWith("//") || path.startsWith("/\\") ? "/" : path;
+  window.location.replace(safe);
 }

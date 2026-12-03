@@ -76,6 +76,8 @@ export function clearSimilarityGroupsCache(): void {
   generation += 1;
   cache.clear();
   setReviewed(new Set());
+  // Offene Ansichten verwerfen ihren Stand und fragen für das neue Konto neu
+  cacheListeners.forEach((notify) => notify());
 }
 
 registerSessionCache(clearSimilarityGroupsCache);
@@ -140,10 +142,20 @@ export function useSimilarityGroups(
 
   // Löschen an anderer Stelle (Foto-Ansicht) schreibt in den Cache: hier nachziehen.
   useEffect(() => {
-    const notify = () => setState((current) => {
-      const cached = cache.get(current.key) ?? null;
-      return cached && cached !== current.entry ? { ...current, entry: cached } : current;
-    });
+    const notify = () => {
+      let reset = false;
+      setState((current) => {
+        const cached = cache.get(current.key) ?? null;
+        if (cached && cached !== current.entry) return { ...current, entry: cached };
+        // Speicher geleert (Abmelden/Kontowechsel): Stand des vorherigen Kontos verwerfen
+        if (!cached && current.entry) {
+          reset = true;
+          return { key: current.key, entry: null, error: null };
+        }
+        return current;
+      });
+      if (reset) setPollTick((tick) => tick + 1);
+    };
     cacheListeners.add(notify);
     return () => {
       cacheListeners.delete(notify);
