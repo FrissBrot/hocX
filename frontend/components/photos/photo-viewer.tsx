@@ -38,6 +38,9 @@ import {
   filmstripRange,
   groupKey,
   groupsForItem,
+  allowsBackgroundPreload,
+  displaySources,
+  exceedsDisplayResolution,
   isDeletable,
   nextAfterRemoval,
 } from "./viewer/viewer-logic";
@@ -46,6 +49,10 @@ import { formatDuration, hasPlaybackCopy, isVideoItem } from "@/lib/utils/video"
 import { PhotoViewerVideo } from "./viewer/photo-viewer-video";
 
 type TFunc = (key: string, values?: Record<string, string | number | Date>) => string;
+
+/** Ansicht nicht geladen (503 bei Last, Netzfehler): so oft mit diesem Abstand erneut versuchen,
+ * bevor der Viewer aufs Original wechselt. */
+const DISPLAY_RETRY_DELAYS_MS = [400, 1200];
 
 // Was ein Live Photo beim Herunterladen liefert - siehe GET /stored-files/{id}/download?part=.
 function liveDownloadOptions(t: TFunc) {
@@ -135,9 +142,23 @@ export function PhotoViewer({
   const video = isVideoItem(item);
   const fileUrl = `${browserApiBaseUrl}${item.content_url}`;
   const thumbnailUrl = video ? fileUrl : item.thumbnail_url ? `${browserApiBaseUrl}${item.thumbnail_url}` : fileUrl;
+  // Ansichtsstufe (1.12): nach der Vorschau eine verkleinerte Fassung ohne Metadaten (srcset
+  // 1280/2048), das Original erst beim Hineinzoomen oder per «Original laden». Lädt die Ansicht
+  // nicht, gilt das bisherige Verhalten (Original).
+  const display = video ? null : displaySources(item, browserApiBaseUrl);
   const [readyUrl, setReadyUrl] = useState<string | null>(null);
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
-  const loadingOriginal = !video && readyUrl !== fileUrl && failedUrl !== fileUrl;
+  const [displayReady, setDisplayReady] = useState<string | null>(null);
+  const [displayFailed, setDisplayFailed] = useState<string | null>(null);
+  const [originalWanted, setOriginalWanted] = useState<string | null>(null);
+  const useDisplay = display !== null && thumbnailUrl !== fileUrl && displayFailed !== display.src;
+  const wantsOriginal = !useDisplay || originalWanted === fileUrl;
+  const showDisplay = useDisplay && displayReady === display.src;
+  const showOriginal = !video && thumbnailUrl !== fileUrl && readyUrl === fileUrl;
+  const loadingOriginal = !video && wantsOriginal && readyUrl !== fileUrl && failedUrl !== fileUrl;
+  const loadingDisplay = useDisplay && !wantsOriginal && !showDisplay;
+  const stageImgRef = useRef<HTMLImageElement>(null);
+  const displayImgRef = useRef<HTMLImageElement>(null);
   const [metadata, setMetadata] = useState<StoredFileMetadata | null>(null);
   const [tagsValue, setTagsValue] = useState(item.tags.join(","));
   const [albumOverrides, setAlbumOverrides] = useState<Record<string, FileAlbumRef[]>>({});
@@ -186,8 +207,94 @@ export function PhotoViewer({
   const viewing = activeGroup === null;
 
   useEffect(() => {
+    // Ansicht vorladen und erst nach dem Dekodieren einblenden (kein halb gezeichnetes Bild).
+    // Schlägt sie fehl (z. B. 503, weil das Backend gerade viele Ansichten erzeugt), zuerst kurz
+    // später erneut versuchen und erst dann aufs Original wechseln.
+    if (!display || thumbnailUrl === fileUrl) return;
+    let cancelled = false;
+    let timer: number | undefined;
+    let image: HTMLImageElement | null = null;
+    const attempt = (count: number) => {
+      const current = new Image();
+      image = current;
+      current.onload = async () => {
+        try {
+          await current.decode();
+          if (!cancelled) setDisplayReady(display.src);
+        } catch {
+          if (!cancelled) setDisplayFailed(display.src);
+        }
+      };
+      current.onerror = () => {
+        if (cancelled) return;
+        if (count < DISPLAY_RETRY_DELAYS_MS.length) {
+          timer = window.setTimeout(() => attempt(count + 1), DISPLAY_RETRY_DELAYS_MS[count]);
+        } else {
+          setDisplayFailed(display.src);
+        }
+      };
+      current.sizes = display.sizes;
+      current.srcset = display.srcSet;
+      current.src = display.src;
+    };
+    attempt(0);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+      if (image) {
+        image.onload = null;
+        image.onerror = null;
+      }
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [display?.src, thumbnailUrl, fileUrl]);
+
+  // Nachbarn (vorher/nächstes) im Hintergrund vorladen - nur ohne «Datensparen» und nicht über
+  // Mobilfunk. Nur die Ansicht, nie Originale.
+  useEffect(() => {
+    if (typeof navigator === "undefined") return;
+    const connection = (navigator as Navigator & { connection?: { saveData?: boolean; type?: string; effectiveType?: string } }).connection;
+    if (!allowsBackgroundPreload(connection)) return;
+    const timer = window.setTimeout(() => {
+      for (const neighbour of [items[index - 1], items[index + 1]]) {
+        const sources = neighbour ? displaySources(neighbour, browserApiBaseUrl) : null;
+        if (!sources) continue;
+        const image = new Image();
+        image.sizes = sources.sizes;
+        image.srcset = sources.srcSet;
+        image.src = sources.src;
+      }
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [items, index]);
+
+  // Hineinzoomen (Pinch bzw. Browser-Zoom) über die Auflösung der Ansicht: Original nachladen.
+  useEffect(() => {
+    if (!showDisplay || wantsOriginal) return;
+    const viewport = typeof window !== "undefined" ? window.visualViewport : null;
+    function check() {
+      const stage = stageImgRef.current;
+      const shown = displayImgRef.current;
+      if (!stage || !shown) return;
+      if (exceedsDisplayResolution({
+        scale: viewport?.scale ?? 1,
+        devicePixelRatio: window.devicePixelRatio || 1,
+        boxWidth: stage.clientWidth,
+        boxHeight: stage.clientHeight,
+        naturalWidth: shown.naturalWidth,
+        naturalHeight: shown.naturalHeight,
+      })) {
+        setOriginalWanted(fileUrl);
+      }
+    }
+    check();
+    viewport?.addEventListener("resize", check);
+    return () => viewport?.removeEventListener("resize", check);
+  }, [showDisplay, wantsOriginal, fileUrl]);
+
+  useEffect(() => {
     // Videos: thumbnailUrl === fileUrl, es wird also nie ein Original als Bild vorgeladen.
-    if (thumbnailUrl === fileUrl) return;
+    if (thumbnailUrl === fileUrl || !wantsOriginal) return;
     let cancelled = false;
     const original = new Image();
     original.onload = async () => {
@@ -208,7 +315,7 @@ export function PhotoViewer({
       original.onload = null;
       original.onerror = null;
     };
-  }, [fileUrl, thumbnailUrl]);
+  }, [fileUrl, thumbnailUrl, wantsOriginal]);
 
   // Blättern: Pfeile oder J/L (Registry `media.previous`/`media.next`). Der Dispatcher lässt
   // die Tasten beim Tippen (Tag-Feld) und in Widgets aus (Audit MAIN-FE-006). Im Vergleich nicht.
@@ -516,6 +623,12 @@ export function PhotoViewer({
             </>
           ) : null}
           {/* Ein Video-Original (bis 1 GiB, evtl. HEVC) öffnet der Browser nicht sinnvoll im Tab - Download oben. */}
+          {useDisplay && !wantsOriginal ? (
+            <button type="button" className="button-secondary photo-viewer-action" aria-label={t("loadOriginal")} title={t("loadOriginalTitle")} onClick={() => setOriginalWanted(fileUrl)}>
+              {/* Nur Symbol: die Kopfzeile hat bei langen Titeln/Orten keinen Platz für weiteren Text */}
+              <PhotoActionIcon name="expand" />
+            </button>
+          ) : null}
           {!video ? (
             <>
               <span className="photo-viewer-actions-divider" aria-hidden="true" />
@@ -568,12 +681,38 @@ export function PhotoViewer({
                 )}
                 <div className={video ? "photo-viewer-frame photo-viewer-frame-video" : "photo-viewer-frame"}>
                   {video ? <PhotoViewerVideo key={item.id} item={item} /> : <img
-                    src={readyUrl === fileUrl ? fileUrl : thumbnailUrl}
+                    ref={stageImgRef}
+                    src={thumbnailUrl}
                     alt={item.original_name}
                     className="photo-viewer-img"
                     onLoad={() => { if (thumbnailUrl === fileUrl) setReadyUrl(fileUrl); }}
                     onError={() => { if (thumbnailUrl === fileUrl) setFailedUrl(fileUrl); }}
                   />}
+                  {/* Ansicht und Original liegen deckungsgleich über der Vorschau und blenden weich
+                      ein (media.css); dekorativ, das Bild selbst beschreibt die Vorschau darunter. */}
+                  {showDisplay && display ? (
+                    <img
+                      key={`display-${item.id}`}
+                      ref={displayImgRef}
+                      src={display.src}
+                      srcSet={display.srcSet}
+                      sizes={display.sizes}
+                      alt=""
+                      aria-hidden="true"
+                      className="photo-viewer-img photo-viewer-img-layer"
+                      data-testid="photo-viewer-display"
+                    />
+                  ) : null}
+                  {showOriginal ? (
+                    <img
+                      key={`original-${item.id}`}
+                      src={fileUrl}
+                      alt=""
+                      aria-hidden="true"
+                      className="photo-viewer-img photo-viewer-img-layer"
+                      data-testid="photo-viewer-original"
+                    />
+                  ) : null}
                   {item.live_video_url && (
                     <LivePhotoClip
                       key={item.id}
@@ -583,8 +722,8 @@ export function PhotoViewer({
                     />
                   )}
                 </div>
-                {loadingOriginal && (
-                  <div className="photo-viewer-loading" role="status" aria-label={t("originalLoading")}>
+                {(loadingOriginal || loadingDisplay) && (
+                  <div className="photo-viewer-loading" role="status" aria-label={loadingOriginal ? t("originalLoading") : t("imageLoading")}>
                     <span className="photo-viewer-loading-spinner" aria-hidden="true" />
                   </div>
                 )}

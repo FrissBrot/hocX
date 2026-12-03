@@ -215,3 +215,60 @@ export function describeSharpness(score: number, t: TFunc): string {
 export function describeExposure(score: number, t: TFunc): string {
   return t("exposureFormat", { label: t(`exposureLevels.${exposureLevel(score)}`), percent: Math.round(score * 100) });
 }
+
+// ── Ansichtsstufe (1.12) ────────────────────────────────────────────────────────────────────
+
+/** Breiten der Ansichtsstufe (Backend: photo_display_cache.DISPLAY_WIDTHS). */
+export const DISPLAY_WIDTHS = [1280, 2048] as const;
+
+/** Bühne neben der Seitenleiste (368 px ab Tablet/Desktop), darunter volle Breite. */
+export const DISPLAY_SIZES = "(min-width: 901px) calc(100vw - 368px), 100vw";
+
+export type DisplaySources = { src: string; srcSet: string; sizes: string };
+
+/** Ansicht (verkleinert, ohne Metadaten) zu einem Galerie-Bild, abgeleitet aus der Vorschau-URL
+ * (`/api/stored-files/{id}/thumbnail` → `/display?w=…`). Videos und Einträge ohne eigene Vorschau
+ * haben keine Ansicht: dort bleibt es beim bisherigen Verhalten (Original). */
+export function displaySources(
+  item: Pick<FileOverviewItem, "thumbnail_url" | "is_video" | "mime_type">,
+  baseUrl = ""
+): DisplaySources | null {
+  if (item.is_video || (item.mime_type ?? "").startsWith("video/")) return null;
+  const thumbnail = item.thumbnail_url;
+  if (!thumbnail || !/^\/api\/stored-files\/[^/?#]+\/thumbnail$/.test(thumbnail)) return null;
+  const base = `${baseUrl}${thumbnail.replace(/\/thumbnail$/, "/display")}`;
+  return {
+    src: `${base}?w=${DISPLAY_WIDTHS[0]}`,
+    srcSet: DISPLAY_WIDTHS.map((width) => `${base}?w=${width} ${width}w`).join(", "),
+    sizes: DISPLAY_SIZES,
+  };
+}
+
+type ConnectionInfo = { saveData?: boolean; type?: string; effectiveType?: string };
+
+/** Nachbarn nur im Hintergrund vorladen, wenn das Netz es erlaubt: nie mit «Datensparen», nicht
+ * über Mobilfunk bzw. langsame Verbindungen. Ohne Network-Information-API (Safari, Firefox) laden. */
+export function allowsBackgroundPreload(connection: ConnectionInfo | null | undefined): boolean {
+  if (!connection) return true;
+  if (connection.saveData) return false;
+  if (connection.type && !["wifi", "ethernet", "wimax", "unknown"].includes(connection.type)) return false;
+  if (connection.effectiveType && ["slow-2g", "2g", "3g"].includes(connection.effectiveType)) return false;
+  return true;
+}
+
+/** Zeigt der Bildschirm mehr Pixel als die Ansicht hat (Hineinzoomen über 100 % der Ansicht)?
+ * `box*` ist die Fläche des Bilds (object-fit: contain), `scale` der Zoom des Viewports. */
+export function exceedsDisplayResolution(input: {
+  scale: number;
+  devicePixelRatio: number;
+  boxWidth: number;
+  boxHeight: number;
+  naturalWidth: number;
+  naturalHeight: number;
+}): boolean {
+  const { scale, devicePixelRatio, boxWidth, boxHeight, naturalWidth, naturalHeight } = input;
+  // Ohne Zoom bleibt es bei der Ansicht, auch wenn ein sehr grosser Bildschirm mehr Pixel hätte.
+  if (scale <= 1.01 || !naturalWidth || !naturalHeight || !boxWidth || !boxHeight) return false;
+  const shownWidth = Math.min(boxWidth, boxHeight * (naturalWidth / naturalHeight));
+  return shownWidth * devicePixelRatio * scale > naturalWidth * 1.01;
+}

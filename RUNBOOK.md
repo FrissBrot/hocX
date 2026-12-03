@@ -3263,3 +3263,38 @@ einem Service-Token (Details: `docs-site/docs/technik/externe-quellen.md#hitobit
   `/admin/jobs`. Ein abgelehnter Token pausiert die Verbindung (Mail an die einrichtende Person).
 - **Schlüsselrotation:** wie eCamp (Abschnitt 31): `CONNECTIONS_SECRET_KEY_PREVIOUS`, der Job
   `connection_sync` verschlüsselt auch hitobito-Tokens neu.
+
+## 36. Foto-Ansichten der Galerie (1.12)
+
+Der Foto-Viewer zeigt sofort das Vorschaubild (480 px) und lädt dann statt des Originals eine
+**Ansicht** (`GET /api/stored-files/{id}/display?w=1280|2048`): WebP, Qualität 80, Orientierung
+angewendet, nie grösser als das Original, **ohne Metadaten** (kein EXIF/GPS/XMP, Farbprofil nach
+sRGB umgerechnet). Weil die Ansicht keinen Standort enthält, ist sie für alle gleich und lange im
+Browser cachebar - auch für Personen ohne Standortrecht. Das Original lädt der Viewer erst beim
+Hineinzoomen über die Ansichtsgrösse oder per «Original laden»; Download bleibt unverändert.
+
+**Update**: neuer Ordner `storage-local/photo-display` (legt `deploy.sh` mit den Rechten der anderen
+`storage-local`-Ordner an), gemountet in `backend` und `job-worker`. Keine Migration.
+
+**Variable**: `PHOTO_DISPLAY_CACHE_MAX_MB` (Standard 2048, mindestens 64). Pfad fest
+`PHOTO_DISPLAY_CACHE_ROOT=/app/storage-local/photo-display` (Compose). Grösse grob: rund 0.2-0.6 MB
+je Foto und Breite; 2 GB reichen für einige tausend zuletzt angesehene Fotos.
+
+**Speicher und Last**: Cache mit fester Obergrenze, LRU nach letzter Nutzung (mtime, beim Abruf
+höchstens alle 10 min aufgefrischt). Aufgeräumt wird nach dem Schreiben (höchstens jede Minute)
+und vom Job `photo_display_cache_cleanup` (Backend, alle 30 min, Lock 202600610, auch von Hand
+unter `/admin/jobs`), der zusätzlich Ansichten gelöschter oder ersetzter Dateien entfernt (auch
+nach einem Restore). Endgültiges Löschen (Papierkorb, Mandant) entfernt die Einträge sofort. Je
+Backend-Prozess höchstens 2 Erzeugungen gleichzeitig (JPEG verkleinert dekodiert per `draft()`),
+weitere warten kurz bzw. bekommen 503 - der Viewer versucht die Ansicht nach 0.4 s und 1.2 s erneut
+und fällt erst dann aufs Original zurück. Die DB-Verbindung ist während Download und Dekodierung
+frei. Formate ausser JPEG werden voll dekodiert und darum für die Ansicht auf 50 MP begrenzt
+(JPEG bis 80 MP, verkleinert dekodiert); grössere Bilder und nicht dekodierbare Dateien bekommen
+404 (Viewer zeigt das Original), sie werden eine Stunde negativ gecacht (Marker `.<eintrag>.bad`)
+und nicht bei jedem Abruf neu geladen.
+
+**Überwachung**: `/admin/system` → Prüfung `photo_display_cache` (belegte MB von Obergrenze, Anzahl
+Dateien; Warnung über 120 % der Obergrenze = Aufräumjob läuft nicht oder Ordner nicht beschreibbar).
+Ist der Ordner nicht beschreibbar, liefert das Backend die Ansicht trotzdem (ohne Ablage) und
+schreibt eine Warnung ins Log. Löschen des Ordnerinhalts ist jederzeit gefahrlos (regenerierbar,
+nicht im Backup, kein Kontingent).

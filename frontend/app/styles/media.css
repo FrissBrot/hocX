@@ -2973,3 +2973,21 @@ div.photo-viewer-card-image {
 .time-markers-kind { margin-left: var(--space-2); }
 .time-markers-csv-problems { margin: 0; padding-left: var(--space-4); color: var(--warning-fg); font-size: var(--text-sm); }
 
+
+/* Ansichtsstufe (1.12): Ansicht bzw. Original deckungsgleich über der Vorschau, weich eingeblendet
+   (photo-viewer.tsx rendert die Ebene erst nach dem Dekodieren). */
+.photo-viewer-img-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  animation: photo-viewer-layer-in var(--dur-slow) var(--ease-out) both;
+}
+
+@keyframes photo-viewer-layer-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .photo-viewer-img-layer { animation: none; }
+}

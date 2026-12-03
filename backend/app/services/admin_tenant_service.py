@@ -1005,6 +1005,11 @@ class AdminTenantService:
             self._delete_object_quietly(db, MAIN, profile_image_path)
         for thumbnail_path in thumbnail_paths:
             self._unlink_quietly(settings.thumbnail_root, thumbnail_path)
+        # Ansichtsstufe (1.12): verkleinerte Fassungen im lokalen Cache
+        from app.services import photo_display_cache
+
+        for row in stored_files:
+            photo_display_cache.unlink_entries(row.id, row.storage_path)
         # Videos (0337): Standbilder und bereinigte Fassungen (lokale Caches) aller Dateien des Vereins
         from app.services import video_service
 

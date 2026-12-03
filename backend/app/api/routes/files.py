@@ -2181,6 +2181,59 @@ def get_stored_file_thumbnail(
     ))
 
 
+@router.get("/stored-files/{stored_file_id}/display")
+def get_stored_file_display(
+    stored_file_id: uuid.UUID,
+    w: int = Query(1280),
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    """Ansichtsstufe für den Foto-Viewer (1.12, services/photo_display_cache.py): verkleinert,
+    ohne Metadaten, aus einem lokalen LRU-Cache. Gleiche Rechte- und Scanprüfungen wie /content und
+    /thumbnail (Mandant, geteilte Alben, Kontext-Freigaben, Papierkorb). Ohne Metadaten gibt es
+    keinen Unterschied für Personen ohne Standortrecht - darum lange cachebar."""
+    from app.services import photo_display_cache
+    from app.services.stored_file_location import namespace_for_stored_file
+
+    require_permission(user, P.MEETINGS_READ)
+    if w not in photo_display_cache.DISPLAY_WIDTHS:
+        raise HTTPException(status_code=422, detail="Breite muss 1280 oder 2048 sein")
+    stored_file = public_id_service.get_by_public_id(db, StoredFile, stored_file_id)  # nosemgrep: public-id-lookup-without-tenant -- ensure_can_read_stored_file prüft Mandant und geteilte Alben
+    if stored_file is None or not (stored_file.mime_type or "").startswith("image/") or not stored_file.storage_path:
+        raise HTTPException(status_code=404, detail="Stored file not found")
+    access_service.ensure_can_read_stored_file(db, user, stored_file.id)
+    if stored_file.scan_status == "infected":
+        raise HTTPException(status_code=403, detail="Datei wurde von der Virenprüfung als infiziert erkannt und ist gesperrt")
+    if stored_file.scan_status == "error":
+        raise HTTPException(422, "Virenprüfung fehlgeschlagen – Datei ist gesperrt")
+    if stored_file.scan_status == "pending":
+        raise HTTPException(status_code=425, detail="Datei wird noch auf Schadsoftware geprüft, bitte in Kürze erneut versuchen")
+    source = photo_display_cache.DisplaySource(
+        stored_file_id=stored_file.id,
+        storage_path=stored_file.storage_path,
+        namespace=namespace_for_stored_file(db, stored_file),
+    )
+    # Keine DB-Verbindung über Download und Dekodierung halten (CONC-014).
+    db.commit()
+    try:
+        content = photo_display_cache.get_or_create(source, w)
+    except photo_display_cache.DisplayBusy:
+        return Response(
+            status_code=503,
+            content=b'{"detail":"Ansicht wird gerade erzeugt, bitte erneut versuchen"}',
+            media_type="application/json",
+            headers={"Retry-After": "2", "Cache-Control": "no-store"},
+        )
+    if content is None:
+        raise HTTPException(status_code=404, detail="Keine Ansicht verfügbar")
+    return Response(
+        content=content,
+        media_type=photo_display_cache.DISPLAY_MEDIA_TYPE,
+        # 7 Tage wie /content und /thumbnail (Rechteentzug wirkt im Browser-Cache spätestens dann)
+        headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "private, max-age=604800, immutable"},
+    )
+
+
 @router.get("/stored-files/{stored_file_id}/download")
 def download_stored_file(
     stored_file_id: uuid.UUID,

@@ -683,7 +683,10 @@
       "codecLabel": "Format",
       "frameRateValue": "{fps, number} fps",
       "downloadOnlyCopiesDisabled": "Without a playback copy this video doesn't play in every browser – please download it."
-    }
+    },
+    "imageLoading": "Loading image",
+    "loadOriginal": "Load original",
+    "loadOriginalTitle": "Load the original image in full resolution (larger file)"
   },
   "dateMarker": {
     "estimated": "Estimated capture date",

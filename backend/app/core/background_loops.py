@@ -126,6 +126,8 @@ BACKGROUND_LOCK_IDS: dict[str, int] = {
     # Benachrichtigungen in der App (1.11, Migration 0540): 90 Tage, gegenstandslose erledigen.
     # 202600540 nach der Migrationsnummer (wie holiday_sync).
     "inbox_maintenance": 202600540,
+    # Ansichtsstufe der Galerie (1.12, services/photo_display_cache.py)
+    "photo_display_cache_cleanup": 202600610,
 }
 
 # Lock-IDs anderer Dienste auf derselben Datenbank - Advisory Locks gelten datenbankweit, nicht

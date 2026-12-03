@@ -63,43 +63,173 @@ describe("PhotoViewer", () => {
     vi.unstubAllGlobals();
   });
 
-  it("keeps the thumbnail visible until the original is decoded", async () => {
+  type FakeImage = { src: string; srcset: string; sizes: string; onload: (() => Promise<void>) | null; onerror: (() => void) | null; decode: () => Promise<void> };
+
+  function stubImages(decode: () => Promise<void> = () => Promise.resolve()) {
+    const images: FakeImage[] = [];
+    vi.stubGlobal("Image", vi.fn(function () {
+      const image: FakeImage = { src: "", srcset: "", sizes: "", onload: null, onerror: null, decode: vi.fn(decode) };
+      images.push(image);
+      return image;
+    }));
+    return images;
+  }
+
+  it("shows the preview, then fades in the display version via srcset - never the original", async () => {
     let finishDecode!: () => void;
-    const original = { src: "", onload: null as (() => Promise<void>) | null, decode: vi.fn(() => new Promise<void>((resolve) => { finishDecode = resolve; })) };
-    vi.stubGlobal("Image", vi.fn(function () { return original; }));
+    const images = stubImages(() => new Promise<void>((resolve) => { finishDecode = resolve; }));
     const item = makeItem();
     render(<PhotoViewer items={[item]} index={0} onIndexChange={vi.fn()} onClose={vi.fn()} onToggleBest={vi.fn()} onTagsSaved={vi.fn()} />);
 
     expect(screen.getByRole("img")).toHaveAttribute("src", item.thumbnail_url);
-    expect(original.src).toBe(item.content_url);
-    expect(screen.getByRole("status", { name: "Originalbild wird geladen" })).toBeInTheDocument();
-    const loading = original.onload!();
-    expect(screen.getByRole("img")).toHaveAttribute("src", item.thumbnail_url);
+    const display = images[0];
+    expect(display.src).toBe(`/api/stored-files/${item.id}/display?w=1280`);
+    expect(display.srcset).toBe(`/api/stored-files/${item.id}/display?w=1280 1280w, /api/stored-files/${item.id}/display?w=2048 2048w`);
+    expect(display.sizes).toContain("100vw");
+    expect(images.some((image) => image.src === item.content_url)).toBe(false);
+    expect(screen.getByRole("status", { name: "Bild wird geladen" })).toBeInTheDocument();
+
+    const loading = display.onload!();
+    expect(screen.queryByTestId("photo-viewer-display")).toBeNull();
     await act(async () => { finishDecode(); await loading; });
-    expect(screen.getByRole("img")).toHaveAttribute("src", item.content_url);
-    expect(screen.queryByRole("status", { name: "Originalbild wird geladen" })).not.toBeInTheDocument();
+
+    const layer = screen.getByTestId("photo-viewer-display");
+    expect(layer).toHaveAttribute("srcset", display.srcset);
+    expect(layer).toHaveClass("photo-viewer-img-layer");
+    expect(layer).toHaveAttribute("aria-hidden", "true");
+    // Vorschau bleibt darunter, das zugängliche Bild ist weiterhin genau eines
+    expect(screen.getByRole("img")).toHaveAttribute("src", item.thumbnail_url);
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    expect(images.some((image) => image.src === item.content_url)).toBe(false);
+  });
+
+  it("loads the original only on request and lays it over the display version", async () => {
+    const images = stubImages();
+    const item = makeItem();
+    render(<PhotoViewer items={[item]} index={0} onIndexChange={vi.fn()} onClose={vi.fn()} onToggleBest={vi.fn()} onTagsSaved={vi.fn()} />);
+    await act(async () => { await images[0].onload!(); });
+
+    const button = screen.getByRole("button", { name: "Original laden" });
+    fireEvent.click(button);
+    const original = images.find((image) => image.src === item.content_url)!;
+    expect(original).toBeDefined();
+    expect(screen.getByRole("status", { name: "Originalbild wird geladen" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Original laden" })).toBeNull();
+    await act(async () => { await original.onload!(); });
+    expect(screen.getByTestId("photo-viewer-original")).toHaveAttribute("src", item.content_url);
+    expect(screen.getByTestId("photo-viewer-display")).toBeInTheDocument();
+  });
+
+  it("loads the original when zooming in beyond the display resolution", async () => {
+    const listeners: (() => void)[] = [];
+    const viewport = { scale: 1, addEventListener: (_: string, fn: () => void) => listeners.push(fn), removeEventListener: vi.fn() };
+    vi.stubGlobal("visualViewport", viewport);
+    const images = stubImages();
+    const item = makeItem();
+    render(<PhotoViewer items={[item]} index={0} onIndexChange={vi.fn()} onClose={vi.fn()} onToggleBest={vi.fn()} onTagsSaved={vi.fn()} />);
+    await act(async () => { await images[0].onload!(); });
+    const layer = screen.getByTestId("photo-viewer-display") as HTMLImageElement;
+    Object.defineProperty(layer, "naturalWidth", { value: 1280 });
+    Object.defineProperty(layer, "naturalHeight", { value: 960 });
+    const stage = screen.getByRole("img");
+    Object.defineProperty(stage, "clientWidth", { value: 1000 });
+    Object.defineProperty(stage, "clientHeight", { value: 750 });
+
+    act(() => listeners.forEach((listener) => listener()));
+    expect(images.some((image) => image.src === item.content_url)).toBe(false);
+    viewport.scale = 2;
+    act(() => listeners.forEach((listener) => listener()));
+    expect(images.some((image) => image.src === item.content_url)).toBe(true);
+  });
+
+  it("retries the display version with backoff before falling back to the original", async () => {
+    vi.useFakeTimers();
+    try {
+      const images = stubImages();
+      const item = makeItem();
+      render(<PhotoViewer items={[item]} index={0} onIndexChange={vi.fn()} onClose={vi.fn()} onToggleBest={vi.fn()} onTagsSaved={vi.fn()} />);
+      const displays = () => images.filter((image) => image.src.includes("/display?w="));
+      const originals = () => images.filter((image) => image.src === item.content_url);
+
+      act(() => displays()[0].onerror!());
+      act(() => { vi.advanceTimersByTime(399); });
+      expect(displays()).toHaveLength(1);
+      act(() => { vi.advanceTimersByTime(1); });
+      expect(displays()).toHaveLength(2);
+      expect(originals()).toHaveLength(0);
+      act(() => displays()[1].onerror!());
+      act(() => { vi.advanceTimersByTime(1200); });
+      expect(displays()).toHaveLength(3);
+      expect(originals()).toHaveLength(0);
+      // dritter Fehlschlag: jetzt erst das Original (bisheriges Verhalten)
+      act(() => displays()[2].onerror!());
+      expect(originals()).toHaveLength(1);
+      expect(screen.getByRole("status", { name: "Originalbild wird geladen" })).toBeInTheDocument();
+      await act(async () => { await originals()[0].onload!(); });
+      expect(screen.getByTestId("photo-viewer-original")).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("shows the display version when a retry succeeds", async () => {
+    vi.useFakeTimers();
+    try {
+      const images = stubImages();
+      const item = makeItem();
+      render(<PhotoViewer items={[item]} index={0} onIndexChange={vi.fn()} onClose={vi.fn()} onToggleBest={vi.fn()} onTagsSaved={vi.fn()} />);
+      act(() => images[0].onerror!());
+      act(() => { vi.advanceTimersByTime(400); });
+      const retry = images.filter((image) => image.src.includes("/display?w="))[1];
+      await act(async () => { await retry.onload!(); });
+      expect(screen.getByTestId("photo-viewer-display")).toBeInTheDocument();
+      expect(images.some((image) => image.src === item.content_url)).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("ignores an old decode after navigating and keeps the preview if decoding fails", async () => {
     let finishDecode!: () => void;
-    const originals: { src: string; onload: (() => Promise<void>) | null; decode: () => Promise<void> }[] = [];
-    vi.stubGlobal("Image", vi.fn(function () {
-      const original = { src: "", onload: null, decode: vi.fn(() => new Promise<void>((resolve) => { finishDecode = resolve; })) };
-      originals.push(original);
-      return original;
-    }));
+    const images = stubImages(() => new Promise<void>((resolve) => { finishDecode = resolve; }));
     const items = [makeItem({ id: "a" }), makeItem({ id: "b" })];
     const props = { items, onIndexChange: vi.fn(), onClose: vi.fn(), onToggleBest: vi.fn(), onTagsSaved: vi.fn() };
     const { rerender } = render(<PhotoViewer {...props} index={0} />);
-    const loading = originals[0].onload!();
+    const loading = images[0].onload!();
     rerender(<PhotoViewer {...props} index={1} />);
     expect(screen.getByRole("img")).toHaveAttribute("src", items[1].thumbnail_url);
     await act(async () => { finishDecode(); await loading; });
+    expect(screen.queryByTestId("photo-viewer-display")).toBeNull();
+    const second = images.find((image) => image.src === "/api/stored-files/b/display?w=1280")!;
+    second.decode = () => Promise.reject(new Error("Invalid image"));
+    await act(async () => { await second.onload!(); });
+    // Ansicht kaputt: wie bisher aufs Original, die Vorschau bleibt sichtbar
     expect(screen.getByRole("img")).toHaveAttribute("src", items[1].thumbnail_url);
-    originals[1].decode = () => Promise.reject(new Error("Invalid image"));
-    await act(async () => { await originals[1].onload!(); });
-    expect(screen.getByRole("img")).toHaveAttribute("src", items[1].thumbnail_url);
-    expect(screen.queryByRole("status", { name: "Originalbild wird geladen" })).not.toBeInTheDocument();
+    expect(images.some((image) => image.src === items[1].content_url)).toBe(true);
+  });
+
+  it("preloads the neighbours' display versions only when the connection allows it", () => {
+    vi.useFakeTimers();
+    try {
+      const images = stubImages(() => new Promise<void>(() => {}));
+      const items = [makeItem({ id: "a" }), makeItem({ id: "b" }), makeItem({ id: "c" })];
+      const props = { items, onIndexChange: vi.fn(), onClose: vi.fn(), onToggleBest: vi.fn(), onTagsSaved: vi.fn() };
+      const { unmount } = render(<PhotoViewer {...props} index={1} />);
+      act(() => { vi.advanceTimersByTime(400); });
+      const sources = images.map((image) => image.src);
+      expect(sources).toContain("/api/stored-files/a/display?w=1280");
+      expect(sources).toContain("/api/stored-files/c/display?w=1280");
+      expect(sources.filter((src) => src.endsWith("/content"))).toEqual([]);
+      unmount();
+
+      images.length = 0;
+      vi.stubGlobal("navigator", { ...navigator, connection: { saveData: true } });
+      render(<PhotoViewer {...props} index={1} />);
+      act(() => { vi.advanceTimersByTime(400); });
+      expect(images.map((image) => image.src)).toEqual(["/api/stored-files/b/display?w=1280"]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("uses the original directly when no thumbnail exists", () => {

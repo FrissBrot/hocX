@@ -193,6 +193,7 @@ jobs:
       THUMBNAIL_ROOT: ${{ github.workspace }}/storage-local/thumbnails
       STORAGE_WORK_ROOT: ${{ github.workspace }}/storage-local/work
       VIDEO_CACHE_ROOT: ${{ github.workspace }}/storage-local/video-cache
+      PHOTO_DISPLAY_CACHE_ROOT: ${{ github.workspace }}/storage-local/photo-display
       # TRAEFIK_DYNAMIC_CONFIG_DIR, DOCUMENT_GOLDEN_DIFF_DIR, DOCUMENT_GALLERY_OUT: Schritt «Pfade»
       # (runner.temp ist im env-Block eines Jobs nicht verfügbar).
       PASSWORD_LEAK_CHECK: local-only

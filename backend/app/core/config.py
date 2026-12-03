@@ -444,6 +444,10 @@ class Settings(BaseSettings):
     video_clean_cache_max_bytes_per_tenant: int = Field(
         default=20 * 1024**3, ge=1024**3, validation_alias="VIDEO_CLEAN_CACHE_MAX_BYTES_PER_TENANT"
     )
+    # Ansichtsstufe der Galerie (1.12, services/photo_display_cache.py): verkleinerte Fassungen ohne
+    # Metadaten als lokaler LRU-Cache mit fester Obergrenze (regenerierbar, kein Backup, kein Kontingent).
+    photo_display_cache_root: str = Field(default="/app/storage-local/photo-display", validation_alias="PHOTO_DISPLAY_CACHE_ROOT")
+    photo_display_cache_max_mb: int = Field(default=2048, ge=64, le=1024 * 1024, validation_alias="PHOTO_DISPLAY_CACHE_MAX_MB")
     media_job_lease_seconds: int = Field(default=900, ge=60, validation_alias="MEDIA_JOB_LEASE_SECONDS")
     media_worker_poll_seconds: float = Field(default=5.0, gt=0, validation_alias="MEDIA_WORKER_POLL_SECONDS")
     # Schlüssel für die OAuth-Tokens in import_connection (MultiFernet, token_crypto.py). Nur backend

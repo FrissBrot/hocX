@@ -352,6 +352,7 @@ jobs:
           # für Nachscan/Medienverarbeitung und der Video-Cache.
           STORAGE_WORK_ROOT: ${{ github.workspace }}/storage-local/work
           VIDEO_CACHE_ROOT: ${{ github.workspace }}/storage-local/video-cache
+          PHOTO_DISPLAY_CACHE_ROOT: ${{ github.workspace }}/storage-local/photo-display
           # Same for the Traefik dynamic-config dir (default /app/traefik_dynamic) that the
           # app lifespan writes on startup (tests/test_app_lifespan_smoke.py).
           TRAEFIK_DYNAMIC_CONFIG_DIR: ${{ runner.temp }}/traefik_dynamic

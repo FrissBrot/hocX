@@ -342,6 +342,14 @@ async def file_trash_purge_loop() -> None:
     await run_advisory_locked_loop(name="file_trash_purge", interval_seconds=60 * 60, task=file_trash_service.purge_expired)
 
 
+async def photo_display_cache_cleanup_loop() -> None:
+    """Ansichtsstufe der Galerie (1.12): Cache auf PHOTO_DISPLAY_CACHE_MAX_MB begrenzen (LRU) und
+    Einträge gelöschter bzw. ersetzter Dateien entfernen (services/photo_display_cache.py)."""
+    from app.services import photo_display_cache
+
+    await run_advisory_locked_loop(name="photo_display_cache_cleanup", interval_seconds=30 * 60, task=photo_display_cache.cleanup)
+
+
 async def orphaned_file_cleanup_loop() -> None:
     """Verwaiste Dateien (auf die nichts mehr zeigt) nach 7 Tagen endgültig löschen, frühestens
     24 Stunden nach der ersten Feststellung (services/orphaned_file_cleanup.py). Fehler einzelner Dateien landen im Fehlerprotokoll."""
@@ -587,6 +595,7 @@ BACKEND_LOOPS: tuple[LoopFactory, ...] = (
     password_breach_recheck_loop,
     protocol_change_log_cleanup_loop,
     claude_access_cleanup_loop,
+    photo_display_cache_cleanup_loop,
 )
 
 # Schwer: CPU, Speicher, ClamAV, lange Transaktionen oder grosse Löschläufe - job-worker.

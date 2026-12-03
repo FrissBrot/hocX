@@ -2852,6 +2852,16 @@
       ],
       "serves_files": true
     },
+    "GET /api/stored-files/{stored_file_id}/display": {
+      "handler": "files.get_stored_file_display",
+      "allowed": [
+        "admin",
+        "writer",
+        "kassier",
+        "reader"
+      ],
+      "serves_files": true
+    },
     "GET /api/stored-files/{stored_file_id}/download": {
       "handler": "files.download_stored_file",
       "allowed": [

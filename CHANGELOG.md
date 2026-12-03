@@ -36,6 +36,11 @@ Website und Einstellungs-Navigation ohne Symbole.
 - **Migration** `0620_drop_tenant_region` läuft automatisch (nach 0600): entfernt die Spalte
   `tenant.region_code` (Kanton der Organisation). Feiertags- und Schulferienquellen behalten ihre
   eigenen Regionen; alte Mandantenexporte mit Kanton werden weiter ohne Fehler importiert.
+- **Foto-Ansichten (neuer lokaler Cache)**: neuer Ordner `storage-local/photo-display` (legt `deploy.sh`
+  an, gemountet in `backend` und `job-worker`), Obergrenze über `PHOTO_DISPLAY_CACHE_MAX_MB`
+  (Standard 2048). Regenerierbar, nicht im Backup, kein Kontingent. Neuer Job
+  `photo_display_cache_cleanup` (Backend, alle 30 min) und Prüfung «Cache der Foto-Ansichten» unter
+  `/admin/system`. Keine Migration (RUNBOOK Abschnitt 36).
 
 ### Neu
 
@@ -78,6 +83,14 @@ Website und Einstellungs-Navigation ohne Symbole.
   erhalten, die Meldung nennt die Anzahl und wie man fortsetzt (dieselben Dateien erneut wählen, vorhandene
   werden übersprungen). Der Browser warnt nur während der Übertragung vor dem Schliessen des Tabs; Abmelden
   fragt nach und bricht sauber ab.
+- **Foto-Ansicht lädt schneller.** Der Foto-Viewer zeigt sofort die Vorschau und blendet danach eine
+  Ansicht in Bildschirmgrösse ein (`GET /api/stored-files/{id}/display?w=1280|2048`, WebP, ohne
+  Metadaten, nie grösser als das Original) statt das ganze Original zu laden: bei einem 12-MP-Foto rund
+  0.2-0.4 MB statt mehrerer MB. Nachbarn werden im Hintergrund vorgeladen (nicht mit «Datensparen» oder
+  über Mobilfunk). Das Original lädt erst beim Hineinzoomen über die Ansichtsgrösse oder per «Original
+  laden»; Download und «Original öffnen» bleiben unverändert. Ist der Server ausgelastet (503), versucht
+  der Viewer die Ansicht kurz danach erneut, bevor er das Original lädt; nicht dekodierbare und sehr
+  grosse Nicht-JPEG-Bilder (über 50 MP) bekommen keine Ansicht (eine Stunde negativ gecacht).
 
 ### Geändert
 
@@ -150,6 +163,10 @@ Website und Einstellungs-Navigation ohne Symbole.
   Auswahl. Fehlende Zyklus- und Abgabe-Alben legt hocX dabei an (neue Route `POST /api/files/bulk-assign-target`,
   gleiche Rechte wie die frühere Bezugswahl im Upload, höchstens 200 Dateien je Aufruf). Paralleles Anlegen
   eines Auto-Albums ist jetzt gesperrt (Advisory-Lock-Namensraum 909100040).
+- **Foto-Viewer für Personen ohne Standortrecht** (Leser, Partner ohne Standortfreigabe): bisher wurde
+  das Original bei jedem Öffnen ohne Cache neu ohne Standort aufbereitet. Die Ansicht enthält keine
+  Metadaten und ist deshalb für alle gleich und im Browser cachebar.
+- **Systemstatus**: neue Kennzahl «Cache der Foto-Ansichten» (belegt/Obergrenze, Dateien).
 
 ### Behoben
 
@@ -185,6 +202,12 @@ Website und Einstellungs-Navigation ohne Symbole.
 - MFA-Pflicht: Wird die Pflicht abgeschaltet und später wieder eingeschaltet (Organisation oder Rolle), bekommen Konten ohne zweiten Faktor wieder die Frist von 3 Tagen statt einer sofortigen Sperre.
 - Angemeldete Geräte auf einer eigenen Domain der Organisation: die Anmeldung auf der Hauptdomain gilt als «Dieses Gerät» und wird nicht mehr als fremdes Gerät zum Abmelden angeboten.
 - Abgaben: Nachscan und «Erneut prüfen» gleichzeitig führen nicht mehr zu fälschlich gesperrten Dateien oder abgebrochenen Läufen; gleichzeitige Uploads über den persönlichen Abgabe-Link speichern dieselbe Datei nur einmal; doppeltes «Zurückziehen» benachrichtigt nur einmal; gleichzeitiges Speichern von Kontext-Freigabe oder Prüfern im Abgabe-Dialog meldet keinen Fehler mehr.
+- **Galerie nach dem Schliessen der Foto-Ansicht an anderer Stelle.** Ohne Blättern steht die Galerie
+  wieder exakt dort, wo das Foto geöffnet wurde; nach dem Blättern wird nur so weit gescrollt, dass das
+  zuletzt gezeigte Foto sichtbar ist, und dessen Kachel hat den Fokus. Ursachen: die Fokus-Rückgabe
+  setzte den Fokus (mit Scrollen) auf die Kachel, mit der geöffnet wurde, und die beim Öffnen
+  wegfallende Scrollleiste machte die Galerie breiter (Zeitleiste/Raster neu aufgebaut, Position
+  gekürzt) - die Scrollsperre gleicht die Scrollleiste jetzt aus (betrifft alle Vollbild-Popups).
 
 ## [1.11.0] - 2026-12-02
 
