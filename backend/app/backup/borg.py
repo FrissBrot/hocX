@@ -180,6 +180,7 @@ class Borg:
         self._ssh_key_source = ssh_key_file if ssh_key_file is not None else config.ssh_key_file
         self._runtime_dir: Path | None = None
         self._rsh: str | None = None
+        self._rsh_argv: list[str] = []
         self._lock = threading.Lock()
 
     # --- Umgebung -----------------------------------------------------------------------------
@@ -195,6 +196,7 @@ class Borg:
             shutil.rmtree(self._runtime_dir, ignore_errors=True)
             self._runtime_dir = None
             self._rsh = None
+            self._rsh_argv = []
 
     def _private_copy(self, source: Path, name: str) -> Path:
         target = self._runtime() / name
@@ -251,6 +253,7 @@ class Borg:
                     "-o", "KbdInteractiveAuthentication=no", "-o", "ConnectTimeout=20",
                     "-o", "ServerAliveInterval=30", "-o", "ServerAliveCountMax=6",
                 ]
+                self._rsh_argv = options
                 self._rsh = " ".join(shlex.quote(part) for part in options)
             return self._rsh
 
@@ -281,6 +284,28 @@ class Borg:
             env["BORG_RSH"] = self._borg_rsh()
         return env
 
+    def _explain(self, error: BorgError) -> BorgError:
+        """borg meldet einen abgewiesenen Host-Key oft nur als «Connection closed», wenn es die
+        Ausgabe von ssh nicht mehr gelesen hat (Rennen beim Prozessende, unter Last häufiger). Bei
+        einem abgebrochenen Fernzugriff deshalb einmal gezielt prüfen: ssh nur bis zur Host-Key-Prüfung
+        (ohne Schlüssel-Anmeldung, es läuft kein Befehl). Abgewiesener Host-Key → host_key_mismatch,
+        sonst bleibt der ursprüngliche Fehler."""
+        if error.code != "connection_lost" or not self.config.is_remote:
+            return error
+        try:
+            self._borg_rsh()
+            argv = [
+                *self._rsh_argv, "-o", "PubkeyAuthentication=no", "-o", "HostbasedAuthentication=no",
+                "-o", "GSSAPIAuthentication=no", "-p", str(self.config.port), f"{self.config.user}@{self.config.host}", "true",
+            ]
+            probe = subprocess.run(argv, capture_output=True, stdin=subprocess.DEVNULL, timeout=60, check=False)
+        except (OSError, subprocess.SubprocessError, BackupConfigError):
+            return error  # Best-Effort: der ursprüngliche Fehler bleibt aussagekräftig genug
+        text = probe.stderr.decode("utf-8", errors="replace")
+        if _SSH_PATTERNS[0][0].search(text):
+            return BorgError("host_key_mismatch", str(error), rc=error.rc, msgids=error.msgids)
+        return error
+
     def _argv(self, command: list[str], *extra: str, lock_wait: int | None = None) -> list[str]:
         # genau ein --lock-wait: ``lock_wait`` ersetzt den allgemeinen Wert (Verbindungsprüfung), statt
         # sich auf die Reihenfolge doppelter Optionen zu verlassen
@@ -306,7 +331,7 @@ class Borg:
         result = BorgResult(rc=completed.returncode, stdout=completed.stdout.decode("utf-8", errors="replace"), messages=messages, raw_stderr=raw)
         if completed.returncode == 0 or (completed.returncode == 1 and allow_warning):
             return result
-        raise classify(completed.returncode, messages, raw)
+        raise self._explain(classify(completed.returncode, messages, raw))
 
     def _popen(self, command: list[str], *extra: str, stdin: bool = False) -> tuple[subprocess.Popen, _StderrCollector]:
         try:

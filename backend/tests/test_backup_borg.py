@@ -146,6 +146,31 @@ def test_ssh_append_only_and_host_key_pinning(tmp_path):
 
 
 @requires_sshd
+def test_lost_ssh_output_is_explained_by_a_host_key_probe(tmp_path, monkeypatch):
+    """borg liest die Ausgabe von ssh beim Prozessende nicht immer (unter Last): der abgewiesene
+    Host-Key erscheint dann nur als «Connection closed». Borg.run prüft in dem Fall gezielt nach."""
+    import app.backup.borg as borg_module
+
+    original = borg_module.classify
+    monkeypatch.setattr(borg_module, "classify", lambda rc, messages, raw: original(rc, [m for m in messages if "Remote:" not in str(m.get("message"))], []))
+    server = SshBorgServer(tmp_path / "server")
+    try:
+        Borg(server.config(tmp_path / "m", maintenance=True)).init()
+        bad = tmp_path / "bad_known_hosts"
+        bad.write_text(f"[127.0.0.1]:{server.port} ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGQ9w9a1Hcv6b8QvBm0bmq7fW5mJ0w3Ka4V3UQ3BvR6p\n")
+        with pytest.raises(BorgError) as info:
+            Borg(server.config(tmp_path / "x", known_hosts_file=bad)).list_archives()
+        assert info.value.code == "host_key_mismatch"
+        # passender Host-Key: ein echter Verbindungsabbruch bleibt connection_lost (kein Fehlalarm)
+        server.stop()
+        with pytest.raises(BorgError) as info:
+            Borg(server.config(tmp_path / "y")).list_archives()
+        assert info.value.code in ("repository_unreachable", "connection_lost")
+    finally:
+        server.stop()
+
+
+@requires_sshd
 def test_unreachable_storage_box_is_transient(tmp_path):
     server = SshBorgServer(tmp_path / "server")
     server.stop()
