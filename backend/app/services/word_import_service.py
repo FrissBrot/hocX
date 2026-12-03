@@ -3379,9 +3379,22 @@ class WordImportService:
                 participant_cache[participant_id] = participant
             return participant_cache[participant_id]
 
+        # Ein-/Austritt von hitobito geführter Personen schreibt der Import nie (Datenhoheit 1.12,
+        # connections/hitobito/ownership.py): geändert wird in hitobito, der Abgleich übernimmt es.
+        managed_cache: dict[int, bool] = {}
+
+        def _hitobito_managed(participant: Participant) -> bool:
+            if participant.id not in managed_cache:
+                from app.services.connections.hitobito import ownership
+
+                managed_cache[participant.id] = ownership.is_managed(db, tenant_id, participant.id) is not None
+            return managed_cache[participant.id]
+
         def _widen_participant_window(participant_id: int, target_date: date) -> None:
             participant = _get_cached_participant(participant_id)
             if participant is None:
+                return
+            if _hitobito_managed(participant):
                 return
             if participant.joined_at is not None and target_date < participant.joined_at:
                 participant.joined_at = target_date

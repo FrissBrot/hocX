@@ -488,3 +488,4 @@ def test_legacy_email_field_conflict_of_login_account_is_never_taken_directly(db
     result = hitobito_routes.resolve_hitobito_conflicts(connection_id, HitobitoResolveRequest(ids=[conflict.id], action="take"), db=db, user=user)
     assert result.failed == 1 and "email_not_configured" in result.codes
     assert _person(db, tenant.id, "Pia", "Keller").email == "pia.keller@example.org"
+

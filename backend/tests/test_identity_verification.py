@@ -4,6 +4,7 @@ Einstellungen der Prüfseite."""
 from __future__ import annotations
 
 import asyncio
+import re
 
 import pytest
 from fastapi import HTTPException
@@ -140,6 +141,30 @@ def test_platform_admin_renames_a_verified_organisation_with_audit(db, setup):
     assert tenant.identity_verified_at is not None
     details = db.scalar(text("SELECT details_json FROM audit_log WHERE action = 'admin.tenant_renamed'"))
     assert details == {"old_name": "Musikverein Beispiel", "new_name": "Musikverein Beispiel-Dorf", "identity_verified": True}
+    # Vermerk in der Verifizierungsnotiz (die Notiz vom Bestätigen bleibt davor stehen)
+    note = tenant.identity_verification_note or ""
+    assert note.splitlines()[-1].startswith("umbenannt von Musikverein Beispiel am ")
+    assert re.fullmatch(r"umbenannt von Musikverein Beispiel am \d{2}\.\d{2}\.\d{4}", note.splitlines()[-1])
+
+
+def test_admin_rename_of_unverified_organisation_leaves_the_note_alone(db, setup):
+    tenant, _, admin = setup
+    asyncio.run(AdminTenantService().update_tenant(db, tenant.id, TenantUpdate(name="Musikverein Neu"), admin_email=admin.email))
+    db.refresh(tenant)
+    assert tenant.name == "Musikverein Neu"
+    assert tenant.identity_verification_note is None
+
+
+def test_rename_note_keeps_the_limit_and_the_newest_entry():
+    from datetime import UTC, datetime
+
+    from app.services.identity_verification_service import _note_with_rename
+
+    now = datetime(2026, 12, 31, 23, 30, tzinfo=UTC)  # in Zürich schon der 1.1.
+    assert _note_with_rename(None, "Alt", now) == "umbenannt von Alt am 01.01.2027"
+    assert _note_with_rename("Geprüft per Handelsregister", "Alt", now) == "Geprüft per Handelsregister\numbenannt von Alt am 01.01.2027"
+    long = _note_with_rename("x" * 2000, "Alt", now)
+    assert len(long) == 2000 and long.endswith("umbenannt von Alt am 01.01.2027")
 
 
 def test_rename_withdraws_a_pending_request_and_same_name_changes_nothing(db, setup):

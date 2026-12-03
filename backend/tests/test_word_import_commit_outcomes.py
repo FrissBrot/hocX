@@ -7,7 +7,7 @@ from datetime import date
 
 from sqlalchemy import select
 
-from app.models import WordImportProfile, WordImportSuggestionOutcome
+from app.models import Participant, WordImportProfile, WordImportSuggestionOutcome
 from app.schemas.word_import import (
     WordImportAttendanceCommit,
     WordImportCommit,
@@ -572,3 +572,49 @@ def test_attendance_in_a_current_protocol_does_not_revive_a_former_login(db):
     db.refresh(former)
     assert former.has_left
     assert former.left_at == today() - timedelta(days=30)
+
+
+def test_word_import_never_widens_join_or_leave_of_a_hitobito_managed_person(db, monkeypatch):
+    """Datenhoheit hitobito 1.12 (connections/hitobito/ownership.py): Ein-/Austritt einer von
+    hitobito geführten Person schreibt der Import nie; eine nicht verknüpfte Person im selben Import
+    wird wie bisher auf das Protokolldatum erweitert. Die Sperre selbst (verknüpft + Verbindung
+    aktiv) prüft test_hitobito_ownership.py."""
+    from app.services.connections.hitobito import ownership
+
+    ctx = _build_template(db)
+    tenant, template = ctx["tenant"], ctx["template"]
+    people = {p.display_name: p for p in db.scalars(select(Participant).where(Participant.tenant_id == tenant.id))}
+    timo, nevio = people["Timo Weber"], people["Nevio Muster"]
+    managed = ownership.Managed(link_id=None, connection_id=None, instance="jubla", url=None, email_requested=None)
+    calls: list[int] = []
+
+    def fake_is_managed(_db, tenant_id, user_id):
+        assert tenant_id == tenant.id
+        calls.append(user_id)
+        return managed if user_id == timo.id else None
+
+    monkeypatch.setattr(ownership, "is_managed", fake_is_managed)
+    window = (date(2026, 6, 1), date(2026, 6, 30))
+    for person in (timo, nevio):
+        person.joined_at, person.left_at = window
+    db.flush()
+
+    # Protokoll nach dem Austritt: der Austritt würde auf das Protokolldatum verschoben
+    WordImportService().commit(
+        db, tenant_id=tenant.id, user_id=1,
+        payload=WordImportCommit(
+            template_id=template.id, protocol_date=date(2026, 10, 20),
+            attendance=[
+                WordImportAttendanceCommit(
+                    raw_name=person.display_name, participant_id=person.id, participant_name=person.display_name, status="present",
+                    create_new=False, originally_suggested_participant_id=None, originally_suggested_score=None,
+                )
+                for person in (timo, nevio)
+            ],
+        ),
+    )
+    db.refresh(timo)
+    db.refresh(nevio)
+    assert timo.id in calls
+    assert (timo.joined_at, timo.left_at) == window
+    assert (nevio.joined_at, nevio.left_at) == (date(2026, 6, 1), date(2026, 10, 20))

@@ -16,6 +16,7 @@ und Logo freigegeben hat - diese Logik steckt in der View document_verification_
 from __future__ import annotations
 
 from datetime import UTC, datetime
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -190,16 +191,39 @@ def rename_by_tenant(db: Session, tenant: Tenant, new_name: str, *, actor: Curre
     )
 
 
+_NOTE_MAX = 2000
+_NOTE_TZ = ZoneInfo("Europe/Zurich")
+
+
+def _note_with_rename(note: str | None, old_name: str, now: datetime | None = None) -> str:
+    """Hängt «umbenannt von <alt> am <TT.MM.JJJJ>» an die Verifizierungsnotiz an (max. 2000 Zeichen,
+    gleiche Grenze wie beim Bestätigen; bei Überlänge fallen die ältesten Zeichen der Notiz weg,
+    der neue Vermerk bleibt immer vollständig)."""
+    day = (now or datetime.now(UTC)).astimezone(_NOTE_TZ).strftime("%d.%m.%Y")
+    line = f"umbenannt von {old_name} am {day}"[:_NOTE_MAX]
+    base = (note or "").strip()
+    if not base:
+        return line
+    room = _NOTE_MAX - len(line) - 1
+    if room <= 0:
+        return line
+    return f"{base[-room:]}\n{line}"
+
+
 def rename_by_admin(db: Session, tenant: Tenant, new_name: str, *, admin_email: str | None) -> None:
     """Namensänderung durch den Support (Plattform-Admin, Adminportal): auch bei verifiziertem
     Namen erlaubt, die Bestätigung bleibt bestehen (der Support hat den neuen Namen geprüft).
     Ein offener Antrag nennt den alten Namen und wird zurückgezogen. Immer im Audit-Log, mit
-    altem/neuem Namen und ob die Organisation verifiziert ist. Ohne Commit."""
+    altem/neuem Namen und ob die Organisation verifiziert ist. Bei einer verifizierten Organisation
+    hängt sie zusätzlich «umbenannt von <alt> am <Datum>» an die Verifizierungsnotiz an, damit die
+    Prüfung im Adminportal den bestätigten Namen nachvollziehen kann. Ohne Commit."""
     _lock_for_decision(db, tenant)
     old_name = tenant.name
     if new_name == old_name:
         return
     tenant.name = new_name
+    if name_locked(tenant):
+        tenant.identity_verification_note = _note_with_rename(tenant.identity_verification_note, old_name)
     _withdraw_pending_after_rename(db, tenant)
     audit.log(
         db, action="admin.tenant_renamed", actor_email=admin_email, tenant_id=tenant.id, entity_type="tenant", entity_id=tenant.id,
