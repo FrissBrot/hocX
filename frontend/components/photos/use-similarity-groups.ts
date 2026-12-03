@@ -1,5 +1,6 @@
 "use client";
 
+import { registerSessionCache } from "@/lib/session-caches";
 import { Dispatch, SetStateAction, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { browserApiFetch } from "@/lib/api/client";
@@ -72,6 +73,8 @@ export function clearSimilarityGroupsCache(): void {
   cache.clear();
   setReviewed(new Set());
 }
+
+registerSessionCache(clearSimilarityGroupsCache);
 
 function toEntry(data: SimilarityGroupList | null): Entry {
   return { status: data?.status ?? "ready", computedAt: data?.computed_at ?? null, groups: data?.groups ?? [] };

@@ -17,6 +17,7 @@ import { Select } from "@/components/ui/select";
 import { browserApiFetch } from "@/lib/api/client";
 import { applyEventFilter } from "@/lib/element-types/event-filter";
 import { useEventFieldConfig } from "@/lib/hooks/use-event-field-config";
+import { registerSessionCache } from "@/lib/session-caches";
 import { formatDate, formatDateRange } from "@/lib/utils/format";
 import { markdownToPlainText } from "@/lib/utils/markdown-text";
 import { formatTimeValue } from "@/lib/utils/time";
@@ -144,6 +145,12 @@ function todayIso() {
 }
 
 let todoCache: Promise<TodoListItem[]> | null = null;
+// Pendenzen des Mandanten: ein anderes Konto im selben Tab darf sie nicht als Beispiele sehen.
+let todoGeneration = 0;
+registerSessionCache(() => {
+  todoGeneration++;
+  todoCache = null;
+});
 
 /** Pendenzen des Mandanten als Beispiele für die Vorschau «Pro Pendenz» (einmal je Seite geladen). */
 function useTenantTodos(enabled: boolean): TodoListItem[] {
@@ -151,8 +158,10 @@ function useTenantTodos(enabled: boolean): TodoListItem[] {
   useEffect(() => {
     if (!enabled) return;
     let active = true;
+    const generation = todoGeneration;
     todoCache ??= browserApiFetch<TodoListItem[]>("/api/todos?limit=500").catch(() => {
-      todoCache = null;
+      // Scheitert eine Anfrage des vorherigen Kontos erst nach dem Wechsel, bleibt der neue Stand stehen
+      if (generation === todoGeneration) todoCache = null;
       return [];
     });
     void todoCache.then((loaded) => {

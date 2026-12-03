@@ -32,7 +32,7 @@ import { NavIcon } from "@/components/ui/nav-icons";
 import { StepUpProvider } from "@/contexts/step-up-context";
 import { ToastProvider, useToast } from "@/contexts/toast-context";
 import { ConfirmProvider, useConfirm } from "@/contexts/confirm-context";
-import { clearSimilarityGroupsCache } from "@/components/photos/use-similarity-groups";
+import { clearSessionCaches } from "@/lib/session-caches";
 import { clearOfflineStore, getOfflineSnapshot } from "@/lib/offline-store";
 import { Menu, MenuDivider, MenuItem, menuButtonKeyDown, Popover } from "@/components/ui/popover";
 import { ConnectivityStatus } from "@/components/ui/connectivity-status";
@@ -375,7 +375,8 @@ function AppShellInner({ children, initialSession = null }: { children: ReactNod
     try {
       await browserApiFetch("/api/auth/logout", { method: "POST" });
       clearOfflineStore();
-      clearSimilarityGroupsCache();
+      // Alle Zwischenspeicher mit Konto-/Mandantendaten (lib/session-caches.ts), nicht nur einzelne
+      clearSessionCaches();
       window.sessionStorage.removeItem("hocx-tenant-prompted");
       redirectToLogin(router);
     } catch {

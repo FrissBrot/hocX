@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import dynamic from "next/dynamic";
 import { StatisticsOverview } from "@/types/api";
 import { browserApiFetch } from "@/lib/api/client";
+import { registerSessionCache } from "@/lib/session-caches";
 import { ChartCycleSelection } from "@/components/protocol/chart-cycle-selection";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { Select } from "@/components/ui/select";
@@ -48,6 +49,15 @@ export function startFreshStatsVersion() {
 type StatsResult = { data: StatisticsOverview | null; stale: boolean };
 const statsCaches = new Map<string, { version: number; result: StatsResult }>();
 const statsRequests = new Map<string, { version: number; promise: Promise<StatsResult> }>();
+// Statistik des Mandanten: nach Abmelden/Kontowechsel leeren. Die Generation verhindert, dass eine
+// Antwort, die noch für das vorherige Konto unterwegs war, den Speicher wieder füllt.
+let _statsGeneration = 0;
+registerSessionCache(() => {
+  _statsGeneration++;
+  _statsVersion++;
+  statsCaches.clear();
+  statsRequests.clear();
+});
 let _statsPollInterval: ReturnType<typeof setInterval> | null = null;
 let _statsPollRefCount = 0;
 
@@ -82,10 +92,11 @@ function fetchStatsOverview(version: number, scope: string): Promise<StatsResult
   const request = statsRequests.get(scope);
   if (request?.version === version) return request.promise;
   const cachedParam = _cachedVersions.has(version) ? "&cached=1" : "";
+  const generation = _statsGeneration;
   const promise = browserApiFetch<StatisticsOverview>(`/api/statistics/overview?_t=${version}${cachedParam}${scope}`)
     .then((data) => {
       const result = { data: data ?? null, stale: false };
-      statsCaches.set(scope, { version, result });
+      if (generation === _statsGeneration) statsCaches.set(scope, { version, result });
       return result;
     })
     .catch(() => ({ data: cached?.result.data ?? null, stale: !!cached?.result.data }))

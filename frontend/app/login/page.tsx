@@ -32,6 +32,7 @@ import { attemptBridgeRedirect } from "@/lib/bridge-redirect";
 import { takeConsentReturn } from "@/lib/claude-access/consent-return";
 import { useMaintenanceStatus } from "@/lib/maintenance";
 import { getRuntimeConfig } from "@/lib/runtime-config";
+import { clearSessionCaches } from "@/lib/session-caches";
 import { formatDateTime } from "@/lib/utils/format";
 import { browserSupportsPasskeys, createPasskeyCredential, getPasskeyAssertion } from "@/lib/webauthn";
 import { isPasskeyCancellation } from "@/lib/webauthn-errors";
@@ -79,6 +80,12 @@ export default function LoginPage() {
   const [chooserFromMethod, setChooserFromMethod] = useState(false);
   // «Passwort vergessen?» nur, wenn der Plattform-Admin den E-Mail-Versand eingerichtet hat.
   const [passwordResetAvailable, setPasswordResetAvailable] = useState(false);
+
+  // Die Anmeldeseite erscheint nach Abmelden und nach abgelaufener Sitzung ohne Neuladen: was der
+  // Tab vom vorherigen Konto zwischengespeichert hat, darf das nächste nicht sehen.
+  useEffect(() => {
+    clearSessionCaches();
+  }, []);
 
   // Weitergeleitet, weil die Organisation MFA verlangt (lib/api/client.ts): kurz erklären.
   useEffect(() => {
