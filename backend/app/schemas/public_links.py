@@ -21,12 +21,12 @@ class PublicLinkRead(BaseModel):
 
 class PartnerHistoryRead(BaseModel):
     """Eintrag im Verlauf der Partner-Organisationen (app/public_links/partner_history.py):
-    Partner nur als Organisationsname, eigene Personen mit Anzeigenamen, keine IP/E-Mail."""
+    Partner nur als Organisationsname (None ohne Trust), eigene Personen mit Anzeigenamen, keine IP/E-Mail."""
 
     at: datetime
     event: Literal["invited", "accepted", "declined", "public_link_created"]
     actor: Literal["partner", "own"]
-    partner: str
+    partner: str | None
     person: str | None
     album: str
     link_name: str | None

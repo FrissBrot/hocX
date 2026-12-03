@@ -139,7 +139,11 @@ def test_partner_album_share_is_listed_for_the_album_owner(db, club):
     album = PhotoAlbum(tenant_id=club["tenant"].id, name="Sommerlager")
     db.add(album)
     db.flush()
+    from app.services import tenant_trust_service
+
     db.add(PhotoAlbumTenantShare(album_id=album.id, tenant_id=club["other"].id, status="accepted"))
+    # Annehmen begründet Trust (photo_album_share_service.respond); ohne Trust bliebe der Name leer
+    tenant_trust_service.establish(db, club["tenant"].id, club["other"].id)
     db.flush()
     links = collect_all(db, club["tenant"].id)
     partner = next(link for link in links if link.kind == "album_partner")

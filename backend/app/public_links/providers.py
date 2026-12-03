@@ -33,9 +33,18 @@ def _names(db: Session, user_ids: set[int | None]) -> dict[int, str]:
 # ── Freigabelinks für Dateien und Alben ─────────────────────────────
 
 
-def _share_links(db: Session, tenant_id: int) -> list[PublicLink]:
-    from app.services import share_link_service
+def _partner_name(db: Session, partner_tenant_id: int, trusted: set[int]) -> str:
+    """Name einer Partner-Organisation nur bei Trust (tenant_trust_service, wie GET /tenants/lookup
+    und der Teilen-Dialog); sonst leer - die Oberfläche zeigt dann «Unbekannte Organisation»."""
+    if partner_tenant_id not in trusted:
+        return ""
+    return db.scalar(select(Tenant.name).where(Tenant.id == partner_tenant_id)) or ""
 
+
+def _share_links(db: Session, tenant_id: int) -> list[PublicLink]:
+    from app.services import share_link_service, tenant_trust_service
+
+    trusted = tenant_trust_service.trusted_tenant_ids(db, tenant_id)
     rows = [row for row in share_link_service.list_for_tenant(db, tenant_id) if share_link_service.status_for(row.link) == "active"]
     links = []
     for row in rows:
@@ -47,7 +56,7 @@ def _share_links(db: Session, tenant_id: int) -> list[PublicLink]:
         if album:
             params["album"] = row.album_name or ""
         if partner:
-            params["partner"] = db.scalar(select(Tenant.name).where(Tenant.id == link.tenant_id)) or ""
+            params["partner"] = _partner_name(db, link.tenant_id, trusted)
         links.append(PublicLink(
             kind="share_album_partner" if partner else ("share_album" if album else "share_files"),
             id=str(link.id), label=link.name, params=params, created_at=link.created_at,
@@ -164,6 +173,10 @@ register(Provider(
 
 
 def _album_partners(db: Session, tenant_id: int) -> list[PublicLink]:
+    from app.services import tenant_trust_service
+
+    # Eine offene Einladung geht an eine beliebige Mandanten-ID: Name erst mit Trust
+    trusted = tenant_trust_service.trusted_tenant_ids(db, tenant_id)
     rows = db.execute(
         select(PhotoAlbumTenantShare, PhotoAlbum.name, Tenant.name.label("partner"))
         .join(PhotoAlbum, PhotoAlbum.id == PhotoAlbumTenantShare.album_id)
@@ -175,7 +188,7 @@ def _album_partners(db: Session, tenant_id: int) -> list[PublicLink]:
     return [
         PublicLink(
             kind="album_partner", id=f"{row.PhotoAlbumTenantShare.album_id}:{row.PhotoAlbumTenantShare.tenant_id}", label=row.name,
-            params={"partner": row.partner, "status": row.PhotoAlbumTenantShare.status,
+            params={"partner": row.partner if row.PhotoAlbumTenantShare.tenant_id in trusted else "", "status": row.PhotoAlbumTenantShare.status,
                     "publicLinks": 1 if row.PhotoAlbumTenantShare.partner_public_links else 0},
             created_at=getattr(row.PhotoAlbumTenantShare, "created_at", None),
             created_by=names.get(row.PhotoAlbumTenantShare.invited_by), expiry="never", manage_href="/photos",

@@ -3612,7 +3612,8 @@ export type PartnerHistoryEntry = {
   at: string;
   event: "invited" | "accepted" | "declined" | "public_link_created";
   actor: "partner" | "own";
-  partner: string;
+  /** null: kein Trust mit dieser Organisation (Name erst nach angenommener Freigabe) */
+  partner: string | null;
   person: string | null;
   album: string;
   link_name: string | null;
