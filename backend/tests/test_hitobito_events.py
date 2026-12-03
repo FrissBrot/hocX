@@ -384,3 +384,31 @@ def test_failure_codes_are_kept(db, server, setup):
         _sync_events(db, user, connection_id)
     assert error.value.status_code == 502
     assert isinstance(base_sync.SyncFailure("x"), Exception)
+
+
+def test_session_marker_and_holiday_not_linkable(db, server, setup):
+    tenant, user, connection_id, _ = setup
+    camp = _camp(_pending(db, user, connection_id))
+    marker = Event(tenant_id=tenant.id, event_date=date.fromisoformat(camp.starts_on), event_category_id=4, title="Sitzung",
+                   participant_count=0, is_session_marker=True)
+    holiday = Event(tenant_id=tenant.id, event_date=date.fromisoformat(camp.starts_on), event_category_id=5, title="Ferien", participant_count=0)
+    db.add_all([marker, holiday])
+    db.commit()
+    assert all(entry["id"] not in (str(marker.public_id), str(holiday.public_id)) for entry in _camp(_pending(db, user, connection_id)).suggestions)
+    for target in (marker, holiday):
+        with pytest.raises(HTTPException) as error:
+            _decide(db, user, connection_id, camp.id, action="link", event_id=target.public_id)
+        assert error.value.detail["code"] == "event_not_linkable"
+
+
+def test_inactive_connection_moves_due_time(db, server, setup):
+    tenant, user, connection_id, _ = setup
+    from app.models.connection_entities import IntegrationConnection
+
+    connection = db.get(IntegrationConnection, connection_id)
+    connection.status = "paused"
+    db.commit()
+    with pytest.raises(base_sync.SyncFailure):
+        hitobito_events.run(db, connection)
+    row = hitobito_events.get_sync(db, connection)
+    assert row.last_error_code == "connection_inactive" and row.next_sync_at is not None

@@ -1538,7 +1538,8 @@
           "connection_inactive": "La connexion est en pause ou attend une nouvelle clé.",
           "too_many_events": "L'échelon a trop d'événements pour une récupération.",
           "already_linked": "Cette date est déjà reliée à un autre événement.",
-          "other": "La dernière récupération a échoué. hocX réessaiera plus tard."
+          "other": "La dernière récupération a échoué. hocX réessaiera plus tard.",
+          "event_not_linkable": "Cette date ne peut pas être reliée (vacances/jours fériés, date de séance ou déjà issue d'une autre source)."
         },
         "mapping": {
           "title": "Reprendre l'événement : {title}",

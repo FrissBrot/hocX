@@ -1538,7 +1538,8 @@
           "connection_inactive": "The connection is paused or waiting for a new key.",
           "too_many_events": "The layer has too many events for one fetch.",
           "already_linked": "This event is already linked to another hitobito event.",
-          "other": "The last fetch failed. hocX will try again later."
+          "other": "The last fetch failed. hocX will try again later.",
+          "event_not_linkable": "This event cannot be linked (holidays, meeting date or already from another source)."
         },
         "mapping": {
           "title": "Import event: {title}",

@@ -182,7 +182,9 @@ def events(client: SafeHttpClient, host: str, token: str, *, group_ids: list[str
         "fields[event_dates]": "start_at,finish_at",
     }
     data, included = _guard("/api/events", "events", lambda: api._pages(client, host, "/api/events", params, token))
-    return _parse_events(data, included)
+    allowed = set(wanted)
+    # Server-Filter nicht blind vertrauen: nur Anlässe der gewählten Gruppen
+    return [record for record in _parse_events(data, included) if not record.group_ids or allowed & set(record.group_ids)]
 
 
 def events_by_id(client: SafeHttpClient, host: str, token: str, ids: list[str]) -> dict[str, EventRecord]:

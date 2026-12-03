@@ -1538,7 +1538,8 @@
           "connection_inactive": "Die Verbindung ist pausiert oder wartet auf einen neuen Schlüssel.",
           "too_many_events": "Die Ebene hat zu viele Anlässe für einen Abruf.",
           "already_linked": "Dieser Termin ist schon mit einem anderen Anlass verknüpft.",
-          "other": "Der letzte Abruf ist fehlgeschlagen. hocX versucht es später erneut."
+          "other": "Der letzte Abruf ist fehlgeschlagen. hocX versucht es später erneut.",
+          "event_not_linkable": "Dieser Termin lässt sich nicht verknüpfen (Ferien/Feiertage, Sitzungstermin oder schon aus einer anderen Quelle)."
         },
         "mapping": {
           "title": "Anlass übernehmen: {title}",

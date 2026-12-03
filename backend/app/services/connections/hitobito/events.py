@@ -61,6 +61,9 @@ WINDOW_PAST_DAYS = 60
 DUE_BATCH = 10
 SUGGESTION_LIMIT = 5
 SUGGESTION_DAYS = 3
+# Verknüpfte/neue Anlässe ausserhalb des Zeitfensters höchstens so alt und so viele gezielt nachfragen
+FOLLOW_DAYS = 180
+MAX_FOLLOW = 200
 PENDING_PAGE_MAX = 200
 
 PEOPLE_TARGETS = ("leadership_ids", "participant_ids", "organizer_ids", "spezial1_ids", "spezial2_ids", "spezial3_ids")
@@ -172,7 +175,7 @@ def clean_field_map(raw: dict | None) -> dict[str, Any]:
 def clean_role_map(raw: dict | None) -> dict[str, dict[str, str | None]]:
     result: dict[str, dict[str, str | None]] = {}
     for key, entry in (raw or {}).items():
-        if not isinstance(key, str) or not isinstance(entry, dict):
+        if not isinstance(key, str) or not isinstance(entry, dict) or len(key) > 120:
             raise MappingError("invalid_mapping")
         if key.startswith("kind:"):
             if key[5:] not in ROLE_KINDS:
@@ -408,7 +411,7 @@ def _record_failure(db: Session, row: HitobitoEventSync, connection: Integration
     row.failure_count = (row.failure_count or 0) + 1
     row.last_error_code = code[:60]
     row.last_attempt_at = row.updated_at = now
-    if code in ("events_scope_missing", "participations_scope_missing", "token_rejected"):
+    if code in ("events_scope_missing", "participations_scope_missing", "token_rejected", "connection_inactive", "token_missing"):
         # Ohne passenden Bereich hilft Wiederholen nicht: erst nach «Jetzt abrufen»/neuem Token
         row.next_sync_at = now + timedelta(minutes=connection.sync_interval_minutes)
         return
@@ -432,10 +435,13 @@ def run(db: Session, connection: IntegrationConnection, *, actor=None, today: da
     assert row is not None
     day = today or api.today()
     if connection.status != "active" or not instances.is_allowed(connection.instance_host) or not api.enabled():
+        # Fehlerstand setzen, sonst bliebe die Zeile fällig und blockierte den Job für alle Mandanten
+        _record_failure(db, row, connection, "connection_inactive")
         raise base_sync.SyncFailure("connection_inactive", 409)
     try:
         token = _token(connection)
-    except secrets.SecretDecryptError:
+    except (secrets.SecretDecryptError, base_sync.SyncFailure):
+        _record_failure(db, row, connection, "token_missing")
         raise base_sync.SyncFailure("token_missing", 409) from None
     row.last_attempt_at = _now()
     host = connection.instance_host
@@ -452,10 +458,12 @@ def run(db: Session, connection: IntegrationConnection, *, actor=None, today: da
                 ).with_for_update()
             )
         }
+        # Gezielt nachfragen nur für jüngere Anlässe (Rate-Budget der Instanz teilen sich alle Mandanten)
+        recent = day - timedelta(days=FOLLOW_DAYS)
         outside = [
-            external_id for external_id, link in links.items()
-            if external_id not in records and link.state in ("linked", "pending")
-        ]
+            external_id for external_id, link in sorted(links.items(), key=lambda item: item[1].starts_on or day, reverse=True)
+            if external_id not in records and link.state in ("linked", "pending") and (link.starts_on is None or link.starts_on >= recent)
+        ][:MAX_FOLLOW]
         extra = events_api.events_by_id(client, host, token, outside) if outside else {}
         records.update(extra)
         wanted = [external_id for external_id in records if external_id not in links or links[external_id].state in ("pending", "linked")]
@@ -474,7 +482,7 @@ def run(db: Session, connection: IntegrationConnection, *, actor=None, today: da
     except InvalidSourceData as exc:
         _record_failure(db, row, connection, exc.code)
         raise base_sync.SyncFailure(exc.code, 422) from None
-    result = apply_records(db, connection, records, parts, links=links, today=day)
+    result = apply_records(db, connection, records, parts, links=links, today=day, asked=set(outside))
     now = _now()
     row.last_success_at = row.updated_at = now
     row.last_error_code = None
@@ -491,8 +499,10 @@ def run(db: Session, connection: IntegrationConnection, *, actor=None, today: da
 
 def apply_records(
     db: Session, connection: IntegrationConnection, records: dict[str, events_api.EventRecord], parts: list[events_api.Participation],
-    *, links: dict[str, HitobitoEventLink], today: date,
+    *, links: dict[str, HitobitoEventLink], today: date, asked: set[str] | None = None,
 ) -> EventsResult:
+    """``asked``: Anlässe ausserhalb des Zeitfensters, nach denen gezielt gefragt wurde - nur
+    diese gelten als gelöscht, wenn sie fehlen."""
     result = EventsResult()
     linked_people = _linked_people(db, connection)
     by_event: dict[str, list[events_api.Participation]] = {}
@@ -504,7 +514,7 @@ def apply_records(
             continue
         # Nur Anlässe, nach denen gezielt gefragt wurde (verknüpft/neu): ein aufgehobener Anlass, der
         # nur aus dem Zeitfenster fällt, ist nicht gelöscht
-        if link.state in ("linked", "pending") and link.remote_state != "deleted":
+        if link.state in ("linked", "pending") and link.remote_state != "deleted" and (asked is None or external_id in asked):
             # In hitobito gelöscht oder für den Token nicht mehr sichtbar: nie löschen, nur Hinweis
             link.remote_state = "deleted"
             link.updated_at = now
@@ -547,6 +557,9 @@ def apply_records(
         link.remote_state = "cancelled" if record.cancelled else "active"
         if record.cancelled and not was_cancelled:
             result.cancelled += 1
+        if link.state in ("ignored", "unlinked") or (link.state == "linked" and not (link.field_map or {}).get("description")):
+            # Datenminimierung: Beschreibung (Freitext) nur, solange sie gebraucht wird
+            snapshot["description"] = None
         link.snapshot = {**snapshot, "stats": stats, **({"applied": link.snapshot.get("applied")} if link.snapshot.get("applied") else {})}
         link.starts_on = record.starts_on
         link.missing_runs = 0
@@ -612,7 +625,7 @@ def suggestions(db: Session, tenant_id: int, link: HitobitoEventLink, *, limit: 
     )
     rows = db.scalars(
         select(Event).where(
-            Event.tenant_id == tenant_id, Event.event_category_id != 5, Event.id.not_in(taken),
+            Event.tenant_id == tenant_id, Event.event_category_id != 5, Event.is_session_marker.is_(False), Event.id.not_in(taken),
             Event.event_date <= end + timedelta(days=SUGGESTION_DAYS),
             func.coalesce(Event.event_end_date, Event.event_date) >= start - timedelta(days=SUGGESTION_DAYS),
         ).order_by(Event.event_date).limit(50)
@@ -706,6 +719,7 @@ def decide(
             raise base_sync.SyncFailure("invalid_action", 400)
         link.state, link.decided_at = "ignored", now
         link.decided_by = getattr(user, "user_id", None)
+        link.snapshot = {**(link.snapshot or {}), "description": None}
         db.flush()
         return "ignored"
     if action not in ("create", "link", "remap"):
@@ -742,6 +756,8 @@ def decide(
         event = db.scalar(select(Event).where(Event.id == event_id, Event.tenant_id == connection.tenant_id))
         if event is None:
             raise base_sync.SyncFailure("not_found", 404)
+        if not linkable(db, event):
+            raise base_sync.SyncFailure("event_not_linkable", 409)
         other = db.scalar(select(HitobitoEventLink).where(
             HitobitoEventLink.tenant_id == connection.tenant_id, HitobitoEventLink.event_id == event_id, HitobitoEventLink.id != link.id,
         ).with_for_update())
@@ -768,6 +784,18 @@ def decide(
         commit=False,
     )
     return {"create": "created", "link": "linked", "remap": "remapped"}[action]
+
+
+def linkable(db: Session, event: Event) -> bool:
+    """Ferien/Feiertage, Sitzungstermine (Protokoll schreibt sie direkt) und Termine einer anderen
+    Quelle (OpenHolidays) lassen sich nicht mit einem hitobito-Anlass verknüpfen."""
+    from app.models.connection_entities import IntegrationEventLink
+
+    if event.event_category_id == 5 or event.is_session_marker:
+        return False
+    return db.scalar(select(IntegrationEventLink.event_id).where(
+        IntegrationEventLink.tenant_id == event.tenant_id, IntegrationEventLink.event_id == event.id,
+    ).limit(1)) is None
 
 
 def unlink(db: Session, connection: IntegrationConnection, link: HitobitoEventLink, *, user) -> None:

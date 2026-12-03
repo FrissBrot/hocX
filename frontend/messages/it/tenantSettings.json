@@ -1538,7 +1538,8 @@
           "connection_inactive": "La connessione è in pausa o attende una nuova chiave.",
           "too_many_events": "Il livello ha troppi eventi per un recupero.",
           "already_linked": "Questo appuntamento è già collegato a un altro evento.",
-          "other": "L'ultimo recupero non è riuscito. hocX riproverà più tardi."
+          "other": "L'ultimo recupero non è riuscito. hocX riproverà più tardi.",
+          "event_not_linkable": "Questo appuntamento non può essere collegato (vacanze/festivi, data di seduta o già da un'altra fonte)."
         },
         "mapping": {
           "title": "Riprendere l'evento: {title}",
