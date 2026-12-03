@@ -52,11 +52,13 @@ function ListPending({ failed }: { failed: boolean }) {
   return <p className="muted" role={failed ? undefined : "status"}>{failed ? t("drawer.loadFailed") : t("drawer.loading")}</p>;
 }
 
-export function ConnectionDrawer({ connection, provider, busy, anyBusy, togglingId, onClose, onSync, onEdit, onDelete, onToggle, onConflicts }: {
+export function ConnectionDrawer({ connection, provider, busy, anyBusy, togglingId, onClose, onSync, onEdit, onDelete, onToggle, onConflicts, onEvents }: {
   connection: ExternalConnection; provider: ExternalProvider | null; busy: boolean; anyBusy: boolean; togglingId: string | null;
   onClose: () => void; onSync: () => void; onEdit: () => void; onDelete: () => void; onToggle: (source: ExternalSource, enabled: boolean) => void;
   /** Nur hitobito: offene Entscheidungen öffnen */
   onConflicts?: () => void;
+  /** Nur hitobito: Anlässe und Lager (1.12) öffnen */
+  onEvents?: () => void;
 }) {
   const t = useTranslations("tenantSettings.externalSources");
   const tHolidays = useTranslations("tenantSettings.externalSources.holidays");
@@ -176,6 +178,14 @@ export function ConnectionDrawer({ connection, provider, busy, anyBusy, toggling
               <button type="button" className="button-secondary" aria-haspopup="dialog" disabled={anyBusy} onClick={onConflicts}>{tPeople("openButton")}</button>
             ) : null}
             <p className="field-help">{tPeople("drawerNote")}</p>
+          </section>
+        ) : null}
+
+        {people && onEvents ? (
+          <section className="external-sources-block" aria-labelledby={`es-events-${connection.id}`}>
+            <h3 className="external-sources-block-title" id={`es-events-${connection.id}`}>{tPeople("events.drawerTitle")}</h3>
+            <p className="muted">{tPeople("events.drawerText")}</p>
+            <button type="button" className="button-secondary" aria-haspopup="dialog" disabled={anyBusy} onClick={onEvents}>{tPeople("events.drawerButton")}</button>
           </section>
         ) : null}
 

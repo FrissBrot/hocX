@@ -1193,6 +1193,18 @@
         "writer"
       ]
     },
+    "POST /api/events/{event_id}/hitobito/relink": {
+      "handler": "hitobito_events.relink_hitobito_event",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "POST /api/events/{event_id}/hitobito/unlink": {
+      "handler": "hitobito_events.unlink_hitobito_event",
+      "allowed": [
+        "admin"
+      ]
+    },
     "GET /api/files": {
       "handler": "files.list_files",
       "allowed": [
@@ -1722,6 +1734,42 @@
     },
     "POST /api/integrations/hitobito/connections/{connection_id}/conflicts/resolve": {
       "handler": "hitobito_sources.resolve_hitobito_conflicts",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "GET /api/integrations/hitobito/connections/{connection_id}/events": {
+      "handler": "hitobito_events.list_hitobito_events",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "PUT /api/integrations/hitobito/connections/{connection_id}/events/settings": {
+      "handler": "hitobito_events.update_hitobito_event_settings",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "POST /api/integrations/hitobito/connections/{connection_id}/events/sync": {
+      "handler": "hitobito_events.sync_hitobito_events",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "GET /api/integrations/hitobito/connections/{connection_id}/events/{link_id}": {
+      "handler": "hitobito_events.get_hitobito_event",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "POST /api/integrations/hitobito/connections/{connection_id}/events/{link_id}/decide": {
+      "handler": "hitobito_events.decide_hitobito_event",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "POST /api/integrations/hitobito/connections/{connection_id}/events/{link_id}/reopen": {
+      "handler": "hitobito_events.reopen_hitobito_event",
       "allowed": [
         "admin"
       ]

@@ -270,6 +270,12 @@
       "description": "Warnings and sign-ins of the last days",
       "empty": "Nothing unusual in the last 7 days.",
       "link": "Security"
+    },
+    "counts": {
+      "title": "Numbers per event",
+      "description": "Participants and custom number fields of upcoming events",
+      "empty": "No events with numbers yet.",
+      "link": "Events"
     }
   },
   "cashForm": {
@@ -284,5 +290,6 @@
     "saved": "Transaction saved: {amount}",
     "failed": "Transaction could not be saved",
     "invalid": "Enter an amount above 0 and a description."
-  }
+  },
+  "countsSummary": "{count, plural, one {Numbers for # event} other {Numbers for # events}}"
 }

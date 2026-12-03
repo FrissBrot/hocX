@@ -596,9 +596,36 @@ def _attend(db: Session, user: CurrentUser) -> dict[str, Any]:
     return {"year": date.today().year, "empty": False}
 
 
+COUNT_FIELDS = ("participant_count", "spezial_count1", "spezial_count2", "spezial_count3")
+
+
+def _counts(db: Session, user: CurrentUser) -> dict[str, Any]:
+    """Anzahlen je Termin (1.12): Teilnehmende und Zahlen-Spezialfelder der nächsten Termine (ab
+    vor 30 Tagen), z. B. Kinder im Lager aus hitobito. Ohne Ferien/Feiertage und Absagen."""
+    today = date.today()
+    has_numbers = (
+        (Event.participant_count > 0) | Event.spezial_count1.is_not(None) | Event.spezial_count2.is_not(None)
+        | Event.spezial_count3.is_not(None)
+    )
+    rows = db.scalars(
+        select(Event).where(
+            Event.tenant_id == user.current_tenant_id, Event.event_category_id != HOLIDAY_CATEGORY_ID, Event.is_cancelled.is_(False),
+            func.coalesce(Event.event_end_date, Event.event_date) >= today - timedelta(days=30), has_numbers,
+        ).order_by(Event.event_date, Event.id).limit(8)
+    ).all()
+    events = [
+        {
+            "id": str(event.public_id), "title": event.title, "event_date": event.event_date.isoformat(),
+            "values": {field: getattr(event, field) for field in COUNT_FIELDS if getattr(event, field) is not None},
+        }
+        for event in rows
+    ]
+    return {"events": events, "empty": not events}
+
+
 SUMMARIES: dict[str, Callable[[Session, CurrentUser], dict[str, Any]]] = {
     "session": _session, "todos": _todos, "agenda": _agenda, "drafts": _drafts, "approve": _approve, "packages": _packages,
-    "attend": _attend, "cash": _cash, "fines": _fines, "tx": _tx, "chart": _chart, "myfines": _myfines, "subs": _subs,
+    "attend": _attend, "counts": _counts, "cash": _cash, "fines": _fines, "tx": _tx, "chart": _chart, "myfines": _myfines, "subs": _subs,
     "review": _review, "files": _files, "org": _org, "access": _access, "security": _security,
 }
 

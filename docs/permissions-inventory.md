@@ -6,8 +6,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 886 (Plattform-Admin: 234)
-- Mandanten-Routen mit Rechteprüfung: 531
+- Routen gesamt: 894 (Plattform-Admin: 234)
+- Mandanten-Routen mit Rechteprüfung: 539
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 121
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 0
 - Routen, die Dateiinhalt ausliefern: 34
@@ -406,6 +406,8 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `DELETE /api/events/{event_id}` | meetings.edit |
 | `PATCH /api/events/{event_id}` | meetings.edit |
 | `GET /api/events/{event_id}/delete-impact` | meetings.edit |
+| `POST /api/events/{event_id}/hitobito/relink` | integrations.manage, participants.manage · je nach Fall: meetings.edit |
+| `POST /api/events/{event_id}/hitobito/unlink` | integrations.manage, participants.manage · je nach Fall: meetings.edit |
 | `GET /api/files` | files.read oder photos.read · je nach Fall: photos.read |
 | `GET /api/files/album-pending-releases` | photos.read |
 | `GET /api/files/album-share-requests` | photos.read |
@@ -490,6 +492,12 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `PATCH /api/integrations/hitobito/connections/{connection_id}` | integrations.manage, participants.manage |
 | `GET /api/integrations/hitobito/connections/{connection_id}/conflicts` | integrations.manage, participants.manage |
 | `POST /api/integrations/hitobito/connections/{connection_id}/conflicts/resolve` | integrations.manage, participants.manage · je nach Fall: access.manage |
+| `GET /api/integrations/hitobito/connections/{connection_id}/events` | integrations.manage, participants.manage · je nach Fall: meetings.edit |
+| `PUT /api/integrations/hitobito/connections/{connection_id}/events/settings` | integrations.manage, participants.manage · je nach Fall: meetings.edit |
+| `POST /api/integrations/hitobito/connections/{connection_id}/events/sync` | integrations.manage, participants.manage · je nach Fall: meetings.edit |
+| `GET /api/integrations/hitobito/connections/{connection_id}/events/{link_id}` | integrations.manage, participants.manage · je nach Fall: meetings.edit |
+| `POST /api/integrations/hitobito/connections/{connection_id}/events/{link_id}/decide` | integrations.manage, participants.manage · je nach Fall: meetings.edit |
+| `POST /api/integrations/hitobito/connections/{connection_id}/events/{link_id}/reopen` | integrations.manage, participants.manage · je nach Fall: meetings.edit |
 | `POST /api/integrations/hitobito/connections/{connection_id}/ignored/reset` | integrations.manage, participants.manage |
 | `GET /api/integrations/hitobito/connections/{connection_id}/options` | integrations.manage, participants.manage |
 | `GET /api/integrations/hitobito/instances` | integrations.manage, participants.manage |

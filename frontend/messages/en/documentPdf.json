@@ -90,7 +90,10 @@
     "avgParticipants": "Avg. participants",
     "total": "Total",
     "joined": "Joined",
-    "left": "Left"
+    "left": "Left",
+    "spezialCount1": "Special number 1",
+    "spezialCount2": "Special number 2",
+    "spezialCount3": "Special number 3"
   },
   "group": {
     "unassigned": "Unassigned",
@@ -1074,7 +1077,10 @@
     "program": "Programme",
     "spezial_time1": "Special time 1",
     "spezial_time2": "Special time 2",
-    "start_time": "Start"
+    "start_time": "Start",
+    "spezial_count1": "Special number 1",
+    "spezial_count2": "Special number 2",
+    "spezial_count3": "Special number 3"
   },
   "restricted": {
     "banner": "Restricted version: this document is incomplete because you lack permission for part of the data. The affected places are marked. It is a draft, not an official document.",

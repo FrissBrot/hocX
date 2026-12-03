@@ -772,6 +772,10 @@
       "inbox_maintenance": {
         "title": "Nettoyer les notifications dans l’application",
         "description": "Supprime les notifications dans l’application après 90 jours et marque comme réglées les entrées ouvertes dont la tâche, l’amende ou l’export n’est plus d’actualité (toutes les heures)."
+      },
+      "hitobito_events_sync": {
+        "title": "Événements de hitobito",
+        "description": "Récupère les événements et camps de chaque connexion activée, signale les nouveaux et met à jour les dates reliées."
       }
     },
     "kpis": {

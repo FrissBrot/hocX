@@ -20,6 +20,7 @@ import { Tabs } from "@/components/ui/tabs";
 import { TagInput } from "@/components/ui/tag-input";
 import { TimeInput } from "@/components/ui/time-input";
 import { useParticipantSelectable } from "@/contexts/participant-date-context";
+import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch } from "@/lib/api/client";
 import { useCycleOptions } from "@/lib/hooks/use-cycle-options";
@@ -30,7 +31,7 @@ import { getCycleYear } from "@/lib/utils/cycle";
 import { toggleRolePatch } from "@/lib/utils/event-patch";
 import { formatDateTileParts, formatWeekdayDate } from "@/lib/utils/format";
 import { formatTimeValue } from "@/lib/utils/time";
-import type { CycleAssignment, CycleConfigSummary, EventPatch, EventRoleField, EventSummary, ParticipantSummary } from "@/types/api";
+import type { CycleAssignment, CycleConfigSummary, EventIntegrationSource, EventPatch, EventRoleField, EventSummary, ParticipantSummary } from "@/types/api";
 
 /** Gültiger Datumsbereich wie im Backend (`EVENT_DATE_MIN`/`EVENT_DATE_MAX`, schemas/event.py). */
 export const EVENT_DATE_MIN = "1900-01-01";
@@ -83,6 +84,9 @@ export function blankEvent(date: string): EventSummary {
     end_time: null,
     spezial_time1: null,
     spezial_time2: null,
+    spezial_count1: null,
+    spezial_count2: null,
+    spezial_count3: null,
     program: null,
     cycle_assignments: [],
     created_at: "",
@@ -108,6 +112,9 @@ export function createEventBody(draft: EventSummary, cycleAssignments: CycleAssi
     spezial_text1: draft.spezial_text1 || null,
     spezial_text2: draft.spezial_text2 || null,
     spezial_text3: draft.spezial_text3 || null,
+    spezial_count1: draft.spezial_count1 ?? null,
+    spezial_count2: draft.spezial_count2 ?? null,
+    spezial_count3: draft.spezial_count3 ?? null,
     participant_count: clampParticipantCount(draft.participant_count),
     is_cancelled: draft.is_cancelled,
     cycle_assignments: cycleAssignments,
@@ -267,6 +274,13 @@ export function EventDialog({
   const specialTimes = (["spezial_time1", "spezial_time2"] as const)
     .map((field, index) => ({ field, label: eventFields.label(field, t(`detailForm.specialTime${index + 1}Label`)) }))
     .filter(({ field }) => !eventFields.hidden(field));
+  const specialCounts = (["spezial_count1", "spezial_count2", "spezial_count3"] as const)
+    .map((field, index) => ({ field, label: eventFields.label(field, t(`detailForm.specialCount${index + 1}Label`)) }))
+    .filter(({ field }) => !eventFields.hidden(field));
+  // Anlässe aus hitobito (1.12): übernommene Felder sind gesperrt («Verwaltet über hitobito»)
+  const source = current.integration_source ?? null;
+  const lockedFields = new Set(source?.provider === "hitobito" && source.managed ? source.locked_fields ?? [] : []);
+  const isLocked = (field: string) => lockedFields.has(field);
   const settingsHref = readOnly ? null : fieldSettingsHref;
 
   const effectiveCycleConfigs = cycleConfigs ?? loadedCycleConfigs ?? [];
@@ -367,7 +381,7 @@ export function EventDialog({
           ? t("detailForm.saveStatus.error")
           : t("detailForm.saveStatus.idle");
 
-  const menuItems: ActionMenuItem[] = [
+  const menuItems: ActionMenuItem[] = isLocked("is_cancelled") ? [] : [
     {
       label: current.is_cancelled ? t("contextMenu.uncancel") : t("contextMenu.markCancelled"),
       onClick: () => commit({ is_cancelled: !current.is_cancelled }),
@@ -398,7 +412,8 @@ export function EventDialog({
           }}
           placeholder={t("createModal.titlePlaceholder")}
           aria-label={t("form.title")}
-          readOnly={readOnly}
+          readOnly={readOnly || isLocked("title")}
+          aria-describedby={isLocked("title") ? "event-dialog-managed-note" : undefined}
           required
           autoFocus={creating}
         />
@@ -438,6 +453,9 @@ export function EventDialog({
   const overview = (
     <fieldset className="event-detail-fieldset" disabled={readOnly}>
       <EventSourceNotice source={current.integration_source ?? null} />
+      {!creating && source?.provider === "hitobito" ? (
+        <HitobitoEventNotice eventId={current.id} source={source} readOnly={readOnly} onChanged={() => onUpdate?.({})} />
+      ) : null}
       <div className="event-dialog-overview">
         <div className="event-dialog-main">
           {/* Markdown-Felder: div statt label, sonst leitet ein Klick auf die Toolbar um */}
@@ -445,7 +463,7 @@ export function EventDialog({
             <span className="field-label">{t("detailForm.descriptionLabel")}</span>
             <RichTextEditor
               value={textValue("description")}
-              readOnly={readOnly}
+              readOnly={readOnly || isLocked("description")}
               placeholder={t("createModal.descriptionPlaceholder")}
               onChange={(markdown) => queue({ description: markdown || null })}
             />
@@ -467,6 +485,7 @@ export function EventDialog({
               <span className="event-dialog-period-label">{t("dialog.from")}</span>
               <DateInput
                 value={current.event_date}
+                disabled={isLocked("event_date")}
                 onChange={(value) => value && commit({ event_date: value })}
                 aria-label={t("form.startDate")}
                 min={EVENT_DATE_MIN}
@@ -476,6 +495,7 @@ export function EventDialog({
               <TimeInput
                 className="event-dialog-time"
                 value={startTime}
+                disabled={isLocked("start_time")}
                 aria-label={t("detailForm.startTimeLabel")}
                 onChange={(value) => commit({ start_time: value || null })}
               />
@@ -484,6 +504,7 @@ export function EventDialog({
                 <div className={current.event_end_date ? "event-dialog-end" : "event-dialog-end event-dialog-end-empty"}>
                   <DateInput
                     value={current.event_end_date ?? ""}
+                    disabled={isLocked("event_end_date")}
                     onChange={(value) => commit({ event_end_date: value || null })}
                     aria-label={t("form.endDate")}
                     placeholder={t("createModal.singleDay")}
@@ -497,6 +518,7 @@ export function EventDialog({
               <TimeInput
                 className="event-dialog-time"
                 value={endTime}
+                disabled={isLocked("end_time")}
                 aria-label={t("detailForm.endTimeLabel")}
                 onChange={(value) => commit({ end_time: value || null })}
               />
@@ -510,6 +532,7 @@ export function EventDialog({
               <EventIcon name="pin" aria-hidden="true" />
               <input
                 value={textValue("location")}
+                readOnly={isLocked("location")}
                 placeholder={t("form.locationPlaceholder")}
                 onChange={(e) => queue({ location: e.target.value || null })}
                 onBlur={flush}
@@ -586,7 +609,7 @@ export function EventDialog({
       <div className="event-dialog-pane">
         <div className="event-dialog-status-cards">
           <label className={`event-dialog-card event-dialog-cancel-card${current.is_cancelled ? " event-dialog-cancel-card-active" : ""}`}>
-            <input type="checkbox" checked={current.is_cancelled} onChange={(e) => commit({ is_cancelled: e.target.checked })} />
+            <input type="checkbox" checked={current.is_cancelled} disabled={isLocked("is_cancelled")} onChange={(e) => commit({ is_cancelled: e.target.checked })} />
             <span className="event-dialog-card-text">
               <strong>{t("form.cancelled")}</strong>
               <span className="field-help">{t("detailForm.cancelledHint")}</span>
@@ -595,14 +618,14 @@ export function EventDialog({
           <div className="event-dialog-card event-dialog-count-card">
             <span className="event-dialog-card-text">
               <strong id="event-dialog-count-label">{t("form.participantCount")}</strong>
-              <span className="field-help">{t("dialog.participantCountHint")}</span>
+              <span className="field-help">{isLocked("participant_count") ? t("hitobito.countManaged") : t("dialog.participantCountHint")}</span>
             </span>
             <div className="event-dialog-stepper">
               <button
                 type="button"
                 className="button-icon-soft"
                 aria-label={t("dialog.decrease")}
-                disabled={current.participant_count <= 0}
+                disabled={current.participant_count <= 0 || isLocked("participant_count")}
                 onClick={() => setParticipantCount(current.participant_count - 1)}
               >
                 −
@@ -614,6 +637,7 @@ export function EventDialog({
                 max={EVENT_PARTICIPANT_COUNT_MAX}
                 aria-labelledby="event-dialog-count-label"
                 value={String(current.participant_count ?? 0)}
+                readOnly={isLocked("participant_count")}
                 onChange={(e) => setParticipantCount(Number(e.target.value || "0"))}
                 onBlur={flush}
                 onFocus={(e) => e.target.select()}
@@ -622,7 +646,7 @@ export function EventDialog({
                 type="button"
                 className="button-icon-soft"
                 aria-label={t("dialog.increase")}
-                disabled={current.participant_count >= EVENT_PARTICIPANT_COUNT_MAX}
+                disabled={current.participant_count >= EVENT_PARTICIPANT_COUNT_MAX || isLocked("participant_count")}
                 onClick={() => setParticipantCount(current.participant_count + 1)}
               >
                 +
@@ -648,6 +672,7 @@ export function EventDialog({
                     <span className="event-dialog-role-name">
                       {label}
                       {SPECIAL_ROLE_FIELDS.includes(field) ? <SpecialFieldTag href={settingsHref} t={t} /> : null}
+                      {isLocked(field) ? <ManagedTag t={t} /> : null}
                     </span>
                     <span className="event-dialog-role-count">{ids.length}</span>
                   </div>
@@ -665,7 +690,7 @@ export function EventDialog({
                   ) : (
                     <span className="muted event-dialog-role-empty">{t("detailForm.noneSelected")}</span>
                   )}
-                  {!readOnly ? (
+                  {!readOnly && !isLocked(field) ? (
                     <button
                       type="button"
                       className="event-dialog-role-add"
@@ -724,8 +749,9 @@ export function EventDialog({
                 <span className="field-label event-special-field-label">
                   {label}
                   <SpecialFieldTag href={settingsHref} t={t} />
+                  {isLocked(field) ? <ManagedTag t={t} /> : null}
                 </span>
-                <TimeInput value={timeValue(field)} onChange={(value) => commit({ [field]: value || null } as EventPatch)} />
+                <TimeInput value={timeValue(field)} disabled={isLocked(field)} onChange={(value) => commit({ [field]: value || null } as EventPatch)} />
               </label>
             ))}
           </div>
@@ -735,11 +761,35 @@ export function EventDialog({
             <span className="field-label event-special-field-label">
               {label}
               <SpecialFieldTag href={settingsHref} t={t} />
+              {isLocked(field) ? <ManagedTag t={t} /> : null}
             </span>
-            <RichTextEditor value={textValue(field)} readOnly={readOnly} onChange={(markdown) => queue({ [field]: markdown || null } as EventPatch)} />
+            <RichTextEditor value={textValue(field)} readOnly={readOnly || isLocked(field)} onChange={(markdown) => queue({ [field]: markdown || null } as EventPatch)} />
           </div>
         ))}
-        {specialTimes.length === 0 && specialTexts.length === 0 ? <p className="muted">{t("dialog.noExtraFields")}</p> : null}
+        {specialCounts.length ? (
+          <div className="event-dialog-special-counts">
+            {specialCounts.map(({ field, label }) => (
+              <label key={field} className="field-stack">
+                <span className="field-label event-special-field-label">
+                  {label}
+                  <SpecialFieldTag href={settingsHref} t={t} />
+                  {isLocked(field) ? <ManagedTag t={t} /> : null}
+                </span>
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  max={EVENT_PARTICIPANT_COUNT_MAX}
+                  value={current[field] === null || current[field] === undefined ? "" : String(current[field])}
+                  readOnly={readOnly || isLocked(field)}
+                  onChange={(e) => queue({ [field]: e.target.value === "" ? null : clampParticipantCount(Number(e.target.value)) } as EventPatch)}
+                  onBlur={flush}
+                />
+              </label>
+            ))}
+          </div>
+        ) : null}
+        {specialTimes.length === 0 && specialTexts.length === 0 && specialCounts.length === 0 ? <p className="muted">{t("dialog.noExtraFields")}</p> : null}
         {settingsHref ? (
           <p className="field-help event-dialog-extra-foot">
             {t("detailForm.fieldSettingsHint")}{" "}
@@ -789,5 +839,63 @@ export function EventSourceNotice({ source }: { source: EventSummary["integratio
       tone="neutral"
       message={source.managed ? t("holidays.managedNotice") : t("holidays.modifiedNotice")}
     />
+  );
+}
+
+/** Kennzeichen an gesperrten Feldern eines hitobito-Anlasses. */
+function ManagedTag({ t }: { t: TFunc }) {
+  return <span className="event-managed-tag">{t("hitobito.managedTag")}</span>;
+}
+
+/** Termin aus einem hitobito-Anlass (1.12): «Verwaltet über hitobito», Hinweise zu abgesagt/gelöscht
+ * und nicht verknüpften Teilnehmenden, Verknüpfung aufheben bzw. wieder verknüpfen
+ * (backend routes/hitobito_events.py). */
+export function HitobitoEventNotice({ eventId, source, readOnly, onChanged }: {
+  eventId: string; source: EventIntegrationSource; readOnly: boolean; onChanged: () => void;
+}) {
+  const t = useTranslations("events");
+  const showToast = useToast();
+  const confirm = useConfirm();
+  const [busy, setBusy] = useState(false);
+  const linked = source.link_state === "linked";
+
+  async function run(action: "unlink" | "relink") {
+    if (action === "unlink") {
+      const ok = await confirm({ title: t("hitobito.unlinkTitle"), message: t("hitobito.unlinkConfirm"), confirmLabel: t("hitobito.unlink") });
+      if (!ok) return;
+    }
+    setBusy(true);
+    try {
+      await browserApiFetch(`/api/events/${eventId}/hitobito/${action}`, { method: "POST", body: JSON.stringify({}) });
+      showToast(action === "unlink" ? t("hitobito.unlinkedToast") : t("hitobito.relinkedToast"), "success");
+      onChanged();
+    } catch (error) {
+      showToast((error as { status?: number } | null)?.status === 403 ? t("hitobito.noPermission") : t("hitobito.actionFailed"), "error");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const message = linked
+    ? t("hitobito.managedNotice", { name: source.connection_name ?? "hitobito" })
+    : t("hitobito.unlinkedNotice", { name: source.connection_name ?? "hitobito" });
+  return (
+    <div className="event-hitobito-notice" id="event-dialog-managed-note">
+      <StatusBanner tone="neutral" message={message} />
+      {source.remote_state === "deleted" ? <StatusBanner tone="warning" message={t("hitobito.deletedNotice")} /> : null}
+      {source.remote_state === "cancelled" ? <StatusBanner tone="warning" message={t("hitobito.cancelledNotice")} /> : null}
+      {linked && (source.unlinked_people ?? 0) > 0 ? (
+        <p className="field-help">{t("hitobito.unlinkedPeople", { count: source.unlinked_people ?? 0 })}</p>
+      ) : null}
+      {!readOnly ? (
+        <div className="event-hitobito-actions">
+          {linked ? (
+            <button type="button" className="button-secondary" disabled={busy} onClick={() => void run("unlink")}>{t("hitobito.unlink")}</button>
+          ) : source.remote_state !== "deleted" ? (
+            <button type="button" className="button-secondary" disabled={busy} onClick={() => void run("relink")}>{t("hitobito.relink")}</button>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
   );
 }

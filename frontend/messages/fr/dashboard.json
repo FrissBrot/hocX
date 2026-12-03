@@ -270,6 +270,12 @@
       "description": "Avertissements et connexions des derniers jours",
       "empty": "Rien d’inhabituel ces 7 derniers jours.",
       "link": "Sécurité"
+    },
+    "counts": {
+      "title": "Nombres par date",
+      "description": "Participants et champs numériques propres des prochaines dates",
+      "empty": "Aucune date avec des nombres pour l'instant.",
+      "link": "Dates"
     }
   },
   "cashForm": {
@@ -284,5 +290,6 @@
     "saved": "Écriture enregistrée : {amount}",
     "failed": "L’écriture n’a pas pu être enregistrée",
     "invalid": "Saisissez un montant supérieur à 0 et une description."
-  }
+  },
+  "countsSummary": "{count, plural, one {Nombres pour # date} other {Nombres pour # dates}}"
 }

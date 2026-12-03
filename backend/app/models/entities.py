@@ -559,6 +559,10 @@ class Event(Base, TimestampMixin, UpdatedAtMixin):
     # Frei benennbare Uhrzeiten (Alias wie die übrigen Spezialfelder) und das Programm (Markdown)
     spezial_time1: Mapped[time | None] = mapped_column(Time)
     spezial_time2: Mapped[time | None] = mapped_column(Time)
+    # Frei benennbare Zahlen (Migration 0650), z. B. «Anzahl Kinder» aus einem hitobito-Lager
+    spezial_count1: Mapped[int | None] = mapped_column(Integer)
+    spezial_count2: Mapped[int | None] = mapped_column(Integer)
+    spezial_count3: Mapped[int | None] = mapped_column(Integer)
     program: Mapped[str | None] = mapped_column(Text)
     cycle_assignments: Mapped[list[EventCycle]] = relationship(
         "EventCycle",

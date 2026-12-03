@@ -17,12 +17,32 @@ Website und Einstellungs-Navigation ohne Symbole.
 
 ### Wichtig beim Update
 
+- **Migration** `0650_hitobito_events` (Anlässe aus hitobito): Spalten `event.spezial_count1..3`,
+  Tabellen `hitobito_event_sync`, `hitobito_event_link`, `hitobito_event_rule` (mit RLS). Bestehende
+  hitobito-Schlüssel brauchen für Anlässe die zusätzlichen Bereiche «Anlässe» und «Teilnehmende von
+  Anlässen» (in hitobito ergänzen, Schlüssel bleibt gleich).
 - **Migration** `0600_user_dashboard_pref` läuft automatisch (Kette 0555 → 0600): neue Tabelle für das
   persönliche Übersicht-Layout je Konto und Organisation (mit RLS). Bestehende Konten sehen den
   Standard ihres Schwerpunkts, bis sie «Anpassen» nutzen.
 
 ### Neu
 
+- **Anlässe und Lager aus hitobito:** Je hitobito-Verbindung zuschaltbar (Einstellungen › Externe
+  Quellen › Anlässe). hocX ruft die Anlässe der Ebene über die JSON:API ab (`/api/events`,
+  `/api/event_participations`; API-Schlüssel braucht zusätzlich «Anlässe» und «Teilnehmende von
+  Anlässen», fehlt ein Bereich, erklärt der Dialog den Schritt in hitobito). Neue Anlässe meldet die
+  Glocke (Kategorie «Anlässe aus hitobito», nur App); Entscheid je Anlass: neu erstellen, mit
+  bestehendem Termin verknüpfen (Vorschläge nach Datum/Titel, nie automatisch) oder ignorieren.
+  Zuordnung: Standardfelder einzeln, Motto/Kosten → Spezial-Text, Zeiten → Spezial-Zeit, Rollen (je
+  Rolle oder Rollengruppe) → Personenfeld (nur verknüpfte Mitglieder) und/oder Anzahl (alle
+  Teilnehmenden, ohne Personendaten). Übernommene Felder sind gesperrt («Verwaltet über hitobito»,
+  409 `managed_by_hitobito`), Verknüpfung je Termin aufheben/wieder verknüpfen, abgesagt/gelöscht
+  in hitobito nur als Hinweis bzw. «abgesagt», nie gelöscht. Zuordnung als Vorlage fürs Folgejahr,
+  optional «künftig automatisch übernehmen». Job `hitobito_events_sync` (Lock 202600650),
+  Migration `0650_hitobito_events`.
+- **Zahlen-Spezialfelder am Termin (Spezial Zahl 1–3):** frei benennbar/ausblendbar wie die übrigen
+  Spezialfelder, im Termin-Dialog, in der Terminliste («Ansicht»), im Document Studio (Terminliste,
+  «Pro Termin») und im neuen Übersicht-Widget «Anzahlen je Termin».
 - **Übersicht mit Widgets (Dashboard-System):** Die Startseite besteht aus Widgets, die allein nach
   Berechtigungen und Abo erscheinen (18 Widgets, u. a. Kasse mit Buchungsformular, Offene Bussen
   zum Einkassieren, Zur Freigabe, Abgaben prüfen, Organisation mit Einrichtung, Speicher-Hinweis und

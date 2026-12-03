@@ -375,3 +375,24 @@ unvollständiger Abruf, fremder `links.next`, gelöschte Person, Token abgelehnt
 Host-Allowlist, Mandantentrennung, Datenauskunft, Trennen, Job),
 `frontend/components/settings/hitobito/hitobito-connect-dialog.test.tsx`, E2E
 `frontend/e2e/external-sources-hitobito.spec.ts`.
+
+## hitobito: Anlässe und Lager (1.12) {#hitobito-anlaesse}
+
+- Code: `backend/app/services/connections/hitobito/events_api.py` (Abruf, Belege im hitobito-Quellcode),
+  `events.py` (Entscheide, Zuordnung, Abgleich, Regeln, Sperre), Routen `api/routes/hitobito_events.py`,
+  Fake `fake_events.py`, Migration `0650_hitobito_events`, Job `hitobito_events_sync` (Lock 202600650).
+- Endpunkte: `GET /api/events?filter[group_id][eq]=…&filter[after_or_on][eq]=…&include=dates`
+  (Bereich `events`, sonst 403 über `ApiScopeAbility`), gezielt `filter[id][eq]=…` für verknüpfte
+  Anlässe ausserhalb des Fensters (fehlt → `remote_state=deleted`), `GET /api/event_participations?
+  filter[event_id][eq]=…&include=roles` mit Sparse Fieldsets `event_id,participant_id,participant_type`
+  bzw. `type` (Bereich `event_participations`). Kein `include=person`: hitobito-Personen-IDs dienen nur
+  dem Abgleich mit `integration_person_link` und werden nicht gespeichert.
+- Abgesagt: nur `Event::Course` liefert `state` (`canceled`); Lager (`Event::Camp`) haben in der
+  JSON:API keinen Zustand.
+- Rollengruppen (`kind`) aus `app/models/event/role/*.rb` (leader/helper/participant) bzw. Wagons
+  (`Event::Camp::Role::Coach` = weitere). Zuordnung `role_map`: Schlüssel Rollentyp oder `kind:<gruppe>`,
+  Werte `{people, count}`; Zahlen = verschiedene aktive Teilnahmen mit einer zugeordneten Rolle.
+- Sperre: `EventService.update_event` → `ManagedFieldsError` (409 `managed_by_hitobito`) für Felder aus
+  `locked_fields(field_map, role_map)`, solange `state=linked`. Schreiben nur über
+  `EventService.create_external_event`/`apply_external_values` (ohne Commit, Absage-Folgen, Zyklen).
+- Termin in hocX gelöscht → Trigger `hocx_hitobito_event_link_check` setzt den Link auf `ignored`.

@@ -31,7 +31,8 @@
     "special2": "Spécial 2",
     "special3": "Spécial 3",
     "tag": "Étiquette",
-    "title": "Titre"
+    "title": "Titre",
+    "specialCounts": "Champs numériques spéciaux"
   },
   "contextMenu": {
     "markCancelled": "Marquer comme annulé",
@@ -92,7 +93,10 @@
     "specialTime1Label": "Heure spéciale 1",
     "specialTime2Label": "Heure spéciale 2",
     "specialFieldTag": "Champ spécial",
-    "specialFieldTitle": "Champ spécial : son nom et sa visibilité se modifient dans les paramètres."
+    "specialFieldTitle": "Champ spécial : son nom et sa visibilité se modifient dans les paramètres.",
+    "specialCount1Label": "Nombre spécial 1",
+    "specialCount2Label": "Nombre spécial 2",
+    "specialCount3Label": "Nombre spécial 3"
   },
   "detailModal": {
     "fallbackTitle": "Événement"
@@ -293,5 +297,23 @@
     "showHelp": "Importés sous Paramètres › Sources externes (données : OpenHolidays API, ODbL).",
     "managedNotice": "Repris d'OpenHolidays. Si tu le modifies, il ne sera plus mis à jour automatiquement.",
     "modifiedNotice": "Modifié à la main – n'est plus mis à jour."
+  },
+  "hitobito": {
+    "managedTag": "Géré via hitobito",
+    "managedNotice": "Géré via hitobito ({name}) : les champs marqués proviennent de l'événement dans hitobito et ne peuvent pas être modifiés ici. Le programme, le tag et tous les autres champs restent libres.",
+    "unlinkedNotice": "Le lien avec hitobito ({name}) est supprimé. Tous les champs sont libres, hitobito ne modifie plus cette date.",
+    "deletedNotice": "L'événement a été supprimé dans hitobito ou n'est plus visible pour la clé API. La date reste dans hocX.",
+    "cancelledNotice": "L'événement est annulé dans hitobito.",
+    "unlinkedPeople": "{count, plural, one {# personne de hitobito n'est pas liée à hocX et ne compte que dans les nombres.} other {# personnes de hitobito ne sont pas liées à hocX et ne comptent que dans les nombres.}}",
+    "countManaged": "Provient de hitobito (tous les participants des rôles attribués).",
+    "unlink": "Supprimer le lien",
+    "unlinkTitle": "Supprimer le lien avec hitobito ?",
+    "unlinkConfirm": "La date conserve ses valeurs actuelles. Ensuite, tous les champs sont libres dans hocX et hitobito ne modifie plus la date. Tu peux la relier plus tard.",
+    "relink": "Relier à nouveau",
+    "unlinkedToast": "Lien supprimé",
+    "relinkedToast": "Relié à nouveau à hitobito",
+    "noPermission": "Pour cela, il te faut les droits «Gérer les sources externes» et «Gérer les personnes».",
+    "actionFailed": "Cela n'a pas fonctionné. Réessaie plus tard.",
+    "listBadge": "De hitobito"
   }
 }

@@ -118,6 +118,8 @@ BACKGROUND_LOCK_IDS: dict[str, int] = {
     "privacy_breach_retention": 202600431,
     # Mitglieder aus hitobito (1.11, Migration 0520_hitobito_people, services/connections/hitobito/people.py).
     "hitobito_sync": 202600520,
+    # Anlässe und Lager aus hitobito (1.12, Migration 0650_hitobito_events, services/connections/hitobito/events.py).
+    "hitobito_events_sync": 202600650,
     # Tägliche Speichermessung je Mandant und Kategorie (1.11, Migration 0530,
     # services/storage_usage_history_service.py). 202600530 nach der Migrationsnummer.
     "storage_usage_sample": 202600530,

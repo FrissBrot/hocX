@@ -70,6 +70,9 @@ CATEGORIES: dict[str, Category] = {
     # Speicher des Vereins fast voll (1.11, nur in der App; Messung: Speicherverbrauch 1.11 ruft
     # inbox.storage_threshold auf), nur an Konten mit settings.manage
     "storage_alerts": Category("storage_alerts", permission="settings.manage"),
+    # Anlässe aus hitobito (1.12): neue Anlässe/Lager warten auf einen Entscheid (nur in der App,
+    # an Konten mit integrations.manage; services/connections/hitobito/events.py)
+    "integration_events": Category("integration_events", permission="integrations.manage"),
 }
 
 KINDS: dict[str, Kind] = {
@@ -157,6 +160,7 @@ KINDS: dict[str, Kind] = {
     "setup.desktop_link": Kind("setup.desktop_link", "account", "setup.desktop_link", inbox=False),
     # Speicher zu 80 % bzw. 95 % belegt (1.11): nur in der App, je Stufe und Monat einmal
     "storage.threshold": Kind("storage.threshold", "storage_alerts", "storage.threshold", mail=False),
+    "hitobito.events_new": Kind("hitobito.events_new", "integration_events", "hitobito.events_new", mail=False),
 }
 
 # Kanäle je Kategorie (Einstellungen «In hocX» / «E-Mail»): verfügbar, wenn mindestens eine Art der

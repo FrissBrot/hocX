@@ -2558,6 +2558,26 @@
         "meetings.edit"
       ]
     },
+    "POST /api/events/{event_id}/hitobito/relink": {
+      "handler": "hitobito_events.relink_hitobito_event",
+      "requires": [
+        "integrations.manage",
+        "participants.manage"
+      ],
+      "requires_if": [
+        "meetings.edit"
+      ]
+    },
+    "POST /api/events/{event_id}/hitobito/unlink": {
+      "handler": "hitobito_events.unlink_hitobito_event",
+      "requires": [
+        "integrations.manage",
+        "participants.manage"
+      ],
+      "requires_if": [
+        "meetings.edit"
+      ]
+    },
     "GET /api/files": {
       "handler": "files.list_files",
       "requires_any": [
@@ -3197,6 +3217,66 @@
       ],
       "requires_if": [
         "access.manage"
+      ]
+    },
+    "GET /api/integrations/hitobito/connections/{connection_id}/events": {
+      "handler": "hitobito_events.list_hitobito_events",
+      "requires": [
+        "integrations.manage",
+        "participants.manage"
+      ],
+      "requires_if": [
+        "meetings.edit"
+      ]
+    },
+    "PUT /api/integrations/hitobito/connections/{connection_id}/events/settings": {
+      "handler": "hitobito_events.update_hitobito_event_settings",
+      "requires": [
+        "integrations.manage",
+        "participants.manage"
+      ],
+      "requires_if": [
+        "meetings.edit"
+      ]
+    },
+    "POST /api/integrations/hitobito/connections/{connection_id}/events/sync": {
+      "handler": "hitobito_events.sync_hitobito_events",
+      "requires": [
+        "integrations.manage",
+        "participants.manage"
+      ],
+      "requires_if": [
+        "meetings.edit"
+      ]
+    },
+    "GET /api/integrations/hitobito/connections/{connection_id}/events/{link_id}": {
+      "handler": "hitobito_events.get_hitobito_event",
+      "requires": [
+        "integrations.manage",
+        "participants.manage"
+      ],
+      "requires_if": [
+        "meetings.edit"
+      ]
+    },
+    "POST /api/integrations/hitobito/connections/{connection_id}/events/{link_id}/decide": {
+      "handler": "hitobito_events.decide_hitobito_event",
+      "requires": [
+        "integrations.manage",
+        "participants.manage"
+      ],
+      "requires_if": [
+        "meetings.edit"
+      ]
+    },
+    "POST /api/integrations/hitobito/connections/{connection_id}/events/{link_id}/reopen": {
+      "handler": "hitobito_events.reopen_hitobito_event",
+      "requires": [
+        "integrations.manage",
+        "participants.manage"
+      ],
+      "requires_if": [
+        "meetings.edit"
       ]
     },
     "POST /api/integrations/hitobito/connections/{connection_id}/ignored/reset": {

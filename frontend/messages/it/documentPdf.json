@@ -90,7 +90,10 @@
     "avgParticipants": "Media partecipanti",
     "total": "Totale",
     "joined": "Entrata",
-    "left": "Uscita"
+    "left": "Uscita",
+    "spezialCount1": "Numero speciale 1",
+    "spezialCount2": "Numero speciale 2",
+    "spezialCount3": "Numero speciale 3"
   },
   "group": {
     "unassigned": "Non assegnato",
@@ -1074,7 +1077,10 @@
     "program": "Programma",
     "spezial_time1": "Orario speciale 1",
     "spezial_time2": "Orario speciale 2",
-    "start_time": "Inizio"
+    "start_time": "Inizio",
+    "spezial_count1": "Numero speciale 1",
+    "spezial_count2": "Numero speciale 2",
+    "spezial_count3": "Numero speciale 3"
   },
   "restricted": {
     "banner": "Versione limitata: questo documento è incompleto perché ti manca l’autorizzazione per una parte dei dati. I punti interessati sono segnalati. È una bozza, non un documento ufficiale.",

@@ -68,7 +68,8 @@
     "dpa": "Vedi",
     "charge": "Fattura",
     "storage": "Vedi spazio",
-    "notice": "Leggi"
+    "notice": "Leggi",
+    "hitobito_events": "Vedi eventi"
   },
   "detail": {
     "reference": "Riferimento: {reference}"
@@ -212,6 +213,10 @@
     },
     "setup_reminder": {
       "title": "Configurazione non ancora completata"
+    },
+    "hitobito_events_new": {
+      "title": "{new, plural, one {Nuovo evento da hitobito} other {# nuovi eventi da hitobito}}",
+      "sub": "{title}: decidi se creare, collegare o ignorare."
     }
   }
 }

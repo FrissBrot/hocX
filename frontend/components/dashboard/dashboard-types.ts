@@ -65,3 +65,9 @@ export type OrgData = {
 export type AccessData = { logins: number; with_mfa: number; pending_email: number };
 export type SecurityData = { failures_24h: number; accounts_with_failures_24h: number; new_device_logins_7d: number; blocked_24h: number; warnings: number };
 export type AttendData = { year: number };
+
+/** Anzahlen je Termin (1.12): Teilnehmende und Zahlen-Spezialfelder (backend dashboard_service._counts). */
+export type CountsData = {
+  events: { id: string; title: string; event_date: string; values: Partial<Record<"participant_count" | "spezial_count1" | "spezial_count2" | "spezial_count3", number>> }[];
+  empty: boolean;
+};

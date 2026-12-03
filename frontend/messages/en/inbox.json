@@ -68,7 +68,8 @@
     "dpa": "View",
     "charge": "Invoice",
     "storage": "View storage",
-    "notice": "Read"
+    "notice": "Read",
+    "hitobito_events": "View events"
   },
   "detail": {
     "reference": "Reference: {reference}"
@@ -212,6 +213,10 @@
     },
     "setup_reminder": {
       "title": "Setup not finished yet"
+    },
+    "hitobito_events_new": {
+      "title": "{new, plural, one {New event from hitobito} other {# new events from hitobito}}",
+      "sub": "{title}: decide whether to create, link or ignore."
     }
   }
 }

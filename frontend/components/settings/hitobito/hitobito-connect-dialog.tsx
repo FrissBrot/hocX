@@ -225,6 +225,7 @@ export function HitobitoConnectDialog({ onClose, onConnected, initialHost, onDpa
           </ol>
           <span className="field-help">{t(`guide.${instanceKey === "jubla" ? "jubla" : "generic"}.who`)}</span>
           <span className="field-help">{t("guide.validity")}</span>
+          <span className="field-help">{t("guide.events")}</span>
         </section>
         <label className="field-stack">
           <span className="field-label">{t("form.token")}</span>

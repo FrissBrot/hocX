@@ -778,7 +778,10 @@
     "upcoming": "À venir",
     "exclude": "Sans",
     "include": "Avec",
-    "only": "Uniquement vacances et jours fériés"
+    "only": "Uniquement vacances et jours fériés",
+    "spezial_count1": "Nombre spécial 1",
+    "spezial_count2": "Nombre spécial 2",
+    "spezial_count3": "Nombre spécial 3"
   },
   "examples": {
     "items": {

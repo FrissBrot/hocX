@@ -442,7 +442,10 @@
       "spezial_text2": "Spezial Text 2",
       "spezial_text3": "Spezial Text 3",
       "spezial_time1": "Spezial Zeit 1",
-      "spezial_time2": "Spezial Zeit 2"
+      "spezial_time2": "Spezial Zeit 2",
+      "spezial_count1": "Spezial Zahl 1",
+      "spezial_count2": "Spezial Zahl 2",
+      "spezial_count3": "Spezial Zahl 3"
     },
     "hideFor": "{field} ausblenden"
   },
@@ -1218,7 +1221,8 @@
           "step6": "Speichern, den angezeigten Schlüssel kopieren und hier einfügen.",
           "who": "API-Schlüssel anlegen kann nur, wer in der Ebene volle Schreibrechte hat (z. B. Abteilungsleitung oder Adressverwaltung)."
         },
-        "validity": "Der Schlüssel gilt, bis ihn jemand in der Datenbank löscht – auch wenn du austrittst. Trennst du die Verbindung, lösch ihn dort ebenfalls."
+        "validity": "Der Schlüssel gilt, bis ihn jemand in der Datenbank löscht – auch wenn du austrittst. Trennst du die Verbindung, lösch ihn dort ebenfalls.",
+        "events": "Anlässe und Lager übernehmen? Setze zusätzlich die Häkchen bei «Anlässe» und «Teilnehmende von Anlässen». hocX liest davon nur Daten, Ort und Titel sowie die Zahl der Teilnehmenden je Rolle."
       },
       "wizard": {
         "title": "Mitglieder aus hitobito verbinden",
@@ -1453,6 +1457,171 @@
         "token": "Der gespeicherte API-Schlüssel wird sofort gelöscht. Lösche ihn auch in hitobito unter «API-Keys».",
         "confirm": "Trennen",
         "error": "Die Verbindung konnte nicht getrennt werden."
+      },
+      "events": {
+        "drawerTitle": "Anlässe und Lager",
+        "drawerText": "Neue Anlässe aus hitobito als Termine übernehmen, verknüpfen oder ignorieren.",
+        "drawerButton": "Anlässe öffnen",
+        "title": "Anlässe aus hitobito – {name}",
+        "description": "Neue Anlässe und Lager der Ebene erscheinen hier. Du entscheidest je Anlass, ob er neu in hocX entsteht, mit einem bestehenden Termin verknüpft oder ignoriert wird.",
+        "enable": "Anlässe und Lager übernehmen",
+        "enableHelp": "hocX ruft im Takt der Verbindung die Anlässe der Ebene ab. Neue Anlässe meldet die Glocke.",
+        "disabledHint": "Ausgeschaltet. Bereits verknüpfte Termine bleiben, werden aber nicht mehr nachgeführt.",
+        "lastSync": "Zuletzt abgerufen: {time}",
+        "neverSynced": "Noch nie abgerufen",
+        "syncNow": "Jetzt abrufen",
+        "syncing": "Wird abgerufen …",
+        "syncedToast": "Anlässe abgerufen",
+        "loading": "Wird geladen …",
+        "loadError": "Die Anlässe konnten nicht geladen werden.",
+        "actionError": "Das hat nicht geklappt.",
+        "stateLabel": "Zustand",
+        "states": {
+          "pending": "Neu",
+          "linked": "Verknüpft",
+          "ignored": "Ignoriert",
+          "unlinked": "Aufgehoben"
+        },
+        "empty": {
+          "pending": "Keine neuen Anlässe.",
+          "linked": "Noch keine verknüpften Anlässe.",
+          "ignored": "Keine ignorierten Anlässe.",
+          "unlinked": "Keine aufgehobenen Verknüpfungen."
+        },
+        "columns": {
+          "event": "Anlass in hitobito",
+          "numbers": "Zahlen",
+          "hocx": "Termin in hocX",
+          "actions": "Aktionen"
+        },
+        "types": {
+          "camp": "Lager",
+          "course": "Kurs",
+          "event": "Anlass"
+        },
+        "remote": {
+          "cancelled": "Abgesagt",
+          "deleted": "In hitobito gelöscht",
+          "deletedLong": "Dieser Anlass ist in hitobito gelöscht oder nicht mehr sichtbar. Der Termin in hocX bleibt bestehen."
+        },
+        "deletedHint": "{count, plural, one {# verknüpfter Anlass ist in hitobito gelöscht oder nicht mehr sichtbar. Der Termin bleibt in hocX.} other {# verknüpfte Anlässe sind in hitobito gelöscht oder nicht mehr sichtbar. Die Termine bleiben in hocX.}}",
+        "fromRule": "Vorlage vom Vorjahr",
+        "dateRange": "{start} – {end}",
+        "numbers": {
+          "participants": "{count, plural, one {# Teilnehmende Person} other {# Teilnehmende}}",
+          "leaders": "{count, plural, one {# Leitung} other {# Leitende}}"
+        },
+        "suggestionCount": "{count, plural, one {# passender Termin} other {# passende Termine}}",
+        "decide": "Entscheiden",
+        "editMapping": "Zuordnung ändern",
+        "ignore": "Ignorieren",
+        "reopen": "Wieder aufnehmen",
+        "unlinkedHint": "Im Termin wieder verknüpfen",
+        "ignoredToast": "Anlass ignoriert",
+        "reopenedToast": "Anlass wieder aufgenommen",
+        "createdToast": "Termin erstellt",
+        "linkedToast": "Termin verknüpft",
+        "remappedToast": "Zuordnung gespeichert",
+        "scope": {
+          "title": "So ergänzt du den API-Schlüssel in hitobito",
+          "step1": "Öffne in hitobito die Seite deiner Ebene und dort «API-Keys».",
+          "step2": "Bearbeite den Schlüssel von hocX und setze die Häkchen bei «Anlässe» und «Teilnehmende von Anlässen».",
+          "step3": "Speichern und hier «Jetzt abrufen» wählen. Der Schlüssel selbst bleibt gleich."
+        },
+        "errors": {
+          "events_scope_missing": "Dem API-Schlüssel fehlt der Bereich «Anlässe». Ergänze ihn in hitobito (Anleitung unten).",
+          "participations_scope_missing": "Dem API-Schlüssel fehlt der Bereich «Teilnehmende von Anlässen». Ohne ihn fehlen die Zahlen je Rolle.",
+          "events_disabled": "Schalte «Anlässe und Lager übernehmen» zuerst ein.",
+          "event_required": "Wähle den Termin, mit dem du verknüpfen willst.",
+          "event_deleted": "Der Anlass ist in hitobito gelöscht und lässt sich nicht mehr verknüpfen.",
+          "invalid_mapping": "Die Zuordnung ist ungültig (jedes Text- oder Zeitfeld nur einmal).",
+          "connection_inactive": "Die Verbindung ist pausiert oder wartet auf einen neuen Schlüssel.",
+          "too_many_events": "Die Ebene hat zu viele Anlässe für einen Abruf.",
+          "already_linked": "Dieser Termin ist schon mit einem anderen Anlass verknüpft.",
+          "other": "Der letzte Abruf ist fehlgeschlagen. hocX versucht es später erneut."
+        },
+        "mapping": {
+          "title": "Anlass übernehmen: {title}",
+          "back": "Zurück",
+          "save": "Zuordnung speichern",
+          "link": "Verknüpfen",
+          "create": "Termin erstellen",
+          "fromRule": "Voreingestellt nach der Vorlage vom Vorjahr. Prüfe die Angaben und bestätige.",
+          "decision": "Entscheid",
+          "modeCreate": "Neu in hocX erstellen",
+          "modeLink": "Mit bestehendem Termin verknüpfen",
+          "suggestions": "Vorschläge",
+          "sameDay": "Gleiches Datum",
+          "similarTitle": "Ähnlicher Titel",
+          "noSuggestions": "Kein Termin mit ähnlichem Datum gefunden.",
+          "otherEvent": "Termin wählen",
+          "chooseEvent": "Termin suchen",
+          "neverAuto": "hocX verknüpft nie von selbst, auch nicht bei einem eindeutigen Treffer.",
+          "standardFields": "Angaben aus hitobito",
+          "standardHelp": "Übernommene Felder verwaltet hitobito: in hocX sind sie gesperrt. Nicht übernommene bleiben frei.",
+          "fields": {
+            "title": "Titel",
+            "dates": "Datum und Uhrzeit",
+            "location": "Ort",
+            "description": "Beschreibung",
+            "cancelled": "Abgesagt"
+          },
+          "texts": {
+            "motto": "Motto",
+            "cost": "Kosten"
+          },
+          "times": {
+            "start_time": "Beginn (z. B. Besammlung)",
+            "end_time": "Ende (z. B. Rückkehr)"
+          },
+          "notTaken": "Nicht übernehmen",
+          "asGroup": "Wie die Gruppe",
+          "category": "Kategorie",
+          "categoryDefault": "Standard",
+          "categories": {
+            "1": "Lager",
+            "2": "Gruppenstunde",
+            "3": "Leiteranlass",
+            "4": "Andere"
+          },
+          "tag": "Tag",
+          "roles": "Rollen im Anlass",
+          "rolesHelp": "Personenfelder füllt hocX nur mit Mitgliedern, die mit hitobito verknüpft sind. Zahlen zählen alle Teilnehmenden der Rolle.",
+          "roleColumns": {
+            "role": "Rolle",
+            "numbers": "In hitobito",
+            "people": "Personen nach",
+            "count": "Anzahl nach"
+          },
+          "roleNumbers": "{total} · {linked} verknüpft",
+          "peopleFor": "Personen der Rolle {role}",
+          "countFor": "Anzahl der Rolle {role}",
+          "kinds": {
+            "leader": "Leitung (alle Leitungsrollen)",
+            "helper": "Helfende (Küche, Kasse …)",
+            "participant": "Teilnehmende",
+            "other": "Weitere (Coach …)"
+          },
+          "roleNames": {
+            "leader": "Hauptleitung",
+            "assistant_leader": "Leitung",
+            "cook": "Küche",
+            "helper": "Helfer/-in",
+            "treasurer": "Kasse",
+            "speaker": "Referent/-in",
+            "participant": "Teilnehmer/-in",
+            "coach": "Coach",
+            "class_leader": "Klassenleitung",
+            "advisor": "Betreuung"
+          },
+          "unlinkedPeople": "{count, plural, one {# Person ist nicht mit hocX verknüpft und erscheint nur in den Zahlen. Verknüpfe sie zuerst im Mitglieder-Abgleich.} other {# Personen sind nicht mit hocX verknüpft und erscheinen nur in den Zahlen. Verknüpfe sie zuerst im Mitglieder-Abgleich.}}",
+          "privacy": "Aus hitobito übernimmt hocX keine Namen oder Angaben zu Teilnehmenden, nur die Zahl je Rolle.",
+          "nextYear": "Für das nächste Jahr",
+          "saveRule": "Als Vorlage merken",
+          "saveRuleHelp": "Ein ähnlicher Anlass im Folgejahr übernimmt diese Zuordnung als Voreinstellung.",
+          "autoApply": "Künftig automatisch übernehmen",
+          "autoApplyHelp": "Erstellt den Termin ohne Rückfrage, sofern in hocX kein passender Termin existiert."
+        }
       }
     }
   },

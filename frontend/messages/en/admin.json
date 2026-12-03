@@ -772,6 +772,10 @@
       "inbox_maintenance": {
         "title": "Clean up in-app notifications",
         "description": "Deletes in-app notifications after 90 days and marks open entries as done whose task, fine or export is no longer current (hourly)."
+      },
+      "hitobito_events_sync": {
+        "title": "Events from hitobito",
+        "description": "Fetches events and camps for each connection with events switched on, reports new ones and updates linked events."
       }
     },
     "kpis": {
