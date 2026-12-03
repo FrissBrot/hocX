@@ -208,8 +208,8 @@ def patch_event(
     try:
         updated = service.update_event(db, current.id, payload, package_todo_changes=package_todo_changes)
     except ManagedFieldsError as exc:
-        # Kuratiert: Felder mit Datenhoheit hitobito («Verwaltet über hitobito»)
-        db.rollback()
+        # Kuratiert: Felder mit Datenhoheit hitobito («Verwaltet über hitobito»); geprüft vor
+        # jedem Schreiben, das Ende der Anfrage gibt die Zeilensperre frei
         raise HTTPException(status_code=409, detail={"code": "managed_by_hitobito", "fields": exc.fields}) from None
     except (SQLAlchemyError, ValueError) as exc:
         db.rollback()

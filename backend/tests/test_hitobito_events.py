@@ -278,7 +278,7 @@ def test_ignore_reopen_unlink_relink(db, server, setup):
     event = db.scalar(select(Event).where(Event.tenant_id == tenant.id, Event.title.like("Sommerlager%")))
     event_link_routes.unlink_hitobito_event(event.public_id, db=db, user=user)
     updated = event_routes.patch_event(event.public_id, EventUpdate(title="Eigener Titel"), db=db, user=user)
-    assert updated.title == "Eigener Titel" and updated.integration_source.link_state == "unlinked"
+    assert updated.title == "Eigener Titel" and updated.integration_source["link_state"] == "unlinked"
     _sync_events(db, user, connection_id)
     db.expire_all()
     assert db.get(Event, event.id).title == "Eigener Titel"  # aufgehoben: nicht mehr überschrieben
@@ -395,9 +395,9 @@ def test_session_marker_and_holiday_not_linkable(db, server, setup):
     db.add_all([marker, holiday])
     db.commit()
     assert all(entry["id"] not in (str(marker.public_id), str(holiday.public_id)) for entry in _camp(_pending(db, user, connection_id)).suggestions)
-    for target in (marker, holiday):
+    for target_id in (marker.public_id, holiday.public_id):
         with pytest.raises(HTTPException) as error:
-            _decide(db, user, connection_id, camp.id, action="link", event_id=target.public_id)
+            _decide(db, user, connection_id, camp.id, action="link", event_id=target_id)
         assert error.value.detail["code"] == "event_not_linkable"
 
 

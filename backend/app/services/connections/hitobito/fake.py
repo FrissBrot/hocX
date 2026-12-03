@@ -182,6 +182,8 @@ class FakeHitobito:
                 data = rel.get("data") if isinstance(rel, dict) else None
                 if isinstance(data, dict):
                     wanted.add((data["type"], data["id"]))
+                elif isinstance(data, list):  # has_many (Anlass-Daten, Rollen einer Teilnahme)
+                    wanted.update((entry["type"], entry["id"]) for entry in data if isinstance(entry, dict))
         if included:
             body["included"] = [entry for entry in included if (entry["type"], entry["id"]) in wanted and (entry["type"], entry["id"]) not in ids]
         if number * size < len(items):

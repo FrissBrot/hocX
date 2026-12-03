@@ -19,7 +19,7 @@ Alle neuen Tabellen: ``tenant_id NOT NULL``, mandantengleiche Fremdschlüssel bz
 Termin (event hat kein UNIQUE (tenant_id, id), Muster 0360), RLS-Policy ``tenant_isolation``.
 
 Revision ID: 0650_hitobito_events
-Revises: 0555_claude_original_link
+Revises: 0600_user_dashboard_pref
 Create Date: 2026-12-03
 """
 
@@ -28,7 +28,7 @@ from __future__ import annotations
 from alembic import op
 
 revision = "0650_hitobito_events"
-down_revision = "0555_claude_original_link"
+down_revision = "0600_user_dashboard_pref"
 branch_labels = None
 depends_on = None
 

@@ -541,7 +541,9 @@ def apply_records(
                 if rule.auto_apply and not suggestions(db, connection.tenant_id, link, limit=1):
                     try:
                         # Savepoint: ein Fehler (z. B. ungültige alte Regel) lässt den Anlass als «neu» stehen
-                        with db.begin_nested():
+                        from app.services.connections.hitobito.people import savepoint
+
+                        with savepoint(db):
                             decide(db, connection, link, action="create", field_map=rule.field_map, role_map=rule.role_map, user=None,
                                    save_rule=False, parts=by_event.get(external_id, []), linked_people=linked_people)
                         result.created += 1
@@ -730,6 +732,11 @@ def decide(
         raise base_sync.SyncFailure("invalid_action", 400)
     if link.remote_state == "deleted" and action != "remap":
         raise base_sync.SyncFailure("event_deleted", 409)
+    if (field_map is None or role_map is None) and link.state != "linked":
+        # Ohne Angabe: Voreinstellung (Vorlage des Vorjahrs bzw. Standard)
+        default_fields, default_roles, _ = default_maps(db, connection, link)
+        field_map = default_fields if field_map is None else field_map
+        role_map = default_roles if role_map is None else role_map
     clean_fields = clean_field_map(field_map if field_map is not None else link.field_map)
     clean_roles = clean_role_map(role_map if role_map is not None else link.role_map)
     if parts is None:

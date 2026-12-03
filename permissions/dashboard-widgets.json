@@ -11,7 +11,7 @@
     {"id": "approve", "area": "meetings", "feature": null, "visible": ["meetings.approve"], "requires_mfa": false, "actions": {}, "sizes": ["S", "M", "L", "XL"], "default_size": "M"},
     {"id": "packages", "area": "meetings", "feature": "task_packages", "visible": ["templates.manage"], "requires_mfa": false, "actions": {}, "sizes": ["S", "M", "L", "XL"], "default_size": "M"},
     {"id": "attend", "area": "meetings", "feature": null, "visible": ["reports.personal"], "requires_mfa": false, "actions": {}, "sizes": ["S", "M"], "default_size": "S"},
-    {"id": "counts", "area": "meetings", "feature": null, "visible": ["meetings.read"], "requires_mfa": false, "actions": {}, "sizes": ["M", "L"], "default_size": "M"},
+    {"id": "counts", "area": "meetings", "feature": null, "visible": ["meetings.edit"], "requires_mfa": false, "actions": {}, "sizes": ["M", "L"], "default_size": "M"},
     {"id": "cash", "area": "finances", "feature": "finance", "visible": ["finances.read"], "requires_mfa": false, "actions": {"create_transaction": "finances.manage"}, "sizes": ["M", "L", "XL"], "default_size": "L"},
     {"id": "fines", "area": "finances", "feature": "finance", "visible": ["fines.manage"], "requires_mfa": false, "actions": {"collect": "fines.manage"}, "sizes": ["S", "M", "L", "XL"], "default_size": "M"},
     {"id": "tx", "area": "finances", "feature": "finance", "visible": ["finances.read"], "requires_mfa": false, "actions": {}, "sizes": ["S", "M", "L", "XL"], "default_size": "M"},
