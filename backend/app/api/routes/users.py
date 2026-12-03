@@ -420,12 +420,23 @@ def _after_factor_change(db: Session, response: Response, user: CurrentUser, *, 
 
 @router.get("/me/sessions", response_model=SessionListRead)
 def list_my_sessions(db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
-    """Eigene aktive Sessions (keine Permission nötig, nur eigene Daten)."""
+    """Eigene aktive Sessions (keine Permission nötig, nur eigene Daten).
+
+    ``current`` gilt für die ganze aktuelle Anmeldung: auf einer Vereins-Domain auch für die
+    Eltern-Session der Hauptdomain (Domain-Bridge). Sie ist dasselbe Gerät und dieselbe Anmeldung;
+    wer sie einzeln abmeldet, beendet die eigene Sitzung mit (sessions.validate, ``parent_ended``).
+    Die Oberfläche bietet «Abmelden» deshalb nur für nicht-aktuelle Zeilen an."""
     rows = session_register.list_active(db, user.user_id)
+    by_id = {row.id: row for row in rows}
+    own_chain = set()
+    link = by_id.get(user.session_id) if user.session_id else None
+    while link is not None and link.id not in own_chain:
+        own_chain.add(link.id)
+        link = by_id.get(link.parent_id) if link.parent_id else None
     return SessionListRead(
         sessions=[
             SessionDeviceRead(
-                id=row.public_id, current=row.id == user.session_id, user_agent_family=row.user_agent_family, host=row.host,
+                id=row.public_id, current=row.id in own_chain, user_agent_family=row.user_agent_family, host=row.host,
                 created_at=row.created_at, last_seen_at=row.last_seen_at, mfa=row.mfa, via_bridge=row.parent_id is not None,
                 country=row.country,
             )
