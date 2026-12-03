@@ -243,6 +243,8 @@ describe("EventDialog – Anlass aus hitobito", () => {
     fireEvent.click(screen.getAllByRole("button", { name: "Verknüpfung aufheben" }).at(-1)!);
     await waitFor(() => expect(apiFetch).toHaveBeenCalledWith("/api/events/e-1/hitobito/unlink", expect.objectContaining({ method: "POST" })));
     await waitFor(() => expect(onUpdate).toHaveBeenCalledWith({}));
+    expect(await screen.findByText(/Die Verknüpfung mit hitobito \(Jungwacht\) ist aufgehoben/)).toBeInTheDocument();
+    expect(screen.getByLabelText("Titel")).not.toHaveAttribute("readonly");
   });
 });
 

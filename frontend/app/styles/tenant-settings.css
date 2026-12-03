@@ -1403,3 +1403,10 @@
 @media (max-width: 900px) {
   .modal-shell.hitobito-events { height: auto; }
 }
+.hitobito-events-body, .hitobito-event-mapping-body { min-width: 0; }
+.hitobito-events-body > *, .hitobito-event-mapping-body > * { min-width: 0; max-width: 100%; }
+.hitobito-events .filter-tabs { overflow-x: auto; }
+.hitobito-events .switch-row { min-width: 0; }
+.hitobito-events .switch-help { white-space: normal; overflow-wrap: anywhere; }
+.hitobito-mapping-grid .field-label { white-space: normal; }
+.hitobito-events .table-shell { max-width: 100%; overflow-x: auto; }

@@ -66,6 +66,7 @@ for (const width of [1440, 390]) {
     const dialog = page.getByRole("dialog", { name: /Anlässe aus hitobito/ });
     await expect(dialog).toBeVisible();
     const toggle = dialog.getByRole("switch", { name: "Anlässe und Lager übernehmen" });
+    await expect(toggle).toBeEnabled({ timeout: 15_000 });
     await toggle.focus();
     const synced = page.waitForResponse((response) => response.url().includes(`/connections/${connectionId}/events/sync`));
     await page.keyboard.press("Space");

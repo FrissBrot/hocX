@@ -223,6 +223,9 @@ export function EventDialog({
   const [cyclesTouched, setCyclesTouched] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [loadedCycleConfigs, setLoadedCycleConfigs] = useState<CycleConfigSummary[] | null>(null);
+  // Nach «Verknüpfung aufheben/wieder verknüpfen» sofort anzeigen, bis der Aufrufer neu geladen hat
+  const [sourceOverride, setSourceOverride] = useState<EventIntegrationSource | null>(null);
+  useEffect(() => setSourceOverride(null), [event?.integration_source]);
 
   const autosave = useEventAutosave(event?.id ?? "", onUpdate ?? NOOP_UPDATE);
 
@@ -278,7 +281,7 @@ export function EventDialog({
     .map((field, index) => ({ field, label: eventFields.label(field, t(`detailForm.specialCount${index + 1}Label`)) }))
     .filter(({ field }) => !eventFields.hidden(field));
   // Anlässe aus hitobito (1.12): übernommene Felder sind gesperrt («Verwaltet über hitobito»)
-  const source = current.integration_source ?? null;
+  const source = sourceOverride ?? current.integration_source ?? null;
   const lockedFields = new Set(source?.provider === "hitobito" && source.managed ? source.locked_fields ?? [] : []);
   const isLocked = (field: string) => lockedFields.has(field);
   const settingsHref = readOnly ? null : fieldSettingsHref;
@@ -454,7 +457,17 @@ export function EventDialog({
     <fieldset className="event-detail-fieldset" disabled={readOnly}>
       <EventSourceNotice source={current.integration_source ?? null} />
       {!creating && source?.provider === "hitobito" ? (
-        <HitobitoEventNotice eventId={current.id} source={source} readOnly={readOnly} onChanged={() => onUpdate?.({})} />
+        <HitobitoEventNotice
+          eventId={current.id}
+          source={source}
+          readOnly={readOnly}
+          onChanged={(state) => {
+            setSourceOverride(state === "unlinked"
+              ? { ...source, managed: false, link_state: "unlinked", locked_fields: [] }
+              : { ...source, managed: true, link_state: "linked" });
+            void onUpdate?.({});
+          }}
+        />
       ) : null}
       <div className="event-dialog-overview">
         <div className="event-dialog-main">
@@ -756,16 +769,6 @@ export function EventDialog({
             ))}
           </div>
         ) : null}
-        {specialTexts.map(({ field, label }) => (
-          <div key={field} className="field-stack event-dialog-rte event-dialog-rte-sm" onBlur={flush}>
-            <span className="field-label event-special-field-label">
-              {label}
-              <SpecialFieldTag href={settingsHref} t={t} />
-              {isLocked(field) ? <ManagedTag t={t} /> : null}
-            </span>
-            <RichTextEditor value={textValue(field)} readOnly={readOnly || isLocked(field)} onChange={(markdown) => queue({ [field]: markdown || null } as EventPatch)} />
-          </div>
-        ))}
         {specialCounts.length ? (
           <div className="event-dialog-special-counts">
             {specialCounts.map(({ field, label }) => (
@@ -789,6 +792,16 @@ export function EventDialog({
             ))}
           </div>
         ) : null}
+        {specialTexts.map(({ field, label }) => (
+          <div key={field} className="field-stack event-dialog-rte event-dialog-rte-sm" onBlur={flush}>
+            <span className="field-label event-special-field-label">
+              {label}
+              <SpecialFieldTag href={settingsHref} t={t} />
+              {isLocked(field) ? <ManagedTag t={t} /> : null}
+            </span>
+            <RichTextEditor value={textValue(field)} readOnly={readOnly || isLocked(field)} onChange={(markdown) => queue({ [field]: markdown || null } as EventPatch)} />
+          </div>
+        ))}
         {specialTimes.length === 0 && specialTexts.length === 0 && specialCounts.length === 0 ? <p className="muted">{t("dialog.noExtraFields")}</p> : null}
         {settingsHref ? (
           <p className="field-help event-dialog-extra-foot">
@@ -851,7 +864,7 @@ function ManagedTag({ t }: { t: TFunc }) {
  * und nicht verknüpften Teilnehmenden, Verknüpfung aufheben bzw. wieder verknüpfen
  * (backend routes/hitobito_events.py). */
 export function HitobitoEventNotice({ eventId, source, readOnly, onChanged }: {
-  eventId: string; source: EventIntegrationSource; readOnly: boolean; onChanged: () => void;
+  eventId: string; source: EventIntegrationSource; readOnly: boolean; onChanged: (state: "linked" | "unlinked") => void;
 }) {
   const t = useTranslations("events");
   const showToast = useToast();
@@ -868,7 +881,7 @@ export function HitobitoEventNotice({ eventId, source, readOnly, onChanged }: {
     try {
       await browserApiFetch(`/api/events/${eventId}/hitobito/${action}`, { method: "POST", body: JSON.stringify({}) });
       showToast(action === "unlink" ? t("hitobito.unlinkedToast") : t("hitobito.relinkedToast"), "success");
-      onChanged();
+      onChanged(action === "unlink" ? "unlinked" : "linked");
     } catch (error) {
       showToast((error as { status?: number } | null)?.status === 403 ? t("hitobito.noPermission") : t("hitobito.actionFailed"), "error");
     } finally {

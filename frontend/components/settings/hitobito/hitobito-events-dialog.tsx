@@ -261,7 +261,6 @@ export function HitobitoEventMappingDialog({ connection, link, onBack, onDone }:
   connection: ExternalConnection; link: EventLink; onBack: () => void; onDone: () => void | Promise<void>;
 }) {
   const t = useTranslations("tenantSettings.externalSources.hitobito.events");
-  const tEvents = useTranslations("events");
   const errorText = useEventsErrorText();
   const showToast = useToast();
   const eventFields = useEventFieldConfig();
@@ -288,19 +287,10 @@ export function HitobitoEventMappingDialog({ connection, link, onBack, onDone }:
     return () => { active = false; };
   }, [linked, mode]);
 
-  /** Name eines hocX-Felds mit dem Alias der Organisation. */
+  /** Name eines hocX-Felds mit dem Alias der Organisation (Standardname im eigenen Namespace,
+   * die Einstellungsseite lädt «events» nicht). */
   function fieldName(field: string): string {
-    const defaults: Record<string, string> = {
-      leadership_ids: tEvents("detailForm.leadershipLabel"), participant_ids: tEvents("detailForm.participantsLabel"),
-      organizer_ids: tEvents("detailForm.organizersLabel"), spezial1_ids: tEvents("detailForm.special1Label"),
-      spezial2_ids: tEvents("detailForm.special2Label"), spezial3_ids: tEvents("detailForm.special3Label"),
-      participant_count: tEvents("form.participantCount"), spezial_count1: tEvents("detailForm.specialCount1Label"),
-      spezial_count2: tEvents("detailForm.specialCount2Label"), spezial_count3: tEvents("detailForm.specialCount3Label"),
-      spezial_text1: tEvents("detailForm.specialText1Label"), spezial_text2: tEvents("detailForm.specialText2Label"),
-      spezial_text3: tEvents("detailForm.specialText3Label"), spezial_time1: tEvents("detailForm.specialTime1Label"),
-      spezial_time2: tEvents("detailForm.specialTime2Label"),
-    };
-    return eventFields.label(field, defaults[field] ?? field);
+    return eventFields.label(field, t.has(`mapping.targets.${field}`) ? t(`mapping.targets.${field}`) : field);
   }
   const visible = (field: string) => !eventFields.hidden(field);
 
