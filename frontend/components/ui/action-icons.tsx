@@ -27,7 +27,10 @@ const ICONS: Record<ActionIconKey, (props: IconProps) => React.ReactElement> = {
   // Verlauf, Hinzufügen-Menü der Ablage (Design 53288f050355)
   history: (props) => (
     <Icon {...props}>
-      <path d="M4 12a8 8 0 108-8 8.3 8.3 0 00-6 2.6L4 9M4 4v5h5M12 8v4l3 2" />
+      {/* Gleiche Form wie nav-icons «history» (Design c4b6e59fe9a5 «Einstellungen Symbole») */}
+      <path d="M4.3 12a7.7 7.7 0 102.3-5.5L4.5 8.6" />
+      <path d="M4.5 4.5v4.1h4.1" />
+      <path d="M12 8v4.3l2.8 1.8" />
     </Icon>
   ),
   chevronDown: (props) => (

@@ -12,7 +12,7 @@ werden seine Zeilen gelöscht - eine leere Tabelle heisst «erledigt». Neue Upl
 ``tenant_id`` NOT NULL, RLS wie ``live_clip_job``.
 
 Revision ID: 0670_live_pair_check
-Revises: 0555_claude_original_link
+Revises: 0650_hitobito_events
 Create Date: 2026-12-03
 """
 
@@ -21,7 +21,7 @@ from __future__ import annotations
 from alembic import op
 
 revision = "0670_live_pair_check"
-down_revision = "0555_claude_original_link"
+down_revision = "0650_hitobito_events"
 branch_labels = None
 depends_on = None
 

@@ -8,7 +8,7 @@ Bestand: Bisher markierte ein Reset die Frist mit ``mfa_grace_until = session_re
 mit genau diesem Stand und ohne Faktor bekommen die Markierung nachgetragen.
 
 Revision ID: 0680_mfa_reset_pending
-Revises: 0600_user_dashboard_pref
+Revises: 0670_live_pair_check
 Create Date: 2026-12-03
 """
 
@@ -17,7 +17,7 @@ from __future__ import annotations
 from alembic import op
 
 revision = "0680_mfa_reset_pending"
-down_revision = "0600_user_dashboard_pref"
+down_revision = "0670_live_pair_check"
 branch_labels = None
 depends_on = None
 

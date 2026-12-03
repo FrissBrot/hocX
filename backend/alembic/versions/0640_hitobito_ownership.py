@@ -8,7 +8,7 @@
   ``integration.people_sync``, keine Namen); dafür werden aktive hitobito-Verbindungen sofort fällig.
 
 Revision ID: 0640_hitobito_ownership
-Revises: 0600_user_dashboard_pref
+Revises: 0620_drop_tenant_region
 Create Date: 2026-12-03
 """
 
@@ -17,7 +17,7 @@ from __future__ import annotations
 from alembic import op
 
 revision = "0640_hitobito_ownership"
-down_revision = "0600_user_dashboard_pref"
+down_revision = "0620_drop_tenant_region"
 branch_labels = None
 depends_on = None
 
