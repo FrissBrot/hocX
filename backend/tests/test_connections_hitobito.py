@@ -411,6 +411,8 @@ def test_incomplete_fetch_changes_nothing(db, server):
     with pytest.raises(HTTPException) as error:
         _sync(db, user, connection_id)
     assert _code(error) == "server_error"
+    # 424 statt 502 (Traefik), Ursache in der Kette → Fehlerprotokoll
+    assert error.value.status_code == 424 and error.value.__cause__ is not None
     assert _person(db, tenant.id, "Tim", "Berger").left_at is None
     db.expire_all()
     connection = db.get(IntegrationConnection, connection_id)
