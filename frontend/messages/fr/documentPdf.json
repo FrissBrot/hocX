@@ -735,7 +735,8 @@
         "emailChanged": "E-mail de connexion modifié",
         "emailChangedByAdmin": "E-mail de connexion modifié par l'administration de ton organisation",
         "emailChangeRequested": "Nouvel e-mail de connexion demandé, valable seulement après confirmation",
-        "emailChangeRequestedByAdmin": "Nouvel e-mail de connexion demandé par l’administration de ton organisation, valable seulement après confirmation"
+        "emailChangeRequestedByAdmin": "Nouvel e-mail de connexion demandé par l’administration de ton organisation, valable seulement après confirmation",
+        "emailChangeRequestedHitobito": "Ton e-mail de connexion va être modifié : un nouvel e-mail a été saisi dans hitobito. Il ne s’applique qu’après confirmation via le lien envoyé à la nouvelle adresse. Si ce n’était pas toi, informe immédiatement l’administration de ton organisation. Tu peux l’annuler dans hocX sous « Mon compte »."
       }
     },
     "export": {

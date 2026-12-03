@@ -735,7 +735,8 @@
         "emailChanged": "E-mail di accesso modificata",
         "emailChangedByAdmin": "E-mail di accesso modificata dall'amministrazione della tua organizzazione",
         "emailChangeRequested": "Nuova e-mail di accesso richiesta, valida solo dopo la conferma",
-        "emailChangeRequestedByAdmin": "Nuova e-mail di accesso richiesta dall’amministrazione della tua organizzazione, valida solo dopo la conferma"
+        "emailChangeRequestedByAdmin": "Nuova e-mail di accesso richiesta dall’amministrazione della tua organizzazione, valida solo dopo la conferma",
+        "emailChangeRequestedHitobito": "La tua e-mail di accesso sta per essere modificata: in hitobito è stata inserita una nuova e-mail. Vale solo dopo la conferma tramite il link inviato al nuovo indirizzo. Se non sei stato tu, informa subito l’amministrazione della tua organizzazione. Puoi annullarla in hocX in «Il mio account»."
       }
     },
     "export": {

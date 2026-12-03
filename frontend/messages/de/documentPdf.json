@@ -735,7 +735,8 @@
         "emailChanged": "Login-E-Mail geändert",
         "emailChangedByAdmin": "Login-E-Mail durch die Verwaltung deiner Organisation geändert",
         "emailChangeRequested": "Neue Login-E-Mail beantragt, gilt erst nach Bestätigung",
-        "emailChangeRequestedByAdmin": "Neue Login-E-Mail durch die Verwaltung deiner Organisation beantragt, gilt erst nach Bestätigung"
+        "emailChangeRequestedByAdmin": "Neue Login-E-Mail durch die Verwaltung deiner Organisation beantragt, gilt erst nach Bestätigung",
+        "emailChangeRequestedHitobito": "Deine Login-Adresse wird geändert: In hitobito wurde eine neue E-Mail eingetragen. Sie gilt erst nach der Bestätigung per Link an die neue Adresse. Warst du das nicht, informiere sofort die Verwaltung deiner Organisation. Abbrechen kannst du sie in hocX unter «Mein Konto»."
       }
     },
     "export": {
