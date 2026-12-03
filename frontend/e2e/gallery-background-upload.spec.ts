@@ -125,13 +125,17 @@ test("Galerie-Upload läuft beim Seitenwechsel weiter und endet im Ergebnis", as
     await bar.getByRole("button", { name: "Alle dieses Uploads auswählen" }).click();
     await bar.getByRole("button", { name: "Zuordnen", exact: true }).click();
     const picker = page.getByRole("dialog", { name: "Zuordnen" });
-    const trigger = picker.getByRole("button", { name: /Ziel wählen/ });
-    await expect(trigger).toBeEnabled({ timeout: 30_000 });
-    // Tastatur: Pfeil runter öffnet, Suche tippen, Enter wählt
+    const trigger = picker.locator(".photo-bulk-bar-album-select .mini-menu-trigger");
+    await expect(trigger).toContainText("Ziel wählen", { timeout: 30_000 });
+    await expect(trigger).toBeEnabled();
+    // Tastatur: Pfeil runter öffnet, Suche tippen, Pfeil runter auf den Treffer (Zeile 0 ist
+    // «Ziel wählen…»), Enter wählt
     await trigger.focus();
     await page.keyboard.press("ArrowDown");
     await page.keyboard.type(cycleName);
+    await page.keyboard.press("ArrowDown");
     await page.keyboard.press("Enter");
+    await expect(trigger).toContainText(`Zyklus · ${cycleName}`);
     const assigned = page.waitForResponse((r) => r.url().endsWith("/api/files/bulk-assign-target") && r.request().method() === "POST");
     await picker.getByRole("button", { name: "Zuordnen", exact: true }).click();
     const result = await (await assigned).json();
