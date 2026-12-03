@@ -284,6 +284,31 @@ def test_login_email_from_hitobito_needs_confirmation_by_the_new_address(db, ser
     assert db.scalar(select(func.count()).select_from(IntegrationConflict).where(IntegrationConflict.link_id == _link(db, pia.id).id)) == 0
 
 
+
+def test_sync_never_revokes_an_email_change_started_by_the_person(db, server, mail, sent):
+    """Security-Review 1.12: Ein offener Adresswechsel, den die Person (oder die Verwaltung) selbst
+    angestossen hat, hat Vorrang vor dem automatischen Abgleich - kein Widerruf, kein neuer Link."""
+    tenant, user, connection_id, pia = _with_login_pia(db)
+    own = account.request_email_change(db, pia, "pia.privat@example.org", actor_user_id=pia.id)
+    db.flush()
+    server.people[3].email = "pia.neu@example.org"
+    _sync(db, user, connection_id)
+    assert [row.new_email for row in _open_changes(db, pia.id)] == ["pia.privat@example.org"]
+    assert _open_changes(db, pia.id)[0].id == own.id
+    assert (_link(db, pia.id).applied_values or {}).get("email_requested") is None
+
+
+def test_sync_link_mails_are_limited_per_organisation(monkeypatch):
+    from app.notifications import account as account_module
+
+    keys = []
+    monkeypatch.setattr("app.core.rate_limit.enforce_rate_limit", lambda key, **kwargs: keys.append((key, kwargs["limit"])))
+    account_module.limit_link_mails(None, source="hitobito", tenant_id=7)
+    account_module.limit_link_mails(None)
+    account_module.limit_link_mails(5)
+    assert keys == [("login-email-link:hitobito:7", account_module.HITOBITO_LINKS_PER_HOUR), ("login-email-link:5", 60)]
+
+
 def test_taken_address_gives_the_same_answer_as_a_free_one(db, server, mail, sent):
     other = make_tenant(db, "Anderer Verein")
     make_app_user(db, "vergeben@example.org", tenant_id=other.id)

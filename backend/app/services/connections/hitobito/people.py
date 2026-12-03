@@ -524,11 +524,16 @@ def _apply_linked(
     elif not exit_changed and email_request is None:
         result.unchanged += 1
     if email_request is not None:
+        from app.notifications.account import EmailChangePending
+
         try:
             with savepoint(db):
                 _request_login_email(db, person, email_request, actor_user_id=None)
             applied["email_requested"] = email_request
             result.email_requests += 1
+        except EmailChangePending:
+            # Offener Wechsel der Person/Verwaltung hat Vorrang; nächster Abgleich versucht es erneut
+            pass
         except (ValueError, HTTPException):
             # z. B. keine einfache Adresse: bleibt als Hinweis stehen, wird nicht übernommen
             result.errors += 1
