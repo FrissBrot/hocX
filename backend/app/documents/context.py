@@ -81,8 +81,10 @@ def relative_range(today: date, key: str | None) -> tuple[date, date] | None:
     if key == "last_year":
         return date(today.year - 1, 1, 1), date(today.year - 1, 12, 31)
     if key == "last_12_months":
-        start = date(today.year - 1, today.month, 1)
-        return start, today
+        # Laufender Monat plus die elf davor: zwölf Monate. Der Erste desselben Monats im Vorjahr
+        # ergäbe dreizehn (am 31.12. vom 01.12. des Vorjahrs an, der Dezember stünde doppelt da).
+        start = date(today.year, today.month + 1, 1) if today.month < 12 else date(today.year + 1, 1, 1)
+        return date(start.year - 1, start.month, 1), today
     if key in ("current_month", "last_month"):
         year, month = today.year, today.month
         if key == "last_month":
