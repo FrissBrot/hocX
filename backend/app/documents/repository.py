@@ -7,8 +7,9 @@ from __future__ import annotations
 from datetime import date
 from types import SimpleNamespace
 
-from sqlalchemy import case, func, select
-from sqlalchemy.orm import Session
+from sqlalchemy import case, func, literal_column, select
+from sqlalchemy.dialects.postgresql import aggregate_order_by
+from sqlalchemy.orm import Session, aliased
 
 from app.models import (
     Event,
@@ -19,6 +20,7 @@ from app.models import (
     ProtocolImage,
     ProtocolText,
     ProtocolTodo,
+    ProtocolTodoAssignee,
     StoredFile,
     Template,
     TodoStatus,
@@ -78,11 +80,22 @@ def _todo_query():
     due_event = Event.__table__.alias("due_event")
     next_event = Event.__table__.alias("next_event")
     last_event = Event.__table__.alias("last_event")
+    assignee = aliased(Participant)
+    # Mehrere Verantwortliche kommasepariert, wie ProtocolTodoRepository._base_todo_query (Pendenzen-
+    # Liste, eingefrorener Stand): sonst zeigte das PDF eines offenen Protokolls nur die erste Person.
+    assignee_names = (
+        select(func.string_agg(assignee.display_name, aggregate_order_by(literal_column("', '"), ProtocolTodoAssignee.sort_index)))
+        .select_from(ProtocolTodoAssignee)
+        .join(assignee, assignee.id == ProtocolTodoAssignee.participant_id)
+        .where(ProtocolTodoAssignee.protocol_todo_id == ProtocolTodo.id)
+        .correlate(ProtocolTodo)
+        .scalar_subquery()
+    )
     return (
         select(
             ProtocolTodo,
             TodoStatus.code.label("todo_status_code"),
-            Participant.display_name.label("assigned_participant_name"),
+            func.coalesce(assignee_names, Participant.display_name).label("assigned_participant_name"),
             due_event.c.title.label("due_event_title"),
             case(
                 (ProtocolTodo.due_date.is_not(None), ProtocolTodo.due_date),
