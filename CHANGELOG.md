@@ -8,22 +8,24 @@ Installationen aktualisieren können.
 
 ## [Unveröffentlicht]
 
-Feature-Version 1.12.0: Übersicht mit Widgets – die Startseite zeigt je nach Rechten und Abo, was
-ansteht, mit Schwerpunkten (Verwaltung, Kasse, Sitzungen, Mitglied), Schnellaktionen und persönlich
-anpassbarem Layout; «Einnahmen und Ausgaben» im aktuellen Geschäftsjahr. Dazu der Abgleich mit dem
-Design System: grössere Fingerziele auf dem Smartphone, Glocke und Benachrichtigungen wie im Design,
-Einrichtungsschritt als Karte mit «Speichern und weiter», grüne Schalter, kompakte Sprachwahl der
-Website und Einstellungs-Navigation mit einem eigenen Symbol je Menüpunkt.
+Feature-Version 1.12.0: Übersicht mit Widgets (Startseite je nach Rechten und Abo, Schwerpunkte,
+Schnellaktionen, persönliches Layout), Anlässe und Lager aus hitobito samt Datenhoheit der Mitgliederfelder,
+Galerie-Upload im Hintergrund, schnellere Foto-Ansicht mit verkleinerten Ansichten, richtig abspielende
+Live Photos, Ablage mit einheitlichen Knöpfen und neuem Aufnahmedatum-Dialog, aufgeteilte
+Organisationseinstellungen (Profil, Termine, Finanzen) mit eigenen Symbolen je Menüpunkt, Vorfall-Popup in
+der Konsole und der Abgleich mit dem Design System (grössere Fingerziele, Glocke, Einrichtung als Karte).
 
 ### Wichtig beim Update
 
-- **Migration** `0650_hitobito_events` (Anlässe aus hitobito): Spalten `event.spezial_count1..3`,
-  Tabellen `hitobito_event_sync`, `hitobito_event_link`, `hitobito_event_rule` (mit RLS). Bestehende
-  hitobito-Schlüssel brauchen für Anlässe die zusätzlichen Bereiche «Anlässe» und «Teilnehmende von
-  Anlässen» (in hitobito ergänzen, Schlüssel bleibt gleich).
-- **Migration** `0600_user_dashboard_pref` läuft automatisch (Kette 0555 → 0600): neue Tabelle für das
+- **Migrationen** (automatisch, eine Kette): `0555` → `0600_user_dashboard_pref` → `0620_drop_tenant_region`
+  → `0640_hitobito_ownership` → `0650_hitobito_events` → `0670_live_pair_check` → `0680_mfa_reset_pending`.
+  Einzelheiten je Migration unten.
+- **Migration** `0600_user_dashboard_pref` läuft automatisch: neue Tabelle für das
   persönliche Übersicht-Layout je Konto und Organisation (mit RLS). Bestehende Konten sehen den
   Standard ihres Schwerpunkts, bis sie «Anpassen» nutzen.
+- **Migration** `0620_drop_tenant_region` läuft automatisch: entfernt die Spalte
+  `tenant.region_code` (Kanton der Organisation). Feiertags- und Schulferienquellen behalten ihre
+  eigenen Regionen; alte Mandantenexporte mit Kanton werden weiter ohne Fehler importiert.
 - **Migration** `0640_hitobito_ownership` läuft automatisch: neue Spalte
   `integration_person_link.unlinked_user_id` (bisheriges Mitglied nach «Verknüpfung aufheben»).
   Aktive hitobito-Verbindungen werden sofort fällig: der erste Abgleich nach dem Update übernimmt bei
@@ -33,15 +35,11 @@ Website und Einstellungs-Navigation mit einem eigenen Symbol je Menüpunkt.
   deren E-Mail in hitobito abweicht, bekommen danach einen Bestätigungslink an die hitobito-Adresse
   und einen Hinweis an die bisherige Login-Adresse (bei Konten mit Verwaltungs-, Export- oder
   Kontaktrechten erst, wenn die Verwaltung ihn unter «Entscheidungen» anfordert).
-- **Migration** `0620_drop_tenant_region` läuft automatisch (nach 0600): entfernt die Spalte
-  `tenant.region_code` (Kanton der Organisation). Feiertags- und Schulferienquellen behalten ihre
-  eigenen Regionen; alte Mandantenexporte mit Kanton werden weiter ohne Fehler importiert.
-- **Foto-Ansichten (neuer lokaler Cache)**: neuer Ordner `storage-local/photo-display` (legt `deploy.sh`
-  an, gemountet in `backend` und `job-worker`), Obergrenze über `PHOTO_DISPLAY_CACHE_MAX_MB`
-  (Standard 2048). Regenerierbar, nicht im Backup, kein Kontingent. Neuer Job
-  `photo_display_cache_cleanup` (Backend, alle 30 min) und Prüfung «Cache der Foto-Ansichten» unter
-  `/admin/system`. Keine Migration (RUNBOOK Abschnitt 36).
-- **Live Photos werden einmal nachgeprüft (Migration 0670, automatisch):** Der media-worker prüft nach
+- **Migration** `0650_hitobito_events` läuft automatisch (Anlässe aus hitobito): Spalten `event.spezial_count1..3`,
+  Tabellen `hitobito_event_sync`, `hitobito_event_link`, `hitobito_event_rule` (mit RLS). **Bestehende
+  hitobito-Schlüssel brauchen für Anlässe die zusätzlichen Bereiche «Anlässe» und «Teilnehmende von
+  Anlässen»** (in hitobito beim Schlüssel ergänzen, der Schlüssel bleibt gleich).
+- **Migration** `0670_live_pair_check` **und Einmal-Job «Live-Photo-Paare nachprüfen»** (`live_pair_check`, automatisch): Der media-worker prüft nach
   dem Update jedes vorhandene Foto mit Live-Video im Hintergrund (nach allen anderen Aufträgen, etwa
   0.3-1 s je Live Photo). Weist ein Clip mindestens zwei klare Merkmale eines fremden Videos auf
   (anderes Seitenverhältnis als das Foto, länger als 4.5 s, Bildinhalt passt nicht), wird er vom
@@ -51,6 +49,14 @@ Website und Einstellungs-Navigation mit einem eigenen Symbol je Menüpunkt.
   (Audit `gallery.live_pair_check`), Fortschritt unter /admin/jobs › «Live-Photo-Paare nachprüfen».
   Wer ein Live Photo wieder mit Video haben will, lädt Foto und `.MOV` erneut hoch (RUNBOOK
   Abschnitt 30).
+- **Migration** `0680_mfa_reset_pending` läuft automatisch: neue Spalte
+  `app_user.mfa_reset_pending_since` (zweiter Faktor durch einen Admin zurückgesetzt). Konten, deren
+  Faktor schon vor dem Update zurückgesetzt wurde und die noch keinen neuen haben, werden nachgetragen.
+- **Volume `photo-display` / Foto-Ansichten (neuer lokaler Cache):** neuer Ordner `storage-local/photo-display` (legt `deploy.sh`
+  an, gemountet in `backend` und `job-worker`), Obergrenze über `PHOTO_DISPLAY_CACHE_MAX_MB`
+  (Standard 2048). Regenerierbar, nicht im Backup, kein Kontingent. Neuer Job
+  `photo_display_cache_cleanup` (Backend, alle 30 min) und Prüfung «Cache der Foto-Ansichten» unter
+  `/admin/system`. Keine Migration (RUNBOOK Abschnitt 36).
 
 ### Neu
 
@@ -138,7 +144,6 @@ Website und Einstellungs-Navigation mit einem eigenen Symbol je Menüpunkt.
 - Design-Sichtprüfung 1.12 (Abgleich mit dem Design System): «Claude-Zugriff» steht für Einstellungs-Admins immer in den Einstellungen und zeigt ohne gebuchtes Modul einen kurzen Hinweis im Einstellungsrahmen; Seitentitel von Anmeldung, Einrichtung und Claude-Zustimmung in der Serifenschrift; Aktionen auf «Benachrichtigungen» und «Aufgabenpakete» rechts im Seitenkopf (mit Plus-Symbol bei «Neues Paket»); Landingpage: «Ohne Nacharbeit.» in Akzentfarbe, Konflikthinweis unter statt über dem Editor-Fenster; grössere Touch-Ziele (Gelesen-Knopf in Benachrichtigungen, Link «Abo & Nutzung») auf dem Smartphone.
 - Design-Entscheide 1.12: auf dem Smartphone sind Filter, Icon-Knöpfe, Segmente, Chips und Textknöpfe mindestens 44 px gross (Token `--touch-target`, Design-Check `touch-ziel`; Plattform-Konsole ausgenommen); Glocke mit kleinem «Alle gelesen» im Kopf, Knopf «Alle Benachrichtigungen» und Zahnrad zu den Einstellungen; Benachrichtigungen mit Aktionsknopf rechts in der Zeile; Einrichtung: Schritt als Karte mit Fusszeile, im Schritt «Organisation» speichert «Speichern und weiter» die Angaben (kein eigener «Speichern»-Knopf mehr); Schalter «an» grün; Anmeldefelder weiss; Sprachwahl der Website kompakt («DE» mit Menü), Fusslinks als Fingerziele.
 - Neue Symbole in den Einstellungen (Design «Einstellungen Symbole»): jeder Menüpunkt hat ein eigenes Symbol statt mehrfach gleicher – Lupe für Suche & Synonyme, Stecker für Externe Quellen, Globus für Domains & Echtheit, Gebäude für das Organisationsprofil, Messuhr für Abo & Nutzung, Schild für Datenschutz, Kettenglied für Zugangslinks, Funke für Claude-Zugriff, Uhr mit Pfeil für Verlauf, Schloss für Sicherheit & Anmeldungen, Pfeil in die Ablage für Import. Die Einstellungs-Unternavigation zeigt die Symbole wieder; Übersichtskarten (auch auf dem Smartphone) und die Suche nutzen dieselben.
-- Design-Restpunkte 1.12: Die Claude-Zustimmungsseite zeigt oben das Logo der Organisation (sonst ihre Initialen). Auf dem Smartphone sind auch Benachrichtigungszeilen, Auswahlmenüs (z. B. Kanton), der Kalender-Hinweis bei Pendenzen und die Trefferfläche der Fragezeichen-Hilfe mindestens 44 px gross.
 - **Einstellungen › Organisation › Profil nach neuem Design:** nur noch Stammdaten (Name, Logo,
   Sprache der Organisation, Organisations-ID, Domain) mit Hinweis «Ungespeicherte Änderungen». Die
   **Währung** liegt neu unter Einstellungen › **Finanzen** (`/tenant-settings/finance`, nur mit
@@ -201,6 +206,22 @@ Website und Einstellungs-Navigation mit einem eigenen Symbol je Menüpunkt.
   eCamp), Mini-Bildern und Fotozahl; ohne Aktivitäten oder ohne Leserecht Fotos fehlt der Reiter.
   `GET /api/time-markers` liefert mit `previews=1..3` Vorschaubilder je Aktivität (nur Fotos aus der
   Reichweite der Person, wie der Zähler).
+- **«Zuordnen» im Upload-Verlauf verschiebt:** Ein Foto, das einem anderen Abgabe-Element (bzw. einem
+  anderen Zyklus) zugeordnet wird, verlässt das automatische Album des bisherigen Elements bzw. der
+  bisherigen Zyklus-Periode; bei einer anderen Abgabe auch deren Abgabe-Album. Eigene (manuelle) Alben
+  bleiben, Audit mit Anzahl.
+- **hitobito-Lager: «abgesagt» bleibt in hocX frei.** hitobito liefert für Lager keinen Zustand; «abgesagt»
+  ist dort nicht gesperrt und wird beim Abgleich nicht überschrieben. Bei Kursen mit Zustand bleibt die
+  Übernahme.
+- **Adminportal: Umbenennen einer verifizierten Organisation** hängt «umbenannt von <alt> am <Datum>» an
+  die Verifizierungsnotiz an (Audit wie bisher).
+- **Mobile Kopfzeilen** sagen «Einstellungen» statt «Mandant-Einstellungen»; Hinweise auf die Spezialfelder
+  nennen Einstellungen › Termine.
+- **Rechtschreibprüfung in der UI-Sprache:** `<html lang>` ist die Schweizer Variante (de-CH, fr-CH,
+  it-CH; Englisch en), auch nach einem Sprachwechsel ohne Neuladen; Quelle `htmlLang` in
+  `i18n/locales.json`. Das Document Studio behält die Dokumentsprache.
+- **Datenschutzerklärung:** neuer Abschnitt «Mitgliederverwaltung und Lagerplanung (hitobito, eCamp)»,
+  Stand 03.12.2026.
 
 ### Behoben
 
@@ -259,6 +280,11 @@ Website und Einstellungs-Navigation mit einem eigenen Symbol je Menüpunkt.
   der Clip wird an das vorhandene Foto gehängt (auch per ZIP und Ordner). Ergebnis «Übersprungen ·
   Ergänzt: Live-Video», im Upload-Verlauf «Live-Video an vorhandenes Foto angehängt». Hat das Foto
   schon ein Live-Video, ändert sich nichts.
+- **Protokoll-Word-Import:** verschiebt Ein- und Austritt von Personen, die über hitobito geführt
+  werden, nicht mehr auf das Protokolldatum (Datenhoheit hitobito).
+- Tests: Der Test-sshd der Backup-Tests schaltet `PerSourcePenalties` ab (OpenSSH ≥ 9.8 sperrte
+  127.0.0.1 nach absichtlich abgebrochenen Verbindungen, `test_ssh_append_only_and_host_key_pinning`
+  meldete dann zeitweise `connection_lost` statt `host_key_mismatch`).
 
 ## [1.11.0] - 2026-12-02
 
