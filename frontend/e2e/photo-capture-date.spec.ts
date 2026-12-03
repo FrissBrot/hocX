@@ -115,14 +115,18 @@ test("Aufnahmedatum per Mehrfachauswahl korrigieren und im Viewer wiederherstell
     const viewer = page.getByRole("dialog", { name });
     await expect(viewer.getByText("Aufnahmedatum · Korrigiert", { exact: true })).toBeVisible();
     await expect(viewer.getByText("Das Bild hatte ursprünglich kein Aufnahmedatum.")).toBeVisible();
-    await viewer.getByRole("button", { name: "Ändern" }).click();
-    await viewer.getByRole("radio", { name: "Zurücksetzen" }).click();
-    await viewer.getByRole("button", { name: "Übernehmen" }).click();
-    await expect(viewer.getByText("Korrektur entfernen?")).toBeVisible();
-    await expect(viewer.getByText(/im Zeitstrahl neu einsortiert/)).toBeVisible();
-    const reset = page.waitForResponse((r) => r.url().endsWith(`/api/stored-files/${fileId}/capture-correction`) && r.request().method() === "PATCH");
-    await viewer.getByRole("button", { name: "Bestätigen" }).click();
-    expect((await reset).ok()).toBeTruthy();
+    // «Ändern» in der Kontextzeile öffnet den Dialog der Galerie (Design «hocX Ablage Aktionen»);
+    // Zurücksetzen = Reiter «Original» mit Hinweis, danach «Rückgängig» im Toast statt Rückfrage.
+    await viewer.getByRole("button", { name: "Aufnahmedatum ändern" }).click();
+    const correction = page.getByRole("dialog", { name: "Aufnahmedatum ändern" });
+    await correction.getByRole("tab", { name: "Original" }).click();
+    await expect(correction.getByText(/^Entfernt die Korrektur\./)).toBeVisible();
+    const reset = page.waitForResponse((r) => r.url().endsWith("/api/files/bulk-capture-date") && r.request().method() === "POST");
+    await correction.getByRole("button", { name: "Wiederherstellen" }).click();
+    const resetResponse = await reset;
+    expect(resetResponse.ok()).toBeTruthy();
+    expect(JSON.parse(resetResponse.request().postData() ?? "{}")).toEqual({ file_ids: [fileId], mode: "reset" });
+    await expect(page.getByRole("dialog", { name: "Aufnahmedatum ändern" })).toHaveCount(0);
     await expect(viewer.getByText("Datum setzen, damit das Foto richtig einsortiert wird. Bis dahin gilt das Uploaddatum.")).toBeVisible();
     const after = await (await request.get(`/api/stored-files/${fileId}/metadata`)).json();
     expect(after.date_source).toBe("upload");

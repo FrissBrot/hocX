@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { FileOverviewItem } from "@/types/api";
@@ -250,22 +250,52 @@ describe("PhotoViewer", () => {
     expect(screen.getByText("Analyse ausstehend")).toBeInTheDocument();
   });
 
-  it("groups date and place under «Wann & wo» with the same card anatomy (design 1.6.2)", () => {
-    const item = makeItem({ tags: ["Lager", "Wald"], face_analyzed_at: "2026-07-10T09:00:00Z", face_quality_score: null });
+  it("zeigt Aufnahmedatum, Termin und Ort als Kontextzeilen mit je einer Aktion (Design Ablage Aktionen)", async () => {
+    const item = makeItem({ tags: ["Lager", "Wald"], context_label: "Sommerlager", ref_date: "2026-07-12", ref_end_date: "2026-07-19", ref_href: "/events", face_analyzed_at: "2026-07-10T09:00:00Z", face_quality_score: null });
+    browserApiFetchMock.mockImplementation((url: string) =>
+      Promise.resolve(url === item.metadata_url ? { id: item.id, exif_taken_at: "2026-07-12T16:27:00", date_source: "exif", can_edit_capture_date: true } : null),
+    );
     render(<PhotoViewer items={[item]} index={0} onIndexChange={vi.fn()} onClose={vi.fn()} onToggleBest={vi.fn()} onTagsSaved={vi.fn()} canManage />);
 
-    expect(screen.getByRole("heading", { name: "Wann & wo" })).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "Ort" })).not.toBeInTheDocument();
-    expect(screen.getByText("Ort · unbekannt")).toBeInTheDocument();
-    expect(screen.getByText("Kein Ort")).toBeInTheDocument();
-    expect(screen.getByText("Kein GPS in der Datei. Mit einem Ort erscheint das Foto in der Umgebungssuche.")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Ort setzen" })).toBeInTheDocument();
+    const context = screen.getByRole("region", { name: "Kontext" });
+    // Kästen «Wann & wo» gibt es nicht mehr
+    expect(screen.queryByRole("heading", { name: "Wann & wo" })).not.toBeInTheDocument();
+    const date = await within(context).findByTestId("photo-viewer-ctx-date");
+    expect(date).toHaveTextContent("Aufnahmedatum · Aus der Kamera (EXIF)");
+    expect(date).toHaveTextContent("12.07.2026, 16:27");
+    expect(within(date).getByRole("button", { name: "Aufnahmedatum ändern" })).toHaveTextContent("Ändern");
+
+    const event = within(context).getByTestId("photo-viewer-ctx-event");
+    expect(event).toHaveTextContent("Termin");
+    expect(event).toHaveTextContent("Sommerlager");
+    expect(event).toHaveTextContent("12.07.2026 – 19.07.2026");
+    expect(within(event).getByRole("link", { name: "«Sommerlager» öffnen" })).toHaveAttribute("href", "/events");
+
+    const place = within(context).getByTestId("photo-viewer-ctx-place");
+    expect(place).toHaveTextContent("Ort · unbekannt");
+    expect(place).toHaveTextContent("Kein Ort");
+    expect(place).toHaveTextContent("Kein GPS in der Datei. Mit einem Ort erscheint das Foto in der Umgebungssuche.");
+    expect(within(place).getByRole("button", { name: "Ort setzen" })).toBeInTheDocument();
+    // Ohne zugeordnete Aktivität keine Zeile
+    expect(within(context).queryByTestId("photo-viewer-ctx-activity")).not.toBeInTheDocument();
     // Ohne Ortsnamen keine Quellenangabe der Ortsdaten
     expect(screen.queryByText(/GeoNames/)).not.toBeInTheDocument();
-    // Status rechts neben den Titeln
-    expect(screen.getByText("2 Tags")).toBeInTheDocument();
+    // Tags: Hinweis rechts neben dem Titel; Analyse zugeklappt mit Kurzfassung
     expect(screen.getByText("Sichtbar und als Filter nutzbar.")).toBeInTheDocument();
     expect(screen.getByText("Kein Gesicht")).toBeInTheDocument();
+  });
+
+  it("Termin ohne Zuordnung: «Kein Termin» ohne Aktion; Protokollfotos zeigen den Bezug", () => {
+    const view = render(<PhotoViewer items={[makeItem()]} index={0} onIndexChange={vi.fn()} onClose={vi.fn()} onToggleBest={vi.fn()} onTagsSaved={vi.fn()} />);
+    const event = screen.getByTestId("photo-viewer-ctx-event");
+    expect(event).toHaveTextContent("Kein Termin");
+    expect(within(event).queryByRole("link")).not.toBeInTheDocument();
+    view.unmount();
+
+    render(<PhotoViewer items={[makeItem({ source: "protocol_image", context_label: "Lagerbericht", ref_href: "/protocols/p1" })]} index={0} onIndexChange={vi.fn()} onClose={vi.fn()} onToggleBest={vi.fn()} onTagsSaved={vi.fn()} />);
+    const ref = screen.getByTestId("photo-viewer-ctx-event");
+    expect(ref).toHaveTextContent("Bezug");
+    expect(within(ref).getByRole("link", { name: "«Lagerbericht» öffnen" })).toHaveAttribute("href", "/protocols/p1");
   });
 
   it("shows a GPS place with «Fotos in der Umgebung» and the data attribution under Details", () => {
@@ -297,7 +327,7 @@ describe("PhotoViewer", () => {
     expect(screen.getByRole("button", { name: "Ort ändern" })).toHaveTextContent("Ändern");
   });
 
-  it("zeigt die Aktivität wie den Termin als Zeile in «Details», ohne Bestätigen/Entfernen (0355)", async () => {
+  it("zeigt die Aktivität als Kontextzeile unter dem Termin, mit «n Fotos» zur Aktivität (0355)", async () => {
     const item = makeItem({ context_label: "Sommerlager" });
     const marker = {
       id: "tm-1", origin: "external", kind: "activity", title: "Zaubertrank / Kräuterkunde", description: null, location: null, url: null,
@@ -309,13 +339,16 @@ describe("PhotoViewer", () => {
     );
     render(<PhotoViewer items={[item]} index={0} onIndexChange={vi.fn()} onClose={vi.fn()} onToggleBest={vi.fn()} onTagsSaved={vi.fn()} canManage />);
 
-    const link = await screen.findByRole("link", { name: "Zaubertrank / Kräuterkunde" });
+    const row = await screen.findByTestId("photo-viewer-ctx-activity");
+    expect(row).toHaveTextContent("Aktivität");
+    expect(row).toHaveTextContent("Zaubertrank / Kräuterkunde");
+    expect(row).toHaveTextContent("15.07.2026, 10:00–12:00");
+    const link = within(row).getByRole("link", { name: "3 Fotos der Aktivität «Zaubertrank / Kräuterkunde» zeigen" });
+    expect(link).toHaveTextContent("3 Fotos");
     expect(link).toHaveAttribute("href", "/photos/activities/tm-1");
-    const row = link.closest("div")!;
-    expect(row.querySelector("dt")).toHaveTextContent("Aktivität");
-    expect(row.querySelector("dd")).toHaveTextContent("Zaubertrank / Kräuterkunde · 15.07.2026, 10:00–12:00");
-    // gleiche Stelle wie der Termin (Bezug) im Abschnitt «Details», kein eigener Abschnitt «Aktivitäten»
-    expect(link.closest("section")).toHaveAttribute("aria-labelledby", "pv-details-title");
+    // direkt unter dem Termin, nicht mehr in «Details»
+    expect(screen.getByTestId("photo-viewer-ctx-event").nextElementSibling).toBe(row);
+    expect(row.closest("details")).toBeNull();
     expect(screen.queryByRole("heading", { name: "Aktivitäten" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Bestätigen|Entfernen/ })).not.toBeInTheDocument();
   });
@@ -332,14 +365,16 @@ describe("PhotoViewer", () => {
       Promise.resolve(url === `/api/stored-files/${item.id}/time-markers` ? titles.map((title, index) => ({ marker: { ...base, id: `tm-${index}`, title }, state: "auto" })) : null),
     );
     const view = render(<PhotoViewer items={[item]} index={0} onIndexChange={vi.fn()} onClose={vi.fn()} onToggleBest={vi.fn()} onTagsSaved={vi.fn()} />);
-    const value = await screen.findByText("Zweitageswanderung · 02.08.2026, 09:00–11:00");
-    expect(value.tagName).toBe("DD");
-    expect(screen.queryByRole("link", { name: /Zweitageswanderung/ })).not.toBeInTheDocument();
+    const row = await screen.findByTestId("photo-viewer-ctx-activity");
+    expect(within(row).getByText("Zweitageswanderung")).toHaveClass("photo-viewer-ctx-value");
+    expect(row).toHaveTextContent("02.08.2026, 09:00–11:00");
+    // mehrere Aktivitäten: keine Aktion «n Fotos»
+    expect(within(row).queryByRole("link")).not.toBeInTheDocument();
     view.unmount();
 
     titles = ["Kochen", "Basteln", "Singen", "Werken"];
     render(<PhotoViewer items={[item]} index={0} onIndexChange={vi.fn()} onClose={vi.fn()} onToggleBest={vi.fn()} onTagsSaved={vi.fn()} />);
-    expect(await screen.findByText("Kochen, Basteln, +2 · 02.08.2026, 09:00–11:00")).toBeInTheDocument();
+    expect(await screen.findByText("Kochen, Basteln, +2")).toBeInTheDocument();
   });
 
   it("ohne zugeordnete Aktivität keine Zeile «Aktivität», Videos fragen gar nicht nach", async () => {
@@ -538,10 +573,9 @@ describe("PhotoViewer Live Photo", () => {
     expect(subtitle()).toHaveTextContent("09:15");
     expect(subtitle()).not.toHaveTextContent("korrigiert");
     expect(subtitle()).not.toHaveTextContent("14:32");
-    // Datum, Ort (Zeile bleibt reserviert) und Position stehen immer in derselben Struktur
+    // Datum immer in derselben Struktur; die Position steht oben links auf der Bühne
     expect(subtitle().querySelector(".photo-viewer-subtitle-date")).not.toBeNull();
-    expect(subtitle().querySelector(".photo-viewer-subtitle-place")).not.toBeNull();
-    expect(subtitle().querySelector(".photo-viewer-subtitle-position")).toHaveTextContent("2 / 2");
+    expect(container.ownerDocument.querySelector(".photo-viewer-stage-top")).toHaveTextContent("2 / 2");
 
     await act(async () => { pending[b.metadata_url]({ id: "b", date_source: "exif", exif_taken_at: "2026-07-11T09:15:00" }); });
     expect(subtitle()).toHaveTextContent("09:15");

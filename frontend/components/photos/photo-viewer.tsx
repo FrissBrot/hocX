@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 
 import { usePopupEscape, usePopupScrollLock } from "@/lib/hooks/use-popup-escape";
 import { useModalFocus } from "@/lib/a11y/use-focus-trap";
+import { rovingKeyDown } from "@/lib/a11y/roving";
 import { useShortcut } from "@/lib/keyboard/use-shortcut";
 import { ariaKeyShortcuts } from "@/lib/keyboard/registry";
 import { LivePhotoClip } from "@/components/photos/live-photo-clip";
@@ -29,7 +30,7 @@ import { PhotoViewerCompare } from "./viewer/photo-viewer-compare";
 import { PhotoViewerDelete } from "./viewer/photo-viewer-delete";
 import { PhotoViewerShare } from "./viewer/photo-viewer-share";
 import { PhotoViewerSidebar } from "./viewer/photo-viewer-sidebar";
-import { PhotoViewerPlaceLink, SearchPlaceHandler } from "./viewer/photo-viewer-place";
+import type { SearchPlaceHandler } from "./viewer/photo-viewer-place";
 import type { PhotoPlace } from "@/lib/photos/places";
 import {
   CompareDecisions,
@@ -374,9 +375,18 @@ export function PhotoViewer({
       .catch(() => {});
   }
 
-  function handleCaptureDateSaved(saved: StoredFileMetadata) {
-    setMetadata((current) => (current && current.id === saved.id ? saved : current));
-    onCaptureDateSaved?.(item.id, saved);
+  /** Nach dem Dialog «Aufnahmedatum ändern» (oder dessen «Rückgängig», auch nach dem Blättern): die
+   * Metadaten des betroffenen Fotos neu laden; die Galerie sortiert/gruppiert danach neu. */
+  function reloadCaptureDate(fileId: string) {
+    const entry = items.find((candidate) => candidate.id === fileId);
+    if (!entry) return;
+    browserApiFetch<StoredFileMetadata>(entry.metadata_url)
+      .then((saved) => {
+        if (!saved) return;
+        setMetadata((current) => (current && current.id === saved.id ? saved : current));
+        onCaptureDateSaved?.(fileId, saved);
+      })
+      .catch(() => {});
   }
 
   function handleTagsChange(value: string) {
@@ -487,11 +497,11 @@ export function PhotoViewer({
   return createPortal(
     <div ref={rootRef} className="photo-viewer" role="dialog" aria-modal="true" aria-label={item.original_name} tabIndex={-1}>
       {saveError && <p role="alert" className="photo-viewer-error">{saveError}</p>}
-      <header className="photo-viewer-header">
-        <div className="photo-viewer-header-left">
-          <button type="button" className="photo-viewer-icon-button" aria-label={t("close")} title={t("closeTitle")} onClick={() => void saveAndClose()}>
-            <ActionIcon name="close" />
-          </button>
+      <div className="photo-viewer-body">
+        {/* Kopf der Seitenleiste (Design «hocX Ablage Aktionen»): Dateiname, Aufnahmedatum klein,
+            Schliessen. Feste Höhe (media.css), damit er beim Blättern nicht springt. Unter 900 px steht
+            er mit der Werkzeugleiste über dem Bild. */}
+        <header className="photo-viewer-header">
           <div className="photo-viewer-heading">
             <div className="photo-viewer-title-row">
               <span className="photo-viewer-title" title={item.original_name}>{item.original_name}</span>
@@ -499,48 +509,51 @@ export function PhotoViewer({
               {video && formatDuration(item.duration_ms) ? <span className="photo-viewer-badge-live photo-viewer-badge-duration">{formatDuration(item.duration_ms)}</span> : null}
               {item.is_best && !video ? <span className="photo-viewer-badge-best"><PhotoActionIcon name="star" />{t("bestBadge")}</span> : null}
             </div>
-            {/* Feste Zeilen (media.css): Datum und Position immer einzeilig, der Ort hat unter
-                640 px eine eigene, immer reservierte Zeile - die Kopfzeile ändert beim Blättern
-                ihre Höhe nicht, auch wenn Ort, Uhrzeit oder Hinweise erst mit den Metadaten kommen. */}
             <div className="photo-viewer-subtitle">
               <span className="photo-viewer-subtitle-date">
                 <span className="photo-viewer-subtitle-date-text" title={subtitleDate}>{subtitleDate}</span>
                 {dateKind ? <span className={`photo-viewer-date-badge photo-viewer-date-badge-${dateKind}`}>{t(`dateBadge.${dateKind}`)}</span> : null}
                 {item.group_date && dateSource === "upload" ? <PhotoDateMarker kind="upload" /> : null}
               </span>
-              <span className="photo-viewer-subtitle-place">
-                {place ? (
-                  <>
-                    <span className="photo-viewer-subtitle-sep" aria-hidden="true">·</span>
-                    <PhotoViewerPlaceLink place={place} onSearchPlace={onSearchPlace} />
-                  </>
-                ) : null}
-              </span>
-              <span className="photo-viewer-subtitle-position">
-                <span aria-hidden="true">·</span>
-                <span className="photo-viewer-position">{t("position", { index: index + 1, total: items.length })}</span>
-              </span>
             </div>
           </div>
-        </div>
-        <div className="photo-viewer-actions">
+          <button type="button" className="photo-viewer-icon-button" aria-label={t("close")} title={t("closeTitle")} onClick={() => void saveAndClose()}>
+            <ActionIcon name="close" />
+          </button>
+        </header>
+
+        {/* Kleine Symbolknöpfe mit Tooltip; Papierkorb rechts abgesetzt. Jeder Knopf ist ein Tab-Halt
+            (wie die Werkzeugleiste des Editors); in der Werkzeugleiste gehören Pfeile, Pos1/Ende dem
+            Widget (Dispatcher-Regel für role="toolbar") und wandern zwischen den Knöpfen. */}
+        <div
+          className="photo-viewer-tools"
+          role="toolbar"
+          aria-label={t("toolsLabel")}
+          onKeyDown={(event) => rovingKeyDown(event, { itemSelector: ".photo-viewer-tool" })}
+        >
           {canManage && !video ? (
             <button
               type="button"
-              className={item.is_best ? "button-secondary photo-viewer-action photo-viewer-action-best" : "button-secondary photo-viewer-action"}
+              className={`photo-viewer-tool${item.is_best ? " photo-viewer-tool-best" : ""}`}
               aria-pressed={Boolean(item.is_best)}
+              aria-label={item.is_best ? t("bestOn") : t("bestOff")}
               aria-keyshortcuts={ariaKeyShortcuts("media.toggleBest")}
               title={t("bestTitle")}
               onClick={() => onToggleBest(item)}
             >
               <PhotoActionIcon name="star" />
-              <span className="photo-viewer-action-label">{item.is_best ? t("bestOn") : t("bestOff")}</span>
             </button>
           ) : null}
           {item.live_video_url ? (
-            <button type="button" className="button-secondary photo-viewer-action" aria-pressed={livePinned} onClick={() => setLivePinned((pinned) => !pinned)}>
+            <button
+              type="button"
+              className="photo-viewer-tool"
+              aria-pressed={livePinned}
+              aria-label={t("playLivePhoto")}
+              title={t("playLivePhoto")}
+              onClick={() => setLivePinned((pinned) => !pinned)}
+            >
               <PhotoActionIcon name="live" />
-              <span className="photo-viewer-action-label">{t("playLivePhoto")}</span>
             </button>
           ) : null}
           {item.live_video_url || video ? (
@@ -548,15 +561,16 @@ export function PhotoViewer({
               <button
                 ref={downloadRef}
                 type="button"
-                className="button-secondary photo-viewer-action"
+                className="photo-viewer-tool"
                 aria-haspopup="menu"
                 aria-expanded={pop === "download"}
                 aria-label={t("download")}
+                title={t("download")}
                 onClick={() => setPop((current) => (current === "download" ? null : "download"))}
               >
                 <PhotoActionIcon name="download" />
               </button>
-              <Popover open={pop === "download"} onOpenChange={(open) => setPop(open ? "download" : null)} anchorRef={downloadRef} align="end" label={video ? t("downloadVideo") : t("downloadLive")}>
+              <Popover open={pop === "download"} onOpenChange={(open) => setPop(open ? "download" : null)} anchorRef={downloadRef} label={video ? t("downloadVideo") : t("downloadLive")}>
                 <div className="menu">
                   <div className="menu-section-label" aria-hidden="true">{video ? t("downloadVideo") : t("downloadLive")}</div>
                   {(video ? videoDownloadOptions(t, item) : liveDownloadOptions(t)).map((option) => (
@@ -574,7 +588,7 @@ export function PhotoViewer({
               </Popover>
             </>
           ) : (
-            <a className="button-secondary photo-viewer-action" href={`${browserApiBaseUrl}/api/stored-files/${item.id}/download?part=image`} aria-label={t("download")} title={t("download")}>
+            <a className="photo-viewer-tool" href={`${browserApiBaseUrl}/api/stored-files/${item.id}/download?part=image`} aria-label={t("download")} title={t("download")}>
               <PhotoActionIcon name="download" />
             </a>
           )}
@@ -583,33 +597,46 @@ export function PhotoViewer({
               <button
                 ref={shareRef}
                 type="button"
-                className="button-secondary photo-viewer-action"
+                className="photo-viewer-tool"
                 aria-haspopup="dialog"
                 aria-expanded={pop === "share"}
+                aria-label={t("share.button")}
+                title={t("share.title")}
                 onClick={() => setPop((current) => (current === "share" ? null : "share"))}
               >
-                <PhotoActionIcon name="link" />
-                <span className="photo-viewer-action-label">{t("share.button")}</span>
+                <PhotoActionIcon name="share" />
               </button>
               <Popover open={pop === "share"} onOpenChange={(open) => setPop(open ? "share" : null)} anchorRef={shareRef} align="end" role="dialog" label={t("share.title")} className="photo-viewer-popover">
                 <PhotoViewerShare key={item.id} item={item} manageHref={manageHref} />
               </Popover>
             </>
           ) : null}
+          {/* Ansichtsstufe: Original in voller Auflösung nachladen (danach verschwindet der Knopf) */}
+          {useDisplay && !wantsOriginal ? (
+            <button type="button" className="photo-viewer-tool" aria-label={t("loadOriginal")} title={t("loadOriginalTitle")} onClick={() => setOriginalWanted(fileUrl)}>
+              <PhotoActionIcon name="expand" />
+            </button>
+          ) : null}
+          {/* Ein Video-Original (bis 1 GiB, evtl. HEVC) öffnet der Browser nicht sinnvoll im Tab - Download oben. */}
+          {!video ? (
+            <a href={fileUrl} target="_blank" rel="noreferrer" className="photo-viewer-tool" aria-label={t("openOriginal")} title={t("openOriginalTitle")}>
+              <PhotoActionIcon name="external" />
+            </a>
+          ) : null}
           {canManage ? (
             <>
               <button
                 ref={deleteRef}
                 type="button"
-                className="button-secondary photo-viewer-action photo-viewer-action-danger"
+                className="photo-viewer-tool photo-viewer-tool-danger"
                 aria-haspopup="dialog"
                 aria-expanded={pop === "delete"}
                 aria-keyshortcuts={ariaKeyShortcuts("media.delete")}
+                aria-label={t("delete.button")}
                 title={t("deleteTitle")}
                 onClick={() => setPop((current) => (current === "delete" ? null : "delete"))}
               >
                 <PhotoActionIcon name="delete" />
-                <span className="photo-viewer-action-label">{t("delete.button")}</span>
               </button>
               <Popover
                 open={pop === "delete"}
@@ -624,26 +651,8 @@ export function PhotoViewer({
               </Popover>
             </>
           ) : null}
-          {/* Ein Video-Original (bis 1 GiB, evtl. HEVC) öffnet der Browser nicht sinnvoll im Tab - Download oben. */}
-          {useDisplay && !wantsOriginal ? (
-            <button type="button" className="button-secondary photo-viewer-action" aria-label={t("loadOriginal")} title={t("loadOriginalTitle")} onClick={() => setOriginalWanted(fileUrl)}>
-              {/* Nur Symbol: die Kopfzeile hat bei langen Titeln/Orten keinen Platz für weiteren Text */}
-              <PhotoActionIcon name="expand" />
-            </button>
-          ) : null}
-          {!video ? (
-            <>
-              <span className="photo-viewer-actions-divider" aria-hidden="true" />
-              <a href={fileUrl} target="_blank" rel="noreferrer" className="button-primary photo-viewer-action photo-viewer-action-original">
-                <span className="photo-viewer-action-label">{t("openOriginal")}</span>
-                <PhotoActionIcon name="external" />
-              </a>
-            </>
-          ) : null}
         </div>
-      </header>
 
-      <div className="photo-viewer-body">
         <div className="photo-viewer-main">
           {activeGroup && compare ? (
             <PhotoViewerCompare
@@ -670,6 +679,9 @@ export function PhotoViewer({
                 onMouseEnter={item.live_video_url ? () => setLiveHover(true) : undefined}
                 onMouseLeave={item.live_video_url ? () => setLiveHover(false) : undefined}
               >
+                <span className="photo-viewer-stage-top">
+                  <span className="photo-viewer-position">{t("position", { index: index + 1, total: items.length })}</span>
+                </span>
                 {groups.length > 0 && canManage ? (
                   <button type="button" className="photo-viewer-stage-hint" onClick={() => openCompare(groups[0].key)}>
                     <span className="photo-viewer-dot photo-viewer-dot-flag" aria-hidden="true" />
@@ -774,7 +786,7 @@ export function PhotoViewer({
           tagsValue={tagsValue}
           saving={saving}
           onOpenGroup={openCompare}
-          onCaptureDateSaved={handleCaptureDateSaved}
+          onCaptureDateChanged={reloadCaptureDate}
           onAlbumsChange={handleAlbumsChange}
           onTagsChange={handleTagsChange}
           place={place}

@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
-import { FileKeywords } from "@/components/files/file-keywords";
 import { SearchableMultiSelect } from "@/components/ui/searchable-select";
 import { TagInput } from "@/components/ui/tag-input";
 import { useConfirm } from "@/contexts/confirm-context";
@@ -13,12 +12,11 @@ import { browserApiBaseUrl, browserApiFetch } from "@/lib/api/client";
 import { formatDateTime, formatFileSize } from "@/lib/utils/format";
 import type { FileAlbumRef, FileOverviewItem, PhotoAlbum, StoredFileMetadata, UploadJobOfFile } from "@/types/api";
 import { confirmAddToSharedAlbum } from "../album-share-release";
-import { CaptureDateBox } from "./capture-date-box";
-import { PhotoViewerActivityDetail } from "./photo-viewer-activities";
-import { PhotoViewerPlaceBox, SearchPlaceHandler } from "./photo-viewer-place";
-import { PhotoActionIcon } from "../photo-action-icon";
+import { PhotoViewerContext } from "./photo-viewer-context";
+import { PhotoViewerKeywords } from "./photo-viewer-keywords";
+import type { SearchPlaceHandler } from "./photo-viewer-place";
 import { formatPlaceLabel, type PhotoPlace } from "@/lib/photos/places";
-import { describeExposure, describeSharpness, sharpnessFraction, ViewerGroup } from "./viewer-logic";
+import { describeExposure, describeSharpness, exposureLevel, sharpnessFraction, sharpnessLevel, ViewerGroup } from "./viewer-logic";
 import { RetryImage } from "@/components/ui/retry-image";
 import { formatDuration, isVideoItem } from "@/lib/utils/video";
 
@@ -32,7 +30,8 @@ type Props = {
   tagsValue: string;
   saving: boolean;
   onOpenGroup: (key: string) => void;
-  onCaptureDateSaved: (metadata: StoredFileMetadata) => void;
+  /** Aufnahmedatum im Dialog geändert: Metadaten dieses Fotos neu laden. */
+  onCaptureDateChanged: (fileId: string) => void;
   onAlbumsChange: (albums: FileAlbumRef[]) => void;
   onTagsChange: (value: string) => void;
   place?: PhotoPlace | null;
@@ -40,80 +39,49 @@ type Props = {
   onPlaceChanged?: () => void;
 };
 
-/** Rechte Seitenleiste der Foto-Ansicht (Design: 368 px, unter 900 px unter dem Bild). Folgt dem
- * App-Theme (Tokens --panel/--text …), damit Felder und Auswahllisten wie überall aussehen. */
+/** Inhalt der rechten Seitenleiste der Foto-Ansicht (Design «hocX Ablage Aktionen», Teil Foto-Ansicht;
+ * 368 px, unter 900 px unter dem Bild): Kontextzeilen, Tags mit eingeklappten Suchbegriffen, Alben,
+ * «Doppelt & ähnlich» (nur wenn vorhanden), Details und Analyse zugeklappt. Kopf und Werkzeugleiste
+ * stehen in photo-viewer.tsx. Folgt dem App-Theme (Tokens --panel/--text …). */
 export function PhotoViewerSidebar(props: Props) {
   const t = useTranslations("photos.viewer");
-  const tKeywords = useTranslations("files.keywords");
   const { item, metadata } = props;
   return (
     <aside className="photo-viewer-sidebar" aria-label={t("sidebarLabel")}>
-      {props.groups ? (
-        <section className="photo-viewer-section" aria-labelledby="pv-groups-title">
-          <h2 className="photo-viewer-section-title" id="pv-groups-title">{t("groups.title")}</h2>
-          {props.groups.length === 0 ? (
-            <p className="photo-viewer-empty">{t("groups.empty")}</p>
-          ) : (
-            props.groups.map((entry) => <GroupCard key={entry.key} entry={entry} currentId={item.id} onOpen={() => props.onOpenGroup(entry.key)} />)
-          )}
-        </section>
-      ) : null}
+      <PhotoViewerContext
+        item={item}
+        metadata={metadata}
+        place={props.place}
+        canManage={props.canManage}
+        onCaptureDateChanged={props.onCaptureDateChanged}
+        onSearchPlace={props.onSearchPlace}
+        onPlaceChanged={props.onPlaceChanged}
+      />
 
-      {/* Aufnahmedatum und Ort: zwei Karten mit gleicher Anatomie (Herkunft · Wert · Aktion · Notiz) */}
-      <section className="photo-viewer-section" aria-labelledby="pv-when-title">
-        <h2 className="photo-viewer-section-title" id="pv-when-title">{t("whenWhereSection")}</h2>
-        <CaptureDateBox key={item.id} fileId={item.id} metadataUrl={item.metadata_url} metadata={metadata} onSaved={props.onCaptureDateSaved} />
-        {/* Videos: die Korrektur wird nicht in die Datei geschrieben (anders als bei JPEG/HEIC). */}
-        {isVideoItem(item) ? <p className="photo-viewer-field-hint">{t("video.captureDateHint")}</p> : null}
-        <PhotoViewerPlaceBox
-          key={`place-${item.id}`}
-          fileId={item.id}
-          place={props.place}
-          hasGps={Boolean(metadata?.gps)}
-          canManage={props.canManage}
-          onSearchPlace={props.onSearchPlace}
-          onChanged={() => props.onPlaceChanged?.()}
-        />
+      {/* Tags (sichtbar, zum Filtern) mit Eingabe in derselben Zeile, darunter die Suchbegriffe eingeklappt */}
+      <section className="photo-viewer-section" aria-labelledby="pv-tags-title">
+        <div className="photo-viewer-section-head">
+          <h2 className="photo-viewer-section-title" id="pv-tags-title">{t("tagsSection")}</h2>
+          <span className="photo-viewer-section-status">{props.saving ? t("savingStatus") : t("tagsHint")}</span>
+        </div>
+        <TagInput value={props.tagsValue} onChange={props.onTagsChange} placeholder={t("tagPlaceholder")} alwaysShowPlaceholder readOnly={!props.canManage} />
+        <PhotoViewerKeywords fileId={item.id} />
       </section>
 
       <AlbumSection item={item} albums={props.albums} canManage={props.canManage} onChange={props.onAlbumsChange} />
 
-      {/* Tags (sichtbar, zum Filtern) und Keywords (nur für die Suche) in einem Abschnitt */}
-      <section className="photo-viewer-section photo-viewer-section-loose" aria-labelledby="pv-tags-title">
-        <div className="photo-viewer-field">
-          <div className="photo-viewer-section-head photo-viewer-section-head-status">
-            <h2 className="photo-viewer-section-title" id="pv-tags-title">{t("tagsSection")}</h2>
-            <span className="photo-viewer-section-status">{props.saving ? t("savingStatus") : t("tagsCount", { count: countTags(props.tagsValue) })}</span>
-          </div>
-          <TagInput value={props.tagsValue} onChange={props.onTagsChange} placeholder={t("tagPlaceholder")} alwaysShowPlaceholder readOnly={!props.canManage} />
-          <p className="photo-viewer-field-hint">{t("tagsHint")}</p>
-        </div>
-        {/* Keywords: eigenständiger Baustein (lädt/speichert selbst, Schreibrecht aus der API), nur für die Suche */}
-        <FileKeywords
-          fileId={item.id}
-          as="div"
-          className="photo-viewer-field"
-          renderHead={(saving) => (
-            <div className="photo-viewer-section-head photo-viewer-section-head-status">
-              <h2 className="photo-viewer-section-title photo-viewer-keywords-title">
-                {tKeywords("title")}
-                <PhotoActionIcon name="search" />
-              </h2>
-              <span className="photo-viewer-section-status">{saving ? t("savingStatus") : t("keywordsStatus")}</span>
-            </div>
-          )}
-        />
-      </section>
+      {props.groups && props.groups.length > 0 ? (
+        <section className="photo-viewer-section" aria-labelledby="pv-groups-title">
+          <h2 className="photo-viewer-section-title" id="pv-groups-title">{t("groups.title")}</h2>
+          {props.groups.map((entry) => <GroupCard key={entry.key} entry={entry} currentId={item.id} onOpen={() => props.onOpenGroup(entry.key)} />)}
+        </section>
+      ) : null}
 
+      <DetailsSection item={item} metadata={metadata} place={props.place} />
       {/* Schärfe, Belichtung und Gesichter gibt es nur für Fotos. */}
       {isVideoItem(item) ? null : <AnalysisSection item={item} />}
-      <DetailsSection item={item} metadata={metadata} albums={props.albums} place={props.place} />
     </aside>
   );
-}
-
-function countTags(value: string): number {
-  return value.split(",").filter((tag) => tag.trim()).length;
 }
 
 function GroupCard({ entry, currentId, onOpen }: { entry: ViewerGroup; currentId: string; onOpen: () => void }) {
@@ -240,29 +208,37 @@ function AnalysisSection({ item }: { item: FileOverviewItem }) {
       title={item.face_quality_score !== null ? t("faceRawTitle", { score: item.face_quality_score.toFixed(1) }) : undefined}
     />
   );
+  // Kurzfassung im zugeklappten Titel: Schärfe · Belichtung (Stufen), solange nichts da ist «ausstehend»
+  const summary = [
+    item.sharpness_score !== null ? t(`sharpnessLevels.${sharpnessLevel(item.sharpness_score)}`) : null,
+    item.exposure_score !== null ? t(`exposureLevels.${exposureLevel(item.exposure_score)}`) : null,
+  ].filter(Boolean).join(" · "); // i18n-ok: Trennzeichen zwischen übersetzten Werten
   return (
-    <section className="photo-viewer-section" aria-labelledby="pv-analysis-title">
-      <div className="photo-viewer-section-head photo-viewer-section-head-status">
+    <details className="photo-viewer-section photo-viewer-disclosure">
+      <summary className="photo-viewer-disclosure-summary">
         <h2 className="photo-viewer-section-title" id="pv-analysis-title">{t("analysisSection")}</h2>
-        {item.face_analyzed_at !== null ? <span className="photo-viewer-section-status">{hasFace ? t("faceDetectedHint") : t("noFaceHint")}</span> : null}
+        <span className="photo-viewer-section-status">{summary || t("analysisPending")}</span>
+      </summary>
+      <div className="photo-viewer-disclosure-body" aria-labelledby="pv-analysis-title" role="group">
+        {item.face_analyzed_at !== null ? <p className="photo-viewer-field-hint">{hasFace ? t("faceDetectedHint") : t("noFaceHint")}</p> : null}
+        {hasFace ? face : null}
+        <PhotoMeter
+          label={hasFace ? t("sharpnessFullLabel") : t("sharpnessLabel")}
+          tone="sharpness"
+          value={item.sharpness_score !== null ? describeSharpness(item.sharpness_score, t) : null}
+          fraction={item.sharpness_score !== null ? sharpnessFraction(item.sharpness_score) : null}
+          title={item.sharpness_score !== null ? t("sharpnessRawTitle", { score: item.sharpness_score.toFixed(1) }) : undefined}
+        />
+        <PhotoMeter
+          label={t("exposureLabel")}
+          tone="exposure"
+          value={item.exposure_score !== null ? describeExposure(item.exposure_score, t) : null}
+          fraction={item.exposure_score}
+          title={item.exposure_score !== null ? t("exposureRawTitle", { percent: Math.round((1 - item.exposure_score) * 100) }) : undefined}
+        />
+        {hasFace ? null : face}
       </div>
-      {hasFace ? face : null}
-      <PhotoMeter
-        label={hasFace ? t("sharpnessFullLabel") : t("sharpnessLabel")}
-        tone="sharpness"
-        value={item.sharpness_score !== null ? describeSharpness(item.sharpness_score, t) : null}
-        fraction={item.sharpness_score !== null ? sharpnessFraction(item.sharpness_score) : null}
-        title={item.sharpness_score !== null ? t("sharpnessRawTitle", { score: item.sharpness_score.toFixed(1) }) : undefined}
-      />
-      <PhotoMeter
-        label={t("exposureLabel")}
-        tone="exposure"
-        value={item.exposure_score !== null ? describeExposure(item.exposure_score, t) : null}
-        fraction={item.exposure_score}
-        title={item.exposure_score !== null ? t("exposureRawTitle", { percent: Math.round((1 - item.exposure_score) * 100) }) : undefined}
-      />
-      {hasFace ? null : face}
-    </section>
+    </details>
   );
 }
 
@@ -302,7 +278,7 @@ export function useUploadJobTexts(job: UploadJobOfFile | null): { linkText: stri
   };
 }
 
-function DetailsSection({ item, metadata, albums, place }: { item: FileOverviewItem; metadata: StoredFileMetadata | null; albums: FileAlbumRef[]; place?: PhotoPlace | null }) {
+function DetailsSection({ item, metadata, place }: { item: FileOverviewItem; metadata: StoredFileMetadata | null; place?: PhotoPlace | null }) {
   const t = useTranslations("photos.viewer");
   const tPlaces = useTranslations("photos.places");
   const locale = useLocale();
@@ -310,71 +286,65 @@ function DetailsSection({ item, metadata, albums, place }: { item: FileOverviewI
   const width = metadata?.width ?? metadata?.video?.width ?? null;
   const height = metadata?.height ?? metadata?.video?.height ?? null;
   const dimensions = width && height ? t("dimensionsValue", { width, height }) : null;
-  const refParts = [albums[0]?.name, item.context_label].filter(Boolean);
   const uploaded = [formatDateTime(item.created_at, locale), metadata?.uploaded_by_name].filter(Boolean).join(" · ");
+  const size = item.file_size_bytes !== null && item.file_size_bytes !== undefined ? formatFileSize(item.file_size_bytes) : null;
+  // Kurzfassung im zugeklappten Titel: Kamera · Grösse
+  const summary = [metadata?.exif_camera, size].filter(Boolean).join(" · "); // i18n-ok: Trennzeichen zwischen Werten
   return (
-    <section className="photo-viewer-section" aria-labelledby="pv-details-title">
-      <h2 className="photo-viewer-section-title" id="pv-details-title">{t("detailsSection")}</h2>
-      <dl className="photo-viewer-details">
-        {refParts.length > 0 ? (
+    <details className="photo-viewer-section photo-viewer-disclosure">
+      <summary className="photo-viewer-disclosure-summary">
+        <h2 className="photo-viewer-section-title" id="pv-details-title">{t("detailsSection")}</h2>
+        {summary ? <span className="photo-viewer-section-status photo-viewer-disclosure-hint">{summary}</span> : null}
+      </summary>
+      <div className="photo-viewer-disclosure-body" aria-labelledby="pv-details-title" role="group">
+        <dl className="photo-viewer-details">
           <div className="photo-viewer-details-wide">
-            <dt>{t("refLabel")}</dt>
-            <dd>{refParts.join(" · ")}</dd>
+            <dt>{t("uploadedLabel")}</dt>
+            <dd>
+              {uploaded}
+              {metadata?.upload_job ? (
+                <>
+                  {" · "}
+                  <Link className="photo-viewer-upload-job" href={`/photos/uploads/${metadata.upload_job.id}`}>
+                    {jobLinkText}
+                  </Link>
+                </>
+              ) : null}
+            </dd>
           </div>
-        ) : null}
-        {/* Aktivität (Zeitmarker): gleich wie der Termin in «Bezug», automatisch, ohne Knöpfe */}
-        {isVideoItem(item) ? null : (
-          <PhotoViewerActivityDetail
-            fileId={item.id}
-            refreshKey={metadata ? `${metadata.capture_corrected_at ?? ""}|${metadata.exif_taken_at ?? ""}` : null}
-          />
-        )}
-        <div className="photo-viewer-details-wide">
-          <dt>{t("uploadedLabel")}</dt>
-          <dd>
-            {uploaded}
-            {metadata?.upload_job ? (
-              <>
-                {" · "}
-                <Link className="photo-viewer-upload-job" href={`/photos/uploads/${metadata.upload_job.id}`}>
-                  {jobLinkText}
-                </Link>
-              </>
-            ) : null}
-          </dd>
-        </div>
-        <div className="photo-viewer-details-wide">
-          <dt>{t("locationLabel")}</dt>
-          <dd>
-            {metadata?.gps ? (
-              <>
-                {t("locationValue", { latitude: metadata.gps.latitude.toFixed(5), longitude: metadata.gps.longitude.toFixed(5) })}
-                {metadata.gps.altitude_m !== null && metadata.gps.altitude_m !== undefined ? ` · ${t("altitudeValue", { meters: Math.round(metadata.gps.altitude_m) })}` : ""}
-              </>
-            ) : "—"}
-          </dd>
-        </div>
-        <div>
-          <dt>{t("dimensionsLabel")}</dt>
-          <dd>{dimensions || "—"}</dd>
-        </div>
-        {isVideoItem(item) ? <VideoDetails item={item} metadata={metadata} /> : null}
-        <div>
-          <dt>{t("sizeLabel")}</dt>
-          <dd>{item.file_size_bytes !== null && item.file_size_bytes !== undefined ? formatFileSize(item.file_size_bytes) : "—"}</dd>
-        </div>
-        <div>
-          <dt>{t("cameraLabel")}</dt>
-          <dd>{metadata?.exif_camera || "—"}</dd>
-        </div>
-        <div>
-          <dt>{t("originLabel")}</dt>
-          <dd>{provider ? t("originCloudImport", { provider }) : item.origin_tag}</dd>
-        </div>
-      </dl>
-      {/* Quellenangabe der Ortsdaten (CC BY), sobald ein Ortsname angezeigt wird */}
-      {formatPlaceLabel(place, tPlaces, locale) ? <p className="photo-viewer-attribution">{tPlaces("attribution")}</p> : null}
-    </section>
+          <div className="photo-viewer-details-wide">
+            <dt>{t("locationLabel")}</dt>
+            <dd>
+              {metadata?.gps ? (
+                <>
+                  {t("locationValue", { latitude: metadata.gps.latitude.toFixed(5), longitude: metadata.gps.longitude.toFixed(5) })}
+                  {metadata.gps.altitude_m !== null && metadata.gps.altitude_m !== undefined ? ` · ${t("altitudeValue", { meters: Math.round(metadata.gps.altitude_m) })}` : ""}
+                </>
+              ) : "—"}
+            </dd>
+          </div>
+          <div>
+            <dt>{t("dimensionsLabel")}</dt>
+            <dd>{dimensions || "—"}</dd>
+          </div>
+          {isVideoItem(item) ? <VideoDetails item={item} metadata={metadata} /> : null}
+          <div>
+            <dt>{t("sizeLabel")}</dt>
+            <dd>{size ?? "—"}</dd>
+          </div>
+          <div>
+            <dt>{t("cameraLabel")}</dt>
+            <dd>{metadata?.exif_camera || "—"}</dd>
+          </div>
+          <div>
+            <dt>{t("originLabel")}</dt>
+            <dd>{provider ? t("originCloudImport", { provider }) : item.origin_tag}</dd>
+          </div>
+        </dl>
+        {/* Quellenangabe der Ortsdaten (CC BY), sobald ein Ortsname angezeigt wird */}
+        {formatPlaceLabel(place, tPlaces, locale) ? <p className="photo-viewer-attribution">{tPlaces("attribution")}</p> : null}
+      </div>
+    </details>
   );
 }
 

@@ -255,13 +255,14 @@ test("Foto-Ansicht: Aktivität automatisch (kleinste passende) in «Details», o
     await page.goto("/photos");
     await searchOwnPhotos(page, stem, 1);
     await page.locator(".photo-tile").first().locator(".photo-tile-preview").click();
-    const details = page.locator(".photo-viewer-sidebar section[aria-labelledby='pv-details-title']");
-    const link = details.getByRole("link", { name: `Kräuterkunde ${stem}` });
-    await expect(link).toBeVisible();
-    await expect(link.locator("xpath=ancestor::div[1]/dt")).toHaveText("Aktivität");
+    // Kontextzeile «Aktivität» unter dem Termin (Design «hocX Ablage Aktionen»), «n Fotos» führt zur Aktivität
+    const row = page.getByTestId("photo-viewer-ctx-activity");
+    await expect(row).toContainText(`Kräuterkunde ${stem}`);
+    await expect(row).toContainText("Aktivität");
+    await expect(row.getByRole("link", { name: new RegExp(`Aktivität «Kräuterkunde ${stem}» zeigen`) })).toHaveAttribute("href", `/photos/activities/${herbs}`);
     await expect(page.getByRole("heading", { name: "Aktivitäten" })).toHaveCount(0);
     await expect(page.locator(".photo-viewer-sidebar").getByRole("button", { name: /Bestätigen|Entfernen/ })).toHaveCount(0);
-    await expect(details.getByRole("link", { name: `Hauptlager ${stem}` })).toHaveCount(0);
+    await expect(row).not.toContainText(`Hauptlager ${stem}`);
 
     // Zähler je Aktivität folgen der Regel
     const counts = async () => {
@@ -276,7 +277,7 @@ test("Foto-Ansicht: Aktivität automatisch (kleinste passende) in «Details», o
     expect(await counts()).toEqual({ [camp]: 1 });
     await page.keyboard.press("Escape");
     await page.locator(".photo-tile").first().locator(".photo-tile-preview").click();
-    const campLink = details.getByRole("link", { name: `Hauptlager ${stem}` });
+    const campLink = page.getByTestId("photo-viewer-ctx-activity").getByRole("link", { name: new RegExp(`Aktivität «Hauptlager ${stem}» zeigen`) });
     await expect(campLink).toBeVisible();
 
     // Tastatur: Link fokussieren, Enter öffnet die Aktivität

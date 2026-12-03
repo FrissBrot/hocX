@@ -1313,15 +1313,16 @@
 }
 
 /* ── Foto-Ansicht (Design «hocX Foto-Ansicht», components/photos/photo-viewer.tsx) ────────────
-   Kopfzeile, Bühne, Filmstreifen und Vergleich sind immer dunkel (feste Palette --pv-*, in beiden
-   Themes gleich). Darin werden die App-Tokens lokal auf die Palette umgelegt, damit Standard-
-   Buttons, Segmente und Tabs ohne Sonderklassen passen. Die Seitenleiste folgt dem App-Theme. */
+   Bühne, Filmstreifen und Vergleich sind immer dunkel (feste Palette --pv-*, in beiden Themes
+   gleich). Darin werden die App-Tokens lokal auf die Palette umgelegt, damit Standard-Buttons,
+   Segmente und Tabs ohne Sonderklassen passen. Die Seitenleiste mit Kopf und Werkzeugleiste
+   (Design «hocX Ablage Aktionen», Teil Foto-Ansicht) folgt dem App-Theme. */
 .photo-viewer {
   position: fixed;
   inset: 0;
   z-index: var(--z-popover);
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
+  display: flex;
+  flex-direction: column;
   --pv-bg: #090b0f; /* design-ok: Foto-Viewer-Palette */
   --pv-panel: #111418; /* design-ok: Foto-Viewer-Palette */
   --pv-card: #13161b; /* design-ok: Foto-Viewer-Palette */
@@ -1352,7 +1353,6 @@
   outline: none; /* a11y-ok: Vollbild-Dialog-Container, Fokus zeigen die Bedienelemente darin */
 }
 
-.photo-viewer-header,
 .photo-viewer-main {
   color-scheme: dark;
   --bg: var(--pv-bg);
@@ -1378,49 +1378,44 @@
   font-size: var(--text-sm);
 }
 
-/* Kopfzeile: feste Höhe, damit sie beim Blättern nicht springt. Dateiname, Datum und Ort sind
-   einzeilig (Ellipsis, voller Text im title); die Aktionen umbrechen über 640 px nicht. */
+/* Kopf der Seitenleiste: Dateiname und Aufnahmedatum klein, Schliessen rechts. Feste Höhe, damit
+   er beim Blättern nicht springt (Datum, Uhrzeit und Badges kommen teils erst mit den Metadaten). */
 .photo-viewer-header {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
-  height: 60px;
-  padding: var(--space-2) var(--space-3) var(--space-2) var(--space-2);
-  border-bottom: 1px solid var(--pv-border);
-  background: var(--pv-panel);
-}
-
-.photo-viewer-header-left {
-  display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--space-3);
-  min-width: 0;
+  height: 60px;
+  padding: var(--space-3) var(--space-3) var(--space-2) var(--space-5);
+  border-left: 1px solid var(--pv-border);
+  background: var(--panel);
+  color: var(--text);
 }
 
 .photo-viewer-icon-button {
   display: grid;
   place-items: center;
   flex: none;
-  width: 38px;
-  height: 38px;
+  width: 32px;
+  height: 32px;
   min-height: 0;
+  margin-left: auto;
   padding: 0;
   border: none;
   border-radius: var(--radius-sm);
   background: transparent;
-  color: var(--pv-text);
+  color: var(--muted);
   cursor: pointer;
 }
 
 .photo-viewer-icon-button:hover {
-  background: var(--pv-raised-hover);
+  background: var(--neutral-bg);
+  color: var(--text);
 }
 
 .photo-viewer-heading {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
   min-width: 0;
 }
 
@@ -1443,9 +1438,9 @@
 .photo-viewer-badge-live {
   flex: none;
   padding: 1px var(--space-1);
-  border: 1px solid var(--pv-muted);
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius-xs);
-  color: var(--pv-text);
+  color: var(--text);
   font-size: var(--text-xs);
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -1485,27 +1480,21 @@
   gap: var(--space-2);
   height: 20px;
   min-width: 0;
-  color: var(--pv-muted);
+  color: var(--muted);
   font-size: var(--text-xs);
   line-height: 20px;
   white-space: nowrap;
 }
 
-/* Gruppen der Unterzeile: Datum (+ Badge/Hinweis), Ort, Position. Das Hinweis-Symbol (28 px
-   Trefffläche) ragt über die Zeile hinaus, statt sie höher zu machen. */
-.photo-viewer-subtitle-date,
-.photo-viewer-subtitle-place,
-.photo-viewer-subtitle-position {
+/* Datum (+ Badge/Hinweis): einzeilig. Das Hinweis-Symbol (28 px Trefffläche) ragt über die Zeile
+   hinaus, statt sie höher zu machen. */
+.photo-viewer-subtitle-date {
   display: flex;
   align-items: center;
   gap: var(--space-2);
   height: 20px;
   min-width: 0;
 }
-
-.photo-viewer-subtitle-position { flex: none; }
-
-.photo-viewer-subtitle-place:empty { display: none; }
 
 .photo-viewer-subtitle-date-text,
 .photo-viewer-place-label {
@@ -1519,37 +1508,12 @@
 
 .photo-viewer-subtitle .photo-date-marker { margin-left: 0; }
 
-.photo-viewer-subtitle .photo-date-marker-button { color: var(--pv-muted); }
-
-.photo-viewer-subtitle .photo-date-marker-button:hover,
-.photo-viewer-subtitle .photo-date-marker-button[aria-expanded="true"] { background: var(--pv-border); }
-
 /* Foto-Standorte: Orts-Treffer, Umkreis-Chip «+10 km», Ort in der Foto-Ansicht */
 .photos-place-pill { display: inline-flex; align-items: center; gap: var(--space-1); padding: var(--space-1) var(--space-3); font-weight: 500; }
 .photos-place-widen { width: auto; padding-inline: var(--space-2); border-radius: var(--radius-pill); font-weight: 600; }
-.photo-viewer-place { display: inline-flex; align-items: center; gap: var(--space-1); width: auto; min-width: 0; max-width: 100%; min-height: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; }
+.photo-viewer-place { display: inline-flex; align-items: center; gap: var(--space-1); width: auto; min-width: 0; max-width: 100%; min-height: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
 .photo-viewer-place svg { flex: none; }
-button.photo-viewer-place:hover { color: var(--pv-text); text-decoration: underline; }
-/* Schmal: Datum und Position in der ersten Zeile, der Ort in einer eigenen Zeile darunter, die
-   immer reserviert ist (auch ohne Ort) - so springt die Kopfzeile beim Blättern nicht. Der
-   Ortsname bricht dort um statt abgeschnitten zu werden (vollständig lesbar). */
-@media (max-width: 640px) {
-  .photo-viewer-subtitle {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas: "date position" "place place";
-    row-gap: 2px;
-    height: auto;
-  }
-  .photo-viewer-subtitle-date { grid-area: date; }
-  .photo-viewer-subtitle-position { grid-area: position; }
-  .photo-viewer-subtitle-place,
-  .photo-viewer-subtitle-place:empty { grid-area: place; display: block; height: auto; min-height: 20px; white-space: normal; }
-  .photo-viewer-subtitle-sep { display: none; }
-  .photo-viewer-place { display: inline; text-align: left; overflow-wrap: anywhere; }
-  .photo-viewer-place svg { margin-right: var(--space-1); vertical-align: -2px; }
-  .photo-viewer-place-label { overflow: visible; }
-}
+button.photo-viewer-place:hover { color: var(--accent-strong); text-decoration: underline; }
 
 .photo-viewer-position {
   font-variant-numeric: tabular-nums;
@@ -1560,59 +1524,79 @@ button.photo-viewer-place:hover { color: var(--pv-text); text-decoration: underl
   border-radius: var(--radius-pill);
   font-size: var(--text-xs);
   font-weight: 600;
+  line-height: 18px;
 }
 
 .photo-viewer-date-badge-estimated {
-  border: 1px dashed var(--pv-gold-border);
-  color: var(--pv-gold-text);
+  border: 1px dashed color-mix(in srgb, var(--warning) 60%, var(--border));
+  background: var(--warning-bg);
+  color: var(--warning-fg);
 }
 
 .photo-viewer-date-badge-corrected {
-  border: 1px solid color-mix(in srgb, var(--accent) 60%, var(--pv-border));
-  color: color-mix(in srgb, var(--accent) 45%, var(--pv-text));
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--border));
+  background: var(--accent-soft);
+  color: var(--accent-strong);
 }
 
-.photo-viewer-actions {
+/* Werkzeugleiste: kleine Symbolknöpfe mit Tooltip, Papierkorb rechts abgesetzt. Eigene Klasse (keine
+   Button-Variante): kompakte Symbolleiste wie im Design, unter 640 px Fingerziel --touch-target. */
+.photo-viewer-tools {
   display: flex;
-  flex: none;
-  flex-wrap: nowrap;
   align-items: center;
-  justify-content: flex-end;
-  gap: var(--space-2);
+  gap: 2px;
+  padding: 0 var(--space-4) var(--space-3);
+  border-bottom: 1px solid var(--border);
+  border-left: 1px solid var(--pv-border);
+  background: var(--panel);
+  color: var(--text);
 }
 
-.photo-viewer-action {
-  padding-inline: var(--space-3);
-  white-space: nowrap;
-  text-decoration: none;
+.photo-viewer-tool {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 32px;
+  min-height: 0;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
 }
 
-.photo-viewer-action-best {
-  --button-bg: var(--pv-gold);
-  --button-hover-bg: var(--pv-gold);
-  border-color: var(--pv-gold);
-  color: var(--pv-on-gold);
+.photo-viewer-tool:hover,
+.photo-viewer-tool[aria-expanded="true"] {
+  background: var(--neutral-bg);
+  color: var(--text);
 }
 
-.photo-viewer-action-best svg {
+.photo-viewer-tool[aria-pressed="true"] {
+  color: var(--accent-strong);
+}
+
+/* Best-of an: gefüllter Stern in Gold (Palette wie das Best-of-Badge) */
+.photo-viewer-tool-best[aria-pressed="true"] {
+  color: color-mix(in srgb, var(--pv-gold) 75%, var(--text));
+}
+
+.photo-viewer-tool-best[aria-pressed="true"] svg {
   fill: currentColor;
 }
 
-.photo-viewer-action-danger {
-  --button-bg: var(--pv-danger-soft);
-  --button-hover-bg: color-mix(in srgb, var(--pv-danger) 35%, var(--pv-danger-soft));
-  border-color: var(--pv-danger-border);
-  color: var(--pv-danger-text);
+.photo-viewer-tool-danger {
+  margin-left: auto;
 }
 
-.photo-viewer-actions-divider {
-  width: 1px;
-  height: 22px;
-  margin: 0 var(--space-1);
-  background: var(--pv-raised-border);
+.photo-viewer-tool-danger:hover,
+.photo-viewer-tool-danger[aria-expanded="true"] {
+  background: var(--danger-bg);
+  color: var(--danger);
 }
 
-/* Popover aus der Kopfzeile (Teilen, Löschen) - Chrome aus .popover-panel, hier nur der Inhalt. */
+/* Popover aus der Werkzeugleiste (Teilen, Löschen) - Chrome aus .popover-panel, hier nur der Inhalt. */
 .photo-viewer-popover {
   width: min(320px, calc(100vw - 2 * var(--space-4)));
 }
@@ -1658,14 +1642,26 @@ button.photo-viewer-place:hover { color: var(--pv-text); text-decoration: underl
   font-weight: 600;
 }
 
-/* Bühne und Filmstreifen */
+/* Aufbau: Bühne links über die ganze Höhe, rechts Kopf, Werkzeugleiste und die scrollende
+   Seitenleiste. Unter 900 px untereinander: Kopf und Werkzeugleiste über dem Bild. */
 .photo-viewer-body {
   display: grid;
+  flex: 1;
   grid-template-columns: minmax(0, 1fr) 368px;
+  grid-template-rows: auto auto minmax(0, 1fr);
   min-height: 0;
 }
 
+.photo-viewer-header,
+.photo-viewer-tools,
+.photo-viewer-sidebar {
+  grid-column: 2;
+}
+
+/* Bühne und Filmstreifen */
 .photo-viewer-main {
+  grid-column: 1;
+  grid-row: 1 / -1;
   position: relative;
   display: flex;
   flex-direction: column;
@@ -1858,6 +1854,17 @@ button.photo-viewer-place:hover { color: var(--pv-text); text-decoration: underl
   cursor: pointer;
 }
 
+/* Position («12 / 412») oben links auf der Bühne */
+.photo-viewer-stage-top {
+  position: absolute;
+  top: var(--space-3);
+  left: var(--space-4);
+  z-index: 1;
+  color: var(--pv-muted);
+  font-size: var(--text-sm);
+  pointer-events: none;
+}
+
 .photo-viewer-dot {
   display: inline-block;
   flex: none;
@@ -1966,7 +1973,6 @@ button.photo-viewer-place:hover { color: var(--pv-text); text-decoration: underl
 }
 
 .photo-viewer-back svg,
-.photo-viewer-action svg,
 .photo-viewer-compare-suggest svg {
   flex: none;
 }
@@ -2207,12 +2213,13 @@ div.photo-viewer-card-image {
   gap: var(--space-2);
 }
 
-/* Seitenleiste: folgt dem App-Theme */
+/* Seitenleiste: folgt dem App-Theme, scrollt unter Kopf und Werkzeugleiste */
 .photo-viewer-sidebar {
   display: flex;
   flex-direction: column;
   min-height: 0;
   overflow-y: auto;
+  padding-bottom: var(--space-4);
   border-left: 1px solid var(--pv-border);
   background: var(--panel);
   color: var(--text);
@@ -2221,51 +2228,35 @@ div.photo-viewer-card-image {
 .photo-viewer-section {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
-  padding: var(--space-4) var(--space-5);
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-5);
   border-bottom: 1px solid var(--border);
-}
-
-.photo-viewer-section:last-child {
-  border-bottom: none;
 }
 
 .photo-viewer-section-head {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
   gap: var(--space-2);
+  min-width: 0;
 }
 
 .photo-viewer-section-title {
   margin: 0;
-  color: var(--muted);
-  font-size: var(--text-xs);
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  color: var(--text);
+  font-size: var(--text-sm);
+  font-weight: 700;
 }
 
-/* Kopfzeile mit Status rechts (Tags «3 Tags», Keywords «nur Suche», Analyse «Gesicht erkannt») */
-.photo-viewer-section-head-status {
-  align-items: baseline;
-}
-
+/* Status/Kurzfassung rechts neben dem Titel (Tags «Sichtbar und als Filter», Details «Kamera · Grösse») */
 .photo-viewer-section-status {
+  min-width: 0;
+  overflow: hidden;
   color: var(--muted);
   font-size: var(--text-xs);
+  font-weight: 400;
+  text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-/* Abschnitt mit mehreren Feldern (Tags und Keywords) */
-.photo-viewer-section-loose {
-  gap: var(--space-4);
-}
-
-.photo-viewer-field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
 }
 
 .photo-viewer-field-hint,
@@ -2276,15 +2267,143 @@ div.photo-viewer-card-image {
   line-height: 1.45;
 }
 
-.photo-viewer-keywords-title {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
+.photo-viewer-empty {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
 }
 
-.photo-viewer-keywords-title svg {
-  width: 12px;
-  height: 12px;
+/* Kontext: Aufnahmedatum, Termin, Aktivität, Ort - Symbol · Bezeichnung/Wert/Zusatz · Aktion */
+.photo-viewer-ctx {
+  gap: 0;
+  padding-block: var(--space-2);
+}
+
+.photo-viewer-ctx-row {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-2);
+  padding: var(--space-1) 0;
+}
+
+.photo-viewer-ctx-icon {
+  display: grid;
+  padding-top: 2px;
+  color: var(--muted);
+}
+
+.photo-viewer-ctx-row-accent .photo-viewer-ctx-icon { color: var(--accent-strong); }
+
+.photo-viewer-ctx-row-warning .photo-viewer-ctx-icon { color: var(--warning-fg); }
+
+.photo-viewer-ctx-main {
+  display: grid;
+  min-width: 0;
+}
+
+.photo-viewer-ctx-label {
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.photo-viewer-ctx-value {
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--text-base);
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+
+.photo-viewer-ctx-value-empty {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.photo-viewer-ctx-value .photo-viewer-place {
+  display: inline;
+  overflow-wrap: anywhere;
+}
+
+.photo-viewer-ctx-value .photo-viewer-place svg {
+  display: none;
+}
+
+.photo-viewer-ctx-value .photo-viewer-place-label {
+  overflow: visible;
+}
+
+.photo-viewer-ctx-sub {
+  display: grid;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  line-height: 1.45;
+}
+
+.photo-viewer-ctx-action {
+  display: flex;
+  padding-top: 2px;
+}
+
+/* Kleine Textaktion rechts («Ändern», «Öffnen», «51 Fotos», «Ort setzen») - Link-Optik, keine Variante */
+.photo-viewer-ctx-link {
+  width: auto;
+  min-width: 0;
+  min-height: 0;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--accent-strong);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.photo-viewer-ctx-link:hover {
+  text-decoration: underline;
+}
+
+/* Suchbegriffe (Keywords) eingeklappt unter den Tags */
+.photo-viewer-keywords {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.photo-viewer-keywords-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.photo-viewer-keywords-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.photo-viewer-keywords-body[hidden] {
+  display: none;
+}
+
+.photo-viewer-more {
+  width: auto;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-weight: 400;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.photo-viewer-more:hover {
+  color: var(--text);
 }
 
 /* Keywords nur für die Suche: «#» vor dem Begriff (für Screenreader stumm) */
@@ -2294,10 +2413,46 @@ div.photo-viewer-card-image {
   color: var(--muted);
 }
 
-.photo-viewer-empty {
-  margin: 0;
+/* Details und Analyse: zugeklappt, Kurzfassung rechts im Titel */
+.photo-viewer-disclosure {
+  display: block;
+  padding-block: 0;
+}
+
+.photo-viewer-disclosure-summary {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-3) 0;
+  list-style: none;
+  cursor: pointer;
+}
+
+.photo-viewer-disclosure-summary::-webkit-details-marker {
+  display: none;
+}
+
+.photo-viewer-disclosure-summary::after {
+  content: "›" / "";
+  flex: none;
   color: var(--muted);
-  font-size: var(--text-sm);
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+
+.photo-viewer-disclosure[open] > .photo-viewer-disclosure-summary::after {
+  transform: rotate(90deg);
+}
+
+.photo-viewer-disclosure-summary .photo-viewer-section-status {
+  margin-left: auto;
+}
+
+.photo-viewer-disclosure-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-bottom: var(--space-4);
 }
 
 .photo-viewer-group-card {
@@ -2404,162 +2559,6 @@ div.photo-viewer-card-image {
   max-width: 200px;
 }
 
-/* Aufnahmedatum */
-.photo-date-box {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--panel-solid);
-}
-
-.photo-date-box-estimated {
-  border-style: dashed;
-  border-color: color-mix(in srgb, var(--warning) 60%, var(--border));
-  background: var(--warning-bg);
-}
-
-.photo-date-box-unknown {
-  border-style: dashed;
-}
-
-.photo-date-box-corrected {
-  border-color: color-mix(in srgb, var(--accent) 40%, var(--border));
-  background: var(--accent-soft);
-}
-
-.photo-date-box-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-}
-
-.photo-date-box-kicker {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  min-width: 0;
-  color: var(--muted);
-  font-size: var(--text-xs);
-  font-weight: 600;
-}
-
-.photo-date-box-kicker svg {
-  flex: none;
-  width: 13px;
-  height: 13px;
-}
-
-.photo-date-box-estimated .photo-date-box-kicker { color: var(--warning-fg); }
-
-.photo-date-box-corrected .photo-date-box-kicker { color: var(--accent-strong); }
-
-.photo-date-box-value {
-  font-size: var(--text-lg);
-  font-weight: 600;
-}
-
-.photo-date-box-note {
-  color: var(--muted);
-  font-size: var(--text-xs);
-  line-height: 1.45;
-}
-
-.photo-date-box-action {
-  --button-bg: transparent;
-  --button-hover-bg: transparent;
-  width: auto;
-  min-width: 0;
-  min-height: 28px;
-  padding: 0;
-  border: 0;
-  background: var(--button-bg);
-  color: var(--accent-strong);
-  font-size: var(--text-sm);
-  font-weight: 600;
-}
-
-.photo-date-box-action:hover {
-  text-decoration: underline;
-}
-
-/* Ort: gleiche Karte wie das Aufnahmedatum (von Hand gesetzt wie «korrigiert», ohne Ort gestrichelt) */
-.photo-place-box-manual {
-  border-color: color-mix(in srgb, var(--accent) 40%, var(--border));
-  background: var(--accent-soft);
-}
-
-.photo-place-box-manual .photo-date-box-kicker { color: var(--accent-strong); }
-
-.photo-place-box-none {
-  border-style: dashed;
-}
-
-.photo-place-box-value {
-  font-size: var(--text-md);
-  line-height: 1.3;
-}
-
-.photo-place-box-none .photo-place-box-value {
-  color: var(--muted);
-}
-
-.photo-place-box-search {
-  display: inline-flex;
-  align-items: center;
-  align-self: flex-start;
-  gap: var(--space-2);
-  width: auto;
-}
-
-.photo-viewer-correction {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-
-.photo-viewer-correction .segmented-control {
-  width: 100%;
-}
-
-.photo-viewer-correction .segmented-control-option {
-  flex: 1;
-}
-
-.photo-viewer-correction-fields {
-  display: grid;
-  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
-  gap: var(--space-2);
-}
-
-.photo-viewer-correction-fields .field-stack,
-.photo-viewer-correction-fields input {
-  min-width: 0;
-}
-
-.photo-viewer-correction-confirm {
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-sm);
-  background: var(--info-bg);
-  color: var(--info-fg);
-  font-size: var(--text-sm);
-  line-height: 1.5;
-}
-
-.photo-viewer-correction-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: var(--space-2);
-}
-
-.photo-viewer-shift-preview {
-  color: var(--text);
-}
-
 /* Analyse und Details */
 .photo-meter-row {
   display: flex;
@@ -2647,22 +2646,31 @@ div.photo-viewer-card-image {
   overflow-wrap: anywhere;
 }
 
-/* Tablet/Smartphone: Seitenleiste unter dem Bild, die ganze Ansicht scrollt. */
+/* Tablet/Smartphone: Kopf und Werkzeugleiste über dem Bild (bleiben beim Scrollen oben stehen,
+   damit Schliessen und die Aktionen erreichbar sind), die Seitenleiste darunter; die ganze Ansicht
+   scrollt. */
 @media (max-width: 900px) {
-  /* Nur Symbole - der Text bleibt für Screenreader (Name des Knopfs). So passen die Aktionen
-     neben den Dateinamen und die Kopfzeile bleibt einzeilig (feste Höhe). */
-  .photo-viewer-action-label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
-  }
-
   .photo-viewer-body {
     display: block;
     overflow-y: auto;
+  }
+
+  .photo-viewer-header,
+  .photo-viewer-tools {
+    position: sticky;
+    z-index: 2;
+    border-left: none;
+  }
+
+  .photo-viewer-header {
+    top: 0;
+    padding-left: var(--space-4);
+  }
+
+  /* direkt unter dem Kopf (feste Höhe 60 px) */
+  .photo-viewer-tools {
+    top: 60px;
+    padding-inline: var(--space-3);
   }
 
   .photo-viewer-main {
@@ -2680,29 +2688,38 @@ div.photo-viewer-card-image {
   .photo-viewer-sidebar {
     overflow: visible;
     border-left: none;
-    border-top: 1px solid var(--pv-border);
   }
 }
 
 @media (max-width: 640px) {
+  /* Fingerziele: Symbolknöpfe in --touch-target-Grösse */
+  .photo-viewer-tool,
+  .photo-viewer-icon-button {
+    min-width: var(--touch-target);
+    min-height: var(--touch-target);
+  }
+
   .photo-viewer-header {
-    flex-wrap: wrap;
-    gap: var(--space-2);
-    height: auto;
+    align-items: center;
+    padding-block: var(--space-2);
   }
 
-  .photo-viewer-header-left {
-    width: 100%;
+  .photo-viewer-tools {
+    top: 60px;
+    padding-bottom: var(--space-1);
   }
 
-  .photo-viewer-actions {
-    flex-wrap: wrap;
-    width: 100%;
-    justify-content: flex-start;
+  .photo-viewer-ctx-link,
+  .photo-viewer-more {
+    min-height: var(--touch-target);
   }
 
-  .photo-viewer-actions-divider {
-    display: none;
+  /* Popover aus der Werkzeugleiste: ganze Breite statt am Knopf ausgerichtet (sonst ragt er bei
+     Knöpfen links über den Rand) */
+  .photo-viewer-popover {
+    right: var(--space-4) !important; /* design-ok: überschreibt die berechnete Ankerposition */
+    left: var(--space-4) !important; /* design-ok: überschreibt die berechnete Ankerposition */
+    width: auto;
   }
 
   .photo-viewer-stage {
@@ -2740,13 +2757,8 @@ div.photo-viewer-card-image {
   }
 
   .photo-viewer-section {
-    padding: var(--space-4);
+    padding-inline: var(--space-4);
   }
-}
-
-/* Verschieben um Tage, Stunden und Minuten (Upload-Verlauf 1.6): drei gleich breite Felder */
-.photo-viewer-correction-fields:has(> :nth-child(3)) {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 /* ── Upload-Verlauf (1.6): Hinweisstreifen, Verlauf, Vorgangsdetail ───────────────────────── */
