@@ -206,6 +206,7 @@ export function CaptureDateEventField({
           <input
             ref={inputRef}
             id={inputId}
+            className="capture-combo-text"
             role="combobox"
             aria-expanded={listVisible}
             aria-controls={listVisible ? listId : undefined}

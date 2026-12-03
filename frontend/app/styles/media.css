@@ -2956,7 +2956,8 @@ div.photo-viewer-card-image {
   box-shadow: var(--focus-ring);
 }
 
-.capture-combo-input input {
+/* schlägt .modal-content input:not(…) (Feldhintergrund --bg) – der Rahmen liegt auf .capture-combo-input */
+.capture-date-dialog .modal-content .capture-combo-input input.capture-combo-text[role="combobox"] {
   flex: 1;
   min-width: 0;
   height: 100%;
@@ -2969,7 +2970,7 @@ div.photo-viewer-card-image {
   box-shadow: none;
 }
 
-.capture-combo-input input:focus {
+.capture-date-dialog .modal-content .capture-combo-input input.capture-combo-text[role="combobox"]:focus {
   outline: none; /* Fokus zeigt der Rahmen (:focus-within) */
   border: 0;
   box-shadow: none;
@@ -3154,6 +3155,8 @@ div.photo-viewer-card-image {
 
 .capture-day {
   --button-bg: var(--panel-solid);
+  flex: none;
+  width: auto;
   --button-hover-bg: var(--accent-soft);
   height: 34px;
   min-height: 0;
@@ -3181,7 +3184,7 @@ div.photo-viewer-card-image {
 
 .capture-date-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 180px;
+  grid-template-columns: minmax(0, 1fr) 220px;
   gap: var(--space-4);
   align-items: start;
 }
@@ -3246,7 +3249,7 @@ div.photo-viewer-card-image {
   cursor: not-allowed;
 }
 
-.capture-step input {
+.capture-date-dialog .modal-content .capture-step input.capture-step-input[type="number"] {
   flex: 1;
   width: 100%;
   min-width: 0;
@@ -3263,7 +3266,7 @@ div.photo-viewer-card-image {
   appearance: textfield;
 }
 
-.capture-step input:focus {
+.capture-date-dialog .modal-content .capture-step input.capture-step-input[type="number"]:focus {
   outline: none; /* Fokus zeigt der Rahmen (:focus-within) */
   box-shadow: none;
 }

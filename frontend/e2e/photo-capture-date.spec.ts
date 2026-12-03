@@ -58,6 +58,7 @@ test("Aufnahmedatum per Mehrfachauswahl korrigieren und im Viewer wiederherstell
       for (const width of [1440, 390]) {
         await page.setViewportSize({ width, height: width > 600 ? 1000 : 844 });
         await page.evaluate((value) => { document.documentElement.dataset.theme = value; }, theme);
+        await page.waitForTimeout(500); // Theme-Übergang und Einblenden des Bottom-Sheets (390 px) abwarten
         await page.screenshot({ path: testInfo.outputPath(`aufnahmedatum-suche-${theme}-${width}.png`) });
       }
     }
@@ -87,6 +88,7 @@ test("Aufnahmedatum per Mehrfachauswahl korrigieren und im Viewer wiederherstell
       for (const width of [1440, 390]) {
         await page.setViewportSize({ width, height: width > 600 ? 1000 : 844 });
         await page.evaluate((value) => { document.documentElement.dataset.theme = value; }, theme);
+        await page.waitForTimeout(500); // Theme-Übergang und Einblenden des Bottom-Sheets (390 px) abwarten
         await page.screenshot({ path: testInfo.outputPath(`aufnahmedatum-vorschau-${theme}-${width}.png`) });
       }
     }

@@ -617,7 +617,7 @@ function OffsetStepper({ label, value, onChange, max }: { label: string; value: 
       <label className="field-label" htmlFor={id}>{label}</label>
       <div className="capture-step">
         <button type="button" aria-label={t("stepLess", { label })} disabled={current <= 0} onClick={() => onChange(String(Math.max(0, current - 1)))}>−</button>
-        <input id={id} type="number" min={0} max={max} step={1} inputMode="numeric" value={value} onChange={(event) => onChange(event.target.value)} />
+        <input id={id} className="capture-step-input" type="number" min={0} max={max} step={1} inputMode="numeric" value={value} onChange={(event) => onChange(event.target.value)} />
         <button type="button" aria-label={t("stepMore", { label })} disabled={current >= max} onClick={() => onChange(String(Math.min(max, current + 1)))}>+</button>
       </div>
     </div>
