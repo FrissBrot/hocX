@@ -33,6 +33,8 @@ import { StepUpProvider } from "@/contexts/step-up-context";
 import { ToastProvider, useToast } from "@/contexts/toast-context";
 import { ConfirmProvider, useConfirm } from "@/contexts/confirm-context";
 import { bindSessionCachesToUser, clearSessionCaches, reloadForSession } from "@/lib/session-caches";
+import { BackgroundUploadProvider, useBackgroundUpload } from "@/components/uploads/background-upload-provider";
+import { backgroundUploads, logoutAfterUploads } from "@/lib/uploads/background-upload-controller";
 import { clearOfflineStore, getOfflineSnapshot } from "@/lib/offline-store";
 import { Menu, MenuDivider, MenuItem, menuButtonKeyDown, Popover } from "@/components/ui/popover";
 import { ConnectivityStatus } from "@/components/ui/connectivity-status";
@@ -80,6 +82,8 @@ let browserSessionChecked = false;
 const PROFILE_LINK_KEY = "hocx.profileLink";
 
 function redirectToLogin(): void {
+  // Sitzung zu Ende: laufenden Galerie-Upload abbrechen, nichts für ein anderes Konto im Tab lassen.
+  void backgroundUploads.reset();
   const mainDomain = getRuntimeConfig().mainAppDomain;
   if (mainDomain && window.location.hostname !== mainDomain) {
     // `from` laesst die Login-Seite den Mandanten anhand der Domain automatisch waehlen.
@@ -110,7 +114,10 @@ export function AppShell({ children, initialSession = null }: { children: ReactN
     <ToastProvider>
       <ConfirmProvider>
         <StepUpProvider>
-          <AppShellInner initialSession={initialSession}>{children}</AppShellInner>
+          {/* Galerie-Upload im Hintergrund: überdauert Seitenwechsel (1.12) */}
+          <BackgroundUploadProvider>
+            <AppShellInner initialSession={initialSession}>{children}</AppShellInner>
+          </BackgroundUploadProvider>
         </StepUpProvider>
       </ConfirmProvider>
     </ToastProvider>
@@ -124,6 +131,7 @@ function AppShellInner({ children, initialSession = null }: { children: ReactNod
   const t = useTranslations("nav");
   const tSettings = useTranslations("settings");
   const confirm = useConfirm();
+  const backgroundUpload = useBackgroundUpload();
   const tCommon = useTranslations("common");
   const tInbox = useTranslations("inbox");
   const showToast = useToast();
@@ -382,16 +390,19 @@ function AppShellInner({ children, initialSession = null }: { children: ReactNod
       const ok = await confirm({ tone: "danger", message: tSettings("logoutPendingConfirm"), confirmLabel: tSettings("logoutAnyway") });
       if (!ok) return;
     }
-    try {
-      await browserApiFetch("/api/auth/logout", { method: "POST" });
-      clearOfflineStore();
-      // Alle Zwischenspeicher mit Konto-/Mandantendaten (lib/session-caches.ts), nicht nur einzelne
-      clearSessionCaches();
-      window.sessionStorage.removeItem("hocx-tenant-prompted");
-      redirectToLogin();
-    } catch {
+    // Laufender Galerie-Upload: nachfragen; abgebrochen wird erst nach erfolgreichem Logout
+    // (fertige Pakete bleiben), bei einem Fehler läuft er weiter.
+    const outcome = await logoutAfterUploads(backgroundUpload.confirmLeave, () => browserApiFetch("/api/auth/logout", { method: "POST" }));
+    if (outcome === "stayed") return;
+    if (outcome === "failed") {
       showToast(tSettings("logoutFailed"), "error");
+      return;
     }
+    clearOfflineStore();
+    // Alle Zwischenspeicher mit Konto-/Mandantendaten (lib/session-caches.ts), nicht nur einzelne
+    clearSessionCaches();
+    window.sessionStorage.removeItem("hocx-tenant-prompted");
+    redirectToLogin();
   }
 
   function openProfile(href: string = PROFILE_HREF) {

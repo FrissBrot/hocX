@@ -5706,6 +5706,76 @@ button.table-row-link.table-row-toggle {
 
 /* ── Editor toast ───────────────────────────────────────────────── */
 /* ── Global toast stack ─────────────────────────────────────────── */
+/* Ergebnisliste eines Uploads (UploadResultsModal) - global, weil der Galerie-Upload im
+   Hintergrund sie auf jeder Seite zeigen kann. */
+.upload-results-list { display: flex; flex-direction: column; gap: var(--space-2); max-height: 60vh; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
+
+.upload-results-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.upload-results-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-base); }
+
+.upload-results-detail { grid-column: 1 / -1; font-size: var(--text-sm); color: var(--muted); }
+
+/* Galerie-Upload im Hintergrund (1.12, components/uploads/background-upload-provider.tsx):
+   kleine Karte unten rechts, Mobile über der Tableiste (links, der Plus-Button sitzt rechts).
+   Toasts weichen nach oben aus, solange sie sichtbar ist. */
+.bg-upload-indicator {
+  position: fixed;
+  right: 28px;
+  bottom: 28px;
+  z-index: var(--z-flyout);
+  width: min(320px, calc(100vw - 32px));
+}
+.bg-upload-indicator-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  width: 100%;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--panel-solid);
+  color: var(--text);
+  box-shadow: var(--shadow-popover);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease-out);
+}
+.bg-upload-indicator-card:hover { border-color: var(--accent); }
+.bg-upload-indicator-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+.bg-upload-indicator-text { display: grid; gap: 2px; min-width: 0; }
+.bg-upload-indicator-title { font-size: var(--text-sm); font-weight: 600; }
+.bg-upload-indicator-label { font-size: var(--text-xs); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bg-upload-indicator-card .bg-upload-indicator-progress { grid-column: 1 / -1; margin-top: var(--space-1); }
+body:has(.bg-upload-indicator) .app-toast-stack { bottom: 120px; }
+body:has(.mobile-shell) .bg-upload-indicator {
+  left: var(--space-4);
+  right: auto;
+  bottom: calc(var(--mobile-bottom-inset) + var(--space-4));
+  width: min(240px, calc(100vw - 150px));
+}
+body:has(.mobile-shell) .bg-upload-indicator-card { padding: var(--space-2) var(--space-3); border-radius: var(--radius-pill); }
+body:has(.mobile-shell) .bg-upload-indicator-card .bg-upload-indicator-progress { display: none; }
+body:has(.mobile-shell) .bg-upload-indicator-icon { width: 28px; height: 28px; }
+
 .app-toast-stack {
   position: fixed;
   bottom: 28px;
@@ -9539,6 +9609,7 @@ body:has(.mobile-shell) .app-toast-stack {
   bottom: calc(var(--mobile-bottom-inset) + var(--space-3));
   width: auto;
 }
+body:has(.mobile-shell):has(.bg-upload-indicator) .app-toast-stack { bottom: calc(var(--mobile-bottom-inset) + 72px); }
 
 .app-toast-action {
   --button-bg: transparent;

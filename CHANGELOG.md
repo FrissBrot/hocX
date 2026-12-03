@@ -70,6 +70,14 @@ Website und Einstellungs-Navigation ohne Symbole.
   neuem Status, Akteur, Zeit und Link zum Vorfall (ohne Daten der Betroffenen; ohne eingerichtete Mail
   ersatzweise ntfy). Entprellt je Abschluss (erneutes Schliessen nach Wieder öffnen meldet wieder),
   nicht abschaltbar.
+- **Galerie-Upload im Hintergrund:** Die Übertragung läuft weiter, wenn man den Upload-Dialog schliesst
+  («Im Hintergrund weiter») oder in hocX die Seite wechselt. Eine kleine Anzeige unten rechts (Smartphone:
+  über der Tableiste) zeigt «12 von 80 übertragen» und danach die Verarbeitung; ein Klick öffnet den Dialog
+  wieder, die Zusammenfassung erscheint auf jeder Seite. ✕/Abbrechen während der Übertragung fragt
+  «abbrechen oder im Hintergrund weiterlaufen lassen?» (Standard: weiter); beim Abbruch bleiben fertige Pakete
+  erhalten, die Meldung nennt die Anzahl und wie man fortsetzt (dieselben Dateien erneut wählen, vorhandene
+  werden übersprungen). Der Browser warnt nur während der Übertragung vor dem Schliessen des Tabs; Abmelden
+  fragt nach und bricht sauber ab.
 
 ### Geändert
 
@@ -133,6 +141,15 @@ Website und Einstellungs-Navigation ohne Symbole.
   beenden, Mandanten informieren und das Kennzeichen «Datenschutzverletzung».
   `permissions/route-map.json`: `step_up` entfällt bei `incidents/{id}/status`, `/assign`, `/notes`,
   `/self-confirm` (Rolle owner unverändert).
+- **Galerie-Upload-Dialog vereinfacht:** Bezug (Termin/Abgabe/Zyklus) und «Tags für alle Bilder» sind aus dem
+  Dialog entfernt; Termin, Album und Tags setzt man danach im Upload-Verlauf für alle Fotos des Vorgangs
+  (Link «Im Upload-Verlauf zuordnen/taggen» in der Zusammenfassung). Die Backend-Felder bleiben optional
+  bestehen.
+- **Upload-Verlauf: Sammelaktion «Zuordnen»:** Fotos eines Vorgangs (oder einer Auswahl) nachträglich einem
+  Album, Zyklus (Periode nach Aufnahmedatum), Abgabe-Element oder Termin zuordnen - in einer gruppierten
+  Auswahl. Fehlende Zyklus- und Abgabe-Alben legt hocX dabei an (neue Route `POST /api/files/bulk-assign-target`,
+  gleiche Rechte wie die frühere Bezugswahl im Upload, höchstens 200 Dateien je Aufruf). Paralleles Anlegen
+  eines Auto-Albums ist jetzt gesperrt (Advisory-Lock-Namensraum 909100040).
 
 ### Behoben
 

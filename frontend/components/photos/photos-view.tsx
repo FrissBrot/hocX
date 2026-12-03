@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 
 import { AlbumReleaseNotice } from "./album-share-release";
-import { GalleryUploadModal, GalleryUploadSession } from "./gallery-upload-modal";
+import { GalleryUploadModal } from "./gallery-upload-modal";
 import { GalleryUploadProgress } from "./gallery-upload-progress";
 import { mergeNewItems } from "./merge-new-items";
 import { mergeTimelineDays } from "./timeline-merge";
@@ -35,6 +35,7 @@ import { MobileFab } from "@/components/mobile/mobile-ui";
 import { browserApiFetch } from "@/lib/api/client";
 import { PHOTO_CHANNELS } from "@/lib/uploads/upload-jobs";
 import { RecentUploadHint } from "@/components/uploads/recent-upload-hint";
+import { useBackgroundUpload } from "@/components/uploads/background-upload-provider";
 import { useFileDrop } from "@/lib/hooks/use-file-drop";
 import { useInfiniteScroll } from "@/lib/hooks/use-infinite-scroll";
 import { usePopupEscape } from "@/lib/hooks/use-popup-escape";
@@ -114,10 +115,9 @@ type Props = {
 export function PhotosView({ albumId, sharePendingOnly = false, onReleased, mobile = false, canManage = false, canOpenTrash = false, canShare = false, canManageSettings = false, canShareWithTenants = false, uploadJobId, timeMarkerId, selectionRequest = null, videoUploadsEnabled = false }: Props) {
   const t = useTranslations("photos.view");
   const tFiles = useTranslations("files");
-  // Ein Upload-Vorgang kann aus mehreren Aufträgen (Batches) plus Dateien bestehen, die der
-  // Vorab-Abgleich schon erledigt hat. Die Zusammenfassung erscheint erst, wenn alle Aufträge
-  // des Vorgangs fertig sind - jede Datei zählt dabei genau einmal.
-  const uploadSessionRef = useRef<{ pending: Set<string>; results: UploadFileResult[]; closed: boolean; uploadJobId?: string | null } | null>(null);
+  // Eigene Upload-Vorgänge (Übertragung, Zusammenfassung) führt der BackgroundUploadProvider im
+  // App-Shell, damit sie einen Seitenwechsel überstehen; hier nur Aufträge anderer Tabs.
+  const backgroundUpload = useBackgroundUpload();
   const [uploadResults, setUploadResults] = useState<UploadFileResult[] | null>(null);
   const tMobile = useTranslations("mobile");
   const embedded = Boolean(albumId || uploadJobId || timeMarkerId);
@@ -580,18 +580,23 @@ export function PhotosView({ albumId, sharePendingOnly = false, onReleased, mobi
     setTagSuggestions((current) => Array.from(new Set([...current, ...tags])).sort((a, b) => a.localeCompare(b)));
   }
 
-  function handleGalleryUploadQueued(job: GalleryUploadJob) {
-    setQueuedUploadId(job.id);
-    // The actual result (imported items/errors) only arrives later, once the background
-    // job finishes - see handleGalleryUploadJobDone, wired to GalleryUploadProgress below.
-    const session = uploadSessionRef.current;
-    if (!session || session.closed) {
-      uploadSessionRef.current = { pending: new Set([job.id]), results: [], closed: false };
-      showToast(t("uploadQueuedToast"), "info");
-    } else {
-      session.pending.add(job.id);
-    }
-  }
+  // Eigener Upload (Provider): neue Aufträge pollen, nach ergänzten Aufnahmedaten neu laden, über
+  // die globale Anzeige verlangten Dialog öffnen.
+  useEffect(() => {
+    if (embedded) return;
+    const open = () => {
+      setDroppedFiles([]);
+      setUploadModalOpen(true);
+    };
+    if (backgroundUpload.consumeOpenRequest()) open();
+    return backgroundUpload.subscribe((event) => {
+      if (event.type === "queued") setQueuedUploadId(event.jobId);
+      else if (event.type === "open-dialog") open();
+      else if (event.type === "show-results") setUploadResults(event.results);
+      else if (countUploadResults(event.results).metadataUpdated > 0) reload();
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [embedded, backgroundUpload]);
 
   function showUploadSummary(results: UploadFileResult[], uploadJobId?: string | null) {
     const normalized = results.map(normalizeResult);
@@ -609,36 +614,12 @@ export function PhotosView({ albumId, sharePendingOnly = false, onReleased, mobi
     });
   }
 
-  function handleGallerySessionComplete(sessionInfo: GalleryUploadSession) {
-    let session = uploadSessionRef.current;
-    if (!session || session.closed) {
-      session = { pending: new Set(), results: [], closed: false };
-      uploadSessionRef.current = session;
-    }
-    session.results.push(...sessionInfo.precheckResults);
-    session.closed = true;
-    session.uploadJobId = sessionInfo.uploadJobId ?? null;
-    if (session.pending.size === 0) {
-      uploadSessionRef.current = null;
-      showUploadSummary(session.results, session.uploadJobId);
-    }
-  }
-
   function recordJobResults(job: GalleryUploadJobDetail) {
     const results = job.file_results?.length
       ? job.file_results
       : resultsFromLegacyJob(job.imported_items.map((item) => item.original_name), job.errors);
-    const session = uploadSessionRef.current;
-    if (session && session.pending.has(job.id)) {
-      session.pending.delete(job.id);
-      session.results.push(...results);
-      if (session.closed && session.pending.size === 0) {
-        uploadSessionRef.current = null;
-        showUploadSummary(session.results, session.uploadJobId);
-      }
-      return;
-    }
-    // Auftrag aus einem anderen Tab/vor einem Neuladen: eigene Zusammenfassung.
+    // Auftrag aus einem anderen Tab/vor einem Neuladen: eigene Zusammenfassung. Eigene Vorgänge
+    // fasst der BackgroundUploadProvider zusammen (auch auf anderen Seiten).
     showUploadSummary(results, job.upload_job_id);
   }
 
@@ -657,11 +638,12 @@ export function PhotosView({ albumId, sharePendingOnly = false, onReleased, mobi
       }
       setTagSuggestions((current) => Array.from(new Set([...current, ...uploaded.flatMap((item) => item.tags)])).sort((a, b) => a.localeCompare(b)));
     }
+    loadPendingReleases();
+    if (backgroundUpload.isOwnJob(job.id)) return;
     recordJobResults(job);
     if (errors.length > 0) showToast(errors.join(" · "), "info");
     // Kuratierter Fehlercode des Backends (GALLERY_JOB_FAILED_CODE) - nie interne Details.
     if (job.error) showToast(job.error === "ingest_failed" ? t("galleryJobFailed") : job.error, "error");
-    loadPendingReleases();
   }
 
   const pendingReleaseTotal = pendingReleases.reduce((sum, row) => sum + row.pending_count, 0);
@@ -967,14 +949,7 @@ export function PhotosView({ albumId, sharePendingOnly = false, onReleased, mobi
       {canOpenTrash ? <TrashModal open={trashOpen} onClose={() => setTrashOpen(false)} onRestored={() => reload()} /> : null}
 
       {uploadModalOpen && (
-        <GalleryUploadModal
-          tagSuggestions={tagSuggestions}
-          initialFiles={droppedFiles}
-          videoUploadsEnabled={videoUploadsEnabled}
-          onClose={() => setUploadModalOpen(false)}
-          onQueued={handleGalleryUploadQueued}
-          onSessionComplete={handleGallerySessionComplete}
-        />
+        <GalleryUploadModal initialFiles={droppedFiles} videoUploadsEnabled={videoUploadsEnabled} onClose={() => setUploadModalOpen(false)} />
       )}
 
       {uploadResults && <UploadResultsModal results={uploadResults} noun="images" onClose={() => setUploadResults(null)} />}

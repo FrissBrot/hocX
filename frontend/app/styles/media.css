@@ -415,12 +415,6 @@
   text-decoration: underline;
 }
 
-/* Upload-Dialog: Bezug fällt in ein geteiltes Album - Freigabe direkt mitgeben. */
-.gallery-upload-share-release {
-  display: grid;
-  gap: var(--space-2);
-}
-
 .album-picker-modal .modal-header .eyebrow {
   letter-spacing: 0.06em;
 }

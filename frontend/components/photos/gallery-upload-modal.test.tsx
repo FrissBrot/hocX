@@ -13,6 +13,8 @@ vi.mock("@/lib/api/client", () => ({
 }));
 
 import { GalleryUploadModal } from "./gallery-upload-modal";
+import { GalleryTransferStoreProvider } from "@/components/uploads/background-upload-provider";
+import { createGalleryTransferStore } from "@/lib/uploads/gallery-transfer-store";
 
 function fixture(name: string, as = name): File {
   const bytes = readFileSync(join(__dirname, "../../lib/image-analysis/__fixtures__", name));
@@ -34,11 +36,17 @@ function uploadedNames(): string[][] {
 function renderModal(files: File[], extra: Partial<Parameters<typeof GalleryUploadModal>[0]> = {}) {
   const onClose = vi.fn();
   const onQueued = vi.fn();
+  // Übertragung läuft im globalen Store (1.12); seine Rückmeldungen ersetzen die früheren Props.
+  const onSessionEnd = vi.fn();
   const onSessionComplete = vi.fn();
+  onSessionEnd.mockImplementation((session) => onSessionComplete(session));
+  const store = createGalleryTransferStore({ onQueued, onSessionEnd });
   render(
-    <GalleryUploadModal tagSuggestions={[]} initialFiles={files} onClose={onClose} onQueued={onQueued} onSessionComplete={onSessionComplete} {...extra} />,
+    <GalleryTransferStoreProvider store={store}>
+      <GalleryUploadModal initialFiles={files} onClose={onClose} {...extra} />
+    </GalleryTransferStoreProvider>,
   );
-  return { onClose, onQueued, onSessionComplete };
+  return { onClose, onQueued, onSessionComplete, onSessionEnd, store };
 }
 
 function mockPrecheck(status: (clientId: string, sha: string) => string, applied: string[] = []) {

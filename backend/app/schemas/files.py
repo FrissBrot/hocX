@@ -843,6 +843,29 @@ class FileBulkTimeMarkerLink(BaseModel):
         return self
 
 
+class FileBulkAssignTarget(BaseModel):
+    """POST /files/bulk-assign-target (Upload-Verlauf, Sammelaktion «Zuordnen», 1.12): Fotos
+    nachträglich einem Abgabe-Element oder einem Zyklus zuordnen - wie die frühere Bezugswahl im
+    Upload-Dialog. Das Auto-Album wird bei Bedarf angelegt (Zyklus: Periode nach Aufnahmedatum).
+    Genau ein Ziel: cycle_config_id oder (submission_assignment_id + submission_element_ref)."""
+
+    file_ids: list[uuid.UUID] = Field(min_length=1, max_length=200)
+    cycle_config_id: uuid.UUID | None = None
+    submission_assignment_id: uuid.UUID | None = None
+    submission_element_ref: str | None = Field(default=None, min_length=1, max_length=200)
+    # Wie im Upload-Dialog bestätigt: in ein geteiltes Auto-Album sofort freigeben.
+    release_to_shared_albums: bool = False
+
+    @model_validator(mode="after")
+    def _check(self) -> "FileBulkAssignTarget":
+        submission = self.submission_assignment_id is not None or self.submission_element_ref is not None
+        if (self.cycle_config_id is not None) == submission:
+            raise ValueError("Genau ein Ziel: Zyklus oder Abgabe-Element")
+        if submission and (self.submission_assignment_id is None or self.submission_element_ref is None):
+            raise ValueError("Abgabe und Abgabe-Element müssen zusammen angegeben werden")
+        return self
+
+
 class FileBulkEventLinkResult(BaseModel):
     updated_ids: list[uuid.UUID]
     # Unbekannt, fremd, nicht beschreibbar oder keine Galerie-Datei - nicht unterschieden
