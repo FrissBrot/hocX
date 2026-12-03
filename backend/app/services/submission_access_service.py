@@ -258,6 +258,10 @@ def withdraw(db: Session, access: Access) -> int:
     from app.services.audit_service import AuditService
 
     count = _set_withdrawn(db, access.assignment, access.element.element_ref, _now())
+    if count == 0:
+        # Gleichzeitige zweite Anfrage (Doppelklick, zweiter Tab): sie hat am UPDATE auf die erste
+        # gewartet und trifft keine Datei mehr - keine zweite Benachrichtigung, kein Audit-Eintrag.
+        return 0
     _reopen_todo(db, access.assignment, access.element.element_ref)
     AuditService().log(
         db, action="submission.withdrawn_by_owner", tenant_id=access.assignment.tenant_id, actor_user_id=access.person.id,
