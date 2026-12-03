@@ -154,7 +154,9 @@
       "blocked": "Zuerst den Auftragsbearbeitungsvertrag annehmen: Erst danach kommen Personendaten in hocX.",
       "blockedButton": "Zum Vertrag",
       "dpaRequired": "Bitte zuerst den Auftragsbearbeitungsvertrag annehmen.",
-      "failed": "Speichern fehlgeschlagen"
+      "failed": "Speichern fehlgeschlagen",
+      "noteLater": "Alles lässt sich später ändern.",
+      "noteRequired": "Dieser Schritt ist von eurer Organisation vorgeschrieben."
     },
     "rail": {
       "label": "Schritte der Einrichtung",
@@ -243,7 +245,7 @@
   },
   "content": {
     "profil": {
-      "intro": "So erscheint eure Organisation in hocX, in Einladungen und auf Dokumenten. Speichere Änderungen im Formular und geh dann weiter."
+      "intro": "So erscheint eure Organisation in hocX, in Einladungen und auf Dokumenten."
     },
     "brand": {
       "intro": "Farben, Schrift und Logo gelten für alle PDFs: Protokolle, Listen und Abrechnungen.",

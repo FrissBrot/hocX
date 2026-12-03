@@ -95,9 +95,14 @@ describe("buildNav", () => {
     expect(hrefsOf(settings, "groups.settingsAreas")).toEqual(["/templates", "/task-packages", "/fine-settings", "/users", "/tenant-settings/search", "/tenant-settings/external-sources"]);
     expect(hrefsOf(settings, "groups.appearance")).toEqual(["/documents", "/documents/brand", "/tenant-settings/domains"]);
     expect(hrefsOf(settings, "groups.organisation")).toEqual([
-      "/tenant-settings", "/tenant-settings/abo", "/tenant-settings/privacy", "/tenant-settings/links", "/shared-links", "/tenant-settings/activity",
-      "/tenant-settings/security", "/tools/import",
+      "/tenant-settings", "/tenant-settings/abo", "/tenant-settings/privacy", "/tenant-settings/links", "/tenant-settings/claude", "/shared-links",
+      "/tenant-settings/activity", "/tenant-settings/security", "/tools/import",
     ]);
+  });
+
+  it("Claude-Zugriff steht auch ohne gebuchtes Feature in den Einstellungen (Design «Nicht im Abo»)", () => {
+    const hrefs = settingsOf(adminSession()).flatMap((group) => group.links.map((link) => link.href));
+    expect(hrefs).toContain("/tenant-settings/claude");
   });
 
   it("Einrichtung (1.11): erste Gruppe mit Badge, nur mit settings.manage", () => {

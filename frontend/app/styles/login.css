@@ -212,6 +212,8 @@
 
 .signin-heading h1 {
   margin: 0;
+  /* Seitentitel in der Serifenschrift wie .page-title (Design «Anmeldung») */
+  font-family: "Canela", "Iowan Old Style", "Palatino Linotype", serif;
   font-size: var(--text-3xl);
   font-weight: 700;
   line-height: 1.15;
@@ -291,6 +293,8 @@
 
 .signin-input {
   min-height: 48px;
+  /* Felder weiss wie im Design «Anmeldung» (Eingabefelder = --panel-solid, DESIGN.md Abschnitt 2) */
+  background-color: var(--panel-solid);
 }
 
 .signin-input[aria-invalid="true"] {

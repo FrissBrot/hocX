@@ -154,7 +154,9 @@
       "blocked": "Accept the data processing agreement first: only then does personal data come into hocX.",
       "blockedButton": "Go to the agreement",
       "dpaRequired": "Please accept the data processing agreement first.",
-      "failed": "Saving failed"
+      "failed": "Saving failed",
+      "noteLater": "You can change everything later.",
+      "noteRequired": "Your organisation requires this step."
     },
     "rail": {
       "label": "Setup steps",
@@ -243,7 +245,7 @@
   },
   "content": {
     "profil": {
-      "intro": "This is how your organisation appears in hocX, in invitations and on documents. Save changes in the form, then continue."
+      "intro": "This is how your organisation appears in hocX, in invitations and on documents."
     },
     "brand": {
       "intro": "Colours, font and logo apply to all PDFs: minutes, lists and statements.",

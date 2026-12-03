@@ -154,7 +154,9 @@
       "blocked": "Accetta prima il contratto di elaborazione dei dati: solo dopo i dati personali entrano in hocX.",
       "blockedButton": "Al contratto",
       "dpaRequired": "Accetta prima il contratto di elaborazione dei dati.",
-      "failed": "Salvataggio non riuscito"
+      "failed": "Salvataggio non riuscito",
+      "noteLater": "Puoi modificare tutto in seguito.",
+      "noteRequired": "Questo passaggio è richiesto dalla vostra organizzazione."
     },
     "rail": {
       "label": "Passi della configurazione",
@@ -243,7 +245,7 @@
   },
   "content": {
     "profil": {
-      "intro": "Così appare la vostra organizzazione in hocX, negli inviti e sui documenti. Salva le modifiche nel modulo e poi continua."
+      "intro": "Così appare la vostra organizzazione in hocX, negli inviti e sui documenti."
     },
     "brand": {
       "intro": "Colori, carattere e logo valgono per tutti i PDF: verbali, elenchi e rendiconti.",

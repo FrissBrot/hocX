@@ -100,28 +100,44 @@
   gap: var(--space-2);
 }
 
-.ws-language select {
-  font: inherit;
-  font-size: var(--text-base);
-  font-weight: 500;
-  color: var(--muted);
-  background-color: transparent;
-  border: 1px solid var(--border);
+/* Sprachwahl kompakt wie im Design («Globus DE»): Menüknopf mit Kürzel, Menü über Popover/Menu */
+.website .ws-language-trigger {
+  --button-bg: transparent;
+  --button-hover-bg: var(--neutral-bg);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  width: auto;
+  min-width: 0;
+  min-height: 36px;
+  padding: 0 var(--space-2);
+  border: 1px solid transparent;
   border-radius: var(--radius-sm);
-  padding: var(--space-1) var(--space-6) var(--space-1) var(--space-2);
+  background: var(--button-bg);
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  box-shadow: none;
   cursor: pointer;
-  transition: color var(--dur-fast) var(--ease-out);
+  transition: color var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out);
 }
 
-.ws-language select:hover {
+.website .ws-language-trigger:hover,
+.website .ws-language-trigger[aria-expanded="true"] {
+  --button-bg: var(--neutral-bg);
+  background: var(--button-bg);
   color: var(--text);
 }
 
-.ws-language select:focus-visible {
-  outline: none;
-  color: var(--text);
-  border-color: var(--accent);
-  box-shadow: var(--focus-ring);
+.website .ws-language-trigger .ws-icon {
+  width: 16px;
+  height: 16px;
+}
+
+.popover-panel.ws-language-menu {
+  min-width: 160px;
 }
 
 /* --- Buttons ------------------------------------------------------------------------------ */
@@ -467,6 +483,7 @@
 
 .ws-hero .ws-display em {
   font-weight: 400;
+  color: var(--accent);
 }
 
 .ws-announce {
@@ -655,11 +672,10 @@
   color: var(--text);
 }
 
+/* Unter dem Editor-Fenster, volle Breite (Design «Landing Page v3»); schwebend verdeckte der Hinweis
+   den Beschluss im Fenster */
 .ws-toast {
-  position: absolute;
-  right: var(--space-6);
-  bottom: -28px;
-  max-width: 340px;
+  margin-top: var(--space-3);
   display: flex;
   gap: var(--space-3);
   align-items: flex-start;
@@ -1544,6 +1560,10 @@
 }
 
 .ws-compare-scroll {
+  /* Bezugsrahmen für die versteckten Screenreader-Texte (.ws-sr-only, position: absolute) in den
+     Zellen: ohne ihn lagen sie ausserhalb des Scrollbereichs, und die Seite scrollte bei 390 px
+     waagrecht (Design-Sichtprüfung 1.12) */
+  position: relative;
   overflow-x: auto;
   border: 1px solid var(--border);
   border-radius: var(--radius-xl);
@@ -1862,6 +1882,8 @@
 
 .ws-footer-column a {
   color: var(--muted);
+  /* Fingerziel: Fusslinks auf dem Smartphone hoch genug (Design-Sichtprüfung 1.12) */
+  padding-block: var(--space-1);
 }
 
 .ws-footer-column a:hover {
@@ -2537,6 +2559,22 @@
 
   .ws-footer-columns {
     gap: var(--space-5);
+  }
+
+  /* Fusslinks als Fingerziele (min. --touch-target hoch), Abstand kommt aus dem Padding */
+  .ws-footer-column {
+    gap: 0;
+  }
+
+  .ws-footer-column a {
+    display: flex;
+    align-items: center;
+    min-height: var(--touch-target);
+    padding-block: 0;
+  }
+
+  .website .ws-language-trigger {
+    min-height: var(--touch-target);
   }
 
   .ws-changes {

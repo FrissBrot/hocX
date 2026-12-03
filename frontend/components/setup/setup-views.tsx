@@ -13,7 +13,7 @@ import { StatusBanner } from "@/components/ui/status-banner";
 import type { SetupStep, SetupStepKey } from "@/types/api";
 
 import { SETUP_GROUPS, type SetupFlow } from "./setup-flow";
-import type { SetupStepContext } from "./setup-step-form";
+import { SetupStepFooterNote, type SetupStepContext } from "./setup-step-form";
 import { SETUP_STEP_COMPONENTS } from "./setup-step-registry";
 
 /** Gemeinsame Ansichten für Desktop und Handy: Willkommen, Schritt, Abschluss, Modals. */
@@ -194,11 +194,11 @@ function BlockedFooter({ ctx }: { ctx: SetupStepContext }) {
   return (
     <div className="setup-step-footer">
       {ctx.back ? (
-        <button type="button" className="button-ghost" onClick={ctx.back}>
+        <button type="button" className="button-secondary" onClick={ctx.back}>
           {t("back")}
         </button>
       ) : null}
-      <span className="setup-step-footer-spacer" />
+      <SetupStepFooterNote step={ctx.step} />
       <button type="button" className="button-primary" onClick={() => void ctx.advance()}>
         {t("continue")}
       </button>

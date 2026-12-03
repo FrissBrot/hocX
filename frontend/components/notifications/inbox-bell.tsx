@@ -16,11 +16,13 @@ import { InboxRow } from "./inbox-row";
 import { useInboxList } from "./use-inbox";
 
 export const INBOX_HREF = "/notifications";
+export const INBOX_SETTINGS_HREF = "/profile/notifications";
 // Glocke: neueste zuerst, höchstens so viele (Design)
 export const BELL_LIMIT = 8;
 
 /** Glocke in der Kopfzeile: Zähler ungelesener Benachrichtigungen, Popover mit den neuesten
- * Einträgen (Alle/Ungelesen), «Alle gelesen» und Link zur Seite. Tastatur: Enter/Leertaste öffnet,
+ * Einträgen (Alle/Ungelesen), «Alle gelesen» im Kopf, unten «Alle Benachrichtigungen» und das
+ * Zahnrad zu den Einstellungen. Tastatur: Enter/Leertaste öffnet,
  * Tab läuft durch das Panel, Escape schliesst und gibt den Fokus an die Glocke zurück. */
 export function InboxBell() {
   const t = useTranslations("inbox");
@@ -55,11 +57,10 @@ export function InboxBell() {
       </button>
       <Popover open={open} onOpenChange={setOpen} anchorRef={anchorRef} align="end" role="dialog" label={t("title")} className="inbox-popover">
         <div className="inbox-popover-head">
-          <div>
-            <h2 className="inbox-popover-title">{t("title")}</h2>
-            <p className="inbox-popover-sub muted">{total > 0 ? t("unreadText", { count: total }) : t("allRead")}</p>
-          </div>
-          <button type="button" className="button-secondary button-ghost" disabled={total === 0} onClick={() => void list.readAll(null)}>
+          <h2 className="inbox-popover-title">{t("title")}</h2>
+          <span className="inbox-popover-sub muted">{total > 0 ? t("unreadText", { count: total }) : t("allRead")}</span>
+          {/* Kleiner Akzent-Link im Kopf (Design «Benachrichtigungen», Glocke) */}
+          <button type="button" className="inbox-popover-readall" disabled={total === 0} onClick={() => void list.readAll(null)}>
             {t("readAll")}
           </button>
         </div>
@@ -95,8 +96,17 @@ export function InboxBell() {
           </ul>
         )}
         <div className="inbox-popover-foot">
-          <Link href={INBOX_HREF as Route} className="inbox-popover-all" onClick={() => setOpen(false)}>
+          <Link href={INBOX_HREF as Route} className="button-secondary inbox-popover-all" onClick={() => setOpen(false)}>
             {t("showAll")}
+          </Link>
+          <Link
+            href={INBOX_SETTINGS_HREF as Route}
+            className="button-secondary button-icon"
+            aria-label={t("settingsLabel")}
+            title={t("settingsLabel")}
+            onClick={() => setOpen(false)}
+          >
+            <InboxIcon name="gear" size={18} />
           </Link>
         </div>
       </Popover>

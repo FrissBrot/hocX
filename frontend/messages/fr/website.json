@@ -15,6 +15,7 @@
     "login": "Se connecter",
     "tryFree": "Essayer {days} jours",
     "language": "Langue",
+    "languageCurrent": "Langue : {language}",
     "features": "Fonctions"
   },
   "hero": {

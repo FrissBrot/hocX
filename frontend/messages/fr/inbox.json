@@ -8,6 +8,7 @@
   "readAll": "Tout marquer lu",
   "readAllLong": "Tout marquer comme lu",
   "settings": "Paramètres",
+  "settingsLabel": "Paramètres des notifications",
   "showAll": "Toutes les notifications",
   "loading": "Chargement …",
   "loadFailed": "Impossible de charger les notifications.",

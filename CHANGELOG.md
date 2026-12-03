@@ -8,6 +8,19 @@ Installationen aktualisieren können.
 
 ## [Unveröffentlicht]
 
+Feature-Version 1.12.0: Übersicht mit Widgets – die Startseite zeigt je nach Rechten und Abo, was
+ansteht, mit Schwerpunkten (Verwaltung, Kasse, Sitzungen, Mitglied), Schnellaktionen und persönlich
+anpassbarem Layout; «Einnahmen und Ausgaben» im aktuellen Geschäftsjahr. Dazu der Abgleich mit dem
+Design System: grössere Fingerziele auf dem Smartphone, Glocke und Benachrichtigungen wie im Design,
+Einrichtungsschritt als Karte mit «Speichern und weiter», grüne Schalter, kompakte Sprachwahl der
+Website und Einstellungs-Navigation ohne Symbole.
+
+### Wichtig beim Update
+
+- **Migration** `0600_user_dashboard_pref` läuft automatisch (Kette 0555 → 0600): neue Tabelle für das
+  persönliche Übersicht-Layout je Konto und Organisation (mit RLS). Bestehende Konten sehen den
+  Standard ihres Schwerpunkts, bis sie «Anpassen» nutzen.
+
 ### Neu
 
 - **Übersicht mit Widgets (Dashboard-System):** Die Startseite besteht aus Widgets, die allein nach
@@ -30,6 +43,8 @@ Installationen aktualisieren können.
   zu Einstellungen › Einrichtung.
 - **«Einnahmen und Ausgaben»:** zeigt das aktuelle Geschäftsjahr (Periode des Hauptzyklus) statt der
   letzten sechs Monate; ohne Hauptzyklus die letzten 12 Monate. Der Zeitraum steht über dem Diagramm.
+- Design-Sichtprüfung 1.12 (Abgleich mit dem Design System): «Claude-Zugriff» steht für Einstellungs-Admins immer in den Einstellungen und zeigt ohne gebuchtes Modul einen kurzen Hinweis im Einstellungsrahmen; Seitentitel von Anmeldung, Einrichtung und Claude-Zustimmung in der Serifenschrift; Aktionen auf «Benachrichtigungen» und «Aufgabenpakete» rechts im Seitenkopf (mit Plus-Symbol bei «Neues Paket»); Landingpage: «Ohne Nacharbeit.» in Akzentfarbe, Konflikthinweis unter statt über dem Editor-Fenster; grössere Touch-Ziele (Gelesen-Knopf in Benachrichtigungen, Link «Abo & Nutzung») auf dem Smartphone.
+- Design-Entscheide 1.12: auf dem Smartphone sind Filter, Icon-Knöpfe, Segmente, Chips und Textknöpfe mindestens 44 px gross (Token `--touch-target`, Design-Check `touch-ziel`; Plattform-Konsole ausgenommen); Glocke mit kleinem «Alle gelesen» im Kopf, Knopf «Alle Benachrichtigungen» und Zahnrad zu den Einstellungen; Benachrichtigungen mit Aktionsknopf rechts in der Zeile; Einrichtung: Schritt als Karte mit Fusszeile, im Schritt «Organisation» speichert «Speichern und weiter» die Angaben (kein eigener «Speichern»-Knopf mehr); Schalter «an» grün; Anmeldefelder weiss; Sprachwahl der Website kompakt («DE» mit Menü), Fusslinks als Fingerziele; Einstellungs-Navigation ohne Symbole.
 
 ## [1.11.0] - 2026-12-02
 

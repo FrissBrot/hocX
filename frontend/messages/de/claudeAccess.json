@@ -557,7 +557,7 @@
     "eyebrow": "KI-Assistent",
     "intro": "Mitglieder können ausgewählte Daten eurer Organisation ihrem persönlichen Claude zum Lesen freigeben. Du bestimmst, ob und in welchem Umfang.",
     "loadFailed": "Die Einstellungen konnten nicht geladen werden.",
-    "featureMissing": "Der Claude-Zugriff ist im Abo nicht enthalten. Unter «Abo & Nutzung» siehst du, welche Pläne ihn enthalten.",
+    "featureMissing": "Der Claude-Zugriff ist im Abo nicht enthalten.",
     "platformDisabled": "Der Claude-Zugriff ist zurzeit für alle Organisationen abgeschaltet. Deine Einstellungen bleiben erhalten.",
     "access": {
       "connectorUrl": "Connector-Adresse für die Mitglieder",

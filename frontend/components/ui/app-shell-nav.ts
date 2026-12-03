@@ -1,7 +1,6 @@
 import { SessionInfo } from "@/types/api";
 import { can, featureAccess, rolesLabel } from "@/lib/permissions";
 import { NavIconKey } from "@/components/ui/nav-icons";
-import { claudeFeatureEnabled } from "@/lib/claude-access/paths";
 
 // labelKey/titleKey sind next-intl-Schluessel im "nav"-Namespace (frontend/messages/<locale>/nav.json),
 // keine fertigen Texte - uebersetzt wird erst beim Rendern (app-shell.tsx), weil buildNav selbst
@@ -189,10 +188,10 @@ export function buildSettingsNav(session: NavSession | null): SettingsGroup[] {
               { href: "/tenant-settings/links", labelKey: "publicLinks", icon: "share" as const },
             ]
           : []),
-        // Claude-Zugriff (1.8, MCP-Connector nur lesend): eigenes buchbares Feature
-        ...(managesSettings && claudeFeatureEnabled(session)
-          ? [{ href: "/tenant-settings/claude", labelKey: "claudeAccess", icon: "share" as const }]
-          : []),
+        // Claude-Zugriff (1.8, MCP-Connector nur lesend): eigenes buchbares Feature. Der Eintrag steht
+        // auch ohne Feature da (Design «Claude-Zugriff», Zustand «Nicht im Abo»): die Seite zeigt dann
+        // den Hinweis mit Link auf «Abo & Nutzung» im Einstellungsrahmen statt ohne Navigation.
+        ...(managesSettings ? [{ href: "/tenant-settings/claude", labelKey: "claudeAccess", icon: "share" as const }] : []),
         ...(can(session, "sharing.public") ? [{ href: "/shared-links", labelKey: "sharedLinks", icon: "share" as const }] : []),
         // Aktivitätsprotokoll ist ein eigenes Recht (activity.read, Plan «Berechtigungen» Phase 3)
         ...(can(session, "activity.read") ? [{ href: "/tenant-settings/activity", labelKey: "activity", icon: "activity" as const }] : []),

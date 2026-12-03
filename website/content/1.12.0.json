@@ -1,0 +1,40 @@
+{
+  "version": "1.12.0",
+  "draft": true,
+  "title": {
+    "de": "Eine Übersicht, die zeigt, was ansteht",
+    "en": "An overview that shows what's next",
+    "fr": "Une vue d’ensemble qui montre ce qui vous attend",
+    "it": "Una panoramica che mostra cosa c’è da fare"
+  },
+  "items": [
+    {
+      "title": {
+        "de": "Übersicht mit Widgets",
+        "en": "Overview with widgets",
+        "fr": "Vue d’ensemble avec widgets",
+        "it": "Panoramica con widget"
+      },
+      "text": {
+        "de": "Die Startseite zeigt auf einen Blick, was für Sie ansteht – nächste Sitzung, Pendenzen, Termine, Kasse, offene Bussen oder Abgaben, je nach Ihren Rechten. Vieles erledigen Sie direkt dort: eine Pendenz abhaken, eine Buchung erfassen oder eine Busse einkassieren.",
+        "en": "The home page shows at a glance what's next for you – next meeting, tasks, events, cash, open fines or submissions, depending on your permissions. Much of it you can do right there: tick off a task, record a transaction or collect a fine.",
+        "fr": "La page d’accueil montre d’un coup d’œil ce qui vous attend – prochaine séance, tâches, événements, caisse, amendes ouvertes ou remises, selon vos droits. Vous réglez beaucoup de choses directement : cocher une tâche, saisir une écriture ou encaisser une amende.",
+        "it": "La pagina iniziale mostra a colpo d’occhio cosa c’è da fare – prossima seduta, compiti, eventi, cassa, multe aperte o consegne, secondo i vostri diritti. Molto lo sbrigate direttamente lì: spuntare un compito, registrare un movimento o incassare una multa."
+      }
+    },
+    {
+      "title": {
+        "de": "Übersicht nach Ihrem Bedarf anpassen",
+        "en": "Customise the overview to your needs",
+        "fr": "Adapter la vue d’ensemble à vos besoins",
+        "it": "Adattare la panoramica alle vostre esigenze"
+      },
+      "text": {
+        "de": "Mit «Anpassen» blenden Sie Widgets ein und aus, ändern Reihenfolge und Grösse und wechseln den Schwerpunkt, etwa zwischen Kasse und Sitzungen. Ihre Einstellung gilt nur für Sie – auf dem Smartphone erreichen Sie die Schnellaktionen über das «+» unten.",
+        "en": "With “Customise” you show and hide widgets, change their order and size and switch the focus, for example between cash and meetings. Your setting applies only to you – on smartphones, the quick actions are under the “+” at the bottom.",
+        "fr": "Avec « Personnaliser », vous affichez ou masquez des widgets, changez leur ordre et leur taille et changez de priorité, par exemple entre caisse et séances. Votre réglage ne vaut que pour vous – sur smartphone, les actions rapides se trouvent sous le « + » en bas.",
+        "it": "Con «Personalizzare» mostrate e nascondete i widget, cambiate ordine e dimensione e cambiate la priorità, ad esempio tra cassa e sedute. L’impostazione vale solo per voi – su smartphone le azioni rapide sono sotto il «+» in basso."
+      }
+    }
+  ]
+}

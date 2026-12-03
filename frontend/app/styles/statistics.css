@@ -59,7 +59,7 @@
 }
 
 .stats-switch-on {
-  background: var(--accent);
+  background: var(--success);
 }
 
 .stats-switch-on::after {

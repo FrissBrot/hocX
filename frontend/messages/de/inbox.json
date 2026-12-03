@@ -8,6 +8,7 @@
   "readAll": "Alle gelesen",
   "readAllLong": "Alle als gelesen markieren",
   "settings": "Einstellungen",
+  "settingsLabel": "Einstellungen für Benachrichtigungen",
   "showAll": "Alle Benachrichtigungen",
   "loading": "Wird geladen …",
   "loadFailed": "Benachrichtigungen konnten nicht geladen werden.",
