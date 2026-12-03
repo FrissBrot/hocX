@@ -356,3 +356,35 @@ def test_admission_limits_waiting_requests(monkeypatch):
     source = cache.DisplaySource(stored_file_id=7, storage_path="nicht-im-cache", namespace=MAIN)
     with pytest.raises(cache.DisplayBusy):
         cache.get_or_create(source, 1280)
+
+
+def test_undecodable_images_are_negatively_cached_for_an_hour(db, monkeypatch):
+    tenant = make_tenant(db)
+    broken = _make_file(db, tenant.id, "kaputt.jpg", content=b"\xff\xd8\xff kein Bild", mime_type="image/jpeg")
+    source = cache.DisplaySource(stored_file_id=broken.id, storage_path=broken.storage_path, namespace=MAIN)
+    db.commit()
+    loads = []
+    real_load = cache._load_original
+    monkeypatch.setattr(cache, "_load_original", lambda src: loads.append(src) or real_load(src))
+
+    assert cache.get_or_create(source, 1280) is None
+    assert cache.get_or_create(source, 1280) is None
+    assert len(loads) == 1  # zweiter Abruf lädt das Original nicht erneut
+    marker = cache._bad_marker(cache.entry_path(broken.id, broken.storage_path, 1280))
+    assert marker.exists()
+    old = time.time() - cache.NEGATIVE_CACHE_SECONDS - 5
+    os.utime(marker, (old, old))
+    assert cache.get_or_create(source, 1280) is None
+    assert len(loads) == 2  # nach Ablauf erneut versucht
+    cache.prune(limit_bytes=10**9)
+    os.utime(marker, (old, old))
+    cache.prune(limit_bytes=10**9)
+    assert not marker.exists()  # Aufräumer entfernt alte Marker
+
+
+def test_non_jpeg_above_the_display_pixel_limit_is_refused_but_jpeg_is_not(monkeypatch):
+    monkeypatch.setattr(cache, "NON_JPEG_PIXEL_LIMIT", 1_000_000)
+    buffer = io.BytesIO()
+    Image.new("RGB", (1500, 1000), (1, 2, 3)).save(buffer, format="PNG")
+    assert cache.render_display(buffer.getvalue(), 1280) is None
+    assert cache.render_display(jpeg(size=(1500, 1000)), 1280) is not None

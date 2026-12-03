@@ -142,16 +142,51 @@ describe("PhotoViewer", () => {
     expect(images.some((image) => image.src === item.content_url)).toBe(true);
   });
 
-  it("falls back to the original when the display version fails", async () => {
-    const images = stubImages();
-    const item = makeItem();
-    render(<PhotoViewer items={[item]} index={0} onIndexChange={vi.fn()} onClose={vi.fn()} onToggleBest={vi.fn()} onTagsSaved={vi.fn()} />);
-    act(() => images[0].onerror!());
-    const original = images.find((image) => image.src === item.content_url)!;
-    expect(original).toBeDefined();
-    expect(screen.getByRole("status", { name: "Originalbild wird geladen" })).toBeInTheDocument();
-    await act(async () => { await original.onload!(); });
-    expect(screen.getByTestId("photo-viewer-original")).toBeInTheDocument();
+  it("retries the display version with backoff before falling back to the original", async () => {
+    vi.useFakeTimers();
+    try {
+      const images = stubImages();
+      const item = makeItem();
+      render(<PhotoViewer items={[item]} index={0} onIndexChange={vi.fn()} onClose={vi.fn()} onToggleBest={vi.fn()} onTagsSaved={vi.fn()} />);
+      const displays = () => images.filter((image) => image.src.includes("/display?w="));
+      const originals = () => images.filter((image) => image.src === item.content_url);
+
+      act(() => displays()[0].onerror!());
+      act(() => { vi.advanceTimersByTime(399); });
+      expect(displays()).toHaveLength(1);
+      act(() => { vi.advanceTimersByTime(1); });
+      expect(displays()).toHaveLength(2);
+      expect(originals()).toHaveLength(0);
+      act(() => displays()[1].onerror!());
+      act(() => { vi.advanceTimersByTime(1200); });
+      expect(displays()).toHaveLength(3);
+      expect(originals()).toHaveLength(0);
+      // dritter Fehlschlag: jetzt erst das Original (bisheriges Verhalten)
+      act(() => displays()[2].onerror!());
+      expect(originals()).toHaveLength(1);
+      expect(screen.getByRole("status", { name: "Originalbild wird geladen" })).toBeInTheDocument();
+      await act(async () => { await originals()[0].onload!(); });
+      expect(screen.getByTestId("photo-viewer-original")).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("shows the display version when a retry succeeds", async () => {
+    vi.useFakeTimers();
+    try {
+      const images = stubImages();
+      const item = makeItem();
+      render(<PhotoViewer items={[item]} index={0} onIndexChange={vi.fn()} onClose={vi.fn()} onToggleBest={vi.fn()} onTagsSaved={vi.fn()} />);
+      act(() => images[0].onerror!());
+      act(() => { vi.advanceTimersByTime(400); });
+      const retry = images.filter((image) => image.src.includes("/display?w="))[1];
+      await act(async () => { await retry.onload!(); });
+      expect(screen.getByTestId("photo-viewer-display")).toBeInTheDocument();
+      expect(images.some((image) => image.src === item.content_url)).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("ignores an old decode after navigating and keeps the preview if decoding fails", async () => {

@@ -3273,8 +3273,12 @@ und vom Job `photo_display_cache_cleanup` (Backend, alle 30 min, Lock 202600610,
 unter `/admin/jobs`), der zusätzlich Ansichten gelöschter oder ersetzter Dateien entfernt (auch
 nach einem Restore). Endgültiges Löschen (Papierkorb, Mandant) entfernt die Einträge sofort. Je
 Backend-Prozess höchstens 2 Erzeugungen gleichzeitig (JPEG verkleinert dekodiert per `draft()`),
-weitere warten kurz bzw. bekommen 503 - der Viewer fällt dann aufs Original zurück. Die
-DB-Verbindung ist während Download und Dekodierung frei.
+weitere warten kurz bzw. bekommen 503 - der Viewer versucht die Ansicht nach 0.4 s und 1.2 s erneut
+und fällt erst dann aufs Original zurück. Die DB-Verbindung ist während Download und Dekodierung
+frei. Formate ausser JPEG werden voll dekodiert und darum für die Ansicht auf 50 MP begrenzt
+(JPEG bis 80 MP, verkleinert dekodiert); grössere Bilder und nicht dekodierbare Dateien bekommen
+404 (Viewer zeigt das Original), sie werden eine Stunde negativ gecacht (Marker `.<eintrag>.bad`)
+und nicht bei jedem Abruf neu geladen.
 
 **Überwachung**: `/admin/system` → Prüfung `photo_display_cache` (belegte MB von Obergrenze, Anzahl
 Dateien; Warnung über 120 % der Obergrenze = Aufräumjob läuft nicht oder Ordner nicht beschreibbar).

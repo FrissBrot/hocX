@@ -50,6 +50,10 @@ import { PhotoViewerVideo } from "./viewer/photo-viewer-video";
 
 type TFunc = (key: string, values?: Record<string, string | number | Date>) => string;
 
+/** Ansicht nicht geladen (503 bei Last, Netzfehler): so oft mit diesem Abstand erneut versuchen,
+ * bevor der Viewer aufs Original wechselt. */
+const DISPLAY_RETRY_DELAYS_MS = [400, 1200];
+
 // Was ein Live Photo beim Herunterladen liefert - siehe GET /stored-files/{id}/download?part=.
 function liveDownloadOptions(t: TFunc) {
   return [
@@ -204,27 +208,43 @@ export function PhotoViewer({
 
   useEffect(() => {
     // Ansicht vorladen und erst nach dem Dekodieren einblenden (kein halb gezeichnetes Bild).
+    // Schlägt sie fehl (z. B. 503, weil das Backend gerade viele Ansichten erzeugt), zuerst kurz
+    // später erneut versuchen und erst dann aufs Original wechseln.
     if (!display || thumbnailUrl === fileUrl) return;
     let cancelled = false;
-    const image = new Image();
-    image.onload = async () => {
-      try {
-        await image.decode();
-        if (!cancelled) setDisplayReady(display.src);
-      } catch {
-        if (!cancelled) setDisplayFailed(display.src);
-      }
+    let timer: number | undefined;
+    let image: HTMLImageElement | null = null;
+    const attempt = (count: number) => {
+      const current = new Image();
+      image = current;
+      current.onload = async () => {
+        try {
+          await current.decode();
+          if (!cancelled) setDisplayReady(display.src);
+        } catch {
+          if (!cancelled) setDisplayFailed(display.src);
+        }
+      };
+      current.onerror = () => {
+        if (cancelled) return;
+        if (count < DISPLAY_RETRY_DELAYS_MS.length) {
+          timer = window.setTimeout(() => attempt(count + 1), DISPLAY_RETRY_DELAYS_MS[count]);
+        } else {
+          setDisplayFailed(display.src);
+        }
+      };
+      current.sizes = display.sizes;
+      current.srcset = display.srcSet;
+      current.src = display.src;
     };
-    image.onerror = () => {
-      if (!cancelled) setDisplayFailed(display.src);
-    };
-    image.sizes = display.sizes;
-    image.srcset = display.srcSet;
-    image.src = display.src;
+    attempt(0);
     return () => {
       cancelled = true;
-      image.onload = null;
-      image.onerror = null;
+      window.clearTimeout(timer);
+      if (image) {
+        image.onload = null;
+        image.onerror = null;
+      }
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [display?.src, thumbnailUrl, fileUrl]);

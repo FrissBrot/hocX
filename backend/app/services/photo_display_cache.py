@@ -86,6 +86,13 @@ _PRUNE_WRITE_RATIO = 0.05
 PRUNE_TARGET_RATIO = 0.9
 # Liegengebliebene Temp-/Lock-Dateien (abgebrochener Prozess) nach einer Stunde entfernen.
 _STALE_SECONDS = 3600
+# Negativ-Cache: ein nicht dekodierbares (oder zu grosses) Bild wird eine Stunde lang nicht erneut
+# geladen. Marker ".<eintrag>.bad" - der Aufräumer entfernt ihn wie andere Punkt-Dateien nach 1 h.
+NEGATIVE_CACHE_SECONDS = _STALE_SECONDS
+# Ohne DCT-Skalierung (alles ausser JPEG) wird das Bild voll dekodiert: für die Ansicht höchstens
+# 50 MP (~150-200 MB dekodiert) statt der allgemeinen 80 MP. Grössere bekommen 404, der Viewer
+# fällt aufs Original zurück. JPEG bis zum allgemeinen Limit (draft() dekodiert verkleinert).
+NON_JPEG_PIXEL_LIMIT = 50_000_000
 
 _NAME_RE = re.compile(r"^(\d+)-([0-9a-f]{20})-(\d+)\.(webp|jpg)$")
 _prune_state_lock = threading.Lock()
@@ -171,6 +178,8 @@ def render_display(content: bytes, width: int) -> bytes | None:
     try:
         with Image.open(io.BytesIO(content), formats=_input_formats()) as opened:
             ensure_decodable(opened)
+            if opened.format not in ("JPEG", "MPO"):
+                ensure_decodable(opened, limit=NON_JPEG_PIXEL_LIMIT)
             image = opened
             if getattr(image, "is_animated", False):
                 image.seek(0)
@@ -300,6 +309,8 @@ def get_or_create(source: DisplaySource, width: int) -> bytes | None:
     cached = _read_cached(path)
     if cached is not None:
         return cached
+    if _recently_undecodable(path):
+        return None
     try:
         root.mkdir(parents=True, exist_ok=True)
         writable = os.access(root, os.W_OK)
@@ -311,12 +322,18 @@ def get_or_create(source: DisplaySource, width: int) -> bytes | None:
             _logger.warning("Ansichts-Cache %s nicht beschreibbar - Ansichten werden nicht zwischengespeichert", root)
             _unwritable_logged = True
         with _admission():
-            return _render_from_original(source, width)
+            rendered = _render_from_original(source, width)
+        return None if rendered is _UNDECODABLE else rendered
     with _admission(), _entry_lock(path):
         cached = _read_cached(path)
         if cached is not None:
             return cached
+        if _recently_undecodable(path):
+            return None
         rendered = _render_from_original(source, width)
+        if rendered is _UNDECODABLE:
+            _mark_undecodable(path)
+            return None
         if rendered is None:
             return None
         try:
@@ -328,12 +345,35 @@ def get_or_create(source: DisplaySource, width: int) -> bytes | None:
     return rendered
 
 
-def _render_from_original(source: DisplaySource, width: int) -> bytes | None:
+_UNDECODABLE = object()
+
+
+def _render_from_original(source: DisplaySource, width: int):
+    """Bytes, None (Original fehlt - kann vorübergehend sein) oder _UNDECODABLE."""
     with _generation_slot():
         original = _load_original(source)
         if original is None:
             return None
-        return render_display(original, width)
+        rendered = render_display(original, width)
+        return _UNDECODABLE if rendered is None else rendered
+
+
+def _bad_marker(path: Path) -> Path:
+    return path.with_name(f".{path.name}.bad")
+
+
+def _recently_undecodable(path: Path) -> bool:
+    try:
+        return time.time() - _bad_marker(path).stat().st_mtime < NEGATIVE_CACHE_SECONDS
+    except OSError:
+        return False
+
+
+def _mark_undecodable(path: Path) -> None:
+    try:
+        _bad_marker(path).touch()
+    except OSError:
+        pass
 
 
 # ── Obergrenze, LRU, Aufräumen ──────────────────────────────────────────────────────────────
