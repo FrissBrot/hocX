@@ -85,19 +85,34 @@ type Limits = Pick<ClaudeAccessMe, "areas_allowed" | "allow_photo_originals" | "
 /** Konfiguration auf die Obergrenze kürzen (Bereiche, Originale, Maskierung) - Bearbeiten einer
  * Verbindung, die der Verein seither eingeschränkt hat. */
 export function clampConfig(config: ClaudeConnectionConfig, limits: Limits): ClaudeConnectionConfig {
+  const stored = withDefaults(config);
   const next: ClaudeConnectionConfig = { schema_version: 1 };
-  if (config.protocols && limits.areas_allowed.includes("protocols")) {
-    next.protocols = { ...config.protocols, mask_names: limits.force_name_masking ? true : config.protocols.mask_names };
+  if (stored.protocols && limits.areas_allowed.includes("protocols")) {
+    next.protocols = { ...stored.protocols, mask_names: limits.force_name_masking ? true : stored.protocols.mask_names };
   }
-  if (config.photos && limits.areas_allowed.includes("photos")) {
-    next.photos = { ...config.photos, allow_originals: limits.allow_photo_originals ? config.photos.allow_originals : false };
+  if (stored.photos && limits.areas_allowed.includes("photos")) {
+    next.photos = { ...stored.photos, allow_originals: limits.allow_photo_originals ? stored.photos.allow_originals : false };
   }
   for (const area of MASKED_AREAS) {
     if (area === "protocols") continue;
-    const filter = config[area];
+    const filter = stored[area];
     if (filter && limits.areas_allowed.includes(area)) {
       setFilter(next, area, { ...filter, mask_names: limits.force_name_masking ? true : filter.mask_names });
     }
+  }
+  return next;
+}
+
+/** Gespeicherte Konfiguration mit den Standardwerten des Backends (config_schema.py) ergänzen:
+ * Verbindungen von vor 1.10.2 haben z. B. kein `exclude_cloud_imports` (Server: blockiert). Ohne
+ * Ergänzung zeigte der Editor den Schalter «Cloud-Importe freigeben» als an, Speichern ohne Änderung
+ * war kein Erweitern und die Freigabe blieb still aus (Bugfix 1.12). Die Standardfilter oben
+ * entsprechen den Backend-Standardwerten. */
+export function withDefaults(config: ClaudeConnectionConfig): ClaudeConnectionConfig {
+  const next: ClaudeConnectionConfig = { ...config, schema_version: 1 };
+  for (const area of CLAUDE_AREAS) {
+    const filter = config[area];
+    if (filter) setFilter(next, area, { ...DEFAULT_FILTERS[area](), ...filter } as NonNullable<ClaudeConnectionConfig[typeof area]>);
   }
   return next;
 }

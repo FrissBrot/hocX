@@ -16,6 +16,7 @@ import { useSummaryBlocks } from "@/components/claude-access/shared";
 import { Modal } from "@/components/ui/modal";
 import { StatusBanner } from "@/components/ui/status-banner";
 import { useToast } from "@/contexts/toast-context";
+import { ApiError } from "@/lib/api/client";
 import { apiErrorMessage } from "@/lib/api/error-message";
 import { createClaudeConnection, fetchClaudeOptions, prepareClaudeConnection, updateClaudeConnection } from "@/lib/claude-access/api";
 import {
@@ -58,6 +59,14 @@ const EMPTY_OPTIONS: ClaudeFilterOptions = {
 /** ISO-Datum (JJJJ-MM-TT) in `days` Tagen, für «gültig bis». */
 function isoInDays(days: number, now: number = Date.now()): string {
   return new Date(now + days * DAY_MS).toISOString().slice(0, 10);
+}
+
+/** Hat das Backend eine frische Bestätigung verlangt, die nicht zustande kam (Dialog abgebrochen oder
+ * keiner da)? Dann ist nichts gespeichert - das muss im Editor stehen bleiben (Bugfix 1.12). */
+function stepUpMissing(error: unknown): boolean {
+  if (!(error instanceof ApiError) || error.status !== 403) return false;
+  const detail = error.detail as { code?: unknown } | null | undefined;
+  return detail?.code === "step_up_required";
 }
 
 function stateFromConnection(connection: ClaudeConnection): ClaudeConnectionState {
@@ -111,6 +120,9 @@ export function ConnectionWizard({
   const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [hint, setHint] = useState("");
+  // Speichern fehlgeschlagen: bleibende Meldung mit «Erneut» in der Fussleiste (nicht nur ein Toast)
+  const [saveError, setSaveError] = useState<{ stepUp: boolean; message: string } | null>(null);
+  const retryRef = useRef<HTMLButtonElement | null>(null);
   const [created, setCreated] = useState<ClaudeConnection | null>(null);
   const [initialState, setInitialState] = useState<ClaudeConnectionState | null>(null);
   const headingRef = useRef<HTMLHeadingElement | null>(null);
@@ -131,6 +143,7 @@ export function ConnectionWizard({
     setStep("purpose");
     setConsent(false);
     setHint("");
+    setSaveError(null);
     setCreated(null);
     setInitialState(null);
     firstRender.current = true;
@@ -221,8 +234,14 @@ export function ConnectionWizard({
     return t("blocked.range", { area: tAccess(`areas.${area}`) });
   }
 
+  // Meldung erschienen: Fokus auf «Erneut», damit Enter direkt wieder speichert
+  useEffect(() => {
+    if (saveError) retryRef.current?.focus();
+  }, [saveError]);
+
   function go(next: Step) {
     setHint("");
+    setSaveError(null);
     setStep(next);
   }
 
@@ -251,6 +270,7 @@ export function ConnectionWizard({
 
   async function save() {
     setBusy(true);
+    setSaveError(null);
     try {
       const input = { name: name.trim(), config };
       if (connection) {
@@ -267,7 +287,12 @@ export function ConnectionWizard({
         go("connect");
       }
     } catch (error) {
-      showToast(apiErrorMessage(error, tAccess, "errors", t("toasts.failed")), "error");
+      // Nie still: Erweitern ohne Bestätigung (abgebrochen, kein Dialog) bzw. jeder andere Fehler
+      // bleibt sichtbar im Editor, bis erneut gespeichert oder der Schritt gewechselt wird.
+      const stepUp = stepUpMissing(error);
+      const message = stepUp ? t("saveError.stepUp") : t("saveError.failed", { message: apiErrorMessage(error, tAccess, "errors", t("toasts.failed")) });
+      setSaveError({ stepUp, message });
+      if (!stepUp) showToast(apiErrorMessage(error, tAccess, "errors", t("toasts.failed")), "error");
     } finally {
       setBusy(false);
     }
@@ -370,6 +395,15 @@ export function ConnectionWizard({
         </button>
       </span>
       {hint ? <span id="claude-wizard-hint" className="claude-wizard-hint" role="status">{hint}</span> : null}
+      {saveError && step === "review" ? (
+        <div className="claude-wizard-save-error">
+          <StatusBanner tone="error" message={saveError.message} />
+          {/* Erneut wie «Speichern»: dieselben Prüfungen (Hinweis bestätigt), dann ggf. Faktor-Dialog */}
+          <button type="button" ref={retryRef} className="button-secondary" onClick={() => submit()} disabled={busy}>
+            {saveError.stepUp ? t("saveError.retryStepUp") : t("saveError.retry")}
+          </button>
+        </div>
+      ) : null}
     </div>
   );
 
@@ -473,7 +507,7 @@ export function ConnectionWizard({
                 countText={countText}
                 onEdit={editArea}
                 consent={consent}
-                onConsent={(value) => { setConsent(value); setHint(""); }}
+                onConsent={(value) => { setConsent(value); setHint(""); setSaveError(null); }}
                 editing={editing}
               />
             ) : null}

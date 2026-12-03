@@ -401,6 +401,12 @@
       "announce": "Claude würde sehen: {counts}",
       "nothing": "nichts",
       "counting": "wird gezählt …"
+    },
+    "saveError": {
+      "stepUp": "Nicht gespeichert – bitte mit Passkey oder Code bestätigen. Die Änderung gibt Claude mehr frei als bisher.",
+      "failed": "Nicht gespeichert: {message}",
+      "retryStepUp": "Bestätigen und speichern",
+      "retry": "Erneut speichern"
     }
   },
   "preview": {

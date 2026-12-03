@@ -47,6 +47,10 @@ Website und Einstellungs-Navigation ohne Symbole.
 - Design-Entscheide 1.12: auf dem Smartphone sind Filter, Icon-Knöpfe, Segmente, Chips und Textknöpfe mindestens 44 px gross (Token `--touch-target`, Design-Check `touch-ziel`; Plattform-Konsole ausgenommen); Glocke mit kleinem «Alle gelesen» im Kopf, Knopf «Alle Benachrichtigungen» und Zahnrad zu den Einstellungen; Benachrichtigungen mit Aktionsknopf rechts in der Zeile; Einrichtung: Schritt als Karte mit Fusszeile, im Schritt «Organisation» speichert «Speichern und weiter» die Angaben (kein eigener «Speichern»-Knopf mehr); Schalter «an» grün; Anmeldefelder weiss; Sprachwahl der Website kompakt («DE» mit Menü), Fusslinks als Fingerziele; Einstellungs-Navigation ohne Symbole.
 - Design-Restpunkte 1.12: Die Claude-Zustimmungsseite zeigt oben das Logo der Organisation (sonst ihre Initialen). Auf dem Smartphone sind auch Benachrichtigungszeilen, Auswahlmenüs (z. B. Kanton), der Kalender-Hinweis bei Pendenzen und die Trefferfläche der Fragezeichen-Hilfe mindestens 44 px gross.
 
+### Behoben
+
+- Mein Profil › Verbindungen › Claude: Bei Verbindungen von vor 1.10.2 zeigte «Ändern» den Schalter «Cloud-Importe freigeben» als eingeschaltet, obwohl die Cloud-Importe blockiert waren. Speichern ohne Änderung fragte deshalb nicht nach dem Passkey, meldete «gespeichert», und die Freigabe blieb aus. Der Editor zeigt jetzt den Stand des Servers (fehlende Angaben mit den Standardwerten, Cloud-Importe also blockiert); die Freigabe verlangt wie jede Erweiterung die Bestätigung. Kommt sie nicht zustande (Dialog abgebrochen), bleibt im Editor die Meldung «Nicht gespeichert – bitte mit Passkey oder Code bestätigen» mit dem Knopf «Bestätigen und speichern» stehen; auch andere Speicherfehler bleiben dort sichtbar statt nur als kurze Einblendung. Auf dem Smartphone lädt die Ansicht «Claude» die Verbindungen beim Öffnen frisch.
+
 ## [1.11.0] - 2026-12-02
 
 Feature-Version 1.11.0: Einrichtungs-Assistent für neue Organisationen und Einrichtungskarte für bestehende,

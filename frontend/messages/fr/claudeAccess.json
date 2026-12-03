@@ -401,6 +401,12 @@
       "announce": "Claude verrait : {counts}",
       "nothing": "rien",
       "counting": "comptage …"
+    },
+    "saveError": {
+      "stepUp": "Non enregistré – veuillez confirmer avec votre passkey ou un code. Cette modification donne à Claude accès à plus de données qu’avant.",
+      "failed": "Non enregistré : {message}",
+      "retryStepUp": "Confirmer et enregistrer",
+      "retry": "Enregistrer à nouveau"
     }
   },
   "preview": {

@@ -23,7 +23,7 @@ from sqlalchemy.orm import Session
 
 from app.auth_security.step_up import ADMIN, MFA, require_recent_auth
 from app.claude_access import access_log, connections, consent, settings_service
-from app.claude_access.config_schema import ConnectionConfig, parse_stored
+from app.claude_access.config_schema import ConnectionConfig, parse_stored, to_stored
 from app.claude_access.connections import ClaudeAccessError
 from app.claude_access.constants import (
     AVAILABLE_AREAS,
@@ -416,7 +416,12 @@ def get_my_options(db: Session = Depends(get_db), user: CurrentUser = Depends(ge
 
 def _my_connection(db: Session, row: ClaudeConnection) -> dict[str, Any]:
     data = _connection_base(db, row, connections.effective_state(db, row))
-    data["config"] = row.config
+    # Mit den Standardwerten des Schemas ausliefern (1.12, Bugfix): Verbindungen von vor 1.10.2 haben
+    # z. B. kein ``exclude_cloud_imports`` (= blockiert). Roh ausgeliefert zeigte der Editor den
+    # fehlenden Schalter als «freigegeben»; Speichern ohne Änderung war dann kein Erweitern (kein
+    # Step-up) und die Freigabe blieb still aus. Ungültige Altdaten unverändert (Editor kürzt selbst).
+    parsed = parse_stored(row.config)
+    data["config"] = to_stored(parsed) if parsed is not None else row.config
     data["pending_until"] = row.pending_until
     return data
 

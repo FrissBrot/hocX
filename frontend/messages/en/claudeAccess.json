@@ -401,6 +401,12 @@
       "announce": "Claude would see: {counts}",
       "nothing": "nothing",
       "counting": "counting …"
+    },
+    "saveError": {
+      "stepUp": "Not saved – please confirm with your passkey or code. This change gives Claude access to more than before.",
+      "failed": "Not saved: {message}",
+      "retryStepUp": "Confirm and save",
+      "retry": "Save again"
     }
   },
   "preview": {
