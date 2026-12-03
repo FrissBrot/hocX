@@ -107,3 +107,29 @@ def mfa_grace_until(
         db.commit()
         db.refresh(user)
     return user.mfa_grace_until if user.mfa_grace_until and user.mfa_grace_until > now else None
+
+
+def forget_ended_grace(db: Session, tenant_id: int, *, user_id: int | None = None) -> None:
+    """Die Pflicht ist für Konten dieses Mandanten gerade entfallen (Organisation schaltet MFA ab,
+    eine Rolle verlangt es nicht mehr, Rolle entzogen): ihre gespeicherte Frist ist damit erledigt.
+
+    Ohne das bliebe ``app_user.mfa_grace_until`` stehen und gälte beim nächsten Einschalten als
+    längst abgelaufen - sofortige Sperre statt wieder 3 Tage (Entscheid 18.11.2026: «neu Pflicht»).
+    Gelöscht wird nur, wo jetzt weder die Organisation noch eine Rolle des Kontos MFA verlangt und
+    kein Faktor besteht: wer weiterhin unter die Pflicht fällt, behält seine laufende bzw.
+    abgelaufene Frist (kein Verlängern durch Aus- und Einschalten). Administrationsrechte kennen
+    ohnehin keine Frist. Ohne Commit; ``user_id`` beschränkt auf ein Konto."""
+    from app.models import AppUser, Tenant, TenantRole, UserMfaFactor, UserRole
+
+    db.flush()
+    conditions = [
+        AppUser.tenant_id == tenant_id,
+        AppUser.mfa_grace_until.is_not(None),
+        ~exists().where(Tenant.id == tenant_id, Tenant.require_mfa.is_(True)),
+        ~exists().where(UserMfaFactor.user_id == AppUser.id),
+        ~exists().where(UserRole.user_id == AppUser.id, UserRole.role_id == TenantRole.id, TenantRole.require_mfa.is_(True)),
+    ]
+    if user_id is not None:
+        conditions.append(AppUser.id == user_id)
+    # fetch: bereits geladene Konten dieser Session sehen den neuen Stand (mfa_grace_until liest per db.get)
+    db.execute(update(AppUser).where(*conditions).values(mfa_grace_until=None).execution_options(synchronize_session="fetch"))
