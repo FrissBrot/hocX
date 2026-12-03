@@ -629,5 +629,6 @@
       "selection": "Only what you <strong>select</strong> is read.",
       "encrypted": "The access is stored <strong>encrypted</strong> and deleted after the import."
     }
-  }
+  },
+  "backToPhotos": "To the photos"
 }

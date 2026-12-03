@@ -84,6 +84,9 @@ type Props = {
   canEdit?: boolean;
   canManageCycles?: boolean;
   canManageSettings?: boolean;
+  /** photos.read bzw. time_markers.manage: Reiter «Aktivitäten» im Termin-Dialog. */
+  canSeeActivities?: boolean;
+  canManageActivities?: boolean;
 };
 
 export function EventManager({
@@ -93,6 +96,8 @@ export function EventManager({
   canEdit = true,
   canManageCycles = false,
   canManageSettings = false,
+  canSeeActivities = false,
+  canManageActivities = false,
 }: Props) {
   const t = useTranslations("events");
   const locale = useLocale();
@@ -981,6 +986,8 @@ export function EventManager({
           readOnly={!canEdit}
           canManageCycles={canManageCycles}
           fieldSettingsHref={canManageSettings ? "/tenant-settings/events" : null}
+          canSeeActivities={canSeeActivities}
+          canManageActivities={canManageActivities}
           onCreated={(saved) => {
             setEvents((current) => [saved, ...current]);
             // Derselbe Dialog arbeitet mit dem neuen Termin weiter (Autosave).

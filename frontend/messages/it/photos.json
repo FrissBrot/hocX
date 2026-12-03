@@ -455,7 +455,6 @@
       "removeTag": "Rimuovi tag «{tag}»",
       "reset": "Reimposta filtri"
     },
-    "uploadsLink": "Caricamenti",
     "editUploadAction": "Modifica",
     "jobSelectTruncated": "Sono state selezionate le prime {count, number} foto. Per le altre restringi per fotocamera.",
     "jobSelectPartial": "{count, plural, one {1 foto di questo caricamento non può essere modificata e non è selezionata.} other {# foto di questo caricamento non possono essere modificate e non sono selezionate.}}",
@@ -992,6 +991,7 @@
     "viewer": {
       "label": "Attività",
       "moreTitles": "{titles}, +{count}"
-    }
+    },
+    "backToEvents": "‹ Eventi"
   }
 }

@@ -455,7 +455,6 @@
       "removeTag": "Remove tag “{tag}”",
       "reset": "Reset filters"
     },
-    "uploadsLink": "Uploads",
     "editUploadAction": "Edit",
     "jobSelectTruncated": "The first {count, number} photos were selected. Please narrow down by camera for the rest.",
     "jobSelectPartial": "{count, plural, one {1 photo of this upload cannot be changed and is not selected.} other {# photos of this upload cannot be changed and are not selected.}}",
@@ -992,6 +991,7 @@
     "viewer": {
       "label": "Activity",
       "moreTitles": "{titles}, +{count}"
-    }
+    },
+    "backToEvents": "‹ Events"
   }
 }

@@ -315,5 +315,18 @@
     "noPermission": "Dafür brauchst du die Rechte «Externe Quellen verwalten» und «Personen verwalten».",
     "actionFailed": "Das hat nicht geklappt. Versuche es später noch einmal.",
     "listBadge": "Aus hitobito"
+  },
+  "activities": {
+    "tab": "Aktivitäten",
+    "lead": "Nach Tagen, mit zugeordneten Fotos",
+    "sourceCount": "aus {source} · {count, plural, one {# Aktivität} other {# Aktivitäten}}",
+    "count": "{count, plural, one {# Aktivität} other {# Aktivitäten}}",
+    "manage": "Aktivitäten verwalten",
+    "listLabel": "Aktivitäten nach Tagen",
+    "allDay": "Ganztägig",
+    "photos": "{count, plural, one {# Foto} other {# Fotos}}",
+    "photosLabel": "{count, plural, one {# Foto} other {# Fotos}} von «{title}» ansehen",
+    "summary": "{days, plural, one {# Tag} other {# Tage}} · {count, plural, one {# Aktivität} other {# Aktivitäten}}",
+    "photosTotal": "{count, plural, =0 {Noch keine Fotos zugeordnet} one {{formatted} Foto im Termin} other {{formatted} Fotos im Termin}}"
   }
 }

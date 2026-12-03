@@ -455,7 +455,6 @@
       "removeTag": "Retirer le tag « {tag} »",
       "reset": "Réinitialiser les filtres"
     },
-    "uploadsLink": "Téléversements",
     "editUploadAction": "Modifier",
     "jobSelectTruncated": "Les {count, number} premières photos ont été sélectionnées. Pour le reste, filtrez par appareil.",
     "jobSelectPartial": "{count, plural, one {1 photo de ce téléversement ne peut pas être modifiée et n'est pas sélectionnée.} other {# photos de ce téléversement ne peuvent pas être modifiées et ne sont pas sélectionnées.}}",
@@ -992,6 +991,7 @@
     "viewer": {
       "label": "Activité",
       "moreTitles": "{titles}, +{count}"
-    }
+    },
+    "backToEvents": "‹ Événements"
   }
 }

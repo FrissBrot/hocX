@@ -315,5 +315,18 @@
     "noPermission": "You need the permissions «Manage external sources» and «Manage people» for this.",
     "actionFailed": "That did not work. Please try again later.",
     "listBadge": "From hitobito"
+  },
+  "activities": {
+    "tab": "Activities",
+    "lead": "By day, with assigned photos",
+    "sourceCount": "from {source} · {count, plural, one {# activity} other {# activities}}",
+    "count": "{count, plural, one {# activity} other {# activities}}",
+    "manage": "Manage activities",
+    "listLabel": "Activities by day",
+    "allDay": "All day",
+    "photos": "{count, plural, one {# photo} other {# photos}}",
+    "photosLabel": "View {count, plural, one {# photo} other {# photos}} of “{title}”",
+    "summary": "{days, plural, one {# day} other {# days}} · {count, plural, one {# activity} other {# activities}}",
+    "photosTotal": "{count, plural, =0 {No photos assigned yet} one {{formatted} photo in this event} other {{formatted} photos in this event}}"
   }
 }

@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import date, datetime
-from typing import Literal
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
 from sqlalchemy.orm import Session
@@ -84,6 +84,7 @@ def list_markers(
     date_to: date | None = Query(default=None),
     limit: int = Query(default=100, ge=1, le=500),
     offset: int = Query(default=0, ge=0),
+    previews: Annotated[int, Query(ge=0, le=3)] = 0,
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
 ):
@@ -93,7 +94,7 @@ def list_markers(
         raise HTTPException(status_code=404, detail="Quelle nicht gefunden")
     items, total = views.list_markers(
         db, tenant_id, source_id=source_id, manual_only=origin == "manual", query=q, date_from=date_from, date_to=date_to,
-        kind=kind, limit=limit, offset=offset, visible_files=_visible_files(db, user),
+        kind=kind, limit=limit, offset=offset, visible_files=_visible_files(db, user), previews=previews,
     )
     return MarkerPage(items=items, total=total)
 

@@ -166,7 +166,7 @@ test("Live Photo erneut hochladen: Bild schon da, Live-Video kommt an das vorhan
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/photos");
     // 2. Im Upload-Dialog Foto und Clip erneut wählen: der Vorab-Abgleich überspringt das Paar nicht
-    await page.getByRole("button", { name: "Bilder hochladen", exact: true }).click();
+    await page.getByRole("button", { name: "Fotos hinzufügen", exact: true }).click();
     const modal = page.getByRole("dialog", { name: "Bilder hochladen" });
     const chooser = page.waitForEvent("filechooser");
     await modal.getByText("Bilder hierher ziehen").click();

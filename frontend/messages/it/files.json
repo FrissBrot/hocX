@@ -372,5 +372,60 @@
     "selectedCount": "{count, plural, one {# file selezionato} other {# file selezionati}}",
     "keywords": "Modifica parole chiave",
     "clear": "Annulla selezione"
+  },
+  "add": {
+    "photosButton": "Aggiungi foto",
+    "filesButton": "Aggiungi file",
+    "moreLabel": "Altri modi per aggiungere",
+    "menuLabel": "Aggiungi",
+    "localSection": "Da questo dispositivo",
+    "pickPhotos": "Scegli foto e video",
+    "pickFiles": "Scegli file",
+    "pickHint": "Oppure trascinali nella finestra",
+    "folder": "Carica un'intera cartella",
+    "folderHint": "Con sottocartelle, regole per tag e album",
+    "cloudSection": "Importa dal cloud",
+    "history": "Importazioni in corso e passate nella cronologia",
+    "providers": {
+      "microsoft": {
+        "mark": "OD",
+        "title": "OneDrive & SharePoint",
+        "hint": "Personale, Teams e SharePoint"
+      },
+      "google_drive": {
+        "mark": "GD",
+        "title": "Google Drive",
+        "hint": "Scegli cartelle"
+      },
+      "google_photos": {
+        "mark": "GF",
+        "title": "Google Foto",
+        "hint": "Scegli foto e video"
+      },
+      "dropbox": {
+        "mark": "DB",
+        "title": "Dropbox",
+        "hint": "Scegli cartelle"
+      },
+      "webdav": {
+        "mark": "DAV",
+        "title": "WebDAV / Nextcloud",
+        "hint": "Scegli cartelle"
+      },
+      "zip": {
+        "mark": "ZIP",
+        "title": "Archivio ZIP o Google Takeout",
+        "hint": "Download da un servizio cloud"
+      }
+    }
+  },
+  "ablage": {
+    "history": "Cronologia",
+    "trash": "Cestino",
+    "backToPhotos": "‹ Foto",
+    "backToFiles": "‹ File",
+    "trashTitle": "Cestino",
+    "trashDescriptionPhotos": "Foto e video eliminati. Vengono eliminati definitivamente dopo 30 giorni.",
+    "trashDescriptionFiles": "File eliminati. Vengono eliminati definitivamente dopo 30 giorni."
   }
 }

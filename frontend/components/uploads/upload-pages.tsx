@@ -18,7 +18,7 @@ export async function UploadHistoryPage({ area }: { area: "photos" | "files" }) 
   return (
     <AppShell initialSession={session}>
       <section className="upload-history-shell">
-        <UploadHistoryView area={area} canSeeAll={canSeeAll} />
+        <UploadHistoryView area={area} canSeeAll={canSeeAll} canImport={can(session, "files.import")} />
       </section>
     </AppShell>
   );

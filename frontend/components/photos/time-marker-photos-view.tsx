@@ -16,7 +16,7 @@ export function TimeMarkerPhotosView({ marker, canManage, canShare, canManageSet
     <div className="grid time-markers">
       <div className="page-header">
         <div>
-          <Link className="upload-history-back" href={"/photos/activities" as Route}>{t("backToActivities")}</Link>
+          <Link className="upload-history-back" href={"/events/activities" as Route}>{t("backToActivities")}</Link>
           <h1 className="page-title">{marker.title}</h1>
           <p className="muted">
             {formatMarkerRange(marker)}

@@ -1,7 +1,7 @@
 {
-  "title": "Upload history",
-  "descriptionPhotos": "All photo uploads with the result per file. Edit an upload as a whole: tags, albums, event, capture date.",
-  "descriptionFiles": "All uploads to the file storage with the result per file: uploaded, duplicate, rejected.",
+  "title": "History",
+  "descriptionPhotos": "Uploads and cloud imports of photos and videos, with the result per file. Edit an upload as a whole: tags, albums, event, capture date.",
+  "descriptionFiles": "Uploads and cloud imports of files, with the result per file: uploaded, duplicate, rejected.",
   "backToPhotos": "‹ Photos",
   "backToFiles": "‹ Files",
   "backToHistory": "‹ Upload history",
@@ -183,5 +183,20 @@
     "all": "Set date …",
     "selected": "Set date …",
     "none": "No photos selected whose date can be changed."
+  },
+  "imports": {
+    "kindAll": "All",
+    "kindUploads": "Uploads",
+    "kindImports": "Cloud imports",
+    "channel": "Cloud import",
+    "imported": "{count, plural, one {# imported} other {# imported}}",
+    "status": {
+      "draft": "Draft",
+      "running": "Running",
+      "needsReauth": "Sign in again",
+      "cancelled": "Cancelled",
+      "done": "Done",
+      "failed": "Failed"
+    }
   }
 }

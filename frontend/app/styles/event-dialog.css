@@ -609,3 +609,169 @@ a.event-special-field-tag:hover { background: var(--accent-soft); color: var(--a
 .event-managed-tag { display: inline-flex; align-items: center; padding: 1px var(--space-2); border-radius: var(--radius-pill); background: var(--info-bg); color: var(--info-fg); font-size: var(--text-xs); font-weight: 500; letter-spacing: 0; text-transform: none; }
 .event-hitobito-notice { display: grid; gap: var(--space-2); margin-bottom: var(--space-3); }
 .event-hitobito-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+
+/* Reiter «Aktivitäten» (Design 53288f050355): Tage untereinander, der Tag bleibt beim Scrollen
+   links oben stehen, unten blendet die Liste weich aus. */
+.event-activities {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+}
+
+.event-activities-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.event-activities-lead {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.event-activities-source {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+.event-activities-manage {
+  color: var(--accent);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.event-activities-scroll {
+  max-height: 460px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  mask-image: linear-gradient(to bottom, var(--text) calc(100% - 28px), transparent);
+}
+
+.event-activities-scroll:focus-visible {
+  outline: 2px solid var(--focus-ring-color);
+  outline-offset: 2px;
+}
+
+.event-activities-day {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--border);
+}
+
+.event-activities-day:last-child {
+  border-bottom: none;
+  padding-bottom: var(--space-5);
+}
+
+.event-activities-day-label {
+  position: sticky;
+  top: 0;
+  align-self: start;
+  display: grid;
+  font-weight: 700;
+  background: var(--panel);
+}
+
+.event-activities-day-label small {
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-weight: 400;
+}
+
+.event-activities-list {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.event-activity {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 32px;
+}
+
+.event-activity-time {
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.event-activity-title small {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.event-activity-photos {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+
+.event-activity-thumbs {
+  display: inline-flex;
+}
+
+.event-activity-thumbs img {
+  width: 28px;
+  height: 28px;
+  object-fit: cover;
+  border-radius: var(--radius-xs);
+  border: 2px solid var(--panel);
+}
+
+.event-activity-thumbs img + img {
+  margin-inline-start: -10px;
+}
+
+.event-activities-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+}
+
+@media (max-width: 640px) {
+  .event-activities {
+    padding: var(--space-3);
+  }
+
+  .event-activities-day {
+    grid-template-columns: 1fr;
+    padding: var(--space-3);
+  }
+
+  .event-activities-day-label {
+    grid-auto-flow: column;
+    justify-content: start;
+    gap: var(--space-2);
+  }
+
+  .event-activity {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .event-activity-time {
+    grid-column: 1 / -1;
+  }
+
+  .event-activity-photos {
+    min-height: var(--touch-target);
+  }
+}

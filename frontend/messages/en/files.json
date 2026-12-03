@@ -372,5 +372,60 @@
     "selectedCount": "{count, plural, one {# file selected} other {# files selected}}",
     "keywords": "Edit keywords",
     "clear": "Clear selection"
+  },
+  "add": {
+    "photosButton": "Add photos",
+    "filesButton": "Add files",
+    "moreLabel": "More ways to add",
+    "menuLabel": "Add",
+    "localSection": "From this device",
+    "pickPhotos": "Choose photos and videos",
+    "pickFiles": "Choose files",
+    "pickHint": "Or simply drag them into the window",
+    "folder": "Upload a whole folder",
+    "folderHint": "With subfolders, rules for tags and albums",
+    "cloudSection": "Import from the cloud",
+    "history": "Running and past imports in the history",
+    "providers": {
+      "microsoft": {
+        "mark": "OD",
+        "title": "OneDrive & SharePoint",
+        "hint": "Personal, Teams and SharePoint"
+      },
+      "google_drive": {
+        "mark": "GD",
+        "title": "Google Drive",
+        "hint": "Choose folders"
+      },
+      "google_photos": {
+        "mark": "GP",
+        "title": "Google Photos",
+        "hint": "Choose photos and videos"
+      },
+      "dropbox": {
+        "mark": "DB",
+        "title": "Dropbox",
+        "hint": "Choose folders"
+      },
+      "webdav": {
+        "mark": "DAV",
+        "title": "WebDAV / Nextcloud",
+        "hint": "Choose folders"
+      },
+      "zip": {
+        "mark": "ZIP",
+        "title": "ZIP archive or Google Takeout",
+        "hint": "Download from a cloud service"
+      }
+    }
+  },
+  "ablage": {
+    "history": "History",
+    "trash": "Trash",
+    "backToPhotos": "‹ Photos",
+    "backToFiles": "‹ Files",
+    "trashTitle": "Trash",
+    "trashDescriptionPhotos": "Deleted photos and videos. They are permanently deleted after 30 days.",
+    "trashDescriptionFiles": "Deleted files. They are permanently deleted after 30 days."
   }
 }

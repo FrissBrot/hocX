@@ -166,6 +166,13 @@ export type ImportReportItem = {
 
 export const ACTIVE_STATUSES: ImportJobStatus[] = ["draft", "listing", "ready", "queued", "running", "needs_reauth", "cancel_requested"];
 
+const IMPORT_SOURCES: readonly ImportSource[] = ["zip", "folder", "microsoft", "google_drive", "google_photos", "dropbox", "webdav"];
+
+/** Vorgewählte Quelle aus dem Menü «Hinzufügen» (?source=…); Unbekanntes wird ignoriert. */
+export function parseImportSource(value: string | undefined | null): ImportSource | null {
+  return value && (IMPORT_SOURCES as readonly string[]).includes(value) ? (value as ImportSource) : null;
+}
+
 export function isCloudSource(source: ImportSource): source is CloudProviderKey {
   return source !== "zip" && source !== "folder";
 }

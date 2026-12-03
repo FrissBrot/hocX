@@ -85,7 +85,9 @@ test("ZIP importieren mit Regel, Vorschau und Bericht", async ({ page, request }
   const zip = storedZip({ [`Lager ${stamp}/foto.png`]: photo, [`tmp/weg-${stamp}.png`]: skipped });
 
   await page.goto("/files");
-  await page.getByRole("link", { name: "Importieren" }).click();
+  // «Dateien hinzufügen» › Pfeil › ZIP-Archiv (Design 53288f050355)
+  await page.getByRole("button", { name: "Weitere Wege zum Hinzufügen" }).click();
+  await page.getByRole("menuitem", { name: /ZIP-Archiv oder Google Takeout/ }).click();
   await expect(page.getByRole("heading", { name: "Dateien importieren" })).toBeVisible();
 
   await page.getByRole("radio", { name: /ZIP-Archiv/ }).click();

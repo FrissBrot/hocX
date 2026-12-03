@@ -455,7 +455,6 @@
       "removeTag": "Tag «{tag}» entfernen",
       "reset": "Filter zurücksetzen"
     },
-    "uploadsLink": "Uploads",
     "editUploadAction": "Bearbeiten",
     "jobSelectTruncated": "Es wurden die ersten {count, number} Fotos ausgewählt. Bitte für den Rest nach Kamera eingrenzen.",
     "jobSelectPartial": "{count, plural, one {1 Foto dieses Uploads kann nicht geändert werden und ist nicht ausgewählt.} other {# Fotos dieses Uploads können nicht geändert werden und sind nicht ausgewählt.}}",
@@ -992,6 +991,7 @@
     "viewer": {
       "label": "Aktivität",
       "moreTitles": "{titles}, +{count}"
-    }
+    },
+    "backToEvents": "‹ Termine"
   }
 }

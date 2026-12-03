@@ -1,9 +1,10 @@
 "use client";
 
 // Papierkorb für Dateien und Fotos (Migration 0199, backend services/file_trash_service.py).
-// Erreichbar von der Dateien- und der Fotos-Seite; zeigt nur, was das Konto löschen darf
-// (files.manage bzw. photos.manage - das filtert das Backend).
-import { useCallback, useEffect, useState } from "react";
+// Eigene Seite je Bereich (/photos/trash, /files/trash; Design 53288f050355) und als Dialog in
+// Abo & Nutzung › Speicher; zeigt nur, was das Konto löschen darf (files.manage bzw.
+// photos.manage - das filtert das Backend).
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { DataTable } from "@/components/ui/data-table";
@@ -16,6 +17,16 @@ import { formatDateTime, formatFileSize } from "@/lib/utils/format";
 import type { FileTrashActionResult, FileTrashItem, FileTrashList } from "@/types/api";
 import { RetryImage } from "@/components/ui/retry-image";
 
+const PURGE_BATCH = 200;
+
+/** Bereich einer Papierkorb-Seite: Fotos und Videos bzw. alle anderen Dateien. */
+export type TrashArea = "photos" | "files";
+
+export function isGalleryTrashItem(item: Pick<FileTrashItem, "mime_type">): boolean {
+  const mime = item.mime_type ?? "";
+  return mime.startsWith("image/") || mime.startsWith("video/");
+}
+
 type Props = {
   open: boolean;
   onClose: () => void;
@@ -24,6 +35,23 @@ type Props = {
 };
 
 export function TrashModal({ open, onClose, onRestored }: Props) {
+  const t = useTranslations("files.trash");
+  return (
+    <Modal open={open} title={t("title")} onClose={onClose} size="wide">
+      {open ? <TrashContent onRestored={onRestored} /> : null}
+    </Modal>
+  );
+}
+
+type ContentProps = {
+  /** Ohne Bereich: der ganze Papierkorb (Speicher-Übersicht). */
+  area?: TrashArea;
+  onRestored?: (ids: string[]) => void;
+  /** Anzahl der Einträge (Zähler im Seitenkopf). */
+  onCount?: (count: number) => void;
+};
+
+export function TrashContent({ area, onRestored, onCount }: ContentProps) {
   const t = useTranslations("files.trash");
   const locale = useLocale();
   const confirm = useConfirm();
@@ -44,8 +72,8 @@ export function TrashModal({ open, onClose, onRestored }: Props) {
   }, [showToast, t]);
 
   useEffect(() => {
-    if (open) void load();
-  }, [open, load]);
+    void load();
+  }, [load]);
 
   async function run(path: string, ids: string[]): Promise<FileTrashActionResult | null> {
     setBusy(true);
@@ -85,14 +113,31 @@ export function TrashModal({ open, onClose, onRestored }: Props) {
   }
 
   async function emptyTrash() {
-    const count = data?.items.length ?? 0;
+    const count = items.length;
     if (count === 0) return;
     const ok = await confirm({ tone: "danger", message: t("emptyConfirm", { count }), confirmLabel: t("emptyLabel") });
     if (!ok) return;
     setBusy(true);
     try {
-      const result = await browserApiFetch<{ purged: number }>("/api/files/trash/empty", { method: "POST" });
-      showToast(t("emptiedToast", { count: result?.purged ?? 0 }), "success");
+      // Seite eines Bereichs: nur dessen Einträge endgültig löschen, nicht den ganzen Papierkorb
+      if (area) {
+        // Höchstens PURGE_BATCH IDs je Anfrage (Backend FileTrashAction.file_ids, max. 200)
+        let purged = 0;
+        const errors: string[] = [];
+        for (let start = 0; start < items.length; start += PURGE_BATCH) {
+          const result = await browserApiFetch<FileTrashActionResult>("/api/files/trash/purge", {
+            method: "POST",
+            body: JSON.stringify({ file_ids: items.slice(start, start + PURGE_BATCH).map((item) => item.id) }),
+          });
+          purged += result?.file_ids.length ?? 0;
+          errors.push(...(result?.errors ?? []));
+        }
+        showToast(t("emptiedToast", { count: purged }), "success");
+        if (errors.length > 0) showToast(errors.join(" · "), "error");
+      } else {
+        const result = await browserApiFetch<{ purged: number }>("/api/files/trash/empty", { method: "POST" });
+        showToast(t("emptiedToast", { count: result?.purged ?? 0 }), "success");
+      }
     } catch (error) {
       showToast(error instanceof Error ? error.message : t("actionError"), "error");
     } finally {
@@ -101,10 +146,15 @@ export function TrashModal({ open, onClose, onRestored }: Props) {
     await load();
   }
 
-  const items = data?.items ?? [];
+  const items = useMemo(
+    () => (data?.items ?? []).filter((item) => !area || isGalleryTrashItem(item) === (area === "photos")),
+    [data, area],
+  );
+  useEffect(() => {
+    if (data) onCount?.(items.length);
+  }, [data, items.length, onCount]);
 
   return (
-    <Modal open={open} title={t("title")} onClose={onClose} size="wide">
       <div className="grid trash-modal">
         <StatusBanner
           tone="neutral"
@@ -156,6 +206,5 @@ export function TrashModal({ open, onClose, onRestored }: Props) {
           </button>
         </div>
       </div>
-    </Modal>
   );
 }

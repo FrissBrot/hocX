@@ -372,5 +372,60 @@
     "selectedCount": "{count, plural, one {# Datei ausgewählt} other {# Dateien ausgewählt}}",
     "keywords": "Keywords bearbeiten",
     "clear": "Auswahl aufheben"
+  },
+  "add": {
+    "photosButton": "Fotos hinzufügen",
+    "filesButton": "Dateien hinzufügen",
+    "moreLabel": "Weitere Wege zum Hinzufügen",
+    "menuLabel": "Hinzufügen",
+    "localSection": "Von diesem Gerät",
+    "pickPhotos": "Fotos und Videos auswählen",
+    "pickFiles": "Dateien auswählen",
+    "pickHint": "Oder einfach ins Fenster ziehen",
+    "folder": "Ganzen Ordner hochladen",
+    "folderHint": "Mit Unterordnern, Regeln für Tags und Alben",
+    "cloudSection": "Aus der Cloud importieren",
+    "history": "Laufende und bisherige Importe im Verlauf",
+    "providers": {
+      "microsoft": {
+        "mark": "OD",
+        "title": "OneDrive & SharePoint",
+        "hint": "Persönlich, Teams und SharePoint"
+      },
+      "google_drive": {
+        "mark": "GD",
+        "title": "Google Drive",
+        "hint": "Ordner wählen"
+      },
+      "google_photos": {
+        "mark": "GF",
+        "title": "Google Fotos",
+        "hint": "Fotos und Videos auswählen"
+      },
+      "dropbox": {
+        "mark": "DB",
+        "title": "Dropbox",
+        "hint": "Ordner wählen"
+      },
+      "webdav": {
+        "mark": "DAV",
+        "title": "WebDAV / Nextcloud",
+        "hint": "Ordner wählen"
+      },
+      "zip": {
+        "mark": "ZIP",
+        "title": "ZIP-Archiv oder Google Takeout",
+        "hint": "Download aus einem Cloud-Dienst"
+      }
+    }
+  },
+  "ablage": {
+    "history": "Verlauf",
+    "trash": "Papierkorb",
+    "backToPhotos": "‹ Fotos",
+    "backToFiles": "‹ Dateien",
+    "trashTitle": "Papierkorb",
+    "trashDescriptionPhotos": "Gelöschte Fotos und Videos. Nach 30 Tagen werden sie endgültig gelöscht.",
+    "trashDescriptionFiles": "Gelöschte Dateien. Nach 30 Tagen werden sie endgültig gelöscht."
   }
 }

@@ -315,5 +315,18 @@
     "noPermission": "Per questo servono i permessi «Gestire fonti esterne» e «Gestire persone».",
     "actionFailed": "Non ha funzionato. Riprova più tardi.",
     "listBadge": "Da hitobito"
+  },
+  "activities": {
+    "tab": "Attività",
+    "lead": "Per giorno, con le foto assegnate",
+    "sourceCount": "da {source} · {count, plural, one {# attività} other {# attività}}",
+    "count": "{count, plural, one {# attività} other {# attività}}",
+    "manage": "Gestisci attività",
+    "listLabel": "Attività per giorno",
+    "allDay": "Tutto il giorno",
+    "photos": "{count, plural, one {# foto} other {# foto}}",
+    "photosLabel": "Vedi {count, plural, one {# foto} other {# foto}} di «{title}»",
+    "summary": "{days, plural, one {# giorno} other {# giorni}} · {count, plural, one {# attività} other {# attività}}",
+    "photosTotal": "{count, plural, =0 {Ancora nessuna foto assegnata} one {{formatted} foto nell'evento} other {{formatted} foto nell'evento}}"
   }
 }

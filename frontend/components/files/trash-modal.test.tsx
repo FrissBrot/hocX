@@ -18,7 +18,7 @@ vi.mock("@/contexts/confirm-context", () => ({
   useConfirm: () => confirmMock,
 }));
 
-import { TrashModal } from "./trash-modal";
+import { TrashContent, TrashModal } from "./trash-modal";
 
 const item = {
   id: "f1",
@@ -101,5 +101,23 @@ describe("TrashModal", () => {
 
     expect(await screen.findByText("Der Papierkorb ist leer.")).toBeTruthy();
     expect((screen.getByRole("button", { name: "Papierkorb leeren" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("Seite eines Bereichs zeigt nur dessen Einträge und leert nur diese (Design 53288f050355)", async () => {
+    const doc = { ...item, id: "d1", original_name: "budget.pdf", mime_type: "application/pdf", is_image: false, thumbnail_url: null };
+    const video = { ...item, id: "v1", original_name: "film.mp4", mime_type: "video/mp4", is_image: false };
+    mockTrash([item, doc, video]);
+    confirmMock.mockResolvedValue(true);
+    const onCount = vi.fn();
+    render(<TrashContent area="photos" onCount={onCount} />);
+    expect(await screen.findByText("lager.jpg")).toBeTruthy();
+    expect(screen.getByText("film.mp4")).toBeTruthy();
+    expect(screen.queryByText("budget.pdf")).toBeNull();
+    await waitFor(() => expect(onCount).toHaveBeenLastCalledWith(2));
+    fireEvent.click(screen.getByRole("button", { name: "Papierkorb leeren" }));
+    await waitFor(() => expect(browserApiFetchMock).toHaveBeenCalledWith("/api/files/trash/purge", expect.objectContaining({ method: "POST" })));
+    const purge = browserApiFetchMock.mock.calls.find(([url]) => url === "/api/files/trash/purge");
+    expect(JSON.parse(String(purge?.[1]?.body)).file_ids).toEqual(["f1", "v1"]);
+    expect(browserApiFetchMock).not.toHaveBeenCalledWith("/api/files/trash/empty", expect.anything());
   });
 });

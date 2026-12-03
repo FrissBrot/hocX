@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import type { Route } from "next";
 import Link from "next/link";
 
+import { EventActivitiesTab, useEventActivities } from "@/components/events/event-activities-tab";
 import { EventIcon } from "@/components/events/event-icons";
 import { fallbackTagColor } from "@/components/events/event-utils";
 import { EventUpdateHandler, useEventAutosave } from "@/components/events/use-event-autosave";
@@ -42,7 +43,7 @@ export const EVENT_PARTICIPANT_COUNT_MAX = 2_147_483_647;
 type TFunc = (key: string, values?: Record<string, string | number | Date>) => string;
 type TextField = "title" | "description" | "program" | "location" | "spezial_text1" | "spezial_text2" | "spezial_text3";
 type TimeField = "start_time" | "end_time" | "spezial_time1" | "spezial_time2";
-type TabId = "overview" | "participants" | "extra";
+type TabId = "overview" | "participants" | "extra" | "activities";
 
 const SPECIAL_ROLE_FIELDS: readonly EventRoleField[] = ["spezial1_ids", "spezial2_ids", "spezial3_ids"];
 
@@ -177,6 +178,10 @@ export type EventDialogProps = {
   fieldSettingsHref?: string | null;
   /** Darf Zyklen verwalten (Struktur → Zyklen) - steuert den Hinweis, wenn keine Zyklen existieren. */
   canManageCycles?: boolean;
+  /** photos.read: Reiter «Aktivitäten» (Aktivitäten im Zeitraum des Termins, Design 53288f050355). */
+  canSeeActivities?: boolean;
+  /** Link «Aktivitäten verwalten» zu Termine › Aktivitäten. */
+  canManageActivities?: boolean;
 };
 
 const NOOP_UPDATE: EventUpdateHandler = () => true;
@@ -206,6 +211,8 @@ export function EventDialog({
   readOnly = false,
   fieldSettingsHref = null,
   canManageCycles = false,
+  canSeeActivities = false,
+  canManageActivities = false,
 }: EventDialogProps) {
   const t = useTranslations("events");
   const locale = useLocale();
@@ -814,6 +821,12 @@ export function EventDialog({
   );
 
   const participantCount = (current.participant_ids ?? []).length;
+  // Reiter «Aktivitäten» nur, wenn es im Zeitraum welche gibt (Design 53288f050355)
+  const activities = useEventActivities(creating ? null : current.id, current.event_date || null, current.event_end_date ?? null, open && canSeeActivities);
+  const showActivities = (activities?.length ?? 0) > 0;
+  useEffect(() => {
+    if (activeTab === "activities" && !showActivities && activities !== null) setActiveTab("overview");
+  }, [activeTab, showActivities, activities]);
 
   return (
     <Modal
@@ -836,6 +849,9 @@ export function EventDialog({
           { id: "overview", label: t("detailForm.overviewTab"), content: overview },
           { id: "participants", label: t("detailForm.participantsTab"), count: participantCount, content: people },
           { id: "extra", label: t("detailForm.extraFieldsTab"), content: extra },
+          ...(showActivities && activities
+            ? [{ id: "activities", label: t("activities.tab"), count: activities.length, content: <EventActivitiesTab items={activities} canManage={canManageActivities} /> }]
+            : []),
         ]}
       />
     </Modal>

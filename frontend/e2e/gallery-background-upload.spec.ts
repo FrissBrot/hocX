@@ -35,7 +35,7 @@ test("Galerie-Upload läuft beim Seitenwechsel weiter und endet im Ergebnis", as
   const release = await holdTransfer(page);
 
   await page.goto("/photos");
-  await page.getByRole("button", { name: "Bilder hochladen", exact: true }).click();
+  await page.getByRole("button", { name: "Fotos hinzufügen", exact: true }).click();
   const modal = page.getByRole("dialog", { name: "Bilder hochladen" });
   // Kein Bezug und keine Tags mehr im Dialog.
   await expect(modal.getByText("Tags für alle Bilder")).toHaveCount(0);
@@ -158,7 +158,7 @@ test("Galerie-Upload im Hintergrund: Screenshots Light/Dark 1440/390", async ({ 
       const page = await context.newPage();
       const release = await holdTransfer(page);
       await page.goto("/photos");
-      if (width > 600) await page.getByRole("button", { name: "Bilder hochladen", exact: true }).click();
+      if (width > 600) await page.getByRole("button", { name: "Fotos hinzufügen", exact: true }).click();
       else await page.locator(".mobile-fab").click();
       const modal = page.getByRole("dialog", { name: "Bilder hochladen" });
       await modal.locator('input[type="file"]').first().setInputFiles([
