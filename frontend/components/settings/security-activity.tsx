@@ -29,8 +29,10 @@ const KNOWN_OUTCOMES = new Set(Object.keys(OUTCOME_TONE));
 
 /** /tenant-settings/security: Warnungen, Aktivität je Konto, letzte Ereignisse der eigenen
  * Organisation (security.read). Sitzungen beenden nur mit access.manage (canRevoke); das Backend
- * verlangt dafür eine frische Anmeldung, der Bestätigungsdialog erscheint automatisch. */
-export function SecurityActivity({ initial, canRevoke }: { initial: TenantSecurityActivity; canRevoke: boolean }) {
+ * verlangt dafür eine frische Anmeldung, der Bestätigungsdialog erscheint automatisch.
+ * Die eigene Zeile (ownUserId) hat keinen Knopf: das Backend lehnt das eigene Konto immer ab
+ * (own_account_use_revoke_others), eigene Sitzungen beendet man im Profil. */
+export function SecurityActivity({ initial, canRevoke, ownUserId }: { initial: TenantSecurityActivity; canRevoke: boolean; ownUserId?: string }) {
   const t = useTranslations("tenantSettings.security");
   const locale = useLocale();
   const confirm = useConfirm();
@@ -96,9 +98,11 @@ export function SecurityActivity({ initial, canRevoke }: { initial: TenantSecuri
               <td>{account.active_sessions}</td>
               {canRevoke ? (
                 <td>
-                  <button type="button" className="button-secondary" disabled={account.active_sessions === 0} onClick={() => void revoke(account)}>
-                    {t("revoke")}
-                  </button>
+                  {account.user_id === ownUserId ? null : (
+                    <button type="button" className="button-secondary" disabled={account.active_sessions === 0} onClick={() => void revoke(account)}>
+                      {t("revoke")}
+                    </button>
+                  )}
                 </td>
               ) : null}
             </tr>
