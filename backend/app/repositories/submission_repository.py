@@ -251,6 +251,21 @@ class SubmissionRepository:
             for row in db.execute(statement)
         ]
 
+    def lock_pending_file(self, db: Session, stored_file_id: int, *, storage_path: str) -> StoredFile | None:
+        """Zeile einer nachzuscannenden Datei sperren und neu lesen (bis zum nächsten Commit).
+        None, wenn sie inzwischen nicht mehr ``pending`` ist, verschoben oder gelöscht wurde - dann
+        hat ein paralleler Lauf (Job abgabebox_rescan, Knopf «Erneut prüfen») oder eine Löschung
+        sie schon erledigt. FOR NO KEY UPDATE: Verweise auf die Datei warten nicht."""
+        stored_file = db.scalar(
+            select(StoredFile)
+            .where(StoredFile.id == stored_file_id)
+            .with_for_update(key_share=True)
+            .execution_options(populate_existing=True)
+        )
+        if stored_file is None or stored_file.scan_status != "pending" or stored_file.storage_path != storage_path:
+            return None
+        return stored_file
+
     def list_assignment_ids_with_pending_files(self, db: Session) -> list[int]:
         """Used by the periodic rescan job (main.py) - previously ClamAV-fail-open uploads only
         ever got rescanned if an admin happened to click the manual rescan button."""
