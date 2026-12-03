@@ -16,6 +16,7 @@ from app.documents.providers.common import amount_cell, col, sort_key, spec_fiel
 from app.documents.providers.people import resolve_period
 from app.models import Event, Participant, Protocol
 from app.services import statistics_common as stats
+from app.services.event_categories import HOLIDAY_CATEGORY_ID
 
 FINANCE_CHARTS = {"finance_by_month", "fines_by_participant", "fines_by_type"}
 FINANCE_TABLES = {"fines_by_participant", "finance_by_month"}
@@ -174,7 +175,11 @@ def _protocol_count(ctx: BuildContext, bounds) -> int:
 
 
 def _event_count(ctx: BuildContext, bounds) -> int:
-    statement = select(func.count(Event.id)).where(Event.tenant_id == ctx.tenant_id, Event.is_session_marker.is_(False), Event.is_cancelled.is_(False))
+    # Info-Termine «Ferien & Feiertage» zählen nicht in die Statistik (services/event_categories.py)
+    statement = select(func.count(Event.id)).where(
+        Event.tenant_id == ctx.tenant_id, Event.is_session_marker.is_(False), Event.is_cancelled.is_(False),
+        Event.event_category_id != HOLIDAY_CATEGORY_ID,
+    )
     if bounds is not None:
         statement = statement.where(Event.event_date >= bounds[0], Event.event_date <= bounds[1])
     return int(ctx.db.scalar(statement) or 0)
