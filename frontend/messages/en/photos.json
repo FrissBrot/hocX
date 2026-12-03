@@ -160,7 +160,7 @@
     "activityAutoToast": "{count, plural, one {1 photo is linked automatically by capture time again.} other {# photos are linked automatically by capture time again.}}",
     "assign": {
       "action": "Assign",
-      "help": "Album, cycle (period by capture date), submission element or event. hocX creates missing albums.",
+      "help": "Album, cycle (period by capture date), submission element or event. hocX creates missing albums. Cycle and submission element move the photo: it leaves the automatic album of its previous assignment; your own albums stay.",
       "placeholder": "Choose a target…",
       "loading": "Loading…",
       "searchPlaceholder": "Search album, cycle, submission or event",

@@ -160,7 +160,7 @@
     "activityAutoToast": "{count, plural, one {1 photo est de nouveau attribuée automatiquement selon l'heure de prise de vue.} other {# photos sont de nouveau attribuées automatiquement selon l'heure de prise de vue.}}",
     "assign": {
       "action": "Attribuer",
-      "help": "Album, cycle (période selon la date de prise de vue), élément de dépôt ou rendez-vous. hocX crée les albums manquants.",
+      "help": "Album, cycle (période selon la date de prise de vue), élément de dépôt ou rendez-vous. hocX crée les albums manquants. Cycle et élément de dépôt déplacent la photo : elle quitte l’album automatique de l’ancienne attribution ; vos propres albums restent.",
       "placeholder": "Choisir une cible…",
       "loading": "Chargement…",
       "searchPlaceholder": "Rechercher album, cycle, dépôt ou rendez-vous",

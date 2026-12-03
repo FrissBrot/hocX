@@ -160,7 +160,7 @@
     "activityAutoToast": "{count, plural, one {1 Foto wird wieder automatisch nach Aufnahmezeit zugeordnet.} other {# Fotos werden wieder automatisch nach Aufnahmezeit zugeordnet.}}",
     "assign": {
       "action": "Zuordnen",
-      "help": "Album, Zyklus (Periode nach Aufnahmedatum), Abgabe-Element oder Termin. Fehlende Alben legt hocX an.",
+      "help": "Album, Zyklus (Periode nach Aufnahmedatum), Abgabe-Element oder Termin. Fehlende Alben legt hocX an. Zyklus und Abgabe-Element verschieben: das Foto verlässt das automatische Album der bisherigen Zuordnung, eigene Alben bleiben.",
       "placeholder": "Ziel wählen…",
       "loading": "Lädt…",
       "searchPlaceholder": "Album, Zyklus, Abgabe oder Termin suchen",

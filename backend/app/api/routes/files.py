@@ -3136,9 +3136,17 @@ def bulk_assign_target(payload: FileBulkAssignTarget, db: Session = Depends(get_
             year = get_cycle_year(on_date, cycle_config.reset_month, cycle_config.reset_day)
             groups.setdefault(year, []).append(stored.public_id)
             representative.setdefault(year, on_date)
+        # Verschieben (Nutzer-Entscheid 03.12.2026): aus Perioden-Alben einer früheren
+        # Zyklus-Zuordnung herausnehmen; die Ziel-Perioden bleiben stehen (kein erneutes Vormerken).
+        keep = {
+            photo_album_service.get_or_create_cycle_album(db, tenant_id=tenant_id, cycle_config=cycle_config, cycle_year=year).id
+            for year in groups
+        }
+        moved_albums = photo_album_service.remove_from_other_cycle_periods(db, tenant_id=tenant_id, file_ids=updated, keep_album_ids=keep)
         audit.log(
             db, action="photo.target_assigned", actor=user, entity_type="stored_file", entity_id=None,
-            details={"target": "cycle", "cycle_config_id": cycle_config.id, "count": len(updated)}, commit=False,
+            details={"target": "cycle", "cycle_config_id": cycle_config.id, "count": len(updated), "removed_from_albums": len(moved_albums)},
+            commit=False,
         )
         for year, file_ids in groups.items():
             photo_album_service.assign_uploaded_files(
@@ -3162,6 +3170,16 @@ def bulk_assign_target(payload: FileBulkAssignTarget, db: Session = Depends(get_
                 raise HTTPException(status_code=400, detail=f"{stored.original_name}: {problem}")
         if incoming:
             service._recheck_element_capacity(db, tenant_id, assignment, element_ref, len(incoming))
+        # Verschieben (Nutzer-Entscheid 03.12.2026): Fotos eines anderen Abgabe-Elements verlassen
+        # dessen automatisches Album (und das Album der bisherigen Abgabe, falls es eine andere ist);
+        # die Element-Verknüpfung wird unten auf das neue Element umgeschrieben. Manuelle Alben bleiben.
+        previous: dict[tuple[int, str], list[uuid.UUID]] = {}
+        for gallery_image, stored in incoming:
+            if gallery_image.submission_assignment_id is not None and gallery_image.submission_element_ref:
+                previous.setdefault((gallery_image.submission_assignment_id, gallery_image.submission_element_ref), []).append(stored.public_id)
+        moved_albums = photo_album_service.remove_from_previous_element(
+            db, tenant_id=tenant_id, moves=previous, new_assignment_id=assignment.id,
+        )
         for gallery_image, _ in incoming:
             gallery_image.submission_assignment_id = assignment.id
             gallery_image.submission_element_ref = element_ref
@@ -3170,13 +3188,20 @@ def bulk_assign_target(payload: FileBulkAssignTarget, db: Session = Depends(get_
             gallery_image.submission_withdrawn_at = None
         audit.log(
             db, action="photo.target_assigned", actor=user, entity_type="stored_file", entity_id=None,
-            details={"target": "submission_element", "submission_assignment_id": assignment.id, "count": len(updated)}, commit=False,
+            details={
+                "target": "submission_element", "submission_assignment_id": assignment.id, "count": len(updated),
+                "moved": sum(len(file_ids) for file_ids in previous.values()), "removed_from_albums": len(moved_albums),
+            },
+            commit=False,
         )
         photo_album_service.assign_uploaded_files(
             db, service, tenant_id=tenant_id, stored_file_public_ids=updated, event_id=target.event_id,
             assignment=assignment, element_ref=element_ref, element_label=target.element_label,
             release_shared=payload.release_to_shared_albums,
         )
+    db.commit()
+    # assign_uploaded_files hat committet; Bestenauswahl der Alben, aus denen Fotos verschwanden
+    photo_album_service.recompute_best_of_for_albums(db, service, moved_albums)
     db.commit()
     done = set(updated)
     return FileBulkEventLinkResult(updated_ids=updated, not_found_ids=[file_id for file_id in ids if file_id not in done])

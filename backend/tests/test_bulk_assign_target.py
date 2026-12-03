@@ -18,7 +18,7 @@ from datetime import datetime
 import pytest
 from fastapi import HTTPException
 from pydantic import ValidationError
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, text
 from sqlalchemy.orm import Session
 
 from app.api.routes import files as files_routes
@@ -249,3 +249,100 @@ def test_element_file_rules_apply_like_on_upload(db, org):
         )
     assert excinfo.value.status_code == 400 and "nicht erlaubt" in excinfo.value.detail
     assert _albums(db, tenant_id, "submission_element") == []
+
+
+def _two_element_assignment(db, org) -> tuple[SubmissionAssignment, str, str]:
+    link = SubmissionLinkService().create_link(db, SubmissionLinkCreate(name="Leitende"), tenant_id=org["tenant"].id)
+    read = assignment_routes.create_assignment(
+        SubmissionAssignmentCreate(
+            title="Herbstlager", public_slug=f"hela-{uuid.uuid4().hex[:6]}", source_type="manual", link_ids=[link.id],
+            manual_elements=[SubmissionManualElementWrite(name="Tag 1"), SubmissionManualElementWrite(name="Tag 2")],
+        ),
+        db=db,
+        user=org["user"],
+    )
+    assignment = db.scalar(select(SubmissionAssignment).where(SubmissionAssignment.public_id == read.id))
+    return assignment, read.manual_elements[0].element_ref, read.manual_elements[1].element_ref
+
+
+def _manual_album(db, tenant_id: int, name: str, file_ids: list[uuid.UUID]) -> PhotoAlbum:
+    album = PhotoAlbum(tenant_id=tenant_id, name=name, kind="manual")
+    db.add(album)
+    db.flush()
+    photo_album_service.add_items(db, album, file_ids, manual=True)
+    db.flush()
+    return album
+
+
+def test_element_to_element_moves_the_photo_and_keeps_manual_albums(db, org):
+    """Nutzer-Entscheid 03.12.2026: Abgabe-Element → anderes Element verschiebt - das Foto verlässt
+    das Auto-Album des bisherigen Elements (und bei einer anderen Abgabe deren Abgabe-Album),
+    die Element-Verknüpfung zeigt aufs neue Element, manuelle Alben bleiben, Audit nennt die Zahl."""
+    tenant_id = org["tenant"].id
+    assignment, first_ref, second_ref = _two_element_assignment(db, org)
+    other_assignment, other_ref = _single_assignment(db, org)
+    photo = _photo(db, tenant_id, "move.jpg")
+    stay = _photo(db, tenant_id, "stay.jpg")
+    first = FileBulkAssignTarget(file_ids=[photo.public_id, stay.public_id], submission_assignment_id=assignment.public_id, submission_element_ref=first_ref)
+    files_routes.bulk_assign_target(first, db=db, user=org["user"])
+    manual = _manual_album(db, tenant_id, "Beste Bilder", [photo.public_id])
+
+    # Gleiche Abgabe, anderes Element
+    files_routes.bulk_assign_target(
+        FileBulkAssignTarget(file_ids=[photo.public_id], submission_assignment_id=assignment.public_id, submission_element_ref=second_ref),
+        db=db, user=org["user"],
+    )
+    by_ref = {album.submission_element_ref: album for album in _albums(db, tenant_id, "submission_element")}
+    assert _items(db, by_ref[first_ref]) == {stay.public_id}
+    assert _items(db, by_ref[second_ref]) == {photo.public_id}
+    submission_album = next(a for a in _albums(db, tenant_id, "submission") if a.submission_assignment_id == assignment.id)
+    assert _items(db, submission_album) == {photo.public_id, stay.public_id}
+    gallery = db.scalar(select(GalleryImage).where(GalleryImage.stored_file_id == photo.id))
+    assert (gallery.submission_assignment_id, gallery.submission_element_ref) == (assignment.id, second_ref)
+
+    # Andere Abgabe: auch aus dem Abgabe-Album der bisherigen Abgabe heraus
+    files_routes.bulk_assign_target(
+        FileBulkAssignTarget(file_ids=[photo.public_id], submission_assignment_id=other_assignment.public_id, submission_element_ref=other_ref),
+        db=db, user=org["user"],
+    )
+    db.expire_all()
+    assert _items(db, by_ref[second_ref]) == set()
+    assert _items(db, submission_album) == {stay.public_id}
+    assert _items(db, manual) == {photo.public_id}
+    last = db.scalar(text(
+        "SELECT details_json FROM audit_log WHERE action = 'photo.target_assigned' AND tenant_id = :t ORDER BY id DESC LIMIT 1"
+    ), {"t": tenant_id})
+    assert last["moved"] == 1 and last["removed_from_albums"] == 2
+
+
+def test_cycle_reassignment_leaves_the_previous_period_album(db, org):
+    tenant_id = org["tenant"].id
+    old = make_cycle_config(db, tenant_id, name="Alt", reset_month=12, reset_day=31)
+    new = make_cycle_config(db, tenant_id, name="Neu", reset_month=12, reset_day=31)
+    photo = _photo(db, tenant_id, "f.jpg", datetime(2026, 3, 1, 12))
+    files_routes.bulk_assign_target(FileBulkAssignTarget(file_ids=[photo.public_id], cycle_config_id=old.public_id), db=db, user=org["user"])
+    manual = _manual_album(db, tenant_id, "Auswahl", [photo.public_id])
+    files_routes.bulk_assign_target(FileBulkAssignTarget(file_ids=[photo.public_id], cycle_config_id=new.public_id), db=db, user=org["user"])
+    albums = {album.cycle_config_id: album for album in _albums(db, tenant_id, "cycle")}
+    assert _items(db, albums[old.id]) == set()
+    assert _items(db, albums[new.id]) == {photo.public_id}
+    assert _items(db, manual) == {photo.public_id}
+
+
+def test_moving_between_elements_still_needs_submissions_manage(db, org):
+    tenant_id = org["tenant"].id
+    assignment, first_ref, second_ref = _two_element_assignment(db, org)
+    photo = _photo(db, tenant_id, "g.jpg")
+    files_routes.bulk_assign_target(
+        FileBulkAssignTarget(file_ids=[photo.public_id], submission_assignment_id=assignment.public_id, submission_element_ref=first_ref),
+        db=db, user=org["user"],
+    )
+    photo_writer = make_current_user(tenant_id, permissions=frozenset({"photos.read", "photos.manage"}))
+    with pytest.raises(HTTPException) as excinfo:
+        files_routes.bulk_assign_target(
+            FileBulkAssignTarget(file_ids=[photo.public_id], submission_assignment_id=assignment.public_id, submission_element_ref=second_ref),
+            db=db, user=photo_writer,
+        )
+    assert excinfo.value.status_code == 403
+    first_album = next(a for a in _albums(db, tenant_id, "submission_element") if a.submission_element_ref == first_ref)
+    assert _items(db, first_album) == {photo.public_id}

@@ -160,7 +160,7 @@
     "activityAutoToast": "{count, plural, one {1 foto è di nuovo assegnata automaticamente per ora di scatto.} other {# foto sono di nuovo assegnate automaticamente per ora di scatto.}}",
     "assign": {
       "action": "Assegna",
-      "help": "Album, ciclo (periodo secondo la data di scatto), elemento di consegna o appuntamento. hocX crea gli album mancanti.",
+      "help": "Album, ciclo (periodo secondo la data di scatto), elemento di consegna o appuntamento. hocX crea gli album mancanti. Ciclo ed elemento di consegna spostano la foto: lascia l’album automatico dell’assegnazione precedente; i propri album restano.",
       "placeholder": "Scegli una destinazione…",
       "loading": "Caricamento…",
       "searchPlaceholder": "Cerca album, ciclo, consegna o appuntamento",
