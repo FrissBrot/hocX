@@ -32,6 +32,7 @@ import { NavIcon } from "@/components/ui/nav-icons";
 import { StepUpProvider } from "@/contexts/step-up-context";
 import { ToastProvider, useToast } from "@/contexts/toast-context";
 import { ConfirmProvider, useConfirm } from "@/contexts/confirm-context";
+import { BackgroundUploadProvider, useBackgroundUpload } from "@/components/uploads/background-upload-provider";
 import { clearSimilarityGroupsCache } from "@/components/photos/use-similarity-groups";
 import { clearOfflineStore, getOfflineSnapshot } from "@/lib/offline-store";
 import { Menu, MenuDivider, MenuItem, menuButtonKeyDown, Popover } from "@/components/ui/popover";
@@ -108,7 +109,10 @@ export function AppShell({ children, initialSession = null }: { children: ReactN
     <ToastProvider>
       <ConfirmProvider>
         <StepUpProvider>
-          <AppShellInner initialSession={initialSession}>{children}</AppShellInner>
+          {/* Galerie-Upload im Hintergrund: überdauert Seitenwechsel (1.12) */}
+          <BackgroundUploadProvider>
+            <AppShellInner initialSession={initialSession}>{children}</AppShellInner>
+          </BackgroundUploadProvider>
         </StepUpProvider>
       </ConfirmProvider>
     </ToastProvider>
@@ -122,6 +126,7 @@ function AppShellInner({ children, initialSession = null }: { children: ReactNod
   const t = useTranslations("nav");
   const tSettings = useTranslations("settings");
   const confirm = useConfirm();
+  const backgroundUpload = useBackgroundUpload();
   const tCommon = useTranslations("common");
   const tInbox = useTranslations("inbox");
   const showToast = useToast();
@@ -366,6 +371,8 @@ function AppShellInner({ children, initialSession = null }: { children: ReactNod
   }
 
   async function logout() {
+    // Laufender Galerie-Upload: nachfragen und sauber abbrechen (fertige Pakete bleiben).
+    if (!(await backgroundUpload.confirmLeave())) return;
     // Ungesendete Änderungen gehen beim Abmelden verloren - die Ablage wird geleert, damit auf
     // einem geteilten Gerät kein Protokolltext zurückbleibt (Datenschutz-Audit PRIV-019).
     if (getOfflineSnapshot().pending > 0) {

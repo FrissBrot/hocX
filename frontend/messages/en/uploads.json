@@ -182,5 +182,27 @@
     "all": "Set date …",
     "selected": "Set date …",
     "none": "No photos selected whose date can be changed."
+  },
+  "background": {
+    "indicatorTitle": "Uploading images",
+    "indicatorProcessingTitle": "Processing images",
+    "indicatorChecking": "Checking…",
+    "indicatorTransfer": "{done, number} of {total, number} transferred",
+    "indicatorProcessing": "{processed, number} of {total, number} processed",
+    "indicatorProcessingNoTotal": "Running…",
+    "indicatorAria": "Gallery upload: {status}. Open details",
+    "keepTabHint": "The upload continues if you close this window or switch pages in hocX. Just don't close this browser tab.",
+    "continueInBackground": "Continue in background",
+    "cancelUpload": "Cancel upload",
+    "back": "Back",
+    "cancelTitle": "Upload in progress",
+    "cancelMessage": "Cancel the upload or let it continue in the background? Packages already transferred are processed either way.",
+    "cancelledToast": "{done, plural, =0 {Upload cancelled, no file transferred yet.} one {Upload cancelled: 1 of {total, number} files transferred, it will be processed.} other {Upload cancelled: # of {total, number} files transferred, they will be processed.}} Select the same files again; those already transferred are skipped.",
+    "failedToast": "Gallery upload failed. Select the same files again; those already transferred are skipped.",
+    "leaveTitle": "Upload still running",
+    "leaveMessage": "Signing out cancels the running gallery upload. Packages already transferred are still processed.",
+    "leaveConfirm": "Cancel upload and sign out",
+    "assignLater": "Assign/tag in upload history",
+    "openGallery": "Go to gallery"
   }
 }

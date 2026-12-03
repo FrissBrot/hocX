@@ -8,6 +8,24 @@ Installationen aktualisieren können.
 
 ## [Unveröffentlicht]
 
+### Neu
+
+- **Galerie-Upload im Hintergrund:** Die Übertragung läuft weiter, wenn man den Upload-Dialog schliesst
+  («Im Hintergrund weiter») oder in hocX die Seite wechselt. Eine kleine Anzeige unten rechts (Smartphone:
+  über der Tableiste) zeigt «12 von 80 übertragen» und danach die Verarbeitung; ein Klick öffnet den Dialog
+  wieder, die Zusammenfassung erscheint auf jeder Seite. ✕/Abbrechen während der Übertragung fragt
+  «abbrechen oder im Hintergrund weiterlaufen lassen?» (Standard: weiter); beim Abbruch bleiben fertige Pakete
+  erhalten, die Meldung nennt die Anzahl und wie man fortsetzt (dieselben Dateien erneut wählen, vorhandene
+  werden übersprungen). Der Browser warnt nur während der Übertragung vor dem Schliessen des Tabs; Abmelden
+  fragt nach und bricht sauber ab.
+
+### Geändert
+
+- **Galerie-Upload-Dialog vereinfacht:** Bezug (Termin/Abgabe/Zyklus) und «Tags für alle Bilder» sind aus dem
+  Dialog entfernt; Termin, Album und Tags setzt man danach im Upload-Verlauf für alle Fotos des Vorgangs
+  (Link «Im Upload-Verlauf zuordnen/taggen» in der Zusammenfassung). Die Backend-Felder bleiben optional
+  bestehen.
+
 ## [1.11.0] - 2026-12-02
 
 Feature-Version 1.11.0: Einrichtungs-Assistent für neue Organisationen und Einrichtungskarte für bestehende,

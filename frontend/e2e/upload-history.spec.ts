@@ -5,7 +5,7 @@ import { authFiles } from "./auth";
 import { uniquePng } from "./unique-fixture";
 
 // Upload-Verlauf (Migration 0250, 1.6): Upload über den Dialog mit einem Duplikat -> Toast
-// «Bearbeiten» -> Vorgangsdetail mit Ergebnisliste -> «Alle dieses Uploads auswählen» -> Tag setzen
+// «Im Upload-Verlauf zuordnen/taggen» -> Vorgangsdetail mit Ergebnisliste -> «Alle dieses Uploads auswählen» -> Tag setzen
 // -> Aufnahmedatum «früher 1 h 15 min» mit Vorschau (per Tastatur bedient) -> Anwenden -> Zeit im
 // Foto-Viewer prüfen -> Rückgängig. Dazu der Verlauf auf Smartphone-Breite.
 test.use({ storageState: authFiles.admin });
@@ -53,10 +53,10 @@ test("Upload-Verlauf: Vorgang bearbeiten, Zeit verschieben und rückgängig mach
     // Parallele Tests desselben Mandanten zeigen eigene Upload-Toasts: auf diesen Vorgang einschränken
     // (2 neue Bilder, 1 Duplikat).
     const toast = page
-      .locator(".app-toast", { has: page.getByRole("button", { name: "Bearbeiten" }) })
+      .locator(".app-toast", { has: page.getByRole("button", { name: "Im Upload-Verlauf zuordnen/taggen" }) })
       .filter({ hasText: /2 hochgeladen, 1 übersprungen/ });
     await expect(toast).toBeVisible({ timeout: 90_000 });
-    await toast.getByRole("button", { name: "Bearbeiten" }).click();
+    await toast.getByRole("button", { name: "Im Upload-Verlauf zuordnen/taggen" }).click();
     await expect(page).toHaveURL(new RegExp(`/photos/uploads/${jobId}$`));
     await expect(page.getByText("2 hochgeladen · 1 Duplikat")).toBeVisible();
 

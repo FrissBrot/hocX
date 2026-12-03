@@ -20,7 +20,8 @@ Abgabe, Zyklus, Protokoll) und das Ergebnis, z. B. «48 hochgeladen · 3 Duplika
 
 ## Einen Upload bearbeiten {#bearbeiten}
 
-Nach jedem Upload bietet die Zusammenfassung **Bearbeiten** an; zusätzlich erscheint oben auf der
+Nach jedem Upload bietet die Zusammenfassung **Bearbeiten** an (bei Fotos: **Im Upload-Verlauf
+zuordnen/taggen**); zusätzlich erscheint oben auf der
 Seite ein Hinweis «48 Fotos hochgeladen – Bearbeiten» (24 Stunden, mit ✕ ausblendbar).
 
 Im Upload findest du:
