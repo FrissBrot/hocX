@@ -366,7 +366,9 @@ def _fines(db: Session, user: CurrentUser) -> dict[str, Any]:
     from app.api.routes import fines as fine_routes
     from app.schemas.fines import AttendanceFineListItem, OpenFinesSummary
 
-    if not user.can(P.FINES_MANAGE):
+    # Recht ohne Abo-Schreibprüfung (can() verlangt das Schreib-Abo): im Nur-Lesen-Zustand bleibt die
+    # Liste sichtbar, die Fach-Routen prüfen das Lese-Abo selbst; Aktionen kommen aus widget_actions
+    if P.FINES_MANAGE not in user.permissions:
         raise HTTPException(status_code=403)
     summary = _dump(OpenFinesSummary, _call(fine_routes.open_fines_summary, db=db, user=user))
     rows = _dump(list[AttendanceFineListItem], _call(fine_routes.list_fines, skip=0, limit=LIST_LIMIT, fine_status="pending", db=db, user=user))
@@ -446,7 +448,9 @@ def _chart(db: Session, user: CurrentUser) -> dict[str, Any]:
         cursor = (cursor.replace(day=28) + timedelta(days=4)).replace(day=1)
     return {
         "currency_label": currency, "months": months, "empty": not rows, "basis": period["basis"],
-        "period_start": start.isoformat(), "period_end": end.isoformat(), "cycle_name": period["cycle_name"],
+        "period_start": start.isoformat(), "period_end": end.isoformat(),
+        # Name des Jahreszyklus nur, wer Zyklen sonst auch sieht (GET /api/cycle-configs)
+        "cycle_name": period["cycle_name"] if user.can(P.MEETINGS_READ) else None,
     }
 
 
@@ -492,7 +496,7 @@ def _packages(db: Session, user: CurrentUser) -> dict[str, Any]:
 
 
 def _subs(db: Session, user: CurrentUser) -> dict[str, Any]:
-    if not user.can(P.SUBMISSIONS_MANAGE):
+    if P.SUBMISSIONS_MANAGE not in user.permissions:  # wie _fines: Lese-Abo prüfen die Fach-Routen
         raise HTTPException(status_code=403)
     open_items = [row for row in _assignments(db, user) if not row.get("completed_at")]
     open_items.sort(key=lambda row: str(row.get("deadline") or "9999-12-31"))

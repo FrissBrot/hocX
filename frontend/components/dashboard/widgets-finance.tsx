@@ -313,7 +313,7 @@ export function ChartWidgetBody({ widget }: { widget: DashboardWidget }) {
   const dayLabel = (value: string) => new Intl.DateTimeFormat(locale, { day: "numeric", month: "numeric", year: "numeric", timeZone: "UTC" }).format(new Date(`${value}T12:00:00Z`));
   const period =
     data.basis === "cycle" && data.period_start && data.period_end
-      ? t("chartPeriodCycle", { name: data.cycle_name ?? "", start: dayLabel(data.period_start), end: dayLabel(data.period_end) })
+      ? t("chartPeriodCycle", { name: data.cycle_name || t("chartFiscalYear"), start: dayLabel(data.period_start), end: dayLabel(data.period_end) })
       : t("chartPeriodRolling");
   const money = (value: number) => formatMoney(value, data.currency_label, locale, { currencyFirst: true });
   const width = 320;

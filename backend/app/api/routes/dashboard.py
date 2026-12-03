@@ -15,11 +15,17 @@ from sqlalchemy.orm import Session
 
 from app.core.db import get_db
 from app.core.error_log import record_system_error
+from app.core.rate_limit import enforce_rate_limit
 from app.core.security import CurrentUser, get_current_user
 from app.schemas.dashboard import DashboardLayoutRead, DashboardLayoutUpdate, DashboardRead
 from app.services import dashboard_service
 
 router = APIRouter()
+
+# Je Konto: GET /api/dashboard belegt bis REQUEST_BUDGET_SECONDS einen DB-Platz (Security-Review 1.12);
+# die Übersicht lädt nach jeder Aktion im Widget neu, darum grosszügig.
+DASHBOARD_LIMIT_PER_MINUTE = 60
+LAYOUT_LIMIT_PER_MINUTE = 60
 
 
 def _tenant(user: CurrentUser) -> int:
@@ -33,6 +39,7 @@ def get_dashboard(request: Request, db: Session = Depends(get_db), user: Current
     """Übersicht des eigenen Kontos. Sichtbarkeit je Widget aus Berechtigungen und Abo
     (dashboard_service.widget_visible), Daten über die Fach-Routen."""
     tenant_id = _tenant(user)
+    enforce_rate_limit(f"dashboard:{user.user_id}", limit=DASHBOARD_LIMIT_PER_MINUTE, period_seconds=60, fail_open=True)
     result, errors = dashboard_service.dashboard(db, user)
     # Unerwartete Fehler einzelner Widgets: Widget zeigt «Fehler», das Protokoll bekommt den Grund
     for _widget_id, exc in errors:
@@ -66,6 +73,7 @@ def put_my_dashboard_layout(
     """Aktiven Schwerpunkt und optional dessen Layout speichern; ``reset`` stellt den Standard wieder her.
     Nur eigene Daten (``user_id`` des Kontos, Mandant aus der Session)."""
     _tenant(user)
+    enforce_rate_limit(f"dashboard-layout:{user.user_id}", limit=LAYOUT_LIMIT_PER_MINUTE, period_seconds=60, fail_open=True)
     widgets = [item.model_dump() for item in payload.widgets] if payload.widgets is not None else None
     dashboard_service.save_preference(db, user, focus=payload.focus, widgets=widgets, version=payload.version, reset=payload.reset)
     db.commit()

@@ -80,6 +80,7 @@
   "chartTable": "Données sous forme de tableau",
   "chartSummary": "{period} : recettes {income}, dépenses {expense}.",
   "chartPeriodCycle": "{name} {start} – {end}",
+  "chartFiscalYear": "Exercice",
   "chartPeriodRolling": "12 derniers mois",
   "deadlineOn": "Délai {date}",
   "submittedOf": "{submitted} sur {total} déposés",

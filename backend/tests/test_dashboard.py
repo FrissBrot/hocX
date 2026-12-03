@@ -157,6 +157,14 @@ def test_read_only_feature_shows_content_without_actions(db):
     assert result.state == "read_only" and result.actions == []
     # Kein Schwerpunkt «Kasse» ohne Schreibrecht im Abo
     assert "cash" not in dashboard_service.available_foci(kassier)
+    # Offene Bussen und Abgaben: Liste bleibt lesbar, nur ohne Aktionen (nicht «Fehler»)
+    fines = dashboard_service.build_widget(db, kassier, "fines")
+    assert fines.state == "read_only" and fines.actions == [] and fines.data is not None
+    admin = dataclasses.replace(
+        _account(db, tenant, "admin", features=frozenset()), current_tenant_read_only_features=frozenset({"abgabebox"}),
+    )
+    subs = dashboard_service.build_widget(db, admin, "subs")
+    assert subs.state == "read_only" and subs.actions == [] and subs.data is not None
 
 
 # ── Zusammenfassungen: dieselben Rechte wie die Fach-Endpunkte ─────────────
@@ -389,3 +397,15 @@ def test_request_budget_marks_remaining_widgets_as_error(db, monkeypatch):
     monkeypatch.setattr(dashboard_service, "REQUEST_BUDGET_SECONDS", -1.0)
     result = _get(db, reader)
     assert {widget["state"] for widget in result["widgets"].values()} == {"error"}
+
+
+def test_dashboard_requests_are_rate_limited_per_account(db, monkeypatch):
+    tenant = make_tenant(db)
+    reader = _account(db, tenant, "reader")
+    monkeypatch.setattr(dashboard_routes, "DASHBOARD_LIMIT_PER_MINUTE", 1)
+    _get(db, reader)
+    with pytest.raises(HTTPException) as info:
+        _get(db, reader)
+    assert info.value.status_code == 429
+    # Anderes Konto ist nicht betroffen
+    _get(db, _account(db, tenant, "reader"))
