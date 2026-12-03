@@ -305,13 +305,24 @@ export function ChartWidgetBody({ widget }: { widget: DashboardWidget }) {
   const max = Math.max(1, ...data.months.flatMap((month) => [month.income, month.expense]));
   const income = data.months.reduce((sum, month) => sum + month.income, 0);
   const expense = data.months.reduce((sum, month) => sum + month.expense, 0);
-  const monthLabel = (month: string) => new Intl.DateTimeFormat(locale, { month: "short" }).format(new Date(`${month}-15T12:00:00Z`));
+  // Geschäftsjahr: bis 13 Monate - dann schmalere Balken und Monatsinitialen
+  const dense = data.months.length > 8;
+  const monthDate = (month: string) => new Date(`${month}-15T12:00:00Z`);
+  const monthLabel = (month: string) => new Intl.DateTimeFormat(locale, { month: dense ? "narrow" : "short", timeZone: "UTC" }).format(monthDate(month));
+  const monthYear = (month: string) => new Intl.DateTimeFormat(locale, { month: "short", year: "numeric", timeZone: "UTC" }).format(monthDate(month));
+  const dayLabel = (value: string) => new Intl.DateTimeFormat(locale, { day: "numeric", month: "numeric", year: "numeric", timeZone: "UTC" }).format(new Date(`${value}T12:00:00Z`));
+  const period =
+    data.basis === "cycle" && data.period_start && data.period_end
+      ? t("chartPeriodCycle", { name: data.cycle_name ?? "", start: dayLabel(data.period_start), end: dayLabel(data.period_end) })
+      : t("chartPeriodRolling");
   const money = (value: number) => formatMoney(value, data.currency_label, locale, { currencyFirst: true });
   const width = 320;
   const plot = 130;
   const slot = (width - 16) / data.months.length;
+  const bar = Math.min(12, Math.max(4, Math.floor(slot / 2) - 2));
   return (
     <div className="dash-chart">
+      <p className="dash-chart-period muted">{period}</p>
       <ul className="dash-chart-legend">
         <li>
           <span className="dash-chart-swatch dash-chart-swatch-income" aria-hidden="true" />
@@ -330,11 +341,11 @@ export function ChartWidgetBody({ widget }: { widget: DashboardWidget }) {
           const expenseHeight = (month.expense / max) * (plot - 8);
           return (
             <g key={month.month}>
-              <rect x={x - 13} y={plot - incomeHeight} width="12" height={incomeHeight} rx="3" className="dash-chart-bar-income">
-                <title>{`${monthLabel(month.month)} · ${t("chartIncome")} ${money(month.income)}`}</title>
+              <rect x={x - bar - 1} y={plot - incomeHeight} width={bar} height={incomeHeight} rx="3" className="dash-chart-bar-income">
+                <title>{`${monthYear(month.month)} · ${t("chartIncome")} ${money(month.income)}`}</title>
               </rect>
-              <rect x={x + 1} y={plot - expenseHeight} width="12" height={expenseHeight} rx="3" className="dash-chart-bar-expense">
-                <title>{`${monthLabel(month.month)} · ${t("chartExpense")} ${money(month.expense)}`}</title>
+              <rect x={x + 1} y={plot - expenseHeight} width={bar} height={expenseHeight} rx="3" className="dash-chart-bar-expense">
+                <title>{`${monthYear(month.month)} · ${t("chartExpense")} ${money(month.expense)}`}</title>
               </rect>
               <text x={x} y="152" textAnchor="middle" className="dash-chart-label">
                 {monthLabel(month.month)}
@@ -344,7 +355,7 @@ export function ChartWidgetBody({ widget }: { widget: DashboardWidget }) {
         })}
       </svg>
       <p id={summaryId} className="visually-hidden">
-        {t("chartSummary", { months: data.months.length, income: money(income), expense: money(expense) })}
+        {t("chartSummary", { period, income: money(income), expense: money(expense) })}
       </p>
       <details className="dash-chart-table">
         <summary>{t("chartTable")}</summary>
@@ -359,7 +370,7 @@ export function ChartWidgetBody({ widget }: { widget: DashboardWidget }) {
           <tbody>
             {data.months.map((month) => (
               <tr key={month.month}>
-                <td>{monthLabel(month.month)}</td>
+                <td>{monthYear(month.month)}</td>
                 <td>{money(month.income)}</td>
                 <td>{money(month.expense)}</td>
               </tr>

@@ -5,6 +5,7 @@ import type { Route } from "next";
 import { useLocale, useTranslations } from "next-intl";
 
 import { Badge } from "@/components/ui/badge";
+import { SETUP_SETTINGS_HREF, SETUP_WIZARD_HREF } from "@/lib/setup/setup-links";
 import { formatDate, formatDateTime } from "@/lib/utils/format";
 
 import type { AccessData, DashboardWidget, FilesData, OrgData, ReviewData, SecurityData, SubsData } from "./dashboard-types";
@@ -104,7 +105,7 @@ export function OrgWidgetBody({ widget }: { widget: DashboardWidget }) {
           <span className="dash-row-title">{t("org.setupTitle")}</span>
           <span className="dash-row-sub">{t("org.setupProgress", { done: data.setup.done, total: data.setup.total })}</span>
         </span>
-        <Link href={"/setup" as Route} className="button-secondary dash-row-action">
+        <Link href={(data.setup.mode === "wizard" ? SETUP_WIZARD_HREF : SETUP_SETTINGS_HREF) as Route} className="button-secondary dash-row-action">
           {t("org.setupContinue")}
         </Link>
       </li>,

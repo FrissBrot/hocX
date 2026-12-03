@@ -78,7 +78,9 @@
   "chartExpense": "Expenses",
   "chartMonth": "Month",
   "chartTable": "Data as table",
-  "chartSummary": "Last {months} months: income {income}, expenses {expense}.",
+  "chartSummary": "{period}: income {income}, expenses {expense}.",
+  "chartPeriodCycle": "{name} {start} – {end}",
+  "chartPeriodRolling": "Last 12 months",
   "deadlineOn": "Due {date}",
   "submittedOf": "{submitted} of {total} submitted",
   "reviewOpen": "To review",
@@ -222,8 +224,8 @@
     },
     "chart": {
       "title": "Income and expenses",
-      "description": "Per month over the last six months",
-      "empty": "No transactions in the last six months.",
+      "description": "Per month in the current financial year (main cycle), otherwise over the last 12 months",
+      "empty": "No transactions in this period.",
       "link": "Finances"
     },
     "myfines": {

@@ -9,6 +9,7 @@
     "doNow": "Faire maintenant",
     "showAll": "{count, plural, one {Voir l'étape} other {Voir les # étapes}}",
     "hide": "Masquer",
+    "hideCard": "Masquer la carte",
     "hideTitle": "Masquer la carte ?",
     "hideMessage": "Les étapes ouvertes restent sous Paramètres › Configuration. hocX te le rappelle une fois après 14 jours.",
     "hidden": "Carte masquée",

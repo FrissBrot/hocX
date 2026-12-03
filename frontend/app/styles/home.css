@@ -208,6 +208,50 @@
   gap: var(--space-2);
 }
 
+/* Kompakt (Entscheid 1.12, Design «Einrichtung abschliessen»): zweispaltig, «×» oben rechts */
+.setup-card-compact {
+  position: relative;
+  grid-template-columns: minmax(220px, 1fr) minmax(0, 2fr);
+  align-items: center;
+  gap: var(--space-4) var(--space-5);
+  padding-right: calc(var(--space-4) + 36px);
+}
+
+.setup-card-compact .setup-ring {
+  width: 76px;
+  height: 76px;
+  flex-shrink: 0;
+}
+
+.setup-card-body {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.setup-card-compact .setup-card-step {
+  padding: var(--space-2) var(--space-3);
+}
+
+.setup-card-more {
+  justify-self: start;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--accent-strong);
+}
+
+.setup-card-close {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+}
+
+@media (max-width: 900px) {
+  .setup-card-compact {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 @media (max-width: 640px) {
   .setup-card-step {
     flex-wrap: wrap;

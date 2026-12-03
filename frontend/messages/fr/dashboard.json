@@ -78,7 +78,9 @@
   "chartExpense": "Dépenses",
   "chartMonth": "Mois",
   "chartTable": "Données sous forme de tableau",
-  "chartSummary": "{months} derniers mois : recettes {income}, dépenses {expense}.",
+  "chartSummary": "{period} : recettes {income}, dépenses {expense}.",
+  "chartPeriodCycle": "{name} {start} – {end}",
+  "chartPeriodRolling": "12 derniers mois",
   "deadlineOn": "Délai {date}",
   "submittedOf": "{submitted} sur {total} déposés",
   "reviewOpen": "À vérifier",
@@ -222,8 +224,8 @@
     },
     "chart": {
       "title": "Recettes et dépenses",
-      "description": "Par mois sur les six derniers mois",
-      "empty": "Aucune écriture ces six derniers mois.",
+      "description": "Par mois sur l’exercice en cours (cycle principal), sinon sur les 12 derniers mois",
+      "empty": "Aucune écriture sur cette période.",
       "link": "Finances"
     },
     "myfines": {

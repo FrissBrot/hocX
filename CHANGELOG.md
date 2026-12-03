@@ -21,6 +21,16 @@ Installationen aktualisieren können.
   Zusammenfassung mit denselben Prüfungen wie die Fachseite; Migration `0600_user_dashboard_pref`.
   Katalog `permissions/dashboard-widgets.json` (`scripts/sync-dashboard-catalog.py --check` in CI).
 
+### Geändert
+
+- **Einrichtungskarte und Widget «Organisation»:** Steht das Widget «Organisation» auf der Übersicht,
+  zeigt es den Einrichtungsstand und die Karte «Einrichtung abschliessen» entfällt; ohne das Widget
+  bleibt die Karte, jetzt kompakt zweispaltig wie im Design (Ring und Titel links, nächste Schritte
+  rechts, «×» zum Ausblenden, Link auf alle Schritte). «Einrichtung fortsetzen» führt im Kartenmodus
+  zu Einstellungen › Einrichtung.
+- **«Einnahmen und Ausgaben»:** zeigt das aktuelle Geschäftsjahr (Periode des Hauptzyklus) statt der
+  letzten sechs Monate; ohne Hauptzyklus die letzten 12 Monate. Der Zeitraum steht über dem Diagramm.
+
 ## [1.11.0] - 2026-12-02
 
 Feature-Version 1.11.0: Einrichtungs-Assistent für neue Organisationen und Einrichtungskarte für bestehende,

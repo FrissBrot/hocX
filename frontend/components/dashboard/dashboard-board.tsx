@@ -108,6 +108,10 @@ export function DashboardBoard({ initialData, userName, setupState = null, varia
   }
 
   const layout = draft ?? data.layout;
+  // Gespeichertes Layout, nicht der Entwurf: die Karte springt beim Anpassen nicht ein und aus
+  // und nur, wenn es den Stand auch zeigt (nicht «zweiter Faktor nötig» oder «Fehler»)
+  const orgState = data.widgets.org?.state;
+  const orgWidgetShown = data.layout.some((item) => item.id === "org") && (orgState === "normal" || orgState === "empty");
   const titleOf = (id: DashboardWidgetId) => t(`widgets.${id}.title`);
   // Beim Anpassen die gewählte Grösse zeigen, sonst Zeilen ohne Lücken
   const spans = customizing ? layout.map((item) => DASHBOARD_SIZE_COLUMNS[item.size]) : packSpans(layout.map((item) => item.size));
@@ -331,7 +335,9 @@ export function DashboardBoard({ initialData, userName, setupState = null, varia
         </div>
       ) : null}
 
-      <SetupCard initialState={setupState} variant={mobile ? "mobile" : "desktop"} />
+      {/* Einrichtungskarte (1.11) nur, solange das Widget «Organisation» nicht auf der Übersicht steht -
+          das Widget zeigt den Einrichtungsstand selbst (Entscheid 1.12) */}
+      {orgWidgetShown ? null : <SetupCard initialState={setupState} variant={mobile ? "mobile" : "desktop"} />}
 
       {customizing && !mobile ? (
         <>

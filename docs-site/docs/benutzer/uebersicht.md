@@ -15,15 +15,25 @@ Anpassen. Fehlt dir nur das Recht für eine Aktion, fehlt im Widget einfach der 
 | **Nächste Sitzung** | Datum, Protokoll und Teilnehmende der nächsten Sitzung | Protokoll öffnen; Personen entschuldigen (mit dem Recht, Protokolle zu bearbeiten) |
 | **Meine Pendenzen** | deine offenen Pendenzen, überfällige markiert | abhaken |
 | **Termine & Fristen** | Termine der nächsten 4 Wochen, mit Abgaben auch die Abgabefristen | – |
-| **Protokolle in Arbeit** / **Zur Freigabe** | Protokolle, die noch nicht abgeschlossen sind bzw. auf die Freigabe warten | Neues Protokoll |
+| **Protokolle in Arbeit** / **Zur Freigabe** | «In Arbeit»: vorbereitete und durchgeführte Protokolle; «Zur Freigabe»: durchgeführte Protokolle, die noch freigegeben werden müssen | Neues Protokoll |
 | **Kasse** | Kontostände | Buchung erfassen (Einnahme/Ausgabe, Betrag, Beschreibung, Datum, Konto) |
 | **Offene Bussen** | offene Bussen aller Personen | einkassieren |
 | **Meine Bussen** | deine eigenen offenen Bussen (sobald Finanzen gebucht sind) | – |
-| **Letzte Buchungen**, **Einnahmen und Ausgaben** | neueste Buchungen; Summen je Monat der letzten sechs Monate, auch als Tabelle | – |
+| **Letzte Buchungen**, **Einnahmen und Ausgaben** | neueste Buchungen; Summen je Monat im aktuellen Geschäftsjahr (Periode des Hauptzyklus); ohne Hauptzyklus die letzten 12 Monate; auch als Tabelle | – |
 | **Abgaben** / **Abgaben prüfen** | offene Abgaben mit Frist und Fortschritt; eingereichte Abgaben, die auf Prüfung warten | Abgabe anfordern |
 | **Dateien**, **Aufgabenpakete**, **Anwesenheit** | zuletzt hochgeladene Dateien; aktive Pakete; deine Anwesenheitsquote im Jahr | Hochladen |
 | **Organisation** | offene Einrichtung, Speicher (Hinweis ab 80 %), neue Version des Auftragsverarbeitungsvertrags | Einrichtung fortsetzen |
 | **Mitglieder & Zugriff**, **Sicherheit** | Logins und zweiter Faktor; Warnungen und Fehlversuche der letzten Tage | Einladen |
+
+Freigegeben wird ein Protokoll auf der Protokollseite selbst und nicht im Widget: Die Freigabe
+folgt dem Vier-Augen-Prinzip und gehört zum Protokoll.
+
+Steht das Widget **Organisation** auf deiner Übersicht, zeigt es den Stand der Einrichtung; die
+Karte «Einrichtung abschliessen» erscheint dann nicht zusätzlich. Blendest du das Widget aus (oder
+siehst du es nicht), bleibt die Karte wie bisher oben auf der Übersicht.
+
+Hast du nur Leserechte für die Finanzen, stehen **Kasse**, **Letzte Buchungen** und **Einnahmen
+und Ausgaben** im Schwerpunkt **Mitglied** hinten, nach den Widgets für deine eigene Arbeit.
 
 Die Widgets «Organisation», «Mitglieder & Zugriff» und «Sicherheit» zeigen ihre Angaben erst,
 wenn dein zweiter Faktor eingerichtet ist. Kann ein Widget gerade nicht geladen werden, zeigt nur

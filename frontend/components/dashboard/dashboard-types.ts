@@ -42,7 +42,15 @@ export type MyFinesData = { items: AttendanceFineListItem[]; count: number; tota
 export type FinesData = { items: AttendanceFineListItem[]; summary: OpenFinesSummary };
 export type CashData = { accounts: FinanceAccount[] };
 export type TxData = { items: (FinanceTransaction & { account_name: string; currency_label: string })[] };
-export type ChartData = { currency_label: string; months: { month: string; income: number; expense: number }[] };
+export type ChartData = {
+  currency_label: string;
+  months: { month: string; income: number; expense: number }[];
+  /** «cycle» = aktuelles Geschäftsjahr (Hauptzyklus), «rolling» = letzte 12 Monate (kein Hauptzyklus) */
+  basis?: "cycle" | "rolling";
+  period_start?: string;
+  period_end?: string;
+  cycle_name?: string | null;
+};
 export type ProtocolItem = { id: string; title: string; protocol_number: string | null; protocol_date: string | null; status: string };
 export type ProtocolListData = { items: ProtocolItem[]; count: number };
 export type PackagesData = { items: { id: string; name: string; item_count: number; open_todo_count: number }[]; count: number };
@@ -50,7 +58,7 @@ export type SubsData = { items: { id: string; title: string; deadline: string | 
 export type ReviewData = { items: { id: string; title: string; submitted: number; total: number }[]; count: number };
 export type FilesData = { items: { id: string; original_name: string; created_at: string; is_image: boolean; mime_type: string | null; ref_label: string | null }[] };
 export type OrgData = {
-  setup: { open: boolean; done: number; total: number };
+  setup: { open: boolean; done: number; total: number; mode?: "wizard" | "card" | "off" };
   storage: { used_bytes: number; quota_bytes: number; percent: number; warning: boolean } | null;
   dpa_pending: boolean;
 };

@@ -78,7 +78,9 @@
   "chartExpense": "Ausgaben",
   "chartMonth": "Monat",
   "chartTable": "Daten als Tabelle",
-  "chartSummary": "Letzte {months} Monate: Einnahmen {income}, Ausgaben {expense}.",
+  "chartSummary": "{period}: Einnahmen {income}, Ausgaben {expense}.",
+  "chartPeriodCycle": "{name} {start} – {end}",
+  "chartPeriodRolling": "Letzte 12 Monate",
   "deadlineOn": "Frist {date}",
   "submittedOf": "{submitted} von {total} eingereicht",
   "reviewOpen": "Zu prüfen",
@@ -222,8 +224,8 @@
     },
     "chart": {
       "title": "Einnahmen und Ausgaben",
-      "description": "Je Monat in den letzten sechs Monaten",
-      "empty": "Keine Buchungen in den letzten sechs Monaten.",
+      "description": "Je Monat im aktuellen Geschäftsjahr (Hauptzyklus), sonst in den letzten 12 Monaten",
+      "empty": "Keine Buchungen in diesem Zeitraum.",
       "link": "Finanzen"
     },
     "myfines": {

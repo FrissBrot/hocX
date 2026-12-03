@@ -15,11 +15,12 @@ from sqlalchemy import select, text
 from app.api.routes import dashboard as dashboard_routes
 from app.api.routes import fines as fine_routes
 from app.core.dashboard_catalog_generated import CATALOG
-from app.models import SystemErrorLog, UserDashboardPreference
+from app.models import FinanceTransaction, SystemErrorLog, UserDashboardPreference
 from app.schemas.dashboard import DashboardLayoutItem, DashboardLayoutUpdate
 from app.services import dashboard_service
 from tests.factories import (
     make_app_user,
+    make_cycle_config,
     make_current_user,
     make_event,
     make_finance_account,
@@ -172,6 +173,52 @@ def test_fines_summary_matches_fach_endpoint(db):
     summary = fine_routes.open_fines_summary(db=db, user=kassier)
     assert data["summary"]["count"] == summary.count == 2
     assert len(data["items"]) == 2
+
+
+def test_chart_period_is_current_fiscal_year_of_primary_cycle(db):
+    tenant = make_tenant(db)
+    cycle = make_cycle_config(db, tenant.id, name="Scharjahr", reset_month=7, reset_day=31)
+    cycle.is_primary = True
+    make_cycle_config(db, tenant.id, name="Kalender")  # nicht Hauptzyklus
+    db.flush()
+    period = dashboard_service.chart_period(db, tenant.id, date(2026, 12, 3))
+    assert period == {"basis": "cycle", "start": date(2026, 8, 1), "end": date(2027, 7, 31), "cycle_name": "Scharjahr"}
+    # Am Stichtag selbst noch das alte Geschäftsjahr
+    assert dashboard_service.chart_period(db, tenant.id, date(2026, 7, 31))["start"] == date(2025, 8, 1)
+
+
+def test_chart_period_without_primary_cycle_is_last_twelve_months(db):
+    tenant = make_tenant(db)
+    make_cycle_config(db, tenant.id)  # vorhanden, aber nicht Hauptzyklus
+    period = dashboard_service.chart_period(db, tenant.id, date(2026, 12, 3))
+    assert period == {"basis": "rolling", "start": date(2026, 1, 1), "end": date(2026, 12, 3), "cycle_name": None}
+    assert dashboard_service.chart_period(db, tenant.id, date(2026, 3, 31))["start"] == date(2025, 4, 1)
+
+
+def test_chart_sums_only_current_fiscal_year(db, monkeypatch):
+    from app.services import todo_fine_service
+
+    tenant = make_tenant(db)
+    kassier = _account(db, tenant, "kassier")
+    cycle = make_cycle_config(db, tenant.id, name="Geschäftsjahr", reset_month=7, reset_day=31)
+    cycle.is_primary = True
+    account = make_finance_account(db, tenant.id)
+    for amount, when in ((100, date(2026, 8, 1)), (-40, date(2026, 11, 20)), (500, date(2026, 7, 31))):
+        db.add(FinanceTransaction(account_id=account.id, amount=amount, description="x", transaction_date=when))
+    db.flush()
+    monkeypatch.setattr(todo_fine_service, "today", lambda: date(2026, 12, 3))
+    data = dashboard_service.build_widget(db, kassier, "chart").data
+    assert data["basis"] == "cycle" and data["cycle_name"] == "Geschäftsjahr"
+    assert (data["period_start"], data["period_end"]) == ("2026-08-01", "2027-07-31")
+    assert [month["month"] for month in data["months"]][:2] == ["2026-08", "2026-09"] and len(data["months"]) == 12
+    assert sum(month["income"] for month in data["months"]) == 100  # 31.7. gehört zum Vorjahr
+    assert sum(month["expense"] for month in data["months"]) == 40
+
+    cycle.is_primary = False
+    db.flush()
+    data = dashboard_service.build_widget(db, kassier, "chart").data
+    assert data["basis"] == "rolling" and data["months"][0]["month"] == "2026-01" and len(data["months"]) == 12
+    assert sum(month["income"] for month in data["months"]) == 600
 
 
 def test_myfines_are_only_own_even_with_reports_personal(db):

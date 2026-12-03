@@ -44,7 +44,7 @@ from app.core import runtime_metrics
 from app.core.dashboard_catalog_generated import CATALOG
 from app.core.permissions import P
 from app.core.security import CurrentUser
-from app.models import Event, FinanceAccount, FinanceTransaction, Tenant, UserDashboardPreference
+from app.models import CycleConfig, Event, FinanceAccount, FinanceTransaction, Tenant, UserDashboardPreference
 from app.services.event_categories import HOLIDAY_CATEGORY_ID
 
 _logger = logging.getLogger(__name__)
@@ -66,7 +66,9 @@ REQUEST_BUDGET_SECONDS = 6.0
 TX_MAX_ACCOUNTS = 8
 LIST_LIMIT = 6
 AGENDA_DAYS = 28
-CHART_MONTHS = 6
+# «Einnahmen und Ausgaben»: aktuelles Geschäftsjahr (Periode des Hauptzyklus), ohne Hauptzyklus
+# die letzten CHART_FALLBACK_MONTHS Monate bis heute
+CHART_FALLBACK_MONTHS = 12
 # Speicher-Hinweis im Widget «Organisation» ab dieser Auslastung (wie inbox.STORAGE_LEVELS)
 STORAGE_HINT_PERCENT = 80
 
@@ -396,14 +398,33 @@ def _tx(db: Session, user: CurrentUser) -> dict[str, Any]:
     return {"items": items[:LIST_LIMIT], "empty": not items}
 
 
+def chart_period(db: Session, tenant_id: int, today: date) -> dict[str, Any]:
+    """Zeitraum des Widgets «Einnahmen und Ausgaben»: die heutige Periode des Hauptzyklus
+    (Geschäftsjahr, 1.11), sonst die letzten ``CHART_FALLBACK_MONTHS`` Monate bis heute."""
+    from app.core.cycle_utils import cycle_bounds, get_cycle_year
+
+    cycle = db.scalar(
+        select(CycleConfig).where(CycleConfig.tenant_id == tenant_id, CycleConfig.is_primary.is_(True)).limit(1)
+    )
+    if cycle is not None:
+        start, end = cycle_bounds(get_cycle_year(today, cycle.reset_month, cycle.reset_day), cycle.reset_month, cycle.reset_day)
+        return {"basis": "cycle", "start": start, "end": end, "cycle_name": cycle.name}
+    start = today.replace(day=1)
+    for _ in range(CHART_FALLBACK_MONTHS - 1):
+        start = (start - timedelta(days=1)).replace(day=1)
+    return {"basis": "rolling", "start": start, "end": today, "cycle_name": None}
+
+
 def _chart(db: Session, user: CurrentUser) -> dict[str, Any]:
     from app.core.security import require_permission
+    from app.services.todo_fine_service import today as today_local
 
     require_permission(user, P.FINANCES_READ)  # wie GET /api/finance/accounts/{id}/summary
     tenant = db.get(Tenant, user.current_tenant_id)
     currency = (tenant.finance_currency if tenant is not None else None) or "CHF"
-    today = date.today()
-    start_month = (today.replace(day=1) - timedelta(days=31 * (CHART_MONTHS - 1))).replace(day=1)
+    # Schweizer «heute» wie bei den Zyklus-Diagrammen (statistics_common.chart_cycle_bounds)
+    period = chart_period(db, user.current_tenant_id, today_local())
+    start, end = period["start"], period["end"]
     month = func.date_trunc("month", FinanceTransaction.transaction_date)
     rows = db.execute(
         select(
@@ -412,18 +433,21 @@ def _chart(db: Session, user: CurrentUser) -> dict[str, Any]:
             func.coalesce(func.sum(case((FinanceTransaction.amount < 0, -FinanceTransaction.amount), else_=0)), 0).label("expense"),
         )
         .join(FinanceAccount, and_(FinanceAccount.id == FinanceTransaction.account_id, FinanceAccount.tenant_id == user.current_tenant_id))
-        .where(FinanceAccount.currency_label == currency, FinanceTransaction.transaction_date >= start_month, FinanceTransaction.transaction_date <= today)
+        .where(FinanceAccount.currency_label == currency, FinanceTransaction.transaction_date >= start, FinanceTransaction.transaction_date <= end)
         .group_by(month)
     ).all()
     by_month = {row.month.date().isoformat()[:7]: row for row in rows}
     months = []
-    cursor = start_month
-    for _ in range(CHART_MONTHS):
+    cursor = start.replace(day=1)
+    while cursor <= end:
         key = cursor.isoformat()[:7]
         row = by_month.get(key)
         months.append({"month": key, "income": float(row.income) if row else 0.0, "expense": float(row.expense) if row else 0.0})
         cursor = (cursor.replace(day=28) + timedelta(days=4)).replace(day=1)
-    return {"currency_label": currency, "months": months, "empty": not rows}
+    return {
+        "currency_label": currency, "months": months, "empty": not rows, "basis": period["basis"],
+        "period_start": start.isoformat(), "period_end": end.isoformat(), "cycle_name": period["cycle_name"],
+    }
 
 
 def _protocols(db: Session, user: CurrentUser, statuses: tuple[str, ...]) -> list[dict[str, Any]]:
@@ -533,7 +557,7 @@ def _org(db: Session, user: CurrentUser) -> dict[str, Any]:
     setup_open = setup["mode"] != "off" and setup["progress"]["open"] > 0
     hints = (1 if setup_open else 0) + (1 if storage and storage["warning"] else 0) + (1 if dpa_pending else 0)
     return {
-        "setup": {"open": setup_open, "done": setup["progress"]["done"], "total": setup["progress"]["total"]},
+        "setup": {"open": setup_open, "done": setup["progress"]["done"], "total": setup["progress"]["total"], "mode": setup["mode"]},
         "storage": storage, "dpa_pending": dpa_pending, "empty": hints == 0,
     }
 

@@ -78,7 +78,9 @@
   "chartExpense": "Uscite",
   "chartMonth": "Mese",
   "chartTable": "Dati come tabella",
-  "chartSummary": "Ultimi {months} mesi: entrate {income}, uscite {expense}.",
+  "chartSummary": "{period}: entrate {income}, uscite {expense}.",
+  "chartPeriodCycle": "{name} {start} – {end}",
+  "chartPeriodRolling": "Ultimi 12 mesi",
   "deadlineOn": "Scadenza {date}",
   "submittedOf": "{submitted} di {total} consegnati",
   "reviewOpen": "Da verificare",
@@ -222,8 +224,8 @@
     },
     "chart": {
       "title": "Entrate e uscite",
-      "description": "Per mese negli ultimi sei mesi",
-      "empty": "Nessun movimento negli ultimi sei mesi.",
+      "description": "Per mese nell’esercizio corrente (ciclo principale), altrimenti negli ultimi 12 mesi",
+      "empty": "Nessun movimento in questo periodo.",
       "link": "Finanze"
     },
     "myfines": {

@@ -18,7 +18,7 @@ vi.mock("@/contexts/toast-context", () => ({ useToast: () => toast }));
 vi.mock("@/contexts/confirm-context", () => ({ useConfirm: () => confirm }));
 vi.mock("@/lib/inbox/inbox-store", () => ({ markInboxSubjectSeen: seen, notifyInboxChanged: vi.fn() }));
 // Einrichtungskarte (1.11) hat eigene Tests (components/setup/setup-card.test.tsx)
-vi.mock("@/components/setup/setup-card", () => ({ SetupCard: () => null }));
+vi.mock("@/components/setup/setup-card", () => ({ SetupCard: () => <div data-testid="setup-card" /> }));
 
 function kassier(): DashboardData {
   return {
@@ -153,4 +153,35 @@ it("zeigt Fehler und zweiten Faktor je Widget, ohne die anderen zu stören", () 
   expect(screen.getByRole("button", { name: "Erneut laden" })).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Zweiten Faktor einrichten" })).toBeInTheDocument();
   expect(screen.getByRole("heading", { name: "Meine Pendenzen" })).toBeInTheDocument();
+});
+
+it("Einrichtungskarte nur, solange das Widget «Organisation» nicht sichtbar ist", () => {
+  const { unmount } = render(<DashboardBoard initialData={kassier()} />);
+  expect(screen.getByTestId("setup-card")).toBeInTheDocument();
+  unmount();
+
+  const data = kassier();
+  data.layout = [{ id: "org", size: "M" }, ...data.layout];
+  data.widgets.org = { state: "normal", actions: [], data: { setup: { open: true, done: 3, total: 9, mode: "card" }, storage: null, dpa_pending: false } };
+  render(<DashboardBoard initialData={data} />);
+  expect(screen.queryByTestId("setup-card")).not.toBeInTheDocument();
+  // Kartenmodus: Weiter in Einstellungen › Einrichtung, nicht in den Assistenten
+  expect(screen.getByRole("link", { name: "Einrichtung fortsetzen" })).toHaveAttribute("href", "/tenant-settings/setup");
+});
+
+it("«Einnahmen und Ausgaben» nennt das Geschäftsjahr oder die letzten 12 Monate", () => {
+  const months = Array.from({ length: 12 }, (_, index) => ({ month: `2026-${String(index + 1).padStart(2, "0")}`, income: index === 7 ? 100 : 0, expense: 0 }));
+  const data = kassier();
+  data.layout = [{ id: "chart", size: "L" }];
+  data.widgets = {
+    chart: { state: "normal", actions: [], data: { currency_label: "CHF", months, basis: "cycle", period_start: "2026-01-01", period_end: "2026-12-31", cycle_name: "Geschäftsjahr", empty: false } },
+  };
+  const { container, unmount } = render(<DashboardBoard initialData={data} />);
+  expect(container.querySelector(".dash-chart-period")?.textContent).toMatch(/^Geschäftsjahr 1\.1\.2026 – 31\.12\.2026$/);
+  expect(container.querySelectorAll(".dash-chart-bar-income")).toHaveLength(12);
+  unmount();
+
+  data.widgets.chart.data = { currency_label: "CHF", months, basis: "rolling", period_start: "2026-01-01", period_end: "2026-12-03", cycle_name: null, empty: false };
+  const second = render(<DashboardBoard initialData={data} />);
+  expect(second.container.querySelector(".dash-chart-period")?.textContent).toBe("Letzte 12 Monate");
 });
