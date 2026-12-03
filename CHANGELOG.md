@@ -13,7 +13,7 @@ ansteht, mit Schwerpunkten (Verwaltung, Kasse, Sitzungen, Mitglied), Schnellakti
 anpassbarem Layout; «Einnahmen und Ausgaben» im aktuellen Geschäftsjahr. Dazu der Abgleich mit dem
 Design System: grössere Fingerziele auf dem Smartphone, Glocke und Benachrichtigungen wie im Design,
 Einrichtungsschritt als Karte mit «Speichern und weiter», grüne Schalter, kompakte Sprachwahl der
-Website und Einstellungs-Navigation ohne Symbole.
+Website und Einstellungs-Navigation mit einem eigenen Symbol je Menüpunkt.
 
 ### Wichtig beim Update
 
@@ -44,7 +44,8 @@ Website und Einstellungs-Navigation ohne Symbole.
 - **«Einnahmen und Ausgaben»:** zeigt das aktuelle Geschäftsjahr (Periode des Hauptzyklus) statt der
   letzten sechs Monate; ohne Hauptzyklus die letzten 12 Monate. Der Zeitraum steht über dem Diagramm.
 - Design-Sichtprüfung 1.12 (Abgleich mit dem Design System): «Claude-Zugriff» steht für Einstellungs-Admins immer in den Einstellungen und zeigt ohne gebuchtes Modul einen kurzen Hinweis im Einstellungsrahmen; Seitentitel von Anmeldung, Einrichtung und Claude-Zustimmung in der Serifenschrift; Aktionen auf «Benachrichtigungen» und «Aufgabenpakete» rechts im Seitenkopf (mit Plus-Symbol bei «Neues Paket»); Landingpage: «Ohne Nacharbeit.» in Akzentfarbe, Konflikthinweis unter statt über dem Editor-Fenster; grössere Touch-Ziele (Gelesen-Knopf in Benachrichtigungen, Link «Abo & Nutzung») auf dem Smartphone.
-- Design-Entscheide 1.12: auf dem Smartphone sind Filter, Icon-Knöpfe, Segmente, Chips und Textknöpfe mindestens 44 px gross (Token `--touch-target`, Design-Check `touch-ziel`; Plattform-Konsole ausgenommen); Glocke mit kleinem «Alle gelesen» im Kopf, Knopf «Alle Benachrichtigungen» und Zahnrad zu den Einstellungen; Benachrichtigungen mit Aktionsknopf rechts in der Zeile; Einrichtung: Schritt als Karte mit Fusszeile, im Schritt «Organisation» speichert «Speichern und weiter» die Angaben (kein eigener «Speichern»-Knopf mehr); Schalter «an» grün; Anmeldefelder weiss; Sprachwahl der Website kompakt («DE» mit Menü), Fusslinks als Fingerziele; Einstellungs-Navigation ohne Symbole.
+- Design-Entscheide 1.12: auf dem Smartphone sind Filter, Icon-Knöpfe, Segmente, Chips und Textknöpfe mindestens 44 px gross (Token `--touch-target`, Design-Check `touch-ziel`; Plattform-Konsole ausgenommen); Glocke mit kleinem «Alle gelesen» im Kopf, Knopf «Alle Benachrichtigungen» und Zahnrad zu den Einstellungen; Benachrichtigungen mit Aktionsknopf rechts in der Zeile; Einrichtung: Schritt als Karte mit Fusszeile, im Schritt «Organisation» speichert «Speichern und weiter» die Angaben (kein eigener «Speichern»-Knopf mehr); Schalter «an» grün; Anmeldefelder weiss; Sprachwahl der Website kompakt («DE» mit Menü), Fusslinks als Fingerziele.
+- Neue Symbole in den Einstellungen (Design «Einstellungen Symbole»): jeder Menüpunkt hat ein eigenes Symbol statt mehrfach gleicher – Lupe für Suche & Synonyme, Stecker für Externe Quellen, Globus für Domains & Echtheit, Gebäude für das Organisationsprofil, Messuhr für Abo & Nutzung, Schild für Datenschutz, Kettenglied für Zugangslinks, Funke für Claude-Zugriff, Uhr mit Pfeil für Verlauf, Schloss für Sicherheit & Anmeldungen, Pfeil in die Ablage für Import. Die Einstellungs-Unternavigation zeigt die Symbole wieder; Übersichtskarten (auch auf dem Smartphone) und die Suche nutzen dieselben.
 - Design-Restpunkte 1.12: Die Claude-Zustimmungsseite zeigt oben das Logo der Organisation (sonst ihre Initialen). Auf dem Smartphone sind auch Benachrichtigungszeilen, Auswahlmenüs (z. B. Kanton), der Kalender-Hinweis bei Pendenzen und die Trefferfläche der Fragezeichen-Hilfe mindestens 44 px gross.
 
 ## [1.11.0] - 2026-12-02

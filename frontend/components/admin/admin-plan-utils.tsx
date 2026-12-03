@@ -55,7 +55,7 @@ const FEATURE_ICON_HINTS: [RegExp, NavIconKey][] = [
   [/abgabe|submission/, "submissions"],
   [/word|import/, "documents"],
   [/photo|foto/, "photos"],
-  [/domain/, "tenant"],
+  [/domain/, "globe"],
 ];
 
 export function featureIcon(feature: Pick<AdminFeature, "code">): NavIconKey {

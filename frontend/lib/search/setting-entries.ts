@@ -11,14 +11,14 @@ import type { SearchEntry } from "@/lib/search/static-entries";
 type SettingDef = { id: string; page: string; href: string; icon: NavIconKey };
 
 export const SETTING_DEFS: SettingDef[] = [
-  { id: "tenantName", page: "/tenant-settings", href: "/tenant-settings#stammdaten", icon: "tenant" },
-  { id: "tenantLogo", page: "/tenant-settings", href: "/tenant-settings#stammdaten", icon: "tenant" },
-  { id: "eventFields", page: "/tenant-settings", href: "/tenant-settings#event-fields", icon: "tenant" },
-  { id: "currencies", page: "/tenant-settings", href: "/tenant-settings#currencies", icon: "tenant" },
-  { id: "privacyStatistics", page: "/tenant-settings/privacy", href: "/tenant-settings/privacy?tab=visibility#privacy-statistics", icon: "tenant" },
-  { id: "privacyNotice", page: "/tenant-settings/privacy", href: "/tenant-settings/privacy?tab=contract#privacy-notice", icon: "tenant" },
-  { id: "retentionRules", page: "/tenant-settings/retention", href: "/tenant-settings/privacy?tab=retention#retention-rules", icon: "tenant" },
-  { id: "retentionProposals", page: "/tenant-settings/retention", href: "/tenant-settings/privacy?tab=retention#retention-proposals", icon: "tenant" },
+  { id: "tenantName", page: "/tenant-settings", href: "/tenant-settings#stammdaten", icon: "building" },
+  { id: "tenantLogo", page: "/tenant-settings", href: "/tenant-settings#stammdaten", icon: "building" },
+  { id: "eventFields", page: "/tenant-settings", href: "/tenant-settings#event-fields", icon: "building" },
+  { id: "currencies", page: "/tenant-settings", href: "/tenant-settings#currencies", icon: "building" },
+  { id: "privacyStatistics", page: "/tenant-settings/privacy", href: "/tenant-settings/privacy?tab=visibility#privacy-statistics", icon: "shield" },
+  { id: "privacyNotice", page: "/tenant-settings/privacy", href: "/tenant-settings/privacy?tab=contract#privacy-notice", icon: "shield" },
+  { id: "retentionRules", page: "/tenant-settings/retention", href: "/tenant-settings/privacy?tab=retention#retention-rules", icon: "shield" },
+  { id: "retentionProposals", page: "/tenant-settings/retention", href: "/tenant-settings/privacy?tab=retention#retention-proposals", icon: "shield" },
   { id: "fineTariff", page: "/fine-settings", href: "/fine-settings?tab=attendance", icon: "finances" },
   { id: "fineTariffGroups", page: "/fine-settings", href: "/fine-settings?tab=tariffs", icon: "finances" },
   { id: "todoFineRules", page: "/fine-settings", href: "/fine-settings?tab=rules", icon: "finances" },
