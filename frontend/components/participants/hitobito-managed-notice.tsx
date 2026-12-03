@@ -1,0 +1,61 @@
+"use client";
+
+import { useTranslations } from "next-intl";
+
+import type { ExternalOwnership } from "@/types/api";
+
+/** Felder, die hitobito bei einer verknüpften Person führt (Backend ownership.MANAGED_FIELDS). */
+export const HITOBITO_MANAGED_FIELDS = ["first_name", "last_name", "display_name", "email", "joined_at", "left_at"] as const;
+export type HitobitoManagedField = (typeof HITOBITO_MANAGED_FIELDS)[number];
+
+/** Ist dieses Feld bei der Person von hitobito geführt (in hocX nur lesend)? Nur Benutzerführung -
+ * das Backend lehnt Änderungen ohnehin mit 409 «hitobito_managed» ab. */
+export function isHitobitoManaged(person: ExternalOwnership | null | undefined, field: HitobitoManagedField): boolean {
+  return Boolean(person?.external_managed_fields?.includes(field));
+}
+
+export function hitobitoManaged(person: ExternalOwnership | null | undefined): boolean {
+  return Boolean(person?.external_managed_fields?.length);
+}
+
+type Props = {
+  person: ExternalOwnership;
+  /** id für aria-describedby der gesperrten Felder */
+  id: string;
+  /** «Verknüpfung mit hitobito aufheben» (nur mit integrations.manage + participants.manage) */
+  onUnlink?: () => void;
+  busy?: boolean;
+  /** Kurzfassung (Mein Konto: nur die Login-Adresse) */
+  text?: string;
+};
+
+/**
+ * Kennzeichnung «Verwaltet über hitobito (jubla.db/MiData/cevi.db)» mit Hinweis, wo man die Angaben
+ * ändert: Link zur Person in hitobito (nur wenn das Backend ihn sicher ableiten konnte, sonst nur
+ * der Name der Instanz). Datenhoheit 1.12, Backend services/connections/hitobito/ownership.py.
+ */
+export function HitobitoManagedNotice({ person, id, onUnlink, busy = false, text }: Props) {
+  const t = useTranslations("common.hitobitoManaged");
+  const source = t(`instances.${person.external_source ?? "other"}`);
+  return (
+    <div className="hitobito-managed" id={id} role="note">
+      <div className="hitobito-managed-text">
+        <strong>{t("title", { source })}</strong>
+        <span>{text ?? t("text", { source })}</span>
+      </div>
+      <div className="hitobito-managed-actions">
+        {person.external_url ? (
+          <a className="button-secondary" href={person.external_url} target="_blank" rel="noopener noreferrer">
+            {t("open", { source })}
+            <span className="visually-hidden"> {t("newTab")}</span>
+          </a>
+        ) : (
+          <span className="field-help">{t("changeIn", { source })}</span>
+        )}
+        {onUnlink ? (
+          <button type="button" className="button-ghost" disabled={busy} onClick={onUnlink}>{t("unlink")}</button>
+        ) : null}
+      </div>
+    </div>
+  );
+}

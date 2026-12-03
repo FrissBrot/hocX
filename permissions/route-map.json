@@ -3213,6 +3213,30 @@
         "participants.manage"
       ]
     },
+    "GET /api/integrations/hitobito/connections/{connection_id}/people": {
+      "handler": "hitobito_sources.list_hitobito_people",
+      "requires": [
+        "integrations.manage",
+        "participants.manage"
+      ]
+    },
+    "POST /api/integrations/hitobito/connections/{connection_id}/people/{link_id}/relink": {
+      "handler": "hitobito_sources.relink_hitobito_link",
+      "requires": [
+        "integrations.manage",
+        "participants.manage"
+      ],
+      "requires_if": [
+        "access.manage"
+      ]
+    },
+    "POST /api/integrations/hitobito/connections/{connection_id}/people/{link_id}/unlink": {
+      "handler": "hitobito_sources.unlink_hitobito_link",
+      "requires": [
+        "integrations.manage",
+        "participants.manage"
+      ]
+    },
     "GET /api/integrations/hitobito/instances": {
       "handler": "hitobito_sources.hitobito_instances",
       "requires": [
@@ -3222,6 +3246,13 @@
     },
     "POST /api/integrations/hitobito/options": {
       "handler": "hitobito_sources.hitobito_options",
+      "requires": [
+        "integrations.manage",
+        "participants.manage"
+      ]
+    },
+    "POST /api/integrations/hitobito/people/{participant_id}/unlink": {
+      "handler": "hitobito_sources.unlink_hitobito_person",
       "requires": [
         "integrations.manage",
         "participants.manage"

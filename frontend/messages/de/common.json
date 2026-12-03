@@ -417,5 +417,28 @@
     "cancel": "Abbrechen",
     "importing": "Importiere…"
   },
-  "cycleFilterOnly": "Nur Jahreszyklus «{name}»"
+  "cycleFilterOnly": "Nur Jahreszyklus «{name}»",
+  "hitobitoManaged": {
+    "instances": {
+      "midata": "MiData",
+      "jubla": "jubla.db",
+      "cevi": "cevi.db",
+      "other": "hitobito"
+    },
+    "title": "Verwaltet über hitobito ({source})",
+    "text": "Vorname, Nachname, Anzeigename, E-Mail sowie Ein- und Austritt kommen aus {source} und lassen sich nur dort ändern. hocX übernimmt Änderungen beim nächsten Abgleich.",
+    "open": "In {source} öffnen",
+    "newTab": "(öffnet in neuem Tab)",
+    "changeIn": "Ändern in {source}",
+    "unlink": "Verknüpfung mit hitobito aufheben",
+    "unlinkTitle": "Verknüpfung mit hitobito aufheben?",
+    "unlinkMessage": "{name} bleibt mit den heutigen Angaben in hocX, ist danach aber nicht mehr mit {source} verknüpft. Name, E-Mail und Ein-/Austritt lassen sich wieder in hocX bearbeiten. Der Abgleich verknüpft die Person nicht neu und legt sie nicht neu an; wieder verknüpfen kannst du unter Einstellungen › Externe Quellen. Eine offene Änderung der Login-Adresse aus hitobito verfällt.",
+    "unlinkConfirm": "Verknüpfung aufheben",
+    "unlinkedToast": "Verknüpfung mit hitobito aufgehoben – die Angaben sind wieder in hocX bearbeitbar.",
+    "pending": "Änderung aus hitobito wartet auf Bestätigung: {email}. Die Person bestätigt sie per Link an die neue Adresse (gültig bis {expires}); bis dahin gilt die bisherige Login-Adresse.",
+    "pendingQueued": "Änderung aus hitobito wartet auf Bestätigung: {email}. Der Bestätigungslink an die neue Adresse wird gerade verschickt; bis dahin gilt die bisherige Login-Adresse.",
+    "membershipHelp": "Ein- und Austritt kommen aus hitobito (Rollen der gewählten Gruppen).",
+    "loginEmail": "Deine Login-Adresse kommt aus {source}. Ändere sie dort; hocX schickt dir danach einen Bestätigungslink an die neue Adresse.",
+    "mobileLocked": "Verwaltet über hitobito – ändern in {source}"
+  }
 }

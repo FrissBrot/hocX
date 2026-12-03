@@ -1163,9 +1163,10 @@
       "factOpen": "Open decisions",
       "factIgnored": "Ignored people",
       "openTitle": "Open decisions",
-      "openText": "{count, plural, one {# decision is waiting} other {# decisions are waiting}} for you (conflicts, leavers with a login, uncertain matches).",
+      "openText": "{count, plural, one {# decision is} other {# decisions are}} waiting for you (exits of administrators, login emails, uncertain matches).",
       "openNone": "No open decisions.",
       "openButton": "Open decisions",
+      "peopleButton": "Manage links",
       "drawerNote": "hocX only reads: names, e-mail, and joining and leaving dates. Date of birth, address, phone and any other details are never imported.",
       "instances": {
         "midata": {
@@ -1370,7 +1371,8 @@
         "token_required": "Please enter a new API key first.",
         "too_many_connections": "This organisation already has the maximum number of hitobito connections.",
         "too_many_groups": "This level has too many groups.",
-        "too_many_people": "The key sees too many people (more than 2000). Create it in your group or unit."
+        "too_many_people": "The key sees too many people (more than 2000). Create it in your group or unit.",
+        "email_not_configured": "Without email delivery set up, no login email can be applied."
       },
       "conflicts": {
         "title": "Decisions – {name}",
@@ -1378,7 +1380,7 @@
         "loadError": "The decisions could not be loaded.",
         "partly": "{resolved} done, {failed} not possible. {reason}",
         "reasons": {
-          "access_manage_required": "Only people who may manage access can confirm the leaving of people with a login.",
+          "access_manage_required": "Only people who can manage access confirm exits of people with administrative rights and new login emails.",
           "other": "Please reload the list."
         },
         "resolved": "{count, plural, one {# decision} other {# decisions}} done.",
@@ -1403,21 +1405,56 @@
         "fieldTitle": "Differences and confirmations ({count})",
         "selected": "{count, plural, =0 {None selected} one {# selected} other {# selected}}",
         "take": "Take from hitobito",
-        "keep": "Keep hocX",
         "kinds": {
           "field": "{field}",
           "exit": "Confirm leaving",
           "return": "Confirm rejoining",
-          "email_login": "Different e-mail in hitobito (login)"
+          "email_login": "New login email from hitobito"
         },
         "selectRow": "{name}: select {field}",
         "login": "Login",
         "takeKind": {
           "field": "Take over",
           "exit": "Confirm leaving",
-          "return": "Confirm rejoining"
+          "return": "Confirm rejoining",
+          "email_login": "Request confirmation"
         },
-        "keepHint": "«Keep hocX» is permanent: hocX will no longer sync this field for the person."
+        "unlink": "Unlink",
+        "ownershipHint": "hitobito manages name, email and joining and leaving dates of linked people. A new login email only applies once the person confirms it via the link sent to the new address; if it is not confirmed within 24 hours it cannot be applied and you can request the confirmation again."
+      },
+      "people": {
+        "title": "Linked people – {name}",
+        "description": "People whose details hitobito manages, and people the sync does not take over.",
+        "viewLabel": "View",
+        "viewLinked": "Linked ({count})",
+        "viewIgnored": "Not taken over ({count})",
+        "linkedHelp": "Name, email and joining and leaving dates of these members are locked in hocX. If you unlink someone, the member keeps their details and can be edited freely again.",
+        "ignoredHelp": "The sync neither creates nor links these hitobito people. Linking again locks the fields of the chosen member again; “Match again” treats the person as new at the next sync.",
+        "loading": "Loading …",
+        "loadError": "The people could not be loaded.",
+        "actionError": "The action could not be carried out.",
+        "columns": {
+          "person": "Member in hocX",
+          "hitobito": "In hitobito",
+          "actions": "Actions"
+        },
+        "emptyLinked": "No linked people yet.",
+        "emptyIgnored": "No people that were not taken over.",
+        "number": "hitobito no. {id}",
+        "noMember": "no member",
+        "login": "Login",
+        "unlink": "Unlink",
+        "unlinkFor": "Unlink {name}",
+        "chooseMember": "Choose member",
+        "chooseMemberFor": "Choose member for {name}",
+        "relink": "Link again",
+        "reevaluate": "Match again",
+        "more": "Showing {shown} of {total}.",
+        "done": {
+          "unlink": "{name} unlinked.",
+          "link": "{name} linked again – the sync will take over the details shortly.",
+          "reevaluate": "{name} will be matched again at the next sync."
+        }
       },
       "fields": {
         "first_name": "First name",

@@ -110,3 +110,92 @@ for (const width of [1440, 390]) {
     await expect(page.getByText("aus jubla.db")).toHaveCount(0);
   });
 }
+
+// Datenhoheit hitobito (1.12): bei einer verknüpften Person sind Name, E-Mail sowie Ein- und
+// Austritt nur lesend, mit Kennzeichnung «Verwaltet über hitobito (jubla.db)» und Link zur Person in
+// der jubla.db; «Verknüpfung mit hitobito aufheben» (mit Rückfrage) gibt die Felder wieder frei.
+const LEADERS = [
+  "Group::ChildGroup::GroupAdmin", "Group::ChildGroup::Leader", "Group::Flock::CampLeader", "Group::Flock::GroupAdmin",
+  "Group::Flock::Guide", "Group::Flock::Leader", "Group::Flock::President", "Group::Flock::Treasurer",
+];
+
+async function connectViaApi(api: APIRequestContext) {
+  await removeHitobitoConnections(api);
+  const response = await api.post("/api/integrations/hitobito/connections", {
+    data: {
+      host: "db.jubla.ch", token: FAKE_TOKEN, consent: true, decisions: [],
+      selection: { layer_group_id: "100", group_ids: ["100", "101", "102"], role_types: LEADERS },
+    },
+    timeout: 60_000,
+  });
+  expect(response.ok(), await response.text()).toBeTruthy();
+}
+
+async function personId(api: APIRequestContext, name: string): Promise<string> {
+  const response = await api.get("/api/participants?include_former=true&limit=500");
+  expect(response.ok()).toBeTruthy();
+  const person = ((await response.json()) as { id: string; display_name: string }[]).find((entry) => entry.display_name === name);
+  expect(person, name).toBeTruthy();
+  return person!.id;
+}
+
+for (const width of [1440, 390]) {
+  test(`hitobito-Felder gesperrt und Verknüpfung aufheben (${width} px)`, async ({ page, request }) => {
+    test.setTimeout(180_000);
+    await page.setViewportSize({ width, height: width > 640 ? 900 : 844 });
+    await connectViaApi(request);
+    const id = await personId(request, "Tim Berger");
+
+    await page.goto(`/participants/${id}`);
+    const notice = page.getByRole("note").filter({ hasText: "Verwaltet über hitobito (jubla.db)" });
+    await expect(notice).toBeVisible({ timeout: 30_000 });
+    for (const label of ["Vorname", "Nachname", "E-Mail"]) {
+      await expect(page.getByLabel(label, { exact: true }).first()).toHaveAttribute("readonly", "");
+    }
+    const link = notice.getByRole("link", { name: /In jubla.db öffnen/ });
+    await expect(link).toHaveAttribute("href", /^https:\/\/db\.jubla\.ch\/people\/\d+$/);
+    // Tastatur: Link und Aufheben sind im Tab-Fluss, Fokus sichtbar
+    await link.focus();
+    await expect(link).toBeFocused();
+    await page.keyboard.press("Tab");
+    const unlink = notice.getByRole("button", { name: "Verknüpfung mit hitobito aufheben" });
+    await expect(unlink).toBeFocused();
+    await shoot(page, `10-gesperrt-${width > 640 ? "desktop" : "mobil"}`, width);
+
+    // Eingabe in ein gesperrtes Feld ändert nichts
+    const firstName = page.getByLabel("Vorname", { exact: true }).first();
+    await firstName.focus();
+    await page.keyboard.type("XYZ");
+    await expect(firstName).toHaveValue("Tim");
+
+    // Aufheben mit Rückfrage (Enter), danach wieder bearbeitbar
+    await unlink.focus();
+    await page.keyboard.press("Enter");
+    const confirm = page.getByRole("dialog", { name: "Verknüpfung mit hitobito aufheben?" });
+    await expect(confirm).toBeVisible();
+    await shoot(page, `11-aufheben-${width > 640 ? "desktop" : "mobil"}`, width);
+    await confirm.getByRole("button", { name: "Verknüpfung aufheben" }).click();
+    await expect(page.getByText("Verknüpfung mit hitobito aufgehoben", { exact: false })).toBeVisible({ timeout: 30_000 });
+    await expect(notice).toHaveCount(0);
+    await expect(page.getByLabel("Vorname", { exact: true }).first()).not.toHaveAttribute("readonly", "");
+
+    // Verbindungsverwaltung: unter «Nicht übernommen» mit «Wieder verknüpfen»
+    await page.goto("/tenant-settings/external-sources");
+    await page.getByRole("button", { name: "Jungwacht Muster" }).first().click();
+    await page.getByRole("dialog", { name: "Jungwacht Muster" }).getByRole("button", { name: "Verknüpfungen verwalten" }).click();
+    const people = page.getByRole("dialog", { name: /Verknüpfte Personen – Jungwacht Muster/ });
+    await expect(people).toBeVisible();
+    const linkedView = people.getByRole("radio", { name: /Verknüpft/ });
+    await linkedView.focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(people.getByRole("cell", { name: "Tim Berger" })).toBeVisible({ timeout: 30_000 });
+    await shoot(page, `12-nicht-uebernommen-${width > 640 ? "desktop" : "mobil"}`, width);
+    await people.getByRole("button", { name: "Wieder verknüpfen" }).click();
+    await expect(people.getByText("Tim Berger wieder verknüpft", { exact: false })).toBeVisible({ timeout: 30_000 });
+    await page.keyboard.press("Escape");
+
+    await page.goto(`/participants/${id}`);
+    await expect(page.getByRole("note").filter({ hasText: "Verwaltet über hitobito (jubla.db)" })).toBeVisible({ timeout: 30_000 });
+    await removeHitobitoConnections(request);
+  });
+}

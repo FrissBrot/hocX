@@ -2,8 +2,7 @@
 
 Schwerpunkte (Plan 2026-11-29, Abschnitte 10 und 13.7 f): Rollenkategorien (Austritt-Rolle und
 Ehemaligenverein zählen nie), Token nur im Header und nie in Antworten/Logs/Audit, Zuordnung
-(Geschwister mit Eltern-E-Mail nie «sicher»), Einrichten mit Entscheidungen, Feldhoheit und
-Konflikte, Austritt über end_on (nicht erst nach zwei Läufen), Austritt bei Login nur mit
+(Geschwister mit Eltern-E-Mail nie «sicher»), Einrichten mit Entscheidungen, Datenhoheit, Austritt über end_on (nicht erst nach zwei Läufen), Austritt bei Login nur mit
 Bestätigung, Wiedereintritt/Rollenwechsel, Eintritt nur nach vorne, Tombstone, unvollständiger
 Abruf ohne Austritte, gelöschte Person → ignoriert, Token abgelehnt → pausiert, fremder Host in
 links.next, Datenminimierung, Host-Allowlist, Mandantentrennung, Rechte, Datenauskunft, Trennen.
@@ -293,37 +292,20 @@ def _setup(db, server, *, types=None, decisions=None):
     return tenant, user, result.connection.id
 
 
-def test_field_authority_silent_update_keep_and_conflict(db, server):
+def test_field_authority_hitobito_wins_and_hocx_is_locked(db, server):
+    """Datenhoheit 1.12 (Details: test_hitobito_ownership.py)."""
     tenant, user, connection_id = _setup(db, server)
     server.people[2].last_name = "Berger-Neu"
     _sync(db, user, connection_id)
     tim = _person(db, tenant.id, "Tim", "Berger-Neu")
     assert tim is not None and tim.display_name == "Tim Berger-Neu"
-    # in hocX geändert, hitobito unverändert: bleibt
-    ParticipantService().update_participant(db, tim.id, ParticipantUpdate(first_name="Timo"), tenant_id=tenant.id)
-    _sync(db, user, connection_id)
-    assert _person(db, tenant.id, "Timo", "Berger-Neu") is not None
-    # beide geändert: Konflikt
+    with pytest.raises(HTTPException) as error:
+        ParticipantService().update_participant(db, tim.id, ParticipantUpdate(first_name="Timo"), tenant_id=tenant.id)
+    assert _code(error) == "hitobito_managed"
     server.people[2].first_name = "Timotheus"
     _sync(db, user, connection_id)
-    conflict = db.scalar(select(IntegrationConflict).where(IntegrationConflict.connection_id == connection_id, IntegrationConflict.field == "first_name"))
-    assert conflict.kind == "field" and conflict.hocx_value == "Timo" and conflict.external_value == "Timotheus"
-    resolved = hitobito_routes.resolve_hitobito_conflicts(connection_id, HitobitoResolveRequest(ids=[conflict.id], action="take"), db=db, user=user)
-    assert resolved.resolved == 1 and _person(db, tenant.id, "Timotheus", "Berger-Neu") is not None
-
-
-def test_keep_sets_permanent_override(db, server):
-    tenant, user, connection_id = _setup(db, server)
-    kai = _person(db, tenant.id, "Kai", "Frei")
-    ParticipantService().update_participant(db, kai.id, ParticipantUpdate(last_name="Frey"), tenant_id=tenant.id)
-    server.people[4].last_name = "Freier"
-    _sync(db, user, connection_id)
-    conflict = db.scalar(select(IntegrationConflict).where(IntegrationConflict.connection_id == connection_id, IntegrationConflict.field == "last_name"))
-    hitobito_routes.resolve_hitobito_conflicts(connection_id, HitobitoResolveRequest(ids=[conflict.id], action="keep"), db=db, user=user)
-    server.people[4].last_name = "Freiest"
-    _sync(db, user, connection_id)
-    assert _person(db, tenant.id, "Kai", "Frey") is not None
-    assert db.scalar(select(func.count()).select_from(IntegrationConflict).where(IntegrationConflict.field == "last_name")) == 0
+    assert _person(db, tenant.id, "Timotheus", "Berger-Neu") is not None
+    assert db.scalar(select(func.count()).select_from(IntegrationConflict).where(IntegrationConflict.connection_id == connection_id)) == 0
 
 
 def test_exit_uses_end_on_despite_alumnus_role_and_alumni_membership(db, server):
@@ -339,10 +321,11 @@ def test_exit_uses_end_on_despite_alumnus_role_and_alumni_membership(db, server)
     assert result.deleted == 1
 
 
-def test_exit_of_person_with_login_needs_confirmation(db, server):
+def test_exit_of_person_with_access_manage_needs_confirmation(db, server):
     tenant = make_tenant(db, "Login")
     user = _admin(db, tenant)
-    pia = make_app_user(db, "pia.keller@example.org", first_name="Pia", last_name="Keller", tenant_id=tenant.id)
+    # Seit 1.12 nur noch Personen mit Verwaltungsrecht (Schutz letzter Administrator)
+    pia = make_app_user(db, "pia.keller@example.org", first_name="Pia", last_name="Keller", tenant_id=tenant.id, role_code="admin")
     result = _create(db, user, decisions=[HitobitoDecisionIn(external_id="3", action="link", participant_id=pia.public_id)])
     connection_id = result.connection.id
     assert db.scalar(select(IntegrationPersonLink.state).where(IntegrationPersonLink.app_user_id == pia.id)) == "linked"
@@ -598,30 +581,13 @@ def test_sync_never_auto_links_login_accounts(db, server):
     assert conflict.kind == "match" and conflict.candidate_user_id == admin.id
 
 
-def test_email_conflict_of_login_account_cannot_be_taken(db, server):
-    tenant, user, connection_id = _setup(db, server)
-    tim = _person(db, tenant.id, "Tim", "Berger")
-    ParticipantService().update_participant(db, tim.id, ParticipantUpdate(email="tim.privat@example.org"), tenant_id=tenant.id)
-    server.people[2].email = "angreifer@example.org"
-    _sync(db, user, connection_id)
-    conflict = db.scalar(select(IntegrationConflict).where(IntegrationConflict.connection_id == connection_id, IntegrationConflict.field == "email"))
-    assert conflict.kind == "field"
-    # Login wird erst danach vergeben: «übernehmen» darf die Login-Adresse nie ändern
-    tim = _person(db, tenant.id, "Tim", "Berger")
-    tim.login_enabled = True
-    tim.password_hash = "x"
-    db.flush()
-    result = hitobito_routes.resolve_hitobito_conflicts(connection_id, HitobitoResolveRequest(ids=[conflict.id], action="take"), db=db, user=user)
-    assert result.failed == 1 and "email_login_manual" in result.codes
-    assert _person(db, tenant.id, "Tim", "Berger").email == "tim.privat@example.org"
-
-
 def test_deleting_person_removes_its_open_decisions(db, server):
     tenant, user, connection_id = _setup(db, server)
     kai = _person(db, tenant.id, "Kai", "Frei")
-    ParticipantService().update_participant(db, kai.id, ParticipantUpdate(last_name="Frey"), tenant_id=tenant.id)
-    server.people[4].last_name = "Freier"
-    _sync(db, user, connection_id)
+    link = db.scalar(select(IntegrationPersonLink).where(IntegrationPersonLink.app_user_id == kai.id))
+    db.add(IntegrationConflict(tenant_id=tenant.id, connection_id=connection_id, link_id=link.id, field="left_at", kind="exit",
+                               hocx_value=None, external_value="2026-06-02"))
+    db.flush()
     assert db.scalar(select(func.count()).select_from(IntegrationConflict).where(IntegrationConflict.connection_id == connection_id)) == 1
     ParticipantService().delete_participant(db, kai.id, tenant_id=tenant.id)
     db.expire_all()

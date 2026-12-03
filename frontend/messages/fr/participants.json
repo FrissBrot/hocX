@@ -244,8 +244,7 @@
     "emailPendingCancelled": "Modification en attente de l’adresse de connexion annulée",
     "emailPendingToast": "Lien de confirmation envoyé à {email}. L’adresse de connexion ne change qu’après confirmation.",
     "loginConfirmSentToast": "Lien de confirmation envoyé à {email}. L’accès devient actif dès que la personne confirme son adresse.",
-    "passwordDescriptionConfirm": "Communique le mot de passe à la personne de manière sûre. L’accès ne devient actif que lorsqu’elle confirme le lien reçu par e-mail. Une invitation par e-mail est plus simple.",
-    "externalHint": "Géré {source}. Si tu modifies ici le nom, l’e-mail ou l’entrée/la sortie, ta modification reste jusqu’à ce que la valeur change aussi dans hitobito – hocX te demande alors."
+    "passwordDescriptionConfirm": "Communique le mot de passe à la personne de manière sûre. L’accès ne devient actif que lorsqu’elle confirme le lien reçu par e-mail. Une invitation par e-mail est plus simple."
   },
   "newMember": {
     "description": "La personne apparaît ensuite dans la liste des membres. Sans invitation, elle reste membre sans connexion.",

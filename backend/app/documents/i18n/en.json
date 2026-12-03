@@ -703,6 +703,7 @@
       "label": {
         "emailChangeRequested": "New login email requested, valid only after confirmation",
         "emailChangeRequestedByAdmin": "New login email requested by the administrators of your organisation, valid only after confirmation",
+        "emailChangeRequestedHitobito": "Your login email is being changed: a new email was entered in hitobito. It only applies once confirmed via the link sent to the new address. If this was not you, inform the administrators of your organisation immediately. You can cancel it in hocX under “My account”.",
         "emailChanged": "Login email changed",
         "emailChangedByAdmin": "Login email changed by your organization's administration",
         "mfaAdded": "Second factor added",
