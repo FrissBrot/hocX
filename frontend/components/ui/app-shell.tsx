@@ -374,14 +374,14 @@ function AppShellInner({ children, initialSession = null }: { children: ReactNod
   }
 
   async function logout() {
-    // Laufender Galerie-Upload: nachfragen und sauber abbrechen (fertige Pakete bleiben).
-    if (!(await backgroundUpload.confirmLeave())) return;
     // Ungesendete Änderungen gehen beim Abmelden verloren - die Ablage wird geleert, damit auf
     // einem geteilten Gerät kein Protokolltext zurückbleibt (Datenschutz-Audit PRIV-019).
     if (getOfflineSnapshot().pending > 0) {
       const ok = await confirm({ tone: "danger", message: tSettings("logoutPendingConfirm"), confirmLabel: tSettings("logoutAnyway") });
       if (!ok) return;
     }
+    // Laufender Galerie-Upload: nachfragen und sauber abbrechen (fertige Pakete bleiben).
+    if (!(await backgroundUpload.confirmLeave())) return;
     try {
       await browserApiFetch("/api/auth/logout", { method: "POST" });
       clearOfflineStore();
