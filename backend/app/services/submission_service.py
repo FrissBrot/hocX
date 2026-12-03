@@ -1357,21 +1357,36 @@ class SubmissionService:
 
     def rescan_pending(self, db: Session, assignment_id: int) -> dict:
         """Rescan all pending files for an assignment via ClamAV. Returns scan summary."""
-        pending = self.repository.list_pending_files_for_assignment(db, assignment_id=assignment_id)
+        # ID und Pfad sofort festhalten: die Commits in der Schleife lassen die Objekte verfallen,
+        # und ein paralleler Lauf oder eine Löschung kann die Zeile inzwischen geändert haben.
+        pending = [
+            (stored_file.id, stored_file.storage_path, element_ref)
+            for stored_file, element_ref in self.repository.list_pending_files_for_assignment(db, assignment_id=assignment_id)
+        ]
         results = {"scanned": len(pending), "clean": 0, "infected": 0, "still_pending": 0}
-        for stored_file, element_ref in pending:
+        for stored_file_id, storage_path, element_ref in pending:
             try:
                 # Auf der Platte (STORAGE_WORK_ROOT), nie im RAM-/tmp: Abgabebox-Videos bis 1 GiB
                 # (1.10) über den plattformweiten Slot für grosse Scans; kurz warten, sonst pending
                 # bis zum nächsten Lauf.
                 with get_object_store().local_copy(
-                    ABGABEBOX, stored_file.storage_path, work_dir=storage_work_dir("abgabebox-rescan")
+                    ABGABEBOX, storage_path, work_dir=storage_work_dir("abgabebox-rescan")
                 ) as file_path:
                     result = scanner.scan_large_file(
                         file_path, host=settings.clamav_host, port=settings.clamav_port, wait_seconds=RESCAN_LARGE_SLOT_WAIT_SECONDS
                     )
             except ObjectNotFound:
                 result = "error"
+            # Ergebnis nur übernehmen, wenn die Datei noch so dasteht wie beim Lesen der Liste: der
+            # Job und der Knopf «Erneut prüfen» (oder zwei Personen) können dieselbe Datei
+            # gleichzeitig prüfen, und sie kann während des Scans gelöscht werden. Ohne diese
+            # Prüfung unter Zeilensperre wurde eine eben freigegebene Datei als «error» gesperrt
+            # bzw. der ganze Lauf brach ab. Die Sperre endet mit dem Commit des Ergebnisses.
+            stored_file = self.repository.lock_pending_file(db, stored_file_id, storage_path=storage_path)
+            if stored_file is None:
+                db.commit()
+                results["scanned"] -= 1
+                continue
             if result == "clean":
                 try:
                     if stored_file.storage_path.startswith(IMPORTED_SUBMISSION_PREFIX):

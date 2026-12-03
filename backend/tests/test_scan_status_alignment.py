@@ -152,12 +152,13 @@ def test_rescan_releases_an_imported_pending_submission_file(db, monkeypatch, tm
     monkeypatch.setattr(settings, "storage_work_root", str(tmp_path / "work"))
     key = "tenant_imports/tenant-1/files/abgabe.pdf"
     get_object_store().put_bytes(db, ABGABEBOX, key, b"%PDF-1.7\n")
-    stored = SimpleNamespace(storage_path=key, original_name="abgabe.pdf")
+    stored = SimpleNamespace(id=1, storage_path=key, original_name="abgabe.pdf")
     updates: list[dict] = []
     logs: list[str] = []
     service = SubmissionService()
     monkeypatch.setattr(service.repository, "list_pending_files_for_assignment", lambda db, assignment_id: [(stored, "event-x")])
     monkeypatch.setattr(service.repository, "update_stored_file_scan", lambda db, row, **kw: updates.append(kw))
+    monkeypatch.setattr(service.repository, "lock_pending_file", lambda db, stored_file_id, **kw: stored)
     monkeypatch.setattr(service.repository, "create_upload_log", lambda db, **kw: logs.append(kw["status"]))
     monkeypatch.setattr(service.repository, "get_assignment", lambda db, assignment_id: None)
     monkeypatch.setattr(scanner, "scan_file", lambda path, **kw: "clean")
