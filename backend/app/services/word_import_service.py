@@ -342,7 +342,12 @@ _LEADING_ORDINAL_PATTERN = re.compile(r"^\d{1,2}[.\)]\s+")
 
 
 def _strip_leading_ordinal(text: str) -> str:
-    return _LEADING_ORDINAL_PATTERN.sub("", text.strip(), count=1)
+    stripped = text.strip()
+    # «3. März 2026» ist ein ausgeschriebenes Datum, keine Listennummer vor «März 2026»: ohne
+    # diese Ausnahme ging der Tag verloren und die Zeile galt als Zeile ohne Datum.
+    if _DATE_TEXT_PATTERN.match(stripped):
+        return stripped
+    return _LEADING_ORDINAL_PATTERN.sub("", stripped, count=1)
 
 
 def _starts_with_date(text: str) -> bool:
