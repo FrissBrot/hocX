@@ -1204,7 +1204,7 @@
           "step2": "Klicke auf den Pfeil neben «Bearbeiten» und wähle «API-Keys».",
           "step3": "Klicke auf «API-Key hinzufügen».",
           "step4": "Name: hocX. Berechtigung: «Leserechte auf dieser Ebene».",
-          "step5": "Häkchen nur bei «Personen» und «Gruppen». Alles andere leer lassen, auch die Webseiten.",
+          "step5": "Häkchen nur bei «Personen» und «Gruppen». Alles andere leer lassen, auch «Qualifikationen» und das Feld «Hosts mit API-Zugriff»: hocX ruft die Daten vom Server ab, nicht aus dem Browser.",
           "step6": "Speichern, den angezeigten Schlüssel kopieren und hier einfügen.",
           "who": "Den Menüpunkt «API-Keys» sehen nur Scharleitung, Lagerleitung und Adressverwaltung der Schar."
         },
@@ -1214,7 +1214,7 @@
           "step2": "Klicke auf den Pfeil neben «Bearbeiten» und wähle «API-Keys».",
           "step3": "Klicke auf «API-Key hinzufügen».",
           "step4": "Name: hocX. Berechtigung: «Leserechte auf dieser Ebene».",
-          "step5": "Häkchen nur bei «Personen» und «Gruppen». Alles andere leer lassen.",
+          "step5": "Häkchen nur bei «Personen» und «Gruppen». Alles andere leer lassen, auch das Feld «Hosts mit API-Zugriff»: hocX ruft die Daten vom Server ab, nicht aus dem Browser.",
           "step6": "Speichern, den angezeigten Schlüssel kopieren und hier einfügen.",
           "who": "API-Schlüssel anlegen kann nur, wer in der Ebene volle Schreibrechte hat (z. B. Abteilungsleitung oder Adressverwaltung)."
         },

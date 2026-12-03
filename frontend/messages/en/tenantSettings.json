@@ -1204,7 +1204,7 @@
           "step2": "Click the arrow next to «Edit» and choose «API keys».",
           "step3": "Click «Add API key».",
           "step4": "Name: hocX. Permission: «Read access on this level».",
-          "step5": "Tick only «People» and «Groups». Leave everything else empty, including the websites.",
+          "step5": "Tick only «People» and «Groups». Leave everything else empty, including «Qualifications» and the field «Hosts with API access»: hocX fetches the data from its server, not from the browser.",
           "step6": "Save, copy the key that is shown and paste it here.",
           "who": "Only group leaders, camp leaders and address administrators of the group can see the «API keys» menu item."
         },
@@ -1214,7 +1214,7 @@
           "step2": "Click the arrow next to «Edit» and choose «API keys».",
           "step3": "Click «Add API key».",
           "step4": "Name: hocX. Permission: «Read access on this level».",
-          "step5": "Tick only «People» and «Groups». Leave everything else empty.",
+          "step5": "Tick only «People» and «Groups». Leave everything else empty, including the field «Hosts with API access»: hocX fetches the data from its server, not from the browser.",
           "step6": "Save, copy the key that is shown and paste it here.",
           "who": "Only people with full write access on the level can create API keys (e.g. unit leaders or address administrators)."
         },
