@@ -9,6 +9,7 @@
     "doNow": "Do it now",
     "showAll": "{count, plural, one {View the step} other {View all # steps}}",
     "hide": "Hide",
+    "hideCard": "Hide card",
     "hideTitle": "Hide the card?",
     "hideMessage": "The open steps stay under Settings › Setup. hocX reminds you once after 14 days.",
     "hidden": "Card hidden",

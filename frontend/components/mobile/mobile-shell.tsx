@@ -11,6 +11,8 @@ import { isTodoOverdue } from "@/components/mobile/mobile-utils";
 import { MobileAvatar, MobileListRow } from "@/components/mobile/mobile-ui";
 import { buildNav, buildSettingsNav, formatRoleLabel, isNavLinkActive, type NavGroup, SETTINGS_GROUP, SETTINGS_HREF } from "@/components/ui/app-shell-nav";
 import { NavIcon } from "@/components/ui/nav-icons";
+import { ActionMenu } from "@/components/ui/action-menu";
+import { useDashboardQuickActions } from "@/lib/dashboard/quick-actions-store";
 import { InboxIcon } from "@/components/notifications/inbox-icons";
 import { useInboxUnread } from "@/lib/inbox/inbox-store";
 import { browserApiFetch } from "@/lib/api/client";
@@ -121,6 +123,9 @@ export function MobileTabBar({
     overdueCache && overdueCache.userId === userId ? overdueCache.count : 0
   );
   const tabs = buildTabs(session);
+  // Übersicht (1.12): Schnellaktionen des Schwerpunkts als «+» in dieser Leiste statt einer zweiten Leiste
+  const quickActions = useDashboardQuickActions();
+  const showQuick = pathname === "/" && quickActions.length > 0;
   const activeTab: TabKey | null = moreOpen ? "more" : activeTabFor(pathname);
   // Benachrichtigungen (1.11): Zähler am Reiter «Mehr», dort steht der Eintrag «Benachrichtigungen»
   const { unread: inboxUnread } = useInboxUnread(Boolean(session?.user));
@@ -159,8 +164,8 @@ export function MobileTabBar({
   useVisibleInterval(loadOverdue, OVERDUE_REFRESH_MS);
 
   return (
-    <nav className="mobile-tabbar" aria-label={t("tabs.ariaLabel")} style={{ "--mobile-tabs": tabs.length } as CSSProperties}>
-      {tabs.map((tab) => {
+    <nav className="mobile-tabbar" aria-label={t("tabs.ariaLabel")} style={{ "--mobile-tabs": tabs.length + (showQuick ? 1 : 0) } as CSSProperties}>
+      {tabs.map((tab, index) => {
         const active = activeTab === tab.key;
         const badge = tab.key === "todos" && overdueCount > 0 ? overdueCount : tab.key === "more" && inboxUnread > 0 ? inboxUnread : null;
         const inner = (
@@ -177,7 +182,18 @@ export function MobileTabBar({
           </>
         );
         const className = `mobile-tab${active ? " mobile-tab-active" : ""}`;
-        return tab.href ? (
+        const quick =
+          showQuick && index === 0 ? (
+            <div key="quick" className="mobile-tab-quick">
+              <ActionMenu
+                items={quickActions.map((action) => ({ label: action.label, onClick: action.onSelect }))}
+                ariaLabel={t("tabs.quickActions")}
+                icon={<span className="mobile-tab-quick-icon">+</span>}
+                triggerClassName="mobile-tab mobile-tab-quick-trigger"
+              />
+            </div>
+          ) : null;
+        const element = tab.href ? (
           <Link
             key={tab.key}
             href={tab.href as Route}
@@ -192,6 +208,7 @@ export function MobileTabBar({
             {inner}
           </button>
         );
+        return quick ? [element, quick] : element;
       })}
     </nav>
   );

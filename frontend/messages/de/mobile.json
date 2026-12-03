@@ -5,7 +5,8 @@
     "events": "Termine",
     "todos": "Pendenzen",
     "more": "Mehr",
-    "overdueBadge": "{count, plural, one {# überfällige Pendenz} other {# überfällige Pendenzen}}"
+    "overdueBadge": "{count, plural, one {# überfällige Pendenz} other {# überfällige Pendenzen}}",
+    "quickActions": "Schnellaktionen"
   },
   "common": {
     "all": "Alle",

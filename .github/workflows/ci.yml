@@ -88,6 +88,10 @@ jobs:
       - name: Feature-Katalog ist aktuell generiert
         run: python3 scripts/sync-feature-catalog.py --check
 
+      # Übersicht (1.12): Widgets, Schwerpunkte und Schnellaktionen nur aus permissions/dashboard-widgets.json
+      - name: Dashboard-Katalog ist aktuell generiert
+        run: python3 scripts/sync-dashboard-catalog.py --check
+
       # Rechte-Übersicht der API (Route -> geprüfte Berechtigung): jede Änderung an einer
       # Rechteprüfung erscheint als Diff in permissions/route-map.json und wird im PR bewusst geprüft.
       - name: Rechte-Übersicht ist aktuell

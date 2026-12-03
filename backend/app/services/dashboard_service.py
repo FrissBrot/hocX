@@ -1,0 +1,697 @@
+"""Dashboard-System 1.12: Übersicht mit Widgets (Plan audit-reports/plans/2026-12-01-dashboard-system-plan.md).
+
+Quelle des Katalogs ist ``permissions/dashboard-widgets.json`` (generiert nach
+``core/dashboard_catalog_generated.py``). Grundsätze:
+
+- **Berechtigungen statt Rollennamen.** Ob ein Widget erscheint, entscheiden allein die
+  Berechtigung(en) und das gebuchte Feature (``CurrentUser.can``/``has_feature``). Fehlt das Recht,
+  gibt es das Widget nicht - auch nicht ausgegraut oder im Anpassen-Katalog.
+- **Dieselbe Prüfung wie der Fach-Endpunkt.** Jede Zusammenfassung ruft die Route bzw. den Dienst
+  auf, den die Fachseite nutzt (inkl. ``require_permission``, Leser-Einschränkungen, Maskierung
+  von Namen), und kürzt danach nur.
+- **Gebündelt, aber unabhängig.** ``GET /api/dashboard`` liefert die kleinen Zusammenfassungen der
+  Widgets im Layout in einer Anfrage. Jede läuft in einem eigenen Savepoint unter einem
+  Statement-Timeout; scheitert eine, bekommt nur dieses Widget den Zustand ``error``.
+- **Persönliches Layout** (``user_dashboard_preference``, Migration 0600) speichert nur Widget-IDs
+  und Grössen je Schwerpunkt. Beim Lesen fällt still weg, was das Konto nicht mehr sehen darf;
+  Widgets neuer Rechte (im Standard des Schwerpunkts, beim Speichern noch nicht bekannt) kommen
+  ans Ende.
+- Keine Rollen-Standards in v1 (Fachentscheid im Doc «hocX Dashboard-System»).
+"""
+from __future__ import annotations
+
+import inspect
+import logging
+import time
+import uuid
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import date, timedelta
+from typing import Any
+
+from fastapi import HTTPException
+from fastapi.encoders import jsonable_encoder
+from pydantic import TypeAdapter
+from pydantic.fields import FieldInfo
+from pydantic_core import PydanticUndefined
+from fastapi import params
+from sqlalchemy import and_, case, func, select, text
+from sqlalchemy.dialects.postgresql import insert as pg_insert
+from sqlalchemy.exc import DBAPIError
+from sqlalchemy.orm import Session
+
+from app.core import runtime_metrics
+from app.core.dashboard_catalog_generated import CATALOG
+from app.core.permissions import P
+from app.core.security import CurrentUser
+from app.models import CycleConfig, Event, FinanceAccount, FinanceTransaction, Tenant, UserDashboardPreference
+from app.services.event_categories import HOLIDAY_CATEGORY_ID
+
+_logger = logging.getLogger(__name__)
+
+LAYOUT_VERSION: int = CATALOG["layout_version"]
+MAX_DEFAULT_WIDGETS: int = CATALOG["max_default_widgets"]
+SIZES: dict[str, int] = CATALOG["sizes"]
+WIDGETS: dict[str, dict[str, Any]] = {widget["id"]: widget for widget in CATALOG["widgets"]}
+WIDGET_ORDER: list[str] = [widget["id"] for widget in CATALOG["widgets"]]
+FOCUS: list[dict[str, Any]] = CATALOG["focus"]
+FOCUS_BY_ID: dict[str, dict[str, Any]] = {focus["id"]: focus for focus in FOCUS}
+QUICK_ACTIONS: dict[str, dict[str, Any]] = CATALOG["quick_actions"]
+
+# Obergrenze für eine Zusammenfassung (Plan: «Zusammenfassung mit Zeitlimit, sonst Zustand Fehler»)
+SUMMARY_STATEMENT_TIMEOUT_MS = 2500
+# Obergrenze für die ganze Anfrage GET /api/dashboard
+REQUEST_BUDGET_SECONDS = 6.0
+# «Letzte Buchungen»: höchstens so viele Konten je Anfrage (je Konto eine Fach-Abfrage)
+TX_MAX_ACCOUNTS = 8
+LIST_LIMIT = 6
+AGENDA_DAYS = 28
+# «Einnahmen und Ausgaben»: aktuelles Geschäftsjahr (Periode des Hauptzyklus), ohne Hauptzyklus
+# die letzten CHART_FALLBACK_MONTHS Monate bis heute
+CHART_FALLBACK_MONTHS = 12
+# Speicher-Hinweis im Widget «Organisation» ab dieser Auslastung (wie inbox.STORAGE_LEVELS)
+STORAGE_HINT_PERCENT = 80
+
+
+def _perm(key: str) -> P:
+    return P(key)
+
+
+# ── Sichtbarkeit ───────────────────────────────────────────────────────────
+
+
+def widget_visible(user: CurrentUser, widget_id: str) -> bool:
+    """Darf das Konto das Widget sehen? Recht (eines genügt; leer = jedes Konto) plus Feature,
+    das auch im Nur-Lesen-Zustand nach einem Downgrade lesbar bleibt."""
+    widget = WIDGETS.get(widget_id)
+    if widget is None:
+        return False
+    feature = widget["feature"]
+    if feature is not None and not user.has_feature(feature, write=False):
+        return False
+    visible = widget["visible"]
+    if not visible:
+        return True
+    return any(_perm(key) in user.permissions for key in visible)
+
+
+def allowed_widgets(user: CurrentUser) -> list[str]:
+    return [widget_id for widget_id in WIDGET_ORDER if widget_visible(user, widget_id)]
+
+
+def _feature_read_only(user: CurrentUser, feature: str | None) -> bool:
+    return feature is not None and not user.has_feature(feature) and user.has_feature(feature, write=False)
+
+
+def widget_actions(user: CurrentUser, widget_id: str) -> list[str]:
+    """Aktionen, die das Konto direkt im Widget ausführen darf (dieselbe Prüfung wie die Schreibroute)."""
+    widget = WIDGETS[widget_id]
+    if _feature_read_only(user, widget["feature"]):
+        return []
+    return [action for action, key in widget["actions"].items() if user.can(_perm(key))]
+
+
+def available_foci(user: CurrentUser) -> list[str]:
+    """Passende Schwerpunkte in Rangfolge; «Mitglied» nur, wenn sonst keiner passt."""
+    matching = []
+    for focus in FOCUS:
+        if not focus["when"]:
+            continue
+        if focus["feature"] is not None and not user.has_feature(focus["feature"]):
+            continue
+        if all(user.can(_perm(key)) for key in focus["when"]):
+            matching.append(focus["id"])
+    return matching or [FOCUS[-1]["id"]]
+
+
+def quick_actions(user: CurrentUser, focus_id: str) -> list[str]:
+    result = []
+    for code in FOCUS_BY_ID[focus_id]["quick_actions"]:
+        action = QUICK_ACTIONS[code]
+        if action["feature"] is not None and not user.has_feature(action["feature"]):
+            continue
+        if user.can(_perm(action["permission"])):
+            result.append(code)
+    return result
+
+
+# ── Layout ─────────────────────────────────────────────────────────────────
+
+
+def default_layout(user: CurrentUser, focus_id: str, *, setup_open: bool, allowed: list[str] | None = None) -> list[dict[str, str]]:
+    """Standard des Schwerpunkts, ohne Widgets ohne Recht (rückt nach, keine Lücken). Hero
+    «Organisation» nur, solange die Einrichtung offen ist; danach steht das Hero-Widget danach
+    (z. B. Nächste Sitzung) vorne. Beim Schwerpunkt «Mitglied» hängen Widgets weiterer Rechte
+    hinten an (eigene Rollen ohne passenden Schwerpunkt, Doc «Bis dahin gilt»)."""
+    allowed = allowed if allowed is not None else allowed_widgets(user)
+    allowed_set = set(allowed)
+    focus = FOCUS_BY_ID[focus_id]
+    items = [{"id": wid, "size": size} for wid, size in focus["widgets"] if wid in allowed_set]
+    after_setup = focus.get("hero_after_setup")
+    if after_setup and not setup_open:
+        index = next((i for i, item in enumerate(items) if item["id"] == after_setup), None)
+        if index is not None:
+            items.insert(0, items.pop(index))
+    if not focus["when"]:
+        present = {item["id"] for item in items}
+        for wid in allowed:
+            if len(items) >= MAX_DEFAULT_WIDGETS:
+                break
+            if wid not in present:
+                items.append({"id": wid, "size": WIDGETS[wid]["default_size"]})
+    return items[:MAX_DEFAULT_WIDGETS]
+
+
+def _sanitize(items: Any, allowed_set: set[str]) -> list[dict[str, str]]:
+    result: list[dict[str, str]] = []
+    seen: set[str] = set()
+    if not isinstance(items, list):
+        return result
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        wid, size = item.get("id"), item.get("size")
+        if not isinstance(wid, str) or wid not in allowed_set or wid in seen:
+            continue
+        if size not in WIDGETS[wid]["sizes"]:
+            size = WIDGETS[wid]["default_size"]
+        seen.add(wid)
+        result.append({"id": wid, "size": size})
+    return result
+
+
+def _migrate_layout(layout: dict[str, Any], version: int) -> dict[str, Any]:
+    """Gespeichertes Layout auf die aktuelle Katalog-Version heben. Version 1 ist die erste; spätere
+    Umbenennungen/Zusammenlegungen von Widgets werden hier beschrieben (alte ID -> neue ID)."""
+    return layout if isinstance(layout, dict) else {}
+
+
+def load_preference(db: Session, user: CurrentUser) -> dict[str, Any]:
+    row = db.get(UserDashboardPreference, (user.user_id, user.current_tenant_id))
+    if row is None or row.tenant_id != user.current_tenant_id or row.user_id != user.user_id:
+        return {}
+    return _migrate_layout(row.layout or {}, row.layout_version)
+
+
+def resolve(user: CurrentUser, preference: dict[str, Any], *, setup_open: bool) -> dict[str, Any]:
+    """Aktiver Schwerpunkt und Layout für das Konto (ohne Daten)."""
+    allowed = allowed_widgets(user)
+    allowed_set = set(allowed)
+    foci = available_foci(user)
+    stored_focus = preference.get("focus")
+    active = stored_focus if stored_focus in foci else foci[0]
+    defaults = default_layout(user, active, setup_open=setup_open, allowed=allowed)
+    stored = (preference.get("layouts") or {}).get(active) if isinstance(preference.get("layouts"), dict) else None
+    customized = isinstance(stored, dict) and isinstance(stored.get("widgets"), list)
+    if customized:
+        layout = _sanitize(stored["widgets"], allowed_set)
+        known = set(stored.get("known") or [])
+        present = {item["id"] for item in layout}
+        # Neue Rechte: Widgets aus dem Standard, die beim Speichern noch nicht erlaubt waren, ans Ende
+        layout.extend(item for item in defaults if item["id"] not in known and item["id"] not in present)
+    else:
+        layout = defaults
+    return {"focus": active, "foci": foci, "layout": layout, "customized": customized, "allowed": allowed}
+
+
+def save_preference(
+    db: Session, user: CurrentUser, *, focus: str, widgets: list[dict[str, str]] | None, version: int, reset: bool = False,
+) -> None:
+    """Aktiven Schwerpunkt und optional dessen Layout speichern (``widgets=None``: Layout bleibt,
+    ``reset``: Standard wiederherstellen). Nur
+    Widgets und Schwerpunkte, die das Konto jetzt sehen darf; ``known`` merkt sich, was beim
+    Speichern erlaubt war (für «neue Rechte fügen ihre Widgets am Ende an»). Ohne Commit."""
+    if version != LAYOUT_VERSION:
+        raise HTTPException(status_code=409, detail={"code": "dashboard_layout_version", "message": "Layout version changed"})
+    if focus not in available_foci(user):
+        raise HTTPException(status_code=422, detail={"code": "dashboard_unknown_focus", "message": "Unknown focus"})
+    allowed = allowed_widgets(user)
+    preference = load_preference(db, user)
+    layouts = dict(preference.get("layouts") or {}) if isinstance(preference.get("layouts"), dict) else {}
+    # Gespeicherte Layouts nicht mehr passender Schwerpunkte bleiben nicht liegen
+    foci = set(available_foci(user))
+    layouts = {key: value for key, value in layouts.items() if key in foci}
+    if reset:
+        layouts.pop(focus, None)
+    elif widgets is not None:
+        for item in widgets:
+            if item["id"] not in WIDGETS or item["id"] not in allowed:
+                raise HTTPException(status_code=422, detail={"code": "dashboard_unknown_widget", "message": "Unknown widget"})
+            if item["size"] not in WIDGETS[item["id"]]["sizes"]:
+                raise HTTPException(status_code=422, detail={"code": "dashboard_invalid_size", "message": "Invalid size"})
+        layouts[focus] = {"widgets": _sanitize(widgets, set(allowed)), "known": allowed}
+    layout = {"focus": focus, "layouts": layouts}
+    statement = pg_insert(UserDashboardPreference).values(
+        user_id=user.user_id, tenant_id=user.current_tenant_id, layout=layout, layout_version=LAYOUT_VERSION,
+    )
+    db.execute(statement.on_conflict_do_update(
+        index_elements=["user_id", "tenant_id"],
+        set_={"layout": layout, "layout_version": LAYOUT_VERSION, "updated_at": func.now()},
+    ))
+
+
+# ── Zusammenfassungen ──────────────────────────────────────────────────────
+
+
+def _call(route: Callable[..., Any], **kwargs: Any) -> Any:
+    """Route direkt aufrufen (gleiche Prüfungen wie der Fach-Endpunkt). Nicht übergebene
+    Query-Parameter bekommen ihren Standardwert statt des ``Query(...)``-Objekts."""
+    for name, parameter in inspect.signature(route).parameters.items():
+        if name in kwargs or parameter.default is inspect.Parameter.empty:
+            continue
+        default = parameter.default
+        # Eine Abhängigkeit (Depends) würde hier still übersprungen - z. B. ein späterer Guard.
+        # Solche Routen nicht direkt aufrufen (Security-Review N3).
+        if isinstance(default, params.Depends):
+            raise TypeError(f"{route.__name__}: Abhängigkeit {name!r} muss übergeben werden")
+        if isinstance(default, FieldInfo):
+            if default.default is PydanticUndefined:
+                raise TypeError(f"{route.__name__}: Pflichtparameter {name!r} fehlt")
+            default = default.default
+        kwargs[name] = default
+    return route(**kwargs)
+
+
+def _dump(model: Any, value: Any) -> Any:
+    """Wie FastAPI eine Antwort serialisiert (response_model), damit dieselben Felder ankommen."""
+    return jsonable_encoder(TypeAdapter(model).validate_python(value, from_attributes=True))
+
+
+def _session(db: Session, user: CurrentUser) -> dict[str, Any]:
+    from app.api.routes import protocols as protocol_routes
+    from app.schemas.protocol import NextSessionRead
+
+    sessions = _dump(list[NextSessionRead], _call(protocol_routes.get_upcoming_sessions, db=db, user=user))
+    sessions = [session for session in sessions if session.get("protocol")][:3]
+    return {"sessions": sessions, "empty": not sessions}
+
+
+def _todos(db: Session, user: CurrentUser) -> dict[str, Any]:
+    from app.api.routes import todos as todo_routes
+    from app.schemas.protocol import TodoListItem
+
+    # Eigene Pendenzen (GET /api/todos/my braucht meetings.read; Abhaken ist todos.complete_own)
+    if not user.can(P.MEETINGS_READ):
+        return {"items": [], "open": 0, "overdue": 0, "empty": True}
+    rows = _dump(list[TodoListItem], _call(todo_routes.list_my_todos, skip=0, limit=200, db=db, user=user))
+    today = date.today().isoformat()
+    open_items = [row for row in rows if row.get("todo_status_code") not in ("done", "cancelled")]
+    open_items.sort(key=lambda row: (row.get("resolved_due_date") or "9999-12-31"))
+    overdue = sum(1 for row in open_items if row.get("resolved_due_date") and str(row["resolved_due_date"])[:10] < today)
+    return {"items": open_items[:LIST_LIMIT], "open": len(open_items), "overdue": overdue, "empty": not open_items}
+
+
+def _agenda(db: Session, user: CurrentUser) -> dict[str, Any]:
+    from app.core.security import require_permission
+
+    require_permission(user, P.MEETINGS_READ)  # wie GET /api/events
+    today = date.today()
+    rows = db.execute(
+        select(Event.public_id, Event.title, Event.event_date, Event.event_end_date, Event.start_time, Event.location, Event.tag)
+        .where(
+            Event.tenant_id == user.current_tenant_id, Event.is_cancelled.is_(False),
+            Event.event_category_id != HOLIDAY_CATEGORY_ID,
+            func.coalesce(Event.event_end_date, Event.event_date) >= today,
+            Event.event_date <= today + timedelta(days=AGENDA_DAYS),
+        )
+        .order_by(Event.event_date, Event.start_time.nulls_last())
+        .limit(LIST_LIMIT + 2)
+    ).all()
+    items = [
+        {"kind": "event", "id": str(row.public_id), "title": row.title, "date": row.event_date.isoformat(),
+         "time": row.start_time.strftime("%H:%M") if row.start_time else None, "sub": row.location or row.tag or ""}
+        for row in rows
+    ]
+    # Abgabefristen zusätzlich mit submissions.read (Feature Abgabebox), wie GET /api/submission-assignments
+    if user.can(P.SUBMISSIONS_READ):
+        for assignment in _assignments(db, user):
+            deadline = assignment.get("deadline")
+            if assignment.get("completed_at") or not deadline:
+                continue
+            if today.isoformat() <= str(deadline) <= (today + timedelta(days=AGENDA_DAYS)).isoformat():
+                items.append({"kind": "deadline", "id": assignment["id"], "title": assignment["title"], "date": str(deadline), "time": None, "sub": ""})
+    items.sort(key=lambda item: (item["date"], item["time"] or ""))
+    return {"items": items[: LIST_LIMIT + 2], "empty": not items}
+
+
+def _assignments(db: Session, user: CurrentUser) -> list[dict[str, Any]]:
+    from app.api.routes import submission_assignments as submission_routes
+    from app.schemas.submission import SubmissionAssignmentRead
+
+    return _dump(list[SubmissionAssignmentRead], _call(submission_routes.list_assignments, db=db, user=user))
+
+
+def _myfines(db: Session, user: CurrentUser) -> dict[str, Any]:
+    from app.core.security import require_feature
+    from app.repositories.fines_repository import FinesRepository
+    from app.schemas.fines import AttendanceFineListItem
+
+    # Eigene Bussen: wie GET /api/fines ohne reports.personal (eigene Daten, Feature lesend)
+    require_feature(user, "finance", write=False)
+    rows = _dump(list[AttendanceFineListItem], FinesRepository().list_fines_for_user(
+        db, user.current_tenant_id, user.user_id, skip=0, limit=50, status="pending",
+    ))
+    return {"items": rows[:LIST_LIMIT], "count": len(rows), "totals": _totals(rows), "empty": not rows}
+
+
+def _totals(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    totals: dict[str, float] = {}
+    for row in rows:
+        label = row.get("currency_label") or ""
+        totals[label] = totals.get(label, 0.0) + float(row.get("amount") or 0)
+    return [{"currency_label": label, "amount": round(amount, 2)} for label, amount in totals.items()]
+
+
+def _fines(db: Session, user: CurrentUser) -> dict[str, Any]:
+    from app.api.routes import fines as fine_routes
+    from app.schemas.fines import AttendanceFineListItem, OpenFinesSummary
+
+    if not user.can(P.FINES_MANAGE):
+        raise HTTPException(status_code=403)
+    summary = _dump(OpenFinesSummary, _call(fine_routes.open_fines_summary, db=db, user=user))
+    rows = _dump(list[AttendanceFineListItem], _call(fine_routes.list_fines, skip=0, limit=LIST_LIMIT, fine_status="pending", db=db, user=user))
+    return {"items": rows, "summary": summary, "empty": not summary.get("count")}
+
+
+def _cash(db: Session, user: CurrentUser) -> dict[str, Any]:
+    from app.api.routes import finance as finance_routes
+    from app.schemas.finance import FinanceAccountRead
+
+    accounts = _dump(list[FinanceAccountRead], _call(finance_routes.list_accounts, db=db, user=user))
+    return {"accounts": accounts, "empty": not accounts}
+
+
+def _tx(db: Session, user: CurrentUser) -> dict[str, Any]:
+    from app.api.routes import finance as finance_routes
+    from app.schemas.finance import FinanceAccountRead, FinanceTransactionRead
+
+    # Je Konto über die Fach-Route (inkl. Maskierung gebüsster Namen ohne reports.personal)
+    accounts = _dump(list[FinanceAccountRead], _call(finance_routes.list_accounts, db=db, user=user))
+    items: list[dict[str, Any]] = []
+    for account in accounts[:TX_MAX_ACCOUNTS]:
+        rows = _dump(list[FinanceTransactionRead], _call(
+            finance_routes.list_transactions, account_id=uuid.UUID(str(account["id"])), skip=0, limit=LIST_LIMIT, year=None, db=db, user=user,
+        ))
+        for row in rows:
+            items.append({**row, "account_name": account["name"], "currency_label": account["currency_label"]})
+    items.sort(key=lambda row: (str(row["transaction_date"]), str(row["created_at"])), reverse=True)
+    return {"items": items[:LIST_LIMIT], "empty": not items}
+
+
+def chart_period(db: Session, tenant_id: int, today: date) -> dict[str, Any]:
+    """Zeitraum des Widgets «Einnahmen und Ausgaben»: die heutige Periode des Hauptzyklus
+    (Geschäftsjahr, 1.11), sonst die letzten ``CHART_FALLBACK_MONTHS`` Monate bis heute."""
+    from app.core.cycle_utils import cycle_bounds, get_cycle_year
+
+    cycle = db.scalar(
+        select(CycleConfig).where(CycleConfig.tenant_id == tenant_id, CycleConfig.is_primary.is_(True)).limit(1)
+    )
+    if cycle is not None:
+        start, end = cycle_bounds(get_cycle_year(today, cycle.reset_month, cycle.reset_day), cycle.reset_month, cycle.reset_day)
+        return {"basis": "cycle", "start": start, "end": end, "cycle_name": cycle.name}
+    start = today.replace(day=1)
+    for _ in range(CHART_FALLBACK_MONTHS - 1):
+        start = (start - timedelta(days=1)).replace(day=1)
+    return {"basis": "rolling", "start": start, "end": today, "cycle_name": None}
+
+
+def _chart(db: Session, user: CurrentUser) -> dict[str, Any]:
+    from app.core.security import require_permission
+    from app.services.todo_fine_service import today as today_local
+
+    require_permission(user, P.FINANCES_READ)  # wie GET /api/finance/accounts/{id}/summary
+    tenant = db.get(Tenant, user.current_tenant_id)
+    currency = (tenant.finance_currency if tenant is not None else None) or "CHF"
+    # Schweizer «heute» wie bei den Zyklus-Diagrammen (statistics_common.chart_cycle_bounds)
+    period = chart_period(db, user.current_tenant_id, today_local())
+    start, end = period["start"], period["end"]
+    month = func.date_trunc("month", FinanceTransaction.transaction_date)
+    rows = db.execute(
+        select(
+            month.label("month"),
+            func.coalesce(func.sum(case((FinanceTransaction.amount > 0, FinanceTransaction.amount), else_=0)), 0).label("income"),
+            func.coalesce(func.sum(case((FinanceTransaction.amount < 0, -FinanceTransaction.amount), else_=0)), 0).label("expense"),
+        )
+        .join(FinanceAccount, and_(FinanceAccount.id == FinanceTransaction.account_id, FinanceAccount.tenant_id == user.current_tenant_id))
+        .where(FinanceAccount.currency_label == currency, FinanceTransaction.transaction_date >= start, FinanceTransaction.transaction_date <= end)
+        .group_by(month)
+    ).all()
+    by_month = {row.month.date().isoformat()[:7]: row for row in rows}
+    months = []
+    cursor = start.replace(day=1)
+    while cursor <= end:
+        key = cursor.isoformat()[:7]
+        row = by_month.get(key)
+        months.append({"month": key, "income": float(row.income) if row else 0.0, "expense": float(row.expense) if row else 0.0})
+        cursor = (cursor.replace(day=28) + timedelta(days=4)).replace(day=1)
+    return {
+        "currency_label": currency, "months": months, "empty": not rows, "basis": period["basis"],
+        "period_start": start.isoformat(), "period_end": end.isoformat(), "cycle_name": period["cycle_name"],
+    }
+
+
+def _protocols(db: Session, user: CurrentUser, statuses: tuple[str, ...]) -> list[dict[str, Any]]:
+    from app.api.routes import protocols as protocol_routes
+    from app.schemas.protocol import ProtocolRead
+
+    rows = _dump(list[ProtocolRead], _call(protocol_routes.list_protocols, q=None, status_filter=None, skip=0, limit=60, db=db, user=user))
+    picked = [row for row in rows if row.get("status") in statuses]
+    picked.sort(key=lambda row: str(row.get("protocol_date") or ""))
+    return [
+        {"id": row["id"], "title": row.get("title") or row.get("protocol_number"), "protocol_number": row.get("protocol_number"),
+         "protocol_date": row.get("protocol_date"), "status": row.get("status")}
+        for row in picked
+    ]
+
+
+def _drafts(db: Session, user: CurrentUser) -> dict[str, Any]:
+    if not user.can(P.MEETINGS_EDIT):
+        raise HTTPException(status_code=403)
+    items = _protocols(db, user, ("vorbereitet", "durchgeführt"))
+    return {"items": items[:LIST_LIMIT], "count": len(items), "empty": not items}
+
+
+def _approve(db: Session, user: CurrentUser) -> dict[str, Any]:
+    if not user.can(P.MEETINGS_APPROVE):
+        raise HTTPException(status_code=403)
+    items = _protocols(db, user, ("durchgeführt",))
+    return {"items": items[:LIST_LIMIT], "count": len(items), "empty": not items}
+
+
+def _packages(db: Session, user: CurrentUser) -> dict[str, Any]:
+    from app.api.routes import task_packages as package_routes
+    from app.schemas.task_package import TaskPackageRead
+
+    rows = _dump(list[TaskPackageRead], _call(package_routes.list_task_packages, db=db, user=user))
+    items = [
+        {"id": row["id"], "name": row.get("name"), "item_count": len(row.get("items") or []), "open_todo_count": row.get("open_todo_count", 0),
+         "next_due": row.get("next_due")}
+        for row in rows if row.get("is_active")
+    ]
+    return {"items": items[:LIST_LIMIT], "count": len(items), "empty": not items}
+
+
+def _subs(db: Session, user: CurrentUser) -> dict[str, Any]:
+    if not user.can(P.SUBMISSIONS_MANAGE):
+        raise HTTPException(status_code=403)
+    open_items = [row for row in _assignments(db, user) if not row.get("completed_at")]
+    open_items.sort(key=lambda row: str(row.get("deadline") or "9999-12-31"))
+    summaries = _submission_summaries(db, user)
+    items = [
+        {"id": row["id"], "title": row["title"], "deadline": row.get("deadline"),
+         "submitted": (summaries.get(row["id"]) or {}).get("submitted", 0), "total": (summaries.get(row["id"]) or {}).get("total", 0)}
+        for row in open_items[:LIST_LIMIT]
+    ]
+    return {"items": items, "count": len(open_items), "empty": not open_items}
+
+
+def _submission_summaries(db: Session, user: CurrentUser) -> dict[str, Any]:
+    from app.api.routes import submission_assignments as submission_routes
+    from app.schemas.submission import SubmissionSummaryRead
+
+    return _dump(dict[str, SubmissionSummaryRead], _call(submission_routes.get_assignment_summaries, db=db, user=user))
+
+
+def _review(db: Session, user: CurrentUser) -> dict[str, Any]:
+    if not user.can(P.SUBMISSIONS_REVIEW):
+        raise HTTPException(status_code=403)
+    summaries = _submission_summaries(db, user)
+    items = []
+    for row in _assignments(db, user):
+        summary = summaries.get(row["id"]) or {}
+        if row.get("completed_at") or not summary.get("submitted"):
+            continue
+        items.append({"id": row["id"], "title": row["title"], "submitted": summary.get("submitted", 0), "total": summary.get("total", 0)})
+    return {"items": items[:LIST_LIMIT], "count": len(items), "empty": not items}
+
+
+def _files(db: Session, user: CurrentUser) -> dict[str, Any]:
+    from app.api.routes import files as file_routes
+    from app.schemas.files import FileOverviewItem
+
+    rows = _dump(list[FileOverviewItem], _call(file_routes.list_files, skip=0, limit=LIST_LIMIT, sort_by="created_at", sort_dir="desc", db=db, user=user))
+    items = [
+        {"id": row["id"], "original_name": row["original_name"], "created_at": row["created_at"], "is_image": row["is_image"],
+         "mime_type": row.get("mime_type"), "ref_label": row.get("ref_label")}
+        for row in rows
+    ]
+    return {"items": items, "empty": not items}
+
+
+def _org(db: Session, user: CurrentUser) -> dict[str, Any]:
+    from app.api.routes import dpa as dpa_routes
+    from app.core.security import require_permission
+    from app.repositories.file_repository import StoredFileRepository
+    from app.services.setup import service as setup_service
+
+    require_permission(user, P.SETTINGS_MANAGE)  # wie GET /api/storage/usage, /api/dpa
+    setup = setup_service.summary(db, user)
+    tenant = db.get(Tenant, user.current_tenant_id)
+    quota = tenant.storage_quota_bytes if tenant is not None else None
+    storage = None
+    if quota:
+        used = StoredFileRepository().total_bytes_for_tenant(db, user.current_tenant_id)
+        percent = int(used * 100 / quota) if quota > 0 else 0
+        storage = {"used_bytes": used, "quota_bytes": quota, "percent": percent, "warning": percent >= STORAGE_HINT_PERCENT}
+    dpa_pending = bool(_call(dpa_routes.get_dpa_state, db=db, user=user).pending)
+    setup_open = setup["mode"] != "off" and setup["progress"]["open"] > 0
+    hints = (1 if setup_open else 0) + (1 if storage and storage["warning"] else 0) + (1 if dpa_pending else 0)
+    return {
+        "setup": {"open": setup_open, "done": setup["progress"]["done"], "total": setup["progress"]["total"], "mode": setup["mode"]},
+        "storage": storage, "dpa_pending": dpa_pending, "empty": hints == 0,
+    }
+
+
+def _access(db: Session, user: CurrentUser) -> dict[str, Any]:
+    from app.api.routes import users as user_routes
+
+    rows = _call(user_routes.list_users, db=db, user=user)
+    logins = [row for row in rows if row.login_enabled]
+    return {
+        "logins": len(logins), "with_mfa": sum(1 for row in logins if row.mfa_enabled),
+        "pending_email": sum(1 for row in rows if row.pending_email), "empty": not logins,
+    }
+
+
+def _security(db: Session, user: CurrentUser) -> dict[str, Any]:
+    from app.auth_security import read_service
+    from app.core.security import require_permission
+
+    require_permission(user, P.SECURITY_READ)  # wie GET /api/auth-security/activity
+    summary = read_service.tenant_summary(db, user.current_tenant_id)
+    warnings = read_service.tenant_warnings(db, user.current_tenant_id)
+    data = {key: int(value or 0) for key, value in summary.items()}
+    data["warnings"] = len(warnings)
+    data["empty"] = data["warnings"] == 0 and data.get("failures_24h", 0) == 0
+    return data
+
+
+def _attend(db: Session, user: CurrentUser) -> dict[str, Any]:
+    # Kennzahl lädt das Widget über GET /api/statistics/overview?year=…&cached=1 (gleicher Cache wie
+    # die Statistik); hier nur die Sichtbarkeit.
+    return {"year": date.today().year, "empty": False}
+
+
+SUMMARIES: dict[str, Callable[[Session, CurrentUser], dict[str, Any]]] = {
+    "session": _session, "todos": _todos, "agenda": _agenda, "drafts": _drafts, "approve": _approve, "packages": _packages,
+    "attend": _attend, "cash": _cash, "fines": _fines, "tx": _tx, "chart": _chart, "myfines": _myfines, "subs": _subs,
+    "review": _review, "files": _files, "org": _org, "access": _access, "security": _security,
+}
+
+
+@dataclass
+class WidgetResult:
+    state: str
+    actions: list[str]
+    data: dict[str, Any] | None
+    error: Exception | None = None
+
+
+def build_widget(db: Session, user: CurrentUser, widget_id: str) -> WidgetResult:
+    widget = WIDGETS[widget_id]
+    if widget["requires_mfa"] and not user.mfa_verified:
+        return WidgetResult("step_up", [], None)
+    actions = widget_actions(user, widget_id)
+    savepoint = db.begin_nested()
+    try:
+        data = SUMMARIES[widget_id](db, user)
+        savepoint.commit()
+    except HTTPException as exc:
+        savepoint.rollback()
+        # Unerwarteter Fehler, den die Fach-Route als HTTPException ... from exc weiterwirft: wie der
+        # globale Handler protokollieren (CLAUDE.md «Zentrale Fehlererfassung»)
+        if exc.__cause__ is not None and not isinstance(exc.__cause__, ValueError) and isinstance(exc.__cause__, Exception):
+            return WidgetResult("error", [], None, exc.__cause__)
+        # Erwartete Ablehnung (Recht, Feature): darf nach der Vorprüfung nicht vorkommen
+        _logger.warning("Dashboard-Widget %s: Fach-Endpunkt lehnt ab (%s)", widget_id, exc.status_code)
+        return WidgetResult("error", [], None)
+    except Exception as exc:  # noqa: BLE001 - je Widget isoliert; protokolliert in record_errors
+        savepoint.rollback()
+        return WidgetResult("error", [], None, exc)
+    empty = bool(data.pop("empty", False))
+    if _feature_read_only(user, widget["feature"]):
+        state = "read_only"
+    else:
+        state = "empty" if empty else "normal"
+    return WidgetResult(state, actions, data)
+
+
+def setup_open_for(db: Session, user: CurrentUser, errors: list[tuple[str, Exception]] | None = None) -> bool:
+    """Einrichtung des Mandanten offen (Hero «Organisation» im Schwerpunkt Verwaltung)? Nur für
+    Konten mit settings.manage relevant; sonst False ohne Abfrage. Ein Fehler wählt den Hero ohne
+    Einrichtung und landet in ``errors`` (die Route protokolliert ihn)."""
+    if not user.can(P.SETTINGS_MANAGE):
+        return False
+    from app.services.setup import service as setup_service
+
+    try:
+        with db.begin_nested():
+            summary = setup_service.summary(db, user)
+    except Exception as exc:  # noqa: BLE001 - Hero-Wahl ist best effort; Fehler geht ins Fehlerprotokoll
+        _logger.exception("Dashboard: Einrichtungsstand nicht lesbar")
+        if errors is not None and not _is_timeout(exc):
+            errors.append(("setup", exc))
+        return False
+    return summary["mode"] != "off" and summary["progress"]["open"] > 0
+
+
+def dashboard(db: Session, user: CurrentUser) -> tuple[dict[str, Any], list[tuple[str, Exception]]]:
+    """``GET /api/dashboard``: Schwerpunkt, Layout und je Widget im Layout Zustand, Aktionen und
+    kleine Zusammenfassung. Gibt zusätzlich die unerwarteten Fehler zurück (die Route protokolliert)."""
+    # Nur für diese Transaktion (Request): langsame Zusammenfassungen brechen ab statt zu blockieren
+    db.execute(text("SELECT set_config('statement_timeout', :ms, true)"), {"ms": str(SUMMARY_STATEMENT_TIMEOUT_MS)})
+    errors: list[tuple[str, Exception]] = []
+    setup_open = setup_open_for(db, user, errors)
+    resolved = resolve(user, load_preference(db, user), setup_open=setup_open)
+    widgets: dict[str, Any] = {}
+    # Gesamtbudget der Anfrage (Security-Review M1): der Statement-Timeout gilt je Abfrage; ist das
+    # Budget aufgebraucht, bekommen die übrigen Widgets «Fehler» (Erneut laden) statt gerechnet zu werden.
+    deadline = time.monotonic() + REQUEST_BUDGET_SECONDS
+    for item in resolved["layout"]:
+        if time.monotonic() > deadline:
+            runtime_metrics.count("dashboard_widget_budget_exceeded")
+            widgets[item["id"]] = {"state": "error", "actions": [], "data": None}
+            continue
+        result = build_widget(db, user, item["id"])
+        if result.error is not None:
+            if _is_timeout(result.error):
+                runtime_metrics.count("dashboard_widget_timeouts")
+                _logger.info("Dashboard-Widget %s: Zeitlimit erreicht", item["id"])
+            else:
+                errors.append((item["id"], result.error))
+        widgets[item["id"]] = {"state": result.state, "actions": result.actions, "data": result.data}
+    return {
+        "layout_version": LAYOUT_VERSION,
+        "focus": resolved["focus"],
+        "foci": resolved["foci"],
+        "customized": resolved["customized"],
+        "setup_open": setup_open,
+        "layout": resolved["layout"],
+        "available": [{"id": wid, "sizes": WIDGETS[wid]["sizes"], "default_size": WIDGETS[wid]["default_size"]} for wid in resolved["allowed"]],
+        "quick_actions": quick_actions(user, resolved["focus"]),
+        "widgets": widgets,
+    }, errors
+
+
+def _is_timeout(exc: Exception) -> bool:
+    return isinstance(exc, DBAPIError) and getattr(getattr(exc, "orig", None), "sqlstate", None) == "57014"

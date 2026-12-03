@@ -59,5 +59,229 @@
   "expectedCount": "{count} erwartet",
   "excusedCount": "{count} entschuldigt",
   "excuseHint": "Klick auf eine Person, um sie zu entschuldigen oder die Entschuldigung zurückzunehmen.",
-  "withoutProtocol": "Ohne Protokoll"
+  "withoutProtocol": "Ohne Protokoll",
+  "loading": "Wird geladen …",
+  "overdue": "Überfällig",
+  "dueOn": "fällig am {date}",
+  "todoCheck": "{task} erledigt",
+  "todoDone": "Erledigt: {task}",
+  "moreSessions": "Weitere Sitzungen",
+  "moreCount": "{count, plural, one {# weiteres} other {# weitere}}",
+  "packageSub": "{items, plural, one {# Aufgabe} other {# Aufgaben}} · {open, plural, one {# offen} other {# offen}}",
+  "attendHint": "Anwesenheit {year} · {count, plural, one {# Sitzung} other {# Sitzungen}}",
+  "onAccounts": "auf {count, plural, one {# Konto} other {# Konten}}",
+  "fineCollect": "Einkassieren",
+  "fineCollectAria": "Busse von {name} einkassieren",
+  "fineCollected": "Busse von {name} einkassiert",
+  "myFinesHint": "{count, plural, one {# offene Busse} other {# offene Bussen}}",
+  "chartIncome": "Einnahmen",
+  "chartExpense": "Ausgaben",
+  "chartMonth": "Monat",
+  "chartTable": "Daten als Tabelle",
+  "chartSummary": "{period}: Einnahmen {income}, Ausgaben {expense}.",
+  "chartPeriodCycle": "{name} {start} – {end}",
+  "chartPeriodRolling": "Letzte 12 Monate",
+  "deadlineOn": "Frist {date}",
+  "submittedOf": "{submitted} von {total} eingereicht",
+  "reviewOpen": "Zu prüfen",
+  "focusLabel": "Schwerpunkt",
+  "focus": {
+    "admin": "Verwaltung",
+    "cash": "Kasse",
+    "meet": "Sitzungen",
+    "member": "Mitglied"
+  },
+  "quickActions": {
+    "invite": "Mitglied einladen",
+    "new_protocol": "Neues Protokoll",
+    "new_transaction": "Buchung erfassen",
+    "new_fine": "Busse erfassen",
+    "new_todo": "Pendenz erfassen"
+  },
+  "footer": {
+    "requestSubmission": "Abgabe anfordern",
+    "upload": "Hochladen"
+  },
+  "state": {
+    "readOnly": "In deinem Abo nur lesbar.",
+    "stepUp": "Diese Angaben siehst du, sobald dein zweiter Faktor eingerichtet ist.",
+    "stepUpButton": "Zweiten Faktor einrichten",
+    "error": "Konnte nicht geladen werden.",
+    "loadFailed": "Die Übersicht konnte nicht geladen werden.",
+    "retry": "Erneut laden"
+  },
+  "customize": {
+    "button": "Anpassen",
+    "done": "Fertig",
+    "hint": "Du passt den Schwerpunkt «{focus}» an. Reihenfolge, Grösse und Auswahl gelten nur für dich.",
+    "reset": "Standard wiederherstellen",
+    "resetTitle": "Standard wiederherstellen?",
+    "resetMessage": "Deine Anpassungen für diesen Schwerpunkt gehen verloren.",
+    "resetDone": "Standard wiederhergestellt",
+    "saved": "Übersicht gespeichert",
+    "saveFailed": "Übersicht konnte nicht gespeichert werden",
+    "addTitle": "Widgets hinzufügen",
+    "addHint": "Du siehst nur Widgets, die du nutzen kannst.",
+    "addEmpty": "Alle verfügbaren Widgets sind schon auf deiner Übersicht.",
+    "add": "{title} hinzufügen",
+    "hide": "{title} ausblenden",
+    "sizeGroup": "Grösse von {title}",
+    "sizeAria": "Grösse {size}",
+    "size": {
+      "S": "klein",
+      "M": "mittel",
+      "L": "gross",
+      "XL": "volle Breite"
+    },
+    "pending": "Wird nach dem Speichern geladen.",
+    "layoutEmpty": "Deine Übersicht ist leer. Füge Widgets hinzu.",
+    "mobileTitle": "Übersicht anpassen",
+    "onDashboard": "Auf deiner Übersicht · {count}",
+    "mobileHint": "Auf dem Handy stehen alle Widgets untereinander. Die Grösse stellst du am Computer ein; Reihenfolge und Auswahl gelten überall."
+  },
+  "org": {
+    "setupTitle": "Einrichtung",
+    "setupProgress": "{done} von {total} Schritten erledigt",
+    "setupContinue": "Einrichtung fortsetzen",
+    "storageTitle": "Speicher",
+    "storageUsed": "{percent, number} % belegt",
+    "storageAlmostFull": "Fast voll",
+    "storageLink": "Speicher ansehen",
+    "dpaTitle": "Auftragsverarbeitungsvertrag",
+    "dpaPending": "Eine neue Version wartet auf deine Annahme.",
+    "dpaLink": "Ansehen"
+  },
+  "access": {
+    "logins": "{count, plural, one {Person mit Login} other {Personen mit Login}}",
+    "withMfa": "{count, plural, one {# mit zweitem Faktor} other {# mit zweitem Faktor}}",
+    "pendingEmail": "{count, plural, one {# neue Adresse unbestätigt} other {# neue Adressen unbestätigt}}"
+  },
+  "security": {
+    "warnings": "{count, plural, one {Warnung in den letzten 7 Tagen} other {Warnungen in den letzten 7 Tagen}}",
+    "failures": "{count, plural, one {# Fehlversuch in 24 Stunden} other {# Fehlversuche in 24 Stunden}}",
+    "newDevices": "{count, plural, one {# Anmeldung von neuem Gerät} other {# Anmeldungen von neuen Geräten}}"
+  },
+  "widgets": {
+    "session": {
+      "title": "Nächste Sitzung",
+      "description": "Datum, Protokoll und Teilnehmende",
+      "empty": "Keine Sitzung geplant.",
+      "link": "Alle Termine"
+    },
+    "todos": {
+      "title": "Meine Pendenzen",
+      "description": "Deine offenen Aufgaben zum Abhaken",
+      "empty": "Keine offenen Pendenzen. Gut gemacht.",
+      "link": "Alle Pendenzen"
+    },
+    "agenda": {
+      "title": "Termine & Fristen",
+      "description": "Die nächsten Termine und Abgabefristen",
+      "empty": "In den nächsten 4 Wochen steht nichts an.",
+      "link": "Kalender"
+    },
+    "drafts": {
+      "title": "Protokolle in Arbeit",
+      "description": "Protokolle, die noch nicht abgeschlossen sind",
+      "empty": "Kein Protokoll in Arbeit.",
+      "link": "Protokolle"
+    },
+    "approve": {
+      "title": "Zur Freigabe",
+      "description": "Durchgeführte Sitzungen, deren Protokoll auf die Freigabe wartet",
+      "empty": "Nichts wartet auf deine Freigabe.",
+      "link": "Protokolle"
+    },
+    "packages": {
+      "title": "Aufgabenpakete",
+      "description": "Wiederkehrende Aufgaben je Zyklus",
+      "empty": "Noch keine Aufgabenpakete.",
+      "link": "Aufgabenpakete"
+    },
+    "attend": {
+      "title": "Anwesenheit",
+      "description": "Quote im laufenden Jahr",
+      "empty": "Noch keine Sitzung in diesem Jahr.",
+      "link": "Statistik"
+    },
+    "cash": {
+      "title": "Kasse",
+      "description": "Kontostände und Buchung erfassen",
+      "empty": "Noch kein Konto. Lege das erste unter Finanzen an.",
+      "link": "Finanzen"
+    },
+    "fines": {
+      "title": "Offene Bussen",
+      "description": "Bussen aller Personen, direkt einkassieren",
+      "empty": "Keine offenen Bussen.",
+      "link": "Bussen"
+    },
+    "tx": {
+      "title": "Letzte Buchungen",
+      "description": "Die neuesten Buchungen aller Konten",
+      "empty": "Noch keine Buchungen.",
+      "link": "Finanzen"
+    },
+    "chart": {
+      "title": "Einnahmen und Ausgaben",
+      "description": "Je Monat im aktuellen Geschäftsjahr (Hauptzyklus), sonst in den letzten 12 Monaten",
+      "empty": "Keine Buchungen in diesem Zeitraum.",
+      "link": "Finanzen"
+    },
+    "myfines": {
+      "title": "Meine Bussen",
+      "description": "Deine offenen Bussen",
+      "empty": "Du hast keine offenen Bussen.",
+      "link": "Bussen"
+    },
+    "subs": {
+      "title": "Abgaben",
+      "description": "Offene Abgaben mit Frist und Fortschritt",
+      "empty": "Keine offenen Abgaben.",
+      "link": "Abgaben"
+    },
+    "review": {
+      "title": "Abgaben prüfen",
+      "description": "Eingereichte Abgaben, die auf Prüfung warten",
+      "empty": "Alles geprüft.",
+      "link": "Abgaben"
+    },
+    "files": {
+      "title": "Dateien",
+      "description": "Zuletzt hochgeladene Dateien",
+      "empty": "Noch keine Dateien.",
+      "link": "Dateien"
+    },
+    "org": {
+      "title": "Organisation",
+      "description": "Einrichtung, Speicher und Vertrag",
+      "empty": "Alles erledigt: keine offenen Punkte.",
+      "link": "Einstellungen"
+    },
+    "access": {
+      "title": "Mitglieder & Zugriff",
+      "description": "Logins und zweiter Faktor",
+      "empty": "Noch keine Personen mit Login.",
+      "link": "Benutzer"
+    },
+    "security": {
+      "title": "Sicherheit",
+      "description": "Warnungen und Anmeldungen der letzten Tage",
+      "empty": "Keine Auffälligkeiten in den letzten 7 Tagen.",
+      "link": "Sicherheit"
+    }
+  },
+  "cashForm": {
+    "title": "Buchung erfassen",
+    "expense": "Ausgabe",
+    "income": "Einnahme",
+    "amount": "Betrag",
+    "description": "Beschreibung",
+    "date": "Datum",
+    "account": "Konto",
+    "save": "Speichern",
+    "saved": "Buchung gespeichert: {amount}",
+    "failed": "Buchung konnte nicht gespeichert werden",
+    "invalid": "Gib einen Betrag über 0 und eine Beschreibung ein."
+  }
 }

@@ -1,0 +1,391 @@
+"""Dashboard-System 1.12 (services/dashboard_service.py, api/routes/dashboard.py, Migration 0600):
+Sichtbarkeit je Widget nach Berechtigung und Abo, Schwerpunkte, Zusammenfassungen mit denselben
+Rechten wie die Fach-Endpunkte, persönliches Layout (Version, RLS, fremder Mandant) und Fehler
+einzelner Widgets."""
+from __future__ import annotations
+
+import dataclasses
+import uuid
+from datetime import date, timedelta
+
+import pytest
+from fastapi import HTTPException
+from sqlalchemy import select, text
+
+from app.api.routes import dashboard as dashboard_routes
+from app.api.routes import fines as fine_routes
+from app.core.dashboard_catalog_generated import CATALOG
+from app.models import FinanceTransaction, SystemErrorLog, UserDashboardPreference
+from app.schemas.dashboard import DashboardLayoutItem, DashboardLayoutUpdate
+from app.services import dashboard_service
+from tests.factories import (
+    make_app_user,
+    make_cycle_config,
+    make_current_user,
+    make_event,
+    make_finance_account,
+    make_fine,
+    make_protocol,
+    make_template,
+    make_tenant,
+)
+from tests.test_tenant_rls import as_app
+
+ALL_FEATURES = frozenset({"finance", "abgabebox", "task_packages", "custom_roles"})
+# Leser wie ein neuer Verein ihn anlegt (ohne Kassenbuch/Abgaben-Lesen der Bestandsmandanten)
+READER = frozenset({"meetings.read", "todos.complete_own"})
+
+
+class _Request:
+    method = "GET"
+
+    class url:  # noqa: N801 - wie starlette.Request.url.path
+        path = "/api/dashboard"
+
+
+def _account(db, tenant, role: str, *, features=ALL_FEATURES, mfa: bool = True, permissions=None):
+    if role == "reader" and permissions is None:
+        permissions = READER
+    row = make_app_user(db, f"{uuid.uuid4().hex[:12]}@example.com", tenant_id=tenant.id, role_code=role if role != "custom" else "reader")
+    user = make_current_user(tenant.id, role=role if role != "custom" else "reader", user_id=row.id, features=features, permissions=permissions)
+    return dataclasses.replace(user, mfa_verified=mfa)
+
+
+def _get(db, user):
+    return dashboard_routes.get_dashboard(request=_Request(), db=db, user=user)
+
+
+def _ids(result) -> list[str]:
+    return [item["id"] for item in result["layout"]]
+
+
+def _available(result) -> set[str]:
+    return {item["id"] for item in result["available"]}
+
+
+# ── Sichtbarkeit und Schwerpunkte ─────────────────────────────────────────
+
+
+def test_reader_gets_member_focus_without_foreign_widgets(db):
+    tenant = make_tenant(db)
+    reader = _account(db, tenant, "reader", features=frozenset())
+    result = _get(db, reader)
+    assert result["focus"] == "member" and result["foci"] == ["member"]
+    assert _ids(result) == ["session", "todos", "agenda"]
+    # Nie mehr zeigen als erlaubt: auch nicht im Anpassen-Katalog
+    assert _available(result) == {"session", "todos", "agenda"}
+    assert result["quick_actions"] == []
+    assert set(result["widgets"]) == {"session", "todos", "agenda"}
+
+
+def test_member_sees_own_fines_only_with_finance_booked(db):
+    tenant = make_tenant(db)
+    reader = _account(db, tenant, "reader", features=frozenset({"finance"}))
+    result = _get(db, reader)
+    assert "myfines" in _ids(result)
+    assert "cash" not in _available(result) and "fines" not in _available(result)
+
+
+def test_kassier_gets_cash_focus_with_booking_action(db):
+    tenant = make_tenant(db)
+    kassier = _account(db, tenant, "kassier")
+    result = _get(db, kassier)
+    assert result["focus"] == "cash"
+    assert _ids(result)[:4] == ["cash", "fines", "tx", "chart"]
+    assert result["widgets"]["cash"]["actions"] == ["create_transaction"]
+    assert result["quick_actions"] == ["new_transaction", "new_fine"]
+    assert not {"org", "access", "security", "drafts"} & _available(result)
+
+
+def test_writer_gets_meetings_focus(db):
+    tenant = make_tenant(db)
+    writer = _account(db, tenant, "writer")
+    result = _get(db, writer)
+    assert result["focus"] == "meet"
+    assert _ids(result) == ["session", "drafts", "todos", "subs", "agenda", "files"]
+    assert result["widgets"]["session"]["actions"] == ["excuse"]
+    assert "cash" in _available(result)  # finances.read: über «Anpassen» hinzufügbar
+    assert "fines" not in _available(result)
+
+
+def test_admin_has_all_foci_and_admin_widgets_need_second_factor(db):
+    tenant = make_tenant(db)
+    admin = _account(db, tenant, "admin", mfa=False)
+    result = _get(db, admin)
+    assert result["foci"] == ["admin", "cash", "meet"]
+    assert result["focus"] == "admin"
+    assert result["widgets"]["org"]["state"] == "step_up" and result["widgets"]["org"]["data"] is None
+    assert result["widgets"]["access"]["state"] == "step_up"
+    verified = _get(db, dataclasses.replace(admin, mfa_verified=True))
+    assert verified["widgets"]["org"]["state"] in {"normal", "empty"}
+    assert verified["widgets"]["access"]["data"]["logins"] >= 1
+
+
+def test_admin_hero_switches_to_next_session_after_setup(db):
+    tenant = make_tenant(db)
+    admin = _account(db, tenant, "admin")
+    open_layout = dashboard_service.default_layout(admin, "admin", setup_open=True)
+    done_layout = dashboard_service.default_layout(admin, "admin", setup_open=False)
+    assert open_layout[0]["id"] == "org"
+    assert done_layout[0]["id"] == "session" and done_layout[1]["id"] == "org"
+
+
+def test_custom_role_without_matching_focus_appends_its_widgets_to_member(db):
+    tenant = make_tenant(db)
+    files_only = _account(db, tenant, "custom", permissions=frozenset({"meetings.read", "todos.complete_own", "files.read", "files.manage"}))
+    result = _get(db, files_only)
+    assert result["focus"] == "member"
+    assert _ids(result)[-1] == "files"
+    assert result["widgets"]["files"]["actions"] == ["upload"]
+
+
+def test_feature_not_booked_hides_widgets_and_focus(db):
+    tenant = make_tenant(db)
+    kassier = _account(db, tenant, "kassier", features=frozenset())
+    result = _get(db, kassier)
+    assert result["focus"] == "member"
+    assert not {"cash", "fines", "tx", "chart", "myfines"} & _available(result)
+
+
+def test_read_only_feature_shows_content_without_actions(db):
+    tenant = make_tenant(db)
+    kassier = dataclasses.replace(
+        _account(db, tenant, "kassier", features=frozenset()), current_tenant_read_only_features=frozenset({"finance"}),
+    )
+    assert dashboard_service.widget_visible(kassier, "cash")
+    result = dashboard_service.build_widget(db, kassier, "cash")
+    assert result.state == "read_only" and result.actions == []
+    # Kein Schwerpunkt «Kasse» ohne Schreibrecht im Abo
+    assert "cash" not in dashboard_service.available_foci(kassier)
+
+
+# ── Zusammenfassungen: dieselben Rechte wie die Fach-Endpunkte ─────────────
+
+
+def test_fines_summary_matches_fach_endpoint(db):
+    tenant = make_tenant(db)
+    kassier = _account(db, tenant, "kassier")
+    account = make_finance_account(db, tenant.id)
+    protocol = make_protocol(db, tenant.id, make_template(db, tenant.id).id)
+    make_fine(db, protocol.id, account.id, amount=10, participant_name_snapshot="Anna")
+    make_fine(db, protocol.id, account.id, amount=5, participant_name_snapshot="Noah")
+    data = dashboard_service.build_widget(db, kassier, "fines").data
+    summary = fine_routes.open_fines_summary(db=db, user=kassier)
+    assert data["summary"]["count"] == summary.count == 2
+    assert len(data["items"]) == 2
+
+
+def test_chart_period_is_current_fiscal_year_of_primary_cycle(db):
+    tenant = make_tenant(db)
+    cycle = make_cycle_config(db, tenant.id, name="Scharjahr", reset_month=7, reset_day=31)
+    cycle.is_primary = True
+    make_cycle_config(db, tenant.id, name="Kalender")  # nicht Hauptzyklus
+    db.flush()
+    period = dashboard_service.chart_period(db, tenant.id, date(2026, 12, 3))
+    assert period == {"basis": "cycle", "start": date(2026, 8, 1), "end": date(2027, 7, 31), "cycle_name": "Scharjahr"}
+    # Am Stichtag selbst noch das alte Geschäftsjahr
+    assert dashboard_service.chart_period(db, tenant.id, date(2026, 7, 31))["start"] == date(2025, 8, 1)
+
+
+def test_chart_period_without_primary_cycle_is_last_twelve_months(db):
+    tenant = make_tenant(db)
+    make_cycle_config(db, tenant.id)  # vorhanden, aber nicht Hauptzyklus
+    period = dashboard_service.chart_period(db, tenant.id, date(2026, 12, 3))
+    assert period == {"basis": "rolling", "start": date(2026, 1, 1), "end": date(2026, 12, 3), "cycle_name": None}
+    assert dashboard_service.chart_period(db, tenant.id, date(2026, 3, 31))["start"] == date(2025, 4, 1)
+
+
+def test_chart_sums_only_current_fiscal_year(db, monkeypatch):
+    from app.services import todo_fine_service
+
+    tenant = make_tenant(db)
+    kassier = _account(db, tenant, "kassier")
+    cycle = make_cycle_config(db, tenant.id, name="Geschäftsjahr", reset_month=7, reset_day=31)
+    cycle.is_primary = True
+    account = make_finance_account(db, tenant.id)
+    for amount, when in ((100, date(2026, 8, 1)), (-40, date(2026, 11, 20)), (500, date(2026, 7, 31))):
+        db.add(FinanceTransaction(account_id=account.id, amount=amount, description="x", transaction_date=when))
+    db.flush()
+    monkeypatch.setattr(todo_fine_service, "today", lambda: date(2026, 12, 3))
+    data = dashboard_service.build_widget(db, kassier, "chart").data
+    assert data["basis"] == "cycle" and data["cycle_name"] == "Geschäftsjahr"
+    assert (data["period_start"], data["period_end"]) == ("2026-08-01", "2027-07-31")
+    assert [month["month"] for month in data["months"]][:2] == ["2026-08", "2026-09"] and len(data["months"]) == 12
+    assert sum(month["income"] for month in data["months"]) == 100  # 31.7. gehört zum Vorjahr
+    assert sum(month["expense"] for month in data["months"]) == 40
+
+    cycle.is_primary = False
+    db.flush()
+    data = dashboard_service.build_widget(db, kassier, "chart").data
+    assert data["basis"] == "rolling" and data["months"][0]["month"] == "2026-01" and len(data["months"]) == 12
+    assert sum(month["income"] for month in data["months"]) == 600
+
+
+def test_myfines_are_only_own_even_with_reports_personal(db):
+    tenant = make_tenant(db)
+    kassier = _account(db, tenant, "kassier")
+    account = make_finance_account(db, tenant.id)
+    protocol = make_protocol(db, tenant.id, make_template(db, tenant.id).id)
+    make_fine(db, protocol.id, account.id, amount=10)  # Busse ohne Bezug zum Konto
+    data = dashboard_service.build_widget(db, kassier, "myfines").data
+    assert data["count"] == 0 and data["items"] == []
+
+
+def test_agenda_lists_upcoming_events_without_holidays_or_cancelled(db):
+    tenant = make_tenant(db)
+    reader = _account(db, tenant, "reader", features=frozenset())
+    soon = date.today() + timedelta(days=3)
+    make_event(db, tenant.id, title="Leitersitzung", event_date=soon)
+    make_event(db, tenant.id, title="Abgesagt", event_date=soon, is_cancelled=True)
+    make_event(db, tenant.id, title="Ferien", event_date=soon, event_category_id=dashboard_service.HOLIDAY_CATEGORY_ID)
+    make_event(db, tenant.id, title="Vorbei", event_date=date.today() - timedelta(days=3))
+    other = make_tenant(db, "Fremd")
+    make_event(db, other.id, title="Fremder Termin", event_date=soon)
+    data = dashboard_service.build_widget(db, reader, "agenda").data
+    assert [item["title"] for item in data["items"]] == ["Leitersitzung"]
+
+
+def test_widget_error_is_isolated_and_logged(db, monkeypatch):
+    tenant = make_tenant(db)
+    reader = _account(db, tenant, "reader", features=frozenset())
+
+    def broken(_db, _user):
+        raise RuntimeError("kaputt")
+
+    monkeypatch.setitem(dashboard_service.SUMMARIES, "agenda", broken)
+    result = _get(db, reader)
+    assert result["widgets"]["agenda"]["state"] == "error"
+    assert result["widgets"]["todos"]["state"] in {"normal", "empty"}
+    logged = db.scalars(select(SystemErrorLog).where(SystemErrorLog.tenant_id == tenant.id, SystemErrorLog.error_type == "RuntimeError")).all()
+    assert logged
+
+
+# ── Persönliches Layout ────────────────────────────────────────────────────
+
+
+def _put(db, user, focus, widgets, version=None, *, reset=False):
+    payload = DashboardLayoutUpdate(
+        focus=focus, widgets=None if widgets is None else [DashboardLayoutItem(id=wid, size=size) for wid, size in widgets],
+        version=version or CATALOG["layout_version"], reset=reset,
+    )
+    return dashboard_routes.put_my_dashboard_layout(payload=payload, request=_Request(), db=db, user=user)
+
+
+def test_layout_is_saved_per_focus_and_restored(db):
+    tenant = make_tenant(db)
+    writer = _account(db, tenant, "writer")
+    saved = _put(db, writer, "meet", [("todos", "L"), ("session", "M")])
+    assert saved["customized"] is True
+    assert saved["layout"] == [{"id": "todos", "size": "L"}, {"id": "session", "size": "M"}]
+    # Ausgeblendete Widgets bleiben weg (beim Speichern bekannt)
+    again = dashboard_routes.get_my_dashboard_layout(request=_Request(), db=db, user=writer)
+    assert [item["id"] for item in again["layout"]] == ["todos", "session"]
+    # Nur Schwerpunkt setzen: Layout bleibt
+    assert _put(db, writer, "meet", None)["customized"] is True
+    reset = _put(db, writer, "meet", None, reset=True)
+    assert reset["customized"] is False and reset["layout"][0]["id"] == "session"
+
+
+def test_focus_choice_is_remembered_per_person(db):
+    tenant = make_tenant(db)
+    admin = _account(db, tenant, "admin")
+    assert _put(db, admin, "cash", None)["focus"] == "cash"
+    assert _get(db, admin)["focus"] == "cash"
+    other_admin = _account(db, tenant, "admin")
+    assert _get(db, other_admin)["focus"] == "admin"
+
+
+def test_layout_rejects_foreign_widgets_sizes_foci_and_old_versions(db):
+    tenant = make_tenant(db)
+    reader = _account(db, tenant, "reader", features=frozenset())
+    with pytest.raises(HTTPException) as error:
+        _put(db, reader, "member", [("cash", "L")])
+    assert error.value.status_code == 422
+    with pytest.raises(HTTPException) as error:
+        _put(db, reader, "member", [("attend", "S")])  # Widget ohne Recht (reports.personal)
+    assert error.value.status_code == 422
+    with pytest.raises(HTTPException) as error:
+        _put(db, reader, "cash", [("todos", "M")])
+    assert error.value.status_code == 422
+    with pytest.raises(HTTPException) as error:
+        _put(db, reader, "member", [("todos", "M")], version=CATALOG["layout_version"] + 1)
+    assert error.value.status_code == 409
+
+
+def test_size_outside_widget_sizes_is_rejected(db):
+    tenant = make_tenant(db)
+    reader = _account(db, tenant, "reader", features=frozenset())
+    with pytest.raises(HTTPException) as error:
+        _put(db, reader, "member", [("session", "S")])
+    assert error.value.status_code == 422
+
+
+def test_lost_right_removes_widget_and_new_right_appends_it(db):
+    tenant = make_tenant(db)
+    writer = _account(db, tenant, "writer")
+    _put(db, writer, "meet", [("session", "L"), ("subs", "M")])
+    without_abgabebox = dataclasses.replace(writer, current_tenant_features=frozenset({"finance"}))
+    assert [item["id"] for item in dashboard_routes.get_my_dashboard_layout(request=_Request(), db=db, user=without_abgabebox)["layout"]] == ["session"]
+    # Gespeichert, als «files» noch nicht erlaubt war: kommt mit dem neuen Recht ans Ende
+    row = db.get(UserDashboardPreference, (writer.user_id, tenant.id))
+    layout = dict(row.layout)
+    layout["layouts"] = {"meet": {"widgets": [{"id": "session", "size": "L"}], "known": ["session", "todos", "drafts", "subs", "agenda"]}}
+    row.layout = layout
+    db.flush()
+    ids = [item["id"] for item in dashboard_routes.get_my_dashboard_layout(request=_Request(), db=db, user=writer)["layout"]]
+    assert ids == ["session", "files"]
+
+
+def test_layout_of_foreign_tenant_is_invisible(db):
+    tenant = make_tenant(db)
+    other = make_tenant(db, "Fremd")
+    writer = _account(db, tenant, "writer")
+    stranger = _account(db, other, "writer")
+    _put(db, writer, "meet", [("todos", "M")])
+    _put(db, stranger, "meet", [("files", "M")])
+    # Laufzeitrolle mit RLS: gebunden an den eigenen Mandanten nur die eigene Zeile
+    with as_app(db, tenant.id):
+        rows = db.execute(text("SELECT tenant_id FROM user_dashboard_preference")).scalars().all()
+    assert set(rows) == {tenant.id}
+    with as_app(db, tenant.id):
+        foreign = db.execute(
+            text("UPDATE user_dashboard_preference SET layout = '{}'::jsonb WHERE tenant_id = :tenant_id"), {"tenant_id": other.id},
+        ).rowcount
+    assert foreign == 0
+    # Gleiches Konto, anderer Mandant in der Session: keine Übernahme fremder Layouts
+    swapped = dataclasses.replace(writer, current_tenant_id=other.id)
+    assert dashboard_service.load_preference(db, swapped) == {}
+
+
+def test_call_refuses_routes_with_unpassed_dependencies():
+    """_call darf keine Abhängigkeit (Guard) still überspringen (Security-Review N3)."""
+    from fastapi import Depends
+
+    def guarded(db=None, user=None, _guard=Depends(lambda: None)):
+        return "ok"
+
+    with pytest.raises(TypeError):
+        dashboard_service._call(guarded, db=None, user=None)
+
+
+def test_wrapped_unexpected_error_is_logged(db, monkeypatch):
+    tenant = make_tenant(db)
+    reader = _account(db, tenant, "reader", features=frozenset())
+
+    def wrapped(_db, _user):
+        try:
+            raise KeyError("intern")
+        except KeyError as exc:
+            raise HTTPException(status_code=500, detail="kuratiert") from exc
+
+    monkeypatch.setitem(dashboard_service.SUMMARIES, "agenda", wrapped)
+    assert _get(db, reader)["widgets"]["agenda"]["state"] == "error"
+    assert db.scalars(select(SystemErrorLog).where(SystemErrorLog.tenant_id == tenant.id, SystemErrorLog.error_type == "KeyError")).all()
+
+
+def test_request_budget_marks_remaining_widgets_as_error(db, monkeypatch):
+    tenant = make_tenant(db)
+    reader = _account(db, tenant, "reader", features=frozenset())
+    monkeypatch.setattr(dashboard_service, "REQUEST_BUDGET_SECONDS", -1.0)
+    result = _get(db, reader)
+    assert {widget["state"] for widget in result["widgets"].values()} == {"error"}

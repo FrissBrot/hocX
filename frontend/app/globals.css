@@ -9452,6 +9452,32 @@ body:has(.mobile-shell) {
   color: var(--accent-strong);
 }
 
+/* Übersicht (1.12): «+» mit den Schnellaktionen des Schwerpunkts in der unteren Leiste */
+.mobile-tab-quick,
+.mobile-tab-quick .action-menu-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+}
+
+.mobile-tab-quick-trigger {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--primary);
+  color: var(--primary-contrast);
+  box-shadow: var(--shadow-soft);
+}
+
+.mobile-tab-quick-icon {
+  font-size: var(--text-2xl);
+  font-weight: 600;
+  line-height: 1;
+}
+
 .mobile-tab-icon {
   position: relative;
   display: flex;

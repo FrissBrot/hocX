@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { authFiles } from "./auth";
+import { hideOrgWidget, noPermissionKeys, openHome, resetLayout, shot, texts } from "./dashboard-page";
 import { messages, setCard, setMode, setStep, setupState, shoot } from "./setup-page";
 
 // Einstellungen › Einrichtung (1.11): Filter per Pfeiltasten, «Nicht nötig» mit Rückfrage und
@@ -9,8 +10,9 @@ import { messages, setCard, setMode, setStep, setupState, shoot } from "./setup-
 test.use({ storageState: authFiles.admin });
 
 // Bestandsverein (Modus «card», Plan §6): kein Assistent, nur die Karte mit Links direkt auf die
-// Seiten der Funktionen. Hier statt in setup-legacy.spec.ts: beide Tests ändern Modus und Karte
-// desselben Admins und dürfen nicht parallel in zwei Workern laufen (Dateien laufen parallel).
+// Seiten der Funktionen. Hier statt in setup-legacy.spec.ts: die Tests ändern Modus, Karte und
+// Übersicht-Layout desselben Admins und dürfen nicht parallel in zwei Workern laufen (Dateien laufen
+// parallel). Steht das Widget «Organisation» auf der Übersicht, fällt die Karte weg (Entscheid 1.12).
 for (const width of [1440, 390]) {
   test(`Karte statt Assistent (${width} px)`, async ({ page }) => {
     test.setTimeout(90_000);
@@ -23,6 +25,14 @@ for (const width of [1440, 390]) {
     test.skip(!state.card.visible, "keine offenen Schritte im E2E-Mandanten");
 
     const so = await messages(page, "setupOverview");
+    const { w } = await texts(page);
+    // Standard «Verwaltung»: Widget «Organisation» zeigt den Einrichtungsstand, keine Karte
+    await resetLayout(page, "admin");
+    await page.goto("/");
+    await expect(page.getByRole("heading", { name: w("org") })).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator(".setup-card")).toHaveCount(0);
+    // Widget ausgeblendet: die Karte kommt zurück
+    await hideOrgWidget(page);
     await page.goto("/");
     await expect(page).toHaveURL(/\/$/);
     const card = page.getByRole("region", { name: so.card.titleAdmin });
@@ -34,14 +44,15 @@ for (const width of [1440, 390]) {
     }
     await shoot(page, "karte", width);
 
-    // Ausblenden per Tastatur mit Rückfrage, danach wieder einblenden (API)
-    await card.getByRole("button", { name: so.card.hide }).focus();
+    // «×» per Tastatur mit Rückfrage, danach wieder einblenden (API)
+    await card.getByRole("button", { name: so.card.hideCard }).focus();
     await page.keyboard.press("Enter");
     const confirm = page.getByRole("alertdialog");
     await confirm.getByRole("button", { name: so.card.hide }).focus();
     await page.keyboard.press("Enter");
     await expect(card).toHaveCount(0);
     await setCard(page.request, false);
+    await resetLayout(page, "admin");
   });
 }
 
@@ -115,3 +126,36 @@ for (const width of [1440, 390]) {
     }
   });
 }
+
+test.describe("Übersicht · Admin", () => {
+  test("Schwerpunkt Verwaltung mit Organisation und Umschalter", async ({ page }) => {
+    test.setTimeout(120_000);
+    await resetLayout(page, "admin");
+    await openHome(page, 1440);
+    const { d, mobile, w } = await texts(page);
+    await expect(page.getByRole("heading", { name: w("org") })).toBeVisible();
+    await expect(page.getByRole("heading", { name: w("access") })).toBeVisible();
+    // Einrichtungsstand steht im Widget, die Karte (1.11) fällt weg
+    await expect(page.locator(".setup-card")).toHaveCount(0);
+    const focus = page.getByRole("tablist", { name: d.focusLabel });
+    await expect(focus).toBeVisible();
+    const admin = focus.getByRole("tab", { name: d.focus.admin });
+    await expect(admin).toHaveAttribute("aria-selected", "true");
+    await noPermissionKeys(page);
+    await shot(page, "admin");
+
+    // Schwerpunkt per Tastatur wechseln (Pfeil rechts) und zurück
+    await admin.focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(focus.getByRole("tab").nth(1)).toHaveAttribute("aria-selected", "true", { timeout: 15_000 });
+    await page.waitForLoadState("networkidle");
+    await shot(page, "admin-schwerpunkt-2");
+    await focus.getByRole("tab", { name: d.focus.admin }).click();
+    await expect(focus.getByRole("tab", { name: d.focus.admin })).toHaveAttribute("aria-selected", "true", { timeout: 15_000 });
+
+    await openHome(page, 390);
+    await expect(page.getByRole("button", { name: mobile.tabs.quickActions })).toBeVisible();
+    await shot(page, "admin");
+    await resetLayout(page, "admin");
+  });
+});

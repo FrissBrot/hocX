@@ -1,6 +1,7 @@
 from app.models.entities import (
     AgendaItem,
     UserAgendaTemplatePreference,
+    UserDashboardPreference,
     RetentionProposal,
     TenantRetentionPolicy,
     TenantDataExport,
@@ -160,6 +161,7 @@ __all__ = [
     "ProtocolTodoFile",
     "AgendaItem",
     "UserAgendaTemplatePreference",
+    "UserDashboardPreference",
     "RenderType",
     "Permission",
     "TenantRole",

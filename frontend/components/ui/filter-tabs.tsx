@@ -22,9 +22,11 @@ type Props<T extends string> = {
   onChange: (value: T) => void;
   /** "chips": einzelne Pills mit Rahmen statt der grauen Schiene (z.B. Plan-Filter). */
   variant?: "segmented" | "chips";
+  /** Name der Schiene für Screenreader (z. B. «Schwerpunkt»), wenn keine sichtbare Überschrift sie benennt. */
+  ariaLabel?: string;
 };
 
-export function FilterTabs<T extends string>({ options, value, onChange, variant = "segmented" }: Props<T>) {
+export function FilterTabs<T extends string>({ options, value, onChange, variant = "segmented", ariaLabel }: Props<T>) {
   // Gibt es den Wert nicht (mehr) oder ist er deaktiviert, ist der erste wählbare Eintrag der Tab-Halt
   const focusValue = options.some((option) => option.value === value && !option.disabled)
     ? value
@@ -34,6 +36,7 @@ export function FilterTabs<T extends string>({ options, value, onChange, variant
     <div
       className={variant === "chips" ? "filter-tabs filter-tabs-chips" : "filter-tabs"}
       role="tablist"
+      aria-label={ariaLabel}
       onKeyDown={(event) =>
         rovingKeyDown(event, {
           itemSelector: '[role="tab"]',

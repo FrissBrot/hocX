@@ -9,6 +9,7 @@
     "doNow": "Jetzt erledigen",
     "showAll": "{count, plural, one {Den Schritt ansehen} other {Alle # Schritte ansehen}}",
     "hide": "Ausblenden",
+    "hideCard": "Karte ausblenden",
     "hideTitle": "Karte ausblenden?",
     "hideMessage": "Die offenen Schritte bleiben unter Einstellungen › Einrichtung. Nach 14 Tagen erinnert dich hocX einmal daran.",
     "hidden": "Karte ausgeblendet",

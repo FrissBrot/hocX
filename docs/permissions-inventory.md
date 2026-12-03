@@ -6,9 +6,9 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 883 (Plattform-Admin: 234)
+- Routen gesamt: 886 (Plattform-Admin: 234)
 - Mandanten-Routen mit Rechteprüfung: 531
-- Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 118
+- Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 121
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 0
 - Routen, die Dateiinhalt ausliefern: 34
 
@@ -118,6 +118,7 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `GET /api/claude-access/me/connections/{connection_id}/status` | Zustand der eigenen Claude-Verbindung (Assistent wartet auf Claude); Rate-Limit |
 | `GET /api/cloud-import/oauth/{provider_key}/callback` | OAuth-Callback ohne Sitzung: einmaliger state (Person/Mandant), PKCE, Rate-Limit; Verbindung erst mit Sitzung über finish (files.import) |
 | `POST /api/cloud-import/oauth/{provider_key}/callback` | OAuth-Callback ohne Sitzung: einmaliger state (Person/Mandant), PKCE, Rate-Limit; Verbindung erst mit Sitzung über finish (files.import) |
+| `GET /api/dashboard` | eigene Übersicht: je Widget prüft dashboard_service dieselben Rechte wie der Fach-Endpunkt (ruft dessen Route auf); ohne Recht kein Widget |
 | `GET /api/fines` | eigene Bussen; alle nur mit reports.personal (im Rumpf) |
 | `GET /api/fines/open-summary` | Summe der eigenen Bussen; alle nur mit reports.personal (im Rumpf, wie list_fines) |
 | `GET /api/inbox` | eigene Benachrichtigungen in der App |
@@ -168,6 +169,8 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `POST /api/users` | UserService (access.manage) |
 | `GET /api/users/me` | eigenes Konto |
 | `PATCH /api/users/me` | eigenes Konto |
+| `GET /api/users/me/dashboard` | eigenes Layout der Übersicht (nur Widget-IDs, gefiltert nach eigenen Rechten) |
+| `PUT /api/users/me/dashboard` | eigenes Layout der Übersicht speichern (nur erlaubte Widgets/Schwerpunkte) |
 | `GET /api/users/me/devices` | eigene bekannte Geräte |
 | `DELETE /api/users/me/devices/{device_id}` | eigenes bekanntes Gerät vergessen, fremde ergeben 404 |
 | `DELETE /api/users/me/email-change` | eigene ausstehende Login-Adresse verwerfen |
@@ -318,6 +321,7 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `GET /api/cycle-configs/{cycle_config_id}/cycles` | meetings.read |
 | `GET /api/cycle-configs/{cycle_config_id}/delete-impact` | templates.manage |
 | `POST /api/cycle-configs/{cycle_config_id}/primary` | templates.manage |
+| `GET /api/dashboard` | eigene Übersicht: je Widget prüft dashboard_service dieselben Rechte wie der Fach-Endpunkt (ruft dessen Route auf); ohne Recht kein Widget |
 | `GET /api/document-assets` | meetings.read |
 | `POST /api/document-assets` | settings.manage |
 | `POST /api/document-assets/merge-duplicates` | settings.manage |
@@ -811,6 +815,8 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `POST /api/users` | UserService (access.manage) |
 | `GET /api/users/me` | eigenes Konto |
 | `PATCH /api/users/me` | eigenes Konto |
+| `GET /api/users/me/dashboard` | eigenes Layout der Übersicht (nur Widget-IDs, gefiltert nach eigenen Rechten) |
+| `PUT /api/users/me/dashboard` | eigenes Layout der Übersicht speichern (nur erlaubte Widgets/Schwerpunkte) |
 | `GET /api/users/me/devices` | eigene bekannte Geräte |
 | `DELETE /api/users/me/devices/{device_id}` | eigenes bekanntes Gerät vergessen, fremde ergeben 404 |
 | `DELETE /api/users/me/email-change` | eigene ausstehende Login-Adresse verwerfen |
