@@ -47,6 +47,22 @@ Website und Einstellungs-Navigation ohne Symbole.
 - Design-Entscheide 1.12: auf dem Smartphone sind Filter, Icon-Knöpfe, Segmente, Chips und Textknöpfe mindestens 44 px gross (Token `--touch-target`, Design-Check `touch-ziel`; Plattform-Konsole ausgenommen); Glocke mit kleinem «Alle gelesen» im Kopf, Knopf «Alle Benachrichtigungen» und Zahnrad zu den Einstellungen; Benachrichtigungen mit Aktionsknopf rechts in der Zeile; Einrichtung: Schritt als Karte mit Fusszeile, im Schritt «Organisation» speichert «Speichern und weiter» die Angaben (kein eigener «Speichern»-Knopf mehr); Schalter «an» grün; Anmeldefelder weiss; Sprachwahl der Website kompakt («DE» mit Menü), Fusslinks als Fingerziele; Einstellungs-Navigation ohne Symbole.
 - Design-Restpunkte 1.12: Die Claude-Zustimmungsseite zeigt oben das Logo der Organisation (sonst ihre Initialen). Auf dem Smartphone sind auch Benachrichtigungszeilen, Auswahlmenüs (z. B. Kanton), der Kalender-Hinweis bei Pendenzen und die Trefferfläche der Fragezeichen-Hilfe mindestens 44 px gross.
 
+### Behoben
+
+- **Sicherheit (Kontowechsel im selben Tab):** Nach Abmelden, Sitzungsablauf oder Anmeldung eines anderen Kontos im selben Browser-Tab konnten Zwischenspeicher (z. B. Pendenzen-Vorschau, Auswahllisten im Dokument-Designer, Statistik, Feldnamen der Termine, Zähler der Glocke) noch Daten des vorherigen Kontos zeigen, und «Zurück» konnte Seiten des vorherigen Kontos wieder anzeigen. Anmelden und Abmelden laden die Seite jetzt vollständig neu, Zwischenspeicher werden zusätzlich geleert.
+- **Sicherheit (Zugangslinks):** Zugangslinks und Partner-Verlauf zeigen den Namen einer eingeladenen Organisation erst, wenn eine Albumfreigabe angenommen wurde (wie im Teilen-Dialog).
+- **Sicherheit (Abgaben):** Wird eine Abgabe oder ein Element gelöscht, während gerade eine Datei hochgeladen wird, bleibt keine Datei ohne Bezug mehr zurück; der Upload wird abgelehnt.
+- Kalenderexport (ICS) aus dem Document Studio behält die Uhrzeit eintägiger Termine (bisher ganztägig).
+- Kennzahl «Termine» im Document Studio zählt keine Ferien und Feiertage mehr.
+- Protokoll-PDF nennt bei Pendenzen alle Verantwortlichen, nicht nur die erste Person.
+- Word-Import erkennt ein ausgeschriebenes Datum am Zeilenanfang («3. März 2026») als Protokoll- bzw. Termindatum.
+- Ausgetretene Mitglieder zählen in der Kachel «Mitglieder» nicht mehr mit und stehen in der Statusspalte als «Inaktiv».
+- Zeitraum «Letzte 12 Monate» umfasst genau zwölf Kalendermonate (laufender Monat und die elf davor) statt dreizehn.
+- Sicherheit & Anmeldungen: «Sitzungen beenden» erscheint nicht mehr beim eigenen Konto (das Backend lehnte es immer ab).
+- MFA-Pflicht: Wird die Pflicht abgeschaltet und später wieder eingeschaltet (Organisation oder Rolle), bekommen Konten ohne zweiten Faktor wieder die Frist von 3 Tagen statt einer sofortigen Sperre.
+- Angemeldete Geräte auf einer eigenen Domain der Organisation: die Anmeldung auf der Hauptdomain gilt als «Dieses Gerät» und wird nicht mehr als fremdes Gerät zum Abmelden angeboten.
+- Abgaben: Nachscan und «Erneut prüfen» gleichzeitig führen nicht mehr zu fälschlich gesperrten Dateien oder abgebrochenen Läufen; gleichzeitige Uploads über den persönlichen Abgabe-Link speichern dieselbe Datei nur einmal; doppeltes «Zurückziehen» benachrichtigt nur einmal; gleichzeitiges Speichern von Kontext-Freigabe oder Prüfern im Abgabe-Dialog meldet keinen Fehler mehr.
+
 ## [1.11.0] - 2026-12-02
 
 Feature-Version 1.11.0: Einrichtungs-Assistent für neue Organisationen und Einrichtungskarte für bestehende,

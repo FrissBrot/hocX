@@ -39,3 +39,14 @@ export function bindSessionCachesToUser(userId: string | null | undefined): void
   if (owner !== null && owner !== userId) clearSessionCaches();
   owner = userId;
 }
+
+/**
+ * Nach Anmelden, Abmelden und Sitzungsablauf: Ziel vollständig neu laden (ersetzt den
+ * Verlaufseintrag wie router.replace). Nur so verschwinden der Router-Cache von Next («Zurück»
+ * zeigte sonst Seiten des vorherigen Kontos, E2E session-switch-history) und alle modulweiten
+ * Speicher in einem Schritt; registerSessionCache bleibt die zweite Linie (Kontowechsel in einem
+ * anderen Tab). Nur feste, relative Ziele aus dem Code übergeben.
+ */
+export function reloadForSession(path: `/${string}`): void {
+  window.location.replace(path);
+}

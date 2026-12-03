@@ -1,5 +1,6 @@
 "use client";
 
+import { reloadForSession } from "@/lib/session-caches";
 import Link from "next/link";
 import type { Route } from "next";
 import dynamic from "next/dynamic";
@@ -202,7 +203,8 @@ function AdminShellInner({ children, session, environment }: { children: ReactNo
 
   async function logout() {
     await browserApiFetch("/api/admin/auth/logout", { method: "POST" });
-    router.replace("/admin/login");
+    // Volles Laden: keine Seiten der Konsole im Router-Cache für «Zurück»
+    reloadForSession("/admin/login");
   }
 
   function runPaletteAction(action: AdminPaletteAction) {

@@ -1,7 +1,6 @@
 "use client";
 
 import { FormEvent, ReactNode, useEffect, useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 
 import {
@@ -32,7 +31,7 @@ import { attemptBridgeRedirect } from "@/lib/bridge-redirect";
 import { takeConsentReturn } from "@/lib/claude-access/consent-return";
 import { useMaintenanceStatus } from "@/lib/maintenance";
 import { getRuntimeConfig } from "@/lib/runtime-config";
-import { clearSessionCaches } from "@/lib/session-caches";
+import { clearSessionCaches, reloadForSession } from "@/lib/session-caches";
 import { formatDateTime } from "@/lib/utils/format";
 import { browserSupportsPasskeys, createPasskeyCredential, getPasskeyAssertion } from "@/lib/webauthn";
 import { isPasskeyCancellation } from "@/lib/webauthn-errors";
@@ -60,7 +59,6 @@ export default function LoginPage() {
   const ts = useTranslations("auth.signin");
   const tSecurity = useTranslations("security");
   const locale = useLocale();
-  const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [resolvedTenant, setResolvedTenant] = useState<ResolvedTenant | null>(null);
@@ -151,12 +149,13 @@ export default function LoginPage() {
       try {
         const session = await browserApiFetch<SessionInfo>("/api/auth/session");
         if (session.authenticated) {
-          router.replace("/");
+          // Volles Laden: der Tab kann noch Seiten eines anderen Kontos im Router-Cache halten
+          reloadForSession("/");
         }
       } catch {}
     }
     void init();
-  }, [router]);
+  }, []);
 
   useEffect(() => {
     if (!pendingMfa) {
@@ -278,7 +277,9 @@ export default function LoginPage() {
     if (session.bridge_redirect_url && attemptBridgeRedirect(session.bridge_redirect_url)) {
       return;
     }
-    router.replace("/");
+    // Volles Laden statt router.replace: «Zurück» darf keine Seite eines vorher angemeldeten
+    // Kontos aus dem Router-Cache zeigen (Nachtlauf 2026-12-03, E2E session-switch-history)
+    reloadForSession("/");
   }
 
   async function submitLocal(event: FormEvent<HTMLFormElement>) {
