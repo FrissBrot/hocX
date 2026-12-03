@@ -118,6 +118,8 @@ test("Upload-Verlauf: Vorgang bearbeiten, Zeit verschieben und rückgängig mach
     await page.locator(".photo-tile", { has: page.getByRole("checkbox", { name: `a-${stamp}.png auswählen` }) }).locator(".photo-tile-preview").click();
     const viewer = page.getByRole("dialog", { name: `a-${stamp}.png` });
     await expect(viewer.getByText(/08:45/).first()).toBeVisible();
+    // Seitenleiste 1.12: Herkunft/Upload stehen im zugeklappten Abschnitt «Details»
+    await viewer.locator("summary", { hasText: "Details" }).click();
     await expect(viewer.getByRole("link", { name: /über Upload mit 2 Dateien/ })).toBeVisible();
     await page.keyboard.press("Escape");
 
