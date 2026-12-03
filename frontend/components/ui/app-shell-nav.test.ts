@@ -92,7 +92,9 @@ describe("buildNav", () => {
     const settings = settingsOf(adminSession());
     expect(settings.map((group) => group.titleKey)).toEqual(["groups.setup", "groups.settingsAreas", "groups.appearance", "groups.organisation"]);
     expect(hrefsOf(settings, "groups.setup")).toEqual(["/tenant-settings/setup"]);
-    expect(hrefsOf(settings, "groups.settingsAreas")).toEqual(["/templates", "/task-packages", "/fine-settings", "/users", "/tenant-settings/search", "/tenant-settings/external-sources"]);
+    expect(hrefsOf(settings, "groups.settingsAreas")).toEqual([
+      "/templates", "/tenant-settings/events", "/task-packages", "/fine-settings", "/tenant-settings/finance", "/users", "/tenant-settings/search", "/tenant-settings/external-sources",
+    ]);
     expect(hrefsOf(settings, "groups.appearance")).toEqual(["/documents", "/documents/brand", "/tenant-settings/domains"]);
     expect(hrefsOf(settings, "groups.organisation")).toEqual([
       "/tenant-settings", "/tenant-settings/abo", "/tenant-settings/privacy", "/tenant-settings/links", "/tenant-settings/claude", "/shared-links",
@@ -116,6 +118,27 @@ describe("buildNav", () => {
       const t = translatorFor(locale);
       expect(t("groups.setup")).not.toBe("groups.setup");
       expect(t("setup")).not.toBe("setup");
+    }
+  });
+
+  it("Termine und Finanzen (1.12): eigene Einstellungen mit settings.manage, Finanzen nur mit Feature finance", () => {
+    const all = (session: SessionInfo) => settingsOf(session).flatMap((group) => group.links.map((link) => link.href));
+    expect(all(adminSession())).toEqual(expect.arrayContaining(["/tenant-settings/events", "/tenant-settings/finance"]));
+    for (const role of ["writer", "kassier", "reader"] as const) {
+      expect(all(sessionFor(role))).not.toContain("/tenant-settings/events");
+      expect(all(sessionFor(role))).not.toContain("/tenant-settings/finance");
+    }
+    const admin = adminSession();
+    const noFinance = { ...admin, current_tenant: { ...admin.current_tenant!, enabled_features: ["abgabebox"] } } as SessionInfo;
+    expect(all(noFinance)).not.toContain("/tenant-settings/finance");
+    expect(all(noFinance)).toContain("/tenant-settings/events");
+    // Nur-Lesen-Abo: Seite bleibt sichtbar (nur lesend)
+    const readOnly = { ...admin, current_tenant: { ...admin.current_tenant!, enabled_features: ["abgabebox"], read_only_features: ["finance"] } } as SessionInfo;
+    expect(all(readOnly)).toContain("/tenant-settings/finance");
+    for (const locale of locales) {
+      const t = translatorFor(locale);
+      expect(t("eventSettings")).not.toBe("eventSettings");
+      expect(t("financeSettings")).not.toBe("financeSettings");
     }
   });
 
@@ -168,6 +191,10 @@ describe("buildNav", () => {
     const settings = settingsOf(adminSession());
     expect(relatedNavLink(admin, settings, "/fines")).toMatchObject({ kind: "settings", link: { href: "/fine-settings" } });
     expect(relatedNavLink(admin, settings, "/protocols/abc")).toMatchObject({ kind: "settings", link: { href: "/templates" } });
+    // Kalender: Zahnrad zu den Termin-Einstellungen (1.12), von dort zurück zum Kalender
+    expect(relatedNavLink(admin, settings, "/events")).toMatchObject({ kind: "settings", link: { href: "/tenant-settings/events" } });
+    expect(relatedNavLink(admin, settings, "/tenant-settings/events")).toMatchObject({ kind: "area", groupTitleKey: "groups.sessions", link: { href: "/events" } });
+    expect(relatedNavLink(admin, settings, "/tenant-settings/finance")).toMatchObject({ kind: "area", groupTitleKey: "groups.cash", link: { href: "/finances" } });
     expect(relatedNavLink(admin, settings, "/participants")).toMatchObject({ kind: "settings", link: { href: "/users" } });
     expect(relatedNavLink(admin, settings, "/fine-settings")).toMatchObject({ kind: "area", groupTitleKey: "groups.cash", link: { href: "/finances" } });
     expect(relatedNavLink(admin, settings, "/cycles")).toMatchObject({ kind: "area", groupTitleKey: "groups.sessions" });

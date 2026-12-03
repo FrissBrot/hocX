@@ -3,27 +3,26 @@ import { MobileTenantGeneral } from "@/components/mobile/areas/mobile-tenant";
 import { ResponsiveView } from "@/components/mobile/responsive-view";
 import { getTranslations } from "next-intl/server";
 
-import { EventFieldSettings } from "@/components/settings/event-field-settings";
-import { FinanceCurrencySettings } from "@/components/settings/finance-currency-settings";
 import { TenantGeneralSettings } from "@/components/settings/tenant-general-settings";
 import { AppShell } from "@/components/ui/app-shell";
 import { requireSession, resolveManageableTenant } from "@/lib/api/server";
 
-// Einstellungen › Organisation › Profil (Design «hocX Einstellungen»): Stammdaten, Finanzen und
-// Spezialfelder der Termine als eigene Abschnitte. Unternavigation kommt aus dem Einstellungen-Rahmen.
+// Einstellungen › Organisation › Profil (Design «hocX Organisationsprofil», 1.12): nur noch die
+// Stammdaten. Die Währung liegt unter Einstellungen › Finanzen (/tenant-settings/finance), die
+// Spezialfelder der Termine unter Einstellungen › Termine (/tenant-settings/events).
 export default async function TenantSettingsPage({ searchParams }: { searchParams: Promise<{ tenantId?: string }> }) {
   const { tenantId } = await searchParams;
   const session = await requireSession();
   const tenant = await resolveManageableTenant(session, tenantId);
   const [t, tTenant, tSettings] = await Promise.all([getTranslations("nav"), getTranslations("tenantSettings"), getTranslations("settings")]);
-  // Spezialfelder gelten für den angemeldeten Mandanten (API ohne Mandanten-Parameter)
   const isCurrentTenant = tenant.id === session.current_tenant?.id;
-  const currency = tenant.finance_currency ?? session.current_tenant?.finance_currency ?? "CHF";
+  // Support für den verifizierten Namen: dieselbe Kontaktadresse wie die Website
+  const supportEmail = process.env.WEBSITE_CONTACT_EMAIL?.trim() || null;
 
   return (
     <AppShell initialSession={session}>
       <ResponsiveView
-        mobile={<MobileTenantSettings title={tTenant("pageTitle")}><MobileTenantGeneral initialTenant={tenant} />{isCurrentTenant && <FinanceCurrencySettings initialCurrency={currency} />}{isCurrentTenant && <EventFieldSettings />}</MobileTenantSettings>}
+        mobile={<MobileTenantSettings title={tTenant("pageTitle")}><MobileTenantGeneral initialTenant={tenant} supportEmail={supportEmail} /></MobileTenantSettings>}
         desktop={
           <div className="tenant-profile-page">
             <div className="page-header">
@@ -32,9 +31,7 @@ export default async function TenantSettingsPage({ searchParams }: { searchParam
                 <p className="muted">{isCurrentTenant ? tSettings("hub.cards.organisationProfile.description") : tTenant("pageDescription", { tenant: tenant.name })}</p>
               </div>
             </div>
-            <TenantGeneralSettings initialTenant={tenant} />
-            {isCurrentTenant && <FinanceCurrencySettings initialCurrency={currency} />}
-            {isCurrentTenant && <EventFieldSettings />}
+            <TenantGeneralSettings initialTenant={tenant} supportEmail={supportEmail} />
           </div>
         }
       />

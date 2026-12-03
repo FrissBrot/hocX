@@ -1141,6 +1141,7 @@
     },
     "fields": {
       "tenantName": "Organization name",
+      "tenantNameVerifiedHelp": "Name verified by hocX: the organisation cannot change it itself. A change here keeps the verification and is recorded in the audit log.",
       "profileImage": "Profile picture",
       "profileImageSelected": "{filename} · ",
       "dragHint": "Drag an image here or ",
@@ -1746,7 +1747,7 @@
   },
   "verification": {
     "title": "Verification of organisations",
-    "description": "Confirmed organisations get the “Verified organisation” badge on the public verification page (if they show name and logo). The name at the time of the request is confirmed; renaming revokes the verification.",
+    "description": "Confirmed organisations receive the “Verified organisation” badge on the public verification page (if they show their name and logo). The name at the time of the request is confirmed. Afterwards the organisation can no longer change its name itself; only support can rename it in the tenant under “Master data” (stays verified, is logged).",
     "loading": "Loading …",
     "empty": "No requests.",
     "requestedAs": "Requested as “{name}”",

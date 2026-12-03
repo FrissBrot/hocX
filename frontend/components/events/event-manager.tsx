@@ -980,7 +980,7 @@ export function EventManager({
           cycleConfigs={cycleConfigs}
           readOnly={!canEdit}
           canManageCycles={canManageCycles}
-          fieldSettingsHref={canManageSettings ? "/tenant-settings" : null}
+          fieldSettingsHref={canManageSettings ? "/tenant-settings/events" : null}
           onCreated={(saved) => {
             setEvents((current) => [saved, ...current]);
             // Derselbe Dialog arbeitet mit dem neuen Termin weiter (Autosave).

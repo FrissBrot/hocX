@@ -586,7 +586,8 @@
   .tenant-usage-summary-cell + .tenant-usage-summary-cell { border-left: none; border-top: 1px solid var(--border); }
 }
 
-/* ── Profil (Design «hocX Einstellungen»): Abschnitte Stammdaten, Finanzen, Spezialfelder ── */
+/* ── Profil (Design «hocX Organisationsprofil», 1.12): Stammdaten; Finanzen und Termine als
+   eigene Seiten mit denselben Abschnitten ── */
 .tenant-profile-page {
   display: grid;
   gap: var(--space-4);
@@ -657,22 +658,60 @@
   max-width: 320px;
 }
 
-/* Spezialfelder der Termine: Tabelle Feld | Eigener Name | Ausblenden */
+/* Verifizierter Name: Abzeichen, Hinweis und Weg zum Support unter dem schreibgeschützten Feld */
+.tenant-verified-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+
+.tenant-verified-name-support {
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.tenant-profile-fields input:read-only {
+  background: var(--bg);
+  color: var(--muted);
+}
+
+/* «Ungespeicherte Änderungen» neben dem Speichern-Knopf */
+.tenant-profile-dirty {
+  font-size: var(--text-sm);
+}
+
+/* Spezialfelder der Termine: Tabelle Feld (mit Art) | Eigener Name | Sichtbar */
 .event-field-table td {
   vertical-align: middle;
 }
 
 .event-field-table .event-field-name {
-  font-weight: 600;
+  display: grid;
+  gap: 1px;
   white-space: nowrap;
 }
 
-.event-field-table input:not([type="checkbox"]) {
+.event-field-label {
+  font-weight: 600;
+}
+
+.event-field-kind {
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.event-field-table .event-field-alias input {
   width: 100%;
   min-width: 160px;
 }
 
-.event-field-row-hidden .event-field-name {
+.event-field-visible .switch-label {
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+
+.event-field-row-hidden .event-field-label {
   color: var(--muted);
   text-decoration: line-through;
 }
@@ -684,6 +723,40 @@
 
   .tenant-profile-narrow {
     max-width: none;
+  }
+
+  /* Design 390 px: Feld und Schalter in einer Zeile, eigener Name darunter, ohne Kopfzeile */
+  .event-field-table thead {
+    display: none;
+  }
+
+  .event-field-table tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .event-field-table tbody tr:last-child {
+    border-bottom: none;
+  }
+
+  .event-field-table td {
+    min-width: 0;
+    border-bottom: none;
+  }
+
+  .event-field-table .event-field-alias {
+    grid-column: 1 / -1;
+    order: 3;
+  }
+
+  .event-field-table .event-field-alias input {
+    min-width: 0;
+  }
+
+  .event-field-visible .switch-label {
+    display: none;
   }
 }
 

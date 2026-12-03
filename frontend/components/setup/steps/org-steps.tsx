@@ -10,7 +10,7 @@ import { StatusBanner } from "@/components/ui/status-banner";
 import { SetupPreview } from "../setup-preview";
 import { SETUP_STEP_FORM_ID, SetupStepColumns, SetupStepForm, type SetupStepProps } from "../setup-step-form";
 
-/** Organisation: das bestehende Profilformular (Name, Logo, Sprache der Organisation, Kanton) ohne
+/** Organisation: das bestehende Profilformular (Name, Logo, Sprache der Organisation; verifizierter Name nur lesend) ohne
  *  eigenen «Speichern»-Knopf. «Speichern und weiter» speichert die Änderungen und schliesst den
  *  Schritt ab (eine Hauptaktion, Design «hocX Einrichtung»); Enter in einem Feld ebenso. */
 export function ProfilStep({ ctx }: SetupStepProps) {

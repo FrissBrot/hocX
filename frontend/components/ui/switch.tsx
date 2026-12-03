@@ -10,11 +10,14 @@ type Props = {
   help?: ReactNode;
   disabled?: boolean;
   className?: string;
+  /** Eigener zugänglicher Name, wenn das sichtbare Label nur den Zustand nennt (z. B. «Sichtbar»
+   *  in einer Tabellenzeile: «Spezial 1 sichtbar»). */
+  ariaLabel?: string;
 };
 
 /** Ein/Aus-Schalter mit Label und Hilfetext. Technisch eine Checkbox mit `role="switch"`, daher
  * Leertaste und Klick auf den ganzen Text wie gewohnt. */
-export function Switch({ checked, onChange, label, help, disabled, className }: Props) {
+export function Switch({ checked, onChange, label, help, disabled, className, ariaLabel }: Props) {
   const id = useId();
   const labelId = `${id}-label`;
   const helpId = `${id}-help`;
@@ -27,7 +30,8 @@ export function Switch({ checked, onChange, label, help, disabled, className }: 
         checked={checked}
         disabled={disabled}
         // Name nur aus dem Label, der Hilfetext ist die Beschreibung (sonst läse sich beides als Name)
-        aria-labelledby={labelId}
+        aria-labelledby={ariaLabel ? undefined : labelId}
+        aria-label={ariaLabel}
         aria-describedby={help ? helpId : undefined}
         onChange={(event) => onChange(event.target.checked)}
       />

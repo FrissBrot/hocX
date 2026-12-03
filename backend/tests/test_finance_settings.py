@@ -1,4 +1,4 @@
-"""Eine Währung je Verein (tenant.finance_currency): in den Mandanten-Einstellungen gesetzt, gilt
+"""Eine Währung je Verein (tenant.finance_currency): unter Einstellungen › Finanzen gesetzt, gilt
 für alle Konten und Bussen. Konten nehmen sie beim Anlegen, eine Änderung zieht alle Konten mit."""
 from __future__ import annotations
 
@@ -50,3 +50,25 @@ def test_only_settings_managers_change_the_currency(db):
         routes.FinanceSettingsWrite(currency="   ")
     with pytest.raises(ValidationError):
         routes.FinanceSettingsWrite(currency="X" * 21)
+
+
+@pytest.mark.parametrize("state", ["none", "read_only"])
+def test_currency_change_needs_the_finance_feature(db, state):
+    """Einstellungen › Finanzen (1.12): ändern nur mit voll gebuchtem Feature finance; im
+    Nur-Lesen-Abo bleibt das Lesen erlaubt (die Währung steht in der Session)."""
+    import dataclasses
+
+    tenant = make_tenant(db, f"Währung Abo {state}")
+    admin = make_current_user(tenant.id, role="admin")
+    admin = dataclasses.replace(
+        admin,
+        current_tenant_features=admin.current_tenant_features - {"finance"},
+        current_tenant_read_only_features=frozenset({"finance"}) if state == "read_only" else frozenset(),
+    )
+    assert routes.get_finance_settings(db=db, user=admin).currency == "CHF"
+    with pytest.raises(HTTPException) as excinfo:
+        routes.update_finance_settings(routes.FinanceSettingsWrite(currency="EUR"), db=db, user=admin)
+    assert excinfo.value.status_code == 403
+    assert excinfo.value.detail["code"] == ("feature_read_only" if state == "read_only" else "feature_not_booked")
+    db.refresh(tenant)
+    assert tenant.finance_currency == "CHF"

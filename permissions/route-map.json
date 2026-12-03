@@ -2947,6 +2947,9 @@
       "handler": "finance_settings.update_finance_settings",
       "requires": [
         "settings.manage"
+      ],
+      "features": [
+        "finance"
       ]
     },
     "GET /api/finance/accounts": {

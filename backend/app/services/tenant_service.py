@@ -28,10 +28,19 @@ from app.schemas.user import (
     TenantUpdate,
 )
 from app.schemas.cashflow import TenantPortalCharges
-from app.services import cashflow_service, tenant_locale, tenant_region, user_limit_service
+from app.services import cashflow_service, tenant_locale, user_limit_service
 from app.services import domain_verification_service, identity_verification_service, traefik_config_service
 from app.services.audit_service import AuditService
 from app.services.storage_service import StorageService
+
+
+def _name_locked_error() -> HTTPException:
+    """409 mit stabilem Code: verifizierter Name, Änderung nur über den Support (Frontend übersetzt
+    ``tenantSettings.errors.tenant_name_verified``)."""
+    return HTTPException(
+        status_code=status.HTTP_409_CONFLICT,
+        detail={"code": identity_verification_service.NAME_LOCKED_CODE, "message": "Verified organisation name can only be changed by support"},
+    )
 
 
 def build_tenant_profile_image_url(tenant_public_id: uuid.UUID, profile_image_path: str | None) -> str | None:
@@ -208,7 +217,6 @@ class TenantService:
             finance_currency=tenant.finance_currency,
             identity_verified=tenant.identity_verified_at is not None,
             default_language=tenant.default_language,
-            region_code=tenant.region_code,
         )
 
     def list_tenants(self, db: Session, actor: CurrentUser) -> list[TenantRead]:
@@ -338,43 +346,46 @@ class TenantService:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Tenant cannot be edited by current user")
         require_permission(actor, P.SETTINGS_MANAGE)
 
-        old_name = tenant.name
-        if payload.name is not None:
-            tenant.name = payload.name
-        self._apply_locale_region(db, tenant, actor, payload)
+        # Verifizierter Name (1.12): Mandanten können ihn nicht mehr ändern, nur der Support
+        # (Plattform-Admin, admin_tenant_service.update_tenant). Vor dem Logo-Upload prüfen und
+        # danach unter Zeilensperre erneut (identity_verification_service.rename_by_tenant).
+        if payload.name is not None and payload.name != tenant.name and identity_verification_service.name_locked(tenant):
+            raise _name_locked_error()
+        self._apply_locale(db, tenant, actor, payload)
 
         if profile_image is not None:
             await apply_tenant_profile_image(db, tenant, profile_image)
             # Logo: nur protokollieren - bestätigt wird die Organisation, nicht ihr Bild
-            AuditService().log(db, action="tenant.profile_image_changed", actor=actor, tenant_id=tenant.id)
-        revoked = identity_verification_service.handle_rename(db, tenant, old_name, actor_email=actor.email)
+            # commit=False: Logo, Sprache und Name werden gemeinsam festgeschrieben - scheitert die
+            # Umbenennung unter der Sperre (409), bleibt nichts halb gespeichert (Security-Review 1.12)
+            AuditService().log(db, action="tenant.profile_image_changed", actor=actor, tenant_id=tenant.id, commit=False)
+        if payload.name is not None and payload.name != tenant.name:
+            try:
+                identity_verification_service.rename_by_tenant(db, tenant, payload.name, actor=actor)
+            except identity_verification_service.TenantNameLockedError as exc:
+                db.rollback()
+                raise _name_locked_error() from exc
 
         db.add(tenant)
         db.commit()
         db.refresh(tenant)
-        return self._read_model(tenant, actor).model_copy(update={"identity_verification_revoked": revoked})
+        return self._read_model(tenant, actor)
 
-    def _apply_locale_region(self, db: Session, tenant: Tenant, actor: CurrentUser, payload: TenantUpdate) -> None:
-        """Vereinssprache und Kanton (Einrichtung 1.11). Nur mitgeschickte Felder; ungültige Werte
-        als 422 mit stabilem Code (Frontend übersetzt), bevor etwas gespeichert ist."""
-        fields = payload.model_fields_set & {"default_language", "region_code"}
-        if not fields:
+    def _apply_locale(self, db: Session, tenant: Tenant, actor: CurrentUser, payload: TenantUpdate) -> None:
+        """Sprache der Organisation (Einrichtung 1.11). Nur, wenn mitgeschickt; eine ungültige
+        Sprache als 422 mit stabilem Code (Frontend übersetzt), bevor etwas gespeichert ist.
+        Der Kanton der Organisation ist seit 1.12 entfernt (Migration 0620)."""
+        if "default_language" not in payload.model_fields_set:
             return
         try:
-            language = tenant_locale.normalize_default_language(payload.default_language) if "default_language" in fields else tenant.default_language
-            region = tenant.region_code
-            if "region_code" in fields and (payload.region_code or "").strip().upper() != (tenant.region_code or ""):
-                # Nur bei Änderung gegen die API prüfen (kein Abruf bei jedem Speichern)
-                region = tenant_region.normalize_region_code(payload.region_code)
+            language = tenant_locale.normalize_default_language(payload.default_language)
         except tenant_locale.TenantLocaleError as exc:
             raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail={"code": exc.code, "message": exc.code}) from exc
-        before = {"default_language": tenant.default_language, "region_code": tenant.region_code}
-        after = {"default_language": language, "region_code": region}
-        if before == after:
+        if language == tenant.default_language:
             return
+        before = {"default_language": tenant.default_language}
         tenant.default_language = language
-        tenant.region_code = region
-        AuditService().log(db, action="tenant.locale_region_changed", actor=actor, tenant_id=tenant.id, details={"before": before, "after": after}, commit=False)
+        AuditService().log(db, action="tenant.locale_region_changed", actor=actor, tenant_id=tenant.id, details={"before": before, "after": {"default_language": language}}, commit=False)
 
     def require_manageable(self, tenant_id: int, actor: CurrentUser) -> None:
         """Öffentliche Variante für Routen, die vor dem Service z. B. ein Rate-Limit zählen."""

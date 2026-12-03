@@ -185,13 +185,13 @@ describe("EventDialog – Zusatzfelder (event_field_config)", () => {
       spezial2_ids: { label: "", hidden: true },
       spezial1_ids: { label: "Fahrer", hidden: false },
     });
-    renderDialog({ event: makeEvent(), onUpdate: vi.fn(), fieldSettingsHref: "/tenant-settings" });
+    renderDialog({ event: makeEvent(), onUpdate: vi.fn(), fieldSettingsHref: "/tenant-settings/events" });
 
     fireEvent.click(screen.getByRole("tab", { name: /Weitere Felder/ }));
     expect(screen.getByText("Material")).toBeInTheDocument();
     expect(screen.getByText("Treffpunkt-Zeit")).toBeInTheDocument();
     expect(screen.queryByText("Spezial Text 2")).toBeNull();
-    expect(screen.getByRole("link", { name: "Zu den Einstellungen" })).toHaveAttribute("href", "/tenant-settings#event-fields");
+    expect(screen.getByRole("link", { name: "Zu den Einstellungen" })).toHaveAttribute("href", "/tenant-settings/events#event-fields");
 
     fireEvent.click(screen.getByRole("tab", { name: /Teilnehmer & Status/ }));
     expect(screen.getByText("Fahrer")).toBeInTheDocument();

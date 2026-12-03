@@ -3,10 +3,10 @@
   "pageDescription": "Stammdaten, Domains und Abo für {tenant}.",
   "masterDataEyebrow": "Stammdaten",
   "changeProfileImage": "Profilbild ändern",
-  "tenantNameLabel": "Mandantenname",
+  "tenantNameLabel": "Name der Organisation",
   "tenantIdLabel": "Organisations-ID",
   "tenantIdHelp": "Wird benötigt, um dieser Organisation z.B. ein Fotoalbum freizugeben.",
-  "saveSuccess": "Mandant gespeichert",
+  "saveSuccess": "Gespeichert.",
   "saveFailed": "Mandant konnte nicht gespeichert werden",
   "statusPending": "Ausstehend",
   "statusVerified": "Verifiziert",
@@ -82,7 +82,6 @@
   "noModulesBooked": "Keine Module gebucht.",
   "pricePerMonth": "+{price}/Monat",
   "moduleActive": "Aktiv",
-  "saveSuccessVerificationRevoked": "Gespeichert. Weil sich der Name geändert hat, wurde die Verifizierung durch hocX aufgehoben (Mandant-Einstellungen → Echtheitsprüfung).",
   "purposeVerify": "Prüfseite",
   "wizardPurposeVerifyDescription": "Eure Dokumente unter eigener Adresse prüfen lassen, z. B. verify.example.ch.",
   "domainPlaceholderVerify": "z.B. verify.example.ch",
@@ -428,8 +427,6 @@
     "description": "Gib den Spezialfeldern eigene Namen oder blende sie aus. Das gilt überall, wo Termine angezeigt und bearbeitet werden.",
     "columnField": "Feld",
     "columnAlias": "Eigener Name",
-    "columnHidden": "Sichtbarkeit",
-    "hide": "Ausblenden",
     "aliasFor": "Eigener Name für {field}",
     "help": "Leer = Standardname. Ausgeblendete Felder behalten ihre Werte und lassen sich jederzeit wieder einblenden.",
     "saved": "Spezialfelder gespeichert",
@@ -447,7 +444,18 @@
       "spezial_count2": "Spezial Zahl 2",
       "spezial_count3": "Spezial Zahl 3"
     },
-    "hideFor": "{field} ausblenden"
+    "columnVisible": "Sichtbar",
+    "stateVisible": "Sichtbar",
+    "stateHidden": "Ausgeblendet",
+    "visibleFor": "{field} sichtbar",
+    "kinds": {
+      "persons": "Personen",
+      "text": "Text",
+      "time": "Uhrzeit"
+    }
+  },
+  "eventSettingsPage": {
+    "description": "Wie Termine im Kalender, in Protokollen und Abgaben erscheinen."
   },
   "replacesDomainHint": "Ersetzt {domain} nach erfolgreicher Prüfung. Bis dahin bleibt {domain} unverändert aktiv.",
   "recheckDomain": "Erneut prüfen",
@@ -474,8 +482,6 @@
     "domain_not_found": "Diese Domain gibt es nicht mehr. Lade die Seite neu.",
     "domain_server_not_configured": "Die Server-Domain ist nicht eingerichtet. Bitte wende dich an den Betrieb der Plattform."
   },
-  "renameRevokesVerificationConfirm": "Eure Organisation ist durch hocX verifiziert. Wenn du den Namen änderst, wird diese Verifizierung aufgehoben und neue PDFs werden nicht mehr als verifiziert ausgewiesen. Du kannst sie danach unter Einstellungen › Domains & Echtheit neu beantragen. Trotzdem speichern?",
-  "renameConfirmLabel": "Name ändern",
   "moduleReadOnly": "Nur lesen",
   "moduleReadOnlyHint": "Nicht mehr im Abo: Daten bleiben lesbar, Ändern ist gesperrt.",
   "changePlanHint": "Plan ändern oder Module dazubuchen: Wende dich an den Betreiber eurer hocX-Instanz.",
@@ -486,6 +492,9 @@
     "currencyHelpPopover": "hocX rechnet nicht um: eine Änderung ändert nur die Bezeichnung bei allen Konten, Bussen und Exporten. Die Beträge bleiben gleich.",
     "saved": "Währung gespeichert: {currency}",
     "saveFailed": "Die Währung konnte nicht gespeichert werden."
+  },
+  "financeSettingsPage": {
+    "description": "Einstellungen für Konten und Bussen der Organisation."
   },
   "publicLinks": {
     "intro": "Alle Links, über die jemand ohne Anmeldung an Daten deiner Organisation kommt – mit Grund, Ablauf und dem Ort, an dem du sie verwaltest. Abgelaufene, widerrufene und benutzte Links erscheinen nicht.",
@@ -631,7 +640,13 @@
     "profileImageHelp": "Erscheint in der Seitenleiste und in E-Mails.",
     "domainHintNone": "Noch keine eigene Domain: hocX läuft unter der gemeinsamen Adresse.",
     "domainHintManage": "Domains & Echtheit",
-    "financeDescription": "Eine Währung für alle Konten und Bussen der Organisation."
+    "financeDescription": "Eine Währung für alle Konten und Bussen der Organisation.",
+    "verifiedBadge": "Von hocX verifiziert",
+    "verifiedNameHint": "Verifizierter Name – Änderung nur über den Support.",
+    "verifiedNameSupport": "Support kontaktieren",
+    "verifiedNameSupportSubject": "Namensänderung für «{name}»",
+    "verifiedNameLocked": "Der Name ist von hocX verifiziert und kann nur über den Support geändert werden.",
+    "unsavedChanges": "Ungespeicherte Änderungen"
   },
   "security": {
     "title": "Sicherheit & Anmeldungen",
@@ -1768,15 +1783,8 @@
     "languageLabel": "Sprache der Organisation",
     "languageDefault": "Standard",
     "languageHelp": "Sprache für Einladungen und Mails an Personen, die hocX noch nie geöffnet haben, und für neue Dokumente. Jede Person kann ihre eigene Sprache wählen.",
-    "regionLabel": "Kanton",
-    "regionNone": "Kein Kanton",
-    "regionSearch": "Kanton suchen",
-    "regionEmpty": "Keine Treffer",
-    "regionHelp": "Wird für Feiertage und Schulferien vorgeschlagen.",
-    "regionUnavailable": "Die Kantonsliste ist gerade nicht verfügbar. Der gespeicherte Kanton bleibt erhalten.",
     "errors": {
-      "unsupported_language": "Diese Sprache wird nicht unterstützt.",
-      "invalid_region": "Diesen Kanton kennen wir nicht. Bitte aus der Liste wählen."
+      "unsupported_language": "Diese Sprache wird nicht unterstützt."
     }
   },
   "storageTab": {

@@ -25,7 +25,7 @@
   "steps": {
     "profil": {
       "title": "Organisation",
-      "desc": "Name, logo, organisation language and canton."
+      "desc": "Name, logo and organisation language."
     },
     "brand": {
       "title": "Appearance",
@@ -377,7 +377,7 @@
       "importTitle": "Annual programme from Excel or CSV",
       "importDesc": "Annual programme with date, title and tag; you map the columns in the next window.",
       "holidaysTitle": "Public and school holidays",
-      "holidaysDesc": "Automatically for your canton, updated every week.",
+      "holidaysDesc": "For the cantons you choose, updated every week.",
       "ecampTitle": "Camp from eCamp",
       "ecampDesc": "Programme of a camp for matching photos.",
       "sourcesOpen": "Open external sources",
@@ -389,7 +389,10 @@
       "holidaysSaved": "Holidays and school holidays connected",
       "holidaysFailed": "Holidays could not be connected.",
       "next": "Take over dates",
-      "nextWithout": "Continue without dates"
+      "nextWithout": "Continue without dates",
+      "fieldsTitle": "Special event fields",
+      "fieldsDesc": "Custom names for fields such as meeting point or leader; hide the ones you don't need.",
+      "fieldsOpen": "Open events settings"
     },
     "packages": {
       "intro": "Tasks that come back every year, as a package: hocX creates them automatically. Choose templates to take over.",

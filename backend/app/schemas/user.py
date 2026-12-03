@@ -44,17 +44,13 @@ class TenantRead(BaseModel):
     finance_currency: str = "CHF"
     # Nach Downgrade nur noch lesend gebuchte Features (permissions/features.json)
     read_only_features: list[str] = []
-    # Nur in der Antwort auf eine Änderung: die Namensänderung hat die Bestätigung der
-    # Organisation durch hocX aufgehoben (Hinweis im UI).
-    identity_verification_revoked: bool = False
     # MFA-Pflicht für alle Logins der Organisation (tenant.require_mfa, Migration 0188)
     require_mfa: bool = False
-    # Organisation ist durch hocX bestätigt - die Stammdaten fragen vor einer Namensänderung
-    # nach, weil sie die Bestätigung aufhebt (Audit 08, 2026-11).
+    # Organisation ist durch hocX bestätigt: der Name ist dann gesperrt und nur über den Support
+    # änderbar (1.12, identity_verification_service.rename_by_tenant -> 409 tenant_name_verified).
     identity_verified: bool = False
-    # Vereinssprache (NULL = Standard) und Kanton (ISO 3166-2), Einrichtung 1.11
+    # Sprache der Organisation (NULL = Standard), Einrichtung 1.11
     default_language: str | None = None
-    region_code: str | None = None
 
 
 class TenantLookupRead(BaseModel):
@@ -287,9 +283,9 @@ class BridgeRedeemRequest(BaseModel):
 class TenantUpdate(BaseModel):
     name: str | None = None
     # Einrichtung 1.11: nur gesetzt, wenn mitgeschickt (model_fields_set); "" = zurücksetzen.
-    # Geprüft in services/tenant_locale.py (Locale-Konfiguration bzw. OpenHolidays-Regionen).
+    # Geprüft in services/tenant_locale.py (Locale-Konfiguration). Der Kanton der Organisation ist
+    # seit 1.12 entfernt; ein mitgeschicktes region_code ignoriert das Modell (extra = ignore).
     default_language: str | None = Field(default=None, max_length=10)
-    region_code: str | None = Field(default=None, max_length=20)
 
 
 class TenantDomainCreate(BaseModel):

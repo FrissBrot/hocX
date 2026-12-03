@@ -150,7 +150,13 @@
         "description": "Eigene Domains für hocX und die Abgabebox, Echtheitsprüfung von Dokumenten."
       },
       "organisationProfile": {
-        "description": "Name, Profilbild, Währung und Spezialfelder der Termine."
+        "description": "Name, Profilbild, Sprache und Organisations-ID."
+      },
+      "eventSettings": {
+        "description": "Eigene Namen und Sichtbarkeit der Spezialfelder der Termine."
+      },
+      "financeSettings": {
+        "description": "Währung für alle Konten und Bussen. Weitere Finanz-Einstellungen folgen."
       },
       "subscriptionAndUsage": {
         "description": "Gebuchte Module, Benutzer und Speicherplatz."

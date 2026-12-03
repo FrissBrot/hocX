@@ -1141,6 +1141,7 @@
     },
     "fields": {
       "tenantName": "Nome organizzazione",
+      "tenantNameVerifiedHelp": "Nome verificato da hocX: l'organizzazione non può modificarlo da sola. Una modifica qui mantiene la verifica e viene registrata nel registro di audit.",
       "profileImage": "Immagine del profilo",
       "profileImageSelected": "{filename} · ",
       "dragHint": "Trascina un'immagine qui oppure ",
@@ -1746,7 +1747,7 @@
   },
   "verification": {
     "title": "Verifica delle organizzazioni",
-    "description": "Le organizzazioni confermate ricevono il badge «Organizzazione verificata» sulla pagina pubblica di verifica (se mostrano nome e logo). Viene confermato il nome al momento della richiesta; un cambio di nome revoca la verifica.",
+    "description": "Le organizzazioni confermate ricevono il distintivo «Organizzazione verificata» sulla pagina di verifica pubblica (se mostrano nome e logo). Viene confermato il nome al momento della richiesta. In seguito l'organizzazione non può più cambiare il nome da sola; solo il supporto può farlo nel mandante in «Anagrafica» (resta verificata, viene registrato).",
     "loading": "Caricamento …",
     "empty": "Nessuna richiesta.",
     "requestedAs": "Richiesta come «{name}»",

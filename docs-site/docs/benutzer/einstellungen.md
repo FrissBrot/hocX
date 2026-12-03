@@ -9,21 +9,39 @@ Domains, das Abo, die Echtheitsprüfung, den Datenschutz, die Zugangslinks, Aufb
 
 ## Profil {#stammdaten}
 
-Unter **Organisation › Profil** stehen Name, Profilbild (Logo) und die Organisations-ID.
+Unter **Organisation › Profil** stehen Name, Profilbild (Logo), die Sprache der Organisation und
+die Organisations-ID. Neben **Speichern** steht «Ungespeicherte Änderungen», solange etwas noch
+nicht gespeichert ist.
 
 - **Name**: erscheint in der App, in E-Mails und auf PDFs. Ist eure Organisation durch hocX
-  [verifiziert](echtheit.md#verifizierung), hebt eine Namensänderung diese Verifizierung auf:
-  neue PDFs werden dann nicht mehr als «verifiziert» ausgewiesen. hocX fragt deshalb vor dem
-  Speichern nach. Die Verifizierung kannst du danach unter **Echtheitsprüfung** neu beantragen.
+  [verifiziert](echtheit.md#verifizierung), ist der Name gesperrt: das Feld zeigt «Von hocX
+  verifiziert» und lässt sich nicht mehr ändern, auch nicht im Einrichtungs-Assistenten. Eine
+  Namensänderung macht der Support (Link **Support kontaktieren** unter dem Feld); die
+  Verifizierung bleibt dabei bestehen.
+- **Sprache der Organisation**: gilt für neue Personen, für Mails an Personen, die hocX noch nie
+  geöffnet haben, und für Dokumente. Jede Person kann ihre eigene Sprache wählen.
 - **Organisations-ID**: technische Kennung zum Kopieren, z. B. für eine Album-Freigabe. Die erste
   Freigabe an eine andere Organisation läuft über diese ID; danach findet ihr euch gegenseitig
   über den Namen (die Suche verzeiht Tippfehler, Umlaute und Abkürzungen wie «JW»).
 
+Einen Kanton der Organisation gibt es seit 1.12 nicht mehr: Feiertage und Schulferien wählen ihre
+Kantone direkt in der Quelle ([Feiertage und Schulferien](feiertage.md)).
+
 ## Finanzen {#finanzen}
 
-Ebenfalls im Tab **Allgemein**: die **Währung** der Organisation (z. B. «CHF», «EUR» oder «Fr.»). Sie
-gilt für alle [Konten und Bussen](finanzen.md). hocX rechnet nicht um: eine Änderung ändert nur
-die Bezeichnung bei allen Konten, Bussen und Exporten, die Beträge bleiben gleich.
+Unter **Einstellungen › Bereiche › Finanzen** steht die **Währung** der Organisation (z. B. «CHF»,
+«EUR» oder «Fr.»). Sie gilt für alle [Konten und Bussen](finanzen.md). hocX rechnet nicht um: eine
+Änderung ändert nur die Bezeichnung bei allen Konten, Bussen und Exporten, die Beträge bleiben
+gleich. Die Seite sehen Konten mit «Einstellungen verwalten», wenn das Modul Finanzen im Abo ist;
+ist es nur noch lesend gebucht, zeigt sie die Währung ohne **Speichern**.
+
+## Termine {#termine}
+
+Unter **Einstellungen › Bereiche › Termine** gebt ihr den Spezialfeldern der Termine eigene Namen
+(z. B. «Leitung», «Treffpunkt») oder blendet sie mit dem Schalter **Sichtbar** aus. Das gilt
+überall, wo Termine angezeigt und bearbeitet werden. Ausgeblendete Felder behalten ihre Werte. Im
+Kalender führt das Zahnrad oben rechts direkt hierher. Siehe auch
+[Rollen und Zusatzfelder](termine.md#rollen-und-zusatzfelder).
 
 ## Eigene Domains {#domains}
 

@@ -25,7 +25,7 @@
   "steps": {
     "profil": {
       "title": "Organisation",
-      "desc": "Name, Logo, Sprache der Organisation und Kanton."
+      "desc": "Name, Logo und Sprache der Organisation."
     },
     "brand": {
       "title": "Erscheinungsbild",
@@ -377,7 +377,7 @@
       "importTitle": "Jahresprogramm aus Excel oder CSV",
       "importDesc": "Jahresprogramm mit Datum, Titel und Tag; die Spalten ordnest du im nächsten Fenster zu.",
       "holidaysTitle": "Feiertage und Schulferien",
-      "holidaysDesc": "Automatisch für euren Kanton, jede Woche nachgeführt.",
+      "holidaysDesc": "Für die Kantone, die ihr wählt, jede Woche nachgeführt.",
       "ecampTitle": "Lager aus eCamp",
       "ecampDesc": "Programm eines Lagers für die Foto-Zuordnung.",
       "sourcesOpen": "Externe Quellen öffnen",
@@ -389,7 +389,10 @@
       "holidaysSaved": "Feiertage und Schulferien verbunden",
       "holidaysFailed": "Feiertage konnten nicht verbunden werden.",
       "next": "Termine übernehmen",
-      "nextWithout": "Ohne Termine weiter"
+      "nextWithout": "Ohne Termine weiter",
+      "fieldsTitle": "Spezialfelder der Termine",
+      "fieldsDesc": "Eigene Namen für Felder wie Treffpunkt oder Leitung, nicht benötigte ausblenden.",
+      "fieldsOpen": "Termine öffnen"
     },
     "packages": {
       "intro": "Pendenzen, die jedes Jahr wiederkommen, als Paket: hocX legt sie automatisch an. Wähle Vorlagen zum Übernehmen.",

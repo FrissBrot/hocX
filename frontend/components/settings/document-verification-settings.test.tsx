@@ -48,11 +48,11 @@ describe("DocumentVerificationSettings", () => {
     await waitFor(() => expect(apiFetch).toHaveBeenLastCalledWith("/api/document-verification/request", expect.objectContaining({ method: "DELETE" })));
   });
 
-  it("shows verification, badge preview and the hint after a rename", () => {
+  it("shows verification, badge preview the locked-name hint and an older rename revocation", () => {
     const { rerender } = render(<DocumentVerificationSettings initialState={{ ...base, show_identity: true, verified_at: "2026-09-01T00:00:00Z" }} />);
     expect(screen.getByText("Verifiziert seit 01.09.2026")).toBeInTheDocument();
     expect(screen.getByText(/Verifizierte Organisation/)).toBeInTheDocument();
-    expect(screen.getByText("Ändert sich der Name, wird die Verifizierung aufgehoben.")).toBeInTheDocument();
+    expect(screen.getByText("Der verifizierte Name kann nur über den Support geändert werden.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Verifizierung beantragen" })).not.toBeInTheDocument();
     rerender(<DocumentVerificationSettings key="renamed" initialState={{ ...base, revoked_at: "2026-10-01T00:00:00Z", revoked_reason: "name_changed" }} />);
     expect(screen.getByText(/weil sich der Name geändert hat/)).toBeInTheDocument();

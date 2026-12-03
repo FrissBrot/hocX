@@ -140,8 +140,13 @@ export function buildSettingsNav(session: NavSession | null): SettingsGroup[] {
         ...(editsTemplates
           ? [{
               href: "/templates", labelKey: "sessionTemplates", icon: "templates" as const, match: ["/elements", "/cycles"],
-              area: { titleKey: "groups.sessions", hrefs: ["/protocols", "/events", "/agenda"] },
+              area: { titleKey: "groups.sessions", hrefs: ["/protocols", "/agenda"] },
             }]
+          : []),
+        // Termine (1.12): Spezialfelder der Termine, vorher im Organisationsprofil. Zahnrad im
+        // Kalender führt hierher (vorher zu den Sitzungsvorlagen, die mit Terminen nichts regeln).
+        ...(managesSettings
+          ? [{ href: "/tenant-settings/events", labelKey: "eventSettings", icon: "events" as const, area: { titleKey: "groups.sessions", hrefs: ["/events"] } }]
           : []),
         ...(managesTemplates
           ? [{ href: "/task-packages", labelKey: "taskPackages", icon: "cycles" as const, area: { titleKey: "groups.tasks", hrefs: ["/todos", "/submission-assignments"] } }]
@@ -149,6 +154,12 @@ export function buildSettingsNav(session: NavSession | null): SettingsGroup[] {
         // Tarife, Anwesenheit, Pendenzen-Regeln: mit finances.read und Feature finance.
         ...(can(session, "finances.read") && featureAccess(session, "finance") !== "none"
           ? [{ href: "/fine-settings", labelKey: "fineSettings", icon: "fines" as const, area: { titleKey: "groups.cash", hrefs: ["/finances", "/fines"] } }]
+          : []),
+        // Finanzen (1.12): Währung, vorher im Organisationsprofil; das Finanzpaket (1.13 ff.)
+        // erweitert die Seite. settings.manage und Feature finance (auch nur lesend: Seite zeigt
+        // dann den Hinweis und keinen Speichern-Knopf).
+        ...(managesSettings && featureAccess(session, "finance") !== "none"
+          ? [{ href: "/tenant-settings/finance", labelKey: "financeSettings", icon: "finances" as const, area: { titleKey: "groups.cash", hrefs: ["/finances", "/fines"] } }]
           : []),
         ...(can(session, "access.manage")
           ? [{ href: "/users", labelKey: "users", icon: "users" as const, area: { titleKey: "participants", hrefs: ["/participants"] } }]

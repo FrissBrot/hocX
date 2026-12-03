@@ -21,7 +21,6 @@ from app.core.db import get_db
 from app.core.permissions import P
 from app.core.rate_limit import enforce_rate_limit
 from app.core.security import CurrentUser, get_current_user, require_any_permission, require_permission
-from app.models import Tenant
 from app.models.place_entities import PhotoLocation
 from app.schemas.connections import (
     ConnectionRead,
@@ -93,17 +92,10 @@ def _read(db: Session, connection, user: CurrentUser) -> ConnectionRead:
 
 
 def _suggestion(db: Session, tenant_id: int, subdivisions: list[dict]) -> tuple[str, list[str]]:
-    """Kanton des Vereins (``tenant.region_code``, Einrichtung 1.11), sonst Land/Region, in dem die
-    meisten Fotos des Vereins aufgenommen wurden (Fotostandorte), sonst die Schweiz ohne Region.
-    Nur Codes, keine Orte oder Personendaten."""
+    """Land/Region, in dem die meisten Fotos der Organisation aufgenommen wurden (Fotostandorte),
+    sonst die Schweiz ohne Region. Einen Kanton der Organisation gibt es seit 1.12 nicht mehr: die
+    Region wählt die Person in der Quelle selbst. Nur Codes, keine Orte oder Personendaten."""
     known = {item["code"] for item in subdivisions if item["level"] == 1}
-    region_code = db.scalar(select(Tenant.region_code).where(Tenant.id == tenant_id))
-    if region_code and holiday_api.COUNTRY_RE.match(region_code[:2]):
-        country = region_code[:2]
-        # Regionen kennt die Vorschlagsliste nur für die Schweiz; andere Länder wurden beim
-        # Speichern gegen die API geprüft (services/tenant_locale.py)
-        if country != DEFAULT_COUNTRY or region_code in known:
-            return country, [region_code]
     row = db.execute(
         select(PhotoLocation.country_code, PhotoLocation.admin1_code, func.count().label("n"))
         .where(PhotoLocation.tenant_id == tenant_id, PhotoLocation.country_code.is_not(None))

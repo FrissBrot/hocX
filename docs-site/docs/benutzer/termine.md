@@ -104,8 +104,9 @@ Fotoalben) der Termin erscheint.
 Im Reiter **Teilnehmer & Status** ordnest du Personen den Rollen Organisatoren, Leitungsteam
 und Teilnehmer zu, dazu drei frei verwendbare Personenfelder («Spezial 1–3»). Im Reiter
 **Weitere Felder** gibt es den Standort und drei freie Textfelder («Spezial Text 1–3»).
-Wofür die Spezialfelder stehen, legt ihr selbst fest: Unter **Organisation › Profil**
-lassen sie sich umbenennen (z. B. «Küche», «Material») oder ausblenden.
+Wofür die Spezialfelder stehen, legt ihr selbst fest: Unter **Einstellungen › Termine**
+([Einstellungen](einstellungen.md#termine)) lassen sie sich umbenennen (z. B. «Küche», «Material»)
+oder ausblenden.
 
 ## Ferien & Feiertage {#ferien-feiertage}
 

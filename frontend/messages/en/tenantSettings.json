@@ -82,7 +82,6 @@
   "noModulesBooked": "No modules booked.",
   "pricePerMonth": "+{price}/month",
   "moduleActive": "Active",
-  "saveSuccessVerificationRevoked": "Saved. Because the name changed, the verification by hocX was revoked (Organization settings → Authenticity check).",
   "purposeVerify": "Verification page",
   "wizardPurposeVerifyDescription": "Let people verify your documents under your own address, e.g. verify.example.com.",
   "domainPlaceholderVerify": "e.g. verify.example.com",
@@ -428,8 +427,6 @@
     "description": "Give the special fields your own names or hide them. This applies everywhere events are shown and edited.",
     "columnField": "Field",
     "columnAlias": "Custom name",
-    "columnHidden": "Visibility",
-    "hide": "Hide",
     "aliasFor": "Custom name for {field}",
     "help": "Empty = default name. Hidden fields keep their values and can be shown again at any time.",
     "saved": "Special fields saved",
@@ -447,7 +444,18 @@
       "spezial_count2": "Special number 2",
       "spezial_count3": "Special number 3"
     },
-    "hideFor": "Hide {field}"
+    "columnVisible": "Visible",
+    "stateVisible": "Visible",
+    "stateHidden": "Hidden",
+    "visibleFor": "{field} visible",
+    "kinds": {
+      "persons": "People",
+      "text": "Text",
+      "time": "Time"
+    }
+  },
+  "eventSettingsPage": {
+    "description": "How events appear in the calendar, minutes and submissions."
   },
   "replacesDomainHint": "Replaces {domain} once verification succeeds. Until then, {domain} stays active unchanged.",
   "recheckDomain": "Check again",
@@ -474,8 +482,6 @@
     "domain_not_found": "This domain no longer exists. Reload the page.",
     "domain_server_not_configured": "The server domain is not configured. Please contact the platform operator."
   },
-  "renameRevokesVerificationConfirm": "Your organization is verified by hocX. Changing the name revokes this verification, and new PDFs will no longer be shown as verified. You can request it again under Settings › Domains & authenticity. Save anyway?",
-  "renameConfirmLabel": "Change name",
   "moduleReadOnly": "Read only",
   "moduleReadOnlyHint": "No longer in your subscription: data stays readable, changes are blocked.",
   "changePlanHint": "To change your plan or book modules, contact the operator of your hocX instance.",
@@ -486,6 +492,9 @@
     "currencyHelpPopover": "hocX does not convert: a change only updates the label on all accounts, fines and exports. The amounts stay the same.",
     "saved": "Currency saved: {currency}",
     "saveFailed": "The currency could not be saved."
+  },
+  "financeSettingsPage": {
+    "description": "Settings for the organisation's accounts and fines."
   },
   "publicLinks": {
     "intro": "All links through which someone can reach your organization's data without logging in – with the reason, expiry and where you manage them. Expired, revoked and used links are not shown.",
@@ -631,7 +640,13 @@
     "profileImageHelp": "Shown in the sidebar and in emails.",
     "domainHintNone": "No custom domain yet: hocX runs under the shared address.",
     "domainHintManage": "Domains & authenticity",
-    "financeDescription": "One currency for all accounts and fines of your organisation."
+    "financeDescription": "One currency for all accounts and fines of your organisation.",
+    "verifiedBadge": "Verified by hocX",
+    "verifiedNameHint": "Verified name – can only be changed via support.",
+    "verifiedNameSupport": "Contact support",
+    "verifiedNameSupportSubject": "Name change for “{name}”",
+    "verifiedNameLocked": "The name has been verified by hocX and can only be changed via support.",
+    "unsavedChanges": "Unsaved changes"
   },
   "security": {
     "title": "Security & sign-ins",
@@ -1768,15 +1783,8 @@
     "languageLabel": "Organisation language",
     "languageDefault": "Default",
     "languageHelp": "Language for invitations and emails to people who have never opened hocX, and for new documents. Everyone can choose their own language.",
-    "regionLabel": "Canton",
-    "regionNone": "No canton",
-    "regionSearch": "Search canton",
-    "regionEmpty": "No matches",
-    "regionHelp": "Used to suggest public and school holidays.",
-    "regionUnavailable": "The list of cantons is currently unavailable. The saved canton is kept.",
     "errors": {
-      "unsupported_language": "This language is not supported.",
-      "invalid_region": "We don't know this canton. Please choose one from the list."
+      "unsupported_language": "This language is not supported."
     }
   },
   "storageTab": {

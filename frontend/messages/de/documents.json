@@ -51,7 +51,7 @@
     "domainStatusNotSetUp": "Nicht eingerichtet",
     "levelDomainText": "Geprüft wird unter eurer Adresse. Schwächer als die Verifizierung – eine Domain kann jeder registrieren.",
     "levelVerificationText": "hocX bestätigt, dass dieses Konto zu eurer Organisation gehört.",
-    "verifiedNameChangeNote": "Ändert sich der Name, wird die Verifizierung aufgehoben.",
+    "verifiedNameChangeNote": "Der verifizierte Name kann nur über den Support geändert werden.",
     "previewExample": "Beispiel: Protokoll v1.2",
     "previewIssuedBy": "Herausgegeben von",
     "previewDomainLevel": "Prüf-Domain verifiziert",

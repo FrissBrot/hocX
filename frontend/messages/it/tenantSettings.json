@@ -82,7 +82,6 @@
   "noModulesBooked": "Nessun modulo prenotato.",
   "pricePerMonth": "+{price}/mese",
   "moduleActive": "Attivo",
-  "saveSuccessVerificationRevoked": "Salvato. Poiché il nome è cambiato, la verifica da parte di hocX è stata revocata (Impostazioni organizzazione → Verifica di autenticità).",
   "purposeVerify": "Pagina di verifica",
   "wizardPurposeVerifyDescription": "Fai verificare i tuoi documenti con il tuo indirizzo, ad es. verify.example.ch.",
   "domainPlaceholderVerify": "ad es. verify.example.ch",
@@ -428,8 +427,6 @@
     "description": "Assegna nomi propri ai campi speciali o nascondili. Vale ovunque gli eventi vengono mostrati e modificati.",
     "columnField": "Campo",
     "columnAlias": "Nome personalizzato",
-    "columnHidden": "Visibilità",
-    "hide": "Nascondi",
     "aliasFor": "Nome personalizzato per {field}",
     "help": "Vuoto = nome predefinito. I campi nascosti mantengono i loro valori e possono essere mostrati di nuovo in qualsiasi momento.",
     "saved": "Campi speciali salvati",
@@ -447,7 +444,18 @@
       "spezial_count2": "Numero speciale 2",
       "spezial_count3": "Numero speciale 3"
     },
-    "hideFor": "Nascondi {field}"
+    "columnVisible": "Visibile",
+    "stateVisible": "Visibile",
+    "stateHidden": "Nascosto",
+    "visibleFor": "{field} visibile",
+    "kinds": {
+      "persons": "Persone",
+      "text": "Testo",
+      "time": "Ora"
+    }
+  },
+  "eventSettingsPage": {
+    "description": "Come appaiono gli appuntamenti nel calendario, nei verbali e nelle consegne."
   },
   "replacesDomainHint": "Sostituisce {domain} dopo una verifica riuscita. Fino ad allora {domain} resta attivo senza modifiche.",
   "recheckDomain": "Verifica di nuovo",
@@ -474,8 +482,6 @@
     "domain_not_found": "Questo dominio non esiste più. Ricarica la pagina.",
     "domain_server_not_configured": "Il dominio del server non è configurato. Contatta il gestore della piattaforma."
   },
-  "renameRevokesVerificationConfirm": "La vostra organizzazione è verificata da hocX. Se modifichi il nome, questa verifica viene revocata e i nuovi PDF non risulteranno più verificati. Potrai richiederla di nuovo in Impostazioni › Domini e autenticità. Salvare comunque?",
-  "renameConfirmLabel": "Modifica nome",
   "moduleReadOnly": "Sola lettura",
   "moduleReadOnlyHint": "Non più nell'abbonamento: i dati restano leggibili, le modifiche sono bloccate.",
   "changePlanHint": "Per cambiare piano o prenotare moduli, rivolgiti al gestore della tua istanza hocX.",
@@ -486,6 +492,9 @@
     "currencyHelpPopover": "hocX non converte: una modifica cambia solo la denominazione su tutti i conti, multe ed esportazioni. Gli importi restano invariati.",
     "saved": "Valuta salvata: {currency}",
     "saveFailed": "Non è stato possibile salvare la valuta."
+  },
+  "financeSettingsPage": {
+    "description": "Impostazioni per i conti e le multe dell'organizzazione."
   },
   "publicLinks": {
     "intro": "Tutti i link tramite i quali qualcuno accede ai dati della tua organizzazione senza login – con motivo, scadenza e il luogo in cui li gestisci. I link scaduti, revocati o usati non vengono mostrati.",
@@ -631,7 +640,13 @@
     "profileImageHelp": "Visualizzata nella barra laterale e nelle e-mail.",
     "domainHintNone": "Ancora nessun dominio proprio: hocX funziona all'indirizzo comune.",
     "domainHintManage": "Domini e autenticità",
-    "financeDescription": "Una valuta per tutti i conti e le multe dell'organizzazione."
+    "financeDescription": "Una valuta per tutti i conti e le multe dell'organizzazione.",
+    "verifiedBadge": "Verificata da hocX",
+    "verifiedNameHint": "Nome verificato – modificabile solo tramite il supporto.",
+    "verifiedNameSupport": "Contatta il supporto",
+    "verifiedNameSupportSubject": "Cambio di nome per «{name}»",
+    "verifiedNameLocked": "Il nome è stato verificato da hocX e può essere modificato solo tramite il supporto.",
+    "unsavedChanges": "Modifiche non salvate"
   },
   "security": {
     "title": "Sicurezza e accessi",
@@ -1768,15 +1783,8 @@
     "languageLabel": "Lingua dell'organizzazione",
     "languageDefault": "Predefinita",
     "languageHelp": "Lingua per inviti ed e-mail alle persone che non hanno ancora mai aperto hocX e per i nuovi documenti. Ognuno può scegliere la propria lingua.",
-    "regionLabel": "Cantone",
-    "regionNone": "Nessun cantone",
-    "regionSearch": "Cerca cantone",
-    "regionEmpty": "Nessun risultato",
-    "regionHelp": "Serve a proporre giorni festivi e vacanze scolastiche.",
-    "regionUnavailable": "L'elenco dei cantoni non è al momento disponibile. Il cantone salvato viene mantenuto.",
     "errors": {
-      "unsupported_language": "Questa lingua non è supportata.",
-      "invalid_region": "Non conosciamo questo cantone. Sceglilo dall'elenco."
+      "unsupported_language": "Questa lingua non è supportata."
     }
   },
   "storageTab": {

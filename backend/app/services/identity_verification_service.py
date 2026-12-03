@@ -3,9 +3,11 @@
 Ablauf: Ein Mandanten-Admin beantragt die Verifizierung (identity_verification_request, höchstens
 ein offener Antrag je Mandant). Ein Plattform-Admin bestätigt (setzt tenant.identity_verified_*)
 oder lehnt mit Begründung ab und kann eine bestehende Bestätigung entziehen. Bestätigt wird der
-Name zum Antragszeitpunkt: ändert sich der Name, wird die Bestätigung automatisch aufgehoben und
-ein offener Antrag zurückgezogen (verhindert, dass ein verifiziertes Konto in einen anderen Namen
-umbenannt wird). Logo-Änderungen werden nur protokolliert.
+Name zum Antragszeitpunkt. Seit 1.12 ist ein verifizierter Name gesperrt: der Mandant kann ihn
+nicht mehr ändern (409 ``tenant_name_verified``, auch über den Einrichtungs-Assistenten, der
+dieselbe Route nutzt); ändern kann ihn nur der Support im Adminportal (Bestätigung bleibt, Audit
+``admin.tenant_renamed``). Eine Umbenennung zieht einen offenen Antrag zurück (der Antrag nennt
+den alten Namen). Logo-Änderungen werden nur protokolliert.
 
 Das Abzeichen erscheint auf der Prüfseite nur, wenn der Mandant zusätzlich die Anzeige von Name
 und Logo freigegeben hat - diese Logik steckt in der View document_verification_public
@@ -147,22 +149,59 @@ def revoke(db: Session, tenant: Tenant, *, admin_email: str | None, reason: str,
     return True
 
 
-def handle_rename(db: Session, tenant: Tenant, old_name: str, *, actor_email: str | None) -> bool:
-    """Vor dem Commit einer Namensänderung aufrufen. Hebt die Bestätigung auf und zieht einen
-    offenen Antrag zurück. True, wenn eine Bestätigung aufgehoben wurde (Hinweis im UI)."""
-    if tenant.name == old_name:
-        return False
-    # Neuen Namen schreiben (sperrt die Zeile bis zum Commit) und den Bestätigungsstand neu laden:
-    # Aufrufer laden den Mandanten oft lange vorher (Logo-Upload mit Virenscan). Eine in diesem
-    # Fenster festgeschriebene Bestätigung des alten Namens sähe der veraltete Stand nicht - der
-    # neue, ungeprüfte Name bliebe bestätigt. Eine spätere Bestätigung wartet auf die Sperre.
-    db.flush()
-    # FOR NO KEY UPDATE (die Zeile ist durch den Flush ohnehin gesperrt): FOR UPDATE kollidierte mit
-    # jeder Einfügung, die auf den Mandanten verweist, und konnte verklemmen.
-    db.refresh(tenant, with_for_update={"key_share": True})
+NAME_LOCKED_CODE = "tenant_name_verified"
+
+
+class TenantNameLockedError(ValueError):
+    """Der Name ist durch hocX verifiziert und kann nur über den Support geändert werden."""
+
+    code = NAME_LOCKED_CODE
+
+
+def name_locked(tenant: Tenant) -> bool:
+    return tenant.identity_verified_at is not None
+
+
+def _withdraw_pending_after_rename(db: Session, tenant: Tenant) -> None:
     row = pending_request(db, tenant.id)
     if row is not None:
         row.status = "withdrawn"
         row.decided_at = datetime.now(UTC)
         row.decision_note = REVOKED_NAME_CHANGED
-    return revoke(db, tenant, admin_email=None, reason=REVOKED_NAME_CHANGED, actor_email=actor_email)
+
+
+def rename_by_tenant(db: Session, tenant: Tenant, new_name: str, *, actor: CurrentUser) -> None:
+    """Namensänderung durch den Mandanten (Einstellungen, Einrichtungs-Assistent). Sperrt die
+    Mandantenzeile und liest den Bestätigungsstand neu: Aufrufer laden den Mandanten oft lange
+    vorher (Logo-Upload mit Virenscan), eine in diesem Fenster festgeschriebene Bestätigung sähe
+    der veraltete Stand nicht. Verifiziert -> TenantNameLockedError, sonst umbenennen und einen
+    offenen Antrag (alter Name) zurückziehen. Ohne Commit (der Aufrufer schreibt fest)."""
+    _lock_for_decision(db, tenant)
+    if name_locked(tenant):
+        raise TenantNameLockedError(NAME_LOCKED_CODE)
+    old_name = tenant.name
+    if new_name == old_name:
+        return
+    tenant.name = new_name
+    _withdraw_pending_after_rename(db, tenant)
+    audit.log(
+        db, action="tenant.renamed", actor=actor, tenant_id=tenant.id, entity_type="tenant", entity_id=tenant.id,
+        details={"old_name": old_name, "new_name": new_name}, commit=False,
+    )
+
+
+def rename_by_admin(db: Session, tenant: Tenant, new_name: str, *, admin_email: str | None) -> None:
+    """Namensänderung durch den Support (Plattform-Admin, Adminportal): auch bei verifiziertem
+    Namen erlaubt, die Bestätigung bleibt bestehen (der Support hat den neuen Namen geprüft).
+    Ein offener Antrag nennt den alten Namen und wird zurückgezogen. Immer im Audit-Log, mit
+    altem/neuem Namen und ob die Organisation verifiziert ist. Ohne Commit."""
+    _lock_for_decision(db, tenant)
+    old_name = tenant.name
+    if new_name == old_name:
+        return
+    tenant.name = new_name
+    _withdraw_pending_after_rename(db, tenant)
+    audit.log(
+        db, action="admin.tenant_renamed", actor_email=admin_email, tenant_id=tenant.id, entity_type="tenant", entity_id=tenant.id,
+        details={"old_name": old_name, "new_name": new_name, "identity_verified": name_locked(tenant)}, commit=False,
+    )

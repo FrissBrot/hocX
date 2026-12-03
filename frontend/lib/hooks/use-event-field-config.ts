@@ -1,7 +1,7 @@
 "use client";
 
 // Spezialfelder der Termine (Spezial 1–3, Spezial Text 1–3, Spezial Zeit 1–2, Spezial Zahl 1–3): eigener Name (Alias) und
-// Ausblenden je Mandant, eingestellt unter Mandant-Einstellungen. Einmal pro Seite geladen und
+// Ausblenden je Mandant, eingestellt unter Einstellungen › Termine (1.12). Einmal pro Seite geladen und
 // geteilt; nach dem Speichern in den Einstellungen sofort überall aktualisiert.
 import { useCallback, useEffect, useState } from "react";
 

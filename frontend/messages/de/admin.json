@@ -1141,6 +1141,7 @@
     },
     "fields": {
       "tenantName": "Mandantenname",
+      "tenantNameVerifiedHelp": "Name von hocX verifiziert: die Organisation kann ihn nicht selbst ändern. Eine Änderung hier behält die Verifizierung und wird im Audit-Log protokolliert.",
       "profileImage": "Profilbild",
       "profileImageSelected": "{filename} · ",
       "dragHint": "Bild hierher ziehen oder ",
@@ -1746,7 +1747,7 @@
   },
   "verification": {
     "title": "Verifizierung von Organisationen",
-    "description": "Bestätigte Organisationen erhalten auf der öffentlichen Prüfseite das Abzeichen «Verifizierte Organisation» (sofern sie Name und Logo anzeigen). Bestätigt wird der Name zum Zeitpunkt des Antrags; eine Umbenennung hebt die Verifizierung auf.",
+    "description": "Bestätigte Organisationen erhalten auf der öffentlichen Prüfseite das Abzeichen «Verifizierte Organisation» (sofern sie Name und Logo anzeigen). Bestätigt wird der Name zum Zeitpunkt des Antrags. Danach kann die Organisation ihren Namen nicht mehr selbst ändern; eine Namensänderung macht nur der Support im Mandanten unter «Stammdaten» (bleibt verifiziert, wird protokolliert).",
     "loading": "Wird geladen …",
     "empty": "Keine Anträge.",
     "requestedAs": "Beantragt als «{name}»",
