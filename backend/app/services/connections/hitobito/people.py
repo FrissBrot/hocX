@@ -169,8 +169,19 @@ def options(host: str, token: str, layer_group_id: str | None = None) -> Options
     _ensure_enabled(host)
     client = api.client_for(host)
     profile = instances.profile_for(host)
-    types = api.role_types(client, host)
+    try:
+        types = api.role_types(client, host)
+    except ProviderError as exc:
+        if exc.code == "not_found":
+            # /api/role_types gibt es erst ab hitobito 2.11 (CHANGELOG «Die JSON:API stellt die
+            # verfügbaren Rollen- und Gruppentypen der Instanz zur Verfügung»)
+            raise InvalidSourceData("instance_outdated") from None
+        raise
     found = api.layers(client, host, token)
+    if not found:
+        # Rollen-Index leer: Schlüssel ohne «Personen»/«Gruppen» (ältere hitobito liefern dann eine
+        # leere Liste statt 403) oder auf einer Ebene ohne Rollen angelegt
+        raise InvalidSourceData("no_layers")
     warnings: list[str] = []
     candidates = [layer for layer in found if not profile.layer_types or layer.type in profile.layer_types] or found
     if profile.layer_types and len([layer for layer in found if layer.type in profile.layer_types]) > 1:
@@ -852,7 +863,7 @@ def run(
     except ProviderError as exc:
         code = base_sync._provider_code(exc)
         _record_failure(db, connection, code, retry_after=getattr(exc, "retry_after", None))
-        raise base_sync.SyncFailure(code, 502) from exc
+        raise base_sync.SyncFailure(code, api.UPSTREAM_STATUS) from exc
     except InvalidSourceData as exc:
         _record_failure(db, connection, exc.code)
         raise base_sync.SyncFailure(exc.code, 422) from None
