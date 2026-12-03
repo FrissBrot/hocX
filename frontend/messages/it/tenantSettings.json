@@ -1204,7 +1204,7 @@
           "step2": "Clicca sulla freccia accanto a «Modifica» («Bearbeiten») e scegli «Chiavi API» («API-Keys»).",
           "step3": "Clicca su «Aggiungi chiave API» («API-Key hinzufügen»).",
           "step4": "Nome: hocX. Autorizzazione: «Diritti di lettura a questo livello» («Leserechte auf dieser Ebene»).",
-          "step5": "Spunta solo «Persone» e «Gruppi». Lascia vuoto tutto il resto, anche «Qualifiche» e il campo «Host con accesso API»: hocX recupera i dati dal suo server, non dal browser.",
+          "step5": "Spunta solo «Persone» e «Gruppi». Lascia vuoto tutto il resto, anche «Qualifiche» e il campo «Host con accesso API»: hocX recupera i dati dal suo server, non dal browser. Se hitobito mostra una riga vuota, rimuovila; se non è possibile, inserisci l'indirizzo del tuo hocX (ad es. https://app.hocx.ch).",
           "step6": "Salva, copia la chiave mostrata e incollala qui.",
           "who": "La voce di menu «Chiavi API» («API-Keys») è visibile solo alla direzione del gruppo, alla direzione del campo e alla gestione indirizzi del gruppo."
         },
@@ -1214,7 +1214,7 @@
           "step2": "Clicca sulla freccia accanto a «Modifica» («Bearbeiten») e scegli «Chiavi API» («API-Keys»).",
           "step3": "Clicca su «Aggiungi chiave API» («API-Key hinzufügen»).",
           "step4": "Nome: hocX. Autorizzazione: «Diritti di lettura a questo livello» («Leserechte auf dieser Ebene»).",
-          "step5": "Spunta solo «Persone» e «Gruppi». Lascia vuoto tutto il resto, anche il campo «Host con accesso API»: hocX recupera i dati dal suo server, non dal browser.",
+          "step5": "Spunta solo «Persone» e «Gruppi». Lascia vuoto tutto il resto, anche il campo «Host con accesso API»: hocX recupera i dati dal suo server, non dal browser. Se hitobito mostra una riga vuota, rimuovila; se non è possibile, inserisci l'indirizzo del tuo hocX (ad es. https://app.hocx.ch).",
           "step6": "Salva, copia la chiave mostrata e incollala qui.",
           "who": "Possono creare chiavi API solo le persone con pieni diritti di scrittura a quel livello (p. es. la direzione della sezione o la gestione indirizzi)."
         },

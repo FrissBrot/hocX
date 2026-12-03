@@ -1204,7 +1204,7 @@
           "step2": "Clique sur la flèche à côté de «Modifier» et choisis «Clés API» («API-Keys»).",
           "step3": "Clique sur «Ajouter une clé API» («API-Key hinzufügen»).",
           "step4": "Nom : hocX. Autorisation : «Droits de lecture à ce niveau» («Leserechte auf dieser Ebene»).",
-          "step5": "Coche uniquement «Personnes» et «Groupes». Laisse tout le reste vide, y compris «Qualifications» et le champ «Hôtes avec accès API» : hocX récupère les données depuis son serveur, pas depuis le navigateur.",
+          "step5": "Coche uniquement «Personnes» et «Groupes». Laisse tout le reste vide, y compris «Qualifications» et le champ «Hôtes avec accès API» : hocX récupère les données depuis son serveur, pas depuis le navigateur. Si hitobito affiche une ligne vide, supprime-la ; si ce n'est pas possible, saisis l'adresse de ton hocX (p. ex. https://app.hocx.ch).",
           "step6": "Enregistre, copie la clé affichée et colle-la ici.",
           "who": "Seuls la direction du groupe, la direction de camp et la gestion des adresses du groupe voient l'entrée de menu «Clés API» («API-Keys»)."
         },
@@ -1214,7 +1214,7 @@
           "step2": "Clique sur la flèche à côté de «Modifier» et choisis «Clés API» («API-Keys»).",
           "step3": "Clique sur «Ajouter une clé API» («API-Key hinzufügen»).",
           "step4": "Nom : hocX. Autorisation : «Droits de lecture à ce niveau» («Leserechte auf dieser Ebene»).",
-          "step5": "Coche uniquement «Personnes» et «Groupes». Laisse tout le reste vide, y compris le champ «Hôtes avec accès API» : hocX récupère les données depuis son serveur, pas depuis le navigateur.",
+          "step5": "Coche uniquement «Personnes» et «Groupes». Laisse tout le reste vide, y compris le champ «Hôtes avec accès API» : hocX récupère les données depuis son serveur, pas depuis le navigateur. Si hitobito affiche une ligne vide, supprime-la ; si ce n'est pas possible, saisis l'adresse de ton hocX (p. ex. https://app.hocx.ch).",
           "step6": "Enregistre, copie la clé affichée et colle-la ici.",
           "who": "Seules les personnes avec tous les droits d'écriture au niveau concerné peuvent créer des clés API (p. ex. la direction du groupe local ou la gestion des adresses)."
         },
