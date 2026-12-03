@@ -50,7 +50,7 @@ from app.schemas.hitobito import (
 )
 from app.services import public_id_service
 from app.services.audit_service import AuditService
-from app.services.cloud_import.http import ProviderError
+from app.services.cloud_import.http import ProviderError, is_upstream_failure
 from app.services.connections import history, providers, secrets, views
 from app.services.connections import sync as base_sync
 from app.services.connections.hitobito import api as hitobito_api
@@ -79,7 +79,7 @@ def _fail(code: str, status_code: int = 400) -> HTTPException:
 def _raise_sync_failure(exc: base_sync.SyncFailure, cause: BaseException | None = None) -> NoReturn:
     """Kuratierte Fehler (4xx) sind erwartet; ein Ausfall von hitobito (5xx) landet mit Ursache im
     Fehlerprotokoll (CLAUDE.md, Zentrale Fehlererfassung)."""
-    if exc.status >= 500 or exc.status == hitobito_api.UPSTREAM_STATUS:
+    if is_upstream_failure(exc.status):
         # cause: die ursprüngliche Ausnahme (samt ProviderError in der Kette), wenn exc umgebaut wurde
         raise _fail(exc.code, exc.status) from (cause or exc)
     raise _fail(exc.code, exc.status) from None

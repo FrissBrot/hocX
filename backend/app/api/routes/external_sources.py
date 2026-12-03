@@ -38,7 +38,7 @@ from app.repositories.file_repository import StoredFileRepository
 from app.services import context_visibility_service
 from app.services.access_service import AccessService
 from app.services.audit_service import AuditService
-from app.services.cloud_import.http import MAX_JSON_BYTES, ProviderError
+from app.services.cloud_import.http import MAX_JSON_BYTES, UPSTREAM_FAILED_STATUS, ProviderError, is_upstream_failure
 from app.services.connections import history, providers, secrets, sync, views
 from app.services.connections.hitobito import people as hitobito_people
 from app.services.connections.holidays import sync as holiday_sync
@@ -190,7 +190,7 @@ def list_ecamp_camps(payload: CampListRequest, db: Session = Depends(get_db), us
         db.commit()
         raise _fail("auth_failed") from None
     except ProviderError as exc:
-        raise _fail(sync._provider_code(exc), status.HTTP_502_BAD_GATEWAY) from None
+        raise _fail(sync._provider_code(exc), UPSTREAM_FAILED_STATUS) from None
     return [CampOption(external_id=camp.external_id, title=camp.title, url=camp.url) for camp in camps]
 
 
@@ -450,7 +450,7 @@ def _sync_people(db: Session, connection, user: CurrentUser, tenant_id: int) -> 
     except sync.SyncFailure as exc:
         db.commit()  # Fehlerstand, Backoff bzw. Pause bleiben
         history.record(db, tenant_id=tenant_id, connection_id=connection.id, trigger="manual", error_code=exc.code)
-        if exc.status >= 500:
+        if is_upstream_failure(exc.status):
             raise _fail(exc.code, exc.status) from exc
         raise _fail(exc.code, exc.status) from None
     counts = result.history_counts()

@@ -29,7 +29,7 @@ from sqlalchemy.orm import Session
 from app.models.connection_entities import IntegrationConnection, IntegrationEventLink, IntegrationSource
 from app.models.entities import Event, EventCategory, EventCycle, GalleryImage, Protocol, ProtocolTodo, SubmissionUpload, Template
 from app.services.audit_service import AuditService
-from app.services.cloud_import.http import ProviderError
+from app.services.cloud_import.http import UPSTREAM_FAILED_STATUS, ProviderError
 from app.services.connections import history, providers
 from app.services.connections import sync as base_sync
 from app.services.connections.holidays.api import OpenHolidaysProvider
@@ -407,7 +407,7 @@ def run(
     except ProviderError as exc:
         code = base_sync._provider_code(exc)
         _record_failure(db, connection, code, retry_after=getattr(exc, "retry_after", None))
-        raise base_sync.SyncFailure(code, 502) from exc  # Ursache bleibt für das Fehlerprotokoll in der Kette
+        raise base_sync.SyncFailure(code, UPSTREAM_FAILED_STATUS) from exc  # Ursache bleibt für das Fehlerprotokoll in der Kette
     except InvalidSourceData as exc:
         _record_failure(db, connection, exc.code)
         raise base_sync.SyncFailure(exc.code, 422) from None

@@ -35,7 +35,7 @@ from app.schemas.connections import (
     SyncResult,
 )
 from app.services.audit_service import AuditService
-from app.services.cloud_import.http import ProviderError
+from app.services.cloud_import.http import UPSTREAM_FAILED_STATUS, ProviderError, is_upstream_failure
 from app.services.connections import history, providers, views
 from app.services.connections import sync as base_sync
 from app.services.connections.holidays import api as holiday_api
@@ -63,7 +63,7 @@ def _raise_sync_failure(exc: base_sync.SyncFailure) -> NoReturn:
     """Kuratierte Abgleichsfehler (4xx: Quelle deaktiviert, Name fehlt …) sind erwartet und
     landen nicht im Fehlerprotokoll; ein Ausfall der API (5xx) schon - mit der Ursache in der
     Kette (CLAUDE.md, Zentrale Fehlererfassung)."""
-    if exc.status >= 500:
+    if is_upstream_failure(exc.status):
         raise _fail(exc.code, exc.status) from exc
     raise _fail(exc.code, exc.status) from None
 
@@ -152,7 +152,7 @@ def holiday_options(
         subdivisions = holiday_api.flatten_subdivisions(found.subdivisions(client, chosen), language)
         groups = holiday_api.flatten_groups(found.groups(client, chosen), language)
     except ProviderError as exc:
-        raise _fail(base_sync._provider_code(exc), status.HTTP_502_BAD_GATEWAY) from exc
+        raise _fail(base_sync._provider_code(exc), UPSTREAM_FAILED_STATUS) from exc
     except InvalidSourceData as exc:
         raise _fail(exc.code) from exc
     country_options = [
@@ -182,7 +182,7 @@ def holiday_preview(payload: HolidayConfigIn, db: Session = Depends(get_db), use
     except base_sync.SyncFailure as exc:
         _raise_sync_failure(exc)
     except ProviderError as exc:
-        raise _fail(base_sync._provider_code(exc), status.HTTP_502_BAD_GATEWAY) from exc
+        raise _fail(base_sync._provider_code(exc), UPSTREAM_FAILED_STATUS) from exc
     except InvalidSourceData as exc:
         raise _fail(exc.code, 422) from exc
 

@@ -77,6 +77,10 @@ Website und Einstellungs-Navigation ohne Symbole.
   unbekannt, Zugriffsbereich «Personen»/«Gruppen» fehlt, Schlüssel sieht keine Rollen (falsche
   Ebene), hitobito zu alt, nicht erreichbar bzw. zu langsam, unerwartete Antwort (mit Eintrag im
   Fehlerprotokoll).
+- **Externe Anbieter (eCamp, Feiertage, Cloud-Import/WebDAV, hitobito):** Ist der Anbieter nicht
+  erreichbar oder antwortet er unerwartet, zeigt der Dialog wieder die passende Meldung statt
+  «hocX wird gerade aktualisiert» bzw. «Das hat nicht geklappt» (Antwort 424 statt 502, die
+  Traefik durch die Wartungsseite ersetzte).
 
 ## [1.11.0] - 2026-12-02
 

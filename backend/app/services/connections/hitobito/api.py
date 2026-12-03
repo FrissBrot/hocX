@@ -41,7 +41,8 @@ from urllib.parse import parse_qs, urlencode, urlsplit
 from app.core.config import settings
 from app.services.cloud_import import pacing
 from app.services.cloud_import.http import (
-    MAX_JSON_BYTES, HostPolicy, ProviderError, RealTransport, SafeHttpClient, Transport, check_url, raise_for_status,
+    MAX_JSON_BYTES, UPSTREAM_FAILED_STATUS, HostPolicy, ProviderError, RealTransport, SafeHttpClient, Transport, check_url,
+    raise_for_status,
 )
 from app.services.connections.hitobito import instances
 from app.services.connections.hitobito.instances import RoleType
@@ -66,10 +67,8 @@ _cache: dict[tuple[str, ...], tuple[float, Any]] = {}
 _cache_lock = threading.Lock()
 
 
-# Status für «hitobito hat versagt» an den Browser. Nie 502/504: Traefik ersetzt jede 502-Antwort
-# des Backends durch die Wartungs-JSON (infra/traefik/dynamic/maintenance.yml,
-# maintenance-errors-api) - der kuratierte Fehlercode käme nie im Dialog an.
-UPSTREAM_STATUS = 424
+# Status für «hitobito hat versagt» an den Browser (nie 502/504, siehe cloud_import.http)
+UPSTREAM_STATUS = UPSTREAM_FAILED_STATUS
 
 
 class TokenRejected(ProviderError):
