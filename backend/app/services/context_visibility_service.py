@@ -25,6 +25,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from sqlalchemy import BigInteger, Text, and_, cast, exists, false, null, or_, select, union_all
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
 from app.services.media_kind import gallery_media_sql, is_gallery_media_mime
@@ -114,19 +115,20 @@ def any_submission_grant(db: Session, tenant_id: int) -> bool:
 
 
 def _upsert(db: Session, *, tenant_id: int, module: str, context_id: int | None, rule: Rule, user_id: int | None) -> None:
-    row = db.scalar(
-        select(ContextVisibility).where(
-            ContextVisibility.tenant_id == tenant_id, ContextVisibility.module == module,
-            ContextVisibility.context_id.is_(None) if context_id is None else ContextVisibility.context_id == context_id,
-        )
-    )
-    if row is None:
-        db.add(ContextVisibility(
-            tenant_id=tenant_id, module=module, context_id=context_id, audience=rule.audience, file_filter=rule.file_filter, updated_by=user_id,
-        ))
-    else:
-        row.audience, row.file_filter, row.updated_by = rule.audience, rule.file_filter, user_id
+    """Zeile anlegen oder ändern, in einer Anweisung (ON CONFLICT über uq_context_visibility, NULLS
+    NOT DISTINCT): «prüfen, dann einfügen» scheiterte beim gleichzeitigen ersten Speichern
+    (Doppelklick, zwei Admins) am Unique-Constraint."""
+    values = {"audience": rule.audience, "file_filter": rule.file_filter, "updated_by": user_id}
     db.flush()
+    db.execute(
+        pg_insert(ContextVisibility)
+        .values(tenant_id=tenant_id, module=module, context_id=context_id, **values)
+        .on_conflict_do_update(constraint="uq_context_visibility", set_=values)
+    )
+    # Das Upsert läuft am ORM vorbei: schon geladene Zeilen dieser Session neu lesen lassen
+    for loaded in list(db.identity_map.values()):
+        if isinstance(loaded, ContextVisibility):
+            db.expire(loaded)
 
 
 def set_module_rule(db: Session, user: CurrentUser, module: str, rule: Rule) -> tuple[Rule, Rule]:
