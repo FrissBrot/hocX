@@ -33,6 +33,14 @@ Website und Einstellungs-Navigation ohne Symbole.
   gelesen. Eine gebündelte Anfrage `GET /api/dashboard` (niedrige Priorität im Überlastschutz), jede
   Zusammenfassung mit denselben Prüfungen wie die Fachseite; Migration `0600_user_dashboard_pref`.
   Katalog `permissions/dashboard-widgets.json` (`scripts/sync-dashboard-catalog.py --check` in CI).
+- **Aufnahmedatum ändern mit Termin-Suche (Fotos):** Der Dialog der Mehrfachauswahl hat ein Feld
+  «Datum oder Termin»: ein getipptes Datum setzt nur den Tag, ein Name sucht in allen Terminen der
+  Organisation (Treffer hervorgehoben, Termine an einem getippten Tag, Kalender mit markierten
+  Termin-Tagen). Ein gewählter Termin übernimmt Datum und Beginn als Uhrzeit, bei mehrtägigen
+  Terminen wählt man den Tag. Vorschaubilder und aktuelles Datum im Kopf, Versatz mit − / +,
+  Vorschau rechnet live (vorher/nachher je Bild, Termin-Wechsel), Übernehmen ohne Rückfrage mit
+  «Rückgängig» im Hinweis. Daten in der Zukunft sind gesperrt; ohne Leserecht auf Termine bleibt es
+  ein Datumsfeld. Uhrzeit weiter über das Standardfeld (Formatkorrektur). Design 2bcd3836c55a.
 
 ### Geändert
 

@@ -2872,22 +2872,406 @@ div.photo-viewer-card-image {
   font-size: var(--text-sm);
 }
 
-/* Datumsdialog: Reiterwechsel ändert die Höhe nicht (DESIGN.md Abschnitt 8) */
+/* Dialog «Aufnahmedatum ändern» (Design 2bcd3836c55a, 1.12).
+   Reiterwechsel ändert die Höhe nicht (DESIGN.md Abschnitt 8): nur der Inhalt scrollt. */
+.capture-date-dialog.modal-shell {
+  width: min(680px, 100%);
+}
+
+.capture-date-head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.capture-date-thumbs {
+  display: flex;
+  flex: none;
+}
+
+.capture-date-thumbs img {
+  width: 44px;
+  height: 44px;
+  margin-left: -14px;
+  object-fit: cover;
+  border: 2px solid var(--panel-solid);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-soft);
+}
+
+.capture-date-thumbs img:first-child {
+  margin-left: 0;
+}
+
+.capture-date-head-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.capture-date-head-text h2 {
+  margin: 0;
+  font-size: var(--text-xl);
+  font-weight: 700;
+}
+
+.capture-date-head-text .muted {
+  font-size: var(--text-sm);
+}
+
 .capture-date-dialog-body {
   height: min(560px, calc(100dvh - 260px));
   min-height: 0;
   overflow-y: auto;
   align-content: start;
+  gap: var(--space-4);
 }
 
+.capture-date-direction {
+  max-width: 280px;
+}
+
+/* «Datum oder Termin»: Suchfeld mit Vorschlagsliste im Fluss (scrollt mit dem Dialoginhalt) */
+.capture-combo-field,
+.capture-combo {
+  min-width: 0;
+}
+
+.capture-combo-input {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 48px;
+  padding: 0 var(--space-2) 0 var(--space-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--panel-solid);
+  color: var(--muted);
+}
+
+.capture-combo-input:focus-within,
+.capture-combo-input.is-open {
+  border-color: var(--accent);
+  box-shadow: var(--focus-ring);
+}
+
+.capture-combo-input input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: var(--text-lg);
+  box-shadow: none;
+}
+
+.capture-combo-input input:focus {
+  outline: none; /* Fokus zeigt der Rahmen (:focus-within) */
+  border: 0;
+  box-shadow: none;
+}
+
+.capture-combo-icon {
+  --button-bg: transparent;
+  --button-hover-bg: var(--neutral-bg);
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--button-bg);
+  color: var(--muted);
+  box-shadow: none;
+}
+
+.capture-combo-icon:hover {
+  color: var(--text);
+}
+
+.capture-combo-list {
+  margin-top: var(--space-1);
+  max-height: 340px;
+  overflow: auto;
+  padding: var(--space-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--panel-solid);
+  box-shadow: var(--shadow-popover);
+}
+
+.capture-combo-group {
+  padding: var(--space-2) var(--space-3) var(--space-1);
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.capture-combo-option {
+  --button-bg: transparent;
+  --button-hover-bg: transparent;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--button-bg);
+  color: var(--text);
+  font-weight: 400;
+  text-align: left;
+  box-shadow: none;
+}
+
+.capture-combo-option.is-active {
+  --button-bg: var(--accent-soft);
+  --button-hover-bg: var(--accent-soft);
+}
+
+.capture-combo-option:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.capture-combo-option-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.capture-combo-option-icon-date {
+  background: var(--neutral-bg);
+  color: var(--text);
+}
+
+.capture-combo-option-main {
+  display: grid;
+  flex: 1;
+  gap: 1px;
+  min-width: 0;
+}
+
+.capture-combo-option-title {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.capture-combo-option-title mark {
+  padding: 0 1px;
+  border-radius: var(--radius-xs);
+  background: var(--warning-bg);
+  color: inherit;
+}
+
+.capture-combo-option-sub {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.capture-combo-option-side {
+  flex: none;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.capture-combo-empty {
+  padding: var(--space-4) var(--space-3);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.capture-combo-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-1);
+  padding: var(--space-2) var(--space-3) var(--space-1);
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.capture-combo-foot kbd {
+  display: inline-block;
+  padding: 0 var(--space-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xs);
+  font-family: var(--font-mono);
+}
+
+.capture-chosen-event {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--accent-soft);
+  border-radius: var(--radius-md);
+  background: var(--accent-soft);
+}
+
+.capture-chosen-event-icon {
+  background: var(--panel-solid);
+}
+
+.capture-chosen-event-main {
+  display: grid;
+  flex: 1;
+  gap: 1px;
+  min-width: 0;
+}
+
+.capture-chosen-event-main .muted {
+  font-size: var(--text-sm);
+}
+
+.capture-days {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.capture-day {
+  --button-bg: var(--panel-solid);
+  --button-hover-bg: var(--accent-soft);
+  height: 34px;
+  min-height: 0;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  background: var(--button-bg);
+  color: var(--text);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  box-shadow: none;
+}
+
+.capture-day[aria-pressed="true"] {
+  --button-bg: var(--accent);
+  --button-hover-bg: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-solid);
+}
+
+.capture-day:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.capture-date-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 180px;
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.capture-date-chosen {
+  display: flex;
+  align-items: center;
+  min-height: var(--button-height);
+  font-size: var(--text-lg);
+  font-weight: 600;
+}
+
+.capture-date-chosen.is-empty {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.capture-date-invalid {
+  color: var(--danger-fg);
+}
+
+/* Verschieben: Stepper − Wert + (Wert bleibt tippbar) */
 .capture-date-offset-fields {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--space-3);
 }
 
-.capture-date-offset-fields input {
+.capture-step {
+  display: flex;
+  align-items: stretch;
+  height: var(--button-height);
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--panel-solid);
+}
+
+.capture-step:focus-within {
+  border-color: var(--accent);
+  box-shadow: var(--focus-ring);
+}
+
+.capture-step button {
+  --button-bg: var(--bg);
+  --button-hover-bg: var(--neutral-bg);
+  flex: none;
+  width: 36px;
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--button-bg);
+  color: var(--text);
+  font-size: var(--text-lg);
+  box-shadow: none;
+}
+
+.capture-step button:disabled {
+  color: var(--muted);
+  cursor: not-allowed;
+}
+
+.capture-step input {
+  flex: 1;
+  width: 100%;
   min-width: 0;
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  font-weight: 600;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  box-shadow: none;
+  appearance: textfield;
+}
+
+.capture-step input:focus {
+  outline: none; /* Fokus zeigt der Rahmen (:focus-within) */
+  box-shadow: none;
+}
+
+.capture-step input::-webkit-inner-spin-button,
+.capture-step input::-webkit-outer-spin-button {
+  margin: 0;
+  appearance: none;
 }
 
 .capture-date-reference-result {
@@ -2895,42 +3279,63 @@ div.photo-viewer-card-image {
   font-weight: 600;
 }
 
+/* Live-Vorschau */
 .capture-preview {
-  display: grid;
-  gap: var(--space-2);
-  padding: var(--space-3);
+  overflow: hidden;
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  background: var(--panel);
+}
+
+.capture-preview-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  background: var(--bg);
+  color: var(--muted);
 }
 
 .capture-preview-title {
   margin: 0;
-  font-size: var(--text-base);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
+.capture-preview-count {
+  font-size: var(--text-xs);
+  font-weight: 500;
+}
+
+.capture-preview-samples,
+.capture-preview-events,
 .capture-preview-counts {
   margin: 0;
-  padding-left: var(--space-5);
-  display: grid;
-  gap: var(--space-1);
-  font-size: var(--text-sm);
-}
-
-.capture-preview-samples {
-  list-style: none;
-  margin: 0;
   padding: 0;
-  display: grid;
-  gap: var(--space-1);
+  list-style: none;
 }
 
-.capture-preview-sample {
+.capture-preview-sample,
+.capture-preview-events li {
   display: grid;
   grid-template-columns: 32px minmax(0, 1fr) auto;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-top: 1px solid var(--border);
   font-size: var(--text-sm);
+}
+
+.capture-preview-events li {
+  grid-template-columns: 32px minmax(0, 1fr);
+  background: var(--bg);
+}
+
+.capture-preview-events svg {
+  justify-self: center;
+  color: var(--accent-strong);
 }
 
 .capture-preview-sample img {
@@ -2942,13 +3347,46 @@ div.photo-viewer-card-image {
 
 .capture-preview-name {
   overflow: hidden;
+  color: var(--muted);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .capture-preview-change {
-  color: var(--muted);
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.capture-preview-arrow {
+  color: var(--muted);
+}
+
+.capture-preview-counts {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.capture-preview-loading {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.capture-date-foot-note {
+  flex: 1 1 200px;
+  min-width: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.capture-date-dialog .modal-footer {
+  flex-wrap: wrap;
 }
 
 @media (max-width: 900px) {
@@ -2958,9 +3396,47 @@ div.photo-viewer-card-image {
 }
 
 @media (max-width: 640px) {
+  .capture-date-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .capture-date-offset-fields {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: var(--space-2);
+  }
+
+  .capture-combo-foot,
+  .capture-combo-option-side {
+    display: none;
+  }
+
+  .capture-combo-list {
+    max-height: 300px;
+  }
+
+  .capture-combo-icon,
+  .capture-step button {
+    min-width: var(--touch-target);
+  }
+
+  .capture-combo-icon {
+    height: var(--touch-target);
+  }
+
+  .capture-step,
+  .capture-day {
+    min-height: var(--touch-target);
+  }
+
+  .capture-date-foot-note {
+    flex-basis: 100%;
+  }
+
+  .capture-date-dialog .modal-footer-actions {
+    width: 100%;
+  }
+
+  .capture-date-dialog .modal-footer-actions .button-primary {
+    flex: 1 1 auto;
   }
 
   .capture-preview-sample {

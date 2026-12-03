@@ -81,10 +81,10 @@ describe("UploadJobDetailView", () => {
     browserApiFetchMock.mockResolvedValue({ file_ids: ["f1", "f2"], total: 2, truncated: false });
     render(<UploadJobDetailView area="photos" job={detail} canManagePhotos canShare={false} canManageSettings={false} />);
     fireEvent.click(screen.getAllByRole("button", { name: "Datum setzen …" })[0]);
-    expect(await screen.findByText("Gilt für 2 ausgewählte Bilder.")).toBeInTheDocument();
+    expect(await screen.findByText("Gilt für 2 ausgewählte Bilder")).toBeInTheDocument();
     expect(browserApiFetchMock).toHaveBeenCalledWith("/api/upload-jobs/job-1/file-ids?only_images=true");
     expect(screen.getByRole("tab", { name: "Auf Datum setzen" })).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByLabelText("Datum")).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: "Datum oder Termin" })).toBeInTheDocument();
   });
 
   it("ohne photos.manage gibt es weder «Datum setzen» noch eine Auswahl in der Ergebnisliste", async () => {
@@ -118,7 +118,7 @@ describe("UploadJobDetailView", () => {
     expect(screen.getByText("1 Datei ausgewählt")).toBeInTheDocument();
     const toolbar = screen.getByText("1 Datei ausgewählt").closest(".table-toolbar") as HTMLElement;
     fireEvent.click(within(toolbar).getByRole("button", { name: "Datum setzen …" }));
-    expect(await screen.findByText("Gilt für 1 ausgewähltes Bild.")).toBeInTheDocument();
+    expect(await screen.findByText("Gilt für 1 ausgewähltes Bild")).toBeInTheDocument();
   });
 
   it("beschreibt eine Korrektur «Datum setzen» mit dem gesetzten Wert", async () => {
