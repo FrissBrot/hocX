@@ -56,6 +56,8 @@ export function EventDetailSheet({
   const confirmEventDelete = useConfirmEventDelete();
   const showToast = useToast();
 
+  // Anlass aus hitobito (1.12): übernommene Felder verwaltet hitobito (Bearbeiten-Dialog sperrt sie)
+  const managed = event.integration_source?.provider === "hitobito" && event.integration_source.managed;
   const nameById = useMemo(() => new Map(participants.map((participant) => [participant.id, participant.display_name])), [participants]);
   const people = [
     { role: t("events.organizers"), ids: event.organizer_ids ?? [] },
@@ -114,7 +116,9 @@ export function EventDetailSheet({
             ariaLabel={t("events.actions")}
             items={[
               { label: t("common.edit"), onClick: onEdit },
-              { label: event.is_cancelled ? t("events.revertCancel") : t("events.markCancelled"), onClick: () => void toggleCancelled() },
+              ...(managed && event.integration_source?.locked_fields?.includes("is_cancelled") ? [] : [
+                { label: event.is_cancelled ? t("events.revertCancel") : t("events.markCancelled"), onClick: () => void toggleCancelled() },
+              ]),
               { label: t("events.delete"), onClick: () => void remove(), danger: true },
             ]}
           />
@@ -144,6 +148,7 @@ export function EventDetailSheet({
           <div className="mobile-muted-sm">{relativeDay(event.event_date, t)}</div>
         </div>
         {event.is_cancelled ? <StatusBanner tone="error" message={t("events.cancelledHint")} /> : null}
+        {managed ? <StatusBanner tone="neutral" message={tEvents("hitobito.managedNotice", { name: event.integration_source?.connection_name ?? "hitobito" })} /> : null}
         <div className="mobile-card mobile-group-card">
           <MobileListRow
             leading={<MobileIcon name="location" size={18} className="mobile-list-row-icon" />}

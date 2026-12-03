@@ -10,7 +10,7 @@ import { authFiles } from "./auth";
 // und die Anzahl, Verknüpfung aufheben. Screenshots hell/dunkel bei 1440 und 390 px.
 test.use({ storageState: authFiles.admin });
 
-const DIR = "external-sources-hitobito-events";
+const DIR = "external-sources-hitoevents";
 // Fester Wert der nachgebauten Instanz (kein Geheimnis, gilt nur gegen den Fake)
 const FAKE_TOKEN = `fakehitobito${"0".repeat(38)}`;
 const LEADERS = [
@@ -103,6 +103,13 @@ for (const width of [1440, 390]) {
 
     await page.goto("/events");
     await page.getByRole("button", { name: `Sommerlager ${year}` }).first().click();
+    if (width <= 640) {
+      // Smartphone: Detailblatt mit Hinweis, Bearbeiten öffnet den Termin-Dialog
+      const sheet = page.getByRole("dialog", { name: `Sommerlager ${year}` });
+      await expect(sheet.getByText(/Verwaltet über hitobito/).first()).toBeVisible();
+      await shoot(page, "03a-detailblatt", width);
+      await sheet.getByRole("button", { name: "Bearbeiten" }).first().click();
+    }
     const eventDialog = page.getByRole("dialog").filter({ has: page.getByRole("tab", { name: "Übersicht" }) });
     await expect(eventDialog.getByText(/Verwaltet über hitobito/).first()).toBeVisible();
     await expect(eventDialog.getByLabel("Titel", { exact: true })).toHaveAttribute("readonly", "");
@@ -113,7 +120,7 @@ for (const width of [1440, 390]) {
     // Verknüpfung aufheben: danach frei
     await eventDialog.getByRole("tab", { name: "Übersicht" }).click();
     await eventDialog.getByRole("button", { name: "Verknüpfung aufheben" }).click();
-    await page.getByRole("dialog", { name: "Verknüpfung mit hitobito aufheben?" }).getByRole("button", { name: "Verknüpfung aufheben" }).click();
+    await page.getByRole("alertdialog", { name: "Verknüpfung mit hitobito aufheben?" }).getByRole("button", { name: "Verknüpfung aufheben" }).click();
     await expect(eventDialog.getByText(/Verknüpfung mit hitobito \(.*\) ist aufgehoben/)).toBeVisible({ timeout: 15_000 });
     const free = await request.patch(`/api/events/${eventId}`, { data: { title: "Sommerlager (eigen)" } });
     expect(free.ok()).toBeTruthy();

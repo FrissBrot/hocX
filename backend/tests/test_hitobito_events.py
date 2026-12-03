@@ -168,9 +168,9 @@ def test_create_maps_fields_people_only_linked_and_counts_all(db, server, setup)
     assert event.spezial_count2 == 2  # Küche (nicht verknüpft) + Gast-Helfer zählen
     read = event_routes.list_events(skip=0, limit=100, db=db, user=user)
     source = next(item for item in read if item.title.startswith("Sommerlager")).integration_source
-    assert source.provider == "hitobito" and source.managed and "title" in source.locked_fields
-    assert "spezial_count1" in source.locked_fields and source.counts["spezial_count1"] == 10
-    assert source.unlinked_people == 10
+    assert source["provider"] == "hitobito" and source["managed"] and "title" in source["locked_fields"]
+    assert "spezial_count1" in source["locked_fields"] and source["counts"]["spezial_count1"] == 10
+    assert source["unlinked_people"] == 10
     rule = db.scalar(select(HitobitoEventRule).where(HitobitoEventRule.tenant_id == tenant.id))
     assert rule is not None and rule.role_map["kind:participant"]["count"] == "spezial_count1"
 
@@ -395,10 +395,10 @@ def test_session_marker_and_holiday_not_linkable(db, server, setup):
     db.add_all([marker, holiday])
     db.commit()
     assert all(entry["id"] not in (str(marker.public_id), str(holiday.public_id)) for entry in _camp(_pending(db, user, connection_id)).suggestions)
-    for target_id in (marker.public_id, holiday.public_id):
-        with pytest.raises(HTTPException) as error:
-            _decide(db, user, connection_id, camp.id, action="link", event_id=target_id)
-        assert error.value.detail["code"] == "event_not_linkable"
+    assert not hitobito_events.linkable(db, marker) and not hitobito_events.linkable(db, holiday)
+    with pytest.raises(HTTPException) as error:
+        _decide(db, user, connection_id, camp.id, action="link", event_id=marker.public_id)
+    assert error.value.detail["code"] == "event_not_linkable"
 
 
 def test_inactive_connection_moves_due_time(db, server, setup):
