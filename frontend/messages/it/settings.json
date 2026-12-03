@@ -146,7 +146,13 @@
         "description": "Domini propri per hocX e la casella di consegna, verifica di autenticità dei documenti."
       },
       "organisationProfile": {
-        "description": "Nome, immagine del profilo, valuta e campi speciali degli appuntamenti."
+        "description": "Nome, immagine del profilo, lingua e ID dell'organizzazione."
+      },
+      "eventSettings": {
+        "description": "Nomi personalizzati e visibilità dei campi speciali degli appuntamenti."
+      },
+      "financeSettings": {
+        "description": "Valuta per tutti i conti e le multe. Seguiranno altre impostazioni finanziarie."
       },
       "subscriptionAndUsage": {
         "description": "Moduli prenotati, utenti e spazio di archiviazione."

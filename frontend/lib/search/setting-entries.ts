@@ -13,8 +13,8 @@ type SettingDef = { id: string; page: string; href: string; icon: NavIconKey };
 export const SETTING_DEFS: SettingDef[] = [
   { id: "tenantName", page: "/tenant-settings", href: "/tenant-settings#stammdaten", icon: "tenant" },
   { id: "tenantLogo", page: "/tenant-settings", href: "/tenant-settings#stammdaten", icon: "tenant" },
-  { id: "eventFields", page: "/tenant-settings", href: "/tenant-settings#event-fields", icon: "tenant" },
-  { id: "currencies", page: "/tenant-settings", href: "/tenant-settings#currencies", icon: "tenant" },
+  { id: "eventFields", page: "/tenant-settings/events", href: "/tenant-settings/events#event-fields", icon: "events" },
+  { id: "currencies", page: "/tenant-settings/finance", href: "/tenant-settings/finance#currencies", icon: "finances" },
   { id: "privacyStatistics", page: "/tenant-settings/privacy", href: "/tenant-settings/privacy?tab=visibility#privacy-statistics", icon: "tenant" },
   { id: "privacyNotice", page: "/tenant-settings/privacy", href: "/tenant-settings/privacy?tab=contract#privacy-notice", icon: "tenant" },
   { id: "retentionRules", page: "/tenant-settings/retention", href: "/tenant-settings/privacy?tab=retention#retention-rules", icon: "tenant" },

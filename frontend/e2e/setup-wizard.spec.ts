@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { buildXlsx } from "./xlsx-fixture";
 
-// Einrichtungs-Assistent (hocX 1.11, app/setup): Organisation mit Sprache der Organisation und Kanton, AVV,
+// Einrichtungs-Assistent (hocX 1.11, app/setup): Organisation mit Sprache der Organisation (Kanton seit 1.12 entfernt), AVV,
 // Mitglieder aus einer zur Laufzeit erzeugten .xlsx mit Spaltenzuordnung, Überspringen, «Später
 // fortsetzen», Willkommen und Abschluss - per Tastatur. Mobil (390 px): «Link an meine E-Mail».
 //
@@ -36,10 +36,10 @@ for (const theme of THEMES) {
     let profilBefore: string | null = null;
     let tenantRestore: { url: string; form: Record<string, string> } | null = null;
     try {
-      // ── Organisation: Sprache der Organisation und Kanton im Profilformular ──
+      // ── Organisation: Sprache der Organisation im Profilformular, kein Kanton mehr (1.12) ──
       await openStep(page, "profil", "Organisation");
       await expect(page.getByText("Sprache der Organisation", { exact: true }).first()).toBeVisible();
-      await expect(page.getByText("Kanton", { exact: true }).first()).toBeVisible();
+      await expect(page.getByText("Kanton", { exact: true })).toHaveCount(0);
       const rail = page.getByRole("navigation", { name: "Schritte der Einrichtung" });
       await expect(rail.getByRole("button", { name: /Organisation/ })).toHaveAttribute("aria-current", "step");
       await expect(page.getByRole("complementary", { name: "So sieht es aus" })).toContainText("Seitenleiste");
@@ -62,8 +62,6 @@ for (const theme of THEMES) {
       await expect(page.getByText("Alles lässt sich später ändern.")).toBeVisible();
       const languageSelect = page.locator("label", { hasText: "Sprache der Organisation" }).locator("select");
       const languageBefore = await languageSelect.inputValue();
-      const tenantBefore: { current_tenant?: { region_code?: string | null } } = await (await page.request.get("/api/auth/session")).json();
-      const regionBefore = tenantBefore.current_tenant?.region_code ?? "";
       const languageValues = await languageSelect.locator("option").evaluateAll((options) => options.map((option) => (option as HTMLOptionElement).value));
       const languageNew = languageValues.find((value) => value !== languageBefore)!;
       await languageSelect.selectOption(languageNew);
@@ -73,10 +71,10 @@ for (const theme of THEMES) {
       await page.keyboard.press("Enter");
       const patched = await patchResponse;
       expect(patched.ok()).toBe(true);
-      const savedTenant: { name: string; default_language: string | null; region_code: string | null } = await patched.json();
+      const savedTenant: { name: string; default_language: string | null } = await patched.json();
       tenantRestore = {
         url: new URL(patched.url()).pathname,
-        form: { name: savedTenant.name, default_language: languageBefore, region_code: regionBefore },
+        form: { name: savedTenant.name, default_language: languageBefore },
       };
       expect(savedTenant.default_language ?? "").toBe(languageNew);
       expect((await stepResponse).ok()).toBe(true);
@@ -99,6 +97,8 @@ for (const theme of THEMES) {
       // ── Termine: Import aus .xlsx im Assistenten (Termin danach wieder löschen) ──
       await openStep(page, "events", "Termine");
       await expect(page.getByRole("checkbox", { name: "Jahresprogramm aus Excel oder CSV" })).toBeChecked();
+      // Spezialfelder der Termine (1.12): Verweis auf Einstellungen › Termine
+      await expect(page.getByRole("link", { name: /Termine öffnen/ })).toHaveAttribute("href", "/tenant-settings/events");
       await shot("events");
       await page.getByRole("button", { name: "Datei wählen", exact: true }).focus();
       await page.keyboard.press("Enter");

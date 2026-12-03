@@ -25,7 +25,7 @@
   "steps": {
     "profil": {
       "title": "Organizzazione",
-      "desc": "Nome, logo, lingua dell'organizzazione e cantone."
+      "desc": "Nome, logo e lingua dell'organizzazione."
     },
     "brand": {
       "title": "Aspetto",
@@ -377,7 +377,7 @@
       "importTitle": "Programma annuale da Excel o CSV",
       "importDesc": "Programma annuale con data, titolo e tag; assegni le colonne nella finestra successiva.",
       "holidaysTitle": "Festivi e vacanze scolastiche",
-      "holidaysDesc": "Automaticamente per il vostro cantone, aggiornato ogni settimana.",
+      "holidaysDesc": "Per i cantoni che scegliete, aggiornato ogni settimana.",
       "ecampTitle": "Campo da eCamp",
       "ecampDesc": "Programma di un campo per l'assegnazione delle foto.",
       "sourcesOpen": "Aprire le fonti esterne",
@@ -389,7 +389,10 @@
       "holidaysSaved": "Festivi e vacanze scolastiche collegati",
       "holidaysFailed": "Impossibile collegare i festivi.",
       "next": "Riprendere le date",
-      "nextWithout": "Continua senza date"
+      "nextWithout": "Continua senza date",
+      "fieldsTitle": "Campi speciali degli appuntamenti",
+      "fieldsDesc": "Nomi personalizzati per campi come punto d'incontro o responsabile; nascondi quelli che non servono.",
+      "fieldsOpen": "Apri gli appuntamenti"
     },
     "packages": {
       "intro": "Compiti che tornano ogni anno, come pacchetto: hocX li crea automaticamente. Scegli i modelli da riprendere.",

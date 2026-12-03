@@ -451,7 +451,7 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `GET /api/files/upload-target-shared-albums` | photos.manage · je nach Fall: submissions.manage |
 | `PATCH /api/files/{file_id}/best` | photos.manage |
 | `GET /api/finance-settings` | meetings.read |
-| `PATCH /api/finance-settings` | settings.manage |
+| `PATCH /api/finance-settings` | settings.manage · Feature finance |
 | `GET /api/finance/accounts` | finances.read |
 | `POST /api/finance/accounts` | finances.manage |
 | `DELETE /api/finance/accounts/{account_id}` | finances.manage |

@@ -1,16 +1,16 @@
 """Nebenläufigkeit: Organisation umbenennen, während der Plattform-Admin sie bestätigt.
 
-Eine Namensänderung hebt die Bestätigung auf (``handle_rename``) - bestätigt wird genau der
-geprüfte Name. Die Umbenennung (``TenantService.update``) lädt den Mandanten aber am Anfang und
-prüft die Bestätigung erst nach dem Logo-Upload (Virenscan, Sekunden) am geladenen, inzwischen
-veralteten Stand. Bestätigt der Plattform-Admin in diesem Fenster den alten Namen, sieht
-``handle_rename`` «nicht bestätigt» und hebt nichts auf; das Festschreiben setzt dann nur den
-neuen Namen. Ergebnis: Prüfseite und Exporte zeigen «bestätigte Organisation» mit einem Namen, den
-niemand geprüft hat. Erwartet: Die Bestätigung wird aufgehoben.
+Seit 1.12 ist ein verifizierter Name gesperrt (``rename_by_tenant``). Die Umbenennung
+(``TenantService.update_tenant``) lädt den Mandanten aber am Anfang und benennt erst nach dem
+Logo-Upload (Virenscan, Sekunden) um. Bestätigt der Plattform-Admin in diesem Fenster den alten
+Namen, darf der veraltete Stand die Sperre nicht übersehen: sonst zeigten Prüfseite und Exporte
+«bestätigte Organisation» mit einem Namen, den niemand geprüft hat. Erwartet: Umbenennung abgelehnt.
 
 Ohne ``db``-Fixture: zwei echte, festgeschriebene Transaktionen.
 """
 from __future__ import annotations
+
+from types import SimpleNamespace
 
 import pytest
 from sqlalchemy import text
@@ -56,14 +56,17 @@ def ids():
 
 
 @pytest.mark.owner_setup(reason="Vorbereitung oder Aufräumen ändert append-only-Protokolle (audit_log, erasure_journal)")
-def test_rename_loaded_before_approval_revokes_it(ids):
+def _actor(tenant_id: int):
+    return SimpleNamespace(current_tenant_id=tenant_id, user_id=None, email="vorstand@hocx.example")
+
+
+def test_rename_loaded_before_approval_is_rejected(ids):
     tenant_id, admin_id = ids
     renamer = _session()
     try:
-        # Umbenennung: Mandant geladen, neuer Name gesetzt, Logo-Upload läuft noch
+        # Umbenennung: Mandant geladen (noch nicht verifiziert), Logo-Upload läuft noch
         tenant = renamer.get(Tenant, tenant_id)
-        old_name = tenant.name
-        tenant.name = "Ganz Anderer Verein"
+        assert not verification.name_locked(tenant)
 
         # Plattform-Admin bestätigt in diesem Fenster den geprüften (alten) Namen
         admin = _session()
@@ -73,23 +76,22 @@ def test_rename_loaded_before_approval_revokes_it(ids):
         finally:
             _close(admin)
 
-        verification.handle_rename(renamer, tenant, old_name, actor_email="vorstand@hocx.example")
-        renamer.add(tenant)
-        renamer.commit()
+        with pytest.raises(verification.TenantNameLockedError):
+            verification.rename_by_tenant(renamer, tenant, "Ganz Anderer Verein", actor=_actor(tenant_id))
+        renamer.rollback()
     finally:
         _close(renamer)
 
     with Session(engine) as check:
         saved = check.get(Tenant, tenant_id)
-        assert saved.name == "Ganz Anderer Verein"
-        assert saved.identity_verified_at is None, "neuer, ungeprüfter Name gilt als bestätigt"
-        assert saved.identity_verification_revoked_reason == verification.REVOKED_NAME_CHANGED
+        assert saved.name == "Musikverein Geprüft", "ungeprüfter Name trotz Bestätigung gespeichert"
+        assert saved.identity_verified_at is not None
 
 
 @pytest.mark.owner_setup(reason="Vorbereitung oder Aufräumen ändert append-only-Protokolle (audit_log, erasure_journal)")
 def test_approval_waiting_for_a_rename_does_not_confirm_the_new_name(ids):
-    """Security-Review 1.5.2, umgekehrte Reihenfolge: die Umbenennung hat geflusht (Zeile gesperrt,
-    Antrag zurückgezogen), der Plattform-Admin bestätigt gleichzeitig. «Bestätigen» wartet auf die
+    """Security-Review 1.5.2, umgekehrte Reihenfolge: die Umbenennung hat die Zeile gesperrt (Antrag
+    zurückgezogen), der Plattform-Admin bestätigt gleichzeitig. «Bestätigen» wartet auf die
     Sperre und sieht danach den neuen Namen - mit dem geprüften Namen als Erwartung lehnt es ab."""
     import threading
 
@@ -101,8 +103,8 @@ def test_approval_waiting_for_a_rename_does_not_confirm_the_new_name(ids):
     try:
         tenant = renamer.get(Tenant, tenant_id)
         old_name = tenant.name
-        tenant.name = "Umbenannt Während Prüfung"
-        verification.handle_rename(renamer, tenant, old_name, actor_email="vorstand@hocx.example")
+        verification.rename_by_tenant(renamer, tenant, "Umbenannt Während Prüfung", actor=_actor(tenant_id))
+        renamer.flush()
 
         def approve():
             admin = _session()

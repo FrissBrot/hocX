@@ -119,7 +119,7 @@ export function OrgWidgetBody({ widget }: { widget: DashboardWidget }) {
           <span className="dash-row-sub">{t("org.storageUsed", { percent: data.storage.percent })}</span>
         </span>
         {data.storage.warning ? <Badge variant={data.storage.percent >= 95 ? "danger" : "warning"}>{t("org.storageAlmostFull")}</Badge> : null}
-        <Link href={"/tenant-settings" as Route} className="dash-row-inline-link">
+        <Link href={"/tenant-settings/abo" as Route} className="dash-row-inline-link">
           {t("org.storageLink")}
         </Link>
       </li>,
@@ -132,7 +132,7 @@ export function OrgWidgetBody({ widget }: { widget: DashboardWidget }) {
           <span className="dash-row-title">{t("org.dpaTitle")}</span>
           <span className="dash-row-sub">{t("org.dpaPending")}</span>
         </span>
-        <Link href={"/tenant-settings" as Route} className="dash-row-inline-link">
+        <Link href={"/tenant-settings/privacy?dpa=review" as Route} className="dash-row-inline-link">
           {t("org.dpaLink")}
         </Link>
       </li>,

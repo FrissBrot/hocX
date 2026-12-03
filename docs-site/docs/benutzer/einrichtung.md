@@ -38,7 +38,7 @@ Organisationen werden nicht gesperrt, sie sehen den Vertrag als wichtigen Punkt 
 
 | Gruppe | Schritt | Was passiert |
 |---|---|---|
-| Organisation | Organisation | Name, Logo, **Sprache der Organisation** und **Kanton**. Die Sprache der Organisation gilt für neue Personen, für Mails an Personen, die hocX noch nie geöffnet haben, und für Dokumente. Der Kanton wird für Feiertage und Schulferien vorgeschlagen. |
+| Organisation | Organisation | Name, Logo und **Sprache der Organisation**. Die Sprache der Organisation gilt für neue Personen, für Mails an Personen, die hocX noch nie geöffnet haben, und für Dokumente. Ein verifizierter Name ist nur lesend. |
 | | Erscheinungsbild | Farbe und Schrift für Protokolle und Dokumente (Document Studio). |
 | | Vertrag & Datenschutz | AVV ansehen und annehmen, Datenschutz-Einstellungen. |
 | Personen und Zugriff | Mitglieder | Aus einer Tabelle (Excel oder CSV) importieren, ein paar von Hand erfassen oder – sobald verfügbar – aus MiData, JublaDB oder Cevi-DB übernehmen. |
@@ -46,7 +46,7 @@ Organisationen werden nicht gesperrt, sie sehen den Vertrag als wichtigen Punkt 
 | | Team einladen | Logins verschicken, zweiten Faktor verlangen. |
 | Sitzungen und Termine | Jahreszyklus | Wann euer Jahr beginnt (siehe unten). |
 | | Protokollvorlage | Mit einer Vorlage beginnen: Leitersitzung, Vorstandssitzung, Generalversammlung oder leer. Alternativ eine bestehende Word-Vorlage importieren ([Word-Import](word-import.md)). |
-| | Termine | Jahresplan aus Excel/CSV importieren, Feiertage und Schulferien holen, eCamp verbinden. |
+| | Termine | Jahresplan aus Excel/CSV importieren, Feiertage und Schulferien holen (Kantone wählt ihr in der Quelle), eCamp verbinden; Link zu Einstellungen › Termine für die Spezialfelder. |
 | | Aufgabenpakete | Vorlagen «Sommerlager», «Geschäftsjahr» und «Elternabend» übernehmen. |
 | Ablage | Ablage | Tags für Dateien festlegen, Dateien aus Google Drive, OneDrive oder ZIP übernehmen. |
 | | Fotos | Fotos landen automatisch beim passenden Termin (Aufnahmedatum). Teilen nur mit dem Modul «Fotos teilen». |

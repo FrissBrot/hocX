@@ -193,18 +193,14 @@ export type TenantSummary = {
   updated_at?: string | null;
   enabled_features: string[];
   read_only_features?: string[];
-  /** Währung des Vereins für Konten und Bussen (Mandanten-Einstellungen). */
+  /** Währung der Organisation für Konten und Bussen (Einstellungen › Finanzen). */
   finance_currency?: string;
-  // Nur in der Antwort auf eine Änderung: die Namensänderung hat die Verifizierung durch hocX aufgehoben
-  identity_verification_revoked?: boolean;
-  /** Organisation durch hocX bestätigt - eine Namensänderung hebt das auf. */
+  /** Organisation durch hocX bestätigt: der Name ist dann gesperrt, ändern nur über den Support (1.12). */
   identity_verified?: boolean;
   /** MFA für alle Logins der Organisation verlangt (Zugriff › Sicherheit) */
   require_mfa?: boolean;
-  /** Vereinssprache (null = Standard aus i18n/locales.json), Einrichtung 1.11 */
+  /** Sprache der Organisation (null = Standard aus i18n/locales.json), Einrichtung 1.11 */
   default_language?: string | null;
-  /** Kanton/Region nach ISO 3166-2 (z. B. «CH-BE»), Vorschlag für Feiertage */
-  region_code?: string | null;
 };
 
 /** GET/PUT /api/users/mfa-policy */

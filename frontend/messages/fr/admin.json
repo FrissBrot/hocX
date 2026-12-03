@@ -1137,6 +1137,7 @@
     },
     "fields": {
       "tenantName": "Nom de l'organisation",
+      "tenantNameVerifiedHelp": "Nom vérifié par hocX : l'organisation ne peut pas le modifier elle-même. Une modification ici conserve la vérification et est consignée dans le journal d'audit.",
       "profileImage": "Photo de profil",
       "profileImageSelected": "{filename} · ",
       "dragHint": "Glisser une image ici ou ",
@@ -1742,7 +1743,7 @@
   },
   "verification": {
     "title": "Vérification des organisations",
-    "description": "Les organisations confirmées reçoivent le badge « Organisation vérifiée » sur la page publique de vérification (si elles affichent leur nom et leur logo). C’est le nom au moment de la demande qui est confirmé ; un changement de nom révoque la vérification.",
+    "description": "Les organisations confirmées reçoivent le badge « Organisation vérifiée » sur la page de vérification publique (si elles affichent leur nom et leur logo). C'est le nom au moment de la demande qui est confirmé. Ensuite, l'organisation ne peut plus modifier son nom elle-même ; seul le support peut le changer dans le mandant sous « Données de base » (reste vérifiée, est journalisé).",
     "loading": "Chargement …",
     "empty": "Aucune demande.",
     "requestedAs": "Demandé sous « {name} »",

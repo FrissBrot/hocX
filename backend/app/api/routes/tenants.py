@@ -116,9 +116,8 @@ async def patch_tenant(
     tenant_id: uuid.UUID,
     name: str | None = Form(default=None),
     profile_image: UploadFile | None = File(default=None),
-    # Einrichtung 1.11: Vereinssprache und Kanton; nicht mitgeschickt = unverändert, "" = zurücksetzen
+    # Einrichtung 1.11: Sprache der Organisation; nicht mitgeschickt = unverändert, "" = zurücksetzen
     default_language: str | None = Form(default=None, max_length=10),
-    region_code: str | None = Form(default=None, max_length=20),
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
 ):
@@ -126,7 +125,7 @@ async def patch_tenant(
     # DB-Zugriffe mit awaits und blockierte sonst den Event-Loop des ganzen Workers.
     return await run_coroutine_in_thread(
         _patch_tenant_impl, tenant_id=tenant_id, name=name, profile_image=profile_image,
-        default_language=default_language, region_code=region_code, db=db, user=user,
+        default_language=default_language, db=db, user=user,
     )
 
 
@@ -135,7 +134,6 @@ async def _patch_tenant_impl(  # loop-ok: nur über run_coroutine_in_thread (cor
     name: str | None = Form(default=None),
     profile_image: UploadFile | None = File(default=None),
     default_language: str | None = None,
-    region_code: str | None = None,
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
 ):
@@ -143,8 +141,6 @@ async def _patch_tenant_impl(  # loop-ok: nur über run_coroutine_in_thread (cor
     fields = {"name": name}
     if default_language is not None:
         fields["default_language"] = default_language
-    if region_code is not None:
-        fields["region_code"] = region_code
     try:
         tenant = await service.update_tenant(
             db, internal_id, user, TenantUpdate(**fields), profile_image

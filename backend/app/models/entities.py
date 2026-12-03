@@ -124,12 +124,11 @@ class Tenant(Base, TimestampMixin):
     # Pendenzen in Kalender-Apps (CalDAV, 0350): «Abhaken aus Kalender-Apps erlauben». Aus = jede
     # Verbindung nur lesend, unabhängig von ihrer eigenen Einstellung (services/caldav).
     caldav_write_allowed: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("TRUE"), default=True)
-    # Vereinssprache und Kanton (Einrichtung 1.11, Migration 0505, services/tenant_locale.py):
+    # Sprache der Organisation (Einrichtung 1.11, Migration 0505, services/tenant_locale.py):
     # Rückfall für Mails an Personen, die hocX noch nie geöffnet haben, Standardsprache neuer
     # Personen und Rückfall für document_language. NULL = Standard aus i18n/locales.json.
+    # Der Kanton der Organisation (region_code) ist seit 1.12 entfernt (Migration 0620).
     default_language: Mapped[str | None] = mapped_column(Text)
-    # ISO 3166-2 (z. B. CH-BE), geprüft gegen die OpenHolidays-Regionen; Vorschlag für Feiertage
-    region_code: Mapped[str | None] = mapped_column(Text)
     # Einrichtungs-Assistent (Migration 0510, services/setup): wizard | card | off. Spaltenstandard
     # card (Bestand, Kopien, Testdaten); nur AdminTenantService.create_tenant legt wizard an.
     setup_mode: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'card'"), default="card")

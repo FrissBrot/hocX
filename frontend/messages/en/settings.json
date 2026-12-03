@@ -146,7 +146,13 @@
         "description": "Custom domains for hocX and the drop box, document authenticity check."
       },
       "organisationProfile": {
-        "description": "Name, profile picture, currency and special fields of events."
+        "description": "Name, profile picture, language and organisation ID."
+      },
+      "eventSettings": {
+        "description": "Custom names and visibility of the special event fields."
+      },
+      "financeSettings": {
+        "description": "Currency for all accounts and fines. More finance settings will follow."
       },
       "subscriptionAndUsage": {
         "description": "Booked modules, users and storage."

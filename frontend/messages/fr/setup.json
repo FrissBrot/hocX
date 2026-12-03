@@ -25,7 +25,7 @@
   "steps": {
     "profil": {
       "title": "Organisation",
-      "desc": "Nom, logo, langue de l'organisation et canton."
+      "desc": "Nom, logo et langue de l'organisation."
     },
     "brand": {
       "title": "Apparence",
@@ -377,7 +377,7 @@
       "importTitle": "Programme annuel depuis Excel ou CSV",
       "importDesc": "Programme annuel avec date, titre et tag ; tu attribues les colonnes dans la fenêtre suivante.",
       "holidaysTitle": "Jours fériés et vacances scolaires",
-      "holidaysDesc": "Automatiquement pour votre canton, mis à jour chaque semaine.",
+      "holidaysDesc": "Pour les cantons que vous choisissez, mis à jour chaque semaine.",
       "ecampTitle": "Camp depuis eCamp",
       "ecampDesc": "Programme d'un camp pour l'attribution des photos.",
       "sourcesOpen": "Ouvrir les sources externes",
@@ -389,7 +389,10 @@
       "holidaysSaved": "Jours fériés et vacances scolaires connectés",
       "holidaysFailed": "Les jours fériés n'ont pas pu être connectés.",
       "next": "Reprendre les dates",
-      "nextWithout": "Continuer sans dates"
+      "nextWithout": "Continuer sans dates",
+      "fieldsTitle": "Champs spéciaux des rendez-vous",
+      "fieldsDesc": "Noms personnalisés pour des champs comme le lieu de rendez-vous ou la direction ; masquez ceux dont vous n'avez pas besoin.",
+      "fieldsOpen": "Ouvrir les rendez-vous"
     },
     "packages": {
       "intro": "Les tâches qui reviennent chaque année, sous forme de paquet : hocX les crée automatiquement. Choisis des modèles à reprendre.",

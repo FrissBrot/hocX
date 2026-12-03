@@ -20,6 +20,9 @@ Website und Einstellungs-Navigation ohne Symbole.
 - **Migration** `0600_user_dashboard_pref` läuft automatisch (Kette 0555 → 0600): neue Tabelle für das
   persönliche Übersicht-Layout je Konto und Organisation (mit RLS). Bestehende Konten sehen den
   Standard ihres Schwerpunkts, bis sie «Anpassen» nutzen.
+- **Migration** `0620_drop_tenant_region` läuft automatisch (nach 0600): entfernt die Spalte
+  `tenant.region_code` (Kanton der Organisation). Feiertags- und Schulferienquellen behalten ihre
+  eigenen Regionen; alte Mandantenexporte mit Kanton werden weiter ohne Fehler importiert.
 
 ### Neu
 
@@ -41,11 +44,29 @@ Website und Einstellungs-Navigation ohne Symbole.
   bleibt die Karte, jetzt kompakt zweispaltig wie im Design (Ring und Titel links, nächste Schritte
   rechts, «×» zum Ausblenden, Link auf alle Schritte). «Einrichtung fortsetzen» führt im Kartenmodus
   zu Einstellungen › Einrichtung.
+- **Einstellungen › Organisation › Profil nach neuem Design:** nur noch Stammdaten (Name, Logo,
+  Sprache der Organisation, Organisations-ID, Domain) mit Hinweis «Ungespeicherte Änderungen». Die
+  **Währung** liegt neu unter Einstellungen › **Finanzen** (`/tenant-settings/finance`, nur mit
+  «Einstellungen verwalten» und Modul Finanzen; im Nur-Lesen-Abo nur lesend, `PATCH
+  /api/finance-settings` verlangt das Modul voll), die **Spezialfelder der Termine** unter
+  Einstellungen › **Termine** (`/tenant-settings/events`, Bereich «Bereiche», Zahnrad im Kalender,
+  Schalter «Sichtbar»). Links aus dem Termin-Dialog, Ctrl+K und der Einrichtungs-Assistent
+  (Schritt «Termine») zeigen auf die neuen Seiten.
+- **Verifizierter Name gesperrt:** Ist die Organisation durch hocX verifiziert, ist der Name in den
+  Einstellungen, im Einrichtungs-Assistenten und über `PATCH /api/tenants/{id}` nicht mehr änderbar
+  (409 `tenant_name_verified`, Hinweis «Verifizierter Name – Änderung nur über den Support» mit
+  Support-Link). Bisher hob eine Umbenennung die Verifizierung auf. Der Plattform-Admin kann den
+  Namen weiter ändern (Support-Weg, Verifizierung bleibt, Audit `admin.tenant_renamed` mit altem
+  und neuem Namen); Umbenennungen durch die Organisation stehen als `tenant.renamed` im Audit-Log.
+- **Kanton der Organisation entfernt:** Profil, Einrichtungs-Assistent, API (`region_code`) und
+  Datenbank kennen keinen Kanton der Organisation mehr. Die Feiertagsquelle schlägt keine Region
+  mehr aus dem Kanton vor (nur noch aus Fotostandorten); die Kantone wählt man in der Quelle selbst.
+  Der Einrichtungsschritt «Organisation» gilt mit Logo und Sprache als erledigt.
 - **«Einnahmen und Ausgaben»:** zeigt das aktuelle Geschäftsjahr (Periode des Hauptzyklus) statt der
   letzten sechs Monate; ohne Hauptzyklus die letzten 12 Monate. Der Zeitraum steht über dem Diagramm.
 - Design-Sichtprüfung 1.12 (Abgleich mit dem Design System): «Claude-Zugriff» steht für Einstellungs-Admins immer in den Einstellungen und zeigt ohne gebuchtes Modul einen kurzen Hinweis im Einstellungsrahmen; Seitentitel von Anmeldung, Einrichtung und Claude-Zustimmung in der Serifenschrift; Aktionen auf «Benachrichtigungen» und «Aufgabenpakete» rechts im Seitenkopf (mit Plus-Symbol bei «Neues Paket»); Landingpage: «Ohne Nacharbeit.» in Akzentfarbe, Konflikthinweis unter statt über dem Editor-Fenster; grössere Touch-Ziele (Gelesen-Knopf in Benachrichtigungen, Link «Abo & Nutzung») auf dem Smartphone.
 - Design-Entscheide 1.12: auf dem Smartphone sind Filter, Icon-Knöpfe, Segmente, Chips und Textknöpfe mindestens 44 px gross (Token `--touch-target`, Design-Check `touch-ziel`; Plattform-Konsole ausgenommen); Glocke mit kleinem «Alle gelesen» im Kopf, Knopf «Alle Benachrichtigungen» und Zahnrad zu den Einstellungen; Benachrichtigungen mit Aktionsknopf rechts in der Zeile; Einrichtung: Schritt als Karte mit Fusszeile, im Schritt «Organisation» speichert «Speichern und weiter» die Angaben (kein eigener «Speichern»-Knopf mehr); Schalter «an» grün; Anmeldefelder weiss; Sprachwahl der Website kompakt («DE» mit Menü), Fusslinks als Fingerziele; Einstellungs-Navigation ohne Symbole.
-- Design-Restpunkte 1.12: Die Claude-Zustimmungsseite zeigt oben das Logo der Organisation (sonst ihre Initialen). Auf dem Smartphone sind auch Benachrichtigungszeilen, Auswahlmenüs (z. B. Kanton), der Kalender-Hinweis bei Pendenzen und die Trefferfläche der Fragezeichen-Hilfe mindestens 44 px gross.
+- Design-Restpunkte 1.12: Die Claude-Zustimmungsseite zeigt oben das Logo der Organisation (sonst ihre Initialen). Auf dem Smartphone sind auch Benachrichtigungszeilen, Auswahlmenüs, der Kalender-Hinweis bei Pendenzen und die Trefferfläche der Fragezeichen-Hilfe mindestens 44 px gross.
 
 ## [1.11.0] - 2026-12-02
 

@@ -1,4 +1,4 @@
-"""Finanz-Einstellungen eines Mandanten (Mandanten-Einstellungen → Allgemein → Finanzen).
+"""Finanz-Einstellungen eines Mandanten (Einstellungen › Finanzen, seit 1.12 eigene Seite).
 
 - currency: eine Währung für alle Konten und Bussen des Vereins (tenant.finance_currency,
   Migration 0180). Eine Änderung setzt sie bei allen Konten gleich mit (finance_account.currency_label
@@ -6,7 +6,9 @@
   Bezeichnung: Beträge werden nicht umgerechnet.
 
 Lesen dürfen alle Mitglieder (die Währung steht ohnehin in der Session), ändern nur, wer die
-Mandanten-Einstellungen verwaltet. Jede Änderung landet im audit_log.
+Einstellungen verwaltet und das Feature finance voll gebucht hat (Nur-Lesen-Abo: 403
+``feature_read_only``). Jede Änderung landet im audit_log. Das Finanzpaket (1.13 ff.) erweitert
+diese Seite.
 """
 from __future__ import annotations
 
@@ -19,7 +21,8 @@ from sqlalchemy.orm import Session
 
 from app.core.db import get_db
 from app.core.permissions import P
-from app.core.security import CurrentUser, get_current_user, require_permission
+from app.core.features_generated import F
+from app.core.security import CurrentUser, get_current_user, require_feature, require_permission
 from app.models import FinanceAccount, Tenant
 from app.services.audit_service import AuditService
 
@@ -55,6 +58,7 @@ def get_finance_settings(db: Session = Depends(get_db), user: CurrentUser = Depe
 @router.patch("/finance-settings", response_model=FinanceSettingsRead)
 def update_finance_settings(body: FinanceSettingsWrite, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
     require_permission(user, P.SETTINGS_MANAGE)
+    require_feature(user, F.FINANCE)
     # Mandantenzeile sperren (FOR NO KEY UPDATE), bevor die Konten umgestellt werden: «Konto anlegen»
     # liest die Währung mit FOR SHARE auf derselben Zeile. So wartet jeweils der zweite Request und
     # kein Konto bleibt auf der alten Währung zurück.

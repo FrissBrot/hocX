@@ -146,7 +146,13 @@
         "description": "Domaines propres pour hocX et la boîte de dépôt, vérification d'authenticité des documents."
       },
       "organisationProfile": {
-        "description": "Nom, photo de profil, devise et champs spéciaux des rendez-vous."
+        "description": "Nom, photo de profil, langue et ID de l'organisation."
+      },
+      "eventSettings": {
+        "description": "Noms personnalisés et visibilité des champs spéciaux des rendez-vous."
+      },
+      "financeSettings": {
+        "description": "Devise pour tous les comptes et amendes. D'autres réglages financiers suivront."
       },
       "subscriptionAndUsage": {
         "description": "Modules réservés, utilisateurs et espace de stockage."

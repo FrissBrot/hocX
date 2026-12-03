@@ -860,10 +860,9 @@ class AdminTenantService:
         tenant = db.get(Tenant, tenant_id)
         if tenant is None:
             return None
-        old_name = tenant.name
-        if payload.name is not None:
-            tenant.name = payload.name
-        identity_verification_service.handle_rename(db, tenant, old_name, actor_email=admin_email)
+        if payload.name is not None and payload.name != tenant.name:
+            # Support-Weg (1.12): auch ein verifizierter Name darf hier geändert werden, mit Audit
+            identity_verification_service.rename_by_admin(db, tenant, payload.name, admin_email=admin_email)
         if profile_image is not None:
             await apply_tenant_profile_image(db, tenant, profile_image)
         db.add(tenant)

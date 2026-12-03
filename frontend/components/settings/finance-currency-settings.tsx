@@ -13,11 +13,12 @@ const API = "/api/finance-settings";
 const MAX_LENGTH = 20;
 
 /**
- * Mandant-Einstellungen → Finanzen: eine Währung für alle Konten und Bussen des Vereins
- * (tenant.finance_currency). Speichern setzt sie bei allen Konten gleich mit; Beträge werden nicht
- * umgerechnet. Nur für den angemeldeten Mandanten (die API kennt keinen Mandanten-Parameter).
+ * Einstellungen › Finanzen (1.12, vorher im Organisationsprofil): eine Währung für alle Konten und
+ * Bussen der Organisation (tenant.finance_currency). Speichern setzt sie bei allen Konten gleich mit;
+ * Beträge werden nicht umgerechnet. Nur für den angemeldeten Mandanten (die API kennt keinen
+ * Mandanten-Parameter). `readOnly`: Feature finance nur noch lesend (Backend 403 feature_read_only).
  */
-export function FinanceCurrencySettings({ initialCurrency }: { initialCurrency: string }) {
+export function FinanceCurrencySettings({ initialCurrency, readOnly = false }: { initialCurrency: string; readOnly?: boolean }) {
   const t = useTranslations("tenantSettings.finance");
   const tCommon = useTranslations("common");
   const tTenant = useTranslations("tenantSettings");
@@ -28,10 +29,11 @@ export function FinanceCurrencySettings({ initialCurrency }: { initialCurrency: 
   const [saving, setSaving] = useState(false);
   const value = currency.trim();
   const valid = value !== "" && value.length <= MAX_LENGTH;
+  const dirty = value !== saved;
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!valid || saving || value === saved) return;
+    if (readOnly || !valid || saving || !dirty) return;
     setSaving(true);
     try {
       const result = await browserApiFetch<{ currency: string }>(API, { method: "PATCH", body: JSON.stringify({ currency: value }) });
@@ -56,14 +58,17 @@ export function FinanceCurrencySettings({ initialCurrency }: { initialCurrency: 
               {t("currencyHelpPopover")}
             </HelpPopover>
           </span>
-          <input value={currency} maxLength={MAX_LENGTH} onChange={(event) => setCurrency(event.target.value)} required />
+          <input value={currency} maxLength={MAX_LENGTH} onChange={(event) => setCurrency(event.target.value)} readOnly={readOnly} required />
           <span className="field-help">{t("currencyHelp")}</span>
         </label>
-        <div className="table-actions table-actions-start">
-          <button type="submit" className="button-primary" disabled={saving || !valid || value === saved}>
-            {tCommon("save")}
-          </button>
-        </div>
+        {readOnly ? null : (
+          <div className="table-actions table-actions-start">
+            <button type="submit" className="button-primary" disabled={saving || !valid || !dirty}>
+              {tCommon("save")}
+            </button>
+            <span className="muted tenant-profile-dirty" role="status">{dirty ? tTenant("profile.unsavedChanges") : ""}</span>
+          </div>
+        )}
       </form>
     </ProfileSection>
   );

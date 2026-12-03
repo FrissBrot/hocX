@@ -79,13 +79,14 @@ def test_members_need_two_people_besides_the_viewer(db):
     assert derive.tenant_step_done("members", derive.tenant_facts(db, tenant, admin.id)) == (True, {"count": 2})
 
 
-def test_profile_needs_logo_and_language_or_region(db):
+def test_profile_needs_logo_and_language(db):
+    # Der Kanton der Organisation ist seit 1.12 entfernt: Logo und Sprache genügen
     tenant = make_tenant(db)
     admin = make_app_user(db, f"{uuid.uuid4().hex[:10]}@example.com", tenant_id=tenant.id, role_code="admin")
     tenant.profile_image_path = "tenants/logo.png"
     db.flush()
     assert "profil" not in _done(db, tenant, admin.id)
-    tenant.region_code = "CH-BE"
+    tenant.default_language = "de"
     db.flush()
     assert "profil" in _done(db, tenant, admin.id)
 

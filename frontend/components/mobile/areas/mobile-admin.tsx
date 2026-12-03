@@ -28,7 +28,7 @@ import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch } from "@/lib/api/client";
 import { apiErrorMessage } from "@/lib/api/error-message";
 import { formatCycleName, getCycleYear } from "@/lib/utils/cycle";
-import { rolesLabel } from "@/lib/permissions";
+import { can, featureAccess, rolesLabel } from "@/lib/permissions";
 import type { CycleConfigSummary, RoleRead, ShareLink, UserSummary } from "@/types/api";
 import { Select } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
@@ -624,6 +624,9 @@ export function MobileSharedLinks({ initialLinks }: { initialLinks: ShareLink[] 
 
 const TENANT_TABS = [
   { href: "/tenant-settings", key: "general" },
+  // 1.12: Termine (Spezialfelder) und Finanzen (Währung) als eigene Seiten
+  { href: "/tenant-settings/events", key: "events" },
+  { href: "/tenant-settings/finance", key: "finance" },
   { href: "/tenant-settings/domains", key: "domains" },
   { href: "/tenant-settings/abo", key: "subscription" },
   { href: "/tenant-settings/verification", key: "verification" },
@@ -643,15 +646,18 @@ export function MobileTenantSettings({ title, children }: { title: string; child
   const router = useRouter();
   const pathname = usePathname();
   const openMore = useOpenMore();
-  const active = TENANT_TABS.find((tab) => tab.href === pathname)?.key ?? "general";
-  const labels = { general: tNav("general"), domains: tNav("domains"), subscription: tNav("subscriptionAndUsage"), verification: tNav("documentVerification"), privacy: tNav("privacy"), links: tNav("publicLinks"), claude: tNav("claudeAccess"), activity: tNav("activity"), search: tNav("searchSynonyms"), externalSources: tNav("externalSources") };
+  const session = useMobileSession();
+  // Finanzen nur mit Feature finance (wie buildSettingsNav); die Seiten prüfen selbst
+  const tabs = TENANT_TABS.filter((tab) => tab.key !== "finance" || (can(session, "settings.manage") && featureAccess(session, "finance") !== "none"));
+  const active = tabs.find((tab) => tab.href === pathname)?.key ?? "general";
+  const labels = { general: tNav("general"), events: tNav("eventSettings"), finance: tNav("financeSettings"), domains: tNav("domains"), subscription: tNav("subscriptionAndUsage"), verification: tNav("documentVerification"), privacy: tNav("privacy"), links: tNav("publicLinks"), claude: tNav("claudeAccess"), activity: tNav("activity"), search: tNav("searchSynonyms"), externalSources: tNav("externalSources") };
   return (
     <div className={`mobile-page${active === "domains" ? " mobile-page-list" : ""}`}>
       <MobileSubHeader title={title} backLabel={tMobile("tabs.more")} onBack={openMore} />
       <div className="mobile-section">
         {/* Neun Bereiche passen nicht als Segment in 390 px: Auswahlliste statt Segment */}
-        <Select aria-label={title} value={active} onChange={(event) => router.push(TENANT_TABS.find((tab) => tab.key === event.target.value)!.href as Route)}>
-          {TENANT_TABS.map((tab) => <option key={tab.key} value={tab.key}>{labels[tab.key]}</option>)}
+        <Select aria-label={title} value={active} onChange={(event) => router.push(tabs.find((tab) => tab.key === event.target.value)!.href as Route)}>
+          {tabs.map((tab) => <option key={tab.key} value={tab.key}>{labels[tab.key]}</option>)}
         </Select>
       </div>
       {children}

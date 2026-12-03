@@ -18,8 +18,8 @@ type Source = "table" | "holidays";
 
 /**
  * Termine (Design «hocX Einrichtung», Schritt «events»): Jahresprogramm aus Excel/CSV (gemeinsamer
- * Termin-Import mit Spaltenzuordnung) und Feiertage/Schulferien (OpenHolidays, Kanton aus der
- * Organisation, gleiche Bausteine wie unter Externe Quellen). eCamp bleibt ein Link: Anmeldung und
+ * Termin-Import mit Spaltenzuordnung) und Feiertage/Schulferien (OpenHolidays, Region wählt die
+ * Person selbst, gleiche Bausteine wie unter Externe Quellen). eCamp bleibt ein Link: Anmeldung und
  * Lagerwahl brauchen den eigenen Dialog dort.
  */
 export function EventsStep({ ctx }: SetupStepProps) {
@@ -116,6 +116,10 @@ export function EventsStep({ ctx }: SetupStepProps) {
           }))}
         />
         <SetupLinkCard title={t("ecampTitle")} description={t("ecampDesc")} href="/tenant-settings/external-sources" label={t("sourcesOpen")} />
+        {/* Spezialfelder der Termine (1.12: eigene Seite Einstellungen › Termine) */}
+        {can(ctx.session, "settings.manage") ? (
+          <SetupLinkCard title={t("fieldsTitle")} description={t("fieldsDesc")} href="/tenant-settings/events" label={t("fieldsOpen")} />
+        ) : null}
       </SetupStepForm>
       <EventImportDialog
         open={importOpen}
