@@ -100,7 +100,8 @@ test("Upload-Verlauf: Vorgang bearbeiten, Zeit verschieben und rückgängig mach
     await dialog.getByLabel("Stunden", { exact: true }).fill("1");
     await dialog.getByLabel("Minuten", { exact: true }).fill("15");
     await expect(dialog.locator(".capture-preview")).toContainText("2 Bilder werden geändert.");
-    await expect(dialog.locator(".capture-preview")).toContainText("02.05.2026 10:00 → 02.05.2026 08:45");
+    await expect(dialog.locator(".capture-preview")).toContainText("02.05.2026 10:00");
+    await expect(dialog.locator(".capture-preview")).toContainText("neu:02.05.2026 08:45");
     const applied = page.waitForResponse((r) => r.url().endsWith("/api/files/bulk-capture-date") && r.request().method() === "POST");
     await dialog.getByRole("button", { name: "2 Bilder ändern" }).click();
     const result = await (await applied).json();
