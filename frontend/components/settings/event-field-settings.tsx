@@ -4,7 +4,7 @@
 // Sichtbarkeit der Spezialfelder der Termine. Gilt überall, wo Termine angezeigt oder bearbeitet
 // werden (useEventFieldConfig). Zeilen nach Design «hocX Organisationsprofil»: Feld mit Art,
 // eigener Name, Schalter «Sichtbar».
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { ProfileSection } from "@/components/settings/profile-section";
@@ -40,7 +40,14 @@ export function EventFieldSettings() {
   const [saving, setSaving] = useState(false);
   const dirty = !sameConfig(draft, config);
 
-  useEffect(() => setDraft(config), [config]);
+  // Neuer Stand vom Server (erstes Laden, Speichern): übernehmen, aber keine Eingaben überschreiben,
+  // die schon vor dem Laden gemacht wurden (Tastatur ist schneller als die Antwort).
+  const shownConfig = useRef(config);
+  useEffect(() => {
+    const previous = shownConfig.current;
+    shownConfig.current = config;
+    setDraft((current) => (sameConfig(current, previous) ? config : current));
+  }, [config]);
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

@@ -39,7 +39,8 @@ for (const theme of THEMES) {
 
         // ── Finanzen ──
         await page.goto("/tenant-settings/finance");
-        const currency = page.getByRole("textbox", { name: /Währung/ });
+        await expect(page.getByRole("heading", { name: "Währung", level: 2 })).toBeVisible({ timeout: 30_000 });
+        const currency = page.locator("#currencies input");
         await expect(currency).toBeVisible({ timeout: 30_000 });
         await expect(page.getByRole("button", { name: "Speichern", exact: true })).toBeDisabled();
         await shot(page, "finanzen", theme, width);
@@ -88,14 +89,15 @@ test("Termin-Konfiguration am neuen Ort: Ctrl+K und Zahnrad im Kalender", async 
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
   await page.keyboard.press("Control+k");
-  await page.keyboard.type("Felder für Termine");
   const dialog = page.getByRole("dialog", { name: "Suchen" });
+  // fill statt keyboard.type: Umlaute über die Tastaturemulation gehen verloren
+  await dialog.getByRole("combobox").fill("Felder für Termine");
   await expect(dialog.getByRole("option", { name: /Felder für Termine/ }).first()).toBeVisible();
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/tenant-settings\/events#event-fields$/, { timeout: 30_000 });
 
   await page.keyboard.press("Control+k");
-  await page.keyboard.type("Währung");
+  await dialog.getByRole("combobox").fill("Währung");
   await expect(dialog.getByRole("option", { name: /Währung/ }).first()).toBeVisible();
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/tenant-settings\/finance#currencies$/, { timeout: 30_000 });

@@ -49,7 +49,7 @@ export function FinanceCurrencySettings({ initialCurrency, readOnly = false }: {
   }
 
   return (
-    <ProfileSection id="currencies" title={t("eyebrow")} description={tTenant("profile.financeDescription")}>
+    <ProfileSection id="currencies" title={t("currencyLabel")} description={tTenant("profile.financeDescription")}>
       <form className="grid tenant-profile-narrow" onSubmit={submit}>
         <label className="field-stack">
           <span className="field-label">
