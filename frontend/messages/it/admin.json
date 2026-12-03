@@ -338,6 +338,11 @@
         "title": "Canale di allarme",
         "detail": "{state, select, disabled {ntfy non configurato – allarmi solo nello stato del sistema} undelivered {{undelivered, number} messaggi non recapitati da {oldestMinutes, number} minuti} failing {Ultimo invio a ntfy fallito} other {ntfy recapita}} · {monitor, select, stale {Endpoint di stato non interrogato da {pollMinutes, number} minuti} ok {Monitoraggio esterno attivo} other {Nessun monitoraggio esterno}}",
         "problem": "Gli allarmi non arrivano"
+      },
+      "photo_display_cache": {
+        "title": "Cache anteprime foto",
+        "detail": "{usedMb, number} di {maxMb, number} MB occupati · {files, number} file",
+        "problem": "Cache anteprime foto oltre il limite"
       }
     },
     "problems": {
@@ -772,6 +777,10 @@
       "inbox_maintenance": {
         "title": "Pulire le notifiche nell’app",
         "description": "Elimina le notifiche nell’app dopo 90 giorni e segna come risolte le voci aperte la cui attività, multa o esportazione non è più attuale (ogni ora)."
+      },
+      "photo_display_cache_cleanup": {
+        "title": "Pulizia anteprime foto",
+        "description": "Ogni 30 minuti: mantiene la cache delle anteprime foto (versioni ridotte per il visualizzatore) sotto il limite PHOTO_DISPLAY_CACHE_MAX_MB, elimina le voci usate meno di recente e le versioni di foto eliminate o sostituite."
       }
     },
     "kpis": {

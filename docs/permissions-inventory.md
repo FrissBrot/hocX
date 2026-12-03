@@ -6,11 +6,11 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 883 (Plattform-Admin: 234)
-- Mandanten-Routen mit Rechteprüfung: 531
+- Routen gesamt: 884 (Plattform-Admin: 234)
+- Mandanten-Routen mit Rechteprüfung: 532
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 118
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 0
-- Routen, die Dateiinhalt ausliefern: 34
+- Routen, die Dateiinhalt ausliefern: 35
 
 ## Lücken (Routen ohne Prüfung und ohne Begründung)
 
@@ -56,6 +56,7 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `GET /api/public/share/{token}/files/{file_id}/view` | public_share.view_public_share_file | öffentliche Freigabelinks: Token + Rate-Limit (share_link_service) |
 | `POST /api/public/submission-access/download` | public_submission_access.download_submission_file | persönlicher Abgabe-Link: Token im Body + Rate-Limit (submission_access_service) |
 | `GET /api/stored-files/{stored_file_id}/content` | files.get_stored_file_content | meetings.read |
+| `GET /api/stored-files/{stored_file_id}/display` | files.get_stored_file_display | meetings.read |
 | `GET /api/stored-files/{stored_file_id}/download` | files.download_stored_file | meetings.read |
 | `GET /api/stored-files/{stored_file_id}/playback` | files.get_video_playback | meetings.read |
 | `GET /api/stored-files/{stored_file_id}/poster` | files.get_video_poster | meetings.read |
@@ -662,6 +663,7 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `PATCH /api/stored-files/{stored_file_id}/capture-correction` | photos.manage |
 | `PATCH /api/stored-files/{stored_file_id}/capture-date` | photos.manage |
 | `GET /api/stored-files/{stored_file_id}/content` | meetings.read |
+| `GET /api/stored-files/{stored_file_id}/display` | meetings.read |
 | `GET /api/stored-files/{stored_file_id}/download` | meetings.read |
 | `GET /api/stored-files/{stored_file_id}/keywords` | files.read oder photos.read · je nach Fall: files.read, photos.read |
 | `PATCH /api/stored-files/{stored_file_id}/keywords` | files.manage oder photos.manage · je nach Fall: files.manage, photos.manage |

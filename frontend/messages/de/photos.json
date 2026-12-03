@@ -673,7 +673,10 @@
       "codecLabel": "Format",
       "frameRateValue": "{fps, number} fps",
       "downloadOnlyCopiesDisabled": "Ohne Abspielkopie nicht in jedem Browser abspielbar – bitte herunterladen."
-    }
+    },
+    "imageLoading": "Bild wird geladen",
+    "loadOriginal": "Original laden",
+    "loadOriginalTitle": "Originalbild in voller Auflösung laden (grössere Datei)"
   },
   "dateMarker": {
     "estimated": "Geschätztes Aufnahmedatum",

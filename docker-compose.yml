@@ -378,6 +378,8 @@ services:
       # (siehe FileService.ensure_thumbnail).
       - ./storage-local/thumbnails:/app/storage-local/thumbnails
       - ./storage-local/video-cache:/app/storage-local/video-cache
+      # Ansichtsstufe der Galerie (1.12, PHOTO_DISPLAY_CACHE_ROOT/_MAX_MB)
+      - ./storage-local/photo-display:/app/storage-local/photo-display
       - ./storage-local/work:/app/storage-local/work
       # Zugriff auf die von der Abgabebox geschriebenen Dateien fuer Admin-Downloads
       # und zum Loeschen beim "Wieder aufschalten" (siehe submission_service.py).
@@ -1181,6 +1183,7 @@ services:
       - ${HOCX_STORAGE_PATH:-./storage}:/app/storage
       - ./storage-local/thumbnails:/app/storage-local/thumbnails
       - ./storage-local/video-cache:/app/storage-local/video-cache
+      - ./storage-local/photo-display:/app/storage-local/photo-display
       - ./storage-local/work:/app/storage-local/work
       - ${HOCX_STORAGE_PATH:-./storage}/abgabebox-uploads:/app/abgabebox-storage
       # Job geoip_update (app/core/geoip.py) legt hier die DB-IP-Länderdatenbank ab

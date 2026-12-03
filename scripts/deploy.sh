@@ -1029,7 +1029,7 @@ prepare_thumbnail_dir() {
 
   echo "==> [$ENVIRONMENT] Lokale Arbeitsverzeichnisse vorbereiten"
   prepare_traefik_dynamic_dir || return 1
-  for dir in "$base/thumbnails" "$base/video-cache" "$base/work" "$PROJECT_DIR/backups/storage" "$PROJECT_DIR/backups/borg-work"; do
+  for dir in "$base/thumbnails" "$base/video-cache" "$base/photo-display" "$base/work" "$PROJECT_DIR/backups/storage" "$PROJECT_DIR/backups/borg-work"; do
     if [ -L "$base" ] || [ -L "$dir" ]; then
       echo "Runtime-Pfad darf kein Symlink sein: $dir" >&2
       return 1

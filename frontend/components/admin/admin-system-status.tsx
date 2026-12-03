@@ -28,7 +28,7 @@ const STATUS_ORDER: Record<HealthStatus, number> = { critical: 0, warning: 1, un
 // Fachliche Gruppen der Dienstprüfungen (Schlüssel aus system_health_service.collect_checks).
 // Unbekannte Schlüssel landen in "other", damit eine neue Prüfung nie verschwindet.
 const CHECK_GROUPS: { key: string; checks: string[] }[] = [
-  { key: "infrastructure", checks: ["postgres", "redis", "email", "alert_channel", "storage", "object_storage", "storage_migration", "deploy_maintenance", "local_s3", "orphaned_files"] },
+  { key: "infrastructure", checks: ["postgres", "redis", "email", "alert_channel", "storage", "object_storage", "storage_migration", "deploy_maintenance", "local_s3", "orphaned_files", "photo_display_cache"] },
   { key: "security", checks: ["clamav", "clamav_signatures", "scan_backlog", "document_verification", "security", "password_leak", "geoip", "parser_network", "traefik_files", "traefik_routing"] },
   { key: "processing", checks: ["runtime", "collaboration", "overload", "photo_queue", "document_queue", "render_queue", "cloud_import", "error_rate"] },
   { key: "backup", checks: ["backup", "backup_repository", "backup_verification"] },

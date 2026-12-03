@@ -338,6 +338,11 @@
         "title": "Alert channel",
         "detail": "{state, select, disabled {ntfy not configured – alerts only in system status} undelivered {{undelivered, number} messages undelivered for {oldestMinutes, number} minutes} failing {Last delivery to ntfy failed} other {ntfy delivers}} · {monitor, select, stale {Status endpoint not polled for {pollMinutes, number} minutes} ok {External monitoring active} other {No external monitoring}}",
         "problem": "Alerts are not delivered"
+      },
+      "photo_display_cache": {
+        "title": "Photo view cache",
+        "detail": "{usedMb, number} of {maxMb, number} MB used · {files, number} files",
+        "problem": "Photo view cache above its limit"
       }
     },
     "problems": {
@@ -772,6 +777,10 @@
       "inbox_maintenance": {
         "title": "Clean up in-app notifications",
         "description": "Deletes in-app notifications after 90 days and marks open entries as done whose task, fine or export is no longer current (hourly)."
+      },
+      "photo_display_cache_cleanup": {
+        "title": "Clean up photo views",
+        "description": "Every 30 minutes: keeps the photo view cache (downscaled versions for the photo viewer) below the limit PHOTO_DISPLAY_CACHE_MAX_MB, deletes the least recently used entries and versions of deleted or replaced photos."
       }
     },
     "kpis": {

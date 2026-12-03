@@ -338,6 +338,11 @@
         "title": "Alarmkanal",
         "detail": "{state, select, disabled {ntfy nicht eingerichtet – Alarme nur im Systemstatus} undelivered {{undelivered, number} Meldungen seit {oldestMinutes, number} Minuten nicht zugestellt} failing {Letzter Versand an ntfy gescheitert} other {ntfy stellt zu}} · {monitor, select, stale {Statusendpunkt seit {pollMinutes, number} Minuten nicht abgefragt} ok {Überwachung von aussen aktiv} other {Keine Überwachung von aussen}}",
         "problem": "Alarme kommen nicht an"
+      },
+      "photo_display_cache": {
+        "title": "Cache der Foto-Ansichten",
+        "detail": "{usedMb, number} von {maxMb, number} MB belegt · {files, number} Dateien",
+        "problem": "Cache der Foto-Ansichten über der Obergrenze"
       }
     },
     "problems": {
@@ -772,6 +777,10 @@
       "inbox_maintenance": {
         "title": "Benachrichtigungen in der App aufräumen",
         "description": "Löscht Benachrichtigungen in der App nach 90 Tagen und markiert offene Einträge als erledigt, deren Pendenz, Busse oder Export nicht mehr aktuell ist (stündlich)."
+      },
+      "photo_display_cache_cleanup": {
+        "title": "Foto-Ansichten aufräumen",
+        "description": "Alle 30 Minuten: hält den Cache der Foto-Ansichten (verkleinerte Fassungen für den Foto-Viewer) unter der Obergrenze PHOTO_DISPLAY_CACHE_MAX_MB, löscht die am längsten nicht genutzten Einträge und Fassungen gelöschter oder ersetzter Fotos."
       }
     },
     "kpis": {

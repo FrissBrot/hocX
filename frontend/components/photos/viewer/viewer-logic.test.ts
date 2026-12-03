@@ -2,7 +2,10 @@ import { describe, expect, it } from "vitest";
 
 import type { FileOverviewItem, SimilarityGroup } from "@/types/api";
 import {
+  allowsBackgroundPreload,
   compareSuggestion,
+  displaySources,
+  exceedsDisplayResolution,
   compareSummary,
   filmstripRange,
   groupsForItem,
@@ -120,5 +123,39 @@ describe("Freigabelink und Filmstreifen", () => {
     expect(filmstripRange(0, 10)).toEqual([0, 10]);
     expect(filmstripRange(500, 1000, 30)).toEqual([470, 531]);
     expect(filmstripRange(999, 1000, 30)).toEqual([939, 1000]);
+  });
+});
+
+describe("Ansichtsstufe", () => {
+  it("leitet die Ansicht aus der Vorschau ab, nie für Videos oder fremde URLs", () => {
+    const item = { thumbnail_url: "/api/stored-files/abc/thumbnail", is_video: false, mime_type: "image/heic" };
+    expect(displaySources(item)).toEqual({
+      src: "/api/stored-files/abc/display?w=1280",
+      srcSet: "/api/stored-files/abc/display?w=1280 1280w, /api/stored-files/abc/display?w=2048 2048w",
+      sizes: "(min-width: 901px) calc(100vw - 368px), 100vw",
+    });
+    expect(displaySources({ ...item, is_video: true })).toBeNull();
+    expect(displaySources({ ...item, mime_type: "video/mp4", is_video: undefined })).toBeNull();
+    expect(displaySources({ ...item, thumbnail_url: null })).toBeNull();
+    expect(displaySources({ ...item, thumbnail_url: "/api/other/abc/thumbnail" })).toBeNull();
+  });
+
+  it("lädt Nachbarn nur ohne Datensparen und nicht über Mobilfunk", () => {
+    expect(allowsBackgroundPreload(undefined)).toBe(true);
+    expect(allowsBackgroundPreload({ effectiveType: "4g" })).toBe(true);
+    expect(allowsBackgroundPreload({ type: "wifi" })).toBe(true);
+    expect(allowsBackgroundPreload({ saveData: true, type: "wifi" })).toBe(false);
+    expect(allowsBackgroundPreload({ type: "cellular" })).toBe(false);
+    expect(allowsBackgroundPreload({ effectiveType: "3g" })).toBe(false);
+  });
+
+  it("braucht das Original erst beim Zoomen über die Auflösung der Ansicht", () => {
+    const base = { devicePixelRatio: 2, boxWidth: 1000, boxHeight: 750, naturalWidth: 2048, naturalHeight: 1536 };
+    expect(exceedsDisplayResolution({ ...base, scale: 1 })).toBe(false); // ohne Zoom nie
+    expect(exceedsDisplayResolution({ ...base, scale: 1.5 })).toBe(true); // 1000*2*1.5 > 2048
+    expect(exceedsDisplayResolution({ ...base, devicePixelRatio: 1, scale: 1.5 })).toBe(false);
+    // Hochformat in breiter Fläche: massgeblich ist die gezeigte Breite
+    expect(exceedsDisplayResolution({ ...base, devicePixelRatio: 1, scale: 1.5, naturalWidth: 960, naturalHeight: 1280 })).toBe(false); // 562 * 1.5 < 960
+    expect(exceedsDisplayResolution({ ...base, devicePixelRatio: 1, scale: 2, naturalWidth: 0, naturalHeight: 0 })).toBe(false);
   });
 });

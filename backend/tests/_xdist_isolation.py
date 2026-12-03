@@ -41,6 +41,7 @@ _PATH_VARS = {
     "ABGABEBOX_STORAGE_ROOT": "/app/abgabebox-storage",
     "STORAGE_WORK_ROOT": "/app/storage-local/work",
     "VIDEO_CACHE_ROOT": "/app/storage-local/video-cache",
+    "PHOTO_DISPLAY_CACHE_ROOT": "/app/storage-local/photo-display",
     "TRAEFIK_DYNAMIC_CONFIG_DIR": "/app/traefik_dynamic",
 }
 

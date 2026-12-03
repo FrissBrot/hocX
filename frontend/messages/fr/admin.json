@@ -338,6 +338,11 @@
         "title": "Canal d’alerte",
         "detail": "{state, select, disabled {ntfy non configuré – alertes uniquement dans l’état du système} undelivered {{undelivered, number} messages non distribués depuis {oldestMinutes, number} minutes} failing {Dernier envoi à ntfy échoué} other {ntfy distribue}} · {monitor, select, stale {Point de statut non interrogé depuis {pollMinutes, number} minutes} ok {Surveillance externe active} other {Pas de surveillance externe}}",
         "problem": "Les alertes n’arrivent pas"
+      },
+      "photo_display_cache": {
+        "title": "Cache des aperçus photo",
+        "detail": "{usedMb, number} sur {maxMb, number} Mo utilisés · {files, number} fichiers",
+        "problem": "Cache des aperçus photo au-dessus de la limite"
       }
     },
     "problems": {
@@ -772,6 +777,10 @@
       "inbox_maintenance": {
         "title": "Nettoyer les notifications dans l’application",
         "description": "Supprime les notifications dans l’application après 90 jours et marque comme réglées les entrées ouvertes dont la tâche, l’amende ou l’export n’est plus d’actualité (toutes les heures)."
+      },
+      "photo_display_cache_cleanup": {
+        "title": "Nettoyer les aperçus photo",
+        "description": "Toutes les 30 minutes : maintient le cache des aperçus photo (versions réduites pour la visionneuse) sous la limite PHOTO_DISPLAY_CACHE_MAX_MB, supprime les entrées les moins récemment utilisées et les versions de photos supprimées ou remplacées."
       }
     },
     "kpis": {

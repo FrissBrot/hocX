@@ -8,6 +8,30 @@ Installationen aktualisieren können.
 
 ## [Unveröffentlicht]
 
+### Wichtig beim Update
+
+- **Foto-Ansichten (neuer lokaler Cache)**: neuer Ordner `storage-local/photo-display` (legt `deploy.sh`
+  an, gemountet in `backend` und `job-worker`), Obergrenze über `PHOTO_DISPLAY_CACHE_MAX_MB`
+  (Standard 2048). Regenerierbar, nicht im Backup, kein Kontingent. Neuer Job
+  `photo_display_cache_cleanup` (Backend, alle 30 min) und Prüfung «Cache der Foto-Ansichten» unter
+  `/admin/system`. Keine Migration (RUNBOOK Abschnitt 36).
+
+### Neu
+
+- **Foto-Ansicht lädt schneller.** Der Foto-Viewer zeigt sofort die Vorschau und blendet danach eine
+  Ansicht in Bildschirmgrösse ein (`GET /api/stored-files/{id}/display?w=1280|2048`, WebP, ohne
+  Metadaten, nie grösser als das Original) statt das ganze Original zu laden: bei einem 12-MP-Foto rund
+  0.2-0.4 MB statt mehrerer MB. Nachbarn werden im Hintergrund vorgeladen (nicht mit «Datensparen» oder
+  über Mobilfunk). Das Original lädt erst beim Hineinzoomen über die Ansichtsgrösse oder per «Original
+  laden»; Download und «Original öffnen» bleiben unverändert.
+
+### Geändert
+
+- **Foto-Viewer für Personen ohne Standortrecht** (Leser, Partner ohne Standortfreigabe): bisher wurde
+  das Original bei jedem Öffnen ohne Cache neu ohne Standort aufbereitet. Die Ansicht enthält keine
+  Metadaten und ist deshalb für alle gleich und im Browser cachebar.
+- **Systemstatus**: neue Kennzahl «Cache der Foto-Ansichten» (belegt/Obergrenze, Dateien).
+
 ## [1.11.0] - 2026-12-02
 
 Feature-Version 1.11.0: Einrichtungs-Assistent für neue Organisationen und Einrichtungskarte für bestehende,
