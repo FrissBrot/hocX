@@ -40,6 +40,14 @@ class CsvRowError(ValueError):
         self.params = params
 
 
+class ManagedFieldsError(ValueError):
+    """Änderung an einem Feld, das eine externe Quelle verwaltet (hitobito-Anlass, «Verwaltet über hitobito»)."""
+
+    def __init__(self, fields: list[str]) -> None:
+        super().__init__("managed_by_hitobito")
+        self.fields = fields
+
+
 class EventService:
     def __init__(self, repository: EventRepository | None = None) -> None:
         self.repository = repository or EventRepository()
@@ -200,6 +208,9 @@ class EventService:
             end_time=payload.end_time,
             spezial_time1=payload.spezial_time1,
             spezial_time2=payload.spezial_time2,
+            spezial_count1=payload.spezial_count1,
+            spezial_count2=payload.spezial_count2,
+            spezial_count3=payload.spezial_count3,
             program=payload.program,
         )
         try:
@@ -242,6 +253,7 @@ class EventService:
         if event is None:
             return None
         values = {k: v for k, v in payload.model_dump(exclude_unset=True).items() if k not in ("cycle_assignments", "role_ids_base", "expected")}
+        self._reject_managed_fields(db, event, values)
         next_start = values.get("event_date", event.event_date)
         next_end = values.get("event_end_date", event.event_end_date)
         if next_end and next_end < next_start:
@@ -286,6 +298,80 @@ class EventService:
         db.commit()
         db.refresh(event)
         return event
+
+    def _reject_managed_fields(self, db: Session, event: Event, values: dict) -> None:
+        """Felder mit Datenhoheit hitobito (Anlässe 1.12) sind in hocX gesperrt: eine Änderung daran
+        lehnt der Server ab (gleicher Wert wie bisher ist kein Fehler - der Dialog sendet alle Felder)."""
+        from app.services.connections.hitobito import events as hitobito_events
+
+        locked = hitobito_events.locked_for_event(db, event.id, event.tenant_id)
+        if not locked:
+            return
+        changed: list[str] = []
+        for field in locked:
+            if field not in values:
+                continue
+            new = values[field]
+            current = getattr(event, field)
+            if field in self._PARTICIPANT_ID_FIELDS:
+                resolved = self._resolve_participant_ids(db, tenant_id=event.tenant_id, id_lists={field: new})[field]
+                if sorted(resolved or []) != sorted(current or []):
+                    changed.append(field)
+            elif not (new == current or (new in (None, "") and current in (None, ""))):
+                changed.append(field)
+        if changed:
+            raise ManagedFieldsError(sorted(changed))
+
+    def create_external_event(
+        self, db: Session, *, tenant_id: int, values: dict, category_id: int | None = None, tag: str | None = None,
+    ) -> Event:
+        """Termin aus einer externen Quelle (hitobito-Anlass) anlegen, ohne Commit. ``values`` mit
+        internen Personen-IDs; Zyklen nach Datum wie beim normalen Anlegen."""
+        category = category_id or self.repository.category_id_by_code(db, "other")
+        if category is None:
+            raise ValueError("Default event category missing")
+        allowed = {
+            key: value for key, value in values.items()
+            if key in ("title", "description", "location", "is_cancelled", "event_date", "event_end_date", "start_time", "end_time",
+                       "spezial_text1", "spezial_text2", "spezial_text3", "spezial_time1", "spezial_time2",
+                       "spezial_count1", "spezial_count2", "spezial_count3", *self._PARTICIPANT_ID_FIELDS)
+        }
+        event = self._build_event_entity(
+            tenant_id=tenant_id, category_id=category, tag=tag, participant_count=int(values.get("participant_count") or 0),
+            **{"title": "", "description": None, "event_end_date": None, **allowed},
+        )
+        lock_cycle_assignments(db, tenant_id, exclusive=False)
+        created = self.repository.create(db, event, commit=False)
+        self._apply_default_cycle_assignments(db, created.id, created.event_date, tenant_id=tenant_id)
+        return created
+
+    def apply_external_values(self, db: Session, event: Event, values: dict) -> None:
+        """Von einer externen Quelle verwaltete Felder schreiben (ohne Commit, ohne Sperre - der
+        Aufrufer hält die Zeilensperre). Absage/Wiederaktivieren mit den Paket-Folgen wie
+        ``update_event``; Zyklen wandern mit, wenn sie noch dem Standard fürs alte Datum folgen."""
+        if not values:
+            return
+        next_start = values.get("event_date", event.event_date)
+        next_end = values.get("event_end_date", event.event_end_date)
+        if next_end and next_end < next_start:
+            values = {**values, "event_end_date": None}
+        if "participant_count" in values:
+            values = {**values, "participant_count": max(0, int(values["participant_count"] or 0))}
+        previous_date = event.event_date
+        follows_default_cycles = next_start != previous_date and (
+            self._current_cycle_keys(db, event.id) == self._default_cycle_keys(db, previous_date, tenant_id=event.tenant_id)
+        )
+        was_cancelled = bool(event.is_cancelled)
+        if follows_default_cycles:
+            lock_cycle_assignments(db, event.tenant_id, exclusive=False)
+        self.repository.update(db, event, values, commit=False)
+        if bool(event.is_cancelled) != was_cancelled:
+            from app.services.task_package_service import apply_event_cancellation
+
+            apply_event_cancellation(db, event, cancelled=bool(event.is_cancelled))
+        if follows_default_cycles:
+            db.query(EventCycle).filter(EventCycle.event_id == event.id).delete(synchronize_session=False)
+            self._apply_default_cycle_assignments(db, event.id, next_start, tenant_id=event.tenant_id)
 
     def delete_event(self, db: Session, event_id: int) -> bool:
         """Löscht den Termin. Einreichungen der Abgabebox zu diesem Termin verschwinden per Kaskade -
@@ -670,6 +756,9 @@ class EventService:
         end_time: time | None = None,
         spezial_time1: time | None = None,
         spezial_time2: time | None = None,
+        spezial_count1: int | None = None,
+        spezial_count2: int | None = None,
+        spezial_count3: int | None = None,
         program: str | None = None,
     ) -> Event:
         self._validate_end_after_start(event_date, event_end_date, error_message="Event end date must be on or after the start date")
@@ -698,6 +787,9 @@ class EventService:
             end_time=end_time,
             spezial_time1=spezial_time1,
             spezial_time2=spezial_time2,
+            spezial_count1=spezial_count1,
+            spezial_count2=spezial_count2,
+            spezial_count3=spezial_count3,
             program=program,
         )
 

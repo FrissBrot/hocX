@@ -35,6 +35,20 @@
         "fr": "Avec « Personnaliser », vous affichez ou masquez des widgets, changez leur ordre et leur taille et changez de priorité, par exemple entre caisse et séances. Votre réglage ne vaut que pour vous – sur smartphone, les actions rapides se trouvent sous le « + » en bas.",
         "it": "Con «Personalizzare» mostrate e nascondete i widget, cambiate ordine e dimensione e cambiate la priorità, ad esempio tra cassa e sedute. L’impostazione vale solo per voi – su smartphone le azioni rapide sono sotto il «+» in basso."
       }
+    },
+    {
+      "title": {
+        "de": "Anlässe und Lager aus hitobito",
+        "en": "Events and camps from hitobito",
+        "fr": "Événements et camps de hitobito",
+        "it": "Eventi e campi da hitobito"
+      },
+      "text": {
+        "de": "Anlässe und Lager aus MiData, jubla.db oder cevi.db erscheinen als Meldung in hocX: Sie erstellen daraus einen Termin, verknüpfen ihn mit einem bestehenden oder ignorieren ihn. Daten, Ort, Leitung und die Zahl der Teilnehmenden – etwa die Anzahl Kinder im Lager – bleiben danach automatisch aktuell, und im nächsten Jahr ist die Zuordnung schon vorbereitet.",
+        "en": "Events and camps from MiData, jubla.db or cevi.db show up as a notification in hocX: you create an event from them, link them to an existing one or ignore them. Dates, place, leaders and the number of participants – such as the number of children at camp – then stay up to date automatically, and next year the mapping is already prepared.",
+        "fr": "Les événements et camps de MiData, jubla.db ou cevi.db apparaissent comme notification dans hocX : vous en créez une date, les reliez à une date existante ou les ignorez. Dates, lieu, direction et nombre de participants – par exemple le nombre d’enfants au camp – restent ensuite à jour automatiquement, et l’année suivante l’attribution est déjà prête.",
+        "it": "Eventi e campi da MiData, jubla.db o cevi.db compaiono come notifica in hocX: ne create un appuntamento, li collegate a uno esistente o li ignorate. Date, luogo, direzione e numero di partecipanti – ad esempio il numero di bambini al campo – restano poi aggiornati automaticamente, e l’anno seguente l’assegnazione è già pronta."
+      }
     }
   ]
 }

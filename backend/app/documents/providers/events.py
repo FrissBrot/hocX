@@ -30,7 +30,11 @@ from app.documents.richtext import markdown_to_rich
 from app.models import Event, Participant, Protocol, Tenant
 from app.services.event_filter import apply_export_filter, default_event_filter, filter_events, normalize_event_filter, split_tags
 
-EVENT_COLUMN_ORDER = ["date", "tag", "title", "description", "participant_count", "location", "organizers", "cancelled"]
+EVENT_COLUMN_ORDER = [
+    "date", "tag", "title", "description", "participant_count", "spezial_count1", "spezial_count2", "spezial_count3", "location",
+    "organizers", "cancelled",
+]
+COUNT_COLUMNS = ("spezial_count1", "spezial_count2", "spezial_count3")
 
 
 def tenant_events(ctx: BuildContext) -> list[Event]:
@@ -95,9 +99,10 @@ def organizer_names(ctx: BuildContext, events: list[Event]) -> dict[int, str]:
     }
 
 
-def event_columns(columns: list[str]) -> list[TableColumn]:
+def event_columns(columns: list[str], aliases: dict[str, str] | None = None) -> list[TableColumn]:
+    """``aliases``: eigene Namen der Zahlen-Spezialfelder (Mandant), sonst der Standardname."""
     wanted = [key for key in EVENT_COLUMN_ORDER if key in columns]
-    content_keys = {"date", "tag", "title", "description", "participant_count"}
+    content_keys = {"date", "tag", "title", "description", "participant_count", *COUNT_COLUMNS}
     if not any(key in content_keys for key in wanted):
         wanted.insert(0, "title")
     labels = {
@@ -106,11 +111,28 @@ def event_columns(columns: list[str]) -> list[TableColumn]:
         "title": ("col.title", "left", "fill"),
         "description": ("col.description", "left", "fill"),
         "participant_count": ("col.participants", "right", "narrow"),
+        "spezial_count1": ("col.spezialCount1", "right", "narrow"),
+        "spezial_count2": ("col.spezialCount2", "right", "narrow"),
+        "spezial_count3": ("col.spezialCount3", "right", "narrow"),
         "location": ("col.location", "left", "auto"),
         "organizers": ("col.organizers", "left", "auto"),
         "cancelled": ("col.cancelled", "left", "narrow"),
     }
-    return [col(key, labels[key][0], align=labels[key][1], width=labels[key][2]) for key in wanted]
+    aliases = aliases or {}
+    return [
+        col(key, None if aliases.get(key) else labels[key][0], label=aliases.get(key) or None, align=labels[key][1], width=labels[key][2])
+        for key in wanted
+    ]
+
+
+def count_aliases(ctx: BuildContext) -> dict[str, str]:
+    """Eigene Namen der Zahlen-Spezialfelder (event_field_config), einmal je Aufbau."""
+    from app.schemas.event_field_config import EventFieldConfig
+
+    config = ctx.memo(("event_field_config", ctx.tenant_id), lambda: EventFieldConfig.from_stored(
+        ctx.db.scalar(select(Tenant.event_field_config_json).where(Tenant.id == ctx.tenant_id))
+    ))
+    return {key: getattr(config, key).label.strip() for key in COUNT_COLUMNS if getattr(config, key).label.strip()}
 
 
 def event_table(
@@ -122,7 +144,7 @@ def event_table(
     show_tag_colors: bool = False,
     reference_date: date | None = None,
 ) -> TableData:
-    table_columns = event_columns(columns)
+    table_columns = event_columns(columns, count_aliases(ctx) if any(key in COUNT_COLUMNS for key in columns) else None)
     keys = [column.key for column in table_columns]
     organizers = organizer_names(ctx, events) if "organizers" in keys else {}
     # Tags immer in ihrer Farbe (wie bei den Pendenzen); «Tag-Farben» färbt zusätzlich die Zeile ein
@@ -144,6 +166,9 @@ def event_table(
                 cells.append(Cell(k="rich", rich=markdown_to_rich(event.description)) if (event.description or "").strip() else text_cell("–"))
             elif key == "participant_count":
                 cells.append(text_cell(max(0, int(event.participant_count or 0))))
+            elif key in COUNT_COLUMNS:
+                value = getattr(event, key, None)
+                cells.append(text_cell(value if value is not None else "–"))
             elif key == "location":
                 cells.append(text_cell(event.location or "–"))
             elif key == "organizers":

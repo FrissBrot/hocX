@@ -1968,13 +1968,30 @@ export type EventSummary = {
   end_time?: string | null;
   spezial_time1?: string | null;
   spezial_time2?: string | null;
+  /** Frei benennbare Zahlen (1.12, Alias/Ausblenden wie die übrigen Spezialfelder); null = keine Angabe. */
+  spezial_count1?: number | null;
+  spezial_count2?: number | null;
+  spezial_count3?: number | null;
   /** Programm (Markdown), wie Beschreibung und Spezial-Texte. */
   program?: string | null;
   cycle_assignments: CycleAssignment[];
-  /** Aus einer externen Quelle verwaltet (OpenHolidays); managed false = von Hand geändert. */
-  integration_source?: { provider: string; managed: boolean } | null;
+  /** Aus einer externen Quelle verwaltet (OpenHolidays bzw. hitobito-Anlass); managed false = von Hand
+   * geändert bzw. Verknüpfung aufgehoben. Nur hitobito: gesperrte Felder, Zustand, Zahlen. */
+  integration_source?: EventIntegrationSource | null;
   created_at: string;
   updated_at: string;
+};
+
+export type EventIntegrationSource = {
+  provider: string;
+  managed: boolean;
+  locked_fields?: string[];
+  link_id?: string | null;
+  link_state?: "linked" | "unlinked" | null;
+  remote_state?: "active" | "cancelled" | "deleted" | null;
+  connection_name?: string | null;
+  counts?: Record<string, number>;
+  unlinked_people?: number;
 };
 
 export type EventRoleField = "organizer_ids" | "leadership_ids" | "participant_ids" | "spezial1_ids" | "spezial2_ids" | "spezial3_ids";

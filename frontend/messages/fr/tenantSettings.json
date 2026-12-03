@@ -442,7 +442,10 @@
       "spezial_text2": "Texte spécial 2",
       "spezial_text3": "Texte spécial 3",
       "spezial_time1": "Heure spéciale 1",
-      "spezial_time2": "Heure spéciale 2"
+      "spezial_time2": "Heure spéciale 2",
+      "spezial_count1": "Nombre spécial 1",
+      "spezial_count2": "Nombre spécial 2",
+      "spezial_count3": "Nombre spécial 3"
     },
     "hideFor": "Masquer {field}"
   },
@@ -1219,7 +1222,8 @@
           "step6": "Enregistre, copie la clé affichée et colle-la ici.",
           "who": "Seules les personnes avec tous les droits d'écriture au niveau concerné peuvent créer des clés API (p. ex. la direction du groupe local ou la gestion des adresses)."
         },
-        "validity": "La clé reste valable jusqu'à ce que quelqu'un la supprime dans la base de données – même si tu quittes l'association. Si tu coupes la connexion, supprime-la aussi là-bas."
+        "validity": "La clé reste valable jusqu'à ce que quelqu'un la supprime dans la base de données – même si tu quittes l'association. Si tu coupes la connexion, supprime-la aussi là-bas.",
+        "events": "Reprendre aussi les événements et camps ? Coche en plus «Événements» et «Participants d'évènements». hocX ne lit que les dates, le lieu et le titre ainsi que le nombre de participants par rôle."
       },
       "wizard": {
         "title": "Connecter des membres depuis hitobito",
@@ -1496,6 +1500,189 @@
         "token": "La clé API enregistrée est supprimée immédiatement. Supprime-la aussi dans hitobito sous «Clés API».",
         "confirm": "Déconnecter",
         "error": "La connexion n'a pas pu être coupée."
+      },
+      "events": {
+        "drawerTitle": "Événements et camps",
+        "drawerText": "Reprendre les nouveaux événements de hitobito comme dates, les relier ou les ignorer.",
+        "drawerButton": "Ouvrir les événements",
+        "title": "Événements de hitobito – {name}",
+        "description": "Les nouveaux événements et camps de l'échelon apparaissent ici. Pour chacun, tu décides s'il est créé dans hocX, relié à une date existante ou ignoré.",
+        "enable": "Reprendre les événements et camps",
+        "enableHelp": "hocX récupère les événements de l'échelon au rythme de la connexion. La cloche signale les nouveaux événements.",
+        "disabledHint": "Désactivé. Les dates déjà reliées restent, mais ne sont plus mises à jour.",
+        "lastSync": "Dernière récupération : {time}",
+        "neverSynced": "Jamais récupéré",
+        "syncNow": "Récupérer maintenant",
+        "syncing": "Récupération …",
+        "syncedToast": "Événements récupérés",
+        "loading": "Chargement …",
+        "loadError": "Les événements n'ont pas pu être chargés.",
+        "actionError": "Cela n'a pas fonctionné.",
+        "stateLabel": "État",
+        "states": {
+          "pending": "Nouveaux",
+          "linked": "Reliés",
+          "ignored": "Ignorés",
+          "unlinked": "Déliés"
+        },
+        "empty": {
+          "pending": "Aucun nouvel événement.",
+          "linked": "Aucun événement relié pour l'instant.",
+          "ignored": "Aucun événement ignoré.",
+          "unlinked": "Aucun lien supprimé."
+        },
+        "columns": {
+          "event": "Événement dans hitobito",
+          "numbers": "Nombres",
+          "hocx": "Date dans hocX",
+          "actions": "Actions"
+        },
+        "types": {
+          "camp": "Camp",
+          "course": "Cours",
+          "event": "Événement"
+        },
+        "remote": {
+          "cancelled": "Annulé",
+          "deleted": "Supprimé dans hitobito",
+          "deletedLong": "Cet événement a été supprimé dans hitobito ou n'est plus visible. La date dans hocX reste."
+        },
+        "deletedHint": "{count, plural, one {# événement relié a été supprimé dans hitobito ou n'est plus visible. La date reste dans hocX.} other {# événements reliés ont été supprimés dans hitobito ou ne sont plus visibles. Les dates restent dans hocX.}}",
+        "fromRule": "Modèle de l'année précédente",
+        "dateRange": "{start} – {end}",
+        "numbers": {
+          "participants": "{count, plural, one {# participant} other {# participants}}",
+          "leaders": "{count, plural, one {# responsable} other {# responsables}}"
+        },
+        "suggestionCount": "{count, plural, one {# date correspondante} other {# dates correspondantes}}",
+        "decide": "Décider",
+        "editMapping": "Modifier l'attribution",
+        "ignore": "Ignorer",
+        "reopen": "Reprendre",
+        "unlinkedHint": "Relier à nouveau dans la date",
+        "ignoredToast": "Événement ignoré",
+        "reopenedToast": "Événement repris",
+        "createdToast": "Date créée",
+        "linkedToast": "Date reliée",
+        "remappedToast": "Attribution enregistrée",
+        "scope": {
+          "title": "Comment compléter la clé API dans hitobito",
+          "step1": "Dans hitobito, ouvre la page de ton échelon puis «Clés API».",
+          "step2": "Modifie la clé de hocX et coche «Événements» et «Participants d'évènements».",
+          "step3": "Enregistre et choisis ici «Récupérer maintenant». La clé elle-même reste la même."
+        },
+        "errors": {
+          "events_scope_missing": "Il manque le domaine «Événements» à la clé API. Ajoute-le dans hitobito (instructions ci-dessous).",
+          "participations_scope_missing": "Il manque le domaine «Participants d'évènements» à la clé API. Sans lui, les nombres par rôle manquent.",
+          "events_disabled": "Active d'abord «Reprendre les événements et camps».",
+          "event_required": "Choisis la date à relier.",
+          "event_deleted": "L'événement a été supprimé dans hitobito et ne peut plus être relié.",
+          "invalid_mapping": "L'attribution n'est pas valable (chaque champ texte ou heure une seule fois).",
+          "connection_inactive": "La connexion est en pause ou attend une nouvelle clé.",
+          "too_many_events": "L'échelon a trop d'événements pour une récupération.",
+          "already_linked": "Cette date est déjà reliée à un autre événement.",
+          "other": "La dernière récupération a échoué. hocX réessaiera plus tard.",
+          "event_not_linkable": "Cette date ne peut pas être reliée (vacances/jours fériés, date de séance ou déjà issue d'une autre source)."
+        },
+        "mapping": {
+          "title": "Reprendre l'événement : {title}",
+          "back": "Retour",
+          "save": "Enregistrer l'attribution",
+          "link": "Relier",
+          "create": "Créer la date",
+          "fromRule": "Prérempli selon le modèle de l'année précédente. Vérifie les indications et confirme.",
+          "decision": "Décision",
+          "modeCreate": "Créer dans hocX",
+          "modeLink": "Relier à une date existante",
+          "suggestions": "Suggestions",
+          "sameDay": "Même date",
+          "similarTitle": "Titre semblable",
+          "noSuggestions": "Aucune date proche trouvée.",
+          "otherEvent": "Choisir une date",
+          "chooseEvent": "Chercher une date",
+          "neverAuto": "hocX ne relie jamais automatiquement, même en cas de correspondance unique.",
+          "standardFields": "Indications de hitobito",
+          "standardHelp": "Les champs repris sont gérés par hitobito et verrouillés dans hocX. Les autres restent libres.",
+          "fields": {
+            "title": "Titre",
+            "dates": "Date et heure",
+            "location": "Lieu",
+            "description": "Description",
+            "cancelled": "Annulé"
+          },
+          "texts": {
+            "motto": "Devise",
+            "cost": "Coûts"
+          },
+          "times": {
+            "start_time": "Début (p. ex. rassemblement)",
+            "end_time": "Fin (p. ex. retour)"
+          },
+          "notTaken": "Ne pas reprendre",
+          "asGroup": "Comme le groupe",
+          "category": "Catégorie",
+          "categoryDefault": "Standard",
+          "categories": {
+            "1": "Camp",
+            "2": "Séance de groupe",
+            "3": "Événement responsables",
+            "4": "Autre"
+          },
+          "tag": "Tag",
+          "roles": "Rôles dans l'événement",
+          "rolesHelp": "hocX ne remplit les champs de personnes qu'avec des membres reliés à hitobito. Les nombres comptent tous les participants du rôle.",
+          "roleColumns": {
+            "role": "Rôle",
+            "numbers": "Dans hitobito",
+            "people": "Personnes vers",
+            "count": "Nombre vers"
+          },
+          "roleNumbers": "{total} · {linked} reliés",
+          "peopleFor": "Personnes du rôle {role}",
+          "countFor": "Nombre du rôle {role}",
+          "kinds": {
+            "leader": "Direction (tous les rôles de direction)",
+            "helper": "Aides (cuisine, caisse …)",
+            "participant": "Participants",
+            "other": "Autres (coach …)"
+          },
+          "roleNames": {
+            "leader": "Direction principale",
+            "assistant_leader": "Direction",
+            "cook": "Cuisine",
+            "helper": "Aide",
+            "treasurer": "Caisse",
+            "speaker": "Intervenant·e",
+            "participant": "Participant·e",
+            "coach": "Coach",
+            "class_leader": "Direction de classe",
+            "advisor": "Accompagnement"
+          },
+          "unlinkedPeople": "{count, plural, one {# personne n'est pas reliée à hocX et n'apparaît que dans les nombres. Relie-la d'abord dans la synchronisation des membres.} other {# personnes ne sont pas reliées à hocX et n'apparaissent que dans les nombres. Relie-les d'abord dans la synchronisation des membres.}}",
+          "privacy": "hocX ne reprend de hitobito aucun nom ni indication sur les participants, seulement le nombre par rôle.",
+          "nextYear": "Pour l'année prochaine",
+          "saveRule": "Mémoriser comme modèle",
+          "saveRuleHelp": "Un événement semblable l'année suivante reprend cette attribution par défaut.",
+          "autoApply": "Reprendre automatiquement à l'avenir",
+          "autoApplyHelp": "Crée la date sans demander, tant qu'aucune date correspondante n'existe dans hocX.",
+          "targets": {
+            "leadership_ids": "Équipe de direction",
+            "participant_ids": "Participants",
+            "organizer_ids": "Organisateurs",
+            "spezial1_ids": "Spécial 1",
+            "spezial2_ids": "Spécial 2",
+            "spezial3_ids": "Spécial 3",
+            "participant_count": "Nombre de participants",
+            "spezial_count1": "Nombre spécial 1",
+            "spezial_count2": "Nombre spécial 2",
+            "spezial_count3": "Nombre spécial 3",
+            "spezial_text1": "Texte spécial 1",
+            "spezial_text2": "Texte spécial 2",
+            "spezial_text3": "Texte spécial 3",
+            "spezial_time1": "Heure spéciale 1",
+            "spezial_time2": "Heure spéciale 2"
+          }
+        }
       }
     }
   },

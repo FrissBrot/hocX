@@ -31,7 +31,8 @@
     "special2": "Special 2",
     "special3": "Special 3",
     "tag": "Tag",
-    "title": "Title"
+    "title": "Title",
+    "specialCounts": "Special number fields"
   },
   "contextMenu": {
     "markCancelled": "Mark as cancelled",
@@ -92,7 +93,10 @@
     "specialTime1Label": "Special time 1",
     "specialTime2Label": "Special time 2",
     "specialFieldTag": "Special field",
-    "specialFieldTitle": "Special field: its name and visibility can be changed in the settings."
+    "specialFieldTitle": "Special field: its name and visibility can be changed in the settings.",
+    "specialCount1Label": "Special number 1",
+    "specialCount2Label": "Special number 2",
+    "specialCount3Label": "Special number 3"
   },
   "detailModal": {
     "fallbackTitle": "Event"
@@ -293,5 +297,23 @@
     "showHelp": "Imported under Settings › External sources (data: OpenHolidays API, ODbL).",
     "managedNotice": "Imported from OpenHolidays. If you change it, it will no longer be updated automatically.",
     "modifiedNotice": "Changed by hand – no longer updated."
+  },
+  "hitobito": {
+    "managedTag": "Managed via hitobito",
+    "managedNotice": "Managed via hitobito ({name}): marked fields come from the event in hitobito and cannot be changed here. Programme, tag and all other fields stay editable.",
+    "unlinkedNotice": "The link to hitobito ({name}) has been removed. All fields are editable and hitobito no longer changes this event.",
+    "deletedNotice": "The event was deleted in hitobito or is no longer visible to the API key. The event stays in hocX.",
+    "cancelledNotice": "The event is cancelled in hitobito.",
+    "unlinkedPeople": "{count, plural, one {# person from hitobito is not linked to hocX and only counts in the numbers.} other {# people from hitobito are not linked to hocX and only count in the numbers.}}",
+    "countManaged": "Comes from hitobito (all participants of the mapped roles).",
+    "unlink": "Remove link",
+    "unlinkTitle": "Remove the link to hitobito?",
+    "unlinkConfirm": "The event keeps its current values. Afterwards all fields are editable in hocX and hitobito no longer changes the event. You can link it again later.",
+    "relink": "Link again",
+    "unlinkedToast": "Link removed",
+    "relinkedToast": "Linked to hitobito again",
+    "noPermission": "You need the permissions «Manage external sources» and «Manage people» for this.",
+    "actionFailed": "That did not work. Please try again later.",
+    "listBadge": "From hitobito"
   }
 }

@@ -167,3 +167,63 @@ Angaben (Rollen, Login, Präsenzlisten, Tarif …) bearbeitest du weiterhin in h
 - Geburtsdatum, Adresse, Telefon, Übername, J+S- und AHV-Nummer übernimmt hocX nie.
 - **Trennen** beendet den Abgleich und löscht den gespeicherten Schlüssel. Die Personen bleiben.
   Lösche den Schlüssel auch in hitobito.
+
+## Anlässe und Lager aus hitobito {#hitobito-anlaesse}
+
+Ist eine hitobito-Verbindung eingerichtet, kann hocX auch die **Anlässe und Lager** eurer Ebene
+übernehmen – nur lesend, nie umgekehrt.
+
+1. Der API-Schlüssel braucht dafür zusätzlich die Bereiche **«Anlässe»** und **«Teilnehmende von
+   Anlässen»**. In hitobito: Seite eurer Ebene › «API-Keys» › Schlüssel von hocX bearbeiten ›
+   beide Häkchen setzen. Der Schlüssel selbst bleibt gleich. Fehlt ein Bereich, zeigt hocX das
+   im Dialog mit dieser Anleitung an.
+2. **Einstellungen › Externe Quellen ›** hitobito-Verbindung öffnen **› Anlässe öffnen** und
+   «Anlässe und Lager übernehmen» einschalten.
+3. Neue Anlässe meldet die **Glocke** («Neue Anlässe aus hitobito», nur für Personen, die externe
+   Quellen und Personen verwalten). Je Anlass entscheidest du:
+   - **Neu in hocX erstellen**,
+   - **mit einem bestehenden Termin verknüpfen** (hocX schlägt Termine mit gleichem oder nahem
+     Datum und ähnlichem Titel vor, verknüpft aber nie von selbst) oder
+   - **ignorieren** (später unter «Ignoriert» wieder aufnehmen).
+
+Ein Lager wird **ein Termin von–bis** (Beginn und Ende aus hitobito).
+
+### Zuordnung {#hitobito-anlaesse-zuordnung}
+
+- **Angaben:** Titel, Datum und Uhrzeit, Ort, Beschreibung und «abgesagt» je einzeln übernehmen
+  oder nicht. Motto und Kosten lassen sich auf ein Spezial-Textfeld legen, Beginn/Ende zusätzlich
+  auf eine Spezial-Zeit (z. B. Besammlung). Beim Neu-Erstellen wählst du Kategorie und Tag.
+- **Rollen:** Je Rollengruppe (Leitung, Helfende, Teilnehmende, Weitere) oder je einzelner Rolle
+  wählst du ein **Personenfeld** (Leitung, Teilnehmende, Organisatoren, Spezial 1–3 mit euren
+  Namen) und/oder eine **Anzahl** (Teilnehmende oder **Spezial Zahl 1–3**).
+- **Personenfelder** enthalten nur Mitglieder, die über den Mitglieder-Abgleich mit hitobito
+  verknüpft sind. Alle anderen erscheinen nur als Zahl mit einem Hinweis.
+- **Anzahlen** zählen alle Teilnehmenden der Rolle in hitobito, auch nicht verknüpfte – z. B.
+  «Anzahl Kinder» im Lager. hocX übernimmt dafür keine Namen und keine Angaben zu den Personen.
+
+Die **Zahlen-Spezialfelder** (Spezial Zahl 1–3) benennst oder blendest du wie die übrigen
+Spezialfelder unter **Einstellungen › Termine** um bzw. aus. Sie erscheinen im Termin
+(«Weitere Felder»), in der Terminliste («Ansicht › Zahlen-Spezialfelder»), im Document Studio
+(Terminliste und «Pro Termin») und im Widget **«Anzahlen je Termin»** der Übersicht.
+
+### Verwaltet über hitobito {#hitobito-anlaesse-sperre}
+
+Übernommene Felder sind im Termin gesperrt und mit **«Verwaltet über hitobito»** markiert. Der
+Abgleich führt sie im Takt der Verbindung nach (Personenlisten werden ersetzt). Programm, Tag und
+alle nicht übernommenen Felder bleiben frei.
+
+- **In hitobito abgesagt** (bei Kursen meldet hitobito den Zustand): der Termin wird als abgesagt
+  markiert, wenn «abgesagt» übernommen wird, sonst erscheint ein Hinweis.
+- **In hitobito gelöscht** oder nicht mehr sichtbar: hocX löscht den Termin nie, sondern zeigt
+  einen Hinweis.
+- **Verknüpfung aufheben** (im Termin): der Termin behält die letzten Werte, alles ist wieder frei,
+  hitobito ändert ihn nicht mehr. «Wieder verknüpfen» stellt die Zuordnung wieder her.
+- Löschst du den Termin in hocX, gilt der Anlass als ignoriert und wird nicht neu angelegt.
+
+### Für das nächste Jahr {#hitobito-anlaesse-vorlage}
+
+Die Zuordnung wird als **Vorlage** gespeichert (Art, Gruppe und Titel ohne Jahreszahl). Kommt im
+Folgejahr ein ähnlicher Anlass (z. B. «Sommerlager 2028» nach «Sommerlager 2027»), ist der
+Entscheid vorausgefüllt – inklusive Vorschlag zum Verknüpfen, falls der Termin in hocX schon
+erfasst ist. Mit **«Künftig automatisch übernehmen»** erstellt hocX den Termin ohne Rückfrage,
+sofern kein passender Termin existiert.

@@ -442,7 +442,10 @@
       "spezial_text2": "Testo speciale 2",
       "spezial_text3": "Testo speciale 3",
       "spezial_time1": "Orario speciale 1",
-      "spezial_time2": "Orario speciale 2"
+      "spezial_time2": "Orario speciale 2",
+      "spezial_count1": "Numero speciale 1",
+      "spezial_count2": "Numero speciale 2",
+      "spezial_count3": "Numero speciale 3"
     },
     "hideFor": "Nascondi {field}"
   },
@@ -1219,7 +1222,8 @@
           "step6": "Salva, copia la chiave mostrata e incollala qui.",
           "who": "Possono creare chiavi API solo le persone con pieni diritti di scrittura a quel livello (p. es. la direzione della sezione o la gestione indirizzi)."
         },
-        "validity": "La chiave resta valida finché qualcuno non la elimina nella banca dati – anche se esci dall'associazione. Se scolleghi la connessione, eliminala anche lì."
+        "validity": "La chiave resta valida finché qualcuno non la elimina nella banca dati – anche se esci dall'associazione. Se scolleghi la connessione, eliminala anche lì.",
+        "events": "Vuoi riprendere anche eventi e campi? Spunta anche «Eventi» e «Partecipanti ad eventi». hocX legge solo date, luogo e titolo e il numero di partecipanti per ruolo."
       },
       "wizard": {
         "title": "Collega i membri da hitobito",
@@ -1496,6 +1500,189 @@
         "token": "La chiave API salvata viene eliminata subito. Eliminala anche in hitobito sotto «Chiavi API».",
         "confirm": "Scollega",
         "error": "Non è stato possibile scollegare il collegamento."
+      },
+      "events": {
+        "drawerTitle": "Eventi e campi",
+        "drawerText": "Riprendere nuovi eventi da hitobito come appuntamenti, collegarli o ignorarli.",
+        "drawerButton": "Apri eventi",
+        "title": "Eventi da hitobito – {name}",
+        "description": "Qui compaiono i nuovi eventi e campi del livello. Per ognuno decidi se crearlo in hocX, collegarlo a un appuntamento esistente o ignorarlo.",
+        "enable": "Riprendere eventi e campi",
+        "enableHelp": "hocX recupera gli eventi del livello al ritmo della connessione. La campanella segnala i nuovi eventi.",
+        "disabledHint": "Disattivato. Gli appuntamenti già collegati restano, ma non vengono più aggiornati.",
+        "lastSync": "Ultimo recupero: {time}",
+        "neverSynced": "Mai recuperato",
+        "syncNow": "Recupera ora",
+        "syncing": "Recupero in corso …",
+        "syncedToast": "Eventi recuperati",
+        "loading": "Caricamento …",
+        "loadError": "Impossibile caricare gli eventi.",
+        "actionError": "Non ha funzionato.",
+        "stateLabel": "Stato",
+        "states": {
+          "pending": "Nuovi",
+          "linked": "Collegati",
+          "ignored": "Ignorati",
+          "unlinked": "Scollegati"
+        },
+        "empty": {
+          "pending": "Nessun nuovo evento.",
+          "linked": "Ancora nessun evento collegato.",
+          "ignored": "Nessun evento ignorato.",
+          "unlinked": "Nessun collegamento rimosso."
+        },
+        "columns": {
+          "event": "Evento in hitobito",
+          "numbers": "Numeri",
+          "hocx": "Appuntamento in hocX",
+          "actions": "Azioni"
+        },
+        "types": {
+          "camp": "Campo",
+          "course": "Corso",
+          "event": "Evento"
+        },
+        "remote": {
+          "cancelled": "Annullato",
+          "deleted": "Eliminato in hitobito",
+          "deletedLong": "Questo evento è stato eliminato in hitobito o non è più visibile. L'appuntamento in hocX resta."
+        },
+        "deletedHint": "{count, plural, one {# evento collegato è stato eliminato in hitobito o non è più visibile. L'appuntamento resta in hocX.} other {# eventi collegati sono stati eliminati in hitobito o non sono più visibili. Gli appuntamenti restano in hocX.}}",
+        "fromRule": "Modello dell'anno precedente",
+        "dateRange": "{start} – {end}",
+        "numbers": {
+          "participants": "{count, plural, one {# partecipante} other {# partecipanti}}",
+          "leaders": "{count, plural, one {# responsabile} other {# responsabili}}"
+        },
+        "suggestionCount": "{count, plural, one {# appuntamento adatto} other {# appuntamenti adatti}}",
+        "decide": "Decidi",
+        "editMapping": "Modifica assegnazione",
+        "ignore": "Ignora",
+        "reopen": "Riprendi",
+        "unlinkedHint": "Ricollega nell'appuntamento",
+        "ignoredToast": "Evento ignorato",
+        "reopenedToast": "Evento ripreso",
+        "createdToast": "Appuntamento creato",
+        "linkedToast": "Appuntamento collegato",
+        "remappedToast": "Assegnazione salvata",
+        "scope": {
+          "title": "Come completare la chiave API in hitobito",
+          "step1": "In hitobito apri la pagina del tuo livello e poi «Chiavi API».",
+          "step2": "Modifica la chiave di hocX e spunta «Eventi» e «Partecipanti ad eventi».",
+          "step3": "Salva e scegli qui «Recupera ora». La chiave stessa resta uguale."
+        },
+        "errors": {
+          "events_scope_missing": "Alla chiave API manca l'ambito «Eventi». Aggiungilo in hitobito (istruzioni sotto).",
+          "participations_scope_missing": "Alla chiave API manca l'ambito «Partecipanti ad eventi». Senza di esso mancano i numeri per ruolo.",
+          "events_disabled": "Attiva prima «Riprendere eventi e campi».",
+          "event_required": "Scegli l'appuntamento da collegare.",
+          "event_deleted": "L'evento è stato eliminato in hitobito e non può più essere collegato.",
+          "invalid_mapping": "L'assegnazione non è valida (ogni campo di testo o orario una sola volta).",
+          "connection_inactive": "La connessione è in pausa o attende una nuova chiave.",
+          "too_many_events": "Il livello ha troppi eventi per un recupero.",
+          "already_linked": "Questo appuntamento è già collegato a un altro evento.",
+          "other": "L'ultimo recupero non è riuscito. hocX riproverà più tardi.",
+          "event_not_linkable": "Questo appuntamento non può essere collegato (vacanze/festivi, data di seduta o già da un'altra fonte)."
+        },
+        "mapping": {
+          "title": "Riprendere l'evento: {title}",
+          "back": "Indietro",
+          "save": "Salva assegnazione",
+          "link": "Collega",
+          "create": "Crea appuntamento",
+          "fromRule": "Precompilato secondo il modello dell'anno precedente. Controlla i dati e conferma.",
+          "decision": "Decisione",
+          "modeCreate": "Crea nuovo in hocX",
+          "modeLink": "Collega a un appuntamento esistente",
+          "suggestions": "Proposte",
+          "sameDay": "Stessa data",
+          "similarTitle": "Titolo simile",
+          "noSuggestions": "Nessun appuntamento con data simile trovato.",
+          "otherEvent": "Scegli appuntamento",
+          "chooseEvent": "Cerca appuntamento",
+          "neverAuto": "hocX non collega mai da solo, nemmeno con una corrispondenza univoca.",
+          "standardFields": "Dati da hitobito",
+          "standardHelp": "I campi ripresi sono gestiti da hitobito e bloccati in hocX. Gli altri restano liberi.",
+          "fields": {
+            "title": "Titolo",
+            "dates": "Data e ora",
+            "location": "Luogo",
+            "description": "Descrizione",
+            "cancelled": "Annullato"
+          },
+          "texts": {
+            "motto": "Motto",
+            "cost": "Costi"
+          },
+          "times": {
+            "start_time": "Inizio (p. es. ritrovo)",
+            "end_time": "Fine (p. es. rientro)"
+          },
+          "notTaken": "Non riprendere",
+          "asGroup": "Come il gruppo",
+          "category": "Categoria",
+          "categoryDefault": "Standard",
+          "categories": {
+            "1": "Campo",
+            "2": "Incontro di gruppo",
+            "3": "Evento responsabili",
+            "4": "Altro"
+          },
+          "tag": "Tag",
+          "roles": "Ruoli nell'evento",
+          "rolesHelp": "hocX riempie i campi persone solo con membri collegati a hitobito. I numeri contano tutti i partecipanti del ruolo.",
+          "roleColumns": {
+            "role": "Ruolo",
+            "numbers": "In hitobito",
+            "people": "Persone in",
+            "count": "Numero in"
+          },
+          "roleNumbers": "{total} · {linked} collegati",
+          "peopleFor": "Persone del ruolo {role}",
+          "countFor": "Numero del ruolo {role}",
+          "kinds": {
+            "leader": "Direzione (tutti i ruoli di direzione)",
+            "helper": "Aiutanti (cucina, cassa …)",
+            "participant": "Partecipanti",
+            "other": "Altri (coach …)"
+          },
+          "roleNames": {
+            "leader": "Direzione principale",
+            "assistant_leader": "Direzione",
+            "cook": "Cucina",
+            "helper": "Aiutante",
+            "treasurer": "Cassa",
+            "speaker": "Relatore/relatrice",
+            "participant": "Partecipante",
+            "coach": "Coach",
+            "class_leader": "Direzione di classe",
+            "advisor": "Accompagnamento"
+          },
+          "unlinkedPeople": "{count, plural, one {# persona non è collegata a hocX e compare solo nei numeri. Collegala prima nella sincronizzazione dei membri.} other {# persone non sono collegate a hocX e compaiono solo nei numeri. Collegale prima nella sincronizzazione dei membri.}}",
+          "privacy": "hocX non riprende da hitobito nomi o dati dei partecipanti, solo il numero per ruolo.",
+          "nextYear": "Per l'anno prossimo",
+          "saveRule": "Memorizza come modello",
+          "saveRuleHelp": "Un evento simile l'anno seguente riprende questa assegnazione come preimpostazione.",
+          "autoApply": "Riprendere automaticamente in futuro",
+          "autoApplyHelp": "Crea l'appuntamento senza chiedere, purché in hocX non esista un appuntamento adatto.",
+          "targets": {
+            "leadership_ids": "Team di direzione",
+            "participant_ids": "Partecipanti",
+            "organizer_ids": "Organizzatori",
+            "spezial1_ids": "Speciale 1",
+            "spezial2_ids": "Speciale 2",
+            "spezial3_ids": "Speciale 3",
+            "participant_count": "Numero di partecipanti",
+            "spezial_count1": "Numero speciale 1",
+            "spezial_count2": "Numero speciale 2",
+            "spezial_count3": "Numero speciale 3",
+            "spezial_text1": "Testo speciale 1",
+            "spezial_text2": "Testo speciale 2",
+            "spezial_text3": "Testo speciale 3",
+            "spezial_time1": "Orario speciale 1",
+            "spezial_time2": "Orario speciale 2"
+          }
+        }
       }
     }
   },

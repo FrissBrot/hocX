@@ -341,6 +341,10 @@ from app.models.video_entities import LiveClipJob, VideoAsset  # noqa: E402 - ei
 
 __all__ += ["LiveClipJob", "VideoAsset"]
 
+from app.models.hitobito_event_entities import HitobitoEventLink, HitobitoEventRule, HitobitoEventSync  # noqa: E402 - Anlässe aus hitobito, Migration 0650
+
+__all__ += ["HitobitoEventLink", "HitobitoEventRule", "HitobitoEventSync"]
+
 from app.models.claude_access_entities import (  # noqa: E402 - Claude-Zugriff, Migration 0338
     ClaudeAccessLog,
     ClaudeAccessPlatform,

@@ -200,7 +200,10 @@ class TodoTableParams(_Params):
 
 # ── Termine ─────────────────────────────────────────────────────────────────
 
-EventColumn = Literal["date", "tag", "title", "description", "participant_count", "location", "organizers", "cancelled"]
+EventColumn = Literal[
+    "date", "tag", "title", "description", "participant_count", "spezial_count1", "spezial_count2", "spezial_count3", "location",
+    "organizers", "cancelled",
+]
 
 
 EventCategoryCode = Literal["camp", "group_session", "leader_event", "other"]

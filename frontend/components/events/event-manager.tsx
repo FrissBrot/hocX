@@ -24,6 +24,7 @@ import { isHolidayEvent } from "@/lib/events/categories";
 import { browserApiFetch } from "@/lib/api/client";
 import { useToast } from "@/contexts/toast-context";
 import type { EventPageParams } from "@/lib/documents/event-export-filter";
+import { useEventFieldConfig } from "@/lib/hooks/use-event-field-config";
 import { useInfiniteScroll } from "@/lib/hooks/use-infinite-scroll";
 import { sortTagsByImportance, useTagConfig } from "@/lib/hooks/use-tag-config";
 import { formatCycleName, getCycleYear } from "@/lib/utils/cycle";
@@ -49,7 +50,7 @@ const PAGE_SIZE = 100;
 type TFunc = (key: string, values?: Record<string, string | number | Date>) => string;
 
 // Felder, die in der Terminzeile zusätzlich angezeigt werden können (Menü „Ansicht").
-type RowFieldKey = "description" | "location" | "participant_count" | "organizer_ids";
+type RowFieldKey = "description" | "location" | "participant_count" | "special_counts" | "organizer_ids";
 
 const DEFAULT_ROW_FIELDS: RowFieldKey[] = ["description", "location", "participant_count"];
 const ROW_FIELDS_STORAGE_KEY = "hocx.events.rowFields";
@@ -59,6 +60,7 @@ function rowFieldOptions(t: TFunc): { key: RowFieldKey; label: string }[] {
     { key: "description", label: t("columns.description") },
     { key: "location", label: t("columns.location") },
     { key: "participant_count", label: t("columns.participantCount") },
+    { key: "special_counts", label: t("columns.specialCounts") },
     { key: "organizer_ids", label: t("columns.organizers") },
   ];
 }
@@ -110,6 +112,7 @@ export function EventManager({
   const [todayIso, setTodayIso] = useState("0000-01-01");
   const [detailEvent, setDetailEvent] = useState<EventSummary | null>(null);
   const { tagConfig, updateTagColor, toggleTagImportant, renameTag } = useTagConfig();
+  const eventFields = useEventFieldConfig();
   const [cycleConfigs, setCycleConfigs] = useState<CycleConfigSummary[]>([]);
   const [showAllPeriods, setShowAllPeriods] = useState(false);
   const [cycleFilter, setCycleFilter] = useState(ALL_CYCLES_FILTER);
@@ -135,7 +138,7 @@ export function EventManager({
       if (!stored) return;
       const parsed: unknown = JSON.parse(stored);
       if (Array.isArray(parsed)) {
-        const allowed = new Set<string>(["description", "location", "participant_count", "organizer_ids"]);
+        const allowed = new Set<string>(["description", "location", "participant_count", "special_counts", "organizer_ids"]);
         setRowFields(new Set(parsed.filter((key): key is RowFieldKey => typeof key === "string" && allowed.has(key))));
       }
     } catch {
@@ -566,6 +569,7 @@ export function EventManager({
                 </span>
               ) : null}
               {item.is_cancelled ? <Badge variant="danger">{t("columns.cancelled")}</Badge> : null}
+              {item.integration_source?.provider === "hitobito" && item.integration_source.managed ? <Badge variant="info">{t("hitobito.listBadge")}</Badge> : null}
               {isHolidayEvent(item) ? <Badge variant="info">{t("holidays.label")}</Badge> : null}
               {item.event_end_date && item.event_end_date !== item.event_date ? (
                 <span className="event-list-meta-item">{formatDateRange(item.event_date, item.event_end_date)}</span>
@@ -588,6 +592,19 @@ export function EventManager({
             </div>
           </div>
           <div className="event-list-row-aside">
+            {rowFields.has("special_counts")
+              ? (["spezial_count1", "spezial_count2", "spezial_count3"] as const)
+                  .filter((field) => !eventFields.hidden(field) && item[field] !== null && item[field] !== undefined)
+                  .map((field) => {
+                    const name = eventFields.label(field, t(`detailForm.specialCount${field.slice(-1)}Label`));
+                    return (
+                      <span key={field} className="event-list-count" title={name}>
+                        <span className="visually-hidden">{name}:</span>
+                        {item[field]}
+                      </span>
+                    );
+                  })
+              : null}
             {rowFields.has("participant_count") && participantCount > 0 ? (
               <span className="event-list-count" title={t("columns.participantCount")}>
                 <EventIcon name="users" width={15} height={15} />

@@ -4,7 +4,7 @@
 
 export const DASHBOARD_LAYOUT_VERSION = 1;
 
-export const DASHBOARD_WIDGET_IDS = ["session", "todos", "agenda", "drafts", "approve", "packages", "attend", "cash", "fines", "tx", "chart", "myfines", "subs", "review", "files", "org", "access", "security"] as const;
+export const DASHBOARD_WIDGET_IDS = ["session", "todos", "agenda", "drafts", "approve", "packages", "attend", "counts", "cash", "fines", "tx", "chart", "myfines", "subs", "review", "files", "org", "access", "security"] as const;
 export type DashboardWidgetId = (typeof DASHBOARD_WIDGET_IDS)[number];
 
 export const DASHBOARD_FOCUS_IDS = ["admin", "cash", "meet", "member"] as const;
@@ -28,6 +28,7 @@ export const DASHBOARD_WIDGET_SIZES: Record<DashboardWidgetId, readonly Dashboar
   approve: ["S", "M", "L", "XL"],
   packages: ["S", "M", "L", "XL"],
   attend: ["S", "M"],
+  counts: ["M", "L"],
   cash: ["M", "L", "XL"],
   fines: ["S", "M", "L", "XL"],
   tx: ["S", "M", "L", "XL"],

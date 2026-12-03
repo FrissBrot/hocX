@@ -90,7 +90,10 @@
     "avgParticipants": "Ø Teilnehmende",
     "total": "Total",
     "joined": "Eintritt",
-    "left": "Austritt"
+    "left": "Austritt",
+    "spezialCount1": "Spezial Zahl 1",
+    "spezialCount2": "Spezial Zahl 2",
+    "spezialCount3": "Spezial Zahl 3"
   },
   "group": {
     "unassigned": "Ohne Zuweisung",
@@ -1074,7 +1077,10 @@
     "program": "Programm",
     "spezial_time1": "Spezial Zeit 1",
     "spezial_time2": "Spezial Zeit 2",
-    "start_time": "Beginn"
+    "start_time": "Beginn",
+    "spezial_count1": "Spezial Zahl 1",
+    "spezial_count2": "Spezial Zahl 2",
+    "spezial_count3": "Spezial Zahl 3"
   },
   "restricted": {
     "banner": "Eingeschränkte Fassung: Dieses Dokument ist unvollständig, weil dir für einen Teil der Daten die Berechtigung fehlt. Die betroffenen Stellen sind markiert. Es ist ein Entwurf und kein offizielles Dokument.",

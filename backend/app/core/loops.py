@@ -301,6 +301,14 @@ async def hitobito_sync_loop() -> None:
     await run_advisory_locked_loop(name="hitobito_sync", interval_seconds=15 * 60, task=hitobito_people.process_due)
 
 
+async def hitobito_events_sync_loop() -> None:
+    """Anlässe und Lager aus hitobito je Verbindung abrufen (Takt der Verbindung),
+    siehe services/connections/hitobito/events.py::process_due."""
+    from app.services.connections.hitobito import events as hitobito_events
+
+    await run_advisory_locked_loop(name="hitobito_events_sync", interval_seconds=15 * 60, task=hitobito_events.process_due)
+
+
 async def tenant_data_export_loop() -> None:
     """Baut bestellte Vereinsexporte und löscht abgelaufene (services/data_export/tenant.py)."""
     from app.services.data_export import tenant as tenant_data_export_service
@@ -597,6 +605,7 @@ JOB_WORKER_LOOPS: tuple[LoopFactory, ...] = (
     connection_sync_loop,
     holiday_sync_loop,
     hitobito_sync_loop,
+    hitobito_events_sync_loop,
     tenant_data_export_loop,
     notification_dispatch_loop,
     todo_reminders_loop,

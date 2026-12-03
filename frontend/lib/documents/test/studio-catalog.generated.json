@@ -2053,6 +2053,9 @@
          "title",
          "description",
          "participant_count",
+         "spezial_count1",
+         "spezial_count2",
+         "spezial_count3",
          "location",
          "organizers",
          "cancelled"

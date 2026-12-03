@@ -270,6 +270,12 @@
       "description": "Avvisi e accessi degli ultimi giorni",
       "empty": "Niente di insolito negli ultimi 7 giorni.",
       "link": "Sicurezza"
+    },
+    "counts": {
+      "title": "Numeri per appuntamento",
+      "description": "Partecipanti e campi numerici propri dei prossimi appuntamenti",
+      "empty": "Ancora nessun appuntamento con numeri.",
+      "link": "Appuntamenti"
     }
   },
   "cashForm": {
@@ -284,5 +290,6 @@
     "saved": "Movimento salvato: {amount}",
     "failed": "Impossibile salvare il movimento",
     "invalid": "Inserisci un importo superiore a 0 e una descrizione."
-  }
+  },
+  "countsSummary": "{count, plural, one {Numeri per # appuntamento} other {Numeri per # appuntamenti}}"
 }

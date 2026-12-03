@@ -1384,3 +1384,29 @@
 @media (max-width: 640px) {
   .tenant-storage-share { display: none; }
 }
+
+/* Anlässe und Lager aus hitobito (1.12, hitobito-events-dialog.tsx): feste Höhe, nur der Inhalt scrollt */
+.modal-shell.hitobito-events { height: min(820px, calc(100dvh - 48px)); }
+.hitobito-events .modal-content { overflow-y: auto; min-height: 0; }
+.hitobito-events-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--space-3); }
+.hitobito-events-sync { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.hitobito-events-badges { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.hitobito-events-scope { display: grid; gap: var(--space-2); padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--panel); }
+.hitobito-events-scope ol { margin: 0; padding-left: var(--space-5); display: grid; gap: var(--space-1); }
+.hitobito-mapping-section { display: grid; gap: var(--space-2); margin: 0; padding: 0; border: 0; min-width: 0; }
+.hitobito-mapping-checks { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); }
+.hitobito-mapping-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--space-3); }
+.hitobito-suggestions { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); }
+.hitobito-suggestions .badge { margin-left: var(--space-2); }
+.hitobito-role-group td { background: var(--neutral-bg); }
+.hitobito-role-name { padding-left: var(--space-4); }
+@media (max-width: 900px) {
+  .modal-shell.hitobito-events { height: auto; }
+}
+.hitobito-events-body, .hitobito-event-mapping-body { min-width: 0; }
+.hitobito-events-body > *, .hitobito-event-mapping-body > * { min-width: 0; max-width: 100%; }
+.hitobito-events .filter-tabs { overflow-x: auto; }
+.hitobito-events .switch-row { min-width: 0; }
+.hitobito-events .switch-help { white-space: normal; overflow-wrap: anywhere; }
+.hitobito-mapping-grid .field-label { white-space: normal; }
+.hitobito-events .table-shell { max-width: 100%; overflow-x: auto; }

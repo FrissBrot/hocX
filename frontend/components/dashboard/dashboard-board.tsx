@@ -25,6 +25,7 @@ import { CashWidgetBody, ChartWidgetBody, FinesWidgetBody, MyFinesWidgetBody, Tx
 import {
   AgendaWidgetBody,
   AttendWidgetBody,
+  CountsWidgetBody,
   PackagesWidgetBody,
   ProtocolListBody,
   SessionWidgetBody,
@@ -174,6 +175,8 @@ export function DashboardBoard({ initialData, userName, setupState = null, varia
         return <PackagesWidgetBody widget={widget} />;
       case "attend":
         return <AttendWidgetBody widget={widget} />;
+      case "counts":
+        return <CountsWidgetBody widget={widget} />;
       case "cash":
         return <CashWidgetBody ref={cashAmountRef} widget={widget} onChanged={() => void reload()} />;
       case "fines":

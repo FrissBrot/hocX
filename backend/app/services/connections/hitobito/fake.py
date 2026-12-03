@@ -138,6 +138,10 @@ class FakeHitobito:
     page_size_cap: int = 200
     requests: list[FakeRequest] = field(default_factory=list)
     _next_role_id: int = 1000
+    # Anlässe/Teilnahmen (1.12, fake_events.py) und Bereiche am Token
+    events: list = field(default_factory=list)
+    participations: list = field(default_factory=list)
+    scopes: set[str] = field(default_factory=lambda: {"people", "groups", "events", "event_participations"})
 
     # --- Szenario ------------------------------------------------------------------------------
 
@@ -189,6 +193,8 @@ class FakeHitobito:
                 data = rel.get("data") if isinstance(rel, dict) else None
                 if isinstance(data, dict):
                     wanted.add((data["type"], data["id"]))
+                elif isinstance(data, list):  # has_many (Anlass-Daten, Rollen einer Teilnahme)
+                    wanted.update((entry["type"], entry["id"]) for entry in data if isinstance(entry, dict))
         if included:
             body["included"] = [entry for entry in included if (entry["type"], entry["id"]) in wanted and (entry["type"], entry["id"]) not in ids]
         if number * size < len(items):
@@ -291,6 +297,12 @@ class FakeHitobito:
             return self._paged(request, items, [])
         if request.path == "/api/roles":
             return self._roles(request)
+        if request.path in ("/api/events", "/api/event_participations"):
+            from app.services.connections.hitobito import fake_events
+
+            if request.path == "/api/events":
+                return fake_events.handle_events(self, request)
+            return fake_events.handle_participations(self, request)
         return FakeResponse(status=404, body=b"")
 
 
@@ -346,7 +358,10 @@ _shared: FakeHitobito | None = None
 def shared() -> FakeHitobito:
     global _shared
     if _shared is None:
+        from app.services.connections.hitobito import fake_events
+
         _shared = jubla_schar()
+        fake_events.seed(_shared)
     return _shared
 
 

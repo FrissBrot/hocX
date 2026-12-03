@@ -10,6 +10,7 @@ from app.schemas.base import reject_nul_characters
 # Nur diese Felder sind konfigurierbar; feste Felder (Titel, Datum, Leitung …) bleiben, wie sie sind.
 EVENT_SPECIAL_FIELDS = (
     "spezial1_ids", "spezial2_ids", "spezial3_ids", "spezial_text1", "spezial_text2", "spezial_text3", "spezial_time1", "spezial_time2",
+    "spezial_count1", "spezial_count2", "spezial_count3",
 )
 
 
@@ -38,6 +39,9 @@ class EventFieldConfig(BaseModel):
     spezial_text3: EventFieldSetting = EventFieldSetting()
     spezial_time1: EventFieldSetting = EventFieldSetting()
     spezial_time2: EventFieldSetting = EventFieldSetting()
+    spezial_count1: EventFieldSetting = EventFieldSetting()
+    spezial_count2: EventFieldSetting = EventFieldSetting()
+    spezial_count3: EventFieldSetting = EventFieldSetting()
 
     @classmethod
     def from_stored(cls, value: dict | None) -> "EventFieldConfig":

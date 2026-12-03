@@ -95,6 +95,10 @@ class EventBase(BaseModel):
     end_time: time | None = None
     spezial_time1: time | None = None
     spezial_time2: time | None = None
+    # Frei benennbare Zahlen (Migration 0650), Alias/Ausblenden wie die übrigen Spezialfelder
+    spezial_count1: int | None = Field(default=None, ge=0, le=EVENT_PARTICIPANT_COUNT_MAX)
+    spezial_count2: int | None = Field(default=None, ge=0, le=EVENT_PARTICIPANT_COUNT_MAX)
+    spezial_count3: int | None = Field(default=None, ge=0, le=EVENT_PARTICIPANT_COUNT_MAX)
     program: str | None = None
 
 
@@ -139,6 +143,9 @@ class EventUpdate(BaseModel):
     end_time: time | None = None
     spezial_time1: time | None = None
     spezial_time2: time | None = None
+    spezial_count1: int | None = Field(default=None, ge=0, le=EVENT_PARTICIPANT_COUNT_MAX)
+    spezial_count2: int | None = Field(default=None, ge=0, le=EVENT_PARTICIPANT_COUNT_MAX)
+    spezial_count3: int | None = Field(default=None, ge=0, le=EVENT_PARTICIPANT_COUNT_MAX)
     program: str | None = None
     cycle_assignments: list[CycleAssignment] | None = None
     # Stand der Rollenlisten, von dem der Client ausging (je Feld wie organizer_ids). Ist ein Feld
@@ -186,6 +193,15 @@ class EventUpdate(BaseModel):
 class EventIntegrationSource(BaseModel):
     provider: str
     managed: bool
+    # Nur hitobito (Anlässe 1.12): Felder mit Datenhoheit hitobito (in hocX gesperrt), Zustand der
+    # Verknüpfung (linked/unlinked) und des Anlasses in hitobito (active/cancelled/deleted)
+    locked_fields: list[str] = []
+    link_id: uuid.UUID | None = None
+    link_state: str | None = None
+    remote_state: str | None = None
+    connection_name: str | None = None
+    counts: dict[str, int] = {}
+    unlinked_people: int = 0
 
 
 class EventRead(PublicIdModel, EventBase):

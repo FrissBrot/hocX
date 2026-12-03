@@ -17,7 +17,7 @@ from app.schemas.base import MAX_QUERY_OFFSET, reject_nul_characters
 from app.schemas.event import EVENT_TAG_MAX_LENGTH, EventCreate, EventImportPreview, EventRead, EventUpdate
 from app.services import public_id_service, tabular_import
 from app.services.tabular_import import TabularImportError
-from app.services.event_service import EventService
+from app.services.event_service import EventService, ManagedFieldsError
 from app.services.field_conflicts import raise_on_conflict
 from app.services.submission_service import SubmissionService
 from app.services import event_sources
@@ -177,6 +177,7 @@ _CONFLICT_CHECKED_FIELDS = (
     "event_date", "event_end_date", "tag", "title", "description", "participant_count", "is_cancelled",
     "location", "spezial_text1", "spezial_text2", "spezial_text3",
     "start_time", "end_time", "spezial_time1", "spezial_time2", "program",
+    "spezial_count1", "spezial_count2", "spezial_count3",
 )
 
 
@@ -206,6 +207,10 @@ def patch_event(
     package_todo_changes: list[dict] = []
     try:
         updated = service.update_event(db, current.id, payload, package_todo_changes=package_todo_changes)
+    except ManagedFieldsError as exc:
+        # Kuratiert: Felder mit Datenhoheit hitobito («Verwaltet über hitobito»); geprüft vor
+        # jedem Schreiben, das Ende der Anfrage gibt die Zeilensperre frei
+        raise HTTPException(status_code=409, detail={"code": "managed_by_hitobito", "fields": exc.fields}) from None
     except (SQLAlchemyError, ValueError) as exc:
         db.rollback()
         raise HTTPException(status_code=400, detail="Event could not be updated") from exc

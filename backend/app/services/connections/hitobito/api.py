@@ -48,7 +48,8 @@ from app.services.connections.hitobito import instances
 from app.services.connections.hitobito.instances import RoleType
 from app.services.connections.providers.base import IntegrationProvider, InvalidSourceData
 
-ALLOWED_PATHS = frozenset({"/api/roles", "/api/groups", "/api/role_types"})
+# Anlässe/Teilnahmen (1.12, events_api.py): Bereiche «Anlässe» bzw. «Teilnahmen» am Token nötig
+ALLOWED_PATHS = frozenset({"/api/roles", "/api/groups", "/api/role_types", "/api/events", "/api/event_participations"})
 ID_RE = re.compile(r"^[0-9]{1,18}$")
 TYPE_RE = re.compile(r"^[A-Z][A-Za-z0-9]*(::[A-Z][A-Za-z0-9]*){1,4}$")
 TOKEN_RE = re.compile(r"^[A-Za-z0-9_\-]{20,200}$")

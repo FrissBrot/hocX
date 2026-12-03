@@ -90,7 +90,10 @@
     "avgParticipants": "Moy. participants",
     "total": "Total",
     "joined": "Entrée",
-    "left": "Sortie"
+    "left": "Sortie",
+    "spezialCount1": "Nombre spécial 1",
+    "spezialCount2": "Nombre spécial 2",
+    "spezialCount3": "Nombre spécial 3"
   },
   "group": {
     "unassigned": "Non attribué",
@@ -1074,7 +1077,10 @@
     "program": "Programme",
     "spezial_time1": "Heure spéciale 1",
     "spezial_time2": "Heure spéciale 2",
-    "start_time": "Début"
+    "start_time": "Début",
+    "spezial_count1": "Nombre spécial 1",
+    "spezial_count2": "Nombre spécial 2",
+    "spezial_count3": "Nombre spécial 3"
   },
   "restricted": {
     "banner": "Version restreinte : ce document est incomplet, car il te manque l’autorisation pour une partie des données. Les endroits concernés sont signalés. C’est un brouillon, pas un document officiel.",

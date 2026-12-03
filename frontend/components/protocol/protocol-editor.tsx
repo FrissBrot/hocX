@@ -2133,6 +2133,7 @@ export function ProtocolEditor({
   const EVENT_CONFLICT_FIELDS = useRef(new Set([
     "event_date", "event_end_date", "tag", "title", "description", "participant_count", "is_cancelled", "location",
     "spezial_text1", "spezial_text2", "spezial_text3", "start_time", "end_time", "spezial_time1", "spezial_time2", "program",
+    "spezial_count1", "spezial_count2", "spezial_count3",
   ])).current;
   const queuedEventSaves = useRef(new Map<string, Promise<boolean>>());
   const confirmedEvents = useRef(new Map<string, EventSummary>());

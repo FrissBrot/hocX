@@ -48,7 +48,7 @@ OPEN_TODO_STATUS = ("open", "in_progress")
 # Subjekttypen, die ``POST /api/inbox/seen`` annimmt (Detailansichten im Frontend)
 SEEN_SUBJECT_TYPES = frozenset({
     "todo", "fine", "submission_assignment", "export", "import_job", "integration", "account", "claude_connection",
-    "dpa", "charge", "storage", "notice",
+    "dpa", "charge", "storage", "notice", "hitobito_events",
 })
 
 
@@ -205,6 +205,18 @@ def _storage_subject(db: Session, tenant_id: int, subject_id: int | None, payloa
     return Subject("storage", "tenant", "", {key: int(payload[key]) for key in ("percent", "level") if isinstance(payload.get(key), int)})
 
 
+def _hitobito_events_subject(db: Session, tenant_id: int, subject_id: int | None, payload: dict) -> Subject | None:
+    """Neue Anlässe aus hitobito: ein Eintrag je Verbindung, Zahl der neuen Anlässe (keine Titel)."""
+    from app.models.connection_entities import IntegrationConnection
+
+    ref = _uuid_ref(payload, "connection_id")
+    connection = db.get(IntegrationConnection, uuid.UUID(ref)) if ref else None
+    if connection is None or connection.tenant_id != tenant_id:
+        return None
+    count = payload.get("count") if isinstance(payload.get("count"), int) else 0
+    return Subject("hitobito_events", ref, _short(connection.display_name), {"new": int(count)})
+
+
 _RESOLVERS = {
     "todo.assigned": _todo_subject,
     "todo.due_soon": _todo_subject,
@@ -222,6 +234,7 @@ _RESOLVERS = {
     "platform.dpa_published": _dpa_subject,
     "platform.charge_reminder": _charge_subject,
     "storage.threshold": _storage_subject,
+    "hitobito.events_new": _hitobito_events_subject,
 }
 for _kind in KINDS:
     if _kind.startswith("security."):
@@ -488,6 +501,8 @@ _STILL_CURRENT = {
     "claude_connection": """EXISTS (SELECT 1 FROM claude_connection c WHERE c.public_id::text = i.subject_ref AND c.tenant_id = i.tenant_id)""",
     "dpa": """NOT EXISTS (SELECT 1 FROM tenant_dpa_acceptance a JOIN dpa_version v ON v.id = a.dpa_version_id
                           WHERE v.public_id::text = i.subject_ref AND a.tenant_id = i.tenant_id)""",
+    "hitobito_events": """EXISTS (SELECT 1 FROM hitobito_event_link l WHERE l.connection_id::text = i.subject_ref AND l.tenant_id = i.tenant_id
+                                 AND l.state = 'pending')""",
     "charge": """EXISTS (SELECT 1 FROM tenant_charge c WHERE c.id::text = i.subject_ref AND c.tenant_id = i.tenant_id AND c.status = 'open')""",
 }
 

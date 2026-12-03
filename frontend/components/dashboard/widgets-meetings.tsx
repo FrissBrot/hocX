@@ -15,10 +15,11 @@ import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch } from "@/lib/api/client";
 import { markInboxSubjectSeen, notifyInboxChanged } from "@/lib/inbox/inbox-store";
+import { useEventFieldConfig } from "@/lib/hooks/use-event-field-config";
 import { formatDate } from "@/lib/utils/format";
 import type { NextSessionAttendanceEntry, NextSessionInfo, TodoListItem } from "@/types/api";
 
-import type { AgendaData, AttendData, DashboardWidget, PackagesData, ProtocolListData, SessionData, TodosData } from "./dashboard-types";
+import type { AgendaData, AttendData, CountsData, DashboardWidget, PackagesData, ProtocolListData, SessionData, TodosData } from "./dashboard-types";
 import { useSessionAttendance } from "./use-session-attendance";
 import { WidgetEmpty } from "./widget-frame";
 
@@ -314,6 +315,54 @@ export function AttendWidgetBody({ widget }: { widget: DashboardWidget }) {
     <div className="dash-kpi">
       <span className="dash-kpi-value">{percentLabel(rate, locale)}</span>
       <span className="dash-kpi-hint">{t("attendHint", { year, count: overview.protocols_total })}</span>
+    </div>
+  );
+}
+
+const COUNT_FIELDS = ["participant_count", "spezial_count1", "spezial_count2", "spezial_count3"] as const;
+
+/** Anzahlen je Termin: Balken je Zahl (Teilnehmende und Zahlen-Spezialfelder mit dem Alias der
+ * Organisation), die Werte stehen als Text daneben (zugleich die Textalternative zum Diagramm). */
+export function CountsWidgetBody({ widget }: { widget: DashboardWidget }) {
+  const t = useTranslations("dashboard");
+  const tEvents = useTranslations("events");
+  const fields = useEventFieldConfig();
+  const data = widget.data as CountsData;
+  if (data.events.length === 0) return <WidgetEmpty id="counts" />;
+  const visible = COUNT_FIELDS.filter((field) => !fields.hidden(field) && data.events.some((event) => event.values[field] !== undefined));
+  const label = (field: (typeof COUNT_FIELDS)[number]) =>
+    field === "participant_count" ? tEvents("form.participantCount") : fields.label(field, tEvents(`detailForm.specialCount${field.slice(-1)}Label`));
+  const max = Math.max(1, ...data.events.flatMap((event) => visible.map((field) => event.values[field] ?? 0)));
+  return (
+    <div className="dash-counts">
+      <p className="visually-hidden">{t("countsSummary", { count: data.events.length })}</p>
+      <ul className="dash-counts-legend" aria-hidden="true">
+        {visible.map((field, index) => (
+          <li key={field}><span className={`dash-counts-swatch dash-counts-tone-${index + 1}`} />{label(field)}</li>
+        ))}
+      </ul>
+      <ul className="dash-counts-list">
+        {data.events.map((event) => (
+          <li key={event.id} className="dash-counts-row">
+            <span className="dash-counts-title">
+              <strong>{event.title}</strong>
+              <span className="muted">{formatDate(event.event_date)}</span>
+            </span>
+            <span className="dash-counts-bars">
+              {visible.map((field, index) => {
+                const value = event.values[field];
+                if (value === undefined) return null;
+                return (
+                  <span key={field} className="dash-counts-bar-row">
+                    <span className={`dash-counts-bar dash-counts-tone-${index + 1}`} style={{ width: `${Math.max(2, (value / max) * 100)}%` }} aria-hidden="true" />
+                    <span className="dash-counts-value">{label(field)}: {value}</span>
+                  </span>
+                );
+              })}
+            </span>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

@@ -16,6 +16,7 @@ export const WIDGET_LINKS: Record<DashboardWidgetId, string> = {
   approve: "/protocols",
   packages: "/task-packages",
   attend: "/statistics",
+  counts: "/events",
   cash: "/finances",
   fines: "/fines",
   tx: "/finances",

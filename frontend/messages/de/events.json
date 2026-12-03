@@ -31,7 +31,8 @@
     "special2": "Spezial 2",
     "special3": "Spezial 3",
     "tag": "Tag",
-    "title": "Titel"
+    "title": "Titel",
+    "specialCounts": "Zahlen-Spezialfelder"
   },
   "contextMenu": {
     "markCancelled": "Als abgesagt markieren",
@@ -92,7 +93,10 @@
     "specialTime1Label": "Spezial Zeit 1",
     "specialTime2Label": "Spezial Zeit 2",
     "specialFieldTag": "Spezialfeld",
-    "specialFieldTitle": "Spezialfeld: Name und Sichtbarkeit lassen sich in den Einstellungen anpassen."
+    "specialFieldTitle": "Spezialfeld: Name und Sichtbarkeit lassen sich in den Einstellungen anpassen.",
+    "specialCount1Label": "Spezial Zahl 1",
+    "specialCount2Label": "Spezial Zahl 2",
+    "specialCount3Label": "Spezial Zahl 3"
   },
   "detailModal": {
     "fallbackTitle": "Termin"
@@ -293,5 +297,23 @@
     "showHelp": "Importiert unter Einstellungen › Externe Quellen (Daten: OpenHolidays API, ODbL).",
     "managedNotice": "Aus OpenHolidays übernommen. Änderst du ihn, wird er nicht mehr automatisch nachgeführt.",
     "modifiedNotice": "Von Hand geändert – wird nicht mehr nachgeführt."
+  },
+  "hitobito": {
+    "managedTag": "Verwaltet über hitobito",
+    "managedNotice": "Verwaltet über hitobito ({name}): Markierte Felder kommen aus dem Anlass in hitobito und lassen sich hier nicht ändern. Programm, Tag und alle übrigen Felder bleiben frei.",
+    "unlinkedNotice": "Die Verknüpfung mit hitobito ({name}) ist aufgehoben. Alle Felder sind frei, hitobito ändert diesen Termin nicht mehr.",
+    "deletedNotice": "Der Anlass ist in hitobito gelöscht oder für den API-Schlüssel nicht mehr sichtbar. Der Termin bleibt in hocX bestehen.",
+    "cancelledNotice": "Der Anlass ist in hitobito abgesagt.",
+    "unlinkedPeople": "{count, plural, one {# Person aus hitobito ist nicht mit hocX verknüpft und zählt nur in den Zahlen.} other {# Personen aus hitobito sind nicht mit hocX verknüpft und zählen nur in den Zahlen.}}",
+    "countManaged": "Kommt aus hitobito (alle Teilnehmenden der zugeordneten Rollen).",
+    "unlink": "Verknüpfung aufheben",
+    "unlinkTitle": "Verknüpfung mit hitobito aufheben?",
+    "unlinkConfirm": "Der Termin behält die aktuellen Werte. Danach sind alle Felder in hocX frei und hitobito ändert den Termin nicht mehr. Du kannst ihn später wieder verknüpfen.",
+    "relink": "Wieder verknüpfen",
+    "unlinkedToast": "Verknüpfung aufgehoben",
+    "relinkedToast": "Wieder mit hitobito verknüpft",
+    "noPermission": "Dafür brauchst du die Rechte «Externe Quellen verwalten» und «Personen verwalten».",
+    "actionFailed": "Das hat nicht geklappt. Versuche es später noch einmal.",
+    "listBadge": "Aus hitobito"
   }
 }

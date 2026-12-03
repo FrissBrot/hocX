@@ -17,6 +17,7 @@ vi.mock("@/components/ui/rich-text-editor-lazy", () => ({
 import { blankEvent, clampParticipantCount, createEventBody, EVENT_PARTICIPANT_COUNT_MAX, EventDialog } from "./event-dialog";
 import { EVENT_TEXT_SAVE_DELAY_MS } from "./use-event-autosave";
 import { DEFAULT_EVENT_FIELD_CONFIG, publishEventFieldConfig } from "@/lib/hooks/use-event-field-config";
+import { ConfirmProvider } from "@/contexts/confirm-context";
 
 const participants = [
   { id: "p-1", display_name: "Anna Muster" },
@@ -212,6 +213,38 @@ describe("Hilfsfunktionen", () => {
     expect(createEventBody(draft, undefined).event_end_date).toBeNull();
     expect(createEventBody({ ...draft, event_end_date: "2026-05-04" }, undefined).event_end_date).toBe("2026-05-04");
     expect(createEventBody(draft, undefined).title).toBe("Lager");
+  });
+});
+
+describe("EventDialog – Anlass aus hitobito", () => {
+  const hitobito = {
+    provider: "hitobito", managed: true, link_state: "linked" as const, remote_state: "active" as const, connection_name: "Jungwacht",
+    locked_fields: ["title", "event_date", "location", "spezial_count1", "leadership_ids"], counts: { spezial_count1: 10 }, unlinked_people: 4,
+  };
+
+  it("sperrt übernommene Felder und bietet «Verknüpfung aufheben» an", async () => {
+    const onUpdate = vi.fn(() => true);
+    apiFetch.mockImplementation(async () => ({ state: "unlinked" }));
+    render(
+      <ConfirmProvider>
+        <EventDialog open onClose={vi.fn()} event={makeEvent({ title: "Sommerlager", spezial_count1: 10, integration_source: hitobito })}
+          availableParticipants={participants} knownEventTags={[]} cycleConfigs={[]} onUpdate={onUpdate} />
+      </ConfirmProvider>
+    );
+    expect(screen.getByLabelText("Titel")).toHaveAttribute("readonly");
+    expect(screen.getByText(/Verwaltet über hitobito \(Jungwacht\)/)).toBeInTheDocument();
+    expect(screen.getByText(/4 Personen aus hitobito sind nicht mit hocX verknüpft/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: /Weitere Felder/ }));
+    expect(screen.getByRole("spinbutton", { name: /Spezial Zahl 1/ })).toHaveAttribute("readonly");
+    expect(screen.getByRole("spinbutton", { name: /Spezial Zahl 2/ })).not.toHaveAttribute("readonly");
+    fireEvent.click(screen.getByRole("tab", { name: /Übersicht/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Verknüpfung aufheben" }));
+    await waitFor(() => expect(screen.getAllByRole("button", { name: "Verknüpfung aufheben" }).length).toBeGreaterThan(1));
+    fireEvent.click(screen.getAllByRole("button", { name: "Verknüpfung aufheben" }).at(-1)!);
+    await waitFor(() => expect(apiFetch).toHaveBeenCalledWith("/api/events/e-1/hitobito/unlink", expect.objectContaining({ method: "POST" })));
+    await waitFor(() => expect(onUpdate).toHaveBeenCalledWith({}));
+    expect(await screen.findByText(/Die Verknüpfung mit hitobito \(Jungwacht\) ist aufgehoben/)).toBeInTheDocument();
+    expect(screen.getByLabelText("Titel")).not.toHaveAttribute("readonly");
   });
 });
 

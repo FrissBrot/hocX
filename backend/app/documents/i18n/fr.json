@@ -156,7 +156,10 @@
     "task": "Tâche",
     "title": "Titre",
     "total": "Total",
-    "value": "Valeur"
+    "value": "Valeur",
+    "spezialCount1": "Nombre spécial 1",
+    "spezialCount2": "Nombre spécial 2",
+    "spezialCount3": "Nombre spécial 3"
   },
   "dataExport": {
     "col": {
@@ -867,6 +870,9 @@
     "spezial_text3": "Texte spécial 3",
     "spezial_time1": "Heure spéciale 1",
     "spezial_time2": "Heure spéciale 2",
+    "spezial_count1": "Nombre spécial 1",
+    "spezial_count2": "Nombre spécial 2",
+    "spezial_count3": "Nombre spécial 3",
     "start_time": "Début",
     "tag": "Tag",
     "title": "Titre"

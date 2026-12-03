@@ -68,7 +68,8 @@
     "dpa": "Voir",
     "charge": "Facture",
     "storage": "Voir le stockage",
-    "notice": "Lire"
+    "notice": "Lire",
+    "hitobito_events": "Voir les événements"
   },
   "detail": {
     "reference": "Référence : {reference}"
@@ -212,6 +213,10 @@
     },
     "setup_reminder": {
       "title": "Configuration pas encore terminée"
+    },
+    "hitobito_events_new": {
+      "title": "{new, plural, one {Nouvel événement de hitobito} other {# nouveaux événements de hitobito}}",
+      "sub": "{title} : décider s'il faut créer, relier ou ignorer."
     }
   }
 }

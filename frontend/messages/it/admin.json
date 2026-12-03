@@ -772,6 +772,10 @@
       "inbox_maintenance": {
         "title": "Pulire le notifiche nell’app",
         "description": "Elimina le notifiche nell’app dopo 90 giorni e segna come risolte le voci aperte la cui attività, multa o esportazione non è più attuale (ogni ora)."
+      },
+      "hitobito_events_sync": {
+        "title": "Eventi da hitobito",
+        "description": "Recupera eventi e campi per ogni connessione attivata, segnala i nuovi e aggiorna gli appuntamenti collegati."
       }
     },
     "kpis": {

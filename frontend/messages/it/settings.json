@@ -71,6 +71,10 @@
         "storage_alerts": {
           "label": "Spazio",
           "hint": "Dall’80 % e dal 95 % di occupazione. Solo in hocX."
+        },
+        "integration_events": {
+          "label": "Eventi da hitobito",
+          "hint": "Quando nuovi eventi o campi da hitobito attendono una decisione. Solo in hocX, solo per chi gestisce le fonti esterne."
         }
       },
       "securityNote": "Gli avvisi di sicurezza (password o secondo fattore modificati, accessi sospetti, molti tentativi falliti) e i link per reimpostare la password ti vengono sempre inviati via e-mail. I membri senza accesso non ricevono notifiche in hocX. Ciò che è già un’attività nella panoramica non compare una seconda volta.",

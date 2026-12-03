@@ -716,7 +716,10 @@
       "end_time": "Fin",
       "spezial_time1": "Heure spéciale 1",
       "spezial_time2": "Heure spéciale 2",
-      "program": "Programme"
+      "program": "Programme",
+      "spezial_count1": "Nombre spécial 1",
+      "spezial_count2": "Nombre spécial 2",
+      "spezial_count3": "Nombre spécial 3"
     },
     "matrix": {
       "sectionTitle": "Matrice",

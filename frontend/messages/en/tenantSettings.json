@@ -442,7 +442,10 @@
       "spezial_text2": "Special text 2",
       "spezial_text3": "Special text 3",
       "spezial_time1": "Special time 1",
-      "spezial_time2": "Special time 2"
+      "spezial_time2": "Special time 2",
+      "spezial_count1": "Special number 1",
+      "spezial_count2": "Special number 2",
+      "spezial_count3": "Special number 3"
     },
     "hideFor": "Hide {field}"
   },
@@ -1219,7 +1222,8 @@
           "step6": "Save, copy the key that is shown and paste it here.",
           "who": "Only people with full write access on the level can create API keys (e.g. unit leaders or address administrators)."
         },
-        "validity": "The key stays valid until someone deletes it in the database – even after you leave. If you disconnect, delete it there too."
+        "validity": "The key stays valid until someone deletes it in the database – even after you leave. If you disconnect, delete it there too.",
+        "events": "Want to import events and camps too? Also tick «Events» and «Event participants». hocX only reads dates, place and title plus the number of participants per role."
       },
       "wizard": {
         "title": "Connect members from hitobito",
@@ -1496,6 +1500,189 @@
         "token": "The saved API key is deleted immediately. Delete it in hitobito too, under «API keys».",
         "confirm": "Disconnect",
         "error": "The connection could not be disconnected."
+      },
+      "events": {
+        "drawerTitle": "Events and camps",
+        "drawerText": "Import new events from hitobito as events, link them or ignore them.",
+        "drawerButton": "Open events",
+        "title": "Events from hitobito – {name}",
+        "description": "New events and camps of the layer appear here. For each one you decide whether it is created in hocX, linked to an existing event or ignored.",
+        "enable": "Import events and camps",
+        "enableHelp": "hocX fetches the layer's events at the connection's interval. The bell reports new events.",
+        "disabledHint": "Switched off. Already linked events remain but are no longer updated.",
+        "lastSync": "Last fetched: {time}",
+        "neverSynced": "Never fetched",
+        "syncNow": "Fetch now",
+        "syncing": "Fetching …",
+        "syncedToast": "Events fetched",
+        "loading": "Loading …",
+        "loadError": "The events could not be loaded.",
+        "actionError": "That did not work.",
+        "stateLabel": "State",
+        "states": {
+          "pending": "New",
+          "linked": "Linked",
+          "ignored": "Ignored",
+          "unlinked": "Unlinked"
+        },
+        "empty": {
+          "pending": "No new events.",
+          "linked": "No linked events yet.",
+          "ignored": "No ignored events.",
+          "unlinked": "No removed links."
+        },
+        "columns": {
+          "event": "Event in hitobito",
+          "numbers": "Numbers",
+          "hocx": "Event in hocX",
+          "actions": "Actions"
+        },
+        "types": {
+          "camp": "Camp",
+          "course": "Course",
+          "event": "Event"
+        },
+        "remote": {
+          "cancelled": "Cancelled",
+          "deleted": "Deleted in hitobito",
+          "deletedLong": "This event was deleted in hitobito or is no longer visible. The event in hocX remains."
+        },
+        "deletedHint": "{count, plural, one {# linked event was deleted in hitobito or is no longer visible. The event stays in hocX.} other {# linked events were deleted in hitobito or are no longer visible. The events stay in hocX.}}",
+        "fromRule": "Template from last year",
+        "dateRange": "{start} – {end}",
+        "numbers": {
+          "participants": "{count, plural, one {# participant} other {# participants}}",
+          "leaders": "{count, plural, one {# leader} other {# leaders}}"
+        },
+        "suggestionCount": "{count, plural, one {# matching event} other {# matching events}}",
+        "decide": "Decide",
+        "editMapping": "Change mapping",
+        "ignore": "Ignore",
+        "reopen": "Restore",
+        "unlinkedHint": "Link again in the event",
+        "ignoredToast": "Event ignored",
+        "reopenedToast": "Event restored",
+        "createdToast": "Event created",
+        "linkedToast": "Event linked",
+        "remappedToast": "Mapping saved",
+        "scope": {
+          "title": "How to extend the API key in hitobito",
+          "step1": "In hitobito, open your layer's page and then «API keys».",
+          "step2": "Edit hocX's key and tick «Events» and «Event participants».",
+          "step3": "Save and choose «Fetch now» here. The key itself stays the same."
+        },
+        "errors": {
+          "events_scope_missing": "The API key lacks the scope «Events». Add it in hitobito (instructions below).",
+          "participations_scope_missing": "The API key lacks the scope «Event participants». Without it the numbers per role are missing.",
+          "events_disabled": "Switch on «Import events and camps» first.",
+          "event_required": "Choose the event you want to link.",
+          "event_deleted": "The event was deleted in hitobito and can no longer be linked.",
+          "invalid_mapping": "The mapping is invalid (each text or time field only once).",
+          "connection_inactive": "The connection is paused or waiting for a new key.",
+          "too_many_events": "The layer has too many events for one fetch.",
+          "already_linked": "This event is already linked to another hitobito event.",
+          "other": "The last fetch failed. hocX will try again later.",
+          "event_not_linkable": "This event cannot be linked (holidays, meeting date or already from another source)."
+        },
+        "mapping": {
+          "title": "Import event: {title}",
+          "back": "Back",
+          "save": "Save mapping",
+          "link": "Link",
+          "create": "Create event",
+          "fromRule": "Prefilled from last year's template. Check the details and confirm.",
+          "decision": "Decision",
+          "modeCreate": "Create new in hocX",
+          "modeLink": "Link to an existing event",
+          "suggestions": "Suggestions",
+          "sameDay": "Same date",
+          "similarTitle": "Similar title",
+          "noSuggestions": "No event with a similar date found.",
+          "otherEvent": "Choose event",
+          "chooseEvent": "Search event",
+          "neverAuto": "hocX never links by itself, not even with a unique match.",
+          "standardFields": "Details from hitobito",
+          "standardHelp": "Imported fields are managed by hitobito and locked in hocX. Fields not imported stay editable.",
+          "fields": {
+            "title": "Title",
+            "dates": "Date and time",
+            "location": "Place",
+            "description": "Description",
+            "cancelled": "Cancelled"
+          },
+          "texts": {
+            "motto": "Motto",
+            "cost": "Cost"
+          },
+          "times": {
+            "start_time": "Start (e.g. meeting time)",
+            "end_time": "End (e.g. return)"
+          },
+          "notTaken": "Do not import",
+          "asGroup": "Same as group",
+          "category": "Category",
+          "categoryDefault": "Default",
+          "categories": {
+            "1": "Camp",
+            "2": "Group session",
+            "3": "Leader event",
+            "4": "Other"
+          },
+          "tag": "Tag",
+          "roles": "Roles in the event",
+          "rolesHelp": "hocX only fills person fields with members linked to hitobito. Numbers count all participants of the role.",
+          "roleColumns": {
+            "role": "Role",
+            "numbers": "In hitobito",
+            "people": "People into",
+            "count": "Number into"
+          },
+          "roleNumbers": "{total} · {linked} linked",
+          "peopleFor": "People of role {role}",
+          "countFor": "Number of role {role}",
+          "kinds": {
+            "leader": "Leaders (all leader roles)",
+            "helper": "Helpers (kitchen, treasury …)",
+            "participant": "Participants",
+            "other": "Others (coach …)"
+          },
+          "roleNames": {
+            "leader": "Main leader",
+            "assistant_leader": "Leader",
+            "cook": "Kitchen",
+            "helper": "Helper",
+            "treasurer": "Treasurer",
+            "speaker": "Speaker",
+            "participant": "Participant",
+            "coach": "Coach",
+            "class_leader": "Class leader",
+            "advisor": "Advisor"
+          },
+          "unlinkedPeople": "{count, plural, one {# person is not linked to hocX and only appears in the numbers. Link them in the member sync first.} other {# people are not linked to hocX and only appear in the numbers. Link them in the member sync first.}}",
+          "privacy": "hocX takes no names or details of participants from hitobito, only the number per role.",
+          "nextYear": "For next year",
+          "saveRule": "Remember as template",
+          "saveRuleHelp": "A similar event next year uses this mapping as its default.",
+          "autoApply": "Import automatically in future",
+          "autoApplyHelp": "Creates the event without asking, as long as no matching event exists in hocX.",
+          "targets": {
+            "leadership_ids": "Leadership team",
+            "participant_ids": "Participants",
+            "organizer_ids": "Organisers",
+            "spezial1_ids": "Special 1",
+            "spezial2_ids": "Special 2",
+            "spezial3_ids": "Special 3",
+            "participant_count": "Number of participants",
+            "spezial_count1": "Special number 1",
+            "spezial_count2": "Special number 2",
+            "spezial_count3": "Special number 3",
+            "spezial_text1": "Special text 1",
+            "spezial_text2": "Special text 2",
+            "spezial_text3": "Special text 3",
+            "spezial_time1": "Special time 1",
+            "spezial_time2": "Special time 2"
+          }
+        }
       }
     }
   },

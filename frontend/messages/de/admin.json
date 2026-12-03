@@ -772,6 +772,10 @@
       "inbox_maintenance": {
         "title": "Benachrichtigungen in der App aufräumen",
         "description": "Löscht Benachrichtigungen in der App nach 90 Tagen und markiert offene Einträge als erledigt, deren Pendenz, Busse oder Export nicht mehr aktuell ist (stündlich)."
+      },
+      "hitobito_events_sync": {
+        "title": "Anlässe aus hitobito",
+        "description": "Ruft je Verbindung mit eingeschalteten Anlässen die Anlässe und Lager ab, meldet neue und führt verknüpfte Termine nach."
       }
     },
     "kpis": {

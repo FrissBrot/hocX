@@ -270,6 +270,12 @@
       "description": "Warnungen und Anmeldungen der letzten Tage",
       "empty": "Keine Auffälligkeiten in den letzten 7 Tagen.",
       "link": "Sicherheit"
+    },
+    "counts": {
+      "title": "Anzahlen je Termin",
+      "description": "Teilnehmende und eigene Zahlenfelder der nächsten Termine",
+      "empty": "Noch keine Termine mit Anzahlen.",
+      "link": "Termine"
     }
   },
   "cashForm": {
@@ -284,5 +290,6 @@
     "saved": "Buchung gespeichert: {amount}",
     "failed": "Buchung konnte nicht gespeichert werden",
     "invalid": "Gib einen Betrag über 0 und eine Beschreibung ein."
-  }
+  },
+  "countsSummary": "{count, plural, one {Anzahlen für # Termin} other {Anzahlen für # Termine}}"
 }
