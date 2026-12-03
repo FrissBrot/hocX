@@ -148,6 +148,8 @@ export function PhotoViewer({
   // Live Photo: spielt, solange der Zeiger über der Bühne liegt, oder per Live-Knopf (Touch/Tastatur).
   const [liveHover, setLiveHover] = useState(false);
   const [livePinned, setLivePinned] = useState(false);
+  // Sichtbare Bildfläche: der Live-Clip liegt genau darauf (LivePhotoClip fitTo)
+  const stageImageRef = useRef<HTMLImageElement>(null);
   const [pop, setPop] = useState<Pop>(null);
   const [busy, setBusy] = useState(false);
   const [compare, setCompare] = useState<{ key: string; decisions: CompareDecisions } | null>(null);
@@ -568,6 +570,7 @@ export function PhotoViewer({
                 )}
                 <div className={video ? "photo-viewer-frame photo-viewer-frame-video" : "photo-viewer-frame"}>
                   {video ? <PhotoViewerVideo key={item.id} item={item} /> : <img
+                    ref={stageImageRef}
                     src={readyUrl === fileUrl ? fileUrl : thumbnailUrl}
                     alt={item.original_name}
                     className="photo-viewer-img"
@@ -580,6 +583,7 @@ export function PhotoViewer({
                       src={`${browserApiBaseUrl}${item.live_video_url}`}
                       active={liveHover || livePinned}
                       className="photo-viewer-live-video"
+                      fitTo={stageImageRef}
                     />
                   )}
                 </div>

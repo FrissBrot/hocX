@@ -9,13 +9,19 @@ nicht aufbewahrt; EXIF (Aufnahmedatum, Kamera) und das ICC-Profil (Display-P3) b
 
 Ein Live Photo besteht beim Export aus zwei Dateien mit gleichem Namen: IMG_1234.HEIC (das
 Standbild) und IMG_1234.MOV (ca. 3 s Video, oft HEVC). pair_live_clips ordnet sie ueber den
-Dateinamen zu; der media-worker macht aus dem MOV in seiner Sandbox ein kleines, ueberall
-abspielbares H.264-MP4 ohne Metadaten (live_clip_transcode_args, services/live_clip_service.py), das
+Dateinamen zu und prueft (seit 1.12) die Apple-Kennung beider Teile: das Bild traegt sie in der
+MakerNote (ContentIdentifier, Tag 0x11), der Clip als QuickTime-Schluessel
+com.apple.quicktime.content.identifier. Widersprechen sie sich - oder hat das Bild eine Kennung und
+das Video keine (ein normales Video mit zufaellig gleicher Nummer, z. B. nach dem Ueberlauf IMG_9999
+→ IMG_0001 oder von einem zweiten iPhone) -, wird nicht gepaart. Der media-worker macht aus dem MOV in seiner Sandbox ein
+kleines, ueberall abspielbares H.264-MP4 ohne Metadaten (live_clip_transcode_args, services/live_clip_service.py), das
 die Galerie beim Hovern ueber dem Bild abspielt."""
 
 from __future__ import annotations
 
 import io
+import os
+import struct
 from pathlib import PurePosixPath
 
 import pillow_heif
@@ -87,23 +93,127 @@ def _pair_key(name: str) -> str:
     return str(path.with_suffix("")).lower()
 
 
-def pair_live_clips(names: list[str]) -> dict[int, int]:
-    """Live-Photo-Zuordnung anhand der Dateinamen: {Index des Bildes: Index des Clips}. Ein
-    Clip (.mov/.mp4/.m4v) gehoert zum Bild mit gleichem Namen ohne Endung (gleicher Ordner,
-    Gross-/Kleinschreibung egal). Jeder Clip wird hoechstens einem Bild zugeordnet; ein Clip
-    ohne Bild bleibt ausserhalb des Ergebnisses."""
-    clip_by_key: dict[str, int] = {}
+def is_live_clip_name(name: str) -> bool:
+    return PurePosixPath(name.replace("\\", "/")).suffix.lower() in CLIP_EXTENSIONS
+
+
+_is_clip_name = is_live_clip_name
+
+
+def identifiers_compatible(image_identifier: str | None, clip_identifier: str | None) -> bool:
+    """Duerfen Bild und Clip mit diesen Apple-Kennungen ein Live Photo sein? Ohne Kennung im Bild
+    (bearbeiteter Export, Fremdkamera) entscheidet allein der Name; hat das Bild eine, muss der Clip
+    dieselbe tragen."""
+    if image_identifier is None:
+        return True
+    return clip_identifier is not None and clip_identifier.casefold() == image_identifier.casefold()
+
+
+def pair_live_clips(names: list[str], identifiers: list[str | None] | None = None) -> dict[int, int]:
+    """Live-Photo-Zuordnung: {Index des Bildes: Index des Clips}. Ein Clip (.mov/.mp4/.m4v) gehoert
+    zu einem Bild mit gleichem Namen ohne Endung (gleicher Ordner, Gross-/Kleinschreibung egal).
+    Jeder Clip wird hoechstens einem Bild zugeordnet; ein Clip ohne Bild bleibt ausserhalb.
+
+    Gleichnamige Paare (zwei Ordner im selben Upload, Nummern-Ueberlauf) werden in Reihenfolge
+    zugeordnet - das n-te Bild bekommt den n-ten Clip -, nicht mehr alle Bilder dem ersten Clip.
+    Mit ``identifiers`` (Apple-Kennung je Datei, sonst None) zaehlt zuerst die Kennung: gleiche
+    Kennung paart, ein Bild mit Kennung bekommt nie einen Clip mit anderer oder ohne Kennung."""
+    clips_by_key: dict[str, list[int]] = {}
     for index, name in enumerate(names):
-        if PurePosixPath(name.replace("\\", "/")).suffix.lower() in CLIP_EXTENSIONS:
-            clip_by_key.setdefault(_pair_key(name), index)
+        if _is_clip_name(name):
+            clips_by_key.setdefault(_pair_key(name), []).append(index)
     pairs: dict[int, int] = {}
-    for index, name in enumerate(names):
-        if PurePosixPath(name.replace("\\", "/")).suffix.lower() in CLIP_EXTENSIONS:
+    images = [index for index, name in enumerate(names) if not _is_clip_name(name) and _pair_key(name) in clips_by_key]
+
+    def ident(index: int) -> str | None:
+        return identifiers[index] if identifiers is not None and index < len(identifiers) else None
+
+    if identifiers is not None:
+        # 1. Runde: gleiche Kennung (eindeutig, unabhaengig von der Reihenfolge)
+        for index in images:
+            wanted = ident(index)
+            if wanted is None:
+                continue
+            candidates = clips_by_key[_pair_key(names[index])]
+            match = next((clip for clip in candidates if identifiers_compatible(wanted, ident(clip))), None)
+            if match is not None:
+                candidates.remove(match)
+                pairs[index] = match
+    # 2. Runde: Bilder ohne Kennung nehmen gleichnamige Clips in Reihenfolge
+    for index in images:
+        if index in pairs or ident(index) is not None:
             continue
-        clip_index = clip_by_key.pop(_pair_key(name), None)
-        if clip_index is not None:
-            pairs[index] = clip_index
+        candidates = clips_by_key[_pair_key(names[index])]
+        if candidates:
+            pairs[index] = candidates.pop(0)
     return pairs
+
+
+def live_pair_candidates(names: list[str]) -> set[int]:
+    """Indizes der Bilder und Clips, die ueberhaupt gepaart werden koennten (gleicher Name ohne
+    Endung kommt als Bild und als Clip vor) - nur fuer diese lohnt sich das Lesen der Kennung."""
+    clip_keys = {_pair_key(name) for name in names if _is_clip_name(name)}
+    image_keys = {_pair_key(name) for name in names if not _is_clip_name(name)}
+    shared = clip_keys & image_keys
+    return {index for index, name in enumerate(names) if _pair_key(name) in shared}
+
+
+_APPLE_MAKERNOTE_PREFIX = b"Apple iOS\x00"
+_APPLE_CONTENT_IDENTIFIER_TAG = 0x0011
+_EXIF_IFD = 0x8769
+_MAKERNOTE_TAG = 0x927C
+_MAX_IDENTIFIER_LENGTH = 128
+_IDENTIFIER_FORMATS = frozenset({"JPEG", "MPO", "HEIF"})
+
+
+def _makernote_content_identifier(note: bytes) -> str | None:
+    """ContentIdentifier aus einer Apple-MakerNote ("Apple iOS\\0", Version, "MM", IFD ab Byte 14;
+    Offsets relativ zum Anfang der MakerNote). Begrenzt und defensiv: kaputte Werte → None."""
+    if not note.startswith(_APPLE_MAKERNOTE_PREFIX) or len(note) < 16:
+        return None
+    order = note[12:14]
+    if order == b"MM":
+        endian = ">"
+    elif order == b"II":
+        endian = "<"
+    else:
+        return None
+    count = struct.unpack_from(endian + "H", note, 14)[0]
+    for entry in range(min(count, 256)):
+        offset = 16 + entry * 12
+        if offset + 12 > len(note):
+            return None
+        tag, kind, length, value = struct.unpack_from(endian + "HHII", note, offset)
+        if tag != _APPLE_CONTENT_IDENTIFIER_TAG:
+            continue
+        if kind != 2 or not 0 < length <= _MAX_IDENTIFIER_LENGTH:
+            return None
+        raw = note[offset + 8:offset + 8 + length] if length <= 4 else note[value:value + length]
+        if len(raw) != length:
+            return None
+        text = raw.split(b"\x00", 1)[0].decode("ascii", "ignore").strip()
+        return text or None
+    return None
+
+
+def image_content_identifier(source: bytes | str | os.PathLike) -> str | None:
+    """Apple-Kennung (ContentIdentifier) eines JPEG/HEIC (Bytes oder Pfad), sonst None. Liest nur
+    die Metadaten (Pillow oeffnet lazy; andere Formate werden gar nicht erst ausgewertet)."""
+    try:
+        with Image.open(io.BytesIO(source) if isinstance(source, bytes) else source) as image:
+            # Nur Formate, deren getexif() ohne Dekodieren auskommt (PNG lädt sonst alle Pixel,
+            # Security-Review 1.12); Apple schreibt die Kennung nur in JPEG/HEIC
+            if image.format not in _IDENTIFIER_FORMATS:
+                return None
+            note = image.getexif().get_ifd(_EXIF_IFD).get(_MAKERNOTE_TAG)
+    except (OSError, ValueError, SyntaxError, EOFError, struct.error, Image.DecompressionBombError):
+        return None  # optionale Metadaten: ohne Kennung entscheidet der Name
+    if not isinstance(note, bytes):
+        return None
+    try:
+        return _makernote_content_identifier(note)
+    except (struct.error, ValueError):
+        return None
 
 
 def live_clip_transcode_args(name: str, out: str) -> list[str]:
@@ -116,7 +226,9 @@ def live_clip_transcode_args(name: str, out: str) -> list[str]:
         "-f", "mov", "-format_whitelist", "mov,mp4,m4a,3gp,3g2,mj2", "-i", name,
         "-map", "0:v:0", "-t", str(LIVE_CLIP_MAX_SECONDS), "-an", "-dn", "-sn",
         "-map_metadata", "-1", "-map_chapters", "-1",
-        "-vf", f"scale='min({LIVE_CLIP_MAX_WIDTH},iw)':-2,format=yuv420p",
+        # ffmpeg dreht nach der Display-Matrix (iPhone: 1920x1440 mit 90°) vor dem Filter; setsar=1,
+        # damit das Rundungs-Pixelverhältnis von -2 nicht im Ergebnis landet.
+        "-vf", f"scale='min({LIVE_CLIP_MAX_WIDTH},iw)':-2,setsar=1,format=yuv420p",
         "-c:v", "libx264", "-preset", "veryfast", "-crf", "26",
         "-movflags", "+faststart", "-f", "mp4", "-y", out,
     ]

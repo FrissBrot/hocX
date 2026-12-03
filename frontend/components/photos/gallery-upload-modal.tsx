@@ -16,7 +16,7 @@ import { analyzeFiles } from "@/lib/image-analysis/pool";
 import { fileMetadataHints, needsUpload, precheckToFileResult, precheckUploads } from "@/lib/image-analysis/precheck";
 import { filesFromDataTransfer, isGalleryCandidate } from "@/lib/utils/folder-files";
 import { formatDateInputValue, formatFileSize } from "@/lib/utils/format";
-import { isHeicName, isLiveClipName, pairLiveClips } from "@/lib/utils/live-photo";
+import { isHeicName, isLiveClipName, livePairName, pairLiveClips, uploadStem } from "@/lib/utils/live-photo";
 import {
   formatLimit,
   hasLargeVideo,
@@ -272,7 +272,7 @@ export function GalleryUploadModal({
   // A ZIP is only a carrier for images - the backend judges its entries once it opens it.
   // A Live Photo's clip (IMG_1.MOV next to IMG_1.HEIC) is part of that photo, not a file of its own -
   // neither for the Abgabe's rules nor for the count on the button.
-  const clipIndexes = useMemo(() => new Set(pairLiveClips(selectedFiles.map((file) => file.name)).values()), [selectedFiles]);
+  const clipIndexes = useMemo(() => new Set(pairLiveClips(selectedFiles.map(livePairName)).values()), [selectedFiles]);
   const photoCount = selectedFiles.length - clipIndexes.size;
   // Einzelne Videos (kein gleichnamiges Bild in der Auswahl) - eigene Grenze und Hinweise.
   const videoSet = useMemo(() => videoIndexes(selectedFiles, clipIndexes), [selectedFiles, clipIndexes]);
@@ -335,7 +335,7 @@ export function GalleryUploadModal({
       await reportClientRejections(uploadJobId, ignoredFiles.current.map((file) => ({ name: file.name, size: file.size, code: "unsupported_format" })));
 
       // 2. Vorab-Abgleich: nur Hashes und Metadaten, keine Dateibytes.
-      const clipOfImage = pairLiveClips(selectedFiles.map((file) => file.name));
+      const clipOfImage = pairLiveClips(selectedFiles.map(livePairName));
       const entries = selectedFiles.flatMap((file, index) => {
         const analysis = fileAnalyses[index];
         return analysis?.sha256 && analysis.kind === "image" ? [{ index, file, analysis }] : [];
@@ -364,7 +364,7 @@ export function GalleryUploadModal({
         setUploading(true);
         setStates(uploadIndexes, "waiting");
         const uploadFiles = uploadIndexes.map((index) => selectedFiles[index]);
-        const batches = splitIntoBatches(uploadFiles, pairLiveClips(uploadFiles.map((file) => file.name)), PHOTO_MAX_FILES, PHOTO_ZIP_MAX_BYTES, (file) => file.size)
+        const batches = splitIntoBatches(uploadFiles, pairLiveClips(uploadFiles.map(livePairName)), PHOTO_MAX_FILES, PHOTO_ZIP_MAX_BYTES, (file) => file.size, (file) => uploadStem(file.name))
           .map((batch) => batch.map((position) => uploadIndexes[position]));
         for (const [batchNumber, batch] of batches.entries()) {
           setBatchInfo({ current: batchNumber + 1, total: batches.length, indexes: batch });

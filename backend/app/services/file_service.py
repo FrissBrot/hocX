@@ -57,11 +57,15 @@ from app.services import document_service, public_id_service
 from app.services.stored_file_location import abgabebox_stored_file_ids
 from app.services.apple_media import (
     convert_heic_to_jpeg,
+    image_content_identifier,
     is_heic,
+    is_live_clip_name,
     jpeg_filename,
+    live_pair_candidates,
     MAX_LIVE_CLIP_BYTES,
     pair_live_clips,
 )
+from app.services.video_container import clip_content_identifier
 from app.core.tenant_scope import bind_tenant_scope, tenant_scope_suspended
 from app.services import gps_strip, image_metadata_service, photo_event_link_service, upload_precheck_service
 from app.services.capture_date import effective_capture
@@ -2508,9 +2512,27 @@ class FileService:
         # together with its image below and skipped as a file of its own. A ZIP is never
         # paired with a clip - only its own entries are (see iter_gallery_zip_entries).
         plain_indexes = [i for i, path in enumerate(job.staged_paths) if not path.lower().endswith(".zip")]
-        pairs_by_plain_position = pair_live_clips([job.original_filenames[i] for i in plain_indexes])
+        plain_names = [job.original_filenames[i] for i in plain_indexes]
+        # Seit 1.12 entscheidet die Apple-Kennung mit (apple_media.pair_live_clips): ein gleichnamiges
+        # normales Video oder der Clip eines anderen Fotos wird nicht mehr angehängt.
+        def read_identifiers() -> list[str | None]:
+            candidates = live_pair_candidates(plain_names)
+            return [
+                (clip_content_identifier if is_live_clip_name(name) else image_content_identifier)(
+                    Path(settings.storage_root) / job.staged_paths[plain_indexes[position]]
+                )
+                if position in candidates
+                else None
+                for position, name in enumerate(plain_names)
+            ]
+
+        pairs_by_plain_position = pair_live_clips(plain_names, await asyncio.to_thread(read_identifiers))
         clip_index_for_image = {plain_indexes[image]: plain_indexes[clip] for image, clip in pairs_by_plain_position.items()}
         paired_clip_indexes = set(clip_index_for_image.values())
+        if not counting_incrementally:
+            # Die Route zählt nur nach Namen; ein nicht gepaarter Clip ist eine eigene Datei
+            job.total_files = len(job.staged_paths) - len(paired_clip_indexes)
+            db.commit()
 
         for index, (relative_path, original_filename) in enumerate(zip(job.staged_paths, job.original_filenames)):
             if index in paired_clip_indexes:

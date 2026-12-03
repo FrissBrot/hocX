@@ -22,6 +22,7 @@ blenden sie beim Ausliefern aus, ohne Kopie und Range-tauglich.
 from __future__ import annotations
 
 import base64
+import io
 import os
 import re
 import struct
@@ -141,6 +142,9 @@ class VideoContainerInfo:
     latitude: float | None = None
     longitude: float | None = None
     altitude_m: float | None = None
+    # Apple-Kennung eines Live-Photo-Clips (com.apple.quicktime.content.identifier); das Standbild
+    # trägt dieselbe in der MakerNote (apple_media.image_content_identifier)
+    content_identifier: str | None = None
     has_telemetry: bool = False
     has_video_track: bool = False
     location_regions: list[Region] = field(default_factory=list)
@@ -586,6 +590,8 @@ class _MoovParser:
                 self.info.camera_make = text.strip()[:200] or self.info.camera_make
             elif key == "com.apple.quicktime.model":
                 self.info.camera_model = text.strip()[:200] or self.info.camera_model
+            elif key == "com.apple.quicktime.content.identifier":
+                self.info.content_identifier = text.strip()[:128] or None
 
     def _data_span(self, body: int, end: int) -> tuple[int, int]:
         """Wertebereich der data-Box (nach Typ und Locale) - (0, 0), wenn keine da ist. Mehrere
@@ -626,32 +632,49 @@ class _MoovParser:
 
 def parse_video_file(path: Path) -> VideoContainerInfo:
     """Liest die Metadaten eines MP4/MOV. Wirft ContainerError bei nicht lesbaren Dateien."""
-    file_size = path.stat().st_size
     with path.open("rb") as handle:
-        mime = sniff_video_mime(handle.read(SNIFF_BYTES))
-        if mime is None:
-            raise ContainerError("kein MP4/MOV")
-        info = VideoContainerInfo(mime_type=mime)
-        moov: tuple[int, int, int] | None = None
-        extra_metadata = False
-        for kind, position, header_size, size in _top_level(handle, file_size):
-            if kind == b"ftyp" and size >= header_size + 4:
-                handle.seek(position + header_size)
-                info.brand = handle.read(4).decode("latin-1", "replace")
-            elif kind == b"moov":
-                if size > MAX_MOOV_BYTES:
-                    raise ContainerError("moov zu gross")
-                if moov is not None:
-                    raise ContainerError("mehrere moov-Boxen")
-                moov = (position, header_size, size)
-            elif kind in _TOP_LEVEL_METADATA:
-                # XMP-uuid, meta/udta ausserhalb von moov: nicht ausgewertet → bereinigte Fassung
-                extra_metadata = True
-        if moov is None:
-            raise ContainerError("keine moov-Box")
-        position, header_size, size = moov
-        handle.seek(position)
-        buffer = handle.read(size)
+        return _parse_video_handle(handle, path.stat().st_size)
+
+
+def parse_video_bytes(content: bytes) -> VideoContainerInfo:
+    """Wie parse_video_file für einen Clip im Speicher (Live-Photo-Clips aus ZIPs, max. 30 MB)."""
+    return _parse_video_handle(io.BytesIO(content), len(content))
+
+
+def clip_content_identifier(source: bytes | Path) -> str | None:
+    """Apple-Kennung eines Live-Photo-Clips, None ohne Kennung oder bei unlesbarer Datei."""
+    try:
+        info = parse_video_bytes(source) if isinstance(source, bytes) else parse_video_file(source)
+    except (ContainerError, OSError):
+        return None
+    return info.content_identifier
+
+
+def _parse_video_handle(handle, file_size: int) -> VideoContainerInfo:
+    mime = sniff_video_mime(handle.read(SNIFF_BYTES))
+    if mime is None:
+        raise ContainerError("kein MP4/MOV")
+    info = VideoContainerInfo(mime_type=mime)
+    moov: tuple[int, int, int] | None = None
+    extra_metadata = False
+    for kind, position, header_size, size in _top_level(handle, file_size):
+        if kind == b"ftyp" and size >= header_size + 4:
+            handle.seek(position + header_size)
+            info.brand = handle.read(4).decode("latin-1", "replace")
+        elif kind == b"moov":
+            if size > MAX_MOOV_BYTES:
+                raise ContainerError("moov zu gross")
+            if moov is not None:
+                raise ContainerError("mehrere moov-Boxen")
+            moov = (position, header_size, size)
+        elif kind in _TOP_LEVEL_METADATA:
+            # XMP-uuid, meta/udta ausserhalb von moov: nicht ausgewertet → bereinigte Fassung
+            extra_metadata = True
+    if moov is None:
+        raise ContainerError("keine moov-Box")
+    position, header_size, size = moov
+    handle.seek(position)
+    buffer = handle.read(size)
     if len(buffer) != size:
         raise ContainerError("moov abgeschnitten")
     parser = _MoovParser(buffer, position, info)

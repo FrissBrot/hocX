@@ -63,6 +63,13 @@ describe("Upload-Ergebnisse", () => {
     expect(jobHintMessages(errors, [])).toEqual([]);
   });
 
+  it("legt gleichnamige Dateien aus verschiedenen Ordnern nie in denselben Auftrag", () => {
+    // A/IMG_1.HEIC (ohne Clip), B/IMG_1.HEIC + B/IMG_1.MOV (Paar): der Server sieht nur «IMG_1»
+    const names = ["IMG_1.HEIC", "IMG_1.HEIC", "IMG_1.MOV", "IMG_2.JPG"];
+    const batches = splitIntoBatches(names, new Map([[1, 2]]), 50, 1000, () => 1, (name) => name.split(".")[0]);
+    expect(batches).toEqual([[0], [1, 2, 3]]);
+  });
+
   it("teilt auch nach Grösse", () => {
     expect(splitIntoBatches([6, 6, 6], new Map(), 50, 10, (size) => size)).toEqual([[0], [1], [2]]);
   });

@@ -8,6 +8,21 @@ Installationen aktualisieren können.
 
 ## [Unveröffentlicht]
 
+### Behoben
+
+- **Live Photos spielen richtig ab:** Im Foto-Viewer liegt der Clip jetzt genau auf der sichtbaren
+  Bildfläche und füllt sie wie auf dem iPhone (`object-fit: cover`), statt als eigenes, schmaleres
+  Rechteck über dem Standbild zu stehen (zugeschnittenes Foto oder anderes Seitenverhältnis als der
+  4:3-Clip). Beim Zurück zum Standbild springt der Clip erst nach dem Ausblenden auf Anfang.
+- **Live Photos bekommen nicht mehr ein fremdes Video:** Foto und Clip wurden nur über den Dateinamen
+  gepaart; ein gleichnamiges normales Video (zweites iPhone, Nummern-Überlauf IMG_9999 → IMG_0001)
+  oder gleichnamige Live Photos aus zwei Ordnern im selben Upload bekamen den falschen Clip. Jetzt
+  entscheidet die Apple-Kennung beider Teile (ContentIdentifier in der MakerNote bzw.
+  `com.apple.quicktime.content.identifier`); der Name gilt nur noch, wenn das Foto keine Kennung hat,
+  und nur innerhalb desselben Ordners bzw. Upload-Auftrags. Ein nicht passendes Video wird als
+  eigenes Video gespeichert (auch im ZIP, auch über 30 MB) statt verworfen. Umgewandelte Clips haben
+  quadratische Pixel (`setsar=1`). Bereits gespeicherte Paare werden nicht automatisch geändert.
+
 ## [1.11.0] - 2026-12-02
 
 Feature-Version 1.11.0: Einrichtungs-Assistent für neue Organisationen und Einrichtungskarte für bestehende,
