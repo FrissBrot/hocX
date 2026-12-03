@@ -37,7 +37,7 @@ from app.core.permissions import P
 from app.models.connection_entities import IntegrationConnection, IntegrationSource
 from app.models.entities import AppUser
 from app.services.audit_service import AuditService
-from app.services.cloud_import.http import ProviderError, ProviderThrottled
+from app.services.cloud_import.http import UPSTREAM_FAILED_STATUS, ProviderError, ProviderThrottled
 from app.services.connections import history, markers, providers, secrets
 from app.services.connections.providers.base import (
     AuthFailed, IntegrationProvider, InvalidSourceData, ProviderSession, SessionExpired, Snapshot,
@@ -284,7 +284,7 @@ def run(
         raise SyncFailure("auth_failed", 400) from None
     except ProviderError as exc:
         _record_failure(db, connection, _provider_code(exc), retry_after=getattr(exc, "retry_after", None))
-        raise SyncFailure(_provider_code(exc), 502) from None
+        raise SyncFailure(_provider_code(exc), UPSTREAM_FAILED_STATUS) from exc
     except secrets.SecretDecryptError:
         pause_for_auth(db, connection, reason="secret_unreadable", actor=actor)
         raise SyncFailure("auth_failed_paused", 409) from None

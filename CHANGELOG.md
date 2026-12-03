@@ -50,6 +50,18 @@ Website und Einstellungs-Navigation ohne Symbole.
 ### Behoben
 
 - Mein Profil › Verbindungen › Claude: Bei Verbindungen von vor 1.10.2 zeigte «Ändern» den Schalter «Cloud-Importe freigeben» als eingeschaltet, obwohl die Cloud-Importe blockiert waren. Speichern ohne Änderung fragte deshalb nicht nach dem Passkey, meldete «gespeichert», und die Freigabe blieb aus. Der Editor zeigt jetzt den Stand des Servers (fehlende Angaben mit den Standardwerten, Cloud-Importe also blockiert); die Freigabe verlangt wie jede Erweiterung die Bestätigung. Kommt sie nicht zustande (Dialog abgebrochen), bleibt im Editor die Meldung «Nicht gespeichert – bitte mit Passkey oder Code bestätigen» mit dem Knopf «Bestätigen und speichern» stehen; auch andere Speicherfehler bleiben dort sichtbar statt nur als kurze Einblendung. Auf dem Smartphone lädt die Ansicht «Claude» die Verbindungen beim Öffnen frisch.
+- **hitobito-Verbindung, «Gruppen laden»:** brach bei Scharen mit mehr als 200 Rollen mit «Das hat
+  nicht geklappt» ab. hitobito liefert den Link auf die nächste Seite ohne `https://` (relativ);
+  hocX übernimmt davon jetzt nur Pfad und Abfrage und fragt immer über https beim gewählten Server
+  nach (fremder Server oder Pfad bricht weiter ab). Fehler von hitobito kommen nicht mehr als 502
+  zurück (Traefik ersetzte sie durch die Wartungsmeldung), sondern mit eigener Meldung: Schlüssel
+  unbekannt, Zugriffsbereich «Personen»/«Gruppen» fehlt, Schlüssel sieht keine Rollen (falsche
+  Ebene), hitobito zu alt, nicht erreichbar bzw. zu langsam, unerwartete Antwort (mit Eintrag im
+  Fehlerprotokoll).
+- **Externe Anbieter (eCamp, Feiertage, Cloud-Import/WebDAV, hitobito):** Ist der Anbieter nicht
+  erreichbar oder antwortet er unerwartet, zeigt der Dialog wieder die passende Meldung statt
+  «hocX wird gerade aktualisiert» bzw. «Das hat nicht geklappt» (Antwort 424 statt 502, die
+  Traefik durch die Wartungsseite ersetzte).
 
 ## [1.11.0] - 2026-12-02
 

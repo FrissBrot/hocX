@@ -485,13 +485,13 @@ def test_api_failures_keep_cause_for_error_log_but_curated_errors_do_not(db, fak
     fake.fail_status = 500
     with pytest.raises(HTTPException) as error:
         holiday_routes.holiday_preview(_config(), db=db, user=admin)
-    assert error.value.status_code == 502
+    assert error.value.status_code == 424  # nie 502: Traefik ersetzt sie durch die Wartungsmeldung
     assert error.value.__cause__ is not None and not isinstance(error.value.__cause__, ValueError)
     cause = error.value.__cause__
     assert isinstance(cause, (ProviderError, base_sync.SyncFailure))
     with pytest.raises(HTTPException) as error:
         _create(db, admin)
-    assert error.value.status_code == 502 and error.value.__cause__ is not None
+    assert error.value.status_code == 424 and error.value.__cause__ is not None
     fake.fail_status = None
     # Quelle abgeschaltet: erwarteter Zustand, kein Eintrag im Fehlerprotokoll
     monkeypatch.setattr(settings, "openholidays_enabled", False)

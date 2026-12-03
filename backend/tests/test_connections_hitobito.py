@@ -411,6 +411,8 @@ def test_incomplete_fetch_changes_nothing(db, server):
     with pytest.raises(HTTPException) as error:
         _sync(db, user, connection_id)
     assert _code(error) == "server_error"
+    # 424 statt 502 (Traefik), Ursache in der Kette → Fehlerprotokoll
+    assert error.value.status_code == 424 and error.value.__cause__ is not None
     assert _person(db, tenant.id, "Tim", "Berger").left_at is None
     db.expire_all()
     connection = db.get(IntegrationConnection, connection_id)
@@ -734,3 +736,96 @@ def test_manual_link_of_login_account_needs_access_manage(db, server):
     assert error.value.status_code == 403
     hitobito_routes._ensure_may_link(db, limited, plain)  # ohne Login: frei
     hitobito_routes._ensure_may_link(db, _admin(db, tenant), plain)
+
+
+# --- «Gruppen laden»: Paginierung und Fehlercodes (1.12.0, Prod-Fund host_not_allowed: scheme) ------
+
+
+def _options(user, token=TOKEN):
+    return hitobito_routes.hitobito_options(HitobitoOptionsRequest(host="db.jubla.ch", token=SecretStr(token)), user=user)
+
+
+@pytest.mark.parametrize("style", ["relative", "schemeless", "http", "absolute"])
+def test_options_follow_next_links_in_every_form_hitobito_sends(db, server, style):
+    """hitobito (Graphiti ohne base_url) liefert links.next relativ; vorher brach jeder Abruf mit
+    mehr als einer Seite mit host_not_allowed: scheme ab. Gesendet wird immer https an den Host."""
+    user = _admin(db, make_tenant(db, f"Seiten {style}"))
+    server.page_size_cap = 2
+    server.next_link = style
+    result = _options(user)
+    assert result.layer_group_id == "100" and len(result.groups) >= 4
+    pages = [request for request in server.requests if request.path == "/api/roles"]
+    assert len(pages) > 2 and any("page%5Bnumber%5D=2" in request.target or "page[number]=2" in request.target for request in pages)
+    assert all(request.host == "db.jubla.ch" for request in server.requests)
+
+
+@pytest.mark.parametrize("following", [
+    "https://evil.example.org/api/roles?page[number]=2", "//evil.example.org/api/roles?page[number]=2",
+    "evil.example.org/api/roles?page[number]=2", "https://db.jubla.ch:8443/api/roles?page[number]=2",
+    "https://user:pw@db.jubla.ch/api/roles?page[number]=2", "https://db.jubla.ch/api/people?page[number]=2",
+    "/api/people?page[number]=2", "/api/roles/../people?page[number]=2", "javascript:alert(1)", "ftp://db.jubla.ch/api/roles?page[number]=2",
+    "/api/roles?page[number]=2\nX-Token: 1", "/api/roles?page[number]=2&x=\u00e4", 42, "", "/api/roles", "/api/roles?page[number]=1",
+    "/api/roles?page[number]=x", "/api/roles?page[number]=2&page[number]=3",
+])
+def test_next_link_never_leaves_host_or_path(following):
+    with pytest.raises(hitobito_api.ProviderError) as error:
+        hitobito_api._next_page("db.jubla.ch", "/api/roles", following, 1)
+    assert error.value.code == "bad_response"
+
+
+def test_next_link_only_yields_the_page_number():
+    """Nur page[number] wird übernommen: hitobito kann Filter/Felder/include nicht verändern."""
+    query = "fields%5Broles%5D=id&filter%5Bgroup_id%5D%5Beq%5D=999&include=person&page%5Bnumber%5D=2&page%5Bsize%5D=200"
+    for following in (f"/api/roles?{query}", f"db.jubla.ch/api/roles?{query}", f"http://DB.jubla.ch/api/roles?{query}",
+                      f"https://db.jubla.ch/api/roles?{query}", f"//db.jubla.ch/api/roles?{query}"):
+        assert hitobito_api._next_page("db.jubla.ch", "/api/roles", following, 1) == 2
+
+
+def test_foreign_next_on_options_is_curated_and_logged(db, server):
+    user = _admin(db, make_tenant(db, "Fremd"))
+    server.page_size_cap = 2
+    server.foreign_next = True
+    with pytest.raises(HTTPException) as error:
+        _options(user)
+    assert _code(error) == "bad_response" and error.value.status_code == hitobito_api.UPSTREAM_STATUS
+    # Ursache in der Kette → system_error_log (CLAUDE.md, Zentrale Fehlererfassung)
+    assert isinstance(error.value.__cause__, hitobito_api.ProviderError)
+    assert all(request.host == "db.jubla.ch" for request in server.requests)
+
+
+def test_options_never_answer_502_which_traefik_would_replace(db, server):
+    """Traefik (maintenance-errors-api) ersetzt jede 502 durch die Wartungs-JSON ohne Code."""
+    user = _admin(db, make_tenant(db, "Ausfall"))
+    server.fail_status = 500
+    with pytest.raises(HTTPException) as error:
+        _options(user)
+    assert error.value.status_code == 424 and _code(error) == "server_error"
+    assert error.value.__cause__ is not None and TOKEN not in str(error.value.__cause__)
+
+
+def test_options_explain_rejected_key_and_missing_scopes(db, server):
+    user = _admin(db, make_tenant(db, "Bereiche"))
+    with pytest.raises(HTTPException) as error:
+        _options(user, token="x" * 40)
+    assert _code(error) == "token_rejected" and error.value.status_code == 400 and error.value.__cause__ is None
+    server.scopes = frozenset({"groups"})
+    with pytest.raises(HTTPException) as error:
+        _options(user)
+    assert _code(error) == "scope_missing" and error.value.status_code == 400
+    assert hitobito_api.TokenRejected(403, "/api/groups").reason == "scope_missing_groups"
+    assert hitobito_api.TokenRejected(401, "/api/groups").reason == "token_rejected"
+
+
+def test_options_without_visible_roles_and_old_hitobito(db, server):
+    user = _admin(db, make_tenant(db, "Leer"))
+    roles = server.roles
+    server.roles = []
+    with pytest.raises(HTTPException) as error:
+        _options(user)
+    assert _code(error) == "no_layers"
+    server.roles = roles
+    server.role_types_endpoint = False
+    hitobito_api.clear_cache()
+    with pytest.raises(HTTPException) as error:
+        _options(user)
+    assert _code(error) == "instance_outdated"

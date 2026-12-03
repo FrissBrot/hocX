@@ -8,7 +8,12 @@ Code-Modell nach Plan 13.6 d (keine Mitschnitte, keine echten Daten, nur Fantasi
   rutscht); falscher Token → 401.
 - Default-Scope «heute aktiv», ``filter[active][eq]=<Datum>``, ``filter[group_id][eq]``,
   ``filter[type][eq]`` und ``filter[person_id][eq]`` mit Listen, ``filter[layer_group_id][eq]``,
-  ``include=person|layer_group``, Seiten mit ``links.next`` (absolute URL).
+  ``include=person|layer_group``, Seiten mit ``links.next``. Form wie echtes hitobito wählbar
+  (``next_link``): ``relative`` (Produktion: Graphiti-``base_url`` ist nicht gesetzt →
+  ``/api/roles?…``), ``schemeless`` (``host/api/roles?…``, hitobito-Testumgebung), ``http``
+  (Rails hinter TLS-Proxy) oder ``absolute`` (``https://…``).
+- Zugriffsbereiche wie ``ApiScopeAbility::REQUIRED_SCOPES``: Rollen brauchen «Personen» und
+  «Gruppen», Gruppen brauchen «Gruppen»; fehlt einer → 403 (``scopes``).
 - Jubla-Austritt-Automatik (``alumnus_manager.rb``): endet die letzte Rolle einer Person in einer
   Gruppe, entsteht dort eine Rolle ``…::Alumnus`` und eine Mitgliedschaft im Ehemaligenverein.
 - Personen haben absichtlich weitere Attribute (Geburtsdatum, J+S-Nummer …). Die echten Fieldsets
@@ -123,6 +128,12 @@ class FakeHitobito:
     # Seite n (1-basiert) antwortet mit diesem Status (unvollständiger Abruf)
     fail_page: tuple[int, int] | None = None
     foreign_next: bool = False
+    # Form von links.next: "relative" (wie db.jubla.ch), "schemeless", "http" oder "absolute"
+    next_link: str = "relative"
+    # Zugriffsbereiche des Tokens (hitobito: people, groups, …)
+    scopes: frozenset[str] = frozenset({"people", "groups"})
+    # False: hitobito vor 2.11 (ohne /api/role_types) → 404
+    role_types_endpoint: bool = True
     ignore_fieldsets: bool = False
     page_size_cap: int = 200
     requests: list[FakeRequest] = field(default_factory=list)
@@ -184,7 +195,10 @@ class FakeHitobito:
             params = dict(query)
             params["page[number]"] = str(number + 1)
             host = "evil.example.org" if self.foreign_next else self.host
-            body["links"] = {"next": f"https://{host}{request.path}?{urlencode(params)}"}
+            target = f"{request.path}?{urlencode(params)}"
+            style = "absolute" if self.foreign_next and self.next_link == "relative" else self.next_link
+            prefix = {"relative": "", "schemeless": host, "http": f"http://{host}"}.get(style, f"https://{host}")
+            body["links"] = {"self": f"{prefix}{request.path}?{urlencode(query)}", "next": f"{prefix}{target}"}
         return _json(body)
 
     def _fields(self, query: dict, kind: str) -> set[str] | None:
@@ -255,6 +269,9 @@ class FakeHitobito:
         query = request.query
         if "token" in query:
             return FakeResponse(status=400, body=b"{}")
+        if request.path == "/api/role_types" and not self.role_types_endpoint:
+            # Rails ohne Route (hitobito vor 2.11): 404 vor jeder Anmeldung
+            return FakeResponse(status=404, body=b"")
         if request.path == "/api/role_types":
             items = [
                 {"id": name, "type": "role_types", "attributes": {"label": label, "kind": kind}}
@@ -264,6 +281,9 @@ class FakeHitobito:
         token = request.headers.get("X-Token")
         if token != self.token:
             return _error(401)
+        needed = {"/api/groups": {"groups"}, "/api/roles": {"people", "groups"}}.get(request.path, set())
+        if not needed <= self.scopes:
+            return _error(403)
         if request.path == "/api/groups":
             layer = query.get("filter[layer_group_id][eq]")
             fields = self._fields(query, "groups")

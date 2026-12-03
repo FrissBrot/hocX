@@ -8,7 +8,13 @@ Regeln, die hier und nur hier gelten:
 - **Feste Pfade** (``ALLOWED_PATHS``): nie die alten ``.json``-Pfade - die Jubla gibt dort über
   ``Jubla::PersonSerializer`` Elternnamen, Versicherungs- und Bankdaten aus (Plan 13.3).
 - **Hosts** nur aus ``instances.allowed_hosts()``; ``links.next`` muss auf denselben Host und Pfad
-  zeigen, sonst bricht der Abruf ab (kein Weiterreichen des Tokens an fremde Server).
+  zeigen, sonst bricht der Abruf ab (kein Weiterreichen des Tokens an fremde Server). Von
+  ``links.next`` übernehmen wir nur Pfad und Query und bauen die URL mit ``https://<Host>`` neu:
+  hitobito erzeugt die Links mit Graphiti aus ``ApplicationResource.base_url`` =
+  ``routes.default_url_options[:host]`` (hitobito ``app/resources/application_resource.rb``,
+  graphiti ``delegates/pagination.rb#pagination_link``), in Produktion nicht gesetzt - der Link
+  ist dann relativ (``/api/roles?page[number]=2…``), je nach Instanz auch ohne Schema oder mit
+  ``http://`` (1.12.0: «Gruppen laden» brach bei mehr als einer Seite mit ``host_not_allowed`` ab).
 - **Datenminimierung:** Sparse Fieldsets fragen nur Vorname, Nachname, E-Mail bzw. Gruppe, Typ und
   Daten der Rollen ab. Der Parser verwirft trotzdem jedes andere Attribut (Geburtsdatum,
   Geschlecht, Adresse, J+S-Nummer …), bevor etwas gespeichert oder geloggt wird.
@@ -30,12 +36,13 @@ import time
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from typing import Any
-from urllib.parse import urlencode, urlsplit
+from urllib.parse import parse_qs, urlencode, urlsplit
 
 from app.core.config import settings
 from app.services.cloud_import import pacing
 from app.services.cloud_import.http import (
-    MAX_JSON_BYTES, HostPolicy, ProviderError, RealTransport, SafeHttpClient, Transport, check_url, raise_for_status,
+    MAX_JSON_BYTES, UPSTREAM_FAILED_STATUS, HostPolicy, ProviderError, RealTransport, SafeHttpClient, Transport, check_url,
+    raise_for_status,
 )
 from app.services.connections.hitobito import instances
 from app.services.connections.hitobito.instances import RoleType
@@ -59,11 +66,30 @@ _cache: dict[tuple[str, ...], tuple[float, Any]] = {}
 _cache_lock = threading.Lock()
 
 
-class TokenRejected(ProviderError):
-    """hitobito lehnt den Token ab (gelöscht, falsche Ebene, Bereich «Personen»/«Gruppen» fehlt)."""
+# Status für «hitobito hat versagt» an den Browser (nie 502/504, siehe cloud_import.http)
+UPSTREAM_STATUS = UPSTREAM_FAILED_STATUS
 
-    def __init__(self, status: int) -> None:
+
+class TokenRejected(ProviderError):
+    """hitobito lehnt den Token ab.
+
+    401: Token unbekannt oder gelöscht (``JsonApiController#authenticate_person!``).
+    403: Token gültig, aber ``authorize!(:index, Role|Group)`` scheitert - dem Schlüssel fehlt ein
+    Zugriffsbereich (``ApiScopeAbility::REQUIRED_SCOPES``: Rollen brauchen «Personen» UND «Gruppen»,
+    Gruppen brauchen «Gruppen»)."""
+
+    def __init__(self, status: int, path: str | None = None) -> None:
         super().__init__("token_rejected", status=status)
+        self.path = path
+
+    @property
+    def reason(self) -> str:
+        """Kuratierter Fehlercode für die Oberfläche."""
+        if self.status == 403 and self.path == "/api/groups":
+            return "scope_missing_groups"
+        if self.status == 403:
+            return "scope_missing"
+        return "token_rejected"
 
 
 @dataclass(frozen=True)
@@ -201,14 +227,16 @@ def _get(client: SafeHttpClient, host: str, url: str, path: str, token: str | No
     if 300 <= response.status < 400:
         raise ProviderError("bad_response", status=response.status, detail="redirect")
     if token and response.status in (401, 403):
-        raise TokenRejected(response.status)
+        raise TokenRejected(response.status, path)
     raise_for_status(response)
     return response.json()
 
 
 def _pages(client: SafeHttpClient, host: str, path: str, params: dict[str, str], token: str | None) -> tuple[list[dict], list[dict]]:
     """Alle Seiten (``links.next``). Ein Fehler auf einer Seite bricht alles ab."""
-    url = _url(host, path, {**params, "page[size]": str(PAGE_SIZE)})
+    base = {**params, "page[size]": str(PAGE_SIZE)}
+    url = _url(host, path, base)
+    number = 1
     data: list[dict] = []
     included: list[dict] = []
     for _ in range(MAX_PAGES):
@@ -224,10 +252,47 @@ def _pages(client: SafeHttpClient, host: str, path: str, params: dict[str, str],
         following = links.get("next")
         if not following or not page:
             return data, included
-        if not isinstance(following, str) or len(following) > 4000:
-            raise ProviderError("bad_response", detail="next")
-        url = following
+        number = _next_page(host, path, following, number)
+        url = _url(host, path, {**base, "page[number]": str(number)})
     raise InvalidSourceData("too_many_people")
+
+
+def _next_page(host: str, path: str, following: Any, current: int) -> int:
+    """Seitennummer aus ``links.next``. Akzeptiert absolute (``https``/``http``), schemalose
+    (``host/api/…``, ``//host/api/…``) und relative Links (``/api/…``), aber nur für genau diesen
+    Host und Pfad. Übernommen wird nur ``page[number]`` (muss steigen); Filter, Felder und
+    ``include`` bleiben unsere eigenen, gesendet wird immer über https an den konfigurierten Host."""
+    if not isinstance(following, str) or not following.strip() or len(following) > 4000:
+        raise ProviderError("bad_response", detail="next")
+    value = following.strip()
+    if any(not 33 <= ord(char) <= 126 or char == "\\" for char in value):
+        raise ProviderError("bad_response", detail="next")
+    if not re.match(r"^[A-Za-z][A-Za-z0-9+.-]*://", value) and not value.startswith(("/", "?")):
+        # Graphiti mit base_url ohne Schema: «db.jubla.ch/api/roles?…»
+        value = f"//{value}"
+    try:
+        parts = urlsplit(value)
+        port = parts.port
+    except ValueError:
+        raise ProviderError("bad_response", detail="next") from None
+    if parts.scheme not in ("", "http", "https"):
+        raise ProviderError("bad_response", detail="next")
+    if parts.netloc:
+        found = (parts.hostname or "").lower().rstrip(".")
+        if parts.username or parts.password or port not in (None, 80, 443) or found != host:
+            # Token nie an einen anderen Server (oder Port) weiterreichen
+            raise ProviderError("bad_response", detail="foreign_next")
+    target = parts.path or path
+    if target != path or path not in ALLOWED_PATHS:
+        raise ProviderError("bad_response", detail="foreign_next")
+    found_number = parse_qs(parts.query).get("page[number]") or []
+    if len(found_number) != 1 or not found_number[0].isdigit() or len(found_number[0]) > 6:
+        raise ProviderError("bad_response", detail="next")
+    following_number = int(found_number[0])
+    if following_number <= current:
+        # Seite zurück oder dieselbe: sonst Endlosschleife bis MAX_PAGES
+        raise ProviderError("bad_response", detail="next")
+    return following_number
 
 
 def _attributes(item: dict) -> dict:
