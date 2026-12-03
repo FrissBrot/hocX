@@ -178,7 +178,7 @@ def _album_partners(db: Session, tenant_id: int) -> list[PublicLink]:
     # Eine offene Einladung geht an eine beliebige Mandanten-ID: Name erst mit Trust
     trusted = tenant_trust_service.trusted_tenant_ids(db, tenant_id)
     rows = db.execute(
-        select(PhotoAlbumTenantShare, PhotoAlbum.name, Tenant.name.label("partner"))
+        select(PhotoAlbumTenantShare, PhotoAlbum.name, Tenant.name.label("partner"), Tenant.public_id.label("partner_public_id"))
         .join(PhotoAlbum, PhotoAlbum.id == PhotoAlbumTenantShare.album_id)
         .join(Tenant, Tenant.id == PhotoAlbumTenantShare.tenant_id)
         .where(PhotoAlbum.tenant_id == tenant_id, PhotoAlbumTenantShare.tenant_id != tenant_id, PhotoAlbumTenantShare.status.in_(("pending", "accepted")))
@@ -187,7 +187,8 @@ def _album_partners(db: Session, tenant_id: int) -> list[PublicLink]:
     names = _names(db, {row.PhotoAlbumTenantShare.invited_by for row in rows})
     return [
         PublicLink(
-            kind="album_partner", id=f"{row.PhotoAlbumTenantShare.album_id}:{row.PhotoAlbumTenantShare.tenant_id}", label=row.name,
+            # Partner nur über die public_id (keine fortlaufende Mandanten-ID nach aussen)
+            kind="album_partner", id=f"{row.PhotoAlbumTenantShare.album_id}:{row.partner_public_id}", label=row.name,
             params={"partner": row.partner if row.PhotoAlbumTenantShare.tenant_id in trusted else "", "status": row.PhotoAlbumTenantShare.status,
                     "publicLinks": 1 if row.PhotoAlbumTenantShare.partner_public_links else 0},
             created_at=getattr(row.PhotoAlbumTenantShare, "created_at", None),

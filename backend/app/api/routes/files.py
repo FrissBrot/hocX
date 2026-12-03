@@ -90,6 +90,7 @@ from app.schemas.files import (
     UploadPrecheckResponse,
 )
 from app.schemas.protocol import ProtocolImageCaptionUpdate, ProtocolImageRead
+from app.services import tenant_trust_service
 from app.services import upload_precheck_service
 from app.services import upload_job_service
 from app.services import capture_change_service, photo_event_link_service
@@ -2361,11 +2362,14 @@ def list_albums(db: Session = Depends(get_db), user: CurrentUser = Depends(get_c
     shared_ids = photo_album_share_service.shared_album_ids(db, own_album_ids)
     # Gesammelt statt je Album (vorher drei Abfragen pro Album).
     shares_by_album = photo_album_share_service.list_shares_for_albums(db, own_album_ids, owner_tenant_id=user.current_tenant_id)
+    # Name des Eigentümers nur bei Trust (wie /tenants/lookup und der Teilen-Dialog). Angenommene
+    # Freigaben erzeugen ihn immer; der Filter schützt gegen künftige Wege ohne respond().
+    trusted_owner_ids = (
+        {entry.album.tenant_id for entry in foreign_entries} & tenant_trust_service.trusted_tenant_ids(db, user.current_tenant_id)
+    ) if foreign_entries else set()
     owner_names = dict(
-        db.execute(
-            select(Tenant.id, Tenant.name).where(Tenant.id.in_({entry.album.tenant_id for entry in foreign_entries}))
-        ).all()
-    ) if foreign_entries else {}
+        db.execute(select(Tenant.id, Tenant.name).where(Tenant.id.in_(trusted_owner_ids))).all()
+    ) if trusted_owner_ids else {}
     own_shares = {
         share.album_id: share
         for share in db.scalars(

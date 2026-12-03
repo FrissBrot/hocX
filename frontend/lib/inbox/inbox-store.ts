@@ -9,6 +9,7 @@
 import { useEffect, useSyncExternalStore } from "react";
 
 import { browserApiFetch } from "@/lib/api/client";
+import { registerSessionCache } from "@/lib/session-caches";
 
 export const POLL_BASE_MS = 60_000;
 export const POLL_MAX_MS = 5 * 60_000;
@@ -26,6 +27,8 @@ let delay = POLL_BASE_MS;
 let lastFetchAt = 0;
 let inflight: Promise<void> | null = null;
 const changeListeners = new Set<() => void>();
+// Zählt beim Kontowechsel hoch: eine Antwort für das vorherige Konto setzt den Zähler nicht mehr.
+let generation = 0;
 
 function emit(next: State) {
   if (next.unread === state.unread && next.loaded === state.loaded) return;
@@ -50,8 +53,10 @@ function schedule() {
 export function refreshInboxCount(): Promise<void> {
   if (inflight) return inflight;
   lastFetchAt = Date.now();
+  const requestGeneration = generation;
   inflight = browserApiFetch<{ unread: number }>("/api/inbox/summary")
     .then((summary) => {
+      if (requestGeneration !== generation) return;
       const unread = Math.max(0, Number(summary?.unread ?? 0));
       const changed = state.loaded && unread !== state.unread;
       delay = nextDelay(delay, changed, false);
@@ -61,6 +66,7 @@ export function refreshInboxCount(): Promise<void> {
       delay = nextDelay(delay, false, true);
     })
     .finally(() => {
+      if (requestGeneration !== generation) return;
       inflight = null;
       schedule();
     });
@@ -142,6 +148,19 @@ export function useInboxSubjectSeen(subjectType: string, subjectRef: string | nu
     if (enabled && subjectRef) markInboxSubjectSeen(subjectType, subjectRef);
   }, [subjectType, subjectRef, enabled]);
 }
+
+/** Kontowechsel/Abmelden: Zähler des vorherigen Kontos verwerfen (Abonnenten bleiben). */
+function resetInboxStoreForSession() {
+  generation += 1;
+  inflight = null;
+  lastFetchAt = 0;
+  delay = POLL_BASE_MS;
+  emit({ unread: 0, loaded: false });
+  // Eine noch sichtbare Glocke fragt gleich für das neue Konto
+  if (subscribers > 0) void refreshInboxCount();
+}
+
+registerSessionCache(resetInboxStoreForSession);
 
 /** Nur für Tests */
 export function resetInboxStoreForTests() {

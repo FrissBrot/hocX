@@ -32,7 +32,7 @@ import { NavIcon } from "@/components/ui/nav-icons";
 import { StepUpProvider } from "@/contexts/step-up-context";
 import { ToastProvider, useToast } from "@/contexts/toast-context";
 import { ConfirmProvider, useConfirm } from "@/contexts/confirm-context";
-import { clearSessionCaches } from "@/lib/session-caches";
+import { bindSessionCachesToUser, clearSessionCaches } from "@/lib/session-caches";
 import { clearOfflineStore, getOfflineSnapshot } from "@/lib/offline-store";
 import { Menu, MenuDivider, MenuItem, menuButtonKeyDown, Popover } from "@/components/ui/popover";
 import { ConnectivityStatus } from "@/components/ui/connectivity-status";
@@ -272,6 +272,9 @@ function AppShellInner({ children, initialSession = null }: { children: ReactNod
       if (current.bridge_redirect_url && attemptBridgeRedirect(current.bridge_redirect_url)) {
         return;
       }
+      // Vor dem Anwenden: gehört die Sitzung inzwischen einem anderen Konto (Anmeldung in einem
+      // anderen Tab), dürfen die Ansichten keinen Speicherstand des vorherigen mehr lesen.
+      bindSessionCachesToUser(current.user?.id);
       setSession(current);
       setSessionStatus(t("sessionReady"));
     }

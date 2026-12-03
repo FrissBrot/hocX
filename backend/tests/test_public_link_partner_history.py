@@ -102,6 +102,8 @@ def test_partner_name_only_with_trust(db, world):
     shared = next(link for link in collect_all(db, third.id) if link.kind == "album_partner")
     assert shared.params["partner"] == ""
     assert shared.params["status"] == "pending"
+    # Kennung ohne fortlaufende Mandanten-ID des Partners, nur seine public_id
+    assert shared.id.split(":", 1)[1] == str(partner.public_id)
     # Abgelehnt: weiterhin kein Name, weder bei der Einladung noch bei der Antwort
     share = db.query(PhotoAlbumTenantShare).filter_by(tenant_id=partner.id, status="pending").one()
     share.status, share.responded_at = "declined", datetime.now(UTC)

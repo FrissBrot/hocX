@@ -45,6 +45,12 @@ function load(): Promise<EventFieldConfig> {
 registerSessionCache(() => {
   cached = null;
   loading = null;
+  // Schon offene Ansichten zeigen sofort die neutralen Namen und danach die des neuen Kontos.
+  if (listeners.size === 0) return;
+  for (const listener of listeners) listener(DEFAULT_EVENT_FIELD_CONFIG);
+  void load().then((loaded) => {
+    if (cached === loaded) for (const listener of listeners) listener(loaded);
+  });
 });
 
 /** Nach dem Speichern in den Einstellungen: alle offenen Ansichten übernehmen die neuen Namen. */

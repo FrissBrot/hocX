@@ -18,6 +18,9 @@ type Entry = { status: Status; computedAt: string | null; groups: SimilarityGrou
 export const SIMILARITY_PENDING_POLL_MS = 10_000;
 
 const cache = new Map<string, Entry>();
+// Zählt bei jedem Leeren hoch: Antworten, die noch für das vorherige Konto unterwegs waren,
+// füllen den Speicher danach nicht mehr.
+let generation = 0;
 
 // Als geprüft markierte Gruppen («Serie behalten», «Als geprüft markieren» im Vergleich der
 // Foto-Ansicht): Schlüssel `<kind>:<best_id>` (viewer-logic.ts::groupKey). Gilt für die Sitzung im
@@ -70,6 +73,7 @@ const cacheListeners = new Set<() => void>();
 
 /** Beim Abmelden leeren - ein anderer Benutzer im selben Tab darf nichts davon sehen. */
 export function clearSimilarityGroupsCache(): void {
+  generation += 1;
   cache.clear();
   setReviewed(new Set());
 }
@@ -112,16 +116,17 @@ export function useSimilarityGroups(
     tagFilter.forEach((tag) => params.append("tags", tag));
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    const requestGeneration = generation;
     browserApiFetch<SimilarityGroupList>(`/api/files/similarity-groups?${params.toString()}`)
       .then((data) => {
-        if (keyRef.current !== key) return;
+        if (cancelled || requestGeneration !== generation || keyRef.current !== key) return;
         const entry = toEntry(data);
         cache.set(key, entry);
         setState({ key, entry, error: null });
         if (entry.status === "pending" && !cancelled) timer = setTimeout(() => setPollTick((tick) => tick + 1), SIMILARITY_PENDING_POLL_MS);
       })
       .catch(() => {
-        if (keyRef.current !== key) return;
+        if (cancelled || requestGeneration !== generation || keyRef.current !== key) return;
         // Mit Daten aus dem Cache bleibt die Ansicht stehen; nur ohne sie den Fehler zeigen.
         if (cache.has(key)) return;
         setState({ key, entry: null, error: loadError });

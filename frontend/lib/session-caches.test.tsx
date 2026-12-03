@@ -32,6 +32,8 @@ import { useMatchingSources } from "@/components/template/element-editor/table-b
 import { ConnectivityStatus } from "@/components/ui/connectivity-status";
 import { DEFAULT_EVENT_FIELD_CONFIG, useEventFieldConfig } from "@/lib/hooks/use-event-field-config";
 import { bindSessionCachesToUser, clearSessionCaches, registerSessionCache } from "@/lib/session-caches";
+import { useSimilarityGroups } from "@/components/photos/use-similarity-groups";
+import { refreshInboxCount, resetInboxStoreForTests, useInboxUnread } from "@/lib/inbox/inbox-store";
 
 type Tenant = "a" | "b";
 let tenant: Tenant = "a";
@@ -183,5 +185,44 @@ describe("session-caches", () => {
 
     const second = renderHook(() => useEventFieldConfig());
     await waitFor(() => expect(second.result.current.label("spezial1_ids", "Spezial 1")).toBe(LABEL.b));
+  });
+});
+
+describe("Nachträge Security-Review (1.12)", () => {
+  it("ähnliche Fotos: eine verspätete Antwort des vorherigen Kontos füllt den Speicher nicht", async () => {
+    let release: (value: unknown) => void = () => undefined;
+    api.mockImplementationOnce(() => new Promise((resolve) => { release = resolve; }));
+    const first = renderHook(() => useSimilarityGroups("duplicate", "", [], "Fehler"));
+    await waitFor(() => expect(calls("/api/files/similarity-groups")).toBe(1));
+    first.unmount();
+
+    clearSessionCaches();
+    release({ status: "ready", computed_at: null, groups: [{ best_id: "foto-a", images: [{ id: "foto-a" }, { id: "foto-a2" }] }] });
+    await Promise.resolve();
+
+    api.mockImplementationOnce(() => Promise.reject(new Error("offline")));
+    const second = renderHook(() => useSimilarityGroups("duplicate", "", [], "Fehler"));
+    expect(second.result.current.groups).toBeNull();
+    await waitFor(() => expect(second.result.current.error).toBe("Fehler"));
+    expect(second.result.current.groups).toBeNull();
+  });
+
+  it("Glocke: der Zähler des vorherigen Kontos wird verworfen, auch eine Antwort unterwegs", async () => {
+    resetInboxStoreForTests();
+    api.mockImplementationOnce(() => Promise.resolve({ unread: 7 }));
+    await refreshInboxCount();
+    const view = renderHook(() => useInboxUnread(false));
+    expect(view.result.current.unread).toBe(7);
+
+    let release: (value: unknown) => void = () => undefined;
+    api.mockImplementationOnce(() => new Promise((resolve) => { release = resolve; }));
+    const pending = refreshInboxCount();
+    clearSessionCaches();
+    await waitFor(() => expect(view.result.current).toEqual({ unread: 0, loaded: false }));
+    release({ unread: 9 });
+    await pending;
+    expect(view.result.current).toEqual({ unread: 0, loaded: false });
+    view.unmount();
+    resetInboxStoreForTests();
   });
 });
