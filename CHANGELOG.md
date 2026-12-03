@@ -8,6 +8,8 @@ Installationen aktualisieren können.
 
 ## [Unveröffentlicht]
 
+## [1.12.0] - 2026-12-03
+
 Feature-Version 1.12.0: Übersicht mit Widgets (Startseite je nach Rechten und Abo, Schwerpunkte,
 Schnellaktionen, persönliches Layout), Anlässe und Lager aus hitobito samt Datenhoheit der Mitgliederfelder,
 Galerie-Upload im Hintergrund, schnellere Foto-Ansicht mit verkleinerten Ansichten, richtig abspielende

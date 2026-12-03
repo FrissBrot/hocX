@@ -119,6 +119,10 @@ Verbindliche Regeln:
    Benutzerdoku. Rechtstexte (`legal.json`-Body, AVV) nur nach fachlicher Prüfung. Liste und
    Ausnahmen: `i18n/terminology.json`; `python3 scripts/check-terminology.py` vor jedem Commit mit
    UI-/Mail-Text (läuft auch im Pre-Commit und in der CI). Code-Bezeichner bleiben unverändert.
+   Ebenso: nie «hitobito» in sichtbaren Texten, sondern der Name der verbundenen Datenbank
+   (MiData, jubla.db, cevi.db bzw. Verbindungsname; Fallback «Mitgliederdatenbank»), per Platzhalter
+   `{source}` aus `instances.display_name()` bzw. `lib/integrations/hitobito-source.ts`. Einzige
+   Ausnahme: Kategorie-Überschrift in Einstellungen › Externe Quellen.
 
 ## Berechtigungen / RBAC (verbindlich)
 

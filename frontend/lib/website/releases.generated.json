@@ -2,6 +2,138 @@
   "_hinweis": "Generiert von scripts/sync-website-content.py aus website/content/*.json und CHANGELOG.md - nicht von Hand bearbeiten.",
   "releases": [
     {
+      "version": "1.12.0",
+      "date": "2026-12-03",
+      "title": {
+        "de": "Eine Übersicht, die zeigt, was ansteht",
+        "en": "An overview that shows what's next",
+        "fr": "Une vue d’ensemble qui montre ce qui vous attend",
+        "it": "Una panoramica che mostra cosa c’è da fare"
+      },
+      "items": [
+        {
+          "feature": null,
+          "title": {
+            "de": "Übersicht mit Widgets",
+            "en": "Overview with widgets",
+            "fr": "Vue d’ensemble avec widgets",
+            "it": "Panoramica con widget"
+          },
+          "text": {
+            "de": "Die Startseite zeigt auf einen Blick, was für Sie ansteht – nächste Sitzung, Pendenzen, Termine, Kasse, offene Bussen oder Abgaben, je nach Ihren Rechten. Vieles erledigen Sie direkt dort: eine Pendenz abhaken, eine Buchung erfassen oder eine Busse einkassieren.",
+            "en": "The home page shows at a glance what's next for you – next meeting, tasks, events, cash, open fines or submissions, depending on your permissions. Much of it you can do right there: tick off a task, record a transaction or collect a fine.",
+            "fr": "La page d’accueil montre d’un coup d’œil ce qui vous attend – prochaine séance, tâches, événements, caisse, amendes ouvertes ou remises, selon vos droits. Vous réglez beaucoup de choses directement : cocher une tâche, saisir une écriture ou encaisser une amende.",
+            "it": "La pagina iniziale mostra a colpo d’occhio cosa c’è da fare – prossima seduta, compiti, eventi, cassa, multe aperte o consegne, secondo i vostri diritti. Molto lo sbrigate direttamente lì: spuntare un compito, registrare un movimento o incassare una multa."
+          }
+        },
+        {
+          "feature": null,
+          "title": {
+            "de": "Übersicht nach Ihrem Bedarf anpassen",
+            "en": "Customise the overview to your needs",
+            "fr": "Adapter la vue d’ensemble à vos besoins",
+            "it": "Adattare la panoramica alle vostre esigenze"
+          },
+          "text": {
+            "de": "Mit «Anpassen» blenden Sie Widgets ein und aus, ändern Reihenfolge und Grösse und wechseln den Schwerpunkt, etwa zwischen Kasse und Sitzungen. Ihre Einstellung gilt nur für Sie – auf dem Smartphone erreichen Sie die Schnellaktionen über das «+» unten.",
+            "en": "With “Customise” you show and hide widgets, change their order and size and switch the focus, for example between cash and meetings. Your setting applies only to you – on smartphones, the quick actions are under the “+” at the bottom.",
+            "fr": "Avec « Personnaliser », vous affichez ou masquez des widgets, changez leur ordre et leur taille et changez de priorité, par exemple entre caisse et séances. Votre réglage ne vaut que pour vous – sur smartphone, les actions rapides se trouvent sous le « + » en bas.",
+            "it": "Con «Personalizzare» mostrate e nascondete i widget, cambiate ordine e dimensione e cambiate la priorità, ad esempio tra cassa e sedute. L’impostazione vale solo per voi – su smartphone le azioni rapide sono sotto il «+» in basso."
+          }
+        },
+        {
+          "feature": null,
+          "title": {
+            "de": "Anlässe und Lager aus MiData, jubla.db oder cevi.db",
+            "en": "Events and camps from MiData, jubla.db or cevi.db",
+            "fr": "Événements et camps de MiData, jubla.db ou cevi.db",
+            "it": "Eventi e campi da MiData, jubla.db o cevi.db"
+          },
+          "text": {
+            "de": "Anlässe und Lager aus MiData, jubla.db oder cevi.db erscheinen als Meldung in hocX: Sie erstellen daraus einen Termin, verknüpfen ihn mit einem bestehenden oder ignorieren ihn. Daten, Ort, Leitung und die Zahl der Teilnehmenden – etwa die Anzahl Kinder im Lager – bleiben danach automatisch aktuell, und im nächsten Jahr ist die Zuordnung schon vorbereitet.",
+            "en": "Events and camps from MiData, jubla.db or cevi.db show up as a notification in hocX: you create an event from them, link them to an existing one or ignore them. Dates, place, leaders and the number of participants – such as the number of children at camp – then stay up to date automatically, and next year the mapping is already prepared.",
+            "fr": "Les événements et camps de MiData, jubla.db ou cevi.db apparaissent comme notification dans hocX : vous en créez une date, les reliez à une date existante ou les ignorez. Dates, lieu, direction et nombre de participants – par exemple le nombre d’enfants au camp – restent ensuite à jour automatiquement, et l’année suivante l’attribution est déjà prête.",
+            "it": "Eventi e campi da MiData, jubla.db o cevi.db compaiono come notifica in hocX: ne create un appuntamento, li collegate a uno esistente o li ignorate. Date, luogo, direzione e numero di partecipanti – ad esempio il numero di bambini al campo – restano poi aggiornati automaticamente, e l’anno seguente l’assegnazione è già pronta."
+          }
+        },
+        {
+          "feature": null,
+          "title": {
+            "de": "Mitgliederdaten bleiben in MiData, jubla.db oder cevi.db führend",
+            "en": "Member data stays led by MiData, jubla.db or cevi.db",
+            "fr": "Les données des membres restent gérées dans MiData, jubla.db ou cevi.db",
+            "it": "I dati dei membri restano gestiti in MiData, jubla.db o cevi.db"
+          },
+          "text": {
+            "de": "Bei Personen, die mit MiData, jubla.db oder cevi.db verknüpft sind, übernimmt hocX Name, E-Mail sowie Ein- und Austritt immer aus dieser Mitgliederdatenbank und zeigt sie als «Verwaltet über MiData» (bzw. jubla.db oder cevi.db). So gibt es keine widersprüchlichen Angaben mehr – geändert wird an einem Ort.",
+            "en": "For people linked with MiData, jubla.db or cevi.db, hocX always takes over name, email and joining and leaving dates from that member database and shows them as «Managed via MiData» (or jubla.db or cevi.db). No more conflicting data – changes are made in one place.",
+            "fr": "Pour les personnes reliées à MiData, jubla.db ou cevi.db, hocX reprend toujours le nom, l’e-mail ainsi que les dates d’entrée et de sortie depuis cette base de données des membres et les affiche comme «Géré via MiData» (ou jubla.db ou cevi.db). Plus d’indications contradictoires – on modifie à un seul endroit.",
+            "it": "Per le persone collegate a MiData, jubla.db o cevi.db, hocX riprende sempre nome, e-mail e date di entrata e uscita da questo database dei membri e le mostra come «Gestito tramite MiData» (o jubla.db o cevi.db). Niente più dati contraddittori – si modifica in un solo posto."
+          }
+        },
+        {
+          "feature": null,
+          "title": {
+            "de": "Fotos im Hintergrund hochladen",
+            "en": "Upload photos in the background",
+            "fr": "Téléverser des photos en arrière-plan",
+            "it": "Caricare foto in background"
+          },
+          "text": {
+            "de": "Nach dem Start des Uploads können Sie den Dialog schliessen und weiterarbeiten – der Fortschritt bleibt unten sichtbar. Termin, Abgabe oder Zyklus ordnen Sie danach bequem im Upload-Verlauf zu.",
+            "en": "Once the upload has started, you can close the dialog and keep working – progress stays visible at the bottom. You then assign event, submission or cycle conveniently in the upload history.",
+            "fr": "Une fois le téléversement lancé, vous pouvez fermer la fenêtre et continuer à travailler – la progression reste visible en bas. Vous attribuez ensuite rendez-vous, dépôt ou cycle confortablement dans l’historique des téléversements.",
+            "it": "Avviato il caricamento, potete chiudere la finestra e continuare a lavorare – l’avanzamento resta visibile in basso. Appuntamento, consegna o ciclo li assegnate poi comodamente nella cronologia dei caricamenti."
+          }
+        },
+        {
+          "feature": null,
+          "title": {
+            "de": "Fotos öffnen schneller, Live Photos spielen richtig",
+            "en": "Photos open faster, Live Photos play correctly",
+            "fr": "Les photos s’ouvrent plus vite, les Live Photos se lisent correctement",
+            "it": "Le foto si aprono più in fretta, le Live Photo funzionano correttamente"
+          },
+          "text": {
+            "de": "Die Foto-Ansicht zeigt sofort ein scharfes Bild in passender Grösse; das Original lädt erst beim Hineinzoomen oder auf Wunsch. Live Photos spielen genau über dem Foto ab, und ein falsch zugeordnetes Video wird erkannt und gelöst.",
+            "en": "The photo view immediately shows a sharp image in a suitable size; the original only loads when you zoom in or on request. Live Photos play exactly over the photo, and a wrongly matched video is detected and detached.",
+            "fr": "La vue photo affiche immédiatement une image nette à la bonne taille ; l’original ne se charge qu’en zoomant ou sur demande. Les Live Photos se lisent exactement par-dessus la photo, et une vidéo mal associée est détectée et détachée.",
+            "it": "La vista foto mostra subito un’immagine nitida della dimensione adatta; l’originale si carica solo ingrandendo o su richiesta. Le Live Photo si riproducono esattamente sopra la foto, e un video associato per errore viene riconosciuto e staccato."
+          }
+        },
+        {
+          "feature": null,
+          "title": {
+            "de": "Fotos und Dateien mit gleichen Knöpfen",
+            "en": "Photos and files with the same buttons",
+            "fr": "Photos et fichiers avec les mêmes boutons",
+            "it": "Foto e file con gli stessi pulsanti"
+          },
+          "text": {
+            "de": "Fotos und Dateien haben jetzt dieselben Knöpfe an derselben Stelle: Verlauf, Papierkorb und ein Hauptknopf für alle Wege, etwas hinzuzufügen. Das Aufnahmedatum ändern Sie in einem neuen Dialog, der passende Termine gleich vorschlägt; die Aktivitäten eines Lagers stehen beim Termin.",
+            "en": "Photos and files now have the same buttons in the same place: history, trash and one main button for every way to add something. You change the capture date in a new dialog that suggests matching events right away; a camp's activities are shown with the event.",
+            "fr": "Photos et fichiers ont désormais les mêmes boutons au même endroit : historique, corbeille et un bouton principal pour toutes les façons d’ajouter quelque chose. Vous modifiez la date de prise de vue dans une nouvelle fenêtre qui propose tout de suite les rendez-vous correspondants ; les activités d’un camp figurent avec le rendez-vous.",
+            "it": "Foto e file hanno ora gli stessi pulsanti nello stesso posto: cronologia, cestino e un pulsante principale per tutti i modi di aggiungere qualcosa. La data di scatto la cambiate in una nuova finestra che propone subito gli appuntamenti adatti; le attività di un campo stanno con l’appuntamento."
+          }
+        },
+        {
+          "feature": null,
+          "title": {
+            "de": "Einstellungen übersichtlicher",
+            "en": "Clearer settings",
+            "fr": "Paramètres plus clairs",
+            "it": "Impostazioni più chiare"
+          },
+          "text": {
+            "de": "Die Einstellungen der Organisation sind aufgeteilt in Profil, Termine und Finanzen, jeder Menüpunkt hat ein eigenes Symbol. Die Rechtschreibprüfung des Browsers folgt der eingestellten Sprache in der Schweizer Variante.",
+            "en": "The organisation's settings are split into profile, events and finances, and every menu item has its own icon. The browser's spell check follows the selected language.",
+            "fr": "Les paramètres de l’organisation sont répartis en profil, rendez-vous et finances, chaque entrée de menu a son propre symbole. Le correcteur orthographique du navigateur suit la langue choisie, dans sa variante suisse.",
+            "it": "Le impostazioni dell’organizzazione sono suddivise in profilo, appuntamenti e finanze, ogni voce di menu ha il proprio simbolo. Il controllo ortografico del browser segue la lingua scelta, nella variante svizzera."
+          }
+        }
+      ]
+    },
+    {
       "version": "1.11.0",
       "date": "2026-12-02",
       "title": {
