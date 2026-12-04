@@ -1417,6 +1417,8 @@
         "empty": "(leer)",
         "loading": "Wird geladen …",
         "none": "Keine offenen Entscheidungen.",
+        "noneTitle": "Keine offenen Entscheidungen",
+        "noneText": "Hier erscheinen neue Personen ohne eindeutige Zuordnung, Abweichungen bei Name oder E-Mail sowie Austritte, die jemand bestätigen muss. hocX prüft bei jedem Abgleich mit {source} neu.",
         "matchTitle": "Neue Personen zuordnen ({count})",
         "columns": {
           "hitobito": "In {source}",

@@ -8,6 +8,17 @@ Installationen aktualisieren können.
 
 ## [Unveröffentlicht]
 
+### Geändert
+
+- Hinweis «Verwaltet über jubla.db/MiData/cevi.db» bei verknüpften Personen zurückhaltender: graue
+  Hinweiszeile mit Schloss statt blauer Box, «In … öffnen» und «Verknüpfung aufheben» als Textlinks
+  (Personenseite, Mobile, Mein Konto).
+- Externe Quellen: Die Spalten aller Abschnitte (Mitglieder, Termine, Aktivitäten) stehen genau
+  übereinander. Unter 1000px steht der letzte Abgleich unter dem Namen, auf dem Smartphone wird jede
+  Verbindung zur kleinen Karte.
+- Dialog «Entscheidungen» ohne offene Punkte: passt sich dem Inhalt an statt fest 760px hoch zu sein und
+  erklärt, was dort erscheint.
+
 ## [1.12.0] - 2026-12-03
 
 Feature-Version 1.12.0: Übersicht mit Widgets (Startseite je nach Rechten und Abo, Schwerpunkte,

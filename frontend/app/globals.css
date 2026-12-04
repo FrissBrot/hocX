@@ -756,25 +756,47 @@ a.topbar-breadcrumb-link:hover {
 
 .status-banner.status-warning { border-color: var(--warning); background: var(--warning-bg); color: var(--warning-fg); }
 
-/* Datenhoheit hitobito (1.12): Kennzeichnung gesperrter Felder (Personenseite, Mobile, Mein Konto) */
+/* Datenhoheit hitobito (1.12): Kennzeichnung gesperrter Felder (Personenseite, Mobile, Mein Konto).
+   Zurückhaltend: graue Zeile mit Schloss, keine Fläche; Aktionen als Textlinks. */
 .hitobito-managed {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--info-bg);
-  color: var(--info-fg);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: var(--space-2);
+  row-gap: var(--space-1);
+  align-items: start;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  line-height: 1.5;
 }
 
-.hitobito-managed-text { display: grid; gap: var(--space-1); font-size: var(--text-sm); min-width: 0; }
+.hitobito-managed-icon { margin-top: 3px; flex: none; }
 
-.hitobito-managed-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.hitobito-managed-text { margin: 0; min-width: 0; }
 
-.hitobito-managed-actions .field-help { color: inherit; }
+.hitobito-managed-title { color: var(--text); font-weight: 600; }
+
+.hitobito-managed-actions { grid-column: 2; display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--space-4); row-gap: var(--space-1); }
+
+.hitobito-managed-link {
+  --button-bg: transparent;
+  --button-hover-bg: transparent;
+  width: auto;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: var(--button-bg);
+  color: var(--accent-strong);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.hitobito-managed-link:hover:not(:disabled) { text-decoration: underline; }
+
+.hitobito-managed-unlink { color: var(--muted); font-weight: 500; }
+
+.hitobito-managed-link:disabled { color: var(--muted); cursor: default; }
 
 /* Vorschlag für die Login-Adresse aus der Mitgliederdatenbank (1.12): nie automatisch übernommen */
 .hitobito-suggestion {
