@@ -96,7 +96,7 @@ export function HitobitoConflictsDialog({ connection, onClose, onChanged }: {
         {matchRows.length ? (
           <section className="external-sources-block" aria-labelledby={`hito-match-${connection.id}`}>
             <h3 className="external-sources-block-title" id={`hito-match-${connection.id}`}>{t("conflicts.matchTitle", { count: matchRows.length })}</h3>
-            <DataTable columns={[t("conflicts.columns.hitobito", { source }), t("conflicts.columns.suggestion"), t("conflicts.columns.actions")]} className="external-sources-mini-table">
+            <DataTable columns={[t("conflicts.columns.hitobito", { source }), t("conflicts.columns.suggestion"), t("conflicts.columns.actions")]} className="external-sources-mini-table hitobito-match-table">
               {matchRows.map((item) => (
                 <tr key={item.id}>
                   <td>

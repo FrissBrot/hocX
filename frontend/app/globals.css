@@ -14954,4 +14954,8 @@ del.legal-notice-change-name {
     height: var(--touch-target);
     transform: translate(-50%, -50%);
   }
+
+  /* hitobito-Hinweis: Textlinks fingerhoch (kein ::before, umbrechende Links würden sich überlappen) */
+  .hitobito-managed-link { display: inline-flex; align-items: center; min-height: var(--touch-target); }
+  .hitobito-managed-actions { row-gap: 0; }
 }
