@@ -1723,7 +1723,8 @@
         "note": "Se qualcuno è solo temporaneamente non visibile (p. es. cambio di ruolo in {source}), resta attivo appena ricompare nel recupero.",
         "lastSeenOn": "vista l’ultima volta il {date}"
       },
-      "syncResult": "Ultima sincronizzazione: {created} nuove, {updated} modificate, {deleted} uscite{kept, plural, =0 {} one {, # in sospeso} other {, # in sospeso}}."
+      "syncResult": "Ultima sincronizzazione: {created} nuove, {updated} modificate, {deleted} uscite{kept, plural, =0 {} one {, # in sospeso} other {, # in sospeso}}.",
+      "syncedToast": "Sincronizzazione completata: {created} nuove, {updated} modificate, {deleted} uscite."
     }
   },
   "dpa": {

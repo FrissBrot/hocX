@@ -1723,7 +1723,8 @@
         "note": "Si une personne n’est que temporairement invisible (p. ex. changement de rôle dans {source}), elle reste active dès qu’elle réapparaît.",
         "lastSeenOn": "vue pour la dernière fois le {date}"
       },
-      "syncResult": "Dernière synchronisation : {created} nouvelles, {updated} modifiées, {deleted} sorties{kept, plural, =0 {} one {, # en attente} other {, # en attente}}."
+      "syncResult": "Dernière synchronisation : {created} nouvelles, {updated} modifiées, {deleted} sorties{kept, plural, =0 {} one {, # en attente} other {, # en attente}}.",
+      "syncedToast": "Synchronisation terminée : {created} nouvelles, {updated} modifiées, {deleted} sorties."
     }
   },
   "dpa": {

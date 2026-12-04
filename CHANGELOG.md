@@ -21,7 +21,8 @@ Installationen aktualisieren können.
   Rolle am Tag des letzten Abgleichs nach dem Lauf gelöscht, datiert die Mitgliederdatenbank das Ende auf gestern
   zurück; hocX fand dieses Datum nicht und übernahm den Austritt erst zwei Läufe später. hocX fragt jetzt auch den
   Vortag ab, zählt nur am Stichtag aktive Rollen und nie Austritt-/Ehemaligen-Rollen (auch nicht aus einer älteren
-  Auswahl). «Verknüpfte Personen» nennt zusätzlich, wie viele davon ausgetreten sind.
+  Auswahl). «Verknüpfte Personen» nennt zusätzlich, wie viele davon ausgetreten sind; die Meldung nach «Jetzt
+  abgleichen» sagt bei Mitglieder-Verbindungen «ausgetreten» statt «entfernt».
 
 ## [1.12.1] - 2026-12-04
 

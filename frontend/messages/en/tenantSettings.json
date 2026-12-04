@@ -1723,7 +1723,8 @@
         "note": "If someone is only temporarily not visible (e.g. a role change in {source}), they stay active as soon as they appear in the fetch again.",
         "lastSeenOn": "last seen on {date}"
       },
-      "syncResult": "Last sync: {created} new, {updated} changed, {deleted} left{kept, plural, =0 {} one {, # open} other {, # open}}."
+      "syncResult": "Last sync: {created} new, {updated} changed, {deleted} left{kept, plural, =0 {} one {, # open} other {, # open}}.",
+      "syncedToast": "Sync finished: {created} new, {updated} changed, {deleted} left."
     }
   },
   "dpa": {

@@ -1723,7 +1723,8 @@
         "note": "Ist jemand nur vorübergehend nicht sichtbar (z. B. Rollenwechsel in {source}), bleibt die Person aktiv, sobald sie wieder im Abruf erscheint.",
         "lastSeenOn": "zuletzt gesehen am {date}"
       },
-      "syncResult": "Letzter Abgleich: {created} neu, {updated} geändert, {deleted} ausgetreten{kept, plural, =0 {} one {, # offen} other {, # offen}}."
+      "syncResult": "Letzter Abgleich: {created} neu, {updated} geändert, {deleted} ausgetreten{kept, plural, =0 {} one {, # offen} other {, # offen}}.",
+      "syncedToast": "Abgleich fertig: {created} neu, {updated} geändert, {deleted} ausgetreten."
     }
   },
   "dpa": {

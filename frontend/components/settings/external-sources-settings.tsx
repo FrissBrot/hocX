@@ -117,7 +117,9 @@ export function ExternalSourcesSettings({ initialConnections, providers }: { ini
   function showResult(result: SyncResult) {
     upsert(result.connection);
     setLastResult({ id: result.connection.id, created: result.created, updated: result.updated, deleted: result.deleted, kept: result.kept });
-    showToast(t("syncedToast", { created: result.created, updated: result.updated, deleted: result.deleted }), "success");
+    // Mitglieder: «deleted» sind Austritte (1.12.2)
+    const counts = { created: result.created, updated: result.updated, deleted: result.deleted };
+    showToast(result.connection.provider === HITOBITO_PROVIDER ? t("hitobito.syncedToast", counts) : t("syncedToast", counts), "success");
     if (result.kept) showToast(t("holidays.keptToast", { count: result.kept }), "info");
   }
 
