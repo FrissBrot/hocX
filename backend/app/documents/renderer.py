@@ -241,6 +241,31 @@ def _rasterize_upload(pdf: bytes, page_number: int) -> CompileResult:
         document.close()
 
 
+# Aufträge mit Benutzerdateien (Briefpapier-PDF, WOFF-Schrift): der Worker wird danach beendet,
+# nie wiederverwendet (ein Parser-Fehler bliebe sonst für spätere Compiles anderer Mandanten im
+# Prozess), und sein Adressraum ist für den Auftrag zusätzlich begrenzt.
+UNTRUSTED_UPLOAD_FORMATS = frozenset({"rasterize_upload", "unpack_font"})
+UPLOAD_JOB_EXTRA_MEMORY = 512 * 1024 * 1024
+
+
+def _cap_memory_for_upload() -> None:
+    """Adressraum dieses (danach verworfenen) Workers auf den aktuellen Stand plus
+    UPLOAD_JOB_EXTRA_MEMORY senken: eine Entpack-Bombe endet früh mit MemoryError statt bei
+    mehreren GB des allgemeinen Render-Limits."""
+    try:
+        with open("/proc/self/status", encoding="ascii") as status:
+            size_kb = next((int(line.split()[1]) for line in status if line.startswith("VmSize:")), 0)
+    except OSError:
+        return
+    if size_kb <= 0:
+        return
+    limit = size_kb * 1024 + UPLOAD_JOB_EXTRA_MEMORY
+    soft, hard = resource.getrlimit(resource.RLIMIT_AS)
+    if hard != resource.RLIM_INFINITY:
+        limit = min(limit, hard)
+    resource.setrlimit(resource.RLIMIT_AS, (limit, limit if hard == resource.RLIM_INFINITY else min(limit, hard)))
+
+
 def _unpack_font(content: bytes, max_bytes: int) -> CompileResult:
     """WOFF/WOFF2 → rohe TTF/OTF (Typst liest nur diese). Im Worker: eine Entpack-Bombe trifft
     das Speicherlimit dieses Prozesses, nicht das Backend."""
@@ -262,6 +287,8 @@ def _unpack_font(content: bytes, max_bytes: int) -> CompileResult:
 def _compile_job(
     document_json: str, files: dict[str, bytes], fonts: dict[str, bytes], fmt: str, ppi: float | None, max_pages: int | None = None,
 ) -> CompileResult:
+    if fmt in UNTRUSTED_UPLOAD_FORMATS:
+        _cap_memory_for_upload()
     if fmt == "rasterize_upload":
         # Kein Compile: Briefpapier-PDF rastern (DocumentRenderer.rasterize_upload)
         return _rasterize_upload(files["upload.pdf"], int(max_pages or 1))
@@ -533,7 +560,11 @@ class DocumentRenderer:
                     worker.kill()
                     raise _CompileTimeout from None
         worker.compiles += 1
-        self._checkin(worker)
+        if task[3] in UNTRUSTED_UPLOAD_FORMATS:
+            # Benutzerdatei verarbeitet (Speicher gekappt, Parser-Zustand ungewiss): verwerfen
+            worker.kill()
+        else:
+            self._checkin(worker)
         return result
 
     def shutdown(self) -> None:

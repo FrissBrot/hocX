@@ -422,3 +422,27 @@ def test_remove_tenant_logo(db, world):
 def test_migration_0850_columns(db):
     columns = {item["name"] for item in inspect(db.get_bind()).get_columns("document_asset")}
     assert {"license_confirmed_at", "license_confirmed_by"} <= columns
+
+
+def test_example_preview_rejects_another_document_type(db, world):
+    from app.documents.context import DocumentNotFoundError
+
+    with pytest.raises(DocumentNotFoundError):
+        service.prepare(db, world["reader"], world["tenant"].id, DocumentRequest(document_type="custom", example_key="atlas", data_mode="sample"), preview=True)
+
+
+def test_upload_workers_are_never_reused(db, world):
+    renderer = get_renderer()
+    before = {id(worker) for worker in renderer._idle}
+    _upload(db, world["admin"], _pdf(1), "briefpapier.pdf", category="letterhead")
+    after = {id(worker) for worker in renderer._idle}
+    assert after <= before  # der Worker des Uploads kam nicht in den Pool zurück
+
+
+def test_thumbnail_of_archived_profile_is_not_found(db, world):
+    _default_brand(db, world)
+    second = studio.create_document_brand(studio.BrandCreate(name="Alt", preset="forest"), db=db, user=world["admin"])
+    studio.archive_document_brand(second.id, studio.ArchiveBody(archived=True), db=db, user=world["admin"])
+    with pytest.raises(HTTPException) as excinfo:
+        asyncio.run(studio.get_design_example_thumbnail("atlas", brand_id=second.id, variant="brand", db=db, user=world["reader"]))
+    assert excinfo.value.status_code == 404

@@ -94,7 +94,7 @@ for (const theme of THEMES) {
       await bordeaux.focus();
       await page.keyboard.press("Space");
       await expect(bordeaux).toBeChecked();
-      await expect(page.getByRole("complementary", { name: "So sieht es aus" })).toContainText("Traktanden");
+      await expect(page.getByRole("complementary", { name: "So sehen eure Dokumente aus" })).toContainText("Dokument aus dem Katalog");
       await page.getByRole("radio", { name: "Modern" }).focus();
       await page.keyboard.press("Space");
       await expect(page.getByRole("radio", { name: "Modern" })).toBeChecked();

@@ -2425,7 +2425,7 @@
   "catalog": {
     "open": "Parcourir le catalogue",
     "title": "Catalogue",
-    "description": "Les designs montrent leur propre identité visuelle et l’apportent lors de l’ajout ; les modèles apparaissent avec la vôtre. Seul ce que vous ajoutez est repris.",
+    "description": "Tous les designs et modèles apparaissent avec l’identité visuelle de votre organisation. Seul ce que vous ajoutez est repris.",
     "designName": "{type} {design}",
     "fromCatalog": "Du catalogue · {name}",
     "adopted": "« {name} » repris – uniquement ce modèle",

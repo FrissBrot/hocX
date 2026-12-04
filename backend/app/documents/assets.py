@@ -223,7 +223,10 @@ async def create_asset(  # loop-ok: nur im Worker-Thread (core/offload.run_corou
         category = category if category in IMAGE_CATEGORIES else "image"
     elif kind == "font":
         raw, suffix = font_payload(filename, content)
-        content, suffix = (raw, suffix) if raw is not None else await unpacked_font(content, tenant_id)
+        if raw is None:
+            # WOFF/WOFF2: die hochgeladene Datei vor dem Entpacken prüfen, die entpackte danach
+            await _require_clean(content)
+            content, suffix = await unpacked_font(content, tenant_id)
         mime_type = FONT_SUFFIXES[suffix]
         try:
             font_family = font_family_of(content)
@@ -232,15 +235,9 @@ async def create_asset(  # loop-ok: nur im Worker-Thread (core/offload.run_corou
         except Exception as exc:  # noqa: BLE001 - jede fontTools-Ausnahme heisst «keine gültige Schrift»
             raise AssetValidationError("apiError.invalidFont") from exc
         category = "font"
-    # Virenscan auf der hochgeladenen Datei (beim PDF vor dem Rastern, bei WOFF die entpackte)
-    status = (await scanner.scan_many([content], host=settings.clamav_host, port=settings.clamav_port))[0]
-    if status == "infected":
-        raise AssetValidationError("apiError.infected")
-    if status != "clean":
-        # «error» und «pending» (ClamAV nicht erreichbar/kein Slot): Assets haben keinen Scan-Status
-        # und keinen Rescan - fail-closed ablehnen, die Person versucht es später erneut
-        # (Security-Audit 2026-11-28, C-03).
-        raise AssetValidationError("apiError.scanFailed")
+    # Virenscan auf der hochgeladenen Datei (beim PDF vor dem Rastern, bei WOFF zusätzlich die
+    # entpackte Schrift, die gespeichert wird)
+    await _require_clean(content)
     if is_pdf:
         content = await _rasterized_pdf(content, pdf_page, tenant_id)
         mime_type, suffix, width, height = _validated_image(content)
@@ -281,6 +278,17 @@ async def create_asset(  # loop-ok: nur im Worker-Thread (core/offload.run_corou
         store.discard_unregistered(MAIN, key)
         raise
     return asset
+
+
+async def _require_clean(content: bytes) -> None:  # loop-ok: nur im Worker-Thread (wie create_asset)
+    status = (await scanner.scan_many([content], host=settings.clamav_host, port=settings.clamav_port))[0]
+    if status == "infected":
+        raise AssetValidationError("apiError.infected")
+    if status != "clean":
+        # «error» und «pending» (ClamAV nicht erreichbar/kein Slot): Assets haben keinen Scan-Status
+        # und keinen Rescan - fail-closed ablehnen, die Person versucht es später erneut
+        # (Security-Audit 2026-11-28, C-03).
+        raise AssetValidationError("apiError.scanFailed")
 
 
 async def _rasterized_pdf(content: bytes, page_number: int, tenant_id: int) -> bytes:  # loop-ok: nur im Worker-Thread (wie create_asset)

@@ -144,7 +144,7 @@ test("Einrichtung: Logos, Fusszeile und Briefpapier → Katalog im eigenen CI/CD
     expect(result.template_source).toBe("example");
     expect(result.pages[0]).toMatch(/^data:image\/png;base64,/);
 
-    await page.goto("/documents/templates");
+    await page.goto("/documents");
     await page.getByRole("button", { name: "Katalog durchsuchen" }).click();
     const catalog = page.getByRole("dialog", { name: "Katalog" });
     await expect(catalog.getByText(/Vorschau und Übernahme im Erscheinungsbild eurer Organisation/)).toBeVisible();

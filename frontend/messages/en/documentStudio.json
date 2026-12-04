@@ -2425,7 +2425,7 @@
   "catalog": {
     "open": "Browse catalogue",
     "title": "Catalogue",
-    "description": "Designs show their own branding and bring it along when added; templates appear with yours. Only what you add is copied to your organization.",
+    "description": "All designs and templates appear in your organisation’s corporate design. Only what you add is adopted.",
     "designName": "{type} {design}",
     "fromCatalog": "From catalogue · {name}",
     "adopted": "“{name}” added – just this one template",

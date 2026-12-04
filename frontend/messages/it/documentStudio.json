@@ -2425,7 +2425,7 @@
   "catalog": {
     "open": "Sfoglia il catalogo",
     "title": "Catalogo",
-    "description": "I design mostrano la propria immagine e la portano con sé quando vengono aggiunti; i modelli appaiono con la vostra. Viene ripreso solo ciò che aggiungete.",
+    "description": "Tutti i design e i modelli appaiono con l’immagine della vostra organizzazione. Viene adottato solo ciò che aggiungete.",
     "designName": "{type} {design}",
     "fromCatalog": "Dal catalogo · {name}",
     "adopted": "«{name}» ripreso – solo questo modello",

@@ -2425,7 +2425,7 @@
   "catalog": {
     "open": "Katalog durchsuchen",
     "title": "Katalog",
-    "description": "Designs zeigen ihr eigenes Erscheinungsbild und bringen es beim Hinzufügen mit, Vorlagen erscheinen mit eurem. Übernommen wird nur, was ihr hinzufügt.",
+    "description": "Alle Designs und Vorlagen erscheinen im Erscheinungsbild eurer Organisation. Übernommen wird nur, was ihr hinzufügt.",
     "designName": "{type} {design}",
     "fromCatalog": "Aus Katalog · {name}",
     "adopted": "«{name}» übernommen – nur diese eine Vorlage",

@@ -856,7 +856,7 @@ async def get_design_example_thumbnail(
 
     def resolve() -> tuple[str, Path, bytes | None]:
         brand = brand_service.get_brand(db, user.current_tenant_id, brand_id) if brand_id is not None else brand_service.ensure_default_brand(db, user.current_tenant_id)
-        if brand is None:
+        if brand is None or (brand_id is not None and brand.archived_at is not None):
             raise _not_found(user)
         revision = brand_service.current_revision(db, brand)
         db.commit()

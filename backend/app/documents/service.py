@@ -313,8 +313,22 @@ def prepare(
         elif protocol is not None and protocol.template_id != session_template.id:
             raise DocumentNotFoundError("Protocol")
 
+    # Design aus dem Katalog (nur Vorschau): bestimmt den Dokumenttyp, bevor die Pflicht zu einem
+    # Protokoll geprüft wird; ein anderer angefragter Typ ist «nicht gefunden»
+    example_content = None
+    example_type = None
+    if request.example_key is not None:
+        from app.documents import examples
+
+        example = examples.get_example(request.example_key)
+        if example is None or request.content is not None or request.revision_id is not None:
+            raise DocumentNotFoundError("DesignExample")
+        if request.document_type is not None and request.document_type != example.document_type:
+            raise DocumentNotFoundError("DesignExample")
+        example_content = examples.example_content(example)
+        example_type = example.document_type
     explicit = _resolve_explicit_template(db, tenant_id, request)
-    document_type = request.document_type or (explicit.document_type if explicit is not None else None) or ("protocol" if protocol else "custom")
+    document_type = example_type or request.document_type or (explicit.document_type if explicit is not None else None) or ("protocol" if protocol else "custom")
     doc_type = get_type(document_type)
     sample = request.data_mode == "sample"
     if doc_type.needs_protocol and protocol is None and not sample and session_template is None:
@@ -338,17 +352,6 @@ def prepare(
         if revision is None:
             raise DocumentNotFoundError("DocumentTemplateRevision")
         template_source = "revision"
-    example_content = None
-    if request.example_key is not None:
-        from app.documents import examples
-
-        example = examples.get_example(request.example_key)
-        if example is None or request.content is not None or request.revision_id is not None:
-            raise DocumentNotFoundError("DesignExample")
-        example_content = examples.example_content(example)
-        if request.document_type is None or request.document_type != example.document_type:
-            document_type = example.document_type
-            doc_type = get_type(document_type)
     if request.content is None and revision is None and example_content is None:
         resolved = template_service.resolve_template(
             db, tenant_id, document_type, explicit=explicit, protocol_template_id=session_template.id if session_template is not None else protocol.template_id if protocol is not None else None

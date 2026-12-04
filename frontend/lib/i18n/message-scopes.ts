@@ -120,8 +120,8 @@ export const AREA_NAMESPACES = {
   ],
   // Mein Profil › Einrichtung (app/profile/setup): persönliche Schritte (1.11)
   profileSetup: ["setup", "setupOverview"],
-  // Einrichtungs-Assistent (app/setup): eigene Texte plus die eingebetteten Bausteine
-  setup: ["cycles", "events", "participants", "protocols", "roles", "setup", "taskPackages", "tenantSettings"],
+  // Einrichtungs-Assistent (app/setup): eigene Texte plus die eingebetteten Bausteine (documentStudio: Erscheinungsbild 1.13)
+  setup: ["cycles", "documentStudio", "events", "participants", "protocols", "roles", "setup", "taskPackages", "tenantSettings"],
   share: ["share"],
   statistics: ["documentStudio", "statistics"],
   submissionAccess: ["submissionAccess"],
