@@ -1015,6 +1015,9 @@
     "upcomingEvents": "Prossimi appuntamenti",
     "yes": "Sì"
   },
+  "listAssignment": {
+    "open": "Aperto"
+  },
   "memberStatus": {
     "active": "Attivo",
     "inactive": "Inattivo"

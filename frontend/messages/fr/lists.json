@@ -57,7 +57,7 @@
   "formModal": {
     "createTitle": "Créer une liste",
     "editTitle": "Modifier la liste",
-    "description": "Une liste a une ou plusieurs colonnes. Le type de données détermine la saisie visible ensuite dans le bloc tableau et dans le procès-verbal.",
+    "description": "Les colonnes et les types de données déterminent ce qui sera saisi ensuite dans le bloc tableau et dans le procès-verbal.",
     "name": "Nom de la liste",
     "active": "Actif",
     "description2": "Description",
@@ -72,9 +72,18 @@
     "optional": "facultatif",
     "columns": "Colonnes",
     "columnsHint": "Jusqu’à 20 colonnes – titre, type de données et ordre au choix.",
-    "preview": "Aperçu de la liste dans le bloc de tableau",
+    "preview": "Aperçu dans le bloc tableau",
     "cancel": "Annuler",
-    "groupSource": "Source des statistiques de groupes"
+    "groupSource": "Source des statistiques de groupes",
+    "previewHint": "Valeurs d’exemple · voici à quoi ressemble un bloc tableau",
+    "settings": "Paramètres",
+    "sideLabel": "Aperçu et paramètres",
+    "activeHelp": "Les listes inactives sont conservées et marquées comme inactives dans l’aperçu.",
+    "advanced": "Avancé : rôles des colonnes",
+    "advancedIntro": "Seulement nécessaire si hocX ne choisit pas la bonne colonne. « Automatique » prend la première colonne qui convient. L’affichage d’une liste comme attribution dans le procès-verbal se règle dans le bloc tableau.",
+    "advancedSummary": "Désignation : {label} · Responsables : {responsible}",
+    "retypedNote": "{count, plural, one {# colonne reçoit un nouveau type de données. hocX demande confirmation avant l’enregistrement.} other {# colonnes reçoivent un nouveau type de données. hocX demande confirmation avant l’enregistrement.}}",
+    "appliesNow": "Les modifications s’appliquent immédiatement à toutes les entrées de cette liste."
   },
   "toasts": {
     "pdfExportFailed": "Échec de l'export PDF",
@@ -195,8 +204,6 @@
     "newTitle": "Colonne {number}",
     "titleLabel": "Titre de la colonne {number}",
     "typeLabel": "Type de données de la colonne {number}",
-    "moveUp": "Monter « {title} »",
-    "moveDown": "Descendre « {title} »",
     "remove": "Retirer « {title} »",
     "limit": "Au maximum {max} colonnes.",
     "typeChangeHint": "Nouveau type de données : les valeurs actuelles de cette colonne seront effacées à l’enregistrement.",
@@ -206,10 +213,29 @@
     "deleteConfirmUsed": "La colonne « {title} » est encore utilisée : {places}. Le regroupement, le tri ou les filtres y disparaissent. La supprimer quand même avec toutes ses valeurs ?",
     "deleteLabel": "Supprimer la colonne",
     "roleLabel": "Désignation",
-    "roleLabelHelp": "Nomme une entrée : titre dans les remises, la matrice et les statistiques de groupes.",
+    "roleLabelHelp": "Le nom d’une entrée : la ligne dans le procès-verbal, la remise par entrée, l’entrée dans l’export et le groupe dans les statistiques.",
     "roleResponsible": "Responsables",
-    "roleResponsibleHelp": "Colonne de personnes pour les tâches, les remises et l’affichage des responsables.",
-    "roleNone": "Aucune",
-    "count": "{count, plural, one {# colonne} other {# colonnes}}"
+    "roleResponsibleHelp": "Les personnes responsables d’une entrée, par exemple pour les tâches et les remises. Valable pour les blocs tableau qui affichent la liste comme attribution.",
+    "count": "{count, plural, one {# colonne} other {# colonnes}}",
+    "titlePlaceholder": "Titre de la colonne",
+    "moreActions": "Autres actions pour « {title} »",
+    "moveUpShort": "Monter",
+    "moveDownShort": "Descendre",
+    "removeShort": "Supprimer la colonne",
+    "undo": "Annuler",
+    "reorderHint": "L’ordre se change aussi avec Alt+flèche dans le champ du titre.",
+    "untitled": "Sans titre",
+    "roleAuto": "Automatique",
+    "roleAutoWith": "Automatique · {title}",
+    "roleNoneAvailable": "aucune colonne adaptée",
+    "noLabelColumn": "Aucune colonne de texte ou d’événement.",
+    "noPersonColumn": "Aucune colonne de personnes.",
+    "typeChangeMenuNote": "Un autre type efface les valeurs actuelles de cette colonne."
+  },
+  "valueTypeHelp": {
+    "text": "Texte libre, p. ex. sponsor ou lieu",
+    "participant": "Une personne parmi les membres",
+    "participants": "Plusieurs personnes parmi les membres",
+    "event": "Lien vers un événement"
   }
 }

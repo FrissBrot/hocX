@@ -6,16 +6,20 @@
 // die Tabelle wie im Protokoll-Editor oder im PDF für einen der aktuell passenden Termine bzw.
 // eine Beispiel-Pendenz. Gespeichert wird in form.config (rows, event_fields, todo_fields,
 // linked_list_*), siehe block-form.ts.
-import { type DragEvent, useEffect, useMemo, useRef, useState } from "react";
+import { type DragEvent, useEffect, useId, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
 
+import { Badge } from "@/components/ui/badge";
 import { FilterTabs } from "@/components/ui/filter-tabs";
 import { usePopoverDismiss, usePopoverPosition } from "@/components/ui/popover";
 import { SearchableMultiSelect } from "@/components/ui/searchable-select";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Select } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 import { browserApiFetch } from "@/lib/api/client";
 import { applyEventFilter } from "@/lib/element-types/event-filter";
+import { hasPersonColumn, labelColumnOf, resolveListDisplay, responsibleColumnOf } from "@/lib/lists/list-display";
 import { useEventFieldConfig } from "@/lib/hooks/use-event-field-config";
 import { registerSessionCache } from "@/lib/session-caches";
 import { formatDate, formatDateRange } from "@/lib/utils/format";
@@ -681,7 +685,7 @@ export function TableBlockSection({
                   type="button"
                   className={`rule-option-card${list.id === linkedListId ? " rule-option-card-active" : ""}`}
                   aria-pressed={list.id === linkedListId}
-                  onClick={() => setConfig({ linked_list_id: list.id })}
+                  onClick={() => setConfig(list.id === linkedListId ? {} : { linked_list_id: list.id, linked_list_display: null })}
                 >
                   <strong>{list.name}</strong>
                   <span className="muted">{orderedListColumns(list).map((column) => column.title).join(" · ")}</span>
@@ -707,67 +711,109 @@ function LinkedListOptions({ form, list, setConfig }: { form: BlockForm; list: S
   const columns = orderedListColumns(list);
   const columnOptions = columns.map((column) => <option key={column.id} value={column.id}>{column.title}</option>);
   const visible = Array.isArray(form.config.linked_list_visible_columns) ? (form.config.linked_list_visible_columns as string[]) : [];
+  // Darstellung im Protokoll (1.13): ohne Personen-Spalte gibt es nur die Tabelle, der Umschalter entfällt
+  const canAssign = hasPersonColumn(columns);
+  const display = resolveListDisplay(form.config.linked_list_display, columns);
+  const grouped = Boolean(form.config.linked_list_group_by);
+  const hasMoreOptions = visible.length > 0 || grouped || Boolean(form.config.linked_list_sort_by) || Boolean(form.config.linked_list_filter_column);
+  const [moreOpen, setMoreOpen] = useState(hasMoreOptions);
+  const moreId = useId();
+  const highlightKey = display === "assignment" ? "highlightOpen" : "highlightEmptyCells";
   return (
-    <div className="card grid">
-      {columns.length > 2 ? (
-        <label className="field-stack">
-          <span className="field-label">{t("table.visibleColumns")}</span>
-          <SearchableMultiSelect
-            options={columns}
-            getId={(column) => column.id}
-            getLabel={(column) => column.title}
-            values={visible.filter((key) => columns.some((column) => column.id === key))}
-            onChange={(ids) => setConfig({ linked_list_visible_columns: ids.length ? ids : null })}
-            emptySelectionLabel={t("table.allColumns")}
+    <div className="card grid linked-list-options">
+      {canAssign ? (
+        <div className="linked-list-display-row">
+          <span className="field-label" id={`${moreId}-display`}>{t("table.display")}</span>
+          <SegmentedControl
+            aria-labelledby={`${moreId}-display`}
+            value={display}
+            onChange={(value) => setConfig({ linked_list_display: value })}
+            options={[
+              { value: "table", label: t("table.displayTable") },
+              { value: "assignment", label: t("table.displayAssignment") },
+            ]}
           />
-        </label>
+          <span className="field-help">{display === "assignment" ? t("table.displayAssignmentHelp") : t("table.displayTableHelp")}</span>
+        </div>
       ) : null}
-      <div className="three-col">
-        <label className="field-stack">
-          <span className="field-label">{t("table.groupBy")}</span>
-          <Select value={String(form.config.linked_list_group_by ?? "")} onChange={(event) => setConfig({ linked_list_group_by: event.target.value || null })}>
-            <option value="">{t("table.noGrouping")}</option>
-            {columnOptions}
-          </Select>
-        </label>
-        <label className="field-stack">
-          <span className="field-label">{t("table.sortBy")}</span>
-          <Select
-            value={String(form.config.linked_list_sort_by ?? "")}
-            onChange={(event) => setConfig({ linked_list_sort_by: event.target.value || null, linked_list_sort_direction: event.target.value ? form.config.linked_list_sort_direction ?? "asc" : null })}
-          >
-            <option value="">{t("table.manualOrder")}</option>
-            {columnOptions}
-          </Select>
-        </label>
-        <label className="field-stack">
-          <span className="field-label">{t("table.sortDirection")}</span>
-          <Select value={String(form.config.linked_list_sort_direction ?? "asc")} disabled={!form.config.linked_list_sort_by} onChange={(event) => setConfig({ linked_list_sort_direction: event.target.value })}>
-            <option value="asc">{t("table.sortAsc")}</option>
-            <option value="desc">{t("table.sortDesc")}</option>
-          </Select>
-        </label>
-      </div>
-      <div className="two-col">
-        <label className="field-stack">
-          <span className="field-label">{t("table.filterColumn")}</span>
-          <Select value={String(form.config.linked_list_filter_column ?? "")} onChange={(event) => setConfig({ linked_list_filter_column: event.target.value || null })}>
-            <option value="">{t("table.noFilter")}</option>
-            {columnOptions}
-          </Select>
-        </label>
-        {form.config.linked_list_filter_column ? (
-          <label className="field-stack">
-            <span className="field-label">{t("table.filterText")}</span>
-            <input value={String(form.config.linked_list_filter_text ?? "")} onChange={(event) => setConfig({ linked_list_filter_text: event.target.value })} placeholder={t("filter.containsPlaceholder")} />
-          </label>
+      <Switch
+        checked={form.config.linked_list_highlight_empty === true}
+        onChange={(checked) => setConfig({ linked_list_highlight_empty: checked })}
+        label={t(`table.${highlightKey}`)}
+        help={t(`table.${highlightKey}Help`)}
+      />
+      <div className="linked-list-more">
+        <button
+          type="button"
+          className="button-ghost linked-list-more-toggle"
+          aria-expanded={moreOpen}
+          aria-controls={`${moreId}-more`}
+          onClick={() => setMoreOpen((current) => !current)}
+        >
+          <span className="linked-list-more-chevron" aria-hidden="true">›</span>
+          {t("table.moreOptions")}
+        </button>
+        {moreOpen ? (
+          <div className="grid" id={`${moreId}-more`}>
+            {columns.length > 2 ? (
+              <label className="field-stack">
+                <span className="field-label">{t("table.visibleColumns")}</span>
+                <SearchableMultiSelect
+                  options={columns}
+                  getId={(column) => column.id}
+                  getLabel={(column) => column.title}
+                  values={visible.filter((key) => columns.some((column) => column.id === key))}
+                  onChange={(ids) => setConfig({ linked_list_visible_columns: ids.length ? ids : null })}
+                  emptySelectionLabel={t("table.allColumns")}
+                />
+              </label>
+            ) : null}
+            <div className="three-col">
+              <label className="field-stack">
+                <span className="field-label">{t("table.groupBy")}</span>
+                <Select value={String(form.config.linked_list_group_by ?? "")} onChange={(event) => setConfig({ linked_list_group_by: event.target.value || null })}>
+                  <option value="">{t("table.noGrouping")}</option>
+                  {columnOptions}
+                </Select>
+              </label>
+              <label className="field-stack">
+                <span className="field-label">{t("table.sortBy")}</span>
+                <Select
+                  value={String(form.config.linked_list_sort_by ?? "")}
+                  onChange={(event) => setConfig({ linked_list_sort_by: event.target.value || null, linked_list_sort_direction: event.target.value ? form.config.linked_list_sort_direction ?? "asc" : null })}
+                >
+                  <option value="">{t("table.manualOrder")}</option>
+                  {columnOptions}
+                </Select>
+              </label>
+              <label className="field-stack">
+                <span className="field-label">{t("table.sortDirection")}</span>
+                <Select value={String(form.config.linked_list_sort_direction ?? "asc")} disabled={!form.config.linked_list_sort_by} onChange={(event) => setConfig({ linked_list_sort_direction: event.target.value })}>
+                  <option value="asc">{t("table.sortAsc")}</option>
+                  <option value="desc">{t("table.sortDesc")}</option>
+                </Select>
+              </label>
+            </div>
+            {grouped && display === "assignment" ? <p className="field-help linked-list-group-note">{t("table.groupShowsTable")}</p> : null}
+            <div className="two-col">
+              <label className="field-stack">
+                <span className="field-label">{t("table.filterColumn")}</span>
+                <Select value={String(form.config.linked_list_filter_column ?? "")} onChange={(event) => setConfig({ linked_list_filter_column: event.target.value || null })}>
+                  <option value="">{t("table.noFilter")}</option>
+                  {columnOptions}
+                </Select>
+              </label>
+              {form.config.linked_list_filter_column ? (
+                <label className="field-stack">
+                  <span className="field-label">{t("table.filterText")}</span>
+                  <input value={String(form.config.linked_list_filter_text ?? "")} onChange={(event) => setConfig({ linked_list_filter_text: event.target.value })} placeholder={t("filter.containsPlaceholder")} />
+                </label>
+              ) : null}
+            </div>
+            <p className="muted">{t("tableBlock.linkedOptionsHelp")}</p>
+          </div>
         ) : null}
       </div>
-      <label className="checkbox-row">
-        <input type="checkbox" checked={form.config.linked_list_highlight_empty === true} onChange={(event) => setConfig({ linked_list_highlight_empty: event.target.checked })} />
-        {t("table.highlightEmpty")}
-      </label>
-      <p className="muted">{t("tableBlock.linkedOptionsHelp")}</p>
     </div>
   );
 }
@@ -969,26 +1015,75 @@ function LinkedListPreview({
     : [];
   const shown = chosen.length ? chosen : allColumns;
   const columnIndex = (value: unknown) => shown.findIndex((column) => column.id === value);
-  let values = entries.map((entry) => shown.map((column) => describe(entry.values?.[column.id], column.value_type)));
-  const filterColumn = columnIndex(form.config.linked_list_filter_column);
+  const filterColumn = allColumns.find((column) => column.id === form.config.linked_list_filter_column);
   const filterText = String(form.config.linked_list_filter_text ?? "").trim().toLowerCase();
-  if (filterColumn >= 0 && filterText) values = values.filter((entry) => entry[filterColumn].toLowerCase().includes(filterText));
+  const visibleEntries = filterColumn && filterText
+    ? entries.filter((entry) => describe(entry.values?.[filterColumn.id], filterColumn.value_type).toLowerCase().includes(filterText))
+    : entries;
+  let values = visibleEntries.map((entry) => ({ entry, cells: shown.map((column) => describe(entry.values?.[column.id], column.value_type)) }));
   const sortColumn = columnIndex(form.config.linked_list_sort_by);
   if (sortColumn >= 0) {
     const direction = form.config.linked_list_sort_direction === "desc" ? -1 : 1;
-    values = [...values].sort((left, right) => left[sortColumn].localeCompare(right[sortColumn]) * direction);
+    values = [...values].sort((left, right) => left.cells[sortColumn].localeCompare(right.cells[sortColumn]) * direction);
   }
   const groupColumn = columnIndex(form.config.linked_list_group_by);
+
+  // Zuordnung wie im Protokoll (structured-list-table.tsx): Bezeichnung, «x von y besetzt», Offen
+  const display = resolveListDisplay(form.config.linked_list_display, allColumns);
+  const assignment = display === "assignment" && groupColumn < 0 && !form.config.linked_list_group_by
+    ? responsibleColumnOf(allColumns, list.responsible_column_id)
+    : null;
+  if (assignment) {
+    const label = labelColumnOf(allColumns, list.label_column_id, assignment.id);
+    const extras = shown.filter((column) => column.id !== assignment.id && column.id !== label?.id);
+    const rows = values.map(({ entry }) => {
+      const people = describe(entry.values?.[assignment.id], assignment.value_type);
+      return {
+        id: entry.id,
+        label: label ? describe(entry.values?.[label.id], label.value_type) : "",
+        extra: extras.map((column) => describe(entry.values?.[column.id], column.value_type)).filter(Boolean).join(" · "),
+        people: people ? people.split(", ") : [],
+      };
+    });
+    const filled = rows.filter((row) => row.people.length).length;
+    const percent = rows.length ? Math.round((filled / rows.length) * 100) : 0;
+    return (
+      <div className="table-block-assignment">
+        <div className="table-block-assignment-summary">
+          <span>{t("tableBlock.preview.filledOf", { filled, total: rows.length })}</span>
+          <span className="muted">{assignment.title}</span>
+          <span className="table-block-assignment-bar" aria-hidden="true"><span style={{ width: `${percent}%` }} /></span>
+        </div>
+        <ul className="table-block-assignment-rows">
+          {rows.map((row) => (
+            <li key={row.id} className={!row.people.length && highlight ? "table-block-assignment-open" : undefined}>
+              <span className="table-block-assignment-label">
+                <strong>{row.label || "—"}</strong>
+                {row.extra ? <span className="muted">{row.extra}</span> : null}
+              </span>
+              <span className="table-block-assignment-people">
+                {row.people.map((name) => <span key={name} className="table-block-assignment-person">{name}</span>)}
+                {!row.people.length ? <span className="muted">{t("tableBlock.preview.nobody")}</span> : null}
+                {!row.people.length && highlight ? <Badge variant="warning">{t("tableBlock.preview.open")}</Badge> : null}
+              </span>
+            </li>
+          ))}
+        </ul>
+        {rows.length === 0 ? <div className="table-block-table-empty">{t("table.noRows")}</div> : null}
+      </div>
+    );
+  }
+
   const groups: Array<{ name: string | null; rows: string[][] }> = [];
   if (groupColumn >= 0) {
-    for (const entry of values) {
-      const name = entry[groupColumn] || t("tableBlock.preview.noValue");
+    for (const { cells } of values) {
+      const name = cells[groupColumn] || t("tableBlock.preview.noValue");
       const group = groups.find((item) => item.name === name);
-      if (group) group.rows.push(entry);
-      else groups.push({ name, rows: [entry] });
+      if (group) group.rows.push(cells);
+      else groups.push({ name, rows: [cells] });
     }
   } else {
-    groups.push({ name: null, rows: values });
+    groups.push({ name: null, rows: values.map((item) => item.cells) });
   }
 
   return (

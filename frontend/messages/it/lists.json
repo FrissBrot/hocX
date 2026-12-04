@@ -57,7 +57,7 @@
   "formModal": {
     "createTitle": "Crea lista",
     "editTitle": "Modifica lista",
-    "description": "Un elenco ha una o più colonne. Il tipo di dati determina quale campo appare poi nel blocco tabella e nel verbale.",
+    "description": "Colonne e tipi di dati determinano cosa si inserisce poi nel blocco tabella e nel verbale.",
     "name": "Nome lista",
     "active": "Attivo",
     "description2": "Descrizione",
@@ -72,9 +72,18 @@
     "optional": "facoltativo",
     "columns": "Colonne",
     "columnsHint": "Fino a 20 colonne – titolo, tipo di dati e ordine a scelta.",
-    "preview": "Anteprima della lista nel blocco tabella",
+    "preview": "Anteprima nel blocco tabella",
     "cancel": "Annulla",
-    "groupSource": "Fonte delle statistiche dei gruppi"
+    "groupSource": "Fonte delle statistiche dei gruppi",
+    "previewHint": "Valori di esempio · ecco come appare un blocco tabella",
+    "settings": "Impostazioni",
+    "sideLabel": "Anteprima e impostazioni",
+    "activeHelp": "Le liste inattive vengono conservate e segnate come inattive nella panoramica.",
+    "advanced": "Avanzate: ruoli delle colonne",
+    "advancedIntro": "Serve solo se hocX non sceglie la colonna giusta. «Automatico» prende la prima colonna adatta. Se una lista appare come assegnazione nel verbale si imposta nel blocco tabella.",
+    "advancedSummary": "Denominazione: {label} · Responsabili: {responsible}",
+    "retypedNote": "{count, plural, one {# colonna riceve un nuovo tipo di dati. hocX chiede conferma prima di salvare.} other {# colonne ricevono un nuovo tipo di dati. hocX chiede conferma prima di salvare.}}",
+    "appliesNow": "Le modifiche valgono subito per tutte le voci di questa lista."
   },
   "toasts": {
     "pdfExportFailed": "Esportazione PDF non riuscita",
@@ -195,8 +204,6 @@
     "newTitle": "Colonna {number}",
     "titleLabel": "Titolo della colonna {number}",
     "typeLabel": "Tipo di dati della colonna {number}",
-    "moveUp": "Sposta «{title}» in su",
-    "moveDown": "Sposta «{title}» in giù",
     "remove": "Rimuovi «{title}»",
     "limit": "Al massimo {max} colonne.",
     "typeChangeHint": "Nuovo tipo di dati: i valori attuali di questa colonna vengono cancellati al salvataggio.",
@@ -206,10 +213,29 @@
     "deleteConfirmUsed": "La colonna «{title}» è ancora usata: {places}. Raggruppamento, ordinamento o filtri lì decadono. Eliminarla comunque con tutti i valori?",
     "deleteLabel": "Elimina colonna",
     "roleLabel": "Designazione",
-    "roleLabelHelp": "Dà il nome a una voce: titolo in consegne, matrice e statistiche dei gruppi.",
+    "roleLabelHelp": "Il nome di una voce: la riga nel verbale, la consegna per voce, la voce nell’esportazione e il gruppo nelle statistiche.",
     "roleResponsible": "Responsabili",
-    "roleResponsibleHelp": "Colonna di persone per incarichi, consegne e indicazione dei responsabili.",
-    "roleNone": "Nessuna",
-    "count": "{count, plural, one {# colonna} other {# colonne}}"
+    "roleResponsibleHelp": "Le persone responsabili di una voce, ad esempio per incarichi e consegne. Vale per i blocchi tabella che mostrano la lista come assegnazione.",
+    "count": "{count, plural, one {# colonna} other {# colonne}}",
+    "titlePlaceholder": "Titolo della colonna",
+    "moreActions": "Altre azioni per «{title}»",
+    "moveUpShort": "Sposta su",
+    "moveDownShort": "Sposta giù",
+    "removeShort": "Rimuovi colonna",
+    "undo": "Annulla",
+    "reorderHint": "L’ordine si cambia anche con Alt+freccia nel campo del titolo.",
+    "untitled": "Senza titolo",
+    "roleAuto": "Automatico",
+    "roleAutoWith": "Automatico · {title}",
+    "roleNoneAvailable": "nessuna colonna adatta",
+    "noLabelColumn": "Nessuna colonna di testo o di evento.",
+    "noPersonColumn": "Nessuna colonna di persone.",
+    "typeChangeMenuNote": "Un altro tipo cancella i valori attuali di questa colonna."
+  },
+  "valueTypeHelp": {
+    "text": "Testo libero, ad es. sponsor o luogo",
+    "participant": "Una persona tra i membri",
+    "participants": "Più persone tra i membri",
+    "event": "Collegamento a un evento"
   }
 }

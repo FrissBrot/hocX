@@ -679,7 +679,6 @@
       "sortDirection": "Sens",
       "sortAsc": "A–Z",
       "sortDesc": "Z–A",
-      "highlightEmpty": "Mettre en évidence les valeurs vides",
       "linkedOptionsHelp": "Ces options valent pour ce bloc, dans le procès-verbal et le PDF.",
       "eventFields": "Champs de l’événement",
       "eventFieldsPlaceholder": "Choisir des champs",
@@ -693,7 +692,18 @@
       "noFilter": "Toutes les lignes",
       "filterText": "… contient ce texte",
       "visibleColumns": "Colonnes visibles",
-      "allColumns": "Toutes les colonnes"
+      "allColumns": "Toutes les colonnes",
+      "display": "Affichage dans le procès-verbal",
+      "displayTable": "Tableau",
+      "displayAssignment": "Attribution",
+      "displayTableHelp": "Toutes les colonnes côte à côte, comme dans la liste.",
+      "displayAssignmentHelp": "Qui est responsable de chaque entrée. Affiche « x sur y attribués » et les entrées ouvertes.",
+      "highlightOpen": "Mettre en évidence les entrées ouvertes",
+      "highlightOpenHelp": "Les entrées sans personne apparaissent comme « Ouvert » dans le procès-verbal et le PDF.",
+      "highlightEmptyCells": "Mettre en évidence les entrées ouvertes",
+      "highlightEmptyCellsHelp": "Les cellules vides sont mises en évidence dans le procès-verbal et le PDF.",
+      "moreOptions": "Autres options d’affichage",
+      "groupShowsTable": "Avec un regroupement, le bloc affiche un tableau dans le procès-verbal."
     },
     "eventField": {
       "title": "Titre",
@@ -1035,7 +1045,10 @@
         "todoChip": "{due} · {status}",
         "todoDue": "échéance {date}",
         "todoNoDue": "sans échéance",
-        "emptyAtTodo": "vide pour la tâche"
+        "emptyAtTodo": "vide pour la tâche",
+        "filledOf": "{filled} sur {total} attribués",
+        "nobody": "Personne n’est encore attribué",
+        "open": "Ouvert"
       },
       "addTodoField": "+ Champ de la tâche",
       "todoMenuNote": "Champs de la tâche pour laquelle le bloc est créé.",

@@ -103,6 +103,7 @@ import {
 } from "@/components/protocol/protocol-editor-shared";
 import { attendanceFineConfig, runAttendanceChangeSerialized, syncAttendanceFine } from "@/components/protocol/attendance-fines";
 import { MatrixEmbeddedBlockEditor } from "@/components/protocol/matrix-embedded-block-editor";
+import { resolveListDisplay } from "@/lib/lists/list-display";
 import {
   MatrixAddColumnCard,
   MatrixBoardHeader,
@@ -2473,8 +2474,12 @@ function FocusedElementEditorImpl({
                     const linkedListSortBy = typeof blockConfig.linked_list_sort_by === "string" ? blockConfig.linked_list_sort_by : "";
                     const linkedListVisibleColumns = Array.isArray(blockConfig.linked_list_visible_columns) ? (blockConfig.linked_list_visible_columns as string[]) : null;
                     const linkedListSortDirection = blockConfig.linked_list_sort_direction === "desc" ? "desc" : "asc";
-                    // Leere Zeilen hervorheben wird pro Block im Template konfiguriert.
-                    const linkedListProtocolView = { highlightEmpty: Boolean(blockConfig.linked_list_highlight_empty) };
+                    // Darstellung (Tabelle/Zuordnung) und «Offene hervorheben» kommen aus der Vorlage;
+                    // Zuordnung nur mit Personen-Spalte der angezeigten Liste (lib/lists/list-display.ts)
+                    const linkedListHighlight = Boolean(blockConfig.linked_list_highlight_empty);
+                    const linkedListProtocolView = resolveListDisplay(blockConfig.linked_list_display, displayDefinition.columns) === "assignment"
+                      ? { highlightEmpty: linkedListHighlight }
+                      : undefined;
                     if (isPlanningMode) {
                       return (
                         <div className="grid">
@@ -2494,6 +2499,7 @@ function FocusedElementEditorImpl({
                             sortByColumn={linkedListSortBy}
                             sortDirection={linkedListSortDirection}
                             protocolView={linkedListProtocolView}
+                            highlightEmptyCells={!linkedListProtocolView && linkedListHighlight}
                             rowFilter={
                               typeof blockConfig.linked_list_filter_column === "string" && blockConfig.linked_list_filter_column && blockConfig.linked_list_filter_text
                                 ? { column: blockConfig.linked_list_filter_column, text: String(blockConfig.linked_list_filter_text) }
@@ -2541,6 +2547,7 @@ function FocusedElementEditorImpl({
                           sortByColumn={linkedListSortBy}
                           sortDirection={linkedListSortDirection}
                           protocolView={linkedListProtocolView}
+                            highlightEmptyCells={!linkedListProtocolView && linkedListHighlight}
                           entryTrackedStatusById={entryTrackedStatusById}
                           onAcceptTrackedEntry={(entryId) => void acceptTrackedListEntry(block.id, entryId)}
                           onCreateEntry={(payload) => createListEntryFromBlock(block.id, linkedListId, payload)}

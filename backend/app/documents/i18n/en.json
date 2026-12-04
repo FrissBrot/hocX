@@ -1015,6 +1015,9 @@
     "upcomingEvents": "Upcoming events",
     "yes": "Yes"
   },
+  "listAssignment": {
+    "open": "Open"
+  },
   "memberStatus": {
     "active": "Active",
     "inactive": "Inactive"

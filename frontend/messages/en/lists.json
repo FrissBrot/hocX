@@ -57,7 +57,7 @@
   "formModal": {
     "createTitle": "Create list",
     "editTitle": "Edit list",
-    "description": "A list has one or more columns. The data type decides which input appears later in the table block and in the minutes.",
+    "description": "Columns and data types decide what is entered later in the table block and in the minutes.",
     "name": "List name",
     "active": "Active",
     "description2": "Description",
@@ -72,9 +72,18 @@
     "optional": "optional",
     "columns": "Columns",
     "columnsHint": "Up to 20 columns – title, data type and order are up to you.",
-    "preview": "How the list appears in the table block",
+    "preview": "Preview in the table block",
     "cancel": "Cancel",
-    "groupSource": "Source for group statistics"
+    "groupSource": "Source for group statistics",
+    "previewHint": "Sample values · this is how a table block looks",
+    "settings": "Settings",
+    "sideLabel": "Preview and settings",
+    "activeHelp": "Inactive lists are kept and marked as inactive in the overview.",
+    "advanced": "Advanced: column roles",
+    "advancedIntro": "Only needed if hocX does not pick the right column. “Automatic” takes the first matching column. Whether a list appears as an assignment in the minutes is set in the table block.",
+    "advancedSummary": "Label: {label} · Responsible: {responsible}",
+    "retypedNote": "{count, plural, one {# column gets a new data type. hocX asks before saving.} other {# columns get a new data type. hocX asks before saving.}}",
+    "appliesNow": "Changes apply immediately to all entries of this list."
   },
   "toasts": {
     "pdfExportFailed": "PDF export failed",
@@ -195,8 +204,6 @@
     "newTitle": "Column {number}",
     "titleLabel": "Title of column {number}",
     "typeLabel": "Data type of column {number}",
-    "moveUp": "Move “{title}” up",
-    "moveDown": "Move “{title}” down",
     "remove": "Remove “{title}”",
     "limit": "At most {max} columns.",
     "typeChangeHint": "New data type: the existing values of this column are cleared when saving.",
@@ -206,10 +213,29 @@
     "deleteConfirmUsed": "Column “{title}” is still used: {places}. Grouping, sorting or filters there are dropped. Delete it with all values anyway?",
     "deleteLabel": "Delete column",
     "roleLabel": "Label",
-    "roleLabelHelp": "Names an entry: title in submissions, matrix and group statistics.",
+    "roleLabelHelp": "The name of an entry: the row in the minutes, the submission per entry, the entry in exports and the group in statistics.",
     "roleResponsible": "Responsible",
-    "roleResponsibleHelp": "People column for duties, submissions and responsible labels.",
-    "roleNone": "None",
-    "count": "{count, plural, one {# column} other {# columns}}"
+    "roleResponsibleHelp": "The people responsible for an entry, for example for duties and submissions. Used by table blocks that show the list as an assignment.",
+    "count": "{count, plural, one {# column} other {# columns}}",
+    "titlePlaceholder": "Column title",
+    "moreActions": "More actions for “{title}”",
+    "moveUpShort": "Move up",
+    "moveDownShort": "Move down",
+    "removeShort": "Remove column",
+    "undo": "Undo",
+    "reorderHint": "You can also reorder with Alt+Arrow in the title field.",
+    "untitled": "Untitled",
+    "roleAuto": "Automatic",
+    "roleAutoWith": "Automatic · {title}",
+    "roleNoneAvailable": "no matching column",
+    "noLabelColumn": "No text or event column available.",
+    "noPersonColumn": "No people column available.",
+    "typeChangeMenuNote": "Another type clears the existing values of this column."
+  },
+  "valueTypeHelp": {
+    "text": "Any text, e.g. sponsor or place",
+    "participant": "One person from the members",
+    "participants": "Several people from the members",
+    "event": "Link to an event"
   }
 }

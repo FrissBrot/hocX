@@ -679,7 +679,6 @@
       "sortDirection": "Direction",
       "sortAsc": "A–Z",
       "sortDesc": "Z–A",
-      "highlightEmpty": "Highlight empty values in protocol and PDF",
       "linkedOptionsHelp": "These display options apply to this block only, in the protocol and the PDF.",
       "eventFields": "Fields from the event",
       "eventFieldsPlaceholder": "Choose event fields",
@@ -693,7 +692,18 @@
       "noFilter": "All rows",
       "filterText": "… contains this text",
       "visibleColumns": "Visible columns",
-      "allColumns": "All columns"
+      "allColumns": "All columns",
+      "display": "Display in the minutes",
+      "displayTable": "Table",
+      "displayAssignment": "Assignment",
+      "displayTableHelp": "All columns side by side, as in the list.",
+      "displayAssignmentHelp": "Who is responsible for each entry. Shows “x of y assigned” and open entries.",
+      "highlightOpen": "Highlight open entries",
+      "highlightOpenHelp": "Entries without a person are shown as “Open” in the minutes and the PDF.",
+      "highlightEmptyCells": "Highlight open entries",
+      "highlightEmptyCellsHelp": "Empty cells are highlighted in the minutes and the PDF.",
+      "moreOptions": "More display options",
+      "groupShowsTable": "With grouping, the block shows a table in the minutes."
     },
     "eventField": {
       "title": "Title",
@@ -1035,7 +1045,10 @@
         "todoChip": "{due} · {status}",
         "todoDue": "due {date}",
         "todoNoDue": "no due date",
-        "emptyAtTodo": "empty for the to-do"
+        "emptyAtTodo": "empty for the to-do",
+        "filledOf": "{filled} of {total} assigned",
+        "nobody": "Nobody assigned yet",
+        "open": "Open"
       },
       "addTodoField": "+ Field from to-do",
       "todoMenuNote": "Fields of the to-do the block is created for.",

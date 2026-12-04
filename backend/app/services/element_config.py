@@ -503,6 +503,9 @@ class FormConfig(BlockConfigBase):
     linked_list_sort_by: str | None = Field(default=None, max_length=64)
     linked_list_sort_direction: Literal["asc", "desc"] | None = None
     linked_list_highlight_empty: bool = False
+    # Darstellung im Protokoll/PDF (1.13, services/list_display.py): Tabelle oder Zuordnung;
+    # None = automatisch (Zuordnung nur, wenn die Liste eine Personen-Spalte hat)
+    linked_list_display: Literal["table", "assignment"] | None = None
     linked_list_filter_column: str | None = Field(default=None, max_length=64)
     # Sichtbare Spalten des Listen-Blocks in dieser Reihenfolge; None = alle Spalten der Liste
     linked_list_visible_columns: list[str] | None = Field(default=None, max_length=20)

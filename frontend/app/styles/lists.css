@@ -110,7 +110,7 @@
 
 .list-manager-content .event-row-actions { justify-content: flex-end; }
 
-.list-definition-modal { max-width: 940px; }
+.list-definition-modal { max-width: 1120px; }
 
 .list-definition-form .field-label { text-transform: none; letter-spacing: 0; }
 
@@ -149,13 +149,9 @@
 .list-definition-group-source { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); }
 
 
-.list-definition-active input { appearance: none; width: 36px; height: 22px; border-radius: var(--radius-pill); background: var(--border-strong); padding: 2px; cursor: pointer; }
 
-.list-definition-active input::before { content: ""; display: block; width: 18px; height: 18px; border-radius: 50%; background: var(--panel-solid); }
 
-.list-definition-active input:checked { background: var(--accent); }
 
-.list-definition-active input:checked::before { transform: translateX(14px); }
 
 @media (max-width: 640px) {
   .list-definition-section, .list-definition-footer { align-items: flex-start; flex-direction: column; }
@@ -185,14 +181,70 @@
 
 .lists-page > .grid { min-width: 0; grid-template-columns: minmax(0, 1fr); }
 
-/* Spalten im Listen-Dialog (beliebig viele, Migration 0186) */
+/* Dialog «Liste bearbeiten» (1.13, Design «hocX Liste bearbeiten»): links Formular, rechts Vorschau
+   und Einstellungen; unter 900 px untereinander */
+.list-definition-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 320px); gap: var(--space-5); align-items: start; }
+.list-definition-main { min-width: 0; align-content: start; }
+.list-definition-section { justify-content: flex-start; }
+.list-definition-section-title { margin: 0; font-size: var(--text-md); font-weight: 700; }
+.list-definition-count { color: var(--muted); font-size: var(--text-sm); }
+.list-definition-columns-section { display: grid; gap: var(--space-3); }
 .list-definition-columns { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
-.list-definition-column-row { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 200px) auto; align-items: center; gap: var(--space-2); }
-.list-definition-column-actions { display: flex; gap: var(--space-1); }
-.list-definition-column-warning { grid-column: 2 / -1; color: var(--warning-fg); }
+.list-definition-column-item { display: grid; gap: var(--space-2); }
+.list-definition-column-row { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 210px) auto; align-items: center; gap: var(--space-2); }
+.list-definition-column-warning { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); margin-left: calc(28px + var(--space-2)); padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); background: var(--warning-bg); color: var(--warning-fg); font-size: var(--text-sm); }
+.list-definition-add { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2) var(--space-3); }
+
+.list-type-menu { min-width: 0; }
+.list-type-trigger { display: flex; align-items: center; gap: var(--space-2); width: 100%; min-height: var(--button-height); padding: 0 var(--space-3); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--panel-solid); color: var(--text); font: inherit; font-size: var(--text-base); text-align: left; cursor: pointer; }
+.list-type-trigger:hover { border-color: var(--accent); }
+.list-type-trigger svg { flex: none; color: var(--muted); }
+.list-type-trigger-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.list-type-trigger-chevron { color: var(--muted); font-size: var(--text-xs); }
+.list-type-popover { display: grid; gap: 2px; width: 300px; max-width: calc(100vw - 32px); padding: var(--space-1); }
+.list-type-option { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: var(--space-2); width: 100%; padding: var(--space-2); border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.list-type-option:hover, .list-type-option:focus-visible { background: var(--accent-soft); }
+.list-type-option-selected { background: var(--accent-soft); }
+.list-type-option-icon { display: grid; place-items: center; width: 32px; height: 32px; border-radius: var(--radius-sm); background: var(--neutral-bg); color: var(--neutral-fg); }
+.list-type-option-text { display: grid; gap: 2px; }
+.list-type-option-title { font-weight: 600; font-size: var(--text-base); }
+.list-type-option-help { color: var(--muted); font-size: var(--text-sm); }
+.list-type-option-check { color: var(--accent-strong); font-weight: 700; }
+.list-type-note { margin: var(--space-1) 0 0; padding: var(--space-2); border-top: 1px solid var(--border); color: var(--warning-fg); font-size: var(--text-sm); }
+
+.list-definition-advanced { border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--panel); }
+.list-definition-advanced-toggle { display: flex; align-items: center; gap: var(--space-3); width: 100%; padding: var(--space-3) var(--space-4); border: 0; border-radius: var(--radius-md); background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.list-definition-advanced-chevron { display: inline-block; color: var(--muted); font-size: var(--text-lg); transition: transform var(--dur-fast) var(--ease-out); }
+.list-definition-advanced-toggle[aria-expanded="true"] .list-definition-advanced-chevron { transform: rotate(90deg); }
+.list-definition-advanced-text { display: grid; gap: 2px; min-width: 0; }
+.list-definition-advanced-summary { color: var(--muted); font-size: var(--text-sm); }
+.list-definition-advanced-body { display: grid; gap: var(--space-3); padding: 0 var(--space-4) var(--space-4); }
+.list-definition-advanced-body > .field-help { margin: 0; }
+.list-definition-roles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
+.list-definition-role-card { display: grid; gap: var(--space-2); align-content: start; padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--panel-solid); }
+.list-role-chips { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.list-role-chip { display: inline-flex; align-items: center; gap: 2px; min-height: 32px; padding: var(--space-1) var(--space-3); border: 1px solid var(--border-strong); border-radius: var(--radius-pill); background: var(--panel-solid); color: var(--text); font: inherit; font-size: var(--text-sm); cursor: pointer; }
+.list-role-chip small { color: var(--muted); font-size: var(--text-xs); }
+.list-role-chip[aria-checked="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-strong); font-weight: 600; }
+.list-role-empty { color: var(--muted); font-size: var(--text-sm); }
+
+.list-definition-side { display: grid; gap: var(--space-4); align-content: start; min-width: 0; }
+.list-definition-side-section { display: grid; gap: var(--space-2); padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--panel); }
+.list-definition-side-title { margin: 0; color: var(--muted); font-size: var(--text-xs); font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; }
+.list-definition-side .list-definition-preview { overflow-x: auto; }
+.list-definition-side .list-definition-preview table { table-layout: auto; min-width: 100%; }
+.list-definition-preview-head { display: inline-flex; align-items: center; gap: var(--space-1); white-space: nowrap; }
+.list-definition-preview-head svg { color: var(--muted); }
+.list-definition-foot-note { color: var(--muted); font-size: var(--text-sm); }
+.list-definition-foot-note-warning { color: var(--warning-fg); }
+
+@media (max-width: 900px) {
+  .list-definition-layout { grid-template-columns: minmax(0, 1fr); }
+}
 
 @media (max-width: 640px) {
   .list-definition-column-row { grid-template-columns: auto minmax(0, 1fr) auto; }
-  .list-definition-column-row .select-wrap,
-  .list-definition-column-row select { grid-column: 2 / 3; }
+  .list-definition-column-row .list-type-menu { grid-column: 2 / 3; grid-row: 2; }
+  .list-definition-column-warning { margin-left: 0; }
+  .list-definition-roles { grid-template-columns: minmax(0, 1fr); }
 }
