@@ -481,5 +481,9 @@
     "partSkipped": "{count} saltati",
     "partMetadataUpdated": "{count} saltati con metadati completati",
     "partFailed": "{count} non riusciti"
+  },
+  "reasonDialog": {
+    "label": "Motivazione",
+    "help": "Obbligatoria. Viene salvata con il tuo nome nel registro dell'organizzazione."
   }
 }

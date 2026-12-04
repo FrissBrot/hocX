@@ -481,5 +481,9 @@
     "partSkipped": "{count} skipped",
     "partMetadataUpdated": "{count} skipped with metadata added",
     "partFailed": "{count} failed"
+  },
+  "reasonDialog": {
+    "label": "Reason",
+    "help": "Required. Stored with your name in the organisation's log."
   }
 }

@@ -68,9 +68,11 @@ und eine Meldung erscheint. Erst nach erfolgreicher Speicherung erneut versuchen
 ## Abgeschlossenes Protokoll korrigieren {#korrigieren}
 
 Steht in einem abgeschlossenen Protokoll etwas Falsches (z. B. ein Name oder eine Angabe, die
-entfernt werden muss), stuft eine Person mit dem Recht «Sitzungen bearbeiten» es in der
-Protokollliste über das Drei-Punkte-Menü (**Zurück auf «Durchgeführt»**) zurück, korrigiert
-den Text und schliesst es wieder ab.
+entfernt werden muss), stuft eine Person mit den Rechten «Protokolle freigeben» und
+«Abgeschlossene Daten ändern» (Standard: nur Admin) es in der Protokollliste über das
+Drei-Punkte-Menü (**Zurück auf «Durchgeführt»**) zurück, korrigiert den Text und schliesst es
+wieder ab. Beim Zurückstufen fragt hocX nach einer **Begründung**; sie steht mit dem Namen im
+Verlauf der Organisation.
 
 Beim Zurückstufen wird die Todo-Momentaufnahme verworfen: Das Protokoll zeigt danach die
 aktuellen Todos, inklusive aller Änderungen seit dem Abschluss.
@@ -232,7 +234,8 @@ Abhaken einer Pendenz.
 
 Jeder Statuswechsel fragt nach. Arbeiten andere mit, nennt dieselbe Rückfrage ihre Namen. Die
 anderen sehen den neuen Status sofort. **Zurück auf …** in der Schublade **Status** setzt den
-Status einen Schritt zurück (ein abgeschlossenes Protokoll nur mit dem Recht zum Freigeben).
+Status einen Schritt zurück (ein abgeschlossenes Protokoll nur mit den Rechten «Protokolle
+freigeben» und «Abgeschlossene Daten ändern» und mit Begründung).
 Der Editor zeigt ausserdem, **wo** die anderen gerade sind: welches Traktandum bzw. welchen Block
 sie ansehen oder bearbeiten. Das sehen nur Personen, die dasselbe Protokoll offen haben.
 
@@ -256,7 +259,8 @@ Inhaltsfilter der PDF-Vorlage oder Bilder, die noch nicht geprüft sind.
 Bausteine mit Listen oder Finanzdaten zeigen in Protokollen vergangener Zyklen den damals
 eingefrorenen Stand (Snapshot). Fehlt ein Snapshot, füllt hocX ihn aus der aktuellen Liste vor
 und bittet um Prüfung. **Bearbeitung freischalten** erlaubt Korrekturen an diesen historischen
-Daten; die Änderung wird protokolliert.
+Daten. Den Knopf sieht nur, wer das Recht «Abgeschlossene Daten ändern» hat (Standard: nur Admin);
+hocX fragt beim Freischalten nach einer **Begründung**, die mit jeder Änderung im Verlauf steht.
 
 ## Löschen {#loeschen}
 

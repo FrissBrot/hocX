@@ -7,6 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
+from app.repositories.finance_repository import FinanceConflictError
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 
 from app.schemas.base import MAX_QUERY_OFFSET
@@ -310,6 +311,8 @@ def reopen_fine(
     internal_id = _resolve_fine_id(db, fine_id, user)
     try:
         result = repo.reopen_fine(db, internal_id, user.current_tenant_id)
+    except FinanceConflictError as exc:
+        raise HTTPException(status_code=409, detail={"code": exc.code, "message": str(exc)}) from exc
     except SQLAlchemyError as exc:
         db.rollback()
         raise HTTPException(status_code=400, detail="Fine could not be reopened") from exc

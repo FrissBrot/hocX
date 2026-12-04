@@ -395,6 +395,8 @@ def reopen_todo_fine(fine_id: uuid.UUID, db: Session = Depends(get_db), user: Cu
     internal_id = _fine_id(db, fine_id, tenant_id)
     try:
         fine = fines.reopen(db, internal_id, tenant_id)
+    except fines.TodoFineError as exc:
+        raise HTTPException(status_code=409, detail={"code": exc.code, "message": str(exc)}) from exc
     except SQLAlchemyError as exc:
         raise _bad_request(db, exc, "Fine could not be reopened") from exc
     if fine is not None:

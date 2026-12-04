@@ -3,7 +3,7 @@ from __future__ import annotations
 import uuid
 from datetime import date, datetime
 from decimal import ROUND_HALF_UP, Decimal
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, PlainSerializer, StringConstraints
 
@@ -30,6 +30,9 @@ CurrencyLabel = Annotated[str, StringConstraints(strip_whitespace=True, min_leng
 AccountDescription = Annotated[str, StringConstraints(max_length=2000)]
 TransactionDescription = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
 AmountInput = Annotated[Decimal, Field(ge=-MAX_AMOUNT, le=MAX_AMOUNT)]
+# Buchungsdatum wie Termine (1900-2999): sonst entstünden beim Anlegen der Geschäftsjahre (1.13)
+# beliebig viele Jahre bzw. ein dauerhaftes «range_too_large».
+TransactionDate = Annotated[date, Field(ge=date(1900, 1, 1), le=date(2999, 12, 31))]
 
 
 class FinanceAccountCreate(BaseModel):
@@ -65,14 +68,18 @@ class FinanceAccountRead(BaseModel):
 class FinanceTransactionCreate(BaseModel):
     amount: AmountInput
     description: TransactionDescription
-    transaction_date: date
+    transaction_date: TransactionDate
     protocol_id: uuid.UUID | None = None
+    # Kategorie (1.13, Hauptbuch-Gegenkonto); ohne: «Übrige Einnahmen/Ausgaben»
+    category_id: uuid.UUID | None = None
 
 
 class FinanceTransactionUpdate(BaseModel):
     amount: AmountInput | None = None
     description: TransactionDescription | None = None
-    transaction_date: date | None = None
+    transaction_date: TransactionDate | None = None
+    # Gesendet null = Kategorie entfernen (Repository wertet model_fields_set aus)
+    category_id: uuid.UUID | None = None
 
 
 class FinanceTransactionRead(BaseModel):
@@ -94,6 +101,14 @@ class FinanceTransactionRead(BaseModel):
     # (Name der Person in locked_detail) oder "protocol_finalized" (Protokollnummer).
     locked_reason: str | None = None
     locked_detail: str | None = None
+    # 1.13: Betrag in Rappen (ganzzahlig, ohne Rundungsfragen), Kategorie, Storno-Verweise
+    amount_rappen: int = 0
+    category_id: uuid.UUID | None = None
+    reversal_of_id: uuid.UUID | None = None
+    reversed_by_id: uuid.UUID | None = None
+    reversal_reason: str | None = None
+    # Geschäftsjahr abgeschlossen: Buchung nur noch per Storno korrigierbar
+    fiscal_year_closed: bool = False
 
 
 class FinancePeriodSummary(BaseModel):
@@ -107,3 +122,86 @@ class FinancePeriodSummary(BaseModel):
     closing_balance: FinanceDecimal
     transaction_count: int
     years: list[int]
+
+
+# ── Hauptbuch, Kategorien, Geschäftsjahre (1.13) ───────────────────────────────
+
+Reason = Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=1000)]
+CategoryName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
+CategoryNumber = Annotated[str, StringConstraints(strip_whitespace=True, max_length=12, pattern=r"^[0-9A-Za-z.\-]*$")]
+
+
+class FinanceTransactionReverse(BaseModel):
+    """Storno: Gegenbuchung mit Pflicht-Begründung; Datum heute (Schweizer Zeit)."""
+    reason: Reason
+
+
+class LedgerCategoryRead(BaseModel):
+    id: uuid.UUID
+    kind: str
+    number: str | None
+    # Eigener Name; ohne Name zeigt die Oberfläche die Übersetzung des template_key
+    name: str | None
+    template_key: str | None
+    is_system: bool
+    is_archived: bool
+    usage_count: int
+
+
+class LedgerCategoryCreate(BaseModel):
+    name: CategoryName
+    kind: Literal["income", "expense"]
+    number: CategoryNumber | None = None
+
+
+class LedgerCategoryUpdate(BaseModel):
+    name: Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)] | None = None
+    number: CategoryNumber | None = None
+    is_archived: bool | None = None
+
+
+class LedgerTemplateApply(BaseModel):
+    template: Literal["minimal", "youth"]
+
+
+class FiscalYearRead(BaseModel):
+    id: uuid.UUID
+    label: str
+    start_date: date
+    end_date: date
+    status: Literal["open", "closed"]
+    closed_at: datetime | None
+    reopened_at: datetime | None
+    reopen_reason: str | None
+    is_current: bool
+    can_close: bool
+
+
+class FiscalYearReopen(BaseModel):
+    reason: Reason
+
+
+class LedgerBalanceRow(BaseModel):
+    account_id: uuid.UUID
+    kind: str
+    number: str | None
+    name: str | None
+    template_key: str | None
+    # Geldkonto: Name des Kontos (Kasse, Bank)
+    finance_account_name: str | None
+    debit_rappen: int
+    credit_rappen: int
+    balance_rappen: int
+    opening_rappen: int
+
+
+class LedgerBalances(BaseModel):
+    fiscal_year_id: uuid.UUID | None
+    start_date: date | None
+    end_date: date | None
+    rows: list[LedgerBalanceRow]
+    total_debit_rappen: int
+    total_credit_rappen: int
+    income_rappen: int
+    expense_rappen: int
+    result_rappen: int

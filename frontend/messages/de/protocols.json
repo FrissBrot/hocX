@@ -425,7 +425,8 @@
     "title": "Historische Ansicht — {name} {year}",
     "unlockEdit": "Bearbeitung freischalten",
     "helpTopic": "Historische Ansicht",
-    "help": "Protokolle vergangener Zyklen zeigen bei Listen und Finanzdaten den damals eingefrorenen Stand, nicht die aktuellen Daten. «Bearbeitung freischalten» erlaubt Korrekturen am historischen Stand, jede Änderung wird protokolliert."
+    "help": "Protokolle vergangener Zyklen zeigen bei Listen und Finanzdaten den damals eingefrorenen Stand, nicht die aktuellen Daten. «Bearbeitung freischalten» erlaubt Korrekturen am historischen Stand, jede Änderung wird protokolliert.",
+    "editReasonHelp": "Pflicht. Gilt für alle Änderungen in dieser Ansicht und wird mit deinem Namen protokolliert."
   },
   "joinsLabel": "Eintritte",
   "leavesLabel": "Austritte",

@@ -61,7 +61,7 @@ from app.models import (
     Tenant,
 )
 from app.models.entities import submission_assignment_link_table
-from app.services import todo_fine_transfer
+from app.services import ledger_service, todo_fine_transfer
 from app.services import submission_link_service
 from app.core.storage import ABGABEBOX, MAIN, ObjectNotFound, get_object_store, new_object_key, safe_suffix, validate_key
 from app.services.tenant_transfer_common import (
@@ -306,7 +306,10 @@ class TenantCloneService:
         self._clone_protocol_texts(db, protocol_element_block_map=protocol_element_block_map)
         self._clone_protocol_display_snapshots(db, protocol_element_block_map=protocol_element_block_map)
         self._clone_protocol_images(db, protocol_element_block_map=protocol_element_block_map, stored_file_map=stored_file_map)
-        finance_transaction_map = self._clone_finance_transactions(db, finance_account_map=finance_account_map, protocol_map=protocol_map)
+        finance_transaction_map = self._clone_finance_transactions(
+            db, finance_account_map=finance_account_map, protocol_map=protocol_map,
+            source_tenant_id=source.id, new_tenant_id=new_tenant.id,
+        )
         self._clone_attendance_fines(
             db,
             protocol_map=protocol_map,
@@ -1141,10 +1144,19 @@ class TenantCloneService:
             db.add(_copy_row(row, {"protocol_element_block_id": new_block_id, "stored_file_id": new_stored_file_id}))
         db.commit()
 
-    def _clone_finance_transactions(self, db: Session, *, finance_account_map: dict[int, int], protocol_map: dict[int, int]) -> dict[int, int]:
+    def _clone_finance_transactions(
+        self, db: Session, *, finance_account_map: dict[int, int], protocol_map: dict[int, int],
+        source_tenant_id: int, new_tenant_id: int,
+    ) -> dict[int, int]:
         if not finance_account_map:
             return {}
-        rows = db.scalars(select(FinanceTransaction).where(FinanceTransaction.account_id.in_(finance_account_map.keys()))).all()
+        # Kategorien (Hauptbuch 1.13) gehören dem Mandanten: in die Kopie übernehmen und umschlüsseln.
+        # Das Hauptbuch der Kopie entsteht per Trigger aus den kopierten Buchungen; Geschäftsjahre
+        # legt die Kopie bei Bedarf neu (offen) an.
+        category_map = ledger_service.category_map_for_copy(db, source_tenant_id, new_tenant_id)
+        rows = db.scalars(
+            select(FinanceTransaction).where(FinanceTransaction.account_id.in_(finance_account_map.keys())).order_by(FinanceTransaction.id)
+        ).all()
         id_map: dict[int, int] = {}
         for row in rows:
             new_account_id = finance_account_map.get(row.account_id)
@@ -1153,6 +1165,9 @@ class TenantCloneService:
             new_row = _copy_row(row, {
                 "account_id": new_account_id,
                 "protocol_id": protocol_map.get(row.protocol_id) if row.protocol_id else None,
+                "category_id": category_map.get(row.category_id) if row.category_id else None,
+                "reversal_of_id": id_map.get(row.reversal_of_id) if row.reversal_of_id else None,
+                "reversal_reason": row.reversal_reason if row.reversal_of_id and id_map.get(row.reversal_of_id) else None,
             })
             db.add(new_row)
             db.flush()

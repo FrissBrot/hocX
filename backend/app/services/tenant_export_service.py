@@ -70,6 +70,8 @@ from app.models import (
     FinanceAccount,
     FineTariff,
     FinanceTransaction,
+    FiscalYear,
+    LedgerAccount,
     GalleryImage,
     VideoAsset,
     GroupEntity,
@@ -532,11 +534,25 @@ class TenantExportService:
             db.scalars(
                 select(FinanceTransaction).where(
                     FinanceTransaction.account_id.in_([row["id"] for row in tables["finance_account"]])
-                )
+                ).order_by(FinanceTransaction.id)
             ).all()
             if tables["finance_account"]
             else [],
             "finance_transaction",
+        )
+        # Hauptbuch 1.13: Kategorien und Geschäftsjahre. Buchungen/Zeilen des Hauptbuchs entstehen
+        # beim Import per Trigger neu aus den einfachen Buchungen (keine zweite Quelle).
+        tables["ledger_account"] = self._rows(
+            db.scalars(
+                select(LedgerAccount)
+                .where(LedgerAccount.tenant_id == tenant_id, LedgerAccount.kind.in_(("income", "expense", "clearing")))
+                .order_by(LedgerAccount.id)
+            ).all(),
+            "ledger_account",
+        )
+        tables["fiscal_year"] = self._rows(
+            db.scalars(select(FiscalYear).where(FiscalYear.tenant_id == tenant_id).order_by(FiscalYear.start_date)).all(),
+            "fiscal_year",
         )
 
         stored_files = db.scalars(select(StoredFile).where(StoredFile.tenant_id == tenant_id)).all()

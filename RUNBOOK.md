@@ -3316,3 +3316,41 @@ Dateien; Warnung über 120 % der Obergrenze = Aufräumjob läuft nicht oder Ordn
 Ist der Ordner nicht beschreibbar, liefert das Backend die Ansicht trotzdem (ohne Ablage) und
 schreibt eine Warnung ins Log. Löschen des Ordnerinhalts ist jederzeit gefahrlos (regenerierbar,
 nicht im Backup, kein Kontingent).
+
+## 40. Finanzen: Hauptbuch und Geschäftsjahre (1.13)
+
+Ab 1.13 spiegelt die Datenbank jede einfache Buchung (`finance_transaction`) ins Hauptbuch
+(`ledger_entry`/`ledger_line`, Beträge in Rappen, Soll = Haben). Kategorien sind Konten in
+`ledger_account`; Geschäftsjahre stehen in `fiscal_year` (Migration `0740_finance_ledger`). Es gibt
+dafür **keine Knöpfe** in der Oberfläche – Prüfen und Nachholen nur über den Einmal-Job.
+
+**Übernahme prüfen** (nach dem Update, ohne Schreiben):
+
+```bash
+docker compose -f docker-compose.release.yml run --rm --no-deps backend python -m app.finance_cli ledger-backfill --dry-run
+```
+
+Je Organisation eine Zeile mit Buchungen, Hauptbuch-Einträgen, fehlenden, unausgeglichenen und
+Konten mit abweichendem Saldo; Exit-Code 1 bei einer Abweichung. Ohne `--dry-run` werden fehlende
+Einträge nachgebucht (idempotent) und je Organisation ein Audit-Eintrag `finance.ledger_backfill`
+geschrieben. Auf Prod/Test-Host den Befehl über `scripts/deploy.sh`-Umgebung bzw. die Release-Compose
+ausführen, nie mit der Dev-Compose.
+
+**Fehlercodes der Datenbank** (landen als 409/400 bzw. im Fehlerprotokoll, wenn ein Codepfad die
+App-Prüfung umgeht):
+
+| Code | Bedeutung |
+|---|---|
+| `HX001 fiscal_year_closed` | Buchung/Hauptbuchzeile in einem abgeschlossenen Geschäftsjahr geändert |
+| `HX002 ledger_category_invalid` | Kategorie gehört nicht zur Organisation oder ist kein Ertrag/Aufwand |
+| `HX003 ledger_line_tenant_mismatch` | Hauptbuchzeile verweist auf eine andere Organisation |
+| `HX004 ledger_entry_unbalanced` | Soll ≠ Haben (verzögert geprüft beim Commit) |
+
+**Abgeschlossenes Jahr korrigieren**: in der App mit «Abgeschlossene Daten ändern» (`history.edit`,
+Standard Admin) unter *Kasse › Jahre* wiedereröffnen (Begründung im Audit `fiscal_year.reopened`),
+korrigieren, wieder abschliessen. Kein direktes SQL: die Trigger lassen Änderungen in
+abgeschlossenen Jahren nicht zu. Eine Organisation zu löschen bleibt möglich (Kaskade).
+
+**Stichtag/Hauptzyklus**: Vor einer Stichtag- oder Hauptzyklus-Änderung legt hocX das laufende
+Geschäftsjahr mit dem alten Stichtag fest an; danach folgt ein Übergangsjahr bis zum neuen Stichtag.
+Ein Jahreszyklus mit Geschäftsjahren lässt sich nicht löschen (409 `fiscal_years`).

@@ -481,5 +481,9 @@
     "partSkipped": "{count} ignoré(s)",
     "partMetadataUpdated": "{count} ignoré(s) avec métadonnées complétées",
     "partFailed": "{count} en échec"
+  },
+  "reasonDialog": {
+    "label": "Justification",
+    "help": "Obligatoire. Enregistrée avec ton nom dans le journal de l'organisation."
   }
 }

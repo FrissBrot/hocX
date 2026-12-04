@@ -20,10 +20,12 @@ from app.schemas.finance import (
     FinancePeriodSummary,
     FinanceTransactionCreate,
     FinanceTransactionRead,
+    FinanceTransactionReverse,
     FinanceTransactionUpdate,
 )
-from app.services import public_id_service
+from app.services import ledger_service, public_id_service
 from app.services.access_service import AccessService
+from app.services.event_service import swiss_today
 from app.services.audit_service import AuditService
 from app.services.fine_name_masking import hides_fine_names, mask_transaction_reads
 
@@ -35,6 +37,15 @@ audit = AuditService()
 def _conflict(exc: FinanceConflictError) -> HTTPException:
     """409 mit Code (Oberfläche übersetzt finances.errors.<code>) und deutscher Klartextmeldung."""
     return HTTPException(status_code=status.HTTP_409_CONFLICT, detail={"code": exc.code, "message": str(exc)})
+
+
+def _category_id(db: Session, user: CurrentUser, public_id: uuid.UUID | None, *, current_id: int | None = None) -> int | None:
+    """Kategorie aus dem Body im eigenen Mandanten auflösen; fremd/unbekannt = 422 wie ein
+    ungültiger Wert (kein Existenz-Orakel)."""
+    try:
+        return ledger_service.resolve_category_id(db, user.current_tenant_id, public_id, current_id=current_id)
+    except ledger_service.LedgerError as exc:
+        raise HTTPException(status_code=422, detail={"code": exc.code, "message": str(exc)}) from exc
 
 
 # ── Accounts ──────────────────────────────────────────────────────────────────
@@ -184,8 +195,9 @@ def create_transaction(
         protocol_internal_id = public_id_service.resolve_internal_id(db, Protocol, payload.protocol_id, tenant_id=user.current_tenant_id)
         if protocol_internal_id is None or not AccessService().can_read_protocol(db, user, protocol_internal_id):
             raise HTTPException(status_code=404, detail="Protocol not found")
+    category_id = _category_id(db, user, payload.category_id)
     try:
-        created = repo.create_transaction(db, internal_id, user.current_tenant_id, payload)
+        created = repo.create_transaction(db, internal_id, user.current_tenant_id, payload, category_id=category_id)
     except FinanceAccountGoneError as exc:
         # Gleichzeitig gelöscht: dieselbe 404 wie bei einer unbekannten ID.
         db.rollback()
@@ -201,7 +213,10 @@ def create_transaction(
     audit.log(
         db, action="finance_transaction.created", actor=user, entity_type="finance_transaction",
         entity_id=created_internal_id.id if created_internal_id else None,
-        details={"account_id": str(account_id), "amount": float(created.amount), "description": created.description},
+        details={
+            "account_id": str(account_id), "amount": float(created.amount), "amount_rappen": created.amount_rappen,
+            "description": created.description, "category_id": str(created.category_id) if created.category_id else None,
+        },
     )
     return created
 
@@ -217,8 +232,11 @@ def update_transaction(
     existing = repo._get_transaction_scoped_by_public_id(db, tx_id, user.current_tenant_id)
     if existing is None:
         raise HTTPException(status_code=404, detail="Transaction not found")
+    category_id = (
+        _category_id(db, user, payload.category_id, current_id=existing.category_id) if "category_id" in payload.model_fields_set else None
+    )
     try:
-        result = repo.update_transaction(db, existing.id, user.current_tenant_id, payload)
+        result = repo.update_transaction(db, existing.id, user.current_tenant_id, payload, category_id=category_id)
     except FinanceConflictError as exc:
         raise _conflict(exc) from exc
     except SQLAlchemyError as exc:
@@ -228,7 +246,10 @@ def update_transaction(
         raise HTTPException(status_code=404, detail="Transaction not found")
     audit.log(
         db, action="finance_transaction.updated", actor=user, entity_type="finance_transaction", entity_id=existing.id,
-        details={"amount": float(result.amount), "description": result.description},
+        details={
+            "amount": float(result.amount), "amount_rappen": result.amount_rappen, "description": result.description,
+            "fields": sorted(payload.model_fields_set),
+        },
     )
     return result
 
@@ -251,3 +272,32 @@ def delete_transaction(
         raise HTTPException(status_code=404, detail="Transaction not found")
     audit.log(db, action="finance_transaction.deleted", actor=user, entity_type="finance_transaction", entity_id=existing.id)
     return {"message": "Transaction deleted"}
+
+
+@router.post("/finance/transactions/{tx_id}/reverse", response_model=FinanceTransactionRead, status_code=status.HTTP_201_CREATED)
+def reverse_transaction(
+    tx_id: uuid.UUID,
+    payload: FinanceTransactionReverse,
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    """Storno statt Löschen (1.13): Gegenbuchung mit Verweis und Pflicht-Begründung, heute gebucht.
+    Funktioniert auch für Buchungen in abgeschlossenen Geschäftsjahren (die bleiben unverändert)."""
+    require_permission(user, P.FINANCES_MANAGE)
+    existing = repo._get_transaction_scoped_by_public_id(db, tx_id, user.current_tenant_id)
+    if existing is None:
+        raise HTTPException(status_code=404, detail="Transaction not found")
+    try:
+        created = repo.reverse_transaction(db, existing.id, user.current_tenant_id, reason=payload.reason, today=swiss_today())
+    except FinanceConflictError as exc:
+        raise _conflict(exc) from exc
+    except SQLAlchemyError as exc:
+        db.rollback()
+        raise HTTPException(status_code=400, detail="Transaction could not be reversed") from exc
+    if created is None:
+        raise HTTPException(status_code=404, detail="Transaction not found")
+    audit.log(
+        db, action="finance_transaction.reversed", actor=user, entity_type="finance_transaction", entity_id=existing.id,
+        details={"reversal_id": str(created.id), "amount_rappen": created.amount_rappen, "reason": payload.reason},
+    )
+    return created

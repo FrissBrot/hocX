@@ -102,5 +102,6 @@
     "setup": "Configuration"
   },
   "setup": "Configuration",
-  "setupOpenBadge": "{count, plural, one {# étape ouverte} other {# étapes ouvertes}}"
+  "setupOpenBadge": "{count, plural, one {# étape ouverte} other {# étapes ouvertes}}",
+  "financeYears": "Exercices"
 }

@@ -491,6 +491,12 @@ class FinesRepository:
         if fine.collected_transaction_id:
             tx = db.get(FinanceTransaction, fine.collected_transaction_id)
             if tx is not None:
+                # Buchung in einem abgeschlossenen Geschäftsjahr (1.13): bleibt unveränderlich
+                from app.repositories.finance_repository import LOCK_FISCAL_YEAR, FinanceConflictError
+                from app.services import fiscal_year_service
+
+                if fiscal_year_service.closed_year_for(db, tenant_id, tx.transaction_date) is not None:
+                    raise FinanceConflictError("Die Buchung liegt in einem abgeschlossenen Geschäftsjahr.", code=LOCK_FISCAL_YEAR)
                 db.delete(tx)
 
         fine.status = "pending"

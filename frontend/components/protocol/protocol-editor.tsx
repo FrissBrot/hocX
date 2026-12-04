@@ -11,6 +11,7 @@ import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useConfirm } from "@/contexts/confirm-context";
+import { useReasonDialog } from "@/components/ui/reason-dialog";
 import { useToast } from "@/contexts/toast-context";
 
 import { ParticipantDateContext } from "@/contexts/participant-date-context";
@@ -119,7 +120,7 @@ type ProtocolEditorProps = {
   /** «Als Abgabe einsammeln» im Menü einer Pendenz (submissions.manage inkl. Modul Abgabebox, meetings.edit) */
   canCollectSubmissions?: boolean;
   /** Abgeschlossenes Protokoll zurücksetzen (meetings.approve) */
-  canApprove?: boolean;
+  canReopen?: boolean;
   // Vom Server mitgeladen (page.tsx), damit sie nicht erst nach der Hydration starten.
   // null/undefined: nicht mitgeladen (Fehler, fehlendes Recht) - der Editor lädt dann selbst.
   initialProtocolFines?: AttendanceFine[] | null;
@@ -160,7 +161,7 @@ export function ProtocolEditor({
   canManageFines = false,
   todoFines,
   canCollectSubmissions = false,
-  canApprove = false,
+  canReopen = false,
   initialProtocolFines,
   initialPendingFines,
   initialAgendaItems,
@@ -274,6 +275,7 @@ export function ProtocolEditor({
   const showToast = useToast();
   const createSubmissionFromTodo = useCreateSubmissionFromTodo();
   const confirm = useConfirm();
+  const { requestReason, dialog: reasonDialog } = useReasonDialog();
   const askConflict = useConflictChoice();
   const elementSaveTimerRef = useRef<number | null>(null);
   const isRestoringRef = useRef(true);
@@ -2710,27 +2712,39 @@ export function ProtocolEditor({
 
   // «Status zurücksetzen» (F22, wie im Menü der Protokollliste): mit meetings.edit; ein
   // abgeschlossenes Protokoll nur mit meetings.approve und nach Rückfrage
-  const revertTarget = !forceReadOnly && (protocolStatus !== "abgeschlossen" || canApprove)
+  const revertTarget = !forceReadOnly && (protocolStatus !== "abgeschlossen" || canReopen)
     ? (({ vorbereitet: "geplant", durchgeführt: "vorbereitet", abgeschlossen: "durchgeführt" } as Record<string, string>)[protocolStatus] ?? null)
     : null;
   async function revertStatus() {
     if (!revertTarget || reverting) return;
-    const ok = await confirm({
-      title: protocolStatus === "abgeschlossen" ? tBuilder("revertClosedConfirmTitle") : t("revertConfirmTitle"),
-      message: protocolStatus === "abgeschlossen"
-        ? tBuilder("revertClosedConfirmMessage")
-        : t("revertConfirmMessage", { status: protocolStatusLabel(revertTarget, tRoot) }),
-      tone: protocolStatus === "abgeschlossen" ? "danger" : undefined,
-      confirmLabel: tBuilder("revertClosedConfirmLabel"),
-    });
-    if (!ok) return;
+    // Abgeschlossen = eingefroren: Wiedereröffnen nur mit Begründung (1.13, history.edit, Audit)
+    let reopenReason: string | null = null;
+    if (protocolStatus === "abgeschlossen") {
+      reopenReason = await requestReason({
+        title: tBuilder("revertClosedConfirmTitle"),
+        description: tBuilder("revertClosedConfirmMessage"),
+        tone: "danger",
+        confirmLabel: tBuilder("revertClosedConfirmLabel"),
+      });
+      if (!reopenReason) return;
+    } else {
+      const ok = await confirm({
+        title: t("revertConfirmTitle"),
+        message: t("revertConfirmMessage", { status: protocolStatusLabel(revertTarget, tRoot) }),
+        confirmLabel: tBuilder("revertClosedConfirmLabel"),
+      });
+      if (!ok) return;
+    }
     setReverting(true);
     try {
       if (!(await flushPendingSaves())) {
         showToast(t("statusChangeUnsavedChanges"), "error");
         return;
       }
-      const updated = await browserApiFetch<ProtocolSummary>(`/api/protocols/${protocol.id}/revert-status`, { method: "POST" });
+      const updated = await browserApiFetch<ProtocolSummary>(`/api/protocols/${protocol.id}/revert-status`, {
+        method: "POST",
+        ...(reopenReason ? { body: JSON.stringify({ reason: reopenReason }) } : {}),
+      });
       setProtocolStatus(updated.status);
       showToast(tBuilder("statusChanged", { status: protocolStatusLabel(updated.status, tRoot) }), "success");
       router.refresh();
@@ -3048,6 +3062,7 @@ export function ProtocolEditor({
         textDrafts={searchOpen ? textDraftStore.getAll() : EMPTY_TEXT_DRAFTS}
         protocolNumber={protocol.protocol_number}
       />
+      {reasonDialog}
     </div>
     </ParticipantDirectoryContext.Provider>
     </ParticipantDateContext.Provider>

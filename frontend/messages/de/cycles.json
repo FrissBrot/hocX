@@ -66,5 +66,6 @@
     "changed": "«{name}» ist jetzt der Hauptzyklus.",
     "deleteBlocked": "Der Hauptzyklus lässt sich nicht löschen, solange es weitere Jahreszyklen gibt. Lege zuerst einen anderen als Hauptzyklus fest."
   },
-  "presetsLegend": "Wann beginnt euer Jahr?"
+  "presetsLegend": "Wann beginnt euer Jahr?",
+  "deleteFiscalYears": "Dieser Jahreszyklus trägt die Geschäftsjahre der Finanzen und kann nicht gelöscht werden."
 }

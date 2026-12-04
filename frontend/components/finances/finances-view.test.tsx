@@ -121,3 +121,37 @@ describe("Gesperrte Buchungen und Jahressicht", () => {
   });
 });
 
+
+describe("Storno nach dem Abschluss (1.13)", () => {
+  it("storniert eine Buchung im abgeschlossenen Geschäftsjahr mit Begründung", async () => {
+    const closedTx: FinanceTransaction = { ...expense, locked_reason: "fiscal_year_closed", locked_detail: "2025", fiscal_year_closed: true };
+    fetchMock.mockImplementation((url: string) => Promise.resolve(url === "/api/finance/accounts" ? [account] : url === "/api/finance/categories" ? [] : [closedTx]));
+    render(<FinancesView initialAccounts={[account]} canWrite currency="CHF" />);
+    const row = (await screen.findByText("Raummiete")).closest("[role=row]") as HTMLElement;
+    expect(within(row).queryByRole("button", { name: "Bearbeiten" })).not.toBeInTheDocument();
+    fireEvent.click(within(row).getByRole("button", { name: "Buchung «Raummiete» stornieren" }));
+    const field = await screen.findByRole("textbox", { name: /^Begründung/ });
+    fireEvent.change(field, { target: { value: "Doppelt erfasst" } });
+    fireEvent.click(screen.getByRole("button", { name: "Stornieren" }));
+    await waitFor(() =>
+      expect(fetchMock).toHaveBeenCalledWith("/api/finance/transactions/tx-1/reverse", { method: "POST", body: JSON.stringify({ reason: "Doppelt erfasst" }) })
+    );
+  });
+
+  it("sendet die gewählte Kategorie mit", async () => {
+    const categories = [{ id: "cat-material", kind: "expense", number: "310", name: null, template_key: "material", is_system: false, is_archived: false, usage_count: 0 }];
+    fetchMock.mockImplementation((url: string) => Promise.resolve(url === "/api/finance/accounts" ? [account] : url === "/api/finance/categories" ? categories : []));
+    render(<FinancesView initialAccounts={[account]} canWrite currency="CHF" />);
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith("/api/finance/categories"));
+    fireEvent.click(screen.getByRole("button", { name: "+ Buchung" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Ausgabe" }));
+    fireEvent.change(screen.getByRole("textbox", { name: "Betrag (CHF)" }), { target: { value: "12.50" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Beschreibung" }), { target: { value: "Seile" } });
+    fireEvent.click(await screen.findByRole("button", { name: "Kategorie" }));
+    fireEvent.click(await screen.findByRole("option", { name: "Material" }));
+    fireEvent.click(screen.getByRole("button", { name: "Hinzufügen" }));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith(`/api/finance/accounts/${account.id}/transactions`, expect.objectContaining({ method: "POST" })));
+    const call = fetchMock.mock.calls.find(([, options]) => options?.method === "POST");
+    expect(JSON.parse(call![1].body)).toMatchObject({ amount: -12.5, category_id: "cat-material" });
+  });
+});

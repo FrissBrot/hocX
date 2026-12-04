@@ -226,6 +226,12 @@
         "label": "Gérer les activités",
         "description": "Créer, modifier, importer (CSV) et supprimer les activités des photos. Les photos sont attribuées automatiquement."
       }
+    },
+    "history": {
+      "edit": {
+        "label": "Modifier des données clôturées",
+        "description": "Modifier les listes historiques des cycles précédents, rouvrir les exercices clôturés et les procès-verbaux clôturés. Toujours avec une justification, journalisé."
+      }
     }
   },
   "permissionsHelp": "Un rôle regroupe des autorisations ; un compte reçoit toutes les autorisations de ses rôles. « MFA » : qui l'a se connecte avec un second facteur. « Module non réservé » : n'agit qu'avec ce module d'abonnement. Grisé : vous ne l'avez pas vous-même ou elle découle d'une autre autorisation.",

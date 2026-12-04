@@ -70,6 +70,7 @@ braucht, bekommt einfach beide Rollen.
 | | Verlauf ansehen | Verlauf der Organisation (Änderungen, Anmeldungen, Plattformzugriffe) |
 | | Benutzer & Rollen verwalten | Logins, Rollen, Rollenzuweisungen, MFA anderer zurücksetzen |
 | | Datenexporte | Gesamtexport der Organisation, Datenauskunft für andere Personen |
+| | Abgeschlossene Daten ändern | Historische Listen früherer Zyklen bearbeiten, abgeschlossene Geschäftsjahre und abgeschlossene Protokolle wiedereröffnen – immer mit Begründung, protokolliert (Standard: nur Admin) |
 
 Im Rollen-Dialog bedeutet das Abzeichen **MFA**, dass sich mit dieser Berechtigung nur mit zweitem
 Faktor anmelden lässt; **Modul nicht gebucht** heisst, dass sie erst mit dem Abo-Modul wirkt.

@@ -11,13 +11,16 @@ import { StatusBanner } from "@/components/ui/status-banner";
 import { HelpPopover } from "@/components/ui/help-popover";
 import { KasseHeader } from "@/components/finances/kasse-header";
 import { DocumentExportButton } from "@/components/documents/export-dialog";
-import { FinanceAccount, FinancePeriodSummary, FinanceTransaction } from "@/types/api";
+import { SearchableSelect } from "@/components/ui/searchable-select";
+import { useReasonDialog } from "@/components/ui/reason-dialog";
+import { FinanceAccount, FinancePeriodSummary, FinanceTransaction, LedgerCategory } from "@/types/api";
 import { browserApiFetch } from "@/lib/api/client";
 import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
 import { useInfiniteScroll } from "@/lib/hooks/use-infinite-scroll";
 import { formatDate, formatMoney } from "@/lib/utils/format";
 import { financeErrorMessage, lockedReasonText } from "./finance-errors";
+import { categoriesFor, categoryLabel } from "./ledger-labels";
 
 const PAGE_SIZE = 50;
 
@@ -66,7 +69,12 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
   // Transaction form
   const [showTxForm, setShowTxForm] = useState(false);
   const [editingTx, setEditingTx] = useState<FinanceTransaction | null>(null);
-  const [txDraft, setTxDraft] = useState({ amount: "", description: "", transaction_date: today() });
+  const [txDraft, setTxDraft] = useState<{ amount: string; description: string; transaction_date: string; category_id: string | null }>(
+    { amount: "", description: "", transaction_date: today(), category_id: null }
+  );
+  // Kategorien (Hauptbuch 1.13): Gegenkonto jeder Buchung, ohne Auswahl «Übrige Einnahmen/Ausgaben»
+  const [categories, setCategories] = useState<LedgerCategory[]>([]);
+  const { requestReason, dialog: reasonDialog } = useReasonDialog();
   const [savingTx, setSavingTx] = useState(false);
   const [txDirection, setTxDirection] = useState<"income" | "expense">("income");
   const parsedTxAmount = Number(txDraft.amount.replace(",", "."));
@@ -75,6 +83,9 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
   // Wie im Design ist immer ein Konto offen: beim Laden das erste wählen.
   useEffect(() => {
     if (initialAccounts.length > 0) void openAccount(initialAccounts[0]);
+    browserApiFetch<LedgerCategory[]>("/api/finance/categories")
+      .then((data) => setCategories(data ?? []))
+      .catch(() => setCategories([]));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -220,14 +231,14 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
   function startCreateTx() {
     setTxDirection("income");
     setEditingTx(null);
-    setTxDraft({ amount: "", description: "", transaction_date: today() });
+    setTxDraft({ amount: "", description: "", transaction_date: today(), category_id: null });
     setShowTxForm(true);
   }
 
   function startEditTx(tx: FinanceTransaction) {
     setEditingTx(tx);
     setTxDirection(tx.amount < 0 ? "expense" : "income");
-    setTxDraft({ amount: String(Math.abs(tx.amount)), description: tx.description, transaction_date: tx.transaction_date });
+    setTxDraft({ amount: String(Math.abs(tx.amount)), description: tx.description, transaction_date: tx.transaction_date, category_id: tx.category_id ?? null });
     setShowTxForm(true);
   }
 
@@ -239,12 +250,12 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
       if (editingTx) {
         await browserApiFetch<FinanceTransaction>(`/api/finance/transactions/${editingTx.id}`, {
           method: "PATCH",
-          body: JSON.stringify({ amount, description: txDraft.description, transaction_date: txDraft.transaction_date }),
+          body: JSON.stringify({ amount, description: txDraft.description, transaction_date: txDraft.transaction_date, category_id: txDraft.category_id }),
         });
       } else {
         const created = await browserApiFetch<FinanceTransaction>(`/api/finance/accounts/${selected.id}/transactions`, {
           method: "POST",
-          body: JSON.stringify({ amount, description: txDraft.description, transaction_date: txDraft.transaction_date }),
+          body: JSON.stringify({ amount, description: txDraft.description, transaction_date: txDraft.transaction_date, category_id: txDraft.category_id }),
         });
         if (created?.id) setHighlightTxId(created.id);
       }
@@ -272,6 +283,32 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
       showToast(financeErrorMessage(error, t, "deleteTxFailed"), "error");
     }
   }
+
+  // Storno statt Löschen (1.13): Gegenbuchung heute, mit Pflicht-Begründung
+  async function reverseTx(tx: FinanceTransaction) {
+    if (!selected) return;
+    const reason = await requestReason({
+      title: t("reversal.title"),
+      description: t("reversal.description", { amount: formatAmount(tx.amount, currency, locale), description: tx.description }),
+      confirmLabel: t("reversal.confirm"),
+      help: t("reversal.help"),
+    });
+    if (!reason) return;
+    try {
+      const created = await browserApiFetch<FinanceTransaction>(`/api/finance/transactions/${tx.id}/reverse`, {
+        method: "POST",
+        body: JSON.stringify({ reason }),
+      });
+      if (created?.id) setHighlightTxId(created.id);
+      await Promise.all([reloadFirstPage(selected.id), refreshAccounts(selected.id)]);
+      showToast(t("reversal.done"), "success");
+    } catch (error) {
+      showToast(financeErrorMessage(error, t, "reversal.failed"), "error");
+    }
+  }
+
+  const categoryById = new Map(categories.map((category) => [category.id, category]));
+  const categoryOptions = categoriesFor(categories, txDirection, txDraft.category_id);
 
   const currency = selected?.currency_label ?? "";
 
@@ -446,7 +483,18 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
                 <div className="finance-tx-form-header">
                   <h3 className="finance-tx-form-title">{editingTx ? t("editTransactionTitle") : t("newTransactionTitle")}</h3>
                   <div className={`finance-tx-direction finance-tx-direction-${txDirection}`}>
-                    <FilterTabs options={[{ value: "income", label: t("income") }, { value: "expense", label: t("expense") }]} value={txDirection} onChange={setTxDirection} />
+                    <FilterTabs
+                      options={[{ value: "income", label: t("income") }, { value: "expense", label: t("expense") }]}
+                      value={txDirection}
+                      onChange={(value) => {
+                        setTxDirection(value);
+                        // Kategorie der anderen Richtung passt nicht mehr (Umbuchung passt zu beiden)
+                        setTxDraft((d) => {
+                          const current = d.category_id ? categoryById.get(d.category_id) : undefined;
+                          return current && current.kind !== value && current.kind !== "clearing" ? { ...d, category_id: null } : d;
+                        });
+                      }}
+                    />
                   </div>
                   <button type="button" className="button-icon-soft finance-tx-close" aria-label={tCommon("close")} disabled={savingTx} onClick={() => { setShowTxForm(false); setEditingTx(null); }}><ActionIcon name="close" /></button>
                 </div>
@@ -483,6 +531,21 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
                     </div>
                   </div>
                 </div>
+                {categories.length > 0 ? (
+                  <div className="field-stack finance-tx-field-category">
+                    <span className="field-label" id="finance-tx-category-label">{t("categories.fieldLabel")}</span>
+                    <SearchableSelect
+                      options={categoryOptions}
+                      getId={(category) => category.id}
+                      getLabel={(category) => categoryLabel(category, t)}
+                      value={txDraft.category_id}
+                      onChange={(category) => setTxDraft((d) => ({ ...d, category_id: category?.id ?? null }))}
+                      nullLabel={txDirection === "income" ? t("categories.noneIncome") : t("categories.noneExpense")}
+                      placeholder={txDirection === "income" ? t("categories.noneIncome") : t("categories.noneExpense")}
+                      triggerProps={{ "aria-labelledby": "finance-tx-category-label" }}
+                    />
+                  </div>
+                ) : null}
                 <div className="finance-tx-form-footer">
                   <p className="finance-tx-booking-note">{t.rich("bookedTo", { account: selected.name, strong: (chunks) => <strong>{chunks}</strong> })}</p>
                   <div className="finance-form-actions">
@@ -524,6 +587,16 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
                         {tx.locked_reason === "fine_transaction" || tx.locked_reason === "todo_fine_transaction" ? (
                           <span className="finance-tx-origin">{t("kasse.fromFine")}</span>
                         ) : null}
+                        {tx.category_id && categoryById.get(tx.category_id) ? (
+                          <span className="finance-tx-category">{categoryLabel(categoryById.get(tx.category_id)!, t)}</span>
+                        ) : null}
+                        {tx.reversal_of_id ? (
+                          <span className="finance-tx-reversal" title={tx.reversal_reason ?? undefined}>
+                            {t("reversal.badge")}{tx.reversal_reason ? `: ${tx.reversal_reason}` : ""}
+                          </span>
+                        ) : tx.reversed_by_id ? (
+                          <span className="finance-tx-reversal">{t("reversal.reversedBadge")}</span>
+                        ) : null}
                       </span>
                       <span role="cell" className={`finance-tx-amount finance-tx-cell-right${tx.amount < 0 ? " finance-amount-neg" : " finance-amount-pos"}`}>
                         {tx.amount > 0 ? "+" : ""}{formatAmount(tx.amount, currency, locale)}
@@ -533,16 +606,33 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
                       </span>
                       <span role="cell" className="finance-tx-actions">
                         {lockedText ? (
-                          // Gesperrt (Busse/abgeschlossenes Protokoll): Grund als Tooltip, per Klick/Tippen als Hinweis
-                          <button
-                            type="button"
-                            className="button-icon-soft-sm finance-tx-lock"
-                            title={lockedText}
-                            aria-label={`${t("locked.label")}: ${lockedText}`}
-                            onClick={() => showToast(lockedText, "info")}
-                          >
-                            <ActionIcon name="lock" />
-                          </button>
+                          // Gesperrt (Busse/abgeschlossenes Protokoll/Geschäftsjahr): Grund als Tooltip, per Klick/Tippen als Hinweis
+                          <>
+                            <button
+                              type="button"
+                              className="button-icon-soft-sm finance-tx-lock"
+                              title={lockedText}
+                              aria-label={`${t("locked.label")}: ${lockedText}`}
+                              onClick={() => showToast(lockedText, "info")}
+                            >
+                              <ActionIcon name="lock" />
+                            </button>
+                            {canWrite && (tx.locked_reason === "fiscal_year_closed" || tx.locked_reason === "protocol_finalized") && !tx.reversal_of_id && !tx.reversed_by_id ? (
+                              <button
+                                type="button"
+                                className="button-icon-soft-sm"
+                                title={t("reversal.action")}
+                                aria-label={t("reversal.actionFor", { description: tx.description })}
+                                onClick={() => void reverseTx(tx)}
+                              >
+                                <ActionIcon name="reverse" />
+                              </button>
+                            ) : null}
+                            {canWrite && tx.locked_reason === "reversal" ? (
+                              // Storno im offenen Jahr rückgängig machen: die Gegenbuchung löschen
+                              <button type="button" className="button-icon-soft-sm button-icon-soft-danger" onClick={() => void deleteTx(tx)} title={t("reversal.undo")} aria-label={t("reversal.undo")}><ActionIcon name="delete" /></button>
+                            ) : null}
+                          </>
                         ) : (
                           <>
                             {canWrite && <button type="button" className="button-icon-soft-sm" onClick={() => startEditTx(tx)} title={tCommon("edit")} aria-label={tCommon("edit")}><ActionIcon name="edit" /></button>}
@@ -571,6 +661,7 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
         )}
       </main>
     </div>
+    {reasonDialog}
     </div>
   );
 }

@@ -226,6 +226,12 @@
         "label": "Manage activities",
         "description": "Create, change, import (CSV) and delete photo activities. Photos are matched automatically."
       }
+    },
+    "history": {
+      "edit": {
+        "label": "Change closed records",
+        "description": "Edit historical lists of earlier cycles and reopen closed financial years and finalised minutes. Always requires a reason and is logged."
+      }
     }
   },
   "permissionsHelp": "A role bundles permissions; an account gets all permissions of its roles. «MFA» means: whoever has it signs in with a second factor. «Module not booked»: only takes effect with that subscription module. Greyed out: you do not have it yourself, or it follows from another permission.",

@@ -141,7 +141,7 @@ def test_update_snapshot_row_requires_admin(db):
     with pytest.raises(HTTPException) as exc_info:
         table_snapshots.update_snapshot_row(
             cycle_config.public_id, 2024, "list_definition", definition.public_id,
-            TableSnapshotRowUpdate(values={"name": "Changed"}, confirm_historical_edit=True),
+            TableSnapshotRowUpdate(values={"name": "Changed"}, confirm_historical_edit=True, reason="Nachtrag Test"),
             db=db, user=writer,
         )
     assert exc_info.value.status_code == 403
@@ -156,7 +156,7 @@ def test_update_snapshot_row_success_sets_is_edited_and_writes_audit_log(db):
 
     updated = table_snapshots.update_snapshot_row(
         cycle_config.public_id, 2024, "list_definition", definition.public_id,
-        TableSnapshotRowUpdate(values={"name": "Changed"}, confirm_historical_edit=True),
+        TableSnapshotRowUpdate(values={"name": "Changed"}, confirm_historical_edit=True, reason="Nachtrag Test"),
         db=db, user=admin,
     )
     assert updated["name"] == "Changed"
@@ -320,7 +320,7 @@ def test_delete_snapshot_row_removes_row_and_decrements_count(db):
 
     table_snapshots.delete_snapshot_row(
         cycle_config.public_id, 2024, "list_definition", definition.public_id,
-        TableSnapshotRowDelete(confirm_historical_edit=True),
+        TableSnapshotRowDelete(confirm_historical_edit=True, reason="Nachtrag Test"),
         db=db, user=admin,
     )
 

@@ -8,8 +8,8 @@ import { financeTabs } from "@/components/ui/section-tabs";
 import { DocsLink } from "@/components/ui/help-popover";
 
 type Props = {
-  /** Aktiver Reiter: /finances = «Konten», /fines = «Bussen». */
-  active: "/finances" | "/fines";
+  /** Aktiver Reiter: /finances = «Konten», /fines = «Bussen», /finances/years = «Jahre» (1.13). */
+  active: "/finances" | "/fines" | "/finances/years";
   /** Reiter «Konten» nur mit finances.read (die Route /finances prüft es selbst). */
   showAccountsTab: boolean;
   /** Zähler am Reiter «Bussen»: Anzahl offener Bussen (null = unbekannt, kein Abzeichen). */
@@ -30,7 +30,8 @@ export function KasseHeader({ active, showAccountsTab, openCount, lead, titleExt
   const t = useTranslations("finances");
   const tNav = useTranslations("nav");
   const tabs = financeTabs(tNav)
-    .filter((tab) => showAccountsTab || tab.href !== "/finances")
+    // Konten und Jahre brauchen finances.read (die Routen prüfen es selbst)
+    .filter((tab) => showAccountsTab || (tab.href !== "/finances" && tab.href !== "/finances/years"))
     .map((tab) => (tab.href === "/fines" ? { ...tab, count: openCount } : tab));
   return (
     <div className="kasse-head">

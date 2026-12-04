@@ -425,7 +425,8 @@
     "title": "Historical view — {name} {year}",
     "unlockEdit": "Unlock editing",
     "helpTopic": "Historical view",
-    "help": "Minutes of past cycles show the state of lists and financial data frozen at that time, not the current data. “Unlock editing” allows corrections to the historical state; every change is logged."
+    "help": "Minutes of past cycles show the state of lists and financial data frozen at that time, not the current data. “Unlock editing” allows corrections to the historical state; every change is logged.",
+    "editReasonHelp": "Required. Applies to all changes in this view and is logged with your name."
   },
   "joinsLabel": "Entries",
   "leavesLabel": "Exits",

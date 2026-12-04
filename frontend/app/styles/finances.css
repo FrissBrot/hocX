@@ -716,3 +716,28 @@
   .kasse-view-toggle { margin-left: 0; }
   .kasse-conflict { flex-wrap: wrap; }
 }
+
+/* ── Hauptbuch 1.13: Kategorie und Storno an der Buchung ───────────────────── */
+.finance-tx-field-category { max-width: 420px; }
+.finance-tx-category,
+.finance-tx-reversal { display: block; font-size: var(--text-xs); color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
+.finance-tx-reversal { color: var(--warning-fg); }
+
+/* ── Kasse › Jahre: Geschäftsjahre, Auswertung, Kategorien ─────────────────── */
+.finance-year-row-selected td { background: var(--accent-soft); }
+.finance-year-reopened { display: block; font-size: var(--text-xs); margin-top: var(--space-1); }
+.finance-year-actions { display: flex; gap: var(--space-2); justify-content: flex-end; align-items: center; }
+.finance-section-title { margin: 0 0 var(--space-3); font-size: var(--text-lg); font-weight: 700; }
+.finance-year-totals { margin-bottom: var(--space-4); }
+.finance-year-report { display: grid; gap: var(--space-4); }
+.finance-year-report-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
+.finance-category-number { display: inline-block; min-width: 3.5em; color: var(--muted); font-variant-numeric: tabular-nums; }
+.finance-category-archived td { color: var(--muted); }
+
+@media (max-width: 900px) {
+  .finance-year-report-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 640px) {
+  .finance-year-actions { flex-wrap: wrap; justify-content: flex-start; }
+}

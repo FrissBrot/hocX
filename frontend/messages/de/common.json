@@ -481,5 +481,9 @@
     "partSkipped": "{count} übersprungen",
     "partMetadataUpdated": "{count} übersprungen und Metadaten ergänzt",
     "partFailed": "{count} fehlgeschlagen"
+  },
+  "reasonDialog": {
+    "label": "Begründung",
+    "help": "Pflicht. Wird mit deinem Namen im Protokoll der Organisation gespeichert."
   }
 }

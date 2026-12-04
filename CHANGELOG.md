@@ -8,6 +8,37 @@ Installationen aktualisieren können.
 
 ## [Unveröffentlicht]
 
+### Wichtig beim Update
+
+- **Migration** `0740_finance_ledger` (Finanz-Fundament) läuft automatisch: neue Tabellen
+  `ledger_account`, `ledger_entry`, `ledger_line`, `fiscal_year` (je mit `tenant_id` und RLS, ohne
+  Rechte für den Claude-Connector), neue Spalten `finance_transaction.category_id`, `reversal_of_id`,
+  `reversal_reason` sowie Trigger für Hauptbuch, Unveränderlichkeit abgeschlossener Jahre
+  (Fehlercode `HX001`), Soll = Haben (`HX004`) und Bussen-Kategorie. Die Migration übernimmt alle
+  bisherigen Buchungen ins Hauptbuch, prüft je Konto Saldo vorher = nachher (bricht sonst ab) und
+  schreibt je Organisation einen Zähler-Eintrag `finance.ledger_backfill` ins Audit-Log. Nachprüfen
+  bzw. erneut übernehmen: `python -m app.finance_cli ledger-backfill [--dry-run]` (RUNBOOK
+  «Finanzen: Hauptbuch»).
+- **Migration** `0780_history_edit` läuft automatisch: neues Recht «Abgeschlossene Daten ändern»
+  (`history.edit`), nur Admin. **Verhaltensänderung:** historische Listen bearbeiten (bisher
+  «Vorlagen verwalten») und abgeschlossene Protokolle wiedereröffnen (bisher «Protokolle freigeben»)
+  geht nur noch mit dem bisherigen Recht **und** diesem Recht, jeweils mit Begründung. Eigene Rollen bekommen es nicht automatisch;
+  Organisationen, die das bisher z. B. dem Aktuar erlaubten, weisen das Recht gezielt zu.
+
+### Neu
+
+- **Finanzen: Hauptbuch im Hintergrund.** Jede einfache Buchung ist intern Soll an Haben zwischen
+  Geldkonto und Kategorie, Beträge in Rappen; die Buchungs-API liefert zusätzlich `amount_rappen`.
+- **Kategorien mit Vorlagen** (Organisation minimal, Jugendorganisation): Auswahl beim Erfassen,
+  Verwaltung unter *Kasse › Jahre*; Bussen buchen automatisch auf «Bussen».
+- **Geschäftsjahre am Hauptzyklus** als feste Einträge, Abschluss eines Jahres (danach unveränderlich),
+  Wiedereröffnen nur mit «Abgeschlossene Daten ändern» und Begründung; Stichtagswechsel gilt ab dem
+  nächsten Jahr (Übergangsjahr); ein Zyklus mit Geschäftsjahren ist nicht löschbar. Auswertung je
+  Jahr: Einnahmen und Ausgaben je Kategorie, Anfangs- und Endbestand je Konto.
+- **Storno statt Löschen** nach dem Abschluss: Gegenbuchung mit Verweis und Pflicht-Begründung.
+- **Recht «Abgeschlossene Daten ändern»** für historische Listen, abgeschlossene Geschäftsjahre und
+  das Wiedereröffnen abgeschlossener Protokolle, jeweils mit Begründung im Audit.
+
 ## [1.12.0] - 2026-12-03
 
 Feature-Version 1.12.0: Übersicht mit Widgets (Startseite je nach Rechten und Abo, Schwerpunkte,

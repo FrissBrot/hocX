@@ -425,7 +425,8 @@
     "title": "Vue historique — {name} {year}",
     "unlockEdit": "Débloquer la modification",
     "helpTopic": "Vue historique",
-    "help": "Les procès-verbaux des cycles passés montrent l’état des listes et des données financières figé à l’époque, pas les données actuelles. « Débloquer la modification » permet de corriger l’état historique ; chaque modification est consignée."
+    "help": "Les procès-verbaux des cycles passés montrent l’état des listes et des données financières figé à l’époque, pas les données actuelles. « Débloquer la modification » permet de corriger l’état historique ; chaque modification est consignée.",
+    "editReasonHelp": "Obligatoire. S'applique à toutes les modifications de cette vue et est journalisée avec ton nom."
   },
   "joinsLabel": "Entrées",
   "leavesLabel": "Sorties",
