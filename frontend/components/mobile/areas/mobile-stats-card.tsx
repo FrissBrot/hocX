@@ -18,7 +18,8 @@ export function MobileStatsCard({ year }: { year: number }) {
   const t = useTranslations("mobile");
   const locale = useLocale();
   const router = useRouter();
-  const data = useYearOverview(year);
+  // Fehler: Karte ausblenden (die Statistik-Seite bleibt über die Navigation erreichbar)
+  const { data } = useYearOverview(year);
 
   if (!data?.protocols_total) return null;
   const recent = (data.attendance_over_time ?? []).slice(-BAR_MONTHS);

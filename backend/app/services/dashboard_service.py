@@ -62,6 +62,8 @@ QUICK_ACTIONS: dict[str, dict[str, Any]] = CATALOG["quick_actions"]
 SUMMARY_STATEMENT_TIMEOUT_MS = 2500
 # Obergrenze für die ganze Anfrage GET /api/dashboard
 REQUEST_BUDGET_SECONDS = 6.0
+# Ab dieser Dauer je Widget ein Log-Eintrag (nur Widget-Code und Dauer)
+SLOW_WIDGET_LOG_MS = 1000
 # «Letzte Buchungen»: höchstens so viele Konten je Anfrage (je Konto eine Fach-Abfrage)
 TX_MAX_ACCOUNTS = 8
 LIST_LIMIT = 6
@@ -592,7 +594,10 @@ def _security(db: Session, user: CurrentUser) -> dict[str, Any]:
 
 def _attend(db: Session, user: CurrentUser) -> dict[str, Any]:
     # Kennzahl lädt das Widget über GET /api/statistics/overview?year=…&cached=1 (gleicher Cache wie
-    # die Statistik); hier nur die Sichtbarkeit.
+    # die Statistik); hier nur die Sichtbarkeit. Die Statistik verlangt meetings.read - ohne (eigene
+    # Rolle nur mit reports.personal) bekäme das Widget 403 und bliebe auf «Wird geladen …» (1.12.2).
+    if not user.can(P.MEETINGS_READ):
+        return {"year": date.today().year, "empty": True}
     return {"year": date.today().year, "empty": False}
 
 
@@ -693,7 +698,7 @@ def dashboard(db: Session, user: CurrentUser) -> tuple[dict[str, Any], list[tupl
     db.execute(text("SELECT set_config('statement_timeout', :ms, true)"), {"ms": str(SUMMARY_STATEMENT_TIMEOUT_MS)})
     errors: list[tuple[str, Exception]] = []
     setup_open = setup_open_for(db, user, errors)
-    resolved = resolve(user, load_preference(db, user), setup_open=setup_open)
+    resolved = resolve(user, _preference_or_default(db, user, errors), setup_open=setup_open)
     widgets: dict[str, Any] = {}
     # Gesamtbudget der Anfrage (Security-Review M1): der Statement-Timeout gilt je Abfrage; ist das
     # Budget aufgebraucht, bekommen die übrigen Widgets «Fehler» (Erneut laden) statt gerechnet zu werden.
@@ -703,12 +708,19 @@ def dashboard(db: Session, user: CurrentUser) -> tuple[dict[str, Any], list[tupl
             runtime_metrics.count("dashboard_widget_budget_exceeded")
             widgets[item["id"]] = {"state": "error", "actions": [], "data": None}
             continue
+        started = time.monotonic()
         result = build_widget(db, user, item["id"])
+        elapsed_ms = (time.monotonic() - started) * 1000
+        runtime_metrics.observe_max("dashboard_widget_max_ms", elapsed_ms)
+        if elapsed_ms > SLOW_WIDGET_LOG_MS:
+            _logger.info("Dashboard-Widget %s: langsam (%d ms)", item["id"], elapsed_ms)
         if result.error is not None:
             if _is_timeout(result.error):
                 runtime_metrics.count("dashboard_widget_timeouts")
                 _logger.info("Dashboard-Widget %s: Zeitlimit erreicht", item["id"])
             else:
+                # Nur Widget-Code und Fehlerart, nie Daten; der Grund steht im Fehlerprotokoll
+                _logger.warning("Dashboard-Widget %s: nicht verfügbar (%s)", item["id"], type(result.error).__name__)
                 errors.append((item["id"], result.error))
         widgets[item["id"]] = {"state": result.state, "actions": result.actions, "data": result.data}
     return {
@@ -722,6 +734,25 @@ def dashboard(db: Session, user: CurrentUser) -> tuple[dict[str, Any], list[tupl
         "quick_actions": quick_actions(user, resolved["focus"]),
         "widgets": widgets,
     }, errors
+
+
+def _preference_or_default(db: Session, user: CurrentUser, errors: list[tuple[str, Exception]]) -> dict[str, Any]:
+    """Gespeichertes Layout; ist es nicht lesbar (Zeitlimit, Datenbankfehler), gilt der Standard des
+    Schwerpunkts statt die ganze Übersicht scheitern zu lassen (1.12.2)."""
+    # Savepoint wie build_widget (nicht als Kontextmanager: die Test-Session startet ihren
+    # äusseren Savepoint in einem Ereignis neu, das innerhalb eines «with» nicht laufen darf)
+    savepoint = db.begin_nested()
+    try:
+        preference = load_preference(db, user)
+        savepoint.commit()
+        return preference
+    except Exception as exc:  # noqa: BLE001 - Standard-Layout statt Fehlerseite; Grund ins Fehlerprotokoll
+        if savepoint.is_active:
+            savepoint.rollback()
+        _logger.warning("Dashboard: persönliches Layout nicht lesbar (%s)", type(exc).__name__)
+        if not _is_timeout(exc):
+            errors.append(("layout", exc))
+        return {}
 
 
 def _is_timeout(exc: Exception) -> bool:

@@ -438,7 +438,9 @@
     "cancel": "Annuler",
     "create": "Créer",
     "loading": "Chargement …",
-    "save": "Enregistrer"
+    "save": "Enregistrer",
+    "loadFailed": "Les chartes graphiques n’ont pas pu être chargées.",
+    "retry": "Recharger"
   },
   "component": {
     "attendance": "Présences",

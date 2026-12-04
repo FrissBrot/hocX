@@ -8,6 +8,13 @@ Installationen aktualisieren können.
 
 ## [Unveröffentlicht]
 
+### Behoben
+
+- **Übersicht blieb auf «Wird geladen …» hängen.** Scheiterte das Laden der Übersicht beim Seitenaufbau (Zeitlimit, Überlast, Rate-Limit, Serverfehler), lud der Browser nie nach. Jetzt lädt die Übersicht im Browser nach, wiederholt einmal automatisch und zeigt danach «Die Übersicht konnte nicht geladen werden» mit «Erneut laden» (Desktop und Smartphone).
+- **Widget «Anwesenheit» blieb auf «Wird geladen …».** Scheiterte die Kennzahl (z. B. eigene Rolle mit «Personenbezogene Daten aller», aber ohne «Sitzungen ansehen», oder Zeitlimit), blieb das Widget stehen. Ohne Leserecht zeigt es nun den leeren Zustand, bei einem Fehler «Konnte nicht geladen werden» mit «Erneut laden».
+- Document Studio › Gestaltung und Plattform-Admin › Fehlerprotokoll (Gruppen) blieben bei einem Ladefehler ebenfalls auf «Wird geladen …»; sie zeigen jetzt einen Fehler (Gestaltung mit «Erneut laden»).
+- **Übersicht robuster:** ist das persönliche Layout nicht lesbar, gilt der Standard statt eines Fehlers der ganzen Übersicht; langsame und fehlerhafte Widgets werden mit Widget-Code protokolliert (ohne Daten).
+
 ## [1.12.1] - 2026-12-04
 
 Patch-Version 1.12.1: Härtung der Mandantentrennung (RLS-Inventar aus dem Datenbankkatalog, RLS-Testmodus in

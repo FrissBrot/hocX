@@ -92,19 +92,21 @@ export function BrandStudio({ capabilities }: Props) {
   const [presets, setPresets] = useState<string[]>([]);
   const [appearanceCatalog, setAppearanceCatalog] = useState<AppearanceCatalog | null>(null);
   const [showArchived, setShowArchived] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [documentLanguage, setDocumentLanguage] = useState<string | null>(null);
   const canEdit = capabilities.manage_brand;
   const selected = brands?.find((item) => item.id === selectedId) ?? null;
 
   const load = useCallback(
     (keepSelection = true) => {
+      setLoadFailed(false);
       void studioApi.brands(showArchived).then((loaded) => {
         setBrands(loaded);
         const nextSelected = (keepSelection && loaded.find((item) => item.id === selectedId)) || loaded.find((item) => item.is_default) || loaded[0] || null;
         setSelectedId(nextSelected?.id ?? null);
         setDraft(nextSelected ? structuredClone(nextSelected.tokens) : null);
         setName(nextSelected?.name ?? "");
-      });
+      }).catch(() => setLoadFailed(true)); // ohne Fehlerzustand blieb die Seite auf «Wird geladen …» (1.12.2)
     },
     [selectedId, showArchived]
   );
@@ -143,6 +145,16 @@ export function BrandStudio({ capabilities }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [previewKey]);
 
+  if (!brands && loadFailed) {
+    return (
+      <div role="status">
+        <p className="muted">{t("common.loadFailed")}</p>
+        <button type="button" className="button-secondary" onClick={() => load(false)}>
+          {t("common.retry")}
+        </button>
+      </div>
+    );
+  }
   if (!brands) return <p className="muted">{t("common.loading")}</p>;
 
   function update(mutator: (tokens: BrandTokens) => void) {

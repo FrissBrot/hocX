@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { browserApiFetch } from "@/lib/api/client";
 import type { StatisticsOverview } from "@/types/api";
@@ -51,19 +51,27 @@ export function useStatisticsOverview(initialData: StatisticsOverview | null, in
   return { year, setYear, compare: compare && canCompare, setCompare, canCompare, years, data, loading, failed };
 }
 
-/** Kennzahlen des laufenden Jahres für die Übersicht (Kopfzeile Desktop, Statistik-Karte Mobile). */
+/** Kennzahlen des laufenden Jahres für die Übersicht (Widget «Anwesenheit», Statistik-Karte Mobile).
+ * failed: Laden gescheitert (Zeitlimit, keine Berechtigung, Server) - die Aufrufer zeigen dann einen
+ * Fehler mit «Erneut laden» bzw. blenden die Karte aus, statt endlos «Wird geladen …» (1.12.2). */
 export function useYearOverview(year: number) {
   const [data, setData] = useState<StatisticsOverview | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let cancelled = false;
+    setFailed(false);
     browserApiFetch<StatisticsOverview>(statisticsPath(year, false, true))
       .then((overview) => {
         if (!cancelled) setData(overview);
       })
-      .catch(() => {});
+      .catch(() => {
+        if (!cancelled) setFailed(true);
+      });
     return () => {
       cancelled = true;
     };
-  }, [year]);
-  return data;
+  }, [year, attempt]);
+  const retry = useCallback(() => setAttempt((value) => value + 1), []);
+  return { data, failed, retry };
 }
