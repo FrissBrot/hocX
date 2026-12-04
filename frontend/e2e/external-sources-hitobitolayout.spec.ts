@@ -240,35 +240,44 @@ test("Externe Quellen: bündige Spalten, Karten und «Passwort eingeben»", asyn
     // Sofort aufnehmen: ein späteres Neuladen der Seite (router.refresh) zeigt wieder den Stand des Fakes
     await shoot(page, "04-passwort-eingeben", width);
 
-    // Tab-Reihenfolge in der Zeile bzw. mobilen Karte: Name -> Passwort eingeben -> Details;
-    // hitobito: Name -> jetzt abgleichen -> Details
-    const ecampName = page.getByRole("button", { name: ECAMP_NAME, exact: true });
-    await ecampName.focus();
-    await page.keyboard.press("Tab");
-    await expect(enter).toBeFocused();
-    await page.keyboard.press("Tab");
-    await expect(page.getByRole("button", { name: `Details von ${ECAMP_NAME}` })).toBeFocused();
+    // Tab-Reihenfolge in der Zeile bzw. mobilen Karte: hitobito: Name -> jetzt abgleichen -> Details;
+    // eCamp: Name -> Passwort eingeben -> Details
     const hitoName = page.getByRole("button", { name: HITO_NAME, exact: true });
     await hitoName.focus();
     await page.keyboard.press("Tab");
     await expect(page.getByRole("button", { name: `${HITO_NAME} jetzt abgleichen` })).toBeFocused();
     await page.keyboard.press("Tab");
     await expect(page.getByRole("button", { name: `Details von ${HITO_NAME}` })).toBeFocused();
-    if (width > 640) {
-      // Tabelle: Knopf, Zustand und Pfeil überlappen sich nicht
-      const row = page.locator("tr").filter({ has: ecampName });
-      const [badge, button, details] = await Promise.all([
-        row.locator(".badge").first().boundingBox(), enter.boundingBox(), row.getByRole("button", { name: `Details von ${ECAMP_NAME}` }).boundingBox(),
-      ]);
-      expect(button!.x, "Passwort eingeben neben dem Zustand").toBeGreaterThanOrEqual(badge!.x + badge!.width);
-      expect(details!.x, "Pfeil neben Passwort eingeben").toBeGreaterThanOrEqual(button!.x + button!.width);
-      expect(details!.width, "Pfeil nicht gestaucht").toBeGreaterThanOrEqual(28);
-    }
-    if (width <= 640) {
-      // Karte: «Passwort eingeben» in eigener Zeile unter dem Namen, Pfeil daneben
-      const [nameBox, enterBox] = await Promise.all([ecampName.boundingBox(), enter.boundingBox()]);
-      expect(enterBox!.y).toBeGreaterThan(nameBox!.y);
-    }
+    const ecampName = page.getByRole("button", { name: ECAMP_NAME, exact: true });
+    const ecampDetails = page.getByRole("button", { name: `Details von ${ECAMP_NAME}` });
+    // Der Zustand «Passwort eingeben» kommt nur aus der abgefangenen Browser-Anfrage; ein Neuladen der
+    // Serverdaten (router.refresh) zeigt wieder den Stand des Fakes. Auf langsamen Stacks passiert das
+    // zwischen den Schritten - dann den Abgleich erneut auslösen und die Prüfung wiederholen.
+    await expect(async () => {
+      if (!(await enter.isVisible())) {
+        await page.getByRole("button", { name: `${ECAMP_NAME} jetzt abgleichen` }).click();
+        await expect(enter).toBeVisible({ timeout: 30_000 });
+      }
+      await ecampName.focus();
+      await page.keyboard.press("Tab");
+      await expect(enter).toBeFocused({ timeout: 2_000 });
+      await page.keyboard.press("Tab");
+      await expect(ecampDetails).toBeFocused({ timeout: 2_000 });
+      if (width > 640) {
+        // Tabelle: Knopf, Zustand und Pfeil überlappen sich nicht
+        const row = page.locator("tr").filter({ has: ecampName });
+        const [badge, button, details] = await Promise.all([
+          row.locator(".badge").first().boundingBox(), enter.boundingBox(), row.getByRole("button", { name: `Details von ${ECAMP_NAME}` }).boundingBox(),
+        ]);
+        expect(button!.x, "Passwort eingeben neben dem Zustand").toBeGreaterThanOrEqual(badge!.x + badge!.width);
+        expect(details!.x, "Pfeil neben Passwort eingeben").toBeGreaterThanOrEqual(button!.x + button!.width);
+        expect(details!.width, "Pfeil nicht gestaucht").toBeGreaterThanOrEqual(28);
+      } else {
+        // Karte: «Passwort eingeben» in eigener Zeile unter dem Namen, Pfeil daneben
+        const [nameBox, enterBox] = await Promise.all([ecampName.boundingBox(), enter.boundingBox()]);
+        expect(enterBox!.y).toBeGreaterThan(nameBox!.y);
+      }
+    }).toPass({ timeout: 90_000 });
   }
 });
 
