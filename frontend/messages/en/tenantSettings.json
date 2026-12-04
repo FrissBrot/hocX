@@ -1178,6 +1178,7 @@
     "hitobito": {
       "connectedToast": "Members connected – {count, plural, one {# person} other {# people}} imported or linked.",
       "factPeopleValue": "{count, plural, one {# person} other {# people}}",
+      "factPeopleExited": "{count, plural, one {# person} other {# people}}, {exited} of them left",
       "enterToken": "Enter a new key",
       "modeToken": "API key saved",
       "factInstance": "Database",

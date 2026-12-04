@@ -435,12 +435,20 @@ def groups(client: SafeHttpClient, host: str, token: str, layer_group_id: str) -
 
 def people(
     client: SafeHttpClient, host: str, token: str, *, group_ids: list[str], role_types: list[str],
-    active_on: date | None = None, person_ids: list[str] | None = None,
+    active_on: date | None = None, person_ids: list[str] | None = None, reference: date | None = None,
 ) -> PeopleSnapshot:
     """Gezählte Rollen in den gewählten Gruppen samt Person (nur Vorname, Nachname, E-Mail).
 
-    Ohne ``active_on`` liefert hitobito nur heute aktive Rollen. ``active_on`` + ``person_ids``
-    ist die gezielte Nachfrage für das genaue Austrittsdatum (``end_on``, Plan 13.7 b)."""
+    Ohne ``active_on`` liefert hitobito nur heute aktive Rollen: ``RoleResource`` hat keinen eigenen
+    ``base_scope``, es gilt der ``default_scope { active_scope }`` von ``Role`` (hitobito
+    ``app/models/role.rb``: ``start_on <= heute OR NULL`` und ``end_on >= heute OR NULL``);
+    ``filter[active][eq]`` ersetzt ihn durch ``with_inactive.active_scope(Datum)``
+    (``app/resources/role_resource.rb``). ``active_on`` + ``person_ids`` ist die gezielte
+    Nachfrage für das genaue Austrittsdatum (``end_on``, Plan 13.7 b).
+
+    Fix 1.12.2: Wir verlassen uns nicht blind darauf, sondern zählen nur Rollen, die am Stichtag
+    (``active_on``, sonst ``reference`` bzw. heute) aktiv sind - eine beendete oder künftige Rolle
+    hielte eine ausgetretene Person sonst im Abruf."""
     groups_wanted = {group for group in group_ids if ID_RE.match(group)}
     types_wanted = {kind for kind in role_types if TYPE_RE.match(kind)}
     if not groups_wanted or not types_wanted:
@@ -461,6 +469,7 @@ def people(
         params["filter[person_id][eq]"] = ",".join(wanted)
     data, included = _pages(client, host, "/api/roles", params, token)
     snapshot = PeopleSnapshot()
+    on = active_on or reference or today()
     for item in data:
         attributes = _attributes(item)
         person_id = _id(attributes.get("person_id")) or _id(_relation_id(item, "person"))
@@ -469,8 +478,12 @@ def people(
         # Allowlist auch hier: nie mehr zählen, als ausgewählt wurde (Server-Filter nicht blind vertrauen)
         if not person_id or group_id not in groups_wanted or role_type not in types_wanted:
             continue
-        start = _date(attributes.get("start_on")) or _date(attributes.get("created_at"))
-        snapshot.roles.append(Membership(person_id, group_id, role_type, start, _date(attributes.get("end_on"))))
+        start_on, end_on = _date(attributes.get("start_on")), _date(attributes.get("end_on"))
+        if (start_on is not None and start_on > on) or (end_on is not None and end_on < on):
+            # am Stichtag nicht aktiv (künftig bzw. beendet): zählt nicht
+            continue
+        start = start_on or _date(attributes.get("created_at"))
+        snapshot.roles.append(Membership(person_id, group_id, role_type, start, end_on))
     wanted_people = {role.person_id for role in snapshot.roles}
     if len(wanted_people) > MAX_PEOPLE:
         raise InvalidSourceData("too_many_people")

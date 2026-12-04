@@ -143,7 +143,7 @@ export function ConnectionDrawer({ connection, provider, busy, anyBusy, toggling
               <div><dt>{tPeople("factInstance")}</dt><dd>{tPeople(`instances.${people.instance}.name`, { host: connection.instance_host })}</dd></div>
               <div><dt>{tPeople("factLayer")}</dt><dd>{people.layer_name ?? "–"}</dd></div>
               <div><dt>{t("facts.sync")}</dt><dd>{syncMode}</dd></div>
-              <div><dt>{tPeople("factPeople")}</dt><dd>{tPeople("factPeopleValue", { count: people.linked })}</dd></div>
+              <div><dt>{tPeople("factPeople")}</dt><dd>{people.exited ? tPeople("factPeopleExited", { count: people.linked, exited: people.exited }) : tPeople("factPeopleValue", { count: people.linked })}</dd></div>
               <div><dt>{tPeople("factOpen")}</dt><dd>{people.conflicts + people.pending ? <Badge variant="warning">{people.conflicts + people.pending}</Badge> : 0}</dd></div>
               {people.ignored ? <div><dt>{tPeople("factIgnored")}</dt><dd>{people.ignored}</dd></div> : null}
             </>

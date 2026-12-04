@@ -357,7 +357,9 @@ function ConnectionTable({ kind, connections, providerOf, busyId, onOpen, onSync
           const content = kind === "events"
             ? t("holidays.factEventsValue", { count: connection.event_count ?? 0 })
             : kind === "members"
-              ? t("hitobito.factPeopleValue", { count: connection.people?.linked ?? 0 })
+              ? connection.people?.exited
+                ? t("hitobito.factPeopleExited", { count: connection.people.linked, exited: connection.people.exited })
+                : t("hitobito.factPeopleValue", { count: connection.people?.linked ?? 0 })
               : t("facts.activitiesValue", { count: connection.sources.reduce((sum, source) => sum + source.marker_count, 0) });
           const last = connection.last_success_at ? formatDateTime(connection.last_success_at, locale) : t("facts.never");
           return (

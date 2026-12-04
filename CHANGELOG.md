@@ -8,6 +8,14 @@ Installationen aktualisieren können.
 
 ## [Unveröffentlicht]
 
+### Behoben
+
+- **Mitglieder aus MiData/jubla.db/cevi.db: Austritte werden wieder im nächsten Abgleich übernommen.** Wurde eine
+  Rolle am Tag des letzten Abgleichs nach dem Lauf gelöscht, datiert die Mitgliederdatenbank das Ende auf gestern
+  zurück; hocX fand dieses Datum nicht und übernahm den Austritt erst zwei Läufe später. hocX fragt jetzt auch den
+  Vortag ab, zählt nur am Stichtag aktive Rollen und nie Austritt-/Ehemaligen-Rollen (auch nicht aus einer älteren
+  Auswahl). «Verknüpfte Personen» nennt zusätzlich, wie viele davon ausgetreten sind.
+
 ## [1.12.1] - 2026-12-04
 
 Patch-Version 1.12.1: Härtung der Mandantentrennung (RLS-Inventar aus dem Datenbankkatalog, RLS-Testmodus in
