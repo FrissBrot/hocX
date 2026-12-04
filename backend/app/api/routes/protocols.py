@@ -16,7 +16,7 @@ from app.core.security import CurrentUser, get_current_user, require_permission
 from app.core.db import get_db
 from app.core.rate_limit import enforce_rate_limit
 from app.schemas.base import MAX_QUERY_OFFSET
-from app.schemas.protocol import AttendanceExcusePayload, NextSessionRead, ProtocolCreateFromTemplate, ProtocolCycleEventsRead, ProtocolListCycle, ProtocolRead, ProtocolTemplateChangesApply, ProtocolTemplateChangesApplyRead, ProtocolTemplateChangesRead, ProtocolTemplateSyncRead, ProtocolTodoRead, ProtocolUpdate, QuickTodoCreate, TodoListItem
+from app.schemas.protocol import AttendanceExcusePayload, NextSessionRead, NextSessionSlot, ProtocolCreateFromTemplate, ProtocolCycleEventsRead, ProtocolListCycle, ProtocolRead, ProtocolTemplateChangesApply, ProtocolTemplateChangesApplyRead, ProtocolTemplateChangesRead, ProtocolTemplateSyncRead, ProtocolTodoRead, ProtocolUpdate, QuickTodoCreate, TodoListItem
 from app.schemas.deletion import DeletionPreview, DeletionRequest, DeletionResultRead
 from app.services import deletion_service, document_render_jobs, protocol_period_service, public_id_service, todo_fine_service
 from app.services.access_service import AccessService
@@ -326,17 +326,29 @@ def create_protocol_from_template(
 
 
 # Inhalt eines Entwurfs, den nur sieht, wer das Protokoll lesen darf (GET /protocols/{id}).
-_DRAFT_ONLY_FIELDS = {"session_notes": None, "latest_pdf_url": None, "import_source_filename": None, "import_source_url": None}
+def _as_slots(db: Session, user: CurrentUser, sessions: list[NextSessionRead]) -> list[NextSessionRead]:
+    """Kommende Sitzungen sind geplant/vorbereitet, also Entwürfe. Konten ohne
+    meetings.read_drafts (und ohne Zuordnung) sehen sie nur als Termin: Datum, Zeit und Ort aus
+    dem verknüpften Termin sowie die eigene An-/Abmeldung - kein Titel, keine Nummer, kein Status
+    und keine Anwesenheit anderer (1.12.2, B-4; der Entwurf selbst ergibt 404, RBAC S-2)."""
+    from app.models.entities import Event
 
-
-def _without_draft_content(sessions: list[NextSessionRead]) -> list[NextSessionRead]:
-    """Kommende Sitzungen sind geplant/vorbereitet, also Entwürfe. Mitglieder ohne
-    meetings.read_drafts (und ohne Zuordnung) sehen sie auf dem Dashboard nur als Termin mit
-    Anwesenheit, nicht deren Sitzungsnotizen (RBAC S-2: der Entwurf selbst ergibt 404)."""
-    return [
-        session.model_copy(update={"protocol": session.protocol.model_copy(update=_DRAFT_ONLY_FIELDS)}) if session.protocol else session
-        for session in sessions
-    ]
+    result: list[NextSessionRead] = []
+    for session in sessions:
+        if session.protocol is None:
+            continue
+        event = None
+        if session.protocol.event_id is not None:
+            event = public_id_service.get_by_public_id(db, Event, session.protocol.event_id, tenant_id=user.current_tenant_id)
+        slot = NextSessionSlot(
+            date=event.event_date if event is not None else session.protocol.protocol_date,
+            start_time=event.start_time if event is not None else None,
+            end_time=event.end_time if event is not None else None,
+            location=event.location if event is not None else None,
+        )
+        own = [entry for entry in session.entries if entry.participant_id == user.user_public_id]
+        result.append(NextSessionRead(slot=slot, entries=own))
+    return result
 
 
 @router.get("/protocols/next-session", response_model=NextSessionRead)
@@ -348,7 +360,10 @@ def get_next_session(db: Session = Depends(get_db), user: CurrentUser = Depends(
         sessions = service.get_upcoming_sessions_attendance(db, user.current_tenant_id, protocol_ids=protocol_ids)
         return sessions[0] if sessions else NextSessionRead()
     next_session = service.get_next_session_attendance(db, user.current_tenant_id)
-    return next_session if access_service.sees_all_protocols(user) else _without_draft_content([next_session])[0]
+    if access_service.sees_all_protocols(user):
+        return next_session
+    slots = _as_slots(db, user, [next_session])
+    return slots[0] if slots else NextSessionRead()
 
 
 @router.get("/protocols/upcoming-sessions", response_model=list[NextSessionRead])
@@ -359,7 +374,7 @@ def get_upcoming_sessions(db: Session = Depends(get_db), user: CurrentUser = Dep
         protocol_ids = access_service.repository.list_protocol_ids(db, user_id=user.user_id, tenant_id=user.current_tenant_id)
         return service.get_upcoming_sessions_attendance(db, user.current_tenant_id, protocol_ids=protocol_ids)
     sessions = service.get_upcoming_sessions_attendance(db, user.current_tenant_id)
-    return sessions if access_service.sees_all_protocols(user) else _without_draft_content(sessions)
+    return sessions if access_service.sees_all_protocols(user) else _as_slots(db, user, sessions)
 
 
 @router.post("/protocols/{protocol_id}/attendance/{participant_id}/excuse", response_model=dict[str, str | int])
@@ -688,6 +703,8 @@ def get_pending_todos(
         protocol_id=protocol.id,
         template_id=protocol.template_id,
         protocol_date=protocol.protocol_date,
+        # Offene Pendenzen früherer Protokolle nur aus lesbaren (eingeschränkte Leser, 1.12.2)
+        protocol_scope=access_service.protocol_read_scope(db, user),
     )
 
 

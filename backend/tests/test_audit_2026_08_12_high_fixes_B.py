@@ -65,7 +65,9 @@ def test_h5_due_events_rejects_foreign_tenant_todo(db):
 def test_h5_due_events_still_works_for_same_tenant_user(db):
     tenant_a = make_tenant(db, "Tenant A")
     template_a = make_template(db, tenant_a.id)
-    protocol_a = make_protocol(db, tenant_a.id, template_a.id)
+    # Abgeschlossen: Pendenzen aus Entwürfen sieht ein Leser ohne «Entwürfe ansehen» seit 1.12.2
+    # nicht mehr (B-5, test_todo_draft_visibility.py).
+    protocol_a = make_protocol(db, tenant_a.id, template_a.id, status="abgeschlossen")
     element_a = make_protocol_element(db, protocol_a.id)
     block_a = make_protocol_element_block(db, element_a.id, configuration_snapshot_json={})
     todo_a = make_protocol_todo(db, block_a.id, task="Normal Task")

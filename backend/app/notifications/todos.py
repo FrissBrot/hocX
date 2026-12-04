@@ -99,6 +99,20 @@ def on_protocol_closed(db: Session, protocol_id: int, *, actor_user_id: int | No
         recipients = [pid for pid in assignee_ids(db, todo) if pid != actor_user_id]
         if recipients:
             created += publish(db, kind="todo.assigned", tenant_id=todo.tenant_id, recipient_ids=recipients, subject_id=todo.id, dedupe=str(todo.id))
+    # Pendenzen-Bussen, die schon vor dem Abschluss entstanden sind (Aufgabe aus dem Entwurf
+    # überfällig): «Busse erhalten» erst jetzt - gleicher dedupe-Schlüssel wie
+    # fines.on_todo_fines_frozen, darum nach Wiedereröffnen und erneutem Abschluss keine zweite Mail.
+    from app.models import TodoFine
+    from app.notifications import fines as fine_notifications
+
+    pending_fines = db.scalars(
+        select(TodoFine)
+        .join(ProtocolTodo, ProtocolTodo.id == TodoFine.protocol_todo_id)
+        .join(ProtocolElementBlock, ProtocolElementBlock.id == ProtocolTodo.protocol_element_block_id)
+        .join(ProtocolElement, ProtocolElement.id == ProtocolElementBlock.protocol_element_id)
+        .where(ProtocolElement.protocol_id == protocol_id, TodoFine.status == "pending")
+    ).all()
+    created += fine_notifications.on_todo_fines_frozen(db, pending_fines)
     return created
 
 
@@ -113,6 +127,10 @@ def on_submission_done(db: Session, todo: ProtocolTodo) -> int:
     """Abgabe eingegangen: alle Verantwortlichen der (jetzt erledigten) Abgabe-Aufgabe melden.
     Einmal je Abschluss (dedupe über completed_at); erneut nach Wiedereröffnen und neuer Abgabe."""
     if todo.submission_assignment_id is None or todo.completed_at is None or todo.pending_delete:
+        return 0
+    # Aufgaben aus einem noch nicht abgeschlossenen Protokoll: keine Mail (1.12.2, Entscheid B-5 -
+    # die Aufgabe ist für Personen ohne «Entwürfe ansehen» noch gar nicht sichtbar).
+    if not released(db, todo):
         return 0
     completed = todo.completed_at.astimezone(timezone.utc).isoformat()
     return publish(

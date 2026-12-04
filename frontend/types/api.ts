@@ -2189,10 +2189,20 @@ export type NextSessionAttendanceEntry = {
   status: string;
 };
 
+/** Kommende Sitzung als reiner Termin (ohne «Entwürfe ansehen», 1.12.2) */
+export type NextSessionSlot = {
+  date: string;
+  start_time: string | null;
+  end_time: string | null;
+  location: string | null;
+};
+
 export type NextSessionInfo = {
   protocol: ProtocolSummary | null;
   attendance_block_id: string | null;
+  /** Ohne Protokoll-Daten: höchstens die eigene An-/Abmeldung */
   entries: NextSessionAttendanceEntry[];
+  slot?: NextSessionSlot | null;
 };
 
 export type ElementDefinitionBlock = {
@@ -2502,7 +2512,10 @@ export type AttendanceFine = {
   created_at: string;
 };
 
-export type AttendanceFineListItem = AttendanceFine & {
+export type AttendanceFineListItem = Omit<AttendanceFine, "protocol_id"> & {
+  /** Eigene Bussen (ohne reports.personal): null, wenn das Protokoll nicht lesbar ist (B-10),
+   * dann auch Nummer und Datum null. */
+  protocol_id: string | null;
   protocol_number: string | null;
   protocol_date: string | null;
   currency_label: string | null;

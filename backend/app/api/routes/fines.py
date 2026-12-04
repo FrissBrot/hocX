@@ -53,7 +53,11 @@ def list_fines(
     """
     require_feature(user, "finance", write=False)
     if not user.can(P.REPORTS_PERSONAL):
-        return repo.list_fines_for_user(db, user.current_tenant_id, user.user_id, skip=skip, limit=limit, status=fine_status)
+        # Eigene Bussen immer, Protokollangaben aber nur zu lesbaren Protokollen (B-10)
+        return repo.list_fines_for_user(
+            db, user.current_tenant_id, user.user_id, skip=skip, limit=limit, status=fine_status,
+            protocol_scope=access_service.protocol_read_scope(db, user),
+        )
     # Wie die Einzelrouten (_readable_protocol_id): Bussen von Protokollen, die das Konto nicht lesen
     # darf (Entwürfe ohne meetings.read_drafts, nicht zugeordnete), erscheinen nicht - sonst verriet
     # die Liste Entwurfs-ID, -Nummer und -Datum (Security-Review 1.5.2).

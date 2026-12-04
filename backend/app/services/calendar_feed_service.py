@@ -490,12 +490,15 @@ def visible_todos(db: Session, user: CurrentUser, todo_scope: str) -> list[TodoL
     """Dieselben Listing-Helfer und dieselbe Rechte-Logik wie GET /todos bzw. /todos/my (auch fuer
     die CalDAV-Listen, services/caldav)."""
     tenant_id = user.current_tenant_id
+    scope = _access_service.protocol_read_scope(db, user)
     if todo_scope == "mine":
-        return _todo_service.list_todos_for_user(db, tenant_id, user.user_id, limit=_TODO_LIMIT)
+        return _todo_service.list_todos_for_user(db, tenant_id, user.user_id, limit=_TODO_LIMIT, protocol_scope=scope)
     if _access_service.is_restricted_reader(db, user):
         protocol_ids = _access_service.repository.list_protocol_ids(db, user_id=user.user_id, tenant_id=tenant_id)
-        return _todo_service.list_todos_for_protocols_or_assigned(db, tenant_id, protocol_ids, user.user_id, limit=_TODO_LIMIT)
-    return _todo_service.list_todos_for_tenant(db, tenant_id, limit=_TODO_LIMIT)
+        return _todo_service.list_todos_for_protocols_or_assigned(
+            db, tenant_id, protocol_ids, user.user_id, limit=_TODO_LIMIT, protocol_scope=scope,
+        )
+    return _todo_service.list_todos_for_tenant(db, tenant_id, limit=_TODO_LIMIT, protocol_scope=scope)
 
 
 def _todo_description(todo: TodoListItem) -> str | None:

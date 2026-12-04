@@ -1163,6 +1163,7 @@
     "sessionsHidden": "Nicht enthalten: Sitzungen ({count}), die du nicht sehen darfst (fehlende Berechtigung).",
     "peopleHidden": "Nicht enthalten: Angaben zu weiteren Personen ({count}) (fehlende Berechtigung). Gezeigt wird nur deine eigene Zeile.",
     "statisticsScope": "Unvollständig: Die Zahlen umfassen nur die Vorlagen, auf die du Zugriff hast (fehlende Berechtigung).",
+    "statisticsFinal": "Unvollständig: Die Zahlen umfassen nur abgeschlossene Protokolle (fehlende Berechtigung für Entwürfe).",
     "tableBanner": "Eingeschränkte Fassung: Diese Daten sind unvollständig, weil dir für einen Teil die Berechtigung fehlt. Es fehlen:",
     "sheetTitle": "Hinweis",
     "fileSuffix": "eingeschraenkt",

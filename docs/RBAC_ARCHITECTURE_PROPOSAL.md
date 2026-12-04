@@ -746,8 +746,12 @@ Abweichungen vom Vorschlag, bewusst und ohne Rechteänderung für bestehende Kon
   Berechtigungen. Damit wirken künftige Berechtigungen automatisch, ohne Migration je Mandant.
 - **Personendaten in Dokumenten** (Katalog-Zugriff `writer`) = `participants.manage` **oder**
   `meetings.edit`, so wie Anwesenheitslisten bisher für alle Schreibenden.
-- **Aufgaben** (`ensure_can_read_todo`) folgen der Aufgabenliste: Wer nicht eingeschränkt ist,
-  sieht Aufgaben auch aus nicht abgeschlossenen Protokollen (wie bisher in `GET /todos`).
+- **Aufgaben** (`ensure_can_read_todo`) aus einem Protokoll folgen dem Protokoll (Entscheid
+  1.12.2, B-5; vorher folgten sie der Aufgabenliste): ohne `meetings.read_drafts` erst nach dem
+  Abschluss, eingeschränkte Leser nur aus zugeordneten Protokollen - auch die eigenen. Aufgaben
+  ohne Protokoll sieht man direkt. Dieselbe Regel (`protocol_read_scope`) gilt für `GET /todos`,
+  `/todos/my`, Kalender-Feed/CalDAV, Dashboard und Document Studio; Mails zu solchen Aufgaben
+  gehen erst beim Abschluss des Protokolls raus.
   Eingeschränkte Leser sehen zusätzlich ihre eigenen Aufgaben.
 - **Eigene Kalender-Abos** ansehen und löschen ohne Berechtigung (eigene Daten). Das Anlegen
   verlangt `meetings.read`.

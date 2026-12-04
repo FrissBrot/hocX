@@ -291,5 +291,8 @@
     "failed": "Transaction could not be saved",
     "invalid": "Enter an amount above 0 and a description."
   },
-  "countsSummary": "{count, plural, one {Numbers for # event} other {Numbers for # events}}"
+  "countsSummary": "{count, plural, one {Numbers for # event} other {Numbers for # events}}",
+  "sessionSlotTitle": "Meeting",
+  "sessionSlotOwnExcused": "You have sent your apologies.",
+  "sessionSlotOwnExpected": "You are expected."
 }

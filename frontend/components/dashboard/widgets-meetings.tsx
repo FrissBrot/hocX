@@ -91,6 +91,57 @@ function ExcuseChips({
   );
 }
 
+function slotMeta(slot: NonNullable<NextSessionInfo["slot"]>): string {
+  const time = [slot.start_time?.slice(0, 5), slot.end_time?.slice(0, 5)].filter(Boolean).join("–");
+  return [formatDate(slot.date), time, slot.location].filter(Boolean).join(" · ");
+}
+
+/** Ohne «Entwürfe ansehen» (1.12.2): kommende Sitzungen nur als Termin - Datum, Zeit, Ort und die
+ * eigene An-/Abmeldung, ohne Titel, Nummer, Status oder Link auf den Entwurf. */
+function SessionSlotsBody({ sessions }: { sessions: NextSessionInfo[] }) {
+  const t = useTranslations("dashboard");
+  const locale = useLocale();
+  const [first, ...others] = sessions;
+  const slot = first.slot!;
+  const own = first.entries[0];
+  const countdown = countdownLabel(slot.date, t);
+  return (
+    <div className="dash-session">
+      <div className="dash-session-main">
+        <div className="dash-session-date" aria-hidden="true">
+          <span className="dash-session-date-month">{dateParts.monthShort(slot.date, locale)}</span>
+          <span className="dash-session-date-day">{dateParts.day(slot.date)}</span>
+          <span className="dash-session-date-weekday">{dateParts.weekdayShort(slot.date, locale)}</span>
+        </div>
+        <div className="dash-session-text">
+          <strong className="dash-session-title">{t("sessionSlotTitle")}</strong>
+          <span className="dash-session-meta">
+            {slotMeta(slot)}
+            {countdown ? <span className="dash-countdown">{countdown}</span> : null}
+          </span>
+          {own ? (
+            <span className="dash-session-meta" data-testid="session-own-status">
+              {own.status === "excused" ? t("sessionSlotOwnExcused") : t("sessionSlotOwnExpected")}
+            </span>
+          ) : null}
+        </div>
+      </div>
+      {others.length > 0 ? (
+        <ul className="dash-list" aria-label={t("moreSessions")}>
+          {others.map((session, index) => (
+            <li key={`${session.slot!.date}-${index}`} className="dash-row">
+              <span className="dash-row-text">
+                <span className="dash-row-title">{t("sessionSlotTitle")}</span>
+                <span className="dash-row-sub">{slotMeta(session.slot!)}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  );
+}
+
 export function SessionWidgetBody({ widget }: { widget: DashboardWidget }) {
   const t = useTranslations("dashboard");
   const locale = useLocale();
@@ -98,6 +149,9 @@ export function SessionWidgetBody({ widget }: { widget: DashboardWidget }) {
   const data = widget.data as SessionData;
   const canExcuse = widget.actions.includes("excuse");
   const { sessions, busy, toggleExcused } = useSessionAttendance(data.sessions, canExcuse);
+  if (!sessions.some((session) => session.protocol) && sessions.some((session) => session.slot)) {
+    return <SessionSlotsBody sessions={sessions.filter((session) => session.slot)} />;
+  }
   const [first, ...others] = sessions.filter((session) => session.protocol);
   if (!first?.protocol) return <WidgetEmpty id="session" />;
   const protocol = first.protocol;

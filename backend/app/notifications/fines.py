@@ -56,11 +56,32 @@ def on_protocol_closed(db: Session, protocol: Protocol) -> int:
     return created
 
 
+def _todo_released(db: Session, todo: ProtocolTodo) -> bool:
+    """Wie notifications.todos.released (ohne Import: todos zieht den Mailversand und damit
+    secret_crypto in den Import-Graphen des storage-workers, test_process_kind_secrets)."""
+    if todo.protocol_element_block_id is None:
+        return True
+    from app.models import ProtocolElement, ProtocolElementBlock
+
+    status = db.scalar(
+        select(Protocol.status)
+        .join(ProtocolElement, ProtocolElement.protocol_id == Protocol.id)
+        .join(ProtocolElementBlock, ProtocolElementBlock.protocol_element_id == ProtocolElement.id)
+        .where(ProtocolElementBlock.id == todo.protocol_element_block_id)
+    )
+    return status == "abgeschlossen"
+
+
 def on_todo_fines_frozen(db: Session, fines: Iterable[TodoFine]) -> int:
-    """Eben eingefrorene Pendenzen-Bussen melden (ohne Commit, nach dem Flush mit IDs)."""
+    """Eben eingefrorene Pendenzen-Bussen melden (ohne Commit, nach dem Flush mit IDs). Bussen zu
+    Aufgaben aus einem noch nicht abgeschlossenen Protokoll erst beim Abschluss
+    (todos.on_protocol_closed, 1.12.2)."""
     created = 0
     for fine in fines:
         if fine.participant_id is None or fine.id is None:
+            continue
+        todo = db.get(ProtocolTodo, fine.protocol_todo_id) if fine.protocol_todo_id else None
+        if todo is not None and not _todo_released(db, todo):
             continue
         created += publish(
             db, kind="fine.issued", tenant_id=fine.tenant_id, recipient_ids=[fine.participant_id], subject_id=fine.id,

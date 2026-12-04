@@ -33,6 +33,7 @@ test.describe("Nur ansehen (1.12.2)", () => {
   let userId: string | undefined;
   let linkId: string | undefined;
   let templateId: string | undefined;
+  let standaloneTodoId: string | undefined;
   const assignmentIds: string[] = [];
   const eventIds: string[] = [];
   const protocolIds: string[] = [];
@@ -40,6 +41,8 @@ test.describe("Nur ansehen (1.12.2)", () => {
   const noLinkTitle = `E2E Ohne Link ${suffix}`;
   const openItem = `E2E Offenes Anliegen ${suffix}`;
   const doneItem = `E2E Behandeltes Anliegen ${suffix}`;
+  const draftTodo = `E2E Pendenz aus Entwurf ${suffix}`;
+  const standaloneTodo = `E2E Pendenz ohne Protokoll ${suffix}`;
 
   async function memberPage(browser: Browser, width: number) {
     const context = await browser.newContext({ storageState: await member.storageState(), viewport: { width, height: 1000 } });
@@ -54,7 +57,7 @@ test.describe("Nur ansehen (1.12.2)", () => {
       data: { name: `E2E Nur ansehen ${suffix}`, permissions: ["meetings.read", "submissions.read", "submissions.review"] },
     }));
     roleId = role.id;
-    const password = `Zugang-${randomBytes(12).toString("base64url")}-7q`;
+    const password = `Rq7%-${randomBytes(12).toString("base64url")}-7q`;
     const email = `ansehen-${suffix}@example.invalid`;
     const user = await ok(await admin.post("/api/users", {
       data: { first_name: "Leserin", last_name: "Ohnerecht", display_name: `Leserin Ohnerecht ${suffix}`, email, password, login_enabled: true, role_ids: [roleId] },
@@ -95,6 +98,14 @@ test.describe("Nur ansehen (1.12.2)", () => {
     await ok(await admin.post("/api/agenda-items", {
       data: { template_id: templateId, title: openItem, schedule: { kind: "next_meeting" } },
     }));
+
+    // Pendenzen: eine aus einem offenen (künftigen) Protokoll, eine aus dem abgeschlossenen
+    const open = await ok(await admin.post("/api/protocols/from-template", {
+      data: { template_id: templateId, protocol_date: new Date(Date.now() + 9 * 86_400_000).toISOString().slice(0, 10), title: `E2E Ansehen offen ${suffix}` },
+    }));
+    protocolIds.push(open.id);
+    await ok(await admin.post(`/api/protocols/${open.id}/quick-todos`, { data: { task: draftTodo } }));
+    standaloneTodoId = (await ok(await admin.post("/api/todos", { data: { task: standaloneTodo } }))).id;
   });
 
   test.afterAll(async () => {
@@ -103,6 +114,7 @@ test.describe("Nur ansehen (1.12.2)", () => {
     if (linkId) await admin.delete(`/api/submission-links/${linkId}`).catch(() => {});
     for (const id of protocolIds) await admin.delete(`/api/protocols/${id}`).catch(() => {});
     if (templateId) await admin.delete(`/api/templates/${templateId}`).catch(() => {});
+    if (standaloneTodoId) await admin.delete(`/api/protocol-todos/${standaloneTodoId}`).catch(() => {});
     await member?.dispose();
     if (userId) await admin.delete(`/api/users/${userId}`).catch(() => {});
     if (roleId) await admin.delete(`/api/roles/${roleId}`).catch(() => {});
@@ -121,6 +133,22 @@ test.describe("Nur ansehen (1.12.2)", () => {
     expect(titles).not.toContain(openItem);
     const adminTitles = (await (await admin.get("/api/agenda-items")).json()).map((item: { title: string }) => item.title);
     expect(adminTitles).toEqual(expect.arrayContaining([doneItem, openItem]));
+
+    // Pendenzen (B-5): aus einem nicht abgeschlossenen Protokoll erst nach dem Abschluss
+    const tasks = (await (await member.get("/api/todos?limit=500")).json()).map((item: { task: string }) => item.task);
+    expect(tasks).toContain(standaloneTodo);
+    expect(tasks).not.toContain(draftTodo);
+    const adminTasks = (await (await admin.get("/api/todos?limit=500")).json()).map((item: { task: string }) => item.task);
+    expect(adminTasks).toContain(draftTodo);
+
+    // Nächste Sitzung (B-4): nur als Termin, ohne Protokoll-Daten
+    const sessions = await (await member.get("/api/protocols/upcoming-sessions")).json();
+    expect(sessions.length).toBeGreaterThan(0);
+    for (const session of sessions) {
+      expect(session.protocol).toBeNull();
+      expect(session.slot?.date).toBeTruthy();
+    }
+    expect(JSON.stringify(sessions)).not.toContain(`E2E Ansehen offen ${suffix}`);
   });
 
   test("Abgaben: kein falscher Link-Hinweis (Desktop und Smartphone)", async ({ browser }) => {

@@ -1082,6 +1082,7 @@
     "rolesHidden": "Nicht enthalten: Rollen der Mitglieder (fehlende Berechtigung).",
     "sessionsHidden": "Nicht enthalten: Sitzungen ({count}), die du nicht sehen darfst (fehlende Berechtigung).",
     "sheetTitle": "Hinweis",
+    "statisticsFinal": "Unvollständig: Die Zahlen umfassen nur abgeschlossene Protokolle (fehlende Berechtigung für Entwürfe).",
     "statisticsScope": "Unvollständig: Die Zahlen umfassen nur die Vorlagen, auf die du Zugriff hast (fehlende Berechtigung).",
     "tableBanner": "Eingeschränkte Fassung: Diese Daten sind unvollständig, weil dir für einen Teil die Berechtigung fehlt. Es fehlen:",
     "todos": "Nicht enthalten: Pendenzen aus Protokollen, die du nicht sehen darfst (fehlende Berechtigung).",

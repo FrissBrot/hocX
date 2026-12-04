@@ -106,10 +106,17 @@ def test_kpi_sessions_respects_the_template_restriction(db, monkeypatch):
     tenant = make_tenant(db, "Sitzungen eingeschränkt")
     own = make_template(db, tenant.id, "Vorstand")
     other = make_template(db, tenant.id, "Leitung")
-    make_protocol(db, tenant.id, own.id, "P-1", date(2026, 3, 1), status="abgeschlossen")
+    from app.services.access_service import ProtocolReadScope
+
+    assigned = make_protocol(db, tenant.id, own.id, "P-1", date(2026, 3, 1), status="abgeschlossen")
     make_protocol(db, tenant.id, other.id, "P-2", date(2026, 3, 2), status="abgeschlossen")
     make_protocol(db, tenant.id, other.id, "P-3", date(2026, 3, 3), status="abgeschlossen")
-    monkeypatch.setattr(statistics_provider, "_template_ids", lambda ctx: {own.id})
+    # Seit 1.12.2 (B-3) zählt die Sitzungszahl nach zugeordneten Protokollen (protocol_read_scope),
+    # nicht mehr nach Vorlagen.
+    monkeypatch.setattr(
+        statistics_provider, "_protocol_scope",
+        lambda ctx: ProtocolReadScope(tenant_id=tenant.id, mode="assigned", protocol_ids=frozenset({assigned.id})),
+    )
     ctx = BuildContext(db=db, tenant_id=tenant.id, language="de", today=date(2026, 9, 1))
 
     block = statistics_provider.provide_kpis(ctx, BlockSpec(type="kpi_tiles"), KpiTilesParams(relative="current_year", tiles=["sessions"]))[0]

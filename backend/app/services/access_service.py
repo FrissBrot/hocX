@@ -216,15 +216,11 @@ class AccessService:
     def ensure_can_read_todo(self, db: Session, user: CurrentUser, todo_id: int) -> None:
         protocol_id = self.repository.protocol_id_for_todo(db, todo_id=todo_id)
         if protocol_id is not None:
+            # Pendenzen aus einem Protokoll folgen dem Protokoll (1.12.2, Entscheid B-5; vorher
+            # folgten sie der Aufgabenliste und waren auch aus Entwürfen sichtbar): ohne «Entwürfe
+            # ansehen» erst nach dem Abschluss, eingeschränkte Leser nur aus zugeordneten
+            # Protokollen - auch die eigenen. Gleiche Regel wie GET /todos (protocol_read_scope).
             if self.can_read_protocol(db, user, protocol_id):
-                return
-            # Aufgaben folgen der Aufgabenliste (GET /todos), nicht dem Protokollstatus: wer nicht
-            # eingeschränkt ist, sieht dort alle Aufgaben des Mandanten - auch aus noch nicht
-            # abgeschlossenen Protokollen. Eingeschränkte Leser zusätzlich ihre eigenen.
-            todo = db.get(ProtocolTodo, todo_id)
-            if todo is not None and todo.tenant_id == user.current_tenant_id and user.can(P.MEETINGS_READ) and (
-                not self._is_restricted_reader(db, user) or user.user_id in self._todo_assignee_user_ids(db, todo)
-            ):
                 return
             # 404 wie bei einer unbekannten ID (kein Existenz-Orakel für Entwürfe, SECURITY-RULES 1.6)
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Todo not found")

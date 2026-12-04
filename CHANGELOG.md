@@ -10,7 +10,19 @@ Installationen aktualisieren können.
 
 ## [1.12.2] - 2026-12-04
 
-Patch-Version 1.12.2: zwei Fehlerbehebungen bei Abgaben und Anliegen. Keine Migrationen.
+Patch-Version 1.12.2: Fehlerbehebungen bei Abgaben und Anliegen sowie eine einheitliche Regel, wer
+Inhalte nicht abgeschlossener Sitzungen sieht (Pendenzen, Statistik, nächste Sitzung, Claude-Zugriff).
+Keine Migrationen.
+
+### Wichtig beim Update
+
+- **Mails zu Pendenzen aus Protokollen erst beim Abschluss:** Zuweisung, Erinnerungen, «Abgabe
+  eingegangen» und Bussen-Mails zu Pendenzen aus einem Protokoll gehen für alle erst raus, wenn das
+  Protokoll abgeschlossen ist (gesammelt je Person). Pendenzen ohne Protokoll wie bisher. Wiedereröffnen
+  und erneutes Abschliessen erzeugt keine zweite Mail.
+- **Sichtbarkeit:** Personen ohne «Entwürfe ansehen» sehen Pendenzen aus einem Protokoll erst nach dem
+  Abschluss (auch eigene), die nächste Sitzung nur noch als Termin, und die Statistik zählt für sie nur
+  abgeschlossene Protokolle. Wer mehr sehen soll, braucht das Recht «Entwürfe ansehen».
 
 ### Behoben
 
@@ -21,8 +33,30 @@ Patch-Version 1.12.2: zwei Fehlerbehebungen bei Abgaben und Anliegen. Keine Migr
   Link-Zustand je Abgabe (`link_state`: gültig, abgelaufen, keiner) ohne Links oder Token offenzulegen;
   Desktop und Smartphone nutzen ihn. Aktionsknöpfe bleiben der Verwaltung vorbehalten.
 
+- **Übersicht:** Automatisch erzeugte Sitzungs-Platzhalter ohne Protokoll erscheinen nicht mehr in den
+  Widgets «Termine & Fristen» und «Anzahlen» (wie in der Terminliste und im Kalender-Abo).
+- **Zyklen:** Die Zyklusliste einer Vorlage zeigt keine Jahre mehr, die nur aus Protokollen stammen, die
+  man nicht lesen darf.
+
 ### Sicherheit
 
+- **Pendenzen aus nicht abgeschlossenen Protokollen:** Ohne «Entwürfe ansehen» erst nach dem Abschluss
+  sichtbar – auch eigene – in Pendenzenliste, «Meine Pendenzen», Einzelabruf, Kalender-Abo/CalDAV,
+  Übersicht, Dokumenten (Pendenzen-Tabelle mit Hinweis) und offenen Pendenzen früherer Sitzungen.
+  Eingeschränkte Lesende nur aus zugeordneten Protokollen. Pendenzen ohne Protokoll unverändert.
+  Mails dazu erst beim Abschluss (siehe oben).
+- **Nächste Sitzung:** Ohne «Entwürfe ansehen» liefern `next-session`/`upcoming-sessions` und das Widget
+  nur Datum, Zeit und Ort aus dem Termin sowie die eigene An-/Abmeldung – kein Titel, keine Nummer, kein
+  Status, keine Anwesenheit anderer.
+- **Statistik:** Protokollzahl, Anwesenheit, Jahre, Bussen-Summen (weiterhin anonym) und Pendenzen zählen
+  ohne «Entwürfe ansehen» nur abgeschlossene Protokolle, für eingeschränkte Lesende nur zugeordnete; der
+  Zwischenspeicher trennt Konten mit unterschiedlicher Protokollsicht. Gilt auch für PDF-Kennzahlen.
+- **Claude-Zugriff (Admin):** Die Benutzerliste zeigt Login-E-Mails nur mit «Zugänge verwalten» und sucht
+  ohne dieses Recht nur nach Namen. Die Übersicht fremder Verbindungen zeigt Namen von Vorlagen, Alben und
+  Abgaben nur mit eigenem Leserecht, sonst die Anzahl. Claude ordnet Fotos keinen Termin mehr über einen
+  Protokoll-Entwurf zu.
+- **Eigene Bussen:** Nummer, Datum und Link eines Protokolls erscheinen (Liste und Widget) nur, wenn man
+  das Protokoll lesen darf; die Busse selbst bleibt sichtbar.
 - **Anliegen nicht abgeschlossener Sitzungen für Personen ohne «Entwürfe ansehen».** Mit nur «Sitzungen
   ansehen» waren alle Anliegen sichtbar, auch offene, eingeplante und solche von noch nicht
   abgeschlossenen Protokollen. Jetzt gilt dieselbe Regel wie für Protokolle: nur Anliegen abgeschlossener

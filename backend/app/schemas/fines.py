@@ -90,6 +90,9 @@ class AttendanceFineRead(BaseModel):
 
 
 class AttendanceFineListItem(AttendanceFineRead):
+    # Eigene Bussen (GET /fines ohne reports.personal): bei einem nicht lesbaren Protokoll leer
+    # (fines_repository.list_fines_for_user, B-10)
+    protocol_id: uuid.UUID | None  # type: ignore[assignment]
     protocol_number: str | None = None
     protocol_date: str | None = None
     currency_label: str | None = None

@@ -36,7 +36,8 @@ def _setup(db):
     reader = make_app_user(db, email="leser@example.com", first_name="Lea", last_name="Leser", tenant_id=tenant.id)
     other = make_app_user(db, email="andere@example.com", first_name="Otto", last_name="Andere", tenant_id=tenant.id)
     template = make_template(db, tenant.id)
-    protocol = make_protocol(db, tenant.id, template.id, protocol_number="P-1", protocol_date=date(2026, 3, 1), status="durchgeführt")
+    # Abgeschlossen: Leser ohne «Entwürfe ansehen» zählen nur abgeschlossene Protokolle (1.12.2, B-2/B-3).
+    protocol = make_protocol(db, tenant.id, template.id, protocol_number="P-1", protocol_date=date(2026, 3, 1), status="abgeschlossen")
     element = make_protocol_element(db, protocol.id)
     make_protocol_element_block(
         db,
@@ -69,9 +70,16 @@ def test_reader_sees_only_own_rows(db):
     assert overview.per_person_scope == "own"
     assert [row.name for row in overview.attendance_by_participant] == ["Lea Leser"]
     assert [row.name for row in overview.fines_by_participant] == ["Lea Leser"]
-    # Aggregierte Werte bleiben vollständig.
+    # Aggregierte Werte bleiben über alle Personen sichtbar (anonym), zählen aber nur lesbare
+    # Protokolle (1.12.2, B-2): ein durchgeführtes, nicht abgeschlossenes zählt für den Leser nicht.
     assert sum(month.total for month in overview.attendance_over_time) == 2
     assert sum(row.count for row in overview.fines_by_type) == 2
+
+    draft = make_protocol(db, tenant.id, make_template(db, tenant.id).id, protocol_number="P-2", protocol_date=date(2026, 3, 8), status="durchgeführt")
+    account = make_finance_account(db, tenant.id, name="Bussen Entwurf")
+    make_fine(db, protocol_id=draft.id, account_id=account.id, amount=Decimal("7.00"), participant_name_snapshot="Otto Andere", fine_type="late")
+    assert sum(row.count for row in _overview(db, tenant.id, "reader", reader.id).fines_by_type) == 2
+    assert sum(row.count for row in _overview(db, tenant.id, "writer", reader.id).fines_by_type) == 3
 
 
 @pytest.mark.parametrize("role", ["writer", "kassier", "admin"])

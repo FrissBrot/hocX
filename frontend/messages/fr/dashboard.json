@@ -291,5 +291,8 @@
     "failed": "L’écriture n’a pas pu être enregistrée",
     "invalid": "Saisissez un montant supérieur à 0 et une description."
   },
-  "countsSummary": "{count, plural, one {Nombres pour # date} other {Nombres pour # dates}}"
+  "countsSummary": "{count, plural, one {Nombres pour # date} other {Nombres pour # dates}}",
+  "sessionSlotTitle": "Séance",
+  "sessionSlotOwnExcused": "Tu es excusé·e.",
+  "sessionSlotOwnExpected": "Tu es attendu·e."
 }

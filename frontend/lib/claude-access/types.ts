@@ -115,9 +115,19 @@ export type ClaudeConfigSummary = {
   invalid?: boolean;
   /** 1.11: Bereiche mit ausdrücklich «alle …» (Hinweis «weit offen – jetzt eingrenzen») */
   wide_open?: ClaudeArea[];
-  protocols?: { templates: string[]; all_templates?: boolean; date_from: string | null; date_to: string | null; mask_names: boolean } | null;
+  protocols?: {
+    templates: string[];
+    /** Admin-Sicht fremder Verbindungen: Vorlagen, die der Admin selbst nicht lesen darf (nur Anzahl, B-7) */
+    hidden_templates?: number;
+    all_templates?: boolean;
+    date_from: string | null;
+    date_to: string | null;
+    mask_names: boolean;
+  } | null;
   photos?: {
     albums: string[];
+    /** Admin-Sicht: Alben ohne eigenes Leserecht (nur Anzahl, B-7) */
+    hidden_albums?: number;
     all_photos?: boolean;
     selected_photo_count: number;
     sources: string[];
@@ -140,7 +150,8 @@ export type ClaudeConfigSummary = {
     mask_names: boolean;
     exclude_cloud_imports?: boolean;
   } | null;
-  submissions?: { assignments: string[]; mask_names: boolean } | null;
+  /** `hidden_assignments`: Admin-Sicht, Abgaben ohne eigenes Leserecht (nur Anzahl, B-7) */
+  submissions?: { assignments: string[]; hidden_assignments?: number; mask_names: boolean } | null;
 };
 
 export type ClaudeConnectionStatus = "pending" | "active" | "revoked" | "expired";
@@ -359,6 +370,7 @@ export type ClaudeUserState = "allowed" | "blocked" | "default";
 export type ClaudeTenantUser = {
   id: string;
   display_name: string;
+  /** Login-E-Mail nur mit access.manage, sonst null (B-1) */
   email: string | null;
   state: ClaudeUserState;
   /** darf jetzt verbinden (Modus + Zustand) */

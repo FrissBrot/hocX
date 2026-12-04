@@ -291,5 +291,8 @@
     "failed": "Impossibile salvare il movimento",
     "invalid": "Inserisci un importo superiore a 0 e una descrizione."
   },
-  "countsSummary": "{count, plural, one {Numeri per # appuntamento} other {Numeri per # appuntamenti}}"
+  "countsSummary": "{count, plural, one {Numeri per # appuntamento} other {Numeri per # appuntamenti}}",
+  "sessionSlotTitle": "Riunione",
+  "sessionSlotOwnExcused": "Sei giustificato/a.",
+  "sessionSlotOwnExpected": "Sei atteso/a."
 }

@@ -1719,12 +1719,18 @@
       "handler": "claude_access.list_tenant_users",
       "requires": [
         "settings.manage"
+      ],
+      "branches": [
+        "access.manage"
       ]
     },
     "POST /api/claude-access/tenant/users/search": {
       "handler": "claude_access.search_tenant_users",
       "requires": [
         "settings.manage"
+      ],
+      "branches": [
+        "access.manage"
       ]
     },
     "PUT /api/claude-access/tenant/users/{user_id}": {
@@ -1734,6 +1740,9 @@
       ],
       "features": [
         "claude_access"
+      ],
+      "branches": [
+        "access.manage"
       ]
     },
     "GET /api/cloud-import/jobs": {

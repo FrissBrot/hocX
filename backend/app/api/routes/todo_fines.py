@@ -264,7 +264,24 @@ Deleter = aliased(Participant)
 FinedPerson = aliased(Participant)
 
 
-def _stored_items(db: Session, tenant_id: int, participant_id: int | None) -> list[TodoFineListItem]:
+def _unreadable_todo_ids(db: Session, user: CurrentUser, todo_ids: set[int]) -> set[int]:
+    """Pendenzen aus Protokollen, die das Konto nicht lesen darf (1.12.2, B-5: ohne «Entwürfe
+    ansehen» erst nach dem Abschluss). Ihre Bussen erscheinen erst dann in der Liste."""
+    from app.models import Protocol, ProtocolElement, ProtocolElementBlock
+
+    scope = AccessService().protocol_read_scope(db, user)
+    if scope is None or not todo_ids:
+        return set()
+    return set(db.scalars(
+        select(ProtocolTodo.id)
+        .join(ProtocolElementBlock, ProtocolElementBlock.id == ProtocolTodo.protocol_element_block_id)
+        .join(ProtocolElement, ProtocolElement.id == ProtocolElementBlock.protocol_element_id)
+        .join(Protocol, Protocol.id == ProtocolElement.protocol_id)
+        .where(ProtocolTodo.id.in_(sorted(todo_ids)), ~scope.readable(Protocol.id))
+    ))
+
+
+def _stored_items(db: Session, tenant_id: int, participant_id: int | None, user: CurrentUser | None = None) -> list[TodoFineListItem]:
     """Offene eingefrorene Bussen immer vollständig (die muss jemand bearbeiten); die erledigte
     Historie (einkassiert, erlassen) nur die neuesten LIST_LIMIT."""
     base = _stored_query().where(TodoFine.tenant_id == tenant_id)
@@ -272,7 +289,11 @@ def _stored_items(db: Session, tenant_id: int, participant_id: int | None) -> li
         base = base.where(TodoFine.participant_id == participant_id)
     pending = base.where(TodoFine.status == "pending").order_by(TodoFine.created_at.desc())
     history = base.where(TodoFine.status != "pending").order_by(TodoFine.created_at.desc()).limit(LIST_LIMIT)
-    return [_stored_item(row) for row in db.execute(pending)] + [_stored_item(row) for row in db.execute(history)]
+    rows = list(db.execute(pending)) + list(db.execute(history))
+    if user is not None:
+        hidden = _unreadable_todo_ids(db, user, {row[0].protocol_todo_id for row in rows if row[0].protocol_todo_id})
+        rows = [row for row in rows if row[0].protocol_todo_id not in hidden]
+    return [_stored_item(row) for row in rows]
 
 
 def _stored_item(row) -> TodoFineListItem:
@@ -288,9 +309,12 @@ def _stored_item(row) -> TodoFineListItem:
     )
 
 
-def _open_items(db: Session, tenant_id: int, participant_id: int | None) -> list[TodoFineListItem]:
+def _open_items(db: Session, tenant_id: int, participant_id: int | None, user: CurrentUser | None = None) -> list[TodoFineListItem]:
     items: list[TodoFineListItem] = []
     open_items = fines.open_items(db, tenant_id, participant_id=participant_id)
+    if user is not None:
+        hidden = _unreadable_todo_ids(db, user, {item.facts.id for item in open_items})
+        open_items = [item for item in open_items if item.facts.id not in hidden]
     people_ids = {line.participant_id for item in open_items for line in item.evaluation.lines}
     people = public_id_service.resolve_public_ids(db, Participant, list(people_ids)) if people_ids else {}
     account_ids = {item.evaluation.account_id for item in open_items if item.evaluation.account_id}
@@ -331,10 +355,11 @@ def list_todo_fines(db: Session = Depends(get_db), user: CurrentUser = Depends(g
     require_feature(user, F.TODO_FINES, write=False)
     tenant_id = _tenant(user)
     participant_id = None if user.can(P.REPORTS_PERSONAL) else user.user_id
-    open_items = _open_items(db, tenant_id, participant_id)
+    # Bussen zu Pendenzen aus nicht lesbaren Protokollen erst nach dem Abschluss (1.12.2, B-5)
+    open_items = _open_items(db, tenant_id, participant_id, user)
     if participant_id is not None:
         open_items = [item for item in open_items if item.status != "conflict"]
-    return open_items + _stored_items(db, tenant_id, participant_id)
+    return open_items + _stored_items(db, tenant_id, participant_id, user)
 
 
 def _fine_id(db: Session, fine_id: uuid.UUID, tenant_id: int) -> int:

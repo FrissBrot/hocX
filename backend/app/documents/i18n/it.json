@@ -1082,6 +1082,7 @@
     "rolesHidden": "Non inclusi: ruoli dei membri (autorizzazione mancante).",
     "sessionsHidden": "Non incluse: sedute ({count}) che non puoi vedere (autorizzazione mancante).",
     "sheetTitle": "Avviso",
+    "statisticsFinal": "Incompleto: i dati comprendono solo i verbali conclusi (autorizzazione mancante per le bozze).",
     "statisticsScope": "Incompleto: i dati comprendono solo i modelli a cui hai accesso (autorizzazione mancante).",
     "tableBanner": "Versione limitata: questi dati sono incompleti perché ti manca l’autorizzazione per una parte. Mancano:",
     "todos": "Non incluse: attività da verbali che non puoi vedere (autorizzazione mancante).",

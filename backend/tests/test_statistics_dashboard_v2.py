@@ -12,7 +12,7 @@ from decimal import Decimal
 from sqlalchemy import select
 
 from app.api.routes.statistics import get_statistics_overview
-from app.models import FinanceTransaction, TodoStatus
+from app.models import FinanceTransaction, Protocol, TodoStatus
 from app.services.statistics_common import previous_year_bounds
 from app.services.todo_fine_service import today as today_local
 from tests.factories import (
@@ -115,6 +115,10 @@ def test_fines_paid_open_and_types_per_person(db):
 
 def test_reader_sees_only_own_person_figures(db):
     tenant, reader, _, today = _setup(db)
+    # Leser ohne «Entwürfe ansehen» zählen nur abgeschlossene Protokolle (1.12.2, B-2/B-3).
+    for protocol in db.scalars(select(Protocol).where(Protocol.tenant_id == tenant.id)):
+        protocol.status = "abgeschlossen"
+    db.flush()
 
     overview = _overview(db, tenant.id, "reader", reader.id, year=today.year, compare=True)
 

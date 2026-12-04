@@ -133,17 +133,24 @@ export function useSummaryBlocks(): (summary: ClaudeConfigSummary) => SummaryBlo
     const blocks: Array<{ area: ClaudeArea; lines: string[] }> = [];
     // Quelle «Abgabebox» liefert nur Dateien der unter «Abgaben» gewählten Abgaben (1.10.2)
     const submissionNames = summary.submissions?.assignments ?? [];
+    // Admin-Sicht fremder Verbindungen: Namen ohne eigenes Leserecht kommen nur als Anzahl (B-7)
+    const hiddenSubmissions = summary.submissions?.hidden_assignments ?? 0;
     const submissionSourceLine = (sources: string[]) => {
       if (!sources.includes("submission_upload")) return null;
-      return submissionNames.length > 0
-        ? t("filters.submissionSource", { names: submissionNames.join(", ") })
-        : t("filters.submissionSourceNone");
+      if (submissionNames.length > 0) return t("filters.submissionSource", { names: submissionNames.join(", ") });
+      return hiddenSubmissions > 0 ? t("filters.submissionSourceHidden", { count: hiddenSubmissions }) : t("filters.submissionSourceNone");
     };
     if (summary.protocols) {
       const p = summary.protocols;
       const lines = [t("summary.onlyFinal")];
       // 1.11: nur ausdrücklich «alle» heisst alle; ohne Auswahl gibt der Bereich nichts frei
-      lines.push(p.all_templates ? t("summary.allTemplates") : p.templates.length > 0 ? t("summary.templates", { names: p.templates.join(", ") }) : t("summary.nothingReleased"));
+      const hiddenTemplates = p.hidden_templates ?? 0;
+      if (p.all_templates) lines.push(t("summary.allTemplates"));
+      else {
+        if (p.templates.length > 0) lines.push(t("summary.templates", { names: p.templates.join(", ") }));
+        if (hiddenTemplates > 0) lines.push(t("summary.hiddenTemplates", { count: hiddenTemplates }));
+        if (p.templates.length === 0 && hiddenTemplates === 0) lines.push(t("summary.nothingReleased"));
+      }
       const range = rangeText(t, p.date_from, p.date_to);
       if (range) lines.push(range);
       lines.push(p.mask_names ? t("summary.masked") : t("summary.unmasked"));
@@ -153,7 +160,9 @@ export function useSummaryBlocks(): (summary: ClaudeConfigSummary) => SummaryBlo
       const f = summary.photos;
       const lines: string[] = [];
       if (f.all_photos) lines.push(t("summary.allPhotos"));
+      const hiddenAlbums = f.hidden_albums ?? 0;
       if (!f.all_photos && f.albums.length > 0) lines.push(t("summary.albums", { names: f.albums.join(", ") }));
+      if (!f.all_photos && hiddenAlbums > 0) lines.push(t("summary.hiddenAlbums", { count: hiddenAlbums }));
       if (f.sources.length > 0) lines.push(t("summary.sources", { names: f.sources.map(sourceLabel).join(", ") }));
       const photoSubmissionLine = submissionSourceLine(f.sources);
       if (photoSubmissionLine) lines.push(photoSubmissionLine);
@@ -161,7 +170,7 @@ export function useSummaryBlocks(): (summary: ClaudeConfigSummary) => SummaryBlo
       const range = rangeText(t, f.date_from, f.date_to);
       if (range) lines.push(range);
       if (!f.all_photos && f.selected_photo_count > 0) lines.push(t("summary.photoCount", { count: f.selected_photo_count }));
-      if (!f.all_photos && f.albums.length === 0 && f.selected_photo_count === 0) lines.unshift(t("summary.nothingReleased"));
+      if (!f.all_photos && f.albums.length === 0 && hiddenAlbums === 0 && f.selected_photo_count === 0) lines.unshift(t("summary.nothingReleased"));
       lines.push(f.allow_originals ? t("summary.originals") : t("summary.previewOnly"));
       lines.push(f.exclude_cloud_imports === false ? t("summary.cloudReleased") : t("summary.cloudBlocked"));
       blocks.push({ area: "photos", lines });
@@ -184,7 +193,10 @@ export function useSummaryBlocks(): (summary: ClaudeConfigSummary) => SummaryBlo
     }
     if (summary.submissions) {
       const a = summary.submissions;
-      const lines = [a.assignments.length > 0 ? t("summary.assignments", { names: a.assignments.join(", ") }) : t("summary.noAssignments")];
+      const lines: string[] = [];
+      if (a.assignments.length > 0) lines.push(t("summary.assignments", { names: a.assignments.join(", ") }));
+      if (hiddenSubmissions > 0) lines.push(t("summary.hiddenAssignments", { count: hiddenSubmissions }));
+      if (lines.length === 0) lines.push(t("summary.noAssignments"));
       lines.push(a.mask_names ? t("summary.masked") : t("summary.unmasked"));
       blocks.push({ area: "submissions", lines });
     }

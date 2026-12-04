@@ -495,6 +495,9 @@ jobs:
         tests/test_tenant_mfa_policy.py
         tests/test_agenda_items.py
         tests/test_submission_link_state.py
+        tests/test_todo_draft_visibility.py
+        tests/test_perm_consistency_b1_b10.py
+        tests/test_statistics_protocol_scope.py
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

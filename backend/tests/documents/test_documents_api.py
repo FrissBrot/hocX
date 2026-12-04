@@ -51,13 +51,16 @@ def setup(db):
     text_block = make_protocol_element_block(db, element.id, {}, element_type_code="text")
     make_protocol_text(db, text_block.id, "Inhalt")
     todo_block = make_protocol_element_block(db, element.id, {}, element_type_code="todo", sort_index=1)
-    make_protocol_todo(db, todo_block.id, task="Getränke besorgen", tenant_id=tenant.id)
+    # Pendenz ohne Protokoll: die Export-Tests laufen als reiner Leser, und Pendenzen aus dem
+    # Protokollentwurf oben sieht ein Leser seit 1.12.2 (B-5) erst nach dem Abschluss.
+    make_protocol_todo(db, None, task="Getränke besorgen", tenant_id=tenant.id)
     make_event(db, tenant.id, title="Sommerfest", event_date=date(2099, 7, 4))
     users = {role: make_app_user(db, email=f"{role}@api.example", tenant_id=tenant.id, role_code=role) for role in ("reader", "kassier", "writer", "admin")}
     return {
         "tenant": tenant,
         "other": other,
         "protocol": protocol,
+        "todo_block": todo_block,
         "reader": make_current_user(tenant.id, role="reader", user_id=users["reader"].id),
         # Liest Entwürfe (meetings.read_drafts), bearbeitet aber nichts - der Protokollentwurf
         # oben ist für einen reinen Leser seit RBAC S-2 auch per ID nicht mehr lesbar.
@@ -216,6 +219,8 @@ def test_extra_formats(db, setup):
     assert "Getränke besorgen" in markdown.body.decode("utf-8")
     ics = routes.export_document_format(routes.FormatExportRequest(document_type="events", format="ics"), db=db, user=setup["reader"])
     assert "BEGIN:VCALENDAR" in ics.body.decode("utf-8") and "Sommerfest" in ics.body.decode("utf-8")
+    # Protokoll-Export braucht eine Tabelle: Pendenz im Protokoll (Kassier sieht Entwürfe)
+    make_protocol_todo(db, setup["todo_block"].id, task="Im Protokoll", tenant_id=setup["tenant"].id)
     xlsx = routes.export_document_format(routes.FormatExportRequest(protocol_id=setup["protocol"].public_id, format="xlsx", password=EXPORT_PASSWORD), db=db, user=setup["kassier"])
     assert xlsx.headers["content-disposition"].endswith('.xlsx"')
     assert _decrypt(xlsx, binary=True)[:2] == b"PK"

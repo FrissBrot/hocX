@@ -4,7 +4,7 @@ Verknüpfung Foto ↔ Termin aus dem bestehenden Modell (wie die Fotoseite der A
 - Galerie-Upload: ``gallery_image.event_id`` (beim Upload gewählt oder per Aufnahmedatum zugeordnet,
   ``photo_event_link_service``; auch Uploads auf ein Abgabe-Element mit Termin),
 - Abgabe: ``submission_upload.event_id`` (Element «Termin» eines Auftrags),
-- Protokollbild: ``protocol.event_id`` (Protokoll zum Termin).
+- Protokollbild: ``protocol.event_id`` (Protokoll zum Termin; nur abgeschlossene, für die Person lesbare Protokolle).
 
 Der Termin-Bezug gibt nie etwas frei: gesucht wird immer innerhalb der Fotoliste der Verbindung
 (``photos._filters``: Quelle, Alben/Einzelfotos/«alle», Default-Deny, Partner nie, Rechte der Person).
@@ -106,9 +106,14 @@ def matching_event_ids(db: Session, principal: Principal, args: EventArgs) -> li
     return list(db.scalars(statement.order_by(Event.event_date.desc(), Event.id.desc()).limit(MAX_EVENTS)))
 
 
-def _links(tenant_id: int):
+def _links(db: Session, principal: Principal):
     """(stored_file.id, event.id, Rang) aller Verknüpfungen des Mandanten; Rang 0 = Galerie, 1 =
-    Abgabe, 2 = Protokoll (der kleinste gilt, wenn ein Foto mehrfach verknüpft ist)."""
+    Abgabe, 2 = Protokoll (der kleinste gilt, wenn ein Foto mehrfach verknüpft ist). Protokoll-
+    Verknüpfungen nur aus Protokollen, die die Person über Claude lesen darf (abgeschlossen,
+    ``photos.protocol_scope``): sonst bekäme ein Foto den Termin eines Entwurfs, der dasselbe Bild
+    nutzt, und die Termin-Suche träfe darüber (Berechtigungs-Konsistenz B-6)."""
+    tenant_id = principal.tenant_id
+    protocol_scope = photo_source.protocol_scope(db, principal)
     gallery = (select(GalleryImage.stored_file_id.label("file_id"), GalleryImage.event_id.label("event_id"), literal(0).label("rank"))
                .where(GalleryImage.tenant_id == tenant_id, GalleryImage.event_id.is_not(None)))
     submission = (select(SubmissionUploadFile.stored_file_id.label("file_id"), SubmissionUpload.event_id.label("event_id"),
@@ -122,7 +127,7 @@ def _links(tenant_id: int):
                 .join(ProtocolElementBlock, ProtocolElementBlock.id == ProtocolImage.protocol_element_block_id)
                 .join(ProtocolElement, ProtocolElement.id == ProtocolElementBlock.protocol_element_id)
                 .join(Protocol, Protocol.id == ProtocolElement.protocol_id)
-                .where(Protocol.tenant_id == tenant_id, Protocol.event_id.is_not(None)))
+                .where(Protocol.tenant_id == tenant_id, Protocol.event_id.is_not(None), protocol_scope.readable(Protocol.id)))
     return gallery.union_all(submission, protocol).subquery()
 
 
@@ -131,7 +136,7 @@ def linked_file_ids(db: Session, principal: Principal, event_ids: list[int]) -> 
     Verbindung entscheidet, was davon sichtbar ist)."""
     if not event_ids:
         return []
-    links = _links(principal.tenant_id)
+    links = _links(db, principal)
     statement = (select(StoredFile.public_id).join(links, links.c.file_id == StoredFile.id)
                  .where(StoredFile.tenant_id == principal.tenant_id, links.c.event_id.in_(event_ids))
                  .group_by(StoredFile.public_id).order_by(func.max(StoredFile.id).desc()).limit(MAX_LINKED_FILES))
@@ -143,7 +148,7 @@ def events_for(db: Session, principal: Principal, photo_ids: list[uuid.UUID]) ->
     conditions = _event_conditions(principal) if photo_ids else None
     if conditions is None:
         return {}
-    links = _links(principal.tenant_id)
+    links = _links(db, principal)
     rows = db.execute(
         select(StoredFile.public_id, links.c.rank, Event.public_id.label("event_public_id"), Event.title, Event.event_date, Event.event_end_date)
         .join(links, links.c.file_id == StoredFile.id)

@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import uuid
-from datetime import date, datetime
+from datetime import date, datetime, time
 from typing import Annotated, Any, ClassVar, Literal
 
 from pydantic import BaseModel, Field, field_validator
@@ -124,10 +124,23 @@ class NextSessionAttendanceEntry(BaseModel):
     status: str
 
 
+class NextSessionSlot(BaseModel):
+    """Kommende Sitzung als reiner Termin (1.12.2, B-4): für Konten ohne «Entwürfe ansehen» nur
+    Datum, Zeit und Ort aus dem Termin - kein Titel, keine Nummer, kein Status des Entwurfs."""
+
+    date: date
+    start_time: time | None = None
+    end_time: time | None = None
+    location: str | None = None
+
+
 class NextSessionRead(BaseModel):
     protocol: ProtocolRead | None = None
     attendance_block_id: uuid.UUID | None = None
     entries: list[NextSessionAttendanceEntry] = Field(default_factory=list)
+    # Nur für Konten ohne «Entwürfe ansehen» (dann ist protocol leer und entries enthält höchstens
+    # die eigene An-/Abmeldung).
+    slot: NextSessionSlot | None = None
 
 
 class ProtocolCycleInfo(BaseModel):

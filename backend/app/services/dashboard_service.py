@@ -35,7 +35,7 @@ from pydantic import TypeAdapter
 from pydantic.fields import FieldInfo
 from pydantic_core import PydanticUndefined
 from fastapi import params
-from sqlalchemy import and_, case, func, select, text
+from sqlalchemy import and_, case, exists, func, or_, select, text
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session
@@ -282,7 +282,8 @@ def _session(db: Session, user: CurrentUser) -> dict[str, Any]:
     from app.schemas.protocol import NextSessionRead
 
     sessions = _dump(list[NextSessionRead], _call(protocol_routes.get_upcoming_sessions, db=db, user=user))
-    sessions = [session for session in sessions if session.get("protocol")][:3]
+    # Ohne «Entwürfe ansehen» nur als Termin (slot, 1.12.2)
+    sessions = [session for session in sessions if session.get("protocol") or session.get("slot")][:3]
     return {"sessions": sessions, "empty": not sessions}
 
 
@@ -301,6 +302,14 @@ def _todos(db: Session, user: CurrentUser) -> dict[str, Any]:
     return {"items": open_items[:LIST_LIMIT], "open": len(open_items), "overdue": overdue, "empty": not open_items}
 
 
+def _not_bare_session_marker():
+    """Automatisch erzeugte Sitzungs-Platzhalter ohne Protokoll ausblenden - wie GET /api/events
+    und der ICS-Feed (EventRepository.list; 1.12.2, B-9)."""
+    from app.models import Protocol
+
+    return or_(Event.is_session_marker.is_(False), exists().where(Protocol.event_id == Event.id))
+
+
 def _agenda(db: Session, user: CurrentUser) -> dict[str, Any]:
     from app.core.security import require_permission
 
@@ -313,6 +322,7 @@ def _agenda(db: Session, user: CurrentUser) -> dict[str, Any]:
             Event.event_category_id != HOLIDAY_CATEGORY_ID,
             func.coalesce(Event.event_end_date, Event.event_date) >= today,
             Event.event_date <= today + timedelta(days=AGENDA_DAYS),
+            _not_bare_session_marker(),
         )
         .order_by(Event.event_date, Event.start_time.nulls_last())
         .limit(LIST_LIMIT + 2)
@@ -345,11 +355,14 @@ def _myfines(db: Session, user: CurrentUser) -> dict[str, Any]:
     from app.core.security import require_feature
     from app.repositories.fines_repository import FinesRepository
     from app.schemas.fines import AttendanceFineListItem
+    from app.services.access_service import AccessService
 
     # Eigene Bussen: wie GET /api/fines ohne reports.personal (eigene Daten, Feature lesend)
     require_feature(user, "finance", write=False)
     rows = _dump(list[AttendanceFineListItem], FinesRepository().list_fines_for_user(
         db, user.current_tenant_id, user.user_id, skip=0, limit=50, status="pending",
+        # Protokollnummer/-datum nur aus lesbaren Protokollen (1.12.2, B-10)
+        protocol_scope=AccessService().protocol_read_scope(db, user),
     ))
     return {"items": rows[:LIST_LIMIT], "count": len(rows), "totals": _totals(rows), "empty": not rows}
 
@@ -611,6 +624,7 @@ def _counts(db: Session, user: CurrentUser) -> dict[str, Any]:
         select(Event).where(
             Event.tenant_id == user.current_tenant_id, Event.event_category_id != HOLIDAY_CATEGORY_ID, Event.is_cancelled.is_(False),
             func.coalesce(Event.event_end_date, Event.event_date) >= today - timedelta(days=30), has_numbers,
+            _not_bare_session_marker(),
         ).order_by(Event.event_date, Event.id).limit(8)
     ).all()
     events = [

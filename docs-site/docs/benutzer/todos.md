@@ -40,6 +40,13 @@ Eine Pendenz kann eine oder mehrere verantwortliche Personen haben. Alle Verantw
 die Pendenz als ihre eigene, bekommen die [Erinnerungen](#erinnerungen) und werden bei einer
 [Busse](#busse) je einzeln gebüsst.
 
+## Wer sieht welche Pendenzen? {#sichtbarkeit}
+
+Pendenzen ohne Protokoll sieht man sofort. Pendenzen aus einem Protokoll sehen Personen ohne das
+Recht «Entwürfe ansehen» erst, wenn das Protokoll abgeschlossen ist – auch die eigenen. Das gilt
+für die Pendenzenliste, «Meine Pendenzen», die Übersicht, den Kalender-Abo/CalDAV und Dokumente.
+Wer Entwürfe sehen darf, sieht sie sofort. Mails dazu gehen ebenfalls erst beim Abschluss hinaus.
+
 ## Abgabe-Pendenzen {#abgabe-pendenzen}
 
 Eine Abgabe in der [Abgabebox](abgabebox.md) kann für die verantwortlichen Personen
