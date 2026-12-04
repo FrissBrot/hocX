@@ -147,7 +147,20 @@
     "todos_open": "Attività aperte (tutte)",
     "todos_open_count": "Numero di attività aperte",
     "protocol_invitation_elements": "Punti dell’invito",
-    "todos_overdue_count": "Numero di attività scadute"
+    "todos_overdue_count": "Numero di attività scadute",
+    "organization_phone": "Telefono",
+    "organization_email": "E-mail",
+    "organization_iban": "Banca / IBAN",
+    "organization_uid": "IDI / registro di commercio",
+    "brand_logo_dark": "Logo su sfondo scuro (automatico)",
+    "brand_logo_mark": "Simbolo (automatico)",
+    "brand_has_logo_dark": "Logo per sfondi scuri disponibile",
+    "brand_has_logo_mark": "Simbolo disponibile",
+    "brand_letterhead_follow": "Carta intestata pagine successive",
+    "brand_stationery": "Carta intestata attiva",
+    "brand_footer_contact": "Piè di pagina A4 attivo",
+    "brand_footer_contact_line": "Piè di pagina: contatti",
+    "brand_footer_details_line": "Piè di pagina: banca e IDI"
   },
   "bindingField": {
     "assignee": "Responsabile",
@@ -205,10 +218,12 @@
     "asset": {
       "background": "Sfondo",
       "footer_image": "Immagine del piè di pagina",
-      "letterhead": "Carta intestata",
+      "letterhead": "Carta intestata pagina 1",
       "logo": "Logo",
-      "logo_alt": "Logo chiaro (per sfondi scuri)",
-      "watermark": "Filigrana"
+      "logo_alt": "Logo per sfondi scuri",
+      "watermark": "Filigrana",
+      "logo_mark": "Simbolo (quadrato)",
+      "letterhead_follow": "Carta intestata pagine successive"
     },
     "assets": "Loghi e immagini",
     "borderWidth": "Spessore linee",
@@ -562,7 +577,8 @@
     "footCopy": "Copia il proprio modello selezionato.",
     "footBlank": "Parte senza design.",
     "brandDesign": "Immagine del design (nuova)",
-    "brandDesignHelp": "Logo, immagini, colori e carattere del design vengono creati come immagine propria e collegati al modello. Potete adattarla, oppure in seguito passare il modello alla vostra immagine ed eliminarla."
+    "brandDesignHelp": "Logo, immagini, colori e carattere del design vengono creati come immagine propria e collegati al modello. Potete adattarla, oppure in seguito passare il modello alla vostra immagine ed eliminarla.",
+    "brandOrganisation": "{name} (immagine dell’organizzazione)"
   },
   "data": {
     "help": "Inserisci campi dati da hocX. All’esportazione vengono compilati con i diritti di chi esporta."
@@ -2418,7 +2434,10 @@
     "addNamed": "Aggiungi «{name}»",
     "alreadyAdopted": "Già ripreso",
     "back": "Torna al catalogo",
-    "adoptedWithBrand": "«{name}» ripreso – con la propria immagine, che potete adattare o sostituire con la vostra"
+    "adoptedWithBrand": "«{name}» ripreso – con la propria immagine, che potete adattare o sostituire con la vostra",
+    "ownBrandHint": "Anteprima e adozione con l’immagine della vostra organizzazione.",
+    "ownBrandHintManage": "Anteprima e adozione con l’immagine della vostra organizzazione. Loghi, caratteri, piè di pagina e carta intestata si adattano nel Brand Studio.",
+    "previewNamed": "Anteprima di {name}"
   },
   "cleanup": {
     "bannerTitle": "{count, plural, one {# modello non è utilizzato} other {# modelli non sono utilizzati}}",
@@ -2440,5 +2459,97 @@
       "almost": "Quasi pronto …"
     },
     "hint": "Lascia aperta questa finestra. Il PDF si aprirà automaticamente."
+  },
+  "identity": {
+    "section": {
+      "logos": "Loghi",
+      "fonts": "Caratteri",
+      "footer": "Piè di pagina A4",
+      "stationery": "Carta intestata"
+    },
+    "uploaded": "«{name}» caricato.",
+    "uploadFailed": "Caricamento non riuscito.",
+    "uploading": "Caricamento …",
+    "upload": "Carica",
+    "replace": "Sostituisci",
+    "remove": "Rimuovi",
+    "removeNamed": "Rimuovi {name}",
+    "fromLibrary": "Dalla libreria",
+    "empty": "Vuoto",
+    "unitMm": "mm",
+    "logosHelp": "I modelli scelgono automaticamente: il logo per sfondi scuri sulle superfici scure, il simbolo nelle intestazioni piccole. Se manca una variante, si usa il logo principale.",
+    "slot": {
+      "logo": {
+        "label": "Logo principale",
+        "help": "Per sfondi chiari, PNG, JPEG o WebP."
+      },
+      "logo_alt": {
+        "label": "Logo per sfondi scuri",
+        "help": "Versione chiara o bianca per le fasce colorate."
+      },
+      "logo_mark": {
+        "label": "Simbolo (quadrato)",
+        "help": "Per intestazioni e piccole superfici."
+      },
+      "letterhead": {
+        "label": "Carta intestata pagina 1",
+        "help": "PDF o immagine A4. Un PDF di due pagine fornisce anche le pagine successive."
+      },
+      "letterhead_follow": {
+        "label": "Carta intestata pagine successive",
+        "help": "Vuoto: pagine successive senza carta intestata. Per un PDF vale la pagina 2, altrimenti la 1."
+      }
+    },
+    "font": {
+      "heading": "Carattere dei titoli",
+      "body": "Carattere del testo",
+      "builtin": {
+        "inter": "Inter (moderno)",
+        "liberation_sans": "Liberation Sans (neutro)",
+        "liberation_serif": "Liberation Serif (classico)",
+        "noto_sans": "Noto Sans (molte lingue)"
+      },
+      "own": "Propria: {name}",
+      "fallbackHelp": "Tutti i caratteri sono ospitati da hocX, nulla viene caricato da Internet. I caratteri mancanti usano Noto Sans.",
+      "uploadTitle": "Carica un carattere proprio",
+      "license": "Possiamo usare questo carattere nei nostri documenti (licenza).",
+      "target": "Usa per",
+      "targetValue": {
+        "both": "Titoli e testo",
+        "heading": "Solo titoli",
+        "body": "Solo testo"
+      },
+      "upload": "Scegli file del carattere",
+      "uploadHelp": "WOFF2, WOFF, TTF o OTF fino a 8 MB. Il file viene controllato."
+    },
+    "footer": {
+      "enabled": "Piè di pagina A4 con i dati dell’organizzazione",
+      "help": "Compare in tutti i modelli con piè di pagina. I campi vuoti o disattivati vengono omessi.",
+      "show": "Mostra {field}",
+      "field": {
+        "address": "Indirizzo",
+        "phone": "Telefono",
+        "email": "E-mail",
+        "website": "Sito web",
+        "iban": "Banca / IBAN",
+        "uid": "IDI / registro di commercio",
+        "text": "Testo libero"
+      }
+    },
+    "stationery": {
+      "enabled": "Usa la propria carta intestata in tutti i modelli",
+      "help": "La carta intestata è posta a tutta pagina sotto il contenuto. Un PDF viene convertito in immagine al caricamento.",
+      "margins": "Gabbia del testo",
+      "ownMargins": "Margini propri per la carta intestata",
+      "margin": {
+        "top": "Sopra",
+        "right": "Destra",
+        "bottom": "Sotto",
+        "left": "Sinistra"
+      },
+      "firstOffset": "Spazio extra in alto a pagina 1",
+      "hide_header": "Nascondi l’intestazione del modello sulle pagine con carta intestata",
+      "hide_footer": "Nascondi il piè di pagina del modello sulle pagine con carta intestata"
+    }
   }
 }

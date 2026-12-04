@@ -69,6 +69,25 @@ def data(node_id: str, component: str, *, title: dict[str, Any] | None = None, *
     return node("data_block", node_id, **extra)
 
 
+def footer_contact(prefix: str, *, color: str = "$brand.muted", size: float = 7, align: str = "center", margin_top: float = 1) -> dict[str, Any]:
+    """A4-Fusszeile mit den Angaben der Organisation (Brand-Profil: Fusszeile «Kontaktangaben»):
+    zwei Zeilen aus ``brand.footer_contact_line``/``footer_details_line``, nur wenn eingeschaltet
+    und nicht leer - bestehende Profile sehen keine Änderung."""
+    line_style = {"size": size, "color": color, "align": align}
+    contact_id, details_id = f"{prefix}-contact-line", f"{prefix}-details-line"
+    return node(
+        "stack",
+        f"{prefix}-contact",
+        gap=0.3,
+        style={"margin_top": margin_top},
+        visible_if=when("brand.footer_contact"),
+        children=[
+            text(contact_id, bind("brand.footer_contact_line"), role="small", style={"text": line_style}, visible_if=exists("brand.footer_contact_line")),
+            text(details_id, bind("brand.footer_details_line"), role="small", style={"text": line_style}, visible_if=exists("brand.footer_details_line")),
+        ],
+    )
+
+
 def standard_master(*, letterhead: bool = False) -> dict[str, Any]:
     """Kopf mit Logo/Titel/Datum und Fuss mit Nummer/Text/Seitenzahl - jeweils über die
     Brand-Schalter ein- und ausblendbar; Entwurfs-Wasserzeichen nach Brand-Standard."""
@@ -98,6 +117,7 @@ def standard_master(*, letterhead: bool = False) -> dict[str, Any]:
                 node("page_number", "ftr-page", style={"text": {"size": 8, "color": "$brand.muted"}}, visible_if=when("brand.footer_show_pages")),
             ],
         ),
+        footer_contact("ftr"),
     ]
     background = [node("watermark", "bg-watermark", when="draft", visible_if=when("brand.watermark_draft"))]
     if letterhead:
@@ -118,7 +138,10 @@ def plain_master(master_id: str = "plain") -> dict[str, Any]:
     return {
         "id": master_id,
         "name": "",
-        "footer": node("footer", f"{master_id}-ftr", children=[node("page_number", f"{master_id}-page", style={"align": "right", "text": {"size": 8, "color": "$brand.muted"}}, visible_if=when("brand.footer_show_pages"))]),
+        "footer": node("footer", f"{master_id}-ftr", children=[
+            node("page_number", f"{master_id}-page", style={"align": "right", "text": {"size": 8, "color": "$brand.muted"}}, visible_if=when("brand.footer_show_pages")),
+            footer_contact(master_id),
+        ]),
         "background": [node("watermark", f"{master_id}-watermark", when="draft", visible_if=when("brand.watermark_draft"))],
     }
 

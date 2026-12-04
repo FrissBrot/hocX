@@ -17,7 +17,7 @@ from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Any, Callable
 
 from app.documents.examples import WHITE, _agenda_rows, _area, _fill, _kpi, _pad, _page_layer, _small, label_text
-from app.documents.system_templates import _upcoming_events_table, bind, content, data, exists, key, lit, node, text, txt
+from app.documents.system_templates import _upcoming_events_table, bind, content, data, exists, footer_contact, key, lit, node, text, txt, when
 
 if TYPE_CHECKING:
     from app.documents.examples import DesignExample
@@ -72,10 +72,13 @@ def _footer_master(doc_type: str, *, line: float | None, line_color: str = "$bra
         children.append(node("divider", "ftr-line", thickness=line, color=line_color))
     children.append(
         node("row", "ftr-row", gap=4, valign="middle", style={"margin_top": 1.5} if line else {}, children=[
-            label_text("ftr-text", *parts, role="small", style={"width": "fill", "text": text_style}),
+            # Mit A4-Fusszeile (Brand-Profil) stehen die Angaben darunter vollständig
+            label_text("ftr-text", *parts, role="small", style={"width": "fill", "text": text_style}, visible_if={"op": "not", "item": when("brand.footer_contact")}),
+            node("container", "ftr-gap", style={"width": "fill"}, children=[], visible_if=when("brand.footer_contact")),
             node("page_number", "ftr-page", style={"text": {"size": size, "color": page_color, **({"weight": "bold"} if page_bold else {})}}, visible_if={"op": "eq", "path": "brand.footer_show_pages", "value": True}),
         ])
     )
+    children.append(footer_contact("ftr", color=color, size=min(size, 7.5), align="left"))
     return {
         "id": "default",
         "name": "",
@@ -133,6 +136,7 @@ def _signal_head(kind: list[Node], title: list[Node], subtitle: list[Node]) -> l
         _area("hd-band-fill", "$brand.primary", height=_SIGNAL_BAND),
         _area("hd-band-stripe", "$brand.accent", y=_SIGNAL_BAND, height=3),
         label_text("hd-org", bind("organization.name"), role="small", style={"text": {"size": 13, "weight": "bold", "color": WHITE, "transform": "upper", "letter_spacing": 0.5}}, frame={"x": 18, "y": 10, "width": 100}),
+        node("image", "hd-logo-dark", source={"kind": "binding", "path": "brand.logo_dark"}, fit="contain", style={"width": "auto", "height": "10mm", "align": "right"}, frame={"x": 150, "y": 8, "width": 42, "height": 10}, visible_if=when("brand.has_logo_dark")),
         label_text("hd-number", bind("document.number"), role="small", style={"text": {"size": 9, "weight": "bold", "color": "$brand.accent", "align": "right", "transform": "upper", "letter_spacing": 0.7}}, frame={"x": 112, "y": 11, "width": 80}),
         _small("hd-kind", *kind, color="$brand.accent", size=10, bold=True, spacing=1.2, frame={"x": 18, "y": 25, "width": 174}),
         text("hd-title", *title, role="title", style={"text": {"size": 28, "color": WHITE, "transform": "upper", "line_height": 0.98}}, frame={"x": 18, "y": 30.5, "width": 174}),
@@ -211,8 +215,9 @@ def _atlas_head(kind: list[Node], title: list[Node], subtitle: list[Node]) -> li
     band = _page_layer(
         "hd-band",
         _area("hd-band-fill", "$brand.primary", height=_ATLAS_BAND),
-        node("container", "hd-logo-box", visible_if=exists("brand.logo"), style={"padding": _pad(1), **_fill(WHITE)}, frame={"x": 20, "y": 10, "width": 10, "height": 10}, children=[
-            node("image", "hd-logo", source={"kind": "binding", "path": "brand.logo"}, style={"height": "8mm"}),
+        # Quadratische Fläche: Signet (fällt auf das Hauptlogo zurück)
+        node("container", "hd-logo-box", visible_if=exists("brand.logo_mark"), style={"padding": _pad(1), **_fill(WHITE)}, frame={"x": 20, "y": 10, "width": 10, "height": 10}, children=[
+            node("image", "hd-logo", source={"kind": "binding", "path": "brand.logo_mark"}, fit="contain", style={"height": "8mm"}),
         ]),
         label_text("hd-org", bind("organization.name"), style={"text": {"size": 11, "weight": "bold", "color": WHITE, "letter_spacing": 0.2}}, frame={"x": 33, "y": 12.5, "width": 100}),
         _small("hd-number", bind("document.number"), color="$brand.border", bold=True, spacing=1.2, align="right", frame={"x": 120, "y": 13, "width": 70}),

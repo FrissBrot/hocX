@@ -5183,6 +5183,12 @@
       "handler": "tenants.verify_tenant_domain",
       "note": "TenantService.require_manageable (settings.manage)"
     },
+    "DELETE /api/tenants/{tenant_id}/profile-image": {
+      "handler": "tenants.delete_tenant_profile_image",
+      "requires": [
+        "settings.manage"
+      ]
+    },
     "GET /api/tenants/{tenant_id}/profile-image": {
       "handler": "tenants.tenant_profile_image",
       "note": "Vereinslogo: angemeldet eigener Mandant/vertraute Partner, ohne Anmeldung nur Login-Branding der App-Domain bzw. Prüfseite (tenant_logo_is_public), IP-Rate-Limit, sonst 404"

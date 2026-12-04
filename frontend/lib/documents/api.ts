@@ -298,6 +298,8 @@ export type DocumentRequest = {
   content?: TemplateContent | null;
   brand_id?: string | null;
   brand_tokens?: BrandTokens | null;
+  // Design aus dem Katalog als Vorlage der Vorschau (im eigenen bzw. ungespeicherten CI/CD)
+  example_key?: string | null;
   params?: Record<string, unknown>;
   options?: ExportOptions;
   language?: string | null;
@@ -384,9 +386,20 @@ export const studioApi = {
   protocolStructure: (templateId: string) => browserApiFetch<ProtocolStructure>(`/api/document-templates/${encodeURIComponent(templateId)}/protocol-structure`),
   listExamples: () => browserApiFetch<DesignExample[]>("/api/document-studio/examples"),
   // withBrand: CD des Designs als eigenes, mit der Vorlage verknüpftes Erscheinungsbild mitnehmen
-  importExample: (key: string, name: string, withBrand = true) =>
-    browserApiFetch<DocumentTemplateDetail>(`/api/document-studio/examples/${encodeURIComponent(key)}/import`, json({ name, with_brand: withBrand })),
-  exampleThumbnailUrl: (key: string) => `/api/document-studio/examples/${encodeURIComponent(key)}/thumbnail`,
+  // Standard: Vorlage im Erscheinungsbild der Organisation (Standardprofil oder ``brandId``);
+  // ``withBrand``: stattdessen das Beispiel-CD des Designs als eigenes Profil
+  importExample: (key: string, name: string, withBrand = false, brandId: string | null = null) =>
+    browserApiFetch<DocumentTemplateDetail>(`/api/document-studio/examples/${encodeURIComponent(key)}/import`, json({ name, with_brand: withBrand, brand_id: withBrand ? null : brandId })),
+  // Vorschaubild im eigenen CI/CD (``version`` macht es nach einer Profiländerung neu) bzw. im
+  // Beispiel-CD des Designs (``variant: "design"``)
+  exampleThumbnailUrl: (key: string, options: { version?: string; brandId?: string | null; variant?: "brand" | "design" } = {}) => {
+    const params = new URLSearchParams();
+    if (options.brandId) params.set("brand_id", options.brandId);
+    if (options.variant === "design") params.set("variant", "design");
+    if (options.version) params.set("v", options.version);
+    const query = params.toString();
+    return `/api/document-studio/examples/${encodeURIComponent(key)}/thumbnail${query ? `?${query}` : ""}`;
+  },
   // Katalog-Design mit dem Erscheinungsbild des Vereins; ``version`` macht Änderungen am Profil sichtbar
 
   assignments: () => browserApiFetch<Assignment[]>("/api/document-template-assignments"),
@@ -404,11 +417,14 @@ export const studioApi = {
   restoreBrandRevision: (id: string, revisionId: string) => browserApiFetch<Brand>(`/api/document-brands/${id}/revisions/${revisionId}/restore`, { method: "POST" }),
 
   assets: (kind?: "image" | "font") => browserApiFetch<DocumentAsset[]>(`/api/document-assets${kind ? `?kind=${kind}` : ""}`),
-  uploadAsset: (file: File, kind: "image" | "font", category?: string | null, name?: string | null) => {
+  // Schriften brauchen ``licenseConfirmed``; Briefpapier als PDF: ``pdfPage`` 1 (Seite 1) oder 2 (Folgeseiten)
+  uploadAsset: (file: File, kind: "image" | "font", category?: string | null, name?: string | null, options: { licenseConfirmed?: boolean; pdfPage?: 1 | 2 } = {}) => {
     const body = new FormData();
     body.append("kind", kind);
     if (category) body.append("category", category);
     if (name) body.append("name", name);
+    if (options.licenseConfirmed) body.append("license_confirmed", "true");
+    if (options.pdfPage) body.append("pdf_page", String(options.pdfPage));
     body.append("file", file);
     return browserApiFetch<DocumentAsset>("/api/document-assets", { method: "POST", body, signal: AbortSignal.timeout(60_000) });
   },

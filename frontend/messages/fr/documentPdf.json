@@ -301,8 +301,8 @@
     "unknownType": "Type de document inconnu.",
     "noTable": "Le document ne contient aucun tableau pour ce format.",
     "assetNotFound": "Le fichier choisi n’appartient pas à ce mandant ou n’est pas du bon type.",
-    "invalidImage": "Seuls PNG, JPEG ou WebP jusqu’à 6000 pixels sont autorisés.",
-    "invalidFont": "Seules les polices TTF ou OTF valides sont autorisées.",
+    "invalidImage": "Seuls PNG, JPEG ou WebP jusqu’à 6000 pixels sont autorisés (papier à en-tête aussi en PDF).",
+    "invalidFont": "Seules les polices valides (WOFF2, WOFF, TTF ou OTF) sont autorisées.",
     "invalidKind": "Type de fichier inconnu.",
     "tooLarge": "Le fichier est trop volumineux.",
     "quotaExceeded": "Le quota de stockage de l’organisation est atteint - le fichier n’a pas été enregistré.",
@@ -338,7 +338,10 @@
     "agendaMonthRequired": "Veuillez choisir un mois.",
     "agendaBoundOnlyPostpone": "Le sujet figure déjà dans un procès-verbal. Utilisez «Reporter» pour le déplacer.",
     "agendaPointMismatch": "Le point choisi n’appartient pas à ce modèle.",
-    "agendaSaveFailed": "Le sujet n’a pas pu être enregistré."
+    "agendaSaveFailed": "Le sujet n’a pas pu être enregistré.",
+    "fontTooLarge": "Les fichiers de police ne doivent pas dépasser 8 Mo.",
+    "fontLicense": "Veuillez confirmer que votre organisation peut utiliser cette police.",
+    "invalidPdf": "Le PDF n’a pas pu être lu ou la page manque."
   },
   "metadata": {
     "title": "Informations sur le document",

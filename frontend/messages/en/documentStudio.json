@@ -147,7 +147,20 @@
     "todos_open": "Open tasks (all)",
     "todos_open_count": "Number of open tasks",
     "protocol_invitation_elements": "Agenda items of the invitation",
-    "todos_overdue_count": "Number of overdue tasks"
+    "todos_overdue_count": "Number of overdue tasks",
+    "organization_phone": "Phone",
+    "organization_email": "Email",
+    "organization_iban": "Bank / IBAN",
+    "organization_uid": "VAT no. / commercial register",
+    "brand_logo_dark": "Logo on dark background (automatic)",
+    "brand_logo_mark": "Mark (automatic)",
+    "brand_has_logo_dark": "Logo for dark areas available",
+    "brand_has_logo_mark": "Mark available",
+    "brand_letterhead_follow": "Letterhead following pages",
+    "brand_stationery": "Own letterhead active",
+    "brand_footer_contact": "A4 footer enabled",
+    "brand_footer_contact_line": "Footer: contact details",
+    "brand_footer_details_line": "Footer: bank and VAT no."
   },
   "bindingField": {
     "assignee": "Assignee",
@@ -205,10 +218,12 @@
     "asset": {
       "background": "Background",
       "footer_image": "Footer image",
-      "letterhead": "Letterhead",
+      "letterhead": "Letterhead page 1",
       "logo": "Logo",
-      "logo_alt": "Light logo (for dark areas)",
-      "watermark": "Watermark"
+      "logo_alt": "Logo for dark areas",
+      "watermark": "Watermark",
+      "logo_mark": "Mark (square)",
+      "letterhead_follow": "Letterhead following pages"
     },
     "assets": "Logos and images",
     "borderWidth": "Line width",
@@ -562,7 +577,8 @@
     "footCopy": "Copies the selected template of your own.",
     "footBlank": "Starts without a design.",
     "brandDesign": "Branding of the design (new)",
-    "brandDesignHelp": "The design’s logo, images, colours and font are created as a branding profile of their own and linked to the template. You can adjust it, or later switch the template to your branding and delete it."
+    "brandDesignHelp": "The design’s logo, images, colours and font are created as a branding profile of their own and linked to the template. You can adjust it, or later switch the template to your branding and delete it.",
+    "brandOrganisation": "{name} (organisation’s corporate design)"
   },
   "data": {
     "help": "Insert data fields from hocX. On export they are filled with the permissions of the person exporting."
@@ -2418,7 +2434,10 @@
     "addNamed": "Add “{name}”",
     "alreadyAdopted": "Already added",
     "back": "Back to catalogue",
-    "adoptedWithBrand": "“{name}” added – with its own branding, which you can adjust or replace with yours"
+    "adoptedWithBrand": "“{name}” added – with its own branding, which you can adjust or replace with yours",
+    "ownBrandHint": "Preview and adoption in your organisation’s corporate design.",
+    "ownBrandHintManage": "Preview and adoption in your organisation’s corporate design. Adjust logos, fonts, footer and letterhead in Brand Studio.",
+    "previewNamed": "Preview of {name}"
   },
   "cleanup": {
     "bannerTitle": "{count, plural, one {# template is} other {# templates are}} not in use",
@@ -2440,5 +2459,97 @@
       "almost": "Almost done …"
     },
     "hint": "Please keep this window open. The PDF will open automatically."
+  },
+  "identity": {
+    "section": {
+      "logos": "Logos",
+      "fonts": "Fonts",
+      "footer": "A4 footer",
+      "stationery": "Letterhead paper"
+    },
+    "uploaded": "“{name}” uploaded.",
+    "uploadFailed": "Upload failed.",
+    "uploading": "Uploading …",
+    "upload": "Upload",
+    "replace": "Replace",
+    "remove": "Remove",
+    "removeNamed": "Remove {name}",
+    "fromLibrary": "From library",
+    "empty": "Empty",
+    "unitMm": "mm",
+    "logosHelp": "Templates choose automatically: the logo for dark areas on dark backgrounds, the mark in small headers. If a variant is missing, the main logo is used.",
+    "slot": {
+      "logo": {
+        "label": "Main logo",
+        "help": "For light backgrounds, PNG, JPEG or WebP."
+      },
+      "logo_alt": {
+        "label": "Logo for dark areas",
+        "help": "Light or white version for coloured title bands."
+      },
+      "logo_mark": {
+        "label": "Mark (square)",
+        "help": "For headers and small areas."
+      },
+      "letterhead": {
+        "label": "Letterhead page 1",
+        "help": "PDF or image in A4. A two-page PDF also provides the following pages."
+      },
+      "letterhead_follow": {
+        "label": "Letterhead following pages",
+        "help": "Empty: following pages without letterhead. For a PDF, page 2 is used, otherwise page 1."
+      }
+    },
+    "font": {
+      "heading": "Heading font",
+      "body": "Body font",
+      "builtin": {
+        "inter": "Inter (modern)",
+        "liberation_sans": "Liberation Sans (neutral)",
+        "liberation_serif": "Liberation Serif (classic)",
+        "noto_sans": "Noto Sans (many languages)"
+      },
+      "own": "Own: {name}",
+      "fallbackHelp": "All fonts are hosted by hocX, nothing is loaded from the internet. Missing characters fall back to Noto Sans.",
+      "uploadTitle": "Upload your own font",
+      "license": "We are allowed to use this font in our documents (licence).",
+      "target": "Use for",
+      "targetValue": {
+        "both": "Headings and text",
+        "heading": "Headings only",
+        "body": "Text only"
+      },
+      "upload": "Choose font file",
+      "uploadHelp": "WOFF2, WOFF, TTF or OTF up to 8 MB. The file is scanned for viruses."
+    },
+    "footer": {
+      "enabled": "A4 footer with the organisation’s details",
+      "help": "Appears in all templates with a footer. Empty or disabled fields are left out.",
+      "show": "Show {field}",
+      "field": {
+        "address": "Address",
+        "phone": "Phone",
+        "email": "Email",
+        "website": "Website",
+        "iban": "Bank / IBAN",
+        "uid": "VAT no. / commercial register",
+        "text": "Free text"
+      }
+    },
+    "stationery": {
+      "enabled": "Use own letterhead paper in all templates",
+      "help": "The letterhead lies full-page beneath the content. A PDF is converted into an image on upload.",
+      "margins": "Type area",
+      "ownMargins": "Own margins for letterhead",
+      "margin": {
+        "top": "Top",
+        "right": "Right",
+        "bottom": "Bottom",
+        "left": "Left"
+      },
+      "firstOffset": "Extra space at the top of page 1",
+      "hide_header": "Hide template header on letterhead pages",
+      "hide_footer": "Hide template footer on letterhead pages"
+    }
   }
 }

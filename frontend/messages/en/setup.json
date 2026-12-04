@@ -286,7 +286,17 @@
         }
       },
       "loadFailed": "The appearance could not be loaded. You can set it later in the Document Studio.",
-      "moreTitle": "More options"
+      "moreTitle": "More options",
+      "previewLabel": "This is how your documents look",
+      "previewDocument": "Document from the catalogue",
+      "previewAlt": "First page of the chosen document in your organisation’s corporate design",
+      "previewHelp": "Real catalogue document with sample content - this is how all templates will be adopted.",
+      "previewLoading": "Creating preview …",
+      "previewFailed": "The preview could not be created.",
+      "moreSections": "More corporate design details",
+      "moreSectionsHelp": "Optional: logos, fonts, A4 footer and letterhead. Everything can be changed later in Brand Studio.",
+      "useOrgLogo": "Use the organisation logo for documents",
+      "orgLogoFailed": "The logo could not be adopted."
     },
     "avv": {
       "intro": "The data processing agreement governs how the operator of hocX processes your data. Accept it before members and invitations are added.",

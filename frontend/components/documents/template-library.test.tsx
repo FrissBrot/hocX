@@ -21,7 +21,6 @@ const api = vi.hoisted(() => ({
     listExamples: vi.fn(),
     importExample: vi.fn(),
     exampleThumbnailUrl: vi.fn(() => "/example.png"),
-    exampleThumbnailUrl: vi.fn(() => "/example.png"),
   },
 }));
 const { toast, confirm, push } = vi.hoisted(() => ({ toast: vi.fn(), confirm: vi.fn(), push: vi.fn() }));
@@ -98,19 +97,30 @@ describe("TemplateLibrary", () => {
     expect(toast).toHaveBeenCalledWith("«Pendenzenliste» übernommen – nur diese eine Vorlage", "success");
   });
 
-  it("creates a template from a catalogue design together with the design's own brand", async () => {
+  it("creates a template from a catalogue design in the organisation's own brand by default (1.13)", async () => {
     api.studioApi.importExample.mockResolvedValue({ id: "new-template" });
     render(<TemplateLibrary capabilities={capabilities} />);
     fireEvent.click(await screen.findByRole("button", { name: "Neue Vorlage" }));
     const dialog = await screen.findByRole("dialog", { name: "Neue Vorlage" });
     fireEvent.click(within(dialog).getByRole("radio", { name: /Protokoll Fokus/ }));
     expect(within(dialog).getByRole("textbox", { name: "Name" })).toHaveValue("Protokoll Fokus");
-    // Voreinstellung: das CD des Designs kommt als eigenes, verknüpftes Erscheinungsbild mit
-    expect(within(dialog).getByLabelText("Erscheinungsbild")).toHaveValue("design");
+    // Voreinstellung: das Standard-Erscheinungsbild der Organisation, nicht das Beispiel-CD
+    expect(within(dialog).getByLabelText("Erscheinungsbild")).toHaveValue("b1");
     fireEvent.click(within(dialog).getByRole("button", { name: "Erstellen und gestalten" }));
     await waitFor(() => expect(push).toHaveBeenCalledWith("/documents/templates/new-template"));
-    expect(api.studioApi.importExample).toHaveBeenCalledWith("fokus", "Protokoll Fokus", true);
+    expect(api.studioApi.importExample).toHaveBeenCalledWith("fokus", "Protokoll Fokus", false, "b1");
     expect(api.studioApi.updateTemplate).not.toHaveBeenCalled();
+  });
+
+  it("still takes the design's own sample brand on request", async () => {
+    api.studioApi.importExample.mockResolvedValue({ id: "new-template" });
+    render(<TemplateLibrary capabilities={capabilities} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Neue Vorlage" }));
+    const dialog = await screen.findByRole("dialog", { name: "Neue Vorlage" });
+    fireEvent.click(within(dialog).getByRole("radio", { name: /Protokoll Fokus/ }));
+    fireEvent.change(within(dialog).getByLabelText("Erscheinungsbild"), { target: { value: "design" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Erstellen und gestalten" }));
+    await waitFor(() => expect(api.studioApi.importExample).toHaveBeenCalledWith("fokus", "Protokoll Fokus", true, null));
   });
 
   it("offers the designs for the other document types and names them after their design", async () => {
@@ -122,7 +132,7 @@ describe("TemplateLibrary", () => {
     fireEvent.click(within(dialog).getByRole("radio", { name: /Pendenzenliste Fokus/ }));
     expect(within(dialog).getByRole("textbox", { name: "Name" })).toHaveValue("Pendenzenliste Fokus");
     fireEvent.click(within(dialog).getByRole("button", { name: "Erstellen und gestalten" }));
-    await waitFor(() => expect(api.studioApi.importExample).toHaveBeenCalledWith("fokus-todos", "Pendenzenliste Fokus", true));
+    await waitFor(() => expect(api.studioApi.importExample).toHaveBeenCalledWith("fokus-todos", "Pendenzenliste Fokus", false, "b1"));
   });
 
   it("creates a template from a catalogue design with an existing brand instead", async () => {
@@ -135,17 +145,18 @@ describe("TemplateLibrary", () => {
     fireEvent.change(within(dialog).getByLabelText("Erscheinungsbild"), { target: { value: "b2" } });
     fireEvent.click(within(dialog).getByRole("button", { name: "Erstellen und gestalten" }));
     await waitFor(() => expect(push).toHaveBeenCalledWith("/documents/templates/new-template"));
-    expect(api.studioApi.importExample).toHaveBeenCalledWith("fokus", "Protokoll Fokus", false);
-    expect(api.studioApi.updateTemplate).toHaveBeenCalledWith("new-template", { brand_id: "b2" });
+    // Das gewählte Profil geht direkt mit dem Import (kein zweiter Aufruf)
+    expect(api.studioApi.importExample).toHaveBeenCalledWith("fokus", "Protokoll Fokus", false, "b2");
+    expect(api.studioApi.updateTemplate).not.toHaveBeenCalled();
   });
 
-  it("adopts a catalogue design without its brand for people who may not manage brands", async () => {
+  it("adopts a catalogue design in the organisation's brand from the catalogue", async () => {
     api.studioApi.importExample.mockResolvedValue({ id: "new-template" });
     render(<TemplateLibrary capabilities={{ ...capabilities, manage_brand: false }} />);
     fireEvent.click(await screen.findByRole("button", { name: "Katalog durchsuchen" }));
     const dialog = await screen.findByRole("dialog", { name: "Katalog" });
     fireEvent.click(within(dialog).getByRole("button", { name: "«Protokoll Fokus» hinzufügen" }));
-    await waitFor(() => expect(api.studioApi.importExample).toHaveBeenCalledWith("fokus", "Protokoll Fokus", false));
+    await waitFor(() => expect(api.studioApi.importExample).toHaveBeenCalledWith("fokus", "Protokoll Fokus", false, null));
     expect(toast).toHaveBeenCalledWith("«Protokoll Fokus» übernommen – nur diese eine Vorlage", "success");
   });
 

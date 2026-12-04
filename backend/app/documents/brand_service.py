@@ -18,7 +18,7 @@ from sqlalchemy import case, func, select, update
 from sqlalchemy.orm import Session
 
 from app.documents import assets as asset_service
-from app.documents.brand import BUILTIN_FONTS, FALLBACK_FONTS, BrandTokens, parse_tokens, preset_tokens, resolve_appearance
+from app.documents.brand import BUILTIN_FONTS, FALLBACK_FONTS, BrandTokens, footer_contact_lines, parse_tokens, preset_tokens, resolve_appearance
 from app.documents.context import AssetCollector
 from app.documents.hashing import json_hash
 from app.documents.locking import lock_row
@@ -358,7 +358,9 @@ def resolve_brand(db: Session, tenant_id: int, revision: DocumentBrandRevision |
     paths = {
         "logo": image(assets.logo),
         "logo_alt": image(assets.logo_alt),
+        "logo_mark": image(assets.logo_mark),
         "letterhead": image(assets.letterhead),
+        "letterhead_follow": image(assets.letterhead_follow),
         "background": image(assets.background),
         "watermark": image(assets.watermark),
         "footer_image": image(assets.footer_image),
@@ -368,8 +370,24 @@ def resolve_brand(db: Session, tenant_id: int, revision: DocumentBrandRevision |
 
     layout = tokens.layout
     hf = layout.header_footer
+    tenant = db.get(Tenant, tenant_id)
+    organization = tokens.organization
+    organization_name = organization.name or (tenant.name if tenant is not None else "")
+    contact_line, details_line = footer_contact_lines(tokens, organization_name)
+    stationery = layout.stationery
+    stationery_on = stationery.enabled and (paths["letterhead"] is not None or paths["letterhead_follow"] is not None)
     resolved.env = {
         **paths,
+        # Automatische Logo-Wahl: dunkler Grund → Logo für dunkle Flächen, kleine Flächen → Signet;
+        # fehlt die Variante, das Hauptlogo
+        "logo_dark": paths["logo_alt"] or paths["logo"],
+        "logo_mark": paths["logo_mark"] or paths["logo"],
+        "has_logo_dark": paths["logo_alt"] is not None,
+        "has_logo_mark": paths["logo_mark"] is not None,
+        "footer_contact": hf.footer_contact and bool(contact_line or details_line),
+        "footer_contact_line": contact_line,
+        "footer_details_line": details_line,
+        "stationery": stationery_on,
         "images": images,
         "footer_text": hf.footer_text,
         "header_show_logo": hf.header_show_logo and paths["logo"] is not None,
@@ -387,14 +405,16 @@ def resolve_brand(db: Session, tenant_id: int, revision: DocumentBrandRevision |
         "verify_show_id": tokens.verify.show_id,
         "verify_show_qr": tokens.verify.show_qr,
     }
-    tenant = db.get(Tenant, tenant_id)
-    organization = tokens.organization
     resolved.organization = {
-        "name": organization.name or (tenant.name if tenant is not None else ""),
+        "name": organization_name,
         "address": organization.address,
         "contact": organization.contact,
         "website": organization.website,
         "place": organization.place,
+        "phone": organization.phone,
+        "email": organization.email,
+        "iban": organization.iban,
+        "uid": organization.uid,
     }
     colors = tokens.colors.model_dump(mode="json", exclude={"custom"})
     typography = tokens.typography
@@ -428,5 +448,18 @@ def resolve_brand(db: Session, tenant_id: int, revision: DocumentBrandRevision |
             "empty_blocks": layout.empty_blocks,
         },
         "appearance": resolve_appearance(tokens),
+        # Briefpapier (main.typ): Bildpfade im Compile-Root, Satzspiegel in mm
+        "stationery": {
+            "first": paths["letterhead"],
+            "follow": paths["letterhead_follow"],
+            "margins": _margins(stationery.margins) if stationery.margins is not None else None,
+            "first_page_offset": stationery.first_page_offset,
+            "hide_header": stationery.hide_header,
+            "hide_footer": stationery.hide_footer,
+        } if stationery_on else None,
     }
     return resolved
+
+
+def _margins(spacing) -> list[float]:
+    return [spacing.top, spacing.right, spacing.bottom, spacing.left]

@@ -140,10 +140,40 @@ werden nie still weggelassen. Die Vorschau im Designer verwendet standardmässig
 ## Brand-Profile (`brand.py`, `brand_service.py`)
 
 `BrandTokens`: Farben (18 feste plus eigene), Typografie (eingebaute Schriften oder hochgeladene
-Schriftdateien, Grössen, Zeilenabstand, Überschriften), Assets (Logo, Logo hell, Briefkopf,
-Hintergrund, Wasserzeichen, Fussbild, weitere Bilder), Seitenaufbau (Format, Ränder, Abstände,
-Stil von Überschriften und Tabellen, Kopf-/Fusszeilen-Optionen, Dokument-Standards),
-Organisation und Prüfvermerk. Fünf Vorlagen (`BRAND_PRESETS`) dienen als Ausgangspunkt.
+Schriftdateien, Grössen, Zeilenabstand, Überschriften), Assets (Logo, Logo für dunkle Flächen
+`logo_alt`, Signet `logo_mark`, Briefpapier `letterhead`/`letterhead_follow`, Hintergrund,
+Wasserzeichen, Fussbild, weitere Bilder), Seitenaufbau (Format, Ränder, Abstände, Stil von
+Überschriften und Tabellen, Kopf-/Fusszeilen-Optionen inkl. A4-Fusszeile, Briefpapier,
+Dokument-Standards), Organisation (inkl. Telefon, E-Mail, IBAN, UID) und Prüfvermerk. Fünf
+Vorlagen (`BRAND_PRESETS`) dienen als Ausgangspunkt.
+
+### Erweitertes Erscheinungsbild (1.13)
+
+Alle neuen Felder haben Standardwerte, ältere Revisionen bleiben gültig und rendern unverändert.
+
+| Teil | Tokens | Auswertung |
+|---|---|---|
+| Logo-Wahl | `assets.logo`, `logo_alt` (dunkle Flächen), `logo_mark` (Signet) | `resolve_brand` setzt `brand.logo_dark` (= `logo_alt` oder `logo`), `brand.logo_mark` (= Signet oder `logo`) und die Schalter `brand.has_logo_dark`/`has_logo_mark`. Die Designs (`examples.py`, `example_types.py`) zeigen auf dunklen Titelbändern `logo_dark` ohne weisses Feld, in quadratischen Flächen und Kopfzeilen das Signet |
+| A4-Fusszeile | `layout.header_footer.footer_contact`, `footer_fields` (Reihenfolge fest: address, phone, email, website, iban, uid, text), `organization.phone/email/iban/uid` | `brand.footer_contact_lines` baut zwei Zeilen (Kontakt; Bank/UID/Text), leere und ausgeschaltete Felder entfallen. Bindungen `brand.footer_contact_line`/`footer_details_line`, Schalter `brand.footer_contact` (nur wahr, wenn eingeschaltet **und** nicht leer). Baustein `system_templates.footer_contact` steht in allen Seitenvorlagen mit Fusszeile (System, Designs) |
+| Briefpapier | `assets.letterhead` (Seite 1), `letterhead_follow` (Folgeseiten), `layout.stationery` (`enabled`, `margins`, `first_page_offset`, `hide_header`, `hide_footer`) | Nur mit `enabled`. `brand.typst.stationery` → `main.typ`: Bild ganzseitig unter Seitenvorlage und Inhalt (physische Seite 1 bzw. Folgeseiten, auch Titelseite), eigener Satzspiegel statt der Ränder, Abstand oben auf Seite 1, Kopf/Fuss auf Briefpapier-Seiten ausblendbar |
+| Schriften | `typography.heading/body` (`builtin` oder `asset_ids`) | unverändert; neu: Upload von WOFF/WOFF2, Lizenzbestätigung |
+
+**Uploads** (`assets.create_asset`, Route `POST /api/document-assets`):
+
+- Schriften: Endung `.ttf/.otf/.woff/.woff2` **und** passende Magic Bytes, höchstens 8 MB. WOFF/WOFF2:
+  Kopfangabe der entpackten Grösse (und bei WOFF die Summe der Tabellen) höchstens 24 MB, dann
+  Entpacken **nur im Render-Worker** (`DocumentRenderer.unpack_font`: Speicherlimit, Timeout),
+  gespeichert wird TTF/OTF (Typst liest kein WOFF). Pflichtfeld `license_confirmed`; Zeitpunkt und
+  Person in `document_asset.license_confirmed_at/_by` (Migration `0850_font_license_confirm`),
+  Audit `document_asset.upload` mit `license_confirmed`.
+- Briefpapier als PDF (nur Kategorie `letterhead`, Formularfeld `pdf_page` 1 oder 2): Virenscan
+  des PDFs, dann rastert der Render-Worker die Seite (`DocumentRenderer.rasterize_upload`, pdfium,
+  300 ppi, längste Kante höchstens 3508 px) zu PNG. Gespeichert wird nur das PNG; das PDF erreicht
+  weder Typst noch den Objektspeicher. Typst bekommt wie bei allen Bildern eine neu kodierte Datei
+  im Compile-Root, nie eine URL.
+
+**Logo der Organisation entfernen:** `DELETE /api/tenants/{id}/profile-image` (`settings.manage`,
+nur eigener Mandant, Objekt zum Löschen vorgemerkt, Audit `tenant.profile_image_removed`).
 
 Jedes Speichern erzeugt eine neue unveränderliche Revision (optimistische Sperre über
 `lock_version`). Vorlagen wählen über `brand_mode`:
@@ -180,19 +210,26 @@ Sechs Designs (Alpin, Kreide, Signal, Fokus, Siegel, Atlas; Schlüssel `alpin` �
   (Farben, Schriften, Organisation, Beispielbilder). `appearance.base` ist der Schlüssel des
   Designs, `tokens["layout"]` enthält nur Abweichungen vom Grundstil (`example_tokens`).
 
-Gewählt wird ein Design im Dialog **Neue Vorlage** (nur mit Brand-Recht;
-`POST /api/document-studio/examples/{key}/import`). Der Import legt an:
+**Katalog im CI/CD der Organisation (1.13).** Vorschau und Import nutzen das Erscheinungsbild
+der Organisation, nicht das Beispiel-CD:
 
-- die Beispielbilder aus `example_assets/` als Assets des Mandanten (mit Virenscan),
-- ein Brand-Profil mit den CD-Tokens (nie als Standardprofil; fehlt eines, entsteht zuerst das
-  Standardprofil),
-- eine eigene Vorlage mit Entwurf, verknüpft mit diesem Profil (`document_template.brand_id`).
+- `GET /api/document-studio/examples/{key}/thumbnail[?brand_id=…]` rendert die erste Seite des
+  Designs mit dem Standardprofil (bzw. `brand_id`, mandantengebunden, fremd = 404) und
+  Beispielinhalten, gecacht wie Vorlagen-Thumbnails (Schlüssel: Mandant, Design,
+  `examples.content_hash`, Brand-Revision, Sprache). `?variant=design` liefert das mitgelieferte
+  Bild im Beispiel-CD (`example_assets/thumbnails/`).
+- `DocumentRequest.example_key` (nur Vorschau): Inhalt `examples.example_content(…)` statt einer
+  Vorlage, `template_source = "example"`; so zeigen Katalog-Vorschau und Einrichtung ein echtes
+  Katalogdokument, auch mit ungespeicherten `brand_tokens` (Brand-Recht).
+- `POST /api/document-studio/examples/{key}/import` legt standardmässig nur die Vorlage an
+  (`brand_id` leer = folgt dem Standardprofil; `brand_id` eines anderen aktiven Profils =
+  verknüpft). Nur mit `with_brand: true` (Brand-Recht) entstehen wie früher Beispielbilder und
+  ein Profil mit dem Beispiel-CD.
 
-Die Organisation sieht die Vorlage so zuerst wie im Mockup. Stellt er sie im Designer unter
-**Dokument** auf sein eigenes Brand-Profil um, erscheint sie mit seinen Farben, seinem Logo
-und seinen Angaben. Die Designs verwenden nur Bausteine und Brand-Referenzen, keine festen
-Farben ausser Weiss. Die Vorschaubilder der Galerie liegen fertig unter
-`example_assets/thumbnails/` (`GET /api/document-studio/examples/{key}/thumbnail`).
+Firmendaten stehen in den Designs nur als Bindungen (`organization.*`), die Beispielnamen
+(«Aarwerk AG» …) nur im Beispiel-CD (`DesignExample.tokens`). Beispielinhalte (Traktanden,
+Termine) bleiben Beispieldaten. Die Designs verwenden nur Bausteine und Brand-Referenzen, keine
+festen Farben ausser Weiss.
 
 Neues Design: Grundstil in `APPEARANCE_BASES` und den Schlüssel in `DESIGN_KEYS`/`AppearanceBase`,
 Builder und `DesignExample` in `examples.py`, Namen und Beschreibungen unter
@@ -375,7 +412,9 @@ Beispielwert) und Loader. Dazu das Label `binding.<pfad mit _>` und gegebenenfal
 `system.<key>.name/description`. Der Abgleich beim Start legt sie an.
 
 **Neues Brand-Token**: Feld in `BrandTokens` (mit Standardwert, damit alte Revisionen gültig
-bleiben), Auswertung in `typst/theme.typ`, Formular in `brand-studio.tsx`, Labels.
+bleiben), Auswertung in `typst/theme.typ`, Formular in `brand-studio.tsx`, Labels. Gehört es zu
+Logos, Schriften, Fusszeile oder Briefpapier, kommt das Formular in
+`components/documents/brand-identity.tsx` (gemeinsam für Brand Studio und Einrichtung).
 
 Nach Katalogänderungen: `./scripts/update-document-studio-fixtures.sh` erzeugt die Testdaten der
 Frontend-Tests neu (`frontend/lib/documents/test/studio-catalog.generated.json`).

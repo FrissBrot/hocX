@@ -13,6 +13,8 @@ Installationen aktualisieren können.
 - **Migration** `0841_brand_name_follows_tenant` läuft automatisch: neue Spalte
   `document_brand.name_follows_tenant`. Standard-Erscheinungsbilder, deren Name dem aktuellen oder
   einem früheren Organisationsnamen entspricht, folgen ab jetzt dem Organisationsnamen.
+- **Migration** `0850_font_license_confirm` (nach 0841): `document_asset.license_confirmed_at/_by`
+  für hochgeladene Schriften. Neue Python-Abhängigkeit `brotli` (WOFF2-Schriften), im Image enthalten.
 
 ### Neu
 
@@ -22,9 +24,25 @@ Installationen aktualisieren können.
   Chips neben den Vorgaben. Mit der Pipette lässt sich eine Farbe vom Bildschirm aufnehmen
   (Chrome/Edge); in allen Browsern kann man ins Logo klicken (oder per Pfeiltasten zielen). Zu helle
   Hauptfarben (weniger als 3:1 Kontrast zu Weiss) sind gekennzeichnet, mit abgedunkelter Variante.
+- **Katalogvorlagen im Erscheinungsbild der Organisation:** Vorschaubilder und Vorschau im
+  Katalog (Designs Alpin bis Atlas für alle Dokumenttypen) zeigen schon euer Logo, eure Farben,
+  Schriften, euren Namen, die A4-Fusszeile und das Briefpapier statt der Beispielfirma; Übernehmen
+  legt die Vorlage im Standard-Erscheinungsbild (oder dem gewählten Profil) an. Das Beispiel-CD
+  eines Designs gibt es nur noch auf Wunsch.
+- **Erweitertes Erscheinungsbild (Einrichtung und Brand Studio):** Logos für helle und dunkle
+  Flächen plus quadratisches Signet (Vorlagen wählen automatisch), Titel- und Textschrift aus den
+  mitgelieferten Schriften oder als eigene Datei (WOFF2/WOFF/TTF/OTF mit Lizenzbestätigung),
+  A4-Fusszeile mit Adresse, Telefon, E-Mail, Website, IBAN, UID und freiem Text (je Feld ein/aus)
+  sowie Briefpapier als PDF oder Bild für Seite 1 und Folgeseiten mit eigenem Satzspiegel. Die
+  Einrichtung zeigt dazu ein echtes Katalogdokument im eigenen Erscheinungsbild.
+- **Logo der Organisation entfernen** (Einrichtung › Organisation, Einstellungen).
 
 ### Geändert
 
+- **Neue Vorlage aus dem Katalog:** Vorgewählt ist das Erscheinungsbild der Organisation (vorher
+  das Beispiel-CD des Designs).
+- **Uploads im Document Studio:** WOFF/WOFF2-Schriften werden im Render-Worker (Speicherlimit,
+  Timeout) entpackt, Briefpapier-PDFs dort gerastert; gespeichert wird nur TTF/OTF bzw. PNG.
 - **Standard-Erscheinungsbild folgt dem Organisationsnamen:** Das automatisch angelegte Profil heisst
   immer wie die Organisation, auch nach einer Umbenennung. Ein eigener Name im Brand Studio bleibt;
   «Wieder dem Namen der Organisation folgen» stellt es zurück.

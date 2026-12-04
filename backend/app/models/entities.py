@@ -854,6 +854,9 @@ class DocumentAsset(Base, TimestampMixin):
     # Familienname aus der Schriftdatei (nur kind='font')
     font_family: Mapped[str | None] = mapped_column(Text)
     created_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
+    # Eigene Schriften: Lizenz beim Hochladen bestätigt (Migration 0850)
+    license_confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    license_confirmed_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL", name="fk_document_asset_license_confirmed_by"))
 
 
 class DocumentBrand(Base, TimestampMixin, UpdatedAtMixin):

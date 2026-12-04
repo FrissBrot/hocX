@@ -1,8 +1,11 @@
 """Assets des Document Studio: Bilder (Logo, Briefkopf, Hintergrund, Wasserzeichen, Grafiken)
 und Schriften, mandantengebunden.
 
-Hochgeladen werden nur Rasterbilder (PNG, JPEG, WebP) und Schriften (TTF, OTF), kein Code und
-kein SVG. Jede Datei wird auf Viren geprüft (ClamAV), dekodiert und erst dann gespeichert.
+Hochgeladen werden nur Rasterbilder (PNG, JPEG, WebP), Briefpapier als PDF (wird im
+Render-Worker zu einem PNG gerastert, das PDF selbst wird nicht gespeichert) und Schriften (TTF,
+OTF, WOFF, WOFF2; WOFF/WOFF2 werden zu TTF/OTF entpackt, weil Typst nur diese liest), kein Code
+und kein SVG. Die Art erkennt der Inhalt (Magic Bytes), nicht die Endung. Jede Datei wird auf
+Viren geprüft (ClamAV), dekodiert und erst dann gespeichert. Schriften nur mit bestätigter Lizenz.
 Referenzen aus Brand-Profilen und Vorlagen (``public_id``) werden immer mit dem Mandanten des
 Exports aufgelöst: eine fremde ID ergibt «nicht gefunden», nie fremde Daten.
 """
@@ -27,6 +30,11 @@ from app.services.file_service import MAX_UPLOAD_BYTES
 ASSET_DIR = "document_assets"
 IMAGE_TYPES = {"PNG": ("image/png", ".png"), "JPEG": ("image/jpeg", ".jpg"), "WEBP": ("image/webp", ".webp")}
 FONT_SUFFIXES = {".ttf": "font/ttf", ".otf": "font/otf"}
+# Endungen beim Hochladen; gespeichert wird immer TTF bzw. OTF
+UPLOAD_FONT_SUFFIXES = {".ttf", ".otf", ".woff", ".woff2"}
+# Schriftdateien: hochgeladen höchstens 8 MB, entpackt (WOFF/WOFF2) höchstens 24 MB
+MAX_FONT_BYTES = 8 * 1024 * 1024
+MAX_FONT_SFNT_BYTES = 24 * 1024 * 1024
 MAX_IMAGE_PIXELS = 6000
 MAX_NAME_LENGTH = 120
 MAX_ORIGINAL_NAME_LENGTH = 255
@@ -92,6 +100,57 @@ def read_asset(asset: DocumentAsset) -> bytes | None:
 # WOFF/WOFF2 (zlib/Brotli je Tabelle, ohne Grössengrenze) und Sammlungen (TTC) erkennt es sonst
 # selbst am Inhalt, egal welche Endung die Datei trägt.
 _SFNT_SIGNATURES = (b"\x00\x01\x00\x00", b"OTTO", b"true")
+_WOFF_SIGNATURES = {b"wOFF": ".woff", b"wOF2": ".woff2"}
+
+
+def font_payload(filename: str, content: bytes) -> tuple[bytes | None, str]:
+    """Hochgeladene Schrift prüfen: Endung und Inhalt (Magic Bytes) müssen passen, Grösse und bei
+    WOFF/WOFF2 die angegebene entpackte Grösse in den Grenzen. Rohe TTF/OTF → (Bytes, Endung),
+    WOFF/WOFF2 → (None, ".woff"): entpacken muss danach ``unpacked_font``.
+    Fehler: AssetValidationError("apiError.invalidFont"/"fontTooLarge")."""
+    import struct
+
+    suffix = Path(filename or "").suffix.lower()
+    if suffix not in UPLOAD_FONT_SUFFIXES or len(content) < 44:
+        raise AssetValidationError("apiError.invalidFont")
+    if len(content) > MAX_FONT_BYTES:
+        raise AssetValidationError("apiError.fontTooLarge")
+    signature = content[:4]
+    if signature in _SFNT_SIGNATURES:
+        if suffix not in FONT_SUFFIXES:
+            raise AssetValidationError("apiError.invalidFont")
+        return content, ".otf" if signature == b"OTTO" else ".ttf"
+    if _WOFF_SIGNATURES.get(signature) != suffix:
+        raise AssetValidationError("apiError.invalidFont")
+    flavor = content[4:8]
+    # WOFF-/WOFF2-Kopf: totalSfntSize (uint32, Byte 16) = Grösse der entpackten Schrift. Das ist nur
+    # eine Vorprüfung - die Angaben stammen aus der Datei. Entpackt wird ausschliesslich im
+    # Render-Worker (Speicherlimit, Timeout), nie im API-Prozess (Nachtlauf 2026-12-01).
+    total_sfnt = struct.unpack(">I", content[16:20])[0]
+    if flavor not in _SFNT_SIGNATURES or total_sfnt <= 0 or total_sfnt > MAX_FONT_SFNT_BYTES:
+        raise AssetValidationError("apiError.invalidFont")
+    if signature == b"wOFF":
+        # Tabellenverzeichnis: Summe der entpackten Längen muss zur Kopfangabe passen
+        num_tables = struct.unpack(">H", content[12:14])[0]
+        if num_tables == 0 or len(content) < 44 + 20 * num_tables:
+            raise AssetValidationError("apiError.invalidFont")
+        original = sum(struct.unpack(">I", content[44 + 20 * index + 12:44 + 20 * index + 16])[0] for index in range(num_tables))
+        if original > MAX_FONT_SFNT_BYTES:
+            raise AssetValidationError("apiError.invalidFont")
+    return None, ".woff"
+
+
+async def unpacked_font(content: bytes, tenant_id: int | None) -> tuple[bytes, str]:  # loop-ok: nur im Worker-Thread (wie create_asset)
+    """WOFF/WOFF2 → TTF/OTF im Render-Worker (DocumentRenderer.unpack_font)."""
+    from app.documents.renderer import DocumentRenderError, get_renderer
+
+    try:
+        data = await get_renderer().unpack_font(content, max_bytes=MAX_FONT_SFNT_BYTES, tenant_id=tenant_id)
+    except DocumentRenderError as exc:
+        raise AssetValidationError("apiError.invalidFont") from exc
+    if data[:4] not in _SFNT_SIGNATURES:
+        raise AssetValidationError("apiError.invalidFont")
+    return data, ".otf" if data[:4] == b"OTTO" else ".ttf"
 
 
 def font_family_of(content: bytes) -> str:
@@ -137,7 +196,11 @@ async def create_asset(  # loop-ok: nur im Worker-Thread (core/offload.run_corou
     user_id: int | None,
     category: str | None = None,
     name: str | None = None,
+    license_confirmed: bool = False,
+    pdf_page: int = 1,
 ) -> DocumentAsset:
+    """``license_confirmed``: Pflicht für Schriften (die Organisation darf sie verwenden).
+    ``pdf_page``: Seite eines Briefpapier-PDFs (nur Kategorie «letterhead»), 1 = erste Seite."""
     if kind not in ("image", "font"):
         raise AssetValidationError("apiError.invalidKind")
     # Name und Dateiname kommen aus dem Multipart-Formular, das NulGuardMiddleware nicht prüft:
@@ -149,13 +212,18 @@ async def create_asset(  # loop-ok: nur im Worker-Thread (core/offload.run_corou
         raise AssetValidationError("apiError.tooLarge")
     font_family = None
     width = height = None
-    if kind == "image":
+    is_pdf = kind == "image" and content[:5] == b"%PDF-"
+    if kind == "font" and not license_confirmed:
+        raise AssetValidationError("apiError.fontLicense")
+    if is_pdf and category != "letterhead":
+        # PDF nur als Briefpapier; sonst wie jedes andere Nicht-Bild abweisen
+        raise AssetValidationError("apiError.invalidImage")
+    if kind == "image" and not is_pdf:
         mime_type, suffix, width, height = _validated_image(content)
         category = category if category in IMAGE_CATEGORIES else "image"
-    else:
-        suffix = Path(filename or "").suffix.lower()
-        if suffix not in FONT_SUFFIXES:
-            raise AssetValidationError("apiError.invalidFont")
+    elif kind == "font":
+        raw, suffix = font_payload(filename, content)
+        content, suffix = (raw, suffix) if raw is not None else await unpacked_font(content, tenant_id)
         mime_type = FONT_SUFFIXES[suffix]
         try:
             font_family = font_family_of(content)
@@ -164,6 +232,7 @@ async def create_asset(  # loop-ok: nur im Worker-Thread (core/offload.run_corou
         except Exception as exc:  # noqa: BLE001 - jede fontTools-Ausnahme heisst «keine gültige Schrift»
             raise AssetValidationError("apiError.invalidFont") from exc
         category = "font"
+    # Virenscan auf der hochgeladenen Datei (beim PDF vor dem Rastern, bei WOFF die entpackte)
     status = (await scanner.scan_many([content], host=settings.clamav_host, port=settings.clamav_port))[0]
     if status == "infected":
         raise AssetValidationError("apiError.infected")
@@ -172,6 +241,9 @@ async def create_asset(  # loop-ok: nur im Worker-Thread (core/offload.run_corou
         # und keinen Rescan - fail-closed ablehnen, die Person versucht es später erneut
         # (Security-Audit 2026-11-28, C-03).
         raise AssetValidationError("apiError.scanFailed")
+    if is_pdf:
+        content = await _rasterized_pdf(content, pdf_page, tenant_id)
+        mime_type, suffix, width, height = _validated_image(content)
     # Assets zählen zum Speicherkontingent des Mandanten wie jede andere Datei (Nachtlauf
     # 2026-11-19: vorher weder geprüft noch gezählt).
     try:
@@ -196,6 +268,11 @@ async def create_asset(  # loop-ok: nur im Worker-Thread (core/offload.run_corou
         font_family=font_family,
         created_by=user_id,
     )
+    if kind == "font":
+        from datetime import UTC, datetime
+
+        asset.license_confirmed_at = datetime.now(UTC)
+        asset.license_confirmed_by = user_id
     db.add(asset)
     try:
         db.flush()
@@ -204,6 +281,20 @@ async def create_asset(  # loop-ok: nur im Worker-Thread (core/offload.run_corou
         store.discard_unregistered(MAIN, key)
         raise
     return asset
+
+
+async def _rasterized_pdf(content: bytes, page_number: int, tenant_id: int) -> bytes:  # loop-ok: nur im Worker-Thread (wie create_asset)
+    """Briefpapier-PDF → PNG einer Seite, im Render-Worker (Speicherlimit, Timeout). Das PDF
+    erreicht weder Typst noch den Speicher."""
+    from app.documents.renderer import DocumentRenderError, get_renderer
+
+    if page_number not in (1, 2):
+        raise AssetValidationError("apiError.invalidImage")
+    try:
+        png, _pages = await get_renderer().rasterize_upload(content, page_number=page_number, tenant_id=tenant_id)
+    except DocumentRenderError as exc:
+        raise AssetValidationError("apiError.invalidPdf") from exc
+    return png
 
 
 def asset_references(db: Session, asset: DocumentAsset) -> list[dict[str, Any]]:

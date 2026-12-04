@@ -80,13 +80,15 @@ Es gibt drei Arten:
 - **Eigene:** neu angelegte Vorlagen (**Neue Vorlage**, leer oder auf Basis einer bestehenden).
 - **Kopie:** angepasste Kopie einer mitgelieferten Vorlage.
 
-**Neue Vorlage** zeigt für Protokolle eine Galerie mit sechs **Designs** (nur Admins): Alpin,
-Kreide, Signal, Fokus, Siegel und Atlas. Ein Design gestaltet das ganze Protokoll einheitlich:
-Titelseite, Kopf- und Fusszeile, Überschriften, Tabellen und alle Elemente. Es legt die
-Vorlage und ein passendes Brand-Profil an und öffnet die Vorlage im Designer. Sie sieht zuerst
-aus wie im Design, mit Beispielfarben, Beispiellogo und Beispieladresse. Unter **Dokument**
-stellst du das Brand-Profil auf euer eigenes um. Dann erscheint die Vorlage mit euren Farben,
-eurem Logo und euren Angaben. Das Beispiel-Profil kannst du danach im Brand Studio löschen.
+**Neue Vorlage** und **Katalog** zeigen die mitgelieferten **Designs** (Alpin, Kreide, Signal,
+Fokus, Siegel, Atlas, je für alle Dokumenttypen) und Vorlagen. Ein Design gestaltet das ganze
+Dokument einheitlich: Titelseite, Kopf- und Fusszeile, Überschriften, Tabellen und alle
+Elemente. Vorschaubilder und Vorschau erscheinen bereits **im Erscheinungsbild eurer
+Organisation**: mit eurem Logo, euren Farben und Schriften, eurem Namen, der A4-Fusszeile und
+dem Briefpapier aus dem Brand Studio. Die Beispielinhalte (Traktanden, Termine …) bleiben
+Beispiele. Übernommen wird die Vorlage genau so; sie folgt dem Standard-Erscheinungsbild (oder
+dem im Dialog gewählten Profil). Wer das Beispiel-CD eines Designs (Beispielfarben, -logo,
+-adresse) trotzdem möchte, wählt unter **Erscheinungsbild** «Erscheinungsbild des Designs».
 **Ohne Design** startet leer oder mit einer Kopie einer bestehenden Vorlage.
 
 Im Menü (⋮) einer Vorlage: Vorschau, Bearbeiten, Duplizieren, Umbenennen, Versionen, **Als
@@ -237,10 +239,25 @@ Es kann mehrere **Profile** geben (z. B. «Standard» und «Jubiläum»), eines 
 
 Pro Profil: Farben (Haupt-, Zweit- und Akzentfarbe, Text, Überschriften, Linien, Tabellen,
 Statusfarben und eigene Farben), Schriften (mitgelieferte oder hochgeladene Schriftdateien, Grössen,
-Zeilenabstand), Logos und Bilder (Logo, helles Logo, Briefkopf, Hintergrund, Wasserzeichen,
-Fussbild), Seitenaufbau (Standardformat, Ränder, Abstände, Stil von Überschriften und Tabellen),
-Standards für neue Dokumente, Kopf- und Fusszeile, Angaben zur Organisation (Name, Adresse,
-Kontakt, Website, Ort) und welche Angaben der Prüfvermerk zeigt.
+Zeilenabstand), Bilder (Hintergrund, Wasserzeichen, Fussbild, eigene Bilder), Seitenaufbau
+(Standardformat, Ränder, Abstände, Stil von Überschriften und Tabellen), Standards für neue
+Dokumente, Kopf- und Fusszeile, Angaben zur Organisation (Name, Kontakt, Ort) und welche Angaben
+der Prüfvermerk zeigt. Dazu vier Abschnitte, die es gleich auch in der Einrichtung gibt:
+
+- **Logos:** Hauptlogo (helle Flächen), Logo für dunkle Flächen (hell/weiss) und ein quadratisches
+  Signet. Die Vorlagen wählen selbst: auf farbigen Titelbändern das Logo für dunkle Flächen, in
+  kleinen Kopfzeilen das Signet. Fehlt eine Variante, erscheint das Hauptlogo.
+- **Schriften:** Titel- und Textschrift aus den mitgelieferten Schriften (Inter, Liberation Sans,
+  Liberation Serif, Noto Sans; alle bei hocX gespeichert, nichts wird aus dem Internet geladen)
+  oder eine eigene Schriftdatei (WOFF2, WOFF, TTF, OTF bis 8 MB). Beim Hochladen bestätigt ihr,
+  dass eure Organisation die Schrift verwenden darf. Fehlende Zeichen ergänzt Noto Sans.
+- **Fusszeile A4:** Adresse, Telefon, E-Mail, Website, Bank/IBAN, UID/Handelsregister und ein
+  freier Text, je Feld ein- oder ausschaltbar. Eingeschaltet erscheint die Fusszeile in allen
+  Vorlagen mit Fusszeile.
+- **Briefpapier:** euer Briefpapier als PDF oder Bild für Seite 1 und für die Folgeseiten (ein
+  zweiseitiges PDF liefert beide). Es liegt ganzseitig unter dem Inhalt; der Satzspiegel (Ränder,
+  zusätzlicher Abstand oben auf Seite 1) und das Ausblenden der Kopf-/Fusszeile der Vorlage sind
+  einstellbar. Ein PDF wird beim Hochladen in ein Bild umgewandelt.
 
 Das **Design** (Alpin, Kreide, Signal, Fokus, Siegel, Atlas oder Klassisch) gibt allen Elementen
 eine Darstellung vor: Überschriften, Tabellen, Abschnittsnummern, Pendenzen, Anwesenheit,
@@ -259,7 +276,8 @@ Export-Dialog pro Dokument änderbar). Datumsangaben erscheinen immer als `TT.MM
 
 ## Bilder, Schriften und Komponenten
 
-- **Bilder und Schriften:** PNG, JPG und SVG sowie Schriftdateien (TTF, OTF). Jede Datei wird auf
+- **Bilder und Schriften:** PNG, JPG und WebP, Briefpapier auch als PDF, sowie Schriftdateien
+  (WOFF2, WOFF, TTF, OTF, mit Lizenzbestätigung). Jede Datei wird auf
   Viren geprüft. **Verwendung anzeigen** listet, in welchen Profilen, Vorlagen und Komponenten
   eine Datei steckt. Verwendete Dateien lassen sich nicht löschen.
 - **Komponenten:** Im Designer ein Element wählen und **Als wiederverwendbare Komponente

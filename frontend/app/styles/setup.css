@@ -1037,6 +1037,53 @@
   color: var(--accent);
 }
 
+/* ── Erscheinungsbild: weitere Angaben und Vorschau eines Katalogdokuments (brand-step.tsx, 1.13) ── */
+
+.setup-brand-more {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.setup-brand-details {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--panel);
+}
+
+.setup-brand-summary {
+  padding: var(--space-3) var(--space-4);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.setup-brand-details[open] > .setup-brand-summary {
+  border-bottom: 1px solid var(--border);
+}
+
+.setup-brand-details-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+
+.setup-brand-preview-page {
+  display: block;
+  width: 100%;
+  aspect-ratio: 210 / 297;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--panel-solid);
+  box-shadow: var(--shadow-soft);
+}
+
+.setup-brand-preview-loading {
+  display: grid;
+  place-items: center;
+  font-size: var(--text-sm);
+}
+
 @media (max-width: 900px) {
   .setup-step-columns {
     grid-template-columns: minmax(0, 1fr);

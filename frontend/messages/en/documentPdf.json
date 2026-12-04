@@ -301,8 +301,8 @@
     "unknownType": "Unknown document type.",
     "noTable": "The document contains no table for this format.",
     "assetNotFound": "The selected file does not belong to this tenant or has the wrong type.",
-    "invalidImage": "Only PNG, JPEG or WebP up to 6000 pixels are allowed.",
-    "invalidFont": "Only valid TTF or OTF fonts are allowed.",
+    "invalidImage": "Only PNG, JPEG or WebP up to 6000 pixels are allowed (letterhead also as PDF).",
+    "invalidFont": "Only valid fonts (WOFF2, WOFF, TTF or OTF) are allowed.",
     "invalidKind": "Unknown file kind.",
     "tooLarge": "The file is too large.",
     "quotaExceeded": "The organisation's storage quota has been reached - the file was not saved.",
@@ -338,7 +338,10 @@
     "agendaMonthRequired": "Please choose a month.",
     "agendaBoundOnlyPostpone": "The topic is already part of a protocol. Use «Postpone» to move it.",
     "agendaPointMismatch": "The selected item does not belong to this template.",
-    "agendaSaveFailed": "The topic could not be saved."
+    "agendaSaveFailed": "The topic could not be saved.",
+    "fontTooLarge": "Font files may be at most 8 MB.",
+    "fontLicense": "Please confirm that your organisation may use this font.",
+    "invalidPdf": "The PDF could not be read or the page is missing."
   },
   "metadata": {
     "title": "Document details",

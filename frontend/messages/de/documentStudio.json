@@ -147,7 +147,20 @@
     "todos_open": "Offene Pendenzen (alle)",
     "todos_open_count": "Anzahl offene Pendenzen",
     "protocol_invitation_elements": "Traktanden der Einladung",
-    "todos_overdue_count": "Anzahl überfällige Pendenzen"
+    "todos_overdue_count": "Anzahl überfällige Pendenzen",
+    "organization_phone": "Telefon",
+    "organization_email": "E-Mail",
+    "organization_iban": "Bank / IBAN",
+    "organization_uid": "UID / Handelsregister",
+    "brand_logo_dark": "Logo auf dunklem Grund (automatisch)",
+    "brand_logo_mark": "Signet (automatisch)",
+    "brand_has_logo_dark": "Logo für dunkle Flächen vorhanden",
+    "brand_has_logo_mark": "Signet vorhanden",
+    "brand_letterhead_follow": "Briefpapier Folgeseiten",
+    "brand_stationery": "Eigenes Briefpapier aktiv",
+    "brand_footer_contact": "A4-Fusszeile eingeschaltet",
+    "brand_footer_contact_line": "Fusszeile: Kontaktangaben",
+    "brand_footer_details_line": "Fusszeile: Bank und UID"
   },
   "bindingField": {
     "assignee": "Zuständig",
@@ -205,10 +218,12 @@
     "asset": {
       "background": "Hintergrund",
       "footer_image": "Bild in der Fusszeile",
-      "letterhead": "Briefkopf",
+      "letterhead": "Briefpapier Seite 1",
       "logo": "Logo",
-      "logo_alt": "Logo hell (für dunkle Flächen)",
-      "watermark": "Wasserzeichen"
+      "logo_alt": "Logo für dunkle Flächen",
+      "watermark": "Wasserzeichen",
+      "logo_mark": "Signet (quadratisch)",
+      "letterhead_follow": "Briefpapier Folgeseiten"
     },
     "assets": "Logos und Bilder",
     "borderWidth": "Linienstärke",
@@ -562,7 +577,8 @@
     "footCopy": "Kopiert die gewählte eigene Vorlage.",
     "footBlank": "Startet ohne Design.",
     "brandDesign": "Erscheinungsbild des Designs (neu)",
-    "brandDesignHelp": "Logo, Bilder, Farben und Schrift des Designs werden als eigenes Erscheinungsbild angelegt und mit der Vorlage verknüpft. Ihr könnt es anpassen oder die Vorlage später auf euer Erscheinungsbild umstellen und es löschen."
+    "brandDesignHelp": "Logo, Bilder, Farben und Schrift des Designs werden als eigenes Erscheinungsbild angelegt und mit der Vorlage verknüpft. Ihr könnt es anpassen oder die Vorlage später auf euer Erscheinungsbild umstellen und es löschen.",
+    "brandOrganisation": "{name} (Erscheinungsbild der Organisation)"
   },
   "data": {
     "help": "Datenfelder aus hocX einfügen. Beim Export werden sie mit den Rechten der exportierenden Person gefüllt."
@@ -2418,7 +2434,10 @@
     "addNamed": "«{name}» hinzufügen",
     "alreadyAdopted": "Bereits übernommen",
     "back": "Zurück zum Katalog",
-    "adoptedWithBrand": "«{name}» übernommen – mit eigenem Erscheinungsbild, das ihr anpassen oder durch eures ersetzen könnt"
+    "adoptedWithBrand": "«{name}» übernommen – mit eigenem Erscheinungsbild, das ihr anpassen oder durch eures ersetzen könnt",
+    "ownBrandHint": "Vorschau und Übernahme im Erscheinungsbild eurer Organisation.",
+    "ownBrandHintManage": "Vorschau und Übernahme im Erscheinungsbild eurer Organisation. Logos, Schriften, Fusszeile und Briefpapier passt ihr im Brand Studio an.",
+    "previewNamed": "Vorschau von {name}"
   },
   "cleanup": {
     "bannerTitle": "{count, plural, one {# Vorlage wird} other {# Vorlagen werden}} nicht verwendet",
@@ -2440,5 +2459,97 @@
       "almost": "Fast fertig …"
     },
     "hint": "Bitte dieses Fenster offen lassen. Das PDF öffnet sich automatisch."
+  },
+  "identity": {
+    "section": {
+      "logos": "Logos",
+      "fonts": "Schriften",
+      "footer": "Fusszeile A4",
+      "stationery": "Briefpapier"
+    },
+    "uploaded": "«{name}» hochgeladen.",
+    "uploadFailed": "Hochladen fehlgeschlagen.",
+    "uploading": "Wird hochgeladen …",
+    "upload": "Hochladen",
+    "replace": "Ersetzen",
+    "remove": "Entfernen",
+    "removeNamed": "{name} entfernen",
+    "fromLibrary": "Aus Bibliothek",
+    "empty": "Leer",
+    "unitMm": "mm",
+    "logosHelp": "Vorlagen wählen automatisch: auf dunklen Flächen das Logo für dunkle Flächen, in kleinen Kopfzeilen das Signet. Fehlt eine Variante, steht das Hauptlogo.",
+    "slot": {
+      "logo": {
+        "label": "Hauptlogo",
+        "help": "Für helle Flächen, PNG, JPEG oder WebP."
+      },
+      "logo_alt": {
+        "label": "Logo für dunkle Flächen",
+        "help": "Helle oder weisse Fassung für farbige Titelbänder."
+      },
+      "logo_mark": {
+        "label": "Signet (quadratisch)",
+        "help": "Für Kopfzeilen und kleine Flächen."
+      },
+      "letterhead": {
+        "label": "Briefpapier Seite 1",
+        "help": "PDF oder Bild in A4. Ein zweiseitiges PDF liefert die Folgeseiten gleich mit."
+      },
+      "letterhead_follow": {
+        "label": "Briefpapier Folgeseiten",
+        "help": "Leer: Folgeseiten ohne Briefpapier. Bei einem PDF gilt Seite 2, sonst Seite 1."
+      }
+    },
+    "font": {
+      "heading": "Titelschrift",
+      "body": "Textschrift",
+      "builtin": {
+        "inter": "Inter (modern)",
+        "liberation_sans": "Liberation Sans (neutral)",
+        "liberation_serif": "Liberation Serif (klassisch)",
+        "noto_sans": "Noto Sans (viele Sprachen)"
+      },
+      "own": "Eigene: {name}",
+      "fallbackHelp": "Alle Schriften liegen bei hocX, nichts wird aus dem Internet geladen. Fehlen Zeichen, springt Noto Sans ein.",
+      "uploadTitle": "Eigene Schrift hochladen",
+      "license": "Wir dürfen diese Schrift in unseren Dokumenten verwenden (Lizenz).",
+      "target": "Verwenden für",
+      "targetValue": {
+        "both": "Titel und Text",
+        "heading": "Nur Titel",
+        "body": "Nur Text"
+      },
+      "upload": "Schriftdatei wählen",
+      "uploadHelp": "WOFF2, WOFF, TTF oder OTF bis 8 MB. Die Datei wird auf Viren geprüft."
+    },
+    "footer": {
+      "enabled": "A4-Fusszeile mit den Angaben der Organisation",
+      "help": "Erscheint in allen Vorlagen mit Fusszeile. Leere oder ausgeschaltete Felder entfallen.",
+      "show": "{field} anzeigen",
+      "field": {
+        "address": "Adresse",
+        "phone": "Telefon",
+        "email": "E-Mail",
+        "website": "Website",
+        "iban": "Bank / IBAN",
+        "uid": "UID / Handelsregister",
+        "text": "Freier Text"
+      }
+    },
+    "stationery": {
+      "enabled": "Eigenes Briefpapier in allen Vorlagen verwenden",
+      "help": "Das Briefpapier liegt ganzseitig unter dem Inhalt. Ein PDF wird beim Hochladen in ein Bild umgewandelt.",
+      "margins": "Satzspiegel",
+      "ownMargins": "Eigene Ränder für Briefpapier",
+      "margin": {
+        "top": "Oben",
+        "right": "Rechts",
+        "bottom": "Unten",
+        "left": "Links"
+      },
+      "firstOffset": "Zusätzlich oben auf Seite 1",
+      "hide_header": "Kopfzeile der Vorlage auf Briefpapier-Seiten ausblenden",
+      "hide_footer": "Fusszeile der Vorlage auf Briefpapier-Seiten ausblenden"
+    }
   }
 }

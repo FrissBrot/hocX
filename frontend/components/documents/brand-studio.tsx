@@ -11,6 +11,7 @@ import { useLocale, useTranslations } from "next-intl";
 
 import { AppearanceEditor } from "@/components/documents/appearance-editor";
 import { AssetPicker } from "@/components/documents/asset-picker";
+import { BrandIdentity } from "@/components/documents/brand-identity";
 import { ActionMenu } from "@/components/ui/action-menu";
 import { Badge } from "@/components/ui/badge";
 import { FilterTabs } from "@/components/ui/filter-tabs";
@@ -36,8 +37,9 @@ type PreviewType = (typeof PREVIEW_TYPES)[number];
 const BASE_COLOR_KEYS = ["primary", "secondary"] as const;
 const COLOR_KEYS = ["accent", "accent_2", "heading", "text", "muted", "background", "surface", "border", "success", "warning", "danger", "info", "watermark", "table_header_background", "table_header_text", "table_zebra"];
 const FONT_KEYS = ["inter", "liberation_sans", "liberation_serif", "noto_sans"];
-const ASSET_ROLES = ["logo", "logo_alt", "letterhead", "background", "watermark", "footer_image"] as const;
-const ADVANCED_ASSET_ROLES = ASSET_ROLES.filter((role) => role !== "logo");
+const ASSET_ROLES = ["logo", "logo_alt", "logo_mark", "letterhead", "letterhead_follow", "background", "watermark", "footer_image"] as const;
+// Logos und Briefpapier stehen in eigenen Abschnitten (BrandIdentity)
+const ADVANCED_ASSET_ROLES = ["background", "watermark", "footer_image"] as const;
 const SIZE_KEYS = ["base_size", "size_title", "size_subtitle", "size_h1", "size_h2", "size_h3", "size_small"] as const;
 const HEADER_FOOTER_FLAGS = ["header_show_logo", "header_show_title", "header_show_date", "header_line", "footer_show_number", "footer_show_pages", "footer_line"];
 const DOCUMENT_DEFAULTS = ["title_page", "toc", "heading_numbering", "show_metadata", "watermark_draft"] as const;
@@ -236,33 +238,6 @@ export function BrandStudio({ capabilities }: Props) {
   // Farbvorschläge aus dem Logo des Profils; ohne eigenes Logo das der Organisation (App-Shell)
   const brandLogoUrl = (draft?.assets.logo ? assets.find((asset) => asset.id === draft.assets.logo)?.content_url : undefined) ?? undefined;
   const assetName = (id: string | null | undefined) => (id ? assets.find((asset) => asset.id === id)?.name ?? t("props.imageMissing") : t("brand.noImage"));
-  const fontName = (ids: string[]) => ids.map((id) => assets.find((asset) => asset.id === id)?.font_family ?? "?").join(", ");
-
-  // Schriftauswahl; «both» setzt Fliesstext und Überschriften gemeinsam (einfache Ansicht)
-  const fontSelect = (role: "body" | "heading" | "both", label: string) => {
-    const source = draft!.typography[role === "both" ? "body" : role];
-    const roles = role === "both" ? (["body", "heading"] as const) : [role];
-    return (
-      <label className="field-stack">
-        <span className="field-label">{label}</span>
-        <Select
-          value={source.asset_ids.length ? "custom" : source.builtin ?? "inter"}
-          onChange={(event) =>
-            event.target.value === "custom"
-              ? setPicker({ role: `font:${role}`, kind: "font" })
-              : update((tokens) => { roles.forEach((item) => { tokens.typography[item] = { builtin: event.target.value, asset_ids: [] }; }); })
-          }
-        >
-          {FONT_KEYS.map((key) => (
-            <option key={key} value={key}>
-              {t(`font.${key}`)}
-            </option>
-          ))}
-          <option value="custom">{source.asset_ids.length ? fontName(source.asset_ids) : t("brand.customFont")}</option>
-        </Select>
-      </label>
-    );
-  };
 
   const assetRole = (role: (typeof ASSET_ROLES)[number], showLabel = true) => (
     <div key={role} className="studio-asset-role">
@@ -459,23 +434,26 @@ export function BrandStudio({ capabilities }: Props) {
                 </Section>
               )}
 
-              <Section title={t("brand.typography")} open>
-                {fontSelect("both", t("brand.font.both"))}
-              </Section>
-
-              <Section title={t("brand.asset.logo")} open>
-                {assetRole("logo", false)}
-              </Section>
+              {/* Logos, Schriften, A4-Fusszeile, Briefpapier: gleich wie in der Einrichtung */}
+              <BrandIdentity
+                tokens={draft}
+                onChange={update}
+                assets={assets}
+                onAssetsChange={setAssets}
+                disabled={!canEdit}
+                onPickFromLibrary={(slot) => setPicker({ role: slot, kind: "image" })}
+                renderSection={(section, title, body) => (
+                  <Section title={title} open={section === "logos" || section === "fonts"}>
+                    {body}
+                  </Section>
+                )}
+              />
 
               <Section title={t("brand.organization")}>
-                {(["name", "address", "contact", "website", "place"] as const).map((key) => (
+                {(["name", "contact", "place"] as const).map((key) => (
                   <label key={key} className="field-stack">
                     <span className="field-label">{t(`brand.org.${key}`)}</span>
-                    {key === "address" ? (
-                      <textarea rows={3} value={draft.organization[key]} maxLength={600} onChange={(event) => update((tokens) => { tokens.organization[key] = event.target.value; })} />
-                    ) : (
-                      <input value={draft.organization[key]} maxLength={key === "place" ? 120 : 300} onChange={(event) => update((tokens) => { tokens.organization[key] = event.target.value; })} />
-                    )}
+                    <input value={draft.organization[key]} maxLength={key === "place" ? 120 : 300} onChange={(event) => update((tokens) => { tokens.organization[key] = event.target.value; })} />
                     {key === "name" && <span className="field-help">{t("brand.orgNameHelp")}</span>}
                   </label>
                 ))}
@@ -532,10 +510,6 @@ export function BrandStudio({ capabilities }: Props) {
                   </Section>
                 )}
                 <Section title={t("brand.typographyAdvanced")}>
-                  <div className="studio-field-grid">
-                    {fontSelect("body", t("brand.font.body"))}
-                    {fontSelect("heading", t("brand.font.heading"))}
-                  </div>
                   <div className="studio-field-grid">
                     {SIZE_KEYS.map((key) => (
                       <label key={key} className="field-stack">
@@ -676,10 +650,6 @@ export function BrandStudio({ capabilities }: Props) {
                       <span>{t(`brand.hf.${key}`)}</span>
                     </label>
                   ))}
-                  <label className="field-stack">
-                    <span className="field-label">{t("brand.footerText")}</span>
-                    <input value={String(draft.layout.header_footer.footer_text ?? "")} maxLength={300} onChange={(event) => update((tokens) => { tokens.layout.header_footer.footer_text = event.target.value; })} />
-                  </label>
                 </Section>
 
                 <Section title={t("brand.verify")}>
@@ -730,7 +700,7 @@ export function BrandStudio({ capabilities }: Props) {
           onAssetsChange={setAssets}
           canUpload={canEdit}
           kind={picker.kind}
-          defaultCategory={picker.role === "logo" || picker.role === "logo_alt" ? "logo" : picker.role === "letterhead" ? "letterhead" : picker.role === "background" ? "background" : picker.role === "watermark" ? "watermark" : "image"}
+          defaultCategory={picker.role.startsWith("logo") ? "logo" : picker.role.startsWith("letterhead") ? "letterhead" : picker.role === "background" ? "background" : picker.role === "watermark" ? "watermark" : "image"}
           onPick={(asset) =>
             update((tokens) => {
               if (picker.role.startsWith("font:")) {
@@ -742,6 +712,7 @@ export function BrandStudio({ capabilities }: Props) {
                 tokens.assets.images.push({ key: `bild_${tokens.assets.images.length + 1}`, label: asset.name, asset_id: asset.id });
               } else {
                 tokens.assets[picker.role as (typeof ASSET_ROLES)[number]] = asset.id;
+                if (picker.role.startsWith("letterhead")) tokens.layout.stationery = { enabled: true, margins: null, first_page_offset: 0, hide_header: false, hide_footer: false, ...tokens.layout.stationery, ...(tokens.layout.stationery?.enabled ? {} : { enabled: true }) };
               }
             })
           }

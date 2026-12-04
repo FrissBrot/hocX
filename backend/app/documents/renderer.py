@@ -57,6 +57,10 @@ _DIAGNOSE_TIME_FACTOR = 2
 
 # svg: Ausschnitte der Arbeitsfläche im Designer (service.canvas), eine Datei je Seite
 OutputFormat = Literal["pdf", "png", "svg"]
+# Hochgeladenes Briefpapier-PDF: eine Seite als PNG (rasterize_upload), höchstens so viele
+# Pixel an der längeren Seite (A4 mit 300 ppi)
+UPLOAD_RASTER_MAX_PX = 3508
+UPLOAD_RASTER_PPI = 300
 
 
 @dataclass
@@ -211,9 +215,60 @@ def _rasterize(pdf: bytes, *, ppi: float, max_pages: int) -> tuple[list[bytes], 
         document.close()
 
 
+def _rasterize_upload(pdf: bytes, page_number: int) -> CompileResult:
+    """Eine Seite eines hochgeladenen PDFs (Briefpapier) als PNG - im Worker-Prozess mit
+    Speicherlimit und Timeout, nie im Backend selbst. Die Seite wird so skaliert, dass die längere
+    Kante höchstens UPLOAD_RASTER_MAX_PX misst (auch bei riesigen Seitenformaten)."""
+    import pypdfium2
+
+    document = pypdfium2.PdfDocument(pdf)
+    try:
+        total = len(document)
+        if page_number < 1 or page_number > total:
+            return CompileResult(ok=False, error="page_missing", page_count=total)
+        page = document[page_number - 1]
+        try:
+            width, height = page.get_size()
+            longest = max(width, height, 1)
+            scale = min(UPLOAD_RASTER_PPI / 72, UPLOAD_RASTER_MAX_PX / longest)
+            image = page.render(scale=scale, fill_color=(255, 255, 255, 255)).to_pil().convert("RGB")
+        finally:
+            page.close()
+        buffer = io.BytesIO()
+        image.save(buffer, format="PNG", optimize=True)
+        return CompileResult(ok=True, output=buffer.getvalue(), page_count=total)
+    finally:
+        document.close()
+
+
+def _unpack_font(content: bytes, max_bytes: int) -> CompileResult:
+    """WOFF/WOFF2 → rohe TTF/OTF (Typst liest nur diese). Im Worker: eine Entpack-Bombe trifft
+    das Speicherlimit dieses Prozesses, nicht das Backend."""
+    from fontTools.ttLib import TTFont
+
+    font = TTFont(io.BytesIO(content), fontNumber=0)
+    try:
+        font.flavor = None
+        output = io.BytesIO()
+        font.save(output, reorderTables=False)
+    finally:
+        font.close()
+    data = output.getvalue()
+    if len(data) > max_bytes:
+        return CompileResult(ok=False, error="font_too_large")
+    return CompileResult(ok=True, output=data)
+
+
 def _compile_job(
     document_json: str, files: dict[str, bytes], fonts: dict[str, bytes], fmt: str, ppi: float | None, max_pages: int | None = None,
 ) -> CompileResult:
+    if fmt == "rasterize_upload":
+        # Kein Compile: Briefpapier-PDF rastern (DocumentRenderer.rasterize_upload)
+        return _rasterize_upload(files["upload.pdf"], int(max_pages or 1))
+    if fmt == "unpack_font":
+        # Kein Compile: hochgeladene WOFF/WOFF2-Schrift entpacken (DocumentRenderer.unpack_font)
+        return _unpack_font(files["upload.font"], int(max_pages or 0))
+
     import typst
 
     global _WORKER_FONTS
@@ -563,6 +618,22 @@ class DocumentRenderer:
         if max_pages is not None:
             pages = pages[:max_pages]
         return RenderOutput(pages=list(pages), warnings=result.warnings, page_count=total, marks=result.marks)
+
+    async def rasterize_upload(self, pdf: bytes, *, page_number: int = 1, tenant_id: int | None = None) -> tuple[bytes, int]:
+        """Seite ``page_number`` eines hochgeladenen PDFs als PNG und die Seitenzahl. Läuft wie ein
+        Compile in einem Worker (Speicherlimit, Timeout, Compile-Platz mit Vorschau-Priorität).
+        Ein unlesbares PDF oder eine fehlende Seite ergibt DocumentRenderError("error.render")."""
+        result = await self._run("", RenderAssets(files={"upload.pdf": pdf}), "rasterize_upload", None, page_number, priority=PRIORITY_PREVIEW, tenant_id=tenant_id)  # type: ignore[arg-type]
+        if not result.ok or not isinstance(result.output, bytes):
+            raise DocumentRenderError("error.render", detail=result.error or "rasterize failed")
+        return result.output, result.page_count or 1
+
+    async def unpack_font(self, content: bytes, *, max_bytes: int, tenant_id: int | None = None) -> bytes:
+        """WOFF/WOFF2 im Worker entpacken (Speicherlimit, Timeout). Fehler: DocumentRenderError."""
+        result = await self._run("", RenderAssets(files={"upload.font": content}), "unpack_font", None, max_bytes, priority=PRIORITY_PREVIEW, tenant_id=tenant_id)  # type: ignore[arg-type]
+        if not result.ok or not isinstance(result.output, bytes):
+            raise DocumentRenderError("error.render", detail=result.error or "unpack failed")
+        return result.output
 
     async def render_svg(self, document: dict, assets: RenderAssets | None = None, *, tenant_id: int | None = None) -> RenderOutput:
         return await self.render(document, assets, fmt="svg", priority=PRIORITY_PREVIEW, tenant_id=tenant_id, locate=False)

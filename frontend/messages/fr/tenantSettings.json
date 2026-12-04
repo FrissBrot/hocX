@@ -650,7 +650,9 @@
     "verifiedNameSupport": "Contacter le support",
     "verifiedNameSupportSubject": "Changement de nom pour « {name} »",
     "verifiedNameLocked": "Le nom a été vérifié par hocX et ne peut être modifié que via le support.",
-    "unsavedChanges": "Modifications non enregistrées"
+    "unsavedChanges": "Modifications non enregistrées",
+    "removeProfileImage": "Retirer le logo",
+    "profileImageRemoved": "Logo retiré."
   },
   "security": {
     "title": "Sécurité et connexions",

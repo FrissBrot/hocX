@@ -832,13 +832,45 @@ def list_design_examples(user: CurrentUser = Depends(get_current_user)):
 
 
 @router.get("/document-studio/examples/{example_key}/thumbnail")
-def get_design_example_thumbnail(example_key: str, user: CurrentUser = Depends(get_current_user)):
-    """Mitgeliefertes Vorschaubild (examples.thumbnail_path), gleich für alle Mandanten."""
+async def get_design_example_thumbnail(
+    example_key: str,
+    brand_id: uuid.UUID | None = Query(default=None),
+    variant: Literal["brand", "design"] = Query(default="brand"),
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    """Vorschaubild eines Designs: standardmässig im Erscheinungsbild der Organisation (Standard-
+    profil oder ``brand_id``) mit Beispielinhalten gerendert und je Brand-Revision gecacht;
+    ``variant=design`` liefert das mitgelieferte Bild im Beispiel-CD des Designs."""
     permissions.require_view(user)
+    # Direkt (ohne FastAPI) aufgerufen stehen hier die Query-Defaults
+    brand_id = brand_id if isinstance(brand_id, uuid.UUID) else None
+    variant = variant if variant in ("brand", "design") else "brand"
     example = examples.get_example(example_key)
-    if example is None or not examples.thumbnail_path(example).is_file():
+    if example is None:
         raise _not_found(user)
-    return Response(content=examples.thumbnail_path(example).read_bytes(), media_type="image/png", headers={"Cache-Control": "private, max-age=86400"})
+    if variant == "design":
+        if not examples.thumbnail_path(example).is_file():
+            raise _not_found(user)
+        return Response(content=examples.thumbnail_path(example).read_bytes(), media_type="image/png", headers={"Cache-Control": "private, max-age=86400"})
+
+    def resolve() -> tuple[str, Path, bytes | None]:
+        brand = brand_service.get_brand(db, user.current_tenant_id, brand_id) if brand_id is not None else brand_service.ensure_default_brand(db, user.current_tenant_id)
+        if brand is None:
+            raise _not_found(user)
+        revision = brand_service.current_revision(db, brand)
+        db.commit()
+        key = hashlib.sha256(
+            f"example:{user.current_tenant_id}:{example.key}:{examples.content_hash(example)}:{revision.id if revision else 0}:{_lang(user)}".encode()
+        ).hexdigest()
+        disk_file, cached = _cached_thumbnail(user.current_tenant_id, key)
+        return key, disk_file, cached
+
+    key, disk_file, cached = await run_in_threadpool(resolve)
+    if cached is None:
+        request = document_service.DocumentRequest(document_type=example.document_type, example_key=example.key, brand_id=brand_id, data_mode="sample", language=user.preferred_language)
+        cached = await _render_thumbnail(db, user, key, disk_file, request)
+    return Response(content=cached, media_type="image/png", headers={"Cache-Control": "private, max-age=300"})
 
 
 class ExampleImport(BaseModel):
@@ -846,8 +878,11 @@ class ExampleImport(BaseModel):
 
     # Name der neuen Vorlage und ihres Brand-Profils (übersetzter Beispielname aus dem Frontend)
     name: str = Field(..., min_length=1, max_length=120, pattern=r"\S")
-    # CD des Designs (Bilder, Farben, Schrift) als eigenes, verknüpftes Brand-Profil mitnehmen
-    with_brand: bool = True
+    # Standard (1.13): die Vorlage erscheint im Erscheinungsbild der Organisation - dem
+    # Standardprofil oder ``brand_id``. ``with_brand``: stattdessen das Beispiel-CD des Designs
+    # (Bilder, Farben, Schrift) als eigenes, verknüpftes Brand-Profil mitnehmen.
+    with_brand: bool = False
+    brand_id: uuid.UUID | None = None
 
 
 @router.post("/document-studio/examples/{example_key}/import", response_model=TemplateDetail, status_code=201)
@@ -867,8 +902,17 @@ async def _import_design_example_impl(example_key: str, body: ExampleImport, db:
     example = examples.get_example(example_key)
     if example is None:
         raise _not_found(user)
+    chosen_brand = None
+    if body.brand_id is not None and not body.with_brand:
+        # Fremde/unbekannte Profile wie «nicht gefunden»; archivierte nicht neu verknüpfen
+        chosen_brand = brand_service.get_brand(db, user.current_tenant_id, body.brand_id)
+        if chosen_brand is None or chosen_brand.archived_at is not None:
+            raise _not_found(user)
     try:
-        template, brand = await examples.import_example(db, user.current_tenant_id, example, name=body.name, user_id=user.user_id, with_brand=body.with_brand)
+        template, brand = await examples.import_example(
+            db, user.current_tenant_id, example, name=body.name, user_id=user.user_id, with_brand=body.with_brand,
+            brand_id=chosen_brand.public_id if chosen_brand is not None and not chosen_brand.is_default else None,
+        )
         db.commit()
     except asset_service.AssetValidationError as exc:
         db.rollback()
@@ -1317,19 +1361,29 @@ async def upload_document_asset(
     kind: Literal["image", "font"] = Form(...),
     category: str | None = Form(None),
     name: str | None = Form(None),
+    # Schriften: die Organisation darf die Schrift verwenden (Pflicht)
+    license_confirmed: bool = Form(False),
+    # Briefpapier als PDF: diese Seite wird übernommen (1 = Seite 1, 2 = Folgeseiten)
+    pdf_page: int = Form(1, ge=1, le=2),
     file: UploadFile = File(...),
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
 ):
     # Ganze Verarbeitung im Worker-Thread (Concurrency-Audit CONC-001): sie mischt synchrone
     # DB-Zugriffe mit awaits und blockierte sonst den Event-Loop des ganzen Workers.
-    return await run_coroutine_in_thread(_upload_document_asset_impl, kind=kind, category=category, name=name, file=file, db=db, user=user)
+    # Direkt (ohne FastAPI) aufgerufen stehen hier die Form-Defaults: nur echte Werte gelten
+    return await run_coroutine_in_thread(
+        _upload_document_asset_impl, kind=kind, category=category, name=name,
+        license_confirmed=license_confirmed is True, pdf_page=pdf_page if isinstance(pdf_page, int) else 1, file=file, db=db, user=user,
+    )
 
 
 async def _upload_document_asset_impl(  # loop-ok: nur über run_coroutine_in_thread (core/offload.py)
     kind: Literal["image", "font"] = Form(...),
     category: str | None = Form(None),
     name: str | None = Form(None),
+    license_confirmed: bool = False,
+    pdf_page: int = 1,
     file: UploadFile = File(...),
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
@@ -1339,12 +1393,18 @@ async def _upload_document_asset_impl(  # loop-ok: nur über run_coroutine_in_th
     # Datei ganz in den Speicher geladen wird.
     content = await file.read(asset_service.MAX_UPLOAD_BYTES + 1)
     try:
-        asset = await asset_service.create_asset(db, user.current_tenant_id, kind=kind, filename=file.filename or "", content=content, user_id=user.user_id, category=category, name=name)
+        asset = await asset_service.create_asset(
+            db, user.current_tenant_id, kind=kind, filename=file.filename or "", content=content, user_id=user.user_id, category=category, name=name,
+            license_confirmed=license_confirmed, pdf_page=pdf_page,
+        )
         db.commit()
     except asset_service.AssetValidationError as exc:
         db.rollback()
         raise _curated(user, str(exc)) from exc
-    audit.log(db, action="document_asset.upload", actor=user, entity_type="document_asset", entity_id=asset.id, details={"kind": kind})
+    details: dict[str, Any] = {"kind": kind}
+    if kind == "font":
+        details["license_confirmed"] = True
+    audit.log(db, action="document_asset.upload", actor=user, entity_type="document_asset", entity_id=asset.id, details=details)
     return _asset_read(asset)
 
 
