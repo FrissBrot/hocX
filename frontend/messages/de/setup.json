@@ -294,9 +294,7 @@
       "previewLoading": "Vorschau wird erstellt …",
       "previewFailed": "Die Vorschau konnte nicht erstellt werden.",
       "moreSections": "Weitere Angaben zum Erscheinungsbild",
-      "moreSectionsHelp": "Optional: Logos, Schriften, A4-Fusszeile und Briefpapier. Alles lässt sich später im Brand Studio ändern.",
-      "useOrgLogo": "Logo der Organisation für Dokumente übernehmen",
-      "orgLogoFailed": "Das Logo konnte nicht übernommen werden."
+      "moreSectionsHelp": "Optional: Logos, Schriften, A4-Fusszeile und Briefpapier. Alles lässt sich später im Brand Studio ändern."
     },
     "avv": {
       "intro": "Der Auftragsbearbeitungsvertrag regelt, wie der Betreiber von hocX eure Daten bearbeitet. Nimm ihn an, bevor Mitglieder und Einladungen dazukommen.",

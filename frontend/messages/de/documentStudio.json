@@ -1141,7 +1141,17 @@
     "inter": "Inter (serifenlos)",
     "liberation_sans": "Liberation Sans (serifenlos)",
     "liberation_serif": "Liberation Serif (mit Serifen)",
-    "noto_sans": "Noto Sans (serifenlos)"
+    "noto_sans": "Noto Sans (serifenlos)",
+    "source_sans_3": "Source Sans 3 (serifenlos)",
+    "source_serif_4": "Source Serif 4 (mit Serifen)",
+    "lato": "Lato (serifenlos)",
+    "merriweather": "Merriweather (mit Serifen)",
+    "montserrat": "Montserrat (serifenlos)",
+    "open_sans": "Open Sans (serifenlos)",
+    "ibm_plex_sans": "IBM Plex Sans (serifenlos)",
+    "ibm_plex_serif": "IBM Plex Serif (mit Serifen)",
+    "roboto_slab": "Roboto Slab (mit Serifen)",
+    "work_sans": "Work Sans (serifenlos)"
   },
   "language": {
     "de": "Deutsch",
@@ -2477,7 +2487,7 @@
     "fromLibrary": "Aus Bibliothek",
     "empty": "Leer",
     "unitMm": "mm",
-    "logosHelp": "Vorlagen wählen automatisch: auf dunklen Flächen das Logo für dunkle Flächen, in kleinen Kopfzeilen das Signet. Fehlt eine Variante, steht das Hauptlogo.",
+    "logosHelp": "Ohne eigenes Logo verwenden die Dokumente das Logo der Organisation. Vorlagen wählen automatisch: auf dunklen Flächen das Logo für dunkle Flächen, in kleinen Kopfzeilen das Signet. Fehlt eine Variante, steht das Hauptlogo.",
     "slot": {
       "logo": {
         "label": "Hauptlogo",
@@ -2507,7 +2517,17 @@
         "inter": "Inter (modern)",
         "liberation_sans": "Liberation Sans (neutral)",
         "liberation_serif": "Liberation Serif (klassisch)",
-        "noto_sans": "Noto Sans (viele Sprachen)"
+        "noto_sans": "Noto Sans (viele Sprachen)",
+        "source_sans_3": "Source Sans 3 (klar, Adobe)",
+        "source_serif_4": "Source Serif 4 (Serifen, gut lesbar)",
+        "lato": "Lato (freundlich)",
+        "merriweather": "Merriweather (Serifen, kräftig)",
+        "montserrat": "Montserrat (geometrisch)",
+        "open_sans": "Open Sans (neutral, offen)",
+        "ibm_plex_sans": "IBM Plex Sans (technisch)",
+        "ibm_plex_serif": "IBM Plex Serif (Serifen, sachlich)",
+        "roboto_slab": "Roboto Slab (Serifenbetont, nur gerade)",
+        "work_sans": "Work Sans (modern, breit)"
       },
       "own": "Eigene: {name}",
       "fallbackHelp": "Alle Schriften liegen bei hocX, nichts wird aus dem Internet geladen. Fehlen Zeichen, springt Noto Sans ein.",
@@ -2520,7 +2540,8 @@
         "body": "Nur Text"
       },
       "upload": "Schriftdatei wählen",
-      "uploadHelp": "WOFF2, WOFF, TTF oder OTF bis 8 MB. Die Datei wird auf Viren geprüft."
+      "uploadHelp": "WOFF2, WOFF, TTF oder OTF bis 8 MB. Die Datei wird auf Viren geprüft.",
+      "sample": "{name}: Protokoll der Generalversammlung – Übersicht, Änderung, café"
     },
     "footer": {
       "enabled": "A4-Fusszeile mit den Angaben der Organisation",

@@ -1141,7 +1141,17 @@
     "inter": "Inter (sans-serif)",
     "liberation_sans": "Liberation Sans (sans-serif)",
     "liberation_serif": "Liberation Serif (serif)",
-    "noto_sans": "Noto Sans (sans-serif)"
+    "noto_sans": "Noto Sans (sans-serif)",
+    "source_sans_3": "Source Sans 3 (sans-serif)",
+    "source_serif_4": "Source Serif 4 (serif)",
+    "lato": "Lato (sans-serif)",
+    "merriweather": "Merriweather (serif)",
+    "montserrat": "Montserrat (sans-serif)",
+    "open_sans": "Open Sans (sans-serif)",
+    "ibm_plex_sans": "IBM Plex Sans (sans-serif)",
+    "ibm_plex_serif": "IBM Plex Serif (serif)",
+    "roboto_slab": "Roboto Slab (serif)",
+    "work_sans": "Work Sans (sans-serif)"
   },
   "language": {
     "de": "German",
@@ -2477,7 +2487,7 @@
     "fromLibrary": "From library",
     "empty": "Empty",
     "unitMm": "mm",
-    "logosHelp": "Templates choose automatically: the logo for dark areas on dark backgrounds, the mark in small headers. If a variant is missing, the main logo is used.",
+    "logosHelp": "Without an own logo, documents use the organisation’s logo. Templates choose automatically: the logo for dark areas on dark backgrounds, the mark in small headers. If a variant is missing, the main logo is used.",
     "slot": {
       "logo": {
         "label": "Main logo",
@@ -2507,7 +2517,17 @@
         "inter": "Inter (modern)",
         "liberation_sans": "Liberation Sans (neutral)",
         "liberation_serif": "Liberation Serif (classic)",
-        "noto_sans": "Noto Sans (many languages)"
+        "noto_sans": "Noto Sans (many languages)",
+        "source_sans_3": "Source Sans 3 (clear, Adobe)",
+        "source_serif_4": "Source Serif 4 (serif, very legible)",
+        "lato": "Lato (friendly)",
+        "merriweather": "Merriweather (serif, sturdy)",
+        "montserrat": "Montserrat (geometric)",
+        "open_sans": "Open Sans (neutral, open)",
+        "ibm_plex_sans": "IBM Plex Sans (technical)",
+        "ibm_plex_serif": "IBM Plex Serif (serif, matter-of-fact)",
+        "roboto_slab": "Roboto Slab (slab serif, upright only)",
+        "work_sans": "Work Sans (modern, wide)"
       },
       "own": "Own: {name}",
       "fallbackHelp": "All fonts are hosted by hocX, nothing is loaded from the internet. Missing characters fall back to Noto Sans.",
@@ -2520,7 +2540,8 @@
         "body": "Text only"
       },
       "upload": "Choose font file",
-      "uploadHelp": "WOFF2, WOFF, TTF or OTF up to 8 MB. The file is scanned for viruses."
+      "uploadHelp": "WOFF2, WOFF, TTF or OTF up to 8 MB. The file is scanned for viruses.",
+      "sample": "{name}: Minutes of the general assembly – overview, café"
     },
     "footer": {
       "enabled": "A4 footer with the organisation’s details",

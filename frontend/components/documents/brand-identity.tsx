@@ -7,12 +7,14 @@
 // Brand-Profils (``onChange``); gespeichert wird vom Aufrufer. Uploads gehen über die normale
 // Asset-Pipeline (Magic Bytes, Virenscan, Grenzen; PDF/WOFF werden im Render-Worker verarbeitet).
 
-import { useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 
 import { Select } from "@/components/ui/select";
 import { useToast } from "@/contexts/toast-context";
+import { registerDocumentFonts } from "@/components/documents/designer/brand-preview";
 import { apiErrorMessage, studioApi, type DocumentAsset } from "@/lib/documents/api";
+import { BUILTIN_FONTS, builtinFont } from "@/lib/documents/builtin-fonts";
 import type { BrandTokens } from "@/lib/documents/layout";
 
 export type BrandIdentitySection = "logos" | "fonts" | "footer" | "stationery";
@@ -22,7 +24,7 @@ export const LOGO_SLOTS = ["logo", "logo_alt", "logo_mark"] as const;
 export type LogoSlot = (typeof LOGO_SLOTS)[number];
 export const FOOTER_FIELDS = ["address", "phone", "email", "website", "iban", "uid", "text"] as const;
 export type FooterField = (typeof FOOTER_FIELDS)[number];
-const BUILTIN_FONTS = ["inter", "liberation_sans", "liberation_serif", "noto_sans"] as const;
+
 const FONT_ACCEPT = ".ttf,.otf,.woff,.woff2";
 const IMAGE_ACCEPT = "image/png,image/jpeg,image/webp";
 const STATIONERY_ACCEPT = "image/png,image/jpeg,image/webp,application/pdf";
@@ -196,6 +198,8 @@ export function BrandIdentity({ tokens, onChange, assets, onAssetsChange, disabl
   function fontSelect(role: "heading" | "body") {
     const choice = tokens.typography?.[role] ?? { builtin: "inter", asset_ids: [] };
     const value = choice.asset_ids?.length ? `asset:${choice.asset_ids[0]}` : choice.builtin ?? "inter";
+    const uploaded = choice.asset_ids?.length ? assetOf(choice.asset_ids[0]) : null;
+    const family = uploaded?.font_family ?? builtinFont(choice.builtin ?? "inter")?.family ?? "Inter";
     return (
       <label className="field-stack">
         <span className="field-label">{t(`font.${role}`)}</span>
@@ -209,16 +213,31 @@ export function BrandIdentity({ tokens, onChange, assets, onAssetsChange, disabl
             });
           }}
         >
-          {BUILTIN_FONTS.map((key) => (
-            <option key={key} value={key}>{t(`font.builtin.${key}`)}</option>
+          {BUILTIN_FONTS.map((font) => (
+            <option key={font.key} value={font.key}>{t(`font.builtin.${font.key}`)}</option>
           ))}
           {fonts.map((asset) => (
             <option key={asset.id} value={`asset:${asset.id}`}>{t("font.own", { name: asset.font_family ?? asset.name })}</option>
           ))}
         </Select>
+        {/* Schriftprobe in der gewählten Schrift (dieselbe Datei wie im PDF; Familie ist ein Laufzeitwert) */}
+        <span className={role === "heading" ? "brand-identity-font-sample brand-identity-font-sample-heading" : "brand-identity-font-sample"} style={{ fontFamily: `"${family}", sans-serif` }} aria-hidden="true">
+          {t("font.sample", { name: family })}
+        </span>
       </label>
     );
   }
+
+  // Gewählte Schriften für die Schriftprobe laden (mitgelieferte über /api/document-studio/fonts)
+  const fontFamilies = (["heading", "body"] as const).map((role) => {
+    const choice = tokens.typography?.[role];
+    const uploaded = choice?.asset_ids?.length ? assetOf(choice.asset_ids[0]) : null;
+    return uploaded?.font_family ?? builtinFont(choice?.builtin ?? "inter")?.family ?? "Inter";
+  });
+  useEffect(() => {
+    registerDocumentFonts(fontFamilies, assets);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- nur bei neuer Schriftwahl
+  }, [fontFamilies.join("|"), assets.length]);
 
   const stationery = stationeryOf(tokens);
   const enabledFields = footerFields(tokens);

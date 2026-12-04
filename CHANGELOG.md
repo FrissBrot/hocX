@@ -15,6 +15,11 @@ Installationen aktualisieren können.
   einem früheren Organisationsnamen entspricht, folgen ab jetzt dem Organisationsnamen.
 - **Migration** `0850_font_license_confirm` (nach 0841): `document_asset.license_confirmed_at/_by`
   für hochgeladene Schriften. Neue Python-Abhängigkeit `brotli` (WOFF2-Schriften), im Image enthalten.
+- **Logo der Organisation in Dokumenten:** Hat ein Erscheinungsbild kein eigenes Dokument-Logo,
+  zeigen Dokumente ab jetzt das Logo der Organisation (auch auf dunklen Flächen und als Signet,
+  solange keine Variante gesetzt ist). Bestehende Exporte ohne Dokument-Logo erscheinen beim
+  nächsten Export also mit dem Organisationslogo; früher erzeugte PDFs bleiben unverändert.
+- Das Backend-Image wird um rund 11 MB grösser (zehn zusätzliche Schriften, siehe Neu).
 
 ### Neu
 
@@ -36,6 +41,11 @@ Installationen aktualisieren können.
   sowie Briefpapier als PDF oder Bild für Seite 1 und Folgeseiten mit eigenem Satzspiegel. Die
   Einrichtung zeigt dazu ein echtes Katalogdokument im eigenen Erscheinungsbild.
 - **Logo der Organisation entfernen** (Einrichtung › Organisation, Einstellungen).
+- **Zehn weitere mitgelieferte Schriften** für Titel und Text: Source Sans 3, Source Serif 4, Lato,
+  Merriweather, Montserrat, Open Sans, IBM Plex Sans, IBM Plex Serif, Roboto Slab und Work Sans
+  (SIL OFL 1.1 bzw. Apache 2.0, unverändert bei hocX gespeichert, kein CDN; Lizenzen und
+  Prüfsummen in `backend/app/documents/fonts/README.md`, Übersicht `THIRD_PARTY_NOTICES.md`).
+  Die Auswahl in Einrichtung und Brand Studio zeigt eine Schriftprobe.
 
 ### Geändert
 

@@ -2214,3 +2214,19 @@
     padding-bottom: 0;
   }
 }
+
+/* Schriftprobe unter der Schriftwahl (brand-identity.tsx); die Familie setzt die Komponente */
+.brand-identity-font-sample {
+  display: block;
+  margin-top: var(--space-1);
+  font-size: var(--text-base);
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.brand-identity-font-sample-heading {
+  font-size: var(--text-lg);
+  font-weight: 700;
+}

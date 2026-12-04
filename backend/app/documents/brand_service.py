@@ -366,11 +366,15 @@ def resolve_brand(db: Session, tenant_id: int, revision: DocumentBrandRevision |
         "footer_image": image(assets.footer_image),
     }
     images = {item.key: image(item.asset_id) for item in assets.images}
+    tenant = db.get(Tenant, tenant_id)
+    if paths["logo"] is None:
+        # Kein Dokument-Logo im Profil: das Logo der Organisation (1.13). Varianten für dunkle
+        # Flächen und Signet fallen darauf zurück (siehe env unten), solange keine eigene gesetzt ist.
+        paths["logo"] = _tenant_logo(tenant, collector, resolved)
     resolved.files = collector.files
 
     layout = tokens.layout
     hf = layout.header_footer
-    tenant = db.get(Tenant, tenant_id)
     organization = tokens.organization
     organization_name = organization.name or (tenant.name if tenant is not None else "")
     contact_line, details_line = footer_contact_lines(tokens, organization_name)
@@ -459,6 +463,26 @@ def resolve_brand(db: Session, tenant_id: int, revision: DocumentBrandRevision |
         } if stationery_on else None,
     }
     return resolved
+
+
+def _tenant_logo(tenant: Tenant | None, collector: AssetCollector, resolved: ResolvedBrand) -> str | None:
+    """Logo der Organisation (``tenant.profile_image_path``, beim Hochladen geprüft und als PNG
+    normalisiert) als Rückfall für das Dokument-Logo; nur der eigene Mandant, Pfad vom Server."""
+    import hashlib
+
+    from app.core.storage import MAIN, InvalidObjectKey, ObjectNotFound, get_object_store
+
+    key = tenant.profile_image_path if tenant is not None else None
+    if not key:
+        return None
+    try:
+        content = get_object_store().get_bytes(MAIN, key)
+    except (ObjectNotFound, InvalidObjectKey):
+        return None
+    # Für den Design-Hash: ein anderes Organisationslogo ergibt ein anderes Dokument
+    resolved.asset_checksums["tenant-logo"] = hashlib.sha256(content).hexdigest()
+    ref = collector.add_image(content, key="brand:tenant-logo")
+    return None if ref.missing else ref.path
 
 
 def _margins(spacing) -> list[float]:

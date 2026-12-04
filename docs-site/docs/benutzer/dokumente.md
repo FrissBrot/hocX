@@ -246,9 +246,12 @@ der Prüfvermerk zeigt. Dazu vier Abschnitte, die es gleich auch in der Einricht
 
 - **Logos:** Hauptlogo (helle Flächen), Logo für dunkle Flächen (hell/weiss) und ein quadratisches
   Signet. Die Vorlagen wählen selbst: auf farbigen Titelbändern das Logo für dunkle Flächen, in
-  kleinen Kopfzeilen das Signet. Fehlt eine Variante, erscheint das Hauptlogo.
-- **Schriften:** Titel- und Textschrift aus den mitgelieferten Schriften (Inter, Liberation Sans,
-  Liberation Serif, Noto Sans; alle bei hocX gespeichert, nichts wird aus dem Internet geladen)
+  kleinen Kopfzeilen das Signet. Fehlt eine Variante, erscheint das Hauptlogo; fehlt ein
+  Dokument-Logo ganz, das Logo der Organisation (Einrichtung › Organisation).
+- **Schriften:** Titel- und Textschrift aus 14 mitgelieferten Schriften (u. a. Inter, Source Sans 3,
+  Source Serif 4, Lato, Merriweather, Montserrat, Open Sans, IBM Plex, Roboto Slab, Work Sans,
+  Liberation, Noto Sans; alle bei hocX gespeichert, nichts wird aus dem Internet geladen, eine
+  Schriftprobe zeigt die Wahl)
   oder eine eigene Schriftdatei (WOFF2, WOFF, TTF, OTF bis 8 MB). Beim Hochladen bestätigt ihr,
   dass eure Organisation die Schrift verwenden darf. Fehlende Zeichen ergänzt Noto Sans.
 - **Fusszeile A4:** Adresse, Telefon, E-Mail, Website, Bank/IBAN, UID/Handelsregister und ein

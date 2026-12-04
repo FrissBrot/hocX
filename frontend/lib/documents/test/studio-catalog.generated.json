@@ -3625,7 +3625,17 @@
    "Inter",
    "Liberation Sans",
    "Liberation Serif",
-   "Noto Sans"
+   "Noto Sans",
+   "Source Sans 3",
+   "Source Serif 4",
+   "Lato",
+   "Merriweather",
+   "Montserrat",
+   "Open Sans",
+   "IBM Plex Sans",
+   "IBM Plex Serif",
+   "Roboto Slab",
+   "Work Sans"
   ],
   "library": [
    {

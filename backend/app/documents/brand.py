@@ -14,19 +14,14 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from app.documents.builtin_fonts import BUILTIN_FONTS, BuiltinFontKey
 from app.documents.appearance import APPEARANCE_BASES, APPEARANCE_VARIANTS, AppearanceBase, ElementAppearance, corner_radius, validate_appearance_elements
 from app.documents.layout import Spacing
 from app.documents.model import HEX_COLOR_PATTERN
 
 HexColor = Annotated[str, Field(pattern=HEX_COLOR_PATTERN)]
 
-# Mitgelieferte Schriften (fonts/README.md): Schlüssel → Familienname
-BUILTIN_FONTS: dict[str, str] = {
-    "inter": "Inter",
-    "liberation_sans": "Liberation Sans",
-    "liberation_serif": "Liberation Serif",
-    "noto_sans": "Noto Sans",
-}
+# Mitgelieferte Schriften: BUILTIN_FONTS (Schlüssel → Familienname) aus builtin_fonts.py
 # Hängt Typst immer an: deckt fehlende Glyphen und Emoji ab
 FALLBACK_FONTS: tuple[str, ...] = ("Noto Sans", "Noto Color Emoji")
 
@@ -75,7 +70,7 @@ class FontChoice(_Strict):
     """Mitgelieferte Schrift (``builtin``) oder hochgeladene Schriftdateien (``asset_ids``,
     document_asset Art «font»; Familienname aus der Datei)."""
 
-    builtin: Literal["inter", "liberation_sans", "liberation_serif", "noto_sans"] | None = "inter"
+    builtin: BuiltinFontKey | None = "inter"
     asset_ids: list[uuid.UUID] = Field(default_factory=list, max_length=4)
 
 
@@ -83,7 +78,7 @@ class BrandTypography(_Strict):
     body: FontChoice = Field(default_factory=FontChoice)
     heading: FontChoice = Field(default_factory=FontChoice)
     # Zusätzliche Ausweichschriften vor den Standard-Fallbacks
-    fallbacks: list[Literal["inter", "liberation_sans", "liberation_serif", "noto_sans"]] = Field(default_factory=list, max_length=3)
+    fallbacks: list[BuiltinFontKey] = Field(default_factory=list, max_length=3)
     base_size: float = Field(10.5, ge=7, le=16)
     size_title: float = Field(26, ge=10, le=72)
     size_subtitle: float = Field(14, ge=8, le=40)

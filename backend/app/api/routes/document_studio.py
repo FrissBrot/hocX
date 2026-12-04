@@ -33,6 +33,7 @@ from app.documents import assets as asset_service
 from app.documents import brand_service, examples, permissions, template_service
 from app.documents import service as document_service
 from app.documents.brand import BRAND_PRESETS, BrandTokens, color_references
+from app.documents.builtin_fonts import builtin_font_file_names
 from app.documents.compiler import validate_template
 from app.documents.components import catalog_payload
 from app.documents.context import DocumentNotFoundError, DocumentPermissionError
@@ -110,13 +111,14 @@ def get_capabilities(user: CurrentUser = Depends(get_current_user), db: Session 
 # Mitgelieferte Schriften der Dokument-Engine für die Arbeitsfläche des Designers (dieselben
 # Dateien wie im Typst-Compile, damit Zeilenumbrüche und Breiten übereinstimmen). Nur diese
 # festen Dateinamen, nie ein Pfad aus der Anfrage.
-_BUILTIN_FONT_FILE = re.compile(r"^(Inter|LiberationSans|LiberationSerif|NotoSans)-(Regular|Bold|Italic|BoldItalic)\.ttf$")
+# Nur Dateien der mitgelieferten Schriften (feste Liste, kein Pfad aus der Anfrage)
+_BUILTIN_FONT_FILES = builtin_font_file_names()
 
 
 @router.get("/document-studio/fonts/{file_name}")
 def get_builtin_font(file_name: str, user: CurrentUser = Depends(get_current_user)) -> Response:
     permissions.require_view(user)
-    if not _BUILTIN_FONT_FILE.fullmatch(file_name):
+    if file_name not in _BUILTIN_FONT_FILES:
         raise _not_found(user)
     path = FONTS_DIR / file_name
     if not path.is_file():

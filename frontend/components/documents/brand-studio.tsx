@@ -7,6 +7,7 @@
 // verwendete Revision. Die Vorschau rendert ein Beispieldokument mit den ungespeicherten Werten.
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { BUILTIN_FONT_KEYS } from "@/lib/documents/builtin-fonts";
 import { useLocale, useTranslations } from "next-intl";
 
 import { AppearanceEditor } from "@/components/documents/appearance-editor";
@@ -36,7 +37,7 @@ type PreviewType = (typeof PREVIEW_TYPES)[number];
 // Einfache Ansicht: nur Haupt- und Zweitfarbe, alles andere unter «Erweiterte Optionen»
 const BASE_COLOR_KEYS = ["primary", "secondary"] as const;
 const COLOR_KEYS = ["accent", "accent_2", "heading", "text", "muted", "background", "surface", "border", "success", "warning", "danger", "info", "watermark", "table_header_background", "table_header_text", "table_zebra"];
-const FONT_KEYS = ["inter", "liberation_sans", "liberation_serif", "noto_sans"];
+const FONT_KEYS = BUILTIN_FONT_KEYS;
 const ASSET_ROLES = ["logo", "logo_alt", "logo_mark", "letterhead", "letterhead_follow", "background", "watermark", "footer_image"] as const;
 // Logos und Briefpapier stehen in eigenen Abschnitten (BrandIdentity)
 const ADVANCED_ASSET_ROLES = ["background", "watermark", "footer_image"] as const;

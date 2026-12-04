@@ -446,3 +446,90 @@ def test_thumbnail_of_archived_profile_is_not_found(db, world):
     with pytest.raises(HTTPException) as excinfo:
         asyncio.run(studio.get_design_example_thumbnail("atlas", brand_id=second.id, variant="brand", db=db, user=world["reader"]))
     assert excinfo.value.status_code == 404
+
+
+# ── Mitgelieferte Schriften (1.13) ─────────────────────────────────────────
+
+
+def test_every_builtin_font_file_exists_with_its_family_and_licence():
+    from fontTools.ttLib import TTFont
+
+    from app.documents.builtin_fonts import BUILTIN_FONT_FILES
+    from app.documents.renderer import FONTS_DIR
+
+    assert len(BUILTIN_FONT_FILES) >= 14
+    for key, font in BUILTIN_FONT_FILES.items():
+        for variant in font.variants:
+            path = FONTS_DIR / f"{font.prefix}-{variant}.ttf"
+            assert path.is_file(), path
+            names = TTFont(str(path), lazy=True)["name"]
+            assert (names.getDebugName(16) or names.getDebugName(1)) == font.family, (key, variant)
+            cmap = TTFont(str(path), lazy=True).getBestCmap()
+            assert all(ord(char) in cmap for char in "äöüÄÖÜéèàçêôœ«»’€ß"), (key, variant)
+        assert any(FONTS_DIR.glob(f"LICENSE-{font.prefix}*.txt")) or key in ("liberation_sans", "liberation_serif"), key
+
+
+def test_builtin_font_route_serves_only_listed_files(db, world):
+    response = studio.get_builtin_font("SourceSerif4-BoldItalic.ttf", user=world["reader"])
+    assert response.media_type == "font/ttf" and len(response.body) > 10_000
+    for bad in ("RobotoSlab-Italic.ttf", "../brand.py", "NotoColorEmoji.ttf", "LICENSE-Lato.txt"):
+        with pytest.raises(HTTPException) as excinfo:
+            studio.get_builtin_font(bad, user=world["reader"])
+        assert excinfo.value.status_code == 404
+
+
+@pytest.mark.parametrize("key", ["source_serif_4", "montserrat", "roboto_slab", "ibm_plex_sans"])
+def test_builtin_font_is_embedded_in_the_pdf(db, world, key):
+    from pypdf import PdfReader
+
+    from app.documents.builtin_fonts import BUILTIN_FONT_FILES
+
+    _save_tokens(db, world, _default_brand(db, world), lambda tokens: tokens["typography"].update(heading={"builtin": key, "asset_ids": []}, body={"builtin": key, "asset_ids": []}))
+    prepared = service.prepare(db, world["reader"], world["tenant"].id, DocumentRequest(document_type="protocol", example_key="atlas", data_mode="sample"), preview=True)
+    output = asyncio.run(get_renderer().render(prepared.compiled.data, RenderAssets(files=prepared.compiled.files, fonts=prepared.compiled.fonts), fmt="pdf"))
+    fonts = set()
+    for page in PdfReader(io.BytesIO(output.pdf)).pages:
+        for ref in (page["/Resources"].get("/Font") or {}).values():
+            fonts.add(str(ref.get_object().get("/BaseFont")))
+    prefix = BUILTIN_FONT_FILES[key].family.replace(" ", "")
+    assert any(prefix in name.replace(" ", "") for name in fonts), (key, fonts)
+
+
+# ── Logo der Organisation als Rückfall (1.13) ───────────────────────────────
+
+
+def _tenant_with_logo(db, world, color=(200, 20, 20)):
+    from app.core.storage import MAIN, get_object_store
+
+    tenant = db.get(Tenant, world["tenant"].id)
+    key = f"uploads/tenant-profiles/tenant-{tenant.id}-fallback.png"
+    get_object_store().put_bytes(db, MAIN, key, _png(color=color), content_type="image/png")
+    tenant.profile_image_path = key
+    db.flush()
+    return tenant
+
+
+def test_profile_without_logo_uses_the_organisation_logo(db, world):
+    _tenant_with_logo(db, world)
+    brand = brand_service.default_brand(db, world["tenant"].id) or brand_service.ensure_default_brand(db, world["tenant"].id)
+    resolved = brand_service.resolve_brand(db, world["tenant"].id, brand_service.current_revision(db, brand))
+    assert resolved.env["logo"] and resolved.env["logo_dark"] == resolved.env["logo"] == resolved.env["logo_mark"]
+    assert resolved.env["header_show_logo"] and not resolved.env["has_logo_dark"]
+    assert "tenant-logo" in resolved.asset_checksums
+    prepared = service.prepare(db, world["reader"], world["tenant"].id, DocumentRequest(document_type="protocol", example_key="atlas", data_mode="sample"), preview=True)
+    assert resolved.env["logo"] in prepared.compiled.files
+
+
+def test_own_document_logo_wins_over_the_organisation_logo(db, world):
+    _tenant_with_logo(db, world)
+    _branded(db, world, with_dark_logo=False)
+    resolved = brand_service.resolve_brand(db, world["tenant"].id, brand_service.current_revision(db, brand_service.default_brand(db, world["tenant"].id)))
+    assert "tenant-logo" not in resolved.asset_checksums and resolved.env["logo"]
+
+
+def test_organisation_logo_changes_the_design_hash(db, world):
+    request = DocumentRequest(document_type="protocol", example_key="atlas", data_mode="sample")
+    without = service.prepare(db, world["reader"], world["tenant"].id, request, preview=True)
+    _tenant_with_logo(db, world)
+    with_logo = service.prepare(db, world["reader"], world["tenant"].id, request, preview=True)
+    assert without.design_hash != with_logo.design_hash

@@ -294,9 +294,7 @@
       "previewLoading": "Creazione anteprima …",
       "previewFailed": "Impossibile creare l’anteprima.",
       "moreSections": "Altri elementi dell’immagine",
-      "moreSectionsHelp": "Facoltativo: loghi, caratteri, piè di pagina A4 e carta intestata. Tutto si può modificare poi nel Brand Studio.",
-      "useOrgLogo": "Usa il logo dell’organizzazione per i documenti",
-      "orgLogoFailed": "Impossibile adottare il logo."
+      "moreSectionsHelp": "Facoltativo: loghi, caratteri, piè di pagina A4 e carta intestata. Tutto si può modificare poi nel Brand Studio."
     },
     "avv": {
       "intro": "Il contratto di elaborazione dei dati regola come il gestore di hocX tratta i vostri dati. Accettalo prima di aggiungere membri e inviti.",

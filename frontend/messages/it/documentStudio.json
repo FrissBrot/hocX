@@ -1141,7 +1141,17 @@
     "inter": "Inter (senza grazie)",
     "liberation_sans": "Liberation Sans (senza grazie)",
     "liberation_serif": "Liberation Serif (con grazie)",
-    "noto_sans": "Noto Sans (senza grazie)"
+    "noto_sans": "Noto Sans (senza grazie)",
+    "source_sans_3": "Source Sans 3 (senza grazie)",
+    "source_serif_4": "Source Serif 4 (con grazie)",
+    "lato": "Lato (senza grazie)",
+    "merriweather": "Merriweather (con grazie)",
+    "montserrat": "Montserrat (senza grazie)",
+    "open_sans": "Open Sans (senza grazie)",
+    "ibm_plex_sans": "IBM Plex Sans (senza grazie)",
+    "ibm_plex_serif": "IBM Plex Serif (con grazie)",
+    "roboto_slab": "Roboto Slab (con grazie)",
+    "work_sans": "Work Sans (senza grazie)"
   },
   "language": {
     "de": "Tedesco",
@@ -2477,7 +2487,7 @@
     "fromLibrary": "Dalla libreria",
     "empty": "Vuoto",
     "unitMm": "mm",
-    "logosHelp": "I modelli scelgono automaticamente: il logo per sfondi scuri sulle superfici scure, il simbolo nelle intestazioni piccole. Se manca una variante, si usa il logo principale.",
+    "logosHelp": "Senza un logo proprio, i documenti usano il logo dell’organizzazione. I modelli scelgono automaticamente: il logo per sfondi scuri sulle superfici scure, il simbolo nelle intestazioni piccole. Se manca una variante, si usa il logo principale.",
     "slot": {
       "logo": {
         "label": "Logo principale",
@@ -2507,7 +2517,17 @@
         "inter": "Inter (moderno)",
         "liberation_sans": "Liberation Sans (neutro)",
         "liberation_serif": "Liberation Serif (classico)",
-        "noto_sans": "Noto Sans (molte lingue)"
+        "noto_sans": "Noto Sans (molte lingue)",
+        "source_sans_3": "Source Sans 3 (chiaro, Adobe)",
+        "source_serif_4": "Source Serif 4 (con grazie, leggibile)",
+        "lato": "Lato (amichevole)",
+        "merriweather": "Merriweather (con grazie, robusto)",
+        "montserrat": "Montserrat (geometrico)",
+        "open_sans": "Open Sans (neutro, aperto)",
+        "ibm_plex_sans": "IBM Plex Sans (tecnico)",
+        "ibm_plex_serif": "IBM Plex Serif (con grazie, sobrio)",
+        "roboto_slab": "Roboto Slab (egiziano, solo tondo)",
+        "work_sans": "Work Sans (moderno, largo)"
       },
       "own": "Propria: {name}",
       "fallbackHelp": "Tutti i caratteri sono ospitati da hocX, nulla viene caricato da Internet. I caratteri mancanti usano Noto Sans.",
@@ -2520,7 +2540,8 @@
         "body": "Solo testo"
       },
       "upload": "Scegli file del carattere",
-      "uploadHelp": "WOFF2, WOFF, TTF o OTF fino a 8 MB. Il file viene controllato."
+      "uploadHelp": "WOFF2, WOFF, TTF o OTF fino a 8 MB. Il file viene controllato.",
+      "sample": "{name}: Verbale dell’assemblea generale – panoramica, caffè"
     },
     "footer": {
       "enabled": "Piè di pagina A4 con i dati dell’organizzazione",

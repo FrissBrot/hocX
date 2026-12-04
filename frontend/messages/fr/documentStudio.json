@@ -1141,7 +1141,17 @@
     "inter": "Inter (sans empattement)",
     "liberation_sans": "Liberation Sans (sans empattement)",
     "liberation_serif": "Liberation Serif (avec empattement)",
-    "noto_sans": "Noto Sans (sans empattement)"
+    "noto_sans": "Noto Sans (sans empattement)",
+    "source_sans_3": "Source Sans 3 (sans empattement)",
+    "source_serif_4": "Source Serif 4 (avec empattement)",
+    "lato": "Lato (sans empattement)",
+    "merriweather": "Merriweather (avec empattement)",
+    "montserrat": "Montserrat (sans empattement)",
+    "open_sans": "Open Sans (sans empattement)",
+    "ibm_plex_sans": "IBM Plex Sans (sans empattement)",
+    "ibm_plex_serif": "IBM Plex Serif (avec empattement)",
+    "roboto_slab": "Roboto Slab (avec empattement)",
+    "work_sans": "Work Sans (sans empattement)"
   },
   "language": {
     "de": "Allemand",
@@ -2477,7 +2487,7 @@
     "fromLibrary": "Depuis la bibliothèque",
     "empty": "Vide",
     "unitMm": "mm",
-    "logosHelp": "Les modèles choisissent automatiquement : le logo pour fonds sombres sur les surfaces sombres, le symbole dans les petits en-têtes. Sans variante, le logo principal est utilisé.",
+    "logosHelp": "Sans logo propre, les documents utilisent le logo de l’organisation. Les modèles choisissent automatiquement : le logo pour fonds sombres sur les surfaces sombres, le symbole dans les petits en-têtes. Sans variante, le logo principal est utilisé.",
     "slot": {
       "logo": {
         "label": "Logo principal",
@@ -2507,7 +2517,17 @@
         "inter": "Inter (moderne)",
         "liberation_sans": "Liberation Sans (neutre)",
         "liberation_serif": "Liberation Serif (classique)",
-        "noto_sans": "Noto Sans (nombreuses langues)"
+        "noto_sans": "Noto Sans (nombreuses langues)",
+        "source_sans_3": "Source Sans 3 (claire, Adobe)",
+        "source_serif_4": "Source Serif 4 (à empattements, très lisible)",
+        "lato": "Lato (amicale)",
+        "merriweather": "Merriweather (à empattements, robuste)",
+        "montserrat": "Montserrat (géométrique)",
+        "open_sans": "Open Sans (neutre, ouverte)",
+        "ibm_plex_sans": "IBM Plex Sans (technique)",
+        "ibm_plex_serif": "IBM Plex Serif (à empattements, sobre)",
+        "roboto_slab": "Roboto Slab (égyptienne, droite seulement)",
+        "work_sans": "Work Sans (moderne, large)"
       },
       "own": "Propre : {name}",
       "fallbackHelp": "Toutes les polices sont hébergées par hocX, rien n’est chargé depuis Internet. Les caractères manquants utilisent Noto Sans.",
@@ -2520,7 +2540,8 @@
         "body": "Texte seulement"
       },
       "upload": "Choisir un fichier de police",
-      "uploadHelp": "WOFF2, WOFF, TTF ou OTF jusqu’à 8 Mo. Le fichier est analysé."
+      "uploadHelp": "WOFF2, WOFF, TTF ou OTF jusqu’à 8 Mo. Le fichier est analysé.",
+      "sample": "{name} : Procès-verbal de l’assemblée générale – aperçu, café"
     },
     "footer": {
       "enabled": "Pied de page A4 avec les coordonnées de l’organisation",

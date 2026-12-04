@@ -294,9 +294,7 @@
       "previewLoading": "Creating preview …",
       "previewFailed": "The preview could not be created.",
       "moreSections": "More corporate design details",
-      "moreSectionsHelp": "Optional: logos, fonts, A4 footer and letterhead. Everything can be changed later in Brand Studio.",
-      "useOrgLogo": "Use the organisation logo for documents",
-      "orgLogoFailed": "The logo could not be adopted."
+      "moreSectionsHelp": "Optional: logos, fonts, A4 footer and letterhead. Everything can be changed later in Brand Studio."
     },
     "avv": {
       "intro": "The data processing agreement governs how the operator of hocX processes your data. Accept it before members and invitations are added.",

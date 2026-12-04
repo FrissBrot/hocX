@@ -96,7 +96,6 @@ export function BrandStep({ ctx }: SetupStepProps) {
   const [previewKey, setPreviewKey] = useState<string>(PREVIEW_EXAMPLES[0].key);
   const [previewPage, setPreviewPage] = useState<string | null>(null);
   const [previewError, setPreviewError] = useState("");
-  const [logoBusy, setLogoBusy] = useState(false);
   const ts = useTranslations("documentStudio");
   const draft = useMemo(() => (identity ? brandTokensWith(identity, choice) : null), [identity, choice]);
 
@@ -159,23 +158,7 @@ export function BrandStep({ ctx }: SetupStepProps) {
     setTouched(true);
   }
 
-  // Logo aus Schritt «Organisation» als Hauptlogo der Dokumente übernehmen (wie ein Upload)
-  async function adoptOrganisationLogo() {
-    if (!logoUrl) return;
-    setLogoBusy(true);
-    try {
-      const response = await fetch(logoUrl, { credentials: "same-origin" });
-      if (!response.ok) throw new Error(String(response.status));
-      const file = new File([await response.blob()], "logo.png", { type: "image/png" });
-      const asset = await studioApi.uploadAsset(file, "image", "logo");
-      setAssets((current) => [asset, ...current]);
-      changeIdentity((tokens) => { tokens.assets.logo = asset.id; });
-    } catch (reason) {
-      showToast(apiErrorMessage(reason, t("orgLogoFailed")), "error");
-    } finally {
-      setLogoBusy(false);
-    }
-  }
+
 
   function update(next: Partial<BrandChoice>) {
     setChoice((current) => ({ ...current, ...next }));
@@ -297,11 +280,6 @@ export function BrandStep({ ctx }: SetupStepProps) {
       {identity ? (
         <div className="setup-brand-more" role="group" aria-label={t("moreSections")}>
           <p className="field-help">{t("moreSectionsHelp")}</p>
-          {logoUrl && !identity.assets.logo ? (
-            <button type="button" className="button-secondary" disabled={logoBusy} onClick={() => void adoptOrganisationLogo()}>
-              {t("useOrgLogo")}
-            </button>
-          ) : null}
           <BrandIdentity
             tokens={brandTokensWith(identity, choice)}
             onChange={changeIdentity}
