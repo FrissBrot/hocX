@@ -234,14 +234,18 @@ export function ConnectionDrawer({ connection, provider, busy, anyBusy, toggling
             <p className="muted">{tPeople("missing.text", { count: missingCount, source: sourceName })}</p>
             {missing.page === null ? <ListPending failed={missing.failed} /> : (
               <DataTable
-                columns={[tPeople("missing.columns.person"), tPeople("missing.columns.lastSeen"), tPeople("missing.columns.exit")]}
+                columns={[tPeople("missing.columns.person"), tPeople("missing.columns.exit")]}
                 emptyMessage={tPeople("missing.empty")}
                 className="external-sources-mini-table"
               >
                 {missing.page.items.map((item) => (
                   <tr key={item.id}>
-                    <td>{item.person?.display_name ?? tPeople("missing.unknown", { id: item.external_id })}</td>
-                    <td className="muted external-sources-nowrap">{item.last_seen_on ? formatDate(item.last_seen_on) : "–"}</td>
+                    <td>
+                      <span className="external-sources-source-text">
+                        <strong>{item.person?.display_name ?? tPeople("missing.unknown", { id: item.external_id })}</strong>
+                        {item.last_seen_on ? <span className="muted">{tPeople("missing.lastSeenOn", { date: formatDate(item.last_seen_on) })}</span> : null}
+                      </span>
+                    </td>
                     <td>
                       {item.exit_status === "confirmation" ? <Badge variant="warning">{tPeople("missing.confirmation")}</Badge>
                         : item.exit_status === "next_sync" && item.exit_expected_at

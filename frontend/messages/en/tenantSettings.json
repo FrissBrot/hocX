@@ -1712,16 +1712,16 @@
         "text": "{count, plural, one {# person is} other {# people are}} no longer in the selection in {source}. hocX records the exit as soon as the exit date is known, at the latest on the second sync without them.",
         "columns": {
           "person": "Person",
-          "lastSeen": "Last seen",
-          "exit": "Exit"
+          "exit": "Exit recorded"
         },
         "empty": "Nobody is missing.",
         "unknown": "Person no. {id}",
-        "exitAt": "will be recorded at the sync on {date}",
+        "exitAt": "sync on {date}",
         "confirmation": "awaiting confirmation",
         "paused": "Sync paused",
         "more": "{count, plural, one {# more person} other {# more people}} not shown.",
-        "note": "If someone is only temporarily not visible (e.g. a role change in {source}), they stay active as soon as they appear in the fetch again."
+        "note": "If someone is only temporarily not visible (e.g. a role change in {source}), they stay active as soon as they appear in the fetch again.",
+        "lastSeenOn": "last seen on {date}"
       },
       "syncResult": "Last sync: {created} new, {updated} changed, {deleted} left{kept, plural, =0 {} one {, # open} other {, # open}}."
     }

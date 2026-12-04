@@ -1712,16 +1712,16 @@
         "text": "{count, plural, one {# Person ist} other {# Personen sind}} in {source} nicht mehr in der gewählten Auswahl. hocX übernimmt den Austritt, sobald das Austrittsdatum feststeht, spätestens beim zweiten Abgleich ohne sie.",
         "columns": {
           "person": "Person",
-          "lastSeen": "Zuletzt gesehen",
-          "exit": "Austritt"
+          "exit": "Austritt übernommen"
         },
         "empty": "Niemand fehlt.",
         "unknown": "Person Nr. {id}",
-        "exitAt": "wird beim Abgleich am {date} übernommen",
+        "exitAt": "Abgleich am {date}",
         "confirmation": "wartet auf Bestätigung",
         "paused": "Abgleich pausiert",
         "more": "{count, plural, one {# weitere Person} other {# weitere Personen}} nicht angezeigt.",
-        "note": "Ist jemand nur vorübergehend nicht sichtbar (z. B. Rollenwechsel in {source}), bleibt die Person aktiv, sobald sie wieder im Abruf erscheint."
+        "note": "Ist jemand nur vorübergehend nicht sichtbar (z. B. Rollenwechsel in {source}), bleibt die Person aktiv, sobald sie wieder im Abruf erscheint.",
+        "lastSeenOn": "zuletzt gesehen am {date}"
       },
       "syncResult": "Letzter Abgleich: {created} neu, {updated} geändert, {deleted} ausgetreten{kept, plural, =0 {} one {, # offen} other {, # offen}}."
     }

@@ -73,8 +73,8 @@ describe("ConnectionDrawer (Mitglieder)", () => {
     const section = within(drawer.getByRole("region", { name: "Fehlen im letzten Abruf" }));
     expect(await section.findByText("Kai Frei")).toBeInTheDocument();
     expect(apiFetch).toHaveBeenCalledWith("/api/integrations/hitobito/connections/c1/people?state=missing&limit=20");
-    expect(section.getByText("03.12.2026")).toBeInTheDocument();
-    expect(section.getByText(/^wird beim Abgleich am .*05\.12\.2026/)).toBeInTheDocument();
+    expect(section.getByText("zuletzt gesehen am 03.12.2026")).toBeInTheDocument();
+    expect(section.getByText(/^Abgleich am .*05\.12\.2026/)).toBeInTheDocument();
     expect(section.getByText("wartet auf Bestätigung")).toBeInTheDocument();
     expect(section.getByText(/2 Personen sind in jubla\.db nicht mehr/)).toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(/hitobito/i);

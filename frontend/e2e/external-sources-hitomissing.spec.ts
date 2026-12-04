@@ -73,9 +73,9 @@ for (const width of [1440, 390]) {
 
     const missing = drawer.getByRole("region", { name: "Fehlen im letzten Abruf" });
     await expect(missing).toBeVisible({ timeout: 30_000 });
-    await expect(missing.getByRole("cell", { name: "Leo Moser", exact: true })).toBeVisible();
-    await expect(missing.getByText(/^wird beim Abgleich am /).first()).toBeVisible();
-    await expect(missing.getByText(/5 Personen sind in jubla\.db nicht mehr/)).toBeVisible();
+    await expect(missing.getByText("Leo Moser", { exact: true })).toBeVisible();
+    await expect(missing.getByText(/^Abgleich am /).first()).toBeVisible();
+    await expect(missing.getByText(/^6 Personen sind in jubla\.db nicht mehr/)).toBeVisible();
     await expect(drawer.getByText(/hitobito/i)).toHaveCount(0);
     await missing.scrollIntoViewIfNeeded();
     await shoot(page, `01-fehlen-${width > 640 ? "desktop" : "mobil"}`, width);
