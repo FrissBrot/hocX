@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { test, expect, request as playwrightRequest, type APIRequestContext, type Browser, type Page } from "@playwright/test";
+import { test, expect, request as playwrightRequest, type APIRequestContext, type APIResponse, type Browser, type Page } from "@playwright/test";
 import { authFiles } from "./auth";
 import { confirmTenantStepUp } from "./step-up";
 
@@ -14,9 +14,9 @@ import { confirmTenantStepUp } from "./step-up";
 const SHOTS = "test-results/nur-ansehen-1-12-2";
 const suffix = `${Date.now()}-${Math.round(Math.random() * 1e6)}`;
 
-async function ok(response: Awaited<ReturnType<APIRequestContext["post"]>>) {
+async function ok(response: APIResponse): Promise<{ id: string }> {
   expect(response.ok(), `${response.url()}: ${await response.text()}`).toBeTruthy();
-  return response.status() === 204 ? null : response.json();
+  return response.status() === 204 ? { id: "" } : ((await response.json()) as { id: string });
 }
 
 async function setTheme(page: Page, theme: "light" | "dark") {
