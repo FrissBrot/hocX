@@ -887,7 +887,16 @@
   font-weight: 600;
 }
 
-.dash-undo-button {
+.dash-undo > span {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.dash-undo .dash-undo-button {
+  flex: none;
+  width: auto;
+  min-width: 0;
   min-height: 0;
   padding: 0;
   border: 0;
