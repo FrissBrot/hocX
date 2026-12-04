@@ -41,6 +41,12 @@ Keine Migrationen.
 - **Widget «Anwesenheit» blieb auf «Wird geladen …».** Scheiterte die Kennzahl (z. B. eigene Rolle mit «Personenbezogene Daten aller», aber ohne «Sitzungen ansehen», oder Zeitlimit), blieb das Widget stehen. Ohne Leserecht zeigt es nun den leeren Zustand, bei einem Fehler «Konnte nicht geladen werden» mit «Erneut laden».
 - **Weitere Bereiche blieben nach einem Ladefehler auf «Wird geladen …»** (teils mit kurzem Fehler-Toast): Document Studio › Gestaltung und Komponenten, Profil › Benachrichtigungen und Geräte/Sitzungen, Aufgabenpakete › Vorschau, Externe Quellen › Personen und Entscheidungen (dort zusätzlich doppelt Fehlerbanner und Ladetext), Plattform-Admin › Fehlerprotokoll (Gruppen), Cashflow (Forderungen, Kosten) und Verifizierung im Mandanten-Dialog. Sie zeigen jetzt einen klaren Fehlertext mit «Erneut laden» (gemeinsamer Baustein `LoadState`).
 - **Übersicht robuster:** ist das persönliche Layout nicht lesbar, gilt der Standard statt eines Fehlers der ganzen Übersicht; langsame und fehlerhafte Widgets werden mit Widget-Code protokolliert (ohne Daten).
+- **Mitglieder aus MiData/jubla.db/cevi.db: Austritte werden wieder im nächsten Abgleich übernommen.** Wurde eine
+  Rolle am Tag des letzten Abgleichs nach dem Lauf gelöscht, datiert die Mitgliederdatenbank das Ende auf gestern
+  zurück; hocX fand dieses Datum nicht und übernahm den Austritt erst zwei Läufe später. hocX fragt jetzt auch den
+  Vortag ab, zählt nur am Stichtag aktive Rollen und nie Austritt-/Ehemaligen-Rollen (auch nicht aus einer älteren
+  Auswahl). «Verknüpfte Personen» nennt zusätzlich, wie viele davon ausgetreten sind; die Meldung nach «Jetzt
+  abgleichen» sagt bei Mitglieder-Verbindungen «ausgetreten» statt «entfernt».
 
 ### Sicherheit
 

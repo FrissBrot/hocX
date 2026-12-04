@@ -47,6 +47,9 @@ export type PeopleStatus = {
   ignored: number;
   pending: number;
   conflicts: number;
+  /** 1.12.2: davon ausgetreten bzw. fehlen im letzten Abruf (Austritt noch nicht übernommen) */
+  exited?: number;
+  missing?: number;
 };
 
 export type ExternalSource = {

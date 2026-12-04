@@ -114,7 +114,9 @@ export function ExternalSourcesSettings({ initialConnections, providers }: { ini
 
   function showResult(result: SyncResult) {
     upsert(result.connection);
-    showToast(t("syncedToast", { created: result.created, updated: result.updated, deleted: result.deleted }), "success");
+    // Mitglieder: «deleted» sind Austritte (1.12.2)
+    const counts = { created: result.created, updated: result.updated, deleted: result.deleted };
+    showToast(result.connection.provider === HITOBITO_PROVIDER ? t("hitobito.syncedToast", counts) : t("syncedToast", counts), "success");
     if (result.kept) showToast(t("holidays.keptToast", { count: result.kept }), "info");
   }
 
@@ -357,7 +359,9 @@ function ConnectionTable({ kind, connections, providerOf, busyId, onOpen, onSync
           const content = kind === "events"
             ? t("holidays.factEventsValue", { count: connection.event_count ?? 0 })
             : kind === "members"
-              ? t("hitobito.factPeopleValue", { count: connection.people?.linked ?? 0 })
+              ? connection.people?.exited
+                ? t("hitobito.factPeopleExited", { count: connection.people.linked, exited: connection.people.exited })
+                : t("hitobito.factPeopleValue", { count: connection.people?.linked ?? 0 })
               : t("facts.activitiesValue", { count: connection.sources.reduce((sum, source) => sum + source.marker_count, 0) });
           const last = connection.last_success_at ? formatDateTime(connection.last_success_at, locale) : t("facts.never");
           return (

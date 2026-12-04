@@ -16,6 +16,12 @@ Code-Modell nach Plan 13.6 d (keine Mitschnitte, keine echten Daten, nur Fantasi
   «Gruppen», Gruppen brauchen «Gruppen»; fehlt einer → 403 (``scopes``).
 - Jubla-Austritt-Automatik (``alumnus_manager.rb``): endet die letzte Rolle einer Person in einer
   Gruppe, entsteht dort eine Rolle ``…::Alumnus`` und eine Mitgliedschaft im Ehemaligenverein.
+- «Rolle löschen» wie ``Role#destroy`` (hitobito ``app/models/role.rb``, 1.12.2): hat die Rolle
+  vor heute begonnen, endet sie rückwirkend **gestern** (``end_on = Date.current.yesterday``),
+  sonst wird sie hart gelöscht; danach die Jubla-Automatik (``Jubla::Role#alumnus_manager_create``,
+  erst ab ``minimum_days_for_alumnus`` = 7 Tagen Rollenalter).
+- Sichtbarkeit wie ``JsonApi::RoleReadables`` → ``PersonFullReadables``: Rollen und Personen
+  sieht der Token nur, solange die Person heute irgendeine aktive Rolle hat (``default_scope``).
 - Personen haben absichtlich weitere Attribute (Geburtsdatum, J+S-Nummer …). Die echten Fieldsets
   blenden sie aus; mit ``ignore_fieldsets=True`` liefert der Fake sie trotzdem, damit Tests prüfen,
   dass der Parser sie verwirft.
@@ -170,6 +176,29 @@ class FakeHitobito:
         if alumni_group is not None and ended_groups:
             self.add_role(person_id, alumni_group.id, f"{alumni_group.type}::Member", start_on=on + timedelta(days=1))
 
+    def delete_role(self, person_id: int, *, group_id: int | None = None, alumni: bool = True) -> None:
+        """«Rolle löschen» in hitobito am Tag ``today`` (``Role#destroy`` + Jubla-Automatik)."""
+        ended_groups = []
+        for role in list(self.roles):
+            if role.person_id != person_id or "Alumnus" in role.type or (group_id is not None and role.group_id != group_id):
+                continue
+            if not self._active(role, self.today):
+                continue
+            if role.start_on is None or role.start_on < self.today:
+                role.end_on = self.today - timedelta(days=1)
+                if role.start_on is None or (self.today - role.start_on).days >= 7:
+                    ended_groups.append(role.group_id)
+            else:
+                self.roles.remove(role)  # ``vanilla_destroy``: noch nicht begonnen
+        if not alumni:
+            return
+        for found in dict.fromkeys(ended_groups):
+            if not any(role.person_id == person_id and role.group_id == found and self._active(role, self.today) for role in self.roles):
+                self.add_role(person_id, found, f"{self.group(found).type}::Alumnus", start_on=self.today)
+        alumni_group = next((group for group in self.groups if group.type.endswith("AlumnusGroup")), None)
+        if alumni_group is not None and ended_groups:
+            self.add_role(person_id, alumni_group.id, f"{alumni_group.type}::Member", start_on=self.today)
+
     def advance(self, days: int) -> None:
         self.today = self.today + timedelta(days=days)
 
@@ -232,10 +261,12 @@ class FakeHitobito:
         persons = set(query["filter[person_id][eq]"].split(",")) if query.get("filter[person_id][eq]") else None
         include = set((query.get("include") or "").split(",")) - {""}
         role_fields = self._fields(query, "roles")
+        # RoleReadables/PersonFullReadables: nur Personen mit einer heute aktiven Rolle
+        visible = {role.person_id for role in self.roles if self._active(role, self.today)}
         selected = [
             role for role in self.roles
             if self._active(role, on) and (groups is None or str(role.group_id) in groups) and (types is None or role.type in types)
-            and (persons is None or str(role.person_id) in persons) and role.person_id in self.people
+            and (persons is None or str(role.person_id) in persons) and role.person_id in self.people and role.person_id in visible
         ]
         items = []
         for role in selected:
@@ -256,6 +287,8 @@ class FakeHitobito:
         if "person" in include:
             fields = self._fields(query, "people")
             for person in self.people.values():
+                if person.id not in visible:
+                    continue
                 attributes = {
                     "first_name": person.first_name, "last_name": person.last_name, "email": person.email, "nickname": person.nickname,
                     "birthday": person.birthday, "gender": person.gender, "j_s_number": person.j_s_number, "street": "Musterweg",

@@ -139,6 +139,10 @@ class PeopleStatusRead(BaseModel):
     ignored: int
     pending: int
     conflicts: int
+    # 1.12.2: davon ausgetreten (Austrittsdatum vor heute) bzw. fehlen im letzten Abruf, Austritt
+    # noch nicht übernommen
+    exited: int = 0
+    missing: int = 0
 
 
 class ConnectionRead(BaseModel):
