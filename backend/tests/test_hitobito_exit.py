@@ -120,7 +120,8 @@ def test_end_on_today_is_exit_today_and_still_member(db, server):
     server.advance(1)
     _sync(db, user, connection_id)
     tim = _person(db, tenant.id, "Tim", "Berger")
-    assert tim.left_at == TODAY + timedelta(days=1) and not tim.has_left
+    # am Austrittstag selbst noch Mitglied (has_left vergleicht mit dem echten Datum, daher über counts)
+    assert tim.left_at == TODAY + timedelta(days=1)
     assert _counts(db, connection_id)["exited"] == 0
 
 
@@ -184,3 +185,17 @@ def test_lookup_asks_last_seen_day_and_day_before(db, server):
                    if request.path == "/api/roles" and request.query.get("filter[active][eq]")})
     assert days == [(TODAY - timedelta(days=1)).isoformat(), TODAY.isoformat()]
     assert LEADERS  # Auswahl unverändert
+
+
+def test_exit_lookups_are_capped(db, server, monkeypatch):
+    """Security-Review: höchstens MAX_EXIT_REQUESTS Nachfragen je Abgleich, der Rest wartet auf den Rückfall."""
+    tenant, user, connection_id = _setup(db, server)
+    monkeypatch.setattr(hitobito, "MAX_EXIT_REQUESTS", 1)
+    server.delete_role(2)
+    server.advance(1)
+    server.requests.clear()
+    _sync(db, user, connection_id)
+    lookups = [request for request in server.requests if request.path == "/api/roles" and request.query.get("filter[active][eq]")]
+    assert len(lookups) == 1
+    # Neuester Tag (letzter Sichttag) zuerst: end_on liegt davor → hier noch kein Austritt
+    assert _person(db, tenant.id, "Tim", "Berger").left_at is None
