@@ -97,6 +97,7 @@ class FinanceRepository:
             .group_by(TodoFine.account_id)
             .subquery()
         )
+        org_currency = db.scalar(select(Tenant.finance_currency).where(Tenant.id == tenant_id))
         rows = db.execute(
             select(
                 FinanceAccount,
@@ -115,6 +116,7 @@ class FinanceRepository:
                 id=row.FinanceAccount.public_id,
                 name=row.FinanceAccount.name,
                 currency_label=row.FinanceAccount.currency_label,
+                is_foreign_currency=row.FinanceAccount.currency_label != org_currency,
                 description=row.FinanceAccount.description,
                 balance=row.balance,
                 provisional_balance=row.provisional,
@@ -177,6 +179,10 @@ class FinanceRepository:
             # (Organisations-/Fremdwährung) frühere, evtl. abgeschlossene Jahre ausgewertet werden
             if db.scalar(select(FinanceTransaction.id).where(FinanceTransaction.account_id == account.id).limit(1)) is not None:
                 raise FinanceConflictError("Die Währung eines Kontos mit Buchungen lässt sich nicht ändern.", code="currency_locked")
+            org_currency = db.scalar(select(Tenant.finance_currency).where(Tenant.id == tenant_id))
+            if payload.currency_label != org_currency and self._used_for_fines(db, account.id):
+                # Bussen nur in der Organisationswährung (1.13): Bussen-Konto nicht zur Fremdwährung machen
+                raise FinanceConflictError("Das Konto ist ein Bussen-Konto.", code="foreign_currency_account")
             account.currency_label = payload.currency_label
         if payload.name is not None:
             account.name = payload.name
@@ -300,6 +306,7 @@ class FinanceRepository:
             id=account.public_id,
             name=account.name,
             currency_label=account.currency_label,
+            is_foreign_currency=account.currency_label != db.scalar(select(Tenant.finance_currency).where(Tenant.id == account.tenant_id)),
             description=account.description,
             balance=result.balance,
             provisional_balance=Decimal(prov_result.provisional or 0) + Decimal(todo_provisional),
@@ -574,6 +581,15 @@ class FinanceRepository:
         db.commit()
         db.refresh(reversal)
         return self._tx_read(db, reversal)
+
+    def _used_for_fines(self, db: Session, account_id: int) -> bool:
+        """Konto ist Bussen-Standardkonto (Tarif, Vorlage, Pendenzen-Regel) oder hat Bussen."""
+        from app.models.entities import FineTariff, Template, TodoFineRule
+
+        for column in (FineTariff.account_id, Template.fine_account_id, TodoFineRule.account_id, AttendanceFine.account_id, TodoFine.account_id):
+            if db.scalar(select(column).where(column == account_id).limit(1)) is not None:
+                return True
+        return False
 
     def _fine_lock(self, db: Session, tx_id: int) -> tuple[str, str | None] | None:
         for model, reason in ((AttendanceFine, LOCK_FINE), (TodoFine, LOCK_TODO_FINE)):

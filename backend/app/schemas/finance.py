@@ -58,6 +58,8 @@ class FinanceAccountRead(BaseModel):
     id: uuid.UUID
     name: str
     currency_label: str
+    # Fremdwährungskonto (1.13): andere Währung als die Organisation - nicht für Bussen wählbar
+    is_foreign_currency: bool = False
     description: str | None
     balance: FinanceDecimal
     provisional_balance: FinanceDecimal = Decimal(0)

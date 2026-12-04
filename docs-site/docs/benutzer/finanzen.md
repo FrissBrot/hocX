@@ -31,7 +31,9 @@ Jahresabschluss und die spätere Buchhaltung.
   Anlegen eine **andere Währung** bekommen, z. B. «EUR» für eine Lagerkasse im Ausland
   (**Fremdwährungskonto**). Ändern lässt sich die Währung eines Kontos nur, solange es keine
   Buchungen hat. Sie ist nur eine Beschriftung (z. B. «CHF», «EUR» oder «Fr.»): hocX rechnet nicht
-  um. Fremdwährungskonten laufen in der [Auswertung](#geschaeftsjahr) separat.
+  um. Fremdwährungskonten laufen in der [Auswertung](#geschaeftsjahr) separat. **Bussen** laufen
+  immer über ein Konto in der Organisationswährung: Fremdwährungskonten stehen beim Bussentarif, bei
+  Pendenzen-Regeln und beim Erfassen einer Busse nicht zur Wahl.
 - **Konto löschen** geht nur, solange es keine Buchungen und keine Bussen hat. So geht keine
   Finanzhistorie verloren. Ein Konto mit Buchungen benennst du stattdessen um.
 
@@ -151,7 +153,7 @@ Eine Busse durchläuft diese Stationen:
 ### Busse zurückerstatten {#bussen-zurueckerstatten}
 
 Hat jemand eine Busse bezahlt, die nicht hätte sein sollen (oder doppelt), wählst du in *Kasse ›
-Bussen* bei der kassierten Busse **Zurückerstatten** und gibst eine **Begründung** an. Dafür
+Bussen* bei der kassierten Busse **Zurückerstatten** (auf dem Handy: Busse antippen) und gibst eine **Begründung** an. Dafür
 brauchst du die Rechte «Bussen verwalten» und «Finanzen verwalten». hocX bucht den Betrag im
 offenen Geschäftsjahr auf die Kategorie «Bussen» zurück und verweist auf die ursprüngliche
 Buchung – auch wenn diese in einem abgeschlossenen Jahr liegt (die bleibt unverändert). Die Busse

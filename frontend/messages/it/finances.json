@@ -452,7 +452,8 @@
     "currency_locked": "La valuta di un conto con registrazioni non può essere modificata.",
     "already_refunded": "Questa multa è già stata rimborsata.",
     "not_collected": "Solo le multe incassate possono essere rimborsate.",
-    "no_transaction": "Questa multa non ha più una registrazione."
+    "no_transaction": "Questa multa non ha più una registrazione.",
+    "foreign_currency_account": "Le multe usano solo conti nella valuta dell’organizzazione. Scegli un altro conto."
   },
   "locked": {
     "label": "Registrazione bloccata",
@@ -707,6 +708,7 @@
     "foreignHint": "Totali separati, non convertiti e non inclusi nei totali sopra."
   },
   "currencyLocked": "Il conto ha registrazioni, valuta fissa",
-  "currencyForeignHint": "Conto in valuta estera: esposto separatamente nel rendiconto annuale, fuori dai totali in {currency}. hocX non converte.",
-  "statusRefunded": "Rimborsata"
+  "currencyForeignHint": "Conto in valuta estera: esposto separatamente nel rendiconto annuale, fuori dai totali in {currency}. hocX non converte. Le multe non usano mai un conto in valuta estera.",
+  "statusRefunded": "Rimborsata",
+  "refundReasonLabel": "Motivo del rimborso"
 }

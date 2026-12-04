@@ -14,7 +14,7 @@ const CONFLICT_CODES = new Set([
 /** Ungültige Eingaben mit Code (422): Kategorie unbekannt/archiviert, Begründung fehlt. */
 const INVALID_CODES = new Set(["category_not_found", "category_archived", "reason_required", "name_required"]);
 /** Codes der Bussen-Aktionen (FineDeleteError, TodoFineError), unabhängig vom HTTP-Status übersetzt. */
-const FINE_CODES = new Set(["no_account", "protocol_closed", "no_open_protocol", "reason_required"]);
+const FINE_CODES = new Set(["no_account", "protocol_closed", "no_open_protocol", "reason_required", "foreign_currency_account"]);
 
 function detailCodeOf(detail: unknown): string {
   return detail && typeof detail === "object" && "code" in detail ? String((detail as { code: unknown }).code) : "";

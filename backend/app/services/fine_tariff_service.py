@@ -14,6 +14,7 @@ from decimal import Decimal
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
+from app.services import fine_account_guard
 from app.models import FinanceAccount, FineTariff, FineTariffGroup, Participant, Template
 from app.schemas.fines import FineTariffRead, FineTariffUpdate, TemplateFineTariffRead, TemplateFineTariffUpdate
 from app.services import public_id_service
@@ -57,6 +58,7 @@ def update_tariff(db: Session, tenant_id: int, payload: FineTariffUpdate) -> Fin
         account_id = public_id_service.resolve_internal_id(db, FinanceAccount, payload.account_id, tenant_id=tenant_id)
         if account_id is None:
             raise ValueError("Finance account not found")
+        fine_account_guard.ensure_org_currency(db, tenant_id, account_id)
     # Gleichzeitiges erstes Speichern: der zweite Request wartet und ändert die Zeile des ersten.
     lock_tariffs(db, tenant_id)
     tariff = get_tariff(db, tenant_id)
@@ -88,6 +90,7 @@ def update_template_tariff(db: Session, template: Template, payload: TemplateFin
         account_id = public_id_service.resolve_internal_id(db, FinanceAccount, payload.account_id, tenant_id=template.tenant_id)
         if account_id is None:
             raise ValueError("Finance account not found")
+        fine_account_guard.ensure_org_currency(db, template.tenant_id, account_id)
     template.fine_tariff_override = payload.override
     template.fine_account_id = account_id
     template.fine_amount_late = payload.amount_late if payload.override else Decimal("0")

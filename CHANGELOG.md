@@ -31,6 +31,9 @@ Installationen aktualisieren können.
   (aus der Währung des Geldkontos übernommen, Soll = Haben je Währung). **Verhaltensänderung:** Eine
   Änderung der Organisationswährung stellt nur noch Konten in der bisherigen Organisationswährung um;
   Fremdwährungskonten behalten ihre Währung.
+- **Migration** `0742_fine_account_currency` läuft automatisch: setzt Bussen-Standardkonten
+  (Tarif, Vorlagen-Tarif, Pendenzen-Regel), die auf ein Fremdwährungskonto zeigen, zurück (bis 0741
+  konnte es keine geben; Audit `finance.fine_account_reset` nur, falls etwas zurückgesetzt wurde).
 
 ### Neu
 
@@ -54,9 +57,12 @@ Installationen aktualisieren können.
   dann im nächsten Jahr.
 - **Fremdwährungskonten**: ein Konto kann eine eigene Währung haben (nur ohne Buchungen änderbar). Die
   Jahresauswertung zeigt es in einem eigenen Abschnitt je Währung mit eigenen Summen, ohne Umrechnung.
+  Bussen laufen nur über Konten in der Organisationswährung: Fremdwährungskonten stehen bei Tarif,
+  Pendenzen-Regel und neuer Busse nicht zur Wahl, die API lehnt sie ab (`foreign_currency_account`).
 - **Angenommene Geschäftsjahre**: rückwirkend mit dem heutigen Stichtag angelegte Jahre sind als
   «angenommen» markiert; Beginn und Ende lassen sich korrigieren, solange sie offen sind.
-- **Mobile Kasse** mit Kategorie-Auswahl und Storno gesperrter Buchungen.
+- **Mobile Kasse** mit Kategorie-Auswahl und Storno gesperrter Buchungen; «Busse zurückerstatten» auch
+  in der mobilen Bussen-Ansicht; der Filter «Dieses Jahr» folgt dem laufenden Geschäftsjahr.
 
 ### Geändert
 

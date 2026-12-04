@@ -457,3 +457,59 @@ def test_refund_todo_fine_of_foreign_tenant_is_404(db):
     with pytest.raises(HTTPException) as exc_info:
         todo_fine_routes.refund_todo_fine(fine.public_id, FineRefund(reason="Fremd"), db=db, user=other_kassier)
     assert exc_info.value.status_code == 404
+
+
+# ── 7. Bussen nur in der Organisationswährung ───────────────────────────────
+
+
+def test_fines_reject_foreign_currency_accounts(db):
+    from app.schemas.fines import AttendanceFineCreate, FineTariffUpdate
+
+    tenant = make_tenant(db, "Bussen Fremdwährung")
+    user = _kassier(tenant.id)
+    admin = _admin(tenant.id)
+    chf = make_finance_account(db, tenant.id, "Bussenkasse")
+    eur = finance_routes.create_account(FinanceAccountCreate(name="Lager EUR", currency_label="EUR"), db=db, user=user)
+    listed = {row.name: row.is_foreign_currency for row in finance_routes.list_accounts(db=db, user=user)}
+    assert listed == {"Bussenkasse": False, "Lager EUR": True}
+
+    with pytest.raises(HTTPException) as tariff:
+        fine_routes.update_fine_tariff(FineTariffUpdate(account_id=eur.id, amount_late=Decimal("5")), db=db, user=admin)
+    assert tariff.value.status_code == 422 and tariff.value.detail["code"] == "foreign_currency_account"
+    fine_routes.update_fine_tariff(FineTariffUpdate(account_id=chf.public_id, amount_late=Decimal("5")), db=db, user=admin)
+
+    template = make_template(db, tenant.id)
+    protocol = make_protocol(db, tenant.id, template.id, status="durchgeführt")
+    with pytest.raises(HTTPException) as create:
+        fine_routes.create_fine(
+            AttendanceFineCreate(
+                protocol_id=protocol.public_id, participant_name_snapshot="Eva", fine_type="late", amount=Decimal("5"), account_id=eur.id,
+            ),
+            db=db, user=admin,
+        )
+    assert create.value.status_code == 422 and create.value.detail["code"] == "foreign_currency_account"
+
+    # Bussen-Konto lässt sich nicht zur Fremdwährung machen
+    with pytest.raises(HTTPException) as switch:
+        finance_routes.update_account(chf.public_id, FinanceAccountUpdate(currency_label="USD"), db=db, user=user)
+    assert switch.value.detail["code"] == "foreign_currency_account"
+
+    # Einziehen auf ein (z. B. per Altdaten) fremdes Konto: 409
+    fine = AttendanceFine(protocol_id=protocol.id, participant_name_snapshot="Fritz", fine_type="absent", amount=Decimal("3"), account_id=chf.id)
+    db.add(fine)
+    db.flush()
+    db.execute(text("UPDATE finance_account SET currency_label = 'USD' WHERE id = :id"), {"id": chf.id})
+    with pytest.raises(HTTPException) as collect:
+        fine_routes.collect_fine(fine.public_id, db=db, user=admin)
+    assert collect.value.status_code == 409 and collect.value.detail["code"] == "foreign_currency_account"
+
+
+def test_todo_fine_rule_rejects_foreign_currency_account(db):
+    from app.schemas.todo_fines import TodoFineRuleWrite
+
+    tenant = make_tenant(db, "Regel Fremdwährung")
+    eur = finance_routes.create_account(FinanceAccountCreate(name="Lager EUR", currency_label="EUR"), db=db, user=_kassier(tenant.id))
+    rule_user = make_current_user(tenant.id, role="admin", features=frozenset(DEFAULT_TEST_FEATURES | {"todo_fines"}))
+    with pytest.raises(HTTPException) as rule:
+        todo_fine_routes.create_rule(TodoFineRuleWrite(name="Regel", applies_from=TODAY, account_id=eur.id), db=db, user=rule_user)
+    assert rule.value.status_code == 422 and rule.value.detail["code"] == "foreign_currency_account"

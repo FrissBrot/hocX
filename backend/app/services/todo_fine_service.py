@@ -607,6 +607,11 @@ def collect(db: Session, fine_id: int, tenant_id: int, actor_user_id: int) -> To
     account = db.get(FinanceAccount, account_id) if account_id else None
     if account is None or account.tenant_id != tenant_id:
         raise TodoFineError("no_account", "Kein Konto für diese Busse festgelegt")
+    from app.services import fine_account_guard
+
+    if fine_account_guard.is_foreign(db, tenant_id, account.id):
+        # Bussen nur in der Organisationswährung (1.13)
+        raise TodoFineError(fine_account_guard.CODE, "Bussen laufen nur über Konten in der Organisationswährung")
     now = datetime.now(timezone.utc)
     tx = FinanceTransaction(
         account_id=account.id, amount=fine.amount, description=_todo_fine_transaction_text(db, tenant_id, fine)[:500],

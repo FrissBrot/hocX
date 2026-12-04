@@ -16,6 +16,7 @@ import { ApiError, browserApiFetch } from "@/lib/api/client";
 import { localIsoDate } from "@/lib/documents/todo-export-filter";
 import { formatDate, formatMoney } from "@/lib/utils/format";
 import type { FinanceAccount, FineSplitMode, FineTariffGroup, TodoFineRule } from "@/types/api";
+import { fineAccounts } from "@/components/finances/fine-accounts";
 
 type Option = { id: string; name: string | null; system_key?: string | null };
 type FilterOptions = { tags: string[]; task_packages: Option[]; roles: Option[]; participants: Option[] };
@@ -164,7 +165,8 @@ export function TodoFineRules({ rules, setRules, tariffs, accounts, tenantCurren
       await reloadRules();
       setEditing(null);
     } catch (error) {
-      showToast(error instanceof Error ? error.message : t("todoFines.saveFailed"), "error");
+      const code = (error as { detail?: { code?: unknown } } | null)?.detail?.code;
+      showToast(code === "foreign_currency_account" ? t("errors.foreign_currency_account") : error instanceof Error ? error.message : t("todoFines.saveFailed"), "error");
     } finally {
       setSaving(false);
     }
@@ -406,7 +408,7 @@ export function TodoFineRules({ rules, setRules, tariffs, accounts, tenantCurren
                 <span className="field-label">{t("todoFines.colAccount")}</span>
                 <Select value={draft.account_id} onChange={(event) => setDraft({ ...draft, account_id: event.target.value })}>
                   <option value="">{t("todoFines.defaultAccount")}</option>
-                  {accounts.map((account) => <option key={account.id} value={account.id}>{account.name}</option>)}
+                  {fineAccounts(accounts).map((account) => <option key={account.id} value={account.id}>{account.name}</option>)}
                 </Select>
               </label>
             </div>

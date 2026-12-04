@@ -452,7 +452,8 @@
     "currency_locked": "The currency of an account with bookings cannot be changed.",
     "already_refunded": "This fine has already been refunded.",
     "not_collected": "Only collected fines can be refunded.",
-    "no_transaction": "This fine no longer has a booking."
+    "no_transaction": "This fine no longer has a booking.",
+    "foreign_currency_account": "Fines can only use accounts in the organisation currency. Choose another account."
   },
   "locked": {
     "label": "Locked entry",
@@ -707,6 +708,7 @@
     "foreignHint": "Separate totals, not converted and not included in the totals above."
   },
   "currencyLocked": "Account has bookings, currency fixed",
-  "currencyForeignHint": "Foreign currency account: reported separately in the annual report, not in the totals in {currency}. hocX does not convert.",
-  "statusRefunded": "Refunded"
+  "currencyForeignHint": "Foreign currency account: reported separately in the annual report, not in the totals in {currency}. hocX does not convert. Fines never use a foreign currency account.",
+  "statusRefunded": "Refunded",
+  "refundReasonLabel": "Refund reason"
 }

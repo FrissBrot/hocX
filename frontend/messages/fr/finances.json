@@ -452,7 +452,8 @@
     "currency_locked": "La devise d’un compte avec des écritures ne peut pas être modifiée.",
     "already_refunded": "Cette amende a déjà été remboursée.",
     "not_collected": "Seules les amendes encaissées peuvent être remboursées.",
-    "no_transaction": "Cette amende n’a plus d’écriture."
+    "no_transaction": "Cette amende n’a plus d’écriture.",
+    "foreign_currency_account": "Les amendes n’utilisent que des comptes dans la devise de l’organisation. Choisis un autre compte."
   },
   "locked": {
     "label": "Écriture verrouillée",
@@ -707,6 +708,7 @@
     "foreignHint": "Totaux séparés, non convertis et non inclus dans les totaux ci-dessus."
   },
   "currencyLocked": "Le compte a des écritures, devise fixe",
-  "currencyForeignHint": "Compte en devise étrangère : présenté séparément dans le rapport annuel, hors des totaux en {currency}. hocX ne convertit pas.",
-  "statusRefunded": "Remboursée"
+  "currencyForeignHint": "Compte en devise étrangère : présenté séparément dans le rapport annuel, hors des totaux en {currency}. hocX ne convertit pas. Les amendes n’utilisent jamais un compte en devise étrangère.",
+  "statusRefunded": "Remboursée",
+  "refundReasonLabel": "Motif du remboursement"
 }

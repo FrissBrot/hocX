@@ -260,6 +260,9 @@ class FinesRepository:
         account_internal_id = public_id_service.resolve_internal_id(db, FinanceAccount, payload.account_id, tenant_id=tenant_id)
         if account_internal_id is None:
             return None
+        from app.services import fine_account_guard
+
+        fine_account_guard.ensure_org_currency(db, tenant_id, account_internal_id)
         participant_internal_id: int | None = None
         if payload.participant_id is not None:
             participant_internal_id = public_id_service.resolve_internal_id(db, Participant, payload.participant_id, tenant_id=tenant_id)
@@ -436,6 +439,10 @@ class FinesRepository:
             if effective_protocol_id is None or effective_protocol_id == fine.protocol_id:
                 return None
 
+        # Bussen nur in der Organisationswährung (1.13)
+        from app.services import fine_account_guard
+
+        fine_account_guard.ensure_org_currency(db, tenant_id, fine.account_id)
         now = datetime.now(timezone.utc)
         tx = FinanceTransaction(
             account_id=fine.account_id,

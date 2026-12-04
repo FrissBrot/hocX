@@ -2466,6 +2466,8 @@ export type ProtocolElement = {
 };
 
 export type FinanceAccount = {
+  /** Fremdwährungskonto (1.13): andere Währung als die Organisation, nicht für Bussen wählbar. */
+  is_foreign_currency?: boolean;
   id: string;
   name: string;
   currency_label: string;

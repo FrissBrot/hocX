@@ -34,7 +34,7 @@ import { restoreFine, useFineDelete } from "@/components/finances/fine-delete";
 import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch } from "@/lib/api/client";
 import { fineTypeLabels } from "@/lib/constants/fine-types";
-import type { AttendanceFineListItem, FinanceAccount, FinanceTransaction, LedgerCategory, TodoFineListItem } from "@/types/api";
+import type { AttendanceFineListItem, FinanceAccount, FinanceTransaction, FiscalYear, LedgerCategory, TodoFineListItem } from "@/types/api";
 
 // Immer mit der UI-Sprache formatieren (fr-CH «1 234,50», de-CH «1’234.50»), wie die Desktop-Kasse.
 function money(amount: number, currency: string | null | undefined, locale: string) {
@@ -63,10 +63,16 @@ export function MobileFinances({ initialAccounts, currency, canWrite, readOnly =
   const [categories, setCategories] = useState<LedgerCategory[]>([]);
   const { requestReason, dialog: reasonDialog } = useReasonDialog();
 
+  // «Dieses Jahr» = laufendes Geschäftsjahr; ohne Geschäftsjahre das Kalenderjahr
+  const [currentFiscalYear, setCurrentFiscalYear] = useState<FiscalYear | null>(null);
+
   useEffect(() => {
     browserApiFetch<LedgerCategory[]>("/api/finance/categories")
       .then((data) => setCategories(data ?? []))
       .catch(() => setCategories([]));
+    browserApiFetch<FiscalYear[]>("/api/finance/fiscal-years")
+      .then((data) => setCurrentFiscalYear((data ?? []).find((year) => year.is_current) ?? null))
+      .catch(() => setCurrentFiscalYear(null));
   }, []);
 
   // Nur die zuletzt gestartete Ladung darf die Liste setzen: beim schnellen Kontowechsel kam die
@@ -116,8 +122,10 @@ export function MobileFinances({ initialAccounts, currency, canWrite, readOnly =
 
   const groups = useMemo(() => {
     const year = String(new Date().getFullYear());
+    const inYear = (date: string) =>
+      currentFiscalYear ? currentFiscalYear.start_date <= date && date <= currentFiscalYear.end_date : date.startsWith(year);
     const filtered = transactions.filter((tx) =>
-      filter === "income" ? Math.sign(tx.amount) === 1 : filter === "expense" ? Math.sign(tx.amount) === -1 : filter === "year" ? tx.transaction_date.startsWith(year) : true
+      filter === "income" ? Math.sign(tx.amount) === 1 : filter === "expense" ? Math.sign(tx.amount) === -1 : filter === "year" ? inYear(tx.transaction_date) : true
     );
     const result: { key: string; label: string; items: FinanceTransaction[] }[] = [];
     filtered.forEach((tx) => {
@@ -130,7 +138,7 @@ export function MobileFinances({ initialAccounts, currency, canWrite, readOnly =
       group.items.push(tx);
     });
     return result;
-  }, [transactions, filter, locale]);
+  }, [transactions, filter, locale, currentFiscalYear]);
 
   async function afterChange() {
     if (selectedId) await Promise.all([loadTransactions(selectedId), refreshAccounts()]);
@@ -273,7 +281,7 @@ export function MobileFinances({ initialAccounts, currency, canWrite, readOnly =
                 // Konto hat Buchungen, nur der Filter trifft keine: nicht «Noch keine Buchungen» melden
                 transactions.length > 0
                   ? filter === "year"
-                    ? t("noTransactionsYear", { year: String(new Date().getFullYear()) })
+                    ? t("noTransactionsYear", { year: currentFiscalYear?.label ?? String(new Date().getFullYear()) })
                     : t("noTransactionsFilter")
                   : canWrite ? t("noTransactions") : t("noTransactionsReadOnly")
               }
@@ -532,6 +540,7 @@ export function MobileFines({
   todoFinesWritable = true,
   accounts,
   canWrite,
+  canRefund = false,
   ownOnly,
 }: {
   initialFines: AttendanceFineListItem[];
@@ -540,6 +549,8 @@ export function MobileFines({
   todoFinesWritable?: boolean;
   accounts: FinanceAccount[];
   canWrite: boolean;
+  /** Zusätzlich finances.manage: einkassierte Busse zurückerstatten (1.13). */
+  canRefund?: boolean;
   ownOnly: boolean;
 }) {
   const t = useTranslations("finances");
@@ -549,6 +560,7 @@ export function MobileFines({
   const openMore = useOpenMore();
   const showToast = useToast();
   const { requestDelete, dialog: deleteDialog } = useFineDelete();
+  const { requestReason, dialog: refundDialog } = useReasonDialog();
   const [fines, setFines] = useAllPages<AttendanceFineListItem>("/api/fines", initialFines);
   const [filter, setFilter] = useState<FineFilter>("pending");
   const [search, setSearch] = useState("");
@@ -610,6 +622,30 @@ export function MobileFines({
       });
     } catch (error) {
       showToast(financeErrorMessage(error, t, "collectFailed"), "error");
+    }
+  }
+
+  /** Busse zurückerstatten (1.13): Begründung Pflicht, Gegenbuchung im offenen Jahr, endgültig. */
+  async function refund(kind: "attendance" | "todo", id: string, name: string, amount: number, currency: string | null) {
+    const reason = await requestReason({
+      title: t("kasse.refund.title", { name }),
+      description: t("kasse.refund.description", { amount: money(amount, currency, locale) }),
+      confirmLabel: t("kasse.action.refund"),
+      tone: "danger",
+    });
+    if (!reason) return;
+    try {
+      if (kind === "attendance") {
+        replace(await browserApiFetch<AttendanceFineListItem>(`/api/fines/${id}/refund`, { method: "POST", body: JSON.stringify({ reason }) }));
+        setOpenId(null);
+      } else {
+        const updated = await browserApiFetch<TodoFineListItem>(`/api/todo-fines/${id}/refund`, { method: "POST", body: JSON.stringify({ reason }) });
+        setTodoFines((list) => list.map((item) => (item.id === updated.id ? updated : item)));
+        setOpenTodoKey(null);
+      }
+      showToast(t("kasse.toast.refunded", { name }), "success");
+    } catch (error) {
+      showToast(financeErrorMessage(error, t, "kasse.refund.failed"), "error");
     }
   }
 
@@ -750,6 +786,15 @@ export function MobileFines({
                     {t("reopen")}
                   </button>
                 ) : null}
+                {canRefund && openFine.status === "collected" && openFine.can_refund ? (
+                  <button
+                    type="button"
+                    className="button-danger"
+                    onClick={() => void refund("attendance", openFine.id, openFine.participant_name_snapshot, openFine.amount, openFine.currency_label)}
+                  >
+                    {t("kasse.action.refund")}
+                  </button>
+                ) : null}
               </div>
             ) : undefined
           }
@@ -786,13 +831,22 @@ export function MobileFines({
           onClose={() => setOpenTodoKey(null)}
           className="mobile-sheet"
           footer={
-            canWrite && todoFinesWritable && (openTodo.status === "pending" || (openTodo.status === "collected" && openTodo.can_reopen)) ? (
+            canWrite && todoFinesWritable && (openTodo.status === "pending" || (openTodo.status === "collected" && (openTodo.can_reopen || (canRefund && openTodo.can_refund)))) ? (
               <div className="modal-actions mobile-sheet-footer">
                 {openTodo.status === "pending" ? (
                   <button type="button" className="button-primary" onClick={() => void actTodo(openTodo, "collect")}>{t("markCollected")}</button>
-                ) : (
+                ) : openTodo.can_reopen ? (
                   <button type="button" className="button-secondary" onClick={() => void actTodo(openTodo, "reopen")}>{t("reopen")}</button>
-                )}
+                ) : null}
+                {openTodo.status === "collected" && canRefund && openTodo.can_refund && openTodo.id ? (
+                  <button
+                    type="button"
+                    className="button-danger"
+                    onClick={() => void refund("todo", openTodo.id!, openTodo.participant_name ?? "—", openTodo.amount, openTodo.currency_label)}
+                  >
+                    {t("kasse.action.refund")}
+                  </button>
+                ) : null}
               </div>
             ) : undefined
           }
@@ -803,10 +857,12 @@ export function MobileFines({
             <MobileListRow label={t("amountLabel")} value={<strong>{openTodo.status === "conflict" ? "—" : money(openTodo.amount, openTodo.currency_label, locale)}</strong>} />
             <MobileListRow label={t("colStatus")} value={t(`todoFines.status.${openTodo.status}`)} />
             {openTodo.status === "deleted" && openTodo.delete_comment ? <MobileListRow label={t("deleteReasonLabel")} value={openTodo.delete_comment} /> : null}
+            {openTodo.status === "refunded" && openTodo.refund_reason ? <MobileListRow label={t("refundReasonLabel")} value={openTodo.refund_reason} /> : null}
           </div>
         </Modal>
       ) : null}
       {deleteDialog}
+      {refundDialog}
       <FineCreateModal open={creating} accounts={accounts} onClose={() => setCreating(false)} onCreated={() => void reload()} />
     </div>
   );

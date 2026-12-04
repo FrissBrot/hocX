@@ -125,6 +125,13 @@ test.describe("Finanzen: Hauptbuch, Jahresabschluss, Storno", () => {
     // Fremdwährungskonto mit einer Einnahme im laufenden Jahr
     const eur = await json(api, "post", "/api/finance/accounts", { name: `E2E Lager EUR ${suffix}`, currency_label: "EUR", description: null });
     expect(eur.currency_label).toBe("EUR");
+    expect(eur.is_foreign_currency).toBe(true);
+    // Bussen nur in der Organisationswährung: Fremdwährungskonto als Bussen-Konto abgelehnt
+    const tariffBefore = await json(api, "get", "/api/fines/tariff");
+    const rejected = await api.put("/api/fines/tariff", { data: { account_id: eur.id, amount_late: 5, amount_absent: 5 } });
+    expect(rejected.status()).toBe(422);
+    expect((await rejected.json()).detail.code).toBe("foreign_currency_account");
+    expect((await json(api, "get", "/api/fines/tariff")).account_id).toBe(tariffBefore.account_id);
     const today = new Date().toISOString().slice(0, 10);
     await json(api, "post", `/api/finance/accounts/${eur.id}/transactions`, { amount: 20, description: `E2E EUR ${suffix}`, transaction_date: today });
     // Eigene Kategorie im Vorjahr verwenden, Jahr abschliessen, danach umbenennen

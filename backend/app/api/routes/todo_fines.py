@@ -51,6 +51,7 @@ from app.schemas.todo_fines import (
 from app.services import public_id_service, todo_fine_config_service as config
 from app.services import todo_fine_service as fines
 from app.services import fine_refund_service as refund_service
+from app.services import fine_account_guard
 from app.schemas.finance import FineRefund
 from app.services.event_service import swiss_today
 from app.services.access_service import AccessService
@@ -95,6 +96,9 @@ def _manage_tariffs(user: CurrentUser) -> int:
 
 def _bad_request(db: Session, exc: Exception, detail: str) -> HTTPException:
     db.rollback()
+    if isinstance(exc, fine_account_guard.ForeignCurrencyAccountError):
+        # Fremdwährungskonto als Regel-Konto (1.13): Code, damit die Oberfläche übersetzt
+        return HTTPException(status_code=422, detail={"code": exc.code, "message": str(exc)})
     return HTTPException(status_code=400, detail=str(exc) if isinstance(exc, ValueError) else detail)
 
 

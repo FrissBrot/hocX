@@ -452,7 +452,8 @@
     "currency_locked": "Die Währung eines Kontos mit Buchungen lässt sich nicht ändern.",
     "already_refunded": "Diese Busse ist schon zurückerstattet.",
     "not_collected": "Nur einkassierte Bussen lassen sich zurückerstatten.",
-    "no_transaction": "Zur Busse gibt es keine Buchung mehr."
+    "no_transaction": "Zur Busse gibt es keine Buchung mehr.",
+    "foreign_currency_account": "Bussen laufen nur über Konten in der Organisationswährung. Wähle ein anderes Konto."
   },
   "locked": {
     "label": "Gesperrte Buchung",
@@ -707,6 +708,7 @@
     "foreignHint": "Eigene Summen, nicht umgerechnet und nicht in den Summen oben enthalten."
   },
   "currencyLocked": "Konto hat Buchungen, Währung fest",
-  "currencyForeignHint": "Fremdwährungskonto: läuft in der Jahresauswertung separat und nicht in den Summen in {currency}. hocX rechnet nicht um.",
-  "statusRefunded": "Zurückerstattet"
+  "currencyForeignHint": "Fremdwährungskonto: läuft in der Jahresauswertung separat und nicht in den Summen in {currency}. hocX rechnet nicht um. Bussen laufen nie über ein Fremdwährungskonto.",
+  "statusRefunded": "Zurückerstattet",
+  "refundReasonLabel": "Grund der Rückerstattung"
 }

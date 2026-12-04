@@ -3380,4 +3380,10 @@ Rückerstattungsbuchung ist wie eine Bussen-Buchung gesperrt (nicht löschbar).
 `trg_finance_account_currency` die Zeilen nach – das ist die einzige Änderung, die der Guard in
 abgeschlossenen Jahren zulässt. Eine Kontowährung lässt sich in der App nur ohne Buchungen ändern
 (409 `currency_locked`). Fremdwährungskonten erscheinen in `GET /api/finance/ledger/balances` unter
-`foreign` (keine Umrechnung).
+`foreign` (keine Umrechnung). Bussen nur in der Organisationswährung (`fine_account_guard`): Tarif,
+Vorlagen-Tarif, Pendenzen-Regel, neue Busse und Einziehen lehnen ein Fremdwährungskonto ab (422/409
+`foreign_currency_account`); ein Bussen-Konto lässt sich nicht zur Fremdwährung machen. Migration
+`0742_fine_account_currency` setzt alte Verweise zurück (Audit `finance.fine_account_reset`).
+Offene Bussen, die schon auf einem Fremdwährungskonto stehen, lassen sich nicht einziehen (409): das
+Konto auf die Organisationswährung zurückstellen (geht, solange es keine Buchungen hat) oder die Busse
+löschen/erlassen und neu erfassen.

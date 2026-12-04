@@ -28,6 +28,7 @@ from app.schemas.template import (
     TemplateUpdate,
 )
 from app.schemas.fines import TemplateFineTariffRead, TemplateFineTariffUpdate
+from app.services import fine_account_guard
 from app.services import fine_tariff_service, public_id_service
 from app.services.audit_service import AuditService
 from app.services.element_definition_service import ElementDefinitionService, FineListPermissionError
@@ -229,6 +230,9 @@ def update_template_fine_tariff(
     template = _get_template_or_404(db, template_id, user)
     try:
         result = fine_tariff_service.update_template_tariff(db, template, payload)
+    except fine_account_guard.ForeignCurrencyAccountError as exc:
+        # Vor jeder Änderung geprüft: nichts zurückzurollen
+        raise HTTPException(status_code=422, detail={"code": exc.code, "message": str(exc)}) from exc
     except ValueError as exc:
         db.rollback()
         raise HTTPException(status_code=404, detail=str(exc)) from exc
