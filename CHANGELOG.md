@@ -8,6 +8,17 @@ Installationen aktualisieren können.
 
 ## [Unveröffentlicht]
 
+### Behoben
+
+- **Hinweis «Anmeldung von einem neuen Gerät» bei jeder Anmeldung:** Kam das Gerätecookie (`__Host-hocx_device`)
+  nicht zurück – Browser löscht Cookies beim Schliessen, zweites Konto im selben Browser überschreibt es –,
+  galt jede Anmeldung als neues Gerät. Die Mail entfällt jetzt im vertrauten Umfeld: zweiter Faktor (schon
+  eingerichtet), kein Risiko, und eine Anmeldung mit zweitem Faktor desselben Kontos aus demselben Netz
+  (/24 bzw. /48), mit derselben Browserfamilie und aus demselben Land in den letzten 30 Tagen; nicht nach
+  einer Sperre und nicht, wenn in dieser Zeit Sitzungen aus Sicherheitsgründen beendet oder Geräte vergessen
+  wurden. Das Gerät wird weiter als neu gespeichert, Ereignis `login.success` und Alarmregeln bleiben
+  unverändert (`details.new_device_notice = familiar_context`).
+
 ## [1.12.1] - 2026-12-04
 
 Patch-Version 1.12.1: Härtung der Mandantentrennung (RLS-Inventar aus dem Datenbankkatalog, RLS-Testmodus in

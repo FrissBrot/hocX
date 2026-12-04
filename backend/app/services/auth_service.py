@@ -428,6 +428,7 @@ class AuthService:
             request=request,
             amr=["pwd", "totp"],
             risk_context=context.risk_context,
+            factor_enrolled=True,
         )
 
     def start_login_passkey_setup(
@@ -467,6 +468,7 @@ class AuthService:
             request=request,
             amr=["pwd", "passkey"],
             risk_context=context.risk_context,
+            factor_enrolled=True,
         )
 
     def start_login_passkey_assertion(
@@ -573,6 +575,7 @@ class AuthService:
         request: Request | None = None,
         amr: list[str] | None = None,
         risk_context: dict | None = None,
+        factor_enrolled: bool = False,
     ) -> LoginResponse:
         """Session ausstellen: Gerät merken (SEC-AUTH-006), Session-Register (SEC-AUTH-011),
         Ereignis ``login.success`` und Sicherheitsmails (neues Gerät, verdächtig, nach Sperre)."""
@@ -596,19 +599,30 @@ class AuthService:
         device, _created = devices.remember(
             db, user_id=user.id, tenant_id=user.tenant_id, device_id=device_id, user_agent_family=ctx.user_agent_family, country=ctx.country,
         )
+        level = risk_context.get("level")
+        reasons = list(risk_context.get("reasons") or [])
+        after_lockout = pop_locked(user.id)
+        notice_due = not known_before and had_other_devices and not first_login
+        # Vor dem Anlegen der neuen Sitzung prüfen (sonst fände die Abfrage diese selbst). Ein erst
+        # bei dieser Anmeldung eingerichteter Faktor und eine Anmeldung kurz nach einer Sperre
+        # zählen nie als vertraut (Security-Review 1.12.2 L1/L3).
+        familiar = notice_due and not factor_enrolled and not after_lockout and devices.familiar_context(
+            db, user_id=user.id, net_hash=ctx.net_hash, user_agent_family=ctx.user_agent_family, country=ctx.country,
+            risk_level=level, risk_reasons=reasons, mfa_verified=mfa_verified, session_revoke_at=user.session_revoke_at,
+        )
         record = session_register.create(
             db, user_id=user.id, tenant_id=user.tenant_id, mfa=mfa_verified, amr=amr or ["pwd"], device_id=device.id,
             host=request_host, ip_net_hash=ctx.net_hash, user_agent_family=ctx.user_agent_family, country=ctx.country, asn=ctx.asn,
         )
-        level = risk_context.get("level")
-        reasons = list(risk_context.get("reasons") or [])
         # Hinweis «neues Gerät» erst, wenn das Konto schon andere Geräte kennt - sonst bekäme nach
-        # dem Update jede Person bei der ersten Anmeldung eine Mail.
-        if not known_before and had_other_devices and not first_login:
+        # dem Update jede Person bei der ersten Anmeldung eine Mail. Nicht bei vertrautem Umfeld
+        # (devices.familiar_context, 1.12.2): Netz, Browser und Land wie bei einer Anmeldung der
+        # letzten 30 Tage, mit zweitem Faktor und ohne Risiko.
+        if notice_due and not familiar:
             notify.new_device(db, user, device_hash=device.device_hash, device=ctx.user_agent_family, country=ctx.country)
         if level in (risk.HIGH, risk.CRITICAL):
             notify.suspicious_login(db, user, net_hash=ctx.net_hash, device=ctx.user_agent_family, reasons=reasons, country=ctx.country)
-        if pop_locked(user.id):
+        if after_lockout:
             notify.login_after_lockout(db, user, device=ctx.user_agent_family, country=ctx.country)
         db.commit()
         if response is not None:
@@ -625,7 +639,11 @@ class AuthService:
             session_id=record.id, risk_score=risk_context.get("score"), risk_reasons=reasons,
             risk_weights=risk_context.get("weights") if isinstance(risk_context.get("weights"), dict) else None,
             enforcement=str(risk_context.get("verified") or ("mfa" if mfa_verified else "none")),
-            details={"known_device": known_before, "new_device": not known_before, "method": "+".join(amr or ["pwd"])},
+            details={
+                "known_device": known_before, "new_device": not known_before, "method": "+".join(amr or ["pwd"]),
+                # Hinweis «neues Gerät» wegen vertrautem Umfeld nicht verschickt (1.12.2)
+                **({"new_device_notice": "familiar_context"} if familiar else {}),
+            },
         )
         _audit.log(db, action="user.login", actor=current_user)
         bridge_redirect_url = domain_bridge_service.resolve_bridge_redirect(

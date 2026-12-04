@@ -38,7 +38,7 @@
         },
         "security_logins": {
           "label": "Sign-in from a new device",
-          "hint": "When someone signs in to your account on a device we don't know yet, or enters a wrong code there several times after the correct password (at most once a week)."
+          "hint": "When someone signs in to your account on a device we don't know yet (except with your second factor from the same network, browser and country as in the last 30 days), or enters a wrong code there several times after the correct password (at most once a week)."
         },
         "imports": {
           "label": "File import",

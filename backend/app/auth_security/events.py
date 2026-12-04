@@ -84,6 +84,8 @@ _ALLOWED_DETAIL_KEYS = frozenset({
     "subject", "admin_id", "incident_id", "repeat",
     # 1.12.1 Sitzungsüberwachung: Ländercode der Grundlage, Netzwechsel ja/nein (keine Adressen)
     "previous_country", "asn_changed",
+    # 1.12.2: Hinweis «neues Gerät» wegen vertrautem Umfeld nicht verschickt
+    "new_device_notice",
 })
 # Risiko-Gewichte je Grund (1.6, ``details.weights``): nur bekannte Codes als Schlüssel, ganze Zahlen
 _MAX_WEIGHTS = 20
