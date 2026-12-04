@@ -1505,5 +1505,8 @@
   .external-sources-table tr:last-child { border-bottom: 0; }
   .external-sources-table td { display: block; width: auto; min-width: 0; max-width: none; padding: 0; border: 0; }
   .external-sources-table td:first-child { grid-column: 1 / -1; }
-  .external-sources-row-actions { flex-wrap: wrap; justify-content: flex-end; }
+  .external-sources-row-actions { flex-wrap: nowrap; justify-content: flex-end; }
+  /* «Passwort eingeben» bekommt eine eigene volle Zeile, der Pfeil bleibt daneben */
+  .external-sources-table tr:has(.external-sources-row-actions .button-secondary) td:last-child { grid-column: 1 / -1; }
+  .external-sources-row-actions .button-secondary { flex: 1 1 auto; }
 }
