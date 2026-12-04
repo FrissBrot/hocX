@@ -119,6 +119,11 @@ describe("Feiertage & Schulferien", () => {
     fireEvent.click(form().getByRole("button", { name: "Weiter" }));
     // Schritt 3 Auswahl: Zusammenfassung zeigt den Zugang
     expect(form().getByText("Schweiz · öffentlich")).toBeInTheDocument();
+    // Standard 1.13: Feiertage an, Schulferien aus
+    expect(form().getByRole("switch", { name: "Feiertage" })).toBeChecked();
+    expect(form().getByRole("switch", { name: "Schulferien" })).not.toBeChecked();
+    expect(form().getByText("Gilt nur für diese Feiertagsquelle.", { exact: false })).toBeInTheDocument();
+    fireEvent.click(form().getByRole("switch", { name: "Schulferien" }));
     fireEvent.click(form().getByRole("switch", { name: "Optionale Feiertage" }));
     fireEvent.click(form().getByRole("button", { name: "Weiter" }));
     // Schritt 4 Abgleich: Darstellung, Name folgt der Auswahl
@@ -150,9 +155,18 @@ describe("Feiertage & Schulferien", () => {
     render(<ExternalSourcesSettings initialConnections={[]} providers={providers} />);
     fireEvent.click(screen.getByRole("button", { name: "Feiertage & Schulferien verbinden" }));
     const form = await toSelection();
-    expect(form().getAllByText("Für Schulferien braucht es mindestens einen Kanton.").length).toBeGreaterThan(0);
+    // Ohne Kanton und mit Schulferien aus (Standard): kein Hinweis, landesweite Feiertage genügen
+    expect(form().getByText("Nur landesweite Feiertage")).toBeInTheDocument();
+    expect(form().queryByText("Für Schulferien braucht es mindestens einen Kanton.")).not.toBeInTheDocument();
+    expect(form().getByRole("button", { name: "Weiter" })).toBeEnabled();
+    // Schulferien ein: Hinweis genau einmal, direkt nach dem Schulferien-Schalter
+    fireEvent.click(form().getByRole("switch", { name: "Schulferien" }));
+    expect(form().getAllByText("Für Schulferien braucht es mindestens einen Kanton.")).toHaveLength(1);
+    const schoolRow = form().getByRole("switch", { name: "Schulferien" }).closest(".switch-row")!;
+    expect(schoolRow.nextElementSibling?.textContent).toContain("Für Schulferien braucht es mindestens einen Kanton.");
     expect(form().getByRole("button", { name: "Weiter" })).toBeDisabled();
     fireEvent.click(form().getByRole("switch", { name: "Schulferien" }));
+    expect(form().queryByText("Für Schulferien braucht es mindestens einen Kanton.")).not.toBeInTheDocument();
     expect(form().getByRole("button", { name: "Weiter" })).toBeEnabled();
     fireEvent.click(form().getByRole("switch", { name: "Feiertage" }));
     expect(form().getAllByText("Wähle mindestens eine Art aus.").length).toBeGreaterThan(0);

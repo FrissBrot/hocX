@@ -8,6 +8,17 @@ Installationen aktualisieren können.
 
 ## [Unveröffentlicht]
 
+### Geändert
+
+- **Feiertage und Schulferien: klarere Standardwerte:** Eine neue Feiertagsquelle (Einstellungen ›
+  Externe Quellen und Einrichtungs-Assistent, Schritt Termine) holt standardmässig nur die
+  Feiertage; Schulferien sind aus und lassen sich zuschalten. Bestehende Quellen behalten ihre
+  Auswahl. Der Hinweis «Für Schulferien braucht es mindestens einen Kanton» erscheint nur noch
+  einmal, direkt am Schalter «Schulferien», und nur wenn dieser eingeschaltet ist. Die Auswahl
+  heisst neu «Regionen für Feiertage» mit dem Hinweis, dass sie nur für diese Feiertagsquelle gilt
+  (nicht zu verwechseln mit dem in 1.12 entfernten Kanton der Organisation). In der API ist
+  `school` beim Anlegen ohne Angabe neu `false`.
+
 ## [1.12.0] - 2026-12-03
 
 Feature-Version 1.12.0: Übersicht mit Widgets (Startseite je nach Rechten und Abo, Schwerpunkte,
