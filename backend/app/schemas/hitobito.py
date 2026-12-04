@@ -4,7 +4,7 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, SecretStr
@@ -212,6 +212,13 @@ class HitobitoPersonLinkRead(BaseModel):
     person: HitobitoPersonRef | None
     url: str | None
     updated_at: datetime
+    # 1.13 «Fehlen im letzten Abruf» (state=missing): zuletzt im Abruf gesehen, Zahl der Läufe ohne
+    # die Person und wie der Austritt übernommen wird («next_sync»: beim Abgleich ``exit_expected_at``,
+    # «confirmation»: wartet auf Bestätigung, «paused»: Abgleich pausiert)
+    last_seen_on: date | None = None
+    missing_runs: int | None = None
+    exit_status: Literal["next_sync", "confirmation", "paused"] | None = None
+    exit_expected_at: datetime | None = None
 
 
 class HitobitoPersonLinkPage(BaseModel):

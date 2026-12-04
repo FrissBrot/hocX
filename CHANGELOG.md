@@ -8,6 +8,13 @@ Installationen aktualisieren können.
 
 ## [Unveröffentlicht]
 
+### Neu
+
+- **Mitglieder aus MiData/jubla.db/cevi.db: «Fehlen im letzten Abruf».** Die Seitenleiste einer Mitglieder-Verbindung
+  listet Personen, die im letzten Abruf fehlten, mit «zuletzt gesehen am …» und wann der Austritt übernommen wird
+  (bzw. «wartet auf Bestätigung»). «Jetzt abgleichen» meldet Fortschritt und Ergebnis (neu, geändert, ausgetreten,
+  offen) direkt in der Seitenleiste.
+
 ### Behoben
 
 - **Mitglieder aus MiData/jubla.db/cevi.db: Austritte werden wieder im nächsten Abgleich übernommen.** Wurde eine

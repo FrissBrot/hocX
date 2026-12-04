@@ -10,7 +10,7 @@ import { StatusBanner } from "@/components/ui/status-banner";
 import { Switch } from "@/components/ui/switch";
 import { ApiError, browserApiFetch } from "@/lib/api/client";
 import { useConnectionSourceName } from "@/lib/integrations/hitobito-source";
-import { formatDateRange, formatDateTime } from "@/lib/utils/format";
+import { formatDate, formatDateRange, formatDateTime } from "@/lib/utils/format";
 import type { SyncRun } from "@/types/api";
 
 import {
@@ -18,7 +18,7 @@ import {
   type ExternalConnection, type ExternalProvider, type ExternalSource, type UpcomingEntry,
 } from "./external-sources-shared";
 import { useHolidaySelectionText } from "./holiday-sources";
-import { HITOBITO_PROVIDER } from "./hitobito/hitobito-shared";
+import { HITOBITO_PROVIDER, type HitobitoPersonLinkPage } from "./hitobito/hitobito-shared";
 
 // Seitenleiste einer Verbindung (Design 2026-11-30): Kennzahlen, bei Feiertagen «Nächste Einträge»,
 // bei eCamp «Lager in dieser Verbindung» mit Schalter, und der «Verlauf» der letzten Abgleiche.
@@ -47,14 +47,39 @@ function useConnectionList<T>(path: string | null, refreshKey: string) {
   return state;
 }
 
+const MISSING_LIMIT = 20;
+
+/** hitobito (1.13): Personen, die im letzten Abruf fehlten (Austritt noch nicht übernommen). */
+function useMissingPeople(path: string | null, refreshKey: string) {
+  const [state, setState] = useState<{ page: HitobitoPersonLinkPage | null; hidden: boolean; failed: boolean }>({ page: null, hidden: false, failed: false });
+  useEffect(() => {
+    if (!path) return;
+    let cancelled = false;
+    browserApiFetch<HitobitoPersonLinkPage>(path)
+      .then((page) => { if (!cancelled) setState({ page: page ?? { items: [], total: 0 }, hidden: false, failed: false }); })
+      .catch((caught) => {
+        if (cancelled) return;
+        const hidden = caught instanceof ApiError && (caught.status === 404 || caught.status === 403);
+        setState({ page: null, hidden, failed: !hidden });
+      });
+    return () => { cancelled = true; };
+  }, [path, refreshKey]);
+  return state;
+}
+
+/** Ergebnis des letzten «Jetzt abgleichen» aus dieser Seitenleiste (Zähler wie im Verlauf). */
+export type SyncSummary = { created: number; updated: number; deleted: number; kept?: number };
+
 /** Platzhalter, solange eine Liste lädt oder wenn sie nicht geladen werden konnte. */
 function ListPending({ failed }: { failed: boolean }) {
   const t = useTranslations("tenantSettings.externalSources");
   return <p className="muted" role={failed ? undefined : "status"}>{failed ? t("drawer.loadFailed") : t("drawer.loading")}</p>;
 }
 
-export function ConnectionDrawer({ connection, provider, busy, anyBusy, togglingId, onClose, onSync, onEdit, onDelete, onToggle, onConflicts, onEvents, onPeople }: {
+export function ConnectionDrawer({ connection, provider, busy, anyBusy, togglingId, lastResult, onClose, onSync, onEdit, onDelete, onToggle, onConflicts, onEvents, onPeople }: {
   connection: ExternalConnection; provider: ExternalProvider | null; busy: boolean; anyBusy: boolean; togglingId: string | null;
+  /** Ergebnis des letzten manuellen Abgleichs dieser Verbindung (1.13) */
+  lastResult?: SyncSummary | null;
   onClose: () => void; onSync: () => void; onEdit: () => void; onDelete: () => void; onToggle: (source: ExternalSource, enabled: boolean) => void;
   /** Nur hitobito: offene Entscheidungen öffnen */
   onConflicts?: () => void;
@@ -81,6 +106,10 @@ export function ConnectionDrawer({ connection, provider, busy, anyBusy, toggling
   const problem = !off && (connection.status !== "active" || connection.last_error_code !== null);
   const refreshKey = `${connection.last_attempt_at ?? ""}|${connection.last_success_at ?? ""}`;
   const runs = useConnectionList<SyncRun>(`/api/integrations/connections/${connection.id}/runs?limit=${HISTORY_LIMIT}`, refreshKey);
+  const missingCount = people?.missing ?? 0;
+  const missing = useMissingPeople(
+    people && missingCount > 0 ? `/api/integrations/hitobito/connections/${connection.id}/people?state=missing&limit=${MISSING_LIMIT}` : null, refreshKey,
+  );
   const upcoming = useConnectionList<UpcomingEntry>(holiday ? `/api/integrations/connections/${connection.id}/upcoming?limit=${UPCOMING_LIMIT}` : null, refreshKey);
   const markerCount = connection.sources.reduce((sum, source) => sum + source.marker_count, 0);
   const lastSync = connection.last_success_at ? formatDateTime(connection.last_success_at, locale) : t("facts.never");
@@ -135,6 +164,12 @@ export function ConnectionDrawer({ connection, provider, busy, anyBusy, toggling
       <div className="external-sources-drawer-body">
         {off ? <StatusBanner tone="neutral" message={t("providerDisabledCard", { provider: connection.provider === HITOBITO_PROVIDER ? sourceName : providerName(connection.provider) })} /> : null}
         {problem ? <StatusBanner tone="warning" message={errorFor(connection.provider, connection.last_error_code, sourceName)} /> : null}
+        {/* Fortschritt und Ergebnis von «Jetzt abgleichen» für Screenreader und Sehende (1.13) */}
+        <p className={busy || lastResult ? "external-sources-sync-status muted" : "visually-hidden"} role="status" aria-live="polite">
+          {busy ? t("syncing") : lastResult ? people
+            ? tPeople("syncResult", { created: lastResult.created, updated: lastResult.updated, deleted: lastResult.deleted, kept: lastResult.kept ?? 0 })
+            : t("run.changes", { created: lastResult.created, updated: lastResult.updated, deleted: lastResult.deleted }) : null}
+        </p>
 
         <dl className="external-sources-facts">
           <div><dt>{t("facts.state")}</dt><dd><Badge variant={state.variant} dot>{t(`status.${state.key}`)}</Badge></dd></div>
@@ -190,6 +225,37 @@ export function ConnectionDrawer({ connection, provider, busy, anyBusy, toggling
               </span>
             ) : null}
             <p className="field-help">{tPeople("drawerNote")}</p>
+          </section>
+        ) : null}
+
+        {people && missingCount > 0 && !missing.hidden ? (
+          <section className="external-sources-block" aria-labelledby={`es-missing-${connection.id}`}>
+            <h3 className="external-sources-block-title" id={`es-missing-${connection.id}`}>{tPeople("missing.title")}</h3>
+            <p className="muted">{tPeople("missing.text", { count: missingCount, source: sourceName })}</p>
+            {missing.page === null ? <ListPending failed={missing.failed} /> : (
+              <DataTable
+                columns={[tPeople("missing.columns.person"), tPeople("missing.columns.lastSeen"), tPeople("missing.columns.exit")]}
+                emptyMessage={tPeople("missing.empty")}
+                className="external-sources-mini-table"
+              >
+                {missing.page.items.map((item) => (
+                  <tr key={item.id}>
+                    <td>{item.person?.display_name ?? tPeople("missing.unknown", { id: item.external_id })}</td>
+                    <td className="muted external-sources-nowrap">{item.last_seen_on ? formatDate(item.last_seen_on) : "–"}</td>
+                    <td>
+                      {item.exit_status === "confirmation" ? <Badge variant="warning">{tPeople("missing.confirmation")}</Badge>
+                        : item.exit_status === "next_sync" && item.exit_expected_at
+                          ? tPeople("missing.exitAt", { date: formatDateTime(item.exit_expected_at, locale) })
+                          : <Badge variant="neutral">{tPeople("missing.paused")}</Badge>}
+                    </td>
+                  </tr>
+                ))}
+              </DataTable>
+            )}
+            {missing.page && missing.page.total > missing.page.items.length ? (
+              <p className="field-help">{tPeople("missing.more", { count: missing.page.total - missing.page.items.length })}</p>
+            ) : null}
+            <p className="field-help">{tPeople("missing.note", { source: sourceName })}</p>
           </section>
         ) : null}
 

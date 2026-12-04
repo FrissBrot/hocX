@@ -16,7 +16,7 @@ import { formatDateTime } from "@/lib/utils/format";
 
 import { ConnectWizard } from "./external-sources-connect";
 import { DeleteDialog, EditDialog, SyncDialog, UploadDialog } from "./external-sources-dialogs";
-import { ConnectionDrawer } from "./external-sources-drawer";
+import { ConnectionDrawer, type SyncSummary } from "./external-sources-drawer";
 import {
   connectionState, errorCodeOf, HOLIDAY_ERRORS, HOLIDAY_PROVIDER, kindOf, KNOWN_ERRORS, KNOWN_PROVIDERS, needsPassword, PROVIDER_KINDS, ProviderMark,
   SourceIcon, SYNC_TIMEOUT_MS, useProviderName,
@@ -71,6 +71,8 @@ export function ExternalSourcesSettings({ initialConnections, providers }: { ini
     return eventsFor ? { kind: "events", id: eventsFor } : null;
   });
   const [busyId, setBusyId] = useState<string | null>(null);
+  // Ergebnis des letzten «Jetzt abgleichen» je Verbindung für die Seitenleiste (1.13)
+  const [lastResult, setLastResult] = useState<(SyncSummary & { id: string }) | null>(null);
   const [togglingId, setTogglingId] = useState<string | null>(null);
   const known = providers.filter((entry) => KNOWN_PROVIDERS.has(entry.key));
   const providerOf = (key: string) => providers.find((entry) => entry.key === key) ?? null;
@@ -114,6 +116,7 @@ export function ExternalSourcesSettings({ initialConnections, providers }: { ini
 
   function showResult(result: SyncResult) {
     upsert(result.connection);
+    setLastResult({ id: result.connection.id, created: result.created, updated: result.updated, deleted: result.deleted, kept: result.kept });
     showToast(t("syncedToast", { created: result.created, updated: result.updated, deleted: result.deleted }), "success");
     if (result.kept) showToast(t("holidays.keptToast", { count: result.kept }), "info");
   }
@@ -267,6 +270,7 @@ export function ExternalSourcesSettings({ initialConnections, providers }: { ini
           busy={busyId === detail.id}
           anyBusy={busyId !== null}
           togglingId={togglingId}
+          lastResult={lastResult?.id === detail.id ? lastResult : null}
           onClose={() => setDialog(null)}
           onSync={() => startSync(detail)}
           onEdit={() => setDialog({ kind: "edit", connection: detail })}

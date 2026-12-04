@@ -58,6 +58,9 @@ export type ResolveAction = "take" | "unlink" | "link" | "create" | "ignore";
 /** Verknüpfte bzw. ignorierte hitobito-Person (1.12); bei «ignored» ist person das bisherige Mitglied. */
 export type HitobitoPersonLink = {
   id: string; state: "linked" | "ignored"; external_id: string; person: PersonRef | null; url: string | null; updated_at: string;
+  /** 1.13 «Fehlen im letzten Abruf» (state=missing) */
+  last_seen_on?: string | null; missing_runs?: number | null;
+  exit_status?: "next_sync" | "confirmation" | "paused" | null; exit_expected_at?: string | null;
 };
 export type HitobitoPersonLinkPage = { items: HitobitoPersonLink[]; total: number };
 export type HitobitoLinkAction = "unlink" | "link" | "reevaluate";
