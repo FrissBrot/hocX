@@ -9,6 +9,10 @@ const SOURCE_SPECS = /external-sources-[a-z]+\.spec\.ts/;
 // dieser Quelle für 15 min (login_denied). Parallel dazu scheiterten Specs, die sich per Passwort neu
 // anmelden (session-switch-history) - deshalb erst ganz am Schluss.
 const SPRAYING_SPECS = /security-incidents-17\.spec\.ts/;
+// Legt Rollen, Konten, Protokolle und Pendenzen an und weist zu (1.12.2): parallel dazu verloren
+// Dashboard-Specs ihren Anpassen-Modus durch Live-Aktualisierungen - deshalb nacheinander im Schluss
+// (vor dem Spraying: meldet sich per Passwort an).
+const ROLE_DISPLAY_SPECS = /permission-display-1122\.spec\.ts/;
 // CI-Shards (E2E_SHARD=k/n, je Shard ein eigener Stack): fremde Spec-Dateien ausblenden, siehe e2e/shard.ts.
 const OTHER_SHARDS = otherShardSpecs(path.join(__dirname, "e2e"), parseShard(process.env.E2E_SHARD));
 const shardIgnore = (...ignore: RegExp[]) => [...ignore, ...(OTHER_SHARDS ? [OTHER_SHARDS] : [])];
@@ -43,7 +47,7 @@ export default defineConfig({
   },
   projects: [
     { name: "setup", testMatch: /auth\.setup\.ts/ },
-    { name: "chromium", use: { ...devices["Desktop Chrome"], storageState: "e2e/.auth/admin.json" }, dependencies: ["setup"], testIgnore: shardIgnore(/auth\.setup\.ts/, /feature-gating\.spec\.ts/, /storage-quota\.spec\.ts/, /storage-packages\.spec\.ts/, /claude-access\.spec\.ts/, IMPORT_SPECS, SOURCE_SPECS, SPRAYING_SPECS) },
+    { name: "chromium", use: { ...devices["Desktop Chrome"], storageState: "e2e/.auth/admin.json" }, dependencies: ["setup"], testIgnore: shardIgnore(/auth\.setup\.ts/, /feature-gating\.spec\.ts/, /storage-quota\.spec\.ts/, /storage-packages\.spec\.ts/, /claude-access\.spec\.ts/, IMPORT_SPECS, SOURCE_SPECS, SPRAYING_SPECS, ROLE_DISPLAY_SPECS) },
     // Datei-Import (ZIP/Ordner und Cloud-Quellen): ein Import je Mandant gleichzeitig, und jede Spec bricht
     // zu Beginn offene Importe ab. Parallel brach file-import.spec den Microsoft-Import der anderen
     // Worker-Instanz ab - deshalb ein Worker für alle Import-Specs (parallel zu «chromium»).
@@ -66,7 +70,8 @@ export default defineConfig({
     // (wie feature-gating): eigenes Projekt nach allen anderen, ein Worker.
     { name: "tenant-claude", use: { ...devices["Desktop Chrome"], storageState: "e2e/.auth/admin.json" }, dependencies: ["tenant-packages"], testIgnore: shardIgnore(), testMatch: /claude-access\.spec\.ts/, workers: 1 },
     // Password Spraying (security-incidents-17): sperrt danach Passwort-Anmeldungen der Quelle - zuletzt.
-    { name: "security-spraying", use: { ...devices["Desktop Chrome"], storageState: "e2e/.auth/admin.json" }, dependencies: ["tenant-claude"], testIgnore: shardIgnore(), testMatch: SPRAYING_SPECS, workers: 1 },
+    { name: "role-display", use: { ...devices["Desktop Chrome"], storageState: "e2e/.auth/admin.json" }, dependencies: ["tenant-claude"], testIgnore: shardIgnore(), testMatch: ROLE_DISPLAY_SPECS, workers: 1 },
+    { name: "security-spraying", use: { ...devices["Desktop Chrome"], storageState: "e2e/.auth/admin.json" }, dependencies: ["role-display"], testIgnore: shardIgnore(), testMatch: SPRAYING_SPECS, workers: 1 },
   ],
   outputDir: "test-results/playwright",
 });

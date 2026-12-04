@@ -16,7 +16,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
-export const SERIAL_TAIL_SPECS = /^(feature-gating|storage-quota|storage-packages|claude-access|security-incidents-17)\.spec\.ts$/;
+export const SERIAL_TAIL_SPECS = /^(feature-gating|storage-quota|storage-packages|claude-access|permission-display-1122|security-incidents-17)\.spec\.ts$/;
 
 export type ShardSpec = { index: number; total: number };
 
