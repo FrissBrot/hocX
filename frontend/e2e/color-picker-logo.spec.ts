@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-// Farbwahl 1.13: Logo im Assistenten hochladen → Farbvorschläge «Aus eurem Logo» im Schritt
+// Farbwahl 1.13: Logo der Organisation hochladen → Farbvorschläge «Aus eurem Logo» im Schritt
 // «Erscheinungsbild» (Chips und im Popover von «Eigene Farbe») → Vorschlag per Tastatur wählen →
 // Hex-Wert gesetzt. Pipette nur, wo der Browser die EyeDropper-API hat; «Farbe aus dem Logo
 // wählen» überall. Das Erscheinungsbild wird nicht gespeichert (Demo-Brand bleibt unverändert);
@@ -44,13 +44,15 @@ test("Logo hochladen, Vorschlag aus dem Logo per Tastatur wählen", async ({ bro
   const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, storageState: "e2e/.auth/admin.json" });
   const page = await context.newPage();
   try {
-    // ── Organisation: Logo hochladen und mit «Speichern und weiter» speichern ──
-    await page.goto("/setup?step=profil");
-    await expect(page.getByRole("heading", { level: 1, name: "Organisation", exact: true })).toBeVisible();
-    await page.locator('input[type="file"]').first().setInputFiles({ name: "logo.png", mimeType: "image/png", buffer: await logoPng(page) });
-    const patched = page.waitForResponse((response) => /\/api\/tenants\/[^/]+$/.test(new URL(response.url()).pathname) && response.request().method() === "PATCH");
-    await page.getByRole("button", { name: /Speichern und weiter|Weiter/ }).click();
-    const tenant: { profile_image_url: string | null } = await (await patched).json();
+    // ── Logo der Organisation hochladen (gleicher Endpunkt wie das Profilformular im Schritt
+    //    «Organisation»; per API, damit dieser Schritt nicht von Hand abgeschlossen wird) ──
+    await page.goto("/setup?step=brand");
+    const session: { current_tenant: { id: string } } = await (await page.request.get("/api/auth/session")).json();
+    const uploaded = await page.request.patch(`/api/tenants/${session.current_tenant.id}`, {
+      multipart: { profile_image: { name: "logo.png", mimeType: "image/png", buffer: await logoPng(page) } },
+    });
+    expect(uploaded.ok(), await uploaded.text()).toBe(true);
+    const tenant: { profile_image_url: string | null } = await uploaded.json();
     expect(tenant.profile_image_url).toBeTruthy();
 
     // ── Erscheinungsbild: Chips «Aus eurem Logo» ──

@@ -66,7 +66,6 @@ for (const theme of THEMES) {
       const languageNew = languageValues.find((value) => value !== languageBefore)!;
       await languageSelect.selectOption(languageNew);
       const patchResponse = page.waitForResponse((response) => /\/api\/tenants\/[^/]+$/.test(new URL(response.url()).pathname) && response.request().method() === "PATCH");
-      const stepResponse = page.waitForResponse((response) => response.url().endsWith("/api/setup/steps/profil") && response.request().method() === "PUT");
       await page.getByRole("button", { name: /Speichern und weiter|Weiter/ }).focus();
       await page.keyboard.press("Enter");
       const patched = await patchResponse;
@@ -77,7 +76,14 @@ for (const theme of THEMES) {
         form: { name: savedTenant.name, default_language: languageBefore },
       };
       expect(savedTenant.default_language ?? "").toBe(languageNew);
-      expect((await stepResponse).ok()).toBe(true);
+      // Schritt danach erledigt - von Hand oder schon aus den Daten (z. B. Logo vorhanden, das
+      // color-picker-logo.spec im selben Stack hochlädt; dann schickt «weiter» keinen Status)
+      await expect
+        .poll(async () => {
+          const state: { steps: { key: string; status: string }[] } = await (await page.request.get("/api/setup")).json();
+          return state.steps.find((step) => step.key === "profil")?.status;
+        })
+        .toBe("done");
 
       // ── Erscheinungsbild: Farbe per Tastatur, Vorschau Protokoll-PDF (nicht speichern: Demo-Brand
       //    bleibt für andere Specs unverändert) ──

@@ -86,6 +86,18 @@ function isBackground([r, g, b]: Rgb): boolean {
   return min >= 236 || max <= 22 || (min >= 222 && max - min <= 10);
 }
 
+/** Liegt `color` (fast) auf der Mischlinie zwischen `base` und Weiss bzw. Schwarz? */
+function isHalo(color: Rgb, base: Rgb): boolean {
+  for (const target of [[255, 255, 255], [0, 0, 0]] as Rgb[]) {
+    for (let step = 1; step <= 12; step += 1) {
+      const amount = step / 20; // bis 60 % Hintergrund
+      const mix: Rgb = [0, 1, 2].map((index) => base[index] + (target[index] - base[index]) * amount) as Rgb;
+      if (distance(mix, color) < 18) return true;
+    }
+  }
+  return false;
+}
+
 /** RGBA-Pixel (z. B. aus `ImageData.data`) in gewichtete Farbklassen (je Kanal 4 Bit). */
 function buckets(data: ArrayLike<number>): Bucket[] {
   const map = new Map<number, { sum: Rgb; weight: number }>();
@@ -180,7 +192,9 @@ export function extractPalette(data: ArrayLike<number>, options: PaletteOptions 
       merged.push({ color: group.color, weight: group.weight });
     }
   }
-  return merged
+  // Kantenglättung zum (weissen/schwarzen) Hintergrund: Mischtöne einer häufigeren Farbe weglassen
+  const kept = merged.filter((entry) => !merged.some((other) => other !== entry && other.weight > entry.weight && isHalo(entry.color, other.color)));
+  return kept
     .filter((entry) => entry.weight / total >= minShare)
     .sort((a, b) => b.weight - a.weight)
     .slice(0, max)

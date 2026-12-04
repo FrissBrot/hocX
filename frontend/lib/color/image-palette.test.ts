@@ -35,6 +35,20 @@ describe("extractPalette", () => {
     expect(near(palette[1], "#F5A623")).toBe(true);
   });
 
+  it("drops anti-aliasing halos between a colour and the white background", () => {
+    const data = pixels([
+      ["#FFFFFF", 1000],
+      ["#6B2D8F", 800],
+      ["#7D479D", 150], // Kante: Violett mit etwa 13 % Weiss
+      ["#B596C7", 100], // Kante: Violett mit 50 % Weiss
+      ["#F5D90A", 400],
+    ]);
+    const palette = extractPalette(data);
+    expect(palette).toHaveLength(2);
+    expect(near(palette[0], "#6B2D8F")).toBe(true);
+    expect(near(palette[1], "#F5D90A")).toBe(true);
+  });
+
   it("merges very similar colours and respects the maximum", () => {
     const data = pixels([
       ["#B91C1C", 400],
