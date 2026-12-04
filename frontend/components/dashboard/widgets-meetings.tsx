@@ -234,11 +234,16 @@ export function TodosWidgetBody({ widget }: { widget: DashboardWidget }) {
     }
   }
 
-  if (data.restricted) return <p className="muted dash-widget-empty">{t("widgets.todos.noPermission")}</p>;
+  // Ohne «Sitzungen ansehen»: eigene Pendenzen ohne Protokoll, dazu der Hinweis auf das Recht
+  // (Nutzerentscheid 1.12.2)
+  const restrictedNote = data.restricted ? <p className="muted dash-widget-empty">{t("widgets.todos.noPermission")}</p> : null;
   if (data.items.length === 0) {
+    if (restrictedNote) return restrictedNote;
     return data.drafts_hidden ? <p className="muted dash-widget-empty">{t("widgets.todos.emptyAfterClose")}</p> : <WidgetEmpty id="todos" />;
   }
   return (
+    <>
+    {restrictedNote}
     <ul className="dash-list">
       {data.items.map((todo) => {
         const isDone = !!done[todo.id];
@@ -272,6 +277,7 @@ export function TodosWidgetBody({ widget }: { widget: DashboardWidget }) {
         );
       })}
     </ul>
+    </>
   );
 }
 

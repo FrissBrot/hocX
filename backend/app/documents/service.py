@@ -154,6 +154,26 @@ class PreparedDocument:
     title_overridden: bool = False
     # Schlüssel der Platzhalter (fehlende Berechtigung): eingeschränkte Fassung, siehe prepare()
     restricted: list[str] = field(default_factory=list)
+    # Abgeschlossenes Protokoll in der vollen Sicht gebaut (closed_protocol_full_view): Sicht «full»
+    full_view: bool = False
+
+
+def closed_protocol_full_view(db: Session, user: CurrentUser | None, protocol: Protocol | None, document_type: str | None) -> bool:
+    """Nutzerentscheid 1.12.2: Ein abgeschlossenes Protokoll sehen alle mit «Sitzungen ansehen»,
+    die es lesen dürfen, vollständig - auch Bussen, Finanzen, Anwesenheit und Bilder. Gilt nur für
+    das Protokoll selbst (document_type «protocol»), nie für Entwürfe (Entwurfsregel unverändert)."""
+    from app.services.access_service import AccessService
+
+    if user is None or protocol is None or document_type != "protocol" or protocol.status != "abgeschlossen":
+        return False
+    return AccessService().can_read_protocol(db, user, protocol.id)
+
+
+def _view_for(db: Session, prepared: "PreparedDocument", user: CurrentUser | None) -> str:
+    # Eine eingeschränkte Fassung (Platzhalter) gehört nie zur vollen Sicht
+    if getattr(prepared, "full_view", False) and not getattr(prepared, "restricted", None):
+        return FULL_VIEW
+    return document_view_key(db, user)
 
 
 @dataclass
@@ -349,9 +369,16 @@ def prepare(
 
     language = normalize_language(content.settings.language or request.language or tenant_document_language(tenant))
     strings = strings_for(language)
+    # Volle Sicht nur für den echten Export des Protokolls (keine Vorschau ungespeicherter oder
+    # gewählter Revisionen, keine Beispieldaten, keine Sitzungsvorlagen-Vorschau)
+    full_view = (
+        closed_protocol_full_view(db, user, protocol, document_type)
+        and request.content is None and request.revision_id is None and request.protocol_template_id is None and request.data_mode == "data"
+    )
     ctx = BuildContext(
         db=db, tenant_id=tenant_id, language=language, user=user, today=today or swiss_today(), protocol=protocol,
         public_base_url=_public_base_url(), session_template=session_template, assets=assets if assets is not None else AssetCollector(),
+        closed_full_protocol_id=protocol.id if full_view else None,
     )
     if shared_data_from is not None and shared_data_from.tenant_id == tenant_id and shared_data_from.db is db and shared_data_from.user is user:
         ctx._protocol_contents = shared_data_from._protocol_contents
@@ -475,6 +502,7 @@ def prepare(
         diagnostics=compiled.diagnostics,
         title_overridden=title_overridden,
         restricted=restricted,
+        full_view=full_view,
     )
 
 
@@ -757,7 +785,7 @@ async def render(db: Session, user: CurrentUser | None, tenant_id: int, request:
             lambda: verify_render_info(export_public_id, base=verify_domain_service.tenant_verify_base_url(db, tenant_id))
         )
         prepared = await _prepare_off_loop(db, user, tenant_id, request, render_info=render_info)
-        view = await run_in_threadpool(document_view_key, db, user)
+        view = await run_in_threadpool(_view_for, db, prepared, user)
         reused = await run_in_threadpool(_reuse_existing_export, db, request, prepared, render_info.verify_link, view, user=user)
         if reused is not None:
             return reused
@@ -849,16 +877,56 @@ def export_access_clause(user: CurrentUser, *, protocol: bool):
     )
 
 
-def _reusable_for(export: DocumentExport, user: CurrentUser | None) -> bool:
+def closed_protocol_export_clause(db: Session, user: CurrentUser):
+    """SQL-Gegenstück zu AccessService.closed_protocol_export + permissions.may_read_closed_protocol_export
+    (Nutzerentscheid 1.12.2): Protokoll-PDFs abgeschlossener, für ``user`` lesbarer Protokolle in jeder
+    Sicht - ausser persönliche PDFs anderer und PDFs mit Kontaktdaten/Rollen ohne das passende Recht."""
+    from sqlalchemy import and_, false, not_
+
+    from app.documents.permissions import CLOSED_PROTOCOL_GUARDED_TAGS, EXPORT_ACCESS_VERSION, lacking_export_access
+    from app.services.access_service import AccessService
+
+    scope = AccessService().protocol_read_scope(db, user)
+    if scope is not None and scope.mode == "none":
+        return false()
+    closed = select(Protocol.id).where(Protocol.tenant_id == user.current_tenant_id, Protocol.status == "abgeschlossen")
+    if scope is not None and scope.mode == "assigned":
+        closed = closed.where(Protocol.id.in_(sorted(scope.protocol_ids or ())))
+    options = DocumentExport.options_json
+    lacking = set(lacking_export_access(user))
+    conditions = []
+    for tag in sorted(lacking & CLOSED_PROTOCOL_GUARDED_TAGS):
+        conditions.append(not_(options.contains({"access": [tag]})))
+        if tag == "contacts":
+            # Vor EXPORT_ACCESS_VERSION schloss «writer» die E-Mail-Adressen ein
+            conditions.append(or_(options.contains({"access_version": EXPORT_ACCESS_VERSION}), not_(options.contains({"access": ["writer"]}))))
+    # Mandantenweite Personen-/Finanzdaten nur mit denselben Rechten (permissions.may_read_closed_protocol_export)
+    for tag in sorted(lacking & {"writer", "finance"}):
+        conditions.append(not_(and_(options.contains({"tenant_wide": True}), options.contains({"access": [tag]}))))
+    # Nur das finale PDF (Register «abgeschlossen»), keine PDFs aus der Entwurfszeit
+    final = select(_Registry.public_id).where(_Registry.tenant_id == user.current_tenant_id, _Registry.status_code == "abgeschlossen")
+    return and_(
+        DocumentExport.document_type == "protocol",
+        DocumentExport.protocol_id.in_(closed),
+        or_(DocumentExport.created_by == user.user_id, DocumentExport.public_id.in_(final)),
+        or_(DocumentExport.created_by == user.user_id, not_(options.contains({"personal": True}))),
+        or_(DocumentExport.created_by == user.user_id, and_(true(), *conditions)),
+    )
+
+
+def _reusable_for(export: DocumentExport, user: CurrentUser | None, *, closed_full: bool = False) -> bool:
     """Ein bestehendes Protokoll-PDF nur wiederverwenden, wenn die Person es auch laden darf
     (AccessService.foreign_export_allows) - sonst bekäme sie 404 statt eines eigenen PDFs. Das
-    persönliche PDF einer anderen Person (_shadows_foreign_pdf) nie."""
-    from app.documents.permissions import may_read_protocol_export
+    persönliche PDF einer anderen Person (_shadows_foreign_pdf) nie. ``closed_full``: abgeschlossenes
+    Protokoll in der vollen Sicht (Nutzerentscheid 1.12.2) - nur Kontaktdaten/Rollen zählen."""
+    from app.documents.permissions import may_read_closed_protocol_export, may_read_protocol_export
 
     if user is None:
         return not (export.options_json or {}).get("personal")
     if (export.options_json or {}).get("personal") and export.created_by != user.user_id:
         return False
+    if closed_full:
+        return may_read_closed_protocol_export(user, export.options_json, export.created_by)
     return may_read_protocol_export(user, export.options_json, export.created_by)
 
 
@@ -880,7 +948,7 @@ def _shadows_foreign_pdf(db: Session, prepared: PreparedDocument, user: CurrentU
             DocumentExport.options_json["view"].astext == view,
         )
     )
-    return any(not (export.options_json or {}).get("personal") and not _reusable_for(export, user) for export in exports)
+    return any(not (export.options_json or {}).get("personal") and not _reusable_for(export, user, closed_full=getattr(prepared, "full_view", False)) for export in exports)
 
 
 def _reuse_own_personal_export(
@@ -964,7 +1032,7 @@ def _reuse_existing_export(
     options = export.options_json or {}
     unchanged = (
         export.stored_file_id is not None
-        and _reusable_for(export, user)
+        and _reusable_for(export, user, closed_full=getattr(prepared, "full_view", False))
         and status_code == protocol.status
         and export.content_hash == prepared.content_hash
         and export.design_hash == prepared.design_hash
@@ -988,7 +1056,7 @@ def _reuse_existing_export(
 def reuse_closed_export(db: Session, user: CurrentUser | None, request: DocumentRequest, prepared: PreparedDocument) -> RenderResult | None:
     """Finales PDF eines abgeschlossenen Protokolls für diese Person (ihre Sicht), falls vorhanden -
     für die Route, die damit den Umweg über den job-worker spart. Gleiche Regeln wie render()."""
-    return _reuse_closed_export(db, request, prepared, document_view_key(db, user), user=user)
+    return _reuse_closed_export(db, request, prepared, _view_for(db, prepared, user), user=user)
 
 
 def _reuse_closed_export(
@@ -1033,7 +1101,7 @@ def _reuse_closed_export(
     wanted_options = request.options.model_dump(mode="json")
     explicit_options = "options" in request.model_fields_set
     for export in candidates:
-        if not _reusable_for(export, user):
+        if not _reusable_for(export, user, closed_full=getattr(prepared, "full_view", False)):
             continue
         if request.language and export.language != prepared.language:
             continue
@@ -1069,7 +1137,7 @@ def _finalize_render(
         locked = lock_row(db, prepared.protocol)
         # Gleichzeitig entstandenes PDF (z. B. Auto-PDF beim Abschliessen und «PDF öffnen»
         # parallel): unter der Sperre erneut prüfen, dann bleibt es bei einem einzigen.
-        reused = _reuse_existing_export(db, request, prepared, render_info.verify_link, document_view_key(db, user), user=user)
+        reused = _reuse_existing_export(db, request, prepared, render_info.verify_link, _view_for(db, prepared, user), user=user)
         if reused is not None:
             db.rollback()  # Sperre freigeben; gespeichert wird nichts
             db.refresh(reused.export)
@@ -1108,7 +1176,7 @@ def _finalize_render(
     # Ein PDF, das ein gemeinsames verdrängen würde, das diese Person nicht laden darf, bleibt
     # persönlich (_shadows_foreign_pdf): wie eine eingeschränkte Fassung kein Register-Status,
     # keine Version im Dateien-Tab, kein Freigeben fremder Dateien.
-    view = document_view_key(db, user)
+    view = _view_for(db, prepared, user)
     personal = _shadows_foreign_pdf(db, prepared, user, view)
     shared = not prepared.restricted and not personal
     # Datei, StoredFile, Export und Register-Eintrag gemeinsam: scheitert ein Teil, gibt es
@@ -1142,6 +1210,9 @@ def _finalize_render(
                 # Datenrechte, die der Inhalt verlangte (Mitgliederdaten, Finanzen): fremde Exporte
                 # ohne Protokollbezug nur mit denselben Rechten (permissions.may_read_export)
                 "access": sorted(prepared.ctx.used_access),
+                # Mandantenweite Personen-/Finanzdaten: finales PDF eines abgeschlossenen Protokolls
+                # nur mit denselben Rechten (permissions.may_read_closed_protocol_export)
+                **({"tenant_wide": True} if prepared.ctx.tenant_wide_access else {}),
                 "access_version": EXPORT_ACCESS_VERSION,
                 # Mandanten-ID im XMP nur mit freigegebener Anzeige (TYPST-011): Wechsel ergibt ein neues PDF
                 "identity": bool(tenant is not None and tenant.verify_show_identity),

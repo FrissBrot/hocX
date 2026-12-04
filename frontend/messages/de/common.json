@@ -483,5 +483,20 @@
     "partSkipped": "{count} übersprungen",
     "partMetadataUpdated": "{count} übersprungen und Metadaten ergänzt",
     "partFailed": "{count} fehlgeschlagen"
+  },
+  "assignmentVisibility": {
+    "cannotSeeTodo": "{name} kann diese Pendenz mit ihren Rechten nicht sehen.",
+    "cannotSeeSubmission": "{name} kann diese Abgabe mit ihren Rechten nicht sehen.",
+    "afterClose": "{name} sieht diese Pendenz erst, wenn das Protokoll abgeschlossen ist.",
+    "howTo": "Gib der Person eine Rolle mit dem Recht «{permission}».",
+    "rolesLink": "Rollen öffnen",
+    "personLink": "{name} öffnen",
+    "askAdmin": "Speichern geht trotzdem. Bitte eine Person mit Rollenverwaltung informieren.",
+    "permission": {
+      "meetings_read": "Sitzungen ansehen",
+      "meetings_read_drafts": "Entwürfe ansehen",
+      "todos_complete_own": "Eigene Pendenzen erledigen",
+      "submissions_read": "Abgaben ansehen"
+    }
   }
 }

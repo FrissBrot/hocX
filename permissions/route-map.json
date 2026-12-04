@@ -3548,6 +3548,19 @@
         "participants.manage"
       ]
     },
+    "POST /api/participants/assignment-visibility": {
+      "handler": "participants.check_assignment_visibility",
+      "requires_any": [
+        [
+          "meetings.edit",
+          "submissions.manage"
+        ]
+      ],
+      "requires_if": [
+        "meetings.edit",
+        "submissions.manage"
+      ]
+    },
     "POST /api/participants/bulk-invite": {
       "handler": "participants.bulk_invite_participants",
       "requires": [
@@ -4097,13 +4110,28 @@
         "meetings.edit"
       ]
     },
+    "GET /api/protocols/{protocol_id}/finance-view": {
+      "handler": "finance.get_protocol_finance_view",
+      "requires": [
+        "meetings.read"
+      ],
+      "features": [
+        "finance (lesen)"
+      ]
+    },
     "GET /api/protocols/{protocol_id}/fines": {
       "handler": "fines.list_protocol_fines",
       "requires": [
+        "meetings.read"
+      ],
+      "requires_if": [
         "reports.personal"
       ],
       "features": [
         "finance (lesen)"
+      ],
+      "branches": [
+        "reports.personal"
       ]
     },
     "GET /api/protocols/{protocol_id}/pdf-coverage": {
@@ -4115,10 +4143,16 @@
     "GET /api/protocols/{protocol_id}/pending-fines": {
       "handler": "fines.list_pending_fines",
       "requires": [
+        "meetings.read"
+      ],
+      "requires_if": [
         "reports.personal"
       ],
       "features": [
         "finance (lesen)"
+      ],
+      "branches": [
+        "reports.personal"
       ]
     },
     "GET /api/protocols/{protocol_id}/pending-todos": {
@@ -5453,8 +5487,11 @@
     },
     "GET /api/todos/my": {
       "handler": "todos.list_my_todos",
-      "requires": [
-        "meetings.read"
+      "requires_any": [
+        [
+          "meetings.read",
+          "todos.complete_own"
+        ]
       ]
     },
     "GET /api/todos/tags": {

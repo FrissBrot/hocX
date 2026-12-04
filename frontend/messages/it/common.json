@@ -483,5 +483,20 @@
     "partSkipped": "{count} saltati",
     "partMetadataUpdated": "{count} saltati con metadati completati",
     "partFailed": "{count} non riusciti"
+  },
+  "assignmentVisibility": {
+    "cannotSeeTodo": "{name} non può vedere questo compito con i propri permessi.",
+    "cannotSeeSubmission": "{name} non può vedere questa consegna con i propri permessi.",
+    "afterClose": "{name} vedrà questo compito solo quando il verbale sarà concluso.",
+    "howTo": "Assegna alla persona un ruolo con il permesso «{permission}».",
+    "rolesLink": "Apri i ruoli",
+    "personLink": "Apri {name}",
+    "askAdmin": "Puoi comunque salvare. Informa una persona che gestisce i ruoli.",
+    "permission": {
+      "meetings_read": "Vedere le sedute",
+      "meetings_read_drafts": "Vedere le bozze",
+      "todos_complete_own": "Completare i propri compiti",
+      "submissions_read": "Vedere le consegne"
+    }
   }
 }

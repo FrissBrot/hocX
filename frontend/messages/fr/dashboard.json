@@ -174,7 +174,7 @@
       "description": "Vos tâches ouvertes à cocher",
       "empty": "Aucune tâche ouverte. Bravo.",
       "link": "Toutes les tâches",
-      "noPermission": "Les tâches ne sont visibles qu’avec le droit « Voir les séances ».",
+      "noPermission": "Les tâches issues des procès-verbaux ne sont visibles qu’avec le droit « Voir les séances ».",
       "emptyAfterClose": "Aucune tâche ouverte. Les tâches issues des procès-verbaux apparaissent dès que le procès-verbal est clôturé."
     },
     "agenda": {

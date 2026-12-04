@@ -116,6 +116,8 @@ type ProtocolEditorProps = {
   canReadFinances?: boolean;
   /** meetings.edit: Listen geladen; sonst zeigen Listenblöcke den eingefrorenen Stand (A-4) */
   canReadLists?: boolean;
+  /** Abgeschlossenes Protokoll ohne finances.read: Stände am Protokolldatum vom Server (1.12.2) */
+  closedBalances?: Record<string, number>;
   /** Anwesenheitsbussen beim Setzen der Anwesenheit anlegen/entfernen (fines.manage) */
   canManageFines?: boolean;
   /** Pendenzen-Bussen in «Schnelle Pendenz» (Sitzungsmenü) */
@@ -162,6 +164,7 @@ export function ProtocolEditor({
   canViewFines = true,
   canReadFinances = true,
   canReadLists = true,
+  closedBalances,
   canManageFinances = false,
   canManageFines = false,
   todoFines,
@@ -2913,6 +2916,7 @@ export function ProtocolEditor({
                   canReadFinances={canReadFinances}
                   canViewFines={canViewFines}
                   canReadLists={canReadLists}
+                  closedBalances={closedBalances}
                   addFinanceTransaction={elementHandlers.addFinanceTransaction}
                   deleteFinanceTransaction={elementHandlers.deleteFinanceTransaction}
                   protocolFines={protocolFines}

@@ -13,6 +13,8 @@ import { TODO_STATUS, TodoMenuOption, TodoMenuSearchList, TodoMiniMenu, TrackedT
 import { TodoTaskInput } from "@/components/protocol/todo-task-input";
 import { TodoAssigneeAvatar, TodoDueToneHint, protocolTodoDue, todoDueBadgeLabel, todoDueTriggerClass } from "@/components/protocol/protocol-todo-display";
 import { localDateToday } from "@/lib/utils/participant-membership";
+import { AssignmentVisibilityWarning } from "@/components/ui/assignment-visibility-warning";
+import { useAssignmentVisibility } from "@/lib/participants/assignment-visibility";
 
 type DueDraft =
   | { type: "none" }
@@ -57,6 +59,8 @@ export function SessionTodosSection({
   const tSession = useTranslations("protocols.sessionPanel");
   const tTables = useTranslations("protocols.tables");
   const showToast = useToast();
+  // Warnung, wenn eine zugewiesene Person die Pendenz mit ihren Rollen nicht sieht (1.12.2)
+  const assigneeVisibility = useAssignmentVisibility({ kind: "todo", protocolId: protocol.id }, todos.map((todo) => todo.assigned_participant_id), !isReadOnly);
   if (todos.length === 0 && pendingTodos.length === 0) return null;
   if (!sectionTag) return null;
 
@@ -243,6 +247,14 @@ export function SessionTodosSection({
                     )}
                   </div>
                 )}
+                {!isReadOnly && !isLocked && todo.assigned_participant_id ? (
+                  <AssignmentVisibilityWarning
+                    compact
+                    people={[{ id: String(todo.assigned_participant_id), name: todo.assigned_participant_name ?? "" }]}
+                    visibility={assigneeVisibility}
+                    kind="todo"
+                  />
+                ) : null}
               </div>
               {!isReadOnly && !isLocked && (
                 <button

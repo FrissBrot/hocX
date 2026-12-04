@@ -13,10 +13,18 @@ function widget(data: Record<string, unknown>): DashboardWidget {
 }
 
 describe("Widget «Meine Pendenzen» ohne Rechte (1.12.2, A-9)", () => {
-  it("sagt ohne meetings.read, dass das Recht fehlt, statt «Gut gemacht»", () => {
+  it("sagt ohne meetings.read, dass Protokoll-Pendenzen das Recht brauchen, statt «Gut gemacht»", () => {
     render(<TodosWidgetBody widget={widget({ restricted: true })} />);
-    expect(screen.getByText("Pendenzen sieht nur, wer das Recht «Sitzungen ansehen» hat.")).toBeTruthy();
+    expect(screen.getByText("Pendenzen aus Protokollen siehst du nur mit dem Recht «Sitzungen ansehen».")).toBeTruthy();
     expect(screen.queryByText(/Gut gemacht/)).toBeNull();
+  });
+
+  // Nutzerentscheid 1.12.2: eigene Pendenzen ohne Protokoll bleiben sichtbar, der Hinweis steht darüber
+  it("zeigt ohne meetings.read die eigenen Pendenzen ohne Protokoll mit Hinweis", () => {
+    const todo = { id: "t-1", task: "Eigene Pendenz", todo_status_code: "open", resolved_due_date: null, protocol_id: null, protocol_number: null };
+    render(<TodosWidgetBody widget={widget({ restricted: true, items: [todo], open: 1 })} />);
+    expect(screen.getByText("Eigene Pendenz")).toBeTruthy();
+    expect(screen.getByText(/siehst du nur mit dem Recht «Sitzungen ansehen»/)).toBeTruthy();
   });
 
   it("erklärt ohne «Entwürfe ansehen», dass Pendenzen nach dem Abschluss erscheinen", () => {

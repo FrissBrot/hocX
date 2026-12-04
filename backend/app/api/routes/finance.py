@@ -2,16 +2,19 @@ import uuid
 from datetime import date
 from typing import Annotated
 
+from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
+
+from pydantic import BaseModel
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 
 from app.schemas.base import MAX_QUERY_OFFSET
 from app.core.db import get_db
 from app.core.permissions import P
-from app.core.security import CurrentUser, get_current_user, require_permission
-from app.models.entities import FinanceAccount, Protocol
+from app.core.security import CurrentUser, get_current_user, require_feature, require_permission
+from app.models.entities import FinanceAccount, Protocol, ProtocolElement, ProtocolElementBlock
 from app.repositories.finance_repository import FinanceAccountGoneError, FinanceConflictError, FinanceRepository
 from app.schemas.finance import (
     FinanceAccountCreate,
@@ -30,6 +33,7 @@ from app.services.fine_name_masking import hides_fine_names, mask_transaction_re
 router = APIRouter()
 repo = FinanceRepository()
 audit = AuditService()
+access_service = AccessService()
 
 
 def _conflict(exc: FinanceConflictError) -> HTTPException:
@@ -114,6 +118,89 @@ def delete_account(
 
 
 # ── Transactions ──────────────────────────────────────────────────────────────
+
+class ProtocolFinanceView(BaseModel):
+    """Finanzdaten, die ein abgeschlossenes Protokoll zeigt (Saldo-, Buchungs- und Bussenblöcke)."""
+
+    accounts: list[FinanceAccountRead]
+    transactions: dict[str, list[FinanceTransactionRead]]
+    balances_at_protocol_date: dict[str, float]
+
+
+@router.get("/protocols/{protocol_id}/finance-view", response_model=ProtocolFinanceView)
+def get_protocol_finance_view(
+    protocol_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    """Nutzerentscheid 1.12.2: Ein abgeschlossenes Protokoll sehen alle Leser vollständig, auch die
+    Finanzblöcke - aber nur, was diese Blöcke zeigen (wie im PDF, documents/providers/protocol.py):
+    Buchungen nach Zeitraum/Filter des Blocks, Stand wie im Block (am Protokolldatum oder aktuell).
+    Keine weiteren Kontodaten. Entwürfe und nicht lesbare Protokolle: 404 wie unbekannt."""
+    from app.models.entities import ElementType, FinanceTransaction
+    from app.services.protocol_period_service import protocol_period, transaction_matches
+
+    require_permission(user, P.MEETINGS_READ)
+    require_feature(user, "finance", write=False)
+    protocol = public_id_service.get_by_public_id(db, Protocol, protocol_id, tenant_id=user.current_tenant_id)
+    if protocol is None or not access_service.closed_readable_protocol(db, user, protocol.id):
+        raise HTTPException(status_code=404, detail="Protocol not found")
+    blocks = db.execute(
+        select(ElementType.code, ProtocolElementBlock.configuration_snapshot_json)
+        .join(ProtocolElement, ProtocolElement.id == ProtocolElementBlock.protocol_element_id)
+        .join(ElementType, ElementType.id == ProtocolElementBlock.element_type_id)
+        .where(ProtocolElement.protocol_id == protocol.id, ElementType.code.in_(("finance_balance", "finance_transactions")))
+    ).all()
+
+    def account_of(config: dict) -> FinanceAccount | None:
+        value = (config or {}).get("finance_account_id")
+        if not (isinstance(value, int) or (isinstance(value, str) and value.isdigit())):
+            return None
+        account = db.get(FinanceAccount, int(value))
+        return account if account is not None and account.tenant_id == user.current_tenant_id else None
+
+    period = protocol_period(db, protocol)
+    accounts: dict[int, FinanceAccount] = {}
+    shown_balance: dict[int, float] = {}
+    at_protocol_date: dict[str, float] = {}
+    tx_ids: dict[int, set[int]] = {}
+    for code, config in blocks:
+        account = account_of(config)
+        if account is None:
+            continue
+        accounts[account.id] = account
+        if code == "finance_balance":
+            if (config or {}).get("finance_balance_date") == "protocol_date":
+                at_protocol_date[str(account.public_id)] = repo.balance_as_of(db, account.id, protocol.protocol_date)
+            else:
+                shown_balance[account.id] = repo.balance_as_of(db, account.id, None)
+            continue
+        rows = list(db.execute(
+            select(FinanceTransaction.id, FinanceTransaction.transaction_date)
+            .where(FinanceTransaction.account_id == account.id)
+            .order_by(FinanceTransaction.transaction_date.asc(), FinanceTransaction.id.asc())
+        ).all())
+        matching = [row.id for row in rows if transaction_matches(row.transaction_date, config, protocol_date=protocol.protocol_date, period=period)]
+        if str((config or {}).get("finance_filter_type") or "all") == "last_n":
+            matching = matching[-int((config or {}).get("finance_last_n") or 10):]
+        tx_ids.setdefault(account.id, set()).update(matching)
+
+    reads = [
+        FinanceAccountRead(
+            id=account.public_id, name=account.name, currency_label=account.currency_label, description=account.description,
+            balance=shown_balance.get(account.id, 0), provisional_balance=0, transaction_count=0, created_at=account.created_at,
+        )
+        for account in accounts.values()
+    ]
+    transactions: dict[str, list[FinanceTransactionRead]] = {}
+    for account_id, wanted in tx_ids.items():
+        if not wanted:
+            continue
+        items = repo.list_transactions(db, account_id, skip=0, limit=10_000)
+        public_wanted = set(db.scalars(select(FinanceTransaction.public_id).where(FinanceTransaction.id.in_(wanted))))
+        transactions[str(accounts[account_id].public_id)] = [item for item in items if item.id in public_wanted]
+    return ProtocolFinanceView(accounts=reads, transactions=transactions, balances_at_protocol_date=at_protocol_date)
+
 
 @router.get("/finance/accounts/{account_id}/transactions", response_model=list[FinanceTransactionRead])
 def list_transactions(

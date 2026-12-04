@@ -283,13 +283,14 @@ def _event_list_block(ctx: BuildContext, protocol: Protocol, config: dict, field
     return EventTableBlock(**fields, table=table)
 
 
-def _finance_hidden(ctx: BuildContext) -> str | None:
+def _finance_hidden(ctx: BuildContext, protocol: Protocol | None = None) -> str | None:
     """Kontostand und Buchungen im Protokoll nur mit finances.read inkl. gebuchtem Modul - wie
     /api/finance/* und die Bausteine mit access="finance". Sonst bleibt der Block leer, mit
     sichtbarem Platzhalter (eingeschränkte Fassung). Ohne Benutzer (Auto-PDF) alles."""
     from app.core.permissions import P
 
-    if ctx.user is None or ctx.user.can(P.FINANCES_READ):
+    # Abgeschlossenes Protokoll: seine Finanzblöcke für alle Leser (Nutzerentscheid 1.12.2)
+    if ctx.user is None or ctx.user.can(P.FINANCES_READ) or ctx.full_for(protocol):
         # Finanzdaten im Dokument: fremde Exporte nur mit finances.read (permissions.may_read_export)
         ctx.used_access.add("finance")
         return None
@@ -297,7 +298,7 @@ def _finance_hidden(ctx: BuildContext) -> str | None:
 
 
 def _finance_balance_block(ctx: BuildContext, protocol: Protocol, config: dict, fields: dict) -> FinanceBalanceBlock:
-    hidden = _finance_hidden(ctx)
+    hidden = _finance_hidden(ctx, protocol)
     if hidden is not None:
         return FinanceBalanceBlock(**fields, balances=[], restricted=hidden)
     account = ctx.entity_by_ref(FinanceAccount, config.get("finance_account_id"))
@@ -312,7 +313,7 @@ def _finance_transactions_block(ctx: BuildContext, protocol: Protocol, config: d
 
     from app.services.protocol_period_service import protocol_period, transaction_matches
 
-    hidden = _finance_hidden(ctx)
+    hidden = _finance_hidden(ctx, protocol)
     if hidden is not None:
         return FinanceTransactionsBlock(**fields, table=TableData(columns=[TableColumn(key="date")]), restricted=hidden)
     account = ctx.entity_by_ref(FinanceAccount, config.get("finance_account_id"))
@@ -330,7 +331,10 @@ def _finance_transactions_block(ctx: BuildContext, protocol: Protocol, config: d
         opening = sum(float(tx.amount) for tx in transactions[:index])
     return FinanceTransactionsBlock(
         **fields,
-        table=finance_provider.transactions_table(account, filtered, opening_balance=opening, fine_names=finance_provider.masked_fine_names(ctx, filtered)),
+        table=finance_provider.transactions_table(
+            account, filtered, opening_balance=opening,
+            fine_names=None if ctx.full_for(protocol) else finance_provider.masked_fine_names(ctx, filtered),
+        ),
     )
 
 
@@ -410,7 +414,7 @@ def _map_block(ctx: BuildContext, protocol: Protocol, block: ProtocolElementBloc
     if code == "fine_list":
         # Bussen sind Personendaten: ohne reports.personal nur die eigenen (wie GET /api/fines,
         # /protocols/{id}/fines und der Baustein «Bussen»), die übrigen als Platzhalter
-        own_participant_id = ctx.own_fines_participant_id()
+        own_participant_id = None if ctx.full_for(protocol) else ctx.own_fines_participant_id()
         table = finance_provider.protocol_fines(ctx, protocol, config, only_participant_id=own_participant_id)
         hidden = finance_provider.protocol_fines(ctx, protocol, config).row_count() - table.row_count() if own_participant_id is not None else 0
         return FinesBlock(**fields, table=table, restricted=ctx.restriction_note("finesHidden", count=hidden) if hidden else None)

@@ -91,6 +91,7 @@ export function MobileProtocolEditor({
   forceReadOnly,
   canManageFines = false,
   canReadFinances = true,
+  closedBalances,
 }: {
   protocol: ProtocolSummary;
   initialElements: ProtocolElement[];
@@ -105,6 +106,8 @@ export function MobileProtocolEditor({
   canManageFines?: boolean;
   /** finances.read: ohne Recht fehlen die Konten - Hinweis statt «Kein Konto ausgewählt» (A-2) */
   canReadFinances?: boolean;
+  /** Abgeschlossenes Protokoll ohne finances.read: Stände am Protokolldatum vom Server (1.12.2) */
+  closedBalances?: Record<string, number>;
 }) {
   const t = useTranslations("mobile");
   const tProtocols = useTranslations("protocols");
@@ -498,6 +501,7 @@ export function MobileProtocolEditor({
                 protocol={{ ...protocol, status }}
                 accounts={availableAccounts}
                 canReadFinances={canReadFinances}
+                closedBalances={closedBalances}
                 transactions={initialFinanceTransactions}
                 onEditText={() => setSheet({ kind: "text", blockId: block.id, sectionName })}
                 onOpenAttendance={() => setSheet({ kind: "attendance", blockId: block.id })}
@@ -673,6 +677,7 @@ function MobileBlock({
   protocol,
   accounts,
   canReadFinances,
+  closedBalances,
   transactions,
   onEditText,
   onOpenAttendance,
@@ -689,6 +694,7 @@ function MobileBlock({
   protocol: ProtocolSummary;
   accounts: FinanceAccount[];
   canReadFinances: boolean;
+  closedBalances?: Record<string, number>;
   transactions: Record<string, FinanceTransaction[]>;
   onEditText: () => void;
   onOpenAttendance: () => void;
@@ -853,7 +859,8 @@ function MobileBlock({
           <div className="mobile-finance-balance">
             <div className="mobile-eyebrow">{account.name}</div>
             {(() => {
-              const balance = balancesAsOf[account.id] ?? account.balance;
+              const atProtocolDate = config.finance_balance_date === "protocol_date";
+              const balance = balancesAsOf[account.id] ?? (atProtocolDate ? closedBalances?.[account.id] : undefined) ?? account.balance;
               return <div className={`mobile-finance-amount${balance < 0 ? " mobile-text-danger" : ""}`}>{formatFinanceAmount(balance, account.currency_label)}</div>;
             })()}
           </div>

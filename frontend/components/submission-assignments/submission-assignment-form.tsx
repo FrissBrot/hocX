@@ -19,6 +19,8 @@ import { TagInput } from "@/components/ui/tag-input";
 import type { TagConfig } from "@/lib/hooks/use-tag-config";
 import { CYCLE_OFFSET_OPTIONS, cycleOffsetLabel } from "@/lib/utils/cycle-offsets";
 import { formatDate, formatDateInputValue, formatShortWeekdayDate } from "@/lib/utils/format";
+import { AssignmentVisibilityWarning } from "@/components/ui/assignment-visibility-warning";
+import { useAssignmentVisibility } from "@/lib/participants/assignment-visibility";
 import {
   CycleConfigSummary,
   StructuredListDefinition,
@@ -917,6 +919,9 @@ export function SubmissionAssignmentFormModal({
   // Aktive Personen; bereits gewählte bleiben wählbar (sonst verschwänden sie aus der Auswahl)
   const chosenResponsible = new Set(form.manual_elements.flatMap((element) => element.responsible_participant_ids));
   const responsibleCandidates = availableParticipants.filter((person) => person.is_active !== false || chosenResponsible.has(person.id));
+  // Warnung, wenn eine verantwortliche Person die Abgabe mit ihren Rollen nicht sieht (1.12.2)
+  const responsibleIds = form.source_type === "manual" ? form.manual_elements.flatMap((element) => element.responsible_participant_ids) : [];
+  const responsibleVisibility = useAssignmentVisibility({ kind: "submission" }, responsibleIds, open);
   const hasResponsible = isManual ? manualResponsibleCount(form) > 0 : Boolean(form.responsible_participant_source) && responsibleOptions.length > 0;
 
   function stepLabel(key: SectionKey): string {
@@ -1155,6 +1160,11 @@ export function SubmissionAssignmentFormModal({
                     );
                   })}
                 </ul>
+                <AssignmentVisibilityWarning
+                  people={[...new Set(responsibleIds)].map((id) => ({ id, name: availableParticipants.find((person) => person.id === id)?.display_name ?? "" }))}
+                  visibility={responsibleVisibility}
+                  kind="submission"
+                />
                 <div className="subm-elements-foot">
                   <button type="button" className="subm-add-element" onClick={addElement}>{t("wizard.manual.addElement")}</button>
                 </div>

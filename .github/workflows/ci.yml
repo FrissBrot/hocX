@@ -498,6 +498,8 @@ jobs:
         tests/test_todo_draft_visibility.py
         tests/test_perm_consistency_b1_b10.py
         tests/test_statistics_protocol_scope.py
+        tests/test_permission_display_1122.py
+        tests/test_closed_protocol_full_view_1122.py
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

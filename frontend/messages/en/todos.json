@@ -282,8 +282,7 @@
     "gpsInclude": "Include GPS",
     "gpsStrip": "Upload without GPS"
   },
-  "noPermissionTitle": "Tasks not visible",
-  "noPermissionDescription": "Tasks are only visible with the “View meetings” permission. Ask an administrator whether your role should get it.",
+  "noPermissionDescription": "Tasks from minutes are only visible with the “View meetings” permission. Here you see your tasks without minutes and from submissions.",
   "emptyHintAfterClose": "Tasks from minutes appear here as soon as the minutes are finalised.",
   "assignNoPermission": "Assigning requires the “View members” permission."
 }

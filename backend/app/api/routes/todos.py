@@ -11,7 +11,7 @@ from app.schemas.base import MAX_QUERY_OFFSET
 from app.core.db import get_db
 from app.notifications import inbox as inbox_notifications
 from app.core.permissions import P
-from app.core.security import CurrentUser, get_current_user, permission_denied, require_permission
+from app.core.security import CurrentUser, get_current_user, require_any_permission, permission_denied, require_permission
 from app.models.entities import ElementType, Event, Protocol, ProtocolElement, ProtocolElementBlock, ProtocolTodo, Template
 from app.schemas.protocol import (
     ProtocolTodoCreate,
@@ -174,8 +174,10 @@ def list_my_todos(
     user: CurrentUser = Depends(get_current_user),
 ):
     """Nur die dem Konto zugewiesenen Pendenzen; aus Protokollen erst, wenn das Protokoll lesbar
-    ist (ohne «Entwürfe ansehen»: abgeschlossen; 1.12.2, B-5)."""
-    require_permission(user, P.MEETINGS_READ)
+    ist (ohne «Entwürfe ansehen»: abgeschlossen; 1.12.2, B-5). Ohne «Sitzungen ansehen» nur die
+    eigenen Pendenzen ohne Protokoll (auch aus Abgaben) - Nutzerentscheid 1.12.2: «Meine Aufgaben»
+    bleibt für eigene Pendenzen nutzbar (protocol_read_scope «none» blendet Protokoll-Pendenzen aus)."""
+    require_any_permission(user, P.MEETINGS_READ, P.TODOS_COMPLETE_OWN)
     return service.list_todos_for_user(
         db, user.current_tenant_id, user.user_id, skip=skip, limit=limit,
         protocol_scope=access_service.protocol_read_scope(db, user),

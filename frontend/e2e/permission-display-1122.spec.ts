@@ -67,6 +67,7 @@ test("Leser, Kassier und Writer sehen Namen und ehrliche Hinweise statt falscher
       blocks: [
         { id: 1, title: "Anwesenheit", element_type_id: 9, render_type_id: 5, sort_index: 10, configuration_json: {} },
         { id: 2, title: "Bussen", element_type_id: 14, render_type_id: 5, sort_index: 20, configuration_json: {} },
+        { id: 3, title: "Pendenzen", element_type_id: 2, render_type_id: 3, sort_index: 30, configuration_json: {} },
       ],
     });
     await post(admin, `/api/templates/${template.id}/elements`, { element_definition_id: definition.id, sort_index: 10 });
@@ -117,49 +118,91 @@ test("Leser, Kassier und Writer sehen Namen und ehrliche Hinweise statt falscher
     expect(JSON.stringify(people)).not.toContain("example.invalid");
     const viewerPage = await viewer.newPage();
     await openProtocol(viewerPage, closed.id);
+    // Nutzerentscheid 1.12.2: abgeschlossene Protokolle sehen alle Leser vollständig - kein Rechte-Hinweis
     const fines = viewerPage.locator('.editor-block-card[data-block-type="fine_list"]');
-    await expect(fines).toContainText("Bussen sind nur mit dem Recht «Personenbezogene Daten aller» sichtbar.");
-    await expect(fines).not.toContainText("Keine Bussen");
+    await expect(fines).toBeVisible();
+    await expect(fines).not.toContainText("nur mit dem Recht");
     await shots(viewerPage, "leser-bussen", (mobile) => openProtocolAt(viewerPage, closed.id, mobile));
 
-    // Zusatzfund: Protokoll-PDF der vollen Sicht in der Ablage - Leser bekommen einen ehrlichen
-    // Hinweis statt «Verarbeitung fehlgeschlagen» und endlosem «Lädt…»
+    // Auto-PDF eines abgeschlossenen Protokolls: in der Ablage normal lesbar, «PDF öffnen» liefert dasselbe
     const files = await (await viewer.request.get("/api/files?exclude_images=true&limit=200&sort_by=created_at&sort_dir=desc")).json();
     const exportItem = files.find((item: { id: string }) => item.id === fullExport.generated_file_id);
     expect(exportItem, "Export in der Ablage").toBeTruthy();
-    expect(exportItem.document.view_restricted).toBe(true);
-    expect(exportItem.document.pdf_url).toBeNull();
+    expect(exportItem.document.view_restricted).toBe(false);
+    expect(exportItem.document.pdf_url).not.toBeNull();
     const detail = await (await viewer.request.get(exportItem.document.detail_url)).json();
-    expect(detail.view_restricted).toBe(true);
-    expect(detail.versions).toEqual([]);
+    expect(detail.view_restricted).toBe(false);
+    expect(detail.versions.length).toBeGreaterThan(0);
+    expect((await viewer.request.get(`/api/stored-files/${fullExport.generated_file_id}/content`)).ok()).toBeTruthy();
+    const viewerPdf = await renderPdf(viewer.request, { protocol_id: closed.id, document_type: "protocol" });
+    expect(viewerPdf.generated_file_id).toBe(fullExport.generated_file_id);
+    expect(viewerPdf.restricted ?? false).toBe(false);
     const openExport = async (mobile: boolean) => {
       await viewerPage.goto("/files");
       if (mobile) await viewerPage.getByRole("button", { name: "Suchen", exact: true }).first().click();
       await viewerPage.getByPlaceholder("Dateien durchsuchen").first().fill(exportItem.original_name.replace(/\.pdf$/i, ""));
       const opener = viewerPage.locator(mobile ? "button, a" : ".files-tile-open, .table-row-link").filter({ hasText: exportItem.original_name.replace(/\.pdf$/i, "") }).first();
       await opener.click();
-      await expect(viewerPage.getByTestId("document-view-restricted")).toBeVisible();
+      await expect(viewerPage.getByRole("dialog").getByRole("link", { name: /herunterladen/ }).first()).toBeVisible();
     };
     await viewerPage.setViewportSize({ width: 1440, height: 1000 });
     await openExport(false);
+    await expect(viewerPage.getByTestId("document-view-restricted")).toHaveCount(0);
     await expect(viewerPage.getByText("Verarbeitung fehlgeschlagen")).toHaveCount(0);
-    // Kein Download-Knopf, der nur mit 404 endete
-    await expect(viewerPage.getByRole("dialog").getByRole("link", { name: /herunterladen/ })).toHaveCount(0);
     // Tastatur: Escape schliesst den Dialog
     await viewerPage.keyboard.press("Escape");
-    await expect(viewerPage.getByTestId("document-view-restricted")).toHaveCount(0);
+    await expect(viewerPage.getByRole("dialog")).toHaveCount(0);
     await shots(viewerPage, "leser-export-ablage", openExport);
 
-    // A-9: ohne «Sitzungen ansehen» sagt «Meine Aufgaben», dass das Recht fehlt (Tastatur: Fokus erreichbar)
+    // Nutzerentscheid 1.12.2: ohne «Sitzungen ansehen» zeigt «Meine Aufgaben» die eigenen Pendenzen
+    // ohne Protokoll, mit Hinweis zu Protokoll-Pendenzen
+    const ownTask = `E2E eigene Pendenz ${suffix}`;
+    const own = await post(admin, "/api/todos", { task: ownTask, assigned_participant_id: accounts.cash.id });
+    cleanup.unshift(() => admin.delete(`/api/protocol-todos/${own.id}`));
     const cash = await loginAs(browser, accounts.cash.email, password);
     const cashPage = await cash.newPage();
     await cashPage.goto("/my-tasks");
-    await expect(cashPage.getByText("Pendenzen nicht sichtbar")).toBeVisible();
-    await expect(cashPage.getByText(/Keine offenen Pendenzen/)).toHaveCount(0);
+    await expect(cashPage.getByText(ownTask).first()).toBeVisible();
+    await expect(cashPage.getByTestId("todos-protocol-permission-hint").first()).toBeVisible();
     await shots(cashPage, "ohne-sitzungen-meine-aufgaben", async () => {
       await cashPage.goto("/my-tasks");
-      await expect(cashPage.getByText("Pendenzen nicht sichtbar").first()).toBeVisible();
+      await expect(cashPage.getByText(ownTask).first()).toBeVisible();
     });
+
+    // Nutzerentscheid 1.12.2: Warnung beim Zuweisen - eine Person ohne «Sitzungen ansehen» sieht die
+    // Pendenz aus dem Protokoll nicht
+    // Zuweisbar sind nur Personen der Vorlage
+    await post(admin, `/api/templates/${template.id}/participants`, { participant_ids: [anna.id, ben.id, accounts.cash.id] }, "put");
+    const elements = await (await admin.get(`/api/protocols/${open.id}/elements`)).json();
+    const todoBlock = elements.flatMap((element: { blocks: { id: string; element_type_code: string }[] }) => element.blocks).find((block: { element_type_code: string }) => block.element_type_code === "todo");
+    const protocolTask = `E2E Protokoll-Pendenz ${suffix}`;
+    const protocolTodo = await post(admin, `/api/protocol-element-blocks/${todoBlock.id}/todos`, { task: protocolTask });
+    await post(admin, `/api/protocol-todos/${protocolTodo.id}`, { assigned_participant_id: accounts.cash.id }, "patch");
+    const writerTodoContext = await browser.newContext({ storageState: authFiles.writer, viewport: { width: 1440, height: 1000 } });
+    const writerTodoPage = await writerTodoContext.newPage();
+    await writerTodoPage.goto(`/todos?todo=${protocolTodo.id}`);
+    const warning = writerTodoPage.getByRole("dialog").getByTestId("assignment-visibility-warning");
+    await expect(warning).toContainText(/kann diese Pendenz mit ihren Rechten nicht sehen|cannot see this task with their permissions/); // Konto «writer» ggf. auf Englisch
+    await expect(warning).toContainText(/Bitte eine Person mit Rollenverwaltung informieren|Please let someone who manages roles know/);
+    for (const theme of ["light", "dark"] as const) {
+      await writerTodoPage.evaluate((value) => document.documentElement.setAttribute("data-theme", value), theme);
+      await writerTodoPage.screenshot({ path: `test-results/${PREFIX}-zuweisen-warnung-${theme}-1440.png` });
+    }
+    // Mit Rollenverwaltung: Anleitung und Link zu den Rollen
+    const adminTodoPage = await adminContext.newPage();
+    await adminTodoPage.goto(`/todos?todo=${protocolTodo.id}`);
+    const adminWarning = adminTodoPage.getByRole("dialog").getByTestId("assignment-visibility-warning");
+    await expect(adminWarning).toContainText(/Sitzungen ansehen|View meetings/);
+    await expect(adminWarning.getByRole("link", { name: /Rollen öffnen|Open roles/ })).toBeVisible();
+    // mobil: dieselbe Warnung im Pendenzen-Blatt
+    await writerTodoPage.setViewportSize({ width: 390, height: 844 });
+    await writerTodoPage.goto(`/todos?todo=${protocolTodo.id}`);
+    await expect(writerTodoPage.getByTestId("assignment-visibility-warning").first()).toBeVisible();
+    for (const theme of ["light", "dark"] as const) {
+      await writerTodoPage.evaluate((value) => document.documentElement.setAttribute("data-theme", value), theme);
+      await writerTodoPage.screenshot({ path: `test-results/${PREFIX}-zuweisen-warnung-${theme}-390.png` });
+    }
+    await writerTodoContext.close();
 
     // A-8: Writer (ohne «Benutzer & Rollen verwalten») - Login-Adresse schreibgeschützt mit Hinweis
     const writerContext = await browser.newContext({ storageState: authFiles.writer, viewport: { width: 1440, height: 1000 } });

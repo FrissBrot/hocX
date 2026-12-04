@@ -276,15 +276,42 @@ class AccessService:
         from app.documents.service import FULL_VIEW, document_view_key
         from app.models.entities import DocumentExport
 
-        views = list(db.scalars(
-            select(DocumentExport.options_json["view"].astext).where(
+        rows = db.execute(
+            select(DocumentExport.options_json["view"].astext, DocumentExport.protocol_id, DocumentExport.document_type, DocumentExport.public_id).where(
                 DocumentExport.stored_file_id == stored_file_id, DocumentExport.protocol_id.is_not(None)
             )
-        ))
-        if not views:
+        ).all()
+        if not rows:
+            return True
+        # Nutzerentscheid 1.12.2: das finale PDF abgeschlossener Protokolle in jeder Sicht für alle Leser
+        open_views = [
+            view for view, protocol_id, document_type, public_id in rows
+            if not self.closed_protocol_export(db, user, protocol_id, document_type, public_id)
+        ]
+        if not open_views:
             return True
         key = document_view_key(db, user)
-        return key == FULL_VIEW or all(view == key for view in views)
+        return key == FULL_VIEW or all(view == key for view in open_views)
+
+    def closed_readable_protocol(self, db: Session, user: CurrentUser, protocol_id: int | None) -> bool:
+        """Abgeschlossenes Protokoll, das ``user`` lesen darf: Bussen- und Finanzblöcke für alle Leser
+        (Nutzerentscheid 1.12.2)."""
+        if protocol_id is None:
+            return False
+        row = self.repository.tenant_and_status_for_protocol(db, protocol_id=protocol_id)
+        return row is not None and row.status == FINAL_PROTOCOL_STATUS and self.can_read_protocol(db, user, protocol_id)
+
+    def closed_protocol_export(self, db: Session, user: CurrentUser, protocol_id: int | None, document_type: str | None, export_public_id) -> bool:
+        """Finales Protokoll-PDF (document_type «protocol», im Register als «abgeschlossen» geführt) eines
+        abgeschlossenen, lesbaren Protokolls: für alle Leser (Nutzerentscheid 1.12.2). PDFs aus der
+        Entwurfszeit und eingeschränkte/persönliche Fassungen fallen nicht darunter."""
+        from app.models.entities import DocumentRegistry
+
+        if document_type != "protocol" or not self.closed_readable_protocol(db, user, protocol_id):
+            return False
+        return db.scalar(
+            select(DocumentRegistry.status_code).where(DocumentRegistry.public_id == export_public_id)
+        ) == FINAL_PROTOCOL_STATUS
 
     def foreign_export_allows(self, db: Session, user: CurrentUser, stored_file_id: int) -> bool:
         """Export, den jemand anderes erzeugt hat: die Engine hat ihn nach den Rechten des
@@ -300,22 +327,29 @@ class AccessService:
           Datenrechte, denn eine eigene Vorlage für Protokoll/Einladung/Anwesenheit kann eine
           Mitgliederliste oder Finanzdaten enthalten (may_read_protocol_export; Altbestand ohne
           Angabe wie bisher)."""
-        from app.documents.permissions import may_read_export, may_read_protocol_export
+        from app.documents.permissions import may_read_closed_protocol_export, may_read_export, may_read_protocol_export
         from app.documents.service import exports_are_complete
         from app.models.entities import DocumentExport
 
         rows = [
-            (options or {}, created_by, protocol_id)
-            for options, created_by, protocol_id in db.execute(
-                select(DocumentExport.options_json, DocumentExport.created_by, DocumentExport.protocol_id).where(
-                    DocumentExport.stored_file_id == stored_file_id
-                )
+            (options or {}, created_by, protocol_id, document_type, public_id)
+            for options, created_by, protocol_id, document_type, public_id in db.execute(
+                select(
+                    DocumentExport.options_json, DocumentExport.created_by, DocumentExport.protocol_id, DocumentExport.document_type, DocumentExport.public_id,
+                ).where(DocumentExport.stored_file_id == stored_file_id)
             )
             if created_by != user.user_id
         ]
-        if not all(may_read_protocol_export(user, options, created_by) for options, created_by, protocol_id in rows if protocol_id is not None):
-            return False
-        foreign = [options for options, _created_by, protocol_id in rows if protocol_id is None]
+        for options, created_by, protocol_id, document_type, public_id in rows:
+            if protocol_id is None:
+                continue
+            if self.closed_protocol_export(db, user, protocol_id, document_type, public_id):
+                allowed = may_read_closed_protocol_export(user, options, created_by)
+            else:
+                allowed = may_read_protocol_export(user, options, created_by)
+            if not allowed:
+                return False
+        foreign = [options for options, _created_by, protocol_id, _type, _public_id in rows if protocol_id is None]
         if not foreign:
             return True
         if not exports_are_complete(db, user):

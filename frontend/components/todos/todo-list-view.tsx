@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 
 import { DataTable } from "@/components/ui/data-table";
 import { EmptyState } from "@/components/ui/empty-state";
+import { StatusBanner } from "@/components/ui/status-banner";
 import { FilterTabOption, FilterTabs } from "@/components/ui/filter-tabs";
 import { SearchInput } from "@/components/ui/search-input";
 import { DocumentExportButton } from "@/components/documents/export-dialog";
@@ -367,11 +368,12 @@ export function TodoListView({ allTodos, myTodos, session, canEdit = true, todoB
       </div>
       )}
 
-      {showEmptyState && !can(session, "meetings.read") ? (
-        // Ohne meetings.read liefert der Server keine Pendenzen (403): ehrlich sagen, warum die
-        // Liste leer ist, statt «Keine offenen Pendenzen» (A-9)
-        <EmptyState title={t("noPermissionTitle")} description={t("noPermissionDescription")} />
-      ) : showEmptyState ? (
+      {/* Ohne «Sitzungen ansehen»: eigene Pendenzen ohne Protokoll, Protokoll-Pendenzen brauchen
+          das Recht (Nutzerentscheid 1.12.2) */}
+      {!can(session, "meetings.read") ? (
+        <div data-testid="todos-protocol-permission-hint"><StatusBanner tone="neutral" message={t("noPermissionDescription")} /></div>
+      ) : null}
+      {showEmptyState ? (
         <EmptyState
           title={t("emptyTitle")}
           description={t("emptyDescription")}

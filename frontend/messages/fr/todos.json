@@ -282,8 +282,7 @@
     "gpsInclude": "Inclure le GPS",
     "gpsStrip": "Téléverser sans GPS"
   },
-  "noPermissionTitle": "Tâches non visibles",
-  "noPermissionDescription": "Les tâches ne sont visibles qu’avec le droit « Voir les séances ». Demande à une personne administratrice si ton rôle doit l’obtenir.",
+  "noPermissionDescription": "Les tâches issues des procès-verbaux ne sont visibles qu’avec le droit « Voir les séances ». Ici figurent tes tâches sans procès-verbal et issues des dépôts.",
   "emptyHintAfterClose": "Les tâches issues des procès-verbaux apparaissent ici dès que le procès-verbal est clôturé.",
   "assignNoPermission": "Pour attribuer, il faut le droit « Voir les membres »."
 }

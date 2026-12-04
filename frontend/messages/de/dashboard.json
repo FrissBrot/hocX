@@ -174,7 +174,7 @@
       "description": "Deine offenen Aufgaben zum Abhaken",
       "empty": "Keine offenen Pendenzen. Gut gemacht.",
       "link": "Alle Pendenzen",
-      "noPermission": "Pendenzen sieht nur, wer das Recht «Sitzungen ansehen» hat.",
+      "noPermission": "Pendenzen aus Protokollen siehst du nur mit dem Recht «Sitzungen ansehen».",
       "emptyAfterClose": "Keine offenen Pendenzen. Pendenzen aus Protokollen erscheinen, sobald das Protokoll abgeschlossen ist."
     },
     "agenda": {

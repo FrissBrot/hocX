@@ -18,6 +18,8 @@ import type { ParticipantSummary, TodoBlock, TodoDetailFile, TodoListItem } from
 import { TodoFilePicker } from "./todo-file-picker";
 import { TodoFileDropOverlay, TodoPendingUploadItems, useTodoDialogDropzone } from "./todo-file-drop";
 import { useTodoFileUpload } from "./use-todo-file-upload";
+import { useAssignmentVisibility } from "@/lib/participants/assignment-visibility";
+import { AssignmentVisibilityWarning } from "@/components/ui/assignment-visibility-warning";
 
 type StatusCode = "open" | "in_progress" | "done";
 
@@ -53,6 +55,11 @@ export function TodoCreateModal({ participants, participantsHidden = false, todo
   const [assignedIds, setAssignedIds] = useState<string[]>([]);
   const [dueDate, setDueDate] = useState("");
   const [blockId, setBlockId] = useState("");
+  // Warnung, wenn eine zugewiesene Person die Pendenz mit ihren Rollen nicht sieht (1.12.2)
+  const assigneeVisibility = useAssignmentVisibility(
+    { kind: "todo", protocolId: todoBlocks.find((block) => String(block.block_id) === blockId)?.protocol_id ?? null },
+    assignedIds,
+  );
   const [busy, setBusy] = useState(false);
   const upload = useTodoFileUpload({
     attachedIds: files.map((file) => file.id),
@@ -153,6 +160,11 @@ export function TodoCreateModal({ participants, participantsHidden = false, todo
             triggerProps={{ "aria-label": t("assignedToLabel") }}
             onChange={setAssignedIds}
           />}
+          <AssignmentVisibilityWarning
+            people={assignedIds.map((id) => ({ id, name: participants.find((person) => person.id === id)?.display_name ?? "" }))}
+            visibility={assigneeVisibility}
+            kind="todo"
+          />
         </div>
         <div className="field-stack">
           <span className="field-label">{t("dueFieldLabel")}</span>

@@ -293,9 +293,10 @@ def _todos(db: Session, user: CurrentUser) -> dict[str, Any]:
     from app.api.routes import todos as todo_routes
     from app.schemas.protocol import TodoListItem
 
-    # Eigene Pendenzen (GET /api/todos/my braucht meetings.read; Abhaken ist todos.complete_own)
-    if not user.can(P.MEETINGS_READ):
-        # «restricted»: das Widget sagt, dass das Recht fehlt, statt «Keine offenen Pendenzen» (A-9)
+    # Eigene Pendenzen (GET /api/todos/my: meetings.read oder todos.complete_own). Ohne «Sitzungen
+    # ansehen» nur Pendenzen ohne Protokoll; «restricted» sagt im Widget, dass Protokoll-Pendenzen
+    # das Recht brauchen (Nutzerentscheid 1.12.2)
+    if not user.can(P.MEETINGS_READ) and not user.can(P.TODOS_COMPLETE_OWN):
         return {"items": [], "open": 0, "overdue": 0, "empty": True, "restricted": True}
     rows = _dump(list[TodoListItem], _call(todo_routes.list_my_todos, skip=0, limit=200, db=db, user=user))
     today = date.today().isoformat()
@@ -306,6 +307,7 @@ def _todos(db: Session, user: CurrentUser) -> dict[str, Any]:
         "items": open_items[:LIST_LIMIT], "open": len(open_items), "overdue": overdue, "empty": not open_items,
         # Ohne «Entwürfe ansehen» erscheinen Pendenzen aus Protokollen erst nach dem Abschluss
         "drafts_hidden": not user.can(P.MEETINGS_READ_DRAFTS),
+        "restricted": not user.can(P.MEETINGS_READ),
     }
 
 

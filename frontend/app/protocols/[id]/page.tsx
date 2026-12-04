@@ -11,6 +11,7 @@ import {
   EventSummary,
   FinanceAccount,
   FinanceTransaction,
+  ProtocolFinanceView,
   ParticipantSummary,
   ProtocolElement,
   ProtocolAgendaItem,
@@ -43,13 +44,21 @@ export default async function ProtocolDetailPage({ params }: { params: Promise<{
   const todosPromise = backendFetchWithSession<Record<string, ProtocolTodo[]>>(`/api/protocols/${id}/block-todos`).then((v) => v ?? {});
   const imagesPromise = backendFetchWithSession<Record<string, ProtocolImage[]>>(`/api/protocols/${id}/block-images`).then((v) => v ?? {});
   const pendingTodosPromise = backendFetchWithSession<TodoListItem[]>(`/api/protocols/${id}/pending-todos`).then((v) => v ?? []);
-  const financeAccountsPromise = backendFetchWithSession<FinanceAccount[]>("/api/finance/accounts").then((v) => v ?? []);
+  // Nutzerentscheid 1.12.2: ein abgeschlossenes Protokoll sehen alle Leser vollständig - ohne
+  // finances.read kommen die Konten, Buchungen und Stände, die das Protokoll zeigt, aus finance-view
+  const closedPromise = protocolPromise.then((loaded) => loaded?.status === "abgeschlossen").catch(() => false);
+  const financeViewPromise = Promise.all([sessionPromise, closedPromise]).then(([loaded, closed]) =>
+    closed && !can(loaded, "finances.read") ? backendFetchWithSession<ProtocolFinanceView>(`/api/protocols/${id}/finance-view`) : null
+  ).catch(() => null);
+  const financeAccountsPromise = financeViewPromise.then((view) =>
+    view ? view.accounts : backendFetchWithSession<FinanceAccount[]>("/api/finance/accounts").then((v) => v ?? [])
+  );
   // Früher erst nach der Hydration im Editor geladen (Performance-Audit Protokoll-Editor). null =
   // nicht verfügbar: der Editor lädt dann selbst nach (wie bisher, Fehler bleiben still).
   const agendaItemsPromise = backendFetchWithSession<ProtocolAgendaItem[]>(`/api/protocols/${id}/agenda-items`);
   const scrollPositionPromise = backendFetchWithSession<{ element_id: string | null }>(`/api/protocols/${id}/scroll-position`);
-  // Bussen nur mit reports.personal (wie im Editor); die Sitzung kommt ohnehin zuerst
-  const finesAllowedPromise = sessionPromise.then((loaded) => can(loaded, "reports.personal")).catch(() => false);
+  // Bussen mit reports.personal, in abgeschlossenen Protokollen für alle Leser (Nutzerentscheid 1.12.2)
+  const finesAllowedPromise = Promise.all([sessionPromise, closedPromise]).then(([loaded, closed]) => closed || can(loaded, "reports.personal")).catch(() => false);
   const protocolFinesPromise = finesAllowedPromise.then((allowed) =>
     allowed ? backendFetchWithSession<AttendanceFine[]>(`/api/protocols/${id}/fines`) : null
   );
@@ -82,14 +91,16 @@ export default async function ProtocolDetailPage({ params }: { params: Promise<{
     };
   });
   // Pre-load transactions for finance blocks
-  const financeTransactionsPromise = elementsPromise.then(async (elements) => {
+  const financeTransactionsPromise = Promise.all([elementsPromise, financeViewPromise]).then(async ([elements, financeView]) => {
     const accountReferences = Object.assign({}, ...elements.flatMap((element) =>
       element.blocks.map((block) => block.public_reference_ids?.finance_accounts ?? {})
     )) as Record<string, string>;
     const financeTransactionsList = await Promise.all(
       [...new Set(Object.values(accountReferences))].map(async (publicId) => ({
         publicId,
-        transactions: (await backendFetchWithSession<FinanceTransaction[]>(`/api/finance/accounts/${publicId}/transactions?limit=200`)) ?? [],
+        transactions: financeView
+          ? financeView.transactions[publicId] ?? []
+          : (await backendFetchWithSession<FinanceTransaction[]>(`/api/finance/accounts/${publicId}/transactions?limit=200`)) ?? [],
       }))
     );
     const transactionsByPublicId = Object.fromEntries(financeTransactionsList.map((item) => [item.publicId, item.transactions]));
@@ -102,8 +113,12 @@ export default async function ProtocolDetailPage({ params }: { params: Promise<{
   // Sitzung zuerst: ohne Anmeldung leitet requireSession() weiter, bevor ein fehlendes Protokoll zählt.
   const session = await sessionPromise;
   const isRestricted = !can(session, "meetings.edit");
-  const canViewFines = can(session, "reports.personal");
   const protocol = await protocolPromise;
+  const closedForAll = protocol?.status === "abgeschlossen";
+  const canViewFines = closedForAll || can(session, "reports.personal");
+  const financeView = await financeViewPromise;
+  const canReadFinances = can(session, "finances.read") || financeView !== null;
+  const closedBalances = financeView?.balances_at_protocol_date ?? undefined;
 
   if (!protocol) {
     redirect("/protocols");
@@ -173,7 +188,8 @@ export default async function ProtocolDetailPage({ params }: { params: Promise<{
             initialPendingTodos={pendingTodos}
             forceReadOnly={isRestricted}
             canManageFines={can(session, "fines.manage")}
-            canReadFinances={can(session, "finances.read")}
+            canReadFinances={canReadFinances}
+            closedBalances={closedBalances}
           />
         }
         desktop={
@@ -195,7 +211,8 @@ export default async function ProtocolDetailPage({ params }: { params: Promise<{
               initialPendingTodos={pendingTodos}
               forceReadOnly={isRestricted}
               canManageFinances={can(session, "finances.manage")}
-              canReadFinances={can(session, "finances.read")}
+              canReadFinances={canReadFinances}
+              closedBalances={closedBalances}
               canReadLists={can(session, "meetings.edit")}
               canManageFines={can(session, "fines.manage")}
               todoFines={{

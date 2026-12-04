@@ -125,6 +125,8 @@ import { localDateToday } from "@/lib/utils/participant-membership";
 import { EventDateTile, EventListToolbar, EventLocation, EventSessionSeparator, EventTagLine, eventTagColor, eventTimeline } from "@/components/protocol/protocol-event-list-display";
 import type { PdfCoverageEntry } from "@/components/protocol/use-pdf-coverage";
 import { localIsoDate } from "@/lib/documents/todo-export-filter";
+import { AssignmentVisibilityWarning } from "@/components/ui/assignment-visibility-warning";
+import { useAssignmentVisibility } from "@/lib/participants/assignment-visibility";
 
 /** Terminfelder im Tabellenblock: Uhrzeiten über TimeInput, Texte als Markdown (wie im Terminformular). */
 /** Bausteine mit statischer Darstellung ausserhalb des aktiven Blocks (L4). */
@@ -182,6 +184,7 @@ function FocusedElementEditorImpl({
   canReadFinances = true,
   canViewFines = true,
   canReadLists = true,
+  closedBalances,
   addFinanceTransaction,
   deleteFinanceTransaction,
   protocolFines,
@@ -297,6 +300,8 @@ function FocusedElementEditorImpl({
   canViewFines?: boolean;
   /** meetings.edit: nur dann sind Listen (GET /api/lists) geladen; Leser sehen den eingefrorenen Stand (A-4) */
   canReadLists?: boolean;
+  /** Abgeschlossenes Protokoll ohne finances.read: Stände am Protokolldatum vom Server (1.12.2) */
+  closedBalances?: Record<string, number>;
   addFinanceTransaction?: (accountId: string, values: { transaction_date: string; description: string; amount: number }) => Promise<boolean>;
   deleteFinanceTransaction?: (accountId: string, transactionId: string) => Promise<void>;
   protocolFines: AttendanceFine[];
@@ -477,6 +482,10 @@ function FocusedElementEditorImpl({
     })
     .filter((id): id is string => Boolean(id));
   const balancesAtProtocolDate = useBalancesAsOf(balanceAccountIds, protocol.protocol_date ?? null, financeVersion);
+  // Warnung, wenn eine zugewiesene Person die Pendenz mit ihren Rollen nicht sieht (Nutzerentscheid
+  // 1.12.2): eine Anfrage je Punkt für alle zugewiesenen Personen seiner Pendenzen
+  const elementAssigneeIds = element.blocks.flatMap((block) => (todosByBlock[block.id] ?? []).map((todo) => todo.assigned_participant_id));
+  const assigneeVisibility = useAssignmentVisibility({ kind: "todo", protocolId: protocol.id }, elementAssigneeIds, !isReadOnly);
   // Ungefilterte Bussen; die Bussenliste wendet ihre Block-Optionen darauf an.
   const allPendingFines = pendingFines;
   // Löschen mit Begründung wird in diesem Protokoll aufgeführt (MAIN-BE-002).
@@ -2294,6 +2303,14 @@ function FocusedElementEditorImpl({
                             {/* Freies Datum nur noch im Fälligkeitsmenü (User-Entscheid), die Zeile bleibt kompakt */}
                           </div>
                           )}
+                          {todoEditable && todo.assigned_participant_id ? (
+                            <AssignmentVisibilityWarning
+                              compact
+                              people={[{ id: String(todo.assigned_participant_id), name: todo.assigned_participant_name ?? "" }]}
+                              visibility={assigneeVisibility}
+                              kind="todo"
+                            />
+                          ) : null}
                           {((todo.tags ?? []).length > 0 || todo.submission_assignment_id) && (
                             <div className="todo-tags-row">
                               {(todo.tags ?? []).map((tag) => (
@@ -3967,7 +3984,7 @@ function FocusedElementEditorImpl({
 
                 if (elementType === "finance_balance") {
                   const atProtocolDate = blockConfig.finance_balance_date === "protocol_date";
-                  const balance = atProtocolDate ? balancesAtProtocolDate[account.id] ?? account.balance : account.balance;
+                  const balance = atProtocolDate ? balancesAtProtocolDate[account.id] ?? closedBalances?.[account.id] ?? account.balance : account.balance;
                   return (
                     <div className="finance-balance-block">
                       <div className={`finance-balance-amount${balance < 0 ? " finance-balance-negative" : ""}`}>

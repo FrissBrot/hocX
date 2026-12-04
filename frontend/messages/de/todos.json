@@ -282,8 +282,7 @@
     "gpsInclude": "GPS mitsenden",
     "gpsStrip": "Ohne GPS hochladen"
   },
-  "noPermissionTitle": "Pendenzen nicht sichtbar",
-  "noPermissionDescription": "Pendenzen sieht nur, wer das Recht «Sitzungen ansehen» hat. Frag eine Person mit Adminrechten, ob deine Rolle es bekommen soll.",
+  "noPermissionDescription": "Pendenzen aus Protokollen siehst du nur mit dem Recht «Sitzungen ansehen». Hier stehen deine Pendenzen ohne Protokoll und aus Abgaben.",
   "emptyHintAfterClose": "Pendenzen aus Protokollen erscheinen hier, sobald das Protokoll abgeschlossen ist.",
   "assignNoPermission": "Zuweisen kann nur, wer das Recht «Mitglieder ansehen» hat."
 }

@@ -59,6 +59,8 @@ export type DocumentExportContext = {
   /** Dokumenttyp (protocol, invitation, todos, events, statistics, list, …). */
   documentType: string;
   protocolId?: string | null;
+  /** Protokoll abgeschlossen: das Protokoll-PDF ist für alle Leser vollständig (Nutzerentscheid 1.12.2) */
+  protocolClosed?: boolean;
   /** Seitenkontext, z. B. aktive Filter der Seite (gilt für passende Komponenten). */
   params?: Record<string, unknown>;
 };
@@ -482,7 +484,7 @@ export function DocumentExportDialog({ open, onClose, context, onExported }: Pro
       <div className="export-dialog">
         <div className="export-dialog-panel">
           {/* Vor dem Export sagen, dass Daten fehlen werden: nie unbemerkt unvollständig */}
-          {capabilities?.complete_exports === false && (
+          {capabilities?.complete_exports === false && !(documentType === "protocol" && context.protocolClosed) && (
             <div className="status-banner status-warning export-restricted-warning" role="alert">
               <strong>{t("export.restrictedTitle")}</strong>
               <ul>

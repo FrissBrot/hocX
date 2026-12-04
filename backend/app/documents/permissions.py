@@ -108,6 +108,33 @@ def may_read_protocol_export(user: CurrentUser, options: dict | None, created_by
     return "access" not in (options or {}) or may_read_export(user, options)
 
 
+# Nutzerentscheid 1.12.2: ein abgeschlossenes Protokoll sehen alle Leser vollständig (Bussen,
+# Finanzen, Anwesenheit, Bilder). Nur Kontaktdaten und Rollen der Mitglieder gehören nicht zum
+# Protokollinhalt und bleiben an die eigenen Rechte gebunden.
+# «files»/«photos»: Bilder ohne Protokollbezug; «tenant_wide»: mandantenweite Personen- bzw.
+# Finanzdaten (Mitgliederlisten, Statistik), die nicht zum Protokoll selbst gehören (Security-Review)
+CLOSED_PROTOCOL_GUARDED_TAGS = frozenset({"contacts", "roles", "files", "photos"})
+
+
+def may_read_closed_protocol_export(user: CurrentUser, options: dict | None, created_by: int | None) -> bool:
+    """Fremdes PDF eines abgeschlossenen, für ``user`` lesbaren Protokolls: lesbar, ausser es
+    enthält Kontaktdaten oder Rollen ohne das passende Recht. Das persönliche PDF einer anderen
+    Person nie."""
+    options = options or {}
+    if created_by is not None and created_by == user.user_id:
+        return True
+    if options.get("personal"):
+        return False
+    if "access" not in options:
+        return True
+    tags = export_access_tags(options)
+    # Mandantenweite Daten (options_json.tenant_wide) brauchen dieselben Rechte wie ohne Protokollbezug
+    lacking = set(lacking_export_access(user))
+    if options.get("tenant_wide") and ({"writer", "finance"} & tags & lacking):
+        return False
+    return not (tags & CLOSED_PROTOCOL_GUARDED_TAGS & lacking)
+
+
 def capabilities(user: CurrentUser) -> dict[str, bool]:
     reads = user.can(P.MEETINGS_READ)
     return {

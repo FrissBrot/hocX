@@ -4,6 +4,9 @@ from datetime import date
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
+from pydantic import BaseModel, Field
+from typing import Literal
+
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
 
 from app.schemas.base import MAX_QUERY_OFFSET
@@ -12,7 +15,7 @@ from app.core.csv_limits import CsvTooManyRows
 from app.core.db import get_db
 from app.core.rate_limit import enforce_rate_limit
 from app.core.permissions import P
-from app.core.security import CurrentUser, get_current_user, require_permission
+from app.core.security import CurrentUser, get_current_user, require_any_permission, require_permission
 from sqlalchemy import func, or_, select
 
 from app.models.entities import AccountToken, FineTariffGroup, Participant, PlatformNotificationSettings, Protocol, Template
@@ -466,6 +469,69 @@ def list_protocol_attendance_roster(
         for participant, exclude in rows
         # Zusätzlich zur RLS: nur Personen des eigenen Mandanten (Security-Review 1.12.2, L-1)
         if participant.tenant_id == protocol.tenant_id
+    ]
+
+
+class AssignmentVisibilityRequest(BaseModel):
+    """Warnung beim Zuweisen (Nutzerentscheid 1.12.2): Sieht die Person das Zugewiesene?"""
+
+    kind: Literal["todo", "submission"]
+    participant_ids: list[uuid.UUID] = Field(min_length=1, max_length=200)
+    # Pendenz: aus diesem Protokoll (ohne = Pendenz ohne Protokoll)
+    protocol_id: uuid.UUID | None = None
+    # Abgabe-Element: Auftrag (ohne = neuer Auftrag, nur das Recht zählt)
+    submission_assignment_id: uuid.UUID | None = None
+
+
+class AssignmentVisibilityRead(BaseModel):
+    participant_id: uuid.UUID
+    can_see: bool
+    visible_after_close: bool = False
+    # Nur mit access.manage: welches Recht fehlt (sonst immer None)
+    missing_permission: str | None = None
+
+
+@router.post("/participants/assignment-visibility", response_model=list[AssignmentVisibilityRead])
+def check_assignment_visibility(
+    payload: AssignmentVisibilityRequest,
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    """Für die Warnung im Zuweisungsdialog: je Person nur, ob sie das Zugewiesene mit ihren Rollen
+    sieht (nichts wird gespeichert). Wer zuweist, braucht das passende Recht: Pendenzen meetings.edit,
+    Abgaben submissions.manage. Fremde/unbekannte Personen fehlen in der Antwort; ein nicht lesbares
+    Protokoll bzw. ein fremder Auftrag ist 404 wie unbekannt."""
+    from app.models.entities import SubmissionAssignment
+    from app.services import assignment_visibility_service
+
+    require_any_permission(user, P.MEETINGS_EDIT, P.SUBMISSIONS_MANAGE)
+    if payload.kind == "submission":
+        require_permission(user, P.SUBMISSIONS_MANAGE)
+    else:
+        require_permission(user, P.MEETINGS_EDIT)
+    protocol_internal = protocol_status = assignment_internal = None
+    if payload.kind == "todo" and payload.protocol_id is not None:
+        protocol = public_id_service.get_by_public_id(db, Protocol, payload.protocol_id, tenant_id=user.current_tenant_id)
+        if protocol is None:
+            raise HTTPException(status_code=404, detail="Protocol not found")
+        access_service.ensure_can_read_protocol(db, user, protocol.id)
+        protocol_internal, protocol_status = protocol.id, protocol.status
+    if payload.kind == "submission" and payload.submission_assignment_id is not None:
+        assignment = public_id_service.get_by_public_id(db, SubmissionAssignment, payload.submission_assignment_id, tenant_id=user.current_tenant_id)
+        # Nur Aufträge, die der Aufrufer lesen darf (Reichweite «zugewiesene»): sonst 404 wie unbekannt
+        from app.services import submission_reviewer_service
+
+        visible = submission_reviewer_service.visible_assignment_ids(db, user) if assignment is not None else None
+        if assignment is None or (visible is not None and assignment.id not in visible):
+            raise HTTPException(status_code=404, detail="Submission assignment not found")
+        assignment_internal = assignment.id
+    result = assignment_visibility_service.visibility_for(
+        db, user, payload.participant_ids, kind=payload.kind, protocol_id=protocol_internal,
+        protocol_status=protocol_status, submission_assignment_id=assignment_internal,
+    )
+    return [
+        AssignmentVisibilityRead(participant_id=public_id, can_see=item.can_see, visible_after_close=item.visible_after_close, missing_permission=item.missing_permission)
+        for public_id, item in result.items()
     ]
 
 

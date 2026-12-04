@@ -9,7 +9,7 @@ const toast = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/api/client", () => ({
   ApiError: class ApiError extends Error { constructor(message: string, public kind?: string, public status?: number, public detail?: unknown) { super(message); } },
   browserApiFetch: (url: string, init?: { method?: string }) =>
-    ((url.endsWith('/details') || url.endsWith('/submission')) && !init?.method) || url.startsWith('/api/files') ? sideApi(url, init) : api(url, init),
+    ((url.endsWith('/details') || url.endsWith('/submission')) && !init?.method) || url.startsWith('/api/files') || url === '/api/participants/assignment-visibility' ? sideApi(url, init) : api(url, init),
 }));
 vi.mock("@/contexts/toast-context", () => ({ useToast: () => toast }));
 // Benachrichtigungen (1.11): Öffnen meldet die Pendenz als angesehen - hier nur mitschreiben

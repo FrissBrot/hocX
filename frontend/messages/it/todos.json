@@ -282,8 +282,7 @@
     "gpsInclude": "Includi GPS",
     "gpsStrip": "Carica senza GPS"
   },
-  "noPermissionTitle": "Compiti non visibili",
-  "noPermissionDescription": "I compiti sono visibili solo con il permesso «Vedere le sedute». Chiedi a un amministratore se il tuo ruolo deve riceverlo.",
+  "noPermissionDescription": "I compiti dei verbali sono visibili solo con il permesso «Vedere le sedute». Qui trovi i tuoi compiti senza verbale e quelli delle consegne.",
   "emptyHintAfterClose": "I compiti dei verbali compaiono qui non appena il verbale è concluso.",
   "assignNoPermission": "Per assegnare serve il permesso «Vedere i membri»."
 }

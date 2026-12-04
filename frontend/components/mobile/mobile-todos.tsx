@@ -149,7 +149,7 @@ export function MobileTodos({
   const searchParams = useSearchParams();
   const session = useMobileSession();
   const { tagConfig } = useTagConfig();
-  const [todos, setTodos] = useAllPages<TodoListItem>("/api/todos", allTodos);
+  const [allTodoItems, setTodos] = useAllPages<TodoListItem>("/api/todos", allTodos);
   const [mine] = useAllPages<TodoListItem>("/api/todos/my", myTodos);
   const participants = useParticipants(canEdit, initialParticipants);
   const toggle = useTodoToggle(setTodos);
@@ -162,6 +162,10 @@ export function MobileTodos({
   const [openId, setOpenId] = useState<string | null>(searchParams.get("todo"));
   const [creating, setCreating] = useState(false);
 
+  // Ohne «Sitzungen ansehen» gibt es keine Gesamtliste (403): die eigenen Pendenzen ohne Protokoll
+  // (Nutzerentscheid 1.12.2)
+  const ownOnly = Boolean(session) && !can(session, "meetings.read");
+  const todos = ownOnly ? mine : allTodoItems;
   const mineIds = useMemo(() => new Set(mine.map((todo) => todo.id)), [mine]);
   const usedTags = useMemo(() => [...new Set(todos.flatMap((todo) => todo.tags ?? []))].sort((a, b) => a.localeCompare(b)), [todos]);
   const counts = useMemo(
@@ -243,6 +247,10 @@ export function MobileTodos({
         ))}
       </MobileChipRow>
 
+      {session && !can(session, "meetings.read") ? (
+        // Eigene Pendenzen ohne Protokoll; Protokoll-Pendenzen nur mit «Sitzungen ansehen» (1.12.2)
+        <p className="mobile-muted-sm mobile-section" data-testid="todos-protocol-permission-hint">{tTodos("noPermissionDescription")}</p>
+      ) : null}
       {groups.map((group) => (
         <section key={group.key} className="mobile-list-group">
           <div className="mobile-list-group-header">
@@ -265,10 +273,8 @@ export function MobileTodos({
         </section>
       ))}
       {groups.length === 0 ? (
-        // Ohne meetings.read keine Pendenzen (403), ohne «Entwürfe ansehen» erst nach Abschluss (A-9)
-        session && !can(session, "meetings.read")
-          ? <MobileEmpty title={tTodos("noPermissionTitle")} hint={tTodos("noPermissionDescription")} />
-          : <MobileEmpty title={t("todos.emptyTitle")} hint={!session || can(session, "meetings.read_drafts") ? t("todos.emptyHint") : tTodos("emptyHintAfterClose")} />
+        // Ohne «Entwürfe ansehen» erscheinen Protokoll-Pendenzen erst nach Abschluss (B-5)
+        <MobileEmpty title={t("todos.emptyTitle")} hint={!session || can(session, "meetings.read_drafts") ? t("todos.emptyHint") : tTodos("emptyHintAfterClose")} />
       ) : null}
 
       {canEdit ? <MobileFab label={t("todos.fab")} onClick={() => setCreating(true)} /> : null}

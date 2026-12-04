@@ -1,7 +1,7 @@
 import uuid
 from datetime import date
 
-from sqlalchemy import func, not_, or_, select
+from sqlalchemy import and_, func, not_, or_, select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 from sqlalchemy.dialects.postgresql import insert as pg_insert
@@ -165,10 +165,13 @@ def _export_view_clause(db: Session, user: CurrentUser | None) -> list:
         export_access_clause(user, protocol=True),
         or_(DocumentExport.created_by == user.user_id, not_(DocumentExport.options_json.contains({"personal": True}))),
     ]
+    from app.documents.service import closed_protocol_export_clause
+
     key = document_view_key(db, user)
-    if key == FULL_VIEW:
-        return clauses
-    return [DocumentExport.options_json["view"].astext == key, *clauses]
+    if key != FULL_VIEW:
+        clauses = [DocumentExport.options_json["view"].astext == key, *clauses]
+    # Nutzerentscheid 1.12.2: abgeschlossene Protokolle sehen alle Leser vollständig (auch das Auto-PDF)
+    return [or_(closed_protocol_export_clause(db, user), and_(*clauses))]
 
 
 def _build_protocol_reads(db: Session, protocols: list, user: CurrentUser | None = None) -> list[ProtocolRead]:

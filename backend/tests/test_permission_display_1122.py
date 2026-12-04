@@ -219,7 +219,7 @@ def test_export_of_other_view_is_marked_restricted_not_failed(db):
     protocol, reader, full, result = _full_export_document(db)
     # Rolle wie «nur Sitzungen ansehen» + Ablage + Abgaben (ohne Bussen/Kasse)
     viewer = make_current_user(protocol.tenant_id, user_id=reader.user_id,
-                               permissions=frozenset({"meetings.read", "files.read", "submissions.read", "submissions.review"}))
+                               permissions=frozenset({"meetings.read", "meetings.read_drafts", "files.read", "submissions.read", "submissions.review"}))
     for user in (reader, viewer):
         detail = managed_routes.get_document(result.document.public_id, db=db, user=user)
         assert detail.versions == []

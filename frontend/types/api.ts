@@ -2486,6 +2486,13 @@ export type ProtocolElement = {
   visibility_customized?: boolean;
 };
 
+/** Finanzdaten eines abgeschlossenen Protokolls für Leser ohne finances.read (1.12.2) */
+export type ProtocolFinanceView = {
+  accounts: FinanceAccount[];
+  transactions: Record<string, FinanceTransaction[]>;
+  balances_at_protocol_date: Record<string, number>;
+};
+
 export type FinanceAccount = {
   id: string;
   name: string;

@@ -54,8 +54,8 @@ Keine Migrationen.
   - Termine: Eingetragene Personen erscheinen auch ohne «Mitglieder ansehen» mit Namen (neu `GET /api/events/people`); Personen auswählen bietet hocX nur mit diesem Recht an (A-5).
   - Abgaben: Verantwortliche erscheinen mit Namen statt «Unbekannter Teilnehmer», die Quelle mit Listen- bzw. Zyklusnamen (A-6, A-10).
   - Personenseite: Eine Einladung heisst ohne «Benutzer & Rollen verwalten» neutral «Eingeladen»; Login-Adresse, Aktiv und Austritt eines Kontos mit Login sind ohne dieses Recht schreibgeschützt mit Hinweis statt eines Fehlers beim Speichern, auch mobil (dort schickte das Speichern bisher immer E-Mail und Aktiv mit und scheiterte) (A-7, A-8).
-  - «Meine Aufgaben», Pendenzen und das Widget «Meine Pendenzen» sagen ohne «Sitzungen ansehen», dass das Recht fehlt, statt «Gut gemacht»; ohne «Entwürfe ansehen» erklären die Leerzustände, dass Pendenzen aus Protokollen nach dem Abschluss erscheinen (A-9).
-  - Ablage: Ein Protokoll-PDF einer anderen Sicht (z. B. das PDF beim Abschliessen mit allen Bussen und dem Kontostand) zeigte Personen ohne diese Rechte «Verarbeitung fehlgeschlagen» und eine endlos ladende Vorschau. Jetzt steht «Nicht in deiner Ansicht» mit dem Hinweis, dass sich im Protokoll ein PDF in der eigenen Ansicht erstellen lässt; Liste und Detail liefern dafür keine Datei-Links mehr, auch mobil.
+  - «Meine Aufgaben», Pendenzen und das Widget «Meine Pendenzen» zeigen ohne «Sitzungen ansehen» die eigenen Pendenzen ohne Protokoll (auch aus Abgaben) mit dem Hinweis, dass Protokoll-Pendenzen das Recht brauchen, statt «Gut gemacht»; ohne «Entwürfe ansehen» erklären die Leerzustände, dass Pendenzen aus Protokollen nach dem Abschluss erscheinen (A-9).
+  - Ablage: Ein Protokoll-PDF, das eine Person nicht öffnen darf (offenes Protokoll in einer anderen Sicht), zeigte «Verarbeitung fehlgeschlagen» und eine endlos ladende Vorschau. Jetzt steht «Nicht in deiner Ansicht» mit Hinweis; Liste und Detail liefern dafür keine Datei-Links und keinen Download-Knopf mehr, auch mobil.
   - Leere Auswahlen wegen fehlender Rechte: Pendenzen zuweisen, Listen und Personen im Abgabe-Formular, Vorlagen auf der Personenseite und der Bezug beim Hochladen zeigen einen Hinweis bzw. blenden die Kategorie aus. Mobil lädt die Personenbearbeitung ohne «Sitzungen ansehen» keine Vorlagen mehr (bisher Fehler-Toast und beim Speichern eine leere Vorlagenzuordnung) (A-11).
 - **Hinweis «Anmeldung von einem neuen Gerät» bei jeder Anmeldung:** Kam das Gerätecookie (`__Host-hocx_device`)
   nicht zurück – Browser löscht Cookies beim Schliessen, zweites Konto im selben Browser überschreibt es –,
@@ -65,6 +65,30 @@ Keine Migrationen.
   einer Sperre und nicht, wenn in dieser Zeit Sitzungen aus Sicherheitsgründen beendet oder Geräte vergessen
   wurden. Das Gerät wird weiter als neu gespeichert, Ereignis `login.success` und Alarmregeln bleiben
   unverändert (`details.new_device_notice = familiar_context`).
+
+### Geändert
+
+- **Abgeschlossene Protokolle vollständig für alle Leser** (bewusster Nutzerentscheid): Wer «Sitzungen
+  ansehen» hat und ein abgeschlossenes Protokoll lesen darf, sieht es vollständig - auch Bussen- und
+  Finanzblöcke (nur was die Blöcke zeigen: Buchungen nach Zeitraum des Blocks und Stand wie im Block,
+  über `GET /api/protocols/{id}/finance-view`; Bussen über `/protocols/{id}/fines`) und das finale
+  Protokoll-PDF in der Ablage (Detail, Download, Teilen). «PDF öffnen» liefert dasselbe finale PDF statt
+  einer eingeschränkten Fassung; der Export-Dialog zeigt dafür keinen Hinweis mehr. Weiter an die eigenen
+  Rechte gebunden bleiben: Kontaktdaten und Rollen von Mitgliedern, Bilder ohne Protokollbezug,
+  mandantenweite Bausteine eigener Vorlagen (Mitgliederlisten, Finanzübersichten, Statistik), PDFs aus der
+  Zeit vor dem Abschluss und persönliche PDFs anderer. Für nicht abgeschlossene Protokolle gilt weiter die
+  Entwurfsregel. Eine Klassifizierung einzelner Dokumente folgt später als eigene Funktion.
+- **«Meine Aufgaben» ohne «Sitzungen ansehen»:** `GET /api/todos/my` verlangt «Sitzungen ansehen» oder
+  «Eigene Pendenzen erledigen»; ohne «Sitzungen ansehen» kommen nur eigene Pendenzen ohne Protokoll
+  (auch aus Abgaben). Die Navigation bleibt sichtbar.
+- **Warnung beim Zuweisen:** Wer eine Pendenz (aus einem Protokoll oder frei) oder die Verantwortung für
+  ein Abgabe-Element einer Person gibt, die das mit ihren Rollen nicht sieht, bekommt im Dialog eine
+  Warnung (Desktop und mobil, auch bei mehreren Personen) - bei Protokoll-Pendenzen ohne «Entwürfe
+  ansehen» mit dem Hinweis, dass die Person sie erst nach dem Abschluss sieht. Mit Rollenverwaltung
+  nennt sie das fehlende Recht und verlinkt Rollen und Person, sonst bittet sie, eine Person mit
+  Rollenverwaltung zu informieren. Speichern bleibt erlaubt. Neu `POST /api/participants/assignment-visibility`
+  (meetings.edit bzw. submissions.manage; je Person nur «sieht es / erst nach Abschluss», das fehlende
+  Recht nur mit «Benutzer & Rollen verwalten»).
 
 ### Sicherheit
 

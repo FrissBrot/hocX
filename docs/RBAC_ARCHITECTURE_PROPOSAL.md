@@ -490,9 +490,9 @@ heute:
 | Regel | Umsetzung |
 |---|---|
 | R1 Mandant | RLS und `get_by_public_id(..., tenant_id=…)`. **Jede** Permission gilt nur im eigenen Mandanten. |
-| R2 Protokollstatus | Nicht abgeschlossene Protokolle nur mit `meetings.read_drafts` (behebt S-2 zentral in `can_read_protocol`). |
+| R2 Protokollstatus | Nicht abgeschlossene Protokolle nur mit `meetings.read_drafts` (behebt S-2 zentral in `can_read_protocol`). **Abgeschlossene** Protokolle sieht jede Person mit `meetings.read`, die sie lesen darf, vollständig - auch Bussen, Finanzblöcke und das automatische Protokoll-PDF (Nutzerentscheid 1.12.2: `AccessService.closed_protocol_export`, `documents.service.closed_protocol_full_view`, `GET /protocols/{id}/finance-view`). Ausgenommen bleiben Kontaktdaten und Rollen von Mitgliedern (`documents.permissions.CLOSED_PROTOCOL_GUARDED_TAGS`) und persönliche PDFs anderer. |
 | R3 Teilnehmer-Zuordnung | Benutzer **ohne** `meetings.read_drafts`, die `user_*_access`-Zeilen haben, sehen nur Zugeordnetes (heute `_is_restricted_reader`, nur die Bedingung ändert sich). Gilt auch für Statistik, `todos/blocks` und `next-session` (behebt S-3). |
-| R4 Eigene Daten | eigene Bussen, Aufgaben, Feeds, Profil: ohne Permission, nur `user_id == actor` |
+| R4 Eigene Daten | eigene Bussen, Aufgaben, Feeds, Profil: ohne Permission, nur `user_id == actor`. «Meine Aufgaben» (`GET /todos/my`) mit `meetings.read` oder `todos.complete_own`; ohne `meetings.read` nur Pendenzen ohne Protokoll (1.12.2). |
 | R5 Gesperrte Protokolle | unverändert |
 | R6 Partneralben | Eigentümer verwaltet; ein akzeptierter Partner mit `files.manage` darf bewusst beitragen und „Beste“ markieren (E-7), aber nicht einladen und nicht freigeben |
 | R7 Systemvorlagen | unverändert nur Plattform |
