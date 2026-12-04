@@ -158,12 +158,16 @@ def _todos(db: Session, *, owner: bool, jobs_problem: int | None, backup_overall
             todos.append({"key": key, "count": count, "href": href, "severity": severity, "params": params})
 
     add("verifications", _scalar(db, "SELECT count(*) FROM identity_verification_request WHERE status = 'pending'"), "/admin/verifications", "info")
+    add("nonprofit", _scalar(db, "SELECT count(*) FROM nonprofit_application WHERE status = 'pending'"), "/admin/nonprofit", "info")
     add(
         "rebooking",
         _scalar(
             db,
             "SELECT count(*) FROM tenant t WHERE t.plan_code IN (SELECT code FROM plan WHERE NOT is_bookable) "
-            "OR t.id IN (SELECT tsp.tenant_id FROM tenant_storage_package tsp JOIN storage_package sp ON sp.code = tsp.package_code WHERE NOT sp.is_bookable)",
+            "OR t.id IN (SELECT tsp.tenant_id FROM tenant_storage_package tsp JOIN storage_package sp ON sp.code = tsp.package_code WHERE NOT sp.is_bookable) "
+            # hocX Nonprofit: Nonprofit-Plan ohne Zulassung oder Verifizierung (nonprofit_service)
+            "OR (t.plan_code IN (SELECT code FROM plan WHERE nonprofit_only) "
+            "AND (t.nonprofit_approved_at IS NULL OR t.identity_verified_at IS NULL))",
         ),
         "/admin/plans",
         "info",
@@ -350,6 +354,7 @@ def nav_counts(db: Session, *, owner: bool) -> dict:
         result: dict[str, int | None] = {
             "tenants": _scalar(db, "SELECT count(*) FROM tenant"),
             "verifications_open": _scalar(db, "SELECT count(*) FROM identity_verification_request WHERE status = 'pending'"),
+            "nonprofit_open": _scalar(db, "SELECT count(*) FROM nonprofit_application WHERE status = 'pending'"),
             "security_alerts": None,
             "operations_problems": None,
             # 1.10: offene Fehlergruppen (nur Owner sieht das Fehlerprotokoll)
@@ -369,7 +374,7 @@ def nav_counts(db: Session, *, owner: bool) -> dict:
             result["error_groups_open"] = _scalar(db, "SELECT count(*) FROM system_error_group WHERE status = 'open'")
         return result
 
-    return _cached(f"admin-nav-counts:v3:{'owner' if owner else 'support'}", NAV_COUNTS_TTL_SECONDS, compute)
+    return _cached(f"admin-nav-counts:v4:{'owner' if owner else 'support'}", NAV_COUNTS_TTL_SECONDS, compute)
 
 
 def invalidate_nav_counts() -> None:

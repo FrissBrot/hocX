@@ -123,6 +123,30 @@ Der Tab **Abo & Nutzung** zeigt euren Plan, die Abrechnung, Benutzer und Speiche
 - **Abrechnung**: Forderungen je Abrechnungsperiode mit Status (offen, überfällig, bezahlt,
   erlassen). Zahlbar innert 30 Tagen ab Periodenbeginn.
 
+### hocX Nonprofit {#nonprofit}
+
+Nicht gewinnorientierte Organisationen können unter **Abo & Nutzung › Nonprofit** den
+Nonprofit-Status beantragen (Recht «Einstellungen verwalten»). Eine vorgängige Verifizierung und
+eine steuerliche Gemeinnützigkeit braucht es nicht.
+
+- **Antrag**: Form der Organisation, Zweck, Beitrag zur Gesellschaft, Kontaktperson aus Vorstand
+  oder Leitung, optional Bereiche, Website und ein Nachweis (z. B. J+S-Organisation, Verfügung zur
+  Steuerbefreiung). Zwei Bestätigungen sind Pflicht: keine Gewinnausschüttung, Vorstand und
+  Leitung überwiegend ehrenamtlich. Es gibt immer höchstens einen offenen Antrag; einen offenen
+  Antrag könnt ihr zurückziehen.
+- **Status**: kein Antrag, in Prüfung, genehmigt oder abgelehnt. Bei einer Ablehnung steht der
+  Grund im Reiter; ihr könnt Angaben ergänzen und neu beantragen.
+- **Genehmigung**: hocX prüft jeden Antrag persönlich. Mit der Genehmigung ist eure Organisation
+  zugleich verifiziert (Abzeichen auf der Prüfseite, siehe [Echtheitsprüfung](#echtheit)); den
+  Namen ändert danach nur noch der Support. Das Abo bleibt unverändert – ihr bleibt auf eurem
+  bisherigen Abo, bis ihr ein Nonprofit-Abo wählt. Den Wechsel stellt wie jede Abo-Änderung der
+  Betreiber eurer hocX-Instanz um.
+- **Nonprofit-Abos**: Preise, Benutzer, Speicher und Module stehen im Reiter, live aus dem
+  Preiskatalog. Buchbar sind sie nur mit Genehmigung und gültiger Verifizierung.
+- **Entzug**: Erfüllt eure Organisation die Kriterien nicht mehr oder wird die Verifizierung
+  aufgehoben, läuft ein Nonprofit-Abo bis zum Ende der bezahlten Periode und wird danach nicht
+  verlängert. Es wird nichts automatisch umgebucht und nichts gelöscht.
+
 ## Echtheitsprüfung {#echtheit}
 
 Wie PDFs geprüft werden, wie ihr Name und Logo auf der Prüfseite zeigt und wie die Verifizierung

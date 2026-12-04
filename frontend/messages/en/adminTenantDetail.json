@@ -4,7 +4,8 @@
     "active": "Active",
     "readOnly": "Read-only",
     "contractEnding": "Contract ending",
-    "unverified": "Not verified"
+    "unverified": "Not verified",
+    "nonprofitRebooking": "Rebook nonprofit"
   },
   "statusFilter": {
     "all": "All statuses",

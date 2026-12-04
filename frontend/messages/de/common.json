@@ -481,5 +481,25 @@
     "partSkipped": "{count} übersprungen",
     "partMetadataUpdated": "{count} übersprungen und Metadaten ergänzt",
     "partFailed": "{count} fehlgeschlagen"
+  },
+  "nonprofit": {
+    "legalForms": {
+      "association": "Verein",
+      "foundation": "Stiftung",
+      "cooperative": "Genossenschaft",
+      "group": "Gruppe ohne Statuten (mit verantwortlicher Person)",
+      "other": "Andere nicht gewinnorientierte Form"
+    },
+    "areas": {
+      "youth": "Kinder und Jugend",
+      "sport": "Sport und Bewegung",
+      "culture": "Kultur, Musik und Brauchtum",
+      "social": "Soziales und Integration",
+      "health": "Gesundheit",
+      "nature": "Natur, Umwelt und Tierschutz",
+      "education": "Bildung",
+      "neighbourhood": "Nachbarschaft und Quartier",
+      "humanitarian": "Humanitäre Hilfe"
+    }
   }
 }

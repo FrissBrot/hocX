@@ -116,6 +116,16 @@
           "hitobito"
         ],
         "_grund": "Kategorie-Überschrift der Anbieterliste «hitobito (MiData, jubla.db, cevi.db)», damit Admins die Verbindung finden (einzige erlaubte Stelle)"
+      },
+      {
+        "file": "frontend/messages/*/common.json",
+        "keys": [
+          "nonprofit.legalForms.association"
+        ],
+        "rules": [
+          "organisation"
+        ],
+        "_grund": "hocX Nonprofit: Rechtsform «Verein» (Art. 60 ZGB) im Antrag, kein Ersatz für «Organisation»"
       }
     ],
     "phrases": [

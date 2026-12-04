@@ -868,6 +868,46 @@ Eine Namensänderung des Mandanten hebt die Verifizierung automatisch auf (auch 
 Plattform-Admin). Alle Schritte stehen im Audit-Log (`identity_verification.*`,
 `admin.identity_verification_*`).
 
+### hocX Nonprofit prüfen (Plattform-Admin, 1.13)
+
+Einrichten (einmalig): Nonprofit-Pläne im Admin-Panel → **Preise** anlegen bzw. bestehende Pläne
+mit **Nur für zugelassene Nonprofit-Organisationen** kennzeichnen (oder per Katalog-Import, Feld
+`nonprofit_only: true`). Preise, Limits und Module stehen nur im Katalog; die Website zeigt
+gekennzeichnete Pläne getrennt auf `/nonprofit` und nicht mehr bei den kommerziellen Preisen.
+`is_bookable` steuert weiterhin Sichtbarkeit und «Neuer Mandant»; ein Nonprofit-Plan ist für
+nicht zugelassene Mandanten auf keinem Weg buchbar (Einzelwechsel, Sammelaktion, Neuer Mandant,
+Mandanten-Import setzt ihn auf «ohne Plan»).
+
+Prüfen:
+
+1. Mandanten-Admins beantragen unter Einstellungen → Abo & Nutzung → **Nonprofit**. Offene Anträge:
+   Admin-Panel → Mandanten → **Nonprofit** (Zähler in Navigation, Glocke und Übersicht) oder Mandant
+   öffnen → Tab «Verifizierung».
+2. **Angaben** öffnen: Form, Zweck, Beitrag, Bereiche, Kontaktperson, Website, Nachweis sowie der
+   aktuelle Verifizierungsstatus und das Abo. Kriterien wie auf der Website: ideeller Zweck, keine
+   Gewinnausschüttung, Vorstand/Leitung überwiegend ehrenamtlich, gesellschaftlicher Nutzen; nicht
+   berechtigt sind Unternehmen, Verbände der Wirtschaft, öffentlich-rechtliche Stellen, überwiegend
+   bezahlte Geschäftsführung, Parteien. Website/Nachweis nur als Text – Links nicht blind öffnen;
+   bei Unklarheit Rückruf an eine unabhängig gefundene Nummer. Eine J+S-Organisation (Lagersport/
+   Trekking) gilt als Nachweis.
+3. **Genehmigen** (nur owner): setzt Zulassung und – falls noch nicht vorhanden – die Verifizierung
+   in einer Transaktion (geprüfter Name wird mitgeschickt; hat der Mandant inzwischen umbenannt,
+   wird abgelehnt). Danach ist der Name nur über den Support änderbar (1.12). Es wird **kein** Abo
+   gebucht: der Wechsel auf ein Nonprofit-Abo erfolgt wie jeder Planwechsel im Tab «Abo», wenn die
+   Organisation das wünscht. **Ablehnen** nur mit Begründung (der Mandant sieht sie), Verifizierung
+   bleibt unverändert.
+4. **Zulassung entziehen** (Tab «Verifizierung», Begründung Pflicht) bzw. Entzug der Verifizierung:
+   kein neues Nonprofit-Abo mehr möglich. Ein laufendes Nonprofit-Abo läuft bis zum Ende der bereits
+   abgerechneten Periode; danach erzeugt der Cashflow keine neue Forderung (keine Verlängerung). Der
+   Mandant erscheint als «Nonprofit umbuchen» (Status, Preise → Umbuchen, Übersicht «umbuchen»,
+   Hinweis auf der Nonprofit-Seite). Mit der Organisation ein reguläres Abo vereinbaren und im Tab
+   «Abo» umbuchen – es wird nichts automatisch umgebucht oder gelöscht.
+
+Audit-Log: `nonprofit.requested`, `nonprofit.withdrawn`, `admin.nonprofit_approved` (mit
+`verified_with_approval`), `admin.nonprofit_rejected`, `admin.nonprofit_revoked`, bei Genehmigung
+ohne vorherige Verifizierung zusätzlich `admin.identity_verification_approved`. Mandanten-Export/
+-Import und Kopien übernehmen Zulassung und Verifizierung nie.
+
 ### Nach dem Update auf die Dokument-Engine / das Document Studio
 
 Migration `0115` übernimmt die alten Dokumentvorlagen, `0118_document_studio` macht daraus

@@ -8,6 +8,38 @@ Installationen aktualisieren können.
 
 ## [Unveröffentlicht]
 
+### Wichtig beim Update
+
+- **Migration** `0720_nonprofit` läuft automatisch: Spalte `plan.nonprofit_only` (Bestand `false`),
+  Zulassungsspalten an `tenant` (`nonprofit_approved_at`/`_by_admin_id`, `nonprofit_revoked_at`/
+  `_note`) und neue Tabelle `nonprofit_application` (mit RLS). Bestehende Pläne, Abos und Mandanten
+  bleiben unverändert.
+- **Betreiber**: Nonprofit-Pläne im Admin-Panel unter Preise anlegen bzw. kennzeichnen («Nur für
+  zugelassene Nonprofit-Organisationen»), sonst bleibt die Website-Seite `/nonprofit` ohne Abos
+  (RUNBOOK «hocX Nonprofit prüfen»).
+
+### Neu
+
+- **hocX Nonprofit**: Organisationen beantragen den Nonprofit-Status unter Einstellungen › Abo &
+  Nutzung › Nonprofit (Zweck, Beitrag zur Gesellschaft, Kontaktperson, optional Nachweis; höchstens
+  ein offener Antrag, Status und Ablehnungsgrund sichtbar). Plattform-Admins prüfen im Admin-Panel
+  unter Mandanten › Nonprofit: Genehmigen setzt Zulassung und Verifizierung der Organisation in
+  einem Schritt (bestehende Verifizierung bleibt) und bucht kein Abo; Ablehnen mit Begründung;
+  Zulassung entziehen. Alles im Audit-Log.
+- **Nonprofit-Kennzeichnung im Preiskatalog** (`nonprofit_only`, Admin-Panel und JSON-Import/
+  -Export, ältere Dateien bleiben gültig): gekennzeichnete Pläne sind nur mit Zulassung und gültiger
+  Verifizierung buchbar – serverseitig geprüft bei Einzelwechsel, Sammelaktion und «Neuer Mandant»;
+  ein Mandanten-Import übernimmt einen solchen Plan nicht.
+- **Entzug** von Zulassung oder Verifizierung bei laufendem Nonprofit-Abo: das Abo läuft bis zum Ende
+  der abgerechneten Periode und wird nicht verlängert (keine neue Forderung), das Admin-Panel meldet
+  den Mandanten zum Umbuchen (Status, Umbuchen-Liste, Übersicht). Keine automatische Umbuchung,
+  keine Datenlöschung.
+- **Website-Seite `/nonprofit`** (Design «hocX Nonprofit Seite»): Kriterien, Ablauf, Nonprofit-Abos
+  getrennt von den kommerziellen mit Preisen, Intervallen, Benutzern, Speicher und Modulen live aus
+  dem Preiskatalog, Einsatzbeispiele, Jugendorganisationen, Datenschutz und Fragen, in allen
+  Sprachen. Die Startseite zeigt nur noch die kommerziellen Abos und verweist unter den Preisen und
+  in der Fusszeile auf hocX Nonprofit.
+
 ## [1.12.0] - 2026-12-03
 
 Feature-Version 1.12.0: Übersicht mit Widgets (Startseite je nach Rechten und Abo, Schwerpunkte,

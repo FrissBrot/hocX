@@ -58,6 +58,14 @@ describe("admin-shell-nav", () => {
     expect(attentionItems(null, "owner")).toEqual([]);
   });
 
+  it("hocX Nonprofit: Eintrag unter Mandanten mit Zähler und Hinweis in der Glocke", () => {
+    const nav = buildAdminNav("support");
+    const link = nav.find((group) => group.id === "tenants")!.links.find((item) => item.href === "/admin/nonprofit")!;
+    const counts = { tenants: 3, verifications_open: 0, nonprofit_open: 2, security_alerts: null, operations_problems: null };
+    expect(linkCount(link, counts)).toBe(2);
+    expect(attentionItems(counts, "support")).toEqual([{ key: "nonprofit_open", count: 2, href: "/admin/nonprofit" }]);
+  });
+
   it("zeigt den Backup-Status als Punkt am Eintrag Backups (nur bekannte Werte)", () => {
     const nav = buildAdminNav("support");
     const backups = nav.flatMap((group) => group.links).find((link) => link.href === "/admin/backups")!;

@@ -88,6 +88,7 @@ export type OverviewSeries = {
 export type AdminNavCounts = {
   tenants: number;
   verifications_open: number;
+  nonprofit_open?: number;
   security_alerts: number | null;
   operations_problems: number | null;
 };

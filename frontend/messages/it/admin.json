@@ -1186,7 +1186,9 @@
     },
     "plan": {
       "sectionTitle": "Piano",
-      "ariaLabel": "Piano"
+      "ariaLabel": "Piano",
+      "nonprofitNotAllowed": "I piani Nonprofit sono prenotabili solo per mandanti con ammissione Nonprofit e verifica valida.",
+      "nonprofitRebooking": "Piano Nonprofit senza diritto valido: dura fino alla fine del periodo fatturato, poi nessuna nuova fattura. Cambiare piano."
     },
     "billing": {
       "sectionTitle": "Fatturazione"
@@ -1332,7 +1334,8 @@
     "monthly": "Mensile",
     "yearly": "Annuale",
     "noPlanAssigned": "Nessun piano assegnato",
-    "noPriceSet": "Nessun prezzo impostato"
+    "noPriceSet": "Nessun prezzo impostato",
+    "nonprofitOnly": "Nonprofit"
   },
   "errorLog": {
     "title": "Registro errori",
@@ -1701,7 +1704,10 @@
     },
     "planChangeAffectsTenants": "Le modifiche ai moduli valgono subito anche per tutte le organizzazioni che hanno già questo piano.",
     "planChangeAffectsTenantsHelp": "Un modulo aggiunto viene prenotato completamente per tutte le organizzazioni con questo piano. Un modulo rimosso passa a «sola lettura» (i dati restano) o viene eliminato (domini). I moduli prenotati singolarmente restano invariati.",
-    "colTenants": "Mandanti"
+    "colTenants": "Mandanti",
+    "nonprofitBadge": "Nonprofit",
+    "nonprofitOnly": "Solo per organizzazioni Nonprofit ammesse",
+    "nonprofitOnlyHelp": "Prenotabile solo per mandanti con ammissione Nonprofit e verifica valida (anche tramite azioni collettive e l’API). Il sito web mostra il piano separatamente sotto hocX Nonprofit."
   },
   "catalogImport": {
     "title": "Importa configurazione",
@@ -2925,6 +2931,95 @@
       "runway_short": "A questo ritmo lo spazio basta ancora circa {days} giorni (avviso sotto {threshold} giorni). Pianificare un ampliamento.",
       "oversold": "Alle organizzazioni è stato venduto {ratio}× la capacità (avviso da {factor}×). Diventa un problema solo quando le organizzazioni usano davvero il loro contingente.",
       "price_missing": "Spazio S3 esterno: inserisci qui sotto il prezzo per TB per vedere i costi."
+    }
+  },
+  "nonprofit": {
+    "title": "hocX Nonprofit",
+    "description": "Esaminare personalmente le richieste Nonprofit. L’ammissione verifica l’organizzazione nello stesso passo (una verifica esistente resta) e non prenota alcun abbonamento; poi i piani Nonprofit sono prenotabili per questo mandante.",
+    "loading": "Caricamento …",
+    "empty": "Nessuna richiesta.",
+    "emptyPending": "Nessuna richiesta aperta.",
+    "requestedAs": "Richiesto come «{name}»",
+    "currentPlan": "Abbonamento: {plan}",
+    "verified": "Verificata",
+    "notVerified": "Non verificata",
+    "contactValue": "{name} ({role})",
+    "detailsTitle": "Richiesta Nonprofit di «{name}»",
+    "rebookingNotice": "{count, plural, one {# mandante è} other {# mandanti sono}} su un piano Nonprofit senza diritto valido (dura fino a fine periodo, nessun rinnovo). Cambiare in Prezzi › Cambio piano.",
+    "filter": {
+      "pending": "Aperte",
+      "approved": "Approvate",
+      "rejected": "Respinte",
+      "withdrawn": "Ritirate",
+      "all": "Tutte"
+    },
+    "status": {
+      "pending": "Aperta",
+      "approved": "Approvata",
+      "rejected": "Respinta",
+      "withdrawn": "Ritirata"
+    },
+    "columns": {
+      "organisation": "Organizzazione",
+      "purpose": "Scopo",
+      "verification": "Verifica",
+      "requested": "Richiesta",
+      "status": "Stato",
+      "actions": "Azioni"
+    },
+    "fields": {
+      "legalForm": "Forma",
+      "purpose": "Scopo",
+      "contribution": "Contributo alla collettività",
+      "areas": "Ambiti",
+      "contact": "Persona di contatto",
+      "website": "Sito web",
+      "evidence": "Prova"
+    },
+    "actions": {
+      "details": "Dettagli",
+      "review": "Esaminare",
+      "approve": "Approvare",
+      "reject": "Respingere",
+      "revoke": "Revocare l’ammissione"
+    },
+    "modal": {
+      "approveTitle": "Approvare la richiesta Nonprofit di «{name}»",
+      "rejectTitle": "Respingere la richiesta Nonprofit di «{name}»",
+      "revokeTitle": "Revocare l’ammissione Nonprofit di «{name}»",
+      "approveHint": "Approvare solo dopo aver verificato scopo, uso degli utili e volontariato. L’abbonamento resta invariato.",
+      "approveUnverified": "«{name}» non è ancora verificata: l’ammissione verifica anche l’organizzazione con questo nome. Poi solo il supporto può cambiare il nome.",
+      "approveVerified": "L’organizzazione è già verificata; la verifica resta invariata.",
+      "rejectHint": "L’amministratore del mandante vede il motivo nelle impostazioni. Una verifica esistente resta.",
+      "revokeHint": "Nessun nuovo abbonamento Nonprofit possibile. Uno in corso continua fino a fine periodo e non viene rinnovato; nessun cambio, nessuna cancellazione.",
+      "note": "Nota (come verificato)",
+      "reasonRequired": "Motivo (obbligatorio)",
+      "cancel": "Annulla"
+    },
+    "done": {
+      "approve": "«{name}» è ammessa come Nonprofit.",
+      "reject": "Richiesta di «{name}» respinta.",
+      "revoke": "Ammissione Nonprofit di «{name}» revocata."
+    },
+    "tenant": {
+      "title": "hocX Nonprofit",
+      "approved": "Ammessa dal {date}",
+      "notApproved": "Non ammessa",
+      "by": "da {email}",
+      "verificationMissing": "Ammessa ma non (più) verificata: nessuna nuova prenotazione Nonprofit possibile.",
+      "needsRebooking": "Su «{plan}» senza diritto valido: dura fino a fine periodo, poi nessun rinnovo. Cambiare piano.",
+      "revoked": "Ammissione revocata il {date}: {note}",
+      "noApplications": "Ancora nessuna richiesta."
+    },
+    "errors": {
+      "generic": "L’azione non è riuscita.",
+      "nonprofitAlreadyApproved": "L’organizzazione è già ammessa come Nonprofit.",
+      "nonprofitAlreadyPending": "C’è già una richiesta aperta.",
+      "nonprofitNoPending": "Non c’è nessuna richiesta aperta.",
+      "nonprofitNameChanged": "Il nome è cambiato nel frattempo. Ricaricare e verificare di nuovo.",
+      "nonprofitReasonRequired": "Indicate un motivo.",
+      "nonprofitNotApproved": "L’organizzazione non è ammessa come Nonprofit.",
+      "verificationNameChanged": "Il nome è cambiato dalla richiesta."
     }
   }
 }

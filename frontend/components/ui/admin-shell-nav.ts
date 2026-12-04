@@ -12,10 +12,10 @@ export type AdminIconKey =
   | "dashboard" | "tenants" | "pricing" | "cashflow" | "users" | "domains" | "verifications" | "documents"
   | "errors" | "pipeline" | "jobs" | "system" | "notifications" | "admins" | "security" | "storage"
   | "backups" | "maintenance" | "analytics" | "settings" | "delivery" | "blocks" | "events" | "alerts"
-  | "policy" | "audit" | "account" | "incidents";
+  | "policy" | "audit" | "account" | "incidents" | "nonprofit";
 
 /** Zähler aus GET /api/admin/nav-counts */
-export type AdminNavCountKey = "tenants" | "verifications_open" | "security_alerts" | "operations_problems" | "error_groups_open";
+export type AdminNavCountKey = "tenants" | "verifications_open" | "nonprofit_open" | "security_alerts" | "operations_problems" | "error_groups_open";
 /** Status-Punkt eines Eintrags (Backups: läuft/Warnung/kritisch, sonst kein Punkt). */
 export type AdminNavStatus = "running" | "warning" | "critical";
 export type AdminNavCounts = Record<AdminNavCountKey, number | null> & { backup_status?: AdminNavStatus | null };
@@ -47,6 +47,7 @@ const NAV: AdminNavGroup[] = [
     links: [
       { href: "/admin/tenants", labelKey: "nav.tenants", icon: "tenants", badge: "tenants" },
       { href: "/admin/verifications", labelKey: "nav.verifications", icon: "verifications", badge: "verifications_open" },
+      { href: "/admin/nonprofit", labelKey: "nav.nonprofit", icon: "nonprofit", badge: "nonprofit_open", keywordsKey: "keywords.nonprofit" },
       { href: "/admin/domains", labelKey: "nav.domains", icon: "domains" },
       { href: "/admin/plans", labelKey: "nav.pricing", icon: "pricing", keywordsKey: "keywords.pricing" },
       { href: "/admin/cashflow", labelKey: "nav.cashflow", icon: "cashflow", keywordsKey: "keywords.cashflow" },
@@ -185,6 +186,7 @@ export function attentionItems(counts: AdminNavCounts | null, role: AdminRole | 
     if (typeof value === "number" && value > 0) items.push({ key, count: value, href });
   };
   push("verifications_open", "/admin/verifications");
+  push("nonprofit_open", "/admin/nonprofit");
   push("security_alerts", role === "owner" ? "/admin/security/incidents?status=new" : "/admin/security");
   push("operations_problems", role === "owner" ? "/admin/system" : "/admin");
   return items;

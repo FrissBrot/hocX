@@ -609,7 +609,8 @@
     "tabs": {
       "subscription": "Abonnement & utilisation",
       "invoices": "Factures",
-      "storage": "Stockage"
+      "storage": "Stockage",
+      "nonprofit": "Nonprofit"
     },
     "totalPerMonth": "Total par mois",
     "totalPerYear": "Total par an",
@@ -1844,6 +1845,65 @@
       "protocol": "Le pic du mois de {month} vient surtout de fichiers {named, select, yes {du procès-verbal « {title} »} other {d’un procès-verbal}} ({size}).",
       "cloud_import": "Le pic du mois de {month} vient surtout d’une importation cloud ({size}).",
       "photos": "Le pic du mois de {month} vient surtout de photos ({size})."
+    }
+  },
+  "nonprofit": {
+    "title": "hocX Nonprofit",
+    "intro": "Les organisations sans but lucratif peuvent utiliser les abonnements Nonprofit. Nous examinons chaque demande personnellement ; une exonération fiscale n’est pas requise.",
+    "status": {
+      "none": "Aucune demande",
+      "pending": "En cours d’examen",
+      "approved": "Approuvée",
+      "rejected": "Refusée"
+    },
+    "loading": "Chargement …",
+    "loadFailed": "Le statut Nonprofit n’a pas pu être chargé.",
+    "error": "L’action a échoué.",
+    "approvedSince": "Votre organisation est admise comme Nonprofit depuis le {date} et donc aussi vérifiée par hocX. Désormais, seul le support peut modifier le nom.",
+    "verificationMissing": "La vérification de votre organisation a été retirée. Tant qu’elle manque, vous ne pouvez pas réserver un nouvel abonnement Nonprofit.",
+    "pendingInfo": "Demande envoyée le {date}. Nous l’examinons personnellement et vous recontactons.",
+    "rejectedInfo": "La dernière demande a été refusée : {reason} Vous pouvez compléter les indications et déposer une nouvelle demande.",
+    "revokedInfo": "L’admission Nonprofit a été retirée. Un abonnement Nonprofit en cours continue jusqu’à la fin de la période payée et n’est pas renouvelé ensuite ; vos données restent entièrement conservées.",
+    "noAutoBooking": "Une demande ou une admission ne modifie pas votre abonnement. Vous gardez votre abonnement actuel jusqu’à ce que vous choisissiez un tarif Nonprofit.",
+    "withdraw": "Retirer la demande",
+    "withdrawConfirm": "Retirer la demande Nonprofit en cours ?",
+    "withdrawn": "Demande retirée.",
+    "submitted": "Demande envoyée.",
+    "docsLink": "Plus d’infos dans l’aide",
+    "form": {
+      "title": "Demander le statut Nonprofit",
+      "intro": "Décrivez brièvement qui vous êtes et ce que vous apportez à la collectivité. Une vérification préalable n’est pas nécessaire – en cas d’admission, nous vérifions l’organisation en même temps.",
+      "legalForm": "Forme de l’organisation",
+      "purpose": "But de l’organisation",
+      "purposeHelp": "Quelques phrases ou l’article sur le but tiré des statuts. Les excédents restent dans l’organisation.",
+      "contribution": "Contribution à la collectivité",
+      "contributionHelp": "Pour qui êtes-vous là, et dans quelle mesure êtes-vous ouverts aux nouveaux membres ou au public ?",
+      "areas": "Domaines (facultatif)",
+      "contactName": "Personne de contact",
+      "contactRole": "Fonction",
+      "contactRoleHelp": "Du comité ou de la direction, p. ex. présidence",
+      "website": "Site web (facultatif)",
+      "evidence": "Justificatif ou remarque (facultatif)",
+      "evidenceHelp": "Par exemple organisation J+S, décision d’exonération fiscale ou inscription au registre. Accélère l’examen, mais n’est pas une condition.",
+      "confirmNoProfit": "Nous n’avons pas de but lucratif et ne distribuons pas de bénéfices.",
+      "confirmVolunteer": "Le comité et la direction travaillent principalement de manière bénévole.",
+      "submit": "Envoyer la demande"
+    },
+    "plans": {
+      "title": "Abonnements Nonprofit",
+      "eligibleHint": "Votre organisation peut réserver ces abonnements.",
+      "notEligibleHint": "Réservables après l’admission de votre demande. Prix et contenu selon le catalogue de prix actuel.",
+      "howToBook": "Changer d’abonnement : contacte l’exploitant de ton instance hocX, il passera à l’abonnement Nonprofit.",
+      "empty": "Il n’y a actuellement aucun abonnement Nonprofit dans le catalogue de prix.",
+      "current": "Abonnement actuel",
+      "perYear": "{price} / an",
+      "perMonth": "{price} / mois",
+      "orMonthly": "ou {price} par mois",
+      "onRequest": "Sur demande",
+      "users": "{count, plural, one {# utilisateur} other {Jusqu’à # utilisateurs}}",
+      "unlimitedUsers": "Utilisateurs illimités",
+      "storage": "{size} de stockage",
+      "unlimitedStorage": "Stockage illimité"
     }
   }
 }

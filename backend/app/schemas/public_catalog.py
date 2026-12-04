@@ -45,6 +45,9 @@ class PublicPlanRead(BaseModel):
     included_user_limit: int | None = None
     included_storage_bytes: int | None = None
     is_featured: bool = False
+    # hocX Nonprofit: nur für zugelassene Organisationen buchbar. Die Website zeigt diese Abos
+    # getrennt von den kommerziellen; die Kennzeichnung ist keine Buchungsberechtigung.
+    nonprofit_only: bool = False
     features: list[PublicPlanFeature] = []
 
 

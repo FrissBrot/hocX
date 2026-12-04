@@ -481,5 +481,25 @@
     "partSkipped": "{count} ignoré(s)",
     "partMetadataUpdated": "{count} ignoré(s) avec métadonnées complétées",
     "partFailed": "{count} en échec"
+  },
+  "nonprofit": {
+    "legalForms": {
+      "association": "Association",
+      "foundation": "Fondation",
+      "cooperative": "Coopérative",
+      "group": "Groupe sans statuts (avec une personne responsable)",
+      "other": "Autre forme sans but lucratif"
+    },
+    "areas": {
+      "youth": "Enfance et jeunesse",
+      "sport": "Sport et mouvement",
+      "culture": "Culture, musique et traditions",
+      "social": "Social et intégration",
+      "health": "Santé",
+      "nature": "Nature, environnement et protection des animaux",
+      "education": "Formation",
+      "neighbourhood": "Voisinage et quartier",
+      "humanitarian": "Aide humanitaire"
+    }
   }
 }

@@ -44,7 +44,8 @@
     "legal": "Rechtliches",
     "claudeAccess": "Claude-Zugriff",
     "privacyBreaches": "Datenschutzverletzungen",
-    "storageUsage": "Speicher-Übersicht"
+    "storageUsage": "Speicher-Übersicht",
+    "nonprofit": "Nonprofit"
   },
   "keywords": {
     "pricing": "Preise Pläne Features Speicherpakete Umbuchung",
@@ -59,7 +60,8 @@
     "legal": "AVV Auftragsbearbeitung Vertrag beigezogene Dienstleister Unterauftragsbearbeiter Datenschutz DPA",
     "claudeAccess": "Claude KI MCP Connector Anthropic Notschalter",
     "privacyBreaches": "Verzeichnis Datenschutzverletzung Vorfall Meldung EDÖB DSGVO Art. 33 Datenpanne",
-    "storageUsage": "Speicher Kapazität verkauft Kontingent Reichweite Prognose Kosten S3"
+    "storageUsage": "Speicher Kapazität verkauft Kontingent Reichweite Prognose Kosten S3",
+    "nonprofit": "Nonprofit Gemeinnützig Antrag Zulassung"
   },
   "actions": {
     "themeLight": "Darstellung: hell",
@@ -122,7 +124,8 @@
     "items": {
       "verifications_open": "{count, plural, one {# Prüfung offen} other {# Prüfungen offen}}",
       "security_alerts": "{count, plural, one {# neuer Sicherheitsvorfall} other {# neue Sicherheitsvorfälle}}",
-      "operations_problems": "{count, plural, one {# Problem im Betrieb} other {# Probleme im Betrieb}}"
+      "operations_problems": "{count, plural, one {# Problem im Betrieb} other {# Probleme im Betrieb}}",
+      "nonprofit_open": "{count, plural, one {# Nonprofit-Antrag offen} other {# Nonprofit-Anträge offen}}"
     }
   },
   "account": {

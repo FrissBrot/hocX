@@ -1186,7 +1186,9 @@
     },
     "plan": {
       "sectionTitle": "Plan",
-      "ariaLabel": "Plan"
+      "ariaLabel": "Plan",
+      "nonprofitNotAllowed": "Nonprofit plans can only be booked by tenants with nonprofit approval and valid verification.",
+      "nonprofitRebooking": "Nonprofit plan without valid eligibility: runs until the end of the billed period, no new invoice afterwards. Please rebook."
     },
     "billing": {
       "sectionTitle": "Billing"
@@ -1332,7 +1334,8 @@
     "monthly": "Monthly",
     "yearly": "Yearly",
     "noPlanAssigned": "No plan assigned",
-    "noPriceSet": "No price set"
+    "noPriceSet": "No price set",
+    "nonprofitOnly": "Nonprofit"
   },
   "errorLog": {
     "title": "Error log",
@@ -1701,7 +1704,10 @@
     },
     "planChangeAffectsTenants": "Changes to the modules apply immediately to all organizations already on this plan.",
     "planChangeAffectsTenantsHelp": "A newly added module is fully booked for all organizations on this plan. A removed module switches to «read only» there (data is kept) or is dropped (domains). Individually booked modules stay unchanged.",
-    "colTenants": "Tenants"
+    "colTenants": "Tenants",
+    "nonprofitBadge": "Nonprofit",
+    "nonprofitOnly": "Only for approved nonprofit organisations",
+    "nonprofitOnlyHelp": "Bookable only for tenants with nonprofit approval and valid verification (also via bulk actions and the API). The website shows the plan separately under hocX Nonprofit."
   },
   "catalogImport": {
     "title": "Import configuration",
@@ -2925,6 +2931,95 @@
       "runway_short": "At this rate storage will last about {days} more days (hint below {threshold} days). Plan an expansion.",
       "oversold": "{ratio}× the capacity has been sold to organisations (hint from {factor}×). This only becomes a problem once organisations actually use their quota.",
       "price_missing": "External S3 storage: enter the price per TB below to see the costs."
+    }
+  },
+  "nonprofit": {
+    "title": "hocX Nonprofit",
+    "description": "Review nonprofit applications personally. Approving verifies the organisation in the same step (an existing verification is kept) and books no plan; afterwards the Nonprofit plans can be booked for this tenant.",
+    "loading": "Loading …",
+    "empty": "No applications.",
+    "emptyPending": "No open applications.",
+    "requestedAs": "Requested as “{name}”",
+    "currentPlan": "Plan: {plan}",
+    "verified": "Verified",
+    "notVerified": "Not verified",
+    "contactValue": "{name} ({role})",
+    "detailsTitle": "Nonprofit application from “{name}”",
+    "rebookingNotice": "{count, plural, one {# tenant is} other {# tenants are}} on a Nonprofit plan without valid eligibility (runs until the end of the period, not renewed). Rebook under Pricing › Rebook.",
+    "filter": {
+      "pending": "Open",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "withdrawn": "Withdrawn",
+      "all": "All"
+    },
+    "status": {
+      "pending": "Open",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "withdrawn": "Withdrawn"
+    },
+    "columns": {
+      "organisation": "Organisation",
+      "purpose": "Purpose",
+      "verification": "Verification",
+      "requested": "Requested",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "fields": {
+      "legalForm": "Type",
+      "purpose": "Purpose",
+      "contribution": "Contribution to society",
+      "areas": "Areas",
+      "contact": "Contact person",
+      "website": "Website",
+      "evidence": "Evidence"
+    },
+    "actions": {
+      "details": "Details",
+      "review": "Review",
+      "approve": "Approve",
+      "reject": "Reject",
+      "revoke": "Withdraw approval"
+    },
+    "modal": {
+      "approveTitle": "Approve nonprofit application from “{name}”",
+      "rejectTitle": "Reject nonprofit application from “{name}”",
+      "revokeTitle": "Withdraw nonprofit approval of “{name}”",
+      "approveHint": "Only approve once purpose, use of profits and volunteer work have been checked. The plan stays unchanged.",
+      "approveUnverified": "“{name}” is not verified yet: approval also verifies the organisation under this name. Afterwards, only support can change the name.",
+      "approveVerified": "The organisation is already verified; the verification stays unchanged.",
+      "rejectHint": "The tenant admin sees the reason in the settings. An existing verification is kept.",
+      "revokeHint": "No new Nonprofit plan possible. A running plan continues until the end of the period and is not renewed; no rebooking, no deletion.",
+      "note": "Note (how it was checked)",
+      "reasonRequired": "Reason (required)",
+      "cancel": "Cancel"
+    },
+    "done": {
+      "approve": "“{name}” is approved as a nonprofit.",
+      "reject": "Application from “{name}” rejected.",
+      "revoke": "Nonprofit approval of “{name}” withdrawn."
+    },
+    "tenant": {
+      "title": "hocX Nonprofit",
+      "approved": "Approved since {date}",
+      "notApproved": "Not approved",
+      "by": "by {email}",
+      "verificationMissing": "Approved but not (or no longer) verified: no new Nonprofit booking possible.",
+      "needsRebooking": "On “{plan}” without valid eligibility: runs until the end of the period, then no renewal. Please rebook.",
+      "revoked": "Approval withdrawn on {date}: {note}",
+      "noApplications": "No applications yet."
+    },
+    "errors": {
+      "generic": "The action failed.",
+      "nonprofitAlreadyApproved": "The organisation is already approved as a nonprofit.",
+      "nonprofitAlreadyPending": "There is already an open application.",
+      "nonprofitNoPending": "There is no open application.",
+      "nonprofitNameChanged": "The name has changed in the meantime. Please reload and review again.",
+      "nonprofitReasonRequired": "Please give a reason.",
+      "nonprofitNotApproved": "The organisation is not approved as a nonprofit.",
+      "verificationNameChanged": "The name has changed since the application."
     }
   }
 }

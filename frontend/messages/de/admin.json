@@ -1186,7 +1186,9 @@
     },
     "plan": {
       "sectionTitle": "Plan",
-      "ariaLabel": "Plan"
+      "ariaLabel": "Plan",
+      "nonprofitNotAllowed": "Nonprofit-Pläne sind nur für Mandanten mit Nonprofit-Zulassung und gültiger Verifizierung buchbar.",
+      "nonprofitRebooking": "Nonprofit-Plan ohne gültige Berechtigung: läuft bis zum Ende der abgerechneten Periode, danach entsteht keine neue Rechnung. Bitte umbuchen."
     },
     "billing": {
       "sectionTitle": "Abrechnung"
@@ -1332,7 +1334,8 @@
     "monthly": "Monatlich",
     "yearly": "Jährlich",
     "noPlanAssigned": "Kein Plan zugewiesen",
-    "noPriceSet": "Kein Preis festgelegt"
+    "noPriceSet": "Kein Preis festgelegt",
+    "nonprofitOnly": "Nonprofit"
   },
   "errorLog": {
     "title": "Fehlerprotokoll",
@@ -1701,7 +1704,10 @@
     },
     "planChangeAffectsTenants": "Änderungen an den Modulen gelten sofort auch für alle Organisationen, die diesen Plan schon haben.",
     "planChangeAffectsTenantsHelp": "Ein neu aufgenommenes Modul wird bei allen Organisationen auf diesem Plan voll gebucht. Ein entferntes Modul wechselt dort in «nur lesen» (Daten bleiben) oder fällt weg (Domains). Einzeln dazugebuchte Module bleiben unverändert.",
-    "colTenants": "Mandanten"
+    "colTenants": "Mandanten",
+    "nonprofitBadge": "Nonprofit",
+    "nonprofitOnly": "Nur für zugelassene Nonprofit-Organisationen",
+    "nonprofitOnlyHelp": "Buchbar nur für Mandanten mit Nonprofit-Zulassung und gültiger Verifizierung (auch über Sammelaktionen und die API). Die Website zeigt den Plan getrennt unter hocX Nonprofit."
   },
   "catalogImport": {
     "title": "Konfiguration importieren",
@@ -2925,6 +2931,95 @@
       "runway_short": "Bei diesem Tempo reicht der Speicher noch etwa {days} Tage (Hinweis unter {threshold} Tagen). Erweiterung planen.",
       "oversold": "An Organisationen verkauft ist {ratio}× die Kapazität (Hinweis ab {factor}×). Das ist erst ein Problem, wenn die Organisationen ihr Kontingent tatsächlich nutzen.",
       "price_missing": "Externer S3-Speicher: Trage unten den Preis pro TB ein, damit die Kosten erscheinen."
+    }
+  },
+  "nonprofit": {
+    "title": "hocX Nonprofit",
+    "description": "Anträge auf Nonprofit-Status persönlich prüfen. Genehmigen verifiziert die Organisation im selben Schritt (bestehende Verifizierung bleibt) und bucht kein Abo; danach sind die Nonprofit-Pläne für diesen Mandanten buchbar.",
+    "loading": "Wird geladen …",
+    "empty": "Keine Anträge.",
+    "emptyPending": "Keine offenen Anträge.",
+    "requestedAs": "Beantragt als «{name}»",
+    "currentPlan": "Abo: {plan}",
+    "verified": "Verifiziert",
+    "notVerified": "Nicht verifiziert",
+    "contactValue": "{name} ({role})",
+    "detailsTitle": "Nonprofit-Antrag von «{name}»",
+    "rebookingNotice": "{count, plural, one {# Mandant steht} other {# Mandanten stehen}} auf einem Nonprofit-Plan ohne gültige Berechtigung (läuft bis Periodenende, wird nicht verlängert). Unter Preise › Umbuchen umbuchen.",
+    "filter": {
+      "pending": "Offen",
+      "approved": "Genehmigt",
+      "rejected": "Abgelehnt",
+      "withdrawn": "Zurückgezogen",
+      "all": "Alle"
+    },
+    "status": {
+      "pending": "Offen",
+      "approved": "Genehmigt",
+      "rejected": "Abgelehnt",
+      "withdrawn": "Zurückgezogen"
+    },
+    "columns": {
+      "organisation": "Organisation",
+      "purpose": "Zweck",
+      "verification": "Verifizierung",
+      "requested": "Beantragt",
+      "status": "Status",
+      "actions": "Aktionen"
+    },
+    "fields": {
+      "legalForm": "Form",
+      "purpose": "Zweck",
+      "contribution": "Beitrag zur Gesellschaft",
+      "areas": "Bereiche",
+      "contact": "Kontaktperson",
+      "website": "Website",
+      "evidence": "Nachweis"
+    },
+    "actions": {
+      "details": "Angaben",
+      "review": "Prüfen",
+      "approve": "Genehmigen",
+      "reject": "Ablehnen",
+      "revoke": "Zulassung entziehen"
+    },
+    "modal": {
+      "approveTitle": "Nonprofit-Antrag von «{name}» genehmigen",
+      "rejectTitle": "Nonprofit-Antrag von «{name}» ablehnen",
+      "revokeTitle": "Nonprofit-Zulassung von «{name}» entziehen",
+      "approveHint": "Nur genehmigen, wenn Zweck, Gewinnverwendung und Ehrenamt geprüft sind. Das Abo bleibt unverändert.",
+      "approveUnverified": "«{name}» ist noch nicht verifiziert: die Genehmigung verifiziert die Organisation mit diesem Namen gleich mit. Danach ändert nur noch der Support den Namen.",
+      "approveVerified": "Die Organisation ist bereits verifiziert; die Verifizierung bleibt unverändert.",
+      "rejectHint": "Die Begründung sieht der Mandanten-Admin in den Einstellungen. Eine bestehende Verifizierung bleibt.",
+      "revokeHint": "Kein neues Nonprofit-Abo mehr möglich. Ein laufendes läuft bis Periodenende und wird nicht verlängert; keine Umbuchung, keine Löschung.",
+      "note": "Notiz (wie geprüft)",
+      "reasonRequired": "Begründung (Pflicht)",
+      "cancel": "Abbrechen"
+    },
+    "done": {
+      "approve": "«{name}» ist als Nonprofit zugelassen.",
+      "reject": "Antrag von «{name}» abgelehnt.",
+      "revoke": "Nonprofit-Zulassung von «{name}» entzogen."
+    },
+    "tenant": {
+      "title": "hocX Nonprofit",
+      "approved": "Zugelassen seit {date}",
+      "notApproved": "Nicht zugelassen",
+      "by": "von {email}",
+      "verificationMissing": "Zugelassen, aber nicht (mehr) verifiziert: keine neue Nonprofit-Buchung möglich.",
+      "needsRebooking": "Steht auf «{plan}» ohne gültige Berechtigung: läuft bis Periodenende, danach keine Verlängerung. Bitte umbuchen.",
+      "revoked": "Zulassung entzogen am {date}: {note}",
+      "noApplications": "Noch keine Anträge."
+    },
+    "errors": {
+      "generic": "Die Aktion ist fehlgeschlagen.",
+      "nonprofitAlreadyApproved": "Die Organisation ist bereits als Nonprofit zugelassen.",
+      "nonprofitAlreadyPending": "Es gibt bereits einen offenen Antrag.",
+      "nonprofitNoPending": "Es gibt keinen offenen Antrag.",
+      "nonprofitNameChanged": "Der Name hat sich inzwischen geändert. Bitte neu laden und erneut prüfen.",
+      "nonprofitReasonRequired": "Bitte eine Begründung angeben.",
+      "nonprofitNotApproved": "Die Organisation ist nicht als Nonprofit zugelassen.",
+      "verificationNameChanged": "Der Name hat sich seit dem Antrag geändert."
     }
   }
 }

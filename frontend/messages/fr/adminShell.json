@@ -44,7 +44,8 @@
     "legal": "Juridique",
     "claudeAccess": "Accès Claude",
     "privacyBreaches": "Violations de données",
-    "storageUsage": "Aperçu du stockage"
+    "storageUsage": "Aperçu du stockage",
+    "nonprofit": "Nonprofit"
   },
   "keywords": {
     "pricing": "prix plans fonctionnalités paquets de stockage changement",
@@ -59,7 +60,8 @@
     "legal": "contrat de sous-traitance prestataires mandatés sous-traitants protection des données DPA",
     "claudeAccess": "Claude IA MCP connecteur Anthropic arrêt d'urgence",
     "privacyBreaches": "registre violation données incident notification PFPDT RGPD art. 33",
-    "storageUsage": "stockage capacité vendu quota autonomie prévision coûts S3"
+    "storageUsage": "stockage capacité vendu quota autonomie prévision coûts S3",
+    "nonprofit": "Nonprofit association demande admission"
   },
   "actions": {
     "themeLight": "Apparence : claire",
@@ -122,7 +124,8 @@
     "items": {
       "verifications_open": "{count, plural, one {# vérification ouverte} other {# vérifications ouvertes}}",
       "security_alerts": "{count, plural, one {# nouvel incident de sécurité} other {# nouveaux incidents de sécurité}}",
-      "operations_problems": "{count, plural, one {# problème d’exploitation} other {# problèmes d’exploitation}}"
+      "operations_problems": "{count, plural, one {# problème d’exploitation} other {# problèmes d’exploitation}}",
+      "nonprofit_open": "{count, plural, one {# demande Nonprofit en cours} other {# demandes Nonprofit en cours}}"
     }
   },
   "account": {
