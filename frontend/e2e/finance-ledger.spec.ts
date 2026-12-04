@@ -92,7 +92,7 @@ test.describe("Finanzen: Hauptbuch, Jahresabschluss, Storno", () => {
     await closeButton.focus();
     await expect(closeButton).toBeFocused();
     await page.keyboard.press("Enter");
-    await page.getByRole("dialog").getByRole("button", { name: "Abschliessen" }).press("Enter");
+    await page.getByRole("alertdialog").getByRole("button", { name: "Abschliessen" }).press("Enter");
     await expect(row.getByText("Abgeschlossen")).toBeVisible();
     await screenshots(page, testInfo, "finance-years");
 
