@@ -223,12 +223,14 @@ def test_point_of_other_template_and_foreign_tenant_rejected(db):
 def test_readers_can_list_but_not_write(db):
     tenant, template, finances, _, writer = _setup(db, "Reader")
     created = _create(db, writer, template, finances)
-    reader = make_current_user(tenant.id, role="reader")
+    # Mit «Entwürfe ansehen», aber ohne Schreibrecht (Standardrolle kassier)
+    drafts_reader = make_current_user(tenant.id, role="kassier")
 
-    assert [item.id for item in route.list_agenda_items(db=db, user=reader)] == [created.id]
-    with pytest.raises(HTTPException) as exc:
-        route.update_agenda_item(created.id, AgendaItemUpdate(title="x"), db=db, user=reader)
-    assert exc.value.status_code == 403
+    assert [item.id for item in route.list_agenda_items(db=db, user=drafts_reader)] == [created.id]
+    for reader in (drafts_reader, make_current_user(tenant.id, role="reader")):
+        with pytest.raises(HTTPException) as exc:
+            route.update_agenda_item(created.id, AgendaItemUpdate(title="x"), db=db, user=reader)
+        assert exc.value.status_code == 403
 
 
 def test_template_preference_round_trip(db):
@@ -276,9 +278,54 @@ def test_readers_only_see_protocols_they_may_open(db):
     _protocol(db, tenant, template, "P-1", 2, points=[finances])
     _create(db, writer, template, finances)
 
+    # Ohne «Entwürfe ansehen» ist das Anliegen eines geplanten Protokolls ganz verborgen (1.12.2,
+    # früher erschien es ohne Protokoll), mit dem Recht samt Protokoll.
+    assert route.list_agenda_items(db=db, user=make_current_user(tenant.id, role="reader")) == []
+    assert route.list_agenda_items(db=db, user=make_current_user(tenant.id, role="kassier"))[0].protocol.protocol_number == "P-1"
+    assert route.list_agenda_items(db=db, user=writer)[0].protocol.protocol_number == "P-1"
+
+
+def test_readers_without_drafts_only_see_items_of_closed_protocols(db):
+    """1.12.2: «Sitzungen ansehen» ohne «Entwürfe ansehen» - dieselbe Regel wie die Protokollliste
+    (nur abgeschlossene). Wartende, eingeplante und an ein durchgeführtes, noch nicht
+    abgeschlossenes Protokoll gebundene Anliegen bleiben verborgen, auch im Einzelzugriff."""
+    tenant, template, finances, _, writer = _setup(db, "ClosedOnly")
+    other_tenant, other_template, _, _, other_writer = _setup(db, "ClosedOnlyForeign")
+    closed, _ = _protocol(db, tenant, template, "P-1", -14, status="durchgeführt", points=[finances])
+    conducted, _ = _protocol(db, tenant, template, "P-2", -7, status="durchgeführt", points=[finances])
+    planned, _ = _protocol(db, tenant, template, "P-3", 7, points=[finances])
+    done = route.create_protocol_agenda_item(closed.public_id, ProtocolAgendaItemCreate(title="Behandelt"), db=db, user=writer)
+    route.create_protocol_agenda_item(conducted.public_id, ProtocolAgendaItemCreate(title="Durchgeführt"), db=db, user=writer)
+    _create(db, writer, template, finances, title="Eingeplant")
+    _create(db, writer, template, finances, title="Später", schedule=AgendaSchedule(kind="month", month=TODAY + timedelta(days=400)))
+    closed.status = "abgeschlossen"
+    # Fremder Mandant mit abgeschlossenem Protokoll: nie sichtbar
+    foreign_closed, _ = _protocol(db, other_tenant, other_template, "F-1", -3, status="durchgeführt")
+    route.create_protocol_agenda_item(foreign_closed.public_id, ProtocolAgendaItemCreate(title="Fremd"), db=db, user=other_writer)
+    foreign_closed.status = "abgeschlossen"
+    db.flush()
+
     reader = make_current_user(tenant.id, role="reader")
     listed = route.list_agenda_items(db=db, user=reader)
-    # Unbeschränkte Leser sehen nur abgeschlossene Protokolle - das geplante bleibt verborgen.
-    assert listed[0].state == "scheduled"
-    assert listed[0].protocol is None
-    assert route.list_agenda_items(db=db, user=writer)[0].protocol.protocol_number == "P-1"
+    assert [(item.title, item.state, item.protocol.protocol_number) for item in listed] == [("Behandelt", "treated", "P-1")]
+    assert {item.title for item in route.list_agenda_items(db=db, user=make_current_user(tenant.id, role="kassier"))} == {
+        "Behandelt", "Durchgeführt", "Eingeplant", "Später",
+    }
+
+    # Anliegen je Protokoll: abgeschlossenes lesbar, offene 404 (wie das Protokoll selbst)
+    assert [item.title for item in route.list_protocol_agenda_items(closed.public_id, db=db, user=reader)] == ["Behandelt"]
+    for protocol in (conducted, planned, foreign_closed):
+        with pytest.raises(HTTPException) as exc:
+            route.list_protocol_agenda_items(protocol.public_id, db=db, user=reader)
+        assert exc.value.status_code == 404
+
+    # Einzelprüfung: dieselbe Regel
+    hidden = db.query(AgendaItem).filter(AgendaItem.tenant_id == tenant.id, AgendaItem.title != "Behandelt").all()
+    visible = db.query(AgendaItem).filter(AgendaItem.public_id == done.id).one()
+    from app.services.access_service import AccessService
+
+    access = AccessService()
+    assert access.can_read_agenda_item(db, reader, template_id=visible.template_id, protocol_id=visible.protocol_id)
+    assert hidden and not any(
+        access.can_read_agenda_item(db, reader, template_id=item.template_id, protocol_id=item.protocol_id) for item in hidden
+    )

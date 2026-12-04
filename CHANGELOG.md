@@ -8,6 +8,28 @@ Installationen aktualisieren können.
 
 ## [Unveröffentlicht]
 
+## [1.12.2] - 2026-12-04
+
+Patch-Version 1.12.2: zwei Fehlerbehebungen bei Abgaben und Anliegen. Keine Migrationen.
+
+### Behoben
+
+- **Abgaben: falscher Hinweis «Keinem aktiven Link zugeordnet».** Wer Abgaben ansehen oder prüfen, aber
+  nicht verwalten darf, sah bei jeder offenen Abgabe «Zurzeit nicht in der Abgabebox · Keinem aktiven
+  Link zugeordnet», obwohl die Abgabe erreichbar war. Ursache: Die Seite lädt die Abgabe-Links (mit Token)
+  nur für die Verwaltung und berechnete den Zustand aus der leeren Liste. Jetzt liefert das Backend den
+  Link-Zustand je Abgabe (`link_state`: gültig, abgelaufen, keiner) ohne Links oder Token offenzulegen;
+  Desktop und Smartphone nutzen ihn. Aktionsknöpfe bleiben der Verwaltung vorbehalten.
+
+### Sicherheit
+
+- **Anliegen nicht abgeschlossener Sitzungen für Personen ohne «Entwürfe ansehen».** Mit nur «Sitzungen
+  ansehen» waren alle Anliegen sichtbar, auch offene, eingeplante und solche von noch nicht
+  abgeschlossenen Protokollen. Jetzt gilt dieselbe Regel wie für Protokolle: nur Anliegen abgeschlossener
+  Protokolle (Liste, Zähler, Reiter, Einzelzugriff, Anliegen je Protokoll). Der Reiter *Offen* entfällt
+  für diese Personen, der Hinweistext ist angepasst. Eingeschränkte Lesende (Teilnehmer-Zuordnung) und
+  Konten mit «Entwürfe ansehen» sehen unverändert dieselben Anliegen wie bisher.
+
 ## [1.12.1] - 2026-12-04
 
 Patch-Version 1.12.1: Härtung der Mandantentrennung (RLS-Inventar aus dem Datenbankkatalog, RLS-Testmodus in

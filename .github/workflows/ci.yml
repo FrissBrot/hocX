@@ -493,6 +493,8 @@ jobs:
         tests/test_block_config_list_entry_scope.py
         tests/test_todo_tenant_id.py
         tests/test_tenant_mfa_policy.py
+        tests/test_agenda_items.py
+        tests/test_submission_link_state.py
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

@@ -22,12 +22,16 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import date, timedelta
+from typing import TYPE_CHECKING
 
 from sqlalchemy import and_, or_, select
 from sqlalchemy.orm import Session, aliased
 
 from app.models.entities import AgendaItem, Participant, Protocol, ProtocolElement, Template, TemplateElement
 from app.services.todo_fine_service import today as today_local
+
+if TYPE_CHECKING:
+    from app.services.access_service import ProtocolReadScope
 
 # Status, in denen ein Protokoll wartende Anliegen anzieht.
 OPEN_PROTOCOL_STATUSES = ("geplant", "vorbereitet")
@@ -135,12 +139,18 @@ class AgendaItemService:
                 result[item.id] = None
         return result
 
-    def list_for_tenant(self, db: Session, tenant_id: int, *, template_ids: set[int] | None = None) -> list[AgendaItem]:
+    def list_for_tenant(
+        self, db: Session, tenant_id: int, *, template_ids: set[int] | None = None, protocol_scope: ProtocolReadScope | None = None,
+    ) -> list[AgendaItem]:
+        """``protocol_scope`` (agenda_item_scope): nur Anliegen, die an ein lesbares Protokoll
+        gebunden sind - wer keine Entwürfe sieht, sieht nur Anliegen abgeschlossener Protokolle."""
         stmt = select(AgendaItem).where(AgendaItem.tenant_id == tenant_id)
         if template_ids is not None:
             if not template_ids:
                 return []
             stmt = stmt.where(AgendaItem.template_id.in_(template_ids))
+        if protocol_scope is not None:
+            stmt = stmt.where(AgendaItem.protocol_id.is_not(None), protocol_scope.readable(AgendaItem.protocol_id))
         return list(db.scalars(stmt.order_by(AgendaItem.created_at.desc(), AgendaItem.id.desc())).all())
 
     def creator_names(self, db: Session, items: list[AgendaItem]) -> dict[int, str]:

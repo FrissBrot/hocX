@@ -197,6 +197,10 @@ class SubmissionAssignmentRead(PublicIdModel, SubmissionAssignmentBase):
     tenant_id: uuid.UUID
     public_slug: str
     link_ids: list[uuid.UUID] = Field(default_factory=list)
+    # Erreichbarkeit über die zugeordneten Abgabe-Links (1.12.2): «ok» = mindestens ein gültiger
+    # Link, «expired» = nur abgelaufene, «unassigned» = keiner. Serverseitig berechnet, damit Personen
+    # ohne submissions.manage (die die Link-Liste samt Token nicht laden) keinen falschen Hinweis sehen.
+    link_state: Literal["ok", "expired", "unassigned"] = "unassigned"
     # Prüfer des Auftrags (öffentliche Konto-IDs, Migration 0195)
     reviewer_ids: list[uuid.UUID] = Field(default_factory=list)
     # Kontext-Freigabe des Auftrags (Migration 0196); «default» = Standard des Moduls

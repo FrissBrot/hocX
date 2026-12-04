@@ -33,16 +33,22 @@ type Props = {
   templates: AgendaTemplateOption[];
   preferredTemplateId: string | null;
   canEdit: boolean;
+  /** meetings.read_drafts: ohne dieses Recht liefert das Backend nur Anliegen abgeschlossener
+   * Protokolle (1.12.2) - dann gibt es keinen Reiter «Offen». */
+  canReadDrafts?: boolean;
 };
 
-export function AgendaListView({ items: initialItems, templates, preferredTemplateId, canEdit }: Props) {
+export function AgendaListView({ items: initialItems, templates, preferredTemplateId, canEdit, canReadDrafts = true }: Props) {
   const t = useTranslations("agenda");
   const locale = useLocale();
   const router = useRouter();
   const showToast = useToast();
   const confirm = useConfirm();
   const [items, setItems] = useState(initialItems);
-  const [filter, setFilter] = useState<Filter>("open");
+  // Ohne «Entwürfe ansehen» nur behandelte Anliegen (abgeschlossene Protokolle). Eingeschränkte
+  // Leser (Teilnehmer-Zuordnung) können trotzdem offene ihrer Vorlagen sehen: dann bleibt «Offen».
+  const closedOnly = !canReadDrafts && !initialItems.some((item) => item.state !== "treated");
+  const [filter, setFilter] = useState<Filter>(closedOnly ? "treated" : "open");
   const [search, setSearch] = useState("");
   const [preference, setPreference] = useState(preferredTemplateId);
   const [creating, setCreating] = useState(false);
@@ -123,7 +129,7 @@ export function AgendaListView({ items: initialItems, templates, preferredTempla
       <div className="page-header">
         <div>
           <h1 className="page-title">{t("pageTitle")}</h1>
-          <p className="muted">{t("pageIntro")}</p>
+          <p className="muted">{closedOnly ? t("pageIntroClosedOnly") : t("pageIntro")}</p>
         </div>
         {canEdit && !showEmptyState && (
           <button type="button" className="button-secondary" onClick={() => setCreating(true)}>
@@ -136,9 +142,9 @@ export function AgendaListView({ items: initialItems, templates, preferredTempla
         <div className="list-filter-row">
           <FilterTabs
             options={[
-              { value: "open", label: t("filterOpen"), count: counts.open || undefined },
-              { value: "treated", label: t("filterTreated"), count: counts.treated || undefined },
-              { value: "all", label: t("filterAll") },
+              ...(closedOnly ? [] : [{ value: "open" as const, label: t("filterOpen"), count: counts.open || undefined }]),
+              { value: "treated" as const, label: t("filterTreated"), count: counts.treated || undefined },
+              { value: "all" as const, label: t("filterAll") },
             ]}
             value={filter}
             onChange={setFilter}
@@ -151,8 +157,8 @@ export function AgendaListView({ items: initialItems, templates, preferredTempla
 
       {showEmptyState ? (
         <EmptyState
-          title={t("emptyTitle")}
-          description={t("emptyDescription")}
+          title={closedOnly ? t("emptyTitleClosedOnly") : t("emptyTitle")}
+          description={closedOnly ? t("emptyDescriptionClosedOnly") : t("emptyDescription")}
           actions={
             <>
               {canEdit ? (

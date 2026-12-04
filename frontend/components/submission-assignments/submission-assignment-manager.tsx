@@ -23,7 +23,7 @@ import {
 } from "@/components/submission-assignments/submission-assignment-form";
 import { SubmissionLinkManager } from "@/components/submission-assignments/submission-link-manager";
 import { boxHintTarget, boxHintVariant, useBoxHintText } from "@/components/submission-assignments/submission-box-hint";
-import { boxHint, linkState, splitOpenAssignments } from "@/lib/submissions/box-availability";
+import { assignmentLinkState, boxHint, splitOpenAssignments } from "@/lib/submissions/box-availability";
 import { AssignmentLinkField, SubmissionCreatedModal } from "@/components/submission-assignments/submission-share-link";
 import { browserApiFetch } from "@/lib/api/client";
 import { formatDate, formatDateTime } from "@/lib/utils/format";
@@ -678,7 +678,7 @@ export function SubmissionAssignmentManager({ initialAssignments, initialLinks, 
   }
 
   function renderBoxHint(assignment: SubmissionAssignment) {
-    const hint = boxHint(summaries[assignment.id], Boolean(assignment.completed_at), linkState(assignment.link_ids, links));
+    const hint = boxHint(summaries[assignment.id], Boolean(assignment.completed_at), assignmentLinkState(assignment, links, canManage));
     if (!hint) return null;
     const target = boxHintTarget(hint);
     const actionLabel = boxHintTexts.actionLabel(hint);

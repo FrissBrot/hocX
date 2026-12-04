@@ -24,6 +24,7 @@ export default async function AgendaPage() {
           templates={templates ?? []}
           preferredTemplateId={preference?.template_id ?? null}
           canEdit={canEdit}
+          canReadDrafts={can(session, "meetings.read_drafts")}
         />
       </section>
     </AppShell>

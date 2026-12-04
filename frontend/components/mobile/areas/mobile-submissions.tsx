@@ -31,7 +31,7 @@ import {
 import { SubmissionLinkManager } from "@/components/submission-assignments/submission-link-manager";
 import { SubmissionCreatedModal } from "@/components/submission-assignments/submission-share-link";
 import { boxHintTarget, useBoxHintText } from "@/components/submission-assignments/submission-box-hint";
-import { boxHint, linkState, splitOpenAssignments, type BoxHint } from "@/lib/submissions/box-availability";
+import { assignmentLinkState, boxHint, splitOpenAssignments, type BoxHint } from "@/lib/submissions/box-availability";
 import { FilterTabs } from "@/components/ui/filter-tabs";
 import { StatusBanner } from "@/components/ui/status-banner";
 import { Modal } from "@/components/ui/modal";
@@ -310,7 +310,7 @@ export function MobileSubmissions({
       return elementFilter === "all" || (elementFilter === "open" ? state === "open" || state === "missed" || state === "pending" : state === elementFilter);
     });
     const summary = summaries[selected.id];
-    const selectedHint = boxHint(summary, Boolean(selected.completed_at), linkState(selected.link_ids, links));
+    const selectedHint = boxHint(summary, Boolean(selected.completed_at), assignmentLinkState(selected, links, canManage));
     const selectedTarget = selectedHint ? boxHintTarget(selectedHint) : null;
     const selectedAction = selectedHint ? boxHintTexts.actionLabel(selectedHint) : null;
     return (
@@ -502,7 +502,7 @@ export function MobileSubmissions({
   const expiredVisible = completion === "open" ? openSplit.expired.filter(matchesSearch) : [];
   const renderRow = (assignment: SubmissionAssignment) => {
     const summary = summaries[assignment.id];
-    const hint = boxHint(summary, Boolean(assignment.completed_at), linkState(assignment.link_ids, links));
+    const hint = boxHint(summary, Boolean(assignment.completed_at), assignmentLinkState(assignment, links, canManage));
     return (
       <MobileListRow
         key={assignment.id}

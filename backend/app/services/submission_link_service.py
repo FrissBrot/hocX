@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import secrets
 import uuid
+from collections.abc import Iterable
 from datetime import UTC, datetime
 
 from sqlalchemy import delete, func, select, update
@@ -56,6 +57,16 @@ def abgabebox_base_url(db: Session, tenant_id: int) -> str:
 
 def is_expired(link: SubmissionLink, now: datetime | None = None) -> bool:
     return link.expires_at is not None and link.expires_at <= (now or datetime.now(UTC))
+
+
+def link_state(links: Iterable[SubmissionLink], now: datetime | None = None) -> str:
+    """Erreichbarkeit einer Abgabe über ihre Links (gleiche Regel wie das Frontend
+    lib/submissions/box-availability.ts::linkState und die RLS-Policy der Abgabebox, 0333)."""
+    assigned = list(links)
+    if not assigned:
+        return "unassigned"
+    moment = now or datetime.now(UTC)
+    return "ok" if any(not is_expired(link, moment) for link in assigned) else "expired"
 
 
 def link_url(base_url: str, link: SubmissionLink) -> str:

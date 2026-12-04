@@ -13,7 +13,8 @@ Abgabefeld für die Einreichenden «Dokument» («Welches Dokument reichst du ei
 !!! info "Berechtigungen"
     Abgaben ansehen dürfen Konten mit «Abgaben ansehen» (Standardrollen: alle). Abgaben und
     Links anlegen, ändern und löschen braucht «Abgaben verwalten» (Admin, Schreiber). Siehe
-    [Rollen & Berechtigungen](rollen.md).
+    [Rollen & Berechtigungen](rollen.md). Ohne «Abgaben verwalten» siehst du die Links selbst nicht,
+    aber den Hinweis, ob eine offene Abgabe über einen gültigen Link erreichbar ist.
 
 ## Erste Abgabe einrichten {#einrichten}
 

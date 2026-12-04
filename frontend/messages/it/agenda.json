@@ -74,5 +74,8 @@
   },
   "cancel": "Annulla",
   "boundHintNoProtocol": "È già in un verbale. Per cambiare modello, punto o scadenza, rinvia l’argomento.",
-  "scheduleHelp": "«Prossima seduta»: compare nel prossimo verbale pianificato o preparato di questo modello. «Mese»: compare al più presto dal primo del mese nel prossimo verbale."
+  "scheduleHelp": "«Prossima seduta»: compare nel prossimo verbale pianificato o preparato di questo modello. «Mese»: compare al più presto dal primo del mese nel prossimo verbale.",
+  "pageIntroClosedOnly": "Argomenti trattati nelle riunioni concluse. Gli argomenti aperti compaiono non appena il verbale è concluso.",
+  "emptyTitleClosedOnly": "Nessun argomento trattato",
+  "emptyDescriptionClosedOnly": "Gli argomenti compaiono qui non appena il verbale della loro riunione è concluso."
 }

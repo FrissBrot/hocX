@@ -285,6 +285,7 @@ class SubmissionService:
     def _assignment_read(self, assignment: SubmissionAssignment, db: Session | None = None) -> SubmissionAssignmentRead:
         read = SubmissionAssignmentRead.model_validate(assignment)
         read.link_ids = [link.public_id for link in assignment.links]
+        read.link_state = submission_link_service.link_state(assignment.links)
         if assignment.source_type == "manual":
             session = db or Session.object_session(assignment)
             if session is not None:

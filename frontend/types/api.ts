@@ -305,6 +305,8 @@ export type SubmissionAssignment = {
   /** Gesetzt, sobald alle Elemente abgegeben oder geschlossen sind (Reiter «Abgeschlossen», 0182) */
   completed_at?: string | null;
   link_ids: string[];
+  /** Erreichbarkeit über die zugeordneten Abgabe-Links, serverseitig berechnet (1.12.2) */
+  link_state?: "ok" | "expired" | "unassigned";
   /** Prüfer des Auftrags (Konten mit Login, Migration 0195) */
   reviewer_ids?: string[];
   /** Wer darf eingereichte Dateien sehen? (Kontext-Freigabe, Migration 0196) */

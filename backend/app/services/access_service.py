@@ -135,6 +135,27 @@ class AccessService:
             return ProtocolReadScope(tenant_id=user.current_tenant_id, mode="assigned", protocol_ids=frozenset(ids))
         return ProtocolReadScope(tenant_id=user.current_tenant_id, mode="final")
 
+    def agenda_item_scope(self, db: Session, user: CurrentUser) -> ProtocolReadScope | None:
+        """Welche Anliegen (agenda_item) ein Konto sieht, zusätzlich zur Vorlagen-Regel
+        (readable_template_ids). ``None`` = keine Einschränkung über das Protokoll: mit
+        meetings.read_drafts alle, eingeschränkte Leser wie bisher alle ihrer Vorlagen (sie sehen
+        auch die offenen Protokolle dieser Vorlagen). Übrige Leser nur Anliegen, die an ein
+        lesbares (abgeschlossenes) Protokoll gebunden sind - offene und wartende Anliegen sind
+        Inhalt nicht abgeschlossener Sitzungen (1.12.2, dieselbe Regel wie die Protokollliste)."""
+        scope = self.protocol_read_scope(db, user)
+        if scope is None or scope.mode == "assigned":
+            return None
+        return scope
+
+    def can_read_agenda_item(self, db: Session, user: CurrentUser, *, template_id: int, protocol_id: int | None) -> bool:
+        """Einzelprüfung zu agenda_item_scope + Vorlagen-Regel."""
+        if not self.can_read_template(db, user, template_id):
+            return False
+        scope = self.agenda_item_scope(db, user)
+        if scope is None:
+            return True
+        return protocol_id is not None and self.can_read_protocol(db, user, protocol_id)
+
     def readable_template_ids(self, db: Session, user: CurrentUser) -> set[int] | None:
         """Sitzungsvorlagen, die ein eingeschränkter Leser sehen darf; ``None`` = alle des Mandanten."""
         if not self._is_restricted_reader(db, user):

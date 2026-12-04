@@ -55,6 +55,27 @@ it("lists open items with creator, place and target protocol; treated ones behin
   expect(screen.queryByText("Neue Kasse")).toBeNull();
 });
 
+it("without meetings.read_drafts: only treated items, no «Offen» tab, adapted intro (1.12.2)", () => {
+  const closed = { id: "p-0", protocol_number: "V-11", title: null, protocol_date: "2026-10-01", status: "abgeschlossen" };
+  render(<AgendaListView items={[item({ id: "a-2", title: "Alt", state: "treated", is_bound: true, can_edit: false, protocol: closed })]} templates={templates} preferredTemplateId={null} canEdit={false} canReadDrafts={false} />);
+  expect(screen.queryByRole("tab", { name: /Offen/ })).toBeNull();
+  expect(screen.getByRole("tab", { name: /Behandelt/ }).getAttribute("aria-selected")).toBe("true");
+  expect(screen.getByText("Alt")).toBeTruthy();
+  expect(screen.getByText(/Behandelte Anliegen aus abgeschlossenen Sitzungen/)).toBeTruthy();
+});
+
+it("without meetings.read_drafts and nothing treated: empty state explains when items appear", () => {
+  render(<AgendaListView items={[]} templates={templates} preferredTemplateId={null} canEdit={false} canReadDrafts={false} />);
+  expect(screen.getByText("Keine behandelten Anliegen")).toBeTruthy();
+  expect(screen.queryByRole("tab", { name: /Offen/ })).toBeNull();
+});
+
+it("restricted readers without drafts keep «Offen» when open items of their templates are listed", () => {
+  render(<AgendaListView items={[item()]} templates={templates} preferredTemplateId={null} canEdit={false} canReadDrafts={false} />);
+  expect(screen.getByRole("tab", { name: /Offen/ })).toBeTruthy();
+  expect(screen.getByText("Neue Kasse")).toBeTruthy();
+});
+
 it("preselects the remembered template and stores the choice after creating", async () => {
   api.mockImplementation((url: string) => Promise.resolve(url === "/api/agenda-items" ? item({ id: "a-9", template_id: "tpl-2" }) : undefined));
   const saved = vi.fn();
