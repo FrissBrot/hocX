@@ -6,7 +6,7 @@ Mail je Fehlversuch:
 
 | Art | Auslöser | Dedupe | abschaltbar |
 |---|---|---|---|
-| ``security.login_new_device`` | erfolgreiche Anmeldung, Gerät dem Konto unbekannt, Konto hat schon andere bekannte Geräte | je Gerät | ja (Kategorie ``security_logins``) |
+| ``security.login_new_device`` | erfolgreiche Anmeldung, Gerät dem Konto unbekannt, Konto hat schon andere bekannte Geräte, kein vertrautes Umfeld (``devices.familiar_context``, 1.12.2) | je Gerät | ja (Kategorie ``security_logins``) |
 | ``security.login_suspicious`` | erfolgreiche Anmeldung mit Risiko «hoch» oder «kritisch» | je Netz und Tag | nein |
 | ``security.failed_attempts`` | Fehlversuche auf das Konto erreichen ``auth_account_failures_challenge`` | je 6-h-Fenster | nein |
 | ``security.login_after_lockout`` | erfolgreiche Anmeldung, nachdem das Konto/der Faktor gesperrt war | je Tag | nein |

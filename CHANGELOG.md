@@ -57,6 +57,14 @@ Keine Migrationen.
   - «Meine Aufgaben», Pendenzen und das Widget «Meine Pendenzen» sagen ohne «Sitzungen ansehen», dass das Recht fehlt, statt «Gut gemacht»; ohne «Entwürfe ansehen» erklären die Leerzustände, dass Pendenzen aus Protokollen nach dem Abschluss erscheinen (A-9).
   - Ablage: Ein Protokoll-PDF einer anderen Sicht (z. B. das PDF beim Abschliessen mit allen Bussen und dem Kontostand) zeigte Personen ohne diese Rechte «Verarbeitung fehlgeschlagen» und eine endlos ladende Vorschau. Jetzt steht «Nicht in deiner Ansicht» mit dem Hinweis, dass sich im Protokoll ein PDF in der eigenen Ansicht erstellen lässt; Liste und Detail liefern dafür keine Datei-Links mehr, auch mobil.
   - Leere Auswahlen wegen fehlender Rechte: Pendenzen zuweisen, Listen und Personen im Abgabe-Formular, Vorlagen auf der Personenseite und der Bezug beim Hochladen zeigen einen Hinweis bzw. blenden die Kategorie aus. Mobil lädt die Personenbearbeitung ohne «Sitzungen ansehen» keine Vorlagen mehr (bisher Fehler-Toast und beim Speichern eine leere Vorlagenzuordnung) (A-11).
+- **Hinweis «Anmeldung von einem neuen Gerät» bei jeder Anmeldung:** Kam das Gerätecookie (`__Host-hocx_device`)
+  nicht zurück – Browser löscht Cookies beim Schliessen, zweites Konto im selben Browser überschreibt es –,
+  galt jede Anmeldung als neues Gerät. Die Mail entfällt jetzt im vertrauten Umfeld: zweiter Faktor (schon
+  eingerichtet), kein Risiko, und eine Anmeldung mit zweitem Faktor desselben Kontos aus demselben Netz
+  (/24 bzw. /48), mit derselben Browserfamilie und aus demselben Land in den letzten 30 Tagen; nicht nach
+  einer Sperre und nicht, wenn in dieser Zeit Sitzungen aus Sicherheitsgründen beendet oder Geräte vergessen
+  wurden. Das Gerät wird weiter als neu gespeichert, Ereignis `login.success` und Alarmregeln bleiben
+  unverändert (`details.new_device_notice = familiar_context`).
 
 ### Sicherheit
 

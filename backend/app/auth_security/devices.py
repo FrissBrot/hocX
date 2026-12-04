@@ -19,7 +19,7 @@ import secrets
 from datetime import UTC, datetime, timedelta
 
 from fastapi import Request, Response
-from sqlalchemy import select, update
+from sqlalchemy import exists, or_, select, update
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
@@ -141,6 +141,69 @@ def remember(
     db.add(row)
     db.flush()
     return row, True
+
+
+# Hinweis «neues Gerät» unterdrücken (1.12.2), wenn das Konto im selben Umfeld schon angemeldet war
+FAMILIAR_CONTEXT_DAYS = 30
+# Enden einer Sitzung, die nichts über ein Risiko aussagen. Jedes andere Ende (Vorfall, Verwaltung,
+# «alle anderen abmelden», Gerät vergessen, Passwort-/Faktorwechsel, Wiederverwendung …) in der Frist
+# schaltet die Unterdrückung für das ganze Konto ab.
+_BENIGN_REVOKE_REASONS = ("logout", "logout_legacy", "idle", "parent_ended")
+# Risikogründe, die eine Anmeldung von einem (dem Cookie nach) neuen Gerät immer trägt bzw. die nur
+# das Konto beschreiben - jeder andere Grund gilt als Risiko.
+_NO_RISK_REASONS = frozenset({"new_device", "privileged_account"})
+
+
+def familiar_context(
+    db: Session, *, user_id: int, net_hash: str | None, user_agent_family: str | None, country: str | None,
+    risk_level: str | None, risk_reasons: list[str] | None, mfa_verified: bool, session_revoke_at: datetime | None = None,
+) -> bool:
+    """Ist eine Anmeldung ohne bekanntes Gerätecookie trotzdem «vertraut»? (Patch 1.12.2)
+
+    Ja nur, wenn alles zutrifft:
+    - die Anmeldung hatte einen schon bestehenden zweiten Faktor (Passkey/TOTP; ein erst jetzt
+      eingerichteter zählt nicht, prüft der Aufrufer) - wer nur das Passwort kennt, löst den Hinweis
+      weiterhin aus,
+    - die Risk Engine sah kein Risiko (Stufe «normal», keine Gründe ausser neues Gerät/Verwaltungsrechte),
+    - dasselbe Konto hatte in den letzten 30 Tagen eine echte Anmeldung (keine Domain-Bridge) aus
+      demselben Netz (/24 bzw. /48, ``ip_net_hash``), mit derselben Browserfamilie und aus demselben
+      Land, selbst mit zweitem Faktor, ohne offene Orts-/Netzbestätigung und nicht aus
+      Sicherheitsgründen beendet,
+    - in den letzten 30 Tagen wurde keine Sitzung des Kontos aus einem anderen Grund als Abmelden/
+      Ablauf beendet, kein Gerät vergessen und ``session_revoke_at`` nicht gesetzt (E-Mail-Wechsel,
+      Faktor-Reset …) - sonst gilt das Konto als möglicherweise betroffen.
+
+    Das Gerät wird trotzdem als neu gespeichert und im Ereignis ``login.success`` als neu geführt
+    (Alarmregeln unverändert); nur die Mail an die Person entfällt."""
+    from app.auth_security import risk
+    from app.models import AuthSession
+
+    if not mfa_verified or not net_hash or not user_agent_family or not country:
+        return False
+    if risk_level not in (None, risk.NORMAL) or not set(risk_reasons or ()).issubset(_NO_RISK_REASONS):
+        return False
+    since = datetime.now(UTC) - timedelta(days=FAMILIAR_CONTEXT_DAYS)
+    if session_revoke_at is not None and session_revoke_at >= since:
+        return False
+    security_end = db.scalar(select(exists().where(
+        AuthSession.user_id == user_id,
+        AuthSession.revoked_at >= since,
+        or_(AuthSession.revoked_reason.is_(None), AuthSession.revoked_reason.not_in(_BENIGN_REVOKE_REASONS)),
+    )))
+    forgotten_device = db.scalar(select(exists().where(AuthKnownDevice.user_id == user_id, AuthKnownDevice.revoked_at >= since)))
+    if security_end or forgotten_device:
+        return False
+    return bool(db.scalar(select(exists().where(
+        AuthSession.user_id == user_id,
+        AuthSession.parent_id.is_(None),
+        AuthSession.mfa.is_(True),
+        AuthSession.created_at >= since,
+        AuthSession.ip_net_hash == net_hash,
+        AuthSession.user_agent_family == user_agent_family,
+        AuthSession.country == country,
+        AuthSession.location_reconfirm_at.is_(None),
+        or_(AuthSession.revoked_at.is_(None), AuthSession.revoked_reason.in_(_BENIGN_REVOKE_REASONS)),
+    ))))
 
 
 def revoke_all(db: Session, user_id: int) -> int:
