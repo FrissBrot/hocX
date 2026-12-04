@@ -95,8 +95,10 @@ function formFromDefinition(definition: StructuredListDefinition): ListDefinitio
     name: definition.name,
     description: definition.description ?? "",
     columns,
-    labelColumn: definition.label_column_id ?? "",
-    responsibleColumn: definition.responsible_column_id ?? "",
+    // Rolle, die genau der automatischen Wahl entspricht, als «Automatisch» zeigen (neue Listen
+    // bekommen die Rollen beim Anlegen explizit gesetzt)
+    labelColumn: definition.label_column_id && definition.label_column_id !== labelColumnOf(definition.columns, null)?.id ? definition.label_column_id : "",
+    responsibleColumn: definition.responsible_column_id && definition.responsible_column_id !== responsibleColumnOf(definition.columns, null)?.id ? definition.responsible_column_id : "",
     is_active: definition.is_active,
     is_group_source: definition.is_group_source ?? false,
   };

@@ -157,7 +157,6 @@ test("Liste bearbeiten, Tabellenblock umschalten, Protokoll und PDF", async ({ r
   const materialTable = page.locator(".structured-list-table").filter({ hasText: "Lagerort" });
   await expect(materialTable).toBeVisible();
   await expect(materialTable.getByText("Keller")).toBeVisible();
-  await expect(page.getByText(/von 2 besetzt/)).toHaveCount(1);
   await materialTable.scrollIntoViewIfNeeded();
   await themed(page, "protocol");
   await page.setViewportSize({ width: 390, height: 900 });

@@ -154,7 +154,7 @@
 
 
 @media (max-width: 640px) {
-  .list-definition-section, .list-definition-footer { align-items: flex-start; flex-direction: column; }
+  .list-definition-footer { align-items: flex-start; flex-direction: column; }
   .list-definition-types { grid-template-columns: minmax(0, 1fr); }
   .list-definition-footer .modal-actions { width: 100%; }
 }

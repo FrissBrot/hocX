@@ -18,7 +18,8 @@ import { ListManager } from "./list-manager";
 
 const aemtli = {
   id: "aemtli", tenant_id: "t", name: "Ämtli", description: null, is_active: true, is_group_source: false, content_version: 1,
-  created_at: "", updated_at: "", label_column_id: null, responsible_column_id: null,
+  // wie vom Backend beim Anlegen gesetzt: gleich der automatischen Wahl
+  created_at: "", updated_at: "", label_column_id: "c1", responsible_column_id: "c2",
   columns: [
     { id: "c1", title: "Ämtli", value_type: "text", sort_index: 10 },
     { id: "c2", title: "Verantwortlich", value_type: "participants", sort_index: 20 },
