@@ -69,6 +69,10 @@ Cookies, statische Code-Analyse (Semgrep) und kleinere Fehlerbehebungen.
 - **Hetzner-Konto-Härtung (Betrieb):** RUNBOOK 41 mit Checkliste (eigene Mail-Adresse, stärkster zweiter
   Faktor, Recovery-Codes offline, getrenntes Backup-Konto, keine API-Tokens auf dem Server, Object Lock und
   3-2-1 prüfen).
+- **Meldeweg und Regeln für KI-Agenten:** Sicherheitslücken werden nur noch über GitHub «Private vulnerability
+  reporting» gemeldet, keine öffentlichen Issues (`SECURITY.md`). Neue Regel `SECURITY-RULES.md` 7: KI-Agenten
+  entwickeln und testen nur mit Testdaten, haben keinen Zugang zu Produktivdaten, Backups, Secrets oder Prod-Hosts;
+  geteilte Betriebsinhalte dienen nur der Fehleranalyse und werden nicht übernommen.
 - **Abhängigkeiten:** Prüfung nachgeholt (pip-audit für backend, abgabebox-backend, photo-analysis-worker,
   docs-site; npm audit für frontend und abgabebox-frontend): keine bekannten Schwachstellen. Die
   npm-audit-Ausnahme für picomatch (GHSA-fc5q-39xc-vjpf) ist entfernt, GitHub hat das Advisory

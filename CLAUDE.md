@@ -21,6 +21,7 @@ Kurzfassung, falls die Datei nicht geladen wurde:
 - SQL nur mit gebundenen Parametern; keine Geheimnisse in URLs, Logs oder im Repo; zustandsändernd nie per `GET`.
 - `python3 scripts/check-security-rules.py <Dateien>` muss `Sicherheitsregeln: ok` melden (läuft auch als Hook, im Pre-Commit und in der CI). Ausnahmen nur begründet in derselben Zeile markieren.
 - Änderungen an Auth, Mandantenzugriff, öffentlichen Endpunkten, Uploads, Migrationen oder Secrets: vor dem Commit Security-Review des Diffs (Agent `security-reviewer`).
+- KI-gestützte Entwicklung (SECURITY-RULES 7): nur mit Testdaten (E2E-/Test-Stacks, Seeds); kein Zugang zu produktiven Datenbanken, Backups, Secrets oder Prod-Hosts – Befehle auf Prod-/Test-Host gibt nur der Mensch ein. Geteilte Prod-Inhalte (Screenshots, Fehlerprotokolle) nur zur Fehleranalyse, nicht speichern und nicht in Repo/Berichte/Tests übernehmen (Organisationen und Personen anonymisieren). Secrets nie auslesen, nur Namen/Pfade.
 
 ## Design-Regeln (verbindlich)
 

@@ -278,7 +278,8 @@ test("Dialog «Entscheidungen» mit Einträgen und leer", async ({ page, request
   expect(ids.length).toBeGreaterThanOrEqual(3);
   for (const width of WIDTHS) {
     const dialog = await openConflicts(page, width);
-    await expect(dialog.getByText("Lia Meier")).toBeVisible();
+    // Name steht mehrfach im Dialog (Person, Vorschlag, «Mit … verknüpfen»), wenn es die Person in hocX schon gibt
+    await expect(dialog.getByText("Lia Meier").first()).toBeVisible();
     await expect(dialog.getByRole("heading", { name: "Keine offenen Entscheidungen" })).toHaveCount(0);
     await expectNoOverflow(page, `Entscheidungen ${width}`, [".modal-shell.hitobito-conflicts", ".hitobito-conflicts .modal-content", ".hitobito-conflicts .external-sources-block:first-child .table-shell"]);
     await shoot(page, "05-entscheidungen", width);

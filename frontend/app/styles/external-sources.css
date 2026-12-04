@@ -1,0 +1,279 @@
+/* Bereich Externe Quellen (1.12.1): Organisations-Einstellungen › Externe Quellen und die
+   eingebetteten Bausteine im Einrichtungs-Assistenten. Aus tenant-settings.css ausgelagert, damit
+   die übrigen Einstellungsseiten (z. B. /tenant-settings/claude) im CSS-Budget bleiben. */
+
+/* Externe Quellen (eCamp 1.7, Feiertage 1.9; Design «hocX Externe Quellen» 2026-11-30) */
+.external-sources-page { gap: var(--space-5); container: external-sources / inline-size; }
+.external-sources-header .table-actions { flex-wrap: wrap; }
+.external-sources-header .page-title { margin: 0 0 var(--space-1); }
+.external-sources-header p { max-width: 620px; margin: 0; }
+.external-sources-icon { width: 16px; height: 16px; flex: none; }
+.external-sources-icon.is-spinning { animation: external-sources-spin 1s linear infinite; }
+@keyframes external-sources-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .external-sources-icon.is-spinning { animation: none; } }
+.external-sources-page .button-primary, .external-sources-page .button-secondary,
+.external-sources-drawer .button-primary, .external-sources-wizard .button-secondary { gap: var(--space-2); }
+
+.external-sources-section { display: grid; gap: var(--space-3); min-width: 0; }
+.external-sources-section-head { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
+.external-sources-section-title { margin: 0; font-size: var(--text-lg); font-weight: 700; display: flex; align-items: center; gap: var(--space-2); }
+
+/* Leerer Zustand: Liste der Anbieter mit «Verbinden» */
+.external-sources-empty { display: grid; gap: var(--space-4); }
+.external-sources-empty-head { display: grid; gap: var(--space-1); }
+.external-sources-empty-head p { margin: 0; max-width: 620px; }
+.external-sources-provider-list { display: grid; margin: 0; padding: 0; list-style: none; border: 1px solid var(--border); border-radius: var(--radius-md); overflow: hidden; }
+.external-sources-provider-item { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); background: var(--panel-solid); }
+.external-sources-provider-item + .external-sources-provider-item { border-top: 1px solid var(--border); }
+.external-sources-provider-text { flex: 1 1 auto; min-width: 0; display: grid; gap: 2px; font-size: var(--text-sm); line-height: 1.45; }
+.external-sources-provider-text strong { font-size: var(--text-base); }
+.external-sources-provider-text .field-help { margin: 0; }
+
+/* Anbieter-Kürzel (dekorativ), Farbe je Anbieter */
+.external-sources-mark {
+  flex: none; display: grid; place-items: center; border-radius: var(--radius-md);
+  background: var(--success-bg); color: var(--success-fg); font-weight: 700; font-size: var(--text-sm); letter-spacing: -0.02em;
+}
+.external-sources-mark-openholidays { background: var(--warning-bg); color: var(--warning-fg); }
+.external-sources-mark-hitobito { background: var(--success-bg); color: var(--success-fg); }
+.external-sources-mark-md { width: 44px; height: 44px; }
+.external-sources-mark-sm { width: 32px; height: 32px; font-size: var(--text-xs); border-radius: var(--radius-sm); }
+
+/* Tabellen «Aktivitäten für Fotos» und «Termine» */
+.external-sources-table td { vertical-align: middle; }
+/* Gleiche Spaltenbreiten in allen Abschnitten (Mitglieder, Termine, Aktivitäten), damit die Spalten
+   über die getrennten Tabellen hinweg genau übereinander stehen.
+   Zustand und Aktionen sind so breit wie «Passwort nötig» bzw. «Passwort eingeben» mit Pfeil, der Name
+   bekommt den Rest. */
+.external-sources-table { table-layout: fixed; width: 100%; }
+.external-sources-table th:nth-child(2) { width: 10rem; }
+.external-sources-table th:nth-child(3) { width: 11rem; }
+.external-sources-table th:nth-child(4) { width: 16rem; }
+
+.external-sources-cell-main { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
+.external-sources-cell-text { display: grid; gap: 2px; min-width: 0; font-size: var(--text-sm); }
+.external-sources-cell-text .table-row-link { font-size: var(--text-base); overflow-wrap: anywhere; }
+.external-sources-cell-mobile { display: none; }
+.external-sources-row-actions { display: flex; gap: var(--space-2); justify-content: flex-end; align-items: center; flex-wrap: nowrap; }
+.external-sources-row-actions .button-secondary { white-space: nowrap; }
+.external-sources-row-actions > * { flex-shrink: 0; }
+.external-sources-nowrap { white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* Kennzahlen (Seitenleiste): zwei Spalten, eine übrige letzte Kachel über die ganze Breite */
+.external-sources-facts {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; margin: 0;
+  background: var(--border); border: 1px solid var(--border); border-radius: var(--radius-md); overflow: hidden;
+}
+.external-sources-facts > div { display: grid; gap: 2px; align-content: start; padding: var(--space-2) var(--space-3); background: var(--panel-solid); min-width: 0; }
+.external-sources-facts > div:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.external-sources-facts dt { color: var(--muted); font-size: var(--text-xs); }
+.external-sources-facts dd { margin: 0; font-size: var(--text-base); font-weight: 600; overflow-wrap: anywhere; }
+.external-sources-facts dd.muted { font-weight: 500; }
+.external-sources-fact-warning { color: var(--warning-fg); }
+
+/* Seitenleiste: Modal rechts angedockt, volle Höhe (Muster der Backup-Schublade) */
+.modal-shell.external-sources-drawer {
+  align-self: stretch;
+  width: min(580px, 100vw);
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: calc(-1 * clamp(var(--space-4), 2.5vw, var(--space-5)));
+  margin-left: auto;
+  border-radius: var(--radius-xl) 0 0 var(--radius-xl);
+}
+.external-sources-drawer .modal-content { overflow-y: auto; min-height: 0; }
+.external-sources-drawer-body { display: grid; gap: var(--space-5); }
+.external-sources-block { display: grid; gap: var(--space-2); min-width: 0; }
+.external-sources-block > .field-help { margin: 0; }
+.external-sources-block-title { margin: 0; font-size: var(--text-md); font-weight: 700; }
+.external-sources-mini-table th, .external-sources-mini-table td { padding: var(--space-2) var(--space-3); vertical-align: middle; }
+.external-sources-entry { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.external-sources-cell-switch { width: 1%; }
+.external-sources-source-text { min-width: 0; display: grid; gap: 2px; font-size: var(--text-sm); }
+.external-sources-source-text a { display: inline-flex; align-items: center; gap: var(--space-1); font-weight: 600; overflow-wrap: anywhere; }
+.external-sources-source-text a .external-sources-icon { width: 12px; height: 12px; }
+.external-sources-disconnect { margin-right: auto; color: var(--danger); }
+
+.external-sources-privacy { display: flex; gap: var(--space-2); align-items: flex-start; margin: 0; font-size: var(--text-xs); line-height: 1.5; }
+.external-sources-privacy .external-sources-icon { width: 15px; height: 15px; margin-top: 1px; }
+
+/* Assistent und Bearbeiten: Inhalt links, Zusammenfassung bzw. «Aktuell» rechts */
+.external-sources-split { display: grid; grid-template-columns: minmax(0, 3fr) minmax(200px, 2fr); gap: var(--space-5); align-items: start; }
+.external-sources-summary {
+  display: grid; gap: var(--space-3); padding: var(--space-4); position: sticky; top: 0;
+  border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--panel);
+}
+.external-sources-summary-list { display: grid; gap: var(--space-2); margin: 0; }
+.external-sources-summary-list > div { display: grid; gap: 2px; padding-bottom: var(--space-2); border-bottom: 1px solid var(--border); }
+.external-sources-summary-list > div:last-child { padding-bottom: 0; border-bottom: 0; }
+.external-sources-summary-list dt { color: var(--muted); font-size: var(--text-xs); }
+.external-sources-summary-list dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.external-sources-summary-list dd.muted { font-weight: 500; }
+.external-sources-step-title { font-size: var(--text-lg); }
+.external-sources-sep {
+  margin: var(--space-2) 0 0; padding-top: var(--space-3); border-top: 1px solid var(--border);
+  color: var(--muted); font-size: var(--text-xs); font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
+}
+.external-sources-sep:first-child, .status-banner + .external-sources-sep { margin-top: 0; padding-top: 0; border-top: 0; }
+.external-sources-static { margin: 0; color: var(--muted); font-size: var(--text-sm); line-height: 1.5; }
+.external-sources-switches { display: grid; gap: var(--space-3); }
+.external-sources-login-fields { align-items: start; }
+
+/* Dialoge: Auswahlkarten (natives Radio/Checkbox im Label), Schritte, Anleitung */
+.external-sources-fieldset { margin: 0; padding: 0; border: 0; display: grid; gap: var(--space-2); min-width: 0; }
+.external-sources-fieldset legend { margin-bottom: var(--space-2); }
+.external-sources-choices { display: grid; gap: var(--space-2); }
+.external-sources-choices-row { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.external-sources-choice {
+  display: flex; gap: var(--space-3); align-items: flex-start; padding: var(--space-3); cursor: pointer;
+  border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--panel-solid);
+  transition: border-color var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out);
+}
+.external-sources-choice:hover { border-color: var(--border-strong); }
+.external-sources-choice.is-checked { border-color: var(--accent); background: var(--accent-soft); }
+.external-sources-choice:focus-within { border-color: var(--accent); box-shadow: var(--focus-ring); }
+.external-sources-choice.is-disabled { cursor: default; opacity: 0.6; }
+.external-sources-choice input { flex: none; margin-top: 2px; }
+.external-sources-choice-text { display: grid; gap: var(--space-1); min-width: 0; }
+.external-sources-choice-title { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); font-weight: 600; overflow-wrap: anywhere; }
+.external-sources-choice-meta { font-size: var(--text-xs); font-weight: 600; color: var(--muted); }
+.external-sources-choice-description { color: var(--muted); font-size: var(--text-sm); line-height: 1.45; overflow-wrap: anywhere; }
+.external-sources-interval { flex-wrap: wrap; }
+.external-sources-login { gap: var(--space-3); }
+.external-sources-login .field-help { margin: 0; }
+
+.external-sources-wizard-steps { margin: 0; padding: 0; list-style: none; flex-wrap: wrap; }
+.external-sources-wizard-steps .wizard-step-line { width: clamp(12px, 3vw, 32px); }
+.external-sources-callout {
+  display: grid; gap: var(--space-2); justify-items: start; padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md); background: var(--neutral-bg); color: var(--text); font-size: var(--text-sm);
+}
+.external-sources-actions-note { margin-right: auto; align-self: center; }
+.external-sources-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: var(--space-3); }
+
+.external-sources-guide {
+  display: grid; gap: var(--space-3); padding: var(--space-4); border-radius: var(--radius-md);
+  border: 1px solid var(--border); background: var(--info-bg);
+}
+.external-sources-guide-title { margin: 0; font-size: var(--text-md); font-weight: 700; }
+.external-sources-guide-steps { margin: 0; padding-left: var(--space-5); display: grid; gap: var(--space-3); font-size: var(--text-sm); }
+.external-sources-guide-steps li { padding-left: var(--space-1); }
+.external-sources-guide-steps li > span { display: block; }
+.external-sources-guide-field { margin-top: var(--space-2); }
+.external-sources-guide-code {
+  display: block; margin-top: var(--space-2); padding: var(--space-2); border-radius: var(--radius-sm);
+  background: var(--panel-solid); font-size: var(--text-xs); overflow-wrap: anywhere;
+}
+.external-sources-guide-extra { display: grid; gap: var(--space-2); font-size: var(--text-sm); }
+.external-sources-guide-extra p { margin: 0; }
+.external-sources-export-link { display: grid; gap: var(--space-1); margin-top: var(--space-2); min-width: 0; }
+.external-sources-export-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-2); align-items: center; }
+.external-sources-export-row .wizard-dns-row { min-width: 0; }
+
+@media (max-width: 900px) {
+  .external-sources-split { grid-template-columns: minmax(0, 1fr); }
+  .external-sources-summary { position: static; }
+}
+
+@media (max-width: 640px) {
+  .external-sources-wizard-steps .wizard-step-label:not(.is-active) { display: none; }
+  .external-sources-export-row { grid-template-columns: minmax(0, 1fr); }
+  .external-sources-cell-main .external-sources-mark { display: none; }
+  .modal-shell.external-sources-drawer { border-radius: 0; }
+  .external-sources-facts { grid-template-columns: minmax(0, 1fr); }
+  .external-sources-provider-item { flex-wrap: wrap; }
+  .external-sources-provider-item .external-sources-provider-text { flex-basis: calc(100% - 60px); }
+  .external-sources-nowrap { white-space: normal; }
+}
+
+/* Feiertage & Schulferien (OpenHolidays, components/settings/holiday-sources.tsx) */
+.holiday-kinds { gap: var(--space-3); }
+.holiday-fields { align-items: start; }
+.holiday-preview { display: grid; gap: var(--space-3); }
+.holiday-license { margin: 0; }
+
+/* Mitglieder aus hitobito (components/settings/hitobito/*) */
+.hitobito-guide { display: grid; gap: var(--space-2); }
+.hitobito-guide-steps { margin: 0; padding-left: var(--space-5); display: grid; gap: var(--space-1); }
+.hitobito-check-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); }
+.hitobito-check-item .checkbox-row { color: var(--text); }
+.hitobito-depth-1 { padding-left: var(--space-5); }
+.hitobito-depth-2 { padding-left: var(--space-6); }
+.hitobito-depth-3 { padding-left: 48px; }
+.hitobito-category { display: grid; gap: var(--space-1); padding: var(--space-2) 0; border-bottom: 1px solid var(--border); }
+.hitobito-category:last-child { border-bottom: 0; }
+.hitobito-category-head { color: var(--text); }
+.hitobito-category-details summary { cursor: pointer; color: var(--accent); font-size: var(--text-sm); }
+.hitobito-category-details .hitobito-check-list { padding: var(--space-2) 0 0 var(--space-5); }
+.hitobito-wide { display: grid; gap: var(--space-4); min-width: 0; }
+.hitobito-preview-scroll { max-height: 420px; overflow: auto; }
+.hitobito-decision-cell { display: grid; gap: var(--space-2); min-width: 220px; }
+.hitobito-row-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.hitobito-bulk-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.hitobito-bulk-actions .muted { margin-right: auto; }
+/* Fester Dialog: Inhalt scrollt, Kopf und Aktionen springen nicht (DESIGN.md Abschnitt 8) */
+.modal-shell.hitobito-conflicts { height: min(760px, calc(100dvh - 48px)); }
+.hitobito-conflicts .modal-content { overflow-y: auto; min-height: 0; }
+.modal-shell.hitobito-conflicts.is-settled { height: auto; }
+.hitobito-conflicts-empty { border: 0; box-shadow: none; background: transparent; padding-block: var(--space-5); }
+.hitobito-conflicts-empty .empty-state-text { max-width: 56ch; }
+@media (max-width: 900px) {
+  .modal-shell.hitobito-conflicts { height: auto; }
+  .hitobito-decision-cell { min-width: 0; }
+}
+/* Smartphone: «Neue Personen zuordnen» als Karten statt abgeschnittener Knöpfe am rechten Rand */
+@media (max-width: 640px) {
+  .hitobito-match-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .hitobito-match-table, .hitobito-match-table tbody { display: block; width: 100%; }
+  .hitobito-match-table tr { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-1); padding: var(--space-3); border-bottom: 1px solid var(--border); }
+  .hitobito-match-table tr:last-child { border-bottom: 0; }
+  .external-sources-mini-table.hitobito-match-table td { display: block; padding: 0; border: 0; }
+  .hitobito-match-table td:nth-child(2) { color: var(--muted); }
+  .hitobito-match-table .hitobito-row-actions { padding-top: var(--space-2); }
+}
+/* Anlässe und Lager aus hitobito (1.12, hitobito-events-dialog.tsx): feste Höhe, nur der Inhalt scrollt */
+.modal-shell.hitobito-events { height: min(820px, calc(100dvh - 48px)); }
+.hitobito-events .modal-content { overflow-y: auto; min-height: 0; }
+.hitobito-events-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--space-3); }
+.hitobito-events-sync { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.hitobito-events-badges { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.hitobito-events-scope { display: grid; gap: var(--space-2); padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--panel); }
+.hitobito-events-scope ol { margin: 0; padding-left: var(--space-5); display: grid; gap: var(--space-1); }
+.hitobito-mapping-section { display: grid; gap: var(--space-2); margin: 0; padding: 0; border: 0; min-width: 0; }
+.hitobito-mapping-checks { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); }
+.hitobito-mapping-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--space-3); }
+.hitobito-suggestions { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); }
+.hitobito-suggestions .badge { margin-left: var(--space-2); }
+.hitobito-role-group td { background: var(--neutral-bg); }
+.hitobito-role-name { padding-left: var(--space-4); }
+@media (max-width: 900px) {
+  .modal-shell.hitobito-events { height: auto; }
+}
+.hitobito-events-body, .hitobito-event-mapping-body { min-width: 0; }
+.hitobito-events-body > *, .hitobito-event-mapping-body > * { min-width: 0; max-width: 100%; }
+.hitobito-events .filter-tabs { overflow-x: auto; }
+.hitobito-events .switch-row { min-width: 0; }
+.hitobito-events .switch-help { white-space: normal; overflow-wrap: anywhere; }
+.hitobito-mapping-grid .field-label { white-space: normal; }
+.hitobito-events .table-shell { max-width: 100%; overflow-x: auto; }
+
+/* Schmaler Inhalt (Seitenleisten nehmen Platz weg, darum nach Breite der Seite statt des Fensters):
+   «Letzter Abgleich» wandert als Zeile unter den Namen, die Spalten bleiben fest und gleich. */
+@container external-sources (max-width: 900px) {
+  .external-sources-table th:nth-child(3), .external-sources-table td.external-sources-col-last { display: none; }
+  .external-sources-table .external-sources-cell-mobile { display: block; }
+}
+
+/* Smartphone: jede Verbindung als kleine Karte (Name oben, Zustand und Aktionen darunter). */
+@media (max-width: 640px) {
+  .external-sources-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .external-sources-table, .external-sources-table tbody { display: block; width: 100%; }
+  .external-sources-table tr { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--border); }
+  .external-sources-table tr:last-child { border-bottom: 0; }
+  .external-sources-table td { display: block; width: auto; min-width: 0; max-width: none; padding: 0; border: 0; }
+  .external-sources-table td:first-child { grid-column: 1 / -1; }
+  .external-sources-row-actions { flex-wrap: nowrap; justify-content: flex-end; }
+  /* «Passwort eingeben» bekommt eine eigene volle Zeile, der Pfeil bleibt daneben */
+  .external-sources-table tr:has(.external-sources-row-actions .button-secondary) td:last-child { grid-column: 1 / -1; }
+  .external-sources-row-actions .button-secondary { flex: 1 1 auto; }
+}

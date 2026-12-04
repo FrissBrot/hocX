@@ -137,3 +137,18 @@ derselben Zeile **begründet** markiert; eine Markierung ohne echten Grund ist e
 - Berührt die Änderung Auth, Mandantenzugriff, öffentliche Endpunkte, Uploads, Migrationen oder
   Secrets: vor dem Commit ein Security-Review des Diffs (in Claude Code: Agent `security-reviewer`
   bzw. `/security-review`). Funde werden behoben oder mit Begründung im Commit erwähnt.
+
+## 7. KI-gestützte Entwicklung
+
+Gilt für alle KI-Agenten (Claude Code, Codex, Gemini, Tabnine …) und alle, die sie einsetzen.
+
+1. KI-Agenten entwickeln und testen **ausschliesslich mit Testdaten**: E2E- und Test-Stacks,
+   Seeds, zur Laufzeit erzeugte Testkonten.
+2. KI-Agenten haben **keinen Zugang** zu produktiven Datenbanken, Backups, Secrets oder Prod-Hosts.
+   Befehle auf dem Prod- oder Test-Host gibt nur der Mensch selbst ein.
+3. Was der Mensch aus dem Betrieb teilt (Screenshots, Fehlerprotokolle, Auszüge), dient nur der
+   Fehleranalyse: nicht speichern, nicht in Repo, Berichte, Commits oder Tests übernehmen. Namen und
+   Daten von Organisationen und Personen werden dafür anonymisiert.
+4. Secrets nie auslesen oder ausgeben (auch keine `.env`- oder Secret-Dateien einer Instanz); nur
+   Namen, Referenzen und Pfade verwenden.
+
