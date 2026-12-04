@@ -54,10 +54,10 @@ test.describe("Nur ansehen (1.12.2)", () => {
       data: { name: `E2E Nur ansehen ${suffix}`, permissions: ["meetings.read", "submissions.read", "submissions.review"] },
     }));
     roleId = role.id;
-    const password = `Ansehen-${randomBytes(12).toString("base64url")}-7q`;
+    const password = `Zugang-${randomBytes(12).toString("base64url")}-7q`;
     const email = `ansehen-${suffix}@example.invalid`;
     const user = await ok(await admin.post("/api/users", {
-      data: { first_name: "Nur", last_name: "Ansehen", display_name: `Nur Ansehen ${suffix}`, email, password, login_enabled: true, role_ids: [roleId] },
+      data: { first_name: "Leserin", last_name: "Ohnerecht", display_name: `Leserin Ohnerecht ${suffix}`, email, password, login_enabled: true, role_ids: [roleId] },
     }));
     userId = user.id;
     member = await playwrightRequest.newContext({ baseURL: process.env.PLAYWRIGHT_BASE_URL });
