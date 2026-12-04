@@ -84,6 +84,8 @@ MISSING_RUNS_BEFORE_EXIT = 2
 RETURN_GRACE_DAYS = 30
 # Nachfragen je Abgleich (je Sichttag zwei: letzter Sichttag und Vortag, siehe _exit_dates)
 MAX_EXIT_LOOKUPS = 40
+# Obergrenze aller Nachfragen je Abgleich (Security-Review 1.12.2); der Rest fällt auf MISSING_RUNS zurück
+MAX_EXIT_REQUESTS = 40
 DUE_BATCH = 10
 # Job: Mandant im Assistenten-Modus ohne angenommenen AVV - später erneut prüfen (process_due)
 DPA_RETRY = timedelta(hours=1)
@@ -819,13 +821,17 @@ def _exit_dates(client, host: str, token: str, selection: Selection, absent: lis
     nichts und der Austritt wartete auf ``MISSING_RUNS_BEFORE_EXIT`` weitere Läufe."""
     by_day: dict[date, set[str]] = {}
     for link in absent:
-        if link.last_seen_on is not None:
+        if link.last_seen_on is not None and api.ID_RE.match(link.external_id or ""):
             for day in (link.last_seen_on, link.last_seen_on - timedelta(days=1)):
                 by_day.setdefault(day, set()).add(link.external_id)
     per_person: dict[str, set[api.Membership]] = {}
+    requests = 0
     for day, id_set in sorted(by_day.items(), reverse=True)[:MAX_EXIT_LOOKUPS]:
         ids = sorted(id_set, key=int)
         for start in range(0, len(ids), 100):
+            if requests >= MAX_EXIT_REQUESTS:
+                break
+            requests += 1
             snapshot = api.people(
                 client, host, token, group_ids=selection.group_ids, role_types=selection.role_types, active_on=day,
                 person_ids=ids[start : start + 100],
