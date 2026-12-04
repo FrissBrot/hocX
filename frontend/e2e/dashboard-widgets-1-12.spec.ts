@@ -129,6 +129,19 @@ test.describe("Übersicht · Pendenzen und Termine (1.13)", () => {
     const event = await admin.post("/api/events", { data: { title: eventTitle, event_date: isoDay(2) } });
     expect(event.ok(), await event.text()).toBeTruthy();
     const eventId = (await event.json()).id as string;
+    // Einzelabgabe mit eigener Frist je Element (1.13): «Gruppe Bär» in 3 Tagen, «Gruppe Wolf» ohne Frist
+    const link = await admin.post("/api/submission-links", { data: { name: `E2E Widget-Link ${suffix}` } });
+    expect(link.ok(), await link.text()).toBeTruthy();
+    const linkId = (await link.json()).id as string;
+    const assignmentTitle = `E2E Widget-Abgabe ${suffix}`;
+    const assignment = await admin.post("/api/submission-assignments", {
+      data: {
+        title: assignmentTitle, public_slug: `e2e-widget-${suffix}`, source_type: "manual", link_ids: [linkId],
+        manual_elements: [{ name: "Gruppe Bär", window_end: isoDay(3) }, { name: "Gruppe Wolf" }],
+      },
+    });
+    expect(assignment.ok(), await assignment.text()).toBeTruthy();
+    const assignmentId = (await assignment.json()).id as string;
     try {
       await resetLayout(page);
       await openHome(page, 1440);
@@ -145,6 +158,11 @@ test.describe("Übersicht · Pendenzen und Termine (1.13)", () => {
       const eventRow = agenda.locator(".dash-event", { hasText: eventTitle });
       await expect(eventRow).toBeVisible();
       await expect(eventRow.locator(".dash-date-tile")).toHaveCount(1);
+      // Frist des Elements als eigene Zeile mit Fortschritt und Link zur Abgabe
+      const elementRow = agenda.locator(".dash-event", { hasText: fill(d.timeline.deadlineElementTitle, { title: assignmentTitle, element: "Gruppe Bär" }) });
+      await expect(elementRow).toBeVisible();
+      await expect(elementRow.getByRole("link")).toHaveAttribute("href", `/submission-assignments?assignment=${assignmentId}`);
+      await expect(agenda.locator(".dash-event", { hasText: "Gruppe Wolf" })).toHaveCount(0);
       await noPermissionKeys(page);
       await shot(page, "widgets-1-13");
       await todos.screenshot({ path: `${SHOTS}/widget-todos-1440.png` });
@@ -174,6 +192,8 @@ test.describe("Übersicht · Pendenzen und Termine (1.13)", () => {
     } finally {
       await admin.patch(`/api/protocol-todos/${todoId}`, { data: { todo_status_id: 4 } });
       await admin.delete(`/api/events/${eventId}`);
+      await admin.delete(`/api/submission-assignments/${assignmentId}`);
+      await admin.delete(`/api/submission-links/${linkId}`);
     }
   });
 });

@@ -326,6 +326,7 @@
       "2": "Gruppenstunde",
       "3": "Leiteranlass",
       "5": "Ferien"
-    }
+    },
+    "deadlineElementTitle": "Abgabe: {title} · {element}"
   }
 }

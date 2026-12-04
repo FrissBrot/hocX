@@ -292,6 +292,63 @@ def test_agenda_deadline_carries_progress_like_summaries_route(db):
     assert deadline["quiet"] is False
 
 
+def _manual_assignment(db, tenant, admin, title: str, elements: list[dict]):
+    from app.api.routes import submission_assignments as submission_routes
+    from app.schemas.submission import SubmissionAssignmentCreate, SubmissionLinkCreate, SubmissionManualElementWrite
+    from app.services.submission_link_service import SubmissionLinkService
+
+    link = SubmissionLinkService().create_link(db, SubmissionLinkCreate(name=f"Link {title}"), tenant_id=tenant.id)
+    return submission_routes.create_assignment(
+        SubmissionAssignmentCreate(
+            title=title, public_slug=f"s-{uuid.uuid4().hex[:8]}", source_type="manual", link_ids=[link.id],
+            manual_elements=[SubmissionManualElementWrite(**element) for element in elements],
+        ),
+        db=db, user=admin,
+    )
+
+
+def test_agenda_element_deadlines_with_same_reach_as_assignment_list(db):
+    from app.api.routes import submission_assignments as submission_routes
+
+    tenant = make_tenant(db)
+    admin = _account(db, tenant, "admin")
+    soon, later = date.today() + timedelta(days=4), date.today() + timedelta(days=60)
+    camp = _manual_assignment(db, tenant, admin, "Lagerfotos", [
+        {"name": "Gruppe Bär", "window_end": soon},
+        {"name": "Gruppe Wolf", "window_end": later},  # ausserhalb der 4 Wochen
+        {"name": "Ohne Frist"},
+    ])
+    closed = next(element for element in submission_routes.list_elements(camp.id, db=db, user=admin) if element.label == "Gruppe Bär")
+    single = _manual_assignment(db, tenant, admin, "Anmeldung", [{"name": "Anmeldung", "window_end": soon + timedelta(days=1)}])
+    other_tenant = make_tenant(db, "Fremd")
+    _manual_assignment(db, other_tenant, _account(db, other_tenant, "admin"), "Fremde Abgabe", [{"name": "Fremd", "window_end": soon}])
+
+    items = [item for item in dashboard_service.build_widget(db, admin, "agenda").data["items"] if item["kind"] == "deadline"]
+    rows = {(item["title"], item.get("element")): item for item in items}
+    # Element mit eigener Frist als eigene Zeile, Standard-Element einer Einzelabgabe ohne Zusatz
+    assert set(rows) == {("Lagerfotos", "Gruppe Bär"), ("Anmeldung", None)}
+    bear = rows[("Lagerfotos", "Gruppe Bär")]
+    assert bear["id"] == str(camp.id) and bear["date"] == soon.isoformat()
+    assert (bear["submitted"], bear["total"]) == (0, 1) and bear["element_ref"] == closed.element_ref
+    assert rows[("Anmeldung", None)]["id"] == str(single.id)
+
+    # Von Hand geschlossenes Element fällt weg
+    submission_routes.close_element(camp.id, closed.element_ref, db=db, user=admin)
+    items = dashboard_service.build_widget(db, admin, "agenda").data["items"]
+    assert ("Lagerfotos", "Gruppe Bär") not in {(item["title"], item.get("element")) for item in items}
+
+    # Prüfer mit Reichweite «zugewiesene» ohne Zuweisung: keine Element-Fristen (wie die Abgabenliste)
+    reviewer = dataclasses.replace(
+        _account(db, tenant, "custom", permissions=READER | {"submissions.read"}),
+        assigned_only=frozenset({"submissions.read"}),
+    )
+    assert submission_routes.list_assignments(db=db, user=reviewer) == []
+    assert [item for item in dashboard_service.build_widget(db, reviewer, "agenda").data["items"] if item["kind"] == "deadline"] == []
+    # Ohne submissions.read gar keine Fristen
+    reader = _account(db, tenant, "reader")
+    assert all(item["kind"] == "event" for item in dashboard_service.build_widget(db, reader, "agenda").data["items"])
+
+
 def test_widget_error_is_isolated_and_logged(db, monkeypatch):
     tenant = make_tenant(db)
     reader = _account(db, tenant, "reader", features=frozenset())

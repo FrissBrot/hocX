@@ -47,6 +47,8 @@ const AGENDA: AgendaData = {
     { kind: "event", id: "e3", title: "3. Klasse", date: "2026-12-05", time: null, sub: "", category_id: 4 },
     { kind: "event", id: "e4", title: "Mariä Empfängnis", date: "2026-12-08", time: null, sub: "", category_id: 5, quiet: true },
     { kind: "deadline", id: "a1", title: "Lagerfotos Herbstlager", date: "2026-12-10", time: null, sub: "", submitted: 12, total: 18 },
+    { kind: "deadline", id: "a2", title: "Lagerfotos", date: "2026-12-11", time: null, sub: "", element: "Gruppe Bär", element_ref: "manual-1", submitted: 0, total: 1 },
+    { kind: "deadline", id: "a2", title: "Lagerfotos", date: "2026-12-11", time: null, sub: "", element: "Gruppe Wolf", element_ref: "manual-2", submitted: 1, total: 1 },
     { kind: "event", id: "e5", title: "Skiweekend", date: "2026-12-19", time: null, sub: "", category_id: 3 },
   ],
 };
@@ -162,6 +164,10 @@ describe("Termine & Fristen", () => {
     expect(within(deadline).getByText("12 von 18")).toBeInTheDocument();
     expect(within(deadline).getByText("Frist")).toBeInTheDocument();
     expect(within(deadline).getByRole("link")).toHaveAttribute("href", "/submission-assignments?assignment=a1");
+    // Frist eines einzelnen Elements: eigene Zeile mit Element und dessen Fortschritt
+    const element = screen.getByText("Abgabe: Lagerfotos · Gruppe Bär").closest("li")!;
+    expect(within(element).getByText("0 von 1")).toBeInTheDocument();
+    expect(within(screen.getByText("Abgabe: Lagerfotos · Gruppe Wolf").closest("li")!).getByText("1 von 1")).toBeInTheDocument();
   });
 
   it("Kopf: Zeitraum in Wochen", () => {

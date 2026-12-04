@@ -48,6 +48,9 @@ export type AgendaItem = {
   category_id?: number | null;
   /** Ferien & Feiertage: ruhige Info-Zeile */
   quiet?: boolean;
+  /** Frist eines einzelnen Elements (1.13): Name und Referenz des Elements, Fortschritt 0/1 bzw. 1/1 */
+  element?: string | null;
+  element_ref?: string | null;
   /** Fristen: Fortschritt der Abgabe */
   submitted?: number;
   total?: number;

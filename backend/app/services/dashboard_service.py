@@ -334,10 +334,10 @@ def _agenda(db: Session, user: CurrentUser) -> dict[str, Any]:
     # Abgabefristen zusätzlich mit submissions.read (Feature Abgabebox), wie GET /api/submission-assignments;
     # Fortschritt wie GET /api/submission-assignments/summaries (gleiches Recht, gleiche Reichweite)
     if user.can(P.SUBMISSIONS_READ):
+        open_assignments = [assignment for assignment in _assignments(db, user) if not assignment.get("completed_at")]
         deadlines = [
-            assignment for assignment in _assignments(db, user)
-            if not assignment.get("completed_at") and assignment.get("deadline")
-            and today.isoformat() <= str(assignment["deadline"]) <= until.isoformat()
+            assignment for assignment in open_assignments
+            if assignment.get("deadline") and today.isoformat() <= str(assignment["deadline"]) <= until.isoformat()
         ]
         summaries = _submission_summaries(db, user) if deadlines else {}
         for assignment in deadlines:
@@ -345,8 +345,54 @@ def _agenda(db: Session, user: CurrentUser) -> dict[str, Any]:
             items.append({"kind": "deadline", "id": assignment["id"], "title": assignment["title"], "date": str(assignment["deadline"]),
                           "end_date": None, "time": None, "sub": "", "category_id": None, "quiet": False,
                           "submitted": summary.get("submitted", 0), "total": summary.get("total", 0)})
+        items.extend(_element_deadlines(db, user, open_assignments, today, until))
     items.sort(key=lambda item: (max(item["date"], today.isoformat()), item["time"] or ""))
     return {"items": items[:AGENDA_LIMIT], "days": AGENDA_DAYS, "empty": not items}
+
+
+# Abgaben, deren Elemente eigene Fristen haben (Einzelabgaben mit Elementen, Termin-Abgaben); bei
+# Listen-Abgaben gilt die Frist der Abgabe für alle Einträge
+ELEMENT_DEADLINE_SOURCES = ("manual", "events")
+# Höchstens so viele Abgaben je Anfrage auf Element-Fristen prüfen (je Abgabe eine Fach-Abfrage)
+ELEMENT_DEADLINE_MAX_ASSIGNMENTS = 12
+
+
+def _element_deadlines(db: Session, user: CurrentUser, assignments: list[dict[str, Any]], today: date, until: date) -> list[dict[str, Any]]:
+    """Fristen einzelner Abgabe-Elemente (Fensterende je Element) im Zeitraum, über
+    GET /api/submission-assignments/{id}/elements - gleiches Recht und gleiche Prüfer-Reichweite
+    wie die Abgabenliste. Ohne Elemente, die von Hand geschlossen sind oder deren Frist die der
+    Abgabe selbst ist (die steht schon als eigene Zeile)."""
+    from app.api.routes import submission_assignments as submission_routes
+    from app.schemas.submission import SubmissionElementRead
+
+    candidates = [assignment for assignment in assignments if assignment.get("source_type") in ELEMENT_DEADLINE_SOURCES]
+    items: list[dict[str, Any]] = []
+    for assignment in candidates[:ELEMENT_DEADLINE_MAX_ASSIGNMENTS]:
+        try:
+            elements = _dump(list[SubmissionElementRead], _call(
+                submission_routes.list_elements, assignment_id=uuid.UUID(str(assignment["id"])), db=db, user=user,
+            ))
+        except HTTPException as exc:
+            # Abgabe zwischen Liste und Elementen gelöscht oder Zuweisung entzogen: überspringen
+            if exc.status_code == 404:
+                continue
+            raise
+        own_deadline = str(assignment.get("deadline") or "")
+        for element in elements:
+            end = element.get("window_end")
+            if not end or element.get("status") == "closed" or str(end) == own_deadline:
+                continue
+            if not today.isoformat() <= str(end) <= until.isoformat():
+                continue
+            label = element.get("label") or ""
+            items.append({
+                "kind": "deadline", "id": assignment["id"], "title": assignment["title"], "date": str(end),
+                "end_date": None, "time": None, "sub": "", "category_id": None, "quiet": False,
+                # Element nur nennen, wenn es nicht die Abgabe selbst ist (Standard-Element einer Einzelabgabe)
+                "element": label if label and label != assignment["title"] else None, "element_ref": element["element_ref"],
+                "submitted": 1 if element.get("status") == "submitted" else 0, "total": 1,
+            })
+    return items
 
 
 def _assignments(db: Session, user: CurrentUser) -> list[dict[str, Any]]:

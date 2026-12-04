@@ -326,6 +326,7 @@
       "2": "Group session",
       "3": "Leader event",
       "5": "Holidays"
-    }
+    },
+    "deadlineElementTitle": "Submission: {title} · {element}"
   }
 }

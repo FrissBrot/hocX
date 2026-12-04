@@ -326,6 +326,7 @@
       "2": "Incontro di gruppo",
       "3": "Evento responsabili",
       "5": "Vacanze"
-    }
+    },
+    "deadlineElementTitle": "Consegna: {title} · {element}"
   }
 }

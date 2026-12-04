@@ -314,14 +314,18 @@ export function AgendaWidgetBody({ widget, size = "M" }: { widget: DashboardWidg
             const total = item.total ?? 0;
             const percent = total > 0 ? Math.round(((item.submitted ?? 0) / total) * 100) : 0;
             return (
-              <li key={`${item.kind}:${item.id}`} className={`dash-event${item.quiet ? " dash-event-quiet" : ""}`}>
+              <li key={`${item.kind}:${item.id}:${item.element_ref ?? ""}`} className={`dash-event${item.quiet ? " dash-event-quiet" : ""}`}>
                 <span className={`dash-date-tile${isToday ? " dash-date-tile-today" : ""}${sameDay ? " dash-date-tile-same" : ""}`} aria-hidden="true">
                   <span className="dash-date-tile-month">{isToday ? tl("todayTile") : dateParts.monthShort(day, locale)}</span>
                   <span className="dash-date-tile-day">{dateParts.day(day)}</span>
                   <span className="dash-date-tile-weekday">{dateParts.weekdayShort(day, locale)}</span>
                 </span>
                 <Link href={href as Route} className="dash-row-link dash-event-main">
-                  <span className="dash-event-title">{isDeadline ? tl("deadlineTitle", { title: item.title }) : item.title}</span>
+                  <span className="dash-event-title">{isDeadline
+                      ? item.element
+                        ? tl("deadlineElementTitle", { title: item.title, element: item.element })
+                        : tl("deadlineTitle", { title: item.title })
+                      : item.title}</span>
                   <span className="visually-hidden">{formatDate(day)}</span>
                   {category || meta || isDeadline ? (
                     <span className="dash-event-sub">

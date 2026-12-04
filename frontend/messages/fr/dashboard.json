@@ -326,6 +326,7 @@
       "2": "Séance de groupe",
       "3": "Événement responsables",
       "5": "Vacances"
-    }
+    },
+    "deadlineElementTitle": "Dépôt : {title} · {element}"
   }
 }
