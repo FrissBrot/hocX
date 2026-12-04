@@ -1157,7 +1157,7 @@
 }
 
 /* Externe Quellen (eCamp 1.7, Feiertage 1.9; Design «hocX Externe Quellen» 2026-11-30) */
-.external-sources-page { gap: var(--space-5); }
+.external-sources-page { gap: var(--space-5); container: external-sources / inline-size; }
 .external-sources-header .table-actions { flex-wrap: wrap; }
 .external-sources-header .page-title { margin: 0 0 var(--space-1); }
 .external-sources-header p { max-width: 620px; margin: 0; }
@@ -1195,13 +1195,22 @@
 
 /* Tabellen «Aktivitäten für Fotos» und «Termine» */
 .external-sources-table td { vertical-align: middle; }
-.external-sources-table th:last-child { width: 1%; }
+/* Gleiche Spaltenbreiten in allen Abschnitten (Mitglieder, Termine, Aktivitäten), damit die Spalten
+   über die getrennten Tabellen hinweg genau übereinander stehen.
+   Zustand und Aktionen sind so breit wie «Passwort nötig» bzw. «Passwort eingeben» mit Pfeil, der Name
+   bekommt den Rest. */
+.external-sources-table { table-layout: fixed; width: 100%; }
+.external-sources-table th:nth-child(2) { width: 10rem; }
+.external-sources-table th:nth-child(3) { width: 11rem; }
+.external-sources-table th:nth-child(4) { width: 16rem; }
+
 .external-sources-cell-main { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
 .external-sources-cell-text { display: grid; gap: 2px; min-width: 0; font-size: var(--text-sm); }
 .external-sources-cell-text .table-row-link { font-size: var(--text-base); overflow-wrap: anywhere; }
 .external-sources-cell-mobile { display: none; }
 .external-sources-row-actions { display: flex; gap: var(--space-2); justify-content: flex-end; align-items: center; flex-wrap: nowrap; }
 .external-sources-row-actions .button-secondary { white-space: nowrap; }
+.external-sources-row-actions > * { flex-shrink: 0; }
 .external-sources-nowrap { white-space: nowrap; font-variant-numeric: tabular-nums; }
 
 /* Kennzahlen (Seitenleiste): zwei Spalten, eine übrige letzte Kachel über die ganze Breite */
@@ -1323,10 +1332,7 @@
 @media (max-width: 640px) {
   .external-sources-wizard-steps .wizard-step-label:not(.is-active) { display: none; }
   .external-sources-export-row { grid-template-columns: minmax(0, 1fr); }
-  .external-sources-table th:nth-child(3), .external-sources-col-last { display: none; }
-  .external-sources-cell-mobile { display: block; }
   .external-sources-cell-main .external-sources-mark { display: none; }
-  .external-sources-row-actions { flex-direction: column; align-items: flex-end; }
   .modal-shell.external-sources-drawer { border-radius: 0; }
   .external-sources-facts { grid-template-columns: minmax(0, 1fr); }
   .external-sources-provider-item { flex-wrap: wrap; }
@@ -1390,9 +1396,22 @@
 /* Fester Dialog: Inhalt scrollt, Kopf und Aktionen springen nicht (DESIGN.md Abschnitt 8) */
 .modal-shell.hitobito-conflicts { height: min(760px, calc(100dvh - 48px)); }
 .hitobito-conflicts .modal-content { overflow-y: auto; min-height: 0; }
+.modal-shell.hitobito-conflicts.is-settled { height: auto; }
+.hitobito-conflicts-empty { border: 0; box-shadow: none; background: transparent; padding-block: var(--space-5); }
+.hitobito-conflicts-empty .empty-state-text { max-width: 56ch; }
 @media (max-width: 900px) {
   .modal-shell.hitobito-conflicts { height: auto; }
   .hitobito-decision-cell { min-width: 0; }
+}
+/* Smartphone: «Neue Personen zuordnen» als Karten statt abgeschnittener Knöpfe am rechten Rand */
+@media (max-width: 640px) {
+  .hitobito-match-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .hitobito-match-table, .hitobito-match-table tbody { display: block; width: 100%; }
+  .hitobito-match-table tr { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-1); padding: var(--space-3); border-bottom: 1px solid var(--border); }
+  .hitobito-match-table tr:last-child { border-bottom: 0; }
+  .external-sources-mini-table.hitobito-match-table td { display: block; padding: 0; border: 0; }
+  .hitobito-match-table td:nth-child(2) { color: var(--muted); }
+  .hitobito-match-table .hitobito-row-actions { padding-top: var(--space-2); }
 }
 /* Abo & Nutzung › Speicher (1.11, components/settings/tenant-storage-tab.tsx) */
 .tenant-usage-link-button {
@@ -1483,3 +1502,24 @@
 .hitobito-events .switch-help { white-space: normal; overflow-wrap: anywhere; }
 .hitobito-mapping-grid .field-label { white-space: normal; }
 .hitobito-events .table-shell { max-width: 100%; overflow-x: auto; }
+
+/* Schmaler Inhalt (Seitenleisten nehmen Platz weg, darum nach Breite der Seite statt des Fensters):
+   «Letzter Abgleich» wandert als Zeile unter den Namen, die Spalten bleiben fest und gleich. */
+@container external-sources (max-width: 900px) {
+  .external-sources-table th:nth-child(3), .external-sources-table td.external-sources-col-last { display: none; }
+  .external-sources-table .external-sources-cell-mobile { display: block; }
+}
+
+/* Smartphone: jede Verbindung als kleine Karte (Name oben, Zustand und Aktionen darunter). */
+@media (max-width: 640px) {
+  .external-sources-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .external-sources-table, .external-sources-table tbody { display: block; width: 100%; }
+  .external-sources-table tr { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--border); }
+  .external-sources-table tr:last-child { border-bottom: 0; }
+  .external-sources-table td { display: block; width: auto; min-width: 0; max-width: none; padding: 0; border: 0; }
+  .external-sources-table td:first-child { grid-column: 1 / -1; }
+  .external-sources-row-actions { flex-wrap: nowrap; justify-content: flex-end; }
+  /* «Passwort eingeben» bekommt eine eigene volle Zeile, der Pfeil bleibt daneben */
+  .external-sources-table tr:has(.external-sources-row-actions .button-secondary) td:last-child { grid-column: 1 / -1; }
+  .external-sources-row-actions .button-secondary { flex: 1 1 auto; }
+}

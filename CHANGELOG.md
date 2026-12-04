@@ -20,6 +20,9 @@ Cookies, statische Code-Analyse (Semgrep) und kleinere Fehlerbehebungen.
   ASN-Datei: Netz) genutzt, verlangt hocX eine erneute Bestätigung (`AUTH_SESSION_LOCATION_CHECK=step_up`).
   Nur beobachten: `monitor`, aus: `off` (RUNBOOK 38). Optional ASN-Datei ablegen (`GEOIP_ASN_DB_PATH`).
 - Messphase M15 läuft standardmässig (`RLS_UNSCOPED_MONITOR=true`); Auswertung im Systemstatus (RUNBOOK 37).
+- **Admin-Alarm:** sensible Plattform-Aktionen melden ab sofort per Mail an alle anderen Owner und per ntfy
+  (RUNBOOK 39); Mailversand und ntfy im Adminportal eingerichtet lassen.
+- **Betrieb:** Mail-Domain hocx.ch absichern (RUNBOOK 40) und Hetzner-Konto härten (RUNBOOK 41).
 
 ### Sicherheit
 
@@ -71,8 +74,19 @@ Cookies, statische Code-Analyse (Semgrep) und kleinere Fehlerbehebungen.
   npm-audit-Ausnahme für picomatch (GHSA-fc5q-39xc-vjpf) ist entfernt, GitHub hat das Advisory
   zurückgezogen. Dependabot schlägt Actions- und Image-Updates erst nach 7 Tagen vor.
 
+### Geändert
+
+- Hinweis «Verwaltet über jubla.db/MiData/cevi.db» bei verknüpften Personen zurückhaltender: graue Zeile
+  mit Schloss statt blauer Box, «In … öffnen» und «Verknüpfung aufheben» als Textlinks (auf dem
+  Smartphone fingergross).
+
 ### Behoben
 
+- Externe Quellen: Spalten der Abschnitte Mitglieder, Termine und Aktivitäten stehen bündig übereinander,
+  lange Namen bekommen den Platz; bei schmalem Inhalt steht der letzte Abgleich unter dem Namen, auf dem
+  Smartphone wird jede Verbindung zur Karte («Passwort eingeben» in eigener Zeile).
+- Dialog «Entscheidungen»: ohne offene Punkte nicht mehr fest 760px hoch, mit Erklärung, was dort
+  erscheint; «Neue Personen zuordnen» auf dem Smartphone als Karten statt abgeschnittener Knöpfe.
 - Termine aus Anlässen einer weiteren Mitgliederdatenbank zeigten den Namen doppelt («Verwaltet über X (X)»);
   der Verbindungsname in Klammern erscheint nur noch, wenn er sich vom Namen der Datenbank unterscheidet
   (auch im Hinweis nach dem Aufheben der Verknüpfung).

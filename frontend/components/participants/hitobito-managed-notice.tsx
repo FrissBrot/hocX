@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 
+import { ActionIcon } from "@/components/ui/action-icons";
 import type { ExternalOwnership } from "@/types/api";
 import { hitobitoSourceName } from "@/lib/integrations/hitobito-source";
 
@@ -34,27 +35,31 @@ type Props = {
  * Kennzeichnung «Verwaltet über hitobito (jubla.db/MiData/cevi.db)» mit Hinweis, wo man die Angaben
  * ändert: Link zur Person in hitobito (nur wenn das Backend ihn sicher ableiten konnte, sonst nur
  * der Name der Instanz). Datenhoheit 1.12, Backend services/connections/hitobito/ownership.py.
+ * Bewusst zurückhaltend: graue Hinweiszeile mit Schloss statt farbiger Box, Aktionen als Textlinks.
+ * Die gesperrten Felder selbst sind über .hitobito-locked-input gekennzeichnet.
  */
 export function HitobitoManagedNotice({ person, id, onUnlink, busy = false, text }: Props) {
   const t = useTranslations("common.hitobitoManaged");
   const source = hitobitoSourceName(t, person.external_source, person.external_source_name);
   return (
     <div className="hitobito-managed" id={id} role="note">
-      <div className="hitobito-managed-text">
-        <strong>{t("title", { source })}</strong>
+      <ActionIcon name="lock" className="hitobito-managed-icon" width={14} height={14} />
+      <p className="hitobito-managed-text">
+        <span className="hitobito-managed-title">{t("title", { source })}</span>{" "}
         <span>{text ?? t("text", { source })}</span>
-      </div>
+      </p>
       <div className="hitobito-managed-actions">
         {person.external_url ? (
-          <a className="button-secondary" href={person.external_url} target="_blank" rel="noopener noreferrer">
+          <a className="hitobito-managed-link" href={person.external_url} target="_blank" rel="noopener noreferrer">
             {t("open", { source })}
+            <span aria-hidden="true"> ↗</span>
             <span className="visually-hidden"> {t("newTab")}</span>
           </a>
         ) : (
-          <span className="field-help">{t("changeIn", { source })}</span>
+          <span>{t("changeIn", { source })}</span>
         )}
         {onUnlink ? (
-          <button type="button" className="button-ghost" disabled={busy} onClick={onUnlink}>{t("unlink", { source })}</button>
+          <button type="button" className="hitobito-managed-link hitobito-managed-unlink" disabled={busy} onClick={onUnlink}>{t("unlink", { source })}</button>
         ) : null}
       </div>
     </div>

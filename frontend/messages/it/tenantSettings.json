@@ -1417,7 +1417,8 @@
         "resolveError": "Non è stato possibile salvare la decisione.",
         "empty": "(vuoto)",
         "loading": "Caricamento …",
-        "none": "Nessuna decisione aperta.",
+        "noneTitle": "Nessuna decisione aperta",
+        "noneText": "Qui compaiono le nuove persone senza un abbinamento chiaro, le differenze di nome o e-mail e le uscite che qualcuno deve confermare. hocX verifica di nuovo a ogni sincronizzazione con {source}.",
         "matchTitle": "Abbina le nuove persone ({count})",
         "columns": {
           "hitobito": "In {source}",
