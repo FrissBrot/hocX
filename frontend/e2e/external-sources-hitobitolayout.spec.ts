@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 
 import { authFiles } from "./auth";
@@ -133,7 +134,7 @@ test.beforeAll(async ({ request }) => {
   // Aktivitäten: eCamp mit gespeichertem Passwort (Testpasswort zur Laufzeit, SECURITY-RULES 5.1)
   const ecamp = await request.post("/api/integrations/connections", {
     data: {
-      provider: "ecamp3", camp_url: CAMP_URL, identifier: "leitung@ecamp.test", password: `ec-${Math.random().toString(36).slice(2)}-E2e`,
+      provider: "ecamp3", camp_url: CAMP_URL, identifier: "leitung@ecamp.test", password: `ec-${randomUUID()}-E2e`,
       auth_mode: "stored", consent: true, sync_interval_minutes: 1440, display_name: ECAMP_NAME,
     },
     timeout: 60_000,
