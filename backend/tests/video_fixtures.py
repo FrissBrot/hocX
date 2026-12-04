@@ -74,6 +74,7 @@ def process_live_clips(db, owner: str = "test-worker") -> list[str]:
     """Live-Clip-Aufträge des media-workers abarbeiten (1.10), Backoff übersprungen."""
     from sqlalchemy import text
 
+    from app.core.tenant_scope import bind_tenant_scope
     from app.services import media_processing_service as processing
 
     results = []
@@ -85,4 +86,7 @@ def process_live_clips(db, owner: str = "test-worker") -> list[str]:
             if job_id is None:
                 break
             results.append(processing.process_live_clip(db, job_id, owner))
+            # Der media-worker nimmt je Auftrag eine neue Session (system_session); hier dieselbe -
+            # die Mandantenbindung des Auftrags darf den nächsten Testschritt nicht einschränken.
+            bind_tenant_scope(db, None)
     return results

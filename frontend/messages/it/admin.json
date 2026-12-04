@@ -343,6 +343,11 @@
         "title": "Cache anteprime foto",
         "detail": "{usedMb, number} di {maxMb, number} MB occupati · {files, number} file",
         "problem": "Cache anteprime foto oltre il limite"
+      },
+      "rls_unscoped": {
+        "title": "Query senza contesto dell’organizzazione (misurazione)",
+        "detail": "{state, select, off {Misurazione disattivata} other {{hits, number} query da {sources, number} fonti in 24 ore senza contesto dell’organizzazione o di sistema – nulla bloccato. {top}}}",
+        "problem": "Misurazione delle query senza contesto dell’organizzazione non riuscita"
       }
     },
     "problems": {
@@ -382,7 +387,8 @@
         "stepup_failures": "Conferme fallite ripetute (step-up)",
         "authz_probe": "Account che sonda dati o funzioni altrui",
         "rls_violation": "Il database nega l’accesso (RLS/permessi)",
-        "privileged_new_country": "Account amministrativo da nuovo paese e nuovo dispositivo"
+        "privileged_new_country": "Account amministrativo da nuovo paese e nuovo dispositivo",
+        "session_location": "Sessione usata all’improvviso da un altro paese o rete"
       },
       "email": {
         "connection": "Invio e-mail non funzionante: server SMTP non raggiungibile",

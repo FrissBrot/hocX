@@ -32,7 +32,7 @@ import { getCycleYear } from "@/lib/utils/cycle";
 import { toggleRolePatch } from "@/lib/utils/event-patch";
 import { formatDateTileParts, formatWeekdayDate } from "@/lib/utils/format";
 import { formatTimeValue } from "@/lib/utils/time";
-import { useEventSourceName } from "@/lib/integrations/hitobito-source";
+import { sourceNoticeParams, useEventSourceName } from "@/lib/integrations/hitobito-source";
 import type { CycleAssignment, CycleConfigSummary, EventIntegrationSource, EventPatch, EventRoleField, EventSummary, ParticipantSummary } from "@/types/api";
 
 /** Gültiger Datumsbereich wie im Backend (`EVENT_DATE_MIN`/`EVENT_DATE_MAX`, schemas/event.py). */
@@ -910,8 +910,8 @@ export function HitobitoEventNotice({ eventId, source, readOnly, onChanged }: {
   }
 
   const message = linked
-    ? t("hitobito.managedNotice", { source: sourceName, name: source.connection_name ?? sourceName })
-    : t("hitobito.unlinkedNotice", { source: sourceName, name: source.connection_name ?? sourceName });
+    ? t("hitobito.managedNotice", sourceNoticeParams(sourceName, source.connection_name))
+    : t("hitobito.unlinkedNotice", sourceNoticeParams(sourceName, source.connection_name));
   return (
     <div className="event-hitobito-notice" id="event-dialog-managed-note">
       <StatusBanner tone="neutral" message={message} />

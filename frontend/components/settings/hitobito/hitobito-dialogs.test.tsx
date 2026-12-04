@@ -12,7 +12,7 @@ vi.mock("@/lib/api/client", () => {
 });
 
 import type { ExternalConnection } from "../external-sources-shared";
-import { HitobitoEditDialog } from "./hitobito-dialogs";
+import { HitobitoConflictsDialog, HitobitoEditDialog } from "./hitobito-dialogs";
 
 // Einstellungen einer hitobito-Verbindung: Auswahl ändern lädt Gruppen/Rollen mit dem gespeicherten
 // Token (kein Token im Request) und schickt nur eine geänderte Auswahl.
@@ -63,5 +63,31 @@ describe("HitobitoEditDialog", () => {
     fireEvent.click(screen.getByRole("button", { name: "Speichern" }));
     await waitFor(() => expect(apiFetch).toHaveBeenCalled());
     expect(JSON.parse(apiFetch.mock.calls[0][1].body).selection).toBeNull();
+  });
+});
+
+describe("HitobitoConflictsDialog", () => {
+  it("shows an empty state that explains what appears here and fits the dialog to its content", async () => {
+    apiFetch.mockResolvedValue({ items: [], total: 0 });
+    render(<HitobitoConflictsDialog connection={CONNECTION} onClose={() => undefined} onChanged={() => undefined} />);
+    expect(await screen.findByRole("heading", { name: "Keine offenen Entscheidungen" })).toBeInTheDocument();
+    expect(screen.getByText(/Hier erscheinen neue Personen ohne eindeutige Zuordnung/)).toBeInTheDocument();
+    expect(apiFetch.mock.calls[0][0]).toBe("/api/integrations/hitobito/connections/c1/conflicts?limit=200");
+    expect(document.querySelector(".modal-shell.hitobito-conflicts")).toHaveClass("is-settled");
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+  });
+
+  it("keeps the full height and hides the empty state while decisions are open", async () => {
+    apiFetch.mockResolvedValue({
+      items: [{
+        id: "k1", kind: "match", field: "", person: null, external_name: "Mia Muster", hocx_value: null, external_value: null,
+        shared_email: false, candidate: null, created_at: "2026-12-01T10:00:00Z",
+      }],
+      total: 1,
+    });
+    render(<HitobitoConflictsDialog connection={CONNECTION} onClose={() => undefined} onChanged={() => undefined} />);
+    expect(await screen.findByText("Mia Muster")).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Keine offenen Entscheidungen" })).not.toBeInTheDocument();
+    expect(document.querySelector(".modal-shell.hitobito-conflicts")).not.toHaveClass("is-settled");
   });
 });

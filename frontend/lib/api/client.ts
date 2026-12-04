@@ -39,7 +39,9 @@ export type BrowserApiFetchInit = RequestInit & {
 // Step-up (Auth-Audit 2026-11-20, SEC-AUTH-010): verlangt das Backend für eine kritische Aktion
 // eine frische Anmeldung (403 step_up_required), fragt der registrierte Dialog den Faktor ab und
 // die Aktion wird einmal wiederholt. Registriert von StepUpProvider (contexts/step-up-context.tsx).
-type StepUpHandler = (description?: string) => Promise<boolean>;
+// reason: Grund aus dem Backend (z. B. "location_changed" bei Sitzungsnutzung aus anderem Land/Netz,
+// backend auth_security/session_location.py) - der Dialog zeigt dann eine eigene Erklärung.
+type StepUpHandler = (description?: string, reason?: string) => Promise<boolean>;
 let stepUpHandler: StepUpHandler | null = null;
 
 /** Faktor abfragen lassen (true = bestätigt). Für Aufrufe ausserhalb von browserApiFetch (Downloads). */
@@ -155,7 +157,9 @@ export async function browserApiFetch<T>(path: string, options?: BrowserApiFetch
       window.location.assign("/login?reason=mfa_setup_required");
     }
     if (response.status === 403 && !skipStepUp && stepUpHandler && detailCode(body) === "step_up_required") {
-      if (await stepUpHandler(stepUpDescription)) return browserApiFetch<T>(path, { ...options, skipStepUp: true });
+      if (await stepUpHandler(stepUpDescription, detailReason(body) ?? undefined)) {
+        return browserApiFetch<T>(path, { ...options, skipStepUp: true });
+      }
     }
     throw errorFromResponse(response.status, body);
   }
@@ -170,6 +174,16 @@ function errorCode(text: string): string | null {
   try {
     const code = JSON.parse(text)?.code;
     return typeof code === "string" ? code : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Grund aus einer HTTPException mit detail={code, reason, message} (z. B. Step-up). */
+export function detailReason(text: string): string | null {
+  try {
+    const reason = JSON.parse(text)?.detail?.reason;
+    return typeof reason === "string" ? reason : null;
   } catch {
     return null;
   }

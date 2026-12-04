@@ -79,7 +79,7 @@ ATTR_PATTERN = re.compile(
 # (keine echte AST-Analyse, siehe Modulkommentar) - der `i18n-ok`-Kommentar deckt den Rest ab.
 TEXT_PATTERN = re.compile(r"(?<!=)>([^<>{}\n]+)<")
 MESSAGE_CALL_PATTERN = re.compile(
-    r"""(?:\bshowToast|\bsetError|\bsetSaveError|\bnew\s+Error|\bnew\s+ApiError)\(\s*(["'`])((?:\\.|(?!\1).)*)\1"""
+    r"""(?:\bshowToast|\bsetError|\bsetSaveError|\bnew\s+Error|\bnew\s+ApiError)\(\s*(["'`])((?:\\.|(?!\1)[^\\\n])*)\1"""
 )
 TEMPLATE_EXPR = re.compile(r"\$\{[^}]*\}")
 # Text neben einem JSX-Ausdruck (siehe Modulkommentar); Kandidaten zusätzlich über looks_like_prose.

@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy.orm import Session
 
+from app.auth_security import admin_action_alert
 from app.claude_access import metrics, settings_service
 from app.core.admin_security import CurrentAdmin, get_current_admin, require_admin_owner
 from app.core.admin_step_up import require_step_up
@@ -78,4 +79,5 @@ def put_claude_access(payload: PlatformClaudeAccessUpdate, db: Session = Depends
     audit.log(db, action="claude_access.platform_switch", actor_email=admin.email, entity_type="claude_access_platform",
               details={"enabled": payload.enabled})
     db.commit()
+    admin_action_alert.alert(db, "security_settings_changed", actor=admin, area="claude_access")
     return _read(db)

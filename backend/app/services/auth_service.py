@@ -364,6 +364,10 @@ class AuthService:
             parent = session_register.validate(db, bridge.parent_sid, user.id)
             if parent is None:
                 return False
+            # Sitzungsüberwachung (1.12.1, Security-Review H1): eine Sitzung mit offener Bestätigung
+            # nach Orts-/Netzwechsel erzeugt keine Kind-Session (sonst Umgehung über eine andere Domain)
+            if parent.location_reconfirm_at is not None:
+                return False
         elif not bridge.legacy:
             # Ohne Eltern-Session keine neue Session (Security-Review H1); nur v3-Tokens von vor
             # dem Update (Ablauf 120 s) werden noch eingelöst.
@@ -372,7 +376,8 @@ class AuthService:
         record = session_register.create(
             db, user_id=user.id, tenant_id=user.tenant_id, mfa=bridge.mfa_verified, amr=["bridge"], parent_id=parent.id if parent else None,
             device_id=parent.device_id if parent else None, host=request_host, ip_net_hash=ctx.net_hash, user_agent_family=ctx.user_agent_family,
-            country=ctx.country,
+            # Grundlage der Sitzungsüberwachung von der Eltern-Session (nicht vom einlösenden Ort)
+            country=parent.country if parent else ctx.country, asn=parent.asn if parent else ctx.asn,
             # Ende der Eltern-Session, nie verlängert; v3-Altlast: wie die bisherigen Tokens
             expires_at=parent.expires_at if parent else datetime.now(timezone.utc) + timedelta(hours=settings.auth_session_ttl_hours),
         )
@@ -593,7 +598,7 @@ class AuthService:
         )
         record = session_register.create(
             db, user_id=user.id, tenant_id=user.tenant_id, mfa=mfa_verified, amr=amr or ["pwd"], device_id=device.id,
-            host=request_host, ip_net_hash=ctx.net_hash, user_agent_family=ctx.user_agent_family, country=ctx.country,
+            host=request_host, ip_net_hash=ctx.net_hash, user_agent_family=ctx.user_agent_family, country=ctx.country, asn=ctx.asn,
         )
         level = risk_context.get("level")
         reasons = list(risk_context.get("reasons") or [])

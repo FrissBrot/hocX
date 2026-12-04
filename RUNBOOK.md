@@ -3316,3 +3316,205 @@ Dateien; Warnung über 120 % der Obergrenze = Aufräumjob läuft nicht oder Ordn
 Ist der Ordner nicht beschreibbar, liefert das Backend die Ansicht trotzdem (ohne Ablage) und
 schreibt eine Warnung ins Log. Löschen des Ordnerinhalts ist jederzeit gefahrlos (regenerierbar,
 nicht im Backup, kein Kontingent).
+
+## 37. Abfragen ohne Mandantenkontext (Messphase M15, 1.12.1)
+
+Vorbereitung für «kein Kontext = keine Zeilen» (Security-Audit A-03/M15, geplant 1.13). Heute ist eine
+Datenbank-Session ohne gebundenen Mandanten und ohne Systemkontext für die Row-Level-Security noch
+unbeschränkt. Der Monitor (`backend/app/core/rls_unscoped_monitor.py`) zählt in Produktion jede Abfrage
+einer solchen Session auf eine Tabelle mit RLS - **er sperrt nichts**.
+
+- **Was gezählt wird:** Quelle = Route-Vorlage (`GET /api/protocols/{protocol_id}`, nie der konkrete Pfad),
+  Job (`job:<name>`) bzw. Prozess (`process:<art>`), dazu die erste Code-Stelle in `app/` (Modul:Funktion)
+  und die betroffenen Tabellennamen. Keine Parameter, keine Werte, keine IDs.
+- **Wo:** je Tag und Quelle in `rls_unscoped_query` (Migration `0701`, 30 Tage, der Monitor räumt selbst
+  auf; jeder Prozess schreibt höchstens jede Minute über eine eigene, ungepoolte Verbindung). Für jede
+  Quelle entsteht am ersten Tag ihres Auftretens genau eine Stichprobe im Fehlerprotokoll
+  (`/admin/errors`, Typ `RlsUnscopedQuery`).
+- **Anzeige:** `/admin/system` → Prüfung «Abfragen ohne Mandantenkontext (Messung)», Gruppe Sicherheit:
+  Treffer und Quellen der letzten 24 h, die drei häufigsten Quellen. Status immer «ok» (kein Alarm).
+- **Auswerten:** `SELECT source, caller, tables, sum(count) FROM rls_unscoped_query GROUP BY 1,2,3 ORDER BY 4 DESC;`
+  Jede Quelle bekommt vor M15 ihren Kontext: Anfragen binden den Mandanten (`get_optional_current_user`),
+  Systempfade `system_session("…")`/`bind_system_scope(db, "…")` (SECURITY-RULES 1.5). Erst wenn die
+  Liste über mehrere Wochen leer bleibt (bzw. nur begründete Reste), wird M15 umgestellt.
+- **Bekannte Pfade:** Die Sitzungsauflösung vor der Mandantenbindung (`get_optional_current_user`) ist als
+  bekannter Pfad markiert (`tenant_scope.auth_lookup`, ohne zusätzliche Abfrage) und erscheint nicht in der
+  Messung; sie bekommt vor M15 einen echten Systemkontext.
+- **Abschalten:** `RLS_UNSCOPED_MONITOR=false` (Prüfung zeigt dann «Messung abgeschaltet»). In der
+  Testsuite ist der Monitor aus (`backend/tests/conftest.py`).
+
+## 38. Sitzungsnutzung überwachen (1.12.1)
+
+Gegen gestohlene Sitzungs-Cookies: Wird eine bestehende Sitzung plötzlich aus einem anderen **Land** oder
+**Netz** (ASN, falls eine ASN-Datei vorliegt) genutzt als bei der Anmeldung bzw. der letzten Bestätigung,
+verlangt hocX eine erneute Bestätigung (Step-up: Passkey/TOTP, bei Konten ohne Faktor das Passwort) und
+schreibt das Sicherheitsereignis `session.location_changed` (`backend/app/auth_security/session_location.py`).
+Bis zur Bestätigung antworten alle angemeldeten Anfragen mit 403 `step_up_required` (`reason:
+location_changed`); erreichbar bleiben nur Sitzung lesen, Bestätigung und Abmelden. Der Browser öffnet den
+Bestätigungsdialog von selbst; danach gelten Land und Netz der Bestätigung als neue Grundlage.
+
+- **Kein Fehlalarm** bei IP-Wechsel im selben Land/Netz (Mobilfunk, Zwangstrennung). Verglichen wird nur,
+  was auf beiden Seiten bekannt ist; private Adressen, fehlende GeoIP-/ASN-Daten und Sitzungen ohne
+  Grundlage (vor 1.12.1) lösen nie etwas aus - die Grundlage wird dann bei der nächsten Anfrage gelernt.
+- **Alarmregel** `session_location` (Warnung, 1 h, je Konto; Vorfall wie die übrigen Kontoregeln) unter
+  Konsole › Sicherheit › Warnungen/Alarmregeln; das Ereignis erscheint auch in den Sicherheitsereignissen
+  der Organisation.
+- **Einstellungen** (`.env`, Allowlist `scripts/lib/env.sh`; Anzeige unter Konsole › Sicherheit › Richtlinien):
+  `AUTH_SESSION_LOCATION_CHECK=step_up|monitor|off` (Standard `step_up`; `monitor` nur Ereignis),
+  `AUTH_SESSION_LOCATION_COMPARE=asn|country` (Standard `asn`; `country`, falls Personen oft zwischen WLAN
+  und Mobilfunk verschiedener Anbieter wechseln).
+- **ASN-Datei (optional):** hocX lädt sie nicht selbst. MMDB mit Feld `autonomous_system_number`
+  (DB-IP «IP to ASN Lite», CC BY 4.0, oder GeoLite2-ASN) ins Volume `geoip_data` legen, Pfad
+  `GEOIP_ASN_DB_PATH` (Standard `/var/lib/hocx/geoip/dbip-asn-lite.mmdb`); das Backend liest sie nach
+  spätestens 5 Minuten. Ohne Datei wird nur das Land verglichen.
+- Gespeichert werden nur Ländercode und ASN-Nummer an der Sitzung (`auth_session.country/asn`, Migration
+  `0702`), nie die Adresse. Plattform-Admin-Sitzungen sind nicht erfasst (eigener Passkey-Step-up je Aktion).
+- **Grenzen (bekannt):** Serverseitig gerenderte Seiten (Next.js ruft das Backend intern auf) liefern keine
+  Client-Adresse und lösen den Wechsel deshalb nicht aus; gesperrt wird ab der ersten Browser-Anfrage
+  (praktisch jede Seite lädt Daten im Browser nach). **Geplant 1.13:** Client-Adresse vom Frontend signiert
+  an das Backend weiterreichen (Security-Review M1). Mit `compare=asn` wechseln VPN, iCloud Private Relay
+  und WLAN/Mobilfunk verschiedener Anbieter das Netz häufig - dann `country` wählen. Konten ohne Faktor
+  bestätigen mit dem Passwort; wurde beides zusammen gestohlen (Infostealer), hilft nur ein zweiter Faktor.
+  Eine Sitzung mit offener Bestätigung stellt keine Anmeldung für Organisations-Domains aus (Domain-Bridge).
+- Der Live-Editor (WebSocket) prüft dasselbe beim Verbindungsaufbau und bei jeder Revalidierung und trennt
+  bei ausstehender Bestätigung.
+
+## 39. Admin-Alarm bei sensiblen Plattform-Aktionen (1.12.1)
+
+**Was:** Jede zerstörerische oder abflussrelevante Aktion im Adminportal meldet sich sofort
+(`backend/app/auth_security/admin_action_alert.py`, feste Liste `ACTIONS`): Organisation löschen, Daten
+einer Organisation aufräumen, Organisation exportieren (mit Passwort-Hashes im Text gekennzeichnet) oder
+klonen, Wiederherstellung (voll und einzelne Organisation), Plattform-Admin anlegen, Rolle/Aktivierung/
+Passwort ändern, Passkeys zurücksetzen bzw. Ersteinrichtung freigeben (auch über `app.admin_cli`),
+Passwort-Reset und MFA-Reset von Konten, Änderung von Login-Adresse, Login oder Rolle eines Kontos,
+eigene Passkeys hinzufügen/entfernen, Sitzungen eines Admins beenden, Export von Sicherheitsereignissen
+bzw. Audit-Log, Freigabe eines Organisations-Imports, Abruf des Notfallmappen-Skripts sowie
+Sicherheitseinstellungen (ntfy, Plattform-Mail, Status-Token, Sicherungseinstellungen, Schutz eines
+Sicherungspunkts reduzieren, Claude-Zugriff).
+
+**An wen, welche Kanäle:** Mail an alle **anderen** aktiven Plattform-Admins mit Rolle owner (der
+Akteur bekommt nichts; bei `admin_cli` alle aktiven Owner, Akteur «Server-Konsole»), zusätzlich ntfy
+mit Priorität kritisch (4) auf dem Überwachungskanal. Inhalt: Aktion, Akteur (Anzeigename), Zeit,
+Organisation (Name + public_id), bei Admin-Konten deren Anzeigename, Link ins Adminportal
+(`admin_url` unter Einstellungen › Benachrichtigungen). Keine E-Mail-Adressen betroffener Konten,
+keine Secrets. Die Kanäle sind unabhängig: fällt Mail aus, geht ntfy trotzdem und umgekehrt; wer
+ntfy oder die Mail-Einstellungen ändert, löst den Alarm noch über den Kanal von vorher aus.
+Versandfehler und «kein Kanal eingerichtet» stehen im Fehlerprotokoll (`/admin/error-logs`), die
+Aktion selbst scheitert nie daran.
+
+**Nicht abschaltbar.** Es gibt keine Einstellung. Voraussetzung ist, dass Plattform-Mail und ntfy
+eingerichtet sind und jeder Owner eine erreichbare Adresse hat.
+
+**Bekannte Grenzen:** Keine Drosselung - viele Aktionen in kurzer Zeit erzeugen ebenso viele Alarme.
+Der Versand läuft im Backend in einem Hintergrund-Thread; startet der Worker genau dann neu, kann
+eine Meldung verloren gehen (das Audit-Log enthält die Aktion trotzdem).
+
+**Unerwarteter Alarm:**
+1. Sofort mit der genannten Person klären (Telefon/Chat, nicht per Antwort auf die Mail).
+2. War es niemand bekanntes: Adminportal › Sicherheit › Audit-Log prüfen, Sitzungen des Admins beenden
+   (Sicherheit › Vorfälle bzw. Konto deaktivieren unter Admins). Ist das Adminportal selbst nicht
+   vertrauenswürdig: `python -m app.admin_cli deactivate --email …` auf dem Host (Abschnitt 22).
+3. Bei Export/Klon: Daten gelten als abgeflossen → Datenschutzverletzung prüfen (Adminportal ›
+   Datenschutzverletzungen); bei Export mit Passwort-Hashes Passwörter der Organisation zurücksetzen
+   lassen. Bei Löschung/Restore: Sicherungspunkte schützen, bevor die Aufbewahrung greift.
+4. Vorfall dokumentieren (Sicherheit › Vorfälle, Notiz).
+
+## 40. Mail-Domain absichern (hocx.ch: SPF, DKIM, DMARC, MTA-STS, TLS-RPT, CAA)
+
+Gegen gefälschte Mails im Namen von hocX («Passwort zurücksetzen», «Einladung») - Bedrohungsmodell-Review
+2026-12-04, Punkt 6. Alles öffentliche DNS-Werte; Secrets gibt es hier keine. Platzhalter in `<…>`.
+Mailversand und MX liegen bei Infomaniak (Stand 2026-12-04). Prüfung: einmal nach jeder Änderung und
+jährlich (Kalender), sowie nach jedem Wechsel des Mail-Anbieters.
+
+**Ist-Stand prüfen**
+
+```bash
+dig +short TXT hocx.ch                 # SPF und (falsch platziert) DKIM
+dig +short TXT _dmarc.hocx.ch
+dig +short TXT _mta-sts.hocx.ch
+dig +short TXT _smtp._tls.hocx.ch
+dig +short CAA hocx.ch
+dig +short MX hocx.ch
+```
+
+**1. SPF** (vorhanden, unverändert): `hocx.ch TXT "v=spf1 include:spf.infomaniak.ch -all"`.
+
+**2. DKIM korrekt publizieren**
+- Selektor ablesen: eine echte hocX-Mail (z. B. Passwort-vergessen an ein eigenes Postfach) öffnen,
+  «Original/Quelltext anzeigen», Header `DKIM-Signature: … d=hocx.ch; s=<selector>; …` suchen. `s=` ist der
+  Selektor, `d=` muss `hocx.ch` sein (sonst signiert der Anbieter mit seiner eigenen Domain - dann im
+  Infomaniak-Manager DKIM für hocx.ch aktivieren).
+- Eintrag: `<selector>._domainkey.hocx.ch TXT "v=DKIM1; k=rsa; p=<öffentlicher Schlüssel aus dem Infomaniak-Manager>"`.
+- Den `v=DKIM1; …`-TXT-Eintrag **am Apex `hocx.ch` entfernen** (dort liest ihn kein Empfänger).
+- Prüfen: `dig +short TXT <selector>._domainkey.hocx.ch`; Test-Mail an einen Prüfdienst (z. B.
+  mail-tester.com) oder an Gmail → «Original anzeigen»: `DKIM: PASS` mit Domain `hocx.ch`.
+
+**3. DMARC (stufenweise)**
+- Start: `_dmarc.hocx.ch TXT "v=DMARC1; p=none; rua=mailto:<dmarc-berichte@hocx.ch>; adkim=s; aspf=s; fo=1"`.
+- Zwei Wochen Berichte (Aggregate an `rua`) auswerten: Gibt es legitime Absender ausser Infomaniak (z. B.
+  Newsletter-Dienst, Ticket-System)? Diese in SPF/DKIM aufnehmen.
+- Danach `p=quarantine` (zwei Wochen beobachten), dann `p=reject`. `pct` nicht nötig.
+- Prüfen: `dig +short TXT _dmarc.hocx.ch`; Gmail «Original anzeigen» zeigt `DMARC: PASS`.
+
+**4. MTA-STS (eingehende Mail nur über TLS)**
+- Policy-Datei: `infra/mail/mta-sts.txt` im Repo (Start `mode: testing`; `mx:` = `mta-gw.infomaniak.ch` laut `dig +short MX hocx.ch` am 2026-12-04, muss dazu
+  passen - bei Änderung des MX anpassen).
+- Auslieferung unter `https://mta-sts.hocx.ch/.well-known/mta-sts.txt` mit gültigem Zertifikat. hocX-Infra
+  liefert die Datei in 1.12.1 **nicht** aus. Möglichkeiten: Hosting/Webspace beim Mail- bzw. DNS-Anbieter oder
+  ein beliebiger statischer Host (nur diese eine Datei, `Content-Type: text/plain`). DNS:
+  `mta-sts.hocx.ch CNAME/A <statischer Host>`.
+- DNS: `_mta-sts.hocx.ch TXT "v=STSv1; id=<JJJJMMTTnn>"` - die `id` bei jeder Änderung der Policy erhöhen.
+- Nach zwei Wochen ohne Fehlerberichte (TLS-RPT, unten) `mode: enforce` und `max_age: 604800`, `id` erhöhen.
+- Prüfen: `curl -s https://mta-sts.hocx.ch/.well-known/mta-sts.txt`; Prüfdienste (z. B. «MTA-STS validator»).
+
+**5. TLS-RPT (Berichte über TLS-Probleme beim Empfang)**
+- `_smtp._tls.hocx.ch TXT "v=TLSRPTv1; rua=mailto:<tls-berichte@hocx.ch>"`.
+
+**6. CAA (nur Let's Encrypt darf Zertifikate für hocx.ch ausstellen)**
+- `hocx.ch CAA 0 issue "letsencrypt.org"` und `hocx.ch CAA 0 iodef "mailto:<sicherheit@hocx.ch>"`.
+- Gilt auch für Subdomains ohne eigenen CAA-Eintrag (app., admin., mta-sts.). Liefert ein anderer Dienst
+  ein Zertifikat für eine Subdomain (z. B. MTA-STS beim Anbieter), dessen CA zusätzlich erlauben
+  (`0 issue "<ca-domain>"`). Mandanten-Domains der Organisationen sind davon nicht betroffen.
+- Prüfen: `dig +short CAA hocx.ch`; nach dem Setzen ein Traefik-Zertifikat erneuern lassen bzw. im Log
+  `acme` auf Fehler prüfen.
+
+**Rückweg:** DMARC jederzeit auf `p=none` zurück; MTA-STS auf `mode: none` setzen und `id` erhöhen (nicht
+einfach den TXT-Eintrag löschen - Absender cachen die Policy bis `max_age`).
+
+## 41. Hetzner-Konto-Härtung (Betrieb)
+
+Anlass: Bedrohungsmodell-Review 2026-12-04 - wer das Hetzner-Konto übernimmt, kann Server **und** Backups
+löschen (Storage Box, Object Storage). Diese Schritte erledigt der Betreiber im Hetzner-Konto; hocX selbst
+ändert daran nichts. Wo nicht sicher ist, ob Hetzner eine Funktion anbietet, steht «prüfen» - vor dem
+Abhaken in der Hetzner-Konsole bzw. Dokumentation nachsehen und das Ergebnis hier nachtragen.
+Mehrere Backup-Ziele und der Umzug zwischen Zielen kommen mit 1.13 (Plan
+`audit-reports/plans/2026-12-04-backup-mehrere-ziele-plan.md`).
+
+**Konto-Zugang**
+- [ ] Eigene E-Mail-Adresse nur für Hetzner (nirgends sonst verwendet), bei einem Mail-Anbieter mit Passkey
+  bzw. Hardware-Sicherheitsschlüssel für den Postfach-Login. Das Postfach ist der Rücksetzweg des Kontos.
+- [ ] Stärksten verfügbaren zweiten Faktor einrichten. **Prüfen:** ob Hetzner Accounts Hardware-Keys/Passkeys
+  (WebAuthn/FIDO2) anbietet - falls ja, mindestens zwei Schlüssel registrieren. Sonst TOTP, und zwar **nicht**
+  im selben Passwortmanager wie das Passwort (eigene Authenticator-App bzw. eigenes Gerät).
+- [ ] Recovery-Codes ausdrucken bzw. offline ablegen (Notfallmappe, getrennt vom Passwort).
+- [ ] Login-Benachrichtigungen per Mail einschalten (**prüfen**, wo Hetzner das anbietet) und unerwartete
+  Anmeldungen wie einen Vorfall behandeln (RUNBOOK 33).
+
+**Trennung**
+- [ ] Zweites Hetzner-Konto nur für Backups (Storage Box / Object Storage für die Sicherungen). Zugangsdaten
+  offline (Notfallmappe), im Alltag nie benutzt, eigene E-Mail und eigener zweiter Faktor. Der Produktivserver
+  bekommt dort nur die Schreib-/Anhängerechte, die Borg bzw. S3 brauchen (append-only, RUNBOOK 15).
+- [ ] Cloud-Projekte für Produktion und Test trennen (eigene Projekte, eigene Zugänge/Mitglieder).
+- [ ] Keine konto- oder projektweiten API-Tokens auf dem Server (hocX braucht keine Hetzner-API).
+- [ ] S3-Schlüssel je Bucket mit minimalen Rechten statt eines Schlüssels für alles (**prüfen**, wie fein
+  Hetzner Object Storage Schlüssel auf Buckets beschränken kann).
+
+**Unveränderliche Kopien**
+- [ ] Object Lock **prüfen**: ob Hetzner Object Storage Object Lock im Compliance-Modus (Löschen auch für den
+  Konto-Inhaber bis Fristablauf gesperrt) unterstützt und wie es aktiviert wird (meist nur beim Anlegen des
+  Buckets). Erst nach dem Test (Löschen eines gesperrten Objekts muss scheitern) als Schutz zählen.
+- [ ] 3-2-1: mindestens drei Kopien auf zwei Medien, eine davon ausser Haus und ausserhalb von Hetzner - z. B.
+  eigenes NAS, das die Sicherungen selbst abholt (Pull), damit der Server keine Zugangsdaten zum NAS braucht.
+  Restore aus dieser Kopie einmal jährlich üben (RUNBOOK 15).
+
+**Prüfung:** jährlich und nach jedem Personalwechsel bei den Betreibern - Liste durchgehen, Datum hier vermerken.

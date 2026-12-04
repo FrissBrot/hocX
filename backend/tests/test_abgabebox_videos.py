@@ -67,6 +67,7 @@ def _box_video(db, tenant_id: int, *, mime: str = "video/mp4"):
     return submission_document(db, tenant_id, "clip.mp4", b"\x00\x00\x00\x18ftypisom\x00\x00\x02\x00isommp41", mime_type=mime)
 
 
+@pytest.mark.owner_setup(reason="wechselt per SET SESSION AUTHORIZATION auf hocx_abgabebox (nur Eigentümerrolle)")
 def test_register_video_creates_the_queue_row_for_the_link_tenant(db):
     tenant = make_tenant(db)
     link = links.create_link(db, SubmissionLinkCreate(name="Eltern"), tenant_id=tenant.id)
@@ -81,6 +82,7 @@ def test_register_video_creates_the_queue_row_for_the_link_tenant(db):
     assert row["meta_regions"] == {"location_withheld": True}
 
 
+@pytest.mark.owner_setup(reason="wechselt per SET SESSION AUTHORIZATION auf hocx_abgabebox (nur Eigentümerrolle)")
 def test_register_video_follows_the_club_switch_for_playback_copies(db):
     tenant = make_tenant(db)
     tenant.video_playback_copies = False
@@ -93,6 +95,7 @@ def test_register_video_follows_the_club_switch_for_playback_copies(db):
     assert error is None and row["copies_allowed"] is False
 
 
+@pytest.mark.owner_setup(reason="wechselt per SET SESSION AUTHORIZATION auf hocx_abgabebox (nur Eigentümerrolle)")
 def test_register_video_refuses_everything_outside_the_link(db):
     tenant, other = make_tenant(db), make_tenant(db)
     link = links.create_link(db, SubmissionLinkCreate(name="Eltern"), tenant_id=tenant.id)

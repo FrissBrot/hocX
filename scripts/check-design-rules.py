@@ -350,6 +350,7 @@ TOUCH_TARGETS = {
         "mini-menu-trigger": ("min-height",),
         "inbox-row-main": ("min-height",),
         "calendar-link-hint": ("min-height",),
+        "hitobito-managed-link": ("min-height",),
     },
     ROOT / "frontend/app/styles/inbox.css": {
         "inbox-group": ("min-height",),
@@ -378,8 +379,8 @@ def _media_blocks(text: str, query: str) -> list[tuple[str, int]]:
 
 def check_touch_targets() -> None:
     """[touch-ziel] Unter 640 px setzen FilterTabs, Icon-Knöpfe, Segmente, Chips, Textknöpfe der
-    Mobile-Ansicht, Bereichsfilter der Benachrichtigungen und der Kopierknopf ihre Mindestgrösse
-    über das Token --touch-target (44 px). Admin-Konsole bewusst ausgenommen (Desktop-Werkzeug)."""
+    Mobile-Ansicht, Bereichsfilter der Benachrichtigungen, Textlinks des hitobito-Hinweises und der
+    Kopierknopf ihre Mindestgrösse über das Token --touch-target (44 px). Admin-Konsole bewusst ausgenommen (Desktop-Werkzeug)."""
     for path, wanted in TOUCH_TARGETS.items():
         text = re.sub(r"/\*.*?\*/", lambda m: "\n" * m.group(0).count("\n"), path.read_text(), flags=re.S)
         found: dict[str, set[str]] = {name: set() for name in wanted}

@@ -59,7 +59,10 @@ derselben Zeile **begründet** markiert; eine Markierung ohne echten Grund ist e
 1. **Neue Tabelle mit Mandantendaten → `tenant_id` (NOT NULL) und RLS-Policy im selben Change**
    (Vorlage: Wiki [Datenbank und Migrationen](https://github.com/FrissBrot/hocX/wiki/Datenbank-und-Migrationen#row-level-security)).
    Eine Untertabelle ohne eigene `tenant_id` bekommt eine Policy über ihre Elterntabelle
-   (`0134_child_table_rls.py`). `tests/test_tenant_rls.py` schlägt fehl, wenn eine Tabelle fehlt.
+   (`0134_child_table_rls.py`). `tests/test_rls_inventory.py` liest alle Tabellen aus dem Katalog und
+   schlägt fehl, wenn eine Tabelle weder `tenant_id` mit Policy hat noch nachweisbar über eine
+   geschützte Elterntabelle geschützt ist noch begründet in `backend/rls_global_tables.json` steht
+   (Plattform, globale Referenzdaten). Läuft auch im RLS-Testmodus jeder PR (CI-Job `backend-rls`).
 2. Keine Tabelle, in der dieselbe Art Daten mal über `tenant_id`, mal nur über eine Beziehung zum
    Mandanten gehört (vgl. `protocol_todo` vor `0131`) - im Zweifel per Trigger füllen.
 3. **SQL nur mit gebundenen Parametern** (`text("... :id")`, `{"id": value}`), nie als f-String
@@ -134,3 +137,18 @@ derselben Zeile **begründet** markiert; eine Markierung ohne echten Grund ist e
 - Berührt die Änderung Auth, Mandantenzugriff, öffentliche Endpunkte, Uploads, Migrationen oder
   Secrets: vor dem Commit ein Security-Review des Diffs (in Claude Code: Agent `security-reviewer`
   bzw. `/security-review`). Funde werden behoben oder mit Begründung im Commit erwähnt.
+
+## 7. KI-gestützte Entwicklung
+
+Gilt für alle KI-Agenten (Claude Code, Codex, Gemini, Tabnine …) und alle, die sie einsetzen.
+
+1. KI-Agenten entwickeln und testen **ausschliesslich mit Testdaten**: E2E- und Test-Stacks,
+   Seeds, zur Laufzeit erzeugte Testkonten.
+2. KI-Agenten haben **keinen Zugang** zu produktiven Datenbanken, Backups, Secrets oder Prod-Hosts.
+   Befehle auf dem Prod- oder Test-Host gibt nur der Mensch selbst ein.
+3. Was der Mensch aus dem Betrieb teilt (Screenshots, Fehlerprotokolle, Auszüge), dient nur der
+   Fehleranalyse: nicht speichern, nicht in Repo, Berichte, Commits oder Tests übernehmen. Namen und
+   Daten von Organisationen und Personen werden dafür anonymisiert.
+4. Secrets nie auslesen oder ausgeben (auch keine `.env`- oder Secret-Dateien einer Instanz); nur
+   Namen, Referenzen und Pfade verwenden.
+

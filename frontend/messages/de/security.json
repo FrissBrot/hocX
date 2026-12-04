@@ -216,7 +216,8 @@
     "failed": "Bestätigung fehlgeschlagen.",
     "cancel": "Abbrechen",
     "confirm": "Bestätigen",
-    "checking": "Wird geprüft …"
+    "checking": "Wird geprüft …",
+    "locationChanged": "Deine Sitzung wird gerade von einem anderen Ort oder Netz aus genutzt als bei der Anmeldung. Bitte bestätige, dass du es bist."
   },
   "sessions": {
     "title": "Angemeldete Geräte",

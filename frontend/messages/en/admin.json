@@ -343,6 +343,11 @@
         "title": "Photo view cache",
         "detail": "{usedMb, number} of {maxMb, number} MB used · {files, number} files",
         "problem": "Photo view cache above its limit"
+      },
+      "rls_unscoped": {
+        "title": "Queries without tenant context (measurement)",
+        "detail": "{state, select, off {Measurement switched off} other {{hits, number} queries from {sources, number} sources in 24 hours without tenant or system context – nothing blocked. {top}}}",
+        "problem": "Measurement of queries without tenant context failed"
       }
     },
     "problems": {
@@ -382,7 +387,8 @@
         "stepup_failures": "Repeated failed confirmation (step-up)",
         "authz_probe": "Account probing foreign data or functions",
         "rls_violation": "Database denies access (RLS/privileges)",
-        "privileged_new_country": "Admin account from new country on new device"
+        "privileged_new_country": "Admin account from new country on new device",
+        "session_location": "Session suddenly used from another country or network"
       },
       "email": {
         "connection": "Email delivery failing: SMTP server unreachable",

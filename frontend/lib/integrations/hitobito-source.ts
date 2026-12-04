@@ -38,3 +38,13 @@ export function useEventSourceName(): (source: { source_name?: string | null; co
   const name = useHitobitoSourceName();
   return useCallback((source) => name(null, source?.source_name || source?.connection_name), [name]);
 }
+
+/** Parameter für «… {source} ({name}) …» (events.hitobito.managedNotice/unlinkedNotice): den Namen der
+ * Verbindung nur in Klammern nennen, wenn er etwas anderes sagt als {source}. Bei weiteren Instanzen
+ * (Typ other) ist {source} schon der Verbindungsname (Backend instances.display_name), ohne Namen
+ * ist beides der Rückfall - sonst erschiene «Verwaltet über X (X)». */
+export function sourceNoticeParams(source: string, connectionName?: string | null): { source: string; name: string; withName: "yes" | "no" } {
+  const name = connectionName?.trim() ?? "";
+  const distinct = name !== "" && name.toLocaleLowerCase() !== source.trim().toLocaleLowerCase();
+  return { source, name: distinct ? name : "", withName: distinct ? "yes" : "no" };
+}

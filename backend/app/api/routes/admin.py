@@ -17,6 +17,7 @@ from starlette.background import BackgroundTask
 from starlette.concurrency import run_in_threadpool
 
 from app.schemas.base import MAX_QUERY_OFFSET
+from app.auth_security import admin_action_alert
 from app.auth_security import events as auth_events
 from app.core.admin_origin import admin_request_hostname, expected_admin_origin
 from app.core.admin_step_up import normalize_step_up_path, require_step_up
@@ -675,6 +676,8 @@ def update_notification_settings(
     db: Session = Depends(get_db),
     current_admin: CurrentAdmin = Depends(require_admin_write),
 ):
+    # Admin-Alarm über den Kanal von vorher: wer ntfy abstellt, löst ihn noch dort aus
+    channels_before = admin_action_alert.safe_snapshot(db)
     try:
         result = notification_settings_service.update(db, payload)
     except ValueError as exc:
@@ -688,6 +691,7 @@ def update_notification_settings(
             "ntfy_token_changed": payload.ntfy_token is not None,
         },
     )
+    admin_action_alert.alert(db, "security_settings_changed", actor=current_admin, area="ntfy", before=channels_before)
     return result
 
 
@@ -724,6 +728,7 @@ def update_email_settings(
     db: Session = Depends(get_db),
     current_admin: CurrentAdmin = Depends(require_admin_write),
 ):
+    channels_before = admin_action_alert.safe_snapshot(db)
     try:
         result = notification_settings_service.update_email(db, payload)
     except ValueError as exc:
@@ -737,6 +742,7 @@ def update_email_settings(
             "smtp_password_changed": payload.smtp_password is not None,
         },
     )
+    admin_action_alert.alert(db, "security_settings_changed", actor=current_admin, area="email", before=channels_before)
     return result
 
 
@@ -783,6 +789,7 @@ def rotate_status_token(
 ):
     result = notification_settings_service.rotate_status_token(db)
     audit.log(db, action="admin.status_token_rotated", actor_email=current_admin.email, details={})
+    admin_action_alert.alert(db, "security_settings_changed", actor=current_admin, area="status_token")
     return result
 
 
@@ -880,6 +887,8 @@ async def _update_tenant_impl(  # loop-ok: nur über run_coroutine_in_thread (co
 @router.delete("/tenants/{tenant_id}", dependencies=[Depends(require_step_up("tenant-delete"))], status_code=204)
 def delete_tenant(tenant_id: uuid.UUID, db: Session = Depends(get_db), current_admin: CurrentAdmin = Depends(require_admin_write)):
     internal_tenant_id = _resolve_tenant_id(db, tenant_id)
+    # Name und public_id für den Admin-Alarm vor dem Löschen festhalten
+    deleted_tenant = admin_action_alert.tenant_ref(db, internal_tenant_id)
     try:
         deleted = tenant_service.delete_tenant(db, internal_tenant_id)
     except SQLAlchemyError as exc:
@@ -891,6 +900,7 @@ def delete_tenant(tenant_id: uuid.UUID, db: Session = Depends(get_db), current_a
     # audit_log.tenant_id hat eine FK auf tenant(id) - welcher Tenant betroffen war steht in entity_id.
     audit.log(db, action="admin.tenant_deleted", actor_email=current_admin.email, entity_type="tenant", entity_id=internal_tenant_id,
               details={"report": deleted})
+    admin_action_alert.alert(db, "tenant_deleted", actor=current_admin, tenant=deleted_tenant)
 
 
 @router.get("/tenants/{tenant_id}/cleanup/preview", response_model=TenantCleanupCounts)
@@ -929,6 +939,7 @@ def cleanup_tenant(
         entity_type="tenant", entity_id=internal_tenant_id,
         details={"categories": payload.categories, "counts": counts.model_dump()},
     )
+    admin_action_alert.alert(db, "tenant_data_cleanup", actor=current_admin, tenant_id=internal_tenant_id)
     return counts
 
 
@@ -1229,6 +1240,7 @@ def clone_tenant(
         entity_type="tenant", entity_id=new_tenant.id,
         details={"source_tenant_id": internal_tenant_id, "new_name": payload.new_name, "mode": payload.mode},
     )
+    admin_action_alert.alert(db, "tenant_cloned", actor=current_admin, tenant_id=internal_tenant_id, new_name=payload.new_name)
     return result
 
 
@@ -1266,6 +1278,9 @@ def export_tenant(
         entity_type="tenant", entity_id=internal_tenant_id,
         details={"scope": payload.scope, "encryption": "password" if password else "server", "credentials": payload.include_credentials},
     )
+    # Sofort (eigener Thread), nicht erst nach dem Download
+    admin_action_alert.alert(db, "tenant_exported", actor=current_admin, tenant_id=internal_tenant_id,
+                             credentials=bool(payload.include_credentials))
     return release_for_stream(db, FileResponse(
         encrypted_path,
         filename=filename + export_crypto.ENCRYPTED_SUFFIX,
@@ -1302,7 +1317,8 @@ def _import_ticket_key(ticket: str) -> str:
 
 
 @router.post("/tenants/import/authorize", dependencies=[Depends(require_step_up("tenant-import"))])
-def authorize_tenant_import(payload: TenantImportAuthorize, current_admin: CurrentAdmin = Depends(require_admin_write)):
+def authorize_tenant_import(payload: TenantImportAuthorize, current_admin: CurrentAdmin = Depends(require_admin_write),
+                            db: Session = Depends(get_db)):
     import json as _json
     import secrets as _secrets
 
@@ -1313,6 +1329,7 @@ def authorize_tenant_import(payload: TenantImportAuthorize, current_admin: Curre
         _import_ticket_key(ticket), _json.dumps({"admin_id": current_admin.admin_id, "new_name": payload.new_name.strip()}),
         ex=IMPORT_TICKET_TTL_SECONDS,
     )
+    admin_action_alert.alert(db, "tenant_import_authorized", actor=current_admin, new_name=payload.new_name.strip())
     return {"ticket": ticket, "expires_in": IMPORT_TICKET_TTL_SECONDS}
 
 
@@ -1429,6 +1446,9 @@ def set_tenant_user_role(
 ):
     internal_tenant_id = _resolve_tenant_id(db, tenant_id)
     internal_user_id = _resolve_user_id(db, user_id)
+    from app.services import role_service
+
+    roles_before = sorted(str(role.system_key or role.id) for role in role_service.roles_by_user(db, [internal_user_id]).get(internal_user_id, []))
     try:
         result = tenant_user_service.set_role(db, internal_tenant_id, internal_user_id, payload.role_code)
     except SQLAlchemyError as exc:
@@ -1438,6 +1458,8 @@ def set_tenant_user_role(
         db, action="admin.tenant_user_role_changed", actor_email=current_admin.email, tenant_id=internal_tenant_id,
         entity_type="user", entity_id=internal_user_id, details={"role_code": payload.role_code},
     )
+    if roles_before != [payload.role_code]:
+        admin_action_alert.alert(db, "user_access_changed", actor=current_admin, tenant_id=internal_tenant_id)
     return result
 
 
@@ -1563,7 +1585,10 @@ def send_user_password_reset(
     Link noch Passwort; Sitzungen enden erst, wenn die Person das neue Passwort setzt."""
     internal_user_id = _resolve_user_id(db, user_id)
     _ensure_email_sending(db)
-    return AdminAccessLinkRead(purpose=_send_access_link(db, internal_user_id, current_admin))
+    purpose = _send_access_link(db, internal_user_id, current_admin)
+    admin_action_alert.alert(db, "user_password_reset", actor=current_admin,
+                             tenant_id=db.scalar(select(AppUser.tenant_id).where(AppUser.id == internal_user_id)))
+    return AdminAccessLinkRead(purpose=purpose)
 
 
 @router.get("/users/{user_id}", response_model=UserRead)
@@ -1588,7 +1613,8 @@ def update_user(
     current_admin: CurrentAdmin = Depends(require_admin_write),
 ):
     internal_user_id = _resolve_user_id(db, user_id)
-    old_email = db.scalar(select(AppUser.email).where(AppUser.id == internal_user_id))
+    before = db.execute(select(AppUser.email, AppUser.login_enabled).where(AppUser.id == internal_user_id)).first()
+    old_email = before.email if before is not None else None
     try:
         user = user_service.update_user(db, internal_user_id, payload)
     except ValueError as exc:
@@ -1606,6 +1632,10 @@ def update_user(
         details={"is_active": payload.is_active, "login_enabled": payload.login_enabled,
                  "email_changed": (user.email or "") != (old_email or ""), "roles_changed": payload.system_role is not None or payload.role_ids is not None},
     )
+    # Login-Adresse oder Login an/aus geändert: Kontoübernahme über «Passwort vergessen» möglich
+    if before is not None and ((user.email or "") != (old_email or "") or bool(user.login_enabled) != bool(before.login_enabled)):
+        admin_action_alert.alert(db, "user_access_changed", actor=current_admin,
+                                 tenant_id=db.scalar(select(AppUser.tenant_id).where(AppUser.id == internal_user_id)))
     return user
 
 
@@ -1637,6 +1667,8 @@ def delete_user_mfa_factor(
         entity_id=internal_factor_id,
         details={"target_user_id": internal_user_id},
     )
+    admin_action_alert.alert(db, "user_mfa_reset", actor=current_admin,
+                             tenant_id=db.scalar(select(AppUser.tenant_id).where(AppUser.id == internal_user_id)))
     return result
 
 
@@ -1682,6 +1714,7 @@ def complete_my_admin_passkey_registration(
     )
     audit.log(db, action="admin.passkey_enrolled", actor_email=current_admin.email, entity_type="user_mfa_factor", entity_id=factor.id)
     auth_events.record(event_type="admin.mfa.enroll", outcome="success", platform_admin_id=current_admin.admin_id, details={"factor": "passkey", "stage": "account"})
+    admin_action_alert.alert(db, "admin_passkey_added", actor=current_admin, target_admin=current_admin.display_name or None)
     return admin_mfa_service.get_self_overview(db, current_admin)
 
 
@@ -1695,6 +1728,7 @@ def delete_my_admin_mfa_factor(
     result = admin_mfa_service.delete_self_factor(db, current_admin, internal_factor_id)
     audit.log(db, action="admin.passkey_removed", actor_email=current_admin.email, entity_type="user_mfa_factor", entity_id=internal_factor_id)
     auth_events.record(event_type="admin.mfa.remove", outcome="success", platform_admin_id=current_admin.admin_id, details={"factor": "passkey"})
+    admin_action_alert.alert(db, "admin_passkey_removed", actor=current_admin, target_admin=current_admin.display_name or None)
     return result
 
 
@@ -1740,6 +1774,7 @@ def create_admin(
         entity_type="platform_admin", entity_id=public_id_service.resolve_internal_id(db, PlatformAdmin, result.id),
         details={"email": payload.email},
     )
+    admin_action_alert.alert(db, "admin_created", actor=current_admin, target_admin=payload.display_name, role=payload.role)
     return result
 
 
@@ -1753,6 +1788,7 @@ def update_admin(
     internal_admin_id = public_id_service.resolve_internal_id(db, PlatformAdmin, admin_id)
     if internal_admin_id is None:
         raise HTTPException(status_code=404, detail="Admin account not found")
+    previous = db.execute(select(PlatformAdmin.role, PlatformAdmin.is_active).where(PlatformAdmin.id == internal_admin_id)).first()
     admin = admin_account_service.update_admin(db, internal_admin_id, payload, current_admin_id=current_admin.admin_id)
     if admin is None:
         raise HTTPException(status_code=404, detail="Admin account not found")
@@ -1761,4 +1797,11 @@ def update_admin(
         entity_type="platform_admin", entity_id=internal_admin_id,
         details={"password_changed": bool(payload.password), "is_active": payload.is_active},
     )
+    # Admin-Alarm je geänderter sensibler Angabe (Anzeigename allein meldet nichts)
+    if previous is not None and admin.role != previous.role:
+        admin_action_alert.alert(db, "admin_role_changed", actor=current_admin, target_admin=admin.display_name, role=admin.role)
+    if previous is not None and admin.is_active != previous.is_active:
+        admin_action_alert.alert(db, "admin_status_changed", actor=current_admin, target_admin=admin.display_name, active=admin.is_active)
+    if payload.password:
+        admin_action_alert.alert(db, "admin_password_reset", actor=current_admin, target_admin=admin.display_name)
     return admin

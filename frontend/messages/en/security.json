@@ -216,7 +216,8 @@
     "failed": "Confirmation failed.",
     "cancel": "Cancel",
     "confirm": "Confirm",
-    "checking": "Checking …"
+    "checking": "Checking …",
+    "locationChanged": "Your session is being used from a different place or network than when you signed in. Please confirm it is you."
   },
   "sessions": {
     "title": "Signed-in devices",

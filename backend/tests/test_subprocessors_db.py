@@ -16,6 +16,9 @@ from tests.factories import make_app_user, make_tenant
 from tests.test_share_link_routes import _FakeRequest
 
 
+# RLS-Testmodus: Vorbereitung braucht die Eigentümerrolle
+pytestmark = pytest.mark.owner_setup(reason="leert subprocessor_notice (für hocx_app append-only)")
+
 def _admin(db) -> CurrentAdmin:
     row = PlatformAdmin(email=f"sub-{uuid.uuid4().hex[:8]}@example.com", password_hash="x", display_name="Owner", role="owner")
     db.add(row)

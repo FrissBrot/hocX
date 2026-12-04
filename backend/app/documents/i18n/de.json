@@ -435,6 +435,61 @@
       "resetSubject": "hocX: Passwort zurücksetzen",
       "resetValidity": "Der Link ist {minutes} Minuten gültig und funktioniert nur einmal."
     },
+    "adminActionAlert": {
+      "action": "Im Adminportal öffnen",
+      "actions": {
+        "admin_created": "Plattform-Admin angelegt",
+        "admin_mfa_reset": "Passkeys eines Plattform-Admins zurückgesetzt",
+        "admin_passkey_added": "Passkey für ein Plattform-Admin-Konto hinzugefügt",
+        "admin_passkey_removed": "Passkey eines Plattform-Admin-Kontos entfernt",
+        "admin_passkey_setup_allowed": "Passkey-Ersteinrichtung eines Plattform-Admins freigegeben",
+        "admin_password_reset": "Passwort eines Plattform-Admins zurückgesetzt",
+        "admin_role_changed": "Rolle eines Plattform-Admins geändert",
+        "admin_sessions_ended": "Sitzungen eines Plattform-Admins beendet",
+        "admin_status_changed": "Plattform-Admin aktiviert oder deaktiviert",
+        "recovery_kit_script": "Skript der Notfallmappe abgerufen",
+        "restore_full": "Vollständige Wiederherstellung gestartet",
+        "restore_tenant": "Wiederherstellung einer Organisation gestartet",
+        "security_events_exported": "Sicherheitsereignisse bzw. Audit-Log exportiert",
+        "security_settings_changed": "Sicherheitseinstellung geändert",
+        "tenant_cloned": "Organisation geklont",
+        "tenant_data_cleanup": "Daten einer Organisation endgültig aufgeräumt",
+        "tenant_deleted": "Organisation gelöscht",
+        "tenant_exported": "Organisation exportiert",
+        "tenant_exported_credentials": "Organisation mit Passwort-Hashes exportiert",
+        "tenant_import_authorized": "Import einer Organisation freigegeben",
+        "user_access_changed": "Login-Adresse, Login oder Rolle eines Kontos geändert",
+        "user_mfa_reset": "Zweiten Faktor eines Kontos entfernt (MFA-Reset)",
+        "user_password_reset": "Passwort-Zurücksetzung für ein Konto ausgelöst"
+      },
+      "adminFallback": "Plattform-Admin #{id}",
+      "areas": {
+        "backup_protection": "Schutz eines Sicherungspunkts reduziert",
+        "backup_settings": "Sicherungseinstellungen",
+        "claude_access": "Claude-Zugriff der Plattform",
+        "email": "Plattform-E-Mail (SMTP)",
+        "ntfy": "Alarmkanal (ntfy)",
+        "status_token": "Zugangsschlüssel der externen Überwachung"
+      },
+      "cliActor": "Server-Konsole (admin_cli)",
+      "fact": {
+        "active": "Neuer Status: {status}",
+        "admin": "Admin-Konto: {name}",
+        "area": "Bereich: {area}",
+        "credentials": "Enthält die Passwort-Hashes aller Konten der Organisation",
+        "newName": "Neue Organisation: {name}",
+        "organisation": "Organisation: {name} ({id})",
+        "role": "Neue Rolle: {role}"
+      },
+      "hint": "Warst du nicht informiert oder kommt dir das seltsam vor? Kläre die Aktion sofort mit der handelnden Person und prüfe das Audit-Log. Bei Verdacht auf eine übernommene Sitzung: Sitzungen des Admins beenden und das Konto deaktivieren (RUNBOOK Abschnitt 39).",
+      "intro": "{actor} hat am {at} im Adminportal eine sensible Aktion ausgeführt: {action}.",
+      "mandatory": "Alarme zu sensiblen Plattform-Aktionen gehen an alle anderen Owner und lassen sich nicht abschalten.",
+      "status": {
+        "active": "aktiv",
+        "inactive": "deaktiviert"
+      },
+      "subject": "Sicherheitsalarm: {action} – {actor}"
+    },
     "chargeReminder": {
       "body1": "Für {tenant} ist eine Rechnung von hocX über {amount} noch offen. Bitte begleiche den Betrag in den nächsten Tagen.",
       "body2": "Die Rechnung von hocX für {tenant} über {amount} ist trotz Erinnerung noch offen. Bitte begleiche den Betrag umgehend.",
@@ -766,6 +821,7 @@
       "subject": "hocX: Test-E-Mail"
     },
     "title": {
+      "adminActionAlert": "Sensible Plattform-Aktion",
       "cloudImportDone": "Datei-Import abgeschlossen",
       "cloudImportFailed": "Datei-Import unterbrochen",
       "cloudImportReauth": "Neu anmelden, damit der Import weiterläuft",

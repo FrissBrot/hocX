@@ -17,7 +17,7 @@ import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch } from "@/lib/api/client";
 import type { CycleOption } from "@/lib/hooks/use-cycle-options";
 import type { TagConfig } from "@/lib/hooks/use-tag-config";
-import { useEventSourceName } from "@/lib/integrations/hitobito-source";
+import { sourceNoticeParams, useEventSourceName } from "@/lib/integrations/hitobito-source";
 import type { EventSummary, ParticipantSummary, ProtocolSummary } from "@/types/api";
 
 export function eventDateLabel(event: EventSummary, locale: string): string {
@@ -150,7 +150,7 @@ export function EventDetailSheet({
           <div className="mobile-muted-sm">{relativeDay(event.event_date, t)}</div>
         </div>
         {event.is_cancelled ? <StatusBanner tone="error" message={t("events.cancelledHint")} /> : null}
-        {managed ? <StatusBanner tone="neutral" message={tEvents("hitobito.managedNotice", { source: sourceName, name: event.integration_source?.connection_name ?? sourceName })} /> : null}
+        {managed ? <StatusBanner tone="neutral" message={tEvents("hitobito.managedNotice", sourceNoticeParams(sourceName, event.integration_source?.connection_name))} /> : null}
         <div className="mobile-card mobile-group-card">
           <MobileListRow
             leading={<MobileIcon name="location" size={18} className="mobile-list-row-icon" />}

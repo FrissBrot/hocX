@@ -7,6 +7,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.core import tenant_scope  # registriert den RLS-Hook (after_begin) für alle Sessions
+from app.core import rls_unscoped_monitor
 from app.core import trash_scope  # noqa: F401  blendet Papierkorb-Dateien aus jeder ORM-Abfrage aus
 from app.core.config import settings
 
@@ -33,6 +34,8 @@ engine = create_engine(
         "options": "-c plan_cache_mode=force_custom_plan",
     },
 )
+# Messphase M15: Abfragen ohne Mandanten-/Systemkontext zählen (app/core/rls_unscoped_monitor.py)
+rls_unscoped_monitor.install(engine)
 SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False, future=True)
 
 

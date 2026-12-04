@@ -534,6 +534,25 @@ def test_archive_is_rejected_when_the_disk_reserve_would_be_used(db, monkeypatch
     assert db.get(ImportJob, job.id).archives == []
 
 
+def test_disk_reserve_follows_the_configured_ratio(db, monkeypatch):
+    """1.12.1: die Reserve ist einstellbar (CLOUD_IMPORT_STAGING_MIN_FREE_RATIO, Standard 10 %). Der
+    E2E-Stack setzt 1 %, weil sein Speicher auf der gemeinsamen Host-Platte liegt (file-import.spec)."""
+    from app.core.config import settings
+
+    assert settings.cloud_import_staging_min_free_ratio == pytest.approx(0.10)
+    tenant = make_tenant(db)
+    owner = _admin(db, tenant)
+    job = _create(db, owner)
+    # 8 % frei: mit dem Standard abgelehnt, mit 1 % angenommen
+    monkeypatch.setattr(jobs.shutil, "disk_usage", lambda _path: SimpleNamespace(total=100 * 1024**3, used=92 * 1024**3, free=8 * 1024**3))
+    with pytest.raises(HTTPException) as exc:
+        _add_zip(db, owner, job.id, {"a.txt": b"x"})
+    assert exc.value.status_code == 507
+    monkeypatch.setattr(settings, "cloud_import_staging_min_free_ratio", 0.01)
+    _add_zip(db, owner, job.id, {"a.txt": b"x"})
+    assert len(db.get(ImportJob, job.id).archives) == 1
+
+
 def test_import_stops_when_the_requester_lost_the_permission(db):
     from app.models import AppUser
 

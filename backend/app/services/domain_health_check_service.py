@@ -23,6 +23,15 @@ TLS_TIMEOUT_SECONDS = 5.0
 MAX_IPS_IN_DETAIL = 8
 
 
+def _tls_context() -> ssl.SSLContext:
+    """Standardkontext mit ausdrücklich TLS 1.2 als Untergrenze (CodeQL py/insecure-protocol):
+    nicht vom Default der Python-/OpenSSL-Version abhängig. Ein Host, der nur TLS 1.0/1.1
+    spricht, gilt damit als «tls_unreachable» - wie für jeden aktuellen Browser."""
+    context = ssl.create_default_context()
+    context.minimum_version = ssl.TLSVersion.TLSv1_2
+    return context
+
+
 def _read_certificate(ip: str, domain: str) -> tuple[datetime | None, str]:
     """Zertifikat, das ``ip`` für ``domain`` (SNI) ausliefert: (Ablauf, Code). Code «ok», wenn es
     gültig ist; «tls_invalid», wenn es nicht passt/abgelaufen ist (Ablauf dann aus dem ungeprüften
@@ -36,10 +45,10 @@ def _read_certificate(ip: str, domain: str) -> tuple[datetime | None, str]:
 
     code = "ok"
     try:
-        der = handshake(ssl.create_default_context())
+        der = handshake(_tls_context())
     except ssl.SSLCertVerificationError:
         code = "tls_invalid"
-        unverified = ssl.create_default_context()
+        unverified = _tls_context()
         unverified.check_hostname = False
         unverified.verify_mode = ssl.CERT_NONE
         try:

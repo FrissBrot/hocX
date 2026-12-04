@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
+import { FormEvent, useCallback, useEffect, useId, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { ActionIcon } from "@/components/ui/action-icons";
@@ -59,6 +59,10 @@ export function TenantDataExportPanel({ initialExports, onExportsChange }: { ini
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const submitRef = useRef<HTMLButtonElement>(null);
+  const passwordHelpId = useId();
+  const mismatchId = useId();
+  const mismatch = Boolean(repeat) && password !== repeat;
+  const describedBy = mismatch ? `${passwordHelpId} ${mismatchId}` : passwordHelpId;
   const valid = password.length >= MIN_PASSWORD_LENGTH && password === repeat;
   const active = exports.some(isExportActive);
 
@@ -131,17 +135,18 @@ export function TenantDataExportPanel({ initialExports, onExportsChange }: { ini
         <PrivacyCard title={t("newTitle")} className="privacy-split-main">
           <form className="grid" onSubmit={review}>
             <Switch checked={includeFiles} onChange={setIncludeFiles} label={t("includeFiles")} help={t("includeFilesHint")} />
-            <div className="grid two-col">
+            {/* Hinweise ausserhalb der Feldspalten, damit beide Felder auf einer Linie liegen (.password-pair) */}
+            <div className="password-pair">
               <label className="field-stack">
                 <span className="field-label">{t("password")}</span>
-                <input type="password" autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)} />
-                <span className="field-help">{t("passwordHelp", { min: MIN_PASSWORD_LENGTH })}</span>
+                <input type="password" autoComplete="new-password" value={password} aria-describedby={describedBy} onChange={(event) => setPassword(event.target.value)} />
               </label>
               <label className="field-stack">
                 <span className="field-label">{t("repeat")}</span>
-                <input type="password" autoComplete="new-password" value={repeat} onChange={(event) => setRepeat(event.target.value)} />
-                {repeat && password !== repeat ? <span className="field-help">{t("mismatch")}</span> : null}
+                <input type="password" autoComplete="new-password" value={repeat} aria-describedby={describedBy} aria-invalid={mismatch || undefined} onChange={(event) => setRepeat(event.target.value)} />
               </label>
+              <span id={passwordHelpId} className="field-help password-pair-help">{t("passwordHelp", { min: MIN_PASSWORD_LENGTH })}</span>
+              {mismatch ? <span id={mismatchId} className="field-help password-pair-help">{t("mismatch")}</span> : null}
             </div>
             <p className="field-help">{t("stepUpHint")}</p>
             <div className="table-actions table-actions-start">

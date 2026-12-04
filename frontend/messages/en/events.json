@@ -300,8 +300,8 @@
   },
   "hitobito": {
     "managedTag": "Managed via {source}",
-    "managedNotice": "Managed via {source} ({name}): marked fields come from the event in {source} and cannot be changed here. Programme, tag and all other fields stay editable.",
-    "unlinkedNotice": "The link to {source} ({name}) has been removed. All fields are editable and {source} no longer changes this event.",
+    "managedNotice": "Managed via {source}{withName, select, yes { ({name})} other {}}: marked fields come from the event in {source} and cannot be changed here. Programme, tag and all other fields stay editable.",
+    "unlinkedNotice": "The link to {source}{withName, select, yes { ({name})} other {}} has been removed. All fields are editable and {source} no longer changes this event.",
     "deletedNotice": "The event was deleted in {source} or is no longer visible to the API key. The event stays in hocX.",
     "cancelledNotice": "The event is cancelled in {source}.",
     "unlinkedPeople": "{count, plural, one {# person from {source} is not linked to hocX and only counts in the numbers.} other {# people from {source} are not linked to hocX and only count in the numbers.}}",

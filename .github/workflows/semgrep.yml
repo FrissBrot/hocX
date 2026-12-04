@@ -1,0 +1,62 @@
+name: Semgrep (SAST)
+
+# Security-Audit 2026-11-28, G-05: statische Analyse zusätzlich zu CodeQL mit breitem Regelwerk
+# (Python/FastAPI, TypeScript/React, OWASP Top 10). Geheimnisse prüft secret-scan.yml (gitleaks).
+# Nur Bericht: die Funde landen per SARIF in GitHub Code Scanning (Reiter «Security»), der Lauf
+# blockiert keinen PR. Ausgeschlossene Pfade (Tests, E2E, generierte Dateien): .semgrepignore.
+# Version: Semgrep-Image per Digest gepinnt; Aktualisieren = Tag und Digest gemeinsam ersetzen
+# (docker buildx imagetools inspect semgrep/semgrep:<version>).
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: semgrep-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+
+jobs:
+  semgrep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Nur Bericht: weder ein Semgrep-Fund noch ein Ausfall des Laufs macht den PR rot.
+    continue-on-error: true
+    permissions:
+      contents: read
+      security-events: write
+    container:
+      image: semgrep/semgrep:1.187.0@sha256:0c8dfa7aa1ca8c50233ec9110e8cd88d139dedd603d56507493f74c6f4b3e062
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run semgrep
+        # Ohne --error: Funde ergeben Exit-Code 0, nur echte Laufzeitfehler brechen ab.
+        # avoid-sqlalchemy-text meldet jedes text(), auch mit gebundenen Parametern (Standard in
+        # hocX); SQL aus f-Strings prüft scripts/check-security-rules.py (SECURITY-RULES 2.3).
+        run: |
+          semgrep scan \
+            --config p/python \
+            --config p/typescript \
+            --config p/react \
+            --config p/owasp-top-ten \
+            --exclude-rule python.sqlalchemy.security.audit.avoid-sqlalchemy-text.avoid-sqlalchemy-text \
+            --metrics=off \
+            --timeout 30 \
+            --jobs 2 \
+            --sarif --output semgrep.sarif
+
+      - name: Upload SARIF
+        if: always() && hashFiles('semgrep.sarif') != ''
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          sarif_file: semgrep.sarif
+          category: semgrep

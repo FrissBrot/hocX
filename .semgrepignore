@@ -1,0 +1,29 @@
+# Semgrep (G-05): nur produktiver Code. Eine eigene .semgrepignore ersetzt die Standardliste von
+# Semgrep, deshalb stehen die üblichen Build-/Abhängigkeitsordner hier ausdrücklich.
+:include .gitignore
+
+node_modules/
+.next/
+.next-e2e/
+dist/
+build/
+coverage/
+vendor/
+*.min.js
+
+# Tests, E2E und Lasttests: kein Auslieferungscode, viele bewusst «unsichere» Testwerte.
+backend/tests/
+abgabebox-backend/tests/
+photo-analysis-worker/tests/
+frontend/e2e/
+abgabebox-frontend/e2e/
+loadtest/
+**/*.test.ts
+**/*.test.tsx
+**/__tests__/
+
+# Generierte Dateien und Dokumentation
+**/*.generated.ts
+**/*_generated.py
+docs-site/
+website/

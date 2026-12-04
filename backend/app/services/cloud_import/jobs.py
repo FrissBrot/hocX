@@ -798,14 +798,13 @@ def _check_quota_and_disk(db: Session, tenant_id: int, staged_bytes: int, *, inc
     root = Path(settings.upload_root)
     root.mkdir(parents=True, exist_ok=True)
     usage = shutil.disk_usage(root)
-    # Mindestens STAGING_MIN_FREE_RATIO des Datenträgers bleibt für alle übrigen Uploads frei.
-    if usage.free - incoming < usage.total * STAGING_MIN_FREE_RATIO:
+    # Mindestens dieser Anteil des Datenträgers bleibt für alle übrigen Uploads frei (Standard 10 %).
+    if usage.free - incoming < usage.total * settings.cloud_import_staging_min_free_ratio:
         raise ImportFailure(507, "disk_full")
 
 
 # Toleranz für Multipart-Overhead und noch nicht erkannte Duplikate beim Vergleich mit dem Kontingent
 STAGING_QUOTA_TOLERANCE = 64 * 1024**2
-STAGING_MIN_FREE_RATIO = 0.10
 
 
 def manual_albums_by_name(db: Session, tenant_id: int, names: set[str]) -> dict[str, list[PhotoAlbum]]:

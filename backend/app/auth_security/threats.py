@@ -21,6 +21,7 @@ dasselbe Netz beim Spraying nur einmal, solange es auffällig bleibt (Dedupe je 
 | authz_probe | Konto erreicht auth_alert_authz_denials abgelehnte Zugriffe (403/404) in 10 min - ``access.denied_burst`` (1.9.1, D-01) | warning |
 | rls_violation | ≥ 1 Datenbankfehler 42501 (RLS-/Rechteverletzung) in 15 min - ``access.rls_violation`` (1.9.1, D-01) | critical |
 | privileged_new_country | Anmeldung eines Kontos mit Verwaltungsrechten von neuem Gerät **und** aus neuem Land (1 h, 1.9.1) | warning |
+| session_location | Bestehende Sitzung plötzlich aus anderem Land/Netz genutzt - ``session.location_changed`` (1 h, 1.12.1) | warning |
 
 Nachrichten enthalten nur Zahlen und gekürzte Pseudonyme, keine Adressen.
 """
@@ -61,6 +62,7 @@ RULE_WINDOW_MINUTES: dict[str, int] = {
     "authz_probe": 15,
     "rls_violation": 15,
     "privileged_new_country": 60,
+    "session_location": 60,
 }
 
 
@@ -112,6 +114,7 @@ _RULE_SQL: dict[str, tuple[str, str | None, str]] = {
     "authz_probe": ("event_type = 'access.denied_burst' AND subject_hash IS NOT NULL", "subject_hash", "count(*)"),
     "rls_violation": ("event_type = 'access.rls_violation'", None, "count(*)"),
     "privileged_new_country": (_PRIVILEGED_NEW_COUNTRY, "subject_hash", "count(*)"),
+    "session_location": ("event_type = 'session.location_changed' AND subject_hash IS NOT NULL", "subject_hash", "count(*)"),
 }
 # Einstellungen je Regel (nur Anzeige, Seite «Alarmregeln»; geändert in der Server-Konfiguration)
 RULE_SETTINGS: dict[str, tuple[str, ...]] = {
@@ -129,6 +132,7 @@ RULE_SETTINGS: dict[str, tuple[str, ...]] = {
     "authz_probe": ("auth_alert_authz_denials",),
     "rls_violation": (),
     "privileged_new_country": (),
+    "session_location": ("auth_session_location_check", "auth_session_location_compare"),
 }
 RULE_SEVERITY = {"stuffing": "critical", "admin_mfa": "critical", "limiter": "critical", "rls_violation": "critical"}
 # Kurve: Abschnittsbreite = Fenster der Regel, mindestens 15 min (Limiter: 5 min wären 288 Balken)
@@ -162,6 +166,7 @@ def threshold_for(db: Session, rule: str) -> tuple[float, str]:
         "authz_probe": (1, ">="),
         "rls_violation": (1, ">="),
         "privileged_new_country": (1, ">="),
+        "session_location": (1, ">="),
     }[rule]
 
 
@@ -308,4 +313,13 @@ def _after_login(db: Session) -> list[Threat]:
     )):
         threats.append(Threat("privileged_new_country", subject[:12], "warning", "Verwaltungskonto aus neuem Land auf neuem Gerät",
                               f"Konto {subject[:12]} mit Verwaltungsrechten hat sich in der letzten Stunde von einem unbekannten Gerät aus einem neuen Land angemeldet.", last))
+
+    for subject, changes, last in db.execute(text(  # sql-ok: nur feste Bedingungen aus Modulkonstanten
+        f"SELECT subject_hash, count(*), max(ts) FROM auth_event WHERE {_RULE_SQL['session_location'][0]} AND {_window('session_location')} "  # sql-ok: feste Bedingungen
+        "GROUP BY subject_hash ORDER BY 3 DESC LIMIT 5"
+    )):
+        threats.append(Threat("session_location", subject[:12], "warning", "Sitzung plötzlich aus anderem Land oder Netz genutzt",
+                              f"Eine bestehende Sitzung von Konto {subject[:12]} wurde in der letzten Stunde "
+                              + (f"{changes}-mal " if changes > 1 else "") + "aus einem anderen Land bzw. Netz genutzt als bei der Anmeldung - "
+                              "möglicherweise gestohlenes Sitzungs-Cookie. Erneute Bestätigung verlangt.", last))
     return threats

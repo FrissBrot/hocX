@@ -238,6 +238,13 @@ def step_up(payload: StepUpRequest, request: Request, response: Response, db: Se
     return step_up_service.verify(db, response, user, payload, request_host=_browser_host(request))
 
 
+def _location_reconfirm_open(db: Session, session_id) -> bool:
+    from app.models import AuthSession
+
+    record = db.get(AuthSession, session_id)
+    return record is not None and record.location_reconfirm_at is not None
+
+
 @router.get("/session", response_model=SessionRead)
 def session(request: Request, response: Response, db: Session = Depends(get_db), user: CurrentUser | None = Depends(get_optional_current_user)):
     # bridge_redirect_url is only ever computed for a request on the main domain, for a tenant
@@ -249,7 +256,8 @@ def session(request: Request, response: Response, db: Session = Depends(get_db),
     # Nur Sessions im Register dürfen eine Kind-Session auf der Mandanten-Domain erzeugen: sie
     # erbt deren Frische und Ende und endet mit ihr (Security-Review H1). Sessions von vor dem
     # Update (ohne sid) bleiben bis zu ihrem Ablauf auf der aktuellen Domain.
-    if user is not None and user.session_id is not None:
+    # Sitzungsüberwachung (1.12.1, Security-Review H1): bei offener Bestätigung kein Bridge-Token
+    if user is not None and user.session_id is not None and not _location_reconfirm_open(db, user.session_id):
         bridge_redirect_url = domain_bridge_service.resolve_bridge_redirect(
             db,
             request.url.hostname,

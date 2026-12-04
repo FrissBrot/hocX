@@ -180,7 +180,8 @@
       "admin_stepup": "Admin: Bestätigung",
       "admin_logout": "Admin: Abmeldung",
       "access_denied_burst": "Viele abgelehnte Zugriffe",
-      "access_rls_violation": "Datenbank-Zugriffsverletzung"
+      "access_rls_violation": "Datenbank-Zugriffsverletzung",
+      "session_location_changed": "Sitzung aus anderem Land/Netz"
     },
     "incompleteReasons": {
       "wrong_code": "falscher Code",
@@ -338,7 +339,8 @@
       "stepup_failures": "Wiederholt falsche Bestätigung (Step-up)",
       "authz_probe": "Konto probiert fremde Daten oder Funktionen",
       "rls_violation": "Datenbank verweigert Zugriff (RLS/Rechte)",
-      "privileged_new_country": "Verwaltungskonto aus neuem Land auf neuem Gerät"
+      "privileged_new_country": "Verwaltungskonto aus neuem Land auf neuem Gerät",
+      "session_location": "Sitzung plötzlich aus anderem Land oder Netz"
     },
     "clearsAt": "Erledigt sich von selbst um {time}, wenn bis dahin nichts Neues passiert (Fenster {minutes, plural, one {# Minute} other {# Minuten}} ab dem letzten Ereignis).",
     "openTitle": "Ausgelöste Warnungen",
@@ -425,7 +427,8 @@
       "stepup_failures": "Fehlversuche",
       "authz_probe": "Häufungen",
       "rls_violation": "Fehler",
-      "privileged_new_country": "Anmeldungen"
+      "privileged_new_country": "Anmeldungen",
+      "session_location": "Wechsel"
     },
     "conditions": {
       "stuffing": "Mindestens {threshold} Fehlversuche (max. aus Mindestwert und Faktor × gewohnte Rate) aus vielen Netzen in {minutes} Minuten. Schaltet den Angriffsmodus ein.",
@@ -441,7 +444,8 @@
       "stepup_failures": "Mindestens {threshold} fehlgeschlagene Bestätigungen für kritische Aktionen auf ein Konto in {minutes} Minuten – möglicherweise eine übernommene Sitzung.",
       "authz_probe": "Ein angemeldetes Konto erhält gehäuft Ablehnungen (403/404), z. B. beim Durchprobieren fremder IDs. Mindestens {threshold} Häufung in {minutes} Minuten.",
       "rls_violation": "Mindestens {threshold} Datenbankfehler 42501 (Row-Level-Security bzw. fehlende Rechte) in {minutes} Minuten. Immer kritisch.",
-      "privileged_new_country": "Ein Konto mit Verwaltungsrechten meldet sich von einem unbekannten Gerät aus einem Land an, das in 90 Tagen nie vorkam ({minutes} Minuten)."
+      "privileged_new_country": "Ein Konto mit Verwaltungsrechten meldet sich von einem unbekannten Gerät aus einem Land an, das in 90 Tagen nie vorkam ({minutes} Minuten).",
+      "session_location": "Eine bestehende Sitzung wird aus einem anderen Land bzw. Netz (ASN) genutzt als bei der Anmeldung oder der letzten Bestätigung – möglicherweise ein gestohlenes Sitzungs-Cookie. hocX verlangt eine erneute Bestätigung. Mindestens {threshold} Wechsel in {minutes} Minuten."
     },
     "title": "Regeln",
     "description": "Schwellen werden in der Serverkonfiguration geändert und hier nur angezeigt.",

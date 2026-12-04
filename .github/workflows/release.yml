@@ -27,10 +27,9 @@ on:
         type: string
         default: ""
 
+# Minimal auf Workflow-Ebene (1.12.1); Schreibrechte nur in den Jobs, die sie brauchen.
 permissions:
   contents: read
-  packages: write
-  deployments: write
 
 concurrency:
   group: hocx-production-promotion
@@ -39,6 +38,9 @@ concurrency:
 jobs:
   verify-tested-candidate:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      deployments: read   # Test-Deployment des Kandidaten nachweisen
     outputs:
       candidate_sha: ${{ steps.proof.outputs.candidate_sha }}
       source_tag: ${{ steps.normalize.outputs.source_tag }}
@@ -357,6 +359,10 @@ jobs:
   promote:
     needs: [verify-tested-candidate, scan-candidate]
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write      # Release-Tags in GHCR setzen
+      deployments: write   # Deployment der Umgebung production
     environment:
       name: production
       url: https://hocx.ch

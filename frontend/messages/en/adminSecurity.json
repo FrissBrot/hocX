@@ -180,7 +180,8 @@
       "admin_stepup": "Admin: confirmation",
       "admin_logout": "Admin: sign-out",
       "access_denied_burst": "Many denied requests",
-      "access_rls_violation": "Database access violation"
+      "access_rls_violation": "Database access violation",
+      "session_location_changed": "Session from another country/network"
     },
     "incompleteReasons": {
       "wrong_code": "wrong code",
@@ -338,7 +339,8 @@
       "stepup_failures": "Repeated failed confirmation (step-up)",
       "authz_probe": "Account probing foreign data or functions",
       "rls_violation": "Database denies access (RLS/privileges)",
-      "privileged_new_country": "Admin account from new country on new device"
+      "privileged_new_country": "Admin account from new country on new device",
+      "session_location": "Session suddenly used from another country or network"
     },
     "clearsAt": "Clears by itself at {time} if nothing new happens until then (window of {minutes, plural, one {# minute} other {# minutes}} after the last event).",
     "openTitle": "Triggered alerts",
@@ -425,7 +427,8 @@
       "stepup_failures": "failures",
       "authz_probe": "bursts",
       "rls_violation": "errors",
-      "privileged_new_country": "sign-ins"
+      "privileged_new_country": "sign-ins",
+      "session_location": "Changes"
     },
     "conditions": {
       "stuffing": "At least {threshold} failed attempts (max. of minimum and factor × usual rate) from many networks in {minutes} minutes. Switches on attack mode.",
@@ -441,7 +444,8 @@
       "stepup_failures": "At least {threshold} failed confirmations for critical actions on one account in {minutes} minutes – possibly a hijacked session.",
       "authz_probe": "A signed-in account receives many denials (403/404), e.g. while trying foreign IDs. At least {threshold} burst in {minutes} minutes.",
       "rls_violation": "At least {threshold} database error 42501 (row-level security or missing privileges) in {minutes} minutes. Always critical.",
-      "privileged_new_country": "An account with admin rights signs in from an unknown device in a country not seen in 90 days ({minutes} minutes)."
+      "privileged_new_country": "An account with admin rights signs in from an unknown device in a country not seen in 90 days ({minutes} minutes).",
+      "session_location": "An existing session is used from a different country or network (ASN) than at sign-in or the last confirmation – possibly a stolen session cookie. hocX asks for a new confirmation. At least {threshold} change(s) in {minutes} minutes."
     },
     "title": "Rules",
     "description": "Thresholds are changed in the server configuration and only shown here.",

@@ -24,6 +24,7 @@ from sqlalchemy.orm import Session
 from app.core.db import SessionLocal, engine
 from app.core.error_log import record_system_error
 from app.core import job_triggers
+from app.core import rls_unscoped_monitor
 from app.core.job_runs import format_job_error, record_job_run
 from app.core.tenant_scope import bind_system_scope
 
@@ -214,6 +215,9 @@ async def run_advisory_locked_loop(
         (Audit MAIN-BE-018): Checkout und Lock-Abfrage liefen vorher synchron auf dem
         Event-Loop und blockierten bei erschöpftem Pool den ganzen Worker bis zum
         Pool-Timeout."""
+        # RLS-Monitor (M15): Treffer dieses Ticks tragen den Jobnamen. to_thread läuft in einer
+        # Kopie des Kontexts, der Wert gilt also nur für diesen Tick.
+        rls_unscoped_monitor.current_job.set(name)
         # Während voller Wartung pausieren alle nicht ausgenommenen Loops (Tick ohne Meldung,
         # wie ein übersprungener Tick - die Job-Übersicht zeigt die Wartung separat).
         if not runs_during_maintenance and current_effective_state().full_active:

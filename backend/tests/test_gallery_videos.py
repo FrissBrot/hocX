@@ -74,7 +74,13 @@ def _process(db, asset: VideoAsset) -> processing.Outcome:
     db.commit()
     claimed = processing.claim_next(db, OWNER)
     assert claimed == asset.id
-    return processing.process(db, claimed, OWNER)
+    try:
+        return processing.process(db, claimed, OWNER)
+    finally:
+        # Der media-worker nimmt je Auftrag eine neue Session; hier bleibt sonst der Mandant gebunden
+        from app.core.tenant_scope import bind_tenant_scope
+
+        bind_tenant_scope(db, None)
 
 
 def _body(response) -> bytes:

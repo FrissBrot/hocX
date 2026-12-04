@@ -45,13 +45,14 @@ def create(
     user_agent_family: str | None = None,
     expires_at: datetime | None = None,
     country: str | None = None,
+    asn: int | None = None,
 ) -> AuthSession:
     """Neue Session (ohne Commit)."""
     now = _now()
     row = AuthSession(
         tenant_id=tenant_id, user_id=user_id, mfa=mfa, amr=sorted(set(amr)), device_id=device_id, parent_id=parent_id,
         host=(host or "")[:255] or None, ip_net_hash=ip_net_hash, user_agent_family=user_agent_family,
-        country=country, created_at=now, last_seen_at=now, auth_time=now,
+        country=country, asn=asn, created_at=now, last_seen_at=now, auth_time=now,
         expires_at=expires_at or now + timedelta(hours=settings.auth_session_absolute_hours),
     )
     db.add(row)
@@ -108,7 +109,12 @@ def adopt_legacy(
 
 
 def mark_strong_auth(db: Session, row: AuthSession, method: str) -> None:
-    """Step-up bestanden: Frische setzen (ohne Commit)."""
+    """Step-up bestanden: Frische setzen (ohne Commit). Ort und Netz dieser Bestätigung werden
+    die neue Grundlage der Sitzungsüberwachung (session_location, 1.12.1)."""
+    from app.auth_security import session_location
+    from app.core.audit_context import current_client_ip
+
+    session_location.confirmed(row, current_client_ip())
     row.auth_time = _now()
     row.amr = sorted({*row.amr, method})
     if method in ("totp", "passkey"):
