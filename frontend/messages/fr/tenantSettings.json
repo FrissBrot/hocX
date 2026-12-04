@@ -491,7 +491,8 @@
     "currencyHelp": "S’applique à tous les comptes et amendes, p. ex. CHF, EUR ou Fr.",
     "currencyHelpPopover": "hocX ne convertit pas : un changement modifie seulement la désignation sur tous les comptes, amendes et exports. Les montants restent identiques.",
     "saved": "Devise enregistrée : {currency}",
-    "saveFailed": "La devise n’a pas pu être enregistrée."
+    "saveFailed": "La devise n’a pas pu être enregistrée.",
+    "currencyInUse": "Un compte en devise étrangère utilise déjà cette devise. Choisis un autre libellé ou modifie d’abord ce compte."
   },
   "financeSettingsPage": {
     "description": "Réglages des comptes et des amendes de l'organisation."

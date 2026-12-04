@@ -896,7 +896,8 @@
     "collectedHere": "Kassiert (aus {origin})",
     "collectedLater": "Später beglichen",
     "earlierProtocol": "früherem Protokoll",
-    "open": "Offen"
+    "open": "Offen",
+    "refunded": "Zurückerstattet"
   },
   "fineTransaction": "Busse {type}: {name}",
   "fineType": {
@@ -1139,6 +1140,7 @@
     "task": "Aufgabe"
   },
   "todoFineTransaction": "Busse Pendenz: {name} - {task}",
+  "fineRefundTransaction": "Rückerstattung: {text}",
   "todoStatus": {
     "cancelled": "Abgebrochen",
     "done": "Erledigt",

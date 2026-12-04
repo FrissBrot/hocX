@@ -775,5 +775,6 @@
   "textEmptyStatic": "Noch kein Text",
   "bulletsEmptyStatic": "Noch keine Punkte",
   "todosEmptyStatic": "Noch keine Pendenzen",
-  "imageCaptionLabel": "Bildunterschrift"
+  "imageCaptionLabel": "Bildunterschrift",
+  "fineRefundedLater": "Später zurückerstattet"
 }

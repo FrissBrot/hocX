@@ -775,5 +775,6 @@
   "textEmptyStatic": "Pas encore de texte",
   "bulletsEmptyStatic": "Pas encore de points",
   "todosEmptyStatic": "Pas encore de tâches",
-  "imageCaptionLabel": "Légende"
+  "imageCaptionLabel": "Légende",
+  "fineRefundedLater": "Remboursée plus tard"
 }

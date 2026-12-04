@@ -248,6 +248,10 @@ def reconstruct_list_period(
 
     Not a manual/on-demand snapshot trigger: it can only ever fill an already-identified
     gap for this one list, never freshly capture a period that already has this list."""
+    # Bewusst nur meetings.edit, nicht history.edit (Entscheid 1.13): die Rekonstruktion erzeugt
+    # ausschliesslich fehlende Historie (Lücke ohne Schnappschuss, siehe 409 unten) und ändert keine
+    # abgeschlossenen Daten. Bestehende Schnappschüsse ändern (update/delete_snapshot_row) verlangt
+    # dagegen history.edit mit Begründung.
     require_permission(user, P.MEETINGS_EDIT)
     cfg = _get_owned_cycle_config(db, cycle_config_id, user.current_tenant_id)
 

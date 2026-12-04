@@ -5,7 +5,7 @@ from datetime import date, datetime
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field, PlainSerializer, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, PlainSerializer, StringConstraints
 
 _CENTS = Decimal("0.01")
 
@@ -37,15 +37,15 @@ TransactionDate = Annotated[date, Field(ge=date(1900, 1, 1), le=date(2999, 12, 3
 
 class FinanceAccountCreate(BaseModel):
     name: AccountName
-    # Veraltet: die Währung kommt aus den Mandanten-Einstellungen (tenant.finance_currency);
-    # ein gesendeter Wert wird ignoriert, damit ältere Clients nicht scheitern.
+    # Ohne Angabe die Organisationswährung (tenant.finance_currency); eine andere Währung macht ein
+    # Fremdwährungskonto (1.13), das in der Auswertung einen eigenen Abschnitt bekommt.
     currency_label: CurrencyLabel | None = None
     description: AccountDescription | None = None
 
 
 class FinanceAccountUpdate(BaseModel):
     name: AccountName | None = None
-    # Veraltet, wird ignoriert (siehe FinanceAccountCreate)
+    # Nur ohne Buchungen änderbar (409 currency_locked), siehe FinanceAccountCreate
     currency_label: CurrencyLabel | None = None
     # null bzw. "" leert die Beschreibung (Repository wertet model_fields_set aus)
     description: AccountDescription | None = None
@@ -122,6 +122,19 @@ class FinancePeriodSummary(BaseModel):
     closing_balance: FinanceDecimal
     transaction_count: int
     years: list[int]
+    # 1.13: Geschäftsjahre mit Buchungen dieses Kontos (Auswahl über der Buchungsliste)
+    fiscal_years: list["FiscalYearOption"] = []
+
+
+class FiscalYearOption(BaseModel):
+    id: uuid.UUID
+    label: str
+    start_date: date
+    end_date: date
+    status: Literal["open", "closed"]
+
+
+FinancePeriodSummary.model_rebuild()
 
 
 # ── Hauptbuch, Kategorien, Geschäftsjahre (1.13) ───────────────────────────────
@@ -175,9 +188,26 @@ class FiscalYearRead(BaseModel):
     reopen_reason: str | None
     is_current: bool
     can_close: bool
+    # 0741: rückwirkend mit heutigem Stichtag angelegt («angenommen»); offen und angenommen =
+    # Beginn/Ende korrigierbar. closed_early: vor dem letzten Tag abgeschlossen.
+    assumed: bool = False
+    can_edit_range: bool = False
+    closed_early: bool = False
 
 
 class FiscalYearReopen(BaseModel):
+    reason: Reason
+
+
+class FiscalYearRangeUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    start_date: TransactionDate
+    end_date: TransactionDate
+
+
+class FineRefund(BaseModel):
+    """Busse zurückerstatten (1.13): Pflicht-Begründung, Gegenbuchung im offenen Jahr."""
     reason: Reason
 
 
@@ -193,15 +223,34 @@ class LedgerBalanceRow(BaseModel):
     credit_rappen: int
     balance_rappen: int
     opening_rappen: int
+    currency: str = ""
 
 
-class LedgerBalances(BaseModel):
-    fiscal_year_id: uuid.UUID | None
-    start_date: date | None
-    end_date: date | None
+class LedgerCurrencySection(BaseModel):
+    """Konten in einer anderen Währung als der Organisationswährung: eigene Summen, keine
+    Umrechnung (0741)."""
+    currency: str
     rows: list[LedgerBalanceRow]
     total_debit_rappen: int
     total_credit_rappen: int
     income_rappen: int
     expense_rappen: int
     result_rappen: int
+
+
+class LedgerBalances(BaseModel):
+    fiscal_year_id: uuid.UUID | None
+    start_date: date | None
+    end_date: date | None
+    # Organisationswährung: rows und Summen gelten nur für sie
+    currency: str = ""
+    rows: list[LedgerBalanceRow]
+    total_debit_rappen: int
+    total_credit_rappen: int
+    income_rappen: int
+    expense_rappen: int
+    result_rappen: int
+    # Fremdwährungen je eigener Abschnitt
+    foreign: list[LedgerCurrencySection] = []
+    # Abgeschlossenes Jahr: Namen/Nummern aus dem beim Abschluss eingefrorenen Stand
+    names_frozen: bool = False

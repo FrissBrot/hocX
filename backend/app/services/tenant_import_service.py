@@ -537,7 +537,7 @@ class TenantImportService:
         self._import_protocol_todo_assignees(todo_map, participant_map)
         self._import_todo_fines(new_tenant.id, participant_map, finance_account_map, todo_map, finance_transaction_map)
         # Geschäftsjahre erst nach allen Buchungen/Bussen: abgeschlossene Jahre sperren Änderungen
-        self._import_fiscal_years(new_tenant.id, cycle_config_map)
+        self._import_fiscal_years(new_tenant.id, cycle_config_map, finance_account_map)
         self._import_protocol_todo_files(todo_map, stored_file_map)
         self._remap_todo_repeat_sources(todo_map)
         self._restore_todo_snapshots(protocol_map, protocol_element_block_map)
@@ -1960,6 +1960,7 @@ class TenantImportService:
         self, finance_account_map: dict[int, int], protocol_map: dict[int, int], new_tenant_id: int
     ) -> dict[int, int]:
         category_map = self._import_ledger_categories(new_tenant_id)
+        self._ledger_category_map = category_map
         id_map: dict[int, int] = {}
         for row in sorted(self._t("finance_transaction"), key=lambda item: item.get("id") or 0):
             new_account_id = finance_account_map.get(row["account_id"])
@@ -2011,8 +2012,52 @@ class TenantImportService:
             })
         return mapping
 
-    def _import_fiscal_years(self, new_tenant_id: int, cycle_config_map: dict[int, int]) -> None:
+    def _import_fiscal_years(self, new_tenant_id: int, cycle_config_map: dict[int, int], finance_account_map: dict[int, int]) -> None:
         from app.models import FiscalYear
+
+        category_map: dict[int, int] = getattr(self, "_ledger_category_map", {})
+        money_map: dict[int, int] = {}
+
+        def money_account(old_finance_account_id) -> int | None:
+            new_finance_account_id = finance_account_map.get(old_finance_account_id) if old_finance_account_id else None
+            if new_finance_account_id is None:
+                return None
+            if new_finance_account_id not in money_map:
+                money_map[new_finance_account_id] = self.db.scalar(
+                    text("SELECT public.hocx_ledger_money_account(:account, :tenant)"),
+                    {"account": new_finance_account_id, "tenant": new_tenant_id},
+                )
+            return money_map[new_finance_account_id]
+
+        def snapshot(row: dict) -> list | None:
+            # Eingefrorene Kontennamen (0741): Konto-IDs auf die neue Organisation umschlüsseln;
+            # nicht zuordenbare Einträge fallen weg (die Auswertung zeigt dann den aktuellen Namen)
+            if row.get("status") != "closed" or not isinstance(row.get("account_snapshot"), list):
+                return None
+            def int_id(value) -> int | None:
+                return value if isinstance(value, int) and not isinstance(value, bool) else None
+
+            items = []
+            for item in row["account_snapshot"]:
+                if not isinstance(item, dict):
+                    continue
+                finance_id, account_id = int_id(item.get("finance_account_id")), int_id(item.get("account_id"))
+                if finance_id is not None:
+                    new_id = money_account(finance_id)
+                else:
+                    new_id = category_map.get(account_id) if account_id is not None else None
+                if new_id is None:
+                    continue
+                items.append({
+                    "account_id": new_id,
+                    "kind": item.get("kind") if item.get("kind") in ("asset", "liability", "equity", "income", "expense", "clearing") else None,
+                    "number": str(item["number"])[:12] if item.get("number") else None,
+                    "name": str(item["name"])[:120] if item.get("name") else None,
+                    "template_key": item["template_key"][:64] if isinstance(item.get("template_key"), str) else None,
+                    "finance_account_id": finance_account_map.get(finance_id) if finance_id is not None else None,
+                    "finance_account_name": str(item["finance_account_name"])[:200] if item.get("finance_account_name") else None,
+                })
+            return items
 
         for row in self._t("fiscal_year"):
             year = self._build(FiscalYear, row, {
@@ -2020,6 +2065,7 @@ class TenantImportService:
                 "cycle_config_id": cycle_config_map.get(row["cycle_config_id"]) if row.get("cycle_config_id") else None,
                 "closed_by": None,
                 "reopened_by": None,
+                "account_snapshot": snapshot(row),
             })
             self.db.add(year)
         self.db.flush()
@@ -2028,7 +2074,7 @@ class TenantImportService:
         # Ältere Archive können doppelte Bussen enthalten (vor Migration 0116). Pro Protokoll,
         # Teilnehmer und Typ bleibt wie in 0116 die Busse mit dem stärksten Status bzw. die
         # älteste - sonst bräche der Unique-Index den ganzen Import ab.
-        status_rank = {"collected": 0, "pending": 1}
+        status_rank = {"collected": 0, "refunded": 0, "pending": 1}
         keepers: dict[tuple, dict] = {}
         for row in self._t("attendance_fine"):
             data = self._resolve_row("attendance_fine", row)
@@ -2052,6 +2098,7 @@ class TenantImportService:
                 "participant_id": participant_map.get(data["participant_id"]) if data.get("participant_id") else None,
                 "account_id": new_account_id,
                 "collected_transaction_id": finance_transaction_map.get(data["collected_transaction_id"]) if data.get("collected_transaction_id") else None,
+                "refund_transaction_id": finance_transaction_map.get(data["refund_transaction_id"]) if data.get("refund_transaction_id") else None,
                 "closed_in_protocol_id": protocol_map.get(data["closed_in_protocol_id"]) if data.get("closed_in_protocol_id") else None,
             })
             self.db.add(new_row)

@@ -155,7 +155,8 @@
       "conflict": "Konflikt",
       "pending": "Offen",
       "collected": "Einkassiert",
-      "deleted": "Erlassen"
+      "deleted": "Erlassen",
+      "refunded": "Zurückerstattet"
     },
     "conflictHint": "Mehrere Regeln passen",
     "collect": "Einkassieren",
@@ -442,7 +443,16 @@
     "later_closed": "Eröffne zuerst das spätere Geschäftsjahr wieder.",
     "category_not_found": "Die Kategorie gibt es nicht mehr. Bitte neu laden.",
     "category_archived": "Diese Kategorie ist archiviert. Wähle eine andere.",
-    "name_required": "Bitte gib einen Namen an."
+    "name_required": "Bitte gib einen Namen an.",
+    "not_started": "Dieses Geschäftsjahr hat noch nicht begonnen.",
+    "range_not_editable": "Nur offene, angenommene Geschäftsjahre lassen sich anpassen.",
+    "range_invalid": "Ungültiger Zeitraum (ein Nachbarjahr würde leer oder das Ende liegt vor dem Beginn).",
+    "range_closed": "Der Zeitraum berührt ein abgeschlossenes Geschäftsjahr.",
+    "bookings_outside": "Buchungen lägen danach ausserhalb aller Geschäftsjahre.",
+    "currency_locked": "Die Währung eines Kontos mit Buchungen lässt sich nicht ändern.",
+    "already_refunded": "Diese Busse ist schon zurückerstattet.",
+    "not_collected": "Nur einkassierte Bussen lassen sich zurückerstatten.",
+    "no_transaction": "Zur Busse gibt es keine Buchung mehr."
   },
   "locked": {
     "label": "Gesperrte Buchung",
@@ -460,7 +470,7 @@
   "lockedHelpTopic": "gesperrte Buchungen",
   "lockedHelp": "Buchungen mit Schloss gehören zu einer einkassierten Busse oder zu einem abgeschlossenen Protokoll und lassen sich nicht direkt ändern.",
   "currencyHelpTopic": "Währung",
-  "currencyHelp": "Gilt für alle Konten und Bussen. Nur eine Bezeichnung (z. B. CHF, EUR, Fr.): hocX rechnet nicht um.",
+  "currencyHelp": "Nur eine Bezeichnung (z. B. CHF, EUR, Fr.): hocX rechnet nicht um. Konten in einer anderen Währung als der Organisationswährung erscheinen in der Jahresauswertung in einem eigenen Abschnitt. Die Währung lässt sich nur ändern, solange das Konto keine Buchungen hat.",
   "finesHelpTopic": "Bussen",
   "finesHelp": "Offene Bussen werden ins nächste Protokoll mitgeführt. Einkassieren bucht den Betrag aufs Bussenkonto, Wiedereröffnen nimmt das zurück. Später gelöschte Bussen brauchen eine Begründung.",
   "docsLink": "Hilfe zu Finanzen",
@@ -480,7 +490,7 @@
   "periodClosing": "Endsaldo",
   "exportButton": "Exportieren",
   "reopenConfirm": "Einkassierung von {amount} für {name} rückgängig machen? Die Buchung in den Finanzen wird gelöscht und die Busse ist wieder offen.",
-  "currencyFromSettings": "Alle Konten und Bussen verwenden die Währung {currency}. Sie wird unter Organisation › Profil festgelegt.",
+  "currencyFromSettings": "Organisationswährung {currency} (Organisation › Profil). Eine andere Währung macht ein Fremdwährungskonto.",
   "kasse": {
     "title": "Kasse",
     "helpLink": "Hilfe zu Finanzen ↗",
@@ -501,7 +511,8 @@
       "running": "Läuft",
       "conflict": "Konflikt",
       "collected": "Kassiert",
-      "deleted": "Gelöscht"
+      "deleted": "Gelöscht",
+      "refunded": "Zurückerstattet"
     },
     "hint": {
       "running": "Betrag wächst täglich",
@@ -512,7 +523,8 @@
       "waive": "Erlassen",
       "reopen": "Wieder öffnen",
       "restore": "Wiederherstellen",
-      "chooseRule": "Regel wählen"
+      "chooseRule": "Regel wählen",
+      "refund": "Zurückerstatten"
     },
     "toast": {
       "collected": "{name}: {amount} kassiert",
@@ -520,7 +532,8 @@
       "waived": "Busse von {name} erlassen",
       "reopened": "Busse von {name} wieder offen",
       "restored": "Busse von {name} wiederhergestellt",
-      "undone": "Rückgängig gemacht: {name}"
+      "undone": "Rückgängig gemacht: {name}",
+      "refunded": "Busse von {name} zurückerstattet"
     },
     "empty": {
       "openTitle": "Alles kassiert.",
@@ -564,7 +577,12 @@
     "accountOpen": "+ {amount} offen",
     "provisionalOpen": "+ {amount} aus offenen Bussen, noch nicht kassiert",
     "fromFine": "Aus Busse · nur über Bussen änderbar",
-    "leadYears": "Geschäftsjahre abschliessen und Einnahmen und Ausgaben je Kategorie auswerten."
+    "leadYears": "Geschäftsjahre abschliessen und Einnahmen und Ausgaben je Kategorie auswerten.",
+    "refund": {
+      "title": "Busse von {name} zurückerstatten",
+      "description": "hocX bucht {amount} im offenen Geschäftsjahr auf die Kategorie «Bussen» zurück, mit Verweis auf die ursprüngliche Buchung. Die Busse gilt danach als zurückerstattet; das lässt sich nicht rückgängig machen.",
+      "failed": "Rückerstattung fehlgeschlagen"
+    }
   },
   "reversal": {
     "title": "Buchung stornieren",
@@ -672,6 +690,23 @@
     "noExpense": "Keine Ausgaben in diesem Jahr.",
     "colAccount": "Konto",
     "colOpening": "Anfangsbestand",
-    "colClosing": "Endbestand"
-  }
+    "colClosing": "Endbestand",
+    "closeEarlyMessage": "{label} ist noch nicht zu Ende. Buchungen bis {end} sind danach gesperrt – auch solche mit späterem Datum in diesem Jahr; neue Buchungen gehen erst ins nächste Geschäftsjahr. Wiedereröffnen geht nur mit dem Recht «Abgeschlossene Daten ändern».",
+    "closedEarlyNote": "Vorzeitig abgeschlossen, gesperrt bis {end}",
+    "assumed": "angenommen",
+    "assumedHint": "Nachträglich mit dem heutigen Stichtag angelegt – Beginn und Ende lassen sich anpassen.",
+    "editRange": "Zeitraum anpassen",
+    "rangeTitle": "Zeitraum von {label} anpassen",
+    "rangeDescription": "Das Jahr wurde mit dem heutigen Stichtag angenommen. Das Vor- und das Folgejahr passen sich an, damit keine Lücke entsteht. Buchungen dürfen nicht ausserhalb aller Geschäftsjahre fallen.",
+    "rangeStart": "Beginn",
+    "rangeEnd": "Ende",
+    "rangeSaved": "Zeitraum angepasst",
+    "rangeFailed": "Zeitraum konnte nicht angepasst werden",
+    "namesFrozen": "Kategorien und Konten mit Namen und Nummern wie beim Abschluss.",
+    "foreignTitle": "Konten in {currency}",
+    "foreignHint": "Eigene Summen, nicht umgerechnet und nicht in den Summen oben enthalten."
+  },
+  "currencyLocked": "Konto hat Buchungen, Währung fest",
+  "currencyForeignHint": "Fremdwährungskonto: läuft in der Jahresauswertung separat und nicht in den Summen in {currency}. hocX rechnet nicht um.",
+  "statusRefunded": "Zurückerstattet"
 }

@@ -491,7 +491,8 @@
     "currencyHelp": "Vale per tutti i conti e le multe, p. es. CHF, EUR o Fr.",
     "currencyHelpPopover": "hocX non converte: una modifica cambia solo la denominazione su tutti i conti, multe ed esportazioni. Gli importi restano invariati.",
     "saved": "Valuta salvata: {currency}",
-    "saveFailed": "Non è stato possibile salvare la valuta."
+    "saveFailed": "Non è stato possibile salvare la valuta.",
+    "currencyInUse": "Un conto in valuta estera usa già questa valuta. Scegli un’altra etichetta o modifica prima quel conto."
   },
   "financeSettingsPage": {
     "description": "Impostazioni per i conti e le multe dell'organizzazione."

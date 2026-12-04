@@ -6,8 +6,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 914 (Plattform-Admin: 234)
-- Mandanten-Routen mit Rechteprüfung: 557
+- Routen gesamt: 917 (Plattform-Admin: 234)
+- Mandanten-Routen mit Rechteprüfung: 560
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 123
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 0
 - Routen, die Dateiinhalt ausliefern: 35
@@ -472,6 +472,7 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `DELETE /api/finance/categories/{category_id}` | finances.manage |
 | `PATCH /api/finance/categories/{category_id}` | finances.manage |
 | `GET /api/finance/fiscal-years` | finances.read |
+| `PATCH /api/finance/fiscal-years/{fiscal_year_id}` | finances.manage |
 | `POST /api/finance/fiscal-years/{fiscal_year_id}/close` | finances.manage |
 | `POST /api/finance/fiscal-years/{fiscal_year_id}/reopen` | finances.manage, history.edit |
 | `GET /api/finance/ledger/balances` | finances.read |
@@ -485,6 +486,7 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `PUT /api/fines/tariff` | fines.manage · Feature finance |
 | `DELETE /api/fines/{fine_id}` | fines.manage |
 | `POST /api/fines/{fine_id}/collect` | fines.manage |
+| `POST /api/fines/{fine_id}/refund` | finances.manage, fines.manage · Feature finance |
 | `POST /api/fines/{fine_id}/reopen` | fines.manage |
 | `POST /api/fines/{fine_id}/restore` | fines.manage |
 | `GET /api/inbox` | eigene Benachrichtigungen in der App |
@@ -814,6 +816,7 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `DELETE /api/todo-fines/tariffs/{tariff_id}` | fines.manage · Feature finance |
 | `PUT /api/todo-fines/tariffs/{tariff_id}` | fines.manage · Feature finance |
 | `POST /api/todo-fines/{fine_id}/collect` | fines.manage · Feature finance, todo_fines |
+| `POST /api/todo-fines/{fine_id}/refund` | finances.manage, fines.manage · Feature finance, todo_fines |
 | `POST /api/todo-fines/{fine_id}/reopen` | fines.manage · Feature todo_fines |
 | `POST /api/todo-fines/{fine_id}/restore` | fines.manage · Feature todo_fines |
 | `POST /api/todo-fines/{fine_id}/waive` | fines.manage · Feature todo_fines |

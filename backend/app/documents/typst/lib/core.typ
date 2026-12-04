@@ -52,6 +52,7 @@
   "fineStatus.collectedHere": "success",
   "fineStatus.deleted": "neutral",
   "fineStatus.deletedLater": "neutral",
+  "fineStatus.refunded": "neutral",
   "protocolStatus.planned": "neutral",
   "protocolStatus.prepared": "info",
   "protocolStatus.held": "warning",

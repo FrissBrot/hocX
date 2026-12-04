@@ -8,8 +8,10 @@ Geschäftsjahres verlangt zusätzlich ``history.edit`` und eine Begründung (Aud
 from __future__ import annotations
 
 import uuid
+from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
@@ -17,12 +19,14 @@ from app.core.db import get_db
 from app.core.features_generated import F
 from app.core.permissions import P
 from app.core.security import CurrentUser, get_current_user, require_permission
-from app.models.entities import FiscalYear
+from app.models.entities import FiscalYear, Tenant
 from app.schemas.finance import (
+    FiscalYearRangeUpdate,
     FiscalYearRead,
     FiscalYearReopen,
     LedgerBalanceRow,
     LedgerBalances,
+    LedgerCurrencySection,
     LedgerCategoryCreate,
     LedgerCategoryRead,
     LedgerCategoryUpdate,
@@ -31,6 +35,8 @@ from app.schemas.finance import (
 from app.services import fiscal_year_service, ledger_service, public_id_service
 from app.services.audit_service import AuditService
 from app.services.event_service import swiss_today
+
+SWISS_TZ = ZoneInfo("Europe/Zurich")
 
 router = APIRouter()
 audit = AuditService()
@@ -159,18 +165,30 @@ def apply_category_template(payload: LedgerTemplateApply, db: Session = Depends(
 def _year_reads(years: list[FiscalYear]) -> list[FiscalYearRead]:
     today = swiss_today()
     ascending = sorted(years, key=lambda y: y.start_date)
-    # Abschliessbar: offen, vorbei und alle früheren abgeschlossen
+    # Abschliessbar: das älteste offene Jahr, sofern es schon begonnen hat (auch vorzeitig, vor
+    # seinem letzten Tag - die Oberfläche bestätigt das mit einem Hinweis)
     closable: set[int] = set()
     for year in ascending:
         if year.status == "open":
-            if year.end_date < today:
+            if year.start_date <= today:
                 closable.add(year.id)
             break
+    # Beginn/Ende korrigierbar: offen und angenommen, Vorjahr (falls vorhanden) offen
+    editable: set[int] = set()
+    for index, year in enumerate(ascending):
+        previous = ascending[index - 1] if index > 0 else None
+        if year.status == "open" and year.assumed and (previous is None or previous.status == "open"):
+            editable.add(year.id)
     return [
         FiscalYearRead(
             id=year.public_id, label=year.label, start_date=year.start_date, end_date=year.end_date, status=year.status,
             closed_at=year.closed_at, reopened_at=year.reopened_at, reopen_reason=year.reopen_reason,
             is_current=year.start_date <= today <= year.end_date, can_close=year.id in closable,
+            assumed=year.assumed, can_edit_range=year.id in editable,
+            closed_early=bool(
+                year.status == "closed" and year.closed_at is not None
+                and year.closed_at.astimezone(SWISS_TZ).date() <= year.end_date
+            ),
         )
         for year in years
     ]
@@ -224,7 +242,10 @@ def close_fiscal_year(fiscal_year_id: uuid.UUID, db: Session = Depends(get_db), 
         raise HTTPException(status_code=404, detail="Fiscal year not found")
     audit.log(
         db, action="fiscal_year.closed", actor=user, entity_type="fiscal_year", entity_id=closed.id,
-        details={"label": closed.label, "start_date": closed.start_date.isoformat(), "end_date": closed.end_date.isoformat()},
+        details={
+            "label": closed.label, "start_date": closed.start_date.isoformat(), "end_date": closed.end_date.isoformat(),
+            "early": closed.end_date >= swiss_today(), "accounts_frozen": len(closed.account_snapshot or []),
+        },
     )
     return next(read for read in _year_reads(fiscal_year_service.list_years(db, user.current_tenant_id)) if read.id == closed.public_id)
 
@@ -258,6 +279,35 @@ def reopen_fiscal_year(
     return next(read for read in _year_reads(fiscal_year_service.list_years(db, user.current_tenant_id)) if read.id == reopened.public_id)
 
 
+@router.patch("/finance/fiscal-years/{fiscal_year_id}", response_model=FiscalYearRead)
+def update_fiscal_year_range(
+    fiscal_year_id: uuid.UUID, payload: FiscalYearRangeUpdate, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)
+):
+    """Beginn/Ende eines offenen, angenommenen (rückwirkend angelegten) Geschäftsjahres korrigieren;
+    Nachbarjahre ziehen mit. Abgeschlossene Jahre bleiben unberührt (finances.manage, Audit)."""
+    require_permission(user, P.FINANCES_MANAGE)
+    year = _year_or_404(db, user, fiscal_year_id)
+    try:
+        result = fiscal_year_service.update_year_range(
+            db, user.current_tenant_id, year.public_id, start=payload.start_date, end=payload.end_date
+        )
+        db.commit()
+    except fiscal_year_service.FiscalYearError as exc:
+        # Kuratiert und vor jeder Änderung geprüft: nichts zurückzurollen (Session endet ohne Commit)
+        raise _fiscal_error(exc) from exc
+    except SQLAlchemyError as exc:
+        db.rollback()
+        raise HTTPException(status_code=400, detail="Fiscal year could not be updated") from exc
+    if result is None:
+        raise HTTPException(status_code=404, detail="Fiscal year not found")
+    updated, before = result
+    audit.log(
+        db, action="fiscal_year.range_updated", actor=user, entity_type="fiscal_year", entity_id=updated.id,
+        details={"label": updated.label, "before": before, "start_date": updated.start_date.isoformat(), "end_date": updated.end_date.isoformat()},
+    )
+    return next(read for read in _year_reads(fiscal_year_service.list_years(db, user.current_tenant_id)) if read.id == updated.public_id)
+
+
 # ── Salden ────────────────────────────────────────────────────────────────────
 
 
@@ -268,31 +318,60 @@ def ledger_balances(
     user: CurrentUser = Depends(get_current_user),
 ):
     """Soll/Haben je Konto (in Rappen) für ein Geschäftsjahr bzw. ohne Angabe für die ganze
-    Historie: Einnahmen und Ausgaben je Kategorie, Bestand der Geldkonten."""
+    Historie: Einnahmen und Ausgaben je Kategorie, Bestand der Geldkonten. Summen nur in der
+    Organisationswährung; Konten anderer Währungen je eigener Abschnitt (keine Umrechnung).
+    Abgeschlossene Jahre zeigen Nummer und Name aus dem Abschluss-Schnappschuss."""
     require_permission(user, P.FINANCES_READ)
+    tenant_id = user.current_tenant_id
     start = end = None
     year_public_id = None
+    frozen: dict[int, dict] = {}
     if fiscal_year_id is not None:
         year = _year_or_404(db, user, fiscal_year_id)
         start, end, year_public_id = year.start_date, year.end_date, year.public_id
-    rows = ledger_service.balances(db, user.current_tenant_id, start=start, end=end)
-    income = sum(row.balance_rappen for row in rows if row.account.kind == "income")
-    expense = sum(row.balance_rappen for row in rows if row.account.kind == "expense")
+        if year.status == "closed" and year.account_snapshot:
+            frozen = {int(item["account_id"]): item for item in year.account_snapshot if isinstance(item, dict) and "account_id" in item}
+    org_currency = db.scalar(select(Tenant.finance_currency).where(Tenant.id == tenant_id)) or "CHF"
+    rows = ledger_service.balances(db, tenant_id, start=start, end=end)
+
+    def to_read(row: ledger_service.BalanceRow) -> LedgerBalanceRow:
+        snap = frozen.get(row.account.id)
+        if snap is not None:
+            number, name, template_key = snap.get("number"), snap.get("name"), snap.get("template_key")
+            finance_name = snap.get("finance_account_name") if row.account.finance_account_id is not None else None
+        else:
+            number, name, template_key, finance_name = row.account.number, row.account.name, row.account.template_key, row.finance_account_name
+        return LedgerBalanceRow(
+            account_id=row.account.public_id, kind=row.account.kind, number=number, name=name, template_key=template_key,
+            finance_account_name=finance_name, debit_rappen=row.debit_rappen, credit_rappen=row.credit_rappen,
+            balance_rappen=row.balance_rappen, opening_rappen=row.opening_rappen, currency=row.currency or org_currency,
+        )
+
+    def visible(row: ledger_service.BalanceRow) -> bool:
+        return bool(row.debit_rappen or row.credit_rappen or row.opening_rappen or row.account.finance_account_id is not None)
+
+    def totals(group: list[ledger_service.BalanceRow]) -> dict:
+        income = sum(row.balance_rappen for row in group if row.account.kind == "income")
+        expense = sum(row.balance_rappen for row in group if row.account.kind == "expense")
+        return {
+            "total_debit_rappen": sum(row.debit_rappen for row in group),
+            "total_credit_rappen": sum(row.credit_rappen for row in group),
+            "income_rappen": income, "expense_rappen": expense, "result_rappen": income - expense,
+        }
+
+    # Zeilen ohne Bewegung und ohne Währung (Kategorien ohne Buchungen) zählen zur Organisationswährung
+    main = [row for row in rows if (row.currency or org_currency) == org_currency]
+    others: dict[str, list[ledger_service.BalanceRow]] = {}
+    for row in rows:
+        if (row.currency or org_currency) != org_currency:
+            others.setdefault(row.currency, []).append(row)
     return LedgerBalances(
-        fiscal_year_id=year_public_id, start_date=start, end_date=end,
-        rows=[
-            LedgerBalanceRow(
-                account_id=row.account.public_id, kind=row.account.kind, number=row.account.number, name=row.account.name,
-                template_key=row.account.template_key, finance_account_name=row.finance_account_name,
-                debit_rappen=row.debit_rappen, credit_rappen=row.credit_rappen, balance_rappen=row.balance_rappen,
-                opening_rappen=row.opening_rappen,
-            )
-            for row in rows
-            if row.debit_rappen or row.credit_rappen or row.opening_rappen or row.account.finance_account_id is not None
+        fiscal_year_id=year_public_id, start_date=start, end_date=end, currency=org_currency,
+        rows=[to_read(row) for row in main if visible(row)],
+        **totals(main),
+        foreign=[
+            LedgerCurrencySection(currency=currency, rows=[to_read(row) for row in group if visible(row)], **totals(group))
+            for currency, group in sorted(others.items())
         ],
-        total_debit_rappen=sum(row.debit_rappen for row in rows),
-        total_credit_rappen=sum(row.credit_rappen for row in rows),
-        income_rappen=income,
-        expense_rappen=expense,
-        result_rappen=income - expense,
+        names_frozen=bool(frozen),
     )

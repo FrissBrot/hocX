@@ -896,7 +896,8 @@
     "collectedHere": "Collected (from {origin})",
     "collectedLater": "Settled later",
     "earlierProtocol": "an earlier protocol",
-    "open": "Open"
+    "open": "Open",
+    "refunded": "Refunded"
   },
   "fineTransaction": "Fine {type}: {name}",
   "fineType": {
@@ -1139,6 +1140,7 @@
     "task": "Task"
   },
   "todoFineTransaction": "Task fine: {name} - {task}",
+  "fineRefundTransaction": "Refund: {text}",
   "todoStatus": {
     "cancelled": "Cancelled",
     "done": "Done",

@@ -30,11 +30,21 @@ def test_currency_is_set_per_tenant_and_applies_to_all_accounts(db):
     assert labels == {"Kasse": "EUR", "Fremd": "CHF"}  # fremder Mandant bleibt unverändert
     assert foreign.currency_label == "CHF"
 
-    # Neue Konten übernehmen die Vereinswährung, auch wenn ein alter Client eine eigene schickt
-    second = finance_routes.create_account(FinanceAccountCreate(name="Bussen", currency_label="USD"), db=db, user=admin)
-    assert second.currency_label == "EUR"
-    updated = finance_routes.update_account(second.id, FinanceAccountUpdate(currency_label="USD"), db=db, user=admin)
-    assert updated.currency_label == "EUR"
+    # Ohne Angabe die Organisationswährung; eine eigene Währung macht seit 1.13 ein Fremdwährungskonto
+    plain = finance_routes.create_account(FinanceAccountCreate(name="Bussen"), db=db, user=admin)
+    assert plain.currency_label == "EUR"
+    second = finance_routes.create_account(FinanceAccountCreate(name="Lager", currency_label="USD"), db=db, user=admin)
+    assert second.currency_label == "USD"
+    # ohne Buchungen änderbar
+    updated = finance_routes.update_account(second.id, FinanceAccountUpdate(currency_label="GBP"), db=db, user=admin)
+    assert updated.currency_label == "GBP"
+    # Organisationswährung umbenennen: Fremdwährungskonto bleibt; auf eine schon verwendete Fremdwährung nicht
+    assert routes.update_finance_settings(routes.FinanceSettingsWrite(currency="Fr."), db=db, user=admin).currency == "Fr."
+    db.expire_all()
+    assert db.get(FinanceAccount, db.query(FinanceAccount.id).filter(FinanceAccount.name == "Lager", FinanceAccount.tenant_id == tenant.id).scalar()).currency_label == "GBP"
+    with pytest.raises(HTTPException) as in_use:
+        routes.update_finance_settings(routes.FinanceSettingsWrite(currency="GBP"), db=db, user=admin)
+    assert in_use.value.status_code == 409 and in_use.value.detail["code"] == "currency_in_use"
 
 
 def test_only_settings_managers_change_the_currency(db):

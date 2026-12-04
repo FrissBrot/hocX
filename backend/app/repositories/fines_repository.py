@@ -538,6 +538,9 @@ class FinesRepository:
             deleted_by_display_name=row.deleted_by_display_name,
             delete_requires_reason=fine.status == "pending" and row.origin_protocol_status == "abgeschlossen",
             can_restore=fine.status == "deleted" and row.tracking_protocol_status != "abgeschlossen",
+            refunded_at=fine.refunded_at,
+            refund_reason=fine.refund_reason if fine.status == "refunded" else None,
+            can_refund=fine.status == "collected" and fine.collected_transaction_id is not None,
             created_at=fine.created_at,
         )
 

@@ -119,4 +119,48 @@ test.describe("Finanzen: Hauptbuch, Jahresabschluss, Storno", () => {
     await reopen.getByRole("button", { name: "Wiedereröffnen" }).click();
     await expect(page.getByText(/Wiedereröffnet: Beleg nachgereicht/)).toBeVisible();
   });
+
+  test("Fremdwährung separat, eingefrorene Kategorienamen, Geschäftsjahr-Auswahl, Brotkrumen", async ({ page }, testInfo) => {
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    // Fremdwährungskonto mit einer Einnahme im laufenden Jahr
+    const eur = await json(api, "post", "/api/finance/accounts", { name: `E2E Lager EUR ${suffix}`, currency_label: "EUR", description: null });
+    expect(eur.currency_label).toBe("EUR");
+    const today = new Date().toISOString().slice(0, 10);
+    await json(api, "post", `/api/finance/accounts/${eur.id}/transactions`, { amount: 20, description: `E2E EUR ${suffix}`, transaction_date: today });
+    // Eigene Kategorie im Vorjahr verwenden, Jahr abschliessen, danach umbenennen
+    const categoryName = `E2E Kat ${suffix}`;
+    const category = await json(api, "post", "/api/finance/categories", { name: categoryName, kind: "expense", number: null });
+    await json(api, "post", `/api/finance/accounts/${accountId}/transactions`, {
+      amount: -7, description: `E2E Kat-Buchung ${suffix}`, transaction_date: oldDate, category_id: category.id,
+    });
+    const years: Year[] = await json(api, "get", "/api/finance/fiscal-years");
+    if (years.find((year) => year.id === target.id)?.status !== "closed") {
+      await json(api, "post", `/api/finance/fiscal-years/${target.id}/close`);
+    }
+    await json(api, "patch", `/api/finance/categories/${category.id}`, { name: `${categoryName} neu` });
+
+    await page.goto("/finances/years");
+    await expect(page.locator(".topbar-breadcrumb-page")).toHaveText("Jahre");
+    // Laufendes Jahr: Abschnitt für EUR mit eigener Summe
+    await expect(page.getByRole("heading", { name: "Konten in EUR" })).toBeVisible();
+    // Abgeschlossenes Vorjahr: Name wie beim Abschluss (Tastatur: Jahr-Knopf fokussieren, Enter)
+    const yearButton = page.getByRole("button", { name: target.label, exact: true });
+    await yearButton.focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByText(/wie beim Abschluss/)).toBeVisible();
+    // Auswertung zeigt den Namen beim Abschluss; die Kategorienliste darunter den aktuellen
+    const report = page.locator(".finance-year-report");
+    await expect(report.getByRole("cell", { name: new RegExp(`^${categoryName}$`) })).toBeVisible();
+    await expect(report.getByRole("cell", { name: `${categoryName} neu` })).toHaveCount(0);
+    await expect(page.locator(".finance-categories").getByRole("cell", { name: `${categoryName} neu`, exact: true })).toBeVisible();
+    await screenshots(page, testInfo, "finance-years-foreign");
+
+    // Auswahl über der Buchungsliste nach Geschäftsjahr
+    await page.goto("/finances");
+    await page.getByRole("button", { name: new RegExp(accountName) }).click();
+    const chips = page.getByRole("group", { name: "Zeitraum" });
+    await chips.getByRole("tab", { name: target.label, exact: true }).click();
+    await expect(page.getByText(`E2E Kat-Buchung ${suffix}`)).toBeVisible();
+    await expect(page.getByText(`E2E Material ${suffix}`)).toHaveCount(0);
+  });
 });

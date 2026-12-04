@@ -3047,6 +3047,12 @@
         "finances.manage"
       ]
     },
+    "PATCH /api/finance/fiscal-years/{fiscal_year_id}": {
+      "handler": "finance_ledger.update_fiscal_year_range",
+      "requires": [
+        "finances.manage"
+      ]
+    },
     "POST /api/finance/fiscal-years/{fiscal_year_id}/close": {
       "handler": "finance_ledger.close_fiscal_year",
       "requires": [
@@ -3138,6 +3144,16 @@
       "handler": "fines.collect_fine",
       "requires": [
         "fines.manage"
+      ]
+    },
+    "POST /api/fines/{fine_id}/refund": {
+      "handler": "fines.refund_fine",
+      "requires": [
+        "finances.manage",
+        "fines.manage"
+      ],
+      "features": [
+        "finance"
       ]
     },
     "POST /api/fines/{fine_id}/reopen": {
@@ -5449,6 +5465,17 @@
     "POST /api/todo-fines/{fine_id}/collect": {
       "handler": "todo_fines.collect_todo_fine",
       "requires": [
+        "fines.manage"
+      ],
+      "features": [
+        "finance",
+        "todo_fines"
+      ]
+    },
+    "POST /api/todo-fines/{fine_id}/refund": {
+      "handler": "todo_fines.refund_todo_fine",
+      "requires": [
+        "finances.manage",
         "fines.manage"
       ],
       "features": [

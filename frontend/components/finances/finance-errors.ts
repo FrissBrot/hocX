@@ -7,6 +7,9 @@ const CONFLICT_CODES = new Set([
   // 1.13: Geschäftsjahr, Storno, Kategorien, Geschäftsjahre
   "fiscal_year_closed", "already_reversed", "reversal_not_reversible", "reversed", "reversal",
   "category_in_use", "system_category", "already_closed", "not_ended", "previous_open", "not_closed", "later_closed",
+  // 1.13 Nachträge: vorzeitiger Abschluss, angenommene Jahre, Fremdwährung, Bussen zurückerstatten
+  "not_started", "range_not_editable", "range_invalid", "range_closed", "bookings_outside", "currency_locked",
+  "already_refunded", "not_collected", "no_transaction",
 ]);
 /** Ungültige Eingaben mit Code (422): Kategorie unbekannt/archiviert, Begründung fehlt. */
 const INVALID_CODES = new Set(["category_not_found", "category_archived", "reason_required", "name_required"]);

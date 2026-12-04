@@ -1197,6 +1197,7 @@ class TenantCloneService:
                 "participant_id": participant_map.get(row.participant_id) if row.participant_id else None,
                 "account_id": new_account_id,
                 "collected_transaction_id": finance_transaction_map.get(row.collected_transaction_id) if row.collected_transaction_id else None,
+                "refund_transaction_id": finance_transaction_map.get(row.refund_transaction_id) if row.refund_transaction_id else None,
                 "closed_in_protocol_id": protocol_map.get(row.closed_in_protocol_id) if row.closed_in_protocol_id else None,
             })
             db.add(new_row)

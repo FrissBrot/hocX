@@ -86,6 +86,10 @@ class AttendanceFineRead(BaseModel):
     deleted_by_display_name: str | None = None
     delete_requires_reason: bool = False
     can_restore: bool = False
+    # Zurückerstattet (0741); can_refund: einkassiert, Rückerstattung möglich
+    refunded_at: datetime | None = None
+    refund_reason: str | None = None
+    can_refund: bool = False
     created_at: datetime
 
 

@@ -22,7 +22,7 @@ export default async function FinancesPage() {
     backendFetchWithSession<OpenFinesSummary>("/api/fines/open-summary"),
     todoFinesEnabled ? backendFetchWithSession<TodoFineListItem[]>("/api/todo-fines") : Promise.resolve(null),
   ]);
-  const openTodoFines = (todoFines ?? []).filter((fine) => fine.status !== "collected" && fine.status !== "deleted").length;
+  const openTodoFines = (todoFines ?? []).filter((fine) => fine.status === "pending" || fine.status === "running" || fine.status === "conflict").length;
   const openFineCount = openSummary ? openSummary.count + openTodoFines : null;
   // Eine Währung je Verein, gesetzt in den Mandanten-Einstellungen
   const currency = session.current_tenant?.finance_currency ?? accounts[0]?.currency_label ?? "";

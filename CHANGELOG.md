@@ -24,6 +24,13 @@ Installationen aktualisieren können.
   «Vorlagen verwalten») und abgeschlossene Protokolle wiedereröffnen (bisher «Protokolle freigeben»)
   geht nur noch mit dem bisherigen Recht **und** diesem Recht, jeweils mit Begründung. Eigene Rollen bekommen es nicht automatisch;
   Organisationen, die das bisher z. B. dem Aktuar erlaubten, weisen das Recht gezielt zu.
+- **Migration** `0741_finance_followup` läuft automatisch: `fiscal_year.account_snapshot` (eingefrorene
+  Kontennamen abgeschlossener Jahre, für bereits abgeschlossene Jahre sofort erstellt) und
+  `fiscal_year.assumed`; Bussen-Status `refunded` mit `refunded_at`, `refunded_by_user_id`,
+  `refund_reason`, `refund_transaction_id` (Anwesenheits- und Pendenzen-Bussen); `ledger_line.currency`
+  (aus der Währung des Geldkontos übernommen, Soll = Haben je Währung). **Verhaltensänderung:** Eine
+  Änderung der Organisationswährung stellt nur noch Konten in der bisherigen Organisationswährung um;
+  Fremdwährungskonten behalten ihre Währung.
 
 ### Neu
 
@@ -38,6 +45,27 @@ Installationen aktualisieren können.
 - **Storno statt Löschen** nach dem Abschluss: Gegenbuchung mit Verweis und Pflicht-Begründung.
 - **Recht «Abgeschlossene Daten ändern»** für historische Listen, abgeschlossene Geschäftsjahre und
   das Wiedereröffnen abgeschlossener Protokolle, jeweils mit Begründung im Audit.
+- **Busse zurückerstatten**: einkassierte Anwesenheits- und Pendenzen-Bussen lassen sich mit Begründung
+  zurückerstatten (Bussen- und Finanz-Recht). hocX bucht die Gegenbuchung im offenen Geschäftsjahr auf
+  «Bussen» mit Verweis auf die ursprüngliche Buchung – auch wenn diese in einem abgeschlossenen Jahr
+  liegt; die Busse erhält den Status «Zurückerstattet» (nur einmal möglich).
+- **Vorzeitiger Abschluss**: ein Geschäftsjahr lässt sich schon vor seinem letzten Tag abschliessen
+  (Rückfrage mit Hinweis, bis wann gesperrt wird); die Sperre gilt bis zum Jahresende, ein Storno landet
+  dann im nächsten Jahr.
+- **Fremdwährungskonten**: ein Konto kann eine eigene Währung haben (nur ohne Buchungen änderbar). Die
+  Jahresauswertung zeigt es in einem eigenen Abschnitt je Währung mit eigenen Summen, ohne Umrechnung.
+- **Angenommene Geschäftsjahre**: rückwirkend mit dem heutigen Stichtag angelegte Jahre sind als
+  «angenommen» markiert; Beginn und Ende lassen sich korrigieren, solange sie offen sind.
+- **Mobile Kasse** mit Kategorie-Auswahl und Storno gesperrter Buchungen.
+
+### Geändert
+
+- **Abgeschlossene Geschäftsjahre zeigen die Namen von damals**: beim Abschluss friert hocX Nummer und
+  Name jeder verwendeten Kategorie und jedes Kontos ein; Umbenennen wirkt nur ab dem offenen Jahr.
+  Wiedereröffnen verwirft den Stand, der nächste Abschluss friert neu ein.
+- **Kasse**: die Jahres-Auswahl über der Buchungsliste folgt den Geschäftsjahren statt dem
+  Kalenderjahr; Brotkrumen auf *Kasse › Jahre* korrekt («Kasse / Jahre»).
+- Zurückerstattete Bussen zählen in Statistiken nicht als bezahlt.
 
 ## [1.12.0] - 2026-12-03
 

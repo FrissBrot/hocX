@@ -155,7 +155,8 @@
       "conflict": "Conflit",
       "pending": "Ouverte",
       "collected": "Encaissée",
-      "deleted": "Remise"
+      "deleted": "Remise",
+      "refunded": "Remboursée"
     },
     "conflictHint": "Plusieurs règles correspondent",
     "collect": "Encaisser",
@@ -442,7 +443,16 @@
     "later_closed": "Rouvre d'abord l'exercice suivant.",
     "category_not_found": "La catégorie n'existe plus. Merci de recharger.",
     "category_archived": "Cette catégorie est archivée. Choisis-en une autre.",
-    "name_required": "Merci d'indiquer un nom."
+    "name_required": "Merci d'indiquer un nom.",
+    "not_started": "Cet exercice n’a pas encore commencé.",
+    "range_not_editable": "Seuls les exercices ouverts et supposés peuvent être ajustés.",
+    "range_invalid": "Période invalide (un exercice voisin serait vide ou la fin précède le début).",
+    "range_closed": "La période touche un exercice clôturé.",
+    "bookings_outside": "Des écritures tomberaient alors hors de tous les exercices.",
+    "currency_locked": "La devise d’un compte avec des écritures ne peut pas être modifiée.",
+    "already_refunded": "Cette amende a déjà été remboursée.",
+    "not_collected": "Seules les amendes encaissées peuvent être remboursées.",
+    "no_transaction": "Cette amende n’a plus d’écriture."
   },
   "locked": {
     "label": "Écriture verrouillée",
@@ -460,7 +470,7 @@
   "lockedHelpTopic": "écritures verrouillées",
   "lockedHelp": "Les écritures avec un cadenas appartiennent à une amende encaissée ou à un procès-verbal clôturé et ne peuvent pas être modifiées directement.",
   "currencyHelpTopic": "Devise",
-  "currencyHelp": "S’applique à tous les comptes et amendes. Ce n’est qu’une désignation (p. ex. CHF, EUR, Fr.) : hocX ne convertit pas les montants.",
+  "currencyHelp": "Simple libellé (p. ex. CHF, EUR) : hocX ne convertit pas. Les comptes dans une autre devise que celle de l’organisation figurent dans une section séparée du rapport annuel. La devise ne peut être modifiée que tant que le compte n’a pas d’écritures.",
   "finesHelpTopic": "amendes",
   "finesHelp": "Les amendes ouvertes sont reportées au procès-verbal suivant. L’encaissement comptabilise le montant sur le compte des amendes, la réouverture l’annule. Les amendes supprimées plus tard nécessitent une justification.",
   "docsLink": "Aide sur les finances",
@@ -480,7 +490,7 @@
   "periodClosing": "Solde final",
   "exportButton": "Exporter",
   "reopenConfirm": "Annuler l’encaissement de {amount} pour {name} ? L’écriture dans les finances sera supprimée et l’amende sera de nouveau ouverte.",
-  "currencyFromSettings": "Tous les comptes et amendes utilisent la devise {currency}. Elle se définit sous Organisation › Profil.",
+  "currencyFromSettings": "Devise de l’organisation {currency} (Organisation › Profil). Une autre devise crée un compte en devise étrangère.",
   "kasse": {
     "title": "Caisse",
     "helpLink": "Aide sur les finances ↗",
@@ -501,7 +511,8 @@
       "running": "En cours",
       "conflict": "Conflit",
       "collected": "Encaissée",
-      "deleted": "Supprimée"
+      "deleted": "Supprimée",
+      "refunded": "Remboursée"
     },
     "hint": {
       "running": "Le montant augmente chaque jour",
@@ -512,7 +523,8 @@
       "waive": "Remettre",
       "reopen": "Rouvrir",
       "restore": "Restaurer",
-      "chooseRule": "Choisir la règle"
+      "chooseRule": "Choisir la règle",
+      "refund": "Rembourser"
     },
     "toast": {
       "collected": "{name} : {amount} encaissé",
@@ -520,7 +532,8 @@
       "waived": "Amende de {name} remise",
       "reopened": "Amende de {name} de nouveau ouverte",
       "restored": "Amende de {name} restaurée",
-      "undone": "Annulé : {name}"
+      "undone": "Annulé : {name}",
+      "refunded": "Amende de {name} remboursée"
     },
     "empty": {
       "openTitle": "Tout est encaissé.",
@@ -564,7 +577,12 @@
     "accountOpen": "+ {amount} ouvert",
     "provisionalOpen": "+ {amount} d’amendes ouvertes, pas encore encaissées",
     "fromFine": "Issue d’une amende · modifiable uniquement via les amendes",
-    "leadYears": "Clôturer les exercices et analyser les recettes et dépenses par catégorie."
+    "leadYears": "Clôturer les exercices et analyser les recettes et dépenses par catégorie.",
+    "refund": {
+      "title": "Rembourser l’amende de {name}",
+      "description": "hocX contre-passe {amount} dans l’exercice ouvert sur la catégorie « Amendes », avec renvoi à l’écriture d’origine. L’amende est alors remboursée ; c’est irréversible.",
+      "failed": "Échec du remboursement"
+    }
   },
   "reversal": {
     "title": "Extourner l'écriture",
@@ -672,6 +690,23 @@
     "noExpense": "Aucune dépense cette année.",
     "colAccount": "Compte",
     "colOpening": "Solde initial",
-    "colClosing": "Solde final"
-  }
+    "colClosing": "Solde final",
+    "closeEarlyMessage": "{label} n’est pas encore terminé. Les écritures jusqu’au {end} seront ensuite verrouillées – y compris celles datées plus tard dans cet exercice ; les nouvelles écritures vont dans l’exercice suivant. La réouverture exige le droit « Modifier les données clôturées ».",
+    "closedEarlyNote": "Clôturé par anticipation, verrouillé jusqu’au {end}",
+    "assumed": "supposé",
+    "assumedHint": "Créé après coup avec la date de référence actuelle – début et fin modifiables.",
+    "editRange": "Ajuster la période",
+    "rangeTitle": "Ajuster la période de {label}",
+    "rangeDescription": "Cet exercice a été supposé avec la date de référence actuelle. Les exercices précédent et suivant s’adaptent pour éviter un trou. Aucune écriture ne doit tomber hors de tous les exercices.",
+    "rangeStart": "Début",
+    "rangeEnd": "Fin",
+    "rangeSaved": "Période ajustée",
+    "rangeFailed": "Impossible d’ajuster la période",
+    "namesFrozen": "Catégories et comptes avec les noms et numéros au moment de la clôture.",
+    "foreignTitle": "Comptes en {currency}",
+    "foreignHint": "Totaux séparés, non convertis et non inclus dans les totaux ci-dessus."
+  },
+  "currencyLocked": "Le compte a des écritures, devise fixe",
+  "currencyForeignHint": "Compte en devise étrangère : présenté séparément dans le rapport annuel, hors des totaux en {currency}. hocX ne convertit pas.",
+  "statusRefunded": "Remboursée"
 }

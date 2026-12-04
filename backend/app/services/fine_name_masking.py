@@ -22,7 +22,7 @@ def hides_fine_names(user) -> bool:
 
 
 def fine_names_by_transaction(db: Session, transaction_ids: list[int]) -> dict[int, str]:
-    """Buchung → Name der gebüssten Person (Anwesenheits- und Pendenzen-Bussen)."""
+    """Buchung → Name der gebüssten Person (Anwesenheits- und Pendenzen-Bussen, auch Rückerstattung)."""
     from app.models.entities import AttendanceFine, TodoFine
 
     ids = [tx_id for tx_id in transaction_ids if tx_id is not None]
@@ -30,10 +30,10 @@ def fine_names_by_transaction(db: Session, transaction_ids: list[int]) -> dict[i
         return {}
     names: dict[int, str] = {}
     for model in (AttendanceFine, TodoFine):
-        for tx_id, name in db.execute(
-            select(model.collected_transaction_id, model.participant_name_snapshot).where(model.collected_transaction_id.in_(ids))
-        ):
-            names.setdefault(tx_id, name or "")
+        # Einzugs- und Rückerstattungsbuchung (0741) nennen beide die Person
+        for column in (model.collected_transaction_id, model.refund_transaction_id):
+            for tx_id, name in db.execute(select(column, model.participant_name_snapshot).where(column.in_(ids))):
+                names.setdefault(tx_id, name or "")
     return names
 
 
@@ -65,6 +65,9 @@ def mask_transaction_reads(items: list, user, fine_names: dict | None = None) ->
         is_fine_lock = item.locked_reason in FINE_LOCK_REASONS
         if item.id in fine_names:
             item.description = mask_name(item.description, fine_names[item.id])
+            # Begründung einer Rückerstattung nennt oft die Person (1.13)
+            if getattr(item, "reversal_reason", None):
+                item.reversal_reason = mask_name(item.reversal_reason, fine_names[item.id]) if fine_names[item.id] in item.reversal_reason else item.reversal_reason
         elif is_fine_lock:
             item.description = mask_name(item.description, item.locked_detail)
         if is_fine_lock:

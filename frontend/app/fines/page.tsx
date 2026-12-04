@@ -39,6 +39,7 @@ export default async function FinesPage() {
             todoFinesWritable={todoFinesAccess === "full"}
             accounts={accounts}
             canWrite={canWrite}
+            canRefund={canWrite && can(session, "finances.manage") && featureAccess(session, "finance") === "full"}
             ownOnly={!can(session, "reports.personal")}
             readOnly={featureAccess(session, "finance") === "read_only"}
             showAccountsTab={hasFinance}

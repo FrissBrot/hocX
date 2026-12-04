@@ -155,7 +155,8 @@
       "conflict": "Conflitto",
       "pending": "Aperta",
       "collected": "Incassata",
-      "deleted": "Condonata"
+      "deleted": "Condonata",
+      "refunded": "Rimborsata"
     },
     "conflictHint": "Più regole corrispondono",
     "collect": "Incassa",
@@ -442,7 +443,16 @@
     "later_closed": "Riapri prima l'esercizio successivo.",
     "category_not_found": "La categoria non esiste più. Ricarica la pagina.",
     "category_archived": "Questa categoria è archiviata. Scegline un'altra.",
-    "name_required": "Inserisci un nome."
+    "name_required": "Inserisci un nome.",
+    "not_started": "Questo esercizio non è ancora iniziato.",
+    "range_not_editable": "Solo gli esercizi aperti e presunti possono essere modificati.",
+    "range_invalid": "Periodo non valido (un esercizio vicino resterebbe vuoto o la fine precede l’inizio).",
+    "range_closed": "Il periodo tocca un esercizio chiuso.",
+    "bookings_outside": "Alcune registrazioni resterebbero fuori da tutti gli esercizi.",
+    "currency_locked": "La valuta di un conto con registrazioni non può essere modificata.",
+    "already_refunded": "Questa multa è già stata rimborsata.",
+    "not_collected": "Solo le multe incassate possono essere rimborsate.",
+    "no_transaction": "Questa multa non ha più una registrazione."
   },
   "locked": {
     "label": "Registrazione bloccata",
@@ -460,7 +470,7 @@
   "lockedHelpTopic": "registrazioni bloccate",
   "lockedHelp": "Le registrazioni con il lucchetto appartengono a una multa incassata o a un verbale concluso e non si possono modificare direttamente.",
   "currencyHelpTopic": "Valuta",
-  "currencyHelp": "Vale per tutti i conti e le multe. È solo una denominazione (p. es. CHF, EUR, Fr.): hocX non converte gli importi.",
+  "currencyHelp": "Solo un’etichetta (es. CHF, EUR): hocX non converte. I conti in una valuta diversa da quella dell’organizzazione compaiono in una sezione separata del rendiconto annuale. La valuta si può cambiare solo finché il conto non ha registrazioni.",
   "finesHelpTopic": "multe",
   "finesHelp": "Le multe aperte vengono riportate nel verbale successivo. L’incasso registra l’importo sul conto delle multe, la riapertura lo annulla. Le multe eliminate in seguito richiedono una motivazione.",
   "docsLink": "Aiuto sulle finanze",
@@ -480,7 +490,7 @@
   "periodClosing": "Saldo finale",
   "exportButton": "Esporta",
   "reopenConfirm": "Annullare l’incasso di {amount} per {name}? La registrazione nelle finanze verrà eliminata e la multa sarà di nuovo aperta.",
-  "currencyFromSettings": "Tutti i conti e le multe usano la valuta {currency}. Si imposta in Organizzazione › Profilo.",
+  "currencyFromSettings": "Valuta dell’organizzazione {currency} (Organizzazione › Profilo). Un’altra valuta crea un conto in valuta estera.",
   "kasse": {
     "title": "Cassa",
     "helpLink": "Aiuto sulle finanze ↗",
@@ -501,7 +511,8 @@
       "running": "In corso",
       "conflict": "Conflitto",
       "collected": "Incassata",
-      "deleted": "Eliminata"
+      "deleted": "Eliminata",
+      "refunded": "Rimborsata"
     },
     "hint": {
       "running": "L’importo cresce ogni giorno",
@@ -512,7 +523,8 @@
       "waive": "Condona",
       "reopen": "Riapri",
       "restore": "Ripristina",
-      "chooseRule": "Scegli regola"
+      "chooseRule": "Scegli regola",
+      "refund": "Rimborsa"
     },
     "toast": {
       "collected": "{name}: {amount} incassato",
@@ -520,7 +532,8 @@
       "waived": "Multa di {name} condonata",
       "reopened": "Multa di {name} di nuovo aperta",
       "restored": "Multa di {name} ripristinata",
-      "undone": "Annullato: {name}"
+      "undone": "Annullato: {name}",
+      "refunded": "Multa di {name} rimborsata"
     },
     "empty": {
       "openTitle": "Tutto incassato.",
@@ -564,7 +577,12 @@
     "accountOpen": "+ {amount} aperto",
     "provisionalOpen": "+ {amount} da multe aperte, non ancora incassate",
     "fromFine": "Da una multa · modificabile solo tramite le multe",
-    "leadYears": "Chiudere gli esercizi e analizzare entrate e uscite per categoria."
+    "leadYears": "Chiudere gli esercizi e analizzare entrate e uscite per categoria.",
+    "refund": {
+      "title": "Rimborsare la multa di {name}",
+      "description": "hocX storna {amount} nell’esercizio aperto sulla categoria «Multe», con riferimento alla registrazione originale. La multa risulta poi rimborsata; non si può annullare.",
+      "failed": "Rimborso non riuscito"
+    }
   },
   "reversal": {
     "title": "Stornare la registrazione",
@@ -672,6 +690,23 @@
     "noExpense": "Nessuna uscita quest'anno.",
     "colAccount": "Conto",
     "colOpening": "Saldo iniziale",
-    "colClosing": "Saldo finale"
-  }
+    "colClosing": "Saldo finale",
+    "closeEarlyMessage": "{label} non è ancora terminato. Le registrazioni fino al {end} saranno poi bloccate – anche quelle con data successiva in quest’anno; le nuove registrazioni vanno nell’esercizio successivo. Riaprire richiede il diritto «Modificare dati chiusi».",
+    "closedEarlyNote": "Chiuso in anticipo, bloccato fino al {end}",
+    "assumed": "presunto",
+    "assumedHint": "Creato a posteriori con la data di riferimento attuale – inizio e fine modificabili.",
+    "editRange": "Modifica periodo",
+    "rangeTitle": "Modifica il periodo di {label}",
+    "rangeDescription": "Questo esercizio è stato presunto con la data di riferimento attuale. L’esercizio precedente e quello successivo si adattano per evitare vuoti. Nessuna registrazione deve restare fuori da tutti gli esercizi.",
+    "rangeStart": "Inizio",
+    "rangeEnd": "Fine",
+    "rangeSaved": "Periodo modificato",
+    "rangeFailed": "Impossibile modificare il periodo",
+    "namesFrozen": "Categorie e conti con nomi e numeri al momento della chiusura.",
+    "foreignTitle": "Conti in {currency}",
+    "foreignHint": "Totali separati, non convertiti e non inclusi nei totali sopra."
+  },
+  "currencyLocked": "Il conto ha registrazioni, valuta fissa",
+  "currencyForeignHint": "Conto in valuta estera: esposto separatamente nel rendiconto annuale, fuori dai totali in {currency}. hocX non converte.",
+  "statusRefunded": "Rimborsata"
 }

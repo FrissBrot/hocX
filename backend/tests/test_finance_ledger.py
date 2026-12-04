@@ -302,10 +302,9 @@ def test_close_rules_and_closed_year_is_immutable(db):
     user = _kassier(tenant.id)
     old = _book(db, account, user, "100", on=date(LAST_YEAR, 6, 1))
     years = ledger_routes.list_fiscal_years(db=db, user=user)
+    # Laufendes Jahr: erst nach dem Vorjahr abschliessbar (Reihenfolge; vorzeitig siehe test_finance_followup)
     current = next(year for year in years if year.is_current)
-    with pytest.raises(HTTPException) as not_ended:
-        ledger_routes.close_fiscal_year(current.id, db=db, user=user)
-    assert not_ended.value.detail["code"] == "not_ended"
+    assert not current.can_close
 
     last = next(year for year in years if year.start_date == date(LAST_YEAR, 1, 1))
     assert last.can_close

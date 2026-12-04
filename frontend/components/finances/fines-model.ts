@@ -32,7 +32,7 @@ export type FineRow =
 export type FineBucket = "pending" | "collected" | "deleted";
 export type FineStatusFilter = FineBucket | "all";
 /** Anzeige-Status einer Zeile (Pill). Präsenz-Bussen kennen nur offen/kassiert/gelöscht. */
-export type FineRowStatus = "pending" | "running" | "conflict" | "collected" | "deleted";
+export type FineRowStatus = "pending" | "running" | "conflict" | "collected" | "deleted" | "refunded";
 
 export function buildRows(fines: AttendanceFineListItem[], todoFines: TodoFineListItem[]): FineRow[] {
   return [
@@ -53,6 +53,8 @@ export function rowStatus(row: FineRow): FineRowStatus {
 export function bucket(row: FineRow): FineBucket {
   const status = row.fine.status;
   if (status === "collected" || status === "deleted") return status;
+  // Zurückerstattet (1.13): erledigt ohne Geld, wie erlassen
+  if (status === "refunded") return "deleted";
   return "pending";
 }
 
@@ -151,7 +153,7 @@ export type PersonGroup = {
   collectible: FineRow[];
 };
 
-const STATUS_ORDER: Record<FineRowStatus, number> = { conflict: 0, pending: 1, running: 2, collected: 3, deleted: 4 };
+const STATUS_ORDER: Record<FineRowStatus, number> = { conflict: 0, pending: 1, running: 2, collected: 3, refunded: 4, deleted: 5 };
 
 /** Gruppiert gefilterte Zeilen je Person: zuerst wer am meisten offen hat, dann nach Name. */
 export function groupByPerson(rows: FineRow[], locale?: string): PersonGroup[] {

@@ -2033,6 +2033,8 @@ class LedgerLine(Base):
     ledger_account_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("ledger_account.id"), nullable=False)
     debit_rappen: Mapped[int] = mapped_column(BigInteger, nullable=False, server_default=text("0"))
     credit_rappen: Mapped[int] = mapped_column(BigInteger, nullable=False, server_default=text("0"))
+    # Währung des Geldkontos der Buchung (0741); Soll = Haben gilt je Währung
+    currency: Mapped[str] = mapped_column(Text, nullable=False)
 
 
 class FiscalYear(Base):
@@ -2044,6 +2046,7 @@ class FiscalYear(Base):
         UniqueConstraint("tenant_id", "start_date", name="uq_fiscal_year_start"),
         Index("idx_fiscal_year_tenant_range", "tenant_id", "start_date", "end_date"),
         CheckConstraint("status IN ('open', 'closed')", name="ck_fiscal_year_status"),
+        CheckConstraint("status = 'closed' OR account_snapshot IS NULL", name="ck_fiscal_year_snapshot"),
     )
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
@@ -2061,6 +2064,10 @@ class FiscalYear(Base):
     reopened_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     reopened_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
     reopen_reason: Mapped[str | None] = mapped_column(Text)
+    # 0741: beim Abschluss eingefrorene Kontennamen (nur abgeschlossene Jahre, siehe
+    # hocx_fiscal_year_snapshot) und «angenommen» = rückwirkend mit heutigem Stichtag angelegt
+    account_snapshot: Mapped[list | None] = mapped_column(JSONB(none_as_null=True))
+    assumed: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"), default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("NOW()"))
 
 
@@ -2122,11 +2129,17 @@ class AttendanceFine(Base, TimestampMixin):
             unique=True, postgresql_where=text("participant_id IS NULL"),
         ),
         # Baseline bzw. Migration 0115 (MAIN-BE-002/-016)
-        CheckConstraint("status IN ('pending', 'collected', 'deleted')", name="attendance_fine_status_check"),
+        CheckConstraint("status IN ('pending', 'collected', 'deleted', 'refunded')", name="attendance_fine_status_check"),
+        Index("idx_attendance_fine_refunded_by", "refunded_by_user_id"),
+        Index("idx_attendance_fine_refund_transaction", "refund_transaction_id"),
         CheckConstraint("fine_type IN ('late', 'absent')", name="attendance_fine_fine_type_check"),
         CheckConstraint(
             "status <> 'deleted' OR (delete_comment IS NOT NULL AND btrim(delete_comment) <> '')",
             name="ck_attendance_fine_deleted_reason",
+        ),
+        CheckConstraint(
+            "status <> 'refunded' OR (refund_reason IS NOT NULL AND btrim(refund_reason) <> '' AND refunded_at IS NOT NULL)",
+            name="ck_attendance_fine_refund_reason",
         ),
     )
 
@@ -2151,6 +2164,11 @@ class AttendanceFine(Base, TimestampMixin):
     delete_comment: Mapped[str | None] = mapped_column(Text)
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     deleted_by_user_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
+    # Zurückerstattet (0741): Gegenbuchung im offenen Jahr, Pflicht-Begründung
+    refunded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    refunded_by_user_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
+    refund_reason: Mapped[str | None] = mapped_column(Text)
+    refund_transaction_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("finance_transaction.id", ondelete="SET NULL"))
 
 
 class FineTariffGroup(Base, TimestampMixin, UpdatedAtMixin):
@@ -2269,10 +2287,16 @@ class TodoFine(Base, TimestampMixin, UpdatedAtMixin):
         Index("idx_todo_fine_collected_transaction_id", "collected_transaction_id"),
         Index("idx_todo_fine_collected_by_user_id", "collected_by_user_id"),
         Index("idx_todo_fine_deleted_by_user_id", "deleted_by_user_id"),
-        CheckConstraint("status IN ('pending', 'collected', 'deleted')", name="ck_todo_fine_status"),
+        CheckConstraint("status IN ('pending', 'collected', 'deleted', 'refunded')", name="ck_todo_fine_status"),
+        Index("idx_todo_fine_refunded_by", "refunded_by_user_id"),
+        Index("idx_todo_fine_refund_transaction", "refund_transaction_id"),
         CheckConstraint(
             "status <> 'deleted' OR (delete_comment IS NOT NULL AND btrim(delete_comment) <> '')",
             name="ck_todo_fine_deleted_reason",
+        ),
+        CheckConstraint(
+            "status <> 'refunded' OR (refund_reason IS NOT NULL AND btrim(refund_reason) <> '' AND refunded_at IS NOT NULL)",
+            name="ck_todo_fine_refund_reason",
         ),
     )
 
@@ -2298,6 +2322,11 @@ class TodoFine(Base, TimestampMixin, UpdatedAtMixin):
     delete_comment: Mapped[str | None] = mapped_column(Text)
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     deleted_by_user_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
+    # Zurückerstattet (0741): Gegenbuchung im offenen Jahr, Pflicht-Begründung
+    refunded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    refunded_by_user_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
+    refund_reason: Mapped[str | None] = mapped_column(Text)
+    refund_transaction_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("finance_transaction.id", ondelete="SET NULL"))
 
 
 class SubmissionAssignment(Base, TimestampMixin, UpdatedAtMixin):

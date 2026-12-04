@@ -253,7 +253,7 @@ class TodoFineListItem(BaseModel):
     status "running"; Konflikte (status "conflict") warten auf eine Zuweisung von Hand."""
 
     id: uuid.UUID | None
-    status: Literal["running", "conflict", "pending", "collected", "deleted"]
+    status: Literal["running", "conflict", "pending", "collected", "deleted", "refunded"]
     todo_id: uuid.UUID | None
     task: str
     participant_id: uuid.UUID | None
@@ -273,6 +273,10 @@ class TodoFineListItem(BaseModel):
     deleted_at: datetime | None = None
     deleted_by_display_name: str | None = None
     can_reopen: bool = False
+    # Zurückerstattet (0741)
+    refunded_at: datetime | None = None
+    refund_reason: str | None = None
+    can_refund: bool = False
 
 
 class TodoFineDelete(BaseModel):

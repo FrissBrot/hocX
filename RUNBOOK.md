@@ -3354,3 +3354,30 @@ abgeschlossenen Jahren nicht zu. Eine Organisation zu löschen bleibt möglich (
 **Stichtag/Hauptzyklus**: Vor einer Stichtag- oder Hauptzyklus-Änderung legt hocX das laufende
 Geschäftsjahr mit dem alten Stichtag fest an; danach folgt ein Übergangsjahr bis zum neuen Stichtag.
 Ein Jahreszyklus mit Geschäftsjahren lässt sich nicht löschen (409 `fiscal_years`).
+
+**Vorzeitiger Abschluss** (1.13, `0741`): Ein Jahr lässt sich schon vor seinem letzten Tag abschliessen;
+die Sperre gilt dann bis zum Jahresende (Regel «alles bis zum Ende des zuletzt abgeschlossenen Jahres»).
+Storno und Bussen-Rückerstattung buchen dann auf den ersten Tag des nächsten Jahres (wird angelegt).
+Audit `fiscal_year.closed` mit `early: true`.
+
+**Eingefrorene Kontennamen**: Beim Abschluss schreibt `hocx_fiscal_year_snapshot(id)` Nummer/Name aller
+verwendeten Konten nach `fiscal_year.account_snapshot` (jsonb); die Auswertung abgeschlossener Jahre
+nimmt diese Werte. Wiedereröffnen setzt die Spalte auf NULL (CHECK `ck_fiscal_year_snapshot`).
+Nachprüfen: `SELECT label, jsonb_array_length(account_snapshot) FROM fiscal_year WHERE status = 'closed';`
+
+**Angenommene Jahre** (`fiscal_year.assumed`): rückwirkend mit dem heutigen Stichtag angelegt. In der App
+*Kasse › Jahre › Zeitraum anpassen* (finances.manage, Audit `fiscal_year.range_updated`); Nachbarjahre
+ziehen mit, abgeschlossene Jahre nie.
+
+**Bussen zurückerstatten**: `POST /api/fines/{id}/refund` bzw. `/api/todo-fines/{id}/refund` (fines.manage
++ finances.manage, Begründung). Gegenbuchung im offenen Jahr auf «Bussen» mit `reversal_of_id` auf die
+Bussen-Buchung, Busse `status = 'refunded'`, Audit `fine.refunded` / `todo_fine.refunded`. Doppelt
+verhindert der Status und der eindeutige Index `uq_finance_transaction_reversal`. Die
+Rückerstattungsbuchung ist wie eine Bussen-Buchung gesperrt (nicht löschbar).
+
+**Währungen**: `ledger_line.currency` = Währung des Geldkontos. Soll = Haben gilt je Währung (`HX004`).
+Ändert sich `finance_account.currency_label` (Organisationswährung umbenannt), zieht der Trigger
+`trg_finance_account_currency` die Zeilen nach – das ist die einzige Änderung, die der Guard in
+abgeschlossenen Jahren zulässt. Eine Kontowährung lässt sich in der App nur ohne Buchungen ändern
+(409 `currency_locked`). Fremdwährungskonten erscheinen in `GET /api/finance/ledger/balances` unter
+`foreign` (keine Umrechnung).

@@ -155,7 +155,8 @@
       "conflict": "Conflict",
       "pending": "Open",
       "collected": "Collected",
-      "deleted": "Waived"
+      "deleted": "Waived",
+      "refunded": "Refunded"
     },
     "conflictHint": "Several rules match",
     "collect": "Collect",
@@ -442,7 +443,16 @@
     "later_closed": "Reopen the later financial year first.",
     "category_not_found": "The category no longer exists. Please reload.",
     "category_archived": "This category is archived. Choose another one.",
-    "name_required": "Please enter a name."
+    "name_required": "Please enter a name.",
+    "not_started": "This financial year has not started yet.",
+    "range_not_editable": "Only open, assumed financial years can be adjusted.",
+    "range_invalid": "Invalid period (a neighbouring year would be empty or the end is before the start).",
+    "range_closed": "The period touches a closed financial year.",
+    "bookings_outside": "Bookings would then fall outside all financial years.",
+    "currency_locked": "The currency of an account with bookings cannot be changed.",
+    "already_refunded": "This fine has already been refunded.",
+    "not_collected": "Only collected fines can be refunded.",
+    "no_transaction": "This fine no longer has a booking."
   },
   "locked": {
     "label": "Locked entry",
@@ -460,7 +470,7 @@
   "lockedHelpTopic": "locked entries",
   "lockedHelp": "Entries with a lock belong to a collected fine or a finalized protocol and cannot be changed directly.",
   "currencyHelpTopic": "Currency",
-  "currencyHelp": "Applies to all accounts and fines. Only a label (e.g. CHF, EUR, Fr.): hocX does not convert amounts.",
+  "currencyHelp": "Just a label (e.g. CHF, EUR): hocX does not convert. Accounts in a currency other than the organisation currency appear in a separate section of the annual report. The currency can only be changed while the account has no bookings.",
   "finesHelpTopic": "fines",
   "finesHelp": "Open fines are carried over to the next protocol. Collecting books the amount to the fines account, reopening undoes it. Fines deleted later need a reason.",
   "docsLink": "Help on finances",
@@ -480,7 +490,7 @@
   "periodClosing": "Closing balance",
   "exportButton": "Export",
   "reopenConfirm": "Undo the collection of {amount} for {name}? The finance booking will be deleted and the fine is open again.",
-  "currencyFromSettings": "All accounts and fines use the currency {currency}. It is set under Organization › Profile.",
+  "currencyFromSettings": "Organisation currency {currency} (Organisation › Profile). Another currency makes a foreign currency account.",
   "kasse": {
     "title": "Cash",
     "helpLink": "Finance help ↗",
@@ -501,7 +511,8 @@
       "running": "Running",
       "conflict": "Conflict",
       "collected": "Collected",
-      "deleted": "Deleted"
+      "deleted": "Deleted",
+      "refunded": "Refunded"
     },
     "hint": {
       "running": "Amount grows daily",
@@ -512,7 +523,8 @@
       "waive": "Waive",
       "reopen": "Reopen",
       "restore": "Restore",
-      "chooseRule": "Choose rule"
+      "chooseRule": "Choose rule",
+      "refund": "Refund"
     },
     "toast": {
       "collected": "{name}: {amount} collected",
@@ -520,7 +532,8 @@
       "waived": "Fine of {name} waived",
       "reopened": "Fine of {name} open again",
       "restored": "Fine of {name} restored",
-      "undone": "Undone: {name}"
+      "undone": "Undone: {name}",
+      "refunded": "Fine of {name} refunded"
     },
     "empty": {
       "openTitle": "All collected.",
@@ -564,7 +577,12 @@
     "accountOpen": "+ {amount} open",
     "provisionalOpen": "+ {amount} from open fines, not yet collected",
     "fromFine": "From fine · change via fines only",
-    "leadYears": "Close financial years and review income and expenses by category."
+    "leadYears": "Close financial years and review income and expenses by category.",
+    "refund": {
+      "title": "Refund fine of {name}",
+      "description": "hocX books {amount} back in the open financial year to the category “Fines”, referring to the original booking. The fine is then refunded; this cannot be undone.",
+      "failed": "Refund failed"
+    }
   },
   "reversal": {
     "title": "Reverse entry",
@@ -672,6 +690,23 @@
     "noExpense": "No expenses this year.",
     "colAccount": "Account",
     "colOpening": "Opening balance",
-    "colClosing": "Closing balance"
-  }
+    "colClosing": "Closing balance",
+    "closeEarlyMessage": "{label} has not ended yet. Bookings up to {end} will be locked afterwards – including later dates in this year; new bookings go into the next financial year. Reopening requires the permission “Change closed data”.",
+    "closedEarlyNote": "Closed early, locked until {end}",
+    "assumed": "assumed",
+    "assumedHint": "Created afterwards with today’s reference date – start and end can be adjusted.",
+    "editRange": "Adjust period",
+    "rangeTitle": "Adjust period of {label}",
+    "rangeDescription": "This year was assumed with today’s reference date. The previous and the following year adjust so that no gap appears. Bookings must not fall outside all financial years.",
+    "rangeStart": "Start",
+    "rangeEnd": "End",
+    "rangeSaved": "Period adjusted",
+    "rangeFailed": "Period could not be adjusted",
+    "namesFrozen": "Categories and accounts shown with names and numbers as at closing.",
+    "foreignTitle": "Accounts in {currency}",
+    "foreignHint": "Separate totals, not converted and not included in the totals above."
+  },
+  "currencyLocked": "Account has bookings, currency fixed",
+  "currencyForeignHint": "Foreign currency account: reported separately in the annual report, not in the totals in {currency}. hocX does not convert.",
+  "statusRefunded": "Refunded"
 }

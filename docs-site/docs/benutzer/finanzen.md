@@ -26,9 +26,12 @@ Jahresabschluss und die spätere Buchhaltung.
 
 - **Konto anlegen**: In *Finanzen* auf **Konto anlegen** (bzw. **+** neben «Konten»). Der Name
   ist Pflicht, die Beschreibung ist optional und lässt sich jederzeit wieder leeren.
-- **Währung**: gilt für die ganze Organisation, also für alle Konten und Bussen. Ändern lässt sie sich
-  unter *Einstellungen › Finanzen* ([Einstellungen](einstellungen.md#finanzen)).
-  Sie ist nur eine Beschriftung (z. B. «CHF», «EUR» oder «Fr.»): hocX rechnet nicht um.
+- **Währung**: Standard ist die Währung der Organisation (für Konten und Bussen), festgelegt unter
+  *Einstellungen › Finanzen* ([Einstellungen](einstellungen.md#finanzen)). Ein Konto kann beim
+  Anlegen eine **andere Währung** bekommen, z. B. «EUR» für eine Lagerkasse im Ausland
+  (**Fremdwährungskonto**). Ändern lässt sich die Währung eines Kontos nur, solange es keine
+  Buchungen hat. Sie ist nur eine Beschriftung (z. B. «CHF», «EUR» oder «Fr.»): hocX rechnet nicht
+  um. Fremdwährungskonten laufen in der [Auswertung](#geschaeftsjahr) separat.
 - **Konto löschen** geht nur, solange es keine Buchungen und keine Bussen hat. So geht keine
   Finanzhistorie verloren. Ein Konto mit Buchungen benennst du stattdessen um.
 
@@ -53,7 +56,8 @@ Jahresabschluss und die spätere Buchhaltung.
 
 ## Jahressicht und Kassenbericht {#jahresabschluss}
 
-Über die Jahresauswahl über der Buchungsliste zeigst du nur die Buchungen eines Jahres. Darüber
+Über die Jahresauswahl über der Buchungsliste zeigst du nur die Buchungen eines
+[Geschäftsjahres](#geschaeftsjahr) (solange es noch keine Geschäftsjahre gibt: eines Kalenderjahres). Darüber
 stehen Anfangssaldo, Einnahmen, Ausgaben und Endsaldo des Jahres – das ist die Grundlage für die
 Jahresrechnung. **Exportieren** öffnet das Document Studio mit der Vorlage für Finanzen
 (Kassenbericht als PDF, CSV oder Excel) für dieses Konto und Jahr.
@@ -67,6 +71,8 @@ Sponsoring hinzu. Eigene Kategorien legst du mit **Neue Kategorie** an; die Numm
 optional und dient später der Buchhaltung.
 
 - **Bussen** buchen automatisch auf die Kategorie «Bussen».
+- **Umbenennen** wirkt nur ab dem offenen Geschäftsjahr: abgeschlossene Jahre zeigen Namen und
+  Nummern so, wie sie beim Abschluss waren.
 - **Umbuchung zwischen Konten** (z. B. Bargeld auf die Bank) erfasst du als Ausgabe im einen und
   Einnahme im anderen Konto, beide mit der Kategorie «Umbuchung zwischen Konten».
 - Eine Kategorie mit Buchungen lässt sich nicht löschen, nur **archivieren**: sie bleibt an den
@@ -79,9 +85,23 @@ ohne Hauptzyklus dem Kalenderjahr. Unter *Kasse › Jahre* siehst du alle Gesch�
 und zu jedem Jahr die **Auswertung**: Einnahmen und Ausgaben je Kategorie, Ergebnis sowie Anfangs-
 und Endbestand jedes Kontos.
 
-- **Abschliessen** geht, sobald das Jahr vorbei ist und alle früheren Jahre abgeschlossen sind
-  (Recht «Finanzen verwalten»). Danach lassen sich die Buchungen dieses Jahres nicht mehr ändern
-  oder löschen – auch nicht durch das Wiedereröffnen einer Busse.
+- **Abschliessen** geht, sobald alle früheren Jahre abgeschlossen sind (Recht «Finanzen
+  verwalten»), immer der Reihe nach. Danach lassen sich die Buchungen dieses Jahres nicht mehr
+  ändern oder löschen – auch nicht durch das Wiedereröffnen einer Busse.
+- **Vorzeitig abschliessen**: Du kannst ein Jahr schon vor seinem letzten Tag abschliessen, z. B.
+  direkt nach der Generalversammlung. hocX fragt nach und nennt das Jahresende: bis dann ist
+  danach alles gesperrt, auch Buchungen mit späterem Datum in diesem Jahr. Ein Storno landet dann
+  im nächsten Geschäftsjahr. Wer doch noch etwas in diesem Zeitraum buchen muss, braucht das
+  Wiedereröffnen (siehe unten).
+- **Namen eingefroren**: beim Abschluss merkt sich hocX Namen und Nummern aller verwendeten
+  Kategorien und Konten. Die Auswertung eines abgeschlossenen Jahres zeigt diese; Wiedereröffnen
+  verwirft den Stand, der nächste Abschluss merkt ihn sich neu.
+- **Andere Währungen**: Fremdwährungskonten zählen nicht zu den Summen in der Organisationswährung.
+  Die Auswertung zeigt sie darunter in einem eigenen Abschnitt je Währung mit eigenen Summen.
+- **«angenommen»**: Jahre, die hocX rückwirkend angelegt hat (z. B. für ältere Buchungen), nehmen
+  den heutigen Stichtag an. Stimmt das nicht, korrigierst du Beginn und Ende über **Zeitraum
+  anpassen**, solange das Jahr offen ist; das Vor- und Folgejahr passen sich an. Buchungen dürfen
+  dabei nicht ausserhalb aller Geschäftsjahre fallen.
 - **Wiedereröffnen** geht nur mit dem Recht «Abgeschlossene Daten ändern» (Standard: nur Admin),
   immer für das zuletzt abgeschlossene Jahr und mit **Begründung**. Die Begründung steht beim Jahr
   und im Verlauf der Organisation.
@@ -91,7 +111,8 @@ und Endbestand jedes Kontos.
 ## Storno statt Löschen {#storno}
 
 Eine Buchung in einem abgeschlossenen Geschäftsjahr (oder eines abgeschlossenen Protokolls)
-korrigierst du mit **Stornieren** (Pfeil-Symbol in der Zeile): hocX bucht heute eine Gegenbuchung
+korrigierst du mit **Stornieren** (Pfeil-Symbol in der Zeile, auf dem Handy: Buchung antippen): hocX
+bucht heute (bzw. am ersten Tag des nächsten offenen Jahres) eine Gegenbuchung
 mit umgekehrtem Betrag und derselben Kategorie und verweist auf das Original. Eine **Begründung**
 ist Pflicht. Das Original bleibt unverändert und ist als «storniert» markiert; ein Storno lässt
 sich weder ändern noch nochmals stornieren. Solange sein Jahr offen ist, macht **Löschen** des
@@ -105,6 +126,8 @@ Fahre mit der Maus darüber (oder tippe darauf), um den Grund zu sehen:
 - **Gehört zu einer Busse** bzw. **Pendenzen-Busse**: Die Buchung ist beim Einkassieren
   entstanden. Willst du sie rückgängig machen, öffne unter *Bussen* die Busse wieder
   («Wiedereröffnen»). Dabei verschwindet auch die Buchung, Busse und Kasse bleiben stimmig.
+  Geht das nicht mehr (Protokoll oder Geschäftsjahr abgeschlossen), hilft
+  [Zurückerstatten](#bussen-zurueckerstatten).
 - **Gehört zu einem abgeschlossenen Protokoll**: Abgeschlossene Protokolle sind eingefroren.
   Korrigiere einen Fehler mit einem [Storno](#storno).
 - **Geschäftsjahr abgeschlossen**: Korrektur nur per [Storno](#storno).
@@ -123,6 +146,17 @@ Eine Busse durchläuft diese Stationen:
 4. **Gelöscht** – im offenen Ursprungsprotokoll verschwindet eine Busse ganz. Später braucht das
    Löschen eine **Begründung**; die Busse bleibt dann durchgestrichen mit Begründung sichtbar
    und lässt sich wiederherstellen.
+5. **Zurückerstattet** – siehe unten.
+
+### Busse zurückerstatten {#bussen-zurueckerstatten}
+
+Hat jemand eine Busse bezahlt, die nicht hätte sein sollen (oder doppelt), wählst du in *Kasse ›
+Bussen* bei der kassierten Busse **Zurückerstatten** und gibst eine **Begründung** an. Dafür
+brauchst du die Rechte «Bussen verwalten» und «Finanzen verwalten». hocX bucht den Betrag im
+offenen Geschäftsjahr auf die Kategorie «Bussen» zurück und verweist auf die ursprüngliche
+Buchung – auch wenn diese in einem abgeschlossenen Jahr liegt (die bleibt unverändert). Die Busse
+steht danach auf «Zurückerstattet», zählt in den Statistiken nicht mehr als bezahlt und lässt sich
+weder wiedereröffnen noch ein zweites Mal zurückerstatten.
 
 ## Bussentarif {#bussentarif}
 

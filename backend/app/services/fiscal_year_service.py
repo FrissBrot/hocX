@@ -10,9 +10,13 @@ ohne Hauptzyklus dem Kalenderjahr. Jahre werden bei Bedarf lückenlos angelegt (
   nachträglich mit dem neuen Stichtag entsteht, legen Stichtag- und Hauptzyklus-Änderungen das
   laufende Jahr vorher an (``freeze_current_year``).
 - rückwärts bis zur ältesten Buchung, mit dem heutigen Stichtag (frühere Stichtage kennt hocX nicht).
+  Solche rückwirkend angelegten Jahre sind «angenommen» (``assumed``, 0741): solange sie offen sind,
+  lassen sich Beginn und Ende korrigieren (``update_year_range``).
 
-Abschliessen (``finances.manage``) nur nach dem Ende des Jahres und nur, wenn alle früheren Jahre
-abgeschlossen sind. Wiedereröffnen nur das zuletzt abgeschlossene Jahr, mit ``history.edit`` und
+Abschliessen (``finances.manage``) nur, wenn alle früheren Jahre abgeschlossen sind - auch vor dem
+letzten Tag (vorzeitiger Abschluss, 1.13): die Sperre gilt dann für das ganze Jahr bis zu seinem
+Ende. Beim Abschluss friert ``hocx_fiscal_year_snapshot`` Nummer und Name jedes verwendeten Kontos
+ein (``account_snapshot``); die Auswertung des Jahres zeigt diese, Wiedereröffnen verwirft sie. Wiedereröffnen nur das zuletzt abgeschlossene Jahr, mit ``history.edit`` und
 Begründung (Route). Buchungen in einem abgeschlossenen Jahr verhindert zusätzlich die Datenbank
 (Trigger ``hocx_finance_tx_guard``/``hocx_ledger_*_guard``, Fehlercode HX001).
 """
@@ -79,10 +83,12 @@ def earliest_booking_date(db: Session, tenant_id: int) -> date | None:
     )
 
 
-def ensure_years(db: Session, tenant_id: int, *, upto: date, since: date | None = None) -> int:
+def ensure_years(db: Session, tenant_id: int, *, upto: date, since: date | None = None, today: date | None = None) -> int:
     """Legt fehlende Geschäftsjahre an, sodass ``since``..``upto`` lückenlos abgedeckt ist.
-    Gibt die Zahl neuer Jahre zurück. Flush, kein Commit (der Aufrufer committet)."""
+    Gibt die Zahl neuer Jahre zurück. Flush, kein Commit (der Aufrufer committet). Jahre, die
+    ``today`` (Standard ``upto``) schon vorbei sind, gelten als angenommen."""
     _lock(db, tenant_id)
+    today = upto if today is None else today
     cfg = primary_cycle(db, tenant_id)
     reset_month, reset_day = _reset_of(cfg)
     cfg_id = cfg.id if cfg is not None else None
@@ -91,7 +97,10 @@ def ensure_years(db: Session, tenant_id: int, *, upto: date, since: date | None 
 
     def add(start: date, end: date) -> FiscalYear:
         nonlocal created
-        row = FiscalYear(tenant_id=tenant_id, cycle_config_id=cfg_id, start_date=start, end_date=end, label=_label(cfg, start, end), status="open")
+        row = FiscalYear(
+            tenant_id=tenant_id, cycle_config_id=cfg_id, start_date=start, end_date=end, label=_label(cfg, start, end), status="open",
+            assumed=end < today,
+        )
         db.add(row)
         created += 1
         if created > _MAX_NEW_YEARS:
@@ -176,14 +185,16 @@ def _locked_year(db: Session, tenant_id: int, public_id: uuid.UUID) -> FiscalYea
 
 
 def close_year(db: Session, tenant_id: int, public_id: uuid.UUID, *, actor_user_id: int | None, today: date) -> FiscalYear | None:
+    """Abschliessen, auch vor dem letzten Tag (vorzeitig): danach ist alles bis zum Jahresende fest.
+    Nur der Reihe nach (alle früheren Jahre abgeschlossen) und nicht vor dem Beginn."""
     _lock(db, tenant_id)
     year = _locked_year(db, tenant_id, public_id)
     if year is None:
         return None
     if year.status == "closed":
         raise FiscalYearError("Das Geschäftsjahr ist schon abgeschlossen.", code="already_closed")
-    if year.end_date >= today:
-        raise FiscalYearError("Ein Geschäftsjahr lässt sich erst nach seinem Ende abschliessen.", code="not_ended")
+    if year.start_date > today:
+        raise FiscalYearError("Ein Geschäftsjahr lässt sich erst ab seinem Beginn abschliessen.", code="not_started")
     earlier_open = db.scalar(
         select(FiscalYear.id).where(
             FiscalYear.tenant_id == tenant_id, FiscalYear.start_date < year.start_date, FiscalYear.status == "open"
@@ -194,6 +205,8 @@ def close_year(db: Session, tenant_id: int, public_id: uuid.UUID, *, actor_user_
     year.status = "closed"
     year.closed_at = datetime.now(UTC)
     year.closed_by = actor_user_id
+    # Kontennamen dieses Jahres einfrieren (Umbenennen wirkt danach nur ab dem offenen Jahr)
+    year.account_snapshot = db.scalar(text("SELECT public.hocx_fiscal_year_snapshot(:id)"), {"id": year.id})
     db.flush()
     return year
 
@@ -218,8 +231,93 @@ def reopen_year(
     year.reopened_at = datetime.now(UTC)
     year.reopened_by = actor_user_id
     year.reopen_reason = reason
+    # Schnappschuss verwerfen, der nächste Abschluss erstellt ihn neu (CHECK ck_fiscal_year_snapshot)
+    year.account_snapshot = None
     db.flush()
     return year
+
+
+def _bookings_between(db: Session, tenant_id: int, start: date, end: date) -> bool:
+    if start > end:
+        return False
+    return db.scalar(
+        select(FinanceTransaction.id)
+        .join(FinanceAccount, FinanceAccount.id == FinanceTransaction.account_id)
+        .where(FinanceAccount.tenant_id == tenant_id, FinanceTransaction.transaction_date >= start, FinanceTransaction.transaction_date <= end)
+        .limit(1)
+    ) is not None
+
+
+def update_year_range(
+    db: Session, tenant_id: int, public_id: uuid.UUID, *, start: date, end: date
+) -> tuple[FiscalYear, dict] | None:
+    """Beginn/Ende eines offenen, angenommenen (rückwirkend angelegten) Jahres korrigieren. Die
+    Nachbarjahre ziehen mit (lückenlos: Vorjahr endet am Tag vor dem neuen Beginn, Folgejahr beginnt
+    am Tag nach dem neuen Ende); sie müssen dafür offen sein und dürfen nicht leer werden. Am Rand
+    (kein Nachbar) darf kein Zeitraum mit Buchungen herausfallen. Gibt das Jahr und die alten Werte
+    (für das Audit) zurück."""
+    _lock(db, tenant_id)
+    year = _locked_year(db, tenant_id, public_id)
+    if year is None:
+        return None
+    if year.status != "open" or not year.assumed:
+        raise FiscalYearError("Nur offene, angenommene Geschäftsjahre lassen sich anpassen.", code="range_not_editable")
+    if end < start:
+        raise FiscalYearError("Das Ende liegt vor dem Beginn.", code="range_invalid")
+    if (end - start).days > 731:
+        raise FiscalYearError("Ein Geschäftsjahr dauert höchstens zwei Jahre.", code="range_invalid")
+    years = list(
+        db.scalars(
+            select(FiscalYear).where(FiscalYear.tenant_id == tenant_id).order_by(FiscalYear.start_date).with_for_update()
+        )
+    )
+    index = next(i for i, row in enumerate(years) if row.id == year.id)
+    previous = years[index - 1] if index > 0 else None
+    following = years[index + 1] if index + 1 < len(years) else None
+    before = {"start_date": year.start_date.isoformat(), "end_date": year.end_date.isoformat()}
+    until = closed_until(db, tenant_id)
+    if until is not None and start <= until:
+        raise FiscalYearError("Der Zeitraum überschneidet ein abgeschlossenes Geschäftsjahr.", code="range_closed")
+    if previous is not None and previous.end_date != start - timedelta(days=1) and previous.status != "open":
+        raise FiscalYearError("Das Vorjahr ist abgeschlossen.", code="range_closed")
+    if following is not None and end != year.end_date and following.status != "open":
+        raise FiscalYearError("Das Folgejahr ist abgeschlossen.", code="range_closed")
+    if previous is not None and start != year.start_date:
+        if start - timedelta(days=1) < previous.start_date:
+            raise FiscalYearError("Das Vorjahr würde leer.", code="range_invalid")
+    elif previous is None and start > year.start_date and _bookings_between(db, tenant_id, year.start_date, start - timedelta(days=1)):
+        raise FiscalYearError("Buchungen lägen ausserhalb der Geschäftsjahre.", code="bookings_outside")
+    if following is not None and end != year.end_date:
+        if end + timedelta(days=1) > following.end_date:
+            raise FiscalYearError("Das Folgejahr würde leer.", code="range_invalid")
+    elif following is None and end < year.end_date and _bookings_between(db, tenant_id, end + timedelta(days=1), year.end_date):
+        raise FiscalYearError("Buchungen lägen ausserhalb der Geschäftsjahre.", code="bookings_outside")
+    cfg = primary_cycle(db, tenant_id)
+    # Reihenfolge wegen uq_fiscal_year_start: erst das Jahr, dessen Beginn nach hinten rückt
+    if following is not None and end != year.end_date:
+        following.start_date = end + timedelta(days=1)
+        following.label = _label(cfg, following.start_date, following.end_date)
+        db.flush()
+    year.start_date, year.end_date = start, end
+    year.label = _label(cfg, start, end)
+    db.flush()
+    if previous is not None and previous.end_date != start - timedelta(days=1) and previous.status == "open":
+        previous.end_date = start - timedelta(days=1)
+        previous.label = _label(cfg, previous.start_date, previous.end_date)
+        db.flush()
+    return year, before
+
+
+def booking_date_in_open_year(db: Session, tenant_id: int, today: date) -> date:
+    """Datum für Gegenbuchungen (Storno, Rückerstattung): heute, oder - wenn heute schon in einem
+    (vorzeitig) abgeschlossenen Jahr liegt - der erste Tag des nächsten offenen Jahres (wird bei
+    Bedarf angelegt)."""
+    until = closed_until(db, tenant_id)
+    if until is None or today > until:
+        return today
+    on = until + timedelta(days=1)
+    ensure_years(db, tenant_id, upto=on, today=today)
+    return on
 
 
 def count_for_cycle(db: Session, cycle_config_id: int) -> int:

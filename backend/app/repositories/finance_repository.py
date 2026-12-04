@@ -7,7 +7,16 @@ from decimal import ROUND_HALF_UP, Decimal
 from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session
 
-from app.models.entities import AttendanceFine, FinanceAccount, FinanceTransaction, LedgerAccount, Protocol, Tenant, TodoFine
+from app.models.entities import (
+    AttendanceFine,
+    FinanceAccount,
+    FinanceTransaction,
+    FiscalYear,
+    LedgerAccount,
+    Protocol,
+    Tenant,
+    TodoFine,
+)
 from app.repositories.protocol_repository import ProtocolRepository
 from app.services import fiscal_year_service, public_id_service
 from app.schemas.finance import (
@@ -141,7 +150,8 @@ class FinanceRepository:
         account = FinanceAccount(
             tenant_id=tenant_id,
             name=payload.name,
-            currency_label=currency,
+            # Fremdwährungskonto (1.13): eigene Währung, läuft in der Auswertung separat (keine Umrechnung)
+            currency_label=payload.currency_label or currency,
             description=payload.description,
         )
         db.add(account)
@@ -162,6 +172,12 @@ class FinanceRepository:
         )
         if account is None:
             return None
+        if payload.currency_label is not None and payload.currency_label != account.currency_label:
+            # Währung nur ohne Buchungen ändern: sonst änderte sich nachträglich, in welchem Abschnitt
+            # (Organisations-/Fremdwährung) frühere, evtl. abgeschlossene Jahre ausgewertet werden
+            if db.scalar(select(FinanceTransaction.id).where(FinanceTransaction.account_id == account.id).limit(1)) is not None:
+                raise FinanceConflictError("Die Währung eines Kontos mit Buchungen lässt sich nicht ändern.", code="currency_locked")
+            account.currency_label = payload.currency_label
         if payload.name is not None:
             account.name = payload.name
         # Beschreibung: ein ausdrücklich gesendetes null/"" leert sie (nicht gesendet = unverändert)
@@ -204,14 +220,19 @@ class FinanceRepository:
             statement = statement.where(FinanceTransaction.transaction_date <= as_of)
         return float(db.scalar(statement) or 0)
 
-    def period_summary(self, db: Session, account_id: int, year: int | None = None) -> dict:
-        """Jahressicht eines Kontos: Einnahmen, Ausgaben, Saldo am Anfang/Ende des Jahres und die
-        Jahre mit Buchungen (für die Auswahl). Ohne Jahr über die ganze Historie."""
+    def period_summary(
+        self, db: Session, account_id: int, year: int | None = None, *, period: tuple[date, date] | None = None
+    ) -> dict:
+        """Jahressicht eines Kontos: Einnahmen, Ausgaben, Saldo am Anfang/Ende des Zeitraums, die
+        Kalenderjahre mit Buchungen und (1.13) die Geschäftsjahre mit Buchungen dieses Kontos (für
+        die Auswahl). ``period`` (Geschäftsjahr) geht vor ``year``; ohne beides die ganze Historie."""
         amount = FinanceTransaction.amount
         conditions = [FinanceTransaction.account_id == account_id]
         opening = Decimal(0)
-        if year is not None:
-            start, end = date(year, 1, 1), date(year, 12, 31)
+        if period is None and year is not None:
+            period = (date(year, 1, 1), date(year, 12, 31))
+        if period is not None:
+            start, end = period
             conditions += [FinanceTransaction.transaction_date >= start, FinanceTransaction.transaction_date <= end]
             opening = Decimal(db.scalar(
                 select(func.coalesce(func.sum(amount), 0)).where(FinanceTransaction.account_id == account_id, FinanceTransaction.transaction_date < start)
@@ -232,7 +253,24 @@ class FinanceRepository:
             if value is not None
         ]
         income, expenses = Decimal(row.income), Decimal(row.expenses)
+        tenant_id = db.scalar(select(FinanceAccount.tenant_id).where(FinanceAccount.id == account_id))
+        fiscal_years = db.execute(
+            select(FiscalYear.public_id, FiscalYear.label, FiscalYear.start_date, FiscalYear.end_date, FiscalYear.status)
+            .where(
+                FiscalYear.tenant_id == tenant_id,
+                select(FinanceTransaction.id).where(
+                    FinanceTransaction.account_id == account_id,
+                    FinanceTransaction.transaction_date >= FiscalYear.start_date,
+                    FinanceTransaction.transaction_date <= FiscalYear.end_date,
+                ).exists(),
+            )
+            .order_by(FiscalYear.start_date.desc())
+        ).all() if tenant_id is not None else []
         return {
+            "fiscal_years": [
+                {"id": fy.public_id, "label": fy.label, "start_date": fy.start_date, "end_date": fy.end_date, "status": fy.status}
+                for fy in fiscal_years
+            ],
             "year": year,
             "income": income,
             "expenses": expenses,
@@ -272,7 +310,8 @@ class FinanceRepository:
     # ── Transactions ──────────────────────────────────────────────────────────
 
     def list_transactions(
-        self, db: Session, account_id: int, skip: int = 0, limit: int = 50, *, year: int | None = None
+        self, db: Session, account_id: int, skip: int = 0, limit: int = 50, *, year: int | None = None,
+        period: tuple[date, date] | None = None,
     ) -> list[FinanceTransactionRead]:
         # Running balance must reflect the account's full chronological history, not just
         # the current page, so it's computed as a window function over all of the account's
@@ -290,10 +329,10 @@ class FinanceRepository:
             select(FinanceTransaction, ranked.c.running_balance)
             .join(ranked, ranked.c.tx_id == FinanceTransaction.id)
         )
-        if year is not None:
-            statement = statement.where(
-                FinanceTransaction.transaction_date >= date(year, 1, 1), FinanceTransaction.transaction_date <= date(year, 12, 31)
-            )
+        if period is None and year is not None:
+            period = (date(year, 1, 1), date(year, 12, 31))
+        if period is not None:
+            statement = statement.where(FinanceTransaction.transaction_date >= period[0], FinanceTransaction.transaction_date <= period[1])
         rows = db.execute(
             statement
             .order_by(FinanceTransaction.transaction_date.desc(), FinanceTransaction.id.desc())
@@ -360,6 +399,15 @@ class FinanceRepository:
             for tx in transactions:
                 if tx.protocol_id in finalized:
                     locks.setdefault(tx.id, (LOCK_PROTOCOL, finalized[tx.protocol_id]))
+        # Rückerstattung einer Busse (0741): gehört zur Busse, nicht direkt lösch-/änderbar
+        for row in db.execute(
+            select(AttendanceFine.refund_transaction_id, AttendanceFine.participant_name_snapshot).where(AttendanceFine.refund_transaction_id.in_(ids))
+        ):
+            locks.setdefault(row.refund_transaction_id, (LOCK_FINE, row.participant_name_snapshot))
+        for row in db.execute(
+            select(TodoFine.refund_transaction_id, TodoFine.participant_name_snapshot).where(TodoFine.refund_transaction_id.in_(ids))
+        ):
+            locks.setdefault(row.refund_transaction_id, (LOCK_TODO_FINE, row.participant_name_snapshot))
         for row in db.execute(
             select(AttendanceFine.collected_transaction_id, AttendanceFine.participant_name_snapshot).where(AttendanceFine.collected_transaction_id.in_(ids))
         ):
@@ -493,9 +541,10 @@ class FinanceRepository:
         return self._tx_read(db, tx)
 
     def reverse_transaction(self, db: Session, tx_id: int, tenant_id: int, *, reason: str, today: date) -> FinanceTransactionRead | None:
-        """Storno: Gegenbuchung mit umgekehrtem Betrag auf demselben Konto, heute, mit Verweis und
-        Begründung. Die Original-Buchung bleibt unverändert (auch in einem abgeschlossenen Jahr).
-        Bussen-Buchungen werden über «Busse wiedereröffnen» korrigiert, nicht storniert."""
+        """Storno: Gegenbuchung mit umgekehrtem Betrag auf demselben Konto, heute (bzw. am ersten
+        Tag des nächsten offenen Jahres, wenn heute schon vorzeitig abgeschlossen ist), mit Verweis
+        und Begründung. Die Original-Buchung bleibt unverändert (auch in einem abgeschlossenen
+        Jahr). Bussen-Buchungen laufen über «Busse wiedereröffnen» bzw. «Busse zurückerstatten»."""
         tx = self._get_transaction_scoped(db, tx_id, tenant_id, for_update=True)
         if tx is None:
             return None
@@ -503,17 +552,20 @@ class FinanceRepository:
             raise FinanceConflictError("Ein Storno lässt sich nicht stornieren.", code="reversal_not_reversible")
         if db.scalar(select(FinanceTransaction.id).where(FinanceTransaction.reversal_of_id == tx.id)) is not None:
             raise FinanceConflictError("Diese Buchung ist schon storniert.", code="already_reversed")
-        lock = self._lock_reasons(db, [tx]).get(tx.id)
+        # Bussen-Buchung (Einzug oder Rückerstattung) direkt prüfen: in einem abgeschlossenen Jahr
+        # lautet der erste Sperrgrund «Geschäftsjahr», die Busse muss trotzdem über «Zurückerstatten»
+        lock = self._fine_lock(db, tx.id) or self._lock_reasons(db, [tx]).get(tx.id)
         if lock is not None and lock[0] in (LOCK_FINE, LOCK_TODO_FINE):
             raise FinanceConflictError(
-                "Diese Buchung gehört zu einer einkassierten Busse. Bitte die Busse wiedereröffnen.", code=lock[0]
+                "Diese Buchung gehört zu einer Busse. Bitte die Busse wiedereröffnen oder zurückerstatten.", code=lock[0]
             )
-        self._ensure_year_open(db, tenant_id, today)
+        on = fiscal_year_service.booking_date_in_open_year(db, tenant_id, today)
+        self._ensure_year_open(db, tenant_id, on)
         reversal = FinanceTransaction(
             account_id=tx.account_id,
             amount=-Decimal(tx.amount),
             description=tx.description,
-            transaction_date=today,
+            transaction_date=on,
             category_id=tx.category_id,
             reversal_of_id=tx.id,
             reversal_reason=reason,
@@ -522,6 +574,17 @@ class FinanceRepository:
         db.commit()
         db.refresh(reversal)
         return self._tx_read(db, reversal)
+
+    def _fine_lock(self, db: Session, tx_id: int) -> tuple[str, str | None] | None:
+        for model, reason in ((AttendanceFine, LOCK_FINE), (TodoFine, LOCK_TODO_FINE)):
+            name = db.scalar(
+                select(model.participant_name_snapshot).where(
+                    (model.collected_transaction_id == tx_id) | (model.refund_transaction_id == tx_id)
+                ).limit(1)
+            )
+            if name is not None:
+                return reason, name
+        return None
 
     def _ensure_year_open(self, db: Session, tenant_id: int, on: date) -> None:
         label = fiscal_year_service.closed_year_for(db, tenant_id, on)

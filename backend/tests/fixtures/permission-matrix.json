@@ -1640,6 +1640,13 @@
         "kassier"
       ]
     },
+    "PATCH /api/finance/fiscal-years/{fiscal_year_id}": {
+      "handler": "finance_ledger.update_fiscal_year_range",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
     "POST /api/finance/fiscal-years/{fiscal_year_id}/close": {
       "handler": "finance_ledger.close_fiscal_year",
       "allowed": [
@@ -1714,6 +1721,13 @@
     },
     "POST /api/fines/{fine_id}/collect": {
       "handler": "fines.collect_fine",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "POST /api/fines/{fine_id}/refund": {
+      "handler": "fines.refund_fine",
       "allowed": [
         "admin",
         "kassier"
@@ -3703,6 +3717,13 @@
     },
     "POST /api/todo-fines/{fine_id}/collect": {
       "handler": "todo_fines.collect_todo_fine",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "POST /api/todo-fines/{fine_id}/refund": {
+      "handler": "todo_fines.refund_todo_fine",
       "allowed": [
         "admin",
         "kassier"

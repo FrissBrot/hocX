@@ -11,7 +11,7 @@ from app.schemas.base import MAX_QUERY_OFFSET
 from app.core.db import get_db
 from app.core.permissions import P
 from app.core.security import CurrentUser, get_current_user, require_permission
-from app.models.entities import FinanceAccount, Protocol
+from app.models.entities import FinanceAccount, FiscalYear, Protocol
 from app.repositories.finance_repository import FinanceAccountGoneError, FinanceConflictError, FinanceRepository
 from app.schemas.finance import (
     FinanceAccountCreate,
@@ -46,6 +46,16 @@ def _category_id(db: Session, user: CurrentUser, public_id: uuid.UUID | None, *,
         return ledger_service.resolve_category_id(db, user.current_tenant_id, public_id, current_id=current_id)
     except ledger_service.LedgerError as exc:
         raise HTTPException(status_code=422, detail={"code": exc.code, "message": str(exc)}) from exc
+
+
+def _fiscal_period(db: Session, user: CurrentUser, fiscal_year_id: uuid.UUID | None) -> tuple[date, date] | None:
+    """Zeitraum eines Geschäftsjahres der eigenen Organisation (fremd/unbekannt = 404)."""
+    if fiscal_year_id is None:
+        return None
+    year = public_id_service.get_by_public_id(db, FiscalYear, fiscal_year_id, tenant_id=user.current_tenant_id)
+    if year is None:
+        raise HTTPException(status_code=404, detail="Fiscal year not found")
+    return year.start_date, year.end_date
 
 
 # ── Accounts ──────────────────────────────────────────────────────────────────
@@ -92,6 +102,9 @@ def update_account(
         raise HTTPException(status_code=404, detail="Account not found")
     try:
         result = repo.update_account(db, internal_id, user.current_tenant_id, payload)
+    except FinanceConflictError as exc:
+        # Vor jeder Änderung geprüft (Repository): nichts zurückzurollen
+        raise _conflict(exc) from exc
     except SQLAlchemyError as exc:
         db.rollback()
         raise HTTPException(status_code=400, detail="Account could not be updated") from exc
@@ -132,6 +145,7 @@ def list_transactions(
     skip: int = Query(default=0, ge=0, le=MAX_QUERY_OFFSET),
     limit: int = Query(default=50, ge=1, le=200),
     year: Annotated[int | None, Query(ge=1900, le=2999)] = None,
+    fiscal_year_id: uuid.UUID | None = None,
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
 ):
@@ -140,7 +154,7 @@ def list_transactions(
     if internal_id is None:
         raise HTTPException(status_code=404, detail="Account not found")
     # Namen gebüsster Personen nur mit reports.personal (Fachentscheid 2026-11-25)
-    items = repo.list_transactions(db, internal_id, skip=skip, limit=limit, year=year)
+    items = repo.list_transactions(db, internal_id, skip=skip, limit=limit, year=year, period=_fiscal_period(db, user, fiscal_year_id))
     if not hides_fine_names(user):
         return items
     return mask_transaction_reads(items, user, repo.fine_names_by_public_id(db, internal_id, [item.id for item in items]))
@@ -150,15 +164,17 @@ def list_transactions(
 def get_period_summary(
     account_id: uuid.UUID,
     year: Annotated[int | None, Query(ge=1900, le=2999)] = None,
+    fiscal_year_id: uuid.UUID | None = None,
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
 ):
-    """Jahressicht: Einnahmen, Ausgaben, Anfangs-/Endsaldo und Jahre mit Buchungen."""
+    """Jahressicht: Einnahmen, Ausgaben, Anfangs-/Endsaldo und Jahre mit Buchungen (Kalender- und
+    Geschäftsjahre); mit ``fiscal_year_id`` für ein Geschäftsjahr."""
     require_permission(user, P.FINANCES_READ)
     internal_id = public_id_service.resolve_internal_id(db, FinanceAccount, account_id, tenant_id=user.current_tenant_id)
     if internal_id is None:
         raise HTTPException(status_code=404, detail="Account not found")
-    return repo.period_summary(db, internal_id, year)
+    return repo.period_summary(db, internal_id, year, period=_fiscal_period(db, user, fiscal_year_id))
 
 
 @router.get("/finance/accounts/{account_id}/balance", response_model=dict[str, float])

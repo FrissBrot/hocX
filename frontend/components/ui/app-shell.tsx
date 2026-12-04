@@ -23,6 +23,7 @@ import {
   isNavLinkActive,
   isSettingsPath,
   NavLink,
+  navCrumbLabelKey,
   relatedNavLink,
   SETTINGS_GROUP,
   SETTINGS_HREF,
@@ -355,7 +356,7 @@ function AppShellInner({ children, initialSession = null }: { children: ReactNod
     for (const group of navGroups) {
       for (const link of group.links) {
         if (isNavLinkActive(link, pathname)) {
-          return { group: group.titleKey ? t(group.titleKey) : null, label: t(link.labelKey), settings: false };
+          return { group: group.titleKey ? t(group.titleKey) : null, label: t(navCrumbLabelKey(link, pathname)), settings: false };
         }
       }
     }

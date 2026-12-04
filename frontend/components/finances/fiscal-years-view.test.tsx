@@ -73,4 +73,49 @@ describe("Kasse › Jahre", () => {
     fireEvent.click(screen.getByRole("button", { name: "Aktionen für Zeltmaterial" }));
     expect(await screen.findByRole("menuitem", { name: "Löschen" })).toBeInTheDocument();
   });
+
+  it("warnt beim vorzeitigen Abschluss mit dem Jahresende", async () => {
+    confirmMock.mockResolvedValue(false);
+    const running: FiscalYear = { ...current, end_date: "2999-12-31", can_close: true };
+    render(<FiscalYearsView initialYears={[running]} initialCategories={categories} currency="CHF" canWrite canReopen={false} />);
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Abschliessen" })); });
+    expect(confirmMock).toHaveBeenCalledWith(expect.objectContaining({ message: expect.stringContaining("31.12.2999") }));
+    expect(fetchMock).not.toHaveBeenCalledWith(expect.stringContaining("/close"), expect.anything());
+  });
+
+  it("zeigt Fremdwährungen in eigenem Abschnitt und eingefrorene Namen", async () => {
+    fetchMock.mockImplementation((url: string) => {
+      if (url.startsWith("/api/finance/ledger/balances")) {
+        return Promise.resolve({
+          ...balances, currency: "CHF", names_frozen: true,
+          foreign: [{
+            currency: "EUR", total_debit_rappen: 5000, total_credit_rappen: 5000, income_rappen: 5000, expense_rappen: 0, result_rappen: 5000,
+            rows: [{ account_id: "x", kind: "income", number: "410", name: "Beiträge alt", template_key: null, finance_account_name: null, debit_rappen: 0, credit_rappen: 5000, balance_rappen: 5000, opening_rappen: 0, currency: "EUR" }],
+          }],
+        });
+      }
+      return Promise.resolve({});
+    });
+    render(<FiscalYearsView initialYears={[current]} initialCategories={categories} currency="CHF" canWrite canReopen={false} />);
+    expect(await screen.findByRole("heading", { name: "Konten in EUR" })).toBeInTheDocument();
+    expect(screen.getByText(/wie beim Abschluss/)).toBeInTheDocument();
+    expect(screen.getByRole("cell", { name: /410\s*Beiträge alt/ })).toBeInTheDocument();
+    expect(screen.getAllByText(/EUR\s*50\.00/).length).toBeGreaterThan(0);
+  });
+
+  it("passt den Zeitraum eines angenommenen Jahres an (Tastatur: Menü, Felder, Speichern)", async () => {
+    const assumed: FiscalYear = { ...lastYear, assumed: true, can_edit_range: true, can_close: false };
+    render(<FiscalYearsView initialYears={[current, assumed]} initialCategories={categories} currency="CHF" canWrite canReopen={false} />);
+    expect(screen.getByText("angenommen")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Aktionen für 2025" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Zeitraum anpassen" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getAllByRole("textbox").length).toBeGreaterThanOrEqual(2);
+    await act(async () => { fireEvent.click(within(dialog).getByRole("button", { name: "Speichern" })); });
+    await waitFor(() =>
+      expect(fetchMock).toHaveBeenCalledWith("/api/finance/fiscal-years/fy-2025", {
+        method: "PATCH", body: JSON.stringify({ start_date: "2025-01-01", end_date: "2025-12-31" }),
+      })
+    );
+  });
 });

@@ -896,7 +896,8 @@
     "collectedHere": "Incassata (da {origin})",
     "collectedLater": "Saldata in seguito",
     "earlierProtocol": "un verbale precedente",
-    "open": "Aperta"
+    "open": "Aperta",
+    "refunded": "Rimborsata"
   },
   "fineTransaction": "Multa {type}: {name}",
   "fineType": {
@@ -1139,6 +1140,7 @@
     "task": "Compito"
   },
   "todoFineTransaction": "Multa compito: {name} - {task}",
+  "fineRefundTransaction": "Rimborso: {text}",
   "todoStatus": {
     "cancelled": "Annullato",
     "done": "Completato",

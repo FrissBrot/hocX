@@ -896,7 +896,8 @@
     "collectedHere": "Encaissé (de {origin})",
     "collectedLater": "Réglé plus tard",
     "earlierProtocol": "un procès-verbal précédent",
-    "open": "Ouvert"
+    "open": "Ouvert",
+    "refunded": "Remboursée"
   },
   "fineTransaction": "Amende {type} : {name}",
   "fineType": {
@@ -1139,6 +1140,7 @@
     "task": "Tâche"
   },
   "todoFineTransaction": "Amende tâche : {name} - {task}",
+  "fineRefundTransaction": "Remboursement : {text}",
   "todoStatus": {
     "cancelled": "Annulé",
     "done": "Terminé",

@@ -37,6 +37,9 @@ type Props = {
 };
 
 const ALL_YEARS = "all";
+/** Präfix der Auswahl «Geschäftsjahr» in den Jahres-Chips (sonst Kalenderjahr). */
+const FISCAL_PREFIX = "fy:";
+
 /** Wie lange eine neu erfasste Buchung hervorgehoben bleibt. */
 const HIGHLIGHT_MS = 2400;
 
@@ -63,7 +66,8 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
   // Account form
   const [showAccountForm, setShowAccountForm] = useState(false);
   const [editingAccount, setEditingAccount] = useState<FinanceAccount | null>(null);
-  const [accountDraft, setAccountDraft] = useState({ name: "", description: "" });
+  // Währung: Organisationswährung oder eine andere (Fremdwährungskonto, eigene Auswertung, 1.13)
+  const [accountDraft, setAccountDraft] = useState({ name: "", description: "", currency: tenantCurrency ?? "" });
   const [savingAccount, setSavingAccount] = useState(false);
 
   // Transaction form
@@ -103,8 +107,17 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
     await reloadFirstPage(account.id, "");
   }
 
+  // Auswahl über der Buchungsliste: Geschäftsjahr («fy:<id>», 1.13) oder - solange es keine
+  // Geschäftsjahre gibt - Kalenderjahr
+  function yearParam(value: string): string {
+    if (!value) return "";
+    return value.startsWith(FISCAL_PREFIX)
+      ? `fiscal_year_id=${encodeURIComponent(value.slice(FISCAL_PREFIX.length))}`
+      : `year=${encodeURIComponent(value)}`;
+  }
+
   function yearQuery(value: string): string {
-    return value ? `&year=${encodeURIComponent(value)}` : "";
+    return value ? `&${yearParam(value)}` : "";
   }
 
   async function reloadFirstPage(accountId: string, forYear: string = year) {
@@ -113,7 +126,7 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
     try {
       const [data, period] = await Promise.all([
         browserApiFetch<FinanceTransaction[]>(`/api/finance/accounts/${accountId}/transactions?limit=${PAGE_SIZE}${yearQuery(forYear)}`),
-        browserApiFetch<FinancePeriodSummary>(`/api/finance/accounts/${accountId}/summary${forYear ? `?year=${encodeURIComponent(forYear)}` : ""}`),
+        browserApiFetch<FinancePeriodSummary>(`/api/finance/accounts/${accountId}/summary${forYear ? `?${yearParam(forYear)}` : ""}`),
       ]);
       if (requestId !== requestRef.current) return;
       setTransactions(data ?? []);
@@ -175,13 +188,13 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
 
   function startCreateAccount() {
     setEditingAccount(null);
-    setAccountDraft({ name: "", description: "" });
+    setAccountDraft({ name: "", description: "", currency: tenantCurrency ?? "" });
     setShowAccountForm(true);
   }
 
   function startEditAccount(account: FinanceAccount) {
     setEditingAccount(account);
-    setAccountDraft({ name: account.name, description: account.description ?? "" });
+    setAccountDraft({ name: account.name, description: account.description ?? "", currency: account.currency_label ?? "" });
     setShowAccountForm(true);
   }
 
@@ -192,7 +205,11 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
       if (editingAccount) {
         const updated = await browserApiFetch<FinanceAccount>(`/api/finance/accounts/${editingAccount.id}`, {
           method: "PATCH",
-          body: JSON.stringify({ name: accountDraft.name, description: accountDraft.description || null }),
+          body: JSON.stringify({
+            name: accountDraft.name,
+            description: accountDraft.description || null,
+            ...(accountDraft.currency.trim() && accountDraft.currency.trim() !== editingAccount.currency_label ? { currency_label: accountDraft.currency.trim() } : {}),
+          }),
         });
         if (updated) {
           setAccounts((prev) => prev.map((a) => a.id === updated.id ? { ...a, name: updated.name, currency_label: updated.currency_label, description: updated.description } : a));
@@ -201,7 +218,11 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
       } else {
         const created = await browserApiFetch<FinanceAccount>("/api/finance/accounts", {
           method: "POST",
-          body: JSON.stringify({ name: accountDraft.name, description: accountDraft.description || null }),
+          body: JSON.stringify({
+            name: accountDraft.name,
+            description: accountDraft.description || null,
+            ...(accountDraft.currency.trim() ? { currency_label: accountDraft.currency.trim() } : {}),
+          }),
         });
         if (created) setAccounts((prev) => [...prev, created]);
       }
@@ -311,6 +332,18 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
   const categoryOptions = categoriesFor(categories, txDirection, txDraft.category_id);
 
   const currency = selected?.currency_label ?? "";
+  const fiscalYears = summary?.fiscal_years ?? [];
+  const yearOptions = fiscalYears.length
+    ? fiscalYears.map((item) => ({ value: `${FISCAL_PREFIX}${item.id}`, label: item.label }))
+    : (summary?.years ?? []).map((value) => ({ value: String(value), label: String(value) }));
+  const selectedFiscal = year.startsWith(FISCAL_PREFIX) ? fiscalYears.find((item) => `${FISCAL_PREFIX}${item.id}` === year) : undefined;
+  const selectedPeriod = !year
+    ? null
+    : selectedFiscal
+      ? { start: selectedFiscal.start_date, end: selectedFiscal.end_date, label: selectedFiscal.label }
+      : year.startsWith(FISCAL_PREFIX)
+        ? null
+        : { start: `${year}-01-01`, end: `${year}-12-31`, label: year };
 
   const accountModal = (
     <>
@@ -332,7 +365,27 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
               {t("currencyLabel")}{" "}
               <HelpPopover topic={t("currencyHelpTopic")} docs={{ page: "finanzen", anchor: "konten" }}>{t("currencyHelp")}</HelpPopover>
             </span>
-            <span className="field-help">{t("currencyFromSettings", { currency: tenantCurrency })}</span>
+            {editingAccount && editingAccount.transaction_count > 0 ? (
+              <span className="field-help">
+                {editingAccount.currency_label}
+                {" · "}
+                {t("currencyLocked")}
+              </span>
+            ) : (
+              <>
+                <input
+                  aria-label={t("currencyLabel")}
+                  value={accountDraft.currency}
+                  maxLength={20}
+                  onChange={(e) => setAccountDraft((d) => ({ ...d, currency: e.target.value }))}
+                />
+                <span className="field-help">
+                  {accountDraft.currency.trim() && accountDraft.currency.trim() !== tenantCurrency
+                    ? t("currencyForeignHint", { currency: tenantCurrency })
+                    : t("currencyFromSettings", { currency: tenantCurrency })}
+                </span>
+              </>
+            )}
           </div>
           <label className="field-stack">
             <span className="field-label">{t("descriptionLabel")}</span>
@@ -447,7 +500,7 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
                   label={t("exportButton")}
                   context={{
                     documentType: "finance",
-                    params: { account_id: selected.id, ...(year ? { date_from: `${year}-01-01`, date_to: `${year}-12-31` } : {}) },
+                    params: { account_id: selected.id, ...(selectedPeriod ? { date_from: selectedPeriod.start, date_to: selectedPeriod.end } : {}) },
                   }}
                 />
                 {canWrite && <button type="button" className="button-primary" disabled={showTxForm} onClick={startCreateTx}>{t("addTransaction")}</button>}
@@ -459,7 +512,7 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
                 <FilterTabs
                   variant="chips"
                   options={[
-                    ...(summary?.years ?? []).map((value) => ({ value: String(value), label: String(value) })),
+                    ...yearOptions,
                     { value: ALL_YEARS, label: t("yearAll") },
                   ]}
                   value={year || ALL_YEARS}
@@ -561,7 +614,7 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
             {loadingTx ? (
               <p className="muted">{tCommon("loading")}</p>
             ) : transactions.length === 0 ? (
-              <p className="muted finance-empty">{year ? t("noTransactionsYear", { year }) : canWrite ? t("noTransactions") : t("noTransactionsReadOnly")}</p>
+              <p className="muted finance-empty">{year ? t("noTransactionsYear", { year: selectedPeriod?.label ?? year }) : canWrite ? t("noTransactions") : t("noTransactionsReadOnly")}</p>
             ) : (
               // Raster mit Tabellenrollen: Screenreader lesen Spaltenköpfe zu jedem Betrag/Saldo vor
               <div className="finance-tx-table" role="table" aria-label={t("txTableLabel", { account: selected.name })}>

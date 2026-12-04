@@ -733,6 +733,10 @@
 .finance-year-report-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
 .finance-category-number { display: inline-block; min-width: 3.5em; color: var(--muted); font-variant-numeric: tabular-nums; }
 .finance-category-archived td { color: var(--muted); }
+.finance-year-frozen { margin: 0; font-size: var(--text-sm); }
+.finance-year-foreign { display: grid; gap: var(--space-3); padding-top: var(--space-4); border-top: 1px solid var(--border); }
+.finance-year-foreign .finance-section-title { margin: 0; font-size: var(--text-md); }
+.finance-year-foreign > p { margin: 0; font-size: var(--text-sm); }
 
 @media (max-width: 900px) {
   .finance-year-report-grid { grid-template-columns: minmax(0, 1fr); }

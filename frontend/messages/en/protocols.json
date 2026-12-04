@@ -775,5 +775,6 @@
   "textEmptyStatic": "No text yet",
   "bulletsEmptyStatic": "No items yet",
   "todosEmptyStatic": "No tasks yet",
-  "imageCaptionLabel": "Caption"
+  "imageCaptionLabel": "Caption",
+  "fineRefundedLater": "Refunded later"
 }

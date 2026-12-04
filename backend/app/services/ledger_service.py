@@ -203,6 +203,8 @@ class BalanceRow:
     debit_rappen: int
     credit_rappen: int
     opening_rappen: int
+    # Währung der Zeilen (0741): eine Kategorie kann Zeilen in mehreren Währungen haben (je eine Zeile)
+    currency: str = ""
 
     @property
     def balance_rappen(self) -> int:
@@ -213,40 +215,48 @@ class BalanceRow:
 
 
 def balances(db: Session, tenant_id: int, *, start: date | None, end: date | None) -> list[BalanceRow]:
-    """Soll/Haben je Konto im Zeitraum (Buchungsdatum), dazu der Anfangsbestand der Geldkonten."""
+    """Soll/Haben je Konto und Währung im Zeitraum (Buchungsdatum), dazu der Anfangsbestand der
+    Geldkonten. Geldkonten ohne Bewegung erscheinen mit ihrer Kontowährung."""
     in_range = [LedgerEntry.tenant_id == tenant_id]
     if start is not None:
         in_range.append(LedgerEntry.entry_date >= start)
     if end is not None:
         in_range.append(LedgerEntry.entry_date <= end)
     before = and_(LedgerEntry.tenant_id == tenant_id, LedgerEntry.entry_date < start) if start is not None else None
-    period = (
+    sums = db.execute(
         select(
-            LedgerLine.ledger_account_id.label("account_id"),
-            func.coalesce(func.sum(case((and_(*in_range), LedgerLine.debit_rappen), else_=0)), 0).label("debit"),
-            func.coalesce(func.sum(case((and_(*in_range), LedgerLine.credit_rappen), else_=0)), 0).label("credit"),
+            LedgerLine.ledger_account_id,
+            LedgerLine.currency,
+            func.coalesce(func.sum(case((and_(*in_range), LedgerLine.debit_rappen), else_=0)), 0),
+            func.coalesce(func.sum(case((and_(*in_range), LedgerLine.credit_rappen), else_=0)), 0),
             (
                 func.coalesce(func.sum(case((before, LedgerLine.debit_rappen - LedgerLine.credit_rappen), else_=0)), 0)
                 if before is not None
                 else literal(0)
-            ).label("opening"),
+            ),
         )
         .join(LedgerEntry, LedgerEntry.id == LedgerLine.entry_id)
         .where(LedgerLine.tenant_id == tenant_id)
-        .group_by(LedgerLine.ledger_account_id)
-        .subquery()
-    )
+        .group_by(LedgerLine.ledger_account_id, LedgerLine.currency)
+        .order_by(LedgerLine.currency)
+    ).all()
+    by_account: dict[int, list[tuple[str, int, int, int]]] = {}
+    for account_id, currency, debit, credit, opening in sums:
+        by_account.setdefault(account_id, []).append((currency, int(debit or 0), int(credit or 0), int(opening or 0)))
     rows = db.execute(
-        select(LedgerAccount, FinanceAccount.name, period.c.debit, period.c.credit, period.c.opening)
-        .outerjoin(period, period.c.account_id == LedgerAccount.id)
+        select(LedgerAccount, FinanceAccount.name, FinanceAccount.currency_label)
         .outerjoin(FinanceAccount, FinanceAccount.id == LedgerAccount.finance_account_id)
         .where(LedgerAccount.tenant_id == tenant_id)
         .order_by(LedgerAccount.kind, LedgerAccount.sort_index, LedgerAccount.number, LedgerAccount.id)
     ).all()
-    return [
-        BalanceRow(row[0], row[1], int(row[2] or 0), int(row[3] or 0), int(row[4] or 0))
-        for row in rows
-    ]
+    result: list[BalanceRow] = []
+    for account, finance_name, finance_currency in rows:
+        amounts = by_account.get(account.id)
+        if not amounts:
+            amounts = [(finance_currency, 0, 0, 0)] if account.finance_account_id is not None else [("", 0, 0, 0)]
+        for currency, debit, credit, opening in amounts:
+            result.append(BalanceRow(account, finance_name, debit, credit, opening, currency or ""))
+    return result
 
 
 @dataclass
@@ -264,7 +274,7 @@ class VerifyResult:
 
 def verify(db: Session, tenant_id: int) -> VerifyResult:
     """Invarianten des Hauptbuchs einer Organisation: jede Buchung gespiegelt, Soll = Haben je
-    Buchung, Saldo je Geldkonto = Summe der einfachen Buchungen (in Rappen)."""
+    Buchung und Währung, Saldo je Geldkonto = Summe der einfachen Buchungen (in Rappen)."""
     tx_ids = select(FinanceTransaction.id).join(FinanceAccount, FinanceAccount.id == FinanceTransaction.account_id).where(
         FinanceAccount.tenant_id == tenant_id
     )
@@ -279,7 +289,7 @@ def verify(db: Session, tenant_id: int) -> VerifyResult:
         select(func.count()).select_from(
             select(LedgerLine.entry_id)
             .where(LedgerLine.tenant_id == tenant_id)
-            .group_by(LedgerLine.entry_id)
+            .group_by(LedgerLine.entry_id, LedgerLine.currency)
             .having(func.sum(LedgerLine.debit_rappen) != func.sum(LedgerLine.credit_rappen))
             .subquery()
         )

@@ -50,6 +50,9 @@ from app.schemas.todo_fines import (
 )
 from app.services import public_id_service, todo_fine_config_service as config
 from app.services import todo_fine_service as fines
+from app.services import fine_refund_service as refund_service
+from app.schemas.finance import FineRefund
+from app.services.event_service import swiss_today
 from app.services.access_service import AccessService
 from app.services.audit_service import AuditService
 
@@ -285,6 +288,8 @@ def _stored_item(row) -> TodoFineListItem:
         currency_label=row.currency_label, collected_at=fine.collected_at, collected_by_display_name=row.collector_name,
         delete_comment=fine.delete_comment if fine.status == "deleted" else None, deleted_at=fine.deleted_at,
         deleted_by_display_name=row.deleter_name, can_reopen=fine.status == "collected",
+        refunded_at=fine.refunded_at, refund_reason=fine.refund_reason if fine.status == "refunded" else None,
+        can_refund=fine.status == "collected" and fine.collected_transaction_id is not None,
     )
 
 
@@ -432,6 +437,35 @@ def restore_todo_fine(fine_id: uuid.UUID, db: Session = Depends(get_db), user: C
         raise _bad_request(db, exc, "Fine could not be restored") from exc
     if fine is not None:
         audit.log(db, action="todo_fine.restored", actor=user, entity_type="todo_fine", entity_id=fine.id)
+    return _single(db, fine)
+
+
+@router.post("/todo-fines/{fine_id}/refund", response_model=TodoFineListItem)
+def refund_todo_fine(fine_id: uuid.UUID, payload: FineRefund, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """Pendenzen-Busse zurückerstatten (1.13): wie /fines/{id}/refund (fines.manage + finances.manage)."""
+    tenant_id = _manage(user)
+    require_permission(user, P.FINANCES_MANAGE)
+    require_feature(user, F.FINANCE)
+    internal_id = _fine_id(db, fine_id, tenant_id)
+    try:
+        fine = refund_service.refund(
+            db, TodoFine, internal_id, tenant_id, actor_user_id=user.user_id, reason=payload.reason, today=swiss_today()
+        )
+        if fine is None:
+            db.rollback()
+            raise HTTPException(status_code=404, detail="Fine not found")
+        inbox_notifications.resolve_subject(db, tenant_id=tenant_id, subject_type="fine", subject_ref=fine_id, actor_user_id=user.user_id)
+        db.commit()
+    except refund_service.FineRefundError as exc:
+        # Kuratiert; ein evtl. schon angelegtes Geschäftsjahr verwirft die Session ohne Commit
+        status_code = 422 if exc.code == "reason_required" else 409
+        raise HTTPException(status_code=status_code, detail={"code": exc.code, "message": str(exc)}) from exc
+    except SQLAlchemyError as exc:
+        raise _bad_request(db, exc, "Fine could not be refunded") from exc
+    audit.log(
+        db, action="todo_fine.refunded", actor=user, entity_type="todo_fine", entity_id=fine.id,
+        details={"reason": payload.reason, "amount": float(fine.amount), "refund_transaction_id": fine.refund_transaction_id},
+    )
     return _single(db, fine)
 
 
