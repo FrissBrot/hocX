@@ -66,6 +66,10 @@ REQUEST_BUDGET_SECONDS = 6.0
 TX_MAX_ACCOUNTS = 8
 LIST_LIMIT = 6
 AGENDA_DAYS = 28
+# Widgets «Meine Pendenzen» / «Termine & Fristen» (Design 6accd39c2348, 1.13): die Grösse L/XL zeigt
+# mehr Zeilen als M, darum liefern beide etwas mehr als LIST_LIMIT; das Frontend kürzt je Grösse
+TODOS_LIMIT = 8
+AGENDA_LIMIT = 10
 # «Einnahmen und Ausgaben»: aktuelles Geschäftsjahr (Periode des Hauptzyklus), ohne Hauptzyklus
 # die letzten CHART_FALLBACK_MONTHS Monate bis heute
 CHART_FALLBACK_MONTHS = 12
@@ -298,7 +302,7 @@ def _todos(db: Session, user: CurrentUser) -> dict[str, Any]:
     open_items = [row for row in rows if row.get("todo_status_code") not in ("done", "cancelled")]
     open_items.sort(key=lambda row: (row.get("resolved_due_date") or "9999-12-31"))
     overdue = sum(1 for row in open_items if row.get("resolved_due_date") and str(row["resolved_due_date"])[:10] < today)
-    return {"items": open_items[:LIST_LIMIT], "open": len(open_items), "overdue": overdue, "empty": not open_items}
+    return {"items": open_items[:TODOS_LIMIT], "open": len(open_items), "overdue": overdue, "empty": not open_items}
 
 
 def _agenda(db: Session, user: CurrentUser) -> dict[str, Any]:
@@ -306,32 +310,43 @@ def _agenda(db: Session, user: CurrentUser) -> dict[str, Any]:
 
     require_permission(user, P.MEETINGS_READ)  # wie GET /api/events
     today = date.today()
+    until = today + timedelta(days=AGENDA_DAYS)
     rows = db.execute(
-        select(Event.public_id, Event.title, Event.event_date, Event.event_end_date, Event.start_time, Event.location, Event.tag)
+        select(Event.public_id, Event.title, Event.event_date, Event.event_end_date, Event.start_time, Event.location, Event.tag,
+               Event.event_category_id)
         .where(
             Event.tenant_id == user.current_tenant_id, Event.is_cancelled.is_(False),
-            Event.event_category_id != HOLIDAY_CATEGORY_ID,
             func.coalesce(Event.event_end_date, Event.event_date) >= today,
-            Event.event_date <= today + timedelta(days=AGENDA_DAYS),
+            Event.event_date <= until,
         )
         .order_by(Event.event_date, Event.start_time.nulls_last())
-        .limit(LIST_LIMIT + 2)
+        .limit(AGENDA_LIMIT)
     ).all()
+    # Ferien & Feiertage erscheinen seit 1.13 als ruhige Info-Zeile (Design 6accd39c2348), zählen
+    # aber weiter nicht als Termin mit Protokoll/Anwesenheit (services/event_categories.py)
     items = [
         {"kind": "event", "id": str(row.public_id), "title": row.title, "date": row.event_date.isoformat(),
-         "time": row.start_time.strftime("%H:%M") if row.start_time else None, "sub": row.location or row.tag or ""}
+         "end_date": row.event_end_date.isoformat() if row.event_end_date else None,
+         "time": row.start_time.strftime("%H:%M") if row.start_time else None, "sub": row.location or row.tag or "",
+         "category_id": row.event_category_id, "quiet": row.event_category_id == HOLIDAY_CATEGORY_ID}
         for row in rows
     ]
-    # Abgabefristen zusätzlich mit submissions.read (Feature Abgabebox), wie GET /api/submission-assignments
+    # Abgabefristen zusätzlich mit submissions.read (Feature Abgabebox), wie GET /api/submission-assignments;
+    # Fortschritt wie GET /api/submission-assignments/summaries (gleiches Recht, gleiche Reichweite)
     if user.can(P.SUBMISSIONS_READ):
-        for assignment in _assignments(db, user):
-            deadline = assignment.get("deadline")
-            if assignment.get("completed_at") or not deadline:
-                continue
-            if today.isoformat() <= str(deadline) <= (today + timedelta(days=AGENDA_DAYS)).isoformat():
-                items.append({"kind": "deadline", "id": assignment["id"], "title": assignment["title"], "date": str(deadline), "time": None, "sub": ""})
-    items.sort(key=lambda item: (item["date"], item["time"] or ""))
-    return {"items": items[: LIST_LIMIT + 2], "empty": not items}
+        deadlines = [
+            assignment for assignment in _assignments(db, user)
+            if not assignment.get("completed_at") and assignment.get("deadline")
+            and today.isoformat() <= str(assignment["deadline"]) <= until.isoformat()
+        ]
+        summaries = _submission_summaries(db, user) if deadlines else {}
+        for assignment in deadlines:
+            summary = summaries.get(assignment["id"]) or {}
+            items.append({"kind": "deadline", "id": assignment["id"], "title": assignment["title"], "date": str(assignment["deadline"]),
+                          "end_date": None, "time": None, "sub": "", "category_id": None, "quiet": False,
+                          "submitted": summary.get("submitted", 0), "total": summary.get("total", 0)})
+    items.sort(key=lambda item: (max(item["date"], today.isoformat()), item["time"] or ""))
+    return {"items": items[:AGENDA_LIMIT], "days": AGENDA_DAYS, "empty": not items}
 
 
 def _assignments(db: Session, user: CurrentUser) -> list[dict[str, Any]]:

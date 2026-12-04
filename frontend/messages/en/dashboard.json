@@ -172,14 +172,16 @@
     "todos": {
       "title": "My tasks",
       "description": "Your open tasks to tick off",
-      "empty": "No open tasks. Well done.",
-      "link": "All tasks"
+      "empty": "No open tasks",
+      "link": "All",
+      "emptyHint": "New tasks from minutes appear here as soon as the minutes are closed."
     },
     "agenda": {
       "title": "Events & deadlines",
       "description": "Upcoming events and submission deadlines",
-      "empty": "Nothing coming up in the next 4 weeks.",
-      "link": "Calendar"
+      "empty": "Nothing coming up in the next 4 weeks",
+      "link": "Calendar",
+      "emptyHint": "Events and submission deadlines appear here automatically."
     },
     "drafts": {
       "title": "Minutes in progress",
@@ -291,5 +293,39 @@
     "failed": "Transaction could not be saved",
     "invalid": "Enter an amount above 0 and a description."
   },
-  "countsSummary": "{count, plural, one {Numbers for # event} other {Numbers for # events}}"
+  "countsSummary": "{count, plural, one {Numbers for # event} other {Numbers for # events}}",
+  "timeline": {
+    "openCount": "{count} open",
+    "range": "next {count, plural, one {week} other {# weeks}}",
+    "groups": {
+      "overdue": "Overdue",
+      "soon": "Coming weeks",
+      "later": "Later",
+      "thisWeek": "This week",
+      "nextWeek": "Next week",
+      "inWeeks": "In {count} weeks"
+    },
+    "due": {
+      "since": "{count, plural, one {since yesterday} other {# days ago}}",
+      "today": "today",
+      "tomorrow": "tomorrow",
+      "inDays": "in {count} days",
+      "inWeeks": "{count, plural, one {in one week} other {in # weeks}}",
+      "none": "no due date"
+    },
+    "todayTile": "Today",
+    "until": "until {date}",
+    "deadlineTitle": "Submission: {title}",
+    "progress": "{submitted} of {total}",
+    "done": "Done: {task}",
+    "undo": "Undo",
+    "undoAria": "Reopen “{task}”",
+    "fromProtocol": "Minutes {number}",
+    "category": {
+      "1": "Camp",
+      "2": "Group session",
+      "3": "Leader event",
+      "5": "Holidays"
+    }
+  }
 }

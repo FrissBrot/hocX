@@ -239,18 +239,57 @@ def test_myfines_are_only_own_even_with_reports_personal(db):
     assert data["count"] == 0 and data["items"] == []
 
 
-def test_agenda_lists_upcoming_events_without_holidays_or_cancelled(db):
+def test_agenda_lists_upcoming_events_holidays_quiet_without_cancelled(db):
     tenant = make_tenant(db)
     reader = _account(db, tenant, "reader", features=frozenset())
     soon = date.today() + timedelta(days=3)
     make_event(db, tenant.id, title="Leitersitzung", event_date=soon)
     make_event(db, tenant.id, title="Abgesagt", event_date=soon, is_cancelled=True)
-    make_event(db, tenant.id, title="Ferien", event_date=soon, event_category_id=dashboard_service.HOLIDAY_CATEGORY_ID)
+    make_event(db, tenant.id, title="Ferien", event_date=soon + timedelta(days=1), event_category_id=dashboard_service.HOLIDAY_CATEGORY_ID)
     make_event(db, tenant.id, title="Vorbei", event_date=date.today() - timedelta(days=3))
+    # Läuft noch (Beginn vorbei, Ende in der Zukunft): steht vorne, Datum bleibt der Beginn
+    make_event(db, tenant.id, title="Lager", event_date=date.today() - timedelta(days=2), event_end_date=date.today() + timedelta(days=2))
     other = make_tenant(db, "Fremd")
     make_event(db, other.id, title="Fremder Termin", event_date=soon)
     data = dashboard_service.build_widget(db, reader, "agenda").data
-    assert [item["title"] for item in data["items"]] == ["Leitersitzung"]
+    assert [item["title"] for item in data["items"]] == ["Lager", "Leitersitzung", "Ferien"]
+    assert data["days"] == dashboard_service.AGENDA_DAYS
+    by_title = {item["title"]: item for item in data["items"]}
+    # Ferien & Feiertage nur als ruhige Info-Zeile (Design 6accd39c2348)
+    assert by_title["Ferien"]["quiet"] is True and by_title["Leitersitzung"]["quiet"] is False
+    assert by_title["Ferien"]["category_id"] == dashboard_service.HOLIDAY_CATEGORY_ID
+    assert by_title["Lager"]["end_date"] == (date.today() + timedelta(days=2)).isoformat()
+    # Ohne submissions.read keine Abgabefristen und kein Fortschritt
+    assert all(item["kind"] == "event" for item in data["items"])
+
+
+def test_agenda_limit(db):
+    tenant = make_tenant(db)
+    reader = _account(db, tenant, "reader", features=frozenset())
+    for day in range(dashboard_service.AGENDA_LIMIT + 3):
+        make_event(db, tenant.id, title=f"Termin {day}", event_date=date.today() + timedelta(days=day % dashboard_service.AGENDA_DAYS))
+    data = dashboard_service.build_widget(db, reader, "agenda").data
+    assert len(data["items"]) == dashboard_service.AGENDA_LIMIT
+
+
+def test_agenda_deadline_carries_progress_like_summaries_route(db):
+    from app.api.routes import submission_assignments as submission_routes
+    from app.models import SubmissionAssignment
+    from tests.factories import make_list_definition
+
+    tenant = make_tenant(db)
+    admin = _account(db, tenant, "admin")
+    lists = make_list_definition(db, tenant.id)
+    row = SubmissionAssignment(tenant_id=tenant.id, title="Lagerfotos", public_slug=f"lagerfotos-{uuid.uuid4().hex[:6]}", source_type="list",
+                               list_definition_id=lists.id, deadline=date.today() + timedelta(days=5))
+    db.add(row)
+    db.flush()
+    data = dashboard_service.build_widget(db, admin, "agenda").data
+    deadline = next(item for item in data["items"] if item["kind"] == "deadline")
+    summary = submission_routes.get_assignment_summaries(db=db, user=admin)[str(row.public_id)]
+    assert deadline["id"] == str(row.public_id) and deadline["title"] == "Lagerfotos"
+    assert (deadline["submitted"], deadline["total"]) == (summary["submitted"], summary["total"])
+    assert deadline["quiet"] is False
 
 
 def test_widget_error_is_isolated_and_logged(db, monkeypatch):

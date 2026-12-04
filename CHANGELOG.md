@@ -8,6 +8,19 @@ Installationen aktualisieren können.
 
 ## [Unveröffentlicht]
 
+### Geändert
+
+- Übersicht: Widgets «Meine Pendenzen» und «Termine & Fristen» nach neuem Design (6accd39c2348).
+  Pendenzen gruppiert nach «Überfällig», «Nächste Wochen» und «Später» mit Quelle (Protokoll oder
+  ohne Protokoll), Fälligkeit rechts («30.10. · seit 35 Tagen»), runder Haken und Hinweis
+  «Erledigt … Rückgängig» im Widget statt Toast; Kopf mit Anzahl offen und überfälligen. Termine nach
+  Kalenderwoche gruppiert mit Datumskachel (heute hervorgehoben), Kategorie mit Farbpunkt, Ferien &
+  Feiertage als ruhige Info-Zeile, Abgabefristen mit Fortschritt («12 von 18») und Link zur Abgabe.
+  Leere Zustände mit Symbol und Hinweis, Zeilenzahl je Grösse S/M/L/XL, Sprung zur Fachseite mit
+  Pfeil-Symbol in allen Widgets. `GET /api/dashboard` liefert dafür bei «Termine & Fristen» Kategorie,
+  Enddatum, Ferien-Kennzeichen und Abgabe-Fortschritt (gleiche Rechte wie
+  `/api/submission-assignments/summaries`), bis zu 10 Termine und 8 Pendenzen.
+
 ## [1.12.0] - 2026-12-03
 
 Feature-Version 1.12.0: Übersicht mit Widgets (Startseite je nach Rechten und Abo, Schwerpunkte,

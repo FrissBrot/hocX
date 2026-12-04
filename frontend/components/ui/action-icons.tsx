@@ -1,6 +1,6 @@
 import { SVGProps } from "react";
 
-export type ActionIconKey = "edit" | "delete" | "close" | "add" | "copy" | "upload" | "download" | "link" | "hide" | "postpone" | "lock" | "list" | "grid" | "history" | "chevronDown" | "device" | "folder";
+export type ActionIconKey = "edit" | "delete" | "close" | "add" | "copy" | "upload" | "download" | "link" | "hide" | "postpone" | "lock" | "list" | "grid" | "history" | "chevronDown" | "chevronRight" | "device" | "folder" | "protocol" | "task" | "calendar" | "check";
 
 type IconProps = Omit<SVGProps<SVGSVGElement>, "viewBox" | "fill">;
 
@@ -36,6 +36,36 @@ const ICONS: Record<ActionIconKey, (props: IconProps) => React.ReactElement> = {
   chevronDown: (props) => (
     <Icon {...props}>
       <path d="m6 9 6 6 6-6" />
+    </Icon>
+  ),
+  // Widgets «Meine Pendenzen» / «Termine & Fristen» (Design 6accd39c2348): Sprung, Quelle, leer
+  chevronRight: (props) => (
+    <Icon {...props}>
+      <path d="M9 6l6 6-6 6" />
+    </Icon>
+  ),
+  protocol: (props) => (
+    <Icon {...props}>
+      <rect x="5" y="4" width="14" height="17" rx="2" />
+      <path d="M9 3.2h6v2.6a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1V3.2z" />
+      <path d="M8.5 11h7M8.5 14.5h7M8.5 18h4.5" />
+    </Icon>
+  ),
+  task: (props) => (
+    <Icon {...props}>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M8.2 12.3l2.6 2.6 5-5.2" />
+    </Icon>
+  ),
+  calendar: (props) => (
+    <Icon {...props}>
+      <rect x="3.5" y="5" width="17" height="16" rx="2" />
+      <path d="M3.5 10h17M8 3v4M16 3v4" />
+    </Icon>
+  ),
+  check: (props) => (
+    <Icon strokeWidth={3} {...props}>
+      <path d="M5 12.5l4.2 4.2L19 7" />
     </Icon>
   ),
   device: (props) => (

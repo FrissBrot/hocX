@@ -1,6 +1,6 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, request as playwrightRequest, type APIRequestContext } from "@playwright/test";
 import { authFiles } from "./auth";
-import { fill, noPermissionKeys, openHome, resetLayout, shot, texts, titles } from "./dashboard-page";
+import { fill, noPermissionKeys, openHome, resetLayout, shot, SHOTS, texts, titles } from "./dashboard-page";
 
 // Übersicht mit Widgets (Dashboard-System 1.12): je Rolle Schwerpunkt und Widgets, Anpassen nur
 // mit der Tastatur (Leitung), Schnellaktionen im «+» der unteren Navigation (390 px).
@@ -96,5 +96,82 @@ test.describe("Übersicht · Leitung", () => {
     await expect(sheet).toHaveCount(0);
     await expect(page.getByRole("heading", { name: w("agenda") })).toBeVisible();
     await resetLayout(page);
+  });
+});
+
+// Widgets «Meine Pendenzen» und «Termine & Fristen» nach Design 6accd39c2348 (1.13): Gruppen nach
+// Fälligkeit bzw. Woche, Datumskachel, Abhaken mit «Rückgängig» nur per Tastatur. Testdaten legt
+// der Admin an (eine überfällige Pendenz für die Leitung, ein Termin übermorgen) und räumt sie weg.
+test.describe("Übersicht · Pendenzen und Termine (1.13)", () => {
+  test.use({ storageState: authFiles.writer });
+  const baseURL = process.env.PLAYWRIGHT_BASE_URL;
+  let admin: APIRequestContext;
+  const isoDay = (offset: number) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
+
+  test.beforeAll(async () => {
+    admin = await playwrightRequest.newContext({ baseURL, storageState: authFiles.admin, extraHTTPHeaders: { Origin: new URL(baseURL ?? "http://localhost").origin } });
+  });
+  test.afterAll(async () => {
+    await admin.dispose();
+  });
+
+  test("Gruppen, Datumskachel und Abhaken mit Rückgängig per Tastatur", async ({ page }) => {
+    test.setTimeout(150_000);
+    const suffix = Date.now();
+    const task = `E2E Widget-Pendenz ${suffix}`;
+    const eventTitle = `E2E Widget-Termin ${suffix}`;
+    const writerId = (await (await page.request.get("/api/auth/session")).json()).user.id as string;
+    const todo = await admin.post("/api/todos", { data: { task, assigned_participant_id: writerId } });
+    expect(todo.status(), await todo.text()).toBe(201);
+    const todoId = (await todo.json()).id as string;
+    const due = await admin.patch(`/api/protocol-todos/${todoId}`, { data: { due_date: isoDay(-2) } });
+    expect(due.ok(), await due.text()).toBeTruthy();
+    const event = await admin.post("/api/events", { data: { title: eventTitle, event_date: isoDay(2) } });
+    expect(event.ok(), await event.text()).toBeTruthy();
+    const eventId = (await event.json()).id as string;
+    try {
+      await resetLayout(page);
+      await openHome(page, 1440);
+      const { d, w } = await texts(page);
+      const todos = page.locator('[data-widget="todos"]');
+      const agenda = page.locator('[data-widget="agenda"]');
+      await expect(todos.getByRole("heading", { name: w("todos") })).toBeVisible();
+      // Überfällige Pendenz steht in der Gruppe «Überfällig», Kopf zählt offen/überfällig
+      await expect(todos.locator(".dash-group-bad")).toHaveText(d.timeline.groups.overdue);
+      await expect(todos.locator(".dash-count")).toBeVisible();
+      const row = todos.locator(".dash-todo", { hasText: task });
+      await expect(row.locator(".dash-due-bad")).toBeVisible();
+      // Termin übermorgen mit Datumskachel
+      await expect(agenda.locator(".dash-event", { hasText: eventTitle }).locator(".dash-date-tile")).toBeVisible();
+      await noPermissionKeys(page);
+      await shot(page, "widgets-1-13");
+      await todos.screenshot({ path: `${SHOTS}/widget-todos-1440.png` });
+      await agenda.screenshot({ path: `${SHOTS}/widget-agenda-1440.png` });
+
+      // Tastatur: Haken fokussieren, Leertaste hakt ab, «Rückgängig» per Tab und Enter
+      const check = row.getByRole("checkbox", { name: fill(d.todoCheck, { task }) });
+      await check.focus();
+      await page.keyboard.press("Space");
+      await expect(check).toHaveAttribute("aria-checked", "true");
+      const status = todos.getByRole("status");
+      await expect(status).toContainText(task);
+      await shot(page, "widgets-1-13-abgehakt");
+      const undo = status.getByRole("button", { name: fill(d.timeline.undoAria, { task }) });
+      await undo.focus();
+      await page.keyboard.press("Enter");
+      await expect(check).toHaveAttribute("aria-checked", "false");
+      await expect(todos.getByRole("status")).toHaveCount(0);
+      // Nach dem Neuladen weiter offen (Rückgängig hat den Server-Status zurückgesetzt)
+      await page.reload();
+      await expect(page.locator('[data-widget="todos"] .dash-todo', { hasText: task }).getByRole("checkbox")).toHaveAttribute("aria-checked", "false");
+
+      // Smartphone: eine Spalte, Kategorie und Zeitraum ausgeblendet, keine seitliche Scrollleiste
+      await openHome(page, 390);
+      await expect(page.locator('[data-widget="todos"] .dash-todo', { hasText: task })).toBeVisible();
+      await shot(page, "widgets-1-13");
+    } finally {
+      await admin.patch(`/api/protocol-todos/${todoId}`, { data: { todo_status_id: 4 } });
+      await admin.delete(`/api/events/${eventId}`);
+    }
   });
 });

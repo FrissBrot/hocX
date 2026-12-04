@@ -5,6 +5,8 @@ import type { Route } from "next";
 import { useId, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 
+import { ActionIcon, type ActionIconKey } from "@/components/ui/action-icons";
+
 import type { DashboardWidget, DashboardWidgetId } from "./dashboard-types";
 
 /** Sprungziel im Kopf jedes Widgets (Fachseite). */
@@ -96,7 +98,7 @@ export function WidgetFrame({
         {badge}
         <Link href={WIDGET_LINKS[id] as Route} className="dash-widget-link">
           {t(`widgets.${id}.link`)}
-          <span aria-hidden="true"> →</span>
+          <ActionIcon name="chevronRight" width={14} height={14} />
         </Link>
       </header>
       {body}
@@ -105,8 +107,16 @@ export function WidgetFrame({
   );
 }
 
-/** Leerer Zustand: eine Zeile, das Widget bleibt an seinem Platz. */
-export function WidgetEmpty({ id }: { id: DashboardWidgetId }) {
+/** Leerer Zustand: eine Zeile, das Widget bleibt an seinem Platz. Mit `icon` (Design 6accd39c2348)
+ * zentriert mit Symbol, Titel und Hinweis `widgets.<id>.emptyHint`. */
+export function WidgetEmpty({ id, icon }: { id: DashboardWidgetId; icon?: ActionIconKey }) {
   const t = useTranslations("dashboard");
-  return <p className="muted dash-widget-empty">{t(`widgets.${id}.empty`)}</p>;
+  if (!icon) return <p className="muted dash-widget-empty">{t(`widgets.${id}.empty`)}</p>;
+  return (
+    <div className="dash-empty-state">
+      <ActionIcon name={icon} width={28} height={28} className="dash-empty-state-icon" />
+      <strong>{t(`widgets.${id}.empty`)}</strong>
+      <span className="dash-empty-state-hint">{t(`widgets.${id}.emptyHint`)}</span>
+    </div>
+  );
 }
