@@ -158,7 +158,7 @@ test("Antrag per Tastatur, keine Umgehung über die API", async ({ page, request
   await page.keyboard.type("Anna Beispiel");
   await page.keyboard.press("Tab");
   await page.keyboard.type("Präsidentin");
-  await page.getByLabel(/nicht gewinnorientiert/).focus();
+  await page.getByLabel(/^Wir arbeiten nicht gewinnorientiert/).focus();
   await page.keyboard.press("Space");
   await page.keyboard.press("Tab");
   await page.keyboard.press("Space");
