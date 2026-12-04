@@ -216,7 +216,8 @@
     "failed": "Conferma non riuscita.",
     "cancel": "Annulla",
     "confirm": "Conferma",
-    "checking": "Verifica …"
+    "checking": "Verifica …",
+    "locationChanged": "La tua sessione viene usata da un luogo o una rete diversi rispetto all’accesso. Conferma che sei tu."
   },
   "sessions": {
     "title": "Dispositivi connessi",

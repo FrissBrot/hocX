@@ -20,7 +20,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision = "0841_brand_name_follows_tenant"
-down_revision = "0680_mfa_reset_pending"
+down_revision = "0702_session_location"
 branch_labels = None
 depends_on = None
 

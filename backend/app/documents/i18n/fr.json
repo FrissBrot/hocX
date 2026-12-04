@@ -435,6 +435,61 @@
       "resetSubject": "hocX : réinitialiser ton mot de passe",
       "resetValidity": "Le lien est valable {minutes} minutes et ne fonctionne qu’une seule fois."
     },
+    "adminActionAlert": {
+      "action": "Ouvrir dans le portail d’administration",
+      "actions": {
+        "admin_created": "Admin de la plateforme créé",
+        "admin_mfa_reset": "Passkeys d’un admin de la plateforme réinitialisées",
+        "admin_passkey_added": "Passkey ajoutée à un compte admin de la plateforme",
+        "admin_passkey_removed": "Passkey d’un compte admin de la plateforme supprimée",
+        "admin_passkey_setup_allowed": "Configuration de la passkey d’un admin de la plateforme autorisée à nouveau",
+        "admin_password_reset": "Mot de passe d’un admin de la plateforme réinitialisé",
+        "admin_role_changed": "Rôle d’un admin de la plateforme modifié",
+        "admin_sessions_ended": "Sessions d’un admin de la plateforme terminées",
+        "admin_status_changed": "Admin de la plateforme activé ou désactivé",
+        "recovery_kit_script": "Script du kit de secours récupéré",
+        "restore_full": "Restauration complète lancée",
+        "restore_tenant": "Restauration d’une organisation lancée",
+        "security_events_exported": "Événements de sécurité ou journal d’audit exportés",
+        "security_settings_changed": "Paramètre de sécurité modifié",
+        "tenant_cloned": "Organisation clonée",
+        "tenant_data_cleanup": "Données d’une organisation nettoyées définitivement",
+        "tenant_deleted": "Organisation supprimée",
+        "tenant_exported": "Organisation exportée",
+        "tenant_exported_credentials": "Organisation exportée avec les hachages des mots de passe",
+        "tenant_import_authorized": "Importation d’une organisation autorisée",
+        "user_access_changed": "Adresse de connexion, connexion ou rôle d’un compte modifié",
+        "user_mfa_reset": "Deuxième facteur d’un compte supprimé (réinitialisation MFA)",
+        "user_password_reset": "Réinitialisation du mot de passe déclenchée pour un compte"
+      },
+      "adminFallback": "Admin de la plateforme n° {id}",
+      "areas": {
+        "backup_protection": "Protection d’un point de restauration réduite",
+        "backup_settings": "Paramètres de sauvegarde",
+        "claude_access": "Accès Claude de la plateforme",
+        "email": "E-mail de la plateforme (SMTP)",
+        "ntfy": "Canal d’alerte (ntfy)",
+        "status_token": "Clé d’accès de la surveillance externe"
+      },
+      "cliActor": "Console du serveur (admin_cli)",
+      "fact": {
+        "active": "Nouveau statut : {status}",
+        "admin": "Compte admin : {name}",
+        "area": "Domaine : {area}",
+        "credentials": "Contient les hachages des mots de passe de tous les comptes de l’organisation",
+        "newName": "Nouvelle organisation : {name}",
+        "organisation": "Organisation : {name} ({id})",
+        "role": "Nouveau rôle : {role}"
+      },
+      "hint": "Tu n’étais pas au courant ou cela te paraît étrange ? Clarifie immédiatement l’action avec la personne concernée et vérifie le journal d’audit. En cas de soupçon de session détournée : termine les sessions de l’admin et désactive le compte (RUNBOOK section 39).",
+      "intro": "{actor} a effectué une action sensible dans le portail d’administration le {at} : {action}.",
+      "mandatory": "Les alertes sur les actions sensibles de la plateforme sont envoyées à tous les autres propriétaires et ne peuvent pas être désactivées.",
+      "status": {
+        "active": "actif",
+        "inactive": "désactivé"
+      },
+      "subject": "Alerte de sécurité : {action} – {actor}"
+    },
     "chargeReminder": {
       "body1": "Une facture hocX de {amount} pour {tenant} est encore ouverte. Merci de régler le montant dans les prochains jours.",
       "body2": "La facture hocX de {amount} pour {tenant} est toujours ouverte malgré un rappel. Merci de régler le montant sans tarder.",
@@ -766,6 +821,7 @@
       "subject": "hocX : e-mail de test"
     },
     "title": {
+      "adminActionAlert": "Action sensible sur la plateforme",
       "cloudImportDone": "Import de fichiers terminé",
       "cloudImportFailed": "Import de fichiers interrompu",
       "cloudImportReauth": "Reconnecte-toi pour poursuivre l’import",

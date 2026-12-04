@@ -47,7 +47,11 @@ def ids():
     finally:
         _close(session)
     yield values
-    with engine.connect() as connection:
+    # Aufräumen ausserhalb der Testtransaktion als Eigentümerrolle: audit_log ist für hocx_app
+    # append-only (0370) - im RLS-Testmodus scheiterte sonst der Teardown.
+    from tests.conftest import _owner_engine
+
+    with _owner_engine().connect() as connection:
         # Festgeschriebene Audit-Einträge entfernen: andere Tests zählen Aktionen global
         connection.execute(text("DELETE FROM audit_log WHERE tenant_id = :tid OR actor_email = 'ops-race@hocx.example'"), {"tid": values[0]})
         connection.execute(text("DELETE FROM tenant WHERE id = :tid"), {"tid": values[0]})

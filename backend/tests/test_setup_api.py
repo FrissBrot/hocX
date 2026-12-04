@@ -8,6 +8,8 @@ import uuid
 from datetime import UTC, date, datetime, timedelta
 from io import BytesIO
 
+import os
+
 import pytest
 from fastapi import HTTPException, UploadFile
 from sqlalchemy import select, text
@@ -44,6 +46,9 @@ def _code(error: pytest.ExceptionInfo) -> str | None:
 @pytest.fixture
 def no_dpa(db):
     """Die aktuelle AVV-Version ist plattformweit: Reste anderer Tests würden sie verschieben."""
+    if os.environ.get("HOCX_TEST_RLS") == "1":
+        # dpa_version ist unveränderlich (Trigger); abschalten darf nur die Eigentümerrolle
+        pytest.skip("RLS-Testmodus: leert dpa_version (Eigentümerrolle)")
     db.execute(text("DELETE FROM tenant_dpa_acceptance"))
     db.execute(text("ALTER TABLE dpa_version DISABLE TRIGGER trg_dpa_version_immutable"))
     db.execute(text("DELETE FROM dpa_version"))

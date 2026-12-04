@@ -29,6 +29,104 @@ Installationen aktualisieren können.
   immer wie die Organisation, auch nach einer Umbenennung. Ein eigener Name im Brand Studio bleibt;
   «Wieder dem Namen der Organisation folgen» stellt es zurück.
 
+## [1.12.1] - 2026-12-04
+
+Patch-Version 1.12.1: Härtung der Mandantentrennung (RLS-Inventar aus dem Datenbankkatalog, RLS-Testmodus in
+jeder PR, Messphase «Abfragen ohne Mandantenkontext»), Überwachung der Sitzungsnutzung gegen gestohlene
+Cookies, statische Code-Analyse (Semgrep) und kleinere Fehlerbehebungen.
+
+### Wichtig beim Update
+
+- **Migrationen** (automatisch, eine Kette): `0680_mfa_reset_pending` → `0700_rls_inventory_gaps` →
+  `0701_rls_unscoped_query` → `0702_session_location`.
+- **Neu standardmässig aktiv:** Wird eine bestehende Sitzung plötzlich aus einem anderen Land (bzw. mit
+  ASN-Datei: Netz) genutzt, verlangt hocX eine erneute Bestätigung (`AUTH_SESSION_LOCATION_CHECK=step_up`).
+  Nur beobachten: `monitor`, aus: `off` (RUNBOOK 38). Optional ASN-Datei ablegen (`GEOIP_ASN_DB_PATH`).
+- Messphase M15 läuft standardmässig (`RLS_UNSCOPED_MONITOR=true`); Auswertung im Systemstatus (RUNBOOK 37).
+- **Admin-Alarm:** sensible Plattform-Aktionen melden ab sofort per Mail an alle anderen Owner und per ntfy
+  (RUNBOOK 39); Mailversand und ntfy im Adminportal eingerichtet lassen.
+- **Betrieb:** Mail-Domain hocx.ch absichern (RUNBOOK 40) und Hetzner-Konto härten (RUNBOOK 41).
+
+### Sicherheit
+
+- **RLS-Inventar aus dem Datenbankkatalog (A-05/A-06):** Ein neuer Test liest alle Tabellen aus `pg_catalog`
+  und verlangt für jede: `tenant_id` mit RLS-Policy, eine nachweisbare Policy über die geschützte
+  Elterntabelle oder einen begründeten Eintrag in `backend/rls_global_tables.json` (Plattform, globale
+  Referenzdaten). Neue Tabellen ohne Schutz fallen damit sofort auf.
+- **Gefundene Lücken geschlossen (Migration `0700_rls_inventory_gaps`):** `audit_log` und `tenant_charge`
+  sind für eine Organisation nur noch mit eigenen Zeilen lesbar (Schreiben in Fehlerpfaden bleibt offen),
+  `tenant_trust` zeigt nur Paare der eigenen Organisation, die Organisationszeile (`tenant`) ist nur noch
+  für die eigene Organisation änderbar (Lesen bleibt für Album-Einladungen offen, begründet), das
+  Archiv `document_studio_legacy_ref` ist für die Laufzeitrollen gesperrt.
+- **RLS-Testmodus in jeder PR (A-08):** neuer CI-Job `backend-rls` prüft eine gezielte Teilmenge
+  (Inventar, Mandantentrennung, Rechte, geteilte Alben/Links, Scoping einzelner Module) unter der
+  Laufzeitrolle mit aktiver RLS; die ganze Suite läuft weiter wöchentlich.
+- **Messphase «Abfragen ohne Mandantenkontext» (Vorbereitung A-03/M15):** Abfragen auf RLS-Tabellen ohne
+  gebundenen Mandanten oder Systemkontext werden gezählt (Route-Vorlage bzw. Job, Code-Stelle, Tabellen;
+  keine Werte), je Quelle einmal als Stichprobe ins Fehlerprotokoll geschrieben und im Systemstatus
+  angezeigt - gesperrt wird nichts (Migration `0701`, RUNBOOK 37).
+- **Sitzungsnutzung überwachen:** Wird eine Sitzung plötzlich aus einem anderen Land oder Netz (ASN)
+  genutzt als bei Anmeldung bzw. letzter Bestätigung, verlangt hocX eine erneute Bestätigung (Passkey/TOTP,
+  ohne Faktor Passwort) und meldet das Sicherheitsereignis `session.location_changed`; neue Alarmregel
+  `session_location` (Warnung bzw. Vorfall je Konto). Kein Alarm bei IP-Wechsel im selben Netz
+  (Mobilfunk). Einstellbar über `AUTH_SESSION_LOCATION_CHECK` / `AUTH_SESSION_LOCATION_COMPARE`
+  (Migration `0702`, RUNBOOK 38).
+- **Statische Code-Analyse (G-05):** Semgrep (Python, TypeScript/React, OWASP Top 10, gepinnte Version)
+  läuft bei jedem Pull Request und auf `main`; Funde erscheinen in GitHub Code Scanning, ohne den PR zu
+  blockieren. Offene CodeQL-Funde gesichtet: der Domain-Healthcheck verlangt beim TLS-Handshake ausdrücklich
+  mindestens TLS 1.2, die E-Mail-Prüfung der Mail-Einstellungen (Plattform-Admin) und der i18n-Prüfer sind
+  gegen langsame reguläre Ausdrücke (ReDoS) abgesichert.
+- **Admin-Alarm bei sensiblen Plattform-Aktionen:** sofort und nicht abschaltbar - Mail an alle anderen Owner
+  und ntfy mit Priorität kritisch, gegenseitiger Fallback, Versandfehler im Fehlerprotokoll (RUNBOOK 39): Organisation
+  löschen, aufräumen, exportieren (gekennzeichnet bei Passwort-Hashes), klonen oder Import freigeben,
+  Wiederherstellungen, Plattform-Admins anlegen oder Rolle, Aktivierung, Passwort und Passkeys ändern bzw. Sitzungen
+  beenden, Passwort-/MFA-Reset sowie Änderung von Login-Adresse, Login oder Rolle eines Kontos, Export von
+  Sicherheitsereignissen, Abruf des Notfallmappen-Skripts und Änderungen an Alarmkanal, Plattform-Mail, Sicherungen
+  und Claude-Zugriff (auch über `admin_cli`).
+- **GitHub-Workflows mit minimalen Rechten:** `build-test-images.yml` und `release.yml` geben auf
+  Workflow-Ebene nur noch `contents: read`; Schreib- und OIDC-Rechte (`packages`, `id-token`, `deployments`)
+  haben nur die Jobs, die Images pushen, signieren oder ausrollen.
+- **Mail-Domain absichern (Betrieb):** RUNBOOK 40 beschreibt DKIM am richtigen Ort, DMARC stufenweise
+  (`none` → `quarantine` → `reject`), MTA-STS (Policy-Datei `infra/mail/mta-sts.txt`), TLS-RPT und CAA mit
+  Prüfschritten.
+- **Hetzner-Konto-Härtung (Betrieb):** RUNBOOK 41 mit Checkliste (eigene Mail-Adresse, stärkster zweiter
+  Faktor, Recovery-Codes offline, getrenntes Backup-Konto, keine API-Tokens auf dem Server, Object Lock und
+  3-2-1 prüfen).
+- **Meldeweg und Regeln für KI-Agenten:** Sicherheitslücken werden nur noch über GitHub «Private vulnerability
+  reporting» gemeldet, keine öffentlichen Issues (`SECURITY.md`). Neue Regel `SECURITY-RULES.md` 7: KI-Agenten
+  entwickeln und testen nur mit Testdaten, haben keinen Zugang zu Produktivdaten, Backups, Secrets oder Prod-Hosts;
+  geteilte Betriebsinhalte dienen nur der Fehleranalyse und werden nicht übernommen.
+- **Abhängigkeiten:** Prüfung nachgeholt (pip-audit für backend, abgabebox-backend, photo-analysis-worker,
+  docs-site; npm audit für frontend und abgabebox-frontend): keine bekannten Schwachstellen. Die
+  npm-audit-Ausnahme für picomatch (GHSA-fc5q-39xc-vjpf) ist entfernt, GitHub hat das Advisory
+  zurückgezogen. Dependabot schlägt Actions- und Image-Updates erst nach 7 Tagen vor.
+
+### Geändert
+
+- Hinweis «Verwaltet über jubla.db/MiData/cevi.db» bei verknüpften Personen zurückhaltender: graue Zeile
+  mit Schloss statt blauer Box, «In … öffnen» und «Verknüpfung aufheben» als Textlinks (auf dem
+  Smartphone fingergross).
+
+### Behoben
+
+- Externe Quellen: Spalten der Abschnitte Mitglieder, Termine und Aktivitäten stehen bündig übereinander,
+  lange Namen bekommen den Platz; bei schmalem Inhalt steht der letzte Abgleich unter dem Namen, auf dem
+  Smartphone wird jede Verbindung zur Karte («Passwort eingeben» in eigener Zeile).
+- Dialog «Entscheidungen»: ohne offene Punkte nicht mehr fest 760px hoch, mit Erklärung, was dort
+  erscheint; «Neue Personen zuordnen» auf dem Smartphone als Karten statt abgeschnittener Knöpfe.
+- Termine aus Anlässen einer weiteren Mitgliederdatenbank zeigten den Namen doppelt («Verwaltet über X (X)»);
+  der Verbindungsname in Klammern erscheint nur noch, wenn er sich vom Namen der Datenbank unterscheidet
+  (auch im Hinweis nach dem Aufheben der Verknüpfung).
+- Export-Dialoge (Gesamtexport, Teil-Exporte, Sicherheits-Export, Passwort ändern): die Felder «Passwort» und
+  «Passwort wiederholen» stehen nebeneinander auf einer Linie, der Hinweis zur Passwortlänge verschiebt das rechte
+  Feld nicht mehr; auf dem Smartphone untereinander.
+- E-Mail-Adressen mit leeren Domain-Teilen (`a@b..c`) werden in den Mail-Einstellungen abgelehnt.
+- Datei-Import: Die Plattenreserve beim Hochladen von ZIP-Archiven ist für Test-Stacks einstellbar
+  (`CLOUD_IMPORT_STAGING_MIN_FREE_RATIO`, Standard weiterhin 10 %); der E2E-Test des ZIP-Imports scheitert auf
+  einer gut gefüllten Host-Platte nicht mehr mit «Zu wenig Speicher».
+- E2E «Claude-Zugriff erweitern»: Bestätigungen per Authenticator-Code nutzen nur noch unverbrauchte
+  30-s-Fenster - keine abgelehnten Codes mehr, die das Testkonto sperren (`mfa_locked`).
+
 ## [1.12.0] - 2026-12-03
 
 Feature-Version 1.12.0: Übersicht mit Widgets (Startseite je nach Rechten und Abo, Schwerpunkte,

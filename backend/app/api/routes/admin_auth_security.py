@@ -28,6 +28,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 from starlette.background import BackgroundTask
 
+from app.auth_security import admin_action_alert
 from app.auth_security import blocks, event_query, incident_actions, incident_notice, incidents, read_service, situation
 from app.core.admin_security import CurrentAdmin, get_current_admin, require_admin_owner, require_admin_write
 from app.core.config import settings
@@ -68,7 +69,7 @@ def auth_security_summary(db: Session = Depends(get_db)):
 # Cookie-Namen können nie versehentlich ausgeliefert werden (Test test_policy_has_no_secrets).
 POLICY_SETTINGS: dict[str, tuple[str, ...]] = {
     "sessions": ("auth_session_ttl_hours", "auth_session_idle_minutes", "auth_session_absolute_hours", "auth_device_ttl_days",
-                 "admin_session_ttl_hours"),
+                 "admin_session_ttl_hours", "auth_session_location_check", "auth_session_location_compare"),
     "limits": ("auth_ip_failures_soft", "auth_ip_failures_hard", "auth_net_failures_soft", "auth_net_failures_hard_hour",
                "auth_wide_failures_alert_hour", "auth_account_ip_failures", "auth_account_failures_challenge",
                "auth_account_failures_known_only", "auth_totp_account_limit", "auth_totp_drip_seconds", "auth_passkey_account_limit",
@@ -141,7 +142,7 @@ def _alerts_with_incidents(db: Session) -> list[dict]:
 
 
 AlertRule = Literal["stuffing", "spraying", "account_attack", "admin_mfa", "admin_new_device", "blocks", "network", "cross_tenant", "tenant", "limiter",
-                    "stepup_failures", "authz_probe", "rls_violation", "privileged_new_country"]
+                    "stepup_failures", "authz_probe", "rls_violation", "privileged_new_country", "session_location"]
 
 
 @router.get("/auth-security/alert-rules")
@@ -453,6 +454,7 @@ def export_security_data(payload: SecurityExportRequest, db: Session = Depends(g
             details={"kind": payload.kind, "from": payload.date_from.isoformat(), "to": payload.date_to.isoformat(), "rows": rows,
                      "truncated": rows >= EXPORT_MAX_ROWS},
         )
+        admin_action_alert.alert(db, "security_events_exported", actor=admin)
         filename = f"hocx-{payload.kind.replace('_', '-')}-{payload.date_from.isoformat()}-{payload.date_to.isoformat()}.jsonl{export_crypto.ENCRYPTED_SUFFIX}"
         return release_for_stream(db, FileResponse(encrypted, filename=filename, media_type="application/octet-stream", background=BackgroundTask(cleanup)))
     except Exception:
@@ -858,6 +860,8 @@ def end_incident_admin_sessions(
     audit.log(db, action="admin.security_incident_admin_sessions_ended", actor_email=admin.email, entity_type="platform_admin",
               entity_id=result["admin_id"], details={"incident": incident_id, "self": result["self"]})
     _incident_changed()
+    admin_action_alert.alert(db, "admin_sessions_ended", actor=admin,
+                             target_admin=db.scalar(text("SELECT display_name FROM platform_admin WHERE id = :id"), {"id": result["admin_id"]}))
     return {"ended": True, "self": result["self"]}
 
 

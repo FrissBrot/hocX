@@ -10,10 +10,8 @@ Bitte melde Sicherheitslücken **vertraulich** über das GitHub-Formular
 **[Schwachstelle melden](https://github.com/FrissBrot/hocX/security/advisories/new)**
 (Reiter «Security» des Repositorys › «Report a vulnerability»).
 
-Bitte **kein öffentliches Issue, keinen Pull Request und keine Diskussion** mit Details zu einer
-Lücke eröffnen. Ist das Formular nicht erreichbar, eröffne ein Issue nur mit dem Hinweis, dass du
-eine Sicherheitslücke vertraulich melden möchtest – ohne technische Details –, damit wir einen
-vertraulichen Weg vereinbaren können.
+Das ist der einzige Meldeweg. Bitte **keine öffentlichen Issues für Sicherheitslücken** – auch
+keine Pull Requests oder Diskussionen mit Details zu einer Lücke.
 
 Hilfreich in einer Meldung:
 
@@ -63,9 +61,8 @@ Sicherheitsmeldung (GitHub Security Advisory) und nennen dich auf Wunsch als Fin
 
 Please report security issues **privately** via GitHub's «Private vulnerability reporting»:
 **[Report a vulnerability](https://github.com/FrissBrot/hocX/security/advisories/new)**.
-Do not open public issues, pull requests or discussions containing details. If the form is not
-available, open an issue that only says you would like to report a vulnerability privately, without
-technical details.
+This is the only reporting channel. Please do not open public issues for security vulnerabilities,
+and no pull requests or discussions containing details.
 
 **Supported versions:** security fixes are released as patch releases of the latest minor version
 only.

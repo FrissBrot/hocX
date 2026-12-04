@@ -19,6 +19,9 @@ from tests.factories import make_app_user, make_tenant
 from tests.test_tenant_rls import as_app
 
 
+# RLS-Testmodus: Vorbereitung braucht die Eigentümerrolle
+pytestmark = pytest.mark.owner_setup(reason="leert das Register privacy_breach (für hocx_app nicht löschbar, nur Purge-Funktion)")
+
 def _admin(db) -> CurrentAdmin:
     row = PlatformAdmin(email=f"breach-{uuid.uuid4().hex[:8]}@example.com", password_hash="x", display_name="Owner", role="owner")
     db.add(row)

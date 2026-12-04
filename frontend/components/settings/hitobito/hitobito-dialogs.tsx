@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 
 import { Badge } from "@/components/ui/badge";
 import { DataTable } from "@/components/ui/data-table";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Modal } from "@/components/ui/modal";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { StatusBanner } from "@/components/ui/status-banner";
@@ -81,17 +82,21 @@ export function HitobitoConflictsDialog({ connection, onClose, onChanged }: {
   const fieldRows = (page?.items ?? []).filter((item) => item.kind !== "match");
   const matchRows = (page?.items ?? []).filter((item) => item.kind === "match");
   const empty = t("conflicts.empty");
+  // Ohne offene Entscheidungen (und beim Laden) passt sich der Dialog dem Inhalt an statt fest 760px hoch zu sein.
+  const settled = page === null || page.items.length === 0;
 
   return (
-    <Modal open size="wide" className="hitobito-conflicts" title={t("conflicts.title", { name: connection.display_name })} description={t("conflicts.description")} onClose={onClose}>
+    <Modal open size="wide" className={`hitobito-conflicts${settled ? " is-settled" : ""}`} title={t("conflicts.title", { name: connection.display_name })} description={t("conflicts.description")} onClose={onClose}>
       <div className="hitobito-conflicts-body section-stack">
         {message ? <StatusBanner tone={message.tone} message={message.text} /> : null}
         {page === null ? <p className="muted" role="status">{t("conflicts.loading")}</p> : null}
-        {page !== null && page.items.length === 0 ? <StatusBanner tone="success" message={t("conflicts.none")} /> : null}
+        {page !== null && page.items.length === 0 ? (
+          <EmptyState className="hitobito-conflicts-empty" title={t("conflicts.noneTitle")} description={t("conflicts.noneText", { source })} />
+        ) : null}
         {matchRows.length ? (
           <section className="external-sources-block" aria-labelledby={`hito-match-${connection.id}`}>
             <h3 className="external-sources-block-title" id={`hito-match-${connection.id}`}>{t("conflicts.matchTitle", { count: matchRows.length })}</h3>
-            <DataTable columns={[t("conflicts.columns.hitobito", { source }), t("conflicts.columns.suggestion"), t("conflicts.columns.actions")]} className="external-sources-mini-table">
+            <DataTable columns={[t("conflicts.columns.hitobito", { source }), t("conflicts.columns.suggestion"), t("conflicts.columns.actions")]} className="external-sources-mini-table hitobito-match-table">
               {matchRows.map((item) => (
                 <tr key={item.id}>
                   <td>

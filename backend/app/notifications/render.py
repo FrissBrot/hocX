@@ -1433,6 +1433,38 @@ def render_incident_closed(
     return Rendered(subject=_one_line(subject), text="\n".join(plain), html=html)
 
 
+def render_admin_action_alert(
+    *, lang: str, action_label: str, actor_name: str, at: datetime, facts: list[str], url: str | None, recipient_name: str,
+) -> Rendered:
+    """Admin-Alarm an die anderen Plattform-Owner (1.12.1, app/auth_security/admin_action_alert.py):
+    eine sensible Plattform-Aktion (Organisation löschen/exportieren, Restore, Admin-Konten,
+    Zugangs-Resets, Sicherheitseinstellungen). Enthält Aktion, Akteur, Zeit und vorbereitete Angaben
+    (Organisation, Admin-Name, Bereich) - keine Adressen betroffener Konten. Nicht abschaltbar."""
+    when = _local_time(at)
+    greeting = text(lang, "email.greeting", name=recipient_name)
+    intro = text(lang, "email.adminActionAlert.intro", actor=actor_name, at=when, action=action_label)
+    hint = text(lang, "email.adminActionAlert.hint")
+    action = text(lang, "email.adminActionAlert.action")
+    mandatory = text(lang, "email.adminActionAlert.mandatory")
+    rows = [Row(title=action_label, sub=when, marker="dot", color=RED)]
+    rows += [Row(title=fact, marker="none") for fact in facts]
+    html_parts = [
+        _kicker(text(lang, "email.kicker.security"), RED), _title(text(lang, "email.title.adminActionAlert")), _greeting(greeting, intro),
+        _rows(rows), _box(escape(hint), background=RED_SOFT, color=RED_DARK),
+    ]
+    if url:
+        html_parts.append(_button(action, url))
+    plain = [greeting, "", intro, "", f"{action_label} ({when})", *facts, "", hint, ""]
+    plain += [f"{action}: {url}", ""] if url else []
+    plain.append(mandatory)
+    html = _frame(
+        brand=None, label=text(lang, "email.system"), card=_card("".join(html_parts)),
+        footer_html=f'<p style="margin:0;font-family:{SANS};font-size:12px;color:{MUTED}">{escape(mandatory)}</p>',
+    )
+    subject = text(lang, "email.adminActionAlert.subject", action=action_label, actor=actor_name)
+    return Rendered(subject=_one_line(subject), text="\n".join(plain), html=html)
+
+
 def render_test(*, lang: str, base_url: str | None) -> Rendered:
     """Test-Mail aus dem Adminportal, im selben Rahmen (ohne Mandant: Kopf zeigt nur hocX)."""
     body = text(lang, "email.test.body")

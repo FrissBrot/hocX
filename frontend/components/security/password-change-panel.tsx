@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useId, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { useToast } from "@/contexts/toast-context";
@@ -31,6 +31,7 @@ export function PasswordChangePanel({ variant = "card", onDone }: { /** Â«plainÂ
   const [repeat, setRepeat] = useState("");
   const [busy, setBusy] = useState(false);
   const blocker = passwordChangeBlocker(current, next, repeat);
+  const newHelpId = useId();
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -67,16 +68,16 @@ export function PasswordChangePanel({ variant = "card", onDone }: { /** Â«plainÂ
         <span className="field-label">{t("current")}</span>
         <input type="password" autoComplete="current-password" value={current} onChange={(event) => setCurrent(event.target.value)} />
       </label>
-      <div className="two-col">
+      <div className="password-pair">
         <label className="field-stack">
           <span className="field-label">{t("new")}</span>
-          <input type="password" autoComplete="new-password" value={next} onChange={(event) => setNext(event.target.value)} />
-          <span className="field-help">{t("newHelp", { count: MIN_PASSWORD_LENGTH })}</span>
+          <input type="password" autoComplete="new-password" value={next} aria-describedby={newHelpId} onChange={(event) => setNext(event.target.value)} />
         </label>
         <label className="field-stack">
           <span className="field-label">{t("repeat")}</span>
-          <input type="password" autoComplete="new-password" value={repeat} onChange={(event) => setRepeat(event.target.value)} />
+          <input type="password" autoComplete="new-password" value={repeat} aria-describedby={newHelpId} onChange={(event) => setRepeat(event.target.value)} />
         </label>
+        <span id={newHelpId} className="field-help password-pair-help">{t("newHelp", { count: MIN_PASSWORD_LENGTH })}</span>
       </div>
       <div className="table-actions table-actions-start">
         <button type="submit" className={variant === "plain" ? "button-primary" : "button-secondary"} disabled={Boolean(blocker) || busy}>

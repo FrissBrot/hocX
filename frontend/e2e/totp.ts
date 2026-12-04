@@ -1,4 +1,6 @@
 import crypto from "node:crypto";
+import fs from "node:fs/promises";
+import path from "node:path";
 
 // Minimal RFC 6238 TOTP code generator, mirroring backend/app/core/totp.py exactly
 // (SHA1, 6 digits, 30s step, base32 secret) so e2e tests can complete TOTP enrollment
@@ -51,4 +53,42 @@ export async function waitForNextTotpWindow(afterCounter: number, stepSeconds = 
     const msRemaining = stepSeconds * 1000 - msIntoStep + 250;
     await new Promise((resolve) => setTimeout(resolve, msRemaining));
   }
+}
+
+// Zuletzt verbrauchtes 30-s-Fenster je TOTP-Secret, über Worker-Prozesse hinweg (Datei in
+// e2e/.auth, gitignored). Das Backend lehnt einen Code aus einem bereits verbrauchten Fenster ab
+// und zählt das als Fehlversuch (guard.consume_factor_attempt, 10 je 15 min und Konto, danach
+// mfa_locked). Wer hier zuerst wartet, statt «auf Verdacht» einen sicher abgelehnten Code zu
+// schicken, verbraucht keine Fehlversuche.
+const USED_COUNTER_FILE = "e2e/.auth/totp-used-counters.json";
+
+function secretKey(secret: string): string {
+  return crypto.createHash("sha256").update(secret).digest("hex").slice(0, 16);
+}
+
+async function readUsedCounters(): Promise<Record<string, number>> {
+  try {
+    return JSON.parse(await fs.readFile(USED_COUNTER_FILE, "utf-8")) as Record<string, number>;
+  } catch {
+    return {};
+  }
+}
+
+// Merkt ein Fenster als verbraucht - nach JEDEM Versuch mit einem Code dieses Fensters, auch nach
+// einem abgelehnten (dann hat es jemand anders verbraucht).
+export async function markTotpCounterUsed(secret: string, counter: number): Promise<void> {
+  const used = await readUsedCounters();
+  const key = secretKey(secret);
+  if ((used[key] ?? -1) >= counter) return;
+  used[key] = counter;
+  await fs.mkdir(path.dirname(USED_COUNTER_FILE), { recursive: true });
+  await fs.writeFile(USED_COUNTER_FILE, JSON.stringify(used));
+}
+
+// Code aus einem Fenster, das noch niemand verbraucht hat (wartet höchstens bis zum nächsten).
+export async function freshTotpCode(secret: string): Promise<{ code: string; counter: number }> {
+  const last = (await readUsedCounters())[secretKey(secret)];
+  if (last !== undefined) await waitForNextTotpWindow(last);
+  const now = Date.now();
+  return { code: currentTotpCode(secret, now), counter: totpCounter(now) };
 }

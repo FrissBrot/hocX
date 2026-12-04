@@ -62,6 +62,8 @@ class RequestContext:
     endpoint: str | None
     # Ländercode (app/core/geoip.py, lokal), None ohne GeoIP-Datenbank oder bei privater Adresse
     country: str | None = None
+    # Netzbetreiber (ASN, app/core/geoip.py, optional), None ohne ASN-Datei oder bei privater Adresse
+    asn: int | None = None
 
 
 def current(ip: str | None = None) -> RequestContext:
@@ -81,6 +83,7 @@ def current(ip: str | None = None) -> RequestContext:
         # seit 0370 append-only, ein Token bliebe dort bis zum Ablauf der Aufbewahrung stehen.
         endpoint=_redact_path(meta.get("path")),
         country=geoip.country_for(address),
+        asn=geoip.asn_for(address),
     )
 
 

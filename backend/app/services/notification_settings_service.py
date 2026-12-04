@@ -20,7 +20,9 @@ from app.schemas.admin import EmailSettingsRead, EmailSettingsWrite, Notificatio
 from app.services import ntfy_client
 
 # Einfache Plausibilität für Absender- und Testadressen (kein vollständiger RFC-5322-Parser).
-_EMAIL_PATTERN = re.compile(r"^[^@\s<>\"]+@[^@\s<>\"]+\.[^@\s<>\"]+$")
+# Domain als Labels ohne Punkt, getrennt durch je einen Punkt: eindeutig und damit ohne
+# polynomielles Backtracking (CodeQL py/polynomial-redos), lehnt leere Labels ab («a@b..c»).
+_EMAIL_PATTERN = re.compile(r"^[^@\s<>\"]+@[^@\s<>\".]+(?:\.[^@\s<>\".]+)+$")
 _HOST_PATTERN = re.compile(r"^[A-Za-z0-9.-]{1,255}$")
 
 _POLL_WRITE_INTERVAL = timedelta(seconds=60)

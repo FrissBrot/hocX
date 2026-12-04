@@ -795,7 +795,8 @@
       "integrationPaused": "Connexion en pause",
       "setupReminder": "Terminer la configuration",
       "setupDesktopLink": "Poursuivre la configuration sur l'ordinateur",
-      "incidentClosed": "Incident de sécurité clôturé"
+      "incidentClosed": "Incident de sécurité clôturé",
+      "adminActionAlert": "Action sensible sur la plateforme"
     },
     "weekday": {
       "0": "lundi",
@@ -1069,6 +1070,61 @@
         "resolved": "Résolu",
         "false_positive": "Fausse alerte"
       }
+    },
+    "adminActionAlert": {
+      "subject": "Alerte de sécurité : {action} – {actor}",
+      "intro": "{actor} a effectué une action sensible dans le portail d’administration le {at} : {action}.",
+      "cliActor": "Console du serveur (admin_cli)",
+      "hint": "Tu n’étais pas au courant ou cela te paraît étrange ? Clarifie immédiatement l’action avec la personne concernée et vérifie le journal d’audit. En cas de soupçon de session détournée : termine les sessions de l’admin et désactive le compte (RUNBOOK section 39).",
+      "action": "Ouvrir dans le portail d’administration",
+      "mandatory": "Les alertes sur les actions sensibles de la plateforme sont envoyées à tous les autres propriétaires et ne peuvent pas être désactivées.",
+      "fact": {
+        "organisation": "Organisation : {name} ({id})",
+        "newName": "Nouvelle organisation : {name}",
+        "admin": "Compte admin : {name}",
+        "role": "Nouveau rôle : {role}",
+        "active": "Nouveau statut : {status}",
+        "area": "Domaine : {area}",
+        "credentials": "Contient les hachages des mots de passe de tous les comptes de l’organisation"
+      },
+      "status": {
+        "active": "actif",
+        "inactive": "désactivé"
+      },
+      "actions": {
+        "tenant_deleted": "Organisation supprimée",
+        "tenant_data_cleanup": "Données d’une organisation nettoyées définitivement",
+        "tenant_exported": "Organisation exportée",
+        "tenant_exported_credentials": "Organisation exportée avec les hachages des mots de passe",
+        "tenant_cloned": "Organisation clonée",
+        "restore_full": "Restauration complète lancée",
+        "restore_tenant": "Restauration d’une organisation lancée",
+        "admin_created": "Admin de la plateforme créé",
+        "admin_role_changed": "Rôle d’un admin de la plateforme modifié",
+        "admin_status_changed": "Admin de la plateforme activé ou désactivé",
+        "admin_password_reset": "Mot de passe d’un admin de la plateforme réinitialisé",
+        "admin_mfa_reset": "Passkeys d’un admin de la plateforme réinitialisées",
+        "admin_passkey_setup_allowed": "Configuration de la passkey d’un admin de la plateforme autorisée à nouveau",
+        "user_password_reset": "Réinitialisation du mot de passe déclenchée pour un compte",
+        "user_mfa_reset": "Deuxième facteur d’un compte supprimé (réinitialisation MFA)",
+        "security_settings_changed": "Paramètre de sécurité modifié",
+        "user_access_changed": "Adresse de connexion, connexion ou rôle d’un compte modifié",
+        "admin_passkey_added": "Passkey ajoutée à un compte admin de la plateforme",
+        "admin_passkey_removed": "Passkey d’un compte admin de la plateforme supprimée",
+        "admin_sessions_ended": "Sessions d’un admin de la plateforme terminées",
+        "security_events_exported": "Événements de sécurité ou journal d’audit exportés",
+        "tenant_import_authorized": "Importation d’une organisation autorisée",
+        "recovery_kit_script": "Script du kit de secours récupéré"
+      },
+      "areas": {
+        "ntfy": "Canal d’alerte (ntfy)",
+        "email": "E-mail de la plateforme (SMTP)",
+        "status_token": "Clé d’accès de la surveillance externe",
+        "backup_settings": "Paramètres de sauvegarde",
+        "backup_protection": "Protection d’un point de restauration réduite",
+        "claude_access": "Accès Claude de la plateforme"
+      },
+      "adminFallback": "Admin de la plateforme n° {id}"
     }
   },
   "eventField": {

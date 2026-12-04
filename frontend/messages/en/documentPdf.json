@@ -795,7 +795,8 @@
       "integrationPaused": "Connection paused",
       "setupReminder": "Finish your setup",
       "setupDesktopLink": "Continue setup on your computer",
-      "incidentClosed": "Security incident closed"
+      "incidentClosed": "Security incident closed",
+      "adminActionAlert": "Sensitive platform action"
     },
     "weekday": {
       "0": "Monday",
@@ -1069,6 +1070,61 @@
         "resolved": "Resolved",
         "false_positive": "False alarm"
       }
+    },
+    "adminActionAlert": {
+      "subject": "Security alert: {action} – {actor}",
+      "intro": "{actor} performed a sensitive action in the admin portal on {at}: {action}.",
+      "cliActor": "Server console (admin_cli)",
+      "hint": "Were you not informed, or does this look odd? Clarify the action with the person right away and check the audit log. If you suspect a hijacked session: end the admin's sessions and deactivate the account (RUNBOOK section 39).",
+      "action": "Open in admin portal",
+      "mandatory": "Alerts about sensitive platform actions go to all other owners and cannot be turned off.",
+      "fact": {
+        "organisation": "Organisation: {name} ({id})",
+        "newName": "New organisation: {name}",
+        "admin": "Admin account: {name}",
+        "role": "New role: {role}",
+        "active": "New status: {status}",
+        "area": "Area: {area}",
+        "credentials": "Contains the password hashes of all accounts of the organisation"
+      },
+      "status": {
+        "active": "active",
+        "inactive": "deactivated"
+      },
+      "actions": {
+        "tenant_deleted": "Organisation deleted",
+        "tenant_data_cleanup": "Data of an organisation permanently cleaned up",
+        "tenant_exported": "Organisation exported",
+        "tenant_exported_credentials": "Organisation exported with password hashes",
+        "tenant_cloned": "Organisation cloned",
+        "restore_full": "Full restore started",
+        "restore_tenant": "Restore of an organisation started",
+        "admin_created": "Platform admin created",
+        "admin_role_changed": "Role of a platform admin changed",
+        "admin_status_changed": "Platform admin activated or deactivated",
+        "admin_password_reset": "Password of a platform admin reset",
+        "admin_mfa_reset": "Passkeys of a platform admin reset",
+        "admin_passkey_setup_allowed": "Passkey setup of a platform admin allowed again",
+        "user_password_reset": "Password reset triggered for an account",
+        "user_mfa_reset": "Second factor of an account removed (MFA reset)",
+        "security_settings_changed": "Security setting changed",
+        "user_access_changed": "Login address, login or role of an account changed",
+        "admin_passkey_added": "Passkey added to a platform admin account",
+        "admin_passkey_removed": "Passkey of a platform admin account removed",
+        "admin_sessions_ended": "Sessions of a platform admin ended",
+        "security_events_exported": "Security events or audit log exported",
+        "tenant_import_authorized": "Import of an organisation authorised",
+        "recovery_kit_script": "Recovery kit script retrieved"
+      },
+      "areas": {
+        "ntfy": "Alert channel (ntfy)",
+        "email": "Platform email (SMTP)",
+        "status_token": "Access key of the external monitoring",
+        "backup_settings": "Backup settings",
+        "backup_protection": "Protection of a restore point reduced",
+        "claude_access": "Platform Claude access"
+      },
+      "adminFallback": "Platform admin #{id}"
     }
   },
   "eventField": {

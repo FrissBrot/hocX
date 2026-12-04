@@ -180,7 +180,8 @@
       "admin_stepup": "Admin : confirmation",
       "admin_logout": "Admin : déconnexion",
       "access_denied_burst": "Nombreux accès refusés",
-      "access_rls_violation": "Violation d'accès à la base de données"
+      "access_rls_violation": "Violation d'accès à la base de données",
+      "session_location_changed": "Session depuis un autre pays/réseau"
     },
     "incompleteReasons": {
       "wrong_code": "code erroné",
@@ -338,7 +339,8 @@
       "stepup_failures": "Confirmations échouées répétées (step-up)",
       "authz_probe": "Compte qui sonde des données ou fonctions étrangères",
       "rls_violation": "La base de données refuse l’accès (RLS/droits)",
-      "privileged_new_country": "Compte d’administration depuis un nouveau pays et un nouvel appareil"
+      "privileged_new_country": "Compte d’administration depuis un nouveau pays et un nouvel appareil",
+      "session_location": "Session soudain utilisée depuis un autre pays ou réseau"
     },
     "clearsAt": "Disparaît d'elle-même à {time} si rien de nouveau ne se produit d'ici là (fenêtre de {minutes, plural, one {# minute} other {# minutes}} après le dernier événement).",
     "openTitle": "Alertes déclenchées",
@@ -425,7 +427,8 @@
       "stepup_failures": "échecs",
       "authz_probe": "pics",
       "rls_violation": "erreurs",
-      "privileged_new_country": "connexions"
+      "privileged_new_country": "connexions",
+      "session_location": "Changements"
     },
     "conditions": {
       "stuffing": "Au moins {threshold} échecs (max. entre minimum et facteur × taux habituel) depuis de nombreux réseaux en {minutes} minutes. Active le mode attaque.",
@@ -441,7 +444,8 @@
       "stepup_failures": "Au moins {threshold} confirmations échouées pour des actions critiques sur un compte en {minutes} minutes – session peut-être compromise.",
       "authz_probe": "Un compte connecté reçoit de nombreux refus (403/404), p. ex. en essayant des ID étrangers. Au moins {threshold} pic en {minutes} minutes.",
       "rls_violation": "Au moins {threshold} erreur de base de données 42501 (row-level security ou droits manquants) en {minutes} minutes. Toujours critique.",
-      "privileged_new_country": "Un compte avec des droits d’administration se connecte depuis un appareil inconnu dans un pays absent depuis 90 jours ({minutes} minutes)."
+      "privileged_new_country": "Un compte avec des droits d’administration se connecte depuis un appareil inconnu dans un pays absent depuis 90 jours ({minutes} minutes).",
+      "session_location": "Une session existante est utilisée depuis un autre pays ou réseau (ASN) qu’à la connexion ou à la dernière confirmation – peut-être un cookie de session volé. hocX demande une nouvelle confirmation. Au moins {threshold} changement(s) en {minutes} minutes."
     },
     "title": "Règles",
     "description": "Les seuils se modifient dans la configuration du serveur et ne sont qu'affichés ici.",

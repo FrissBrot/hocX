@@ -435,6 +435,61 @@
       "resetSubject": "hocX: Reset your password",
       "resetValidity": "The link is valid for {minutes} minutes and works only once."
     },
+    "adminActionAlert": {
+      "action": "Open in admin portal",
+      "actions": {
+        "admin_created": "Platform admin created",
+        "admin_mfa_reset": "Passkeys of a platform admin reset",
+        "admin_passkey_added": "Passkey added to a platform admin account",
+        "admin_passkey_removed": "Passkey of a platform admin account removed",
+        "admin_passkey_setup_allowed": "Passkey setup of a platform admin allowed again",
+        "admin_password_reset": "Password of a platform admin reset",
+        "admin_role_changed": "Role of a platform admin changed",
+        "admin_sessions_ended": "Sessions of a platform admin ended",
+        "admin_status_changed": "Platform admin activated or deactivated",
+        "recovery_kit_script": "Recovery kit script retrieved",
+        "restore_full": "Full restore started",
+        "restore_tenant": "Restore of an organisation started",
+        "security_events_exported": "Security events or audit log exported",
+        "security_settings_changed": "Security setting changed",
+        "tenant_cloned": "Organisation cloned",
+        "tenant_data_cleanup": "Data of an organisation permanently cleaned up",
+        "tenant_deleted": "Organisation deleted",
+        "tenant_exported": "Organisation exported",
+        "tenant_exported_credentials": "Organisation exported with password hashes",
+        "tenant_import_authorized": "Import of an organisation authorised",
+        "user_access_changed": "Login address, login or role of an account changed",
+        "user_mfa_reset": "Second factor of an account removed (MFA reset)",
+        "user_password_reset": "Password reset triggered for an account"
+      },
+      "adminFallback": "Platform admin #{id}",
+      "areas": {
+        "backup_protection": "Protection of a restore point reduced",
+        "backup_settings": "Backup settings",
+        "claude_access": "Platform Claude access",
+        "email": "Platform email (SMTP)",
+        "ntfy": "Alert channel (ntfy)",
+        "status_token": "Access key of the external monitoring"
+      },
+      "cliActor": "Server console (admin_cli)",
+      "fact": {
+        "active": "New status: {status}",
+        "admin": "Admin account: {name}",
+        "area": "Area: {area}",
+        "credentials": "Contains the password hashes of all accounts of the organisation",
+        "newName": "New organisation: {name}",
+        "organisation": "Organisation: {name} ({id})",
+        "role": "New role: {role}"
+      },
+      "hint": "Were you not informed, or does this look odd? Clarify the action with the person right away and check the audit log. If you suspect a hijacked session: end the admin's sessions and deactivate the account (RUNBOOK section 39).",
+      "intro": "{actor} performed a sensitive action in the admin portal on {at}: {action}.",
+      "mandatory": "Alerts about sensitive platform actions go to all other owners and cannot be turned off.",
+      "status": {
+        "active": "active",
+        "inactive": "deactivated"
+      },
+      "subject": "Security alert: {action} – {actor}"
+    },
     "chargeReminder": {
       "body1": "An invoice from hocX for {tenant} of {amount} is still open. Please settle the amount in the next few days.",
       "body2": "The hocX invoice for {tenant} of {amount} is still open despite a reminder. Please settle the amount promptly.",
@@ -766,6 +821,7 @@
       "subject": "hocX: Test email"
     },
     "title": {
+      "adminActionAlert": "Sensitive platform action",
       "cloudImportDone": "File import finished",
       "cloudImportFailed": "File import interrupted",
       "cloudImportReauth": "Sign in again to continue the import",

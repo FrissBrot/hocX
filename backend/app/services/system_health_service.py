@@ -701,6 +701,21 @@ def _check_geoip() -> HealthCheckRead:
     )
 
 
+def _check_rls_unscoped(db: Session) -> HealthCheckRead:
+    """Messphase M15 (app/core/rls_unscoped_monitor.py): Abfragen ohne Mandanten-/Systemkontext in
+    24 h. Reine Messung, nie ein Alarm (Status ok bzw. unknown, wenn abgeschaltet)."""
+    from app.core import rls_unscoped_monitor
+
+    if not settings.rls_unscoped_monitor:
+        return HealthCheckRead(key="rls_unscoped", status="unknown", params={"state": "off", "hits": 0, "sources": 0, "top": ""})
+    info = rls_unscoped_monitor.summary(db, days=1, limit=3)
+    top = ", ".join(f"{source} ({hits})" for source, hits in info["top"])[:300]
+    return HealthCheckRead(
+        key="rls_unscoped", status="ok",
+        params={"state": "on", "hits": info["hits"], "sources": info["sources"], "top": top},
+    )
+
+
 def _check_captcha_endpoint() -> HealthCheckRead:
     """Friendly Captcha der Abgabebox: EU-Endpunkt (Verarbeitung in der EU) oder globaler Endpunkt.
     Nur ein Hinweis - beides funktioniert, der EU-Endpunkt setzt einen passenden Plan voraus."""
@@ -1359,6 +1374,7 @@ def collect_checks(db: Session, now: datetime) -> list[HealthCheckRead]:
     # Lokale Prüfungen ohne Netz (Status aus Redis bzw. Datei): Ausfall = Bug, kein Alarm
     checks += _run_check("password_leak", _check_password_leak, failure_status="unknown", db=db)
     checks += _run_check("geoip", _check_geoip, failure_status="unknown", db=db)
+    checks += _run_check("rls_unscoped", lambda: _check_rls_unscoped(db), failure_status="unknown", db=db)
     checks += _run_check("parser_network", lambda: _check_parser_network(db), failure_status="unknown", db=db)
     checks += _run_check("traefik_files", _check_traefik_files, failure_status="unknown", db=db)
     checks += _run_check("traefik_routing", _check_traefik_routing, failure_status="unknown", db=db)

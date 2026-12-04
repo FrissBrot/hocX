@@ -9,6 +9,9 @@ from sqlalchemy.orm import Session
 from tests._xdist_isolation import isolate_worker
 
 isolate_worker()
+# Messphase M15 (app/core/rls_unscoped_monitor.py): in der Suite aus - Setup und Prüfungen laufen
+# bewusst ohne Mandantenkontext. tests/test_rls_unscoped_monitor.py schaltet ihn selbst ein.
+os.environ.setdefault("RLS_UNSCOPED_MONITOR", "false")
 
 from app.core.db import engine  # noqa: E402 - erst nach isolate_worker()
 
@@ -59,6 +62,17 @@ def _flush_auth_counters() -> None:
         rate_limit.local_window.clear()
     except Exception:  # noqa: BLE001 - ohne Redis (reine Unit-Tests) gibt es nichts zu leeren
         pass
+
+
+@pytest.fixture(autouse=True)
+def _no_admin_action_alert_delivery(monkeypatch):
+    """Admin-Alarm (app/auth_security/admin_action_alert.py) versendet in einem eigenen Thread bzw.
+    im CLI synchron über eigene Sessions - in fremden Tests ginge das an SMTP/ntfy und schriebe
+    Versandstatus und Fehlerprotokoll ausserhalb der Testtransaktion. Standardmässig aus;
+    tests/test_admin_action_alert.py schaltet den Alarm gezielt ein."""
+    from app.auth_security import admin_action_alert
+
+    monkeypatch.setattr(admin_action_alert, "alert", lambda *args, **kwargs: False)
 
 
 @pytest.fixture(autouse=True)

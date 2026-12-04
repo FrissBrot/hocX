@@ -300,8 +300,8 @@
   },
   "hitobito": {
     "managedTag": "Géré via {source}",
-    "managedNotice": "Géré via {source} ({name}) : les champs marqués proviennent de l'événement dans {source} et ne peuvent pas être modifiés ici. Le programme, le tag et tous les autres champs restent libres.",
-    "unlinkedNotice": "Le lien avec {source} ({name}) est supprimé. Tous les champs sont libres, {source} ne modifie plus cette date.",
+    "managedNotice": "Géré via {source}{withName, select, yes { ({name})} other {}} : les champs marqués proviennent de l'événement dans {source} et ne peuvent pas être modifiés ici. Le programme, le tag et tous les autres champs restent libres.",
+    "unlinkedNotice": "Le lien avec {source}{withName, select, yes { ({name})} other {}} est supprimé. Tous les champs sont libres, {source} ne modifie plus cette date.",
     "deletedNotice": "L'événement a été supprimé dans {source} ou n'est plus visible pour la clé API. La date reste dans hocX.",
     "cancelledNotice": "L'événement est annulé dans {source}.",
     "unlinkedPeople": "{count, plural, one {# personne de {source} n'est pas liée à hocX et ne compte que dans les nombres.} other {# personnes de {source} ne sont pas liées à hocX et ne comptent que dans les nombres.}}",

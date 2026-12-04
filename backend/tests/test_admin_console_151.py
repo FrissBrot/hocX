@@ -440,7 +440,7 @@ def test_threat_windows_cover_every_rule(db):
 
     assert set(threats.RULE_WINDOW_MINUTES) == {"stuffing", "spraying", "account_attack", "admin_mfa", "admin_new_device", "blocks", "network",
                                                  "cross_tenant", "tenant", "limiter",
-                                                 "stepup_failures", "authz_probe", "rls_violation", "privileged_new_country"}
+                                                 "stepup_failures", "authz_probe", "rls_violation", "privileged_new_country", "session_location"}
     for threat in threats.detect(db):
         assert threat.window_minutes > 0
 
@@ -530,6 +530,7 @@ def test_app_role_may_read_the_migration_state(db):
 # «permission denied», während die Tests (als Eigentümerrolle) grün bleiben.
 APP_ROLE_UNREADABLE = {
     "geo_place_import",  # Zwischentabelle des Ortsdaten-Imports, gehört allein der Rolle hocx_geo (0260)
+    "document_studio_legacy_ref",  # Archiv aus 0118, nur für den Downgrade - Laufzeitrollen ohne Rechte (0700)
 }
 
 

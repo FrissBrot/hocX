@@ -157,6 +157,9 @@ def reset() -> None:
     with _lock:
         _close_locked()
         _state.checked_at = 0.0
+    with _asn_lock:
+        _close_asn_locked()
+        _asn_state.checked_at = 0.0
 
 
 def _lookup_code(reader, address: str) -> str | None:
@@ -186,6 +189,78 @@ def country_for(ip: str | None) -> str | None:
         return _lookup_code(reader, str(address))
     except Exception:  # noqa: BLE001 - z. B. IPv6-Adresse in einer reinen IPv4-Datenbank
         return None
+
+
+# ── Netzbetreiber (ASN), optional (1.12.1, Sitzungsüberwachung) ───────────────────────────────
+# Datei unter GEOIP_ASN_DB_PATH (DB-IP «IP to ASN Lite» bzw. GeoLite2-ASN, Feld
+# autonomous_system_number), vom Betreiber abgelegt; kein automatischer Download. Fehlt sie,
+# liefert asn_for None und die Sitzungsüberwachung vergleicht nur das Land.
+_asn_state = _State()
+_asn_lock = threading.Lock()
+
+
+def _asn_reader():
+    now = time.monotonic()
+    if _asn_state.checked_at and now - _asn_state.checked_at < _RELOAD_CHECK_SECONDS:
+        return _asn_state.reader
+    with _asn_lock:
+        if _asn_state.checked_at and now - _asn_state.checked_at < _RELOAD_CHECK_SECONDS:
+            return _asn_state.reader
+        _asn_state.checked_at = now
+        path = Path(settings.geoip_asn_db_path)
+        try:
+            mtime = path.stat().st_mtime
+        except OSError:
+            _close_asn_locked()
+            return None
+        if _asn_state.reader is not None and mtime == _asn_state.mtime:
+            return _asn_state.reader
+        try:
+            reader = _open(path)
+        except Exception as exc:  # noqa: BLE001 - kaputte Datei: nur Land vergleichen
+            _logger.warning("ASN-Datenbank nicht lesbar: %s", type(exc).__name__)
+            _close_asn_locked()
+            return None
+        _close_asn_locked()
+        _asn_state.reader, _asn_state.mtime = reader, mtime
+        return reader
+
+
+def _close_asn_locked() -> None:
+    if _asn_state.reader is not None:
+        try:
+            _asn_state.reader.close()
+        except Exception:  # noqa: BLE001 - beim Schliessen egal
+            pass
+    _asn_state.reader, _asn_state.mtime = None, None
+
+
+def asn_for(ip: str | None) -> int | None:
+    """Nummer des autonomen Systems (Netzbetreiber) oder None (keine Datei, private Adresse,
+    kein Eintrag). Wirft nie."""
+    if not ip:
+        return None
+    try:
+        address = ipaddress.ip_address(ip.strip())
+    except ValueError:
+        return None
+    if not address.is_global:
+        return None
+    reader = _asn_reader()
+    if reader is None:
+        return None
+    try:
+        record = reader.get(str(address))
+    except Exception:  # noqa: BLE001
+        return None
+    if not isinstance(record, dict):
+        return None
+    number = record.get("autonomous_system_number")
+    return number if isinstance(number, int) and 0 < number < 2**32 else None
+
+
+def asn_available() -> bool:
+    return _asn_reader() is not None
 
 
 def status() -> dict:

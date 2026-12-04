@@ -710,7 +710,8 @@
       "stepup_failure": "Bestätigung fehlgeschlagen",
       "stepup_required": "Bestätigung verlangt",
       "device_revoke": "Gerät vergessen",
-      "mfa_setup_skipped": "MFA-Einrichtung übersprungen"
+      "mfa_setup_skipped": "MFA-Einrichtung übersprungen",
+      "session_location_changed": "Sitzung aus anderem Land/Netz"
     },
     "outcomes": {
       "success": "Erfolg",
@@ -1416,7 +1417,8 @@
         "resolveError": "Die Entscheidung konnte nicht gespeichert werden.",
         "empty": "(leer)",
         "loading": "Wird geladen …",
-        "none": "Keine offenen Entscheidungen.",
+        "noneTitle": "Keine offenen Entscheidungen",
+        "noneText": "Hier erscheinen neue Personen ohne eindeutige Zuordnung, Abweichungen bei Name oder E-Mail sowie Austritte, die jemand bestätigen muss. hocX prüft bei jedem Abgleich mit {source} neu.",
         "matchTitle": "Neue Personen zuordnen ({count})",
         "columns": {
           "hitobito": "In {source}",

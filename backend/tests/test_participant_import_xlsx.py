@@ -220,12 +220,14 @@ def test_import_csv_alias_accepts_xlsx(db):
 def test_row_limit_is_enforced_for_xlsx(db):
     tenant = make_tenant(db)
     user = _admin(db, tenant)
+    db.commit()
+    tenant_id = tenant.id  # die Route rollt bei Fehler zurück (RLS-Testmodus: Objekte danach abgelöst)
     rows = [["Vorname", "Nachname"]] + [[f"P{i}", "X"] for i in range(MAX_CSV_IMPORT_ROWS + 1)]
     with pytest.raises(HTTPException) as caught:
         _import(db, user, _xlsx(rows))
     assert caught.value.status_code == 400
     assert caught.value.detail["code"] == "csv_too_many_rows"
-    assert db.query(Participant).filter(Participant.tenant_id == tenant.id, Participant.last_name == "X").count() == 0
+    assert db.query(Participant).filter(Participant.tenant_id == tenant_id, Participant.last_name == "X").count() == 0
 
 
 def test_wrong_magic_bytes_are_rejected(db):

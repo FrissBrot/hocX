@@ -225,9 +225,18 @@ describe("403 step_up_required (Bugfix 1.12: Erweitern nie still verlieren)", ()
     const spy = serverAnswers([403, STEP_UP]);
     const error = (await browserApiFetch("/api/x", { method: "PATCH", stepUpDescription: "Warum" }).catch((err: unknown) => err)) as ApiError;
     unregister();
-    expect(handler).toHaveBeenCalledWith("Warum");
+    expect(handler).toHaveBeenCalledWith("Warum", undefined);
     expect(spy).toHaveBeenCalledTimes(1);
     expect((error.detail as { code: string }).code).toBe("step_up_required");
+  });
+
+  it("reicht den Grund des Backends an den Dialog weiter (Sitzung aus anderem Land/Netz)", async () => {
+    const handler = vi.fn(async () => false);
+    const unregister = setStepUpHandler(handler);
+    serverAnswers([403, { detail: { code: "step_up_required", reason: "location_changed", max_age_minutes: 0 } }]);
+    await browserApiFetch("/api/x").catch(() => undefined);
+    unregister();
+    expect(handler).toHaveBeenCalledWith(undefined, "location_changed");
   });
 
   it("bestätigt: genau ein zweiter Versuch, dessen Antwort zählt", async () => {

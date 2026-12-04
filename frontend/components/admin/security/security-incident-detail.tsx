@@ -40,7 +40,7 @@ import type { IncidentActivity, IncidentStatus, IncidentTimelineEvent, SecurityI
 
 const KNOWN_RULES = new Set<string>(ALERT_RULES);
 // Regeln mit gekürztem Konto-Pseudonym als Subjekt (backend incidents.ACCOUNT_RULES)
-const ACCOUNT_RULES = new Set(["account_attack", "stepup_failures", "authz_probe", "privileged_new_country"]);
+const ACCOUNT_RULES = new Set(["account_attack", "stepup_failures", "authz_probe", "privileged_new_country", "session_location"]);
 const STAGES = [1, 2, 3, 4, 5] as const;
 const MAX_MINUTES = 30 * 24 * 60;
 

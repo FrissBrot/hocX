@@ -30,6 +30,8 @@ _KNOWN_UNMAPPED_TABLES = {
     "audit_log",
     # Löschjournal (0144): Plattformtabelle, nur per SQL geschrieben/gelesen (services/erasure_journal.py)
     "erasure_journal",
+    # Messphase M15 (0701, 1.12.1): nur per SQL (core/rls_unscoped_monitor.py)
+    "rls_unscoped_query",
     # Archiv der Migration 0118 (STUDIO-008), nur für den Downgrade
     "document_style_legacy",
     "document_recipe_legacy",

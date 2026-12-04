@@ -710,7 +710,8 @@
       "stepup_failure": "Confirmation échouée",
       "stepup_required": "Confirmation demandée",
       "device_revoke": "Appareil oublié",
-      "mfa_setup_skipped": "Configuration MFA ignorée"
+      "mfa_setup_skipped": "Configuration MFA ignorée",
+      "session_location_changed": "Session depuis un autre pays/réseau"
     },
     "outcomes": {
       "success": "Réussite",
@@ -1416,7 +1417,8 @@
         "resolveError": "La décision n'a pas pu être enregistrée.",
         "empty": "(vide)",
         "loading": "Chargement …",
-        "none": "Aucune décision en attente.",
+        "noneTitle": "Aucune décision en attente",
+        "noneText": "Ici apparaissent les nouvelles personnes sans correspondance claire, les écarts de nom ou d’e-mail et les sorties qu’une personne doit confirmer. hocX vérifie à nouveau à chaque synchronisation avec {source}.",
         "matchTitle": "Associer les nouvelles personnes ({count})",
         "columns": {
           "hitobito": "Dans {source}",

@@ -180,7 +180,8 @@
       "admin_stepup": "Admin: conferma",
       "admin_logout": "Admin: disconnessione",
       "access_denied_burst": "Molti accessi negati",
-      "access_rls_violation": "Violazione di accesso al database"
+      "access_rls_violation": "Violazione di accesso al database",
+      "session_location_changed": "Sessione da un altro paese/rete"
     },
     "incompleteReasons": {
       "wrong_code": "codice errato",
@@ -338,7 +339,8 @@
       "stepup_failures": "Conferme fallite ripetute (step-up)",
       "authz_probe": "Account che sonda dati o funzioni altrui",
       "rls_violation": "Il database nega l’accesso (RLS/permessi)",
-      "privileged_new_country": "Account amministrativo da nuovo paese e nuovo dispositivo"
+      "privileged_new_country": "Account amministrativo da nuovo paese e nuovo dispositivo",
+      "session_location": "Sessione usata all’improvviso da un altro paese o rete"
     },
     "clearsAt": "Si risolve da sé alle {time} se nel frattempo non succede nulla di nuovo (finestra di {minutes, plural, one {# minuto} other {# minuti}} dall'ultimo evento).",
     "openTitle": "Avvisi attivati",
@@ -425,7 +427,8 @@
       "stepup_failures": "errori",
       "authz_probe": "picchi",
       "rls_violation": "errori",
-      "privileged_new_country": "accessi"
+      "privileged_new_country": "accessi",
+      "session_location": "Cambi"
     },
     "conditions": {
       "stuffing": "Almeno {threshold} tentativi falliti (max. tra minimo e fattore × tasso abituale) da molte reti in {minutes} minuti. Attiva la modalità attacco.",
@@ -441,7 +444,8 @@
       "stepup_failures": "Almeno {threshold} conferme fallite per azioni critiche su un account in {minutes} minuti – forse una sessione compromessa.",
       "authz_probe": "Un account connesso riceve molti rifiuti (403/404), p. es. provando ID altrui. Almeno {threshold} picco in {minutes} minuti.",
       "rls_violation": "Almeno {threshold} errore del database 42501 (row-level security o permessi mancanti) in {minutes} minuti. Sempre critico.",
-      "privileged_new_country": "Un account con diritti amministrativi accede da un dispositivo sconosciuto in un paese non visto da 90 giorni ({minutes} minuti)."
+      "privileged_new_country": "Un account con diritti amministrativi accede da un dispositivo sconosciuto in un paese non visto da 90 giorni ({minutes} minuti).",
+      "session_location": "Una sessione esistente viene usata da un paese o una rete (ASN) diversi da quelli dell’accesso o dell’ultima conferma – forse un cookie di sessione rubato. hocX chiede una nuova conferma. Almeno {threshold} cambio/i in {minutes} minuti."
     },
     "title": "Regole",
     "description": "Le soglie si modificano nella configurazione del server e qui sono solo visualizzate.",

@@ -304,6 +304,17 @@ def _authenticate_in(db: Session, token: str | None) -> CurrentUser | None:
     has_mfa_factor = validated.has_mfa_factor
     if has_mfa_factor and not current_user.mfa_verified:
         return None
+    # Sitzungsüberwachung (1.12.1): Sitzung aus anderem Land/Netz - auch der Live-Editor wartet auf
+    # die Bestätigung (REST-Dialog); beim Aufbau und bei jeder Revalidierung geprüft.
+    if validated.record is not None:
+        from app.auth_security import session_location
+        from app.core.audit_context import current_client_ip
+
+        if session_location.check(
+            db, validated.record, user_id=current_user.user_id, tenant_id=current_user.current_tenant_id,
+            email=current_user.email, ip=current_client_ip(),
+        ):
+            return None
     if _requires_mfa(db, current_user) and (not has_mfa_factor or not current_user.mfa_verified):
         # Gleiche Frist wie der REST-Pfad (get_optional_current_user): bestehende Konten ohne
         # Administrationsrechte dürfen 3 Tage ohne Faktor weiterarbeiten

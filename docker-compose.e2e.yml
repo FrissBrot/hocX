@@ -40,6 +40,9 @@ services:
       # Datei-Import: nachgebaute Cloud-Anbieter (services/cloud_import/fake_*.py), nur dieser
       # Wegwerf-Stack. Token-Schlüssel erzeugt scripts/e2e.sh je Stack.
       CLOUD_IMPORT_FAKE_PROVIDERS: "true"
+      # Plattenreserve beim ZIP-Import: der E2E-Speicher liegt auf der gemeinsamen Host-Platte; ist sie
+      # zu mehr als 90 % belegt, lehnte der Standard (10 %) jeden ZIP-Upload mit 507 ab (file-import.spec)
+      CLOUD_IMPORT_STAGING_MIN_FREE_RATIO: "0.01"
       # Externe Quellen: nachgebaute eCamp-API (services/connections/fake_ecamp3.py), nur Test-Stacks
       CONNECTIONS_FAKE_PROVIDERS: "true"
       CLOUD_IMPORT_REDIRECT_BASE_URL: http://127.0.0.1:${E2E_FRONTEND_PORT:-13000}
@@ -67,6 +70,9 @@ services:
       # Datei-Import: nachgebaute Cloud-Anbieter (services/cloud_import/fake_*.py), nur dieser
       # Wegwerf-Stack. Token-Schlüssel erzeugt scripts/e2e.sh je Stack.
       CLOUD_IMPORT_FAKE_PROVIDERS: "true"
+      # Plattenreserve beim ZIP-Import: der E2E-Speicher liegt auf der gemeinsamen Host-Platte; ist sie
+      # zu mehr als 90 % belegt, lehnte der Standard (10 %) jeden ZIP-Upload mit 507 ab (file-import.spec)
+      CLOUD_IMPORT_STAGING_MIN_FREE_RATIO: "0.01"
       # Externe Quellen: nachgebaute eCamp-API (services/connections/fake_ecamp3.py), nur Test-Stacks
       CONNECTIONS_FAKE_PROVIDERS: "true"
       CLOUD_IMPORT_REDIRECT_BASE_URL: http://127.0.0.1:${E2E_FRONTEND_PORT:-13000}

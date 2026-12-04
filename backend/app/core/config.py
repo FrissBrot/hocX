@@ -2,6 +2,7 @@ import os
 import secrets
 import sys
 from pathlib import Path
+from typing import Literal
 
 from pydantic import Field, PrivateAttr
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -362,6 +363,18 @@ class Settings(BaseSettings):
     # lokal als MMDB, vom Job geoip_update (job-worker) monatlich geladen. Fehlt die Datei, entfällt
     # das Signal still. GEOIP_AUTO_UPDATE=false: kein Download (Datei bei Bedarf selbst ablegen).
     geoip_db_path: str = "/var/lib/hocx/geoip/dbip-country-lite.mmdb"
+    # Optional (1.12.1): Netzbetreiber (ASN) als MMDB, z. B. DB-IP «IP to ASN Lite» oder GeoLite2-ASN,
+    # vom Betreiber abgelegt (kein automatischer Download). Fehlt die Datei, vergleicht die
+    # Sitzungsüberwachung nur das Land.
+    geoip_asn_db_path: str = "/var/lib/hocx/geoip/dbip-asn-lite.mmdb"
+    # Sitzungsnutzung überwachen (1.12.1, Cookie-Diebstahl): wird eine Sitzung plötzlich aus einem
+    # anderen Land bzw. Netz (ASN) genutzt als bei Anmeldung/letzter Bestätigung, entsteht das
+    # Sicherheitsereignis session.location_changed. step_up: zusätzlich erneute Bestätigung
+    # verlangen; monitor: nur Ereignis; off: aus. Vergleich: asn (mit ASN-Datei, sonst Land) oder country.
+    auth_session_location_check: Literal["off", "monitor", "step_up"] = "step_up"
+    auth_session_location_compare: Literal["asn", "country"] = "asn"
+    # Messphase M15 (app/core/rls_unscoped_monitor.py): Abfragen ohne Mandanten-/Systemkontext zählen.
+    rls_unscoped_monitor: bool = True
     geoip_auto_update: bool = True
     # Foto-Standorte (app/services/geo_places.py): Ortsdaten aus GeoNames (CC BY 4.0) und swisstopo
     # swissNAMES3D, vom Job geo_places_update (job-worker) monatlich in Postgres geladen. Nur dieser
@@ -430,6 +443,10 @@ class Settings(BaseSettings):
     cloud_import_max_job_bytes: int = Field(
         default=100 * 1024**3, ge=1024**2, le=100 * 1024**3, validation_alias="CLOUD_IMPORT_MAX_JOB_BYTES"
     )
+    # Plattenreserve beim Stagen von ZIP-Archiven (cloud_import/jobs._check_quota_and_disk): Anteil des
+    # Datenträgers, der frei bleiben muss. Nur Test-Stacks setzen weniger (E2E-Speicher liegt auf der
+    # gemeinsam genutzten Host-Platte, docker-compose.e2e.yml); produktiv bleibt der Standard.
+    cloud_import_staging_min_free_ratio: float = Field(default=0.10, ge=0.0, le=0.5, validation_alias="CLOUD_IMPORT_STAGING_MIN_FREE_RATIO")
     # Datei-Import aus Cloud-Diensten (services/cloud_import/providers, RUNBOOK «Cloud-Import
     # einrichten»). Globaler Schalter für alle API-Anbieter; ein Anbieter ohne Konfiguration wird
     # ohnehin nicht angeboten.

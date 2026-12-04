@@ -216,7 +216,8 @@
     "failed": "Échec de la confirmation.",
     "cancel": "Annuler",
     "confirm": "Confirmer",
-    "checking": "Vérification …"
+    "checking": "Vérification …",
+    "locationChanged": "Ta session est utilisée depuis un autre lieu ou réseau qu’à la connexion. Merci de confirmer que c’est bien toi."
   },
   "sessions": {
     "title": "Appareils connectés",

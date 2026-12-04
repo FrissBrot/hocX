@@ -1,11 +1,14 @@
 # MAIN-OPS-012: Images sind per Digest, Actions per Commit-SHA gepinnt. Dependabot schlägt
-# Updates als PR vor (mit Versionskommentar), damit das Pinning nicht veraltet.
+# Updates als PR vor (mit Versionskommentar), damit das Pinning nicht veraltet. Neue Versionen
+# erst nach 7 Tagen (Lieferkettenrisiko, Semgrep dependabot-missing-cooldown, 1.12.1).
 version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
     groups:
       actions:
         patterns: ["*"]
@@ -13,6 +16,8 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
     groups:
       compose-images:
         patterns: ["*"]
@@ -26,6 +31,8 @@ updates:
       - /photo-analysis-worker
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
     groups:
       base-images:
         patterns: ["*"]

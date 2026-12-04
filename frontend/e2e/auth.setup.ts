@@ -2,7 +2,7 @@ import { test as setup, expect, request, type APIRequestContext } from "@playwri
 import fs from "node:fs/promises";
 import { authFiles, platformAdminPasskeyFile, platformAdminSpecPasskeyFile, platformAdminSpecPasskeys, tenantTotpFile } from "./auth";
 import { SoftPasskey, stepUpHeaders } from "./soft-passkey";
-import { currentTotpCode, totpCounter, waitForNextTotpWindow } from "./totp";
+import { currentTotpCode, markTotpCounterUsed, totpCounter, waitForNextTotpWindow } from "./totp";
 
 // Any user with an admin role in any tenant must have MFA before being considered
 // authenticated (mfa_service.py's user_requires_mfa). The seeded demo accounts start
@@ -34,6 +34,7 @@ async function authenticate(email: string, file: string, password = process.env.
     });
     expect(complete.ok(), await complete.text()).toBeTruthy();
     totpFactors.set(email, { secret, lastCounter: totpCounter(now) });
+    await markTotpCounterUsed(secret, totpCounter(now));
   } else if (body.mfa?.status === "verification_required") {
     const factor = totpFactors.get(email);
     if (!factor) throw new Error(`No remembered TOTP secret for ${email} to answer "verification_required"`);
@@ -44,6 +45,7 @@ async function authenticate(email: string, file: string, password = process.env.
     });
     expect(verify.ok(), await verify.text()).toBeTruthy();
     factor.lastCounter = totpCounter(now);
+    await markTotpCounterUsed(factor.secret, factor.lastCounter);
   } else if (body.mfa) {
     throw new Error(`Unexpected MFA state for ${email}: ${body.mfa.status}`);
   }

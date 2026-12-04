@@ -710,7 +710,8 @@
       "stepup_failure": "Confirmation failed",
       "stepup_required": "Confirmation requested",
       "device_revoke": "Device forgotten",
-      "mfa_setup_skipped": "MFA setup skipped"
+      "mfa_setup_skipped": "MFA setup skipped",
+      "session_location_changed": "Session from another country/network"
     },
     "outcomes": {
       "success": "Success",
@@ -1416,7 +1417,8 @@
         "resolveError": "The decision could not be saved.",
         "empty": "(empty)",
         "loading": "Loading …",
-        "none": "No open decisions.",
+        "noneTitle": "No open decisions",
+        "noneText": "New people without a clear match, differences in name or email, and exits that someone needs to confirm appear here. hocX checks again with every sync with {source}.",
         "matchTitle": "Match new people ({count})",
         "columns": {
           "hitobito": "In {source}",
