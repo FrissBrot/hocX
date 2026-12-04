@@ -7,6 +7,7 @@ import { ActionMenu } from "@/components/ui/action-menu";
 import { Badge, type BadgeVariant } from "@/components/ui/badge";
 import { DataTable, DataToolbar } from "@/components/ui/data-table";
 import { FilterTabs } from "@/components/ui/filter-tabs";
+import { LoadState } from "@/components/ui/load-state";
 import { Modal } from "@/components/ui/modal";
 import { StatusBanner } from "@/components/ui/status-banner";
 import { useToast } from "@/contexts/toast-context";
@@ -199,20 +200,22 @@ export function AdminVerificationRequests({ initialRequests, initialCounts = nul
 export function AdminTenantVerificationPanel({ tenantId, tenantName }: { tenantId: string; tenantName: string }) {
   const t = useTranslations("admin.verification");
   const locale = useLocale();
-  const toast = useToast();
   const [state, setState] = useState<AdminTenantVerification | null>(null);
   const [decision, setDecision] = useState<Decision | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
+    setLoadError(null);
     browserApiFetch<AdminTenantVerification>(`/api/admin/tenants/${tenantId}/identity-verification`)
       .then((value) => { if (!cancelled) setState(value); })
-      .catch((error: unknown) => toast(errorMessage(t, error), "error"));
+      .catch((error: unknown) => { if (!cancelled) setLoadError(errorMessage(t, error)); });
     return () => { cancelled = true; };
-  }, [tenantId, t, toast]);
+  }, [tenantId, t, attempt]);
 
   if (!state) {
-    return <p className="muted">{t("loading")}</p>;
+    return <LoadState failed={loadError} onRetry={() => setAttempt((value) => value + 1)} loadingLabel={t("loading")} />;
   }
   const pending = state.requests.find((row) => row.status === "pending");
   const open = (kind: Decision["kind"]) => setDecision({ kind, tenantId, tenantName });

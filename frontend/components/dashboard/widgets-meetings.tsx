@@ -357,11 +357,26 @@ export function PackagesWidgetBody({ widget }: { widget: DashboardWidget }) {
 // ── Anwesenheit ──
 
 export function AttendWidgetBody({ widget }: { widget: DashboardWidget }) {
+  // «Leer» vom Server (ohne Leserecht der Statistik): Kennzahl gar nicht erst abfragen (1.12.2)
+  if (widget.state === "empty") return <WidgetEmpty id="attend" />;
+  return <AttendKpi year={(widget.data as AttendData).year} />;
+}
+
+function AttendKpi({ year }: { year: number }) {
   const t = useTranslations("dashboard");
   const locale = useLocale();
-  const year = (widget.data as AttendData).year;
   // Kennzahl über die Statistik-Route (gleicher Cache), erst wenn das Widget sichtbar ist
-  const overview = useYearOverview(year);
+  const { data: overview, failed, retry } = useYearOverview(year);
+  if (overview === null && failed) {
+    return (
+      <div className="dash-widget-notice" role="status">
+        <p className="muted">{t("state.error")}</p>
+        <button type="button" className="button-secondary" onClick={retry}>
+          {t("state.retry")}
+        </button>
+      </div>
+    );
+  }
   if (overview === null) return <p className="muted dash-widget-empty">{t("loading")}</p>;
   if (!overview.protocols_total) return <WidgetEmpty id="attend" />;
   const rate = attendanceRate(sumAttendance(overview.attendance_over_time ?? []));

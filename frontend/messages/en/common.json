@@ -19,6 +19,8 @@
   "searchPlaceholder": "Search…",
   "loading": "Loading…",
   "retry": "Try again",
+  "loadFailed": "Could not be loaded.",
+  "reload": "Reload",
   "refresh": "Refresh",
   "download": "Download",
   "upload": "Upload",

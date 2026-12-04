@@ -3,7 +3,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 
 const api = vi.hoisted(() => vi.fn());
 const confirm = vi.hoisted(() => vi.fn());
-vi.mock("@/lib/api/client", () => ({ browserApiFetch: (url: string, init?: { method?: string }) => api(url, init) }));
+vi.mock("@/lib/api/client", () => ({ browserApiFetch: (url: string, init?: { method?: string }) => api(url, init), ApiError: class ApiError extends Error {} }));
 vi.mock("@/contexts/toast-context", () => ({ useToast: () => vi.fn() }));
 vi.mock("@/contexts/confirm-context", () => ({ useConfirm: () => confirm }));
 
@@ -68,4 +68,13 @@ it("shows no attribution without any country", async () => {
   render(<SessionsPanel open />);
   await screen.findByText("Safari · iOS");
   expect(screen.queryByRole("link", { name: /DB-IP\.com/ })).not.toBeInTheDocument();
+});
+
+it("Ladefehler: Fehler mit «Erneut laden» statt endlos «Wird geladen …» (1.12.2)", async () => {
+  api.mockImplementationOnce(() => Promise.reject(new Error("Server nicht erreichbar")));
+  render(<SessionsPanel open />);
+  const retry = await screen.findAllByRole("button", { name: "Erneut laden" });
+  fireEvent.click(retry[0]);
+  expect(await screen.findByText("Safari · iOS")).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Erneut laden" })).not.toBeInTheDocument();
 });

@@ -4,9 +4,10 @@ import { useCallback, useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { ProfileCard } from "@/components/profile/profile-blocks";
-import { PmButtonRow, PmGroup, PmInfoRow } from "@/components/profile/profile-mobile-ui";
+import { PmButtonRow, PmCustomRow, PmGroup, PmInfoRow } from "@/components/profile/profile-mobile-ui";
 import { Badge } from "@/components/ui/badge";
 import { DataTable } from "@/components/ui/data-table";
+import { LoadState } from "@/components/ui/load-state";
 import { useLocalConfirm } from "@/contexts/local-confirm-context";
 import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch } from "@/lib/api/client";
@@ -40,8 +41,10 @@ export function SessionsPanel({
   const [data, setData] = useState<SessionDeviceList | null>(null);
   const [devices, setDevices] = useState<KnownDevice[] | null>(null);
   const [busy, setBusy] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
+    setLoadError(null);
     try {
       const [sessions, known] = await Promise.all([
         browserApiFetch<SessionDeviceList>("/api/users/me/sessions"),
@@ -51,7 +54,10 @@ export function SessionsPanel({
       setDevices(known);
       onCount?.(sessions.sessions.length);
     } catch (error) {
-      showToast(apiErrorMessage(error, tSecurity, "apiErrors", t("loadFailed")), "error");
+      // Ohne Daten bleibt der Fehler zusätzlich mit «Erneut laden» stehen (nicht nur als Toast, 1.12.2)
+      const message = apiErrorMessage(error, tSecurity, "apiErrors", t("loadFailed"));
+      setLoadError(message);
+      showToast(message, "error");
     }
   }, [showToast, t, tSecurity, onCount]);
 
@@ -119,7 +125,7 @@ export function SessionsPanel({
     return (
       <>
         <PmGroup label={t("title")} foot={<>{t("description")} {data?.legacy_session ? t("legacyHint") : null}</>}>
-          {!data ? <PmInfoRow title={t("loading")} /> : null}
+          {!data ? <PmCustomRow><LoadState failed={loadError} onRetry={() => void load()} loadingLabel={t("loading")} /></PmCustomRow> : null}
           {data && sessions.length === 0 ? <PmInfoRow title={t("empty")} /> : null}
           {sessions.map((session) => {
             const sub = [countryText(session.country), t("lastSeenShort", { date: formatDateTime(session.last_seen_at, locale) })].filter(Boolean).join(" · ");
@@ -135,7 +141,7 @@ export function SessionsPanel({
           {t("revokeOthers")}
         </button>
         <PmGroup label={t("knownTitle")} foot={<>{t("knownDescription")} {countrySource}</>}>
-          {!devices ? <PmInfoRow title={t("loading")} /> : null}
+          {!devices ? <PmCustomRow><LoadState failed={loadError} onRetry={() => void load()} loadingLabel={t("loading")} /></PmCustomRow> : null}
           {devices && devices.length === 0 ? <PmInfoRow title={t("knownEmpty")} /> : null}
           {(devices ?? []).map((device) => (
             <PmButtonRow
@@ -167,7 +173,7 @@ export function SessionsPanel({
         }
       >
         <DataTable
-          emptyMessage={data ? t("empty") : t("loading")}
+          emptyMessage={data ? t("empty") : <LoadState failed={loadError} onRetry={() => void load()} loadingLabel={t("loading")} />}
           columns={[t("columns.device"), t("columns.lastSeen"), t("columns.since"), t("columns.actions")]}
         >
           {(data?.sessions ?? []).map((session) => (
@@ -194,7 +200,7 @@ export function SessionsPanel({
       </ProfileCard>
       <ProfileCard title={t("knownTitle")} description={t("knownDescription")}>
         <DataTable
-          emptyMessage={devices ? t("knownEmpty") : t("loading")}
+          emptyMessage={devices ? t("knownEmpty") : <LoadState failed={loadError} onRetry={() => void load()} loadingLabel={t("loading")} />}
           columns={[t("columns.device"), t("columns.lastSeen"), t("columns.knownSince"), t("columns.actions")]}
         >
           {(devices ?? []).map((device) => (

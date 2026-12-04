@@ -37,6 +37,10 @@ Keine Migrationen.
   Widgets «Termine & Fristen» und «Anzahlen» (wie in der Terminliste und im Kalender-Abo).
 - **Zyklen:** Die Zyklusliste einer Vorlage zeigt keine Jahre mehr, die nur aus Protokollen stammen, die
   man nicht lesen darf.
+- **Übersicht blieb auf «Wird geladen …» hängen.** Scheiterte das Laden der Übersicht beim Seitenaufbau (Zeitlimit, Überlast, Rate-Limit, Serverfehler), lud der Browser nie nach. Jetzt lädt die Übersicht im Browser nach, wiederholt einmal automatisch und zeigt danach «Die Übersicht konnte nicht geladen werden» mit «Erneut laden» (Desktop und Smartphone).
+- **Widget «Anwesenheit» blieb auf «Wird geladen …».** Scheiterte die Kennzahl (z. B. eigene Rolle mit «Personenbezogene Daten aller», aber ohne «Sitzungen ansehen», oder Zeitlimit), blieb das Widget stehen. Ohne Leserecht zeigt es nun den leeren Zustand, bei einem Fehler «Konnte nicht geladen werden» mit «Erneut laden».
+- **Weitere Bereiche blieben nach einem Ladefehler auf «Wird geladen …»** (teils mit kurzem Fehler-Toast): Document Studio › Gestaltung und Komponenten, Profil › Benachrichtigungen und Geräte/Sitzungen, Aufgabenpakete › Vorschau, Externe Quellen › Personen und Entscheidungen (dort zusätzlich doppelt Fehlerbanner und Ladetext), Plattform-Admin › Fehlerprotokoll (Gruppen), Cashflow (Forderungen, Kosten) und Verifizierung im Mandanten-Dialog. Sie zeigen jetzt einen klaren Fehlertext mit «Erneut laden» (gemeinsamer Baustein `LoadState`).
+- **Übersicht robuster:** ist das persönliche Layout nicht lesbar, gilt der Standard statt eines Fehlers der ganzen Übersicht; langsame und fehlerhafte Widgets werden mit Widget-Code protokolliert (ohne Daten).
 
 ### Sicherheit
 

@@ -1396,7 +1396,8 @@
         "resolved": "Gruppe als erledigt markiert.",
         "ignored": "Gruppe wird ignoriert – sie zählt nicht mehr in Kennzahlen und Monitoring."
       }
-    }
+    },
+    "groupsLoadFailed": "Die Gruppen konnten nicht geladen werden."
   },
   "domains": {
     "title": "Domains",

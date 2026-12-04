@@ -2659,6 +2659,18 @@ button.table-row-link.table-row-toggle {
   padding: var(--space-4);
 }
 
+/* Lade-/Fehlerzustand eines Bereichs (components/ui/load-state.tsx) */
+.load-state-failed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.load-state-failed p {
+  margin: 0;
+}
+
 .stack-tight {
   display: flex;
   flex-wrap: wrap;

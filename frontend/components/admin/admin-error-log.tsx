@@ -67,6 +67,7 @@ export function AdminErrorLog({ initialPage, initialFilterOptions, canWrite = fa
   const [groupBy, setGroupBy] = useState<"type" | "route">("route");
   const [groupStatus, setGroupStatus] = useState<GroupStatusFilter>("open");
   const [groupsReload, setGroupsReload] = useState(0);
+  const [groupsFailed, setGroupsFailed] = useState(false);
   const showToast = useToast();
   const [summary, setSummary] = useState<SystemErrorLogSummary | null>(null);
   // Suche in Typ, Meldung und Pfad: nur im Seitenzustand (nie in der Adresse), verzögert abgeschickt.
@@ -101,6 +102,7 @@ export function AdminErrorLog({ initialPage, initialFilterOptions, canWrite = fa
   useEffect(() => {
     if (view !== "grouped") return;
     let cancelled = false;
+    setGroupsFailed(false);
     const params = new URLSearchParams();
     if (tenantId) params.set("tenant_id", tenantId);
     if (source) params.set("source", source);
@@ -111,10 +113,13 @@ export function AdminErrorLog({ initialPage, initialFilterOptions, canWrite = fa
     if (groupStatus !== "all") params.set("status", groupStatus);
     browserApiFetch<SystemErrorLogGroup[]>(`/api/admin/error-logs/groups?${params.toString()}`)
       .then((result) => {
-        if (!cancelled) setGroups(result);
+        if (cancelled) return;
+        setGroups(result);
+        setGroupsFailed(false);
       })
       .catch(() => {
-        // vorherige Gruppen stehen lassen, wie bei der Liste
+        // vorherige Gruppen stehen lassen, wie bei der Liste; ohne Gruppen Fehler statt «Wird geladen …»
+        if (!cancelled) setGroupsFailed(true);
       });
     return () => {
       cancelled = true;
@@ -284,7 +289,7 @@ export function AdminErrorLog({ initialPage, initialFilterOptions, canWrite = fa
             ...(groupBy === "route" ? [t("groupStatus.column")] : []),
           ]}
           emptyMessage={
-            groups === null ? t("loading") : query ? t("noErrorsForSearch") : groupStatus !== "all" ? t("groupStatus.empty") : t("noErrorsFound")
+            groups === null ? (groupsFailed ? t("groupsLoadFailed") : t("loading")) : query ? t("noErrorsForSearch") : groupStatus !== "all" ? t("groupStatus.empty") : t("noErrorsFound")
           }
         >
           {(groups ?? []).map((group) => (

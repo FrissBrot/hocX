@@ -16,7 +16,8 @@ export type DataTableColumn =
 type DataTableProps = {
   columns: DataTableColumn[];
   children: ReactNode;
-  emptyMessage?: string;
+  /** Text oder Lade-/Fehlerzustand (LoadState) bei leerer Tabelle */
+  emptyMessage?: ReactNode;
   className?: string;
   footer?: ReactNode;
 };

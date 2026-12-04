@@ -185,3 +185,58 @@ it("«Einnahmen und Ausgaben» nennt das Geschäftsjahr oder die letzten 12 Mona
   const second = render(<DashboardBoard initialData={data} />);
   expect(second.container.querySelector(".dash-chart-period")?.textContent).toBe("Letzte 12 Monate");
 });
+
+// 1.12.2: fehlte die serverseitig geladene Übersicht, blieb die Seite für immer auf «Wird geladen …»
+it("lädt die Übersicht im Browser nach, wenn sie beim Seitenaufbau fehlte", async () => {
+  render(<DashboardBoard initialData={null} userName="Anna" />);
+  expect(screen.getByText("Wird geladen …")).toBeInTheDocument();
+  expect(await screen.findByRole("heading", { name: "Kasse" })).toBeInTheDocument();
+  expect(api).toHaveBeenCalledWith("/api/dashboard");
+});
+
+it("wiederholt das Nachladen einmal und bietet danach «Erneut laden» an", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  try {
+    api.mockImplementation(() => Promise.reject(new Error("503")));
+    render(<DashboardBoard initialData={null} />);
+    await waitFor(() => expect(api).toHaveBeenCalledTimes(1));
+    await vi.advanceTimersByTimeAsync(2500);
+    await waitFor(() => expect(api).toHaveBeenCalledTimes(2));
+    expect(await screen.findByText("Die Übersicht konnte nicht geladen werden.")).toBeInTheDocument();
+    api.mockImplementation((path: string) => Promise.resolve(path === "/api/dashboard" ? kassier() : {}));
+    const retry = screen.getByRole("button", { name: "Erneut laden" });
+    retry.focus();
+    expect(retry).toHaveFocus();
+    fireEvent.click(retry);
+    expect(await screen.findByRole("heading", { name: "Kasse" })).toBeInTheDocument();
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it("Widget «Anwesenheit»: Fehler der Kennzahl zeigt «Erneut laden» statt endlos «Wird geladen …»", async () => {
+  const data = kassier();
+  data.layout = [{ id: "attend", size: "S" }];
+  data.widgets = { attend: { state: "normal", actions: [], data: { year: 2026 } } };
+  let calls = 0;
+  api.mockImplementation((path: string) => {
+    if (path.startsWith("/api/statistics/overview")) {
+      calls += 1;
+      return calls === 1 ? Promise.reject(new Error("403")) : Promise.resolve({ protocols_total: 0, attendance_over_time: [] });
+    }
+    return Promise.resolve({});
+  });
+  const { container } = render(<DashboardBoard initialData={data} />);
+  const widget = container.querySelector<HTMLElement>("[data-widget=attend]")!;
+  fireEvent.click(await within(widget).findByRole("button", { name: "Erneut laden" }));
+  await waitFor(() => expect(calls).toBe(2));
+  await waitFor(() => expect(within(widget).queryByText("Wird geladen …")).not.toBeInTheDocument());
+});
+
+it("Widget «Anwesenheit» im Zustand «leer» fragt die Statistik nicht ab", () => {
+  const data = kassier();
+  data.layout = [{ id: "attend", size: "S" }];
+  data.widgets = { attend: { state: "empty", actions: [], data: { year: 2026 } } };
+  render(<DashboardBoard initialData={data} />);
+  expect(api).not.toHaveBeenCalledWith(expect.stringContaining("/api/statistics/overview"));
+});

@@ -8,6 +8,7 @@ import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { DataTable } from "@/components/ui/data-table";
+import { LoadState } from "@/components/ui/load-state";
 import { Modal } from "@/components/ui/modal";
 import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
@@ -21,7 +22,15 @@ export function ComponentsLibrary({ capabilities }: { capabilities: Capabilities
   const confirm = useConfirm();
   const [items, setItems] = useState<ReusableComponent[] | null>(null);
   const [editing, setEditing] = useState<ReusableComponent | null>(null);
-  const load = () => void studioApi.components().then(setItems).catch((error) => toast(apiErrorMessage(error, t("components.loadFailed")), "error"));
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const load = () => {
+    setLoadError(null);
+    void studioApi.components().then(setItems).catch((error) => {
+      const message = apiErrorMessage(error, t("components.loadFailed"));
+      setLoadError(message);
+      toast(message, "error");
+    });
+  };
   useEffect(load, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
@@ -39,7 +48,7 @@ export function ComponentsLibrary({ capabilities }: { capabilities: Capabilities
           { key: "updated", label: t("components.updated") },
           { key: "actions", label: t("components.actions") },
         ]}
-        emptyMessage={items === null ? t("common.loading") : t("components.empty")}
+        emptyMessage={items === null ? <LoadState failed={loadError} onRetry={load} loadingLabel={t("common.loading")} /> : t("components.empty")}
       >
         {(items ?? []).map((item) => (
           <tr key={item.id}>
