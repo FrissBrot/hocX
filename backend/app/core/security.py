@@ -83,6 +83,15 @@ class CurrentUser:
     # denselben Rollenzeilen ermittelt (spart je Request eine Abfrage); None = nicht geladen,
     # dann fragt mfa_policy.account_requires_mfa selbst nach.
     role_requires_mfa: bool | None = None
+    # Passkey-Pflicht über eine Rolle (tenant_role.require_passkey, 1.13); None = nicht geladen
+    role_requires_passkey: bool | None = None
+    # Laufende Übergangsfrist der Passkey-Pflicht (Hinweis in der App, app/core/passkey_policy.py)
+    passkey_grace_until: datetime | None = None
+    # Nach «Passwort vergessen» ohne zweiten Faktor: sensible Aktionen bis dann gesperrt (0801,
+    # app/auth_security/action_confirm.py)
+    sensitive_locked_until: datetime | None = None
+    # Anmeldemethoden der Sitzung (auth_session.amr), z. B. ["pwd", "passkey"]
+    session_amr: tuple[str, ...] = ()
 
     def can(self, permission: P) -> bool:
         """Funktionsberechtigung: Permission vorhanden und - falls an ein Modul gebunden - das
@@ -420,6 +429,9 @@ def validate_session_token(db: Session, token: str | None, *, touch: bool = True
     user = row[0] if row is not None else None
     if user is None or not user.is_active or not user.login_enabled or user.has_left:
         return None
+    if row[1] is not None and row[1].deletion_due_at is not None:
+        # Organisation zur Löschung vorgemerkt (1.13, services/tenant_deletion_service.py): gesperrt
+        return None
     if _token_predates_revoke(user, session_data):
         return None
     record = None
@@ -441,7 +453,7 @@ def _load_role_rows(db: Session, user_id: int):
     return db.execute(
         select(
             TenantRole.id, TenantRole.public_id, TenantRole.name, TenantRole.system_key, TenantRole.require_mfa,
-            TenantRolePermission.permission_key, TenantRolePermission.scope,
+            TenantRole.require_passkey, TenantRolePermission.permission_key, TenantRolePermission.scope,
         )
         .select_from(UserRole)
         .join(TenantRole, TenantRole.id == UserRole.role_id)
@@ -519,12 +531,15 @@ def build_current_user(
         role_ids=tuple(sorted(summaries)),
         roles=tuple(summaries[role_id] for role_id in sorted(summaries)),
         role_requires_mfa=any(row.require_mfa for row in rows),
+        role_requires_passkey=any(row.require_passkey for row in rows),
+        sensitive_locked_until=user.sensitive_locked_until,
     )
 
 
 def _requires_mfa(db: Session, user: CurrentUser) -> bool:
     return account_requires_mfa(
         db, user.user_id, permissions=user.permissions, tenant_id=user.current_tenant_id, role_requires_mfa=user.role_requires_mfa,
+        role_requires_passkey=user.role_requires_passkey,
     )
 
 
@@ -583,8 +598,11 @@ def _resolve_session_user(request: Request, db: Session, session_cookie: str | N
     current_user.auth_time = validated.auth_time
     current_user.token_issued_at = datetime.fromtimestamp(int(validated.data.get("iat", 0)), UTC)
     current_user.token_expires_at = datetime.fromtimestamp(int(validated.data.get("exp", 0)), UTC)
+    current_user.session_amr = tuple(validated.record.amr or ()) if validated.record is not None else ()
     has_mfa_factor = validated.has_mfa_factor
     if has_mfa_factor and not current_user.mfa_verified:
+        return None
+    if _passkey_session_missing(db, request, validated.record, current_user):
         return None
     if _location_reconfirm_pending(db, request, validated.record, current_user):
         # Sitzung plötzlich aus anderem Land/Netz (1.12.1): bis zur Bestätigung ungültig, ausser
@@ -608,6 +626,30 @@ def _resolve_session_user(request: Request, db: Session, session_cookie: str | N
 
 # Sitzungsüberwachung (1.12.1): Bestätigung nach Orts-/Netzwechsel ausstehend
 SESSION_LOCATION_REAUTH = "session_location_reauth"
+# Passkey-Pflicht (1.13): Sitzung ohne Passkey eines Pflicht-Kontos - neu mit Passkey anmelden
+PASSKEY_REQUIRED = "passkey_required"
+
+
+def _passkey_session_missing(db: Session, request: Request | None, record, user: CurrentUser) -> bool:
+    """Pflicht-Konto (Organisation/Rolle verlangt Passkey) mit Passkey bzw. abgelaufener Frist,
+    dessen Sitzung weder mit Passkey entstand noch damit bestätigt wurde (z. B. vor dem Einschalten
+    per TOTP angemeldet): die Sitzung gilt nicht mehr. Ohne Pflicht keine zusätzliche Abfrage."""
+    from app.core import passkey_policy
+
+    if not passkey_policy.account_requires_passkey(
+        db, user.user_id, tenant_id=user.current_tenant_id, role_requires_passkey=user.role_requires_passkey,
+    ):
+        return False
+    if passkey_policy.session_satisfies(user.session_amr):
+        return False
+    if not passkey_policy.has_passkey(db, user.user_id):
+        grace = passkey_policy.passkey_grace_until(db, user.user_id, tenant_id=user.current_tenant_id)
+        if grace is not None:
+            user.passkey_grace_until = grace
+            return False
+    if request is not None:
+        request.state.auth_block_reason = PASSKEY_REQUIRED
+    return True
 
 
 def _location_reconfirm_pending(db: Session, request: Request | None, record, user: CurrentUser) -> bool:
@@ -637,6 +679,11 @@ def get_current_user(request: Request, user: CurrentUser | None = Depends(get_op
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail={"code": MFA_SETUP_REQUIRED, "message": "MFA muss eingerichtet werden. Bitte neu anmelden."},
             )
+        if getattr(request.state, "auth_block_reason", None) == PASSKEY_REQUIRED:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail={"code": PASSKEY_REQUIRED, "message": "Deine Organisation verlangt einen Passkey. Bitte neu anmelden."},
+            )
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Authentication required")
     return user
 
@@ -649,6 +696,11 @@ def get_current_user_passive(request: Request, user: CurrentUser | None = Depend
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail={"code": MFA_SETUP_REQUIRED, "message": "MFA muss eingerichtet werden. Bitte neu anmelden."},
+            )
+        if getattr(request.state, "auth_block_reason", None) == PASSKEY_REQUIRED:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail={"code": PASSKEY_REQUIRED, "message": "Deine Organisation verlangt einen Passkey. Bitte neu anmelden."},
             )
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Authentication required")
     return user

@@ -68,6 +68,10 @@ EVENT_TYPES = frozenset({
     # Login-Adresse bestätigen (1.10, notifications/account.py): Änderung beantragt, Link bestätigt,
     # Adresse beim Einlösen schon vergeben (nur Plattform-Admin, nie in der Vereins-Ansicht)
     "email_change.request",
+    # 1.13 (TM-03): «Das war ich nicht» aus der Mail an die bisherige Adresse; nach der Haltefrist
+    # (Konto ohne zweiten Faktor) wirksam gewordene Adressänderung
+    "email_change.veto",
+    "email_change.applied",
     "account_link.confirm",
     "account_link.email_unavailable",
     # Vereins-Pfad ohne Mailversand traf eine vergebene Login-Adresse (Rest-Orakel, 1.10)

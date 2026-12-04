@@ -17,6 +17,7 @@ from app.models import ClaudeAccessLog, Notification, ProtocolTodo, StoredFile, 
 from app.models.document_entities import Document, DocumentExtraction, DocumentFile, DocumentVersion
 from app.models.entities import GalleryImage
 from app.models.import_entities import ImportItem, ImportJob
+from tests.factories import confirmed, unconfirmed  # noqa: F401 (1.13 Faktor-Bestätigung)
 from tests.factories import grant_tenant_feature, make_app_user, make_event, make_protocol_element, make_protocol_element_block, make_protocol_todo
 from app.claude_access.config_schema import explicit_legacy
 from tests.test_claude_access import _call, _connection, _payload, _photo, _user, club, connector_settings, jpeg, legacy_payload  # noqa: F401 - Fixtures
@@ -300,11 +301,11 @@ def test_create_validates_references_and_sends_mail(db, areas):
     foreign = {"name": "X", "expires_in_days": 30, "acknowledged": True,
                "config": {"schema_version": 1, "submissions": {"assignment_ids": [str(areas["foreign_assignment"].public_id)]}}}
     with pytest.raises(Exception) as caught:
-        routes.create_my_connection(routes.ConnectionCreate(**legacy_payload(foreign)), db=db, user=anna)
+        routes.create_my_connection(routes.ConnectionCreate(**legacy_payload(foreign)), db=db, user=anna, confirmation=confirmed("claude_access.connection_create"))
     assert getattr(caught.value, "detail", {}).get("code") == "claude_invalid_reference"
     cloud = {**foreign, "config": {"schema_version": 1, "files": {"file_ids": [str(areas["cloud"].public_id)]}}}
     with pytest.raises(Exception) as caught:
-        routes.create_my_connection(routes.ConnectionCreate(**legacy_payload(cloud)), db=db, user=anna)
+        routes.create_my_connection(routes.ConnectionCreate(**legacy_payload(cloud)), db=db, user=anna, confirmation=confirmed("claude_access.connection_create"))
     assert getattr(caught.value, "detail", {}).get("code") == "claude_invalid_reference"
     # 1.10.2: einzeln wählbar nur mit Freigabe und nie aus Google
     from app.claude_access.rights import cut_user
@@ -342,11 +343,11 @@ def test_create_validates_references_and_sends_mail(db, areas):
     assert caught.value.code == "claude_invalid_reference"
     empty = {**foreign, "config": {"schema_version": 1, "submissions": {"assignment_ids": []}}}
     with pytest.raises(Exception) as caught:
-        routes.create_my_connection(routes.ConnectionCreate(**legacy_payload(empty)), db=db, user=anna)
+        routes.create_my_connection(routes.ConnectionCreate(**legacy_payload(empty)), db=db, user=anna, confirmation=confirmed("claude_access.connection_create"))
     assert getattr(caught.value, "detail", {}).get("code") == "claude_invalid_config"
     good = {**foreign, "config": {"schema_version": 1, "todos": {}, "events": {},
                                   "submissions": {"assignment_ids": [str(areas["assignment"].public_id)]}}}
-    created = routes.create_my_connection(routes.ConnectionCreate(**legacy_payload(good)), db=db, user=anna)
+    created = routes.create_my_connection(routes.ConnectionCreate(**legacy_payload(good)), db=db, user=anna, confirmation=confirmed("claude_access.connection_create"))
     assert set(created["summary"]["areas"]) == {"todos", "events", "submissions"}
     assert created["summary"]["submissions"]["assignments"] == ["Lagerberichte"]
     kinds = list(db.scalars(select(Notification.kind).where(Notification.recipient_id == areas["anna"].id)))
@@ -364,7 +365,7 @@ def test_force_masking_applies_to_new_areas(db, areas):
     db.flush()
     payload = {"name": "X", "expires_in_days": 30, "acknowledged": True, "config": {"schema_version": 1, "todos": {"mask_names": False}}}
     with pytest.raises(Exception) as caught:
-        routes.create_my_connection(routes.ConnectionCreate(**legacy_payload(payload)), db=db, user=_user(db, areas["anna"]))
+        routes.create_my_connection(routes.ConnectionCreate(**legacy_payload(payload)), db=db, user=_user(db, areas["anna"]), confirmation=confirmed("claude_access.connection_create"))
     assert getattr(caught.value, "detail", {}).get("code") == "claude_masking_forced"
     _row, access, _ = _connection(db, areas["admin"], {"events": {"mask_names": False}})
     assert "Anna Muster" not in _call(db, access, "events_list", {"date_from": "2026-01-01"}).text
@@ -640,10 +641,10 @@ def test_create_and_update_require_a_release_per_area(db, areas):
     anna = _user(db, areas["anna"])
     payload = {"name": "Leer", "expires_in_days": 30, "acknowledged": True, "config": {"schema_version": 1, "protocols": {}}}
     with pytest.raises(Exception) as caught:
-        routes.create_my_connection(routes.ConnectionCreate(**payload), db=db, user=anna)
+        routes.create_my_connection(routes.ConnectionCreate(**payload), db=db, user=anna, confirmation=confirmed("claude_access.connection_create"))
     assert caught.value.detail == {"code": "claude_area_without_release", "message": "Bereich gibt nichts frei", "params": {"area": "protocols"}}
     created = routes.create_my_connection(routes.ConnectionCreate(**{**payload, "config": {"schema_version": 1, "protocols": {"all_templates": True}}}),
-                                          db=db, user=anna)
+                                          db=db, user=anna, confirmation=confirmed("claude_access.connection_create"))
     assert created["summary"]["wide_open"] == ["protocols"] and created["summary"]["protocols"]["all_templates"] is True
     with pytest.raises(Exception) as caught:
         routes.update_my_connection(uuid.UUID(str(created["id"])), routes.ConnectionUpdate(config={"schema_version": 1, "protocols": {}, "events": {}}),

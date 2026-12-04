@@ -158,6 +158,9 @@ class AdminTenantRead(BaseModel):
     # Identitätsprüfung (tenant.identity_verified_at) - für den abgeleiteten Status «nicht verifiziert»
     # in Liste und Detailseite (Admin-Redesign §2 B).
     identity_verified_at: datetime | None = None
+    # Zur Löschung vorgemerkt (1.13, Migration 0810): gesperrt bis zur endgültigen Löschung ab deletion_due_at
+    deletion_scheduled_at: datetime | None = None
+    deletion_due_at: datetime | None = None
 
 
 class AdminTenantWebsiteListingUpdate(BaseModel):

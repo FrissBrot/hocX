@@ -116,7 +116,10 @@
     "noDraftToConfirm": "No draft to confirm",
     "permissionRequired": "You don't have permission to do this. Reload the page if your role has changed.",
     "featureNotBooked": "This feature is not included in your organisation's subscription.",
-    "featureReadOnly": "This feature is now read-only because it is no longer part of your organisation's subscription."
+    "featureReadOnly": "This feature is now read-only because it is no longer part of your organisation's subscription.",
+    "actionConfirmationRequired": "This action was not confirmed. Please confirm it with your second factor or password.",
+    "resetCooldown": "After resetting your password, this action is temporarily locked. This protects your account in case someone has access to your mailbox.",
+    "passkeyRequired": "Your organisation requires signing in with a passkey. Please sign in again."
   },
   "profileImage": {
     "invalidType": "Please choose a PNG, JPG, GIF or WebP image (SVG is not supported).",
@@ -198,7 +201,8 @@
       "restored": "restored",
       "collected": "collected",
       "revoked": "withdrawn",
-      "published": "published"
+      "published": "published",
+      "scheduled": "scheduled"
     }
   },
   "protectedExport": {

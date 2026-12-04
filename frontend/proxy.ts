@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { adminAllowedOnHost, adminGateForwardHeaders, frontendRole, isAdminPagePath } from "@/lib/admin-gate";
+import { clientIpHeaders } from "@/lib/api/client-ip-signature";
 import {
   claudeConsentFormActions,
   contentSecurityPolicy,
@@ -213,6 +214,8 @@ async function route(request: NextRequest, requestHeaders: Headers) {
     rewrittenPathname === "/auth/set-password" ||
     // Login-Adresse bestätigen (1.10): Einmal-Link im Fragment, oft auf einem Gerät ohne Sitzung
     rewrittenPathname === "/auth/confirm-email" ||
+    // «Das war ich nicht» (1.13): Einmal-Link im Fragment aus der Mail an die bisherige Adresse
+    rewrittenPathname === "/auth/email-change-veto" ||
     // Persönlicher Abgabe-Link (Token im URL-Fragment, backend public_submission_access.py)
     rewrittenPathname === "/abgabe/verwalten" ||
     // Zustimmung «Claude verbinden»: Anfrage-ID im Fragment; ohne Sitzung merkt sich die Seite die
@@ -227,7 +230,12 @@ async function route(request: NextRequest, requestHeaders: Headers) {
     rewrittenPathname.startsWith(`${WEBSITE_PATH}/`);
   if (rewrittenPathname !== loginPath && !isPublicPath) {
     const cookie = request.headers.get("cookie") ?? "";
-    const authenticated = await isAuthenticated(cookie, sessionPath, isAdmin ? adminGateForwardHeaders(request.headers, internalApiUrl, processKind) : {});
+    // Signierte Client-Adresse (1.13, RUNBOOK §38, lib/api/client-ip-signature.ts); ohne Secret leer
+    const forwarded = {
+      ...(isAdmin ? adminGateForwardHeaders(request.headers, internalApiUrl, processKind) : {}),
+      ...clientIpHeaders(request.headers, "GET", sessionPath, internalApiUrl)
+    };
+    const authenticated = await isAuthenticated(cookie, sessionPath, forwarded);
     if (authenticated === false) {
       return NextResponse.redirect(new URL(loginPath, request.url));
     }

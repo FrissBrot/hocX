@@ -190,7 +190,31 @@ def _read(role: TenantRole, permissions: frozenset[str], user_count: int, scopes
         user_count=user_count,
         locked=role.system_key == ADMIN_ROLE_KEY,
         require_mfa=role.require_mfa,
+        require_passkey=role.require_passkey,
     )
+
+
+def set_passkey_roles(db: Session, actor: CurrentUser, roles: list[TenantRole]) -> tuple[list[str], list[str]]:
+    """Passkey-Pflicht (1.13) genau für diese Rollen des Mandanten des Handelnden setzen, bei allen
+    anderen aufheben. Ohne Commit. Liefert (neu verlangt, nicht mehr verlangt) als Rollennamen fürs
+    Audit. Aufrufer prüft access.manage und frische Anmeldung."""
+    require_permission(actor, P.ACCESS_MANAGE)
+    tenant_id = actor.current_tenant_id
+    lock_tenant(db, tenant_id)
+    wanted = {role.id for role in roles if role.tenant_id == tenant_id}
+    added: list[str] = []
+    removed: list[str] = []
+    for role in db.scalars(select(TenantRole).where(TenantRole.tenant_id == tenant_id)):
+        target = role.id in wanted
+        if bool(role.require_passkey) != target:
+            role.require_passkey = target
+            (added if target else removed).append(role.name or role.system_key or str(role.public_id))
+            db.add(role)
+    if removed:
+        from app.core.passkey_policy import forget_ended_grace
+
+        forget_ended_grace(db, tenant_id)
+    return added, removed
 
 
 def _catalog_order(key: str) -> int:

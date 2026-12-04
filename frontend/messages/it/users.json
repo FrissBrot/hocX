@@ -121,7 +121,19 @@
     "fourEyesTitle": "Principio dei quattro occhi per i verbali",
     "fourEyesHelp": "Chi ha redatto un verbale non può chiuderlo personalmente – lo chiude un’altra persona con il diritto «Approvare i verbali».",
     "fourEyesOn": "Principio dei quattro occhi attivato",
-    "fourEyesOff": "Principio dei quattro occhi disattivato"
+    "fourEyesOff": "Principio dei quattro occhi disattivato",
+    "passkeyTitle": "Passkey obbligatoria",
+    "passkeyIntro": "Le passkey resistono al phishing: funzionano solo sull'indirizzo autentico di hocX. Gli account interessati accedono e confermano le azioni sensibili solo con la passkey – i codici dell'app e via e-mail non valgono più.",
+    "passkeyAllTitle": "Richiedi una passkey per tutti gli accessi",
+    "passkeyAllHelp": "Gli accessi esistenti senza passkey hanno 3 giorni per configurarne una. I nuovi la configurano al primo accesso.",
+    "passkeyRolesLabel": "Richiedi una passkey per questi ruoli",
+    "passkeyRolesPlaceholder": "Nessun ruolo selezionato",
+    "passkeyRolesHelp": "Per esempio per ruoli con permessi di amministrazione o di cassa. Vale per tutti gli accessi con uno di questi ruoli.",
+    "passkeyMissing": "{count, plural, =0 {Tutti i {total} accessi interessati hanno una passkey.} one {# dei {total} accessi interessati non ha ancora una passkey.} other {# dei {total} accessi interessati non hanno ancora una passkey.}}",
+    "passkeyConfirmTitle": "Richiedere una passkey?",
+    "passkeyConfirmMessage": "Gli accessi interessati useranno solo la passkey. Chi non ne ha una ha 3 giorni per configurarla. Le sessioni senza passkey terminano non appena la persona ne ha una o il periodo è scaduto.",
+    "passkeyConfirm": "Richiedi passkey",
+    "passkeySaved": "Obbligo di passkey salvato"
   },
   "access": {
     "title": "Chi ha accesso",

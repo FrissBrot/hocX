@@ -26,6 +26,7 @@ from app.core.features_generated import F
 from app.core.security import build_current_user
 from app.models import ClaudeAccessLog, ClaudeConnection, ClaudeConnectionToken
 from app.models.entities import GalleryImage, PhotoAlbum, PhotoAlbumItem, PhotoAlbumTenantShare, StoredFile
+from tests.factories import confirmed, unconfirmed  # noqa: F401 (1.13 Faktor-Bestätigung)
 from tests.factories import (
     grant_tenant_feature,
     make_app_user,
@@ -239,17 +240,18 @@ def test_admin_log_has_no_object_ids_but_owner_log_has(db, club):
 def _create(db, user, config: dict, **kwargs):
     config = explicit_legacy(config) if kwargs.pop("legacy", True) else config
     payload = routes.ConnectionCreate(name=kwargs.pop("name", "Vorstand"), expires_in_days=kwargs.pop("days", 90), config=config, acknowledged=True)
-    return routes.create_my_connection(payload, db, user)
+    confirmation = kwargs.pop("confirmation", None) or confirmed("claude_access.connection_create")
+    return routes.create_my_connection(payload, db, user, confirmation=confirmation)
 
 
 def test_create_connection_rules(db, club):
     anna = _user(db, club["anna"])
     created = _create(db, anna, {"protocols": {"template_ids": [str(club["template"].public_id)]}})
     assert created["status"] == "pending" and created["pending_until"] is not None
-    # Step-up Pflicht
+    # Bestätigung genau dieser Verbindung Pflicht (1.13, action_confirm)
     with pytest.raises(HTTPException) as exc:
-        _create(db, _user(db, club["anna"], fresh=False), {"protocols": {}})
-    assert exc.value.detail["code"] == "step_up_required"
+        _create(db, _user(db, club["anna"], fresh=False), {"protocols": {}}, confirmation=unconfirmed("claude_access.connection_create"))
+    assert exc.value.detail["code"] == "action_confirmation_required"
     # Fremde Vorlage -> gleiche Antwort wie unbekannte
     with pytest.raises(HTTPException) as foreign:
         _create(db, anna, {"protocols": {"template_ids": [str(club["foreign"].template_id and uuid.uuid4())]}})
@@ -458,7 +460,7 @@ def _approve(db, oauth, user_row, challenge: str) -> str:
     inspected = routes.inspect_consent(routes.ConsentInspect(request_id=request_id), db, user)
     assert inspected["client_host"] == "claude.ai" and inspected["redirect_host"] == "claude.ai"
     connection_id = inspected["connections"][0]["id"]
-    result = routes.approve_consent(routes.ConsentApprove(request_id=request_id, connection_id=connection_id), db, user)
+    result = routes.approve_consent(routes.ConsentApprove(request_id=request_id, connection_id=connection_id), db, user, confirmation=confirmed("claude_access.consent"))
     assert result["redirect_url"] == f"{BASE}/oauth/authorize/complete" and result["complete_token"]
     # Ohne complete_token (nur Cookie) kein Code
     assert oauth.post("/oauth/authorize/complete", data={}, follow_redirects=False).status_code == 400
@@ -555,9 +557,9 @@ def test_consent_bound_to_browser_and_own_pending_connection(db, club, oauth):
     request_id = response.headers["location"].split("#request=", 1)[1]
     # Andere Person kann die Verbindung von Anna nicht einsetzen
     with pytest.raises(HTTPException) as foreign:
-        routes.approve_consent(routes.ConsentApprove(request_id=request_id, connection_id=created["id"]), db, _user(db, club["admin"]))
+        routes.approve_consent(routes.ConsentApprove(request_id=request_id, connection_id=created["id"]), db, _user(db, club["admin"]), confirmation=confirmed("claude_access.consent"))
     assert foreign.value.status_code == 404
-    approved = routes.approve_consent(routes.ConsentApprove(request_id=request_id, connection_id=created["id"]), db, _user(db, club["anna"]))
+    approved = routes.approve_consent(routes.ConsentApprove(request_id=request_id, connection_id=created["id"]), db, _user(db, club["anna"]), confirmation=confirmed("claude_access.consent"))
     # Ein anderer Browser (ohne Cookie, aber mit Token) bekommt keinen Code
     with TestClient(connector_app.app, base_url=BASE) as other_browser:
         stolen = other_browser.post("/oauth/authorize/complete", data={"complete_token": approved["complete_token"]}, follow_redirects=False)

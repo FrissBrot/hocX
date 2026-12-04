@@ -666,7 +666,7 @@
       },
       "document_sync": {
         "title": "Synchroniser les documents",
-        "description": "Crée les documents pour les dépôts de la boîte de dépôt et les fichiers existants, et supprime les fichiers de documents orphelins."
+        "description": "Crée les documents pour les dépôts de l’Abgabebox et les fichiers existants, et supprime les fichiers de documents orphelins."
       },
       "document_worker": {
         "title": "Worker de documents",
@@ -795,6 +795,14 @@
       "live_pair_check": {
         "title": "Vérifier les paires Live Photo (unique)",
         "description": "Tâche unique après la mise à jour 1.12 : vérifie chaque photo existante avec vidéo Live pour détecter une vidéo mal associée (format, durée, similarité d'image) et ne la détache qu'en cas de soupçon clair. Signale ensuite « terminé » chaque jour."
+      },
+      "tenant_deletion_purge": {
+        "title": "Supprimer les organisations programmées",
+        "description": "Supprime définitivement les organisations programmées pour suppression à l’expiration du délai (toutes les heures). Les programmations annulées auparavant ne sont pas concernées."
+      },
+      "email_change_apply": {
+        "title": "Adresses de connexion après délai d'attente",
+        "description": "Active les nouvelles adresses de connexion confirmées des comptes sans second facteur après le délai d'attente."
       }
     },
     "kpis": {
@@ -1566,9 +1574,6 @@
     "cloneFailed": "L'organisation n'a pas pu être clonée",
     "exportFailed": "Échec de l'export",
     "deleteConfirmTitle": "Supprimer « {name} » ?",
-    "deleteConfirmMessage": "{participants} participants, {users} accès utilisateurs ainsi que tous les procès-verbaux, événements et fichiers de cette organisation seront perdus. Cette action est irréversible.",
-    "deletePermanently": "Supprimer définitivement",
-    "deleted": "Organisation supprimée",
     "deleteFailed": "L'organisation n'a pas pu être supprimée",
     "importedWithWarnings": "{count, plural, one {Organisation importée avec # remarque} other {Organisation importée avec # remarques}}",
     "imported": "Organisation importée",
@@ -1586,7 +1591,16 @@
     "exportCsv": "CSV",
     "exportCsvHint": "Télécharger la liste avec les filtres actuels en CSV (sans données personnelles)",
     "exportCsvDone": "Liste des mandants téléchargée en CSV",
-    "exportCsvFailed": "L'export a échoué."
+    "exportCsvFailed": "L'export a échoué.",
+    "deleteScheduleMessage": "L’organisation est bloquée immédiatement : plus personne ne peut se connecter, les liens publics et l’Abgabebox ne sont plus accessibles. Elle n’est supprimée définitivement ({participants} participants, {users} accès utilisateurs et tous les procès-verbaux, rendez-vous et fichiers) qu’à l’expiration du délai de suppression (par défaut : 7 jours). D’ici là, chaque owner peut annuler la suppression.",
+    "deleteSchedule": "Programmer la suppression",
+    "deletionScheduled": "Organisation programmée pour suppression et bloquée",
+    "deletionCancelConfirmTitle": "Annuler la suppression de « {name} » ?",
+    "deletionCancelConfirmMessage": "La programmation est levée et le blocage supprimé. Les connexions, les liens publics et l’Abgabebox fonctionnent à nouveau comme avant.",
+    "deletionCancel": "Annuler la suppression",
+    "deletionCancelled": "Suppression annulée, organisation débloquée",
+    "deletionCancelFailed": "La suppression n’a pas pu être annulée",
+    "deletionPendingBanner": "Programmée pour suppression : l’organisation est bloquée et sera supprimée définitivement à partir du {date}. D’ici là, la suppression peut être annulée."
   },
   "pricing": {
     "title": "Tarifs",

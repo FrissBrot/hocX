@@ -24,6 +24,7 @@ from app.core.redis_client import get_redis
 from app.core.permissions import P
 from app.core.security import (
     CurrentUser,
+    _passkey_session_missing,
     _requires_mfa,
     mfa_grace_until,
     build_current_user,
@@ -315,6 +316,10 @@ def _authenticate_in(db: Session, token: str | None) -> CurrentUser | None:
             email=current_user.email, ip=current_client_ip(),
         ):
             return None
+    # Passkey-Pflicht (1.13): Sitzung ohne Passkey eines Pflicht-Kontos gilt auch hier nicht
+    current_user.session_amr = tuple(validated.record.amr or ()) if validated.record is not None else ()
+    if _passkey_session_missing(db, None, validated.record, current_user):
+        return None
     if _requires_mfa(db, current_user) and (not has_mfa_factor or not current_user.mfa_verified):
         # Gleiche Frist wie der REST-Pfad (get_optional_current_user): bestehende Konten ohne
         # Administrationsrechte dürfen 3 Tage ohne Faktor weiterarbeiten

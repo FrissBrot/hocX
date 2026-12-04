@@ -185,7 +185,13 @@
     "login_email_unavailable": "Cette adresse e-mail ne peut pas être utilisée pour ce compte.",
     "passkey_setup_expired": "Le délai pour configurer la passkey est expiré. Une personne owner doit à nouveau autoriser la configuration (réactiver le compte ou admin_cli allow-passkey-setup).",
     "hitobito_managed": "Ces données sont gérées dans {source} et ne peuvent être modifiées que là-bas.",
-    "no_suggestion": "Il n’y a pas de proposition pour l’adresse de connexion."
+    "no_suggestion": "Il n’y a pas de proposition pour l’adresse de connexion.",
+    "passkey_policy_own_passkey_missing": "Configure d'abord une clé d'accès pour ton propre compte (Profil › Sécurité).",
+    "passkey_last_required": "Ton organisation exige une clé d'accès – tu ne peux pas supprimer la dernière.",
+    "passkey_required": "Ton organisation exige ta clé d'accès pour cela.",
+    "action_confirmation_required": "Cette action n'a pas été confirmée.",
+    "reset_cooldown": "Après la réinitialisation de ton mot de passe, cette action est temporairement bloquée.",
+    "own_login_email_via_profile": "Modifie ta propre adresse e-mail de connexion sous Mon profil (avec confirmation)."
   },
   "grace": {
     "title": "Le second facteur devient obligatoire",
@@ -217,7 +223,9 @@
     "cancel": "Annuler",
     "confirm": "Confirmer",
     "checking": "Vérification …",
-    "locationChanged": "Ta session est utilisée depuis un autre lieu ou réseau qu’à la connexion. Merci de confirmer que c’est bien toi."
+    "locationChanged": "Ta session est utilisée depuis un autre lieu ou réseau qu’à la connexion. Merci de confirmer que c’est bien toi.",
+    "actionDescription": "Confirme exactement cette action. La confirmation ne vaut que pour cette seule étape.",
+    "passkeyRequired": "Ton organisation exige ta clé d'accès (passkey) pour cela."
   },
   "sessions": {
     "title": "Appareils connectés",
@@ -286,5 +294,15 @@
     "back": "Sécurité",
     "signInTitle": "Connexion",
     "passwordSub": "Les autres appareils sont ensuite déconnectés"
+  },
+  "passkeyGrace": {
+    "title": "La clé d'accès devient obligatoire",
+    "message": "Ton organisation exige une clé d'accès (passkey) pour ton compte. Configure-la d'ici le {until} – ensuite, tu te connecteras uniquement avec elle.",
+    "later": "Plus tard",
+    "setup": "Configurer maintenant"
+  },
+  "resetCooldown": {
+    "title": "Actions sensibles temporairement bloquées",
+    "message": "Ton mot de passe a été réinitialisé via « Mot de passe oublié ». Pour protéger ton compte, tu ne peux pas modifier l'e-mail de connexion, le second facteur, les exports, les connexions Claude ni les droits jusqu'au {until}. Si ce n'était pas toi, contacte immédiatement ton organisation."
   }
 }

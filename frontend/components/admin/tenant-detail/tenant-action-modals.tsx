@@ -214,7 +214,8 @@ export function TenantExportModal({ tenant, onClose }: { tenant: AdminTenantSumm
   );
 }
 
-/** Löschen mit Rückfrage und Passkey-Bestätigung; liefert true, wenn der Mandant gelöscht wurde. */
+/** Löschen mit Rückfrage und Passkey-Bestätigung (1.13: nur noch vormerken - die Organisation ist
+ *  sofort gesperrt, endgültig gelöscht wird nach der Frist). Liefert true, wenn vorgemerkt. */
 export function useTenantDelete(): (tenant: AdminTenantSummary) => Promise<boolean> {
   const t = useTranslations("admin.tenants");
   const showToast = useToast();
@@ -222,17 +223,40 @@ export function useTenantDelete(): (tenant: AdminTenantSummary) => Promise<boole
   return async (tenant) => {
     const confirmed = await confirm({
       title: t("deleteConfirmTitle", { name: tenant.name }),
-      message: t("deleteConfirmMessage", { participants: tenant.participant_count, users: tenant.user_count }),
+      message: t("deleteScheduleMessage", { participants: tenant.participant_count, users: tenant.user_count }),
       tone: "danger",
-      confirmLabel: t("deletePermanently"),
+      confirmLabel: t("deleteSchedule"),
     });
     if (!confirmed) return false;
     try {
       await stepUpFetch("tenant-delete", `/api/admin/tenants/${tenant.id}`, { method: "DELETE" });
-      showToast(t("deleted"), "success");
+      showToast(t("deletionScheduled"), "success");
       return true;
     } catch (error) {
       showToast(error instanceof Error ? error.message : t("deleteFailed"), "error");
+      return false;
+    }
+  };
+}
+
+/** Vormerkung zur Löschung aufheben (Passkey-Bestätigung); liefert true, wenn abgebrochen. */
+export function useTenantDeletionCancel(): (tenant: AdminTenantSummary) => Promise<boolean> {
+  const t = useTranslations("admin.tenants");
+  const showToast = useToast();
+  const confirm = useConfirm();
+  return async (tenant) => {
+    const confirmed = await confirm({
+      title: t("deletionCancelConfirmTitle", { name: tenant.name }),
+      message: t("deletionCancelConfirmMessage"),
+      confirmLabel: t("deletionCancel"),
+    });
+    if (!confirmed) return false;
+    try {
+      await stepUpFetch("tenant-delete", `/api/admin/tenants/${tenant.id}/deletion/cancel`, { method: "POST" });
+      showToast(t("deletionCancelled"), "success");
+      return true;
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : t("deletionCancelFailed"), "error");
       return false;
     }
   };

@@ -455,6 +455,8 @@
         "tenant_cloned": "Organisation clonée",
         "tenant_data_cleanup": "Données d’une organisation nettoyées définitivement",
         "tenant_deleted": "Organisation supprimée",
+        "tenant_deletion_cancelled": "Suppression d'une organisation annulée",
+        "tenant_deletion_scheduled": "Organisation programmée pour suppression",
         "tenant_exported": "Organisation exportée",
         "tenant_exported_credentials": "Organisation exportée avec les hachages des mots de passe",
         "tenant_import_authorized": "Importation d’une organisation autorisée",
@@ -477,12 +479,14 @@
         "admin": "Compte admin : {name}",
         "area": "Domaine : {area}",
         "credentials": "Contient les hachages des mots de passe de tous les comptes de l’organisation",
+        "deletionDue": "Suppression définitive au plus tôt : {at}",
         "newName": "Nouvelle organisation : {name}",
         "organisation": "Organisation : {name} ({id})",
         "role": "Nouveau rôle : {role}"
       },
       "hint": "Tu n’étais pas au courant ou cela te paraît étrange ? Clarifie immédiatement l’action avec la personne concernée et vérifie le journal d’audit. En cas de soupçon de session détournée : termine les sessions de l’admin et désactive le compte (RUNBOOK section 39).",
       "intro": "{actor} a effectué une action sensible dans le portail d’administration le {at} : {action}.",
+      "jobActor": "Tâche de fond (délai de suppression écoulé)",
       "mandatory": "Les alertes sur les actions sensibles de la plateforme sont envoyées à tous les autres propriétaires et ne peuvent pas être désactivées.",
       "status": {
         "active": "actif",
@@ -789,7 +793,9 @@
       "passwordChanged": "Mot de passe modifié ({at})",
       "passwordChangedByAdmin": "Mot de passe redéfini par l’administration de ton organisation ({at})",
       "sourceFallback": "ta base de données des membres",
-      "subject": "{tenant} : avis de sécurité concernant ton compte"
+      "subject": "{tenant} : avis de sécurité concernant ton compte",
+      "vetoAction": "Ce n'était pas moi – annuler la modification",
+      "vetoHint": "Tu n'as pas demandé de nouvelle adresse e-mail de connexion ? Annule la modification ici. Toutes les sessions de ton compte seront également fermées."
     },
     "settingsHint": "Choisis les e-mails que tu reçois dans tes réglages de notifications : {url}",
     "settingsHintHtml": "Tu choisis les e-mails que tu reçois dans tes {link}.",

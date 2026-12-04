@@ -185,7 +185,13 @@
     "login_email_unavailable": "Diese E-Mail-Adresse kann für dieses Konto nicht verwendet werden.",
     "passkey_setup_expired": "Die Frist zum Einrichten des Passkeys ist abgelaufen. Eine Owner-Person muss die Einrichtung neu freigeben (Konto reaktivieren bzw. admin_cli allow-passkey-setup).",
     "hitobito_managed": "Diese Angaben werden über {source} verwaltet und lassen sich nur dort ändern.",
-    "no_suggestion": "Es gibt keinen Vorschlag für die Login-Adresse."
+    "no_suggestion": "Es gibt keinen Vorschlag für die Login-Adresse.",
+    "passkey_policy_own_passkey_missing": "Richte zuerst für dein eigenes Konto einen Passkey ein (Profil › Sicherheit).",
+    "passkey_last_required": "Deine Organisation verlangt einen Passkey – den letzten kannst du nicht entfernen.",
+    "passkey_required": "Deine Organisation verlangt dafür deinen Passkey.",
+    "action_confirmation_required": "Diese Aktion wurde nicht bestätigt.",
+    "reset_cooldown": "Nach dem Zurücksetzen deines Passworts ist diese Aktion vorübergehend gesperrt.",
+    "own_login_email_via_profile": "Deine eigene Login-E-Mail änderst du unter Mein Profil (mit Bestätigung)."
   },
   "grace": {
     "title": "Zweiter Faktor wird Pflicht",
@@ -217,7 +223,9 @@
     "cancel": "Abbrechen",
     "confirm": "Bestätigen",
     "checking": "Wird geprüft …",
-    "locationChanged": "Deine Sitzung wird gerade von einem anderen Ort oder Netz aus genutzt als bei der Anmeldung. Bitte bestätige, dass du es bist."
+    "locationChanged": "Deine Sitzung wird gerade von einem anderen Ort oder Netz aus genutzt als bei der Anmeldung. Bitte bestätige, dass du es bist.",
+    "actionDescription": "Bitte bestätige genau diese Aktion. Die Bestätigung gilt nur für diesen einen Schritt.",
+    "passkeyRequired": "Deine Organisation verlangt dafür deinen Passkey."
   },
   "sessions": {
     "title": "Angemeldete Geräte",
@@ -286,5 +294,15 @@
     "back": "Sicherheit",
     "signInTitle": "Anmeldung",
     "passwordSub": "Andere Geräte werden danach abgemeldet"
+  },
+  "passkeyGrace": {
+    "title": "Passkey wird Pflicht",
+    "message": "Deine Organisation verlangt für dein Konto einen Passkey. Richte ihn bis {until} ein – danach meldest du dich nur noch damit an.",
+    "later": "Später",
+    "setup": "Jetzt einrichten"
+  },
+  "resetCooldown": {
+    "title": "Sensible Aktionen vorübergehend gesperrt",
+    "message": "Dein Passwort wurde über «Passwort vergessen» zurückgesetzt. Zum Schutz deines Kontos kannst du bis {until} weder Login-E-Mail noch zweiten Faktor, Exporte, Claude-Verbindungen oder Rechte ändern. Warst du das nicht, melde dich sofort bei deiner Organisation."
   }
 }

@@ -121,6 +121,10 @@ class MfaPendingLoginRead(BaseModel):
     can_skip: bool = False
     # Ende der Frist, wenn sie der Grund für can_skip ist
     grace_until: datetime | None = None
+    # Passkey-Pflicht (1.13, app/core/passkey_policy.py): nur Passkey bzw. Hinweis auf die Einrichtung
+    passkey_required: bool = False
+    # Übergangsfrist der Passkey-Pflicht für ein Konto mit bisherigem Faktor
+    passkey_grace_until: datetime | None = None
 
 
 class MfaSkipRequest(BaseModel):
@@ -134,6 +138,12 @@ class LoginResponse(SessionRead):
 class TenantMfaPolicyRead(BaseModel):
     """MFA-Pflicht der Organisation (tenant.require_mfa) mit dem Stand der Logins."""
     require_mfa: bool
+    # Passkey-Pflicht (1.13): alle Logins bzw. Rollen (public_id) mit Pflicht
+    require_passkey: bool = False
+    passkey_role_ids: list[uuid.UUID] = Field(default_factory=list)
+    # Aktive Logins, für die die Passkey-Pflicht gilt, und davon ohne Passkey
+    passkey_logins_total: int = 0
+    passkey_logins_without: int = 0
     # Aktive Logins der Organisation (aktiv, Login erlaubt, nicht ausgetreten)
     logins_total: int
     # Davon ohne eingerichteten MFA-Faktor
@@ -142,6 +152,12 @@ class TenantMfaPolicyRead(BaseModel):
 
 class TenantMfaPolicyUpdate(BaseModel):
     require_mfa: bool
+
+
+class TenantPasskeyPolicyUpdate(BaseModel):
+    """Passkey-Pflicht (1.13): für alle Logins und/oder für gewählte Rollen (public_id)."""
+    require_passkey: bool
+    role_ids: list[uuid.UUID] = Field(default_factory=list, max_length=200)
 
 
 class TenantProtocolPolicy(BaseModel):

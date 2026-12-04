@@ -167,6 +167,8 @@ class AdminTenantService:
             contract_ends_on=tenant.contract_ends_on,
             show_on_website=tenant.show_on_website,
             identity_verified_at=tenant.identity_verified_at,
+            deletion_scheduled_at=tenant.deletion_scheduled_at,
+            deletion_due_at=tenant.deletion_due_at,
         )
 
     def _assigned_storage_packages(self, db: Session, tenant_id: int) -> list[AdminTenantStoragePackageRead]:

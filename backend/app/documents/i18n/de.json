@@ -455,6 +455,8 @@
         "tenant_cloned": "Organisation geklont",
         "tenant_data_cleanup": "Daten einer Organisation endgültig aufgeräumt",
         "tenant_deleted": "Organisation gelöscht",
+        "tenant_deletion_cancelled": "Löschung einer Organisation abgebrochen",
+        "tenant_deletion_scheduled": "Organisation zur Löschung vorgemerkt",
         "tenant_exported": "Organisation exportiert",
         "tenant_exported_credentials": "Organisation mit Passwort-Hashes exportiert",
         "tenant_import_authorized": "Import einer Organisation freigegeben",
@@ -477,12 +479,14 @@
         "admin": "Admin-Konto: {name}",
         "area": "Bereich: {area}",
         "credentials": "Enthält die Passwort-Hashes aller Konten der Organisation",
+        "deletionDue": "Endgültige Löschung frühestens: {at}",
         "newName": "Neue Organisation: {name}",
         "organisation": "Organisation: {name} ({id})",
         "role": "Neue Rolle: {role}"
       },
       "hint": "Warst du nicht informiert oder kommt dir das seltsam vor? Kläre die Aktion sofort mit der handelnden Person und prüfe das Audit-Log. Bei Verdacht auf eine übernommene Sitzung: Sitzungen des Admins beenden und das Konto deaktivieren (RUNBOOK Abschnitt 39).",
       "intro": "{actor} hat am {at} im Adminportal eine sensible Aktion ausgeführt: {action}.",
+      "jobActor": "Hintergrundjob (Löschfrist abgelaufen)",
       "mandatory": "Alarme zu sensiblen Plattform-Aktionen gehen an alle anderen Owner und lassen sich nicht abschalten.",
       "status": {
         "active": "aktiv",
@@ -789,7 +793,9 @@
       "passwordChanged": "Passwort geändert ({at})",
       "passwordChangedByAdmin": "Passwort durch die Verwaltung deiner Organisation neu gesetzt ({at})",
       "sourceFallback": "deiner Mitgliederdatenbank",
-      "subject": "{tenant}: Sicherheitshinweis zu deinem Konto"
+      "subject": "{tenant}: Sicherheitshinweis zu deinem Konto",
+      "vetoAction": "Das war ich nicht – Änderung abbrechen",
+      "vetoHint": "Hast du keine neue Login-E-Mail beantragt? Dann brich die Änderung hier ab. Damit werden auch alle Sitzungen deines Kontos beendet."
     },
     "settingsHint": "Welche E-Mails du bekommst, stellst du in deinen Benachrichtigungs-Einstellungen ein: {url}",
     "settingsHintHtml": "Welche E-Mails du bekommst, stellst du in deinen {link} ein.",

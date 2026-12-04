@@ -6,15 +6,21 @@ import Link from "next/link";
 import type { Route } from "next";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
 import { AdminAvatar, PlanBadge } from "@/components/admin/admin-plan-utils";
-import { TenantCloneModal, TenantExportModal, useTenantDelete } from "@/components/admin/tenant-detail/tenant-action-modals";
+import {
+  TenantCloneModal,
+  TenantExportModal,
+  useTenantDelete,
+  useTenantDeletionCancel,
+} from "@/components/admin/tenant-detail/tenant-action-modals";
 import { TenantStatusBadges } from "@/components/admin/tenant-detail/tenant-status-badges";
 import { ActionMenu } from "@/components/ui/action-menu";
 import { CopyField } from "@/components/ui/copy-field";
 import { RouteTabs } from "@/components/ui/route-tabs";
-import { formatTimestampDate } from "@/lib/utils/format";
+import { StatusBanner } from "@/components/ui/status-banner";
+import { formatDateTime, formatTimestampDate } from "@/lib/utils/format";
 import { AdminTenantSummary } from "@/types/api";
 
 /** Unterrouten der Detailseite; `owner` = Tab zeigt Daten aus require_admin_owner-Quellen (für support ausgeblendet). */
@@ -39,9 +45,13 @@ export function tenantDetailHref(tenantId: string, segment = ""): string {
 
 export function TenantDetailHeader({ tenant, isOwner }: { tenant: AdminTenantSummary; isOwner: boolean }) {
   const t = useTranslations("adminTenantDetail");
+  const tTenants = useTranslations("admin.tenants");
+  const locale = useLocale();
   const router = useRouter();
   const pathname = usePathname();
   const deleteTenant = useTenantDelete();
+  const cancelDeletion = useTenantDeletionCancel();
+  const deletionPending = Boolean(tenant.deletion_due_at);
   const [cloneTenant, setCloneTenant] = useState<AdminTenantSummary | null>(null);
   const [exportTenant, setExportTenant] = useState<AdminTenantSummary | null>(null);
 
@@ -70,6 +80,17 @@ export function TenantDetailHeader({ tenant, isOwner }: { tenant: AdminTenantSum
           <Link href={tenantDetailHref(tenant.id, "profile") as Route} className="button-primary">
             {t("header.edit")}
           </Link>
+          {isOwner && deletionPending ? (
+            <button
+              type="button"
+              className="button-secondary"
+              onClick={async () => {
+                if (await cancelDeletion(tenant)) router.refresh();
+              }}
+            >
+              {tTenants("deletionCancel")}
+            </button>
+          ) : null}
           {isOwner ? (
             <ActionMenu
               ariaLabel={t("header.actions")}
@@ -77,18 +98,29 @@ export function TenantDetailHeader({ tenant, isOwner }: { tenant: AdminTenantSum
                 { label: t("header.clone"), onClick: () => setCloneTenant(tenant) },
                 { label: t("header.export"), onClick: () => setExportTenant(tenant) },
                 { label: t("header.cleanup"), onClick: () => router.push(tenantDetailHref(tenant.id, "technical") as Route) },
-                {
-                  label: t("header.delete"),
-                  danger: true,
-                  onClick: async () => {
-                    if (await deleteTenant(tenant)) router.push("/admin/tenants" as Route);
-                  },
-                },
+                // Vorgemerkt: kein zweites Vormerken, Abbrechen steht als eigener Button daneben
+                ...(deletionPending
+                  ? []
+                  : [
+                      {
+                        label: t("header.delete"),
+                        danger: true,
+                        onClick: async () => {
+                          if (await deleteTenant(tenant)) router.refresh();
+                        },
+                      },
+                    ]),
               ]}
             />
           ) : null}
         </div>
       </div>
+      {deletionPending ? (
+        <StatusBanner
+          tone="warning"
+          message={tTenants("deletionPendingBanner", { date: formatDateTime(tenant.deletion_due_at, locale) })}
+        />
+      ) : null}
       <div className="admin-tenant-detail-id">
         <CopyField label={t("header.id")} value={tenant.id} />
       </div>

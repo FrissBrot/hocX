@@ -318,6 +318,7 @@ services:
       # Nachweis «über den Admin-Entrypoint» (SEC-AUTH-001, app/core/admin_gate.py). Nur das Backend
       # prüft ihn; Traefik bekommt den Wert über infra/traefik/dynamic/admin-gate.yml (deploy.sh).
       ADMIN_GATE_SECRET_FILE: /run/secrets/admin_gate_secret
+      CLIENT_IP_SIGNING_SECRET_FILE: /run/secrets/client_ip_signing_secret
       INITIAL_ADMIN_PASSWORD_FILE: /run/secrets/initial_admin_password
       PYTHONPATH: /app
       STORAGE_ROOT: /app/storage
@@ -351,6 +352,9 @@ services:
       # serverseitige Sitzungsprüfung geht direkt an http://backend:8000). Nur für das Gate, nicht für
       # die Client-IP; Gate-Secret bleibt Pflicht (app/core/admin_gate.py).
       ADMIN_FRONTEND_HOSTS: ${ADMIN_FRONTEND_HOSTS-admin-frontend}
+      # Signierte Client-Adresse aus dem SSR (1.13, RUNBOOK §38, app/core/client_ip.py): nur von diesen
+      # Frontends und nur mit gültiger HMAC-Signatur (CLIENT_IP_SIGNING_SECRET); sonst wie bisher.
+      CLIENT_IP_SIGNER_HOSTS: ${CLIENT_IP_SIGNER_HOSTS-frontend}
       # Für die Prüfung «Netz der Parser-Worker» (/admin/system): externes S3-Profil ohne Route?
       PARSER_NETWORK_INTERNAL: ${PARSER_NETWORK_INTERNAL:-true}
       TRAEFIK_DYNAMIC_CONFIG_DIR: /app/traefik_dynamic
@@ -471,6 +475,12 @@ services:
       AUTH_EVENT_RETENTION_DAYS: ${AUTH_EVENT_RETENTION_DAYS:-90}
       AUTH_STEP_UP_MFA_MINUTES: ${AUTH_STEP_UP_MFA_MINUTES:-10}
       AUTH_STEP_UP_ADMIN_MINUTES: ${AUTH_STEP_UP_ADMIN_MINUTES:-15}
+      # 1.13 (Bedrohungsmodell TM-01..03, RUNBOOK «Sicherheit Teil 1»)
+      AUTH_ACTION_CONFIRM_TTL_SECONDS: ${AUTH_ACTION_CONFIRM_TTL_SECONDS:-120}
+      AUTH_EMAIL_CHANGE_HOLD_HOURS: ${AUTH_EMAIL_CHANGE_HOLD_HOURS:-24}
+      AUTH_RESET_COOLDOWN_HOURS: ${AUTH_RESET_COOLDOWN_HOURS:-48}
+      AUTH_PASSKEY_GRACE_DAYS: ${AUTH_PASSKEY_GRACE_DAYS:-3}
+      TENANT_DELETION_GRACE_DAYS: ${TENANT_DELETION_GRACE_DAYS:-7}
       AUTH_ACCOUNT_IP_FAILURES: ${AUTH_ACCOUNT_IP_FAILURES:-10}
       AUTH_ACCOUNT_FAILURES_CHALLENGE: ${AUTH_ACCOUNT_FAILURES_CHALLENGE:-30}
       AUTH_ACCOUNT_FAILURES_KNOWN_ONLY: ${AUTH_ACCOUNT_FAILURES_KNOWN_ONLY:-100}
@@ -514,6 +524,7 @@ services:
       - data_encryption_key_previous
       - camera_serial_key
       - admin_gate_secret
+      - client_ip_signing_secret
       - initial_admin_password
       - storage_credentials_key
       - export_encryption_key
@@ -781,6 +792,11 @@ services:
       # Review M3: öffentliches Frontend - liefert /admin nie aus und reicht nie einen Gate-Header
       # weiter. Das Admin-Panel läuft im eigenen Dienst admin-frontend.
       HOCX_FRONTEND_ROLE: public
+      # Signiert die Client-Adresse bei serverseitigen Backend-Aufrufen (1.13, RUNBOOK §38,
+      # lib/api/client-ip-signature.ts). Nur das öffentliche Frontend, nicht admin-frontend.
+      CLIENT_IP_SIGNING_SECRET_FILE: /run/secrets/client_ip_signing_secret
+    secrets:
+      - client_ip_signing_secret
     depends_on:
       - backend
     healthcheck:
@@ -1806,6 +1822,8 @@ secrets:
   # Schlüssel der Kamera-Kürzel (services/camera_serial.py)
   camera_serial_key:
     file: ${HOCX_SECRETS_DIR:-./.secrets}/camera_serial_key
+  client_ip_signing_secret:
+    file: ${HOCX_SECRETS_DIR:-./.secrets}/client_ip_signing_secret
   admin_gate_secret:
     file: ${HOCX_SECRETS_DIR:-./.secrets}/admin_gate_secret
   initial_admin_password:

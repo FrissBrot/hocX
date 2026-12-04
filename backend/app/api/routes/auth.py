@@ -33,6 +33,7 @@ from app.schemas.notifications import (
     AccountLinkComplete,
     AccountLinkCompleteRead,
     AccountLinkConfirmRead,
+    EmailChangeVetoRead,
     AccountLinkPreviewRead,
     AccountLinkToken,
     PasswordResetAvailableRead,
@@ -432,7 +433,19 @@ def account_link_confirm(payload: AccountLinkToken, request: Request, db: Sessio
     an die bestätigende Person (409 ``login_email_unavailable``). Keine Session."""
     enforce_rate_limit(f"account-link-ip:{_source(request)}", limit=30, period_seconds=15 * 60)
     purpose, user = account_links.confirm(db, payload.token)
+    if purpose == "email_change_held":
+        held = account_links.pending_email_change(db, user.id)
+        return AccountLinkConfirmRead(purpose=purpose, email=(held.new_email if held else "") or "", effective_at=held.effective_at if held else None)
     return AccountLinkConfirmRead(purpose=purpose, email=user.email)
+
+
+@router.post("/email-change/veto", response_model=EmailChangeVetoRead)
+def email_change_veto(payload: AccountLinkToken, request: Request, db: Session = Depends(get_db)):
+    """«Das war ich nicht» aus der Mail an die bisherige Login-Adresse (1.13, Bedrohungsmodell TM-03):
+    bricht die Adressänderung ab und beendet alle Sitzungen. Token nur im Body (Link mit Fragment),
+    einmalig; Rate-Limit je Quelle. Keine Session."""
+    enforce_rate_limit(f"account-link-ip:{_source(request)}", limit=30, period_seconds=15 * 60)
+    return EmailChangeVetoRead(result=account_links.veto_email_change(db, payload.token))
 
 
 @router.post("/account-link/complete", response_model=AccountLinkCompleteRead)

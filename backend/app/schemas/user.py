@@ -209,6 +209,8 @@ class UserRead(UserBase):
     # Neue Login-Adresse, die noch auf die Bestätigung per Link wartet (1.10); die bisherige gilt weiter
     pending_email: str | None = None
     pending_email_expires_at: datetime | None = None
+    # Haltefrist (1.13): bestätigt, wirksam ab diesem Zeitpunkt (Konto ohne zweiten Faktor)
+    pending_email_effective_at: datetime | None = None
     # Datenhoheit hitobito (1.12): verknüpfte Person - diese Felder führt hitobito (nur lesend),
     # Instanzschlüssel, Link zur Person in hitobito, offene Login-Adresse stammt aus hitobito
     external_source: str | None = None
@@ -268,6 +270,10 @@ class SessionRead(BaseModel):
     bridge_redirect_url: str | None = None
     # MFA ist Pflicht, aber das bestehende Konto hat noch Frist bis hierhin (Migration 0192)
     mfa_grace_until: datetime | None = None
+    # Passkey-Pflicht (1.13): Frist, bis zu der ein bestehendes Konto einen Passkey einrichten muss
+    passkey_grace_until: datetime | None = None
+    # Nach «Passwort vergessen» ohne zweiten Faktor: sensible Aktionen gesperrt bis (1.13)
+    sensitive_locked_until: datetime | None = None
     # Passwort aus einem Datenleck bekannt (Migration 0219): Pflicht zur Änderung, nur Hinweis
     password_breached: bool = False
     # Betriebsschalter VIDEO_UPLOADS_ENABLED (1.8.0) - nur zur Benutzerführung im Upload-Dialog

@@ -57,3 +57,14 @@ it("ungültiger Link", async () => {
   render(<ConfirmEmailPage />);
   expect(await screen.findByRole("heading", { name: "Link ungültig" })).toBeInTheDocument();
 });
+
+it("Konto ohne zweiten Faktor: nennt die Haltefrist statt «geändert» (1.13)", async () => {
+  api.mockImplementation((url: string) => {
+    if (url.endsWith("/preview")) return Promise.resolve(PREVIEW);
+    return Promise.resolve({ purpose: "email_change_held", email: "neu@example.com", effective_at: "2026-12-05T10:00:00Z" });
+  });
+  render(<ConfirmEmailPage />);
+  fireEvent.click(await screen.findByRole("button", { name: "Bestätigen" }));
+  expect(await screen.findByRole("heading", { name: "Neue Login-E-Mail bestätigt" })).toBeInTheDocument();
+  expect(screen.getByRole("alert")).toHaveTextContent("neu@example.com");
+});

@@ -185,7 +185,13 @@
     "login_email_unavailable": "Questo indirizzo e-mail non può essere usato per questo account.",
     "passkey_setup_expired": "Il termine per configurare la passkey è scaduto. Una persona owner deve autorizzare di nuovo la configurazione (riattivare l’account o admin_cli allow-passkey-setup).",
     "hitobito_managed": "Questi dati sono gestiti in {source} e si possono modificare solo lì.",
-    "no_suggestion": "Non c’è nessuna proposta per l’indirizzo di accesso."
+    "no_suggestion": "Non c’è nessuna proposta per l’indirizzo di accesso.",
+    "passkey_policy_own_passkey_missing": "Configura prima una passkey per il tuo account (Profilo › Sicurezza).",
+    "passkey_last_required": "La tua organizzazione richiede una passkey – non puoi rimuovere l'ultima.",
+    "passkey_required": "La tua organizzazione richiede la tua passkey per questo.",
+    "action_confirmation_required": "Questa azione non è stata confermata.",
+    "reset_cooldown": "Dopo il ripristino della password, questa azione è temporaneamente bloccata.",
+    "own_login_email_via_profile": "Modifica il tuo indirizzo e-mail di accesso in Il mio profilo (con conferma)."
   },
   "grace": {
     "title": "Il secondo fattore diventa obbligatorio",
@@ -217,7 +223,9 @@
     "cancel": "Annulla",
     "confirm": "Conferma",
     "checking": "Verifica …",
-    "locationChanged": "La tua sessione viene usata da un luogo o una rete diversi rispetto all’accesso. Conferma che sei tu."
+    "locationChanged": "La tua sessione viene usata da un luogo o una rete diversi rispetto all’accesso. Conferma che sei tu.",
+    "actionDescription": "Conferma esattamente questa azione. La conferma vale solo per questo passaggio.",
+    "passkeyRequired": "La tua organizzazione richiede la tua passkey per questo."
   },
   "sessions": {
     "title": "Dispositivi connessi",
@@ -286,5 +294,15 @@
     "back": "Sicurezza",
     "signInTitle": "Accesso",
     "passwordSub": "Gli altri dispositivi vengono poi disconnessi"
+  },
+  "passkeyGrace": {
+    "title": "La passkey diventa obbligatoria",
+    "message": "La tua organizzazione richiede una passkey per il tuo account. Configurala entro il {until} – in seguito accederai solo con essa.",
+    "later": "Più tardi",
+    "setup": "Configura ora"
+  },
+  "resetCooldown": {
+    "title": "Azioni sensibili temporaneamente bloccate",
+    "message": "La tua password è stata ripristinata tramite «Password dimenticata». Per proteggere il tuo account, fino al {until} non puoi modificare l'e-mail di accesso, il secondo fattore, le esportazioni, le connessioni Claude né i permessi. Se non sei stato tu, contatta subito la tua organizzazione."
   }
 }

@@ -1,7 +1,7 @@
 // Abgeleiteter Mandantenstatus (Admin-Redesign §2 B). Es gibt kein Statusfeld im Datenmodell; die
 // Regeln hier entsprechen den Server-Filtern in AdminTenantService.list_tenants (status=...).
 
-export type TenantStatusKey = "active" | "readOnly" | "contractEnding" | "unverified";
+export type TenantStatusKey = "active" | "deletionPending" | "readOnly" | "contractEnding" | "unverified";
 export type TenantStatus = { key: TenantStatusKey; variant: "success" | "warning" | "danger" | "neutral" };
 
 // Wie CONTRACT_ENDING_DAYS im Backend.
@@ -11,6 +11,7 @@ type TenantLike = {
   read_only_features: string[];
   contract_ends_on: string | null;
   identity_verified_at?: string | null;
+  deletion_due_at?: string | null;
 };
 
 function isoToday(now: Date): string {
@@ -28,6 +29,8 @@ function addDays(iso: string, days: number): string {
  *  bewertet, wenn das Feld geliefert wurde (undefined = unbekannt). */
 export function deriveTenantStatus(tenant: TenantLike, now: Date = new Date()): TenantStatus[] {
   const result: TenantStatus[] = [];
+  // Zur Löschung vorgemerkt (1.13): gesperrt - steht immer zuerst
+  if (tenant.deletion_due_at) result.push({ key: "deletionPending", variant: "danger" });
   if (tenant.read_only_features.length > 0) result.push({ key: "readOnly", variant: "warning" });
   if (tenant.contract_ends_on && tenant.contract_ends_on < addDays(isoToday(now), CONTRACT_ENDING_DAYS)) {
     result.push({ key: "contractEnding", variant: "danger" });

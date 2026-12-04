@@ -61,7 +61,13 @@ def get_link_by_token(db: Session, *, token: str) -> dict | None:
     selbst ist nur mit passendem Token sichtbar."""
     bind_link_scope(db, token)
     row = db.execute(select(submission_link_table).where(submission_link_table.c.token == token)).mappings().first()
-    return dict(row) if row else None
+    if row is None:
+        return None
+    # Organisation zur Löschung vorgemerkt (1.13, Migration 0810): gesperrt, Link wie unbekannt.
+    # SECURITY-DEFINER-Funktion - die Rolle hat keine Rechte auf tenant.
+    if db.scalar(text("SELECT public.abgabebox_tenant_locked()")):
+        return None
+    return dict(row)
 
 
 def get_privacy_notice(db: Session) -> dict | None:

@@ -286,6 +286,11 @@
       "css_gzip_kb": 49,
       "css_raw_kb": 302
     },
+    "/auth/email-change-veto": {
+      "js_gzip_kb": 214,
+      "css_gzip_kb": 49,
+      "css_raw_kb": 302
+    },
     "/auth/forgot-password": {
       "js_gzip_kb": 220,
       "css_gzip_kb": 47,

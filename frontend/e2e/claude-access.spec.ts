@@ -7,7 +7,7 @@ import { CONNECTIONS_PATH, startByKeyboard } from "./connections-page";
 
 import { authFiles, platformAdminSpecPasskeyFile, tenantTotpFile } from "./auth";
 import { SoftPasskey, stepUpHeaders } from "./soft-passkey";
-import { confirmTenantStepUp, withTenantStepUp } from "./step-up";
+import { confirmedRequest, confirmStepUpDialog, confirmTenantStepUp, withTenantStepUp } from "./step-up";
 import { freshTotpCode, markTotpCounterUsed } from "./totp";
 import { uniquePng } from "./unique-fixture";
 
@@ -249,6 +249,8 @@ test.describe("Claude-Zugriff", () => {
     await expect(dialog.getByRole("status").filter({ hasText: "Bestätige zuerst den Hinweis." })).toBeVisible();
     await dialog.getByRole("checkbox", { name: /gebe diese Daten/ }).press("Space");
     await dialog.getByRole("button", { name: "Verbindung anlegen" }).press("Enter");
+    // 1.13: neue Verbindung = Bestätigung genau dieser Anfrage (auch bei frischer Sitzung)
+    await confirmStepUpDialog(page, ADMIN_EMAIL);
     await expect(dialog.getByRole("heading", { name: "In Claude verbinden" })).toBeVisible();
     await expect(dialog.getByText("Warte auf Claude.")).toBeVisible();
     await expect(dialog.getByText(RESOURCE, { exact: true })).toBeVisible();
@@ -273,8 +275,9 @@ test.describe("Claude-Zugriff", () => {
     else await expect(claudeTab.getByText(CONNECTION_NAME).first()).toBeVisible();
     await expect(claudeTab.getByText("Claude ändert und löscht nichts")).toBeVisible();
     await expect(claudeTab.getByRole("region", { name: "Was Claude lesen darf" }).getByText("Alle Vorlagen")).toBeVisible();
-    // Step-up «mfa» gilt noch von oben (dieselbe Sitzung, 10 min); Abbrechen steht vor Verbinden
+    // Zustimmung gibt Claude Zugriff: Bestätigung genau dieser Zustimmung (1.13); Abbrechen steht vor Verbinden
     await claudeTab.getByRole("button", { name: "Verbinden" }).click();
+    await confirmStepUpDialog(claudeTab, ADMIN_EMAIL);
     await expect.poll(() => callbacks.length, { timeout: 20_000 }).toBeGreaterThan(0);
     const callback = callbacks[callbacks.length - 1];
     expect(callback.searchParams.get("state")).toBe(state);
@@ -475,7 +478,7 @@ test.describe("Claude-Zugriff", () => {
       }
       await confirmTenantStepUp(page.request, ADMIN_EMAIL);
       const name = `Dateien ${tag}`;
-      const created = await page.request.post("/api/claude-access/me/connections", {
+      const created = await confirmedRequest(page.request, ADMIN_EMAIL, "POST", "/api/claude-access/me/connections", {
         headers: { Origin: origin },
         data: { name, expires_in_days: 30, acknowledged: true, config: { schema_version: 1,
           files: { sources: [], tags_any: [], file_ids: [], all_files: true, date_from: null, date_to: null, mask_names: true, exclude_cloud_imports: true } } },
@@ -624,11 +627,12 @@ test.describe("Claude-Zugriff", () => {
         await dialog.getByRole("checkbox", { name: /gebe diese Daten/ }).check();
         await shot(page, "4-pruefen");
         await dialog.getByRole("button", { name: "Verbindung anlegen" }).click();
+        await confirmStepUpDialog(page, ADMIN_EMAIL);
         await expect(dialog.getByText("Warte auf Claude.")).toBeVisible();
         await shot(page, "5-in-claude-verbinden");
 
         // Zweite vorbereitete Verbindung (API) → Zustimmungsseite mit Auswahl
-        const second = await page.request.post("/api/claude-access/me/connections", {
+        const second = await confirmedRequest(page.request, ADMIN_EMAIL, "POST", "/api/claude-access/me/connections", {
           headers: { Origin: origin },
           data: { name: `Lager ${tag}`, expires_in_days: 90, acknowledged: true, config: { schema_version: 1, events: { date_from: null, date_to: null, tags_any: [], all_events: true, mask_names: true }, todos: { only_mine: true, only_open: true, tags_any: [], mask_names: true } } },
         });
@@ -647,6 +651,7 @@ test.describe("Claude-Zugriff", () => {
         await shot(claudeTab, "6-bestaetigung-eine");
         const before = callbacks.length;
         await claudeTab.getByRole("button", { name: "Verbinden" }).click();
+        await confirmStepUpDialog(claudeTab, ADMIN_EMAIL);
         await expect.poll(() => callbacks.length, { timeout: 20_000 }).toBeGreaterThan(before);
         await exchangeCode(callbacks[callbacks.length - 1].searchParams.get("code")!, verifier);
         await expect(dialog.getByRole("heading", { name: "Verbunden" })).toBeVisible({ timeout: 20_000 });

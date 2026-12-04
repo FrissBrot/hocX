@@ -148,6 +148,8 @@ STEP_UP = {
     ("PUT", "/api/admin/notifications/email"): "platform-settings",
     ("POST", "/api/admin/notifications/status-token"): "platform-settings",
     ("DELETE", "/api/admin/tenants/{tenant_id}"): "tenant-delete",
+    # 1.13: Löschen nur noch vormerken - Abbrechen ebenfalls mit Passkey
+    ("POST", "/api/admin/tenants/{tenant_id}/deletion/cancel"): "tenant-delete",
     ("POST", "/api/admin/tenants/{tenant_id}/cleanup"): "tenant-delete",
     ("POST", "/api/admin/tenants/{tenant_id}/export"): "tenant-export",
     ("POST", "/api/admin/tenants/{tenant_id}/clone"): "tenant-export",

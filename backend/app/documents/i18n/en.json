@@ -455,6 +455,8 @@
         "tenant_cloned": "Organisation cloned",
         "tenant_data_cleanup": "Data of an organisation permanently cleaned up",
         "tenant_deleted": "Organisation deleted",
+        "tenant_deletion_cancelled": "Deletion of an organisation cancelled",
+        "tenant_deletion_scheduled": "Organisation scheduled for deletion",
         "tenant_exported": "Organisation exported",
         "tenant_exported_credentials": "Organisation exported with password hashes",
         "tenant_import_authorized": "Import of an organisation authorised",
@@ -477,12 +479,14 @@
         "admin": "Admin account: {name}",
         "area": "Area: {area}",
         "credentials": "Contains the password hashes of all accounts of the organisation",
+        "deletionDue": "Final deletion no earlier than: {at}",
         "newName": "New organisation: {name}",
         "organisation": "Organisation: {name} ({id})",
         "role": "New role: {role}"
       },
       "hint": "Were you not informed, or does this look odd? Clarify the action with the person right away and check the audit log. If you suspect a hijacked session: end the admin's sessions and deactivate the account (RUNBOOK section 39).",
       "intro": "{actor} performed a sensitive action in the admin portal on {at}: {action}.",
+      "jobActor": "Background job (deletion period expired)",
       "mandatory": "Alerts about sensitive platform actions go to all other owners and cannot be turned off.",
       "status": {
         "active": "active",
@@ -789,7 +793,9 @@
       "passwordChanged": "Password changed ({at})",
       "passwordChangedByAdmin": "Password reset by your organization's administration ({at})",
       "sourceFallback": "your member database",
-      "subject": "{tenant}: Security notice for your account"
+      "subject": "{tenant}: Security notice for your account",
+      "vetoAction": "This wasn't me – cancel the change",
+      "vetoHint": "Didn't request a new login email? Cancel the change here. This also ends all sessions of your account."
     },
     "settingsHint": "Choose which emails you receive in your notification settings: {url}",
     "settingsHintHtml": "You choose which emails you receive in your {link}.",

@@ -42,7 +42,7 @@ import { CopyrightNotice } from "@/components/ui/copyright-notice";
 import { MobileMorePanel, MobileShellProviders, MobileTabBar } from "@/components/mobile/mobile-shell";
 import { useIsMobile, useViewportEpoch } from "@/lib/hooks/use-is-mobile";
 import { InstallAppPrompt } from "@/components/ui/install-app-prompt";
-import { MfaGraceBanner } from "@/components/ui/mfa-grace-banner";
+import { MfaGraceBanner, ResetCooldownBanner } from "@/components/ui/mfa-grace-banner";
 import { PasswordBreachedBanner } from "@/components/ui/password-breached-banner";
 import { findListSearchInput } from "@/lib/search/list-search";
 import { useGlobalSearchShortcuts, useShortcutLabel } from "@/lib/search/shortcuts";
@@ -701,6 +701,8 @@ function AppShellInner({ children, initialSession = null }: { children: ReactNod
               />
             ) : null}
             {desktop ? <MfaGraceBanner until={session?.mfa_grace_until} onSetup={() => openProfile(profileSectionHref("security"))} /> : null}
+            {desktop ? <MfaGraceBanner kind="passkey" until={session?.passkey_grace_until} onSetup={() => openProfile(profileSectionHref("security"))} /> : null}
+            <ResetCooldownBanner until={session?.sensitive_locked_until} />
             <InstallAppPrompt />
             {session && can(session, "settings.manage") ? (
               <LegalNoticePrompt

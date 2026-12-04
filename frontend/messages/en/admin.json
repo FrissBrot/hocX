@@ -795,6 +795,14 @@
       "live_pair_check": {
         "title": "Check Live Photo pairs (one-off)",
         "description": "One-off job after the update to 1.12: checks every existing photo with a Live video for a wrongly matched video (aspect ratio, duration, image similarity) and detaches it only when clearly suspicious. Reports «done» daily afterwards."
+      },
+      "tenant_deletion_purge": {
+        "title": "Delete scheduled organisations",
+        "description": "Permanently deletes organisations scheduled for deletion once the deletion period has expired (hourly). Schedules cancelled before then are not affected."
+      },
+      "email_change_apply": {
+        "title": "Login addresses after holding period",
+        "description": "Activates confirmed new login addresses of accounts without a second factor once the holding period has passed."
       }
     },
     "kpis": {
@@ -1566,9 +1574,6 @@
     "cloneFailed": "Organization could not be cloned",
     "exportFailed": "Export failed",
     "deleteConfirmTitle": "Delete \"{name}\"?",
-    "deleteConfirmMessage": "{participants} participants, {users} user accounts, and all protocols, events and files of this organization will be lost. This cannot be undone.",
-    "deletePermanently": "Delete permanently",
-    "deleted": "Organization deleted",
     "deleteFailed": "Organization could not be deleted",
     "importedWithWarnings": "{count, plural, one {Organization imported with # note} other {Organization imported with # notes}}",
     "imported": "Organization imported",
@@ -1586,7 +1591,16 @@
     "exportCsv": "CSV",
     "exportCsvHint": "Download the list with the current filters as CSV (no personal data)",
     "exportCsvDone": "Tenant list downloaded as CSV",
-    "exportCsvFailed": "The export failed."
+    "exportCsvFailed": "The export failed.",
+    "deleteScheduleMessage": "The organisation is locked immediately: nobody can sign in any more, public links and the Abgabebox stop working. It is only deleted for good ({participants} participants, {users} user accounts and all minutes, events and files) once the deletion period has expired (default: 7 days). Until then, any owner can cancel the deletion.",
+    "deleteSchedule": "Schedule for deletion",
+    "deletionScheduled": "Organisation scheduled for deletion and locked",
+    "deletionCancelConfirmTitle": "Cancel deletion of \"{name}\"?",
+    "deletionCancelConfirmMessage": "The schedule is removed and the lock is lifted. Sign-ins, public links and the Abgabebox work again as before.",
+    "deletionCancel": "Cancel deletion",
+    "deletionCancelled": "Deletion cancelled, organisation unlocked",
+    "deletionCancelFailed": "Deletion could not be cancelled",
+    "deletionPendingBanner": "Scheduled for deletion: the organisation is locked and will be deleted for good from {date}. Until then, the deletion can be cancelled."
   },
   "pricing": {
     "title": "Pricing",

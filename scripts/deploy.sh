@@ -547,7 +547,7 @@ run_preflight() {
   esac
   for value in "$POSTGRES_PASSWORD" "$APP_DB_PASSWORD" "$AUTH_SECRET" \
     "$ADMIN_AUTH_SECRET" "${ADMIN_GATE_SECRET:-}" "$INITIAL_ADMIN_PASSWORD" "$ABGABEBOX_DB_PASSWORD" \
-    "$ABGABEBOX_CAPTCHA_SESSION_SECRET" "$PHOTO_WORKER_DB_PASSWORD" "${GEO_DB_PASSWORD:-}" "${CONNECTOR_DB_PASSWORD:-}" "$STORAGE_CREDENTIALS_KEY" "$EXPORT_ENCRYPTION_KEY" "$CLOUD_IMPORT_TOKEN_KEY" "$CONNECTIONS_SECRET_KEY" \
+    "$ABGABEBOX_CAPTCHA_SESSION_SECRET" "$PHOTO_WORKER_DB_PASSWORD" "${GEO_DB_PASSWORD:-}" "${CONNECTOR_DB_PASSWORD:-}" "$STORAGE_CREDENTIALS_KEY" "$EXPORT_ENCRYPTION_KEY" "$CLOUD_IMPORT_TOKEN_KEY" "$CONNECTIONS_SECRET_KEY" "$CLIENT_IP_SIGNING_SECRET" \
     "$GARAGE_RPC_SECRET" "$GARAGE_ADMIN_TOKEN" "$LOCAL_S3_SECRET_KEY" "$LOCAL_S3_ABGABEBOX_SECRET_KEY" "$LOCAL_S3_PHOTO_WORKER_SECRET_KEY" "${REDIS_PASSWORD:-}"; do
     case "$value" in
       ""|ChangeMe123\!*|change-me*|changeme*|secret|hocx|hocx_app|hocx_abgabebox|hocx_photo_worker|hocx_geo|hocx_connector|*keep-local-only*)
@@ -755,6 +755,8 @@ write_secret_files() {
   write_secret_file "$secrets_dir" data_encryption_key_previous "${DATA_ENCRYPTION_KEY_PREVIOUS:-}"
   write_secret_file "$secrets_dir" camera_serial_key "$CAMERA_SERIAL_KEY"
   write_secret_file "$secrets_dir" admin_gate_secret "$ADMIN_GATE_SECRET"
+  # Signierte Client-Adresse aus dem SSR (1.13, RUNBOOK §38): nur backend und frontend
+  write_secret_file "$secrets_dir" client_ip_signing_secret "$CLIENT_IP_SIGNING_SECRET"
   write_secret_file "$secrets_dir" initial_admin_password "$INITIAL_ADMIN_PASSWORD"
   write_secret_file "$secrets_dir" abgabebox_db_password "$ABGABEBOX_DB_PASSWORD"
   write_secret_file "$secrets_dir" abgabebox_database_url "$ABGABEBOX_DATABASE_URL"

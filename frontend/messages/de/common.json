@@ -116,7 +116,10 @@
     "noDraftToConfirm": "Kein Entwurf zum Bestätigen",
     "permissionRequired": "Dafür fehlt dir die Berechtigung. Lade die Seite neu, falls sich deine Rolle geändert hat.",
     "featureNotBooked": "Diese Funktion ist im Abo eurer Organisation nicht enthalten.",
-    "featureReadOnly": "Diese Funktion ist nur noch lesend verfügbar, weil sie nicht mehr im Abo eurer Organisation ist."
+    "featureReadOnly": "Diese Funktion ist nur noch lesend verfügbar, weil sie nicht mehr im Abo eurer Organisation ist.",
+    "actionConfirmationRequired": "Diese Aktion wurde nicht bestätigt. Bitte bestätige sie mit deinem zweiten Faktor bzw. Passwort.",
+    "resetCooldown": "Nach dem Zurücksetzen deines Passworts ist diese Aktion vorübergehend gesperrt. Das schützt dein Konto, falls jemand Zugriff auf dein Postfach hat.",
+    "passkeyRequired": "Deine Organisation verlangt die Anmeldung mit Passkey. Bitte melde dich neu an."
   },
   "profileImage": {
     "invalidType": "Bitte ein PNG-, JPG-, GIF- oder WebP-Bild wählen (SVG wird nicht unterstützt).",
@@ -198,7 +201,8 @@
       "restored": "wiederhergestellt",
       "collected": "kassiert",
       "revoked": "zurückgezogen",
-      "published": "freigegeben"
+      "published": "freigegeben",
+      "scheduled": "vorgemerkt"
     }
   },
   "protectedExport": {

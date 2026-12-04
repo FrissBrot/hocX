@@ -8,6 +8,63 @@ Installationen aktualisieren können.
 
 ## [Unveröffentlicht]
 
+### Wichtig beim Update
+
+- **Migrationen** (automatisch): `0800_passkey_policy` → `0801_email_change_hold` → `0810_tenant_deletion_pending`
+  (Kette wird beim Zusammenführen der 1.13-Zweige geordnet).
+- **Neues Secret `CLIENT_IP_SIGNING_SECRET`** (nur backend und frontend): `scripts/deploy.sh` erzeugt es beim
+  Update automatisch, nichts zu tun. Optional `CLIENT_IP_SIGNER_HOSTS` (Standard `frontend`), nur bei
+  abweichendem Dienstnamen setzen (RUNBOOK 38).
+- **Neue Jobs:** `email_change_apply` (Backend, alle 5 min, Lock 202600801) und `tenant_deletion_purge`
+  (job-worker, stündlich, Lock 202600810).
+- **Verhalten ändert sich:** Faktor hinzufügen/entfernen, Login-Adresse ändern, Organisations-Export, neue
+  Claude-Verbindung und Passwort ändern (mit Faktor) fragen jetzt **jedes Mal** nach dem zweiten Faktor -
+  auch direkt nach der Anmeldung. Skripte, die diese Routen aufrufen, müssen die Bestätigung im Vorgang
+  mitmachen (RUNBOOK 42).
+- **Konten ohne zweiten Faktor:** eine neue Login-Adresse gilt erst 24 h nach dem Antrag
+  (`AUTH_EMAIL_CHANGE_HOLD_HOURS`); nach «Passwort vergessen» sind sensible Aktionen 48 h gesperrt
+  (`AUTH_RESET_COOLDOWN_HOURS`, `0` = aus).
+- **Organisation löschen** im Adminportal merkt nur noch vor (7 Tage, `TENANT_DELETION_GRACE_DAYS`); die
+  Organisation erscheint als «Zur Löschung vorgemerkt». Sofort löschen nur noch über die Server-Konsole mit
+  `--immediately` (RUNBOOK 39.1).
+
+### Neu
+
+- **Passkey-Pflicht je Organisation und Rolle:** Unter Zugriff › Sicherheit kann eine Organisation für alle
+  Logins oder für gewählte Rollen einen Passkey verlangen. Betroffene Konten melden sich dann nur noch mit
+  Passkey an und bestätigen nur noch damit; bestehende Konten ohne Passkey haben 3 Tage Zeit
+  (`AUTH_PASSKEY_GRACE_DAYS`), Hinweis in der App und beim Login.
+- **«Das war ich nicht»:** Die Mail an die bisherige Adresse bei einer Änderung der Login-E-Mail enthält
+  einen Link, der die Änderung abbricht und alle Sitzungen des Kontos beendet.
+- **Organisation löschen mit Frist (Plattform-Admin):** Organisationen werden beim Löschen zunächst 7 Tage
+  zur Löschung vorgemerkt (gesperrt, Daten bleiben erhalten) und erst danach vom Job `tenant_deletion_purge`
+  endgültig gelöscht; jeder Owner kann die Löschung bis dahin abbrechen.
+
+### Sicherheit
+
+- **Phishing-resistenter Faktor erzwingbar (TM-01):** Mit Passkey-Pflicht ist der TOTP- und E-Mail-Code-Weg
+  für betroffene Konten gesperrt (Login, Step-up, Bestätigung); Sitzungen, die nicht mit Passkey entstanden,
+  enden. Domain-Bridge-Sitzungen übernehmen die Anmeldemethode der Eltern-Sitzung.
+- **Bestätigung im Vorgang statt nur Zeitfenster (TM-02):** Persistenz-Aktionen verlangen eine
+  Faktor-Bestätigung, die an genau diese Anfrage gebunden ist (Methode, Pfad, SHA-256 des Bodys, Konto,
+  Sitzung, einmalig, 120 s; `X-Hocx-Confirm`). Eine eben per Phishing-Proxy erlangte Sitzung kann damit
+  keinen eigenen Faktor, keine neue Login-Adresse, keinen Export und keine Claude-Verbindung anlegen, ohne
+  den Faktor erneut abzufangen. Ebenso bestätigt wird das Abschwächen der MFA- bzw. Passkey-Pflicht; die
+  eigene Login-Adresse lässt sich nur noch im Profil ändern, nicht über die Verwaltung.
+- **Gekapertes Postfach (TM-03):** Haltefrist für neue Login-Adressen von Konten ohne Faktor (Job
+  `email_change_apply`), «Das war ich nicht»-Link an die alte Adresse (Einmal-Token nur gehasht, im
+  URL-Fragment, unter Zugangslinks registriert), Sperrfrist für sensible Aktionen nach «Passwort vergessen»
+  ohne Faktor (403 `reset_cooldown`, Hinweis in der App); «Passwort vergessen» bricht eine offene
+  Adressänderung ab.
+- **Organisation löschen nicht mehr sofort endgültig (TM-05):** Während der Vormerkung sind Anmeldung,
+  Sitzungen, Freigabelinks, Kalender-Abos, CalDAV, Claude-Verbindungen und die Abgabebox der Organisation
+  gesperrt (auch persönliche Abgabe-Links; «Daten aufräumen» ist während der Vormerkung gesperrt).
+  Vormerken, Abbruch und endgültige Löschung lösen den Admin-Alarm aus.
+- **Signierte Client-Adresse aus dem SSR (Security-Review M1):** Serverseitig gerenderte Seiten reichen die
+  Client-Adresse HMAC-signiert an das Backend weiter. Sitzungsort-Überwachung und Ratelimits greifen damit
+  auch beim ersten Seitenaufruf. Das Backend übernimmt die Adresse nur vom Dienst `frontend`, mit gültiger,
+  höchstens 60 s alter Signatur für genau diese Anfrage; sonst gilt die bisherige Regel.
+
 ## [1.12.1] - 2026-12-04
 
 Patch-Version 1.12.1: Härtung der Mandantentrennung (RLS-Inventar aus dem Datenbankkatalog, RLS-Testmodus in

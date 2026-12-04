@@ -429,6 +429,14 @@ async def storage_purge_loop() -> None:
     )
 
 
+async def email_change_apply_loop() -> None:
+    """Bestätigte Login-Adressen von Konten ohne zweiten Faktor nach der Haltefrist wirksam machen
+    (1.13, Bedrohungsmodell TM-03, notifications/account.py::apply_held_email_changes)."""
+    from app.notifications import account
+
+    await run_advisory_locked_loop(name="email_change_apply", interval_seconds=5 * 60, task=account.apply_held_email_changes)
+
+
 async def auth_security_maintenance_loop() -> None:
     """Anmeldeschutz (Auth-Audit 2026-11-20): Sicherheitsereignisse nach auth_event_retention_days
     löschen (Datenschutz), abgelaufene/widerrufene Sessions und lange unbenutzte Geräte entfernen,
@@ -486,6 +494,14 @@ async def privacy_breach_retention_loop() -> None:
         name="privacy_breach_retention", interval_seconds=24 * 60 * 60,
         task=lambda db: {"deleted": privacy_breach_service.purge(db)},
     )
+
+
+async def tenant_deletion_purge_loop() -> None:
+    """Zur Löschung vorgemerkte Organisationen nach Ablauf der Frist (tenant_deletion_grace_days,
+    Standard 7 Tage) endgültig löschen (1.13, services/tenant_deletion_service.py::purge_due)."""
+    from app.services import tenant_deletion_service
+
+    await run_advisory_locked_loop(name="tenant_deletion_purge", interval_seconds=60 * 60, task=tenant_deletion_service.purge_due)
 
 
 async def inbox_maintenance_loop() -> None:
@@ -590,6 +606,7 @@ BACKEND_LOOPS: tuple[LoopFactory, ...] = (
     storage_purge_loop,
     auth_security_maintenance_loop,
     auth_mfa_abandoned_loop,
+    email_change_apply_loop,
     security_incident_retention_loop,
     privacy_breach_retention_loop,
     password_breach_recheck_loop,
@@ -619,6 +636,7 @@ JOB_WORKER_LOOPS: tuple[LoopFactory, ...] = (
     notification_dispatch_loop,
     todo_reminders_loop,
     inbox_maintenance_loop,
+    tenant_deletion_purge_loop,
     file_trash_purge_loop,
     orphaned_file_cleanup_loop,
     capture_date_file_sync_loop,

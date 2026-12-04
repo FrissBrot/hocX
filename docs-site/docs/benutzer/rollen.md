@@ -124,6 +124,9 @@ sind immer zugänglich.
 - Wer eine Administrationsberechtigung hat, muss sich mit MFA anmelden – ohne Frist.
 - Eine Rolle kann zusätzlich «MFA für diese Rolle verlangen». Bestehende Konten haben dann 3 Tage
   Zeit zum Einrichten (siehe [Zweiter Faktor](konto.md#mfa)), neue richten ihn beim ersten Login ein.
+- **Passkey-Pflicht** (Zugriff → Sicherheit, 1.13): für alle Logins oder für gewählte Rollen nur noch
+  Anmeldung und Bestätigung mit Passkey. Einschalten geht erst, wenn du selbst einen Passkey hast;
+  bestehende Konten haben 3 Tage Zeit (siehe [Passkey-Pflicht](konto.md#passkey-pflicht)).
 - **Vier-Augen-Prinzip** (Zugriff → Sicherheit): Wer ein Protokoll verfasst hat, kann es nicht selbst
   abschliessen; das macht eine andere Person mit «Protokolle freigeben».
 - Rechteänderungen wirken sofort, auch in bereits geöffneten Sitzungen.

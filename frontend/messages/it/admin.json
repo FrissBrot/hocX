@@ -666,7 +666,7 @@
       },
       "document_sync": {
         "title": "Sincronizza documenti",
-        "description": "Crea i documenti per i caricamenti della casella di consegna e i file esistenti e rimuove i file di documento orfani."
+        "description": "Crea i documenti per i caricamenti dell’Abgabebox e i file esistenti e rimuove i file di documento orfani."
       },
       "document_worker": {
         "title": "Worker documenti",
@@ -795,6 +795,14 @@
       "live_pair_check": {
         "title": "Verifica coppie Live Photo (una tantum)",
         "description": "Job una tantum dopo l'aggiornamento a 1.12: controlla ogni foto esistente con video Live per individuare un video associato per errore (proporzioni, durata, somiglianza dell'immagine) e lo stacca solo in caso di sospetto evidente. Poi segnala «completato» ogni giorno."
+      },
+      "tenant_deletion_purge": {
+        "title": "Eliminare le organizzazioni programmate",
+        "description": "Elimina definitivamente le organizzazioni programmate per l’eliminazione alla scadenza del termine (ogni ora). Le programmazioni annullate prima non sono interessate."
+      },
+      "email_change_apply": {
+        "title": "Indirizzi di accesso dopo il periodo di attesa",
+        "description": "Attiva i nuovi indirizzi di accesso confermati degli account senza secondo fattore al termine del periodo di attesa."
       }
     },
     "kpis": {
@@ -1566,9 +1574,6 @@
     "cloneFailed": "Impossibile clonare l'organizzazione",
     "exportFailed": "Esportazione non riuscita",
     "deleteConfirmTitle": "Eliminare \"{name}\"?",
-    "deleteConfirmMessage": "{participants} partecipanti, {users} accessi utente e tutti i verbali, eventi e file di questa organizzazione verranno persi. L'operazione non può essere annullata.",
-    "deletePermanently": "Elimina definitivamente",
-    "deleted": "Organizzazione eliminata",
     "deleteFailed": "Impossibile eliminare l'organizzazione",
     "importedWithWarnings": "{count, plural, one {Organizzazione importata con # nota} other {Organizzazione importata con # note}}",
     "imported": "Organizzazione importata",
@@ -1586,7 +1591,16 @@
     "exportCsv": "CSV",
     "exportCsvHint": "Scarica l'elenco con i filtri attuali in CSV (senza dati personali)",
     "exportCsvDone": "Elenco dei mandanti scaricato in CSV",
-    "exportCsvFailed": "Esportazione non riuscita."
+    "exportCsvFailed": "Esportazione non riuscita.",
+    "deleteScheduleMessage": "L’organizzazione viene bloccata subito: nessuno può più accedere, i link pubblici e l’Abgabebox non sono più raggiungibili. Viene eliminata definitivamente ({participants} partecipanti, {users} accessi utente e tutti i verbali, appuntamenti e file) solo alla scadenza del termine di eliminazione (predefinito: 7 giorni). Fino ad allora ogni owner può annullare l’eliminazione.",
+    "deleteSchedule": "Programma l’eliminazione",
+    "deletionScheduled": "Organizzazione programmata per l’eliminazione e bloccata",
+    "deletionCancelConfirmTitle": "Annullare l’eliminazione di \"{name}\"?",
+    "deletionCancelConfirmMessage": "La programmazione viene revocata e il blocco rimosso. Accessi, link pubblici e casella di consegna funzionano di nuovo come prima.",
+    "deletionCancel": "Annulla eliminazione",
+    "deletionCancelled": "Eliminazione annullata, organizzazione sbloccata",
+    "deletionCancelFailed": "Non è stato possibile annullare l’eliminazione",
+    "deletionPendingBanner": "Programmata per l’eliminazione: l’organizzazione è bloccata e sarà eliminata definitivamente dal {date}. Fino ad allora l’eliminazione può essere annullata."
   },
   "pricing": {
     "title": "Prezzi",

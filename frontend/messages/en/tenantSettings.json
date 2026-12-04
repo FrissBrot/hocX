@@ -711,7 +711,9 @@
       "stepup_required": "Confirmation requested",
       "device_revoke": "Device forgotten",
       "mfa_setup_skipped": "MFA setup skipped",
-      "session_location_changed": "Session from another country/network"
+      "session_location_changed": "Session from another country/network",
+      "email_change_veto": "Login email: “This wasn't me”",
+      "email_change_applied": "Login email changed after holding period"
     },
     "outcomes": {
       "success": "Success",

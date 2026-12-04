@@ -12,9 +12,19 @@ StepUpMethod = Literal["totp", "passkey", "password"]
 
 class StepUpOptionsRead(BaseModel):
     methods: list[StepUpMethod]
+    # Passkey-Pflicht (1.13): nur noch Passkey als Bestätigung
+    passkey_required: bool = False
     # Standardmethode des Kontos (Profil › Sicherheit), damit der Dialog sie vorwählt
     preferred: StepUpMethod | None = None
     auth_time: datetime | None = None
+
+
+class StepUpBinding(BaseModel):
+    """Faktor-Bestätigung im Vorgang (1.13, app/auth_security/action_confirm.py): die Bestätigung
+    gilt nur für genau diese Anfrage (Methode, Pfad, SHA-256 des Bodys; leerer Body = Hash von b"")."""
+    method: Literal["POST", "PUT", "PATCH", "DELETE"]
+    path: str = Field(min_length=5, max_length=512, pattern=r"^/api/[^?#\s]*$")
+    body_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
 
 
 class StepUpRequest(BaseModel):
@@ -23,10 +33,13 @@ class StepUpRequest(BaseModel):
     password: str | None = Field(default=None, max_length=1024)
     flow_token: str | None = Field(default=None, max_length=128)
     credential: dict[str, Any] | None = None
+    binding: StepUpBinding | None = None
 
 
 class StepUpRead(BaseModel):
     auth_time: datetime
+    # Nur mit ``binding``: Einmal-Token für den Header X-Hocx-Confirm der gebundenen Anfrage
+    confirmation: str | None = None
 
 
 class SessionDeviceRead(BaseModel):

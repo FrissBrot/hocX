@@ -8,6 +8,10 @@ export type SessionInfo = {
   authenticated: boolean;
   /** MFA ist Pflicht, das bestehende Konto hat Frist bis hierhin (Migration 0192) */
   mfa_grace_until?: string | null;
+  /** Passkey-Pflicht (1.13): Frist, bis zu der das Konto einen Passkey einrichten muss */
+  passkey_grace_until?: string | null;
+  /** Nach «Passwort vergessen» ohne zweiten Faktor: sensible Aktionen gesperrt bis (1.13) */
+  sensitive_locked_until?: string | null;
   /** Passwort aus einem Datenleck bekannt (Migration 0219): Hinweis mit Pflicht zur Änderung */
   password_breached?: boolean;
   user: {
@@ -115,6 +119,8 @@ export type RoleRead = RoleRef & {
   locked: boolean;
   /** MFA für alle Konten mit dieser Rolle (Migration 0192) */
   require_mfa?: boolean;
+  /** Passkey für alle Konten mit dieser Rolle (1.13, Einstellungen › Sicherheit) */
+  require_passkey?: boolean;
 };
 
 export type PendingMfaMethod = {
@@ -141,6 +147,10 @@ export type PendingMfaLogin = {
   can_skip?: boolean;
   /** Ende der 3-Tage-Frist (Migration 0192), wenn sie der Grund für can_skip ist */
   grace_until?: string | null;
+  /** Passkey-Pflicht der Organisation bzw. Rolle (1.13) */
+  passkey_required?: boolean;
+  /** Übergangsfrist der Passkey-Pflicht (Konto mit bisherigem Faktor) */
+  passkey_grace_until?: string | null;
 };
 
 export type LoginResponse = SessionInfo & {
@@ -208,6 +218,11 @@ export type TenantMfaPolicy = {
   require_mfa: boolean;
   logins_total: number;
   logins_without_mfa: number;
+  /** Passkey-Pflicht (1.13): alle Logins bzw. Rollen (IDs) */
+  require_passkey?: boolean;
+  passkey_role_ids?: string[];
+  passkey_logins_total?: number;
+  passkey_logins_without?: number;
 };
 
 export type TenantSubscriptionFeature = {
@@ -1129,6 +1144,8 @@ export type UserSummary = {
   /** Neue Login-Adresse wartet auf Bestätigung per Link (1.10); die bisherige gilt weiter */
   pending_email?: string | null;
   pending_email_expires_at?: string | null;
+  /** Haltefrist (1.13): bestätigt, wirksam ab */
+  pending_email_effective_at?: string | null;
   created_at: string;
   updated_at: string;
 } & ExternalOwnership;
@@ -1182,6 +1199,9 @@ export type AdminTenantSummary = {
   show_on_website: boolean;
   // Identitätsprüfung (Admin-Redesign: Status «nicht verifiziert»)
   identity_verified_at?: string | null;
+  // Zur Löschung vorgemerkt (1.13): gesperrt bis zur endgültigen Löschung ab deletion_due_at
+  deletion_scheduled_at?: string | null;
+  deletion_due_at?: string | null;
 };
 
 export type AdminTenantStoragePackage = {
@@ -1918,6 +1938,8 @@ export type ParticipantSummary = {
   /** Neue Login-Adresse wartet auf Bestätigung per Link (1.10), nur für Verwaltende */
   pending_email?: string | null;
   pending_email_expires_at?: string | null;
+  /** Haltefrist (1.13): bestätigt, wirksam ab */
+  pending_email_effective_at?: string | null;
   roles?: RoleRef[];
   /** Bussentarif (null = Standard); nur mit finances.read gefüllt */
   tariff_id?: string | null;
@@ -3596,8 +3618,10 @@ export type AccountLinkPreview = {
 
 /** POST /api/auth/account-link/confirm: neue Login-Adresse bzw. eingerichteten Login bestätigen (1.10). */
 export type AccountLinkConfirm = {
-  purpose: "email_change" | "login_confirm";
+  /** email_change_held (1.13): bestätigt, wirksam erst ab effective_at (Konto ohne zweiten Faktor) */
+  purpose: "email_change" | "email_change_held" | "login_confirm";
   email: string;
+  effective_at?: string | null;
 };
 
 /** POST /api/auth/account-link/complete: Einladung liefert das Login-Ticket für den zweiten Faktor. */
@@ -3677,6 +3701,8 @@ export type StepUpMethod = "totp" | "passkey" | "password";
 
 export type StepUpOptions = {
   methods: StepUpMethod[];
+  /** Passkey-Pflicht (1.13): nur noch Passkey */
+  passkey_required?: boolean;
   preferred?: StepUpMethod | null;
   auth_time: string | null;
 };

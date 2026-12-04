@@ -3846,6 +3846,12 @@
         "admin"
       ]
     },
+    "PUT /api/users/passkey-policy": {
+      "handler": "users.put_passkey_policy",
+      "allowed": [
+        "admin"
+      ]
+    },
     "GET /api/users/protocol-policy": {
       "handler": "users.get_protocol_policy",
       "allowed": [

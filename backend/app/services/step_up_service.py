@@ -9,10 +9,12 @@ from typing import Any
 from fastapi import HTTPException, Response, status
 from sqlalchemy.orm import Session
 
+from app.auth_security import action_confirm
 from app.auth_security import context as request_context
 from app.auth_security import events
 from app.auth_security import sessions as session_register
 from app.auth_security.guard import consume_factor_attempt, refund_factor_attempt
+from app.core import passkey_policy
 from app.core.auth_pseudonym import subject_hash
 from app.core.rate_limit import consume_attempt, release_attempt
 from app.core.secret_crypto import decrypt_secret
@@ -46,6 +48,9 @@ class StepUpService:
 
     def _methods(self, db: Session, user_id: int, request_host: str | None, *, auth_time: datetime | None = None) -> list[str]:
         factors = self.mfa._list_factors(db, user_id)
+        if passkey_policy.passkey_only(db, user_id):
+            # Passkey-Pflicht (1.13): kein TOTP, kein Passwort als Bestätigung
+            return ["passkey"] if self.mfa.can_add_passkey_here(request_host) else []
         methods: list[str] = []
         if any(factor.factor_type == "totp" and factor.secret_encrypted for factor in factors):
             methods.append("totp")
@@ -57,7 +62,10 @@ class StepUpService:
 
     def options(self, db: Session, user: CurrentUser, request_host: str | None) -> StepUpOptionsRead:
         methods = self._methods(db, user.user_id, request_host, auth_time=user.auth_time)
-        return StepUpOptionsRead(methods=methods, preferred=self._preferred(db, user.user_id, methods), auth_time=user.auth_time)  # type: ignore[arg-type]
+        return StepUpOptionsRead(
+            methods=methods, preferred=self._preferred(db, user.user_id, methods), auth_time=user.auth_time,  # type: ignore[arg-type]
+            passkey_required=passkey_policy.passkey_only(db, user.user_id),
+        )
 
     def _preferred(self, db: Session, user_id: int, methods: list[str]) -> str | None:
         """Standardmethode fürs Login (gleiche Regel wie dort), sofern sie hier nutzbar ist."""
@@ -171,4 +179,11 @@ class StepUpService:
             issue_session_cookie(response, user.user_id, mfa_verified=record.mfa, sid=str(record.id), expires_at=record.expires_at)
         events.record(event_type="stepup.success", outcome="success", user_id=user.user_id, tenant_id=user.current_tenant_id,
                       session_id=record.id, details={"method": payload.method})
-        return StepUpRead(auth_time=record.auth_time)
+        confirmation = None
+        if payload.binding is not None:
+            # Faktor-Bestätigung im Vorgang (1.13): Einmal-Token, nur für genau diese Anfrage und Sitzung
+            confirmation = action_confirm.issue(
+                user_id=user.user_id, session_id=record.id, method=payload.method,
+                binding=action_confirm.binding_for(payload.binding.method, payload.binding.path, payload.binding.body_sha256),
+            )
+        return StepUpRead(auth_time=record.auth_time, confirmation=confirmation)

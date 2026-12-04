@@ -181,7 +181,9 @@
       "admin_logout": "Admin: disconnessione",
       "access_denied_burst": "Molti accessi negati",
       "access_rls_violation": "Violazione di accesso al database",
-      "session_location_changed": "Sessione da un altro paese/rete"
+      "session_location_changed": "Sessione da un altro paese/rete",
+      "email_change_veto": "E-mail di accesso: «Non sono stato io»",
+      "email_change_applied": "E-mail di accesso modificato dopo il periodo di attesa"
     },
     "incompleteReasons": {
       "wrong_code": "codice errato",

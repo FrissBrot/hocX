@@ -274,7 +274,8 @@
         "submit": "Invia link",
         "sentToast": "Link di conferma inviato a {email}.",
         "cancelledToast": "Modifica annullata",
-        "failed": "Non è stato possibile avviare la modifica."
+        "failed": "Non è stato possibile avviare la modifica.",
+        "pendingHeld": "Il nuovo indirizzo {email} è confermato e vale dal {at}. Fino ad allora puoi ancora annullare la modifica."
       }
     },
     "language": {

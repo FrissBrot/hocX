@@ -10,6 +10,9 @@ Faktoren: TOTP oder Passkey, wenn das Konto einen hat; sonst das Passwort. Höch
 ``auth_step_up_mfa_minutes`` (Faktoren ändern, Standard 10) bzw. ``auth_step_up_admin_minutes``
 (Rollen/Rechte, fremde Faktoren, Exporte, Domains, Sicherheitseinstellungen, Standard 15).
 
+Persistenz-Aktionen (Faktor, Login-Adresse, Organisations-Export, Claude-Verbindung, Passwort)
+verlangen seit 1.13 zusätzlich eine an die Anfrage gebundene Bestätigung (``action_confirm.py``).
+
 Plattform-Admins haben bewusst einen eigenen, strengeren Step-up (``app/core/admin_step_up.py``):
 Passkey-Assertion je Anfrage, gebunden an Zweck, Methode, Pfad und Body (Header ``X-Hocx-Step-Up``,
 Fehlercode ``admin_step_up_required``). ``auth_step_up_admin_minutes`` hier meint Verwaltungsaktionen
@@ -42,7 +45,13 @@ def is_recent(user: CurrentUser, minutes: int) -> bool:
 
 def require_recent_auth(user: CurrentUser, *, kind: str = ADMIN, action: str) -> None:
     """403 ``step_up_required`` (mit ``max_age_minutes``), wenn die letzte starke Anmeldung zu
-    alt ist. ``action`` ist eine feste Kennung für das Ereignis."""
+    alt ist. ``action`` ist eine feste Kennung für das Ereignis.
+
+    Vorher: Sperrfrist nach «Passwort vergessen» ohne zweiten Faktor (1.13, 403 ``reset_cooldown``,
+    ``action_confirm.ensure_not_locked``) - gilt für alle Step-up-Aktionen ausser den harmlosen."""
+    from app.auth_security.action_confirm import ensure_not_locked
+
+    ensure_not_locked(user, action)
     minutes = max_age_minutes(kind)
     if is_recent(user, minutes):
         return

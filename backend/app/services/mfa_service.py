@@ -16,6 +16,7 @@ from app.auth_security.guard import consume_factor_attempt, count_invalid_token,
 from app.core.audit_context import current_client_ip
 from app.core.rate_limit import enforce_rate_limit
 from app.core.secret_crypto import decrypt_secret, encrypt_secret
+from app.core import passkey_policy
 from app.core.mfa_policy import account_requires_mfa, forget_ended_grace, mfa_grace_until
 from app.core.permissions import P
 from app.core.tenant_mfa import tenant_requires_mfa
@@ -234,11 +235,67 @@ class MfaService:
         with_mfa = set(
             db.scalars(select(UserMfaFactor.user_id).where(UserMfaFactor.user_id.in_(user_ids)).distinct())
         ) if user_ids else set()
+        from app.models import TenantRole, UserRole
+
+        require_passkey = bool(tenant.require_passkey) if tenant is not None else False
+        passkey_roles = list(db.scalars(
+            select(TenantRole).where(TenantRole.tenant_id == actor.current_tenant_id, TenantRole.require_passkey.is_(True))
+        ))
+        if require_passkey:
+            covered = set(user_ids)
+        elif passkey_roles and user_ids:
+            covered = set(db.scalars(select(UserRole.user_id).where(
+                UserRole.user_id.in_(user_ids), UserRole.role_id.in_([role.id for role in passkey_roles]),
+            ).distinct()))
+        else:
+            covered = set()
+        with_passkey = set(db.scalars(select(UserMfaFactor.user_id).where(
+            UserMfaFactor.user_id.in_(covered), UserMfaFactor.factor_type == "webauthn",
+        ).distinct())) if covered else set()
         return TenantMfaPolicyRead(
             require_mfa=bool(tenant.require_mfa) if tenant is not None else False,
             logins_total=len(users),
             logins_without_mfa=sum(1 for user_id in user_ids if user_id not in with_mfa),
+            require_passkey=require_passkey,
+            passkey_role_ids=[role.public_id for role in passkey_roles],
+            passkey_logins_total=len(covered),
+            passkey_logins_without=len(covered - with_passkey),
         )
+
+    def set_passkey_policy(
+        self, db: Session, actor: CurrentUser, *, require_passkey: bool, role_ids: list,
+    ) -> tuple[TenantMfaPolicyRead, dict[str, Any] | None]:
+        """Passkey-Pflicht (1.13) für alle Logins und/oder gewählte Rollen. Aufrufer prüft
+        access.manage und frische Anmeldung. Liefert den neuen Stand und die Änderung fürs Audit
+        (None ohne Änderung).
+
+        Einschalten (für sich selbst wirksam) nur mit eigenem Passkey: so sperrt die Pflicht den
+        Einschaltenden nie aus. Fremde Rollen-IDs ergeben 400 wie unbekannte (resolve_roles, Mandant des Handelnden)."""
+        from app.services import role_service
+
+        tenant = db.get(Tenant, actor.current_tenant_id)
+        if tenant is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Tenant not found")
+        roles = role_service.resolve_roles(db, actor.current_tenant_id, role_ids)
+        affects_actor = require_passkey or any(role.id in actor.role_ids for role in roles)
+        if affects_actor and not passkey_policy.has_passkey(db, actor.user_id):
+            before_self = bool(tenant.require_passkey) or passkey_policy.account_requires_passkey(db, actor.user_id, tenant_id=tenant.id)
+            if not before_self:
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail={"code": "passkey_policy_own_passkey_missing", "message": "Richte zuerst für dein eigenes Konto einen Passkey ein"},
+                )
+        tenant_changed = bool(tenant.require_passkey) != require_passkey
+        tenant.require_passkey = require_passkey
+        added, removed = role_service.set_passkey_roles(db, actor, roles)
+        if tenant_changed and not require_passkey:
+            passkey_policy.forget_ended_grace(db, tenant.id)
+        if not tenant_changed and not added and not removed:
+            db.rollback()
+            return self.get_tenant_policy(db, actor), None
+        db.commit()
+        change = {"require_passkey": require_passkey, "roles_added": added, "roles_removed": removed}
+        return self.get_tenant_policy(db, actor), change
 
     def set_tenant_policy(self, db: Session, actor: CurrentUser, *, require_mfa: bool) -> tuple[TenantMfaPolicyRead, bool]:
         """Schaltet die MFA-Pflicht des eigenen Mandanten (Aufrufer prüft access.manage). Liefert
@@ -329,6 +386,16 @@ class MfaService:
                 status_code=status.HTTP_409_CONFLICT,
                 # Code: das Frontend übersetzt (security.apiErrors.mfa_last_factor_required)
                 detail={"code": "mfa_last_factor_required", "message": "Tenant-Administratoren müssen mindestens einen MFA-Faktor behalten"},
+            )
+        if factor.factor_type == "webauthn" and passkey_policy.account_requires_passkey(db, actor.user_id) and not db.scalar(
+            select(func.count()).select_from(UserMfaFactor).where(
+                UserMfaFactor.user_id == actor.user_id, UserMfaFactor.id != factor.id, UserMfaFactor.factor_type == "webauthn",
+            )
+        ):
+            # Passkey-Pflicht (1.13): den letzten Passkey nicht selbst entfernen (sonst bliebe nur TOTP)
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail={"code": "passkey_last_required", "message": "Deine Organisation verlangt einen Passkey - der letzte kann nicht entfernt werden"},
             )
         factor_type = factor.factor_type
         db.delete(factor)
@@ -442,14 +509,27 @@ class MfaService:
             expected_user_id=actor.user_id,
         )
 
-    def _ensure_login_setup_allowed(self, db: Session, user_id: int) -> None:
+    def _ensure_login_setup_allowed(self, db: Session, user_id: int, *, ticket: str | None = None, factor: str | None = None) -> None:
         """Faktor-Einrichtung im Login-Flow nur, solange das Konto noch keinen Faktor hat.
 
         Audit MAIN-SEC-001: Ein Login-Ticket entsteht schon nach korrektem Passwort, auch im
         Status ``verification_required``. Ohne diese Prüfung könnte jemand mit dem Passwort
         einen eigenen Faktor registrieren und erhielte eine voll MFA-geprüfte Session.
         Weitere Faktoren gibt es nur über die authentifizierten ``/users/me/mfa/*``-Endpunkte.
+
+        Ausnahme Passkey-Pflicht (1.13): nach bestätigtem bisherigem Faktor trägt das Login-Ticket
+        ``passkey_setup`` (``start_passkey_setup_after_factor``) - dann darf genau ein Passkey dazu.
+        Umgekehrt richtet ein Pflicht-Konto im Login keinen TOTP-Faktor ein.
         """
+        if factor == "totp" and passkey_policy.account_requires_passkey(db, user_id):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail={"code": "passkey_required", "message": "Deine Organisation verlangt einen Passkey"},
+            )
+        if factor == "passkey" and ticket is not None:
+            flow = self._load_flow(ticket, expected_kind="login_ticket")
+            if flow.get("passkey_setup") and int(flow.get("user_id", 0)) == user_id:
+                return
         if self._list_factors(db, user_id):
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
@@ -459,7 +539,7 @@ class MfaService:
     def start_login_totp_enrollment(self, db: Session, ticket: str) -> TotpEnrollmentStartRead:
         context = self._load_login_ticket(db, ticket)
         self.limit_login_flow_start(ticket)
-        self._ensure_login_setup_allowed(db, context.user.id)
+        self._ensure_login_setup_allowed(db, context.user.id, factor="totp")
         secret = generate_totp_secret()
         flow_token = self._create_flow(
             "login_totp_enrollment",
@@ -476,7 +556,7 @@ class MfaService:
 
     def complete_login_totp_enrollment(self, db: Session, *, flow_token: str, code: str, label: str | None) -> PendingLoginContext:
         flow = self._load_flow(flow_token, expected_kind="login_totp_enrollment")
-        self._ensure_login_setup_allowed(db, int(flow["user_id"]))
+        self._ensure_login_setup_allowed(db, int(flow["user_id"]), factor="totp")
         factor = self._complete_totp_enrollment(
             db,
             flow_token=flow_token,
@@ -559,7 +639,7 @@ class MfaService:
         request_origin: str,
     ) -> PasskeyRegistrationStartRead:
         context = self._load_login_ticket(db, ticket)
-        self._ensure_login_setup_allowed(db, context.user.id)
+        self._ensure_login_setup_allowed(db, context.user.id, ticket=ticket, factor="passkey")
         self.limit_login_flow_start(ticket)
         return self._start_passkey_registration(
             db,
@@ -646,7 +726,7 @@ class MfaService:
         credential: dict[str, Any],
     ) -> PendingLoginContext:
         flow = self._load_flow(flow_token, expected_kind="login_passkey_registration")
-        self._ensure_login_setup_allowed(db, int(flow["user_id"]))
+        self._ensure_login_setup_allowed(db, int(flow["user_id"]), ticket=str(flow["ticket"]), factor="passkey")
         self._complete_passkey_registration(
             db,
             flow_token=flow_token,
@@ -758,12 +838,17 @@ class MfaService:
         )
         if factors:
             default_factor_type = self._resolve_preferred_factor_type(user, factors)
+            only_passkey = passkey_policy.passkey_only(db, user.id, tenant_id=user.tenant_id)
+            if only_passkey:
+                # Passkey-Pflicht (1.13): nur noch der Passkey, kein TOTP-Weg
+                factors = [factor for factor in factors if factor.factor_type == "webauthn"]
+                default_factor_type = "webauthn"
             # Abbruch-Erkennung (1.10): Ticket ohne erfolgreichen Faktor läuft ab → «abandoned»
             mfa_incomplete.track(
                 ticket, user_id=user.id, tenant_id=user.tenant_id, factor="passkey" if default_factor_type == "webauthn" else default_factor_type,
                 risk_context=risk_context, ttl_seconds=_FLOW_TTL_SECONDS,
             )
-            return self._build_pending_login(
+            pending = self._build_pending_login(
                 ticket=ticket,
                 user=user,
                 current_user=current_user,
@@ -773,6 +858,13 @@ class MfaService:
                 default_factor_type=default_factor_type,
                 can_add_passkey=self.can_add_passkey_here(request_host),
             )
+            if not only_passkey and passkey_policy.account_requires_passkey(db, user.id, tenant_id=user.tenant_id):
+                # Pflicht ohne Passkey: Hinweis auf die Frist bzw. Einrichtung nach dem Faktor
+                pending.passkey_required = True
+                pending.passkey_grace_until = passkey_policy.passkey_grace_until(db, user.id, tenant_id=user.tenant_id)
+            else:
+                pending.passkey_required = only_passkey
+            return pending
         pending = self._build_pending_login(
             ticket=ticket,
             user=user,
@@ -784,9 +876,33 @@ class MfaService:
             default_factor_type=None,
             can_add_passkey=self.can_add_passkey_here(request_host),
         )
+        if passkey_policy.account_requires_passkey(db, user.id, tenant_id=user.tenant_id):
+            # Passkey-Pflicht (1.13): Ersteinrichtung nur mit Passkey
+            pending.passkey_required = True
+            pending.can_add_totp = False
         if grace is not None:
             pending.can_skip = True
             pending.grace_until = grace
+        return pending
+
+    def start_passkey_setup_after_factor(self, db: Session, context: PendingLoginContext, *, factor: str) -> MfaPendingLoginRead:
+        """Passkey-Pflicht nach Ablauf der Frist (1.13): der bisherige Faktor ist eben bestätigt, eine
+        Sitzung gibt es aber erst mit eingerichtetem Passkey. Neues Login-Ticket mit Markierung
+        ``passkey_setup`` (nur Passkey-Einrichtung, ``_ensure_login_setup_allowed``)."""
+        user = context.user
+        ticket = self._create_flow(
+            "login_ticket",
+            {
+                "user_id": user.id, "request_host": context.request_host, "issued_at": int(datetime.now(UTC).timestamp()),
+                "risk": context.risk_context or {}, "passkey_setup": True, "verified_factor": factor,
+            },
+        )
+        pending = self._build_pending_login(
+            ticket=ticket, user=user, current_user=context.current_user, status_value="setup_required", required=True,
+            factors=[], default_factor_type=None, can_add_passkey=self.can_add_passkey_here(context.request_host),
+        )
+        pending.can_add_totp = False
+        pending.passkey_required = True
         return pending
 
     def start_invite_setup(self, db: Session, *, user: AppUser, request_host: str | None) -> MfaPendingLoginRead | None:
@@ -821,6 +937,9 @@ class MfaService:
             can_add_passkey=self.can_add_passkey_here(request_host),
         )
         pending.can_skip = not required
+        if passkey_policy.account_requires_passkey(db, user.id, tenant_id=user.tenant_id):
+            pending.passkey_required = True
+            pending.can_add_totp = False
         return pending
 
     def skip_invite_setup(self, db: Session, ticket: str) -> PendingLoginContext:
@@ -907,6 +1026,11 @@ class MfaService:
 
     def verify_login_totp(self, db: Session, *, ticket: str, code: str) -> PendingLoginContext:
         context = self._load_login_ticket(db, ticket)
+        if passkey_policy.passkey_only(db, context.user.id, tenant_id=context.user.tenant_id):
+            # Passkey-Pflicht (1.13): der TOTP-Weg ist für dieses Konto gesperrt (AitM wählt sonst ihn)
+            events.record(event_type="login.mfa.totp", outcome="blocked", user_id=context.user.id, tenant_id=context.user.tenant_id,
+                          details={"reason": "passkey_required"})
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail={"code": "passkey_required", "message": "Deine Organisation verlangt die Anmeldung mit Passkey"})
         # Konto-Grenze (L6) atomar VOR der Prüfung gezählt (SEC-AUTH-003): auch 40 gleichzeitige
         # Codes über mehrere Tickets kommen nicht über die Grenze; danach 1 Versuch/Minute.
         attempt = consume_factor_attempt(context.user.id, kind="totp")
