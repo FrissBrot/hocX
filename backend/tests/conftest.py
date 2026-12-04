@@ -65,6 +65,17 @@ def _flush_auth_counters() -> None:
 
 
 @pytest.fixture(autouse=True)
+def _no_admin_action_alert_delivery(monkeypatch):
+    """Admin-Alarm (app/auth_security/admin_action_alert.py) versendet in einem eigenen Thread bzw.
+    im CLI synchron über eigene Sessions - in fremden Tests ginge das an SMTP/ntfy und schriebe
+    Versandstatus und Fehlerprotokoll ausserhalb der Testtransaktion. Standardmässig aus;
+    tests/test_admin_action_alert.py schaltet den Alarm gezielt ein."""
+    from app.auth_security import admin_action_alert
+
+    monkeypatch.setattr(admin_action_alert, "alert", lambda *args, **kwargs: False)
+
+
+@pytest.fixture(autouse=True)
 def _fresh_auth_counters():
     """Anmeldeschutz (app/auth_security/guard.py): Zähler je Quelle, Netz und Konto liegen in Redis
     und überdauern den Test. Testaufrufe kommen alle von derselben Quelle (meist ohne IP) - ohne

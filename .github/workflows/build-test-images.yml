@@ -3,10 +3,10 @@ name: Build test candidate images
 on:
   workflow_dispatch:
 
+# Minimal auf Workflow-Ebene (1.12.1, Bedrohungsmodell-Review): Schreib- und OIDC-Rechte nur in den
+# Jobs, die Images pushen bzw. signieren.
 permissions:
   contents: read
-  packages: write
-  id-token: write
 
 jobs:
   prepare:
@@ -65,6 +65,10 @@ jobs:
   build-push:
     needs: prepare
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write   # Images nach GHCR pushen, Signatur/Attestierung ablegen
+      id-token: write   # keyless cosign (OIDC)
     strategy:
       matrix:
         service:
@@ -169,6 +173,9 @@ jobs:
   sign-deploy-code:
     needs: prepare
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write   # keyless cosign sign-blob (OIDC)
     steps:
       - name: Checkout exact candidate commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

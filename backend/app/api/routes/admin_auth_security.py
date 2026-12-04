@@ -28,6 +28,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 from starlette.background import BackgroundTask
 
+from app.auth_security import admin_action_alert
 from app.auth_security import blocks, event_query, incident_actions, incident_notice, incidents, read_service, situation
 from app.core.admin_security import CurrentAdmin, get_current_admin, require_admin_owner, require_admin_write
 from app.core.config import settings
@@ -453,6 +454,7 @@ def export_security_data(payload: SecurityExportRequest, db: Session = Depends(g
             details={"kind": payload.kind, "from": payload.date_from.isoformat(), "to": payload.date_to.isoformat(), "rows": rows,
                      "truncated": rows >= EXPORT_MAX_ROWS},
         )
+        admin_action_alert.alert(db, "security_events_exported", actor=admin)
         filename = f"hocx-{payload.kind.replace('_', '-')}-{payload.date_from.isoformat()}-{payload.date_to.isoformat()}.jsonl{export_crypto.ENCRYPTED_SUFFIX}"
         return release_for_stream(db, FileResponse(encrypted, filename=filename, media_type="application/octet-stream", background=BackgroundTask(cleanup)))
     except Exception:
@@ -858,6 +860,8 @@ def end_incident_admin_sessions(
     audit.log(db, action="admin.security_incident_admin_sessions_ended", actor_email=admin.email, entity_type="platform_admin",
               entity_id=result["admin_id"], details={"incident": incident_id, "self": result["self"]})
     _incident_changed()
+    admin_action_alert.alert(db, "admin_sessions_ended", actor=admin,
+                             target_admin=db.scalar(text("SELECT display_name FROM platform_admin WHERE id = :id"), {"id": result["admin_id"]}))
     return {"ended": True, "self": result["self"]}
 
 

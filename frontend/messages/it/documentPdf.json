@@ -795,7 +795,8 @@
       "integrationPaused": "Connessione in pausa",
       "setupReminder": "Completa la configurazione",
       "setupDesktopLink": "Continuare la configurazione al computer",
-      "incidentClosed": "Incidente di sicurezza chiuso"
+      "incidentClosed": "Incidente di sicurezza chiuso",
+      "adminActionAlert": "Azione sensibile sulla piattaforma"
     },
     "weekday": {
       "0": "lunedì",
@@ -1069,6 +1070,61 @@
         "resolved": "Risolto",
         "false_positive": "Falso allarme"
       }
+    },
+    "adminActionAlert": {
+      "subject": "Allarme di sicurezza: {action} – {actor}",
+      "intro": "{actor} ha eseguito un’azione sensibile nel portale di amministrazione il {at}: {action}.",
+      "cliActor": "Console del server (admin_cli)",
+      "hint": "Non eri informato o ti sembra strano? Chiarisci subito l’azione con la persona che l’ha eseguita e controlla il registro di audit. In caso di sospetto di sessione compromessa: termina le sessioni dell’admin e disattiva l’account (RUNBOOK sezione 39).",
+      "action": "Apri nel portale di amministrazione",
+      "mandatory": "Gli allarmi sulle azioni sensibili della piattaforma vanno a tutti gli altri proprietari e non si possono disattivare.",
+      "fact": {
+        "organisation": "Organizzazione: {name} ({id})",
+        "newName": "Nuova organizzazione: {name}",
+        "admin": "Account admin: {name}",
+        "role": "Nuovo ruolo: {role}",
+        "active": "Nuovo stato: {status}",
+        "area": "Ambito: {area}",
+        "credentials": "Contiene gli hash delle password di tutti gli account dell’organizzazione"
+      },
+      "status": {
+        "active": "attivo",
+        "inactive": "disattivato"
+      },
+      "actions": {
+        "tenant_deleted": "Organizzazione eliminata",
+        "tenant_data_cleanup": "Dati di un’organizzazione ripuliti definitivamente",
+        "tenant_exported": "Organizzazione esportata",
+        "tenant_exported_credentials": "Organizzazione esportata con gli hash delle password",
+        "tenant_cloned": "Organizzazione clonata",
+        "restore_full": "Ripristino completo avviato",
+        "restore_tenant": "Ripristino di un’organizzazione avviato",
+        "admin_created": "Admin della piattaforma creato",
+        "admin_role_changed": "Ruolo di un admin della piattaforma modificato",
+        "admin_status_changed": "Admin della piattaforma attivato o disattivato",
+        "admin_password_reset": "Password di un admin della piattaforma reimpostata",
+        "admin_mfa_reset": "Passkey di un admin della piattaforma reimpostate",
+        "admin_passkey_setup_allowed": "Configurazione della passkey di un admin della piattaforma di nuovo consentita",
+        "user_password_reset": "Reimpostazione della password avviata per un account",
+        "user_mfa_reset": "Secondo fattore di un account rimosso (reset MFA)",
+        "security_settings_changed": "Impostazione di sicurezza modificata",
+        "user_access_changed": "Indirizzo di accesso, accesso o ruolo di un account modificato",
+        "admin_passkey_added": "Passkey aggiunta a un account admin della piattaforma",
+        "admin_passkey_removed": "Passkey di un account admin della piattaforma rimossa",
+        "admin_sessions_ended": "Sessioni di un admin della piattaforma terminate",
+        "security_events_exported": "Eventi di sicurezza o registro di audit esportati",
+        "tenant_import_authorized": "Importazione di un’organizzazione autorizzata",
+        "recovery_kit_script": "Script del kit di emergenza scaricato"
+      },
+      "areas": {
+        "ntfy": "Canale di allarme (ntfy)",
+        "email": "E-mail della piattaforma (SMTP)",
+        "status_token": "Chiave di accesso del monitoraggio esterno",
+        "backup_settings": "Impostazioni di backup",
+        "backup_protection": "Protezione di un punto di ripristino ridotta",
+        "claude_access": "Accesso Claude della piattaforma"
+      },
+      "adminFallback": "Admin della piattaforma n. {id}"
     }
   },
   "eventField": {

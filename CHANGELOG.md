@@ -50,6 +50,22 @@ Cookies, statische Code-Analyse (Semgrep) und kleinere Fehlerbehebungen.
   blockieren. Offene CodeQL-Funde gesichtet: der Domain-Healthcheck verlangt beim TLS-Handshake ausdrücklich
   mindestens TLS 1.2, die E-Mail-Prüfung der Mail-Einstellungen (Plattform-Admin) und der i18n-Prüfer sind
   gegen langsame reguläre Ausdrücke (ReDoS) abgesichert.
+- **Admin-Alarm bei sensiblen Plattform-Aktionen:** sofort und nicht abschaltbar - Mail an alle anderen Owner
+  und ntfy mit Priorität kritisch, gegenseitiger Fallback, Versandfehler im Fehlerprotokoll (RUNBOOK 39): Organisation
+  löschen, aufräumen, exportieren (gekennzeichnet bei Passwort-Hashes), klonen oder Import freigeben,
+  Wiederherstellungen, Plattform-Admins anlegen oder Rolle, Aktivierung, Passwort und Passkeys ändern bzw. Sitzungen
+  beenden, Passwort-/MFA-Reset sowie Änderung von Login-Adresse, Login oder Rolle eines Kontos, Export von
+  Sicherheitsereignissen, Abruf des Notfallmappen-Skripts und Änderungen an Alarmkanal, Plattform-Mail, Sicherungen
+  und Claude-Zugriff (auch über `admin_cli`).
+- **GitHub-Workflows mit minimalen Rechten:** `build-test-images.yml` und `release.yml` geben auf
+  Workflow-Ebene nur noch `contents: read`; Schreib- und OIDC-Rechte (`packages`, `id-token`, `deployments`)
+  haben nur die Jobs, die Images pushen, signieren oder ausrollen.
+- **Mail-Domain absichern (Betrieb):** RUNBOOK 40 beschreibt DKIM am richtigen Ort, DMARC stufenweise
+  (`none` → `quarantine` → `reject`), MTA-STS (Policy-Datei `infra/mail/mta-sts.txt`), TLS-RPT und CAA mit
+  Prüfschritten.
+- **Hetzner-Konto-Härtung (Betrieb):** RUNBOOK 41 mit Checkliste (eigene Mail-Adresse, stärkster zweiter
+  Faktor, Recovery-Codes offline, getrenntes Backup-Konto, keine API-Tokens auf dem Server, Object Lock und
+  3-2-1 prüfen).
 - **Abhängigkeiten:** Prüfung nachgeholt (pip-audit für backend, abgabebox-backend, photo-analysis-worker,
   docs-site; npm audit für frontend und abgabebox-frontend): keine bekannten Schwachstellen. Die
   npm-audit-Ausnahme für picomatch (GHSA-fc5q-39xc-vjpf) ist entfernt, GitHub hat das Advisory

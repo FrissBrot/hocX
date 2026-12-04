@@ -21,6 +21,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.schemas.base import MAX_QUERY_OFFSET
+from app.auth_security import admin_action_alert
 from app.core.admin_step_up import StepUpProof, require_step_up, step_up_proof
 from app.core.admin_security import CurrentAdmin, get_current_admin, require_admin_owner, require_admin_write
 from app.core.db import get_db
@@ -93,6 +94,7 @@ def recovery_kit_script(admin: CurrentAdmin = Depends(require_admin_write), db: 
     result = recovery_kit.build_script(db)
     # Nur Metadaten ins Audit-Log (das Skript selbst enthält keine Werte, ist aber Betriebsinformation)
     _audit(db, admin, "backup.recovery_kit.script", environment=result.environment, key_fingerprint=result.key_fingerprint)
+    admin_action_alert.alert(db, "recovery_kit_script", actor=admin)
     return result
 
 
@@ -126,6 +128,7 @@ def update_backup_settings(payload: BackupSettingsUpdate, admin: CurrentAdmin = 
     result, changes = svc.update_settings(db, payload, actor_email=admin.email)
     if changes:
         _audit(db, admin, "backup.settings.update", changes=changes)
+        admin_action_alert.alert(db, "security_settings_changed", actor=admin, area="backup_settings")
     return result
 
 
@@ -174,6 +177,8 @@ def _set_protection(db: Session, admin: CurrentAdmin, set_id: uuid.UUID, payload
         raise _error(exc) from None
     _audit(db, admin, "backup.set.protect" if payload.protected else "backup.set.unprotect", backup_set_id=backup_set.id,
            archive=backup_set.archive_name, step_up=allow_reduce, **change)
+    if allow_reduce:
+        admin_action_alert.alert(db, "security_settings_changed", actor=admin, area="backup_protection")
     return svc.set_read_with_job(db, backup_set)
 
 
@@ -328,7 +333,29 @@ def create_restore(
     if created:
         _audit(db, admin, "backup.restore.create", restore_job_id=job.id, kind=job.kind, backup_set_id=job.backup_set_id,
                archive=job.archive_name, options=svc._sanitize_options(job.options))
+        _restore_alert(db, admin, job, backup_set_id=payload.backup_set_id, source_tenant_id=payload.source_tenant_id,
+                       new_name=payload.new_name)
     return svc.restore_read(db, job)
+
+
+def _restore_alert(db: Session, admin: CurrentAdmin, job: BackupRestoreJob, *, backup_set_id: uuid.UUID,
+                   source_tenant_id: int | None, new_name: str | None) -> None:
+    """Admin-Alarm für einen neu angelegten Restore. Organisation einer Mandantenkopie aus dem
+    Inventar des Sicherungspunkts (Name + public_id zum Zeitpunkt der Sicherung)."""
+    if job.kind == "full":
+        admin_action_alert.alert(db, "restore_full", actor=admin)
+        return
+    tenant = None
+    backup_set = db.get(BackupSet, backup_set_id)
+    for entry in (backup_set.tenants or []) if backup_set is not None else []:
+        if entry.get("id") == source_tenant_id and entry.get("public_id"):
+            try:
+                public_id = uuid.UUID(str(entry["public_id"]))
+            except ValueError:
+                break  # Inventar unerwartet: Alarm ohne Organisation statt mit ungeprüftem Text
+            tenant = admin_action_alert.TenantRef(name=str(entry.get("name") or ""), public_id=public_id)
+            break
+    admin_action_alert.alert(db, "restore_tenant", actor=admin, tenant=tenant, new_name=new_name)
 
 
 @router.get("/restores/{restore_id}", response_model=RestoreJobRead)

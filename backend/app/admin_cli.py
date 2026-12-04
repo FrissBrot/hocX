@@ -37,6 +37,7 @@ import secrets
 import sys
 from datetime import UTC, datetime
 
+from app.auth_security import admin_action_alert
 from app.auth_security import events as auth_events
 from app.core.db import SessionLocal
 from app.core.tenant_scope import bind_system_scope
@@ -69,6 +70,7 @@ def reset_passkeys(email: str) -> int:
         db.commit()
         clear_admin_lockouts(admin)
         auth_events.record(event_type="admin.mfa.remove", outcome="success", platform_admin_id=admin.id, details={"factor": "passkey", "reason": "cli_reset", "count": removed})
+        _alert(db, "admin_mfa_reset", admin)
         print(f"{removed} Passkey(s) von {admin.email} entfernt, Sessions beendet. "
               "Beim nächsten Login wird ein neuer Passkey eingerichtet - sofort selbst anmelden.")
         return 0
@@ -90,9 +92,16 @@ def reset_password(email: str) -> int:
         )
         db.commit()
         clear_admin_lockouts(admin)
+        _alert(db, "admin_password_reset", admin)
         print(f"Neues Passwort für {admin.email} (wird nur jetzt angezeigt, sofort ändern):")
         print(password)
         return 0
+
+
+def _alert(db, action: str, admin: PlatformAdmin, **facts) -> None:
+    """Admin-Alarm an alle aktiven Owner (Akteur: Server-Konsole), synchron - der Prozess endet danach.
+    Fehler lassen den Befehl nicht scheitern (Fehlerprotokoll)."""
+    admin_action_alert.alert(db, action, actor=None, target_admin=admin.display_name, sync=True, **facts)
 
 
 def _lock_all(db) -> None:
@@ -126,6 +135,7 @@ def allow_passkey_setup(email: str) -> int:
             details={"admin_email": admin.email}, commit=False,
         )
         db.commit()
+        _alert(db, "admin_passkey_setup_allowed", admin)
         print(f"Passkey-Einrichtung für {admin.email} freigegeben bis {admin.passkey_setup_until:%d.%m.%Y %H:%M} UTC - jetzt anmelden.")
         return 0
 
@@ -155,6 +165,8 @@ def set_role(email: str, role: str) -> int:
             details={"admin_email": admin.email, "from": previous, "to": role}, commit=False,
         )
         db.commit()
+        if previous != role:
+            _alert(db, "admin_role_changed", admin, role=role)
         print(f"Rolle von {admin.email}: {previous} → {role}.")
         return 0
 
@@ -178,6 +190,7 @@ def set_active(email: str, active: bool) -> int:
             admin.session_revoke_at = datetime.now(UTC)
         if active and not admin.is_active and not _has_passkey(db, admin.id):
             admin.passkey_setup_until = default_passkey_setup_until()
+        changed = admin.is_active != active
         admin.is_active = active
         db.add(admin)
         AuditService().log(
@@ -185,6 +198,8 @@ def set_active(email: str, active: bool) -> int:
             entity_id=admin.id, details={"admin_email": admin.email}, commit=False,
         )
         db.commit()
+        if changed:
+            _alert(db, "admin_status_changed", admin, active=active)
         print(f"{admin.email} ist jetzt {'aktiv' if active else 'deaktiviert (Sessions beendet)'}.")
         return 0
 

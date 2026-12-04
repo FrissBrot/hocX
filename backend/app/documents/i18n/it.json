@@ -435,6 +435,61 @@
       "resetSubject": "hocX: reimposta la password",
       "resetValidity": "Il link è valido per {minutes} minuti e funziona una sola volta."
     },
+    "adminActionAlert": {
+      "action": "Apri nel portale di amministrazione",
+      "actions": {
+        "admin_created": "Admin della piattaforma creato",
+        "admin_mfa_reset": "Passkey di un admin della piattaforma reimpostate",
+        "admin_passkey_added": "Passkey aggiunta a un account admin della piattaforma",
+        "admin_passkey_removed": "Passkey di un account admin della piattaforma rimossa",
+        "admin_passkey_setup_allowed": "Configurazione della passkey di un admin della piattaforma di nuovo consentita",
+        "admin_password_reset": "Password di un admin della piattaforma reimpostata",
+        "admin_role_changed": "Ruolo di un admin della piattaforma modificato",
+        "admin_sessions_ended": "Sessioni di un admin della piattaforma terminate",
+        "admin_status_changed": "Admin della piattaforma attivato o disattivato",
+        "recovery_kit_script": "Script del kit di emergenza scaricato",
+        "restore_full": "Ripristino completo avviato",
+        "restore_tenant": "Ripristino di un’organizzazione avviato",
+        "security_events_exported": "Eventi di sicurezza o registro di audit esportati",
+        "security_settings_changed": "Impostazione di sicurezza modificata",
+        "tenant_cloned": "Organizzazione clonata",
+        "tenant_data_cleanup": "Dati di un’organizzazione ripuliti definitivamente",
+        "tenant_deleted": "Organizzazione eliminata",
+        "tenant_exported": "Organizzazione esportata",
+        "tenant_exported_credentials": "Organizzazione esportata con gli hash delle password",
+        "tenant_import_authorized": "Importazione di un’organizzazione autorizzata",
+        "user_access_changed": "Indirizzo di accesso, accesso o ruolo di un account modificato",
+        "user_mfa_reset": "Secondo fattore di un account rimosso (reset MFA)",
+        "user_password_reset": "Reimpostazione della password avviata per un account"
+      },
+      "adminFallback": "Admin della piattaforma n. {id}",
+      "areas": {
+        "backup_protection": "Protezione di un punto di ripristino ridotta",
+        "backup_settings": "Impostazioni di backup",
+        "claude_access": "Accesso Claude della piattaforma",
+        "email": "E-mail della piattaforma (SMTP)",
+        "ntfy": "Canale di allarme (ntfy)",
+        "status_token": "Chiave di accesso del monitoraggio esterno"
+      },
+      "cliActor": "Console del server (admin_cli)",
+      "fact": {
+        "active": "Nuovo stato: {status}",
+        "admin": "Account admin: {name}",
+        "area": "Ambito: {area}",
+        "credentials": "Contiene gli hash delle password di tutti gli account dell’organizzazione",
+        "newName": "Nuova organizzazione: {name}",
+        "organisation": "Organizzazione: {name} ({id})",
+        "role": "Nuovo ruolo: {role}"
+      },
+      "hint": "Non eri informato o ti sembra strano? Chiarisci subito l’azione con la persona che l’ha eseguita e controlla il registro di audit. In caso di sospetto di sessione compromessa: termina le sessioni dell’admin e disattiva l’account (RUNBOOK sezione 39).",
+      "intro": "{actor} ha eseguito un’azione sensibile nel portale di amministrazione il {at}: {action}.",
+      "mandatory": "Gli allarmi sulle azioni sensibili della piattaforma vanno a tutti gli altri proprietari e non si possono disattivare.",
+      "status": {
+        "active": "attivo",
+        "inactive": "disattivato"
+      },
+      "subject": "Allarme di sicurezza: {action} – {actor}"
+    },
     "chargeReminder": {
       "body1": "Una fattura di hocX per {tenant} di {amount} è ancora aperta. Ti preghiamo di saldare l'importo nei prossimi giorni.",
       "body2": "La fattura di hocX per {tenant} di {amount} è ancora aperta nonostante un promemoria. Ti preghiamo di saldare l'importo al più presto.",
@@ -766,6 +821,7 @@
       "subject": "hocX: e-mail di prova"
     },
     "title": {
+      "adminActionAlert": "Azione sensibile sulla piattaforma",
       "cloudImportDone": "Importazione di file completata",
       "cloudImportFailed": "Importazione di file interrotta",
       "cloudImportReauth": "Accedi di nuovo per continuare l’importazione",
