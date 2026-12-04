@@ -25,7 +25,7 @@ import { TodoFileDropOverlay, TodoPendingUploadItems, useTodoDialogDropzone } fr
 import { useTodoFileUpload } from "./use-todo-file-upload";
 import { useInboxSubjectSeen } from "@/lib/inbox/inbox-store";
 
-export function TodoEditModal({ todo, canEdit, participants, tagSuggestions, onClose, onSaved, onDeleted, showFine = false, canCollectSubmission = false, canReadSubmission = false, onUpdated, canUploadFiles = false, canUploadImages = false }: {
+export function TodoEditModal({ todo, canEdit, participants, participantsHidden = false, tagSuggestions, onClose, onSaved, onDeleted, showFine = false, canCollectSubmission = false, canReadSubmission = false, onUpdated, canUploadFiles = false, canUploadImages = false }: {
   todo: TodoListItem;
   /** Dateien hochladen (Ziehen ins Popup, «Datei hochladen …»): files.manage */
   canUploadFiles?: boolean;
@@ -41,6 +41,8 @@ export function TodoEditModal({ todo, canEdit, participants, tagSuggestions, onC
   showFine?: boolean;
   canEdit: boolean;
   participants: ParticipantSummary[];
+  /** Ohne participants.read keine Personenliste: Zuweisung nur anzeigen, mit Hinweis (A-11) */
+  participantsHidden?: boolean;
   tagSuggestions: string[];
   onClose: () => void;
   onSaved: (todo: TodoListItem) => void;
@@ -228,7 +230,7 @@ export function TodoEditModal({ todo, canEdit, participants, tagSuggestions, onC
       <aside className="todo-edit-sidebar">
         <div className="field-stack">
           <span className="field-label">{t("assignedToLabel")}</span>
-          {editable ? <SearchableMultiSelect
+          {editable && !participantsHidden ? <SearchableMultiSelect
             options={participants}
             getId={(person) => person.id}
             getLabel={(person) => person.display_name}
@@ -243,6 +245,7 @@ export function TodoEditModal({ todo, canEdit, participants, tagSuggestions, onC
               assigned_participant_name: ids.map((id) => participants.find((person) => person.id === id)?.display_name).filter(Boolean).join(", ") || null,
             })}
           /> : <span>{assignedLabel}</span>}
+          {editable && participantsHidden ? <span className="field-help">{t("assignNoPermission")}</span> : null}
         </div>
         <div className="field-stack"><span className="field-label">{t("dueFieldLabel")}</span>{editable ? <TodoDueMenu todoId={todo.id} label={dueLabel} dueDate={draft.due_date} onApply={(patch, label) => { setDuePatch(patch); setDraft({ ...draft, ...patch, resolved_due_date: patch.due_date ?? null, resolved_due_label: label }); }} /> : <span>{dueLabel}</span>}
           {duePatch && <small className="muted">{t("appliedOnSaveHint")}</small>}

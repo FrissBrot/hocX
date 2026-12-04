@@ -289,7 +289,8 @@
     "timeRange": "{start}–{end}",
     "timeFrom": "dès {start}",
     "timeUntil": "jusqu’à {end}",
-    "dateWithTime": "{date} · {time}"
+    "dateWithTime": "{date} · {time}",
+    "peopleNoPermission": "Pour choisir des personnes, il faut le droit « Voir les membres »."
   },
   "holidays": {
     "label": "Jours fériés et vacances",

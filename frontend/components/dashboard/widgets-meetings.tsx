@@ -234,7 +234,10 @@ export function TodosWidgetBody({ widget }: { widget: DashboardWidget }) {
     }
   }
 
-  if (data.items.length === 0) return <WidgetEmpty id="todos" />;
+  if (data.restricted) return <p className="muted dash-widget-empty">{t("widgets.todos.noPermission")}</p>;
+  if (data.items.length === 0) {
+    return data.drafts_hidden ? <p className="muted dash-widget-empty">{t("widgets.todos.emptyAfterClose")}</p> : <WidgetEmpty id="todos" />;
+  }
   return (
     <ul className="dash-list">
       {data.items.map((todo) => {

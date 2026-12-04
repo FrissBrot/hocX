@@ -88,6 +88,8 @@ type Props = {
   /** photos.read bzw. time_markers.manage: Reiter «Aktivitäten» im Termin-Dialog. */
   canSeeActivities?: boolean;
   canManageActivities?: boolean;
+  /** participants.read: Personen im Termin auswählen (sonst nur Namen der Eingetragenen, A-5) */
+  canPickPeople?: boolean;
 };
 
 export function EventManager({
@@ -99,6 +101,7 @@ export function EventManager({
   canManageSettings = false,
   canSeeActivities = false,
   canManageActivities = false,
+  canPickPeople = true,
 }: Props) {
   const t = useTranslations("events");
   const eventSourceName = useEventSourceName();
@@ -989,6 +992,7 @@ export function EventManager({
           canManageCycles={canManageCycles}
           fieldSettingsHref={canManageSettings ? "/tenant-settings/events" : null}
           canSeeActivities={canSeeActivities}
+          canPickPeople={canPickPeople}
           canManageActivities={canManageActivities}
           onCreated={(saved) => {
             setEvents((current) => [saved, ...current]);

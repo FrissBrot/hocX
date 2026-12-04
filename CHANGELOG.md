@@ -47,6 +47,16 @@ Keine Migrationen.
   Vortag ab, zählt nur am Stichtag aktive Rollen und nie Austritt-/Ehemaligen-Rollen (auch nicht aus einer älteren
   Auswahl). «Verknüpfte Personen» nennt zusätzlich, wie viele davon ausgetreten sind; die Meldung nach «Jetzt
   abgleichen» sagt bei Mitglieder-Verbindungen «ausgetreten» statt «entfernt».
+- **Anzeigen bei fehlenden Rechten** (Berechtigungs-Konsistenz, Klasse A): Wo Daten wegen eines fehlenden Rechts nicht geladen werden, zeigt hocX jetzt die nötigen Angaben in knapper Form oder einen ehrlichen Hinweis statt eines falschen Leerzustands.
+  - Protokoll: Die Anwesenheit zeigt allen, die das Protokoll lesen dürfen, die Personen der Vorlage mit Namen (neu `GET /api/protocols/{id}/attendance-roster`, nur Namen, keine Kontaktdaten) statt «0 Teilnehmende»; Rollen mit «Sitzungen bearbeiten» ohne «Teilnehmende verwalten» können die Anwesenheit erfassen (A-1).
+  - Saldo- und Buchungsblöcke sagen ohne «Kassenbuch ansehen», dass das Recht fehlt, statt «Kein Konto ausgewählt» (A-2); der Bussenblock sagt ohne «Personenbezogene Daten aller», dass Bussen nur mit diesem Recht sichtbar sind, statt «Keine Bussen» (A-3).
+  - Listenblöcke zeigen Lesern ohne «Sitzungen bearbeiten» den festgehaltenen Listenstand statt leerer Formularzeilen; «Listeneintrag gelöscht» erscheint nur noch, wenn der Eintrag wirklich fehlt (A-4).
+  - Termine: Eingetragene Personen erscheinen auch ohne «Mitglieder ansehen» mit Namen (neu `GET /api/events/people`); Personen auswählen bietet hocX nur mit diesem Recht an (A-5).
+  - Abgaben: Verantwortliche erscheinen mit Namen statt «Unbekannter Teilnehmer», die Quelle mit Listen- bzw. Zyklusnamen (A-6, A-10).
+  - Personenseite: Eine Einladung heisst ohne «Benutzer & Rollen verwalten» neutral «Eingeladen»; Login-Adresse, Aktiv und Austritt eines Kontos mit Login sind ohne dieses Recht schreibgeschützt mit Hinweis statt eines Fehlers beim Speichern, auch mobil (dort schickte das Speichern bisher immer E-Mail und Aktiv mit und scheiterte) (A-7, A-8).
+  - «Meine Aufgaben», Pendenzen und das Widget «Meine Pendenzen» sagen ohne «Sitzungen ansehen», dass das Recht fehlt, statt «Gut gemacht»; ohne «Entwürfe ansehen» erklären die Leerzustände, dass Pendenzen aus Protokollen nach dem Abschluss erscheinen (A-9).
+  - Ablage: Ein Protokoll-PDF einer anderen Sicht (z. B. das PDF beim Abschliessen mit allen Bussen und dem Kontostand) zeigte Personen ohne diese Rechte «Verarbeitung fehlgeschlagen» und eine endlos ladende Vorschau. Jetzt steht «Nicht in deiner Ansicht» mit dem Hinweis, dass sich im Protokoll ein PDF in der eigenen Ansicht erstellen lässt; Liste und Detail liefern dafür keine Datei-Links mehr, auch mobil.
+  - Leere Auswahlen wegen fehlender Rechte: Pendenzen zuweisen, Listen und Personen im Abgabe-Formular, Vorlagen auf der Personenseite und der Bezug beim Hochladen zeigen einen Hinweis bzw. blenden die Kategorie aus. Mobil lädt die Personenbearbeitung ohne «Sitzungen ansehen» keine Vorlagen mehr (bisher Fehler-Toast und beim Speichern eine leere Vorlagenzuordnung) (A-11).
 
 ### Sicherheit
 

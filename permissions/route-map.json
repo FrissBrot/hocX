@@ -2539,6 +2539,12 @@
         "meetings.edit"
       ]
     },
+    "GET /api/events/people": {
+      "handler": "events.list_event_people",
+      "requires": [
+        "meetings.read"
+      ]
+    },
     "POST /api/events/rename-tag": {
       "handler": "events.rename_tag",
       "requires": [
@@ -4017,6 +4023,12 @@
       "handler": "agenda_items.create_protocol_agenda_item",
       "requires": [
         "meetings.edit"
+      ]
+    },
+    "GET /api/protocols/{protocol_id}/attendance-roster": {
+      "handler": "participants.list_protocol_attendance_roster",
+      "requires": [
+        "meetings.read"
       ]
     },
     "POST /api/protocols/{protocol_id}/attendance/{participant_id}/excuse": {

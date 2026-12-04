@@ -1165,6 +1165,15 @@
         "writer"
       ]
     },
+    "GET /api/events/people": {
+      "handler": "events.list_event_people",
+      "allowed": [
+        "admin",
+        "writer",
+        "kassier",
+        "reader"
+      ]
+    },
     "POST /api/events/rename-tag": {
       "handler": "events.rename_tag",
       "allowed": [
@@ -2495,6 +2504,15 @@
       "allowed": [
         "admin",
         "writer"
+      ]
+    },
+    "GET /api/protocols/{protocol_id}/attendance-roster": {
+      "handler": "participants.list_protocol_attendance_roster",
+      "allowed": [
+        "admin",
+        "writer",
+        "kassier",
+        "reader"
       ]
     },
     "POST /api/protocols/{protocol_id}/attendance/{participant_id}/excuse": {

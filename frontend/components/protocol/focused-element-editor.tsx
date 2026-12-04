@@ -133,6 +133,24 @@ const STATIC_VIEW_TYPES = new Set(["text", "static_text", "bullet_list", "todo"]
 const EVENT_TIME_FIELDS = new Set(["start_time", "end_time", "spezial_time1", "spezial_time2"]);
 const EVENT_MARKDOWN_FIELDS = new Set(["description", "program", "spezial_text1", "spezial_text2", "spezial_text3"]);
 
+/** Listendefinition aus dem eingefrorenen Stand eines Blocks (A-4): für Leser ohne meetings.edit,
+ * denen GET /api/lists fehlt. Name/Version sind nur Platzhalter; die Anzeige braucht die Spalten. */
+export function frozenListDefinition(listId: string, snapshot: WholeListSnapshot): StructuredListDefinition {
+  return {
+    id: listId,
+    tenant_id: "",
+    name: "",
+    description: null,
+    columns: snapshot.columns,
+    label_column_id: snapshot.label_column_id,
+    responsible_column_id: snapshot.responsible_column_id,
+    is_active: true,
+    content_version: snapshot.synced_version,
+    created_at: "",
+    updated_at: "",
+  };
+}
+
 function FocusedElementEditorImpl({
   collab,
   blockChanges,
@@ -161,6 +179,9 @@ function FocusedElementEditorImpl({
   financeVersion = 0,
   canManageFinances = false,
   canManageFines = false,
+  canReadFinances = true,
+  canViewFines = true,
+  canReadLists = true,
   addFinanceTransaction,
   deleteFinanceTransaction,
   protocolFines,
@@ -270,6 +291,12 @@ function FocusedElementEditorImpl({
   canManageFinances?: boolean;
   /** Anwesenheitsbussen anlegen/entfernen (fines.manage) */
   canManageFines?: boolean;
+  /** finances.read: ohne Recht fehlen die Konten - Hinweis statt «Kein Konto ausgewählt» (A-2) */
+  canReadFinances?: boolean;
+  /** reports.personal: ohne Recht lädt die Seite keine Bussen - Hinweis statt «Keine Bussen» (A-3) */
+  canViewFines?: boolean;
+  /** meetings.edit: nur dann sind Listen (GET /api/lists) geladen; Leser sehen den eingefrorenen Stand (A-4) */
+  canReadLists?: boolean;
   addFinanceTransaction?: (accountId: string, values: { transaction_date: string; description: string; amount: number }) => Promise<boolean>;
   deleteFinanceTransaction?: (accountId: string, transactionId: string) => Promise<void>;
   protocolFines: AttendanceFine[];
@@ -2410,7 +2437,15 @@ function FocusedElementEditorImpl({
               {elementType === "form" && (
                 (() => {
                   const linkedListId = blockConfig.linked_list_id ? String(blockConfig.linked_list_id) : null;
-                  const linkedListDefinition = linkedListId ? listDefinitionsById.get(linkedListId) : undefined;
+                  const frozenList = blockConfig.list_snapshot as WholeListSnapshot | undefined;
+                  // Ohne meetings.edit sind keine Listen geladen: Leser sehen den eingefrorenen Stand
+                  // aus dem Snapshot statt leerer Formularzeilen (A-4)
+                  const linkedListDefinition = linkedListId
+                    ? listDefinitionsById.get(linkedListId) ?? (frozenList?.columns ? frozenListDefinition(linkedListId, frozenList) : undefined)
+                    : undefined;
+                  if (linkedListId && !linkedListDefinition && !canReadLists) {
+                    return <p className="muted" data-testid="list-hidden-no-permission">{t("listHiddenNoPermission")}</p>;
+                  }
                   if (linkedListId && linkedListDefinition) {
                     // The list may have changed since this block's snapshot was taken (or
                     // there may be no snapshot yet on an old/abgeschlossen protocol) - the
@@ -2742,6 +2777,17 @@ function FocusedElementEditorImpl({
                             const publicEntryId = linkedListEntryId ? block.public_reference_ids?.list_entries?.[linkedListEntryId] ?? linkedListEntryId : null;
                             const liveListEntry = (liveListDefinition ? listEntriesByDefinition[liveListDefinition.id] ?? listEntriesByDefinition[linkedListId ?? ""] ?? [] : []).find((entry) => entry.id === publicEntryId);
                             const entryExists = rowSnapshot ? rowSnapshot.entry_exists : !!liveListDefinition && !!liveListEntry;
+                            // «Gelöscht» nur, wenn der Eintrag wirklich fehlt - ohne Leserecht auf
+                            // Listen und ohne eingefrorenen Stand ist er nur nicht sichtbar (A-4)
+                            const unavailable = !canReadLists && !(rowSnapshot?.entry_exists && "columns" in rowSnapshot && rowSnapshot.columns);
+                            if (unavailable && rowSnapshot?.entry_exists !== false) {
+                              return (
+                                <div className="form-block-row" key={`${block.id}-form-${index}`}>
+                                  <div className="field-label-inline muted">{t("linkedListEntryHiddenNoPermission")}</div>
+                                  <div />
+                                </div>
+                              );
+                            }
                             if (!entryExists) {
                               return (
                                 <div className="form-block-row" key={`${block.id}-form-${index}`}>
@@ -3914,7 +3960,7 @@ function FocusedElementEditorImpl({
                 if (!account) {
                   return (
                     <div className="finance-block-empty">
-                      <span className="muted">{t("noAccountSelected")}</span>
+                      <span className="muted">{accountId && !canReadFinances ? t("financeHiddenNoPermission") : t("noAccountSelected")}</span>
                     </div>
                   );
                 }
@@ -4000,7 +4046,10 @@ function FocusedElementEditorImpl({
                 );
               })()}
 
-              {elementType === "fine_list" && (() => {
+              {elementType === "fine_list" && !canViewFines && (
+                <p className="muted" data-testid="fine-list-no-permission">{t("finesHiddenNoPermission")}</p>
+              )}
+              {elementType === "fine_list" && canViewFines && (() => {
                 const fineAccount = (accountId: string) => availableAccounts.find((a) => a.id === accountId);
                 const storedFineAccount = blockConfig.fine_list_account_id ? String(blockConfig.fine_list_account_id) : null;
                 const fineAccountFilter = storedFineAccount ? block.public_reference_ids?.finance_accounts?.[storedFineAccount] ?? storedFineAccount : null;

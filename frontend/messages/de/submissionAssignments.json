@@ -451,7 +451,8 @@
       "nameMissing": "Jedes Element braucht einen Namen",
       "windowInvalid": "Bei einem Element liegt der Start nach dem Stichtag",
       "removeConfirm": "Element «{name}» entfernen? Bereits eingereichte Dateien dieses Elements werden beim Speichern gelöscht.",
-      "removeConfirmLabel": "Entfernen"
+      "removeConfirmLabel": "Entfernen",
+      "participantsNoPermission": "Personen sind nur mit dem Recht «Mitglieder ansehen» wählbar."
     }
   },
   "offsetOutOfRange": "Zeitfenster: höchstens {max} Tage vor bzw. nach dem Termin",
@@ -524,7 +525,8 @@
     "visibilityLabel": "Dateien sehen",
     "visibilityHelp": "Wer eingereichte Dateien in der App sehen darf.",
     "visibilityFilterLabel": "Gilt für",
-    "footerFiles": "Erlaubt: {types}, {files}, je max. {size} MB."
+    "footerFiles": "Erlaubt: {types}, {files}, je max. {size} MB.",
+    "listsNoPermission": "Listen sind nur mit dem Recht «Sitzungen bearbeiten» wählbar."
   },
   "linkExpiryLabel": "Gültig bis",
   "linkExpiryFor": "Gültig bis für Link «{name}»",

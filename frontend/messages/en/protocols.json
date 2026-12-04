@@ -774,5 +774,9 @@
   "textEmptyStatic": "No text yet",
   "bulletsEmptyStatic": "No items yet",
   "todosEmptyStatic": "No tasks yet",
-  "imageCaptionLabel": "Caption"
+  "imageCaptionLabel": "Caption",
+  "financeHiddenNoPermission": "Account data is only visible with the “View cash book” permission.",
+  "finesHiddenNoPermission": "Fines are only visible with the “Personal data of everyone” permission.",
+  "listHiddenNoPermission": "There is no recorded state of this list yet. The current list is only visible with the “Edit meetings” permission.",
+  "linkedListEntryHiddenNoPermission": "List entry only visible with the “Edit meetings” permission"
 }

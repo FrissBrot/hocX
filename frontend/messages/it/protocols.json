@@ -774,5 +774,9 @@
   "textEmptyStatic": "Ancora nessun testo",
   "bulletsEmptyStatic": "Ancora nessun punto",
   "todosEmptyStatic": "Ancora nessuna attività",
-  "imageCaptionLabel": "Didascalia"
+  "imageCaptionLabel": "Didascalia",
+  "financeHiddenNoPermission": "I dati del conto sono visibili solo con il permesso «Vedere il libro cassa».",
+  "finesHiddenNoPermission": "Le multe sono visibili solo con il permesso «Dati personali di tutti».",
+  "listHiddenNoPermission": "Non esiste ancora uno stato registrato di questa lista. La lista attuale è visibile solo con il permesso «Modificare le sedute».",
+  "linkedListEntryHiddenNoPermission": "Voce della lista visibile solo con il permesso «Modificare le sedute»"
 }

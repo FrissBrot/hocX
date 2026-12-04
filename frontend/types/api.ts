@@ -282,6 +282,9 @@ export type SubmissionAssignment = {
   /** 0 = aktueller Zyklus, -1 = vorheriger usw. Leer, wenn kein Zyklus-Filter gesetzt ist. */
   cycle_offsets: number[];
   list_definition_id: string | null;
+  /** Namen der Quelle (Liste bzw. Zyklus), auch ohne Leserecht darauf (1.12.2) */
+  list_name?: string | null;
+  cycle_config_name?: string | null;
   deadline: string | null;
   allowed_file_types: string[];
   max_files_per_element: number | null;
@@ -438,6 +441,8 @@ export type DocumentSummary = {
   current_version_number: number | null;
   current_version_label: string | null;
   detail_url: string;
+  /** Export einer anderen Sicht bzw. mit Daten ausserhalb der eigenen Rechte: keine Datei-URLs (1.12.2) */
+  view_restricted?: boolean;
 };
 
 export type DocumentFileRead = {
@@ -489,6 +494,8 @@ export type DocumentDetail = {
   current_version_id: string | null;
   versions: DocumentVersionRead[];
   can_reprocess: boolean;
+  /** Aktuelle Version für diese Person nicht sichtbar (Protokollexport einer anderen Sicht, 1.12.2) */
+  view_restricted?: boolean;
 };
 
 export type DocumentText = {
@@ -1105,6 +1112,8 @@ export type SubmissionElementStatusEntry = {
   responsible_participant_id: string | null;
   /** Alle Verantwortlichen (mehrere = gemeinsam); responsible_participant_id ist die erste */
   responsible_participant_ids?: string[];
+  /** Namen der Verantwortlichen in derselben Reihenfolge (auch ohne participants.read, 1.12.2) */
+  responsible_participant_names?: string[];
   /** Über den persönlichen Link zurückgezogene Dateien, wiederherstellbar */
   withdrawn_count?: number;
 };

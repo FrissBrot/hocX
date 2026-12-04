@@ -139,7 +139,8 @@
     "mailOff": "Einladungen per E-Mail sind nicht möglich, weil der E-Mail-Versand nicht eingerichtet ist.",
     "afterCreate": "Nach dem Erfassen per E-Mail einladen",
     "saveEmailFirst": "Die E-Mail-Adresse wurde geändert: zuerst speichern, dann einladen.",
-    "mailDisturbed": "Der E-Mail-Versand ist zurzeit gestört. Einladungen werden zugestellt, sobald er wieder funktioniert."
+    "mailDisturbed": "Der E-Mail-Versand ist zurzeit gestört. Einladungen werden zugestellt, sobald er wieder funktioniert.",
+    "pendingNoDetails": "Eingeladen. Die Einladung ist noch nicht angenommen."
   },
   "deleteDialog": {
     "title": "«{name}» endgültig löschen?",
@@ -244,7 +245,10 @@
     "emailPendingCancelled": "Ausstehende Änderung der Login-Adresse verworfen",
     "emailPendingToast": "Bestätigungslink an {email} verschickt. Die Login-Adresse ändert sich erst nach der Bestätigung.",
     "loginConfirmSentToast": "Bestätigungslink an {email} verschickt. Der Login wird aktiv, sobald die Person ihre Adresse bestätigt.",
-    "passwordDescriptionConfirm": "Teile das Passwort der Person sicher mit. Der Login wird erst aktiv, wenn sie den Link in der Mail an ihre Adresse bestätigt. Einfacher ist eine Einladung per E-Mail."
+    "passwordDescriptionConfirm": "Teile das Passwort der Person sicher mit. Der Login wird erst aktiv, wenn sie den Link in der Mail an ihre Adresse bestätigt. Einfacher ist eine Einladung per E-Mail.",
+    "emailLoginNoPermission": "Login-Adresse: ändern kann sie nur, wer das Recht «Benutzer & Rollen verwalten» hat.",
+    "loginStatusNoPermission": "Aktiv und Austritt eines Kontos mit Login ändert nur, wer das Recht «Benutzer & Rollen verwalten» hat.",
+    "templatesNoPermission": "Vorlagen sind nur mit dem Recht «Sitzungen ansehen» sichtbar."
   },
   "newMember": {
     "description": "Die Person erscheint danach in der Mitgliederliste. Ohne Einladung bleibt sie Mitglied ohne Login.",

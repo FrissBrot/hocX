@@ -891,6 +891,11 @@ class SubmissionService:
         ).all())
         all_responsible = {pid for raw in raw_elements for pid in (raw.get("responsible_participant_ids") or [])}
         participant_public_ids = public_id_service.resolve_public_ids(db, Participant, list(all_responsible)) if all_responsible else {}
+        # Namen gleich mitliefern (A-6), nur aus dem eigenen Mandanten
+        participant_names = dict(db.execute(
+            select(Participant.id, Participant.display_name)
+            .where(Participant.tenant_id == assignment.tenant_id, Participant.id.in_(all_responsible))
+        ).all()) if all_responsible else {}
 
         results: list[SubmissionElementRead] = []
         for raw in raw_elements:
@@ -939,7 +944,9 @@ class SubmissionService:
                 status = "open"
 
             responsible_ids = raw.get("responsible_participant_ids") or []
-            responsible_public_ids = [participant_public_ids[pid] for pid in responsible_ids if pid in participant_public_ids]
+            # Nur Personen des eigenen Mandanten (Security-Review 1.12.2, L-2): IDs und Namen bleiben gleich lang
+            responsible_known = [pid for pid in responsible_ids if pid in participant_public_ids and pid in participant_names]
+            responsible_public_ids = [participant_public_ids[pid] for pid in responsible_known]
             results.append(
                 SubmissionElementRead(
                     element_ref=element_ref,
@@ -952,6 +959,7 @@ class SubmissionService:
                     files=files,
                     responsible_participant_id=responsible_public_ids[0] if responsible_public_ids else None,
                     responsible_participant_ids=responsible_public_ids,
+                    responsible_participant_names=[participant_names[pid] for pid in responsible_known],
                     withdrawn_count=withdrawn_by_key.get(key, 0) + int(withdrawn_linked.get(element_ref, 0)),
                 )
             )

@@ -193,7 +193,8 @@
       "processing": "En cours de traitement",
       "ready": "Prêt",
       "partial": "Partiellement traité",
-      "failed": "Échec du traitement"
+      "failed": "Échec du traitement",
+      "restricted": "Pas dans ta vue"
     },
     "pdfReady": "Prête",
     "jobStatus": {
@@ -262,7 +263,10 @@
     "autoRefresh": "L’affichage se met à jour tout seul.",
     "openPdfTitle": "Ouvrir le PDF dans un nouvel onglet",
     "reprocessRunning": "En cours…",
-    "historyHint": "Chaque nouvelle mouture (p. ex. une remise corrigée) est enregistrée comme version. Clique sur une version pour voir sa vue PDF à gauche."
+    "historyHint": "Chaque nouvelle mouture (p. ex. une remise corrigée) est enregistrée comme version. Clique sur une version pour voir sa vue PDF à gauche.",
+    "viewRestricted": "Ce PDF contient des informations que ton rôle ne peut pas voir",
+    "viewRestrictedHint": "Par exemple les amendes d’autres personnes ou le solde du compte. Dans le procès-verbal, tu peux créer un PDF dans ta vue.",
+    "noVersion": "Aucune version disponible."
   },
   "uploadResults": {
     "title": "Résultat de l'envoi",

@@ -451,7 +451,8 @@
       "nameMissing": "Ogni elemento ha bisogno di un nome",
       "windowInvalid": "Un elemento inizia dopo la sua scadenza",
       "removeConfirm": "Rimuovere l'elemento «{name}»? I file già consegnati per questo elemento verranno eliminati al salvataggio.",
-      "removeConfirmLabel": "Rimuovi"
+      "removeConfirmLabel": "Rimuovi",
+      "participantsNoPermission": "Le persone si possono scegliere solo con il permesso «Vedere i membri»."
     }
   },
   "offsetOutOfRange": "Finestra temporale: al massimo {max} giorni prima o dopo l’evento",
@@ -524,7 +525,8 @@
     "visibilityLabel": "Vedere i file",
     "visibilityHelp": "Chi può vedere i file consegnati nell’app.",
     "visibilityFilterLabel": "Vale per",
-    "footerFiles": "Ammessi: {types}, {files}, max. {size} MB ciascuno."
+    "footerFiles": "Ammessi: {types}, {files}, max. {size} MB ciascuno.",
+    "listsNoPermission": "Le liste si possono scegliere solo con il permesso «Modificare le sedute»."
   },
   "linkExpiryLabel": "Valido fino al",
   "linkExpiryFor": "Valido fino al per il link «{name}»",

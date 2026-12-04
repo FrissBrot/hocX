@@ -15,10 +15,11 @@ from app.core.permissions import P
 from app.core.security import CurrentUser, get_current_user, require_permission
 from sqlalchemy import func, or_, select
 
-from app.models.entities import AccountToken, FineTariffGroup, Participant, PlatformNotificationSettings, Template
+from app.models.entities import AccountToken, FineTariffGroup, Participant, PlatformNotificationSettings, Protocol, Template
 from app.notifications import account as account_links
 from app.schemas.participant import (
     ParticipantInviteRead,
+    ParticipantNameRead,
     ParticipantBulkDelete,
     ParticipantBulkInvite,
     ParticipantBulkResult,
@@ -438,6 +439,34 @@ def list_template_participants(
         raise HTTPException(status_code=404, detail="Template not found")
     access_service.ensure_can_read_template(db, user, template.id)
     return template_service.list_template_participants(db, template.id, as_of=as_of)
+
+
+@router.get("/protocols/{protocol_id}/attendance-roster", response_model=list[ParticipantNameRead])
+def list_protocol_attendance_roster(
+    protocol_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    """Anwesenheitsliste eines Protokolls für alle, die das Protokoll lesen dürfen (1.12.2, A-1):
+    die Personen der Vorlage am Sitzungsdatum, nur mit Namen. Die volle Liste mit Kontaktdaten
+    (GET /templates/{id}/participants) bleibt participants.manage vorbehalten; ohne diese Liste
+    zeigte die Anwesenheit Lesern «0 Teilnehmende»."""
+    require_permission(user, P.MEETINGS_READ)
+    protocol = public_id_service.get_by_public_id(db, Protocol, protocol_id, tenant_id=user.current_tenant_id)
+    if protocol is None:
+        raise HTTPException(status_code=404, detail="Protocol not found")
+    # Gleiche Regel wie GET /protocols/{id}: nicht lesbare Entwürfe/fremde Protokolle = 404
+    access_service.ensure_can_read_protocol(db, user, protocol.id)
+    rows = template_service.repository.list_participant_assignments(db, protocol.template_id, as_of=protocol.protocol_date)
+    return [
+        ParticipantNameRead(
+            id=participant.public_id, display_name=participant.display_name, first_name=participant.first_name,
+            last_name=participant.last_name, exclude_from_attendance=exclude,
+        )
+        for participant, exclude in rows
+        # Zusätzlich zur RLS: nur Personen des eigenen Mandanten (Security-Review 1.12.2, L-1)
+        if participant.tenant_id == protocol.tenant_id
+    ]
 
 
 @router.put("/templates/{template_id}/participants", response_model=list[TemplateParticipantAssignmentRead])

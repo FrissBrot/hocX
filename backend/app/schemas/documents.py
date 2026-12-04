@@ -74,6 +74,9 @@ class DocumentSummary(BaseModel):
     current_version_number: int | None
     current_version_label: str | None
     detail_url: str
+    # Export in einer anderen Sicht bzw. mit Daten, die diese Person nicht sehen darf (z. B. das
+    # Auto-PDF mit allen Bussen): Datei-URLs leer, die Oberfläche erklärt das (1.12.2)
+    view_restricted: bool = False
 
 
 class DocumentDetail(BaseModel):
@@ -86,6 +89,9 @@ class DocumentDetail(BaseModel):
     current_version_id: uuid.UUID | None
     versions: list[DocumentVersionRead]
     can_reprocess: bool
+    # Aktuelle Version für diese Person nicht sichtbar (Protokollexport einer anderen Sicht,
+    # version_view_allowed): keine Versionen, die Oberfläche erklärt das statt «fehlgeschlagen» (1.12.2)
+    view_restricted: bool = False
 
 
 class DocumentText(BaseModel):

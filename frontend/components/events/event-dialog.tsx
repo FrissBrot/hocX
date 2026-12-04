@@ -183,6 +183,8 @@ export type EventDialogProps = {
   canSeeActivities?: boolean;
   /** Link «Aktivitäten verwalten» zu Termine › Aktivitäten. */
   canManageActivities?: boolean;
+  /** participants.read: Personen auswählen. Ohne Recht nur die Namen der Eingetragenen (A-5). */
+  canPickPeople?: boolean;
 };
 
 const NOOP_UPDATE: EventUpdateHandler = () => true;
@@ -214,6 +216,7 @@ export function EventDialog({
   canManageCycles = false,
   canSeeActivities = false,
   canManageActivities = false,
+  canPickPeople = true,
 }: EventDialogProps) {
   const t = useTranslations("events");
   const locale = useLocale();
@@ -713,7 +716,7 @@ export function EventDialog({
                   ) : (
                     <span className="muted event-dialog-role-empty">{t("detailForm.noneSelected")}</span>
                   )}
-                  {!readOnly && !isLocked(field) ? (
+                  {!readOnly && !isLocked(field) && canPickPeople ? (
                     <button
                       type="button"
                       className="event-dialog-role-add"
@@ -730,9 +733,10 @@ export function EventDialog({
               );
             })}
           </div>
+          {!readOnly && !canPickPeople ? <span className="field-help" data-testid="event-people-no-permission">{t("dialog.peopleNoPermission")}</span> : null}
         </div>
 
-        {activeRole && !readOnly ? (
+        {activeRole && !readOnly && canPickPeople ? (
           <div className="event-dialog-picker">
             <div className="event-dialog-picker-head">
               <strong>{t("dialog.chooseRole", { role: activeRoleLabel })}</strong>

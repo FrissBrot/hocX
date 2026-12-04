@@ -15,6 +15,7 @@ from app.core.permissions import P
 from app.core.security import CurrentUser, get_current_user, permission_denied, require_permission
 from app.schemas.base import MAX_QUERY_OFFSET, reject_nul_characters
 from app.schemas.event import EVENT_TAG_MAX_LENGTH, EventCreate, EventImportPreview, EventRead, EventUpdate
+from app.schemas.participant import ParticipantNameRead
 from app.services import public_id_service, tabular_import
 from app.services.tabular_import import TabularImportError
 from app.services.event_service import EventService, ManagedFieldsError
@@ -24,7 +25,7 @@ from app.services import event_sources
 from app.services.audit_service import AuditService
 from app.services import photo_event_link_service
 from app.services.task_package_service import sync_packages_after_change
-from app.models.entities import Event, SubmissionAssignment, TaskPackage, TaskPackageItem, Template
+from app.models.entities import Event, Participant, SubmissionAssignment, TaskPackage, TaskPackageItem, Template
 from app.core.offload import run_coroutine_in_thread
 
 router = APIRouter()
@@ -47,6 +48,34 @@ def list_events(
     # Herkunft (OpenHolidays) mit einer Abfrage statt je Termin
     event_sources.prime(db, rows)
     return rows
+
+
+# Personenfelder eines Termins (Organisation, Leitung, Teilnehmende, Spezialfelder)
+_EVENT_PERSON_FIELDS = ("organizer_ids", "leadership_ids", "participant_ids", "spezial1_ids", "spezial2_ids", "spezial3_ids")
+
+
+@router.get("/events/people", response_model=list[ParticipantNameRead])
+def list_event_people(db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """Namen der Personen, die in Terminen des eigenen Mandanten eingetragen sind (1.12.2, A-5).
+    Wer Termine lesen darf (meetings.read), sieht, wer eingetragen ist - ohne participants.read nur
+    den Namen (keine Kontaktdaten). Vorher zeigte die Terminansicht «2» neben «Niemand ausgewählt»."""
+    require_permission(user, P.MEETINGS_READ)
+    columns = [getattr(Event, field) for field in _EVENT_PERSON_FIELDS]
+    ids: set[int] = set()
+    for row in db.execute(select(*columns).where(Event.tenant_id == user.current_tenant_id)).all():
+        for values in row:
+            ids.update(int(value) for value in (values or []) if isinstance(value, int) or str(value).isdigit())
+    if not ids:
+        return []
+    people = db.scalars(
+        select(Participant)
+        .where(Participant.tenant_id == user.current_tenant_id, Participant.id.in_(ids))
+        .order_by(Participant.display_name.asc(), Participant.id.asc())
+    ).all()
+    return [
+        ParticipantNameRead(id=person.public_id, display_name=person.display_name, first_name=person.first_name, last_name=person.last_name)
+        for person in people
+    ]
 
 
 @router.post("/events", response_model=EventRead, status_code=status.HTTP_201_CREATED)

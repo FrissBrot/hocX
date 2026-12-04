@@ -6,8 +6,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 904 (Plattform-Admin: 234)
-- Mandanten-Routen mit Rechteprüfung: 547
+- Routen gesamt: 906 (Plattform-Admin: 234)
+- Mandanten-Routen mit Rechteprüfung: 549
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 123
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 0
 - Routen, die Dateiinhalt ausliefern: 35
@@ -405,6 +405,7 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `POST /api/events` | meetings.edit |
 | `POST /api/events/import-csv` | meetings.edit |
 | `POST /api/events/import-csv/preview` | meetings.edit |
+| `GET /api/events/people` | meetings.read |
 | `POST /api/events/rename-tag` | meetings.edit |
 | `DELETE /api/events/{event_id}` | meetings.edit |
 | `PATCH /api/events/{event_id}` | meetings.edit |
@@ -605,6 +606,7 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `PATCH /api/protocols/{protocol_id}` | meetings.edit · je nach Fall: meetings.approve |
 | `GET /api/protocols/{protocol_id}/agenda-items` | meetings.read |
 | `POST /api/protocols/{protocol_id}/agenda-items` | meetings.edit |
+| `GET /api/protocols/{protocol_id}/attendance-roster` | meetings.read |
 | `POST /api/protocols/{protocol_id}/attendance/{participant_id}/excuse` | meetings.edit |
 | `GET /api/protocols/{protocol_id}/block-changes` | meetings.read |
 | `GET /api/protocols/{protocol_id}/block-images` | meetings.read |

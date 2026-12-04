@@ -1,5 +1,6 @@
 "use client";
 
+import { responsibleNameList } from "@/lib/submissions/responsible-names";
 import { useEffect, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useTagConfig } from "@/lib/hooks/use-tag-config";
@@ -82,6 +83,8 @@ export function MobileSubmissions({
   availableEvents,
   availableParticipants,
   availableCycleConfigs,
+  listsHidden = false,
+  participantsHidden = false,
   tenantName,
   availableReviewers = [],
   canManage = true,
@@ -93,6 +96,9 @@ export function MobileSubmissions({
   availableEvents: EventSummary[];
   availableParticipants: ParticipantSummary[];
   availableCycleConfigs: CycleConfigSummary[];
+  /** Listen/Personen wegen eines fehlenden Rechts nicht geladen (Hinweis im Formular, A-11) */
+  listsHidden?: boolean;
+  participantsHidden?: boolean;
   tenantName: string | null;
   /** Wählbare Prüfer (nur mit submissions.manage geladen, Migration 0195) */
   availableReviewers?: SubmissionReviewerCandidate[];
@@ -132,13 +138,10 @@ export function MobileSubmissions({
   const hintPillClass = (hint: BoxHint) =>
     hint.kind === "personalOnly" ? "mobile-neutral-pill" : hint.kind === "upcoming" ? "mobile-status-pill" : "mobile-warning-pill";
   const availableTags = useMemo(() => [...new Set(availableEvents.map((event) => event.tag).filter((tag): tag is string => !!tag))].sort(), [availableEvents]);
-  const participantName = (id: string | null) => (id ? availableParticipants.find((participant) => participant.id === id)?.display_name ?? null : null);
-  // Alle Verantwortlichen eines Elements (mehrere = gemeinsam), null = niemand
+  // Alle Verantwortlichen eines Elements (mehrere = gemeinsam), null = niemand; Namen auch ohne
+  // participants.read (vom Server mitgeliefert, A-6)
   const responsibleNames = (element: SubmissionElementStatusEntry) =>
-    (element.responsible_participant_ids?.length ? element.responsible_participant_ids : [element.responsible_participant_id])
-      .map(participantName)
-      .filter(Boolean)
-      .join(", ") || null;
+    responsibleNameList(element, availableParticipants).filter(Boolean).join(", ") || null;
   const selected = assignments.find((assignment) => assignment.id === selectedId) ?? null;
   const logLabels: Record<string, string> = {
     upload_received: t("logUploadReceived"),
@@ -178,8 +181,8 @@ export function MobileSubmissions({
     }
     const deadline = assignment.deadline ? t("deadlineNamed", { date: dateParts.dayMonth(assignment.deadline.slice(0, 10), locale) }) : t("noDeadlineOpenUntilClosed");
     if (assignment.source_type === "list") {
-      const list = availableLists.find((item) => item.id === assignment.list_definition_id);
-      return `${list ? t("sourceListNamed", { name: list.name }) : t("sourceList")} · ${deadline}`;
+      const listName = availableLists.find((item) => item.id === assignment.list_definition_id)?.name ?? assignment.list_name ?? null;
+      return `${listName ? t("sourceListNamed", { name: listName }) : t("sourceList")} · ${deadline}`;
     }
     // Einzelabgabe: Anzahl Elemente (Migration 0198)
     return `${t("sourceManual")} · ${t("manualElementCount", { count: Math.max(1, assignment.manual_elements?.length ?? 0) })}`;
@@ -271,6 +274,8 @@ export function MobileSubmissions({
         availableEvents={availableEvents}
         availableReviewers={availableReviewers}
         availableParticipants={availableParticipants}
+        listsHidden={listsHidden}
+        participantsHidden={participantsHidden}
         todoTagConfig={todoTagConfig}
         confirmRemoveElement={(name) =>
           confirm({ message: t("wizard.manual.removeConfirm", { name }), tone: "danger", confirmLabel: t("wizard.manual.removeConfirmLabel") })

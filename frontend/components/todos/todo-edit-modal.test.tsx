@@ -249,3 +249,11 @@ describe('«Datei einsammeln» im Abschnitt Dateien', () => {
     await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.stringContaining('verantwortliche Person'), 'error'));
   });
 });
+
+// 1.12.2 (A-11): ohne participants.read keine Personenliste - Zuweisung nur anzeigen, mit Hinweis
+it('shows the assignee read-only with a hint when members are not visible', () => {
+  render(<TodoEditModal todo={{ ...todo, assigned_participant_name: 'Anna Muster' }} canEdit participants={[]} participantsHidden tagSuggestions={[]} onSaved={saved} onClose={closed} onDeleted={vi.fn()} />);
+  expect(screen.getByText('Anna Muster')).toBeTruthy();
+  expect(screen.getByText('Zuweisen kann nur, wer das Recht «Mitglieder ansehen» hat.')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Zugewiesen an' })).toBeNull();
+});

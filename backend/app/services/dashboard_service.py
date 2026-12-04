@@ -295,13 +295,18 @@ def _todos(db: Session, user: CurrentUser) -> dict[str, Any]:
 
     # Eigene Pendenzen (GET /api/todos/my braucht meetings.read; Abhaken ist todos.complete_own)
     if not user.can(P.MEETINGS_READ):
-        return {"items": [], "open": 0, "overdue": 0, "empty": True}
+        # «restricted»: das Widget sagt, dass das Recht fehlt, statt «Keine offenen Pendenzen» (A-9)
+        return {"items": [], "open": 0, "overdue": 0, "empty": True, "restricted": True}
     rows = _dump(list[TodoListItem], _call(todo_routes.list_my_todos, skip=0, limit=200, db=db, user=user))
     today = date.today().isoformat()
     open_items = [row for row in rows if row.get("todo_status_code") not in ("done", "cancelled")]
     open_items.sort(key=lambda row: (row.get("resolved_due_date") or "9999-12-31"))
     overdue = sum(1 for row in open_items if row.get("resolved_due_date") and str(row["resolved_due_date"])[:10] < today)
-    return {"items": open_items[:LIST_LIMIT], "open": len(open_items), "overdue": overdue, "empty": not open_items}
+    return {
+        "items": open_items[:LIST_LIMIT], "open": len(open_items), "overdue": overdue, "empty": not open_items,
+        # Ohne «Entwürfe ansehen» erscheinen Pendenzen aus Protokollen erst nach dem Abschluss
+        "drafts_hidden": not user.can(P.MEETINGS_READ_DRAFTS),
+    }
 
 
 def _not_bare_session_marker():

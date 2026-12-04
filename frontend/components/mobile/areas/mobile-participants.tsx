@@ -244,6 +244,10 @@ function ParticipantSheet({
   const tSecurity = useTranslations("security");
   const session = useMobileSession();
   const canAdmin = can(session, "access.manage");
+  // Login-Adresse, Aktiv und Austritt eines Kontos mit Login ändert nur access.manage (Backend 403):
+  // ohne Recht schreibgeschützt mit Hinweis, und unveränderte Werte nicht mitschicken (A-8)
+  const loginFieldsLocked = Boolean(participant?.login_enabled) && !canAdmin;
+  const canReadTemplates = can(session, "meetings.read");
   // Verknüpfung mit hitobito aufheben: Rechte wie die Verbindungsverwaltung
   const canUnlink = can(session, "integrations.manage") && can(session, "participants.manage");
   const tMobile = useTranslations("mobile");
@@ -266,7 +270,9 @@ function ParticipantSheet({
   const displayName = form.display_name.trim() || [form.first_name, form.last_name].filter(Boolean).join(" ").trim();
 
   useEffect(() => {
-    if (!participant) return;
+    // Ohne meetings.read gibt es keine Vorlagen (403): nicht laden, nichts speichern (A-11) -
+    // vorher Fehler-Toast und beim Speichern ein PUT mit leerer Liste
+    if (!participant || !canReadTemplates) return;
     let cancelled = false;
     browserApiFetch<TemplateSummary[]>(`/api/participants/${participant.id}/templates`)
       .then((list) => {
@@ -280,7 +286,7 @@ function ParticipantSheet({
     return () => {
       cancelled = true;
     };
-  }, [participant, showToast, t]);
+  }, [participant, canReadTemplates, showToast, t]);
 
   // Datenhoheit hitobito (1.12): übernommene Felder nur lesend
   const managed = hitobitoManaged(participant);
@@ -340,10 +346,8 @@ function ParticipantSheet({
       first_name: form.first_name || null,
       last_name: form.last_name || null,
       display_name: displayName,
-      email: form.email || null,
-      is_active: form.is_active,
+      ...(loginFieldsLocked ? {} : { email: form.email || null, is_active: form.is_active, left_at: form.left_at || null }),
       joined_at: form.joined_at || null,
-      left_at: form.left_at || null,
       ...(participant && canAdmin ? {
         login_enabled: form.login_enabled,
         ...(form.password ? { password: form.password } : {}),
@@ -446,7 +450,9 @@ function ParticipantSheet({
         ) : null}
         <label className="field-stack">
           <span className="field-label">{t("editModal.email")}</span>
-          <input type="email" inputMode="email" value={form.email} onChange={(event) => update({ email: event.target.value })} {...lockedProps("email")} />
+          <input type="email" inputMode="email" value={form.email} onChange={(event) => update({ email: event.target.value })} {...lockedProps("email")}
+            readOnly={isHitobitoManaged(participant, "email") || loginFieldsLocked} />
+          {loginFieldsLocked ? <span className="field-help">{t("person.emailLoginNoPermission")}</span> : null}
         </label>
         <label className="field-stack">
           <span className="field-label">{t("editModal.joinedAt")}</span>
@@ -455,15 +461,17 @@ function ParticipantSheet({
         </label>
         <label className="field-stack">
           <span className="field-label">{t("editModal.leftAt")}</span>
-          <DateInput value={form.left_at} min={form.joined_at || undefined} onChange={(value) => update({ left_at: value })} {...lockedProps("left_at")} />
+          <DateInput value={form.left_at} min={form.joined_at || undefined} onChange={(value) => update({ left_at: value })} {...lockedProps("left_at")}
+            readOnly={isHitobitoManaged(participant, "left_at") || loginFieldsLocked} />
           <span className="field-help">{t("editModal.leftAtHint")}</span>
         </label>
         <div className="mobile-card mobile-group-card">
-          <button type="button" className="mobile-list-row" aria-pressed={form.is_active} onClick={() => update({ is_active: !form.is_active })}>
+          <button type="button" className="mobile-list-row" aria-pressed={form.is_active} disabled={loginFieldsLocked} onClick={() => update({ is_active: !form.is_active })}>
             <span className="mobile-list-row-label">{t("editModal.active")}</span>
             <MobileSwitch checked={form.is_active} />
           </button>
         </div>
+        {loginFieldsLocked ? <span className="field-help">{t("person.loginStatusNoPermission")}</span> : null}
         {templates.length > 0 ? (
           <div className="field-stack">
             <span className="field-label">{t("editModal.templates")}</span>
@@ -485,6 +493,11 @@ function ParticipantSheet({
                 );
               })}
             </div>
+          </div>
+        ) : !canReadTemplates ? (
+          <div className="field-stack">
+            <span className="field-label">{t("editModal.templates")}</span>
+            <span className="field-help">{t("person.templatesNoPermission")}</span>
           </div>
         ) : null}
       </div>
