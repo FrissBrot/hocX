@@ -8,6 +8,8 @@ Installationen aktualisieren können.
 
 ## [Unveröffentlicht]
 
+## [1.12.1] - 2026-12-04
+
 Patch-Version 1.12.1: Härtung der Mandantentrennung (RLS-Inventar aus dem Datenbankkatalog, RLS-Testmodus in
 jeder PR, Messphase «Abfragen ohne Mandantenkontext»), Überwachung der Sitzungsnutzung gegen gestohlene
 Cookies, statische Code-Analyse (Semgrep) und kleinere Fehlerbehebungen.
