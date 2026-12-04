@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { AreaIntlProvider } from "@/components/i18n/area-intl-provider";
 import "@/app/styles/admin.css";
+import "@/app/styles/password-pair.css";
 import "@/app/styles/admin-analytics.css";
 import "@/app/styles/admin-overview.css";
 import "@/app/styles/admin-tenant-detail.css";
