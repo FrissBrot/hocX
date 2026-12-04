@@ -141,8 +141,10 @@ test.describe("Übersicht · Pendenzen und Termine (1.13)", () => {
       await expect(todos.locator(".dash-count")).toBeVisible();
       const row = todos.locator(".dash-todo", { hasText: task });
       await expect(row.locator(".dash-due-bad")).toBeVisible();
-      // Termin übermorgen mit Datumskachel
-      await expect(agenda.locator(".dash-event", { hasText: eventTitle }).locator(".dash-date-tile")).toBeVisible();
+      // Termin übermorgen mit Datumskachel (bei einem zweiten Termin am selben Tag bewusst verborgen)
+      const eventRow = agenda.locator(".dash-event", { hasText: eventTitle });
+      await expect(eventRow).toBeVisible();
+      await expect(eventRow.locator(".dash-date-tile")).toHaveCount(1);
       await noPermissionKeys(page);
       await shot(page, "widgets-1-13");
       await todos.screenshot({ path: `${SHOTS}/widget-todos-1440.png` });
