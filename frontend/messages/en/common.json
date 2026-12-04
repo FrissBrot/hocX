@@ -251,7 +251,19 @@
     "saturationBrightnessValue": "Saturation {saturation} %, brightness {brightness} %",
     "hue": "Hue",
     "hex": "Hex value",
-    "swatches": "Colour suggestions"
+    "swatches": "Colour suggestions",
+    "eyedropper": "Pick a colour from the screen",
+    "pickFromLogo": "Pick a colour from the logo",
+    "pickHelp": "Click into the logo, or aim with the arrow keys and press Enter. Esc cancels.",
+    "pickPreview": "Colour at this point: {hex}",
+    "pickTransparent": "The logo is transparent here.",
+    "pickUnavailable": "The logo could not be loaded.",
+    "logoImage": "Logo",
+    "logoColors": "From your logo",
+    "logoColor": "Logo colour {hex}",
+    "logoColorLow": "Logo colour {hex}, low contrast on white",
+    "lowContrast": "Low contrast on white ({ratio, number}:1). Headings and text on white need at least 3:1.",
+    "useDarker": "Use darker shade ({hex})"
   },
   "installApp": {
     "title": "Install hocX as an app",

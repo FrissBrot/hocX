@@ -874,6 +874,9 @@ class DocumentBrand(Base, TimestampMixin, UpdatedAtMixin):
     )
     tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), nullable=False)
     name: Mapped[str] = mapped_column(Text, nullable=False)
+    # Standardprofil ohne eigenen Namen: zeigt den aktuellen Organisationsnamen (0841,
+    # brand_service.display_name); eine manuelle Umbenennung setzt es zurück
+    name_follows_tenant: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("FALSE"), default=False)
     description: Mapped[str | None] = mapped_column(Text)
     is_default: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("FALSE"), default=False)
     current_revision: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("1"), default=1)

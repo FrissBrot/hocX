@@ -1058,6 +1058,8 @@ input[type="number"] {
   display: grid;
   gap: var(--space-3);
   width: 248px;
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
   padding: var(--space-3);
   box-shadow: var(--shadow-popover);
 }

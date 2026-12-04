@@ -8,6 +8,27 @@ Installationen aktualisieren können.
 
 ## [Unveröffentlicht]
 
+### Wichtig beim Update
+
+- **Migration** `0841_brand_name_follows_tenant` läuft automatisch: neue Spalte
+  `document_brand.name_follows_tenant`. Standard-Erscheinungsbilder, deren Name dem aktuellen oder
+  einem früheren Organisationsnamen entspricht, folgen ab jetzt dem Organisationsnamen.
+
+### Neu
+
+- **Farbwahl mit Pipette und Farben aus dem Logo:** Der Farbwähler (Einrichtung › Erscheinungsbild,
+  Brand Studio, Document Studio) schlägt unter «Aus eurem Logo» die 3–6 wichtigsten Farben des Logos
+  vor (im Browser berechnet, kein Bild geht an den Server); im Assistenten stehen sie zusätzlich als
+  Chips neben den Vorgaben. Mit der Pipette lässt sich eine Farbe vom Bildschirm aufnehmen
+  (Chrome/Edge); in allen Browsern kann man ins Logo klicken (oder per Pfeiltasten zielen). Zu helle
+  Hauptfarben (weniger als 3:1 Kontrast zu Weiss) sind gekennzeichnet, mit abgedunkelter Variante.
+
+### Geändert
+
+- **Standard-Erscheinungsbild folgt dem Organisationsnamen:** Das automatisch angelegte Profil heisst
+  immer wie die Organisation, auch nach einer Umbenennung. Ein eigener Name im Brand Studio bleibt;
+  «Wieder dem Namen der Organisation folgen» stellt es zurück.
+
 ## [1.12.0] - 2026-12-03
 
 Feature-Version 1.12.0: Übersicht mit Widgets (Startseite je nach Rechten und Abo, Schwerpunkte,

@@ -1,6 +1,6 @@
 import { SVGProps } from "react";
 
-export type ActionIconKey = "edit" | "delete" | "close" | "add" | "copy" | "upload" | "download" | "link" | "hide" | "postpone" | "lock" | "list" | "grid" | "history" | "chevronDown" | "device" | "folder";
+export type ActionIconKey = "edit" | "delete" | "close" | "add" | "copy" | "upload" | "download" | "link" | "hide" | "postpone" | "lock" | "list" | "grid" | "history" | "chevronDown" | "device" | "folder" | "eyedropper" | "image";
 
 type IconProps = Omit<SVGProps<SVGSVGElement>, "viewBox" | "fill">;
 
@@ -118,6 +118,22 @@ const ICONS: Record<ActionIconKey, (props: IconProps) => React.ReactElement> = {
     <Icon {...props}>
       <rect x="8" y="8" width="12" height="12" rx="2" />
       <path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1" />
+    </Icon>
+  ),
+  // Farbe vom Bildschirm aufnehmen (Farbwähler, 1.13)
+  eyedropper: (props) => (
+    <Icon {...props}>
+      <path d="M14.5 6.5l3 3" />
+      <path d="M16 5l1.6-1.6a2 2 0 0 1 2.8 2.8L18.8 7.8l.7.7-1.4 1.4-4.2-4.2 1.4-1.4.7.7z" />
+      <path d="M13.5 8.5L5.6 16.4 5 19l2.6-.6 7.9-7.9" />
+    </Icon>
+  ),
+  // Farbe aus dem Logo/Bild wählen (Farbwähler, 1.13)
+  image: (props) => (
+    <Icon {...props}>
+      <rect x="3.5" y="4.5" width="17" height="15" rx="2" />
+      <circle cx="9" cy="10" r="1.6" />
+      <path d="M20.5 15.5l-5-5-9 9" />
     </Icon>
   ),
   lock: (props) => (

@@ -373,7 +373,10 @@
     "archiveUnused": "Archiver",
     "unusedArchived": "{count, plural, one {# profil archivé} other {# profils archivés}}",
     "oneProfileHint": "Un deuxième profil n’est nécessaire que pour des groupes autonomes avec leur propre logo.",
-    "affects": "S’applique à {count, plural, =0 {aucun modèle} one {# modèle} other {# modèles}} · Version {revision}"
+    "affects": "S’applique à {count, plural, =0 {aucun modèle} one {# modèle} other {# modèles}} · Version {revision}",
+    "nameFollowsTenant": "Suit le nom de l’organisation. Saisissez et enregistrez un nom propre pour le fixer.",
+    "nameFollowTenant": "Suivre à nouveau le nom de l’organisation",
+    "nameFollowsSaved": "Le nom suit désormais l’organisation."
   },
   "canvas": {
     "approximateHint": "L’espace de travail est une approximation. L’aperçu PDF fait foi.",

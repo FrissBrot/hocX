@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from sqlalchemy import func, select, update
+from sqlalchemy import case, func, select, update
 from sqlalchemy.orm import Session
 
 from app.documents import assets as asset_service
@@ -51,6 +51,20 @@ def get_brand(db: Session, tenant_id: int, public_id: uuid.UUID | None) -> Docum
     if public_id is None:
         return None
     return db.scalar(select(DocumentBrand).where(DocumentBrand.tenant_id == tenant_id, DocumentBrand.public_id == public_id))
+
+
+def display_name(db: Session, brand: DocumentBrand) -> str:
+    """Angezeigter Profilname: folgt das Profil der Organisation, deren aktueller Name."""
+    if brand.name_follows_tenant:
+        tenant = db.get(Tenant, brand.tenant_id)
+        if tenant is not None and tenant.name:
+            return tenant.name[:120]
+    return brand.name
+
+
+def display_name_column():
+    """SQL-Ausdruck des angezeigten Namens (braucht einen Join auf ``Tenant``)."""
+    return case((DocumentBrand.name_follows_tenant & (func.coalesce(Tenant.name, "") != ""), func.left(Tenant.name, 120)), else_=DocumentBrand.name)
 
 
 def default_brand(db: Session, tenant_id: int) -> DocumentBrand | None:
@@ -164,12 +178,22 @@ def update_brand(
     is_default: bool | None = None,
     note: str | None = None,
     user_id: int | None = None,
+    name_follows_tenant: bool | None = None,
 ) -> DocumentBrand:
     lock_row(db, brand)
     if expected_lock_version is not None and expected_lock_version != brand.lock_version:
         raise BrandConflictError(brand.lock_version)
     if name is not None and name.strip():
-        brand.name = name.strip()[:120]
+        cleaned = name.strip()[:120]
+        # Unveränderter Name (das Formular schickt ihn bei jedem Speichern mit) lässt ein
+        # folgendes Profil folgen; jeder andere Name ist eine bewusste Umbenennung
+        if not (brand.name_follows_tenant and cleaned == display_name(db, brand)):
+            brand.name = cleaned
+            brand.name_follows_tenant = False
+    if name_follows_tenant is not None:
+        # Wieder folgen (Knopf im Brand Studio); der gespeicherte eigene Name bleibt als Rückfall
+        # Nur das Standardprofil folgt der Organisation
+        brand.name_follows_tenant = name_follows_tenant and brand.is_default
     if description is not None:
         brand.description = description.strip()[:600] or None
     if tokens is not None:
@@ -258,7 +282,11 @@ def ensure_default_brand(db: Session, tenant_id: int) -> DocumentBrand:
         db.flush()
         return existing
     tenant = db.get(Tenant, tenant_id)
-    return create_brand(db, tenant_id, name=tenant.name if tenant is not None else "Brand", tokens=BrandTokens(), is_default=True)
+    brand = create_brand(db, tenant_id, name=tenant.name if tenant is not None else "Brand", tokens=BrandTokens(), is_default=True)
+    # Ohne eigenen Namen: zeigt immer den aktuellen Organisationsnamen (0841)
+    brand.name_follows_tenant = True
+    db.flush()
+    return brand
 
 
 # ── Auflösung für den Compile ───────────────────────────────────────────────

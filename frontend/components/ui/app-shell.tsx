@@ -11,6 +11,7 @@ import { attemptBridgeRedirect } from "@/lib/bridge-redirect";
 import { browserApiFetch } from "@/lib/api/client";
 import { PROFILE_HREF, profileHrefFromLink, profileSectionFromPath, profileSectionHref } from "@/lib/profile/sections";
 import { ShellAccountProvider, type ShellAccount } from "@/contexts/shell-account-context";
+import { LogoPaletteSourceProvider } from "@/lib/color/use-image-palette";
 import { getRuntimeConfig } from "@/lib/runtime-config";
 import { SessionInfo } from "@/types/api";
 import { can } from "@/lib/permissions";
@@ -711,7 +712,10 @@ function AppShellInner({ children, initialSession = null }: { children: ReactNod
               />
             ) : null}
             <SettingsFrame groups={settingsGroups} pathname={pathname} enabled={desktop && inSettings && usesSettingsFrame(pathname)}>
-              <ShellAccountProvider value={account}>{children}</ShellAccountProvider>
+              <ShellAccountProvider value={account}>
+                {/* Logo der Organisation: Farbvorschläge in jedem ColorInput (1.13) */}
+                <LogoPaletteSourceProvider value={session?.current_tenant?.profile_image_url ?? null}>{children}</LogoPaletteSourceProvider>
+              </ShellAccountProvider>
             </SettingsFrame>
           </main>
         </div>

@@ -373,7 +373,10 @@
     "archiveUnused": "Archivieren",
     "unusedArchived": "{count, plural, one {# Profil archiviert} other {# Profile archiviert}}",
     "oneProfileHint": "Ein zweites Profil braucht es nur für eigenständige Gruppen mit eigenem Logo.",
-    "affects": "Wirkt auf {count, plural, =0 {keine Vorlage} one {# Vorlage} other {# Vorlagen}} · Version {revision}"
+    "affects": "Wirkt auf {count, plural, =0 {keine Vorlage} one {# Vorlage} other {# Vorlagen}} · Version {revision}",
+    "nameFollowsTenant": "Folgt dem Namen der Organisation. Eigenen Namen eintippen und speichern, um ihn festzulegen.",
+    "nameFollowTenant": "Wieder dem Namen der Organisation folgen",
+    "nameFollowsSaved": "Der Name folgt jetzt der Organisation."
   },
   "canvas": {
     "approximateHint": "Die Arbeitsfläche ist eine angenäherte Darstellung. Verbindlich ist die PDF-Vorschau.",

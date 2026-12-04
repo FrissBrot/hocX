@@ -3,8 +3,10 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 
-import { ColorInput, normalizeHex } from "@/components/ui/color-input";
+import { ColorInput, ContrastHint, normalizeHex } from "@/components/ui/color-input";
 import { useToast } from "@/contexts/toast-context";
+import { isLowContrastPrimary } from "@/lib/color/image-palette";
+import { useImagePalette } from "@/lib/color/use-image-palette";
 import { studioApi, type Brand } from "@/lib/documents/api";
 import { deriveBrandColors } from "@/lib/documents/brand-colors";
 import type { BrandTokens } from "@/lib/documents/layout";
@@ -60,7 +62,11 @@ export function brandTokensWith(tokens: BrandTokens, choice: BrandChoice): Brand
 
 export function BrandStep({ ctx }: SetupStepProps) {
   const t = useTranslations("setup.content.brand");
+  const tc = useTranslations("common");
   const showToast = useToast();
+  // Logo aus Schritt «Organisation» (ctx.tenant ist nach dem Speichern frisch, die Sitzung nicht)
+  const logoUrl = ctx.tenant.profile_image_url ?? null;
+  const logoColors = useImagePalette(logoUrl).filter((value) => !BRAND_COLORS.some((entry) => entry.value === value));
   const colorName = useId();
   const fontName = useId();
   const layoutName = useId();
@@ -93,7 +99,7 @@ export function BrandStep({ ctx }: SetupStepProps) {
     setTouched(true);
   }
 
-  const presetColor = BRAND_COLORS.find((entry) => entry.value === choice.color)?.id ?? "custom";
+  const presetColor = BRAND_COLORS.find((entry) => entry.value === choice.color)?.id ?? (logoColors.includes(choice.color) ? "logo" : "custom");
   return (
     <SetupStepForm
       ctx={ctx}
@@ -128,10 +134,36 @@ export function BrandStep({ ctx }: SetupStepProps) {
               onChange={(value) => update({ color: value })}
               aria-label={t("colorCustom")}
               swatches={BRAND_COLORS.map((entry) => ({ value: entry.value, label: t(`colors.${entry.id}`) }))}
+              suggestionsFromImage={logoUrl}
+              contrastHint
             />
             <span>{presetColor === "custom" ? t("colorCustomActive") : t("colorCustom")}</span>
           </span>
         </div>
+        {logoColors.length ? (
+          <div className="setup-logo-colors" role="group" aria-label={tc("colorField.logoColors")}>
+            <span className="field-help" aria-hidden="true">{tc("colorField.logoColors")}</span>
+            <div className="setup-swatches">
+              {logoColors.map((value) => {
+                const low = isLowContrastPrimary(value);
+                return (
+                  <label key={value} className={`setup-swatch${choice.color === value ? " setup-swatch-active" : ""}`}>
+                    <input
+                      type="radio"
+                      name={colorName}
+                      checked={choice.color === value}
+                      aria-label={low ? tc("colorField.logoColorLow", { hex: value }) : tc("colorField.logoColor", { hex: value })}
+                      onChange={() => update({ color: value })}
+                    />
+                    <span className={`setup-swatch-color${low ? " setup-swatch-color-low" : ""}`} style={{ background: value }} aria-hidden="true" />
+                    <span className="setup-swatch-hex" aria-hidden="true">{value}</span>
+                  </label>
+                );
+              })}
+            </div>
+          </div>
+        ) : null}
+        <ContrastHint value={choice.color} onApply={(value) => update({ color: value })} />
         <span className="field-help">{t("colorHelp")}</span>
       </fieldset>
       <fieldset className="setup-brand-fieldset">

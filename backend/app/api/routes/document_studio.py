@@ -1036,6 +1036,8 @@ def set_document_template_assignment(body: AssignmentWrite, db: Session = Depend
 class BrandRead(BaseModel):
     id: uuid.UUID
     name: str
+    # Standardprofil ohne eigenen Namen: ``name`` ist der aktuelle Organisationsname (1.13)
+    name_follows_tenant: bool = False
     description: str | None
     is_default: bool
     archived: bool
@@ -1072,7 +1074,8 @@ def _brand_read(db: Session, brand: DocumentBrand, usage: tuple[dict[int | None,
         template_count=counts.get(brand.id, 0) + (counts.get(None, 0) if brand.is_default else 0),
         assigned=brand.id in assigned,
         id=brand.public_id,
-        name=brand.name,
+        name=brand_service.display_name(db, brand),
+        name_follows_tenant=brand.name_follows_tenant,
         description=brand.description,
         is_default=brand.is_default,
         archived=brand.archived_at is not None,
@@ -1152,6 +1155,8 @@ class BrandUpdate(BaseModel):
     tokens: dict[str, Any] | None = None
     is_default: bool | None = None
     note: str | None = Field(None, max_length=300)
+    # true: Name folgt wieder der Organisation; false: eigener Name (auch implizit durch ``name``)
+    name_follows_tenant: bool | None = None
 
 
 @router.patch("/document-brands/{brand_id}", response_model=BrandRead)
@@ -1160,7 +1165,7 @@ def update_document_brand(brand_id: uuid.UUID, body: BrandUpdate, db: Session = 
     brand = _brand_or_404(db, user, brand_id)
     try:
         tokens = BrandTokens.model_validate(body.tokens) if body.tokens is not None else None
-        brand_service.update_brand(db, brand, expected_lock_version=body.lock_version, name=body.name, description=body.description, tokens=tokens, is_default=body.is_default, note=body.note, user_id=user.user_id)
+        brand_service.update_brand(db, brand, expected_lock_version=body.lock_version, name=body.name, description=body.description, tokens=tokens, is_default=body.is_default, note=body.note, user_id=user.user_id, name_follows_tenant=body.name_follows_tenant)
         db.commit()
     except (brand_service.BrandConflictError, ValidationError, ValueError) as exc:
         db.rollback()

@@ -373,7 +373,10 @@
     "archiveUnused": "Archive",
     "unusedArchived": "{count, plural, one {# profile archived} other {# profiles archived}}",
     "oneProfileHint": "A second profile is only needed for independent groups with their own logo.",
-    "affects": "Applies to {count, plural, =0 {no template} one {# template} other {# templates}} · Version {revision}"
+    "affects": "Applies to {count, plural, =0 {no template} one {# template} other {# templates}} · Version {revision}",
+    "nameFollowsTenant": "Follows the organisation name. Type and save a name of your own to set it.",
+    "nameFollowTenant": "Follow the organisation name again",
+    "nameFollowsSaved": "The name now follows the organisation."
   },
   "canvas": {
     "approximateHint": "The workspace is an approximation. The PDF preview is binding.",

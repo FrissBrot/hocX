@@ -246,6 +246,8 @@ export type Assignment = {
 export type Brand = {
   id: string;
   name: string;
+  // Standardprofil ohne eigenen Namen: name ist der aktuelle Organisationsname (1.13)
+  name_follows_tenant?: boolean;
   description: string | null;
   is_default: boolean;
   archived: boolean;
@@ -394,7 +396,7 @@ export const studioApi = {
   brands: (includeArchived = false) => browserApiFetch<Brand[]>(`/api/document-brands${includeArchived ? "?include_archived=true" : ""}`),
   createBrand: (body: { name: string; description?: string | null; preset?: string | null; from_brand_id?: string | null; tokens?: BrandTokens | null; is_default?: boolean }) =>
     browserApiFetch<Brand>("/api/document-brands", json(body)),
-  updateBrand: (id: string, body: { lock_version: number; name?: string; description?: string | null; tokens?: BrandTokens; is_default?: boolean; note?: string | null }) =>
+  updateBrand: (id: string, body: { lock_version: number; name?: string; description?: string | null; tokens?: BrandTokens; is_default?: boolean; note?: string | null; name_follows_tenant?: boolean }) =>
     browserApiFetch<Brand>(`/api/document-brands/${id}`, json(body, "PATCH")),
   archiveBrand: (id: string, archived: boolean) => browserApiFetch<Brand>(`/api/document-brands/${id}/archive`, json({ archived })),
   deleteBrand: (id: string) => browserApiFetch<null>(`/api/document-brands/${id}`, { method: "DELETE" }),

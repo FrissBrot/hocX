@@ -210,13 +210,14 @@ def asset_references(db: Session, asset: DocumentAsset) -> list[dict[str, Any]]:
     """Wo ein Asset verwendet wird (Brand-Profile, Vorlagen-Entwürfe und -Veröffentlichungen,
     Komponenten). Ein verwendetes Asset kann nicht gelöscht werden: veröffentlichte Revisionen
     und historische Exporte müssen reproduzierbar bleiben."""
-    from app.models import DocumentBrand, DocumentBrandRevision, DocumentComponent, DocumentTemplate, DocumentTemplateRevision
+    from app.models import DocumentBrand, DocumentBrandRevision, DocumentComponent, DocumentTemplate, DocumentTemplateRevision, Tenant
 
     needle = str(asset.public_id)
     references: list[dict[str, Any]] = []
     brand_rows = db.execute(
-        select(DocumentBrand.public_id, DocumentBrand.name)
+        select(DocumentBrand.public_id, _brand_display_name().label("name"))
         .join(DocumentBrandRevision, DocumentBrandRevision.brand_id == DocumentBrand.id)
+        .join(Tenant, Tenant.id == DocumentBrand.tenant_id)
         .where(DocumentBrand.tenant_id == asset.tenant_id, DocumentBrandRevision.tokens_json.cast(_text_type()).contains(needle))
         .distinct()
     ).all()
@@ -277,15 +278,16 @@ def asset_usage(db: Session, tenant_id: int, assets: list[DocumentAsset], *, inc
     (gültige Brand-Revision, veröffentlichte Revision bzw. Entwurf, Komponenten). Für die
     Anzeige «In …»; ob ein Asset gelöscht werden darf, prüft ``asset_references`` über alle
     Revisionen. ``include_drafts=False``: nur veröffentlichte Stände (wer keine Entwürfe sieht)."""
-    from app.models import DocumentBrand, DocumentBrandRevision, DocumentComponent, DocumentTemplate, DocumentTemplateRevision
+    from app.models import DocumentBrand, DocumentBrandRevision, DocumentComponent, DocumentTemplate, DocumentTemplateRevision, Tenant
 
     if not assets:
         return {}
     text_type = _text_type()
     sources: list[tuple[str, str]] = []
     sources += db.execute(
-        select(DocumentBrand.name, DocumentBrandRevision.tokens_json.cast(text_type))
+        select(_brand_display_name(), DocumentBrandRevision.tokens_json.cast(text_type))
         .join(DocumentBrandRevision, (DocumentBrandRevision.brand_id == DocumentBrand.id) & (DocumentBrandRevision.revision == DocumentBrand.current_revision))
+        .join(Tenant, Tenant.id == DocumentBrand.tenant_id)
         .where(DocumentBrand.tenant_id == tenant_id, DocumentBrand.archived_at.is_(None))
     ).all()
     sources += db.execute(
@@ -347,3 +349,10 @@ def merge_duplicates(db: Session, tenant_id: int) -> int:
                 continue  # inzwischen verwendet (gleichzeitig gespeichert): Kopie bleibt
             removed += 1
     return removed
+
+
+def _brand_display_name():
+    """Angezeigter Profilname in SQL (wie brand_service.display_name; Join auf Tenant nötig)."""
+    from app.documents.brand_service import display_name_column
+
+    return display_name_column()

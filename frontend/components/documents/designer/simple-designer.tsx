@@ -189,6 +189,8 @@ function LookStep() {
   const setPrimary = (value: string | null) => set({ primary: value, heading: value }, "primary");
   const fontChoice = overrides.body_font === FONT_CHOICES.serif ? "serif" : overrides.body_font === FONT_CHOICES.sans ? "sans" : "";
   const logo = overrides.logo_asset_id ? assets.find((asset) => asset.id === overrides.logo_asset_id) : null;
+  // Farbvorschläge aus dem Logo dieses Dokuments bzw. des Profils, sonst dem der Organisation
+  const logoUrl = (logo ?? assets.find((asset) => asset.id === brand.tokens.assets.logo))?.content_url ?? undefined;
 
   return (
     <div className="studio-simple-fields">
@@ -245,7 +247,14 @@ function LookStep() {
               />
             );
           })}
-          <ColorInput aria-label={t("simple.look.colorCustom")} value={primary} swatches={swatches.map((value) => ({ value, label: value }))} onChange={(value) => setPrimary(value)} />
+          <ColorInput
+            aria-label={t("simple.look.colorCustom")}
+            value={primary}
+            swatches={swatches.map((value) => ({ value, label: value }))}
+            suggestionsFromImage={logoUrl}
+            contrastHint
+            onChange={(value) => setPrimary(value)}
+          />
         </div>
       </div>
 

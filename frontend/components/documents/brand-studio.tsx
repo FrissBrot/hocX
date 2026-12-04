@@ -233,6 +233,8 @@ export function BrandStudio({ capabilities }: Props) {
     }
   }
 
+  // Farbvorschläge aus dem Logo des Profils; ohne eigenes Logo das der Organisation (App-Shell)
+  const brandLogoUrl = (draft?.assets.logo ? assets.find((asset) => asset.id === draft.assets.logo)?.content_url : undefined) ?? undefined;
   const assetName = (id: string | null | undefined) => (id ? assets.find((asset) => asset.id === id)?.name ?? t("props.imageMissing") : t("brand.noImage"));
   const fontName = (ids: string[]) => ids.map((id) => assets.find((asset) => asset.id === id)?.font_family ?? "?").join(", ");
 
@@ -396,13 +398,32 @@ export function BrandStudio({ capabilities }: Props) {
               <label className="field-stack">
                 <span className="field-label">{t("brand.name")}</span>
                 <input value={name} maxLength={120} onChange={(event) => setName(event.target.value)} />
+                {selected.name_follows_tenant && name === selected.name ? (
+                  <span className="field-help">{t("brand.nameFollowsTenant")}</span>
+                ) : null}
               </label>
+              {selected.is_default && !selected.name_follows_tenant ? (
+                <button
+                  type="button"
+                  className="button-ghost studio-name-follow"
+                  onClick={() => void act(() => studioApi.updateBrand(selected.id, { lock_version: selected.lock_version, name_follows_tenant: true }), t("brand.nameFollowsSaved"))}
+                >
+                  {t("brand.nameFollowTenant")}
+                </button>
+              ) : null}
 
               <Section title={t("brand.colors")} open>
                 <div className="studio-color-grid">
                   {BASE_COLOR_KEYS.map((key) => (
                     <label key={key} className="studio-color-cell">
-                      <ColorInput value={draft.colors[key]} swatches={brandSwatches} aria-label={t(`colorRef.${key}`)} onChange={(value) => setBaseColor(key, value)} />
+                      <ColorInput
+                        value={draft.colors[key]}
+                        swatches={brandSwatches}
+                        suggestionsFromImage={brandLogoUrl}
+                        contrastHint={key === "primary"}
+                        aria-label={t(`colorRef.${key}`)}
+                        onChange={(value) => setBaseColor(key, value)}
+                      />
                       <span>{t(`colorRef.${key}`)}</span>
                     </label>
                   ))}
@@ -469,6 +490,7 @@ export function BrandStudio({ capabilities }: Props) {
                         <ColorInput
                           value={draft.colors[key]}
                           swatches={brandSwatches}
+                          suggestionsFromImage={brandLogoUrl}
                           aria-label={t(`colorRef.${key}`)}
                           onChange={(value) =>
                             update((tokens) => {
@@ -484,7 +506,7 @@ export function BrandStudio({ capabilities }: Props) {
                   <h4 className="studio-subtitle">{t("brand.customColors")}</h4>
                   {draft.colors.custom.map((item, index) => (
                     <div key={index} className="studio-custom-color">
-                      <ColorInput value={item.value} swatches={brandSwatches} aria-label={t("brand.customColorValue")} onChange={(value) => update((tokens) => { tokens.colors.custom[index].value = value; })} />
+                      <ColorInput value={item.value} swatches={brandSwatches} suggestionsFromImage={brandLogoUrl} aria-label={t("brand.customColorValue")} onChange={(value) => update((tokens) => { tokens.colors.custom[index].value = value; })} />
                       <input value={item.label} placeholder={t("brand.customColorLabel")} aria-label={t("brand.customColorLabel")} onChange={(event) => update((tokens) => { tokens.colors.custom[index].label = event.target.value; })} />
                       <input value={item.key} placeholder={t("brand.customColorKey")} aria-label={t("brand.customColorKey")} pattern="[a-z0-9_]+" onChange={(event) => update((tokens) => { tokens.colors.custom[index].key = event.target.value.toLowerCase().replace(/[^a-z0-9_]/g, "_"); })} />
                       <button type="button" className="button-icon-soft button-icon-soft-danger" aria-label={t("brand.removeColor")} onClick={() => update((tokens) => { tokens.colors.custom.splice(index, 1); })}>

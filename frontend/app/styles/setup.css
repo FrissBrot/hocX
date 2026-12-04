@@ -916,6 +916,22 @@
   cursor: default;
 }
 
+/* Farbvorschläge aus dem Logo (1.13) */
+.setup-logo-colors {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.setup-swatch-hex {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: var(--text-xs);
+}
+
+/* Wenig Kontrast zu Weiss: Warnring um den Farbpunkt (Hinweistext darunter bzw. im aria-label) */
+.setup-swatch-color-low {
+  box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px var(--warning);
+}
+
 .setup-choice-list-stack {
   grid-template-columns: minmax(0, 1fr);
 }

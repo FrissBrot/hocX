@@ -251,7 +251,19 @@
     "saturationBrightnessValue": "Sättigung {saturation} %, Helligkeit {brightness} %",
     "hue": "Farbton",
     "hex": "Hex-Wert",
-    "swatches": "Farbvorschläge"
+    "swatches": "Farbvorschläge",
+    "eyedropper": "Farbe vom Bildschirm aufnehmen",
+    "pickFromLogo": "Farbe aus dem Logo wählen",
+    "pickHelp": "Ins Logo klicken oder mit den Pfeiltasten zielen und mit Enter übernehmen. Esc bricht ab.",
+    "pickPreview": "Farbe an dieser Stelle: {hex}",
+    "pickTransparent": "Hier ist das Logo durchsichtig.",
+    "pickUnavailable": "Das Logo konnte nicht geladen werden.",
+    "logoImage": "Logo",
+    "logoColors": "Aus eurem Logo",
+    "logoColor": "Logofarbe {hex}",
+    "logoColorLow": "Logofarbe {hex}, wenig Kontrast zu Weiss",
+    "lowContrast": "Wenig Kontrast zu Weiss ({ratio, number}:1). Für Titel und Text auf Weiss braucht es mindestens 3:1.",
+    "useDarker": "Abgedunkelt verwenden ({hex})"
   },
   "installApp": {
     "title": "hocX als App installieren",
