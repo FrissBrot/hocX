@@ -203,3 +203,18 @@ def test_migration_sets_display_per_list(db, migration):
     assert "linked_list_display" not in db.get(ProtocolElementBlock, open_block.id).configuration_snapshot_json
     blocks = {block["id"]: block["configuration_json"] for block in db.get(type(definition), definition.id).configuration_json["blocks"]}
     assert "linked_list_display" not in blocks[2]
+
+
+def test_pdf_ignores_malformed_role_ids_in_snapshot(db):
+    tenant = make_tenant(db, "Darstellung kaputter Snapshot")
+    definition = _aemtli_list(db, tenant.id)
+    ctx = BuildContext(db=db, tenant_id=tenant.id, language="de")
+    snapshot = {
+        "snapshot_version": 2,
+        "columns": [{"id": "k2", "title": "Ämtli", "value_type": "text", "sort_index": 10}, {"id": "k1", "title": "Wer", "value_type": "participants", "sort_index": 20}],
+        "label_column_id": ["x"],
+        "responsible_column_id": {"x": 1},
+        "entries": [{"id": 1, "sort_index": 0, "values": {"k2": {"text_value": "Abwart"}}}],
+    }
+    table = list_provider.list_table(ctx, definition.id, {"list_snapshot": snapshot})
+    assert [column.label for column in table.columns] == ["Ämtli", "Wer"]

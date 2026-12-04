@@ -83,7 +83,9 @@ def _snapshot_view(snapshot: dict, definition: ListDefinition | None) -> _View:
         {"id": item.get("id"), "sort_index": item.get("sort_index") or 0, "values": dict(item.get("values") or {})}
         for item in (snapshot.get("entries") or []) if isinstance(item, dict)
     ]
-    return _View(columns, entries, snapshot.get("label_column_id"), snapshot.get("responsible_column_id"))
+    # Rollen-IDs nur als Text übernehmen (gespeicherter Snapshot ist benutzerkontrolliert)
+    roles = [snapshot.get(key) if isinstance(snapshot.get(key), str) else None for key in ("label_column_id", "responsible_column_id")]
+    return _View(columns, entries, roles[0], roles[1])
 
 
 def _resolve_key(view: _View, definition: ListDefinition | None, key: Any) -> str | None:
