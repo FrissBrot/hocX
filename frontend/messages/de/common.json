@@ -19,6 +19,8 @@
   "searchPlaceholder": "Suchen…",
   "loading": "Lädt…",
   "retry": "Erneut versuchen",
+  "loadFailed": "Konnte nicht geladen werden.",
+  "reload": "Erneut laden",
   "refresh": "Aktualisieren",
   "download": "Herunterladen",
   "upload": "Hochladen",

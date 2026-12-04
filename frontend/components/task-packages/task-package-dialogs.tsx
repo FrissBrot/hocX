@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 
 import { Badge } from "@/components/ui/badge";
+import { LoadState } from "@/components/ui/load-state";
 import { DataTable } from "@/components/ui/data-table";
 import { Modal, ModalSaveForm } from "@/components/ui/modal";
 import { SegmentedControl } from "@/components/ui/segmented-control";
@@ -330,6 +331,7 @@ export function PreviewDialog({
   const [yearMode, setYearMode] = useState<"current" | "next">("current");
   const [preview, setPreview] = useState<TaskPackagePreview | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
+  const [previewFailed, setPreviewFailed] = useState(false);
 
   useEffect(() => {
     setCycleId(pkg?.cycles[0]?.cycle_config_id ?? null);
@@ -344,8 +346,12 @@ export function PreviewDialog({
     if (!pkg || !cycle || year === null) return;
     let cancelled = false;
     setPreview(null);
+    setPreviewFailed(false);
     void load(pkg, cycle.cycle_config_id, year).then((result) => {
-      if (!cancelled) setPreview(result);
+      if (cancelled) return;
+      setPreview(result);
+      // null = Laden gescheitert (Fehler-Toast kommt aus run): «Erneut laden» statt endlos laden
+      setPreviewFailed(result === null);
     });
     return () => {
       cancelled = true;
@@ -427,7 +433,7 @@ export function PreviewDialog({
               { key: "due", label: t("colDue") },
               { key: "status", label: t("colStatus") },
             ]}
-            emptyMessage={preview ? t("previewEmpty") : t("previewLoading")}
+            emptyMessage={preview ? t("previewEmpty") : <LoadState failed={previewFailed} onRetry={() => setReloadKey((value) => value + 1)} loadingLabel={t("previewLoading")} />}
           >
             {entries.map((entry) => (
               <tr key={`${entry.item_id}-${entry.occurrence_key}`}>

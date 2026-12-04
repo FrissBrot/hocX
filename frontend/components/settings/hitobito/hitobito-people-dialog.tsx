@@ -9,6 +9,7 @@ import { Modal } from "@/components/ui/modal";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { StatusBanner } from "@/components/ui/status-banner";
+import { LoadState } from "@/components/ui/load-state";
 import { useConfirm } from "@/contexts/confirm-context";
 import { browserApiFetch } from "@/lib/api/client";
 import { useConnectionSourceName } from "@/lib/integrations/hitobito-source";
@@ -40,13 +41,16 @@ export function HitobitoPeopleDialog({ connection, onClose, onChanged }: {
   const [choice, setChoice] = useState<Record<string, string | null>>({});
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ tone: "error" | "success"; text: string } | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const load = useCallback(async (which: View) => {
     setPage(null);
+    setLoadError(null);
     try {
       setPage(await browserApiFetch<HitobitoPersonLinkPage>(`/api/integrations/hitobito/connections/${connection.id}/people?state=${which}&limit=${PAGE}`));
     } catch (caught) {
-      setMessage({ tone: "error", text: errorText(caught, t("loadError")) });
+      // Ladefehler an Stelle der Liste (mit «Erneut laden»), nicht als Banner über «Wird geladen …»
+      setLoadError(errorText(caught, t("loadError")));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- errorText/t sind stabil genug
   }, [connection.id]);
@@ -106,7 +110,7 @@ export function HitobitoPeopleDialog({ connection, onClose, onChanged }: {
         />
         <p className="field-help">{view === "linked" ? t("linkedHelp") : t("ignoredHelp", { source })}</p>
         {message ? <StatusBanner tone={message.tone} message={message.text} /> : null}
-        {page === null ? <p className="muted" role="status">{t("loading")}</p> : (
+        {page === null ? <LoadState failed={loadError} onRetry={() => void load(view)} loadingLabel={t("loading")} /> : (
           <DataTable
             columns={[
               { key: "person", label: t("columns.person") },

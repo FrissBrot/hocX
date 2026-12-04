@@ -64,6 +64,7 @@ Alle in `frontend/components/ui/` (Import: `@/components/ui/<name>`). Erst hier 
 | Ja/Nein-Rückfrage | `useConfirm()` aus `@/contexts/confirm-context` | `await confirm({ message, tone: "danger", confirmLabel: "Löschen" })`. Löschen immer mit `tone: "danger"` |
 | Rückmeldung nach Aktion | `useToast().showToast(text, "success" \| "error" \| "info")` | Fehler immer mit `"error"` und der Meldung aus dem Backend |
 | Dauerhafter Hinweis im Inhalt | `StatusBanner` (`tone`, `message`) | Kein `<p style={{color: …}}>` |
+| Laden im Browser (Lade-/Fehlerzustand) | `LoadState` (`failed`, `onRetry`, `loadingLabel?`) | Nach einem Ladefehler nie endlos «Wird geladen …»: Fehlertext plus «Erneut laden». Passt auch als `emptyMessage` von `DataTable` |
 | Status/Kategorie-Label | `Badge` (`variant`: success/warning/danger/info/neutral, `dot?`) | Nie eigene Pill-Farben |
 | Status direkt ändern | `PillMenu` | Badge, das ein Menü öffnet |
 | Auswahl aus Liste (Einzel) | `SearchableSelect` | Standard für Auswahl mit Suche, 73 Verwendungen |

@@ -19,6 +19,8 @@
   "searchPlaceholder": "Cerca…",
   "loading": "Caricamento…",
   "retry": "Riprova",
+  "loadFailed": "Impossibile caricare.",
+  "reload": "Ricarica",
   "refresh": "Aggiorna",
   "download": "Scarica",
   "upload": "Carica",

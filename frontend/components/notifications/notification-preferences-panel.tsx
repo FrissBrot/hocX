@@ -7,6 +7,7 @@ import { ProfileCallout, ProfileCard } from "@/components/profile/profile-blocks
 import { ProfileIcon } from "@/components/profile/profile-icons";
 import { PmCallout, PmCustomRow, PmGroup, PmInfoRow } from "@/components/profile/profile-mobile-ui";
 import { Badge } from "@/components/ui/badge";
+import { LoadState } from "@/components/ui/load-state";
 import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch } from "@/lib/api/client";
 import type { NotificationPreference, NotificationPreferences } from "@/types/api";
@@ -53,16 +54,19 @@ export function NotificationPreferencesPanel({ open, initial = null, email, onSa
   const showToast = useToast();
   const [data, setData] = useState<NotificationPreferences | null>(initial);
   const [busy, setBusy] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (!open || initial) return;
     let cancelled = false;
+    setLoadError(null);
     browserApiFetch<NotificationPreferences>("/api/users/me/notification-preferences")
       .then((loaded) => { if (!cancelled) setData(loaded); })
-      .catch((error) => { if (!cancelled) showToast(error instanceof Error ? error.message : t("loadFailed"), "error"); });
+      .catch((error) => { if (!cancelled) setLoadError(error instanceof Error ? error.message : t("loadFailed")); });
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
+  }, [open, attempt]);
 
   async function toggle(preference: NotificationPreference, channel: Channel, value: boolean) {
     const mail = channel === "mail" ? value : preference.enabled;
@@ -85,7 +89,7 @@ export function NotificationPreferencesPanel({ open, initial = null, email, onSa
     }
   }
 
-  if (!data) return <p className="muted">{t("loading")}</p>;
+  if (!data) return <LoadState failed={loadError} onRetry={() => setAttempt((value) => value + 1)} loadingLabel={t("loading")} />;
   const groups = GROUP_ORDER.map((key) => ({
     key,
     items: data.preferences.filter((preference) => (GROUP_OF[preference.category] ?? "other") === key),

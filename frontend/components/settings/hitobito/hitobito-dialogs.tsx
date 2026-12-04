@@ -9,6 +9,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Modal } from "@/components/ui/modal";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { StatusBanner } from "@/components/ui/status-banner";
+import { LoadState } from "@/components/ui/load-state";
 import { Switch } from "@/components/ui/switch";
 import { browserApiFetch } from "@/lib/api/client";
 import { useConnectionSourceName } from "@/lib/integrations/hitobito-source";
@@ -43,12 +44,17 @@ export function HitobitoConflictsDialog({ connection, onClose, onChanged }: {
   const [selected, setSelected] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ tone: "error" | "success" | "warning"; text: string } | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
+    setLoadError(null);
     try {
       setPage(await browserApiFetch<HitobitoConflictPage>(`/api/integrations/hitobito/connections/${connection.id}/conflicts?limit=${PAGE}`));
     } catch (caught) {
-      setMessage({ tone: "error", text: errorText(caught, t("conflicts.loadError")) });
+      const text = errorText(caught, t("conflicts.loadError"));
+      // Noch keine Liste: Fehler an ihrer Stelle (mit «Erneut laden»); sonst als Banner darüber
+      setLoadError(text);
+      setMessage({ tone: "error", text });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- errorText/t sind stabil genug
   }, [connection.id]);
@@ -88,8 +94,8 @@ export function HitobitoConflictsDialog({ connection, onClose, onChanged }: {
   return (
     <Modal open size="wide" className={`hitobito-conflicts${settled ? " is-settled" : ""}`} title={t("conflicts.title", { name: connection.display_name })} description={t("conflicts.description")} onClose={onClose}>
       <div className="hitobito-conflicts-body section-stack">
-        {message ? <StatusBanner tone={message.tone} message={message.text} /> : null}
-        {page === null ? <p className="muted" role="status">{t("conflicts.loading")}</p> : null}
+        {message && !(page === null && loadError) ? <StatusBanner tone={message.tone} message={message.text} /> : null}
+        {page === null ? <LoadState failed={loadError} onRetry={() => void load()} loadingLabel={t("conflicts.loading")} /> : null}
         {page !== null && page.items.length === 0 ? (
           <EmptyState className="hitobito-conflicts-empty" title={t("conflicts.noneTitle")} description={t("conflicts.noneText", { source })} />
         ) : null}
