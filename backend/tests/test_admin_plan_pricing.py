@@ -419,7 +419,7 @@ def test_public_plan_comparison_lists_sellable_features_by_module(db):
     order = [*MODULES, "other"]
     assert modules == sorted(modules, key=order.index)
     payload = comparison.model_dump()
-    assert set(payload["plans"][0]) == {"code", "name", "description", "price_monthly_rp", "price_yearly_rp", "included_user_limit", "included_storage_bytes", "is_featured", "features"}
+    assert set(payload["plans"][0]) == {"code", "name", "description", "price_monthly_rp", "price_yearly_rp", "included_user_limit", "included_storage_bytes", "is_featured", "nonprofit_only", "features"}
 
 
 def test_public_customers_lists_only_tenants_marked_for_website(db):
