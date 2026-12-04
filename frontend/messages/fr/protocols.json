@@ -774,5 +774,9 @@
   "textEmptyStatic": "Pas encore de texte",
   "bulletsEmptyStatic": "Pas encore de points",
   "todosEmptyStatic": "Pas encore de tâches",
-  "imageCaptionLabel": "Légende"
+  "imageCaptionLabel": "Légende",
+  "financeHiddenNoPermission": "Les données du compte ne sont visibles qu’avec le droit « Voir le livre de caisse ».",
+  "finesHiddenNoPermission": "Les amendes ne sont visibles qu’avec le droit « Données personnelles de tous ».",
+  "listHiddenNoPermission": "Il n’existe pas encore d’état enregistré de cette liste. La liste actuelle n’est visible qu’avec le droit « Modifier les séances ».",
+  "linkedListEntryHiddenNoPermission": "Entrée de liste visible uniquement avec le droit « Modifier les séances »"
 }

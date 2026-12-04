@@ -9,7 +9,8 @@ import { FormEvent, useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import {
-  DOCUMENT_STATUS_VARIANT,
+  DOCUMENT_BADGE_VARIANT,
+  documentBadgeKey,
   DocumentPreviewPane,
   DocumentStatusSection,
   DocumentVersionTimeline,
@@ -233,6 +234,7 @@ export function FileDetailModal({
   }
 
   const display = fileDisplay(item);
+  const viewRestricted = documentBadgeKey(item.document, detail) === "restricted";
   const isImage = Boolean(item.mime_type?.startsWith("image/")) && !previewFailed;
   const version = shownVersion(detail, versionId);
   const versionCount = detail?.versions.length ?? item.document?.version_count ?? 0;
@@ -273,8 +275,8 @@ export function FileDetailModal({
         <div className="file-detail-head-meta">
           <Badge variant={SOURCE_BADGE_VARIANT[item.source]}>{t(`source.${SOURCE_KEY[item.source]}`)}</Badge>
           {item.document ? (
-            <Badge variant={DOCUMENT_STATUS_VARIANT[detail?.status ?? item.document.status]} dot>
-              {t(`document.statusLabel.${detail?.status ?? item.document.status}`)}
+            <Badge variant={DOCUMENT_BADGE_VARIANT[documentBadgeKey(item.document, detail) ?? item.document.status]} dot>
+              {t(`document.statusLabel.${documentBadgeKey(item.document, detail) ?? item.document.status}`)}
             </Badge>
           ) : null}
           {uploader ? (
@@ -322,13 +324,16 @@ export function FileDetailModal({
             )}
           </div>
           <div className="modal-footer-actions file-detail-footer-actions">
-            {onShare && !trashed ? (
+            {onShare && !trashed && !viewRestricted ? (
               <button type="button" className="button-secondary" onClick={onShare}><ActionIcon name="link" /> {t("detail.shareLink")}</button>
             ) : null}
             {pdf ? <a href={openUrl} target="_blank" rel="noreferrer" className="button-secondary">{t("detail.openNewTab")}</a> : null}
-            <a href={downloadHref} download className="button-primary">
-              {pdf ? t("document.downloadPdf") : t("detail.downloadOriginalShort")}
-            </a>
+            {/* Export einer anderen Sicht: kein Download, der nur mit 404 endete (1.12.2) */}
+            {viewRestricted ? null : (
+              <a href={downloadHref} download className="button-primary">
+                {pdf ? t("document.downloadPdf") : t("detail.downloadOriginalShort")}
+              </a>
+            )}
           </div>
         </>
       )}

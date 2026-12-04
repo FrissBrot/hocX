@@ -18,7 +18,7 @@ from app.core.config import settings
 from app.core.db import get_db, release_for_stream
 from app.core.permissions import P
 from app.core.security import CurrentUser, get_current_user, require_permission
-from app.models.entities import SubmissionAssignment, SubmissionUpload, StoredFile
+from app.models.entities import CycleConfig, ListDefinition, SubmissionAssignment, SubmissionUpload, StoredFile
 from app.schemas.files import StoredFileMetadata, StoredFileTagsUpdate
 from app.schemas.submission import (
     SubmissionAssignmentCreate,
@@ -78,11 +78,23 @@ def _reads_with_reviewers(db: Session, user: CurrentUser, assignments: list[Subm
     ids = [assignment.id for assignment in assignments]
     reviewer_ids = reviewers.reviewer_ids(db, user.current_tenant_id, ids)
     overrides = visibility.assignment_overrides(db, user.current_tenant_id, ids)
+    # Namen der Quelle (A-10): wer Abgaben lesen darf, sieht, aus welcher Liste bzw. welchem Zyklus
+    # sie stammen - auch ohne Leserecht auf Listen (meetings.edit) oder Zyklen (meetings.read)
+    list_ids = {assignment.list_definition_id for assignment in assignments if assignment.list_definition_id}
+    cycle_ids = {assignment.cycle_config_id for assignment in assignments if assignment.cycle_config_id}
+    list_names = dict(db.execute(
+        select(ListDefinition.id, ListDefinition.name).where(ListDefinition.tenant_id == user.current_tenant_id, ListDefinition.id.in_(list_ids))
+    ).all()) if list_ids else {}
+    cycle_names = dict(db.execute(
+        select(CycleConfig.id, CycleConfig.name).where(CycleConfig.tenant_id == user.current_tenant_id, CycleConfig.id.in_(cycle_ids))
+    ).all()) if cycle_ids else {}
     reads = []
     for assignment in assignments:
         read = service._assignment_read(assignment)
         read.reviewer_ids = reviewer_ids.get(assignment.id, [])
         read.file_visibility = _file_visibility(overrides.get(assignment.id))
+        read.list_name = list_names.get(assignment.list_definition_id)
+        read.cycle_config_name = cycle_names.get(assignment.cycle_config_id)
         reads.append(read)
     return reads
 

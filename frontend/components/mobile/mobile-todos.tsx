@@ -24,7 +24,7 @@ import { daysBetween, isTodoDone, isTodoOverdue, tagColor, todayIso } from "@/co
 import { TODO_STATUS } from "@/components/protocol/protocol-editor-shared";
 import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch } from "@/lib/api/client";
-import { featureAccess } from "@/lib/permissions";
+import { can, featureAccess } from "@/lib/permissions";
 import { canToggleTodo } from "@/lib/todo-permissions";
 import { useRunningTodoFines } from "@/components/todos/use-running-todo-fines";
 import { TagConfig, useTagConfig } from "@/lib/hooks/use-tag-config";
@@ -264,7 +264,12 @@ export function MobileTodos({
           </div>
         </section>
       ))}
-      {groups.length === 0 ? <MobileEmpty title={t("todos.emptyTitle")} hint={t("todos.emptyHint")} /> : null}
+      {groups.length === 0 ? (
+        // Ohne meetings.read keine Pendenzen (403), ohne «Entwürfe ansehen» erst nach Abschluss (A-9)
+        session && !can(session, "meetings.read")
+          ? <MobileEmpty title={tTodos("noPermissionTitle")} hint={tTodos("noPermissionDescription")} />
+          : <MobileEmpty title={t("todos.emptyTitle")} hint={!session || can(session, "meetings.read_drafts") ? t("todos.emptyHint") : tTodos("emptyHintAfterClose")} />
+      ) : null}
 
       {canEdit ? <MobileFab label={t("todos.fab")} onClick={() => setCreating(true)} /> : null}
 

@@ -90,6 +90,7 @@ export function MobileProtocolEditor({
   initialPendingTodos,
   forceReadOnly,
   canManageFines = false,
+  canReadFinances = true,
 }: {
   protocol: ProtocolSummary;
   initialElements: ProtocolElement[];
@@ -102,6 +103,8 @@ export function MobileProtocolEditor({
   forceReadOnly: boolean;
   /** fines.manage: nur dann gleicht die Anwesenheit Bussen ab (POST/DELETE /api/fines). */
   canManageFines?: boolean;
+  /** finances.read: ohne Recht fehlen die Konten - Hinweis statt «Kein Konto ausgewählt» (A-2) */
+  canReadFinances?: boolean;
 }) {
   const t = useTranslations("mobile");
   const tProtocols = useTranslations("protocols");
@@ -494,6 +497,7 @@ export function MobileProtocolEditor({
                 participants={availableParticipants}
                 protocol={{ ...protocol, status }}
                 accounts={availableAccounts}
+                canReadFinances={canReadFinances}
                 transactions={initialFinanceTransactions}
                 onEditText={() => setSheet({ kind: "text", blockId: block.id, sectionName })}
                 onOpenAttendance={() => setSheet({ kind: "attendance", blockId: block.id })}
@@ -668,6 +672,7 @@ function MobileBlock({
   participants,
   protocol,
   accounts,
+  canReadFinances,
   transactions,
   onEditText,
   onOpenAttendance,
@@ -683,6 +688,7 @@ function MobileBlock({
   participants: ParticipantSummary[];
   protocol: ProtocolSummary;
   accounts: FinanceAccount[];
+  canReadFinances: boolean;
   transactions: Record<string, FinanceTransaction[]>;
   onEditText: () => void;
   onOpenAttendance: () => void;
@@ -836,7 +842,7 @@ function MobileBlock({
       return (
         <div className="mobile-block">
           {label}
-          <div className="mobile-muted-sm">{tProtocols("noAccountSelected")}</div>
+          <div className="mobile-muted-sm">{accountId && !canReadFinances ? tProtocols("financeHiddenNoPermission") : tProtocols("noAccountSelected")}</div>
         </div>
       );
     }

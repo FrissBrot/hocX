@@ -50,6 +50,8 @@ export default async function SubmissionAssignmentsPage({ searchParams }: { sear
     availableParticipants: participants ?? [],
     availableCycleConfigs: cycleConfigs ?? [],
     availableReviewers: reviewerCandidates ?? [],
+    listsHidden: !can(session, "meetings.edit"),
+    participantsHidden: !can(session, "participants.read"),
     tenantName: session.current_tenant?.name ?? null,
     canManage,
     canReview,

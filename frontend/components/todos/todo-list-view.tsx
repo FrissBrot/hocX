@@ -367,7 +367,11 @@ export function TodoListView({ allTodos, myTodos, session, canEdit = true, todoB
       </div>
       )}
 
-      {showEmptyState ? (
+      {showEmptyState && !can(session, "meetings.read") ? (
+        // Ohne meetings.read liefert der Server keine Pendenzen (403): ehrlich sagen, warum die
+        // Liste leer ist, statt «Keine offenen Pendenzen» (A-9)
+        <EmptyState title={t("noPermissionTitle")} description={t("noPermissionDescription")} />
+      ) : showEmptyState ? (
         <EmptyState
           title={t("emptyTitle")}
           description={t("emptyDescription")}
@@ -383,7 +387,8 @@ export function TodoListView({ allTodos, myTodos, session, canEdit = true, todoB
               </button>
             </>
           }
-          hint={t("emptyHint")}
+          // Ohne «Entwürfe ansehen» erscheinen Pendenzen aus Protokollen erst nach dem Abschluss
+          hint={can(session, "meetings.read_drafts") ? t("emptyHint") : t("emptyHintAfterClose")}
         />
       ) : view === "board" && !personal ? (
         <TodoBoard
@@ -500,6 +505,7 @@ export function TodoListView({ allTodos, myTodos, session, canEdit = true, todoB
 
       {showCreate && <TodoCreateModal
         participants={participants}
+        participantsHidden={!can(session, "participants.read")}
         canUploadFiles={can(session, "files.manage")}
         canUploadImages={can(session, "photos.manage")}
         todoBlocks={todoBlocks}
@@ -516,6 +522,7 @@ export function TodoListView({ allTodos, myTodos, session, canEdit = true, todoB
         todo={editingTodo}
         canEdit={canEdit}
         participants={participants}
+        participantsHidden={!can(session, "participants.read")}
         tagSuggestions={allTagSuggestions}
         showFine={finesEnabled}
         canCollectSubmission={canEdit && can(session, "submissions.manage")}

@@ -350,6 +350,16 @@ function AssigneePicker({
     ? active.filter((participant) => participant.display_name.toLowerCase().includes(query.trim().toLowerCase()))
     : active;
 
+  // Ohne participants.read gibt es keine Personenliste: Hinweis statt einer Auswahl, die nur
+  // «Niemand» anbietet (A-11)
+  if (session && !can(session, "participants.read")) {
+    return (
+      <div className="mobile-picker">
+        <p className="mobile-muted-sm" data-testid="mobile-assign-no-permission">{tTodos("assignNoPermission")}</p>
+      </div>
+    );
+  }
+
   return (
     <div className="mobile-picker">
       {active.length > 8 ? (

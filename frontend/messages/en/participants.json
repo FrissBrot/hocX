@@ -139,7 +139,8 @@
     "mailOff": "Email invitations are not possible because email sending is not set up.",
     "afterCreate": "Invite by email after adding",
     "saveEmailFirst": "The email address was changed: save first, then invite.",
-    "mailDisturbed": "Email delivery is currently disrupted. Invitations will be delivered once it works again."
+    "mailDisturbed": "Email delivery is currently disrupted. Invitations will be delivered once it works again.",
+    "pendingNoDetails": "Invited. The invitation has not been accepted yet."
   },
   "deleteDialog": {
     "title": "Permanently delete «{name}»?",
@@ -244,7 +245,10 @@
     "emailPendingCancelled": "Pending login address change discarded",
     "emailPendingToast": "Confirmation link sent to {email}. The login address only changes after confirmation.",
     "loginConfirmSentToast": "Confirmation link sent to {email}. The login becomes active once the person confirms their address.",
-    "passwordDescriptionConfirm": "Share the password with the person securely. The login only becomes active once they confirm the link in the email sent to their address. An email invitation is easier."
+    "passwordDescriptionConfirm": "Share the password with the person securely. The login only becomes active once they confirm the link in the email sent to their address. An email invitation is easier.",
+    "emailLoginNoPermission": "Login address: only people with the “Manage users & roles” permission can change it.",
+    "loginStatusNoPermission": "Only people with the “Manage users & roles” permission can change active status and exit date of an account with login.",
+    "templatesNoPermission": "Templates are only visible with the “View meetings” permission."
   },
   "newMember": {
     "description": "The person then appears in the member list. Without an invitation they remain a member without a login.",

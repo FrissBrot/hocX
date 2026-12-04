@@ -193,7 +193,8 @@
       "processing": "In elaborazione",
       "ready": "Pronto",
       "partial": "Elaborato parzialmente",
-      "failed": "Elaborazione non riuscita"
+      "failed": "Elaborazione non riuscita",
+      "restricted": "Non nella tua vista"
     },
     "pdfReady": "Pronta",
     "jobStatus": {
@@ -262,7 +263,10 @@
     "autoRefresh": "La vista si aggiorna da sola.",
     "openPdfTitle": "Apri il PDF in una nuova scheda",
     "reprocessRunning": "In corso…",
-    "historyHint": "Ogni nuova stesura (p. es. una consegna corretta) viene salvata come versione. Fai clic su una versione per vederne la vista PDF a sinistra."
+    "historyHint": "Ogni nuova stesura (p. es. una consegna corretta) viene salvata come versione. Fai clic su una versione per vederne la vista PDF a sinistra.",
+    "viewRestricted": "Questo PDF contiene informazioni che il tuo ruolo non può vedere",
+    "viewRestrictedHint": "Ad esempio le multe di altre persone o il saldo del conto. Nel verbale puoi creare un PDF nella tua vista.",
+    "noVersion": "Nessuna versione disponibile."
   },
   "uploadResults": {
     "title": "Risultato del caricamento",

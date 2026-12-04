@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { SearchableSelect } from "@/components/ui/searchable-select";
-import { browserApiFetch } from "@/lib/api/client";
+import { ApiError, browserApiFetch } from "@/lib/api/client";
 import { fetchAllPages } from "@/components/mobile/mobile-data";
 import { formatDate } from "@/lib/utils/format";
 import { CycleConfigSummary, EventSummary, SubmissionAssignment, SubmissionElementStatusEntry } from "@/types/api";
@@ -51,13 +51,24 @@ export function findUploadRuleProblems(
   return problems;
 }
 
-function targetCategoryOptions(t: (key: string) => string): { id: TargetCategory; label: string }[] {
-  return [
+export function targetCategoryOptions(
+  t: (key: string) => string,
+  hidden: ReadonlySet<TargetCategory> = new Set(),
+): { id: TargetCategory; label: string }[] {
+  // Kategorien, deren Auswahl der Server wegen eines fehlenden Rechts verweigert (403), fehlen
+  // ganz - eine leere Auswahl sah aus wie «es gibt nichts» (A-11)
+  const all: { id: TargetCategory; label: string }[] = [
     { id: "none", label: t("target.categoryNone") },
     { id: "event", label: t("target.categoryEvent") },
     { id: "submission_element", label: t("target.categorySubmissionElement") },
     { id: "cycle", label: t("target.categoryCycle") },
   ];
+  return all.filter((option) => !hidden.has(option.id));
+}
+
+/** 403 = Recht fehlt (Kategorie ausblenden); andere Fehler lassen die Kategorie stehen. */
+function isForbidden(error: unknown): boolean {
+  return error instanceof ApiError && error.status === 403;
 }
 
 // State behind the optional "Bezug" picker of an upload window (Kein Bezug / Termin / Abgabe-
@@ -75,12 +86,16 @@ export function useUploadTarget() {
   const [selectedAssignmentId, setSelectedAssignmentId] = useState("");
   const [selectedElementRef, setSelectedElementRef] = useState("");
   const [selectedCycleConfigId, setSelectedCycleConfigId] = useState("");
+  const [hiddenKinds, setHiddenKinds] = useState<ReadonlySet<TargetCategory>>(new Set());
 
   useEffect(() => {
+    const hide = (kind: TargetCategory) => (error: unknown) => {
+      if (isForbidden(error)) setHiddenKinds((current) => new Set([...current, kind]));
+    };
     // Alle Termine, nicht nur die neusten 100 (Standardseite von GET /api/events): Bilder werden
     // oft nachträglich mit älteren Anlässen verknüpft.
-    fetchAllPages<EventSummary>("/api/events").then((data) => setEvents(data)).catch(() => {});
-    browserApiFetch<SubmissionAssignment[]>("/api/submission-assignments").then((data) => setAssignments(data ?? [])).catch(() => {});
+    fetchAllPages<EventSummary>("/api/events").then((data) => setEvents(data)).catch(hide("event"));
+    browserApiFetch<SubmissionAssignment[]>("/api/submission-assignments").then((data) => setAssignments(data ?? [])).catch(hide("submission_element"));
     browserApiFetch<CycleConfigSummary[]>("/api/cycle-configs")
       .then((data) => {
         const configs = data ?? [];
@@ -88,8 +103,13 @@ export function useUploadTarget() {
         // Hauptzyklus vorausgewählt (1.11); eine schon getroffene Wahl bleibt
         setSelectedCycleConfigId((current) => current || (primaryCycleId(configs) ?? ""));
       })
-      .catch(() => {});
+      .catch(hide("cycle"));
   }, []);
+
+  // Eine gewählte, inzwischen ausgeblendete Kategorie zurücksetzen
+  useEffect(() => {
+    if (hiddenKinds.has(targetKind)) setTargetKind("none");
+  }, [hiddenKinds, targetKind]);
 
   useEffect(() => {
     if (!selectedAssignmentId) {
@@ -135,6 +155,7 @@ export function useUploadTarget() {
   return {
     targetKind,
     setTargetKind,
+    hiddenKinds,
     events,
     assignments,
     cycleConfigs,
@@ -161,7 +182,7 @@ export function UploadTargetFields({ target }: { target: ReturnType<typeof useUp
         <label>
           {t("target.referenceLabel")}
           <SearchableSelect
-            options={targetCategoryOptions(t)}
+            options={targetCategoryOptions(t, target.hiddenKinds)}
             getId={(option) => option.id}
             getLabel={(option) => option.label}
             value={target.targetKind}

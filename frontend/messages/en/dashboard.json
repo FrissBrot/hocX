@@ -173,7 +173,9 @@
       "title": "My tasks",
       "description": "Your open tasks to tick off",
       "empty": "No open tasks. Well done.",
-      "link": "All tasks"
+      "link": "All tasks",
+      "noPermission": "Tasks are only visible with the “View meetings” permission.",
+      "emptyAfterClose": "No open tasks. Tasks from minutes appear as soon as the minutes are finalised."
     },
     "agenda": {
       "title": "Events & deadlines",

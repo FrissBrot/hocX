@@ -150,6 +150,24 @@ describe("EventDialog – Bearbeiten", () => {
     expect(onUpdate).toHaveBeenCalledWith({ organizer_ids: ["p-2", "p-1"], role_ids_base: { organizer_ids: ["p-2"] } });
   });
 
+  // 1.12.2 (A-5): Leser ohne participants.read sehen die Namen der Eingetragenen; wer bearbeiten
+  // darf, aber keine Mitglieder sieht, bekommt keinen Auswahl-Knopf, sondern einen Hinweis
+  it("zeigt eingetragene Personen mit Namen und ohne Auswahl, wenn Mitglieder nicht sichtbar sind", () => {
+    renderDialog({ event: makeEvent({ organizer_ids: ["p-2"] }), onUpdate: vi.fn(), canPickPeople: false });
+    fireEvent.click(screen.getByRole("tab", { name: /Teilnehmer & Status/ }));
+    expect(screen.getByText("Beat Beispiel")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Bearbeiten" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Hinzufügen" })).toBeNull();
+    expect(screen.getByTestId("event-people-no-permission").textContent).toContain("Mitglieder ansehen");
+  });
+
+  it("zeigt Lesern die Namen ohne Hinweis und ohne Auswahl", () => {
+    renderDialog({ event: makeEvent({ organizer_ids: ["p-2"] }), readOnly: true, canPickPeople: false });
+    fireEvent.click(screen.getByRole("tab", { name: /Teilnehmer & Status/ }));
+    expect(screen.getByText("Beat Beispiel")).toBeInTheDocument();
+    expect(screen.queryByTestId("event-people-no-permission")).toBeNull();
+  });
+
   it("zeigt im Menü Löschen und Absage", async () => {
     const onDelete = vi.fn();
     const onUpdate = vi.fn().mockResolvedValue(true);

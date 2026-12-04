@@ -193,7 +193,8 @@
       "processing": "Processing",
       "ready": "Ready",
       "partial": "Partially processed",
-      "failed": "Processing failed"
+      "failed": "Processing failed",
+      "restricted": "Not in your view"
     },
     "pdfReady": "Ready",
     "jobStatus": {
@@ -262,7 +263,10 @@
     "autoRefresh": "The view updates itself.",
     "openPdfTitle": "Open PDF in new tab",
     "reprocessRunning": "Running…",
-    "historyHint": "Every new edition (e.g. a corrected submission) is saved as a version. Click a version to see its PDF view on the left."
+    "historyHint": "Every new edition (e.g. a corrected submission) is saved as a version. Click a version to see its PDF view on the left.",
+    "viewRestricted": "This PDF contains information your role may not see",
+    "viewRestrictedHint": "For example other people’s fines or the account balance. You can create a PDF in your view from the minutes.",
+    "noVersion": "No version available."
   },
   "uploadResults": {
     "title": "Upload result",

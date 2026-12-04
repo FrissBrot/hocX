@@ -27,7 +27,9 @@ type StatusCode = "open" | "in_progress" | "done";
  * Angelegt wird mit POST; mehrere Zuständige, Notizen und Dateien folgen wie beim Bearbeiten über
  * PATCH bzw. PUT /details.
  */
-export function TodoCreateModal({ participants, todoBlocks, tagSuggestions, onClose, onCreated, canUploadFiles = false, canUploadImages = false }: {
+export function TodoCreateModal({ participants, participantsHidden = false, todoBlocks, tagSuggestions, onClose, onCreated, canUploadFiles = false, canUploadImages = false }: {
+  /** Ohne participants.read keine Personenliste: Hinweis statt leerer Auswahl (A-11) */
+  participantsHidden?: boolean;
   /** Dateien hochladen (Ziehen ins Popup, «Datei hochladen …»): files.manage. Die Datei landet
    * sofort in der Ablage und wird beim «Erstellen» mit der neuen Pendenz verknüpft. */
   canUploadFiles?: boolean;
@@ -141,7 +143,7 @@ export function TodoCreateModal({ participants, todoBlocks, tagSuggestions, onCl
       <aside className="todo-edit-sidebar">
         <div className="field-stack">
           <span className="field-label">{t("assignedToLabel")}</span>
-          <SearchableMultiSelect
+          {participantsHidden ? <span className="field-help" data-testid="todo-assign-no-permission">{t("assignNoPermission")}</span> : <SearchableMultiSelect
             options={participants}
             getId={(person) => person.id}
             getLabel={(person) => person.display_name}
@@ -150,7 +152,7 @@ export function TodoCreateModal({ participants, todoBlocks, tagSuggestions, onCl
             triggerLabel={assignedLabel}
             triggerProps={{ "aria-label": t("assignedToLabel") }}
             onChange={setAssignedIds}
-          />
+          />}
         </div>
         <div className="field-stack">
           <span className="field-label">{t("dueFieldLabel")}</span>

@@ -451,7 +451,8 @@
       "nameMissing": "Chaque élément doit avoir un nom",
       "windowInvalid": "Un élément commence après son échéance",
       "removeConfirm": "Supprimer l'élément «{name}» ? Les fichiers déjà déposés pour cet élément seront supprimés à l'enregistrement.",
-      "removeConfirmLabel": "Supprimer"
+      "removeConfirmLabel": "Supprimer",
+      "participantsNoPermission": "Les personnes ne peuvent être choisies qu’avec le droit « Voir les membres »."
     }
   },
   "offsetOutOfRange": "Période : {max} jours au maximum avant ou après l’événement",
@@ -524,7 +525,8 @@
     "visibilityLabel": "Voir les fichiers",
     "visibilityHelp": "Qui peut voir les fichiers déposés dans l’app.",
     "visibilityFilterLabel": "S’applique à",
-    "footerFiles": "Autorisé : {types}, {files}, max. {size} Mo chacun."
+    "footerFiles": "Autorisé : {types}, {files}, max. {size} Mo chacun.",
+    "listsNoPermission": "Les listes ne peuvent être choisies qu’avec le droit « Modifier les séances »."
   },
   "linkExpiryLabel": "Valable jusqu'au",
   "linkExpiryFor": "Valable jusqu'au pour le lien «{name}»",

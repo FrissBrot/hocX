@@ -451,7 +451,8 @@
       "nameMissing": "Every item needs a name",
       "windowInvalid": "An item starts after its deadline",
       "removeConfirm": "Remove item «{name}»? Files already submitted for this item will be deleted when you save.",
-      "removeConfirmLabel": "Remove"
+      "removeConfirmLabel": "Remove",
+      "participantsNoPermission": "People can only be chosen with the “View members” permission."
     }
   },
   "offsetOutOfRange": "Time window: at most {max} days before or after the event",
@@ -524,7 +525,8 @@
     "visibilityLabel": "Who sees files",
     "visibilityHelp": "Who may see submitted files in the app.",
     "visibilityFilterLabel": "Applies to",
-    "footerFiles": "Allowed: {types}, {files}, max. {size} MB each."
+    "footerFiles": "Allowed: {types}, {files}, max. {size} MB each.",
+    "listsNoPermission": "Lists can only be chosen with the “Edit meetings” permission."
   },
   "linkExpiryLabel": "Valid until",
   "linkExpiryFor": "Valid until for link “{name}”",

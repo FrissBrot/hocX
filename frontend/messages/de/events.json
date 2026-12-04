@@ -289,7 +289,8 @@
     "timeRange": "{start}–{end}",
     "timeFrom": "ab {start}",
     "timeUntil": "bis {end}",
-    "dateWithTime": "{date} · {time}"
+    "dateWithTime": "{date} · {time}",
+    "peopleNoPermission": "Personen auswählen kann nur, wer das Recht «Mitglieder ansehen» hat."
   },
   "holidays": {
     "label": "Ferien & Feiertage",

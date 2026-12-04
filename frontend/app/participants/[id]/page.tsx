@@ -53,6 +53,7 @@ export default async function PersonDetailPage({ params }: { params: Promise<{ i
         permissions={{
           access, financeRead, financeManage, dataExport: can(session, "participants.export"),
           integrations: can(session, "integrations.manage") && can(session, "participants.manage"),
+          templates: can(session, "meetings.read"),
         }}
         actorPermissions={session.permissions ?? []}
         enabledFeatures={session.current_tenant?.enabled_features ?? []}

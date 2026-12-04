@@ -34,7 +34,15 @@ export type DashboardLayoutResponse = Pick<DashboardData, "layout_version" | "fo
 // ── Zusammenfassungen je Widget (dashboard_service._<id>) ──
 
 export type SessionData = { sessions: NextSessionInfo[] };
-export type TodosData = { items: TodoListItem[]; open: number; overdue: number };
+export type TodosData = {
+  items: TodoListItem[];
+  open: number;
+  overdue: number;
+  /** Ohne meetings.read: keine Pendenzen lesbar (Hinweis statt «Gut gemacht», A-9) */
+  restricted?: boolean;
+  /** Ohne meetings.read_drafts: Pendenzen aus Protokollen erst nach Abschluss */
+  drafts_hidden?: boolean;
+};
 export type AgendaItem = { kind: "event" | "deadline"; id: string; title: string; date: string; time: string | null; sub: string };
 export type AgendaData = { items: AgendaItem[] };
 export type CurrencyTotal = { currency_label: string; amount: number };

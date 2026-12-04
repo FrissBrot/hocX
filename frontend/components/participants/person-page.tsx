@@ -38,6 +38,8 @@ export type PersonPermissions = {
   dataExport: boolean;
   // Verknüpfung mit hitobito aufheben (integrations.manage + participants.manage, wie die Verbindung)
   integrations?: boolean;
+  // Vorlagen (Anwesenheitslisten) sehen: meetings.read; ohne Recht Hinweis statt «Noch keine Vorlagen» (A-11)
+  templates?: boolean;
 };
 
 type Props = {
@@ -409,6 +411,9 @@ export function PersonPage({
   const canInvite = inviteAvailable && Boolean(person.email) && person.is_active && !hasLeft && !emailChanged;
   // Mit aktivem Login ist die E-Mail zugleich die Login-Adresse (Backend verlangt sie dann)
   const hasLoginAddress = Boolean(person.login_enabled);
+  // Login-Adresse, Aktiv und Austritt eines Kontos mit Login ändert nur access.manage (Backend 403):
+  // ohne Recht schreibgeschützt mit Hinweis statt eines Fehlers beim Speichern (A-8)
+  const loginFieldsLocked = hasLoginAddress && !permissions.access;
   const composedName = [draft.first_name.trim(), draft.last_name.trim()].filter(Boolean).join(" ");
   // Datenhoheit hitobito (1.12): übernommene Felder nur lesend, Änderung in hitobito
   const managed = hitobitoManaged(person);
@@ -508,8 +513,10 @@ export function PersonPage({
               <label htmlFor="person-email" className="field-label">{t("editModal.email")}</label>
               {hasLoginAddress ? <Badge variant="info">{t("person.loginBadge")}</Badge> : null}
             </div>
-            <input id="person-email" type="email" value={draft.email} onChange={(event) => set("email", event.target.value)} {...lockedProps("email")} />
-            {locked("email") ? null : hasLoginAddress && emailChanged ? (
+            <input id="person-email" type="email" value={draft.email} onChange={(event) => set("email", event.target.value)} {...lockedProps("email")} readOnly={locked("email") || loginFieldsLocked} />
+            {locked("email") ? null : loginFieldsLocked ? (
+              <span className="field-help" data-testid="person-email-no-permission">{t("person.emailLoginNoPermission")}</span>
+            ) : hasLoginAddress && emailChanged ? (
               <span className="person-email-change" role="status">
                 {draft.email.trim()
                   ? t(inviteAvailable ? "person.emailLoginChangedConfirm" : "person.emailLoginChanged", { email: person.email ?? "" })
@@ -564,8 +571,9 @@ export function PersonPage({
             <span className="profile-toggle-text">
               <span>{t("person.activeMember")}</span>
               <span className="field-help">{t(draft.is_active ? "person.activeMemberOn" : "person.activeMemberOff")}</span>
+              {loginFieldsLocked ? <span className="field-help">{t("person.loginStatusNoPermission")}</span> : null}
             </span>
-            <input type="checkbox" role="switch" checked={draft.is_active} onChange={(event) => set("is_active", event.target.checked)} />
+            <input type="checkbox" role="switch" checked={draft.is_active} disabled={loginFieldsLocked} onChange={(event) => set("is_active", event.target.checked)} />
             <span className="album-picker-switch-track" aria-hidden="true" />
           </label>
           <div className="two-col">
@@ -575,7 +583,7 @@ export function PersonPage({
             </label>
             <label className="field-stack">
               <span className="field-label">{t("editModal.leftAt")}</span>
-              <DateInput value={draft.left_at} min={draft.joined_at || undefined} onChange={(value) => set("left_at", value)} {...lockedProps("left_at")} />
+              <DateInput value={draft.left_at} min={draft.joined_at || undefined} onChange={(value) => set("left_at", value)} {...lockedProps("left_at")} readOnly={locked("left_at") || loginFieldsLocked} />
             </label>
           </div>
           <span className="field-help">{locked("joined_at") ? tManaged("membershipHelp", { source: hitobitoSourceName(tManaged, person.external_source, person.external_source_name) }) : t("person.membershipHelp")}</span>
@@ -608,7 +616,7 @@ export function PersonPage({
                 })}
               </div>
             ) : (
-              <span className="muted">{t("person.noTemplates")}</span>
+              <span className="muted">{permissions.templates === false ? t("person.templatesNoPermission") : t("person.noTemplates")}</span>
             )}
           </div>
         </div>
@@ -702,9 +710,12 @@ export function PersonPage({
           {loginStatus === "invited" ? (
             <>
               <p className="muted">
-                {invite?.sent_at
-                  ? t("invite.pendingSent", { sent: formatDateTime(invite.sent_at, locale), expires: formatDateTime(invite.expires_at ?? "", locale) })
-                  : t("invite.pendingQueued")}
+                {/* Einladungsdaten gibt es nur mit access.manage; ohne neutral «Eingeladen» (A-7) */}
+                {!permissions.access
+                  ? t("invite.pendingNoDetails")
+                  : invite?.sent_at
+                    ? t("invite.pendingSent", { sent: formatDateTime(invite.sent_at, locale), expires: formatDateTime(invite.expires_at ?? "", locale) })
+                    : t("invite.pendingQueued")}
               </p>
               {permissions.access ? (
                 <div className="table-actions table-actions-start">

@@ -4,7 +4,7 @@
 // Dateisymbol mit Hinweis (in Verarbeitung, fehlgeschlagen, keine PDF-Ansicht).
 import { useTranslations } from "next-intl";
 
-import { DOCUMENT_STATUS_VARIANT } from "./document-panel";
+import { DOCUMENT_BADGE_VARIANT, documentBadgeKey } from "./document-panel";
 import { openInNewTab } from "./file-actions";
 import { SOURCE_BADGE_VARIANT, SOURCE_KEY } from "./file-detail-modal";
 import { FileTypeIcon } from "./file-type-icon";
@@ -35,6 +35,8 @@ function TilePreview({ item }: { item: FileOverviewItem }) {
             ? t("table.processingStage", { stage: t(`table.processingStages.${document.processing_stage}`) })
             : t("document.statusLabel.processing")}
         </span>
+      ) : document?.view_restricted ? (
+        <span className="files-tile-note">{t("document.statusLabel.restricted")}</span>
       ) : status === "failed" ? (
         <span className="files-tile-note files-tile-note-failed">{t("grid.noPdfFailed")}</span>
       ) : (
@@ -70,7 +72,8 @@ export function FilesGrid({
       {items.map((item) => {
         const display = fileDisplay(item);
         const document = item.document ?? null;
-        const statusBadge = document && document.status !== "ready" && document.status !== "processing" ? document.status : null;
+        const badgeKey = documentBadgeKey(document);
+        const statusBadge = badgeKey && badgeKey !== "ready" && badgeKey !== "processing" ? badgeKey : null;
         return (
           <li key={item.id} className={`files-tile${selection?.selected.has(item.id) ? " files-tile-selected" : ""}`}>
             <button type="button" className="files-tile-open" onClick={() => onOpenDetail(item)} aria-label={t("grid.openDetails", { name: display.name })}>
@@ -84,7 +87,7 @@ export function FilesGrid({
             </button>
             {statusBadge || (document && document.version_count > 1) ? (
               <span className="files-tile-badges">
-                {statusBadge ? <Badge variant={DOCUMENT_STATUS_VARIANT[statusBadge]}>{t(`document.statusLabel.${statusBadge}`)}</Badge> : null}
+                {statusBadge ? <Badge variant={DOCUMENT_BADGE_VARIANT[statusBadge]}>{t(`document.statusLabel.${statusBadge}`)}</Badge> : null}
                 {document && document.version_count > 1 ? (
                   <Badge variant="neutral">{document.current_version_label ?? t("document.versionNumber", { number: document.current_version_number ?? 1 })}</Badge>
                 ) : null}

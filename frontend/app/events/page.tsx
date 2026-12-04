@@ -7,6 +7,7 @@ import { AppShell } from "@/components/ui/app-shell";
 import { backendFetchWithSession, requireSession } from "@/lib/api/server";
 import { EventSummary, ParticipantSummary } from "@/types/api";
 import { can } from "@/lib/permissions";
+import { nameOnlyParticipants, type ParticipantName } from "@/lib/participants/name-only";
 
 export default async function EventsPage() {
   const session = await requireSession();
@@ -17,17 +18,19 @@ export default async function EventsPage() {
     redirect("/");
   }
 
+  // Personen: mit participants.read die Mitgliederliste (auch für die Auswahl), sonst die Namen der
+  // in Terminen eingetragenen Personen - Leser sahen vorher «2» neben «Niemand ausgewählt» (A-5).
   const [events, participants] = await Promise.all([
     backendFetchWithSession<EventSummary[]>("/api/events"),
-    can(session, "participants.manage")
+    can(session, "participants.read")
       ? backendFetchWithSession<ParticipantSummary[]>("/api/participants?limit=500")
-      : Promise.resolve<ParticipantSummary[] | null>(null),
+      : backendFetchWithSession<ParticipantName[]>("/api/events/people").then(nameOnlyParticipants),
   ]);
 
   return (
     <AppShell initialSession={session}>
       <ResponsiveView
-        mobile={<MobileEvents initialEvents={events ?? []} participants={participants ?? []} canEdit={canWrite} />}
+        mobile={<MobileEvents initialEvents={events ?? []} participants={participants ?? []} canEdit={canWrite} canPickPeople={can(session, "participants.read")} />}
         desktop={
           <section className="panel">
             <EventManager
@@ -39,6 +42,7 @@ export default async function EventsPage() {
               canManageSettings={can(session, "settings.manage")}
               canSeeActivities={can(session, "photos.read")}
               canManageActivities={can(session, "time_markers.manage")}
+              canPickPeople={can(session, "participants.read")}
             />
           </section>
         }

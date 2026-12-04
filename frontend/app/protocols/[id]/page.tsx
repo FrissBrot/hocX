@@ -24,6 +24,7 @@ import {
 } from "@/types/api";
 import { can, featureAccess } from "@/lib/permissions";
 import { collectReferencedIds, selectInitialEvents, slimParticipantDirectory } from "@/lib/protocol/initial-editor-data";
+import { nameOnlyParticipants, type ParticipantName } from "@/lib/participants/name-only";
 
 export default async function ProtocolDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -55,11 +56,15 @@ export default async function ProtocolDetailPage({ params }: { params: Promise<{
   const pendingFinesPromise = finesAllowedPromise.then((allowed) =>
     allowed ? backendFetchWithSession<AttendanceFineListItem[]>(`/api/protocols/${id}/pending-fines`) : null
   );
-  const participantsPromise = protocolPromise.then((loaded) =>
-    loaded
-      ? backendFetchWithSession<ParticipantSummary[]>(`/api/templates/${loaded.template_id}/participants`).then((v) => v ?? [])
-      : []
-  );
+  // Anwesenheitsliste: Verwaltende bekommen die Vorlagenteilnehmer (participants.manage), alle
+  // anderen Leser des Protokolls die Namensliste am Sitzungsdatum (A-1) - sonst «0 Teilnehmende».
+  const participantsPromise = Promise.all([sessionPromise, protocolPromise]).then(([loaded, protocolLoaded]) => {
+    if (!protocolLoaded) return [];
+    if (can(loaded, "participants.manage")) {
+      return backendFetchWithSession<ParticipantSummary[]>(`/api/templates/${protocolLoaded.template_id}/participants`).then((v) => v ?? []);
+    }
+    return backendFetchWithSession<ParticipantName[]>(`/api/protocols/${id}/attendance-roster`).then(nameOnlyParticipants);
+  }).catch(() => [] as ParticipantSummary[]);
   const listEntriesPromise = elementsPromise.then(async (elements) => {
     const listReferences = Object.assign({}, ...elements.flatMap((element) =>
       element.blocks.map((block) => block.public_reference_ids?.lists ?? {})
@@ -147,7 +152,11 @@ export default async function ProtocolDetailPage({ params }: { params: Promise<{
   // Gestern (UTC): auch auf einem Server in einer anderen Zeitzone nie nach dem Schweizer «heute»
   const today = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
   const initialEvents = selectInitialEvents(events, { elements, protocolDate: protocol.protocol_date, today, referencedIds });
-  const directory = slimParticipantDirectory(participantDirectory, collectReferencedIds([...referencedIds], initialEvents.events));
+  // Ohne participants.read fehlt das Verzeichnis: dann wenigstens die Namen der Anwesenheitsliste
+  const directory = slimParticipantDirectory(
+    participantDirectory.length > 0 ? participantDirectory : participants,
+    collectReferencedIds([...referencedIds], initialEvents.events),
+  );
 
   return (
     <AppShell initialSession={session}>
@@ -164,6 +173,7 @@ export default async function ProtocolDetailPage({ params }: { params: Promise<{
             initialPendingTodos={pendingTodos}
             forceReadOnly={isRestricted}
             canManageFines={can(session, "fines.manage")}
+            canReadFinances={can(session, "finances.read")}
           />
         }
         desktop={
@@ -185,6 +195,8 @@ export default async function ProtocolDetailPage({ params }: { params: Promise<{
               initialPendingTodos={pendingTodos}
               forceReadOnly={isRestricted}
               canManageFinances={can(session, "finances.manage")}
+              canReadFinances={can(session, "finances.read")}
+              canReadLists={can(session, "meetings.edit")}
               canManageFines={can(session, "fines.manage")}
               todoFines={{
                 visible: can(session, "finances.read") && featureAccess(session, "todo_fines") !== "none",

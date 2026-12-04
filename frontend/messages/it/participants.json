@@ -139,7 +139,8 @@
     "mailOff": "Gli inviti via e-mail non sono possibili perché l'invio di e-mail non è configurato.",
     "afterCreate": "Invita via e-mail dopo l'aggiunta",
     "saveEmailFirst": "L'indirizzo e-mail è stato modificato: salva prima, poi invita.",
-    "mailDisturbed": "L’invio di e-mail è al momento disturbato. Gli inviti verranno recapitati appena funzionerà di nuovo."
+    "mailDisturbed": "L’invio di e-mail è al momento disturbato. Gli inviti verranno recapitati appena funzionerà di nuovo.",
+    "pendingNoDetails": "Invitato/a. L’invito non è ancora stato accettato."
   },
   "deleteDialog": {
     "title": "Eliminare definitivamente «{name}»?",
@@ -244,7 +245,10 @@
     "emailPendingCancelled": "Modifica in sospeso dell’indirizzo di accesso annullata",
     "emailPendingToast": "Link di conferma inviato a {email}. L’indirizzo di accesso cambia solo dopo la conferma.",
     "loginConfirmSentToast": "Link di conferma inviato a {email}. L’accesso diventa attivo non appena la persona conferma il suo indirizzo.",
-    "passwordDescriptionConfirm": "Comunica la password alla persona in modo sicuro. L’accesso diventa attivo solo quando conferma il link ricevuto per e-mail. Un invito per e-mail è più semplice."
+    "passwordDescriptionConfirm": "Comunica la password alla persona in modo sicuro. L’accesso diventa attivo solo quando conferma il link ricevuto per e-mail. Un invito per e-mail è più semplice.",
+    "emailLoginNoPermission": "Indirizzo di accesso: può modificarlo solo chi ha il permesso «Gestire utenti & ruoli».",
+    "loginStatusNoPermission": "Lo stato attivo e la data di uscita di un account con accesso li modifica solo chi ha il permesso «Gestire utenti & ruoli».",
+    "templatesNoPermission": "I modelli sono visibili solo con il permesso «Vedere le sedute»."
   },
   "newMember": {
     "description": "La persona compare poi nella lista dei membri. Senza invito resta membro senza accesso.",

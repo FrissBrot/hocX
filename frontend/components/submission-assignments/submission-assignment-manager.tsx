@@ -1,5 +1,6 @@
 "use client";
 
+import { responsibleNameList } from "@/lib/submissions/responsible-names";
 import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useTagConfig } from "@/lib/hooks/use-tag-config";
@@ -105,6 +106,9 @@ type Props = {
   availableEvents: EventSummary[];
   availableParticipants: ParticipantSummary[];
   availableCycleConfigs: CycleConfigSummary[];
+  /** Listen/Personen wegen eines fehlenden Rechts nicht geladen (Hinweis im Formular, A-11) */
+  listsHidden?: boolean;
+  participantsHidden?: boolean;
   tenantName?: string | null;
   /** Öffnet diese Abgabe beim Laden (``?assignment=`` aus der Dateiübersicht). */
   initialSelectedId?: string | null;
@@ -285,7 +289,7 @@ function VerifiedIcon() {
   );
 }
 
-export function SubmissionAssignmentManager({ initialAssignments, initialLinks, availableLists, availableEvents, availableParticipants, availableCycleConfigs, tenantName = null, initialSelectedId = null, initialEdit = false, availableReviewers = [], canManage = true, canReview = true }: Props) {
+export function SubmissionAssignmentManager({ initialAssignments, initialLinks, availableLists, availableEvents, availableParticipants, availableCycleConfigs, listsHidden = false, participantsHidden = false, tenantName = null, initialSelectedId = null, initialEdit = false, availableReviewers = [], canManage = true, canReview = true }: Props) {
   const t = useTranslations("submissionAssignments");
   // Vorschläge für die Pendenzen-Tags einer Abgabe (Migration 0202)
   const { tagConfig: todoTagConfig } = useTagConfig();
@@ -295,10 +299,8 @@ export function SubmissionAssignmentManager({ initialAssignments, initialLinks, 
   const confirm = useConfirm();
   const { requestDelete, modal: deleteModal } = useDeleteWithFiles();
   // Alle Verantwortlichen eines Elements (mehrere = gemeinsam), leer = niemand
-  const responsibleNames = (element: SubmissionElementStatusEntry) => {
-    const ids = element.responsible_participant_ids?.length ? element.responsible_participant_ids : element.responsible_participant_id ? [element.responsible_participant_id] : [];
-    return ids.map((id) => availableParticipants.find((p) => p.id === id)?.display_name ?? t("unknownParticipant")).join(", ");
-  };
+  const responsibleNames = (element: SubmissionElementStatusEntry) =>
+    responsibleNameList(element, availableParticipants).map((name) => name ?? t("unknownParticipant")).join(", ");
   const [assignments, setAssignments] = useState(initialAssignments);
   const [links, setLinks] = useState(initialLinks);
   const [linksModalOpen, setLinksModalOpen] = useState(false);
@@ -650,9 +652,10 @@ export function SubmissionAssignmentManager({ initialAssignments, initialLinks, 
 
   function metaLine(assignment: SubmissionAssignment): string {
     if (assignment.source_type === "events") {
-      const cycleConfig = availableCycleConfigs.find((c) => c.id === assignment.cycle_config_id);
-      const cycles = cycleConfig
-        ? ` (${cycleConfig.name}: ${[...assignment.cycle_offsets].sort((a, b) => b - a).map((offset) => cycleOffsetLabel(offset, t)).join(", ")})`
+      // Name aus der Zyklusliste, sonst vom Server mitgeliefert (ohne meetings.read, A-10)
+      const cycleConfigName = availableCycleConfigs.find((c) => c.id === assignment.cycle_config_id)?.name ?? assignment.cycle_config_name ?? null;
+      const cycles = cycleConfigName
+        ? ` (${cycleConfigName}: ${[...assignment.cycle_offsets].sort((a, b) => b - a).map((offset) => cycleOffsetLabel(offset, t)).join(", ")})`
         : "";
       const source = (assignment.tag_filter ? t("sourceEventTagged", { tag: assignment.tag_filter }) : t("sourceEvents")) + cycles;
       const before = assignment.offset_days_before;
@@ -671,8 +674,9 @@ export function SubmissionAssignmentManager({ initialAssignments, initialLinks, 
       const deadline = next ? t("deadlineNamed", { date: formatDateShort(next, t) }) : t("noDeadlineOpenUntilClosed");
       return t("sourceSummaryManual", { elements: t("manualElementCount", { count: Math.max(1, elements.length) }), deadline });
     }
-    const list = availableLists.find((l) => l.id === assignment.list_definition_id);
-    const source = list ? t("sourceListNamed", { name: list.name }) : t("sourceList");
+    // Listenname auch ohne meetings.edit (vom Server mitgeliefert, A-10)
+    const listName = availableLists.find((l) => l.id === assignment.list_definition_id)?.name ?? assignment.list_name ?? null;
+    const source = listName ? t("sourceListNamed", { name: listName }) : t("sourceList");
     const deadline = assignment.deadline ? t("deadlineNamed", { date: formatDateShort(assignment.deadline, t) }) : t("noDeadlineOpenUntilClosed");
     return t("sourceSummary", { source, window: deadline });
   }
@@ -1126,6 +1130,8 @@ export function SubmissionAssignmentManager({ initialAssignments, initialLinks, 
         availableEvents={availableEvents}
         availableReviewers={availableReviewers}
         availableParticipants={availableParticipants}
+        listsHidden={listsHidden}
+        participantsHidden={participantsHidden}
         todoTagConfig={todoTagConfig}
         confirmRemoveElement={(name) =>
           confirm({ message: t("wizard.manual.removeConfirm", { name }), tone: "danger", confirmLabel: t("wizard.manual.removeConfirmLabel") })
