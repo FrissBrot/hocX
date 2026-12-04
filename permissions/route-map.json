@@ -690,6 +690,16 @@
       "platform": true,
       "admin_level": "A"
     },
+    "POST /api/admin/nonprofit-confirmations/{confirmation_id}/acknowledge": {
+      "handler": "admin_nonprofit.acknowledge_nonprofit_confirmation",
+      "platform": true,
+      "admin_level": "W"
+    },
+    "GET /api/admin/nonprofit-followup": {
+      "handler": "admin_nonprofit.list_nonprofit_followup",
+      "platform": true,
+      "admin_level": "A"
+    },
     "GET /api/admin/notifications": {
       "handler": "admin.get_notification_settings",
       "platform": true,
@@ -1177,6 +1187,11 @@
     },
     "POST /api/admin/tenants/{tenant_id}/nonprofit/approve": {
       "handler": "admin_nonprofit.approve_nonprofit",
+      "platform": true,
+      "admin_level": "W"
+    },
+    "POST /api/admin/tenants/{tenant_id}/nonprofit/extend": {
+      "handler": "admin_nonprofit.extend_nonprofit",
       "platform": true,
       "admin_level": "W"
     },
@@ -3550,6 +3565,12 @@
     },
     "POST /api/nonprofit/application": {
       "handler": "nonprofit.submit_nonprofit_application",
+      "requires": [
+        "settings.manage"
+      ]
+    },
+    "POST /api/nonprofit/confirmation": {
+      "handler": "nonprofit.confirm_nonprofit",
       "requires": [
         "settings.manage"
       ]

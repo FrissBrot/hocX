@@ -1863,8 +1863,8 @@
     "verificationMissing": "La verifica della vostra organizzazione è stata revocata. Finché manca, non potete prenotare un nuovo abbonamento Nonprofit.",
     "pendingInfo": "Richiesta inviata il {date}. La esaminiamo personalmente e vi ricontattiamo.",
     "rejectedInfo": "L’ultima richiesta è stata respinta: {reason} Potete completare le indicazioni e inviare una nuova richiesta.",
-    "revokedInfo": "L’ammissione Nonprofit è stata revocata. Un abbonamento Nonprofit in corso continua fino alla fine del periodo pagato e non viene rinnovato; i vostri dati restano integralmente conservati.",
-    "noAutoBooking": "Una richiesta o un’ammissione non modifica il vostro abbonamento. Restate sull’abbonamento attuale finché non scegliete una tariffa Nonprofit.",
+    "revokedInfo": "L’ammissione Nonprofit è stata revocata. Un abbonamento Nonprofit in corso continua fino alla fine del periodo pagato e non viene rinnovato; dopo le sue funzioni sono in sola lettura finché non viene prenotato un altro abbonamento. I vostri dati restano integralmente conservati.",
+    "noAutoBooking": "Una domanda o un’approvazione non modifica il vostro abbonamento. Dopo l’approvazione hocX vi contatta e passa all’abbonamento Nonprofit d’intesa con voi.",
     "withdraw": "Ritirare la richiesta",
     "withdrawConfirm": "Ritirare la richiesta Nonprofit aperta?",
     "withdrawn": "Richiesta ritirata.",
@@ -1893,7 +1893,7 @@
       "title": "Abbonamenti Nonprofit",
       "eligibleHint": "La vostra organizzazione può prenotare questi abbonamenti.",
       "notEligibleHint": "Prenotabili dopo l’ammissione della vostra richiesta. Prezzi e contenuto secondo il catalogo prezzi attuale.",
-      "howToBook": "Cambiare abbonamento: rivolgiti al gestore della tua istanza hocX, che passerà all’abbonamento Nonprofit.",
+      "howToBook": "Prenotazione: hocX passa all’abbonamento Nonprofit d’intesa con voi. Se dopo l’approvazione non avete ancora notizie, rivolgetevi al gestore.",
       "empty": "Al momento non ci sono abbonamenti Nonprofit nel catalogo prezzi.",
       "current": "Abbonamento attuale",
       "perYear": "{price} / anno",
@@ -1903,7 +1903,22 @@
       "users": "{count, plural, one {# utente} other {Fino a # utenti}}",
       "unlimitedUsers": "Utenti illimitati",
       "storage": "{size} di spazio",
-      "unlimitedStorage": "Spazio illimitato"
+      "unlimitedStorage": "Spazio illimitato",
+      "howToBookAfterApproval": "Dopo l’approvazione hocX vi contatta e imposta l’abbonamento Nonprofit desiderato – non dovete prenotare nulla voi."
+    },
+    "nextSteps": "L’abbonamento Nonprofit lo imposta hocX per voi: dopo l’approvazione vi contattiamo, oppure potete rivolgervi al gestore. Fino ad allora il vostro abbonamento attuale resta invariato.",
+    "revokedWithVerificationInfo": "L’ammissione Nonprofit è stata revocata insieme alla verifica della vostra organizzazione. Una nuova verifica non la ripristina – serve una nuova domanda. Un abbonamento Nonprofit in corso continua fino alla fine del periodo pagato, dopo le sue funzioni sono in sola lettura. I vostri dati restano integralmente conservati.",
+    "validUntil": "L’ammissione è valida fino al {date} e va confermata brevemente ogni due anni.",
+    "reconfirmedOn": "ultima conferma il {date}",
+    "expiredInfo": "L’ammissione è scaduta. Confermate i vostri dati qui sotto – non viene bloccato nulla, hocX vi contatterà.",
+    "readOnlyInfo": "Dal {date} le funzioni dell’abbonamento Nonprofit sono in sola lettura (ammissione revocata, periodo pagato terminato). Nessun dato è stato eliminato. Non appena hocX ha prenotato un altro abbonamento per voi, tutto è di nuovo utilizzabile – rivolgetevi al gestore.",
+    "confirm": {
+      "title": "Confermare l’ammissione Nonprofit",
+      "intro": "I vostri dati sono ancora corretti? Controllateli brevemente, adattateli se necessario e confermate. L’ammissione vale poi di nuovo due anni; hocX prende atto dei dati.",
+      "submit": "Confermare i dati",
+      "done": "Grazie – l’ammissione è confermata per due anni.",
+      "due": "L’ammissione scade il {date}. Confermate i vostri dati qui sotto.",
+      "update": "Aggiornare i dati"
     }
   }
 }

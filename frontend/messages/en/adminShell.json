@@ -125,7 +125,8 @@
       "verifications_open": "{count, plural, one {# review open} other {# reviews open}}",
       "security_alerts": "{count, plural, one {# new security incident} other {# new security incidents}}",
       "operations_problems": "{count, plural, one {# operations problem} other {# operations problems}}",
-      "nonprofit_open": "{count, plural, one {# nonprofit application open} other {# nonprofit applications open}}"
+      "nonprofit_open": "{count, plural, one {# nonprofit application open} other {# nonprofit applications open}}",
+      "nonprofit_followup": "{count, plural, one {# nonprofit notice to review} other {# nonprofit notices to review}}"
     }
   },
   "account": {

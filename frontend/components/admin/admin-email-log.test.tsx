@@ -76,6 +76,7 @@ describe("AdminEmailLog", () => {
       "security.email_changed", "fine.upcoming", "fine.issued", "submission.withdrawn", "export.ready", "export.failed",
       "cloud_import.needs_reauth", "cloud_import.done", "cloud_import.failed", "integration.paused", "platform.subprocessors_changed",
       "platform.dpa_published", "platform.privacy_breach", "platform.announcement", "platform.charge_reminder",
+      "platform.nonprofit_lapsed", "platform.nonprofit_expiring",
       "claude.connection_created", "claude.connection_widened", "claude.connection_revoked", "claude.connection_expiring", "claude.daily_limit",
     ];
     browserApiFetchMock.mockResolvedValue({

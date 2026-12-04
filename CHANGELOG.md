@@ -14,6 +14,10 @@ Installationen aktualisieren können.
   Zulassungsspalten an `tenant` (`nonprofit_approved_at`/`_by_admin_id`, `nonprofit_revoked_at`/
   `_note`) und neue Tabelle `nonprofit_application` (mit RLS). Bestehende Pläne, Abos und Mandanten
   bleiben unverändert.
+- **Migration** `0721_nonprofit_lifecycle`: Gültigkeit der Zulassung (`tenant.nonprofit_expires_at`,
+  Bestand = Genehmigung + 24 Monate), Bestätigung/Erinnerung/Ablaufmeldung, «nur lesen» nach Entzug
+  (`nonprofit_lapsed_at`), Entzugsgrund (`nonprofit_revoked_reason`) und Tabelle
+  `nonprofit_confirmation` (mit RLS). Neuer Job `nonprofit_lifecycle` (täglich, Lock 202600721).
 - **Betreiber**: Nonprofit-Pläne im Admin-Panel unter Preise anlegen bzw. kennzeichnen («Nur für
   zugelassene Nonprofit-Organisationen»), sonst bleibt die Website-Seite `/nonprofit` ohne Abos
   (RUNBOOK «hocX Nonprofit prüfen»).
@@ -34,6 +38,20 @@ Installationen aktualisieren können.
   der abgerechneten Periode und wird nicht verlängert (keine neue Forderung), das Admin-Panel meldet
   den Mandanten zum Umbuchen (Status, Umbuchen-Liste, Übersicht). Keine automatische Umbuchung,
   keine Datenlöschung.
+- **Entzug der Verifizierung entzieht die Nonprofit-Zulassung** in derselben Transaktion (Audit
+  `admin.nonprofit_revoked`, Grund «Verifizierung entzogen»); eine erneute Verifizierung stellt sie
+  nicht wieder her, es braucht einen neuen Antrag.
+- **Nur lesen nach Entzug**: Ist nach einem Entzug die bezahlte Periode vorbei und kein anderes Abo
+  gebucht, setzt der tägliche Job `nonprofit_lifecycle` die Funktionen des Nonprofit-Plans auf «nur
+  lesen» (Daten bleiben, Dienste wie Domains unverändert), bis ein neues Abo gebucht ist; Meldung an
+  die Organisations-Admins (App + Mail) und an die Plattform-Owner (Mail, Glocke im Admin-Panel).
+- **Bestätigung alle 2 Jahre**: Die Zulassung gilt 24 Monate ab Genehmigung bzw. letzter Bestätigung.
+  30 Tage vorher werden die Organisations-Admins erinnert (App + Mail) und bestätigen im Reiter
+  «Nonprofit» kurz ihre (vorbelegten) Angaben; jederzeit auch als «Angaben aktualisieren». Die
+  Bestätigung geht im Admin-Panel unter Nonprofit › Zur Kenntnis ein. Ohne Bestätigung wird nichts
+  gesperrt: die Plattform-Owner werden informiert und verlängern oder entziehen.
+- **Buchen bleibt beim Betreiber**: Texte in App und Website sagen nun durchgehend, dass sich hocX
+  nach der Zusage meldet und das Nonprofit-Abo nach Absprache umstellt.
 - **Website-Seite `/nonprofit`** (Design «hocX Nonprofit Seite»): Kriterien, Ablauf, Nonprofit-Abos
   getrennt von den kommerziellen mit Preisen, Intervallen, Benutzern, Speicher und Modulen live aus
   dem Preiskatalog, Einsatzbeispiele, Jugendorganisationen, Datenschutz und Fragen, in allen

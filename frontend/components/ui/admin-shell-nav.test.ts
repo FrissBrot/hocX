@@ -64,6 +64,10 @@ describe("admin-shell-nav", () => {
     const counts = { tenants: 3, verifications_open: 0, nonprofit_open: 2, security_alerts: null, operations_problems: null };
     expect(linkCount(link, counts)).toBe(2);
     expect(attentionItems(counts, "support")).toEqual([{ key: "nonprofit_open", count: 2, href: "/admin/nonprofit" }]);
+    // Nonprofit-Meldungen zur Kenntnis (Bestätigungen, Ablauf, nur lesen) führen auf dieselbe Seite
+    expect(attentionItems({ ...counts, nonprofit_open: 0, nonprofit_followup: 3 }, "support")).toEqual([
+      { key: "nonprofit_followup", count: 3, href: "/admin/nonprofit" },
+    ]);
   });
 
   it("zeigt den Backup-Status als Punkt am Eintrag Backups (nur bekannte Werte)", () => {

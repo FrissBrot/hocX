@@ -616,6 +616,7 @@
       "incident": "Sécurité",
       "integration": "Sources externes",
       "invite": "Invitation",
+      "nonprofit": "Nonprofit",
       "platform": "Communication de l'exploitant",
       "reminder": "Rappel",
       "security": "Sécurité",
@@ -678,6 +679,29 @@
       "title": "Connexion non terminée"
     },
     "noLoginHint": "Des questions sur ce message ? Adresse-toi à {tenant}.",
+    "nonprofit": {
+      "expiringBody": "L’admission Nonprofit de {tenant} est valable jusqu’au {date}. Confirmez d’ici là que vos indications sont toujours correctes et mettez-les à jour si nécessaire.",
+      "expiringButton": "Confirmer maintenant",
+      "expiringHint": "La confirmation prend une minute et prolonge l’admission de deux ans. Sans confirmation, rien n’est bloqué – hocX prendra alors contact avec vous.",
+      "expiringSubject": "{tenant} : confirmer l’admission Nonprofit",
+      "expiringTitle": "Confirmer l’admission Nonprofit",
+      "lapsedBody": "L’admission Nonprofit de {tenant} a été retirée et la période payée est terminée. Les fonctions de l’abonnement Nonprofit sont désormais en lecture seule – aucune donnée n’a été supprimée.",
+      "lapsedButton": "Voir l’abonnement et l’utilisation",
+      "lapsedHint": "Dès qu’un autre abonnement est réservé, tout est à nouveau pleinement utilisable. hocX effectue le changement : contacte l’exploitant.",
+      "lapsedSubject": "{tenant} : abonnement Nonprofit en lecture seule",
+      "lapsedTitle": "L’abonnement Nonprofit a pris fin",
+      "mandatory": "Les messages sur l’admission Nonprofit à l’administration te parviennent toujours, ils ne peuvent pas être désactivés."
+    },
+    "nonprofitOwner": {
+      "action": "Ouvrir dans le portail d’administration",
+      "expired": "Admission expirée sans confirmation – prolonger ou retirer",
+      "hint": "Rien n’a été supprimé et aucune admission n’a été retirée automatiquement. Décide dans le portail d’administration sous Nonprofit.",
+      "intro": "Le contrôle quotidien Nonprofit a constaté ce qui suit :",
+      "lapsed": "En lecture seule après retrait et fin de la période payée – réserver un nouvel abonnement",
+      "ntfy": "Lecture seule : {lapsed}, expirées : {expired} – {names}",
+      "subject": "hocX Nonprofit : décision requise ({count})",
+      "title": "Nonprofit : décision requise"
+    },
     "platform": {
       "announcementFallbackSubject": "Message de l'exploitant",
       "announcementHint": "Tu reçois ce message de l'exploitant de hocX parce que tu gères les paramètres de {tenant}.",

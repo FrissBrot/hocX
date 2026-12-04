@@ -743,7 +743,7 @@
       "items": {
         "start": {
           "title": "Aprire l’organizzazione",
-          "text": "Iniziate normalmente con hocX. Il vostro abbonamento resta finché non scegliete una tariffa Nonprofit."
+          "text": "Iniziate normalmente con hocX. Il vostro abbonamento resta finché non lo cambiamo insieme dopo l’ammissione."
         },
         "apply": {
           "title": "Richiesta nelle impostazioni",
@@ -751,7 +751,7 @@
         },
         "review": {
           "title": "Verifica personale",
-          "text": "Esaminiamo noi stessi ogni richiesta. In caso di ammissione la vostra organizzazione viene verificata contemporaneamente e scegliete una tariffa Nonprofit. In caso di rifiuto ne spieghiamo il motivo e potete completare le indicazioni."
+          "text": "Esaminiamo noi stessi ogni richiesta. In caso di ammissione la vostra organizzazione viene verificata contemporaneamente e vi contattiamo per passare alla tariffa Nonprofit adatta. In caso di rifiuto ne spieghiamo il motivo e potete completare le indicazioni."
         }
       }
     },
@@ -762,7 +762,7 @@
       "empty": "Gli abbonamenti Nonprofit non sono disponibili al momento. Scriveteci, vi risponderemo personalmente.",
       "orMonthly": "o {price} al mese",
       "cta": "Richiedere lo stato Nonprofit",
-      "foot": "Gli abbonamenti Nonprofit sono disponibili dopo la verifica, non subito all’inizio. Già ammessi? Lo stesso link vi porta alla scelta dell’abbonamento.",
+      "foot": "Gli abbonamenti Nonprofit sono disponibili dopo la verifica, non subito all’inizio. Il cambio lo fa hocX dopo l’ammissione; lo stesso link vi porta al vostro stato Nonprofit.",
       "compareLink": "Tutte le funzioni a confronto nella pagina iniziale →"
     },
     "uses": {
@@ -859,7 +859,7 @@
         },
         "statusChange": {
           "q": "Cosa succede se il nostro stato cambia?",
-          "a": "Se la vostra organizzazione non soddisfa più i criteri, l’abbonamento Nonprofit dura fino alla fine del periodo pagato e non viene rinnovato; discutiamo con voi un abbonamento regolare. Nulla viene cambiato automaticamente e i vostri dati restano integralmente conservati."
+          "a": "Se la vostra organizzazione non soddisfa più i criteri o la sua verifica viene revocata, l’ammissione termina. L’abbonamento Nonprofit dura fino alla fine del periodo pagato e non viene rinnovato; dopo le sue funzioni sono in sola lettura finché non viene prenotato un altro abbonamento. Discutiamo con voi un abbonamento regolare. Nulla viene cambiato automaticamente e i vostri dati restano integralmente conservati."
         },
         "children": {
           "q": "Cosa vale per i gruppi giovanili con foto di bambini?",
@@ -867,7 +867,11 @@
         },
         "booking": {
           "q": "L’abbonamento cambia automaticamente dopo l’ammissione?",
-          "a": "No. L’ammissione non prenota nulla: restate sull’abbonamento attuale finché non scegliete una tariffa Nonprofit. Con l’ammissione la vostra organizzazione è inoltre verificata da hocX."
+          "a": "No. L’ammissione non prenota nulla: dopo l’ammissione vi contattiamo e passiamo all’abbonamento Nonprofit d’intesa con voi – potete anche contattarci voi. Con l’ammissione la vostra organizzazione è inoltre verificata da hocX."
+        },
+        "renewal": {
+          "q": "L’ammissione va rinnovata?",
+          "a": "Sì, brevemente ogni due anni: 30 giorni prima della scadenza ve lo ricordiamo e confermate i vostri dati nelle impostazioni sotto Abbonamento e utilizzo › Nonprofit. Senza conferma non viene bloccato nulla – vi contattiamo noi."
         }
       }
     },

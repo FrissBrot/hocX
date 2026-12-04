@@ -789,6 +789,10 @@
       "live_pair_check": {
         "title": "Check Live Photo pairs (one-off)",
         "description": "One-off job after the update to 1.12: checks every existing photo with a Live video for a wrongly matched video (aspect ratio, duration, image similarity) and detaches it only when clearly suspicious. Reports «done» daily afterwards."
+      },
+      "nonprofit_lifecycle": {
+        "title": "Check nonprofit approvals",
+        "description": "Daily: after an approval was withdrawn and the paid period has ended, sets the features of the Nonprofit plan to read-only (until another plan is booked), reminds organisations to confirm 30 days before the approval expires and reports expired approvals to the platform owners. Blocks and deletes nothing."
       }
     },
     "kpis": {
@@ -2081,7 +2085,9 @@
       "claude_connection_expiring": "Claude access: connection expiring",
       "claude_daily_limit": "Claude access: daily limit reached",
       "setup_reminder": "Setup: reminder",
-      "setup_desktop_link": "Setup: link for the computer"
+      "setup_desktop_link": "Setup: link for the computer",
+      "platform_nonprofit_lapsed": "Nonprofit: read-only",
+      "platform_nonprofit_expiring": "Nonprofit: confirm"
     },
     "reasons": {
       "recipient_missing": "recipient deleted",
@@ -2981,7 +2987,9 @@
       "review": "Review",
       "approve": "Approve",
       "reject": "Reject",
-      "revoke": "Withdraw approval"
+      "revoke": "Withdraw approval",
+      "extend": "Extend by 2 years",
+      "acknowledge": "Acknowledged"
     },
     "modal": {
       "approveTitle": "Approve nonprofit application from “{name}”",
@@ -2994,12 +3002,15 @@
       "revokeHint": "No new Nonprofit plan possible. A running plan continues until the end of the period and is not renewed; no rebooking, no deletion.",
       "note": "Note (how it was checked)",
       "reasonRequired": "Reason (required)",
-      "cancel": "Cancel"
+      "cancel": "Cancel",
+      "extendTitle": "Extend the nonprofit approval of “{name}”",
+      "extendHint": "The approval is then valid for 24 months from today. Note optional, e.g. how it was confirmed."
     },
     "done": {
       "approve": "“{name}” is approved as a nonprofit.",
       "reject": "Application from “{name}” rejected.",
-      "revoke": "Nonprofit approval of “{name}” withdrawn."
+      "revoke": "Nonprofit approval of “{name}” withdrawn.",
+      "extend": "Approval of “{name}” extended by 2 years."
     },
     "tenant": {
       "title": "hocX Nonprofit",
@@ -3009,7 +3020,13 @@
       "verificationMissing": "Approved but not (or no longer) verified: no new Nonprofit booking possible.",
       "needsRebooking": "On “{plan}” without valid eligibility: runs until the end of the period, then no renewal. Please rebook.",
       "revoked": "Approval withdrawn on {date}: {note}",
-      "noApplications": "No applications yet."
+      "noApplications": "No applications yet.",
+      "validUntil": "Valid until {date}",
+      "expired": "Expired on {date}",
+      "reconfirmed": "last confirmed on {date}",
+      "expiredHint": "The approval expired without confirmation. Nothing is blocked: extend or withdraw.",
+      "readOnly": "Since {date}, the features of the Nonprofit plan are read-only (approval withdrawn, paid period over). Book another plan to unlock them again.",
+      "revokedWithVerification": "Approval withdrawn on {date}: verification withdrawn. A new verification does not restore it (new application needed)."
     },
     "errors": {
       "generic": "The action failed.",
@@ -3020,6 +3037,31 @@
       "nonprofitReasonRequired": "Please give a reason.",
       "nonprofitNotApproved": "The organisation is not approved as a nonprofit.",
       "verificationNameChanged": "The name has changed since the application."
+    },
+    "followup": {
+      "title": "To review",
+      "description": "Confirmations by organisations (every 2 years), approvals that expired without confirmation and organisations whose Nonprofit plan is read-only after a withdrawal. Expired approvals are not blocked automatically.",
+      "empty": "Nothing to review.",
+      "columns": {
+        "kind": "Notice",
+        "date": "Date"
+      },
+      "kinds": {
+        "confirmation": "Confirmation",
+        "expired": "Expired",
+        "readOnly": "Read-only"
+      },
+      "changed": "Details changed",
+      "unchanged": "Details unchanged",
+      "changedHint": "The organisation changed its details when confirming.",
+      "unchangedHint": "The organisation confirmed its previous details unchanged.",
+      "validUntil": "now valid until {date}",
+      "readOnlyHint": "Book another plan under Tenant › Plan.",
+      "detailsTitle": "Confirmation from “{name}”",
+      "confirmedBy": "Confirmed by {email}",
+      "acknowledged": "Confirmation from “{name}” acknowledged.",
+      "acknowledgedAt": "Acknowledged on {date}",
+      "open": "Open"
     }
   }
 }

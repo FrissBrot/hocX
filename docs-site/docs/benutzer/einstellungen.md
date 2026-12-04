@@ -138,14 +138,23 @@ eine steuerliche Gemeinnützigkeit braucht es nicht.
   Grund im Reiter; ihr könnt Angaben ergänzen und neu beantragen.
 - **Genehmigung**: hocX prüft jeden Antrag persönlich. Mit der Genehmigung ist eure Organisation
   zugleich verifiziert (Abzeichen auf der Prüfseite, siehe [Echtheitsprüfung](#echtheit)); den
-  Namen ändert danach nur noch der Support. Das Abo bleibt unverändert – ihr bleibt auf eurem
-  bisherigen Abo, bis ihr ein Nonprofit-Abo wählt. Den Wechsel stellt wie jede Abo-Änderung der
-  Betreiber eurer hocX-Instanz um.
+  Namen ändert danach nur noch der Support. Das Abo bleibt unverändert und ihr bucht nichts
+  selbst: Nach der Zusage meldet sich hocX bei euch und stellt das Nonprofit-Abo nach Absprache
+  um. Habt ihr nichts gehört, wendet euch an den Betreiber.
 - **Nonprofit-Abos**: Preise, Benutzer, Speicher und Module stehen im Reiter, live aus dem
-  Preiskatalog. Buchbar sind sie nur mit Genehmigung und gültiger Verifizierung.
+  Preiskatalog. Möglich sind sie nur mit Genehmigung und gültiger Verifizierung.
+- **Bestätigung alle 2 Jahre**: Die Zulassung gilt zwei Jahre ab Genehmigung bzw. letzter
+  Bestätigung (Datum im Reiter). 30 Tage vor Ablauf bekommen die Admins eurer Organisation eine
+  Erinnerung in hocX und per Mail; im Reiter **Nonprofit** prüft ihr die vorbelegten Angaben, passt
+  sie bei Bedarf an und bestätigt. Das verlängert die Zulassung sofort um zwei Jahre. Über **Angaben
+  aktualisieren** geht das auch früher, z. B. bei einer neuen Kontaktperson. Ohne Bestätigung wird
+  nichts gesperrt – hocX meldet sich bei euch.
 - **Entzug**: Erfüllt eure Organisation die Kriterien nicht mehr oder wird die Verifizierung
-  aufgehoben, läuft ein Nonprofit-Abo bis zum Ende der bezahlten Periode und wird danach nicht
-  verlängert. Es wird nichts automatisch umgebucht und nichts gelöscht.
+  aufgehoben, endet die Zulassung (mit der Verifizierung zusammen; eine spätere erneute
+  Verifizierung stellt sie nicht wieder her, dafür braucht es einen neuen Antrag). Ein laufendes
+  Nonprofit-Abo läuft bis zum Ende der bezahlten Periode und wird nicht verlängert. Danach sind die
+  Funktionen des Nonprofit-Abos **nur noch lesbar**, bis ein anderes Abo gebucht ist; ihr bekommt
+  dazu eine Mitteilung. Es wird nichts automatisch umgebucht und nichts gelöscht.
 
 ## Echtheitsprüfung {#echtheit}
 

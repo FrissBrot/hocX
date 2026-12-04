@@ -118,4 +118,46 @@ describe("TenantNonprofitPanel", () => {
     expect(await screen.findByText(/Verifizierung eurer Organisation ist aufgehoben/)).toBeVisible();
     expect(screen.queryByRole("button", { name: "Antrag einreichen" })).toBeNull();
   });
+
+  it("Bestätigung alle 2 Jahre: vorbelegtes Formular, Bestätigungen neu setzen, per Enter senden", async () => {
+    const approved: NonprofitState = {
+      ...base,
+      status: "approved",
+      approved_at: "2024-12-20T10:00:00Z",
+      verified_at: "2024-12-20T10:00:00Z",
+      eligible: true,
+      expires_at: "2026-12-20T10:00:00Z",
+      confirm_due: true,
+      details: {
+        legal_form: "association", purpose: "Turnen für Kinder", contribution: "Offene Trainings", areas: ["sport"],
+        website_url: null, evidence: null, contact_name: "Anna", contact_role: "Präsidentin",
+      },
+    };
+    fetchMock.mockImplementation(async (_path: string, init?: RequestInit) =>
+      init?.method === "POST" ? { ...approved, confirm_due: false, reconfirmed_at: "2026-12-04T10:00:00Z", expires_at: "2028-12-04T10:00:00Z" } : approved,
+    );
+    render(<TenantNonprofitPanel />);
+    const submit = await screen.findByRole("button", { name: "Angaben bestätigen" });
+    expect(screen.getByText(/läuft am .* ab/)).toBeVisible();
+    // Vorbelegt mit dem letzten Stand, die beiden Bestätigungen gelten je Zeitpunkt
+    expect(screen.getByLabelText(/^Zweck der Organisation/)).toHaveValue("Turnen für Kinder");
+    expect(screen.getByLabelText("Sport und Bewegung")).toBeChecked();
+    expect(submit).toBeDisabled();
+    fireEvent.click(screen.getByLabelText(/nicht gewinnorientiert/));
+    fireEvent.click(screen.getByLabelText(/überwiegend ehrenamtlich/));
+    expect(submit).toBeEnabled();
+    fireEvent.submit(submit.closest("form") as HTMLFormElement);
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith("/api/nonprofit/confirmation", expect.objectContaining({ method: "POST" })));
+    expect(toast).toHaveBeenCalledWith(expect.stringMatching(/zwei Jahre bestätigt/), "success");
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Angaben bestätigen" })).toBeNull());
+  });
+
+  it("nur lesen nach Entzug und Entzug mit der Verifizierung werden erklärt", async () => {
+    fetchMock.mockResolvedValue({ ...base, revoked_at: "2026-10-01T10:00:00Z", revoked_reason: "verification_revoked", read_only_since: "2027-01-02T06:00:00Z" });
+    render(<TenantNonprofitPanel />);
+    expect(await screen.findByText(/zusammen mit der Verifizierung/)).toBeVisible();
+    expect(screen.getByText(/nur noch lesbar \(Zulassung entzogen/)).toBeVisible();
+    // Kein Self-Service: Hinweis, dass hocX umstellt
+    expect(screen.getByText(/selbst buchen müsst ihr nichts/)).toBeVisible();
+  });
 });

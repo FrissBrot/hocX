@@ -14,7 +14,9 @@ import { formatDateTime, formatFileSize, formatRappen } from "@/lib/utils/format
 
 // hocX Nonprofit in Einstellungen › Abo & Nutzung (Reiter «Nonprofit»): Status, Antrag stellen bzw.
 // zurückziehen, Begründung einer Ablehnung und die Nonprofit-Abos aus dem Preiskatalog. Gebucht wird
-// über die bestehende Abo-Verwaltung des Betreibers; die Genehmigung bucht nichts automatisch.
+// über die bestehende Abo-Verwaltung des Betreibers (kein Self-Service); die Genehmigung bucht nichts
+// automatisch. Seit 4.12.2026: Zulassung alle 2 Jahre bestätigen (Formular ab 30 Tage vor Ablauf,
+// vorbelegt mit dem letzten Stand), Hinweise zu Ablauf, Entzug mit der Verifizierung und «nur lesen».
 
 const API = "/api/nonprofit";
 
@@ -45,10 +47,32 @@ export type NonprofitPlan = {
   current: boolean;
 };
 
+export type NonprofitDetails = {
+  legal_form: string;
+  purpose: string;
+  contribution: string;
+  areas: string[];
+  website_url: string | null;
+  evidence: string | null;
+  contact_name: string;
+  contact_role: string;
+};
+
 export type NonprofitState = {
   status: "none" | "pending" | "approved" | "rejected";
   approved_at: string | null;
   revoked_at: string | null;
+  /** admin | verification_revoked */
+  revoked_reason?: string | null;
+  expires_at?: string | null;
+  reconfirmed_at?: string | null;
+  /** Bestätigen-Formular offen (ab 30 Tage vor Ablauf) */
+  confirm_due?: boolean;
+  expired?: boolean;
+  /** Seit wann die Funktionen des Nonprofit-Abos nur noch lesbar sind (nach Entzug) */
+  read_only_since?: string | null;
+  details?: NonprofitDetails | null;
+  confirmations?: { confirmed_at: string; changed: boolean }[];
   verified_at: string | null;
   eligible: boolean;
   current_plan_code: string | null;
@@ -135,10 +159,39 @@ function PlanCards({ plans }: { plans: NonprofitPlan[] }) {
   );
 }
 
-function ApplicationForm({ state, busy, onSubmit }: { state: NonprofitState; busy: boolean; onSubmit: (form: FormState) => void }) {
+export function formFromDetails(details: NonprofitDetails | null | undefined): FormState {
+  if (!details) return EMPTY_FORM;
+  return {
+    legal_form: details.legal_form,
+    purpose: details.purpose,
+    contribution: details.contribution,
+    areas: details.areas,
+    website_url: details.website_url ?? "",
+    evidence: details.evidence ?? "",
+    contact_name: details.contact_name,
+    contact_role: details.contact_role,
+    // Die Bestätigungen gelten je Zeitpunkt: bewusst neu setzen
+    confirms_no_profit: false,
+    confirms_volunteer_led: false,
+  };
+}
+
+function ApplicationForm({
+  state,
+  busy,
+  onSubmit,
+  mode = "apply",
+  initial = EMPTY_FORM,
+}: {
+  state: NonprofitState;
+  busy: boolean;
+  onSubmit: (form: FormState) => void;
+  mode?: "apply" | "confirm";
+  initial?: FormState;
+}) {
   const t = useTranslations("tenantSettings.nonprofit");
   const tLabels = useTranslations("common.nonprofit");
-  const [form, setForm] = useState<FormState>(EMPTY_FORM);
+  const [form, setForm] = useState<FormState>(initial);
   const update = (patch: Partial<FormState>) => setForm((current) => ({ ...current, ...patch }));
   const toggleArea = (area: string, checked: boolean) =>
     update({ areas: checked ? [...form.areas, area] : form.areas.filter((value) => value !== area) });
@@ -151,8 +204,8 @@ function ApplicationForm({ state, busy, onSubmit }: { state: NonprofitState; bus
         if (formIsComplete(form)) onSubmit(form);
       }}
     >
-      <h3 className="tenant-nonprofit-heading">{t("form.title")}</h3>
-      <p className="muted">{t("form.intro")}</p>
+      <h3 className="tenant-nonprofit-heading">{mode === "confirm" ? t("confirm.title") : t("form.title")}</h3>
+      <p className="muted">{mode === "confirm" ? t("confirm.intro") : t("form.intro")}</p>
       <label className="field-stack">
         <span className="field-label">{t("form.legalForm")}</span>
         <Select value={form.legal_form} onChange={(event) => update({ legal_form: event.target.value })}>
@@ -210,7 +263,7 @@ function ApplicationForm({ state, busy, onSubmit }: { state: NonprofitState; bus
       </label>
       <div className="tenant-nonprofit-actions">
         <button type="submit" className="button-primary" disabled={busy || !formIsComplete(form)}>
-          {t("form.submit")}
+          {mode === "confirm" ? t("confirm.submit") : t("form.submit")}
         </button>
       </div>
     </form>
@@ -225,6 +278,8 @@ export function TenantNonprofitPanel() {
   const [state, setState] = useState<NonprofitState | null>(null);
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
+  // Vor Fälligkeit: Formular erst über «Angaben aktualisieren» öffnen
+  const [editing, setEditing] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -234,13 +289,15 @@ export function TenantNonprofitPanel() {
     return () => { cancelled = true; };
   }, []);
 
-  async function call(path: string, init: RequestInit, success: string) {
+  async function call(path: string, init: RequestInit, success: string): Promise<boolean> {
     setBusy(true);
     try {
       setState(await browserApiFetch<NonprofitState>(path, init));
       toast(success, "success");
+      return true;
     } catch (error) {
       toast(error instanceof Error && error.message ? error.message : t("error"), "error");
+      return false;
     } finally {
       setBusy(false);
     }
@@ -249,6 +306,11 @@ export function TenantNonprofitPanel() {
   function submit(form: FormState) {
     const body = { ...form, website_url: form.website_url.trim() || null, evidence: form.evidence.trim() || null };
     void call(`${API}/application`, { method: "POST", body: JSON.stringify(body) }, t("submitted"));
+  }
+
+  function confirmDetails(form: FormState) {
+    const body = { ...form, website_url: form.website_url.trim() || null, evidence: form.evidence.trim() || null };
+    void call(`${API}/confirmation`, { method: "POST", body: JSON.stringify(body) }, t("confirm.done")).then((ok) => { if (ok) setEditing(false); });
   }
 
   async function withdraw() {
@@ -274,6 +336,19 @@ export function TenantNonprofitPanel() {
         {state.status === "approved" && state.approved_at ? (
           <StatusBanner tone="success" message={t("approvedSince", { date: formatDateTime(state.approved_at, locale) })} />
         ) : null}
+        {state.status === "approved" && state.expires_at ? (
+          <p className="muted">
+            {t("validUntil", { date: formatDateTime(state.expires_at, locale) })}
+            {state.reconfirmed_at ? ` · ${t("reconfirmedOn", { date: formatDateTime(state.reconfirmed_at, locale) })}` : ""}
+          </p>
+        ) : null}
+        {state.status === "approved" && state.expired ? <StatusBanner tone="warning" message={t("expiredInfo")} /> : null}
+        {state.status === "approved" && state.confirm_due && !state.expired && state.expires_at ? (
+          <StatusBanner tone="warning" message={t("confirm.due", { date: formatDateTime(state.expires_at, locale) })} />
+        ) : null}
+        {state.read_only_since ? (
+          <StatusBanner tone="error" message={t("readOnlyInfo", { date: formatDateTime(state.read_only_since, locale) })} />
+        ) : null}
         {state.status === "approved" && !state.verified_at ? <StatusBanner tone="warning" message={t("verificationMissing")} /> : null}
         {pending ? (
           <>
@@ -286,8 +361,10 @@ export function TenantNonprofitPanel() {
         {latestRejected ? (
           <StatusBanner tone="warning" message={t("rejectedInfo", { reason: latestRejected.decision_note ?? "" })} />
         ) : null}
-        {state.revoked_at && state.status === "none" ? <StatusBanner tone="neutral" message={t("revokedInfo")} /> : null}
-        <p className="field-help">{t("noAutoBooking")}</p>
+        {state.revoked_at && state.status === "none" ? (
+          <StatusBanner tone="neutral" message={state.revoked_reason === "verification_revoked" ? t("revokedWithVerificationInfo") : t("revokedInfo")} />
+        ) : null}
+        <p className="field-help">{state.status === "approved" ? t("nextSteps") : t("noAutoBooking")}</p>
       </section>
 
       {canApply ? (
@@ -296,15 +373,42 @@ export function TenantNonprofitPanel() {
         </section>
       ) : null}
 
+      {state.status === "approved" && !state.confirm_due ? (
+        <div className="tenant-nonprofit-actions">
+          <button
+            type="button"
+            className="button-secondary"
+            aria-expanded={editing}
+            aria-controls="tenant-nonprofit-confirm"
+            onClick={() => setEditing((current) => !current)}
+          >
+            {t("confirm.update")}
+          </button>
+        </div>
+      ) : null}
+
+      {state.status === "approved" && (state.confirm_due || editing) ? (
+        <section className="card tenant-nonprofit-card" id="tenant-nonprofit-confirm">
+          {/* key: nach einer Bestätigung neu vorbelegen */}
+          <ApplicationForm
+            key={state.reconfirmed_at ?? "first"}
+            state={state}
+            busy={busy}
+            mode="confirm"
+            initial={formFromDetails(state.details)}
+            onSubmit={confirmDetails}
+          />
+        </section>
+      ) : null}
+
       <section className="card tenant-nonprofit-card">
         <h2 className="tenant-nonprofit-heading">{t("plans.title")}</h2>
         <p className="muted">{state.eligible ? t("plans.eligibleHint") : t("plans.notEligibleHint")}</p>
         <PlanCards plans={state.plans} />
-        {state.eligible ? (
-          <p className="muted">
-            {t("plans.howToBook")} <DocsLink page="einstellungen" anchor="nonprofit">{t("docsLink")}</DocsLink>
-          </p>
-        ) : null}
+        <p className="muted">
+          {state.eligible ? t("plans.howToBook") : t("plans.howToBookAfterApproval")}{" "}
+          <DocsLink page="einstellungen" anchor="nonprofit">{t("docsLink")}</DocsLink>
+        </p>
       </section>
     </div>
   );

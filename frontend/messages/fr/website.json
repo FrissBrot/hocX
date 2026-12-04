@@ -743,7 +743,7 @@
       "items": {
         "start": {
           "title": "Ouvrir l’organisation",
-          "text": "Commencez normalement avec hocX. Votre abonnement reste le même jusqu’à ce que vous choisissiez un tarif Nonprofit."
+          "text": "Commencez normalement avec hocX. Votre abonnement reste le même jusqu’à ce que nous le changions ensemble après l’admission."
         },
         "apply": {
           "title": "Demande dans les paramètres",
@@ -751,7 +751,7 @@
         },
         "review": {
           "title": "Examen personnel",
-          "text": "Nous examinons chaque demande nous-mêmes. En cas d’admission, votre organisation est vérifiée en même temps et vous choisissez un tarif Nonprofit. En cas de refus, nous en expliquons la raison et vous pouvez compléter les indications."
+          "text": "Nous examinons chaque demande nous-mêmes. En cas d’admission, votre organisation est vérifiée en même temps et nous vous contactons pour passer au tarif Nonprofit adapté. En cas de refus, nous en expliquons la raison et vous pouvez compléter les indications."
         }
       }
     },
@@ -762,7 +762,7 @@
       "empty": "Les abonnements Nonprofit ne sont pas disponibles pour le moment. Écrivez-nous, nous vous répondrons personnellement.",
       "orMonthly": "ou {price} par mois",
       "cta": "Demander le statut Nonprofit",
-      "foot": "Les abonnements Nonprofit sont disponibles après l’examen, pas dès le début. Déjà admis ? Le même lien vous mène au choix de l’abonnement.",
+      "foot": "Les abonnements Nonprofit sont disponibles après l’examen, pas dès le début. hocX effectue le changement après l’admission ; le même lien vous mène à votre statut Nonprofit.",
       "compareLink": "Toutes les fonctions comparées sur la page d’accueil →"
     },
     "uses": {
@@ -859,7 +859,7 @@
         },
         "statusChange": {
           "q": "Que se passe-t-il si notre statut change ?",
-          "a": "Si votre organisation ne remplit plus les critères, votre abonnement Nonprofit court jusqu’à la fin de la période payée et n’est pas renouvelé ; nous discutons avec vous d’un abonnement standard. Rien n’est changé automatiquement, et vos données restent entièrement conservées."
+          "a": "Si votre organisation ne remplit plus les critères ou si sa vérification est retirée, l’admission prend fin. Votre abonnement Nonprofit court jusqu’à la fin de la période payée et n’est pas renouvelé ; ensuite ses fonctions sont en lecture seule jusqu’à la réservation d’un autre abonnement. Nous discutons avec vous d’un abonnement standard. Rien n’est changé automatiquement, et vos données restent entièrement conservées."
         },
         "children": {
           "q": "Qu’en est-il des groupes de jeunes avec des photos d’enfants ?",
@@ -867,7 +867,11 @@
         },
         "booking": {
           "q": "L’abonnement est-il changé automatiquement après l’admission ?",
-          "a": "Non. L’admission ne réserve rien : vous gardez votre abonnement actuel jusqu’à ce que vous choisissiez un tarif Nonprofit. Avec l’admission, votre organisation est en outre vérifiée par hocX."
+          "a": "Non. L’admission ne réserve rien : après l’admission, nous vous contactons et passons à l’abonnement Nonprofit d’entente avec vous – vous pouvez aussi nous contacter vous-même. Avec l’admission, votre organisation est en outre vérifiée par hocX."
+        },
+        "renewal": {
+          "q": "L’admission doit-elle être renouvelée ?",
+          "a": "Oui, brièvement tous les deux ans : 30 jours avant l’expiration, nous vous le rappelons et vous confirmez vos indications dans les paramètres sous Abonnement et utilisation › Nonprofit. Sans confirmation, rien n’est bloqué – nous vous contactons."
         }
       }
     },

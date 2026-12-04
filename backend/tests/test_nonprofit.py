@@ -368,7 +368,8 @@ def test_verification_revocation_blocks_new_nonprofit_booking(db, setup):
     tenant, admin = _booked_nonprofit(db, setup)
     nonprofit_service.verification.revoke(db, tenant, admin_email=admin.email, reason="admin")
     db.flush()
-    assert not nonprofit_service.is_eligible(tenant) and tenant.nonprofit_approved_at is not None
+    # Seit 4.12.2026: der Entzug der Verifizierung entzieht auch die Zulassung (test_nonprofit_lifecycle.py)
+    assert not nonprofit_service.is_eligible(tenant) and tenant.nonprofit_approved_at is None
     with pytest.raises(HTTPException):
         _book(db, tenant, "np_test_np_plus", admin)
     assert np_admin.get_tenant_nonprofit(tenant.public_id, db=db, admin=admin).needs_rebooking

@@ -4,6 +4,8 @@
   Nonprofit-Pläne aus dem Preiskatalog.
 - Antrag stellen bzw. offenen Antrag zurückziehen. Genehmigt oder abgelehnt wird im Adminportal
   (routes/admin_nonprofit.py). Ein Antrag ändert weder Verifizierung noch Abo noch Berechtigung.
+- Zulassung alle 2 Jahre bestätigen (ab 30 Tage vor Ablauf, ``POST /nonprofit/confirmation``):
+  verlängert sofort, die Angaben gehen zur Kenntnis ans Adminportal.
 
 Alles nur für den eigenen Mandanten (``user.current_tenant_id``) und mit ``settings.manage``
 (Antragsangaben sind Verwaltungsdaten). Gebucht wird über die bestehende Abo-Verwaltung des
@@ -22,7 +24,7 @@ from app.core.permissions import P
 from app.core.rate_limit import enforce_rate_limit
 from app.core.security import CurrentUser, get_current_user, require_permission
 from app.documents.strings import normalize_language, text
-from app.models import NonprofitApplication, Tenant
+from app.models import NonprofitApplication, NonprofitConfirmation, Tenant
 from app.services import nonprofit_service as nonprofit
 
 router = APIRouter()
@@ -56,11 +58,40 @@ class NonprofitPlanRead(BaseModel):
     current: bool
 
 
+class NonprofitConfirmationRead(BaseModel):
+    confirmed_at: datetime
+    changed: bool
+
+
+class NonprofitDetailsRead(BaseModel):
+    """Letzter bestätigter Stand (Vorbelegung des Bestätigen-Formulars)."""
+
+    legal_form: str
+    purpose: str
+    contribution: str
+    areas: list[str]
+    website_url: str | None
+    evidence: str | None
+    contact_name: str
+    contact_role: str
+
+
 class NonprofitStatusRead(BaseModel):
     # none | pending | approved | rejected (letzter Antrag) - «approved» nur mit aktiver Zulassung
     status: str
     approved_at: datetime | None
     revoked_at: datetime | None
+    # Grund des Entzugs: admin | verification_revoked (Text übersetzt die Oberfläche)
+    revoked_reason: str | None = None
+    # Gültigkeit (alle 2 Jahre bestätigen): Ablauf, letzte Bestätigung, Formular offen, abgelaufen
+    expires_at: datetime | None = None
+    reconfirmed_at: datetime | None = None
+    confirm_due: bool = False
+    expired: bool = False
+    # Nach Entzug und Ende der bezahlten Periode: Features des Nonprofit-Plans nur lesbar
+    read_only_since: datetime | None = None
+    details: NonprofitDetailsRead | None = None
+    confirmations: list[NonprofitConfirmationRead] = []
     verified_at: datetime | None
     # Zulassung UND Verifizierung: Nonprofit-Pläne sind buchbar
     eligible: bool
@@ -105,12 +136,30 @@ def _status(tenant: Tenant, rows: list[NonprofitApplication]) -> str:
     return latest.status
 
 
+def _details(row: NonprofitApplication | NonprofitConfirmation | None) -> NonprofitDetailsRead | None:
+    if row is None:
+        return None
+    return NonprofitDetailsRead(
+        legal_form=row.legal_form, purpose=row.purpose, contribution=row.contribution, areas=list(row.areas or []),
+        website_url=row.website_url, evidence=row.evidence, contact_name=row.contact_name, contact_role=row.contact_role,
+    )
+
+
 def _read(db: Session, tenant: Tenant) -> NonprofitStatusRead:
     rows = nonprofit.applications(db, tenant.id)
+    approved = nonprofit.is_approved(tenant)
     return NonprofitStatusRead(
         status=_status(tenant, rows),
         approved_at=tenant.nonprofit_approved_at,
         revoked_at=tenant.nonprofit_revoked_at,
+        revoked_reason=tenant.nonprofit_revoked_reason,
+        expires_at=tenant.nonprofit_expires_at if approved else None,
+        reconfirmed_at=tenant.nonprofit_reconfirmed_at if approved else None,
+        confirm_due=nonprofit.confirm_window_open(tenant),
+        expired=nonprofit.is_expired(tenant),
+        read_only_since=tenant.nonprofit_lapsed_at,
+        details=_details(nonprofit.latest_details(db, tenant.id)) if approved else None,
+        confirmations=[NonprofitConfirmationRead(confirmed_at=row.confirmed_at, changed=row.changed) for row in nonprofit.confirmations(db, tenant.id)],
         verified_at=tenant.identity_verified_at,
         eligible=nonprofit.is_eligible(tenant),
         current_plan_code=tenant.plan_code,
@@ -167,6 +216,25 @@ def withdraw_nonprofit_application(db: Session = Depends(get_db), user: CurrentU
     tenant = _tenant(db, user)
     try:
         nonprofit.withdraw(db, tenant, actor=user)
+    except nonprofit.NonprofitStateError as exc:
+        db.rollback()
+        raise _state_error(user, exc) from None
+    db.commit()
+    return _read(db, tenant)
+
+
+class NonprofitConfirmationWrite(NonprofitApplicationWrite):
+    """Bestätigung alle 2 Jahre: dieselben Angaben wie der Antrag (vorbelegt, aktualisierbar)."""
+
+
+@router.post("/nonprofit/confirmation", response_model=NonprofitStatusRead)
+def confirm_nonprofit(body: NonprofitConfirmationWrite, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    require_permission(user, P.SETTINGS_MANAGE)
+    enforce_rate_limit(f"nonprofit-confirmation:{user.current_tenant_id}", limit=10, period_seconds=3600)
+    tenant = _tenant(db, user)
+    data = nonprofit.ConfirmationInput(**body.model_dump())
+    try:
+        nonprofit.confirm(db, tenant, actor=user, data=data)
     except nonprofit.NonprofitStateError as exc:
         db.rollback()
         raise _state_error(user, exc) from None

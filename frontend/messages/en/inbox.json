@@ -217,6 +217,14 @@
     "hitobito_events_new": {
       "title": "{new, plural, one {New event from {source}} other {# new events from {source}}}",
       "sub": "{title}: decide whether to create, link or ignore."
+    },
+    "platform_nonprofit_lapsed": {
+      "title": "Nonprofit plan is now read-only",
+      "sub": "Paid period over after withdrawal – book another plan to use everything again."
+    },
+    "platform_nonprofit_expiring": {
+      "title": "Confirm your nonprofit approval",
+      "sub": "Valid until {due} – briefly confirm in the Nonprofit tab."
     }
   }
 }

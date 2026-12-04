@@ -743,7 +743,7 @@
       "items": {
         "start": {
           "title": "Organisation eröffnen",
-          "text": "Starten Sie regulär mit hocX. Ihr bisheriges Abo bleibt, bis Sie einen Nonprofit-Tarif wählen."
+          "text": "Starten Sie regulär mit hocX. Ihr bisheriges Abo bleibt, bis wir es nach der Zusage gemeinsam umstellen."
         },
         "apply": {
           "title": "Antrag in den Einstellungen",
@@ -751,7 +751,7 @@
         },
         "review": {
           "title": "Persönliche Prüfung",
-          "text": "Wir prüfen jede Anfrage selbst. Bei einer Zusage wird Ihre Organisation zugleich verifiziert, und Sie wählen ein Nonprofit-Abo. Bei einer Absage erklären wir den Grund, Sie können Angaben ergänzen."
+          "text": "Wir prüfen jede Anfrage selbst. Bei einer Zusage wird Ihre Organisation zugleich verifiziert, und wir melden uns, um das passende Nonprofit-Abo umzustellen. Bei einer Absage erklären wir den Grund, Sie können Angaben ergänzen."
         }
       }
     },
@@ -762,7 +762,7 @@
       "empty": "Die Nonprofit-Abos sind gerade nicht verfügbar. Schreiben Sie uns, wir melden uns persönlich.",
       "orMonthly": "oder {price} monatlich",
       "cta": "Nonprofit-Status beantragen",
-      "foot": "Nonprofit-Abos gibt es nach der Prüfung, nicht direkt beim Start. Bereits zugelassen? Derselbe Link führt Sie zur Abo-Auswahl.",
+      "foot": "Nonprofit-Abos gibt es nach der Prüfung, nicht direkt beim Start. Die Umstellung übernimmt hocX nach der Zusage; derselbe Link führt Sie zu Ihrem Nonprofit-Status.",
       "compareLink": "Alle Funktionen im Vergleich auf der Startseite →"
     },
     "uses": {
@@ -859,7 +859,7 @@
         },
         "statusChange": {
           "q": "Was passiert, wenn sich unser Status ändert?",
-          "a": "Erfüllt Ihre Organisation die Kriterien nicht mehr, läuft Ihr Nonprofit-Abo bis zum Ende der bezahlten Periode und wird danach nicht verlängert; wir besprechen mit Ihnen ein reguläres Abo. Es wird nichts automatisch umgebucht, und Ihre Daten bleiben vollständig erhalten."
+          "a": "Erfüllt Ihre Organisation die Kriterien nicht mehr oder wird ihre Verifizierung aufgehoben, endet die Zulassung. Ihr Nonprofit-Abo läuft bis zum Ende der bezahlten Periode und wird nicht verlängert; danach sind seine Funktionen nur noch lesbar, bis ein anderes Abo gebucht ist. Wir besprechen mit Ihnen ein reguläres Abo. Es wird nichts automatisch umgebucht, und Ihre Daten bleiben vollständig erhalten."
         },
         "children": {
           "q": "Was gilt für Jugendgruppen mit Fotos von Kindern?",
@@ -867,7 +867,11 @@
         },
         "booking": {
           "q": "Wird nach der Zusage automatisch umgestellt?",
-          "a": "Nein. Die Zusage bucht nichts: Sie bleiben auf Ihrem bisherigen Abo, bis Sie ein Nonprofit-Abo wählen. Mit der Zusage ist Ihre Organisation zudem durch hocX verifiziert."
+          "a": "Nein. Die Zusage bucht nichts: Nach der Zusage melden wir uns und stellen das Nonprofit-Abo nach Absprache um – Sie können sich auch selbst bei uns melden. Mit der Zusage ist Ihre Organisation zudem durch hocX verifiziert."
+        },
+        "renewal": {
+          "q": "Muss die Zulassung erneuert werden?",
+          "a": "Ja, alle zwei Jahre kurz: 30 Tage vor Ablauf erinnern wir Sie, und Sie bestätigen Ihre Angaben in den Einstellungen unter Abo & Nutzung › Nonprofit. Ohne Bestätigung wird nichts gesperrt – wir melden uns bei Ihnen."
         }
       }
     },

@@ -789,6 +789,10 @@
       "live_pair_check": {
         "title": "Verifica coppie Live Photo (una tantum)",
         "description": "Job una tantum dopo l'aggiornamento a 1.12: controlla ogni foto esistente con video Live per individuare un video associato per errore (proporzioni, durata, somiglianza dell'immagine) e lo stacca solo in caso di sospetto evidente. Poi segnala «completato» ogni giorno."
+      },
+      "nonprofit_lifecycle": {
+        "title": "Verificare le ammissioni Nonprofit",
+        "description": "Ogni giorno: dopo la revoca di un’ammissione e la fine del periodo pagato, imposta le funzioni dell’abbonamento Nonprofit in sola lettura (finché non viene prenotato un altro abbonamento), ricorda alle organizzazioni di confermare 30 giorni prima della scadenza e segnala le ammissioni scadute ai proprietari della piattaforma. Non blocca né elimina nulla."
       }
     },
     "kpis": {
@@ -2081,7 +2085,9 @@
       "claude_connection_expiring": "Accesso Claude: connessione in scadenza",
       "claude_daily_limit": "Accesso Claude: limite giornaliero raggiunto",
       "setup_reminder": "Configurazione: promemoria",
-      "setup_desktop_link": "Configurazione: link per il computer"
+      "setup_desktop_link": "Configurazione: link per il computer",
+      "platform_nonprofit_lapsed": "Nonprofit: sola lettura",
+      "platform_nonprofit_expiring": "Nonprofit: confermare"
     },
     "reasons": {
       "recipient_missing": "destinatario eliminato",
@@ -2981,7 +2987,9 @@
       "review": "Esaminare",
       "approve": "Approvare",
       "reject": "Respingere",
-      "revoke": "Revocare l’ammissione"
+      "revoke": "Revocare l’ammissione",
+      "extend": "Prolungare di 2 anni",
+      "acknowledge": "Preso atto"
     },
     "modal": {
       "approveTitle": "Approvare la richiesta Nonprofit di «{name}»",
@@ -2994,12 +3002,15 @@
       "revokeHint": "Nessun nuovo abbonamento Nonprofit possibile. Uno in corso continua fino a fine periodo e non viene rinnovato; nessun cambio, nessuna cancellazione.",
       "note": "Nota (come verificato)",
       "reasonRequired": "Motivo (obbligatorio)",
-      "cancel": "Annulla"
+      "cancel": "Annulla",
+      "extendTitle": "Prolungare l’ammissione Nonprofit di «{name}»",
+      "extendHint": "L’ammissione vale poi 24 mesi a partire da oggi. Nota facoltativa, p. es. come è stata confermata."
     },
     "done": {
       "approve": "«{name}» è ammessa come Nonprofit.",
       "reject": "Richiesta di «{name}» respinta.",
-      "revoke": "Ammissione Nonprofit di «{name}» revocata."
+      "revoke": "Ammissione Nonprofit di «{name}» revocata.",
+      "extend": "Ammissione di «{name}» prolungata di 2 anni."
     },
     "tenant": {
       "title": "hocX Nonprofit",
@@ -3009,7 +3020,13 @@
       "verificationMissing": "Ammessa ma non (più) verificata: nessuna nuova prenotazione Nonprofit possibile.",
       "needsRebooking": "Su «{plan}» senza diritto valido: dura fino a fine periodo, poi nessun rinnovo. Cambiare piano.",
       "revoked": "Ammissione revocata il {date}: {note}",
-      "noApplications": "Ancora nessuna richiesta."
+      "noApplications": "Ancora nessuna richiesta.",
+      "validUntil": "Valida fino al {date}",
+      "expired": "Scaduta il {date}",
+      "reconfirmed": "ultima conferma il {date}",
+      "expiredHint": "L’ammissione è scaduta senza conferma. Nulla è bloccato: prolungare o revocare.",
+      "readOnly": "Dal {date} le funzioni dell’abbonamento Nonprofit sono in sola lettura (ammissione revocata, periodo pagato terminato). Prenotare un altro abbonamento per sbloccarle.",
+      "revokedWithVerification": "Ammissione revocata il {date}: verifica revocata. Una nuova verifica non la ripristina (serve una nuova domanda)."
     },
     "errors": {
       "generic": "L’azione non è riuscita.",
@@ -3020,6 +3037,31 @@
       "nonprofitReasonRequired": "Indicate un motivo.",
       "nonprofitNotApproved": "L’organizzazione non è ammessa come Nonprofit.",
       "verificationNameChanged": "Il nome è cambiato dalla richiesta."
+    },
+    "followup": {
+      "title": "Da esaminare",
+      "description": "Conferme delle organizzazioni (ogni 2 anni), ammissioni scadute senza conferma e organizzazioni il cui abbonamento Nonprofit è in sola lettura dopo una revoca. Le ammissioni scadute non vengono bloccate automaticamente.",
+      "empty": "Niente da esaminare.",
+      "columns": {
+        "kind": "Avviso",
+        "date": "Data"
+      },
+      "kinds": {
+        "confirmation": "Conferma",
+        "expired": "Scaduta",
+        "readOnly": "Sola lettura"
+      },
+      "changed": "Dati modificati",
+      "unchanged": "Dati invariati",
+      "changedHint": "L’organizzazione ha modificato i dati durante la conferma.",
+      "unchangedHint": "L’organizzazione ha confermato i dati precedenti senza modifiche.",
+      "validUntil": "ora valida fino al {date}",
+      "readOnlyHint": "Prenotare un altro abbonamento in Mandante › Abbonamento.",
+      "detailsTitle": "Conferma di «{name}»",
+      "confirmedBy": "Confermato da {email}",
+      "acknowledged": "Conferma di «{name}» presa in carico.",
+      "acknowledgedAt": "Preso atto il {date}",
+      "open": "Aperto"
     }
   }
 }

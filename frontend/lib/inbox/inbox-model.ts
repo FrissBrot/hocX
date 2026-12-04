@@ -91,6 +91,8 @@ export function inboxHref(item: InboxItem): string | null {
     case "charge":
     case "storage":
       return "/tenant-settings/abo";
+    case "nonprofit":
+      return "/tenant-settings/abo?tab=nonprofit";
     default:
       return null;
   }

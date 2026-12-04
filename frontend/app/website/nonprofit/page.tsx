@@ -54,7 +54,7 @@ const YOUTH: readonly { key: string; icon: WebsiteIconName; feature?: string }[]
   { key: "photos", icon: "photo", feature: "photo_sharing" },
   { key: "fines", icon: "cash", feature: "finance" },
 ];
-const FAQ_ITEMS = ["taxExempt", "js", "group", "statusChange", "children", "booking"] as const;
+const FAQ_ITEMS = ["taxExempt", "js", "group", "statusChange", "children", "booking", "renewal"] as const;
 
 function AvailabilityChip({ available, label }: { available: FeatureAvailability; label: (plan: string) => string }) {
   if (available.kind !== "plan") return null;

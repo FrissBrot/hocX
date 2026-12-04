@@ -1863,8 +1863,8 @@
     "verificationMissing": "Your organisation’s verification has been withdrawn. As long as it is missing, you cannot book a new Nonprofit plan.",
     "pendingInfo": "Application submitted on {date}. We review it personally and will get back to you.",
     "rejectedInfo": "The last application was rejected: {reason} You can add details and submit a new application.",
-    "revokedInfo": "The nonprofit approval has been withdrawn. A running Nonprofit plan continues until the end of the paid period and is not renewed afterwards; your data remains fully intact.",
-    "noAutoBooking": "An application or approval does not change your plan. You stay on your current plan until you choose a Nonprofit plan.",
+    "revokedInfo": "The nonprofit approval has been withdrawn. A running Nonprofit plan continues until the end of the paid period and is not renewed; after that its features are read-only until another plan is booked. Your data remains fully intact.",
+    "noAutoBooking": "An application or approval does not change your plan. After approval, hocX will get in touch and switch you to the Nonprofit plan by arrangement.",
     "withdraw": "Withdraw application",
     "withdrawConfirm": "Withdraw the open nonprofit application?",
     "withdrawn": "Application withdrawn.",
@@ -1893,7 +1893,7 @@
       "title": "Nonprofit plans",
       "eligibleHint": "Your organisation can book these plans.",
       "notEligibleHint": "Bookable once your application is approved. Prices and scope from the current price catalogue.",
-      "howToBook": "To change plan: contact the operator of your hocX instance, who will switch you to the Nonprofit plan.",
+      "howToBook": "Booking: hocX switches you to the Nonprofit plan by arrangement. If you have not heard from us after approval, contact the operator.",
       "empty": "There are currently no Nonprofit plans in the price catalogue.",
       "current": "Current plan",
       "perYear": "{price} / year",
@@ -1903,7 +1903,22 @@
       "users": "{count, plural, one {# user} other {Up to # users}}",
       "unlimitedUsers": "Unlimited users",
       "storage": "{size} storage",
-      "unlimitedStorage": "Unlimited storage"
+      "unlimitedStorage": "Unlimited storage",
+      "howToBookAfterApproval": "After approval, hocX will get in touch and switch you to the Nonprofit plan you want – you do not need to book anything yourself."
+    },
+    "nextSteps": "hocX switches the Nonprofit plan for you: after approval we will get in touch, or you can contact the operator. Until then your current plan stays unchanged.",
+    "revokedWithVerificationInfo": "The nonprofit approval was withdrawn together with your organisation’s verification. A new verification does not restore it – a new application is needed. A running Nonprofit plan continues until the end of the paid period, after that its features are read-only. Your data remains fully intact.",
+    "validUntil": "The approval is valid until {date} and is briefly confirmed every two years.",
+    "reconfirmedOn": "last confirmed on {date}",
+    "expiredInfo": "The approval has expired. Please confirm your details below – nothing is blocked, hocX will get in touch with you.",
+    "readOnlyInfo": "Since {date}, the features of the Nonprofit plan are read-only (approval withdrawn, paid period over). No data was deleted. As soon as hocX has booked another plan for you, everything is usable again – please contact the operator.",
+    "confirm": {
+      "title": "Confirm your nonprofit approval",
+      "intro": "Are your details still correct? Check them briefly, adjust them if needed and confirm. The approval is then valid for another two years; hocX takes note of the details.",
+      "submit": "Confirm details",
+      "done": "Thank you – the approval is confirmed for two years.",
+      "due": "The approval expires on {date}. Please confirm your details below.",
+      "update": "Update details"
     }
   }
 }

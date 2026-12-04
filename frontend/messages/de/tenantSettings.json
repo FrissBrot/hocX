@@ -1863,8 +1863,8 @@
     "verificationMissing": "Die Verifizierung eurer Organisation ist aufgehoben. Solange sie fehlt, könnt ihr kein Nonprofit-Abo neu buchen.",
     "pendingInfo": "Antrag eingereicht am {date}. Wir prüfen ihn persönlich und melden uns.",
     "rejectedInfo": "Der letzte Antrag wurde abgelehnt: {reason} Ihr könnt Angaben ergänzen und einen neuen Antrag stellen.",
-    "revokedInfo": "Die Nonprofit-Zulassung wurde entzogen. Ein laufendes Nonprofit-Abo läuft bis zum Ende der bezahlten Periode und wird danach nicht verlängert; eure Daten bleiben vollständig erhalten.",
-    "noAutoBooking": "Ein Antrag oder eine Genehmigung ändert euer Abo nicht. Ihr bleibt auf eurem aktuellen Abo, bis ihr einen Nonprofit-Tarif wählt.",
+    "revokedInfo": "Die Nonprofit-Zulassung wurde entzogen. Ein laufendes Nonprofit-Abo läuft bis zum Ende der bezahlten Periode und wird nicht verlängert; danach sind seine Funktionen nur noch lesbar, bis ein anderes Abo gebucht ist. Eure Daten bleiben vollständig erhalten.",
+    "noAutoBooking": "Ein Antrag oder eine Genehmigung ändert euer Abo nicht. Nach der Zusage meldet sich hocX bei euch und stellt das Nonprofit-Abo nach Absprache um.",
     "withdraw": "Antrag zurückziehen",
     "withdrawConfirm": "Den offenen Nonprofit-Antrag zurückziehen?",
     "withdrawn": "Antrag zurückgezogen.",
@@ -1893,7 +1893,7 @@
       "title": "Nonprofit-Abos",
       "eligibleHint": "Eure Organisation kann diese Abos buchen.",
       "notEligibleHint": "Buchbar nach der Genehmigung eures Antrags. Preise und Umfang aus dem aktuellen Preiskatalog.",
-      "howToBook": "Abo wechseln: Wende dich an den Betreiber eurer hocX-Instanz, er stellt das Nonprofit-Abo um.",
+      "howToBook": "Buchen: hocX stellt das Nonprofit-Abo nach Absprache für euch um. Habt ihr nach der Zusage noch nichts gehört, meldet euch beim Betreiber.",
       "empty": "Zurzeit sind keine Nonprofit-Abos im Preiskatalog.",
       "current": "Aktuelles Abo",
       "perYear": "{price} / Jahr",
@@ -1903,7 +1903,22 @@
       "users": "{count, plural, one {# Benutzer} other {Bis # Benutzer}}",
       "unlimitedUsers": "Unbegrenzt Benutzer",
       "storage": "{size} Speicher",
-      "unlimitedStorage": "Unbegrenzter Speicher"
+      "unlimitedStorage": "Unbegrenzter Speicher",
+      "howToBookAfterApproval": "Nach der Zusage meldet sich hocX bei euch und stellt das gewünschte Nonprofit-Abo um – selbst buchen müsst ihr nichts."
+    },
+    "nextSteps": "Das Nonprofit-Abo stellt hocX für euch um: Nach der Zusage melden wir uns, oder ihr wendet euch an den Betreiber. Bis dahin bleibt euer bisheriges Abo unverändert.",
+    "revokedWithVerificationInfo": "Die Nonprofit-Zulassung wurde zusammen mit der Verifizierung eurer Organisation entzogen. Eine erneute Verifizierung stellt sie nicht wieder her – dafür braucht es einen neuen Antrag. Ein laufendes Nonprofit-Abo läuft bis zum Ende der bezahlten Periode, danach sind seine Funktionen nur noch lesbar. Eure Daten bleiben vollständig erhalten.",
+    "validUntil": "Die Zulassung gilt bis {date} und wird alle zwei Jahre kurz bestätigt.",
+    "reconfirmedOn": "zuletzt bestätigt am {date}",
+    "expiredInfo": "Die Zulassung ist abgelaufen. Bitte bestätigt eure Angaben unten – gesperrt wird nichts, hocX meldet sich bei euch.",
+    "readOnlyInfo": "Seit {date} sind die Funktionen des Nonprofit-Abos nur noch lesbar (Zulassung entzogen, bezahlte Periode vorbei). Es wurden keine Daten gelöscht. Sobald hocX ein anderes Abo für euch gebucht hat, ist wieder alles nutzbar – meldet euch dafür beim Betreiber.",
+    "confirm": {
+      "title": "Nonprofit-Zulassung bestätigen",
+      "intro": "Stimmen eure Angaben noch? Prüft sie kurz, passt sie bei Bedarf an und bestätigt. Die Zulassung gilt danach wieder zwei Jahre; hocX nimmt die Angaben zur Kenntnis.",
+      "submit": "Angaben bestätigen",
+      "done": "Danke – die Zulassung ist für zwei Jahre bestätigt.",
+      "due": "Die Zulassung läuft am {date} ab. Bitte bestätigt eure Angaben unten.",
+      "update": "Angaben aktualisieren"
     }
   }
 }

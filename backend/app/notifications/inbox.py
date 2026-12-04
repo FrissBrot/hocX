@@ -27,6 +27,7 @@ import uuid
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from typing import Any, Iterable
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import and_, delete, func, or_, select, text, update
 from sqlalchemy.dialects.postgresql import insert
@@ -201,6 +202,18 @@ def _notice_subject(db: Session, tenant_id: int, subject_id: int | None, payload
     return Subject("notice", str(uuid.uuid4()), _short(params.get("subject")), params)
 
 
+def _nonprofit_subject(db: Session, tenant_id: int, subject_id: int | None, payload: dict) -> Subject | None:
+    """hocX Nonprofit: ein Eintrag je Mandant (Reiter «Nonprofit»); Ablaufdatum als ``due``."""
+    params: dict[str, Any] = {}
+    raw = payload.get("expires_at")
+    if isinstance(raw, str):
+        try:
+            params["due"] = datetime.fromisoformat(raw).astimezone(ZoneInfo("Europe/Zurich")).date().isoformat()
+        except ValueError:
+            pass
+    return Subject("nonprofit", "tenant", "", params)
+
+
 def _storage_subject(db: Session, tenant_id: int, subject_id: int | None, payload: dict) -> Subject | None:
     return Subject("storage", "tenant", "", {key: int(payload[key]) for key in ("percent", "level") if isinstance(payload.get(key), int)})
 
@@ -237,6 +250,8 @@ _RESOLVERS = {
     "integration.paused": _integration_subject,
     "platform.dpa_published": _dpa_subject,
     "platform.charge_reminder": _charge_subject,
+    "platform.nonprofit_lapsed": _nonprofit_subject,
+    "platform.nonprofit_expiring": _nonprofit_subject,
     "storage.threshold": _storage_subject,
     "hitobito.events_new": _hitobito_events_subject,
 }

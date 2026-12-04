@@ -21,17 +21,29 @@ Entzug (Zulassung oder Verifizierung) bei laufendem Nonprofit-Abo (Nutzer-Entsch
 das Abo läuft bis zum Ende der bereits abgerechneten Periode, danach entsteht keine neue Forderung
 (``cashflow_service.sync_charges``); das Adminportal meldet den Mandanten zum Umbuchen
 (``needs_rebooking_condition``). Keine automatische Umbuchung, keine Datenlöschung.
+
+Nachträge (Nutzer-Entscheide 4.12.2026, Migration 0721):
+- Entzug der Verifizierung entzieht die Zulassung in derselben Transaktion
+  (``revoke_with_verification``, Grund ``verification_revoked``). Eine erneute Verifizierung stellt
+  sie nicht wieder her - es braucht einen neuen Antrag.
+- Nach Ende der bezahlten Periode ohne Umbuchung setzt der Job ``nonprofit_lifecycle`` die Features
+  des Nonprofit-Plans auf «nur lesen» (nonprofit_lifecycle_service), bis ein anderes Abo gebucht ist.
+- Die Zulassung gilt 24 Monate ab Genehmigung bzw. letzter Bestätigung (``nonprofit_expires_at``).
+  30 Tage vorher werden Mandanten-Admins erinnert und bestätigen die Angaben (``confirm``, jederzeit
+  auch als «Angaben aktualisieren» möglich); das verlängert sofort
+  und geht zur Kenntnis ans Adminportal. Ein Ablauf ohne Bestätigung sperrt nichts: der
+  Plattform-Admin verlängert (``extend``) oder entzieht.
 """
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import and_, select
 from sqlalchemy.orm import Session
 
 from app.core.security import CurrentUser
-from app.models import NonprofitApplication, Plan, Tenant
+from app.models import NonprofitApplication, NonprofitConfirmation, Plan, Tenant
 from app.services import identity_verification_service as verification
 from app.services.audit_service import AuditService
 
@@ -41,6 +53,11 @@ LEGAL_FORMS = ("association", "foundation", "cooperative", "group", "other")
 # Bereiche des gesellschaftlichen Nutzens (Website «Wer mitmachen kann»)
 AREAS = ("youth", "sport", "culture", "social", "health", "nature", "education", "neighbourhood", "humanitarian")
 NOTE_MAX = 2000
+# Bestätigung alle 2 Jahre, Erinnerung und Bestätigungsfenster 30 Tage vor Ablauf
+VALIDITY_MONTHS = 24
+CONFIRM_WINDOW_DAYS = 30
+REVOKED_BY_ADMIN = "admin"
+REVOKED_WITH_VERIFICATION = "verification_revoked"
 
 
 class NonprofitStateError(ValueError):
@@ -74,6 +91,34 @@ def is_approved(tenant: Tenant) -> bool:
 def is_eligible(tenant: Tenant) -> bool:
     """Darf Nonprofit-Pläne buchen: zugelassen UND (weiterhin) verifiziert."""
     return tenant.nonprofit_approved_at is not None and tenant.identity_verified_at is not None
+
+
+def add_months(moment: datetime, months: int) -> datetime:
+    """Gleicher Tag n Monate später (31. -> letzter Tag des Monats)."""
+    import calendar
+
+    month_index = moment.month - 1 + months
+    year, month = moment.year + month_index // 12, month_index % 12 + 1
+    day = min(moment.day, calendar.monthrange(year, month)[1])
+    return moment.replace(year=year, month=month, day=day)
+
+
+def _reset_validity(tenant: Tenant, start: datetime) -> None:
+    """Neue Gültigkeit ab ``start``; Erinnerung und Ablaufmeldung gelten wieder für die neue Frist."""
+    tenant.nonprofit_expires_at = add_months(start, VALIDITY_MONTHS)
+    tenant.nonprofit_reminder_sent_at = None
+    tenant.nonprofit_expiry_reported_at = None
+
+
+def confirm_window_open(tenant: Tenant, now: datetime | None = None) -> bool:
+    """Bestätigung fällig: ab 30 Tage vor Ablauf (auch nach Ablauf, solange nicht entzogen)."""
+    if not is_approved(tenant) or tenant.nonprofit_expires_at is None:
+        return False
+    return (now or datetime.now(UTC)) >= tenant.nonprofit_expires_at - timedelta(days=CONFIRM_WINDOW_DAYS)
+
+
+def is_expired(tenant: Tenant, now: datetime | None = None) -> bool:
+    return is_approved(tenant) and tenant.nonprofit_expires_at is not None and tenant.nonprofit_expires_at <= (now or datetime.now(UTC))
 
 
 def eligible_condition():
@@ -218,6 +263,9 @@ def approve(db: Session, tenant: Tenant, *, admin_id: int, admin_email: str, not
     tenant.nonprofit_approved_by_admin_id = admin_id
     tenant.nonprofit_revoked_at = None
     tenant.nonprofit_revoked_note = None
+    tenant.nonprofit_revoked_reason = None
+    tenant.nonprofit_reconfirmed_at = None
+    tenant.nonprofit_lapsed_at = None
     db.add(tenant)
     newly_verified = tenant.identity_verified_at is None
     if newly_verified:
@@ -230,6 +278,7 @@ def approve(db: Session, tenant: Tenant, *, admin_id: int, admin_email: str, not
         # Ein Zeitpunkt für beide Status (eine Entscheidung)
         if tenant.identity_verified_at is not None:
             tenant.nonprofit_approved_at = row.decided_at = tenant.identity_verified_at
+    _reset_validity(tenant, tenant.nonprofit_approved_at)
     audit.log(
         db, action="admin.nonprofit_approved", actor_email=admin_email, tenant_id=tenant.id, entity_type="nonprofit_application",
         entity_id=row.id, details={"name": tenant.name, "verified_with_approval": newly_verified}, commit=False,
@@ -266,9 +315,173 @@ def revoke(db: Session, tenant: Tenant, *, admin_email: str, note: str | None) -
     reason = _clean(note, NOTE_MAX)
     if not reason:
         raise NonprofitStateError("apiError.nonprofitReasonRequired")
+    _clear_approval(tenant, reason=REVOKED_BY_ADMIN, note=reason)
+    db.add(tenant)
+    audit.log(
+        db, action="admin.nonprofit_revoked", actor_email=admin_email, tenant_id=tenant.id, entity_type="tenant", entity_id=tenant.id,
+        details={"reason": REVOKED_BY_ADMIN}, commit=False,
+    )
+
+
+def _clear_approval(tenant: Tenant, *, reason: str, note: str | None) -> None:
     tenant.nonprofit_approved_at = None
     tenant.nonprofit_approved_by_admin_id = None
     tenant.nonprofit_revoked_at = datetime.now(UTC)
-    tenant.nonprofit_revoked_note = reason
+    tenant.nonprofit_revoked_note = note
+    tenant.nonprofit_revoked_reason = reason
+    tenant.nonprofit_expires_at = None
+    tenant.nonprofit_reminder_sent_at = None
+    tenant.nonprofit_expiry_reported_at = None
+
+
+def revoke_with_verification(db: Session, tenant: Tenant, *, actor_email: str | None) -> bool:
+    """Teil von identity_verification_service.revoke (gleiche Transaktion, Mandant ist bereits
+    gesperrt): ohne Verifizierung keine Zulassung. Begründung «Verifizierung entzogen» als Grund
+    ``verification_revoked`` (die Oberfläche übersetzt ihn). Eine spätere Verifizierung stellt
+    die Zulassung nicht wieder her. Rückgabe: True, wenn eine Zulassung entzogen wurde."""
+    if not is_approved(tenant):
+        return False
+    _clear_approval(tenant, reason=REVOKED_WITH_VERIFICATION, note=None)
     db.add(tenant)
-    audit.log(db, action="admin.nonprofit_revoked", actor_email=admin_email, tenant_id=tenant.id, entity_type="tenant", entity_id=tenant.id, commit=False)
+    audit.log(
+        db, action="admin.nonprofit_revoked", actor_email=actor_email, tenant_id=tenant.id, entity_type="tenant", entity_id=tenant.id,
+        details={"reason": REVOKED_WITH_VERIFICATION}, commit=False,
+    )
+    return True
+
+
+def extend(db: Session, tenant: Tenant, *, admin_email: str, note: str | None) -> None:
+    """Plattform-Admin verlängert die Zulassung um 24 Monate ab heute (z. B. nach Ablauf ohne
+    Bestätigung oder nach telefonischer Rückfrage)."""
+    _lock(db, tenant)
+    if not is_approved(tenant):
+        raise NonprofitStateError("apiError.nonprofitNotApproved")
+    previous = tenant.nonprofit_expires_at
+    _reset_validity(tenant, datetime.now(UTC))
+    db.add(tenant)
+    audit.log(
+        db, action="admin.nonprofit_extended", actor_email=admin_email, tenant_id=tenant.id, entity_type="tenant", entity_id=tenant.id,
+        details={
+            "previous_expires_at": previous.isoformat() if previous else None,
+            "expires_at": tenant.nonprofit_expires_at.isoformat() if tenant.nonprofit_expires_at else None,
+            "note": _clean(note, NOTE_MAX),
+        },
+        commit=False,
+    )
+
+
+@dataclass(frozen=True)
+class ConfirmationInput:
+    legal_form: str
+    purpose: str
+    contribution: str
+    areas: list[str]
+    website_url: str | None
+    evidence: str | None
+    contact_name: str
+    contact_role: str
+    confirms_no_profit: bool
+    confirms_volunteer_led: bool
+
+
+_COMPARED = ("legal_form", "purpose", "contribution", "areas", "website_url", "evidence", "contact_name", "contact_role")
+
+
+def open_confirmation(db: Session, tenant_id: int) -> NonprofitConfirmation | None:
+    """Noch nicht zur Kenntnis genommene Bestätigung (höchstens eine je Mandant: eine weitere
+    Bestätigung aktualisiert sie, statt die Liste im Adminportal zu füllen)."""
+    return db.scalar(
+        select(NonprofitConfirmation)
+        .where(NonprofitConfirmation.tenant_id == tenant_id, NonprofitConfirmation.acknowledged_at.is_(None))
+        .order_by(NonprofitConfirmation.confirmed_at.desc(), NonprofitConfirmation.id.desc())
+        .limit(1)
+    )
+
+
+def latest_details(db: Session, tenant_id: int, *, acknowledged_only: bool = False) -> NonprofitApplication | NonprofitConfirmation | None:
+    """Letzter bestätigter Stand: jüngste Bestätigung, sonst der genehmigte Antrag."""
+    query = select(NonprofitConfirmation).where(NonprofitConfirmation.tenant_id == tenant_id)
+    if acknowledged_only:
+        query = query.where(NonprofitConfirmation.acknowledged_at.is_not(None))
+    confirmation = db.scalar(query.order_by(NonprofitConfirmation.confirmed_at.desc(), NonprofitConfirmation.id.desc()).limit(1))
+    if confirmation is not None:
+        return confirmation
+    return db.scalar(
+        select(NonprofitApplication)
+        .where(NonprofitApplication.tenant_id == tenant_id, NonprofitApplication.status == "approved")
+        .order_by(NonprofitApplication.decided_at.desc(), NonprofitApplication.id.desc())
+        .limit(1)
+    )
+
+
+def confirmations(db: Session, tenant_id: int, *, limit: int = 10) -> list[NonprofitConfirmation]:
+    return list(
+        db.scalars(
+            select(NonprofitConfirmation)
+            .where(NonprofitConfirmation.tenant_id == tenant_id)
+            .order_by(NonprofitConfirmation.confirmed_at.desc(), NonprofitConfirmation.id.desc())
+            .limit(limit)
+        )
+    )
+
+
+def confirm(db: Session, tenant: Tenant, *, actor: CurrentUser, data: ConfirmationInput) -> NonprofitConfirmation:
+    """Mandanten-Admin bestätigt bzw. aktualisiert die Angaben. Fällig ab 30 Tage vor Ablauf
+    (Erinnerung, Formular offen); früher geht es als «Angaben aktualisieren». Verlängert die
+    Zulassung um 24 Monate ab jetzt; die Bestätigung geht zur Kenntnis an /admin/nonprofit."""
+    _lock(db, tenant)
+    if not is_approved(tenant):
+        raise NonprofitStateError("apiError.nonprofitNotApproved")
+    if data.legal_form not in LEGAL_FORMS or any(area not in AREAS for area in data.areas):
+        raise NonprofitStateError("apiError.nonprofitInvalid")
+    values = {
+        "legal_form": data.legal_form,
+        "purpose": _clean(data.purpose, 4000),
+        "contribution": _clean(data.contribution, 4000),
+        "areas": sorted(set(data.areas), key=AREAS.index),
+        "website_url": _clean(data.website_url, 500),
+        "evidence": _clean(data.evidence, 2000),
+        "contact_name": _clean(data.contact_name, 200),
+        "contact_role": _clean(data.contact_role, 200),
+    }
+    if not (values["purpose"] and values["contribution"] and values["contact_name"] and values["contact_role"]
+            and data.confirms_no_profit and data.confirms_volunteer_led):
+        raise NonprofitStateError("apiError.nonprofitIncomplete")
+    # Vergleich mit dem zuletzt vom Plattform-Admin gesehenen Stand (zur Kenntnis genommene
+    # Bestätigung bzw. genehmigter Antrag), nicht mit einer noch offenen Bestätigung
+    previous = latest_details(db, tenant.id, acknowledged_only=True)
+    changed = previous is None or any(
+        (list(getattr(previous, key) or []) if key == "areas" else getattr(previous, key)) != values[key] for key in _COMPARED
+    )
+    now = datetime.now(UTC)
+    row = open_confirmation(db, tenant.id)
+    if row is None:
+        row = NonprofitConfirmation(tenant_id=tenant.id, previous_expires_at=tenant.nonprofit_expires_at)
+        db.add(row)
+    # Eine noch offene Bestätigung wird aktualisiert (eine Zeile je Mandant in «Zur Kenntnis»)
+    row.tenant_name = tenant.name
+    row.changed = changed
+    row.confirmed_by = actor.user_id
+    row.confirmed_at = now
+    for key, value in values.items():
+        setattr(row, key, value)
+    tenant.nonprofit_reconfirmed_at = now
+    _reset_validity(tenant, now)
+    db.add(tenant)
+    db.flush()
+    audit.log(
+        db, action="nonprofit.confirmed", actor=actor, tenant_id=tenant.id, entity_type="nonprofit_confirmation", entity_id=row.id,
+        details={"changed": changed}, commit=False,
+    )
+    return row
+
+
+def acknowledge_confirmation(db: Session, row: NonprofitConfirmation, *, admin_id: int, admin_email: str) -> None:
+    if row.acknowledged_at is not None:
+        return
+    row.acknowledged_at = datetime.now(UTC)
+    row.acknowledged_by_admin_id = admin_id
+    audit.log(
+        db, action="admin.nonprofit_confirmation_acknowledged", actor_email=admin_email, tenant_id=row.tenant_id,
+        entity_type="nonprofit_confirmation", entity_id=row.id, commit=False,
+    )

@@ -636,6 +636,11 @@ class AdminTenantService:
         changed: set[str] = set()
         if payload.plan_code is not None:
             changed = self._apply_plan_features(db, tenant_id, payload.plan_code, admin_id=admin_id)
+        # hocX Nonprofit: «nur lesen» nach Entzug gilt weiter, solange der Mandant ohne Berechtigung
+        # auf dem Nonprofit-Plan bleibt; ein anderes Abo beendet den Zustand (nonprofit_lifecycle_service).
+        from app.services import nonprofit_lifecycle_service
+
+        nonprofit_lifecycle_service.after_subscription_change(db, tenant)
         db.commit()
         if _DOMAIN_FEATURES & changed:
             traefik_config_service.regenerate(db)

@@ -15,7 +15,7 @@ export type AdminIconKey =
   | "policy" | "audit" | "account" | "incidents" | "nonprofit";
 
 /** Zähler aus GET /api/admin/nav-counts */
-export type AdminNavCountKey = "tenants" | "verifications_open" | "nonprofit_open" | "security_alerts" | "operations_problems" | "error_groups_open";
+export type AdminNavCountKey = "tenants" | "verifications_open" | "nonprofit_open" | "nonprofit_followup" | "security_alerts" | "operations_problems" | "error_groups_open";
 /** Status-Punkt eines Eintrags (Backups: läuft/Warnung/kritisch, sonst kein Punkt). */
 export type AdminNavStatus = "running" | "warning" | "critical";
 export type AdminNavCounts = Record<AdminNavCountKey, number | null> & { backup_status?: AdminNavStatus | null };
@@ -187,6 +187,7 @@ export function attentionItems(counts: AdminNavCounts | null, role: AdminRole | 
   };
   push("verifications_open", "/admin/verifications");
   push("nonprofit_open", "/admin/nonprofit");
+  push("nonprofit_followup", "/admin/nonprofit");
   push("security_alerts", role === "owner" ? "/admin/security/incidents?status=new" : "/admin/security");
   push("operations_problems", role === "owner" ? "/admin/system" : "/admin");
   return items;

@@ -89,6 +89,8 @@ export type AdminNavCounts = {
   tenants: number;
   verifications_open: number;
   nonprofit_open?: number;
+  /** hocX Nonprofit: Bestätigungen zur Kenntnis + abgelaufene Zulassungen + «nur lesen» nach Entzug */
+  nonprofit_followup?: number;
   security_alerts: number | null;
   operations_problems: number | null;
 };

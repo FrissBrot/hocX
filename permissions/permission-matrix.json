@@ -2011,6 +2011,12 @@
         "admin"
       ]
     },
+    "POST /api/nonprofit/confirmation": {
+      "handler": "nonprofit.confirm_nonprofit",
+      "allowed": [
+        "admin"
+      ]
+    },
     "DELETE /api/participants": {
       "handler": "participants.bulk_delete_participants",
       "allowed": [

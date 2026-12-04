@@ -1863,8 +1863,8 @@
     "verificationMissing": "La vérification de votre organisation a été retirée. Tant qu’elle manque, vous ne pouvez pas réserver un nouvel abonnement Nonprofit.",
     "pendingInfo": "Demande envoyée le {date}. Nous l’examinons personnellement et vous recontactons.",
     "rejectedInfo": "La dernière demande a été refusée : {reason} Vous pouvez compléter les indications et déposer une nouvelle demande.",
-    "revokedInfo": "L’admission Nonprofit a été retirée. Un abonnement Nonprofit en cours continue jusqu’à la fin de la période payée et n’est pas renouvelé ensuite ; vos données restent entièrement conservées.",
-    "noAutoBooking": "Une demande ou une admission ne modifie pas votre abonnement. Vous gardez votre abonnement actuel jusqu’à ce que vous choisissiez un tarif Nonprofit.",
+    "revokedInfo": "L’admission Nonprofit a été retirée. Un abonnement Nonprofit en cours se poursuit jusqu’à la fin de la période payée et n’est pas renouvelé ; ensuite ses fonctions sont en lecture seule jusqu’à la réservation d’un autre abonnement. Vos données restent entièrement conservées.",
+    "noAutoBooking": "Une demande ou une admission ne modifie pas votre abonnement. Après l’accord, hocX vous contacte et passe à l’abonnement Nonprofit d’entente avec vous.",
     "withdraw": "Retirer la demande",
     "withdrawConfirm": "Retirer la demande Nonprofit en cours ?",
     "withdrawn": "Demande retirée.",
@@ -1893,7 +1893,7 @@
       "title": "Abonnements Nonprofit",
       "eligibleHint": "Votre organisation peut réserver ces abonnements.",
       "notEligibleHint": "Réservables après l’admission de votre demande. Prix et contenu selon le catalogue de prix actuel.",
-      "howToBook": "Changer d’abonnement : contacte l’exploitant de ton instance hocX, il passera à l’abonnement Nonprofit.",
+      "howToBook": "Réservation : hocX passe à l’abonnement Nonprofit d’entente avec vous. Sans nouvelles après l’accord, adressez-vous à l’exploitant.",
       "empty": "Il n’y a actuellement aucun abonnement Nonprofit dans le catalogue de prix.",
       "current": "Abonnement actuel",
       "perYear": "{price} / an",
@@ -1903,7 +1903,22 @@
       "users": "{count, plural, one {# utilisateur} other {Jusqu’à # utilisateurs}}",
       "unlimitedUsers": "Utilisateurs illimités",
       "storage": "{size} de stockage",
-      "unlimitedStorage": "Stockage illimité"
+      "unlimitedStorage": "Stockage illimité",
+      "howToBookAfterApproval": "Après l’accord, hocX vous contacte et passe à l’abonnement Nonprofit souhaité – vous n’avez rien à réserver vous-mêmes."
+    },
+    "nextSteps": "hocX passe l’abonnement Nonprofit pour vous : après l’accord, nous vous contactons, ou vous pouvez vous adresser à l’exploitant. D’ici là, votre abonnement actuel reste inchangé.",
+    "revokedWithVerificationInfo": "L’admission Nonprofit a été retirée en même temps que la vérification de votre organisation. Une nouvelle vérification ne la rétablit pas – une nouvelle demande est nécessaire. Un abonnement Nonprofit en cours se poursuit jusqu’à la fin de la période payée, ensuite ses fonctions sont en lecture seule. Vos données restent entièrement conservées.",
+    "validUntil": "L’admission est valable jusqu’au {date} et se confirme brièvement tous les deux ans.",
+    "reconfirmedOn": "dernière confirmation le {date}",
+    "expiredInfo": "L’admission a expiré. Merci de confirmer vos indications ci-dessous – rien n’est bloqué, hocX vous contactera.",
+    "readOnlyInfo": "Depuis le {date}, les fonctions de l’abonnement Nonprofit sont en lecture seule (admission retirée, période payée terminée). Aucune donnée n’a été supprimée. Dès que hocX a réservé un autre abonnement pour vous, tout est à nouveau utilisable – adressez-vous à l’exploitant.",
+    "confirm": {
+      "title": "Confirmer l’admission Nonprofit",
+      "intro": "Vos indications sont-elles toujours exactes ? Vérifiez-les brièvement, adaptez-les si nécessaire et confirmez. L’admission est ensuite à nouveau valable deux ans ; hocX prend connaissance des indications.",
+      "submit": "Confirmer les indications",
+      "done": "Merci – l’admission est confirmée pour deux ans.",
+      "due": "L’admission expire le {date}. Merci de confirmer vos indications ci-dessous.",
+      "update": "Mettre à jour les indications"
     }
   }
 }

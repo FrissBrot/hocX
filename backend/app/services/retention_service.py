@@ -54,6 +54,14 @@ RULES: tuple[RetentionRule, ...] = (
         "decided_at IS NOT NULL AND NOT (status = 'approved' AND EXISTS (SELECT 1 FROM tenant t "
         "WHERE t.id = nonprofit_application.tenant_id AND t.nonprofit_approved_at = nonprofit_application.decided_at))",
     ),
+    # hocX Nonprofit (0721): zur Kenntnis genommene Bestätigungen wie Anträge; die jüngste je
+    # Mandant bleibt, solange die Zulassung läuft (aktueller bestätigter Stand).
+    RetentionRule(
+        "nonprofit_confirmation", "confirmed_at", "identity_request_retention_days",
+        "acknowledged_at IS NOT NULL AND (EXISTS (SELECT 1 FROM nonprofit_confirmation newer "
+        "WHERE newer.tenant_id = nonprofit_confirmation.tenant_id AND newer.confirmed_at > nonprofit_confirmation.confirmed_at) "
+        "OR NOT EXISTS (SELECT 1 FROM tenant t WHERE t.id = nonprofit_confirmation.tenant_id AND t.nonprofit_approved_at IS NOT NULL))",
+    ),
     RetentionRule("word_import_suggestion_outcome", "created_at", "word_import_outcome_retention_days"),
     # Widerrufene oder abgelaufene Freigabelinks (inkl. share_link_file per Kaskade)
     RetentionRule(

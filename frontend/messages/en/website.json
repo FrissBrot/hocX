@@ -743,7 +743,7 @@
       "items": {
         "start": {
           "title": "Open your organisation",
-          "text": "Start with hocX as usual. Your current plan stays until you choose a Nonprofit plan."
+          "text": "Start with hocX as usual. Your current plan stays until we switch it together after approval."
         },
         "apply": {
           "title": "Apply in the settings",
@@ -751,7 +751,7 @@
         },
         "review": {
           "title": "Personal review",
-          "text": "We review every request ourselves. If approved, your organisation is verified at the same time and you choose a Nonprofit plan. If rejected, we explain why and you can add details."
+          "text": "We review every request ourselves. If approved, your organisation is verified at the same time and we get in touch to switch you to the right Nonprofit plan. If rejected, we explain why and you can add details."
         }
       }
     },
@@ -762,7 +762,7 @@
       "empty": "The Nonprofit plans are not available right now. Write to us and we will get back to you personally.",
       "orMonthly": "or {price} monthly",
       "cta": "Apply for nonprofit status",
-      "foot": "Nonprofit plans are available after the review, not right at the start. Already approved? The same link takes you to the plan selection.",
+      "foot": "Nonprofit plans are available after the review, not right at the start. hocX makes the switch after approval; the same link takes you to your nonprofit status.",
       "compareLink": "All features compared on the home page →"
     },
     "uses": {
@@ -859,7 +859,7 @@
         },
         "statusChange": {
           "q": "What happens if our status changes?",
-          "a": "If your organisation no longer meets the criteria, your Nonprofit plan runs until the end of the paid period and is not renewed afterwards; we will discuss a regular plan with you. Nothing is switched automatically, and your data remains fully intact."
+          "a": "If your organisation no longer meets the criteria or its verification is withdrawn, the approval ends. Your Nonprofit plan runs until the end of the paid period and is not renewed; after that its features are read-only until another plan is booked. We will discuss a regular plan with you. Nothing is switched automatically, and your data remains fully intact."
         },
         "children": {
           "q": "What applies to youth groups with photos of children?",
@@ -867,7 +867,11 @@
         },
         "booking": {
           "q": "Is the plan switched automatically after approval?",
-          "a": "No. Approval books nothing: you stay on your current plan until you choose a Nonprofit plan. With the approval, your organisation is also verified by hocX."
+          "a": "No. Approval books nothing: after approval we get in touch and switch you to the Nonprofit plan by arrangement – you can also contact us yourself. With the approval, your organisation is also verified by hocX."
+        },
+        "renewal": {
+          "q": "Does the approval need to be renewed?",
+          "a": "Yes, briefly every two years: 30 days before it expires we remind you, and you confirm your details in the settings under Subscription & usage › Nonprofit. Nothing is blocked without confirmation – we will get in touch with you."
         }
       }
     },

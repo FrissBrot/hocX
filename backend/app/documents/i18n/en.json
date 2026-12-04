@@ -616,6 +616,7 @@
       "incident": "Security",
       "integration": "External sources",
       "invite": "Invitation",
+      "nonprofit": "Nonprofit",
       "platform": "Notice from the operator",
       "reminder": "Reminder",
       "security": "Security",
@@ -678,6 +679,29 @@
       "title": "Sign-in not completed"
     },
     "noLoginHint": "Questions about this message? Please contact {tenant}.",
+    "nonprofit": {
+      "expiringBody": "The nonprofit approval of {tenant} is valid until {date}. Please briefly confirm by then that your details are still correct and update them if needed.",
+      "expiringButton": "Confirm now",
+      "expiringHint": "Confirming takes a minute and extends the approval by two years. Nothing is blocked without confirmation – hocX will then get in touch with you.",
+      "expiringSubject": "{tenant}: confirm your nonprofit approval",
+      "expiringTitle": "Confirm your nonprofit approval",
+      "lapsedBody": "The nonprofit approval of {tenant} was withdrawn and the paid period has ended. From now on, the features of the Nonprofit plan are read-only – no data was deleted.",
+      "lapsedButton": "View plan and usage",
+      "lapsedHint": "As soon as another plan is booked, everything is fully usable again. hocX makes the switch: please contact the operator.",
+      "lapsedSubject": "{tenant}: Nonprofit plan is now read-only",
+      "lapsedTitle": "Nonprofit plan has ended",
+      "mandatory": "You always receive messages about the nonprofit approval as an administrator; they cannot be switched off."
+    },
+    "nonprofitOwner": {
+      "action": "Open in admin portal",
+      "expired": "Approval expired without confirmation – extend or withdraw",
+      "hint": "Nothing was deleted and no approval was withdrawn automatically. Decide in the admin portal under Nonprofit.",
+      "intro": "The daily nonprofit run found the following:",
+      "lapsed": "Read-only after withdrawal and end of the paid period – book a new plan",
+      "ntfy": "Read-only: {lapsed}, expired: {expired} – {names}",
+      "subject": "hocX Nonprofit: decision needed ({count})",
+      "title": "Nonprofit: decision needed"
+    },
     "platform": {
       "announcementFallbackSubject": "Message from the operator",
       "announcementHint": "You are receiving this message from the hocX operator because you manage the settings of {tenant}.",

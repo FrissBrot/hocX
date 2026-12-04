@@ -338,7 +338,15 @@
     "agendaMonthRequired": "Bitte einen Monat wählen.",
     "agendaBoundOnlyPostpone": "Das Anliegen steht schon in einem Protokoll. Zum Verschieben «Vertagen» verwenden.",
     "agendaPointMismatch": "Der gewählte Punkt gehört nicht zu dieser Vorlage.",
-    "agendaSaveFailed": "Das Anliegen konnte nicht gespeichert werden."
+    "agendaSaveFailed": "Das Anliegen konnte nicht gespeichert werden.",
+    "nonprofitAlreadyApproved": "Die Organisation ist bereits als Nonprofit zugelassen.",
+    "nonprofitAlreadyPending": "Es gibt bereits einen offenen Nonprofit-Antrag.",
+    "nonprofitIncomplete": "Bitte alle Pflichtangaben ausfüllen und beide Bestätigungen setzen.",
+    "nonprofitInvalid": "Ungültige Angaben im Antrag.",
+    "nonprofitNameChanged": "Der Name der Organisation hat sich seit der Prüfung geändert.",
+    "nonprofitNoPending": "Es gibt keinen offenen Nonprofit-Antrag.",
+    "nonprofitNotApproved": "Die Organisation ist nicht als Nonprofit zugelassen.",
+    "nonprofitReasonRequired": "Bitte eine Begründung angeben."
   },
   "metadata": {
     "title": "Angaben zum Dokument",
@@ -769,7 +777,8 @@
       "platform": "Mitteilung des Betreibers",
       "claude": "Claude-Zugriff",
       "integration": "Externe Quellen",
-      "setup": "Einrichtung"
+      "setup": "Einrichtung",
+      "nonprofit": "Nonprofit"
     },
     "title": {
       "todosNew": "Neue Aufgaben für dich",
@@ -1069,6 +1078,29 @@
         "resolved": "Erledigt",
         "false_positive": "Fehlalarm"
       }
+    },
+    "nonprofit": {
+      "lapsedSubject": "{tenant}: Nonprofit-Abo nur noch lesbar",
+      "lapsedTitle": "Nonprofit-Abo ist abgelaufen",
+      "lapsedBody": "Die Nonprofit-Zulassung von {tenant} wurde entzogen und die bezahlte Periode ist zu Ende. Die Funktionen des Nonprofit-Abos sind ab jetzt nur noch lesbar – es wurden keine Daten gelöscht.",
+      "lapsedHint": "Sobald ein anderes Abo gebucht ist, ist wieder alles voll nutzbar. Die Umstellung macht hocX: Melde dich dafür beim Betreiber.",
+      "lapsedButton": "Abo und Nutzung ansehen",
+      "expiringSubject": "{tenant}: Nonprofit-Zulassung bestätigen",
+      "expiringTitle": "Nonprofit-Zulassung bestätigen",
+      "expiringBody": "Die Nonprofit-Zulassung von {tenant} gilt bis am {date}. Bitte bestätigt bis dahin kurz, dass eure Angaben noch stimmen, und aktualisiert sie bei Bedarf.",
+      "expiringHint": "Die Bestätigung dauert eine Minute und verlängert die Zulassung um zwei Jahre. Ohne Bestätigung wird nichts gesperrt – hocX meldet sich dann bei euch.",
+      "expiringButton": "Jetzt bestätigen",
+      "mandatory": "Mitteilungen zur Nonprofit-Zulassung an die Verwaltung bekommst du immer, sie lassen sich nicht abschalten."
+    },
+    "nonprofitOwner": {
+      "subject": "hocX Nonprofit: Entscheid nötig ({count})",
+      "title": "Nonprofit: Entscheid nötig",
+      "intro": "Der tägliche Nonprofit-Lauf hat Folgendes festgestellt:",
+      "lapsed": "Nach Entzug und Ende der bezahlten Periode nur noch lesbar – neues Abo buchen",
+      "expired": "Zulassung ohne Bestätigung abgelaufen – verlängern oder entziehen",
+      "hint": "Es wurde nichts gelöscht und keine Zulassung automatisch entzogen. Entscheide im Adminportal unter Nonprofit.",
+      "action": "Im Adminportal öffnen",
+      "ntfy": "Nur lesen: {lapsed}, abgelaufen: {expired} – {names}"
     }
   },
   "eventField": {

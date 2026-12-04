@@ -616,6 +616,7 @@
       "incident": "Sicherheit",
       "integration": "Externe Quellen",
       "invite": "Einladung",
+      "nonprofit": "Nonprofit",
       "platform": "Mitteilung des Betreibers",
       "reminder": "Erinnerung",
       "security": "Sicherheit",
@@ -678,6 +679,29 @@
       "title": "Anmeldung nicht abgeschlossen"
     },
     "noLoginHint": "Fragen zu dieser Nachricht? Wende dich an {tenant}.",
+    "nonprofit": {
+      "expiringBody": "Die Nonprofit-Zulassung von {tenant} gilt bis am {date}. Bitte bestätigt bis dahin kurz, dass eure Angaben noch stimmen, und aktualisiert sie bei Bedarf.",
+      "expiringButton": "Jetzt bestätigen",
+      "expiringHint": "Die Bestätigung dauert eine Minute und verlängert die Zulassung um zwei Jahre. Ohne Bestätigung wird nichts gesperrt – hocX meldet sich dann bei euch.",
+      "expiringSubject": "{tenant}: Nonprofit-Zulassung bestätigen",
+      "expiringTitle": "Nonprofit-Zulassung bestätigen",
+      "lapsedBody": "Die Nonprofit-Zulassung von {tenant} wurde entzogen und die bezahlte Periode ist zu Ende. Die Funktionen des Nonprofit-Abos sind ab jetzt nur noch lesbar – es wurden keine Daten gelöscht.",
+      "lapsedButton": "Abo und Nutzung ansehen",
+      "lapsedHint": "Sobald ein anderes Abo gebucht ist, ist wieder alles voll nutzbar. Die Umstellung macht hocX: Melde dich dafür beim Betreiber.",
+      "lapsedSubject": "{tenant}: Nonprofit-Abo nur noch lesbar",
+      "lapsedTitle": "Nonprofit-Abo ist abgelaufen",
+      "mandatory": "Mitteilungen zur Nonprofit-Zulassung an die Verwaltung bekommst du immer, sie lassen sich nicht abschalten."
+    },
+    "nonprofitOwner": {
+      "action": "Im Adminportal öffnen",
+      "expired": "Zulassung ohne Bestätigung abgelaufen – verlängern oder entziehen",
+      "hint": "Es wurde nichts gelöscht und keine Zulassung automatisch entzogen. Entscheide im Adminportal unter Nonprofit.",
+      "intro": "Der tägliche Nonprofit-Lauf hat Folgendes festgestellt:",
+      "lapsed": "Nach Entzug und Ende der bezahlten Periode nur noch lesbar – neues Abo buchen",
+      "ntfy": "Nur lesen: {lapsed}, abgelaufen: {expired} – {names}",
+      "subject": "hocX Nonprofit: Entscheid nötig ({count})",
+      "title": "Nonprofit: Entscheid nötig"
+    },
     "platform": {
       "announcementFallbackSubject": "Mitteilung des Betreibers",
       "announcementHint": "Du erhältst diese Mitteilung des hocX-Betreibers, weil du die Einstellungen von {tenant} verwaltest.",

@@ -227,3 +227,71 @@ test("Genehmigung im Adminportal: Zulassung + Verifizierung, keine Buchung; dana
     }
   }
 });
+
+test("Bestätigung alle 2 Jahre: Angaben per Tastatur bestätigen, Adminportal nimmt sie zur Kenntnis", async ({ browser, page }) => {
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/tenant-settings/abo?tab=nonprofit");
+  await expect(page.getByText(/Die Zulassung gilt bis/)).toBeVisible({ timeout: 60_000 });
+  // Vor Fälligkeit: Formular über «Angaben aktualisieren» (Tastatur) öffnen
+  const toggle = page.getByRole("button", { name: "Angaben aktualisieren" });
+  await toggle.focus();
+  await page.keyboard.press("Enter");
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  // Vorbelegt mit dem genehmigten Antrag
+  await expect(page.getByLabel(/^Zweck der Organisation/)).toHaveValue("Turnen und Spiel für Kinder im Dorf");
+  const submit = page.getByRole("button", { name: "Angaben bestätigen" });
+  await expect(submit).toBeDisabled();
+  // Desktop und Smartphone rendern eigene Ansichten: nach einem Wechsel das Formular wieder öffnen
+  const ensureOpen = async () => {
+    if ((await toggle.getAttribute("aria-expanded")) !== "true") {
+      await toggle.focus();
+      await page.keyboard.press("Enter");
+    }
+    await expect(submit).toBeVisible();
+  };
+  for (const theme of THEMES) {
+    for (const width of WIDTHS) {
+      await page.emulateMedia({ colorScheme: theme });
+      await page.setViewportSize({ width, height: width > 640 ? 900 : 844 });
+      await ensureOpen();
+      await shot(page, "bestaetigung", theme, width);
+    }
+  }
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await ensureOpen();
+  await page.getByLabel(/^Funktion/).focus();
+  await page.keyboard.press("End");
+  await page.keyboard.type(" (seit 2026)");
+  await page.getByRole("checkbox", { name: /nicht gewinnorientiert/ }).focus();
+  await page.keyboard.press("Space");
+  await page.getByRole("checkbox", { name: /überwiegend ehrenamtlich/ }).focus();
+  await page.keyboard.press("Space");
+  await expect(submit).toBeEnabled();
+  await submit.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByText(/zwei Jahre bestätigt/)).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText(/zuletzt bestätigt am/)).toBeVisible();
+
+  const context = await browser.newContext({ storageState: authFiles.platformAdmin, viewport: { width: 1440, height: 900 } });
+  const adminPage = await context.newPage();
+  try {
+    await adminPage.goto("/admin/nonprofit");
+    const row = adminPage.getByRole("row").filter({ hasText: original.name }).filter({ hasText: "Bestätigung" });
+    await expect(row).toBeVisible({ timeout: 60_000 });
+    await expect(row.getByText("Angaben geändert")).toBeVisible();
+    for (const theme of THEMES) {
+      await adminPage.emulateMedia({ colorScheme: theme });
+      await adminPage.screenshot({ path: `test-results/nonprofit-admin-bestaetigung-${theme}-1440.png`, fullPage: true });
+    }
+    await adminPage.emulateMedia({ colorScheme: "light" });
+    const acknowledge = row.getByRole("button", { name: "Zur Kenntnis genommen" });
+    await acknowledge.focus();
+    await adminPage.keyboard.press("Enter");
+    await expect(adminPage.getByText(/zur Kenntnis genommen\./)).toBeVisible({ timeout: 30_000 });
+    await expect(adminPage.getByRole("row").filter({ hasText: original.name }).filter({ hasText: "Bestätigung" })).toHaveCount(0);
+  } finally {
+    await context.close();
+  }
+});

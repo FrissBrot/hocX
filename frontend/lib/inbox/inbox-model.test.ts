@@ -19,6 +19,7 @@ describe("inbox-model", () => {
     expect(inboxHref(item({ subject_type: "import_job" }))).toBe("/files/import?job=abc");
     expect(inboxHref(item({ subject_type: "claude_connection", kind: "claude.daily_limit" }))).toBe("/tenant-settings/claude");
     expect(inboxHref(item({ subject_type: "notice" }))).toBeNull();
+    expect(inboxHref(item({ subject_type: "nonprofit", kind: "platform.nonprofit_expiring" }))).toBe("/tenant-settings/abo?tab=nonprofit");
   });
 
   it("ordnet Kategorien Bereichen zu, unbekannte nur unter «Alle»", () => {

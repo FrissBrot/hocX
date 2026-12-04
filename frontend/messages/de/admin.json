@@ -789,6 +789,10 @@
       "live_pair_check": {
         "title": "Live-Photo-Paare nachprüfen (einmalig)",
         "description": "Einmal-Job nach dem Update auf 1.12: prüft jedes vorhandene Foto mit Live-Video auf ein falsch zugeordnetes Video (Seitenverhältnis, Dauer, Bildähnlichkeit) und löst es nur bei klarem Verdacht. Danach täglich «erledigt»."
+      },
+      "nonprofit_lifecycle": {
+        "title": "Nonprofit-Zulassungen prüfen",
+        "description": "Täglich: setzt nach Entzug der Zulassung und Ende der bezahlten Periode die Funktionen des Nonprofit-Abos auf «nur lesen» (bis ein anderes Abo gebucht ist), erinnert Organisationen 30 Tage vor Ablauf der Zulassung ans Bestätigen und meldet abgelaufene Zulassungen den Plattform-Ownern. Sperrt und löscht nichts."
       }
     },
     "kpis": {
@@ -2081,7 +2085,9 @@
       "claude_connection_expiring": "Claude-Zugriff: Verbindung läuft ab",
       "claude_daily_limit": "Claude-Zugriff: Tageslimit erreicht",
       "setup_reminder": "Einrichtung: Erinnerung",
-      "setup_desktop_link": "Einrichtung: Link für den Computer"
+      "setup_desktop_link": "Einrichtung: Link für den Computer",
+      "platform_nonprofit_lapsed": "Nonprofit: nur lesen",
+      "platform_nonprofit_expiring": "Nonprofit: bestätigen"
     },
     "reasons": {
       "recipient_missing": "Empfänger gelöscht",
@@ -2981,7 +2987,9 @@
       "review": "Prüfen",
       "approve": "Genehmigen",
       "reject": "Ablehnen",
-      "revoke": "Zulassung entziehen"
+      "revoke": "Zulassung entziehen",
+      "extend": "Um 2 Jahre verlängern",
+      "acknowledge": "Zur Kenntnis genommen"
     },
     "modal": {
       "approveTitle": "Nonprofit-Antrag von «{name}» genehmigen",
@@ -2994,12 +3002,15 @@
       "revokeHint": "Kein neues Nonprofit-Abo mehr möglich. Ein laufendes läuft bis Periodenende und wird nicht verlängert; keine Umbuchung, keine Löschung.",
       "note": "Notiz (wie geprüft)",
       "reasonRequired": "Begründung (Pflicht)",
-      "cancel": "Abbrechen"
+      "cancel": "Abbrechen",
+      "extendTitle": "Nonprofit-Zulassung von «{name}» verlängern",
+      "extendHint": "Die Zulassung gilt danach 24 Monate ab heute. Notiz optional, z. B. wie bestätigt."
     },
     "done": {
       "approve": "«{name}» ist als Nonprofit zugelassen.",
       "reject": "Antrag von «{name}» abgelehnt.",
-      "revoke": "Nonprofit-Zulassung von «{name}» entzogen."
+      "revoke": "Nonprofit-Zulassung von «{name}» entzogen.",
+      "extend": "Zulassung von «{name}» um 2 Jahre verlängert."
     },
     "tenant": {
       "title": "hocX Nonprofit",
@@ -3009,7 +3020,13 @@
       "verificationMissing": "Zugelassen, aber nicht (mehr) verifiziert: keine neue Nonprofit-Buchung möglich.",
       "needsRebooking": "Steht auf «{plan}» ohne gültige Berechtigung: läuft bis Periodenende, danach keine Verlängerung. Bitte umbuchen.",
       "revoked": "Zulassung entzogen am {date}: {note}",
-      "noApplications": "Noch keine Anträge."
+      "noApplications": "Noch keine Anträge.",
+      "validUntil": "Gültig bis {date}",
+      "expired": "Abgelaufen am {date}",
+      "reconfirmed": "zuletzt bestätigt am {date}",
+      "expiredHint": "Die Zulassung ist ohne Bestätigung abgelaufen. Es ist nichts gesperrt: verlängern oder entziehen.",
+      "readOnly": "Seit {date} sind die Funktionen des Nonprofit-Abos nur noch lesbar (Zulassung entzogen, bezahlte Periode vorbei). Ein anderes Abo buchen, um sie wieder freizugeben.",
+      "revokedWithVerification": "Zulassung entzogen am {date}: Verifizierung entzogen. Eine erneute Verifizierung stellt sie nicht wieder her (neuer Antrag nötig)."
     },
     "errors": {
       "generic": "Die Aktion ist fehlgeschlagen.",
@@ -3020,6 +3037,31 @@
       "nonprofitReasonRequired": "Bitte eine Begründung angeben.",
       "nonprofitNotApproved": "Die Organisation ist nicht als Nonprofit zugelassen.",
       "verificationNameChanged": "Der Name hat sich seit dem Antrag geändert."
+    },
+    "followup": {
+      "title": "Zur Kenntnis",
+      "description": "Bestätigungen der Organisationen (alle 2 Jahre), abgelaufene Zulassungen ohne Bestätigung und Organisationen, deren Nonprofit-Abo nach einem Entzug nur noch lesbar ist. Abgelaufenes wird nicht automatisch gesperrt.",
+      "empty": "Nichts zur Kenntnis.",
+      "columns": {
+        "kind": "Meldung",
+        "date": "Datum"
+      },
+      "kinds": {
+        "confirmation": "Bestätigung",
+        "expired": "Abgelaufen",
+        "readOnly": "Nur lesen"
+      },
+      "changed": "Angaben geändert",
+      "unchanged": "Angaben unverändert",
+      "changedHint": "Die Organisation hat ihre Angaben bei der Bestätigung geändert.",
+      "unchangedHint": "Die Organisation hat die bisherigen Angaben unverändert bestätigt.",
+      "validUntil": "neu gültig bis {date}",
+      "readOnlyHint": "Unter Mandant › Abo ein anderes Abo buchen.",
+      "detailsTitle": "Bestätigung von «{name}»",
+      "confirmedBy": "Bestätigt von {email}",
+      "acknowledged": "Bestätigung von «{name}» zur Kenntnis genommen.",
+      "acknowledgedAt": "Zur Kenntnis am {date}",
+      "open": "Offen"
     }
   }
 }

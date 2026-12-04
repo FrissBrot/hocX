@@ -893,8 +893,8 @@ Prüfen:
 3. **Genehmigen** (nur owner): setzt Zulassung und – falls noch nicht vorhanden – die Verifizierung
    in einer Transaktion (geprüfter Name wird mitgeschickt; hat der Mandant inzwischen umbenannt,
    wird abgelehnt). Danach ist der Name nur über den Support änderbar (1.12). Es wird **kein** Abo
-   gebucht: der Wechsel auf ein Nonprofit-Abo erfolgt wie jeder Planwechsel im Tab «Abo», wenn die
-   Organisation das wünscht. **Ablehnen** nur mit Begründung (der Mandant sieht sie), Verifizierung
+   gebucht und es gibt keinen Self-Service: der Betreiber meldet sich bei der Organisation und stellt
+   das Nonprofit-Abo nach Absprache wie jeden Planwechsel im Tab «Abo» um. **Ablehnen** nur mit Begründung (der Mandant sieht sie), Verifizierung
    bleibt unverändert.
 4. **Zulassung entziehen** (Tab «Verifizierung», Begründung Pflicht) bzw. Entzug der Verifizierung:
    kein neues Nonprofit-Abo mehr möglich. Ein laufendes Nonprofit-Abo läuft bis zum Ende der bereits
@@ -903,8 +903,28 @@ Prüfen:
    Hinweis auf der Nonprofit-Seite). Mit der Organisation ein reguläres Abo vereinbaren und im Tab
    «Abo» umbuchen – es wird nichts automatisch umgebucht oder gelöscht.
 
+5. **Entzug der Verifizierung** (Tab «Verifizierung») entzieht eine Nonprofit-Zulassung automatisch
+   mit (Grund «Verifizierung entzogen»). Eine spätere erneute Verifizierung stellt sie **nicht**
+   wieder her – die Organisation stellt einen neuen Antrag.
+6. **Nur lesen nach Entzug** (Job `nonprofit_lifecycle`, täglich, Lock 202600721, unter Jobs von
+   Hand auslösbar): Mandant auf Nonprofit-Plan ohne Berechtigung, bezahlte Periode vorbei (Ende der
+   letzten Forderung, frühestens der Entzugstag) → Features des Plans mit `downgrade: read_only`
+   werden «nur lesen» (Domains/Claude-Zugriff bleiben, Daten bleiben). Meldung per Mail an alle
+   aktiven Owner (Plattform-Mail, ersatzweise ntfy) und in der Glocke; die Organisations-Admins
+   bekommen eine Pflichtmitteilung (App + Mail). Auflösen: im Tab «Abo» ein anderes Abo buchen
+   (Pflege des bestehenden Nonprofit-Abos lässt «nur lesen» stehen). Nonprofit › Zur Kenntnis listet
+   betroffene Mandanten.
+7. **Bestätigung alle 2 Jahre**: Gültig bis Genehmigung bzw. letzte Bestätigung + 24 Monate. 30 Tage
+   vorher Erinnerung an die Organisations-Admins; ihre Bestätigung verlängert sofort und erscheint
+   unter Nonprofit › **Zur Kenntnis** (geänderte Angaben markiert) → lesen, bei Zweifeln entziehen,
+   sonst **Zur Kenntnis genommen**. Abgelaufen ohne Bestätigung: Mail an die Owner, Eintrag unter
+   Zur Kenntnis, **keine Sperre** – **Um 2 Jahre verlängern** (z. B. nach telefonischer Rückfrage)
+   oder **Zulassung entziehen**.
+
 Audit-Log: `nonprofit.requested`, `nonprofit.withdrawn`, `admin.nonprofit_approved` (mit
-`verified_with_approval`), `admin.nonprofit_rejected`, `admin.nonprofit_revoked`, bei Genehmigung
+`verified_with_approval`), `admin.nonprofit_rejected`, `admin.nonprofit_revoked` (`reason`: `admin`
+bzw. `verification_revoked`), `nonprofit.confirmed`, `admin.nonprofit_confirmation_acknowledged`,
+`admin.nonprofit_extended`, `nonprofit.lapsed_read_only`, bei Genehmigung
 ohne vorherige Verifizierung zusätzlich `admin.identity_verification_approved`. Mandanten-Export/
 -Import und Kopien übernehmen Zulassung und Verifizierung nie.
 
