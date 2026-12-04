@@ -242,6 +242,22 @@ describe("ExternalSourcesSettings", () => {
     expect(edit.getByRole("button", { name: "Speichern und abgleichen" })).toBeEnabled();
   });
 
+  it("meldet bei Mitglieder-Verbindungen Austritte als «ausgetreten» (1.12.2)", async () => {
+    const hitobito = connection({
+      id: "h1", provider: "hitobito", display_name: "Jungwacht Muster", auth_mode: "token", instance_host: "db.jubla.ch",
+      has_stored_password: true, account_label: null, photo_count: null, sources: [],
+      people: {
+        instance: "jubla", layer_group_id: "100", layer_name: "Jungwacht Muster", group_ids: ["100"], role_types: ["Group::Flock::Leader"],
+        linked: 22, ignored: 0, pending: 0, conflicts: 0, exited: 1, missing: 0,
+      },
+    });
+    const hitobitoProvider: ExternalProvider = { ...provider, key: "hitobito", host: "db.jubla.ch" };
+    apiFetch.mockResolvedValue({ connection: hitobito, created: 0, updated: 2, deleted: 1, unchanged: 19 });
+    renderPage([hitobito], [provider, hitobitoProvider]);
+    fireEvent.click(screen.getByRole("button", { name: "Jungwacht Muster jetzt abgleichen" }));
+    await waitFor(() => expect(toast).toHaveBeenCalledWith("Abgleich fertig: 0 neu, 2 geändert, 1 ausgetreten.", "success"));
+  });
+
   it("übernimmt Lager-Schalter im Bearbeiten-Dialog erst beim Speichern", async () => {
     apiFetch.mockImplementation((url: string) => Promise.resolve(url.includes("/runs") ? [] : connection()));
     renderPage([connection()]);

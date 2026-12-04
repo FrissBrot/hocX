@@ -1706,7 +1706,8 @@
             "spezial_time2": "Spezial Zeit 2"
           }
         }
-      }
+      },
+      "syncedToast": "Abgleich fertig: {created} neu, {updated} geändert, {deleted} ausgetreten."
     }
   },
   "dpa": {

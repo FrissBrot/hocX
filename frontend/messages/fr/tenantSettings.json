@@ -1706,7 +1706,8 @@
             "spezial_time2": "Heure spéciale 2"
           }
         }
-      }
+      },
+      "syncedToast": "Synchronisation terminée : {created} nouvelles, {updated} modifiées, {deleted} sorties."
     }
   },
   "dpa": {
