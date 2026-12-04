@@ -68,7 +68,7 @@ def auth_security_summary(db: Session = Depends(get_db)):
 # Cookie-Namen können nie versehentlich ausgeliefert werden (Test test_policy_has_no_secrets).
 POLICY_SETTINGS: dict[str, tuple[str, ...]] = {
     "sessions": ("auth_session_ttl_hours", "auth_session_idle_minutes", "auth_session_absolute_hours", "auth_device_ttl_days",
-                 "admin_session_ttl_hours"),
+                 "admin_session_ttl_hours", "auth_session_location_check", "auth_session_location_compare"),
     "limits": ("auth_ip_failures_soft", "auth_ip_failures_hard", "auth_net_failures_soft", "auth_net_failures_hard_hour",
                "auth_wide_failures_alert_hour", "auth_account_ip_failures", "auth_account_failures_challenge",
                "auth_account_failures_known_only", "auth_totp_account_limit", "auth_totp_drip_seconds", "auth_passkey_account_limit",
@@ -141,7 +141,7 @@ def _alerts_with_incidents(db: Session) -> list[dict]:
 
 
 AlertRule = Literal["stuffing", "spraying", "account_attack", "admin_mfa", "admin_new_device", "blocks", "network", "cross_tenant", "tenant", "limiter",
-                    "stepup_failures", "authz_probe", "rls_violation", "privileged_new_country"]
+                    "stepup_failures", "authz_probe", "rls_violation", "privileged_new_country", "session_location"]
 
 
 @router.get("/auth-security/alert-rules")

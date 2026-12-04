@@ -673,11 +673,6 @@
   }
 }
 
-/* Passwort ändern: Hilfetext unter «Neues Passwort» darf das Nachbarfeld nicht strecken */
-.profile-form .two-col {
-  align-items: start;
-}
-
 /* ── 1.11 «Mein Profil» auf Smartphone und Tablet (Design «hocX Profil Mobile», profile-mobile.tsx,
    profile-mobile-ui.tsx): Einstieg mit Liste, Bereiche als eigene Bildschirme, gruppierte Listen wie
    die Mobile-Gruppen der App. Gilt in der Mobile-Shell (bis 900 px). */

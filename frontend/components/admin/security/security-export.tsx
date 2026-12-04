@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useId, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { EXPORT_PASSWORD_MIN_LENGTH } from "@/components/admin/tenant-detail/tenant-action-modals";
@@ -41,6 +41,10 @@ export function SecurityExportButton({ kind: initialKind }: { kind: SecurityExpo
   const rangeInvalid = !from || !to || span < 0 || span >= SECURITY_EXPORT_MAX_DAYS;
   const passwordTooShort = password.length < EXPORT_PASSWORD_MIN_LENGTH;
   const mismatch = password !== confirmPassword;
+  const showMismatch = Boolean(confirmPassword) && mismatch;
+  const passwordHelpId = useId();
+  const mismatchId = useId();
+  const describedBy = showMismatch ? `${passwordHelpId} ${mismatchId}` : passwordHelpId;
   const valid = !rangeInvalid && !passwordTooShort && !mismatch;
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -86,17 +90,17 @@ export function SecurityExportButton({ kind: initialKind }: { kind: SecurityExpo
             </label>
           </div>
           {rangeInvalid ? <span className="field-help">{t("rangeHelp", { days: SECURITY_EXPORT_MAX_DAYS })}</span> : null}
-          <div className="two-col">
+          <div className="password-pair">
             <label className="field-stack">
               <span className="field-label">{t("password")}</span>
-              <input type="password" autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)} />
-              <span className="field-help">{t("passwordHelp", { min: EXPORT_PASSWORD_MIN_LENGTH })}</span>
+              <input type="password" autoComplete="new-password" value={password} aria-describedby={describedBy} onChange={(event) => setPassword(event.target.value)} />
             </label>
             <label className="field-stack">
               <span className="field-label">{t("passwordConfirm")}</span>
-              <input type="password" autoComplete="new-password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} />
-              {confirmPassword && mismatch ? <span className="field-help">{t("mismatch")}</span> : null}
+              <input type="password" autoComplete="new-password" value={confirmPassword} aria-describedby={describedBy} aria-invalid={showMismatch || undefined} onChange={(event) => setConfirmPassword(event.target.value)} />
             </label>
+            <span id={passwordHelpId} className="field-help password-pair-help">{t("passwordHelp", { min: EXPORT_PASSWORD_MIN_LENGTH })}</span>
+            {showMismatch ? <span id={mismatchId} className="field-help password-pair-help">{t("mismatch")}</span> : null}
           </div>
           <div className="modal-actions">
             <button type="button" className="button-ghost" onClick={() => setOpen(false)}>

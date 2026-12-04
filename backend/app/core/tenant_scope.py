@@ -43,6 +43,8 @@ from sqlalchemy.orm import Session
 
 TENANT_SCOPE_KEY = "rls_tenant_id"
 SYSTEM_SCOPE_KEY = "rls_system_reason"
+# Bekannter Pfad ohne SQL-Kontext (nur für die Messphase M15, rls_unscoped_monitor): Sitzungsauflösung
+AUTH_LOOKUP_KEY = "rls_auth_lookup"
 _SET_SCOPE = text("SELECT set_config('app.tenant_id', :tenant_id, true)")
 _SET_SYSTEM = text("SELECT set_config('app.rls_system', :reason, true)")
 
@@ -59,6 +61,37 @@ def _apply_system(connection: Connection, reason: str | None) -> None:
     connection.execute(_SET_SYSTEM, {"reason": reason or ""})
 
 
+def _mark(db: Session, connection: Connection) -> None:
+    """Messphase M15 (app/core/rls_unscoped_monitor.py): hat diese Transaktion einen Kontext?"""
+    from app.core import rls_unscoped_monitor
+
+    rls_unscoped_monitor.mark_connection(
+        connection,
+        scoped=db.info.get(TENANT_SCOPE_KEY) is not None or db.info.get(SYSTEM_SCOPE_KEY) is not None or AUTH_LOOKUP_KEY in db.info,
+    )
+
+
+@contextmanager
+def auth_lookup(db: Session) -> Iterator[None]:
+    """Sitzungsauflösung vor der Mandantenbindung (security.get_optional_current_user): bekannter,
+    bewusst mandantenübergreifender Pfad (Konto, Sitzung, Rollen), den die Messphase M15 nicht als
+    «ohne Kontext» zählen soll. Setzt KEIN app.rls_system (keine zusätzliche Abfrage je Anfrage,
+    Performance-Audit B2) - vor der Umstellung auf «kein Kontext = keine Zeilen» (M15) bekommt
+    dieser Pfad einen echten Systemkontext (RUNBOOK 37)."""
+    db.info[AUTH_LOOKUP_KEY] = True
+    if db.in_transaction():
+        _mark(db, db.connection())
+    try:
+        yield
+    finally:
+        db.info.pop(AUTH_LOOKUP_KEY, None)
+        if db.in_transaction():
+            try:
+                _mark(db, db.connection())
+            except Exception:  # noqa: BLE001 - abgebrochene Transaktion: der nächste after_begin markiert neu
+                pass
+
+
 def bind_tenant_scope(db: Session, tenant_id: int | None) -> None:
     """Bindet die Session an `tenant_id` (None: Bindung aufheben - dann gilt wieder ein gesetzter
     Systemkontext bzw. gar keiner). Wirkt sofort auf eine bereits laufende Transaktion und über
@@ -68,7 +101,9 @@ def bind_tenant_scope(db: Session, tenant_id: int | None) -> None:
     else:
         db.info[TENANT_SCOPE_KEY] = tenant_id
     if db.in_transaction():
-        _apply(db.connection(), tenant_id)
+        connection = db.connection()
+        _apply(connection, tenant_id)
+        _mark(db, connection)
 
 
 def bound_tenant_id(db: Session) -> int | None:
@@ -89,7 +124,9 @@ def bind_system_scope(db: Session, reason: str | None) -> None:
     else:
         db.info[SYSTEM_SCOPE_KEY] = check_reason(reason)
     if db.in_transaction():
-        _apply_system(db.connection(), reason)
+        connection = db.connection()
+        _apply_system(connection, reason)
+        _mark(db, connection)
 
 
 def system_scope_reason(db: Session) -> str | None:
@@ -126,6 +163,7 @@ def _restore(db: Session, tenant_id: int | None, reason: str | None) -> None:
             connection = db.connection()
             _apply(connection, tenant_id)
             _apply_system(connection, reason)
+            _mark(db, connection)
         except Exception:  # noqa: BLE001 - abgebrochene Transaktion, siehe oben
             pass
 
@@ -167,3 +205,4 @@ def _scope_new_transaction(session: Session, transaction, connection: Connection
         _apply(connection, tenant_id)
     if reason is not None:
         _apply_system(connection, reason)
+    _mark(session, connection)

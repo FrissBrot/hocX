@@ -710,7 +710,8 @@
       "stepup_failure": "Conferma fallita",
       "stepup_required": "Conferma richiesta",
       "device_revoke": "Dispositivo dimenticato",
-      "mfa_setup_skipped": "Configurazione MFA saltata"
+      "mfa_setup_skipped": "Configurazione MFA saltata",
+      "session_location_changed": "Sessione da un altro paese/rete"
     },
     "outcomes": {
       "success": "Riuscito",

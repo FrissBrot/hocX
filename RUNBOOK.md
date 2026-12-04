@@ -3316,3 +3316,65 @@ Dateien; Warnung über 120 % der Obergrenze = Aufräumjob läuft nicht oder Ordn
 Ist der Ordner nicht beschreibbar, liefert das Backend die Ansicht trotzdem (ohne Ablage) und
 schreibt eine Warnung ins Log. Löschen des Ordnerinhalts ist jederzeit gefahrlos (regenerierbar,
 nicht im Backup, kein Kontingent).
+
+## 37. Abfragen ohne Mandantenkontext (Messphase M15, 1.12.1)
+
+Vorbereitung für «kein Kontext = keine Zeilen» (Security-Audit A-03/M15, geplant 1.13). Heute ist eine
+Datenbank-Session ohne gebundenen Mandanten und ohne Systemkontext für die Row-Level-Security noch
+unbeschränkt. Der Monitor (`backend/app/core/rls_unscoped_monitor.py`) zählt in Produktion jede Abfrage
+einer solchen Session auf eine Tabelle mit RLS - **er sperrt nichts**.
+
+- **Was gezählt wird:** Quelle = Route-Vorlage (`GET /api/protocols/{protocol_id}`, nie der konkrete Pfad),
+  Job (`job:<name>`) bzw. Prozess (`process:<art>`), dazu die erste Code-Stelle in `app/` (Modul:Funktion)
+  und die betroffenen Tabellennamen. Keine Parameter, keine Werte, keine IDs.
+- **Wo:** je Tag und Quelle in `rls_unscoped_query` (Migration `0701`, 30 Tage, der Monitor räumt selbst
+  auf; jeder Prozess schreibt höchstens jede Minute über eine eigene, ungepoolte Verbindung). Für jede
+  Quelle entsteht am ersten Tag ihres Auftretens genau eine Stichprobe im Fehlerprotokoll
+  (`/admin/errors`, Typ `RlsUnscopedQuery`).
+- **Anzeige:** `/admin/system` → Prüfung «Abfragen ohne Mandantenkontext (Messung)», Gruppe Sicherheit:
+  Treffer und Quellen der letzten 24 h, die drei häufigsten Quellen. Status immer «ok» (kein Alarm).
+- **Auswerten:** `SELECT source, caller, tables, sum(count) FROM rls_unscoped_query GROUP BY 1,2,3 ORDER BY 4 DESC;`
+  Jede Quelle bekommt vor M15 ihren Kontext: Anfragen binden den Mandanten (`get_optional_current_user`),
+  Systempfade `system_session("…")`/`bind_system_scope(db, "…")` (SECURITY-RULES 1.5). Erst wenn die
+  Liste über mehrere Wochen leer bleibt (bzw. nur begründete Reste), wird M15 umgestellt.
+- **Bekannte Pfade:** Die Sitzungsauflösung vor der Mandantenbindung (`get_optional_current_user`) ist als
+  bekannter Pfad markiert (`tenant_scope.auth_lookup`, ohne zusätzliche Abfrage) und erscheint nicht in der
+  Messung; sie bekommt vor M15 einen echten Systemkontext.
+- **Abschalten:** `RLS_UNSCOPED_MONITOR=false` (Prüfung zeigt dann «Messung abgeschaltet»). In der
+  Testsuite ist der Monitor aus (`backend/tests/conftest.py`).
+
+## 38. Sitzungsnutzung überwachen (1.12.1)
+
+Gegen gestohlene Sitzungs-Cookies: Wird eine bestehende Sitzung plötzlich aus einem anderen **Land** oder
+**Netz** (ASN, falls eine ASN-Datei vorliegt) genutzt als bei der Anmeldung bzw. der letzten Bestätigung,
+verlangt hocX eine erneute Bestätigung (Step-up: Passkey/TOTP, bei Konten ohne Faktor das Passwort) und
+schreibt das Sicherheitsereignis `session.location_changed` (`backend/app/auth_security/session_location.py`).
+Bis zur Bestätigung antworten alle angemeldeten Anfragen mit 403 `step_up_required` (`reason:
+location_changed`); erreichbar bleiben nur Sitzung lesen, Bestätigung und Abmelden. Der Browser öffnet den
+Bestätigungsdialog von selbst; danach gelten Land und Netz der Bestätigung als neue Grundlage.
+
+- **Kein Fehlalarm** bei IP-Wechsel im selben Land/Netz (Mobilfunk, Zwangstrennung). Verglichen wird nur,
+  was auf beiden Seiten bekannt ist; private Adressen, fehlende GeoIP-/ASN-Daten und Sitzungen ohne
+  Grundlage (vor 1.12.1) lösen nie etwas aus - die Grundlage wird dann bei der nächsten Anfrage gelernt.
+- **Alarmregel** `session_location` (Warnung, 1 h, je Konto; Vorfall wie die übrigen Kontoregeln) unter
+  Konsole › Sicherheit › Warnungen/Alarmregeln; das Ereignis erscheint auch in den Sicherheitsereignissen
+  der Organisation.
+- **Einstellungen** (`.env`, Allowlist `scripts/lib/env.sh`; Anzeige unter Konsole › Sicherheit › Richtlinien):
+  `AUTH_SESSION_LOCATION_CHECK=step_up|monitor|off` (Standard `step_up`; `monitor` nur Ereignis),
+  `AUTH_SESSION_LOCATION_COMPARE=asn|country` (Standard `asn`; `country`, falls Personen oft zwischen WLAN
+  und Mobilfunk verschiedener Anbieter wechseln).
+- **ASN-Datei (optional):** hocX lädt sie nicht selbst. MMDB mit Feld `autonomous_system_number`
+  (DB-IP «IP to ASN Lite», CC BY 4.0, oder GeoLite2-ASN) ins Volume `geoip_data` legen, Pfad
+  `GEOIP_ASN_DB_PATH` (Standard `/var/lib/hocx/geoip/dbip-asn-lite.mmdb`); das Backend liest sie nach
+  spätestens 5 Minuten. Ohne Datei wird nur das Land verglichen.
+- Gespeichert werden nur Ländercode und ASN-Nummer an der Sitzung (`auth_session.country/asn`, Migration
+  `0702`), nie die Adresse. Plattform-Admin-Sitzungen sind nicht erfasst (eigener Passkey-Step-up je Aktion).
+- **Grenzen (bekannt):** Serverseitig gerenderte Seiten (Next.js ruft das Backend intern auf) liefern keine
+  Client-Adresse und lösen den Wechsel deshalb nicht aus; gesperrt wird ab der ersten Browser-Anfrage
+  (praktisch jede Seite lädt Daten im Browser nach). **Geplant 1.13:** Client-Adresse vom Frontend signiert
+  an das Backend weiterreichen (Security-Review M1). Mit `compare=asn` wechseln VPN, iCloud Private Relay
+  und WLAN/Mobilfunk verschiedener Anbieter das Netz häufig - dann `country` wählen. Konten ohne Faktor
+  bestätigen mit dem Passwort; wurde beides zusammen gestohlen (Infostealer), hilft nur ein zweiter Faktor.
+  Eine Sitzung mit offener Bestätigung stellt keine Anmeldung für Organisations-Domains aus (Domain-Bridge).
+- Der Live-Editor (WebSocket) prüft dasselbe beim Verbindungsaufbau und bei jeder Revalidierung und trennt
+  bei ausstehender Bestätigung.

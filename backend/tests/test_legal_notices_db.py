@@ -22,6 +22,9 @@ from tests.test_tenant_rls import as_app
 TEXT = "# AVV\n\nText für den Test."
 
 
+# RLS-Testmodus: Vorbereitung braucht die Eigentümerrolle
+pytestmark = pytest.mark.owner_setup(reason="leert dpa_version (Eigentümer: Trigger abschalten)")
+
 def _admin(db) -> CurrentAdmin:
     row = PlatformAdmin(email=f"legal-{uuid.uuid4().hex[:8]}@example.com", password_hash="x", display_name="Owner", role="owner")
     db.add(row)

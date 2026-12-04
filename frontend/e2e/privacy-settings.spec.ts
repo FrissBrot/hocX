@@ -91,6 +91,31 @@ for (const width of [1440, 390]) {
     await expect(tab("export")).toHaveAttribute("aria-selected", "true");
     await page.getByLabel(new RegExp(p.export.password)).fill("ein-langes-e2e-passwort");
     await page.getByLabel(new RegExp(p.export.repeat)).fill("ein-langes-e2e-passwort");
+    // 1.12.1: beide Passwortfelder auf einer Linie (Desktop) bzw. untereinander (Smartphone);
+    // der Hinweis «Mindestens 12 Zeichen …» steht unter beiden Feldern und verschiebt keines
+    const passwordBox = await page.getByLabel(new RegExp(p.export.password)).boundingBox();
+    const repeatBox = await page.getByLabel(new RegExp(p.export.repeat)).boundingBox();
+    expect(passwordBox && repeatBox).toBeTruthy();
+    if (width > 640) {
+      expect(Math.abs(passwordBox!.y - repeatBox!.y), "Passwortfelder auf derselben Höhe").toBeLessThanOrEqual(1);
+      expect(Math.abs(passwordBox!.height - repeatBox!.height)).toBeLessThanOrEqual(1);
+      expect(repeatBox!.x).toBeGreaterThan(passwordBox!.x + passwordBox!.width);
+      const labelTops = await page.locator("#privacy-export .password-pair .field-label").evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().top));
+      expect(Math.abs(labelTops[0] - labelTops[1]), "Labels oben bündig").toBeLessThanOrEqual(1);
+    } else {
+      expect(repeatBox!.y, "Passwortfelder untereinander").toBeGreaterThan(passwordBox!.y + passwordBox!.height);
+      expect(Math.abs(passwordBox!.x - repeatBox!.x)).toBeLessThanOrEqual(1);
+    }
+    const passwordHelp = page.locator("#privacy-export .password-pair-help").first();
+    await expect(passwordHelp).toBeVisible();
+    expect((await passwordHelp.boundingBox())!.y).toBeGreaterThan(Math.max(passwordBox!.y + passwordBox!.height, repeatBox!.y + repeatBox!.height));
+    const exportForm = page.locator("#privacy-export .password-pair").locator("xpath=ancestor::form[1]");
+    for (const theme of ["light", "dark"] as const) {
+      await page.evaluate((value) => document.documentElement.setAttribute("data-theme", value), theme);
+      await page.waitForTimeout(150);
+      await exportForm.screenshot({ path: `test-results/${DIR}/05b-export-passwoerter-${theme}-${width}.png` });
+    }
+    await page.evaluate(() => document.documentElement.setAttribute("data-theme", "light"));
     await shoot(page, "05-export", width);
     const start = page.getByRole("button", { name: p.export.start });
     if (await start.isEnabled()) {

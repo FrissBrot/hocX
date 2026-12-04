@@ -8,6 +8,68 @@ Installationen aktualisieren können.
 
 ## [Unveröffentlicht]
 
+Patch-Version 1.12.1: Härtung der Mandantentrennung (RLS-Inventar aus dem Datenbankkatalog, RLS-Testmodus in
+jeder PR, Messphase «Abfragen ohne Mandantenkontext»), Überwachung der Sitzungsnutzung gegen gestohlene
+Cookies, statische Code-Analyse (Semgrep) und kleinere Fehlerbehebungen.
+
+### Wichtig beim Update
+
+- **Migrationen** (automatisch, eine Kette): `0680_mfa_reset_pending` → `0700_rls_inventory_gaps` →
+  `0701_rls_unscoped_query` → `0702_session_location`.
+- **Neu standardmässig aktiv:** Wird eine bestehende Sitzung plötzlich aus einem anderen Land (bzw. mit
+  ASN-Datei: Netz) genutzt, verlangt hocX eine erneute Bestätigung (`AUTH_SESSION_LOCATION_CHECK=step_up`).
+  Nur beobachten: `monitor`, aus: `off` (RUNBOOK 38). Optional ASN-Datei ablegen (`GEOIP_ASN_DB_PATH`).
+- Messphase M15 läuft standardmässig (`RLS_UNSCOPED_MONITOR=true`); Auswertung im Systemstatus (RUNBOOK 37).
+
+### Sicherheit
+
+- **RLS-Inventar aus dem Datenbankkatalog (A-05/A-06):** Ein neuer Test liest alle Tabellen aus `pg_catalog`
+  und verlangt für jede: `tenant_id` mit RLS-Policy, eine nachweisbare Policy über die geschützte
+  Elterntabelle oder einen begründeten Eintrag in `backend/rls_global_tables.json` (Plattform, globale
+  Referenzdaten). Neue Tabellen ohne Schutz fallen damit sofort auf.
+- **Gefundene Lücken geschlossen (Migration `0700_rls_inventory_gaps`):** `audit_log` und `tenant_charge`
+  sind für eine Organisation nur noch mit eigenen Zeilen lesbar (Schreiben in Fehlerpfaden bleibt offen),
+  `tenant_trust` zeigt nur Paare der eigenen Organisation, die Organisationszeile (`tenant`) ist nur noch
+  für die eigene Organisation änderbar (Lesen bleibt für Album-Einladungen offen, begründet), das
+  Archiv `document_studio_legacy_ref` ist für die Laufzeitrollen gesperrt.
+- **RLS-Testmodus in jeder PR (A-08):** neuer CI-Job `backend-rls` prüft eine gezielte Teilmenge
+  (Inventar, Mandantentrennung, Rechte, geteilte Alben/Links, Scoping einzelner Module) unter der
+  Laufzeitrolle mit aktiver RLS; die ganze Suite läuft weiter wöchentlich.
+- **Messphase «Abfragen ohne Mandantenkontext» (Vorbereitung A-03/M15):** Abfragen auf RLS-Tabellen ohne
+  gebundenen Mandanten oder Systemkontext werden gezählt (Route-Vorlage bzw. Job, Code-Stelle, Tabellen;
+  keine Werte), je Quelle einmal als Stichprobe ins Fehlerprotokoll geschrieben und im Systemstatus
+  angezeigt - gesperrt wird nichts (Migration `0701`, RUNBOOK 37).
+- **Sitzungsnutzung überwachen:** Wird eine Sitzung plötzlich aus einem anderen Land oder Netz (ASN)
+  genutzt als bei Anmeldung bzw. letzter Bestätigung, verlangt hocX eine erneute Bestätigung (Passkey/TOTP,
+  ohne Faktor Passwort) und meldet das Sicherheitsereignis `session.location_changed`; neue Alarmregel
+  `session_location` (Warnung bzw. Vorfall je Konto). Kein Alarm bei IP-Wechsel im selben Netz
+  (Mobilfunk). Einstellbar über `AUTH_SESSION_LOCATION_CHECK` / `AUTH_SESSION_LOCATION_COMPARE`
+  (Migration `0702`, RUNBOOK 38).
+- **Statische Code-Analyse (G-05):** Semgrep (Python, TypeScript/React, OWASP Top 10, gepinnte Version)
+  läuft bei jedem Pull Request und auf `main`; Funde erscheinen in GitHub Code Scanning, ohne den PR zu
+  blockieren. Offene CodeQL-Funde gesichtet: der Domain-Healthcheck verlangt beim TLS-Handshake ausdrücklich
+  mindestens TLS 1.2, die E-Mail-Prüfung der Mail-Einstellungen (Plattform-Admin) und der i18n-Prüfer sind
+  gegen langsame reguläre Ausdrücke (ReDoS) abgesichert.
+- **Abhängigkeiten:** Prüfung nachgeholt (pip-audit für backend, abgabebox-backend, photo-analysis-worker,
+  docs-site; npm audit für frontend und abgabebox-frontend): keine bekannten Schwachstellen. Die
+  npm-audit-Ausnahme für picomatch (GHSA-fc5q-39xc-vjpf) ist entfernt, GitHub hat das Advisory
+  zurückgezogen. Dependabot schlägt Actions- und Image-Updates erst nach 7 Tagen vor.
+
+### Behoben
+
+- Termine aus Anlässen einer weiteren Mitgliederdatenbank zeigten den Namen doppelt («Verwaltet über X (X)»);
+  der Verbindungsname in Klammern erscheint nur noch, wenn er sich vom Namen der Datenbank unterscheidet
+  (auch im Hinweis nach dem Aufheben der Verknüpfung).
+- Export-Dialoge (Gesamtexport, Teil-Exporte, Sicherheits-Export, Passwort ändern): die Felder «Passwort» und
+  «Passwort wiederholen» stehen nebeneinander auf einer Linie, der Hinweis zur Passwortlänge verschiebt das rechte
+  Feld nicht mehr; auf dem Smartphone untereinander.
+- E-Mail-Adressen mit leeren Domain-Teilen (`a@b..c`) werden in den Mail-Einstellungen abgelehnt.
+- Datei-Import: Die Plattenreserve beim Hochladen von ZIP-Archiven ist für Test-Stacks einstellbar
+  (`CLOUD_IMPORT_STAGING_MIN_FREE_RATIO`, Standard weiterhin 10 %); der E2E-Test des ZIP-Imports scheitert auf
+  einer gut gefüllten Host-Platte nicht mehr mit «Zu wenig Speicher».
+- E2E «Claude-Zugriff erweitern»: Bestätigungen per Authenticator-Code nutzen nur noch unverbrauchte
+  30-s-Fenster - keine abgelehnten Codes mehr, die das Testkonto sperren (`mfa_locked`).
+
 ## [1.12.0] - 2026-12-03
 
 Feature-Version 1.12.0: Übersicht mit Widgets (Startseite je nach Rechten und Abo, Schwerpunkte,

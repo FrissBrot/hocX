@@ -9,6 +9,9 @@ from sqlalchemy.orm import Session
 from tests._xdist_isolation import isolate_worker
 
 isolate_worker()
+# Messphase M15 (app/core/rls_unscoped_monitor.py): in der Suite aus - Setup und Prüfungen laufen
+# bewusst ohne Mandantenkontext. tests/test_rls_unscoped_monitor.py schaltet ihn selbst ein.
+os.environ.setdefault("RLS_UNSCOPED_MONITOR", "false")
 
 from app.core.db import engine  # noqa: E402 - erst nach isolate_worker()
 

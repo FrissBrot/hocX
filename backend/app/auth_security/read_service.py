@@ -22,7 +22,7 @@ from app.auth_security.risk import level_for
 _EVENT_TYPES_FOR_TENANTS = (
     "login.password", "login.locked", "login.challenge", "login.mfa.totp", "login.mfa.passkey", "login.success",
     "mfa.enroll", "mfa.remove", "session.revoke", "session.logout", "reset.request", "reset.complete", "password.change",
-    "stepup.success", "stepup.failure",
+    "stepup.success", "stepup.failure", "session.location_changed",
 )
 
 

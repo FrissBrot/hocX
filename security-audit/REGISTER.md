@@ -1,6 +1,6 @@
 # Fundregister Sicherheit
 
-Stand: 2026-12-01 (hocX 1.9.0 auf `main`, 1.9.1 zusammengeführt im Zweig `release/1.9.1-int`). Zentrales Register aller offenen
+Stand: 2026-12-04 (hocX 1.12.0 auf `main`, 1.12.1 im Zweig `release/1.12.1-int`). Zentrales Register aller offenen
 und erledigten Feststellungen (Security-Audit 2026-11-28, I-02). Ersetzt `FINDINGS.md` und
 `TODO.md` dieses Ordners als Arbeitsliste.
 
@@ -24,11 +24,11 @@ Massnahmen. Sie sind mit 1.9.1 umgesetzt (Zweige `fix/sec-1.9.1-*`, zusammengef�
 
 | Status | Anzahl |
 |---|---|
-| umgesetzt | 39 |
-| teilweise | 11 |
-| geplant | 13 |
+| umgesetzt | 41 |
+| teilweise | 12 |
+| geplant | 12 |
 | akzeptiert | 5 |
-| offen | 13 |
+| offen | 11 |
 | **Summe** | **81** |
 
 ## Register (Security-Audit 2026-11-28)
@@ -38,7 +38,7 @@ Massnahmen. Sie sind mit 1.9.1 umgesetzt (Zweige `fix/sec-1.9.1-*`, zusammengef�
 | G-01 | P1 | Kein erzwungenes Gate zwischen Commit und Produktion | Q1 | umgesetzt (GitHub-Einstellung, vor 1.8.0) | – | `gh api repos/…/branches/main/protection` am 2026-11-30: 10 Pflicht-Checks (u. a. `backend-tests`, `e2e-tests`, `security-lint`, `secret-scan`, `dependency-audit`), `enforce_admins`, kein Force-Push |
 | A-01 | P2 | Owner-DB-Zugang im Backend-Container | M1 | umgesetzt (1.9.1) | Versionsplan 1.8.1; Arbeit aus `fix/sec-1.8.1-migrations` (34ce62d9, 20d1e789, nicht auf `main`) | CHANGELOG [1.9.1] «Migrationen in einem eigenen Einmal-Dienst»; `scripts/tests/test_release_config.sh`, `app/core/db_role_guard.py` |
 | A-02 | P2 | Kein Start-Check, dass die Laufzeit als `hocx_app` läuft | Q4 | umgesetzt (1.6.2) | – | CHANGELOG 1.6.2 «Start-Check der Datenbankrolle (A-02)», c7fbf445 |
-| A-03 | P2 | RLS ohne gebundenen Mandanten offen (fail-open) | M8 (Etappen a/b), M15 (c) | teilweise (1.9.1) – Rest: «kein Kontext = keine Zeilen» (M15, Etappe c) | Versionsplan 1.9.0 (M8), 1.10.0 (M15) | Etappen a/b: CHANGELOG [1.9.1] «Ausdrücklicher Systemkontext» (`app.rls_system`, Checker `unbound-session`); M15 geplant 1.10.0 |
+| A-03 | P2 | RLS ohne gebundenen Mandanten offen (fail-open) | M8 (Etappen a/b), M15 (c) | teilweise (1.9.1, Messphase 1.12.1) – Rest: «kein Kontext = keine Zeilen» (M15, Etappe c) | Versionsplan 1.9.0 (M8), M15 nach Messphase 1.13 | Etappen a/b: CHANGELOG [1.9.1] «Ausdrücklicher Systemkontext»; Messphase: `app/core/rls_unscoped_monitor.py`, Tabelle `rls_unscoped_query` (0701), Systemstatus «Abfragen ohne Mandantenkontext», RUNBOOK 37 (CHANGELOG 1.12.1) |
 | B-01 | P2 | Admin-API akzeptiert Origin der Hauptdomain | Q5 | umgesetzt (1.6.2) | – | CHANGELOG 1.6.2 (B-01), 4b15ed46 |
 | B-02 | P2 | Admin-Konto ohne Passkey: Passwort allein genügt (TOFU ohne Frist) | Q6, M11 | teilweise (1.6.2, 1.9.1) – Rest: Einmal-Registrierungscode statt Vertrauen auf das Passwort | Versionsplan 1.9.0 (M11) | Teil 1: CHANGELOG 1.6.2 «Admin-Konten ohne Passkey (B-02)», 4b15ed46; Teil 2 (Frist für die Ersteinrichtung, `admin_cli allow-passkey-setup`): CHANGELOG [1.9.1] |
 | C-01 | P2 | Dokument-Worker ohne Netzabschottung | M2 | umgesetzt (1.9.1) | Versionsplan 1.8.1 | CHANGELOG [1.9.1] «Netze getrennt» (`parser-egress` intern) und «Landlock für den document-worker» |
@@ -55,16 +55,16 @@ Massnahmen. Sie sind mit 1.9.1 umgesetzt (Zweige `fix/sec-1.9.1-*`, zusammengef�
 | G-02 | P2 | `security-lint` ausser Betrieb, nicht bei Push | Q2 | umgesetzt (1.6.2) | – | CHANGELOG 1.6.2 (G-02/G-03), 132c06fa |
 | G-03 | P2 | RBAC-/RLS-Audit rot; RLS-Testmodus in keiner CI | Q3, M9 | umgesetzt (1.9.1) | Versionsplan 1.9.0 (M9) | CHANGELOG [1.9.1]: ganze Backend-Suite im RLS-Testmodus im wöchentlichen RBAC-Audit (`.github/workflows/rbac-audit.yml`) |
 | G-04 | P2 | Image-Scan rot, Gate nur CRITICAL | M4 | umgesetzt (1.9.1) | Versionsplan 1.8.1 (M4-Rest) | CHANGELOG [1.9.1] «Lieferkette»: Gate HIGH/CRITICAL mit Fix, Laufzeit-Images ohne pip/npm, `.github/trivy-allowlist.json` |
-| G-05 | P2 | Kein generisches SAST, Dependabot-Warnungen aus | – (langfristig) | geplant (Backlog, ohne Termin) | Versionsplan «Langfristig» | `gh api …/code-scanning/default-setup` am 2026-11-30: `not-configured` |
+| G-05 | P2 | Kein generisches SAST, Dependabot-Warnungen aus | – (langfristig) | teilweise (1.12.1) – Rest: Sichtung der Semgrep-/CodeQL-Funde als Daueraufgabe, Fehlalarme dismissen (Repo-Owner) | – | CodeQL default setup aktiv; `.github/workflows/semgrep.yml` (gepinnt, SARIF, nicht blockierend); 3 CodeQL-Funde behoben (CHANGELOG 1.12.1) |
 | H-01 | P2 | RPO/RTO nicht definiert und nicht gemessen | M13 | teilweise (1.9.1) – Rest: Restore-Dauer im Admin-Portal anzeigen, RTO in einer DR-Übung messen | Versionsplan 1.9.0 | `docs-site/docs/technik/backup/betrieb.md` «Wiederherstellungsziele und Notfallmappe», RUNBOOK 15 (CHANGELOG [1.9.1]); RPO 6 h / RTO 8 h festgelegt (30.11./1.12.2026) |
 | H-02 | P2 | Notfallmappe ohne Aktualitätskontrolle | M13 | umgesetzt (1.9.1) | Versionsplan 1.9.0 | CHANGELOG [1.9.1] «Notfallmappe» (`0366_recovery_kit`): Bestätigung mit Zeitpunkt/Person, Meldung «veraltet» bei geänderter Schlüsselliste |
 | I-01 | P2 | Threat Model und Angriffsfläche veraltet | M14 | umgesetzt (1.9.1) | – | `security-audit/SECURITY_MODEL.md`, `ATTACK_SURFACE.md` (Stand 2026-11-30) |
 | I-02 | P2 | Kein zentrales Fundregister | M14 | umgesetzt (1.9.1) | – | diese Datei |
 | A-04 | P3 | Keine Regel, welche Jobs den Mandanten binden | M8 | umgesetzt (1.9.1) | Versionsplan 1.9.0 | SECURITY-RULES §1.5 (Systemkontext), Checker `unbound-session` in `scripts/check-security-rules.py` |
-| A-05 | P3 | Mandantenbezogene Tabellen ohne RLS, teils undokumentiert | – | offen | nicht im Versionsplan | – |
-| A-06 | P3 | Vollständigkeitstest erkennt neue Untertabellen nicht | – | offen | nicht im Versionsplan | – |
+| A-05 | P3 | Mandantenbezogene Tabellen ohne RLS, teils undokumentiert | – | teilweise (1.12.1) – Rest: `tenant` lesend offen (begründet: Album-Einladung per ID, Partnernamen), Spaltentrennung interner Felder mit A-10 | – | Migration `0700_rls_inventory_gaps` (audit_log/tenant_charge Lese-Policy, tenant_trust, tenant nur eigene Zeile schreibbar, legacy_ref ohne Rechte); Liste `backend/rls_global_tables.json` |
+| A-06 | P3 | Vollständigkeitstest erkennt neue Untertabellen nicht | – | umgesetzt (1.12.1) | – | `backend/tests/test_rls_inventory.py` (Katalog: tenant_id, Untertabelle über Elterntabelle oder begründete Liste; Akzeptanztest mit neuer Tabelle), SECURITY-RULES 2.1 |
 | A-07 | P3 | Lookup-Regel nur diff-basiert, 58 Altbestand-Aufrufe | – | offen | nicht im Versionsplan | – |
-| A-08 | P3 | RLS-Testmodus nur wöchentlich, 8 Dateien | M9 | teilweise (1.9.1) – Rest: RLS-Testmodus nur wöchentlich, nicht in der PR-CI | Versionsplan 1.9.0 | CHANGELOG [1.9.1]: ganze Suite statt 8 Dateien (`rbac-audit.yml`) |
+| A-08 | P3 | RLS-Testmodus nur wöchentlich, 8 Dateien | M9 | umgesetzt (1.12.1) | – | CI-Job `backend-rls` in `ci.yml` (Teilmenge `RLS_PR_TESTS` je PR), ganze Suite weiter wöchentlich (`rbac-audit.yml`, CHANGELOG [1.9.1]) |
 | A-10 | P3 | Mandanten-API und Plattform-Admin teilen eine DB-Rolle | M18 (Teil), getrennte Rollen (langfristig) | teilweise (1.9.1) – Rest: getrennte DB-Rolle für den Plattform-Admin (langfristig) | Versionsplan 1.9.1 (M18), volle Trennung Backlog | CHANGELOG [1.9.1]: Sicherheitsprotokolle append-only (M18), eigene Rolle `hocx_connector` für den Claude-Connector |
 | B-03 | P3 | Mandanten-Passkey-Prüfung schwächer als Admin-Pfad | M19 | geplant (1.10.0) | Versionsplan 1.10.0 | – |
 | B-04 | P3 | WebAuthn-Kern: `crossOrigin`, Zähler 0, Backup-Flags | M19 | geplant (1.10.0) | Versionsplan 1.10.0 | – |

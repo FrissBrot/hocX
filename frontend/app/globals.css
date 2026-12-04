@@ -2374,6 +2374,38 @@ input[type="color"]::-moz-color-swatch {
   grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
 }
 
+/* Passwort + Wiederholung nebeneinander: beide Felder auf einer Linie, Hinweise (Mindestlänge,
+   «stimmen nicht überein») stehen ausserhalb der Feldspalten über die ganze Breite darunter.
+   Ein Hinweis nur in einer .field-stack streckt sonst deren Grid-Zeilen der Nachbarspalte; ein
+   umbrechendes Label (schmale Spalte) schob das Feld nach unten. Label und Feld teilen deshalb
+   per Subgrid dieselben Zeilen: Labels oben bündig, Eingabefelder auf einer Linie. */
+.password-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: auto auto;
+  align-items: start;
+  gap: var(--space-2) var(--space-4);
+}
+.password-pair > .field-stack {
+  min-width: 0;
+  grid-row: span 2;
+  grid-template-rows: subgrid;
+}
+.password-pair-help {
+  grid-column: 1 / -1;
+}
+@media (max-width: 640px) {
+  .password-pair {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    row-gap: var(--space-3);
+  }
+  .password-pair > .field-stack {
+    grid-row: auto;
+    grid-template-rows: none;
+  }
+}
+
 .table-toolbar {
   display: flex;
   align-items: flex-start;

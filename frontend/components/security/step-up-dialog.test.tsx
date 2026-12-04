@@ -82,3 +82,10 @@ it("shows the reason of the calling action instead of the default text", async (
   render(<StepUpDialog open onDone={vi.fn()} description="Eine Verbindung zu Claude gibt Daten frei." />);
   expect(await screen.findByText("Eine Verbindung zu Claude gibt Daten frei.")).toBeInTheDocument();
 });
+
+it("explains a session used from another place or network (reason location_changed)", async () => {
+  api.mockImplementation(() => Promise.resolve({ methods: ["password"], auth_time: null }));
+  render(<StepUpDialog open onDone={vi.fn()} description="Andere Erklärung" reason="location_changed" />);
+  expect(await screen.findByText(/von einem anderen Ort oder Netz aus genutzt/)).toBeInTheDocument();
+  expect(screen.queryByText("Andere Erklärung")).not.toBeInTheDocument();
+});

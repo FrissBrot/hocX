@@ -710,7 +710,8 @@
       "stepup_failure": "Bestätigung fehlgeschlagen",
       "stepup_required": "Bestätigung verlangt",
       "device_revoke": "Gerät vergessen",
-      "mfa_setup_skipped": "MFA-Einrichtung übersprungen"
+      "mfa_setup_skipped": "MFA-Einrichtung übersprungen",
+      "session_location_changed": "Sitzung aus anderem Land/Netz"
     },
     "outcomes": {
       "success": "Erfolg",

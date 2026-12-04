@@ -72,6 +72,8 @@ EVENT_TYPES = frozenset({
     "account_link.email_unavailable",
     # Vereins-Pfad ohne Mailversand traf eine vergebene Login-Adresse (Rest-Orakel, 1.10)
     "login_email.direct_conflict",
+    # Sitzung plötzlich aus anderem Land/Netz genutzt (1.12.1, auth_security/session_location.py)
+    "session.location_changed",
 })
 OUTCOMES = frozenset({"success", "failure", "blocked", "challenged", "info"})
 
@@ -80,6 +82,8 @@ _ALLOWED_DETAIL_KEYS = frozenset({
     "error", "stage", "scope", "revoked", "known_device", "new_device", "new_network", "mode", "kind",
     # 1.6 Sperren: gekürztes Subjekt der Sperre, setzender Admin, Vorfall (ab 1.6), Wiederholung
     "subject", "admin_id", "incident_id", "repeat",
+    # 1.12.1 Sitzungsüberwachung: Ländercode der Grundlage, Netzwechsel ja/nein (keine Adressen)
+    "previous_country", "asn_changed",
 })
 # Risiko-Gewichte je Grund (1.6, ``details.weights``): nur bekannte Codes als Schlüssel, ganze Zahlen
 _MAX_WEIGHTS = 20

@@ -20,6 +20,7 @@ from app.services.file_service import FileService
 from app.models.entities import GalleryUploadJob
 from tests.factories import make_app_user, make_current_user, make_tenant
 from tests.test_live_photo_pairing import ID_A, ID_B, _clip, _photo, _upload, _upload_file
+from app.core.tenant_scope import bind_tenant_scope
 from tests.video_fixtures import needs_ffmpeg, process_live_clips
 
 service = FileService()
@@ -98,6 +99,7 @@ def _drain(db, *, dry_run: bool = False) -> list[str]:
         if row_id is None:
             break
         results.append(live_pair_check.process(db, row_id, "test", dry_run=dry_run))
+        bind_tenant_scope(db, None)  # media-worker: neue Session je Auftrag
     return results
 
 

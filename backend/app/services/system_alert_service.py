@@ -74,6 +74,7 @@ _CHECK_TITLES_DE = {
     "auth_protection": "Anmeldeschutz",
     "password_leak": "Leak-Prüfung neuer Passwörter",
     "geoip": "Länder-Geolocation",
+    "rls_unscoped": "Abfragen ohne Mandantenkontext (Messung)",
     "parser_network": "Netz der Parser-Worker",
     "traefik_files": "Traefik-Konfigurationsdateien",
     "traefik_routing": "Routing-Datei der Mandanten-Domains",
@@ -119,6 +120,7 @@ _CHECK_PROBLEM_TITLES_DE = {
     "auth_protection": "Anmeldeschutz gestört oder Redis fast voll",
     "password_leak": "Neue Passwörter ohne Leak-Prüfung angenommen",
     "geoip": "Länder-Geolocation gestört",
+    "rls_unscoped": "Messung der Abfragen ohne Mandantenkontext gestört",
     "parser_network": "Parser-Worker erreichen das externe S3 nicht",
     "traefik_files": "Unbekannte Datei im Traefik-Dateiprovider",
     "traefik_routing": "Routing-Datei veraltet",
@@ -236,6 +238,8 @@ def _check_message(check) -> str:
             )
         case "geoip":
             return "GeoIP-Datenbank nicht lesbar - Job geoip_update prüfen."
+        case "rls_unscoped":
+            return "Zähler der Messphase M15 nicht lesbar - Tabelle rls_unscoped_query prüfen (RUNBOOK «Abfragen ohne Mandantenkontext»)."
         case "parser_network":
             return (
                 "Ein externes S3-Speicherprofil ist aktiv, aber Dokument-, Foto- und Video-Worker haben kein Internet - "

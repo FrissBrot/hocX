@@ -8,7 +8,7 @@ import { CONNECTIONS_PATH, startByKeyboard } from "./connections-page";
 import { authFiles, platformAdminSpecPasskeyFile, tenantTotpFile } from "./auth";
 import { SoftPasskey, stepUpHeaders } from "./soft-passkey";
 import { confirmTenantStepUp, withTenantStepUp } from "./step-up";
-import { currentTotpCode, totpCounter, waitForNextTotpWindow } from "./totp";
+import { freshTotpCode, markTotpCounterUsed } from "./totp";
 import { uniquePng } from "./unique-fixture";
 
 // Claude-Zugriff 1.8/1.10 (MCP-Connector, nur lesend) mit Schein-OAuth-Client (Plan Paket 14):
@@ -523,22 +523,28 @@ test.describe("Claude-Zugriff", () => {
       await expect(editor.getByRole("alert")).toHaveText(/Nicht gespeichert – bitte mit Passkey oder Code bestätigen/);
       const retry = editor.getByRole("button", { name: "Bestätigen und speichern" });
       await expect(retry).toBeFocused();
-      await page.waitForTimeout(250);
-      await page.screenshot({ path: `${shots}/nicht-gespeichert-${tag}.png` });
+      await page.screenshot({ path: `${shots}/nicht-gespeichert-${tag}.png`, animations: "disabled" });
       const server = async () => ((await (await page.request.get("/api/claude-access/me/connections")).json()) as Json[]).find((item) => item.id === id)!;
       expect((await server()).config.files.exclude_cloud_imports).toBe(true);
 
       if (full) {
-        // Erneut: Dialog, TOTP per Tastatur, dann echt gespeichert (Anti-Replay: höchstens drei Fenster)
+        // Erneut: Dialog, TOTP per Tastatur, dann echt gespeichert. Genau ein Versuch mit einem Code
+        // aus einem unverbrauchten Fenster: confirmTenantStepUp oben hat das aktuelle verbraucht, ein
+        // Code daraus würde abgelehnt und als Fehlversuch gezählt (Anti-Replay, Grenze mfa_locked).
+        // Ein «Nochmal mit dem nächsten Fenster» gibt es deshalb nicht.
+        const { code, counter } = await freshTotpCode(secret);
         await page.keyboard.press("Enter");
         await expect(stepUp).toBeVisible();
-        for (let attempt = 0; attempt < 3; attempt += 1) {
-          const counter = totpCounter();
-          await stepUp.getByRole("textbox", { name: /Code aus der Authenticator-App/ }).fill(currentTotpCode(secret));
-          await page.keyboard.press("Enter");
-          if (await stepUp.waitFor({ state: "detached", timeout: 5_000 }).then(() => true, () => false)) break;
-          await waitForNextTotpWindow(counter);
-        }
+        const codeField = stepUp.getByRole("textbox", { name: /Code aus der Authenticator-App/ });
+        await expect(codeField).toBeFocused();
+        await expect(codeField).toHaveValue("");
+        await page.keyboard.type(code);
+        await expect(codeField).toHaveValue(code);
+        const confirmed = page.waitForResponse((response) => response.url().endsWith("/api/auth/step-up") && response.request().method() === "POST");
+        await page.keyboard.press("Enter");
+        const confirmResponse = await confirmed;
+        await markTotpCounterUsed(secret, counter);
+        expect(confirmResponse.ok(), await confirmResponse.text()).toBeTruthy();
         await expect(stepUp).toHaveCount(0);
         await expect(editor).toHaveCount(0);
         expect(patches).toBe(3);

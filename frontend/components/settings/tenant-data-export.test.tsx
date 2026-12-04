@@ -34,6 +34,34 @@ describe("TenantDataExportPanel (Gesamtexport)", () => {
     expect(within(failed).queryByRole("link")).toBeNull();
   });
 
+  it("Passwortfelder: Hinweise ausserhalb der Feldspalten, damit beide Felder auf einer Linie liegen", () => {
+    render(<TenantDataExportPanel initialExports={[]} />);
+    const password = screen.getByLabelText(/Passwort für die ZIP-Datei/);
+    const repeat = screen.getByLabelText(/Passwort wiederholen/);
+    const pair = password.closest(".password-pair")!;
+    expect(pair).not.toBeNull();
+    expect(repeat.closest(".password-pair")).toBe(pair);
+    // Jede Feldspalte enthält nur Label und Eingabefeld, kein Hilfetext
+    for (const input of [password, repeat]) {
+      const stack = input.closest(".field-stack")!;
+      expect(stack.parentElement).toBe(pair);
+      expect(stack.querySelector(".field-help")).toBeNull();
+    }
+    const help = screen.getByText(/Mindestens 12 Zeichen/);
+    expect(help).toHaveClass("password-pair-help");
+    expect(help.parentElement).toBe(pair);
+    expect(password.getAttribute("aria-describedby")).toBe(help.id);
+    expect(repeat.getAttribute("aria-describedby")).toBe(help.id);
+
+    fireEvent.change(password, { target: { value: "ein-langes-passwort" } });
+    fireEvent.change(repeat, { target: { value: "anderes-passwort" } });
+    const mismatch = screen.getByText("Die Passwörter stimmen nicht überein.");
+    expect(mismatch).toHaveClass("password-pair-help");
+    expect(mismatch.parentElement).toBe(pair);
+    expect(repeat).toHaveAttribute("aria-invalid", "true");
+    expect(repeat.getAttribute("aria-describedby")).toBe(`${help.id} ${mismatch.id}`);
+  });
+
   it("bestellt erst nach der Rückfrage und schliesst sie vor dem Senden (Step-up-Dialog kommt aus browserApiFetch)", async () => {
     apiFetch.mockImplementation(async (_path: string, init?: RequestInit) => (init?.method === "POST" ? { ...done, status: "queued" } : []));
     render(<TenantDataExportPanel initialExports={[]} />);

@@ -343,6 +343,11 @@
         "title": "Cache des aperçus photo",
         "detail": "{usedMb, number} sur {maxMb, number} Mo utilisés · {files, number} fichiers",
         "problem": "Cache des aperçus photo au-dessus de la limite"
+      },
+      "rls_unscoped": {
+        "title": "Requêtes sans contexte d’organisation (mesure)",
+        "detail": "{state, select, off {Mesure désactivée} other {{hits, number} requêtes de {sources, number} sources en 24 heures sans contexte d’organisation ou système – rien n’est bloqué. {top}}}",
+        "problem": "Mesure des requêtes sans contexte d’organisation en panne"
       }
     },
     "problems": {
@@ -382,7 +387,8 @@
         "stepup_failures": "Confirmations échouées répétées (step-up)",
         "authz_probe": "Compte qui sonde des données ou fonctions étrangères",
         "rls_violation": "La base de données refuse l’accès (RLS/droits)",
-        "privileged_new_country": "Compte d’administration depuis un nouveau pays et un nouvel appareil"
+        "privileged_new_country": "Compte d’administration depuis un nouveau pays et un nouvel appareil",
+        "session_location": "Session soudain utilisée depuis un autre pays ou réseau"
       },
       "email": {
         "connection": "Envoi d’e-mails perturbé : serveur SMTP injoignable",

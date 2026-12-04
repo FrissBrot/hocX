@@ -153,7 +153,8 @@ alle Berechtigungen. Details: `docs/RBAC_ARCHITECTURE_PROPOSAL.md`.
   lesen: eine wegfallende `requires`-Prüfung oder eine neue `note`-Ausnahme gehört begründet in die
   Commit-Nachricht.
 - Wöchentlich prüft `.github/workflows/rbac-audit.yml` den Stand von `main` erneut (RBAC-, RLS- und
-  Inventar-Tests, E2E `rbac-roles`, Übersicht und Katalog).
+  Inventar-Tests, ganze Suite im RLS-Testmodus, E2E `rbac-roles`, Übersicht und Katalog); jede PR
+  prüft eine Teilmenge im RLS-Testmodus (CI-Job `backend-rls`, Liste `RLS_PR_TESTS` in `ci.yml`).
 
 ## Abo-Features / Entitlements (verbindlich)
 

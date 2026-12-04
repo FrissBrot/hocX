@@ -20,7 +20,7 @@ from app.core.mfa_policy import account_requires_mfa, mfa_grace_until
 from app.core.permissions import CATALOG, P, assigned_only_permissions, effective_permissions
 from app.core.features_generated import FEATURES
 from app.core.tenant_mfa import tenant_requires_mfa
-from app.core.tenant_scope import bind_tenant_scope
+from app.core.tenant_scope import auth_lookup, bind_tenant_scope
 from app.models import AppUser, Tenant, TenantFeature, TenantRole, TenantRolePermission, UserMfaFactor, UserRole
 
 
@@ -554,6 +554,23 @@ def get_optional_current_user_passive(
 
 
 def _optional_current_user(request: Request, db: Session, session_cookie: str | None, *, touch: bool) -> CurrentUser | None:
+    # Konto, Sitzung, Rollen und Features werden vor der Mandantenbindung gelesen - als bekannter
+    # Pfad markiert (tenant_scope.auth_lookup), damit die Messphase M15 (rls_unscoped_monitor) nicht
+    # jede angemeldete Anfrage als «ohne Kontext» zählt. Danach gilt der Mandant des Kontos.
+    with auth_lookup(db):
+        current_user = _resolve_session_user(request, db, session_cookie, touch=touch)
+    if current_user is None:
+        return None
+    # Ab hier sieht die Session per Row-Level-Security nur noch Daten dieses Mandanten.
+    bind_tenant_scope(db, current_user.current_tenant_id)
+    # Erkennung nach der Anmeldung (1.9.1, D-01): abgelehnte Zugriffe dieses Kontos zählen
+    from app.auth_security.access_watch import remember_actor
+
+    remember_actor(request, user_id=current_user.user_id, tenant_id=current_user.current_tenant_id, email=current_user.email)
+    return current_user
+
+
+def _resolve_session_user(request: Request, db: Session, session_cookie: str | None, *, touch: bool) -> CurrentUser | None:
     token = session_token_from_cookies(request.cookies) if request is not None else None
     if token is None and session_cookie and (session_cookie_name() == settings.auth_session_cookie or legacy_cookie_accepted()):
         token = session_cookie
@@ -569,33 +586,52 @@ def _optional_current_user(request: Request, db: Session, session_cookie: str | 
     has_mfa_factor = validated.has_mfa_factor
     if has_mfa_factor and not current_user.mfa_verified:
         return None
+    if _location_reconfirm_pending(db, request, validated.record, current_user):
+        # Sitzung plötzlich aus anderem Land/Netz (1.12.1): bis zur Bestätigung ungültig, ausser
+        # für Sitzung lesen, Step-up und Abmelden (session_location.ALLOWED_PATHS)
+        request.state.auth_block_reason = SESSION_LOCATION_REAUTH
+        return None
     if _requires_mfa(db, current_user) and (not has_mfa_factor or not current_user.mfa_verified):
         if not has_mfa_factor:
             # Bestehendes Konto, MFA neu Pflicht (nicht wegen Administrationsrechten): 3 Tage Frist
             grace = mfa_grace_until(db, current_user.user_id, permissions=current_user.permissions, tenant_id=current_user.current_tenant_id)
             if grace is not None:
                 current_user.mfa_grace_until = grace
-                bind_tenant_scope(db, current_user.current_tenant_id)
-                from app.auth_security.access_watch import remember_actor
-
-                remember_actor(request, user_id=current_user.user_id, tenant_id=current_user.current_tenant_id, email=current_user.email)
                 return current_user
         if not has_mfa_factor and request is not None:
             # Nur als Grund für get_current_user (klare Fehlermeldung); die Session bleibt
             # ungültig, auch für Endpunkte mit optionalem Login.
             request.state.auth_block_reason = MFA_SETUP_REQUIRED
         return None
-    # Ab hier sieht die Session per Row-Level-Security nur noch Daten dieses Mandanten.
-    bind_tenant_scope(db, current_user.current_tenant_id)
-    # Erkennung nach der Anmeldung (1.9.1, D-01): abgelehnte Zugriffe dieses Kontos zählen
-    from app.auth_security.access_watch import remember_actor
-
-    remember_actor(request, user_id=current_user.user_id, tenant_id=current_user.current_tenant_id, email=current_user.email)
     return current_user
+
+
+# Sitzungsüberwachung (1.12.1): Bestätigung nach Orts-/Netzwechsel ausstehend
+SESSION_LOCATION_REAUTH = "session_location_reauth"
+
+
+def _location_reconfirm_pending(db: Session, request: Request | None, record, user: CurrentUser) -> bool:
+    if request is None or record is None:
+        return False
+    from app.auth_security import session_location
+    from app.core.audit_context import current_client_ip
+
+    pending = session_location.check(
+        db, record, user_id=user.user_id, tenant_id=user.current_tenant_id, email=user.email, ip=current_client_ip(),
+    )
+    return pending and request.url.path not in session_location.ALLOWED_PATHS
+
+
+def _raise_location_reauth(request: Request) -> None:
+    if getattr(request.state, "auth_block_reason", None) == SESSION_LOCATION_REAUTH:
+        from app.auth_security import session_location
+
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=session_location.step_up_required_detail())
 
 
 def get_current_user(request: Request, user: CurrentUser | None = Depends(get_optional_current_user)) -> CurrentUser:
     if user is None:
+        _raise_location_reauth(request)
         if getattr(request.state, "auth_block_reason", None) == MFA_SETUP_REQUIRED:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
@@ -608,6 +644,7 @@ def get_current_user(request: Request, user: CurrentUser | None = Depends(get_op
 def get_current_user_passive(request: Request, user: CurrentUser | None = Depends(get_optional_current_user_passive)) -> CurrentUser:
     """Wie get_current_user ohne Aktivitätsvermerk (get_optional_current_user_passive)."""
     if user is None:
+        _raise_location_reauth(request)
         if getattr(request.state, "auth_block_reason", None) == MFA_SETUP_REQUIRED:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,

@@ -83,6 +83,10 @@ class AuthSession(Base):
     ip_net_hash: Mapped[str | None] = mapped_column(Text)
     user_agent_family: Mapped[str | None] = mapped_column(Text)
     country: Mapped[str | None] = mapped_column(Text)
+    # 1.12.1 (0702): Netzbetreiber bei Anmeldung/letzter Bestätigung, offene Bestätigung nach
+    # Orts-/Netzwechsel (app/auth_security/session_location.py)
+    asn: Mapped[int | None] = mapped_column(BigInteger)
+    location_reconfirm_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class SecurityIncident(Base):

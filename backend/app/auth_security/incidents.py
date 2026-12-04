@@ -46,7 +46,7 @@ STATUS_GROUPS: dict[str, tuple[str, ...]] = {
 SEVERITIES = ("critical", "warning")
 NET_RULES = frozenset({"spraying", "network", "cross_tenant"})
 # 1.9.1: Regeln nach der Anmeldung tragen ebenfalls das gekürzte Subjekt-Pseudonym
-ACCOUNT_RULES = frozenset({"account_attack", "stepup_failures", "authz_probe", "privileged_new_country"})
+ACCOUNT_RULES = frozenset({"account_attack", "stepup_failures", "authz_probe", "privileged_new_country", "session_location"})
 ADMIN_RULES = frozenset({"admin_mfa", "admin_new_device"})
 TENANT_RULES = frozenset({"tenant"})
 MAX_SPAN = timedelta(days=14)

@@ -49,8 +49,10 @@ from tests.factories import (
     make_tenant,
 )
 
-# Plattformdaten bzw. öffentliche DNS-Daten ohne RLS - siehe Docstring der Migrationen 0132 und 0151.
-TABLES_WITHOUT_RLS = {"audit_log", "overload_rejection", "system_error_log", "tenant_charge", "tenant_domain"}
+# Plattformdaten bzw. öffentliche DNS-Daten ohne RLS - siehe Docstring der Migrationen 0132 und 0151
+# und rls_global_tables.json (Inventar: tests/test_rls_inventory.py). audit_log und tenant_charge
+# haben seit 0700 eine Lese-Policy.
+TABLES_WITHOUT_RLS = {"overload_rejection", "system_error_log", "tenant_domain"}
 # Globale Referenzdaten ohne tenant_id (kein Mandantendatum, darum ohne RLS): für die Laufzeitrolle
 # nur lesbar. Foto-Standorte (0260): Ortsdaten aus GeoNames/swissNAMES3D, geschrieben nur über die
 # SECURITY-DEFINER-Funktion hocx_geo_import_apply aus der Zwischenablage geo_place_import.
@@ -491,3 +493,93 @@ def test_every_child_table_listed_in_0134_has_row_level_security(db):
         )
     )
     assert enabled == tables
+
+
+# ── 0700_rls_inventory_gaps (A-05) ──────────────────────────────────────────────────────
+
+def _audit(db: Session, tenant_id: int | None, action: str) -> None:
+    db.execute(
+        text("INSERT INTO audit_log (tenant_id, action, entity_type, outcome) VALUES (:t, :a, 'test', 'success')"),
+        {"t": tenant_id, "a": action},
+    )
+
+
+def test_audit_log_is_readable_only_for_the_bound_tenant_and_insert_never_fails(db):
+    tenant_a, tenant_b = make_tenant(db), make_tenant(db)
+    a_id, b_id = tenant_a.id, tenant_b.id
+    _audit(db, a_id, "rls.test.a")
+    _audit(db, b_id, "rls.test.b")
+    count = text("SELECT count(*) FROM audit_log WHERE action LIKE 'rls.test.%'")
+    with as_app(db, a_id):
+        assert db.scalar(count) == 1
+        # Schreiben bleibt offen, auch für einen anderen bzw. keinen Mandanten (Fehlerpfade)
+        _audit(db, b_id, "rls.test.b2")
+        _audit(db, None, "rls.test.none")
+        assert db.scalar(count) == 1
+    with as_app(db, None):
+        assert db.scalar(count) == 4
+
+
+def test_tenant_charges_follow_the_bound_tenant(db):
+    tenant_a, tenant_b = make_tenant(db), make_tenant(db)
+    a_id, b_id = tenant_a.id, tenant_b.id
+    for tenant_id in (a_id, b_id):
+        db.execute(
+            text(
+                "INSERT INTO tenant_charge (tenant_id, tenant_name, period_start, period_end, billing_cycle, amount_rp)"
+                " VALUES (:t, 'x', DATE '2026-01-01', DATE '2026-01-31', 'monthly', 100)"
+            ),
+            {"t": tenant_id},
+        )
+    ids = text("SELECT tenant_id FROM tenant_charge WHERE tenant_id IN (:a, :b)")
+    with as_app(db, a_id):
+        assert set(db.scalars(ids, {"a": a_id, "b": b_id})) == {a_id}
+        assert db.execute(text("UPDATE tenant_charge SET amount_rp = 1 WHERE tenant_id = :b"), {"b": b_id}).rowcount == 0
+        with pytest.raises(DBAPIError, match="row-level security"):
+            with db.begin_nested():
+                db.execute(
+                    text(
+                        "INSERT INTO tenant_charge (tenant_id, tenant_name, period_start, period_end, billing_cycle, amount_rp)"
+                        " VALUES (:t, 'x', DATE '2026-02-01', DATE '2026-02-28', 'monthly', 100)"
+                    ),
+                    {"t": b_id},
+                )
+    with as_app(db, None):
+        assert set(db.scalars(ids, {"a": a_id, "b": b_id})) == {a_id, b_id}
+
+
+def test_tenant_trust_shows_only_pairs_of_the_bound_tenant(db):
+    a, b, c = make_tenant(db), make_tenant(db), make_tenant(db)
+    low, high = sorted((b.id, c.id))
+    db.execute(text("INSERT INTO tenant_trust (tenant_low_id, tenant_high_id) VALUES (:l, :h)"), {"l": low, "h": high})
+    own_low, own_high = sorted((a.id, b.id))
+    db.execute(text("INSERT INTO tenant_trust (tenant_low_id, tenant_high_id) VALUES (:l, :h)"), {"l": own_low, "h": own_high})
+    a_id, b_id = a.id, b.id
+    pairs = text("SELECT count(*) FROM tenant_trust WHERE :a IN (tenant_low_id, tenant_high_id) OR :b IN (tenant_low_id, tenant_high_id)")
+    with as_app(db, a_id):
+        assert db.scalar(pairs, {"a": a_id, "b": b_id}) == 1
+        assert db.execute(text("DELETE FROM tenant_trust WHERE tenant_low_id = :l AND tenant_high_id = :h"), {"l": low, "h": high}).rowcount == 0
+    with as_app(db, b_id):
+        assert db.scalar(pairs, {"a": a_id, "b": b_id}) == 2
+
+
+def test_tenant_rows_stay_readable_but_only_the_own_row_is_writable(db):
+    a, b = make_tenant(db), make_tenant(db)
+    a_id, b_id = a.id, b.id
+    with as_app(db, a_id):
+        # Lesen bleibt offen (Album-Einladung per ID, Partnernamen)
+        assert db.scalar(text("SELECT count(*) FROM tenant WHERE id IN (:a, :b)"), {"a": a_id, "b": b_id}) == 2
+        assert db.execute(text("UPDATE tenant SET billing_note = 'x' WHERE id = :b"), {"b": b_id}).rowcount == 0
+        assert db.execute(text("UPDATE tenant SET billing_note = 'eigene' WHERE id = :a"), {"a": a_id}).rowcount == 1
+        assert db.execute(text("DELETE FROM tenant WHERE id = :b"), {"b": b_id}).rowcount == 0
+    with as_app(db, None):
+        assert db.execute(text("UPDATE tenant SET billing_note = 'plattform' WHERE id = :b"), {"b": b_id}).rowcount == 1
+
+
+def test_runtime_roles_have_no_rights_on_the_legacy_archive(db):
+    for role in ("hocx_app", "hocx_connector"):
+        allowed = db.scalar(
+            text("SELECT has_table_privilege(:r, 'public.document_studio_legacy_ref', 'SELECT, INSERT, UPDATE, DELETE')"),
+            {"r": role},
+        )
+        assert allowed is False, role

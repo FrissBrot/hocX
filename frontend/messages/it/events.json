@@ -300,8 +300,8 @@
   },
   "hitobito": {
     "managedTag": "Gestito tramite {source}",
-    "managedNotice": "Gestito tramite {source} ({name}): i campi contrassegnati provengono dall'evento in {source} e non si possono modificare qui. Programma, tag e tutti gli altri campi restano liberi.",
-    "unlinkedNotice": "Il collegamento con {source} ({name}) è stato rimosso. Tutti i campi sono liberi, {source} non modifica più questo appuntamento.",
+    "managedNotice": "Gestito tramite {source}{withName, select, yes { ({name})} other {}}: i campi contrassegnati provengono dall'evento in {source} e non si possono modificare qui. Programma, tag e tutti gli altri campi restano liberi.",
+    "unlinkedNotice": "Il collegamento con {source}{withName, select, yes { ({name})} other {}} è stato rimosso. Tutti i campi sono liberi, {source} non modifica più questo appuntamento.",
     "deletedNotice": "L'evento è stato eliminato in {source} o non è più visibile per la chiave API. L'appuntamento resta in hocX.",
     "cancelledNotice": "L'evento è annullato in {source}.",
     "unlinkedPeople": "{count, plural, one {# persona di {source} non è collegata a hocX e conta solo nei numeri.} other {# persone di {source} non sono collegate a hocX e contano solo nei numeri.}}",

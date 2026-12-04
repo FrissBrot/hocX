@@ -59,7 +59,10 @@ derselben Zeile **begründet** markiert; eine Markierung ohne echten Grund ist e
 1. **Neue Tabelle mit Mandantendaten → `tenant_id` (NOT NULL) und RLS-Policy im selben Change**
    (Vorlage: Wiki [Datenbank und Migrationen](https://github.com/FrissBrot/hocX/wiki/Datenbank-und-Migrationen#row-level-security)).
    Eine Untertabelle ohne eigene `tenant_id` bekommt eine Policy über ihre Elterntabelle
-   (`0134_child_table_rls.py`). `tests/test_tenant_rls.py` schlägt fehl, wenn eine Tabelle fehlt.
+   (`0134_child_table_rls.py`). `tests/test_rls_inventory.py` liest alle Tabellen aus dem Katalog und
+   schlägt fehl, wenn eine Tabelle weder `tenant_id` mit Policy hat noch nachweisbar über eine
+   geschützte Elterntabelle geschützt ist noch begründet in `backend/rls_global_tables.json` steht
+   (Plattform, globale Referenzdaten). Läuft auch im RLS-Testmodus jeder PR (CI-Job `backend-rls`).
 2. Keine Tabelle, in der dieselbe Art Daten mal über `tenant_id`, mal nur über eine Beziehung zum
    Mandanten gehört (vgl. `protocol_todo` vor `0131`) - im Zweifel per Trigger füllen.
 3. **SQL nur mit gebundenen Parametern** (`text("... :id")`, `{"id": value}`), nie als f-String
