@@ -12,7 +12,7 @@ from app.core.db import get_db
 from app.core.permissions import P
 from app.auth_security import events
 from app.auth_security import sessions as session_register
-from app.auth_security.action_confirm import ActionConfirmation, action_confirmation
+from app.auth_security.action_confirm import ActionConfirmation, action_confirmation, ensure_no_factor_cooldown
 from app.auth_security.step_up import ADMIN, MFA, require_recent_auth
 from app.core.security import CurrentUser, get_current_user, issue_locale_cookie, issue_session_cookie, require_permission
 from app.models import AuthSession
@@ -344,6 +344,8 @@ def delete_my_mfa_factor(
     confirmation: ActionConfirmation = Depends(action_confirmation("mfa.remove")),
 ):
     internal_factor_id = _resolve_factor_id(db, factor_id, owner_user_id=user.user_id)
+    # Neuer Faktor in der Abkühlzeit (1.13, TM-14): keine anderen Faktoren entfernen
+    ensure_no_factor_cooldown(db, user, "mfa.remove", excluding_factor_id=internal_factor_id)
     confirmation.require(user)
     result = mfa_service.delete_self_factor(db, user, internal_factor_id)
     _after_factor_change(db, response, user, method=None)
@@ -375,6 +377,7 @@ def request_my_email_change(
     ownership.ensure_editable(db, account, {"email": email})
     if not account_links.is_single_address(email):
         raise HTTPException(status_code=400, detail={"code": "email_invalid", "message": "Ungültige E-Mail-Adresse."})
+    ensure_no_factor_cooldown(db, user, "user.email_change")
     confirmation.require(user)
     account_links.request_email_change(db, account, email, actor_user_id=user.user_id)
     db.commit()
@@ -397,6 +400,7 @@ def accept_my_hitobito_email(
     account = db.get(AppUser, user.user_id)
     if account is None or account.tenant_id != user.current_tenant_id:
         raise HTTPException(status_code=404, detail="User not found")
+    ensure_no_factor_cooldown(db, user, "user.email_change")
     confirmation.require(user)
     try:
         hitobito_people.accept_email_suggestion(db, account, actor_user_id=user.user_id)
@@ -667,6 +671,9 @@ def delete_user_mfa_factor(
     require_permission(user, P.ACCESS_MANAGE)
     require_recent_auth(user, kind=ADMIN, action="user.mfa_reset")
     internal_user_id = _resolve_user_id(db, user_id, user)
+    if internal_user_id == user.user_id:
+        # Eigene Faktoren nur im Profil (Bestätigung im Vorgang, Abkühlung neuer Faktoren, 1.13 TM-14)
+        raise HTTPException(status_code=409, detail={"code": "own_factor_via_profile", "message": "Deine eigenen Faktoren verwaltest du unter Mein Profil."})
     # Schutzregel (keine Konten Höherberechtigter) vor der Faktorsuche, sonst verriete 403/404,
     # ob ein Faktor dieses Kontos existiert.
     role_service.ensure_can_manage_account(db, user, internal_user_id)

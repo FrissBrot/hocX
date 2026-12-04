@@ -216,6 +216,8 @@ async function route(request: NextRequest, requestHeaders: Headers) {
     rewrittenPathname === "/auth/confirm-email" ||
     // «Das war ich nicht» (1.13): Einmal-Link im Fragment aus der Mail an die bisherige Adresse
     rewrittenPathname === "/auth/email-change-veto" ||
+    // «Das war ich nicht» zu einem neuen zweiten Faktor (1.13), ebenfalls Einmal-Link im Fragment
+    rewrittenPathname === "/auth/factor-veto" ||
     // Persönlicher Abgabe-Link (Token im URL-Fragment, backend public_submission_access.py)
     rewrittenPathname === "/abgabe/verwalten" ||
     // Zustimmung «Claude verbinden»: Anfrage-ID im Fragment; ohne Sitzung merkt sich die Seite die

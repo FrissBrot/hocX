@@ -274,6 +274,7 @@ const CENTRAL_FORBIDDEN = new Map<string, ClientMessageKey>([
   // 1.13: Bestätigung abgebrochen bzw. Sperrfrist nach «Passwort vergessen» ohne zweiten Faktor
   ["action_confirmation_required", "actionConfirmationRequired"],
   ["reset_cooldown", "resetCooldown"],
+  ["factor_cooldown", "factorCooldown"],
   ["passkey_required", "passkeyRequired"],
   ["feature_not_booked", "featureNotBooked"],
   ["feature_read_only", "featureReadOnly"],

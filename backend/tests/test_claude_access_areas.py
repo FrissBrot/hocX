@@ -355,7 +355,7 @@ def test_create_validates_references_and_sends_mail(db, areas):
     # Erweitern (Bereich Dateien neu) -> Mail; Einschränken nicht
     widened = {"schema_version": 1, "todos": {}, "events": {}, "files": {},
                "submissions": {"assignment_ids": [str(areas["assignment"].public_id)]}}
-    routes.update_my_connection(uuid.UUID(str(created["id"])), routes.ConnectionUpdate(config=explicit_legacy(widened)), db=db, user=_user(db, areas["anna"]))
+    routes.update_my_connection(uuid.UUID(str(created["id"])), routes.ConnectionUpdate(config=explicit_legacy(widened)), db=db, user=_user(db, areas["anna"]), confirmation=confirmed("claude_access.connection_widen"))
     kinds = list(db.scalars(select(Notification.kind).where(Notification.recipient_id == areas["anna"].id)))
     assert kinds.count("claude.connection_widened") == 1
 
@@ -648,10 +648,10 @@ def test_create_and_update_require_a_release_per_area(db, areas):
     assert created["summary"]["wide_open"] == ["protocols"] and created["summary"]["protocols"]["all_templates"] is True
     with pytest.raises(Exception) as caught:
         routes.update_my_connection(uuid.UUID(str(created["id"])), routes.ConnectionUpdate(config={"schema_version": 1, "protocols": {}, "events": {}}),
-                                    db=db, user=anna)
+                                    db=db, user=anna, confirmation=confirmed("claude_access.connection_widen"))
     assert caught.value.detail["code"] == "claude_area_without_release"
     narrowed = routes.update_my_connection(uuid.UUID(str(created["id"])), routes.ConnectionUpdate(
-        config={"schema_version": 1, "protocols": {"template_ids": [str(areas["template"].public_id)]}}), db=db, user=anna)
+        config={"schema_version": 1, "protocols": {"template_ids": [str(areas["template"].public_id)]}}), db=db, user=anna, confirmation=confirmed("claude_access.connection_widen"))
     assert narrowed["summary"]["wide_open"] == []
 
 

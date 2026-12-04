@@ -740,7 +740,9 @@
       },
       "sourceFallback": "deiner Mitgliederdatenbank",
       "vetoAction": "Das war ich nicht – Änderung abbrechen",
-      "vetoHint": "Hast du keine neue Login-E-Mail beantragt? Dann brich die Änderung hier ab. Damit werden auch alle Sitzungen deines Kontos beendet."
+      "vetoHint": "Hast du keine neue Login-E-Mail beantragt? Dann brich die Änderung hier ab. Damit werden auch alle Sitzungen deines Kontos beendet.",
+      "vetoFactorAction": "Das war ich nicht – Faktor entfernen",
+      "vetoFactorHint": "Hast du diesen zweiten Faktor nicht selbst hinzugefügt? Dann entferne ihn hier. Dabei werden alle Sitzungen deines Kontos beendet; ändere danach dein Passwort."
     },
     "export": {
       "subjectReady": "{tenant}: Datenexport bereit",

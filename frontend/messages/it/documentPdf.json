@@ -740,7 +740,9 @@
       },
       "sourceFallback": "banca dati dei membri",
       "vetoAction": "Non sono stato io – annulla la modifica",
-      "vetoHint": "Non hai richiesto un nuovo indirizzo e-mail di accesso? Annulla la modifica qui. Verranno chiuse anche tutte le sessioni del tuo account."
+      "vetoHint": "Non hai richiesto un nuovo indirizzo e-mail di accesso? Annulla la modifica qui. Verranno chiuse anche tutte le sessioni del tuo account.",
+      "vetoFactorAction": "Non sono stato io – rimuovi il fattore",
+      "vetoFactorHint": "Non hai aggiunto tu questo secondo fattore? Rimuovilo qui. Verranno chiuse tutte le sessioni del tuo account; cambia poi la password."
     },
     "export": {
       "subjectReady": "{tenant}: esportazione dati pronta",

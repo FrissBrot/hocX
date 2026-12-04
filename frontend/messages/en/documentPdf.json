@@ -740,7 +740,9 @@
       },
       "sourceFallback": "your member database",
       "vetoAction": "This wasn't me – cancel the change",
-      "vetoHint": "Didn't request a new login email? Cancel the change here. This also ends all sessions of your account."
+      "vetoHint": "Didn't request a new login email? Cancel the change here. This also ends all sessions of your account.",
+      "vetoFactorAction": "This wasn't me – remove the factor",
+      "vetoFactorHint": "Didn't add this second factor yourself? Remove it here. This ends all sessions of your account; change your password afterwards."
     },
     "export": {
       "subjectReady": "{tenant}: Data export ready",

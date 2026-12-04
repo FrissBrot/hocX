@@ -477,7 +477,8 @@ class ConnectionUpdate(BaseModel):
 
 @router.patch("/claude-access/me/connections/{connection_id}")
 def update_my_connection(connection_id: uuid.UUID, payload: ConnectionUpdate, db: Session = Depends(get_db),
-                         user: CurrentUser = Depends(get_current_user)):
+                         user: CurrentUser = Depends(get_current_user),
+                         confirmation: ActionConfirmation = Depends(action_confirmation("claude_access.connection_widen"))):
     try:
         row = connections.get_own(db, user, connection_id)
         config = connections.parse_config(payload.config) if payload.config is not None else None
@@ -485,7 +486,8 @@ def update_my_connection(connection_id: uuid.UUID, payload: ConnectionUpdate, db
         if widening:
             require_any_permission(user, P.MEETINGS_READ, P.PHOTOS_READ, P.FILES_READ, P.SUBMISSIONS_READ)
             require_feature(user, F.CLAUDE_ACCESS)
-            require_recent_auth(user, kind=MFA, action="claude_access.connection_widen")
+            # Erweitern: Bestätigung genau dieser Änderung im Vorgang (1.13)
+            confirmation.require(user)
         connections.update(db, user, row, name=payload.name, config=config, expires_in_days=payload.expires_in_days)
     except ClaudeAccessError as exc:
         raise _raise(exc) from None
@@ -514,12 +516,14 @@ def get_my_connection_status(connection_id: uuid.UUID, db: Session = Depends(get
 
 
 @router.post("/claude-access/me/connections/{connection_id}/prepare")
-def prepare_my_connection(connection_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+def prepare_my_connection(connection_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user),
+                          confirmation: ActionConfirmation = Depends(action_confirmation("claude_access.connection_prepare"))):
     require_any_permission(user, P.MEETINGS_READ, P.PHOTOS_READ, P.FILES_READ, P.SUBMISSIONS_READ)
     require_feature(user, F.CLAUDE_ACCESS)
     try:
         row = connections.get_own(db, user, connection_id)
-        require_recent_auth(user, kind=MFA, action="claude_access.connection_prepare")
+        # Neu verbindbar = neue Zustimmung möglich: Bestätigung im Vorgang (1.13)
+        confirmation.require(user)
         connections.prepare(db, user, row)
     except ClaudeAccessError as exc:
         raise _raise(exc) from None

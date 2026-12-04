@@ -125,6 +125,19 @@ class MfaService:
     def _delete_flow(self, token: str) -> None:
         self._redis().delete(f"{_FLOW_PREFIX}{token}")
 
+    def _new_factor_cooldown(self, db: Session, user_id: int, *, session_id=None) -> datetime | None:
+        """24 h Abkühlung für jeden weiteren Faktor eines Kontos, das schon einen hat (1.13,
+        Bedrohungsmodell TM-14): auch eine länger gehaltene, abgefangene Sitzung soll den neuen Faktor
+        nicht sofort gegen die bisherigen ausspielen können (Security-Review 1.13). Der erste Faktor
+        bekommt keine (dafür Sperrfrist nach Reset und Haltefrist). ``session_id`` bleibt für die
+        Aufrufer erhalten, entscheidet aber nicht mehr."""
+        from datetime import timedelta
+
+        hours = settings.auth_new_factor_cooldown_hours
+        if hours <= 0 or not self._list_factors(db, user_id):
+            return None
+        return datetime.now(UTC) + timedelta(hours=hours)
+
     def has_factor(self, db: Session, user_id: int) -> bool:
         return db.scalar(select(UserMfaFactor.id).where(UserMfaFactor.user_id == user_id).limit(1)) is not None
 
@@ -202,6 +215,7 @@ class MfaService:
             label=factor.label,
             created_at=factor.created_at,
             last_used_at=factor.last_used_at,
+            cooldown_until=factor.cooldown_until if factor.cooldown_until and factor.cooldown_until > datetime.now(UTC) else None,
         )
 
     def _overview_read(
@@ -507,6 +521,7 @@ class MfaService:
             label=label,
             expected_kind="self_totp_enrollment",
             expected_user_id=actor.user_id,
+            cooldown_until=self._new_factor_cooldown(db, actor.user_id, session_id=actor.session_id),
         )
 
     def _ensure_login_setup_allowed(self, db: Session, user_id: int, *, ticket: str | None = None, factor: str | None = None) -> None:
@@ -579,6 +594,7 @@ class MfaService:
         expected_kind: str,
         expected_user_id: int,
         ticket_to_preserve: str | None = None,
+        cooldown_until: datetime | None = None,
     ) -> UserMfaFactor:
         flow = self._load_flow(flow_token, expected_kind=expected_kind)
         if int(flow["user_id"]) != expected_user_id:
@@ -598,10 +614,13 @@ class MfaService:
             secret_encrypted=encrypt_secret(secret),
             totp_last_counter=counter,
             last_used_at=datetime.now(UTC),
+            cooldown_until=cooldown_until,
         )
         db.add(factor)
+        db.flush()
         user.mfa_reset_pending_since = None  # Faktor eingerichtet: Reset erledigt
-        account_notifications.notify_security(db, user, "security.mfa_added")
+        # Hinweis mit «Das war ich nicht» (1.13, TM-14): Link entfernt genau diesen Faktor
+        account_notifications.notify_security(db, user, "security.mfa_added", extra={"factor_id": factor.id, "veto": factor.cooldown_until is not None})
         db.commit()
         db.refresh(factor)
         events.record(event_type="mfa.enroll", outcome="success", user_id=user.id, tenant_id=user.tenant_id, details={"factor": "totp"})
@@ -715,6 +734,7 @@ class MfaService:
             credential=credential,
             expected_kind="self_passkey_registration",
             expected_user_id=actor.user_id,
+            cooldown_until=self._new_factor_cooldown(db, actor.user_id, session_id=actor.session_id),
         )
 
     def complete_login_passkey_registration(
@@ -734,6 +754,9 @@ class MfaService:
             credential=credential,
             expected_kind="login_passkey_registration",
             expected_user_id=int(flow["user_id"]),
+            # Login = neue Sitzung: hatte das Konto schon einen Faktor (Passkey-Pflicht nach der
+            # Frist), gilt die Abkühlung (1.13, TM-14)
+            cooldown_until=self._new_factor_cooldown(db, int(flow["user_id"]), session_id=None),
         )
         return self._consume_login_ticket(db, str(flow["ticket"]))
 
@@ -746,6 +769,7 @@ class MfaService:
         credential: dict[str, Any],
         expected_kind: str,
         expected_user_id: int,
+        cooldown_until: datetime | None = None,
     ) -> UserMfaFactor:
         flow = self._load_flow(flow_token, expected_kind=expected_kind)
         if int(flow["user_id"]) != expected_user_id:
@@ -772,7 +796,7 @@ class MfaService:
             )
         if taken:
             raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=_PASSKEY_TAKEN_DETAIL)
-        factor = self._create_passkey_factor(db, user, registered, rp_id=str(flow["rp_id"]), label=label)
+        factor = self._create_passkey_factor(db, user, registered, rp_id=str(flow["rp_id"]), label=label, cooldown_until=cooldown_until)
         self._delete_flow(flow_token)
         return factor
 
@@ -784,17 +808,21 @@ class MfaService:
         *,
         rp_id: str,
         label: str | None,
+        cooldown_until: datetime | None = None,
     ) -> UserMfaFactor:
         factor = UserMfaFactor(
             user_id=user.id,
             label=self._custom_label(label),
+            cooldown_until=cooldown_until,
             **passkey_factor_fields(registered, rp_id=rp_id),
         )
-        db.add(factor)
-        user.mfa_reset_pending_since = None  # Faktor eingerichtet: Reset erledigt
-        account_notifications.notify_security(db, user, "security.mfa_added")
         credential_taken = False
         try:
+            db.add(factor)
+            db.flush()
+            user.mfa_reset_pending_since = None  # Faktor eingerichtet: Reset erledigt
+            # Hinweis mit «Das war ich nicht» (1.13, TM-14): Link entfernt genau diesen Faktor
+            account_notifications.notify_security(db, user, "security.mfa_added", extra={"factor_id": factor.id, "veto": factor.cooldown_until is not None})
             db.commit()
         except IntegrityError as exc:
             db.rollback()

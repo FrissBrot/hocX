@@ -111,4 +111,25 @@ test.describe("ohne Anmeldung", () => {
     expect(JSON.parse(body)).toEqual({ token: "e2e-veto" });
     await shoot(page, testInfo, "veto-abgebrochen");
   });
+
+  test("«Das war ich nicht» entfernt einen neuen Faktor (Tastatur)", async ({ page }, testInfo) => {
+    let body = "";
+    await page.route("**/api/auth/factor-veto", (route) => {
+      body = route.request().postData() ?? "";
+      return json(route, 200, { result: "removed" });
+    });
+    await page.goto("/auth/factor-veto#token=e2e-factor");
+    await expect(page.getByRole("heading", { name: "Zweiten Faktor entfernen" })).toBeVisible();
+    await expect(page).toHaveURL(/\/auth\/factor-veto$/);
+    const button = page.getByRole("button", { name: /Das war ich nicht/ });
+    for (let i = 0; i < 10 && !(await button.evaluate((element) => element === document.activeElement)); i += 1) {
+      await page.keyboard.press("Tab");
+    }
+    await expect(button).toBeFocused();
+    await shoot(page, testInfo, "faktor-veto-bereit");
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("heading", { name: "Faktor entfernt" })).toBeVisible();
+    expect(JSON.parse(body)).toEqual({ token: "e2e-factor" });
+    await shoot(page, testInfo, "faktor-veto-entfernt");
+  });
 });

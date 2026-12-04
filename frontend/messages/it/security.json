@@ -89,7 +89,9 @@
     "totpLabelPlaceholder": "ad es. iPhone",
     "totpDoneTitle": "App di autenticazione configurata",
     "totpDoneText": "Dal prossimo accesso potrai usare anche un codice dell'app. Riceverai un'e-mail di sicurezza.",
-    "makeDefault": "Predefinito per l'accesso: {method}"
+    "makeDefault": "Predefinito per l'accesso: {method}",
+    "cooldownTitle": "Nuovo fattore: periodo di protezione di 24 ore",
+    "cooldownNotice": "È stato aggiunto un ulteriore secondo fattore. Fino al {until} non puoi rimuovere altri fattori né modificare l'e-mail di accesso, e confermi le azioni sensibili solo con i fattori precedenti. Se non sei stato tu, usa il link «Non sono stato io» nell'e-mail."
   },
   "mfaAdminModal": {
     "loadFailed": "Impossibile caricare i dati MFA",
@@ -191,7 +193,9 @@
     "passkey_required": "La tua organizzazione richiede la tua passkey per questo.",
     "action_confirmation_required": "Questa azione non è stata confermata.",
     "reset_cooldown": "Dopo il ripristino della password, questa azione è temporaneamente bloccata.",
-    "own_login_email_via_profile": "Modifica il tuo indirizzo e-mail di accesso in Il mio profilo (con conferma)."
+    "own_login_email_via_profile": "Modifica il tuo indirizzo e-mail di accesso in Il mio profilo (con conferma).",
+    "factor_cooldown": "Un nuovo secondo fattore è ancora nel periodo di protezione. Questa azione sarà di nuovo possibile in seguito.",
+    "own_factor_via_profile": "Gestisci i tuoi fattori in Il mio profilo."
   },
   "grace": {
     "title": "Il secondo fattore diventa obbligatorio",

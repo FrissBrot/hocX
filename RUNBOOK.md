@@ -1605,6 +1605,7 @@ Erfolg hebt die Störung auf. Bei Verbindungs-, TLS- und Anmeldefehlern prüft z
 | `AUTH_EMAIL_CHANGE_HOLD_HOURS` | 24 | Haltefrist neue Login-Adresse für Konten ohne zweiten Faktor |
 | `AUTH_RESET_COOLDOWN_HOURS` | 48 | Sperrfrist sensibler Aktionen nach «Passwort vergessen» ohne Faktor (0 = aus) |
 | `AUTH_PASSKEY_GRACE_DAYS` | 3 | Übergangsfrist der Passkey-Pflicht für bestehende Konten |
+| `AUTH_NEW_FACTOR_COOLDOWN_HOURS` | 24 | Abkühlung eines neuen Faktors aus neuer Sitzung/unbekanntem Gerät (0 = aus) |
 | `AUTH_EVENT_RETENTION_DAYS` | 90 | Aufbewahrung `auth_event` |
 | `AUTH_ACCOUNT_IP_FAILURES`, `AUTH_ACCOUNT_FAILURES_CHALLENGE`, `AUTH_ACCOUNT_FAILURES_KNOWN_ONLY` | 10, 30, 100 | Konto-Schichten L4/L5 |
 | `AUTH_IP_FAILURES_SOFT/HARD`, `AUTH_NET_FAILURES_SOFT`, `AUTH_NET_FAILURES_HARD_HOUR` | 20/60, 60, 300 | Quell-Schichten L1/L2 |
@@ -3595,4 +3596,24 @@ mitmachen (E2E: `frontend/e2e/step-up.ts::confirmedRequest`).
   bleiben erlaubt. Aufheben im Notfall (Person verifiziert):
   `UPDATE app_user SET sensitive_locked_until = NULL WHERE public_id = '<id>'` (nur nach Rücksprache,
   im Audit vermerken).
+
+**Neuer zweiter Faktor (TM-14, Nutzer-Entscheid 04.12.2026).**
+- Der Hinweis «Zweiter Faktor hinzugefügt» (bei einem weiteren Faktor) enthält «Das war ich nicht – Faktor entfernen»
+  (`/auth/factor-veto#token=…`, 7 Tage, einmalig, nur Hash in `user_mfa_factor.veto_token_hash`,
+  Migration `0802`): entfernt genau diesen Faktor, beendet alle Sitzungen und bekannten Geräte, Ereignis
+  `mfa.remove` (Ergebnis `blocked`, Grund `factor_veto`), Audit `user.mfa_factor_vetoed`.
+- **Abkühlung** (`AUTH_NEW_FACTOR_COOLDOWN_HOURS`, Standard 24, `0` = aus): jeder weitere Faktor eines
+  Kontos mit bestehendem Faktor (auch die Passkey-Einrichtung nach Ablauf der Passkey-Frist im Login)
+  verhindert bis `user_mfa_factor.cooldown_until`, dass andere Faktoren entfernt oder die Login-Adresse
+  geändert wird (403 `factor_cooldown`, Hinweis im Profil), und taugt bis dahin nicht als Bestätigung
+  (Step-up/Bestätigung im Vorgang nur mit älteren Faktoren). Den neuen Faktor selbst darf die Person
+  entfernen; die Verwaltung kann Faktoren weiterhin zurücksetzen. Eigene Faktoren und die eigene
+  Login-Adresse lassen sich nicht über Zugriff/Mitglieder ändern (`own_factor_via_profile`,
+  `own_login_email_via_profile`). Wiederherstellungscodes gibt es in hocX nicht (Verlust: Reset durch die
+  Verwaltung).
+- Der Veto-Link kommt nur bei einem **weiteren** Faktor und entfernt nie den letzten: bleibt kein älterer
+  Faktor, beendet er nur die Sitzungen (`sessions_ended`). In beiden Fällen gilt danach die Sperrfrist für
+  sensible Aktionen (`AUTH_RESET_COOLDOWN_HOURS`).
+- Claude-Verbindung erweitern und erneut verbinden (`prepare`) verlangen ebenfalls die Bestätigung im
+  Vorgang.
 

@@ -20,6 +20,9 @@ class MfaFactorRead(PublicIdModel):
     label: str | None = None
     created_at: datetime
     last_used_at: datetime | None = None
+    # Neuer Faktor in der Abkühlzeit (1.13, TM-14): bis dann keine anderen Faktoren entfernen und
+    # keine Login-Adresse ändern
+    cooldown_until: datetime | None = None
 
 
 class UserMfaRead(BaseModel):

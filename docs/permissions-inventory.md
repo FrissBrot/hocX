@@ -6,9 +6,9 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 907 (Plattform-Admin: 235)
+- Routen gesamt: 908 (Plattform-Admin: 235)
 - Mandanten-Routen mit Rechteprüfung: 548
-- Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 124
+- Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 125
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 0
 - Routen, die Dateiinhalt ausliefern: 35
 
@@ -88,6 +88,7 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `POST /api/auth/challenge/email/resend` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
 | `POST /api/auth/challenge/email/verify` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
 | `POST /api/auth/email-change/veto` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
+| `POST /api/auth/factor-veto` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
 | `POST /api/auth/login` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
 | `POST /api/auth/logout` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
 | `POST /api/auth/logout-all` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
@@ -228,6 +229,7 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `POST /api/auth/challenge/email/resend` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
 | `POST /api/auth/challenge/email/verify` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
 | `POST /api/auth/email-change/veto` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
+| `POST /api/auth/factor-veto` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
 | `POST /api/auth/login` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
 | `POST /api/auth/logout` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
 | `POST /api/auth/logout-all` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |

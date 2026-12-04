@@ -164,6 +164,8 @@ export type MfaFactor = {
   label: string | null;
   created_at: string;
   last_used_at: string | null;
+  /** Neuer Faktor in der Abkühlzeit (1.13): bis dann keine anderen Faktoren entfernen, keine Login-Adresse ändern */
+  cooldown_until?: string | null;
 };
 
 export type UserMfaOverview = {

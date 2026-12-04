@@ -76,7 +76,7 @@ Hast du einen zweiten Faktor, fragt hocX ihn für den Wechsel jedes Mal ab (sieh
 
 Einige Aktionen bestätigst du **jedes Mal** mit deinem zweiten Faktor (ohne Faktor mit dem Passwort),
 auch wenn du dich eben erst angemeldet hast: zweiten Faktor hinzufügen oder entfernen, Login-E-Mail
-ändern, Passwort ändern, Gesamtexport der Organisation, neue Claude-Verbindung und die Zustimmung in
+ändern, Passwort ändern, Gesamtexport der Organisation, neue Claude-Verbindung, eine bestehende erweitern oder erneut verbinden, die Zustimmung in
 Claude. Die Bestätigung gilt nur für genau diesen einen Schritt. So nützt eine abgefangene Sitzung
 (zum Beispiel über eine gefälschte Anmeldeseite) nichts, um dein Konto dauerhaft zu übernehmen.
 
@@ -160,7 +160,14 @@ hocX hat keine Wiederherstellungscodes. Hast du dein Gerät verloren:
    zurückzusetzen: **Zugriff** → bei dir **MFA** → Faktor entfernen.
 3. Danach anmelden und einen neuen Faktor einrichten.
 
-Jede Änderung am zweiten Faktor meldet hocX dir per E-Mail.
+Jede Änderung am zweiten Faktor meldet hocX dir per E-Mail. Die Mail zu einem **weiteren** Faktor enthält
+den Link **«Das war ich nicht – Faktor entfernen»**: er entfernt genau diesen Faktor und beendet alle
+Sitzungen deines Kontos; ändere danach dein Passwort.
+
+**Schutzfrist für neue Faktoren:** Kommt ein weiterer Faktor dazu, kannst du 24 Stunden lang keine anderen
+Faktoren entfernen und keine Login-E-Mail ändern, und sensible Aktionen bestätigst du so lange mit deinen
+bisherigen Faktoren. Den neuen Faktor selbst kannst du jederzeit entfernen. Der Bereich Sicherheit zeigt,
+bis wann die Frist gilt.
 
 ## Wann endet eine Sitzung? {#sitzungen}
 

@@ -433,6 +433,7 @@ class UserMfaFactor(Base, TimestampMixin, UpdatedAtMixin):
         # check constraint enforces exactly one owner per row.
         Index("idx_user_mfa_factor_platform_admin", "platform_admin_id", "factor_type"),
         UniqueConstraint("webauthn_credential_id", name="uq_user_mfa_factor_webauthn_credential_id"),
+        UniqueConstraint("veto_token_hash", name="uq_user_mfa_factor_veto_hash"),
         CheckConstraint("factor_type IN ('totp', 'webauthn')", name="ck_user_mfa_factor_type"),
         # Plattform-Admins nur mit Passkey (0205_admin_passkey_only)
         CheckConstraint("platform_admin_id IS NULL OR factor_type = 'webauthn'", name="ck_user_mfa_factor_admin_passkey"),
@@ -467,6 +468,11 @@ class UserMfaFactor(Base, TimestampMixin, UpdatedAtMixin):
     last_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # Gesperrt, weil der Zähler zurücklief (0205, admin_mfa_service, Systemcheck admin_passkeys)
     locked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # 0802 (1.13, TM-14): «Das war ich nicht» im Hinweis «Neuer Faktor» (nur Hash) und 24 h Abkühlung
+    # für einen Faktor aus neuer Sitzung/unbekanntem Gerät eines Kontos, das schon einen Faktor hatte
+    veto_token_hash: Mapped[str | None] = mapped_column(Text)
+    veto_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    cooldown_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class PlatformAdmin(Base, TimestampMixin, UpdatedAtMixin):

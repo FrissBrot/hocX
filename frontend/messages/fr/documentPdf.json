@@ -740,7 +740,9 @@
       },
       "sourceFallback": "ta base de données des membres",
       "vetoAction": "Ce n'était pas moi – annuler la modification",
-      "vetoHint": "Tu n'as pas demandé de nouvelle adresse e-mail de connexion ? Annule la modification ici. Toutes les sessions de ton compte seront également fermées."
+      "vetoHint": "Tu n'as pas demandé de nouvelle adresse e-mail de connexion ? Annule la modification ici. Toutes les sessions de ton compte seront également fermées.",
+      "vetoFactorAction": "Ce n'était pas moi – supprimer le facteur",
+      "vetoFactorHint": "Tu n'as pas ajouté toi-même ce second facteur ? Supprime-le ici. Toutes les sessions de ton compte seront fermées ; change ensuite ton mot de passe."
     },
     "export": {
       "subjectReady": "{tenant} : export de données prêt",

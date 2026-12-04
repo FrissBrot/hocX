@@ -328,7 +328,8 @@ test.describe("Claude-Zugriff", () => {
     const mine = (await (await page.request.get("/api/claude-access/me/connections")).json()) as Json[];
     const connection = mine.find((item) => item.name === CONNECTION_NAME)!;
     expect(connection.effective_status).toBe("active");
-    const widened = await page.request.patch(`/api/claude-access/me/connections/${connection.id}`, {
+    // Erweitern: Bestätigung genau dieser Änderung (1.13)
+    const widened = await confirmedRequest(page.request, ADMIN_EMAIL, "PATCH", `/api/claude-access/me/connections/${connection.id}`, {
       data: { config: { ...connection.config, photos: { album_ids: [], file_ids: [], all_photos: true, sources: [], tags_any: [], date_from: null, date_to: null, allow_originals: false } } },
       headers: { Origin: origin },
     });
@@ -353,7 +354,7 @@ test.describe("Claude-Zugriff", () => {
     const stem = `claude-original-${Date.now()}`;
     const uploaded = await uploadPng(tenant, `${stem}.png`);
     await putTenantSettings(tenant, { allow_photo_originals: true });
-    const withOriginals = await page.request.patch(`/api/claude-access/me/connections/${connection.id}`, {
+    const withOriginals = await confirmedRequest(page.request, ADMIN_EMAIL, "PATCH", `/api/claude-access/me/connections/${connection.id}`, {
       data: { config: { ...connection.config, photos: { album_ids: [], file_ids: [], all_photos: true, sources: [], tags_any: [], date_from: null, date_to: null, allow_originals: true } } },
       headers: { Origin: origin },
     });
@@ -450,8 +451,8 @@ test.describe("Claude-Zugriff", () => {
   });
 
   // Bugfix 1.12: Erweitern (Cloud-Importe freigeben) bei abgelaufener Bestätigung. Das Backend antwortet
-  // dann 403 step_up_required; die abgelaufene Anmeldung wird für die ersten beiden PATCH nachgestellt
-  // (dieselbe Antwort wie require_recent_auth, Backend-Test test_legacy_config_is_returned_with_…),
+  // dann 403 action_confirmation_required (1.13: Bestätigung im Vorgang); für die ersten beiden PATCH nachgestellt
+  // (dieselbe Antwort wie action_confirm ohne Header, Backend-Test test_legacy_config_is_returned_with_…),
   // Bestätigung und Speichern laufen echt. Nur Tastatur. Abbrechen → bleibende Meldung im Editor,
   // «Bestätigen und speichern» → Dialog → TOTP → gespeichert, Karte und Editor zeigen den Server-Stand.
   test("Erweitern mit abgelaufener Bestätigung: Dialog oder bleibende Meldung, nie still", async ({ browser }) => {
@@ -485,12 +486,12 @@ test.describe("Claude-Zugriff", () => {
       });
       expect(created.ok(), await created.text()).toBeTruthy();
       const id = ((await created.json()) as Json).id as string;
-      // Abgelaufene Bestätigung nachstellen: die ersten zwei PATCH antworten wie require_recent_auth
+      // Abgelaufene Bestätigung nachstellen: die ersten zwei PATCH antworten wie die Bestätigung im Vorgang ohne Header
       let patches = 0;
       await page.route(`**/api/claude-access/me/connections/${id}`, async (route) => {
         if (route.request().method() === "PATCH" && (patches += 1) <= 2) {
           await route.fulfill({ status: 403, contentType: "application/json",
-            json: { detail: { code: "step_up_required", message: "Bitte bestätige zuerst deine Identität", max_age_minutes: 10 } } });
+            json: { detail: { code: "action_confirmation_required", message: "Bitte bestätige diese Aktion", action: "claude_access.connection_widen" } } });
           return;
         }
         await route.continue();

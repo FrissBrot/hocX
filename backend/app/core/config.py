@@ -323,6 +323,9 @@ class Settings(BaseSettings):
     auth_reset_cooldown_hours: int = 48
     # Übergangsfrist der Passkey-Pflicht für bestehende Konten (app/core/passkey_policy.py)
     auth_passkey_grace_days: int = 3
+    # Neuer Faktor aus neuer Sitzung/unbekanntem Gerät (Konto hatte schon einen): so lange keine
+    # anderen Faktoren entfernen, keine Login-Adresse ändern (1.13, TM-14; 0 = aus)
+    auth_new_factor_cooldown_hours: int = 24
     # Sicherheitsereignisse (auth_event): Aufbewahrung
     auth_event_retention_days: int = 90
     # Vorfälle des Anmeldeschutzes samt Notizen (1.6, Migration 0282): ab letzter Aktivität

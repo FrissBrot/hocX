@@ -783,6 +783,10 @@ def accept_participant_hitobito_email(participant_id: uuid.UUID, db: Session = D
     require_permission(user, P.PARTICIPANTS_CONTACTS)
     require_permission(user, P.ACCESS_MANAGE)
     participant = _get_participant_or_404(db, participant_id, user)
+    # Eigene Login-Adresse nur im Profil (Bestätigung im Vorgang, Abkühlung neuer Faktoren, 1.13)
+    from app.auth_security.action_confirm import ensure_own_login_email_via_profile
+
+    ensure_own_login_email_via_profile(user, participant.id)
     _ensure_can_manage_login(db, user, participant)
     require_recent_auth(user, kind=ADMIN, action="user.update_access")
     try:

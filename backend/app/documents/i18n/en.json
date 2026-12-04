@@ -795,6 +795,8 @@
       "sourceFallback": "your member database",
       "subject": "{tenant}: Security notice for your account",
       "vetoAction": "This wasn't me – cancel the change",
+      "vetoFactorAction": "This wasn't me – remove the factor",
+      "vetoFactorHint": "Didn't add this second factor yourself? Remove it here. This ends all sessions of your account; change your password afterwards.",
       "vetoHint": "Didn't request a new login email? Cancel the change here. This also ends all sessions of your account."
     },
     "settingsHint": "Choose which emails you receive in your notification settings: {url}",

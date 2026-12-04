@@ -54,6 +54,9 @@ ACTIONS = frozenset({
     "tenant.export",
     "claude_access.connection_create",
     "claude_access.consent",
+    # Bestehende Verbindung erweitern bzw. neu verbindbar machen (Nutzer-Entscheid 1.13)
+    "claude_access.connection_widen",
+    "claude_access.connection_prepare",
     "password.change",
     # Sicherheitsregeln der Organisation abschwächen (MFA- bzw. Passkey-Pflicht aufheben, Review 1.13)
     "tenant.security_policy",
@@ -183,3 +186,34 @@ def ensure_own_login_email_via_profile(actor, target_user_id: int) -> None:
             detail={"code": "own_login_email_via_profile", "message": "Deine eigene Login-E-Mail änderst du unter Mein Profil."},
         )
 
+
+
+def active_factor_cooldown(db, user_id: int, *, excluding_factor_id: int | None = None):
+    """Ende der Abkühlung eines neuen Faktors (1.13, TM-14) oder None. ``excluding_factor_id``: den
+    abkühlenden Faktor selbst darf die Person entfernen (z. B. versehentlich hinzugefügt)."""
+    from sqlalchemy import func, select
+
+    from app.models import UserMfaFactor
+
+    statement = select(func.max(UserMfaFactor.cooldown_until)).where(
+        UserMfaFactor.user_id == user_id, UserMfaFactor.cooldown_until > datetime.now(UTC),
+    )
+    if excluding_factor_id is not None:
+        statement = statement.where(UserMfaFactor.id != excluding_factor_id)
+    return db.scalar(statement)
+
+
+def ensure_no_factor_cooldown(db, user, action: str, *, excluding_factor_id: int | None = None) -> None:
+    """403 ``factor_cooldown``: ein Faktor aus neuer Sitzung bzw. von unbekanntem Gerät (Konto hatte
+    schon einen) darf 24 h lang keine anderen Faktoren entfernen und keine Login-Adresse ändern
+    (1.13, Bedrohungsmodell TM-14) - sonst sperrt ein abgefangener Login die Inhaberin aus."""
+    until = active_factor_cooldown(db, user.user_id, excluding_factor_id=excluding_factor_id)
+    if until is None:
+        return
+    events.record(event_type="stepup.required", outcome="blocked", user_id=user.user_id, tenant_id=user.current_tenant_id,
+                  session_id=user.session_id, details={"action": action, "reason": "factor_cooldown"})
+    raise HTTPException(
+        status_code=status.HTTP_403_FORBIDDEN,
+        detail={"code": "factor_cooldown", "message": "Ein neuer zweiter Faktor ist noch in der Abkühlzeit",
+                "until": until.isoformat(), "action": action},
+    )

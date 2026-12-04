@@ -89,7 +89,9 @@
     "totpLabelPlaceholder": "p. ex. iPhone",
     "totpDoneTitle": "Application d'authentification configurée",
     "totpDoneText": "Dès votre prochaine connexion, vous pourrez aussi utiliser un code de l'application. Vous recevrez un e-mail de sécurité.",
-    "makeDefault": "Par défaut à la connexion : {method}"
+    "makeDefault": "Par défaut à la connexion : {method}",
+    "cooldownTitle": "Nouveau facteur : délai de protection de 24 heures",
+    "cooldownNotice": "Un second facteur supplémentaire a été ajouté. Jusqu'au {until}, tu ne peux ni supprimer d'autres facteurs ni modifier l'e-mail de connexion, et tu confirmes les actions sensibles uniquement avec tes facteurs précédents. Si ce n'était pas toi, utilise le lien « Ce n'était pas moi » de l'e-mail."
   },
   "mfaAdminModal": {
     "loadFailed": "Les données MFA n'ont pas pu être chargées",
@@ -191,7 +193,9 @@
     "passkey_required": "Ton organisation exige ta clé d'accès pour cela.",
     "action_confirmation_required": "Cette action n'a pas été confirmée.",
     "reset_cooldown": "Après la réinitialisation de ton mot de passe, cette action est temporairement bloquée.",
-    "own_login_email_via_profile": "Modifie ta propre adresse e-mail de connexion sous Mon profil (avec confirmation)."
+    "own_login_email_via_profile": "Modifie ta propre adresse e-mail de connexion sous Mon profil (avec confirmation).",
+    "factor_cooldown": "Un nouveau second facteur est encore dans son délai de protection. Cette action sera de nouveau possible ensuite.",
+    "own_factor_via_profile": "Gère tes propres facteurs sous Mon profil."
   },
   "grace": {
     "title": "Le second facteur devient obligatoire",

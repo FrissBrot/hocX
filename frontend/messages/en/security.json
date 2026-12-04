@@ -89,7 +89,9 @@
     "totpLabelPlaceholder": "e.g. iPhone",
     "totpDoneTitle": "Authenticator app set up",
     "totpDoneText": "From your next login you can also use a code from the app. You will receive a security email.",
-    "makeDefault": "Make sign-in default: {method}"
+    "makeDefault": "Make sign-in default: {method}",
+    "cooldownTitle": "New factor: 24-hour protection period",
+    "cooldownNotice": "Another second factor was added. Until {until} you can't remove other factors or change your login email, and you confirm sensitive actions only with your previous factors. If this wasn't you, use the “This wasn't me” link in the email."
   },
   "mfaAdminModal": {
     "loadFailed": "MFA data could not be loaded",
@@ -191,7 +193,9 @@
     "passkey_required": "Your organisation requires your passkey for this.",
     "action_confirmation_required": "This action was not confirmed.",
     "reset_cooldown": "After resetting your password, this action is temporarily locked.",
-    "own_login_email_via_profile": "Change your own login email under My profile (with confirmation)."
+    "own_login_email_via_profile": "Change your own login email under My profile (with confirmation).",
+    "factor_cooldown": "A new second factor is still in its protection period. This action will be possible again afterwards.",
+    "own_factor_via_profile": "Manage your own factors under My profile."
   },
   "grace": {
     "title": "Second factor becomes mandatory",

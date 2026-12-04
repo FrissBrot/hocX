@@ -119,7 +119,8 @@
     "featureReadOnly": "This feature is now read-only because it is no longer part of your organisation's subscription.",
     "actionConfirmationRequired": "This action was not confirmed. Please confirm it with your second factor or password.",
     "resetCooldown": "After resetting your password, this action is temporarily locked. This protects your account in case someone has access to your mailbox.",
-    "passkeyRequired": "Your organisation requires signing in with a passkey. Please sign in again."
+    "passkeyRequired": "Your organisation requires signing in with a passkey. Please sign in again.",
+    "factorCooldown": "A new second factor is still in its protection period. This action will be possible again afterwards."
   },
   "profileImage": {
     "invalidType": "Please choose a PNG, JPG, GIF or WebP image (SVG is not supported).",

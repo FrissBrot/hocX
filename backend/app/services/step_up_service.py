@@ -46,8 +46,18 @@ class StepUpService:
     def __init__(self) -> None:
         self.mfa = MfaService()
 
+    def _factors(self, db: Session, user_id: int, factor_type: str | None = None) -> list[UserMfaFactor]:
+        """Faktoren, die bestätigen dürfen: ein neuer Faktor in der Abkühlzeit (1.13, TM-14) nicht,
+        solange ein älterer da ist - sonst diente ein abgefangen hinzugefügter Faktor sofort als
+        Bestätigung für Export, Claude-Verbindung, Passwort oder Sicherheitsregeln."""
+        all_factors = self.mfa._list_factors(db, user_id)
+        now = datetime.now(UTC)
+        settled = [factor for factor in all_factors if not factor.cooldown_until or factor.cooldown_until <= now]
+        usable = settled or all_factors
+        return [factor for factor in usable if factor_type is None or factor.factor_type == factor_type]
+
     def _methods(self, db: Session, user_id: int, request_host: str | None, *, auth_time: datetime | None = None) -> list[str]:
-        factors = self.mfa._list_factors(db, user_id)
+        factors = self._factors(db, user_id)
         if passkey_policy.passkey_only(db, user_id):
             # Passkey-Pflicht (1.13): kein TOTP, kein Passwort als Bestätigung
             return ["passkey"] if self.mfa.can_add_passkey_here(request_host) else []
@@ -79,7 +89,7 @@ class StepUpService:
     def start_passkey(self, db: Session, user: CurrentUser, *, request_host: str | None, request_origin: str) -> PasskeyAssertionStartRead:
         rp_id = self.mfa.rp_id_for_request_host(request_host)
         factors = [
-            factor for factor in self.mfa._list_factors(db, user.user_id, factor_type="webauthn")
+            factor for factor in self._factors(db, user.user_id, factor_type="webauthn")
             if factor.webauthn_rp_id == rp_id and factor.webauthn_credential_id
         ]
         if not factors:
@@ -108,7 +118,7 @@ class StepUpService:
 
     def _verify_totp(self, db: Session, user: CurrentUser, code: str) -> None:
         attempt = consume_factor_attempt(user.user_id, kind="totp")
-        for factor in self.mfa._list_factors(db, user.user_id, factor_type="totp"):
+        for factor in self._factors(db, user.user_id, factor_type="totp"):
             if not factor.secret_encrypted:
                 continue
             counter = verify_totp_code(decrypt_secret(factor.secret_encrypted), code, min_counter=factor.totp_last_counter)
@@ -125,10 +135,8 @@ class StepUpService:
         credential_id = credential.get("rawId") or credential.get("id")
         factor = None
         if isinstance(credential_id, str) and credential_id:
-            factor = db.query(UserMfaFactor).filter(
-                UserMfaFactor.user_id == user.user_id, UserMfaFactor.factor_type == "webauthn",
-                UserMfaFactor.webauthn_credential_id == credential_id, UserMfaFactor.webauthn_rp_id == str(flow["rp_id"]),
-            ).one_or_none()
+            factor = next((item for item in self._factors(db, user.user_id, factor_type="webauthn")
+                           if item.webauthn_credential_id == credential_id and item.webauthn_rp_id == str(flow["rp_id"])), None)
         if factor is None or not factor.webauthn_public_key_pem:
             raise self._fail(user, "passkey", "passkey_unknown", "Unbekannte Passkey-Anmeldung")
         try:

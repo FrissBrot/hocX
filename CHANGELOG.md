@@ -10,7 +10,8 @@ Installationen aktualisieren können.
 
 ### Wichtig beim Update
 
-- **Migrationen** (automatisch): `0800_passkey_policy` → `0801_email_change_hold` → `0810_tenant_deletion_pending`
+- **Migrationen** (automatisch): `0800_passkey_policy` → `0801_email_change_hold` → `0802_factor_veto` →
+  `0810_tenant_deletion_pending`
   (Kette wird beim Zusammenführen der 1.13-Zweige geordnet).
 - **Neues Secret `CLIENT_IP_SIGNING_SECRET`** (nur backend und frontend): `scripts/deploy.sh` erzeugt es beim
   Update automatisch, nichts zu tun. Optional `CLIENT_IP_SIGNER_HOSTS` (Standard `frontend`), nur bei
@@ -36,6 +37,8 @@ Installationen aktualisieren können.
   (`AUTH_PASSKEY_GRACE_DAYS`), Hinweis in der App und beim Login.
 - **«Das war ich nicht»:** Die Mail an die bisherige Adresse bei einer Änderung der Login-E-Mail enthält
   einen Link, der die Änderung abbricht und alle Sitzungen des Kontos beendet.
+- **«Das war ich nicht» für neue Faktoren:** Der Hinweis zu einem weiteren zweiten Faktor enthält einen Link,
+  der genau diesen Faktor entfernt und alle Sitzungen beendet.
 - **Organisation löschen mit Frist (Plattform-Admin):** Organisationen werden beim Löschen zunächst 7 Tage
   zur Löschung vorgemerkt (gesperrt, Daten bleiben erhalten) und erst danach vom Job `tenant_deletion_purge`
   endgültig gelöscht; jeder Owner kann die Löschung bis dahin abbrechen.
@@ -51,6 +54,12 @@ Installationen aktualisieren können.
   keinen eigenen Faktor, keine neue Login-Adresse, keinen Export und keine Claude-Verbindung anlegen, ohne
   den Faktor erneut abzufangen. Ebenso bestätigt wird das Abschwächen der MFA- bzw. Passkey-Pflicht; die
   eigene Login-Adresse lässt sich nur noch im Profil ändern, nicht über die Verwaltung.
+- **Neuer Faktor mit Abkühlung (TM-14):** Fügt ein Konto mit bestehendem Faktor einen weiteren hinzu (auch
+  Passkey-Einrichtung nach Ablauf der Passkey-Frist), kann es 24 h lang keine anderen Faktoren entfernen und
+  keine Login-Adresse ändern, und der neue Faktor taugt so lange nicht als Bestätigung
+  (`AUTH_NEW_FACTOR_COOLDOWN_HOURS`, 403 `factor_cooldown`, Hinweis im Profil). Der Veto-Link entfernt nie
+  den letzten Faktor; eigene Faktoren lassen sich nicht über die Verwaltung entfernen. Claude-Verbindung erweitern bzw. erneut verbinden verlangt
+  ebenfalls die Bestätigung im Vorgang.
 - **Gekapertes Postfach (TM-03):** Haltefrist für neue Login-Adressen von Konten ohne Faktor (Job
   `email_change_apply`), «Das war ich nicht»-Link an die alte Adresse (Einmal-Token nur gehasht, im
   URL-Fragment, unter Zugangslinks registriert), Sperrfrist für sensible Aktionen nach «Passwort vergessen»

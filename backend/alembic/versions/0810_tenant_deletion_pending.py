@@ -14,7 +14,7 @@ Muster 0183 abgabebox_storage_quota). tenant hat keine RLS-Policy (Plattform-Tab
 ändert sich nichts.
 
 Revision ID: 0810_tenant_deletion_pending
-Revises: 0801_email_change_hold
+Revises: 0802_factor_veto
 Create Date: 2026-12-04
 """
 
@@ -23,7 +23,7 @@ from alembic import op
 
 revision = "0810_tenant_deletion_pending"
 # 0800/0801 (Passkey-Pflicht, Adressänderung mit Haltefrist) entstehen im selben Paket davor.
-down_revision = "0801_email_change_hold"
+down_revision = "0802_factor_veto"
 branch_labels = None
 depends_on = None
 

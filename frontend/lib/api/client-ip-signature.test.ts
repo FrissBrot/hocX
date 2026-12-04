@@ -11,7 +11,8 @@ import {
   signClientIp
 } from "./client-ip-signature";
 
-const SECRET = "test-signing-secret-0123456789abcdef-xyz";
+// Offensichtlicher Dummy (kein Secret; gitleaks): 40 × «x», gemeinsamer Testvektor mit dem Backend
+const SECRET = "x".repeat(40);
 const BASE = "http://backend:8000";
 
 function incoming(values: Record<string, string>): Pick<Headers, "get"> {
@@ -23,7 +24,7 @@ afterEach(() => resetClientIpSigningSecretCache());
 describe("signClientIp", () => {
   it("stimmt mit dem Backend überein (gemeinsamer Testvektor, backend/tests/test_client_ip_signature.py)", () => {
     expect(signClientIp(SECRET, 1765000000, "get", "/api/auth/session", "203.0.113.7,10.0.0.2")).toBe(
-      "v1:1765000000:bb400a739037685b0603bd822a9e1a0bcdf06f41ac0b27e48b1caf981024f975"
+      "v1:1765000000:a6964eef657b7a5314954edaf3c6102a4c46011823f4e5af402bcffb3f9638e2"
     );
   });
 

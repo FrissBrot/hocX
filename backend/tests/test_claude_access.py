@@ -302,15 +302,16 @@ def test_create_requires_user_allowed_and_readable_area(db, club):
 def test_update_widening_needs_step_up_narrowing_not(db, club):
     created = _create(db, _user(db, club["anna"]), {"protocols": {}, "photos": {}})
     stale = _user(db, club["anna"], fresh=False)
-    narrowed = routes.update_my_connection(created["id"], routes.ConnectionUpdate(config=explicit_legacy({"protocols": {}})), db, stale)
+    narrowed = routes.update_my_connection(created["id"], routes.ConnectionUpdate(config=explicit_legacy({"protocols": {}})), db, stale, confirmation=confirmed("claude_access.connection_widen"))
     assert narrowed["config"]["photos"] is None
     with pytest.raises(HTTPException) as exc:
-        routes.update_my_connection(created["id"], routes.ConnectionUpdate(config=explicit_legacy({"protocols": {"mask_names": False}})), db, stale)
-    assert exc.value.detail["code"] == "step_up_required"
+        routes.update_my_connection(created["id"], routes.ConnectionUpdate(config=explicit_legacy({"protocols": {"mask_names": False}})), db, stale, confirmation=unconfirmed("claude_access.connection_widen"))
+    # 1.13: Erweitern verlangt die Bestätigung genau dieser Änderung
+    assert exc.value.detail["code"] == "action_confirmation_required"
     # Fremde Verbindung: 404
     other = _user(db, club["admin"])
     with pytest.raises(HTTPException) as foreign:
-        routes.update_my_connection(created["id"], routes.ConnectionUpdate(name="x"), db, other)
+        routes.update_my_connection(created["id"], routes.ConnectionUpdate(name="x"), db, other, confirmation=confirmed("claude_access.connection_widen"))
     assert foreign.value.status_code == 404
 
 
@@ -329,13 +330,13 @@ def test_legacy_config_is_returned_with_defaults_and_cloud_release_needs_step_up
     assert listed["config"]["photos"]["exclude_cloud_imports"] is True
     # Unverändert speichern (alte Anmeldung) ist kein Erweitern und bleibt blockiert
     stale = _user(db, club["anna"], fresh=False)
-    same = routes.update_my_connection(created["id"], routes.ConnectionUpdate(config=listed["config"]), db, stale)
+    same = routes.update_my_connection(created["id"], routes.ConnectionUpdate(config=listed["config"]), db, stale, confirmation=confirmed("claude_access.connection_widen"))
     assert same["config"]["photos"]["exclude_cloud_imports"] is True
     released = {**listed["config"], "photos": {**listed["config"]["photos"], "exclude_cloud_imports": False}}
     with pytest.raises(HTTPException) as exc:
-        routes.update_my_connection(created["id"], routes.ConnectionUpdate(config=released), db, stale)
-    assert exc.value.detail["code"] == "step_up_required"
-    saved = routes.update_my_connection(created["id"], routes.ConnectionUpdate(config=released), db, _user(db, club["anna"]))
+        routes.update_my_connection(created["id"], routes.ConnectionUpdate(config=released), db, stale, confirmation=unconfirmed("claude_access.connection_widen"))
+    assert exc.value.detail["code"] == "action_confirmation_required"
+    saved = routes.update_my_connection(created["id"], routes.ConnectionUpdate(config=released), db, _user(db, club["anna"]), confirmation=confirmed("claude_access.connection_widen"))
     assert saved["config"]["photos"]["exclude_cloud_imports"] is False
 
 
@@ -520,7 +521,7 @@ def test_oauth_pkce_and_binding_errors(db, club, oauth):
                   code_verifier=verifier).json() == {"error": "invalid_grant"}
     # Neuer Ablauf, falsche Redirect-URI bzw. Client beim Tausch
     routes.prepare_my_connection(db.scalar(select(ClaudeConnection.public_id).where(ClaudeConnection.user_id == club["anna"].id)), db,
-                                 _user(db, club["anna"]))
+                                 _user(db, club["anna"]), confirmation=confirmed("claude_access.connection_prepare"))
     verifier2, challenge2 = _pkce()
     code2 = _approve(db, oauth, club["anna"], challenge2)
     assert _token(oauth, grant_type="authorization_code", code=code2, client_id=CLIENT_ID, redirect_uri="https://claude.ai/other",
@@ -1137,3 +1138,12 @@ def test_rls_claude_tables(db, club):
         tenants = set(db.scalars(select(ClaudeConnection.tenant_id)))
         token_tenants = set(db.scalars(select(ClaudeConnectionToken.tenant_id)))
     assert tenants == {club["tenant"].id} and token_tenants == {club["tenant"].id}
+
+
+def test_prepare_needs_confirmation_of_this_request(db, club):
+    """1.13 (Nutzer-Entscheid): eine bestehende Verbindung erneut verbindbar machen verlangt die
+    Bestätigung im Vorgang - eine frische (ggf. abgefangene) Sitzung allein genügt nicht."""
+    created = _create(db, _user(db, club["anna"]), {"protocols": {}})
+    with pytest.raises(HTTPException) as exc:
+        routes.prepare_my_connection(created["id"], db, _user(db, club["anna"]), confirmation=unconfirmed("claude_access.connection_prepare"))
+    assert exc.value.detail["code"] == "action_confirmation_required"

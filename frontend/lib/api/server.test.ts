@@ -42,7 +42,8 @@ describe("backendFetchWithSession (SEC-AUTH-001)", () => {
 });
 
 describe("backendFetchWithSession: signierte Client-Adresse (1.13, RUNBOOK §38)", () => {
-  const secret = "test-signing-secret-0123456789abcdef-xyz";
+  // Zur Laufzeit erzeugt (kein Secret im Repo)
+  const secret = `test-${crypto.randomUUID()}-${crypto.randomUUID()}`;
 
   afterEach(() => {
     vi.restoreAllMocks();

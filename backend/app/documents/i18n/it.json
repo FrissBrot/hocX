@@ -795,6 +795,8 @@
       "sourceFallback": "banca dati dei membri",
       "subject": "{tenant}: avviso di sicurezza sul tuo account",
       "vetoAction": "Non sono stato io – annulla la modifica",
+      "vetoFactorAction": "Non sono stato io – rimuovi il fattore",
+      "vetoFactorHint": "Non hai aggiunto tu questo secondo fattore? Rimuovilo qui. Verranno chiuse tutte le sessioni del tuo account; cambia poi la password.",
       "vetoHint": "Non hai richiesto un nuovo indirizzo e-mail di accesso? Annulla la modifica qui. Verranno chiuse anche tutte le sessioni del tuo account."
     },
     "settingsHint": "Scegli quali e-mail ricevere nelle tue impostazioni delle notifiche: {url}",

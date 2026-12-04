@@ -88,12 +88,24 @@ export async function confirmStepUpDialog(page: Page, email: string): Promise<vo
   await expect(dialog).toBeVisible();
   const field = dialog.getByRole("textbox", { name: /Code aus der Authenticator-App/ });
   await expect(field).toBeFocused();
-  const { code, counter } = await freshTotpCode(secret);
-  await page.keyboard.type(code);
-  const confirmed = page.waitForResponse((response) => response.url().endsWith("/api/auth/step-up") && response.request().method() === "POST");
-  await page.keyboard.press("Enter");
-  const response = await confirmed;
-  await markTotpCounterUsed(secret, counter);
-  expect(response.ok(), await response.text()).toBeTruthy();
-  await expect(dialog).toHaveCount(0);
+  // Parallele Specs nutzen dasselbe Admin-Secret: hat ein anderer Worker das Fenster gerade verbraucht
+  // (Anti-Replay, totp_invalid), mit dem nächsten unverbrauchten Fenster wiederholen (höchstens viermal).
+  let lastText = "";
+  for (let attempt = 0; attempt < 4; attempt += 1) {
+    const { code, counter } = await freshTotpCode(secret);
+    await field.fill("");
+    await field.focus();
+    await page.keyboard.type(code);
+    const confirmed = page.waitForResponse((response) => response.url().endsWith("/api/auth/step-up") && response.request().method() === "POST");
+    await page.keyboard.press("Enter");
+    const response = await confirmed;
+    await markTotpCounterUsed(secret, counter);
+    if (response.ok()) {
+      await expect(dialog).toHaveCount(0);
+      return;
+    }
+    lastText = await response.text();
+    if (!lastText.includes("totp_invalid")) break;
+  }
+  throw new Error(`Bestätigung im Dialog fehlgeschlagen: ${lastText}`);
 }

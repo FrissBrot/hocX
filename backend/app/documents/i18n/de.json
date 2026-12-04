@@ -795,6 +795,8 @@
       "sourceFallback": "deiner Mitgliederdatenbank",
       "subject": "{tenant}: Sicherheitshinweis zu deinem Konto",
       "vetoAction": "Das war ich nicht – Änderung abbrechen",
+      "vetoFactorAction": "Das war ich nicht – Faktor entfernen",
+      "vetoFactorHint": "Hast du diesen zweiten Faktor nicht selbst hinzugefügt? Dann entferne ihn hier. Dabei werden alle Sitzungen deines Kontos beendet; ändere danach dein Passwort.",
       "vetoHint": "Hast du keine neue Login-E-Mail beantragt? Dann brich die Änderung hier ab. Damit werden auch alle Sitzungen deines Kontos beendet."
     },
     "settingsHint": "Welche E-Mails du bekommst, stellst du in deinen Benachrichtigungs-Einstellungen ein: {url}",

@@ -119,7 +119,8 @@
     "featureReadOnly": "Questa funzione è disponibile solo in lettura perché non fa più parte dell'abbonamento della tua organizzazione.",
     "actionConfirmationRequired": "Questa azione non è stata confermata. Confermala con il tuo secondo fattore o la tua password.",
     "resetCooldown": "Dopo il ripristino della password, questa azione è temporaneamente bloccata. Ciò protegge il tuo account se qualcuno ha accesso alla tua casella e-mail.",
-    "passkeyRequired": "La tua organizzazione richiede l'accesso con una passkey. Accedi di nuovo."
+    "passkeyRequired": "La tua organizzazione richiede l'accesso con una passkey. Accedi di nuovo.",
+    "factorCooldown": "Un nuovo secondo fattore è ancora nel periodo di protezione. Questa azione sarà di nuovo possibile in seguito."
   },
   "profileImage": {
     "invalidType": "Scegli un'immagine PNG, JPG, GIF o WebP (SVG non è supportato).",

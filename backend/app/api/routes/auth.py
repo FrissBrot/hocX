@@ -439,6 +439,14 @@ def account_link_confirm(payload: AccountLinkToken, request: Request, db: Sessio
     return AccountLinkConfirmRead(purpose=purpose, email=user.email)
 
 
+@router.post("/factor-veto", response_model=dict[str, str])
+def factor_veto(payload: AccountLinkToken, request: Request, db: Session = Depends(get_db)):
+    """«Das war ich nicht» aus dem Hinweis «Neuer zweiter Faktor» (1.13, Bedrohungsmodell TM-14):
+    entfernt genau diesen Faktor und beendet alle Sitzungen. Token nur im Body, einmalig, Rate-Limit."""
+    enforce_rate_limit(f"account-link-ip:{_source(request)}", limit=30, period_seconds=15 * 60)
+    return {"result": account_links.veto_new_factor(db, payload.token)}
+
+
 @router.post("/email-change/veto", response_model=EmailChangeVetoRead)
 def email_change_veto(payload: AccountLinkToken, request: Request, db: Session = Depends(get_db)):
     """«Das war ich nicht» aus der Mail an die bisherige Login-Adresse (1.13, Bedrohungsmodell TM-03):

@@ -18,7 +18,8 @@ from starlette.requests import HTTPConnection, Request
 from app.core import client_ip
 from app.core.audit_context import AuditContextMiddleware, current_client_ip
 
-SECRET = "test-signing-secret-0123456789abcdef-xyz"
+# Offensichtlicher Dummy (kein Secret; gitleaks): 40 × «x», gemeinsamer Testvektor mit dem Frontend
+SECRET = "x" * 40
 CLIENT = "203.0.113.7"
 ADDRESSES = {"traefik": "172.20.0.2", "frontend": "172.20.0.4", "admin-frontend": "172.20.0.3", "docs": "172.20.0.9"}
 
@@ -66,7 +67,7 @@ def _signed(chain: str = CLIENT, *, path: str = "/api/auth/session", method: str
 def test_shared_vector_matches_frontend():
     """Gleicher Testvektor wie frontend/lib/api/client-ip-signature.test.ts."""
     assert client_ip.sign_client_ip(SECRET, 1765000000, "get", "/api/auth/session", "203.0.113.7,10.0.0.2") == (
-        "v1:1765000000:bb400a739037685b0603bd822a9e1a0bcdf06f41ac0b27e48b1caf981024f975"
+        "v1:1765000000:a6964eef657b7a5314954edaf3c6102a4c46011823f4e5af402bcffb3f9638e2"
     )
 
 

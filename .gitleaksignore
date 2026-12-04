@@ -11,3 +11,8 @@ a24ec993d88f84f5c235d7c9377d092728e436dd:backend/tests/test_auth_hardening.py:ge
 # Kein Secret: Tabellentext zur Anmeldung (Reset- und Einladungslinks) in der Angriffsflächen-Doku
 # (Fundregister 1.9.1); im aktuellen Stand umformuliert, der Fund steht nur noch in der Historie:
 a44424b77659cbad9b0b54ee98410a51fb8dba0f:security-audit/ATTACK_SURFACE.md:generic-api-key:32
+# Feature-Branch feat/1.13-security-1 (2026-12-04): Testschlüssel der signierten Client-Adresse
+# (Testkonstante, kein Secret), inzwischen Dummy bzw. zur Laufzeit erzeugt:
+2fe07f75f9ed49fa42e4323bf75e0cca5ad44f84:backend/tests/test_client_ip_signature.py:generic-api-key:21
+2fe07f75f9ed49fa42e4323bf75e0cca5ad44f84:frontend/lib/api/server.test.ts:generic-api-key:45
+2fe07f75f9ed49fa42e4323bf75e0cca5ad44f84:frontend/lib/api/client-ip-signature.test.ts:generic-api-key:14

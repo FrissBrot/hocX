@@ -89,7 +89,9 @@
     "totpLabelPlaceholder": "z.B. iPhone",
     "totpDoneTitle": "Authenticator-App eingerichtet",
     "totpDoneText": "Ab der nächsten Anmeldung kannst du auch einen Code aus der App verwenden. Du bekommst eine Sicherheits-E-Mail.",
-    "makeDefault": "Als Login-Standard: {method}"
+    "makeDefault": "Als Login-Standard: {method}",
+    "cooldownTitle": "Neuer Faktor: 24 Stunden Schutzfrist",
+    "cooldownNotice": "Ein weiterer zweiter Faktor wurde hinzugefügt. Bis {until} kannst du keine anderen Faktoren entfernen und keine Login-E-Mail ändern, und sensible Aktionen bestätigst du nur mit deinen bisherigen Faktoren. Warst du das nicht, nutze den Link «Das war ich nicht» in der E-Mail."
   },
   "mfaAdminModal": {
     "loadFailed": "MFA-Daten konnten nicht geladen werden",
@@ -191,7 +193,9 @@
     "passkey_required": "Deine Organisation verlangt dafür deinen Passkey.",
     "action_confirmation_required": "Diese Aktion wurde nicht bestätigt.",
     "reset_cooldown": "Nach dem Zurücksetzen deines Passworts ist diese Aktion vorübergehend gesperrt.",
-    "own_login_email_via_profile": "Deine eigene Login-E-Mail änderst du unter Mein Profil (mit Bestätigung)."
+    "own_login_email_via_profile": "Deine eigene Login-E-Mail änderst du unter Mein Profil (mit Bestätigung).",
+    "factor_cooldown": "Ein neuer zweiter Faktor ist noch in der Schutzfrist. Diese Aktion ist danach wieder möglich.",
+    "own_factor_via_profile": "Deine eigenen Faktoren verwaltest du unter Mein Profil."
   },
   "grace": {
     "title": "Zweiter Faktor wird Pflicht",
