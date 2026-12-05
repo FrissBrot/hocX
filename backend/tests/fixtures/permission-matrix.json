@@ -2002,6 +2002,30 @@
         "admin"
       ]
     },
+    "GET /api/nonprofit": {
+      "handler": "nonprofit.get_nonprofit_status",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "DELETE /api/nonprofit/application": {
+      "handler": "nonprofit.withdraw_nonprofit_application",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "POST /api/nonprofit/application": {
+      "handler": "nonprofit.submit_nonprofit_application",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "POST /api/nonprofit/confirmation": {
+      "handler": "nonprofit.confirm_nonprofit",
+      "allowed": [
+        "admin"
+      ]
+    },
     "DELETE /api/participants": {
       "handler": "participants.bulk_delete_participants",
       "allowed": [

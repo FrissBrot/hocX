@@ -521,6 +521,15 @@ async def claude_access_cleanup_loop() -> None:
     )
 
 
+async def nonprofit_lifecycle_loop() -> None:
+    """hocX Nonprofit (services/nonprofit_lifecycle_service.py): täglich Nur-Lesen nach Entzug und
+    Ende der bezahlten Periode, Erinnerung 30 Tage vor Ablauf der Zulassung, Ablaufmeldung an die
+    Plattform-Owner. Idempotent; leicht, darum im Backend."""
+    from app.services import nonprofit_lifecycle_service
+
+    await run_advisory_locked_loop(name="nonprofit_lifecycle", interval_seconds=24 * 60 * 60, task=nonprofit_lifecycle_service.run_job)
+
+
 async def password_breach_recheck_loop() -> None:
     """Nachtjob der Leak-Prüfung (1.5.2): merkt Konten und Plattform-Admins vor, deren letzte
     Prüfung älter als PASSWORD_BREACH_RECHECK_DAYS ist - die nächste Anmeldung prüft dann ohne
@@ -593,6 +602,7 @@ BACKEND_LOOPS: tuple[LoopFactory, ...] = (
     security_incident_retention_loop,
     privacy_breach_retention_loop,
     password_breach_recheck_loop,
+    nonprofit_lifecycle_loop,
     protocol_change_log_cleanup_loop,
     claude_access_cleanup_loop,
     photo_display_cache_cleanup_loop,

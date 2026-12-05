@@ -609,7 +609,8 @@
     "tabs": {
       "subscription": "Abbonamento e utilizzo",
       "invoices": "Fatture",
-      "storage": "Spazio"
+      "storage": "Spazio",
+      "nonprofit": "Nonprofit"
     },
     "totalPerMonth": "Totale al mese",
     "totalPerYear": "Totale all’anno",
@@ -1848,6 +1849,80 @@
       "protocol": "Il picco del mese di {month} viene soprattutto da file {named, select, yes {del verbale «{title}»} other {di un verbale}} ({size}).",
       "cloud_import": "Il picco del mese di {month} viene soprattutto da un’importazione dal cloud ({size}).",
       "photos": "Il picco del mese di {month} viene soprattutto da foto ({size})."
+    }
+  },
+  "nonprofit": {
+    "title": "hocX Nonprofit",
+    "intro": "Le organizzazioni senza scopo di lucro possono usare gli abbonamenti Nonprofit. Esaminiamo personalmente ogni richiesta; l’esenzione fiscale non è richiesta.",
+    "status": {
+      "none": "Nessuna richiesta",
+      "pending": "In esame",
+      "approved": "Approvata",
+      "rejected": "Respinta"
+    },
+    "loading": "Caricamento …",
+    "loadFailed": "Non è stato possibile caricare lo stato Nonprofit.",
+    "error": "L’azione non è riuscita.",
+    "approvedSince": "La vostra organizzazione è ammessa come Nonprofit dal {date} ed è quindi anche verificata da hocX. D’ora in poi solo il supporto può cambiare il nome.",
+    "verificationMissing": "La verifica della vostra organizzazione è stata revocata. Finché manca, non potete prenotare un nuovo abbonamento Nonprofit.",
+    "pendingInfo": "Richiesta inviata il {date}. La esaminiamo personalmente e vi ricontattiamo.",
+    "rejectedInfo": "L’ultima richiesta è stata respinta: {reason} Potete completare le indicazioni e inviare una nuova richiesta.",
+    "revokedInfo": "L’ammissione Nonprofit è stata revocata. Un abbonamento Nonprofit in corso continua fino alla fine del periodo pagato e non viene rinnovato; dopo le sue funzioni sono in sola lettura finché non viene prenotato un altro abbonamento. I vostri dati restano integralmente conservati.",
+    "noAutoBooking": "Una domanda o un’approvazione non modifica il vostro abbonamento. Dopo l’approvazione hocX vi contatta e passa all’abbonamento Nonprofit d’intesa con voi.",
+    "withdraw": "Ritirare la richiesta",
+    "withdrawConfirm": "Ritirare la richiesta Nonprofit aperta?",
+    "withdrawn": "Richiesta ritirata.",
+    "submitted": "Richiesta inviata.",
+    "docsLink": "Maggiori informazioni nella guida",
+    "form": {
+      "title": "Richiedere lo stato Nonprofit",
+      "intro": "Descrivete brevemente chi siete e cosa fate per la collettività. Non serve una verifica preliminare – in caso di ammissione verifichiamo contemporaneamente l’organizzazione.",
+      "legalForm": "Forma dell’organizzazione",
+      "purpose": "Scopo dell’organizzazione",
+      "purposeHelp": "Qualche frase o l’articolo sullo scopo dagli statuti. Le eccedenze restano nell’organizzazione.",
+      "contribution": "Contributo alla collettività",
+      "contributionHelp": "Per chi ci siete e quanto siete aperti a nuovi membri o al pubblico?",
+      "areas": "Ambiti (facoltativo)",
+      "contactName": "Persona di contatto",
+      "contactRole": "Funzione",
+      "contactRoleHelp": "Dal comitato o dalla direzione, p. es. presidenza",
+      "website": "Sito web (facoltativo)",
+      "evidence": "Prova o nota (facoltativo)",
+      "evidenceHelp": "Ad esempio organizzazione G+S, decisione di esenzione fiscale o iscrizione a registro. Accelera la verifica, ma non è un requisito.",
+      "confirmNoProfit": "Non abbiamo scopo di lucro e non distribuiamo utili.",
+      "confirmVolunteer": "Comitato e direzione lavorano prevalentemente a titolo volontario.",
+      "submit": "Inviare la richiesta"
+    },
+    "plans": {
+      "title": "Abbonamenti Nonprofit",
+      "eligibleHint": "La vostra organizzazione può prenotare questi abbonamenti.",
+      "notEligibleHint": "Prenotabili dopo l’ammissione della vostra richiesta. Prezzi e contenuto secondo il catalogo prezzi attuale.",
+      "howToBook": "Prenotazione: hocX passa all’abbonamento Nonprofit d’intesa con voi. Se dopo l’approvazione non avete ancora notizie, rivolgetevi al gestore.",
+      "empty": "Al momento non ci sono abbonamenti Nonprofit nel catalogo prezzi.",
+      "current": "Abbonamento attuale",
+      "perYear": "{price} / anno",
+      "perMonth": "{price} / mese",
+      "orMonthly": "o {price} al mese",
+      "onRequest": "Su richiesta",
+      "users": "{count, plural, one {# utente} other {Fino a # utenti}}",
+      "unlimitedUsers": "Utenti illimitati",
+      "storage": "{size} di spazio",
+      "unlimitedStorage": "Spazio illimitato",
+      "howToBookAfterApproval": "Dopo l’approvazione hocX vi contatta e imposta l’abbonamento Nonprofit desiderato – non dovete prenotare nulla voi."
+    },
+    "nextSteps": "L’abbonamento Nonprofit lo imposta hocX per voi: dopo l’approvazione vi contattiamo, oppure potete rivolgervi al gestore. Fino ad allora il vostro abbonamento attuale resta invariato.",
+    "revokedWithVerificationInfo": "L’ammissione Nonprofit è stata revocata insieme alla verifica della vostra organizzazione. Una nuova verifica non la ripristina – serve una nuova domanda. Un abbonamento Nonprofit in corso continua fino alla fine del periodo pagato, dopo le sue funzioni sono in sola lettura. I vostri dati restano integralmente conservati.",
+    "validUntil": "L’ammissione è valida fino al {date} e va confermata brevemente ogni due anni.",
+    "reconfirmedOn": "ultima conferma il {date}",
+    "expiredInfo": "L’ammissione è scaduta. Confermate i vostri dati qui sotto – non viene bloccato nulla, hocX vi contatterà.",
+    "readOnlyInfo": "Dal {date} le funzioni dell’abbonamento Nonprofit sono in sola lettura (ammissione revocata, periodo pagato terminato). Nessun dato è stato eliminato. Non appena hocX ha prenotato un altro abbonamento per voi, tutto è di nuovo utilizzabile – rivolgetevi al gestore.",
+    "confirm": {
+      "title": "Confermare l’ammissione Nonprofit",
+      "intro": "I vostri dati sono ancora corretti? Controllateli brevemente, adattateli se necessario e confermate. L’ammissione vale poi di nuovo due anni; hocX prende atto dei dati.",
+      "submit": "Confermare i dati",
+      "done": "Grazie – l’ammissione è confermata per due anni.",
+      "due": "L’ammissione scade il {date}. Confermate i vostri dati qui sotto.",
+      "update": "Aggiornare i dati"
     }
   }
 }

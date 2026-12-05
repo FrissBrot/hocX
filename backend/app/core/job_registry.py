@@ -153,6 +153,9 @@ JOB_DEFINITIONS: tuple[JobDefinition, ...] = (
     # Ansichtsstufe der Galerie (1.12): Obergrenze und Einträge gelöschter Dateien. Im Backend, weil
     # dort das Cache-Volume liegt; nur Cache-Dateien, darum auch von Hand auslösbar.
     _loop("photo_display_cache_cleanup", "cleanup", 30, manual=True),
+    # hocX Nonprofit (1.13): nach Entzug und Periodenende Features «nur lesen», Erinnerung 30 Tage vor
+    # Ablauf der Zulassung, Ablauf an die Plattform-Owner melden (täglich, idempotent)
+    _loop("nonprofit_lifecycle", "maintenance", 24 * 60, manual=True),
     # Leak-Prüfung: Konten mit veralteter Prüfung für die nächste Anmeldung vormerken (täglich)
     _loop("password_breach_recheck", "maintenance", 24 * 60),
     # Kennzahlen-Rollup (Dashboard/Analysen): tickt stündlich, rechnet nur fehlende Tage.

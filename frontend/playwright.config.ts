@@ -47,7 +47,7 @@ export default defineConfig({
   },
   projects: [
     { name: "setup", testMatch: /auth\.setup\.ts/ },
-    { name: "chromium", use: { ...devices["Desktop Chrome"], storageState: "e2e/.auth/admin.json" }, dependencies: ["setup"], testIgnore: shardIgnore(/auth\.setup\.ts/, /feature-gating\.spec\.ts/, /storage-quota\.spec\.ts/, /storage-packages\.spec\.ts/, /claude-access\.spec\.ts/, IMPORT_SPECS, SOURCE_SPECS, SPRAYING_SPECS, ROLE_DISPLAY_SPECS) },
+    { name: "chromium", use: { ...devices["Desktop Chrome"], storageState: "e2e/.auth/admin.json" }, dependencies: ["setup"], testIgnore: shardIgnore(/auth\.setup\.ts/, /feature-gating\.spec\.ts/, /storage-quota\.spec\.ts/, /storage-packages\.spec\.ts/, /claude-access\.spec\.ts/, /nonprofit\.spec\.ts/, IMPORT_SPECS, SOURCE_SPECS, SPRAYING_SPECS, ROLE_DISPLAY_SPECS) },
     // Datei-Import (ZIP/Ordner und Cloud-Quellen): ein Import je Mandant gleichzeitig, und jede Spec bricht
     // zu Beginn offene Importe ab. Parallel brach file-import.spec den Microsoft-Import der anderen
     // Worker-Instanz ab - deshalb ein Worker für alle Import-Specs (parallel zu «chromium»).
@@ -72,8 +72,10 @@ export default defineConfig({
     // Claude-Zugriff schaltet Feature, Plattform-Schalter und Vereinseinstellung des Demo-Mandanten um
     // (wie feature-gating): eigenes Projekt nach allen anderen, ein Worker.
     { name: "tenant-claude", use: { ...devices["Desktop Chrome"], storageState: "e2e/.auth/admin.json" }, dependencies: ["tenant-packages"], testIgnore: shardIgnore(), testMatch: /claude-access\.spec\.ts/, workers: 1 },
+    // hocX Nonprofit wechselt Plan und Verifizierung des Demo-Mandanten (räumt danach auf): ein Worker.
+    { name: "tenant-nonprofit", use: { ...devices["Desktop Chrome"], storageState: "e2e/.auth/admin.json" }, dependencies: ["tenant-claude"], testIgnore: shardIgnore(), testMatch: /nonprofit\.spec\.ts/, workers: 1 },
     // Password Spraying (security-incidents-17): sperrt danach Passwort-Anmeldungen der Quelle - zuletzt.
-    { name: "security-spraying", use: { ...devices["Desktop Chrome"], storageState: "e2e/.auth/admin.json" }, dependencies: ["tenant-claude"], testIgnore: shardIgnore(), testMatch: SPRAYING_SPECS, workers: 1 },
+    { name: "security-spraying", use: { ...devices["Desktop Chrome"], storageState: "e2e/.auth/admin.json" }, dependencies: ["tenant-nonprofit"], testIgnore: shardIgnore(), testMatch: SPRAYING_SPECS, workers: 1 },
   ],
   outputDir: "test-results/playwright",
 });

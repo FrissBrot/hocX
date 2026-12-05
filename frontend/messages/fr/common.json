@@ -498,5 +498,25 @@
       "todos_complete_own": "Terminer ses tâches",
       "submissions_read": "Voir les dépôts"
     }
+  },
+  "nonprofit": {
+    "legalForms": {
+      "association": "Association",
+      "foundation": "Fondation",
+      "cooperative": "Coopérative",
+      "group": "Groupe sans statuts (avec une personne responsable)",
+      "other": "Autre forme sans but lucratif"
+    },
+    "areas": {
+      "youth": "Enfance et jeunesse",
+      "sport": "Sport et mouvement",
+      "culture": "Culture, musique et traditions",
+      "social": "Social et intégration",
+      "health": "Santé",
+      "nature": "Nature, environnement et protection des animaux",
+      "education": "Formation",
+      "neighbourhood": "Voisinage et quartier",
+      "humanitarian": "Aide humanitaire"
+    }
   }
 }

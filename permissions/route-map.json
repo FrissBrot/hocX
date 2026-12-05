@@ -680,6 +680,26 @@
       "platform": true,
       "admin_level": "A"
     },
+    "GET /api/admin/nonprofit-applications": {
+      "handler": "admin_nonprofit.list_nonprofit_applications",
+      "platform": true,
+      "admin_level": "A"
+    },
+    "GET /api/admin/nonprofit-applications/counts": {
+      "handler": "admin_nonprofit.count_nonprofit_applications",
+      "platform": true,
+      "admin_level": "A"
+    },
+    "POST /api/admin/nonprofit-confirmations/{confirmation_id}/acknowledge": {
+      "handler": "admin_nonprofit.acknowledge_nonprofit_confirmation",
+      "platform": true,
+      "admin_level": "W"
+    },
+    "GET /api/admin/nonprofit-followup": {
+      "handler": "admin_nonprofit.list_nonprofit_followup",
+      "platform": true,
+      "admin_level": "A"
+    },
     "GET /api/admin/notifications": {
       "handler": "admin.get_notification_settings",
       "platform": true,
@@ -1157,6 +1177,31 @@
     },
     "POST /api/admin/tenants/{tenant_id}/identity-verification/revoke": {
       "handler": "admin_identity_verification.revoke_identity_verification",
+      "platform": true,
+      "admin_level": "W"
+    },
+    "GET /api/admin/tenants/{tenant_id}/nonprofit": {
+      "handler": "admin_nonprofit.get_tenant_nonprofit",
+      "platform": true,
+      "admin_level": "A"
+    },
+    "POST /api/admin/tenants/{tenant_id}/nonprofit/approve": {
+      "handler": "admin_nonprofit.approve_nonprofit",
+      "platform": true,
+      "admin_level": "W"
+    },
+    "POST /api/admin/tenants/{tenant_id}/nonprofit/extend": {
+      "handler": "admin_nonprofit.extend_nonprofit",
+      "platform": true,
+      "admin_level": "W"
+    },
+    "POST /api/admin/tenants/{tenant_id}/nonprofit/reject": {
+      "handler": "admin_nonprofit.reject_nonprofit",
+      "platform": true,
+      "admin_level": "W"
+    },
+    "POST /api/admin/tenants/{tenant_id}/nonprofit/revoke": {
+      "handler": "admin_nonprofit.revoke_nonprofit",
       "platform": true,
       "admin_level": "W"
     },
@@ -3517,6 +3562,30 @@
     },
     "PATCH /api/media-settings": {
       "handler": "media_settings.update_media_settings",
+      "requires": [
+        "settings.manage"
+      ]
+    },
+    "GET /api/nonprofit": {
+      "handler": "nonprofit.get_nonprofit_status",
+      "requires": [
+        "settings.manage"
+      ]
+    },
+    "DELETE /api/nonprofit/application": {
+      "handler": "nonprofit.withdraw_nonprofit_application",
+      "requires": [
+        "settings.manage"
+      ]
+    },
+    "POST /api/nonprofit/application": {
+      "handler": "nonprofit.submit_nonprofit_application",
+      "requires": [
+        "settings.manage"
+      ]
+    },
+    "POST /api/nonprofit/confirmation": {
+      "handler": "nonprofit.confirm_nonprofit",
       "requires": [
         "settings.manage"
       ]

@@ -54,7 +54,7 @@ from app.schemas.admin import (
 from app.schemas.public_catalog import PublicCustomerCountRead, PublicCustomerLogo, PublicCustomerRead, PublicFeatureRead, PublicPlanComparisonRead, PublicPlanFeature, PublicPlanRead
 from app.schemas.user import TenantUpdate
 from app.services.file_service import _safe_storage_path
-from app.services import plan_pricing, website_customer_logo_service
+from app.services import nonprofit_service, plan_pricing, website_customer_logo_service
 from app.services import cashflow_service, identity_verification_service, photo_album_service, submission_link_service, traefik_config_service, user_limit_service
 from app.services.storage_service import StorageService
 from app.services.tenant_service import apply_tenant_profile_image
@@ -167,6 +167,9 @@ class AdminTenantService:
             contract_ends_on=tenant.contract_ends_on,
             show_on_website=tenant.show_on_website,
             identity_verified_at=tenant.identity_verified_at,
+            nonprofit_approved_at=tenant.nonprofit_approved_at,
+            nonprofit_eligible=nonprofit_service.is_eligible(tenant),
+            plan_nonprofit_only=bool(plan is not None and plan.nonprofit_only),
         )
 
     def _assigned_storage_packages(self, db: Session, tenant_id: int) -> list[AdminTenantStoragePackageRead]:
@@ -215,7 +218,14 @@ class AdminTenantService:
                 .join(StoragePackage, StoragePackage.code == TenantStoragePackage.package_code)
                 .where(StoragePackage.is_bookable.is_(False))
             )
-            query = query.filter(or_(Tenant.plan_code.in_(non_bookable_plan), Tenant.id.in_(non_bookable_package_tenants)))
+            # hocX Nonprofit: Nonprofit-Plan ohne (weiterhin gültige) Berechtigung - läuft bis
+            # Periodenende, wird nicht verlängert (nonprofit_service, cashflow_service).
+            query = query.filter(
+                or_(
+                    Tenant.plan_code.in_(non_bookable_plan), Tenant.id.in_(non_bookable_package_tenants),
+                    nonprofit_service.needs_rebooking_condition(),
+                )
+            )
         # Abgeleiteter Status (Admin-Redesign §2 B) - es gibt kein Statusfeld, nur diese Regeln.
         today = today or date.today()
         query = self._filter_status(query, status, today)
@@ -384,6 +394,7 @@ class AdminTenantService:
             is_bookable=plan.is_bookable,
             is_featured=plan.is_featured,
             load_priority=plan.load_priority,
+            nonprofit_only=plan.nonprofit_only,
             tenant_count=tenant_count,
         )
 
@@ -474,6 +485,7 @@ class AdminTenantService:
                 included_user_limit=plan.included_user_limit,
                 included_storage_bytes=plan.included_storage_bytes,
                 is_featured=plan.is_featured,
+                nonprofit_only=plan.nonprofit_only,
                 features=features_by_plan.get(plan.code, []),
             )
             for plan in plans
@@ -555,6 +567,7 @@ class AdminTenantService:
         plan.is_bookable = payload.is_bookable
         plan.is_featured = payload.is_featured
         plan.load_priority = payload.load_priority
+        plan.nonprofit_only = payload.nonprofit_only
         db.add(plan)
         db.flush()
         if plan.is_featured:
@@ -596,6 +609,12 @@ class AdminTenantService:
         # unhandled 500 instead of a clean 4xx (hardening fix, audit 2026-09-24).
         if payload.plan_code is not None and db.get(Plan, payload.plan_code) is None:
             raise ValueError(f"Plan '{payload.plan_code}' existiert nicht")
+        # hocX Nonprofit: Wechsel auf einen Nonprofit-Plan nur mit Zulassung und Verifizierung -
+        # gilt für jeden Weg hierher (Einzelwechsel, Sammelaktion, «Neuer Mandant»). Mandant vorher
+        # sperren und neu lesen (gleiche Sperre wie Entscheid/Entzug), sonst könnte ein gleichzeitiger
+        # Entzug zwischen Prüfung und Schreiben durchrutschen.
+        nonprofit_service.lock_tenant(db, tenant)
+        nonprofit_service.ensure_plan_allowed(db, tenant, payload.plan_code)
         tenant.plan_code = payload.plan_code
         tenant.billing_cycle = payload.billing_cycle
         tenant.user_limit_override = payload.user_limit_override
@@ -617,6 +636,11 @@ class AdminTenantService:
         changed: set[str] = set()
         if payload.plan_code is not None:
             changed = self._apply_plan_features(db, tenant_id, payload.plan_code, admin_id=admin_id)
+        # hocX Nonprofit: «nur lesen» nach Entzug gilt weiter, solange der Mandant ohne Berechtigung
+        # auf dem Nonprofit-Plan bleibt; ein anderes Abo beendet den Zustand (nonprofit_lifecycle_service).
+        from app.services import nonprofit_lifecycle_service
+
+        nonprofit_lifecycle_service.after_subscription_change(db, tenant)
         db.commit()
         if _DOMAIN_FEATURES & changed:
             traefik_config_service.regenerate(db)
@@ -822,6 +846,9 @@ class AdminTenantService:
         lesbare 4xx-Meldung statt des generischen DB-Fehlers)."""
         if payload.plan_code is not None and db.get(Plan, payload.plan_code) is None:
             raise ValueError(f"Plan '{payload.plan_code}' existiert nicht")
+        # Ein neuer Mandant ist nie als Nonprofit zugelassen: vor dem Anlegen prüfen, sonst bliebe
+        # bei einem Nonprofit-Plan ein Mandant ohne Plan zurück.
+        nonprofit_service.ensure_plan_allowed(db, None, payload.plan_code)
         # Neue Vereine starten mit dem Einrichtungs-Assistenten (Einrichtung 1.11); die Spalte
         # steht sonst auf «card» (Bestand, Kopien, Testdaten).
         tenant = Tenant(name=payload.name, profile_image_path=None, setup_mode="wizard")

@@ -1177,6 +1177,69 @@ def render_charge_reminder(
     )
 
 
+# ── hocX Nonprofit (1.13): Nur lesen nach Entzug, Bestätigung vor Ablauf ───────────────────
+
+
+def render_nonprofit(
+    *, lang: str, items: list[dict], recipient_name: str, tenant_name: str, base_url: str | None, can_login: bool,
+    brand: Brand | None = None, **_,
+) -> Rendered:
+    """Pflichtmitteilung an die Organisations-Admins (services/nonprofit_lifecycle_service.py).
+    «Nur lesen» hat Vorrang, falls beide Ereignisse im selben Versandlauf zusammenkommen."""
+    brand = brand or Brand(tenant_name)
+    greeting = text(lang, "email.greeting", name=recipient_name)
+    lapsed = any(item.get("kind") == "platform.nonprofit_lapsed" for item in items)
+    key = "lapsed" if lapsed else "expiring"
+    if lapsed:
+        body = text(lang, "email.nonprofit.lapsedBody", tenant=tenant_name)
+    else:
+        expiring = next(item for item in items if item.get("kind") == "platform.nonprofit_expiring")
+        expires = datetime.fromisoformat(str(expiring["expires_at"]))
+        body = text(lang, "email.nonprofit.expiringBody", tenant=tenant_name, date=_fmt(expires.astimezone(TZ).date()))
+    hint = text(lang, f"email.nonprofit.{key}Hint")
+    html_parts = [_kicker(text(lang, "email.kicker.platform"), AMBER), _title(text(lang, f"email.nonprofit.{key}Title")), _greeting(greeting, body)]
+    plain = [greeting, "", body, ""]
+    html_parts.append(_box(escape(hint)))
+    plain += [hint, ""]
+    url = items[-1].get("url")
+    if url and can_login:
+        button = text(lang, f"email.nonprofit.{key}Button")
+        html_parts.append(_button(button, url))
+        plain += [f"{button}: {url}", ""]
+    return _finish(
+        subject=text(lang, f"email.nonprofit.{key}Subject", tenant=tenant_name), brand=brand, label=_via(lang),
+        card=_card("".join(html_parts)),
+        footer=_footer(lang, tenant_name, base_url=base_url, can_login=can_login, settings=False, extra=(text(lang, "email.nonprofit.mandatory"),)),
+        plain=plain,
+    )
+
+
+def render_nonprofit_owner(*, lang: str, lapsed: list[str], expired: list[str], url: str | None, recipient_name: str) -> Rendered:
+    """Meldung an die Plattform-Owner (Job nonprofit_lifecycle): Mandanten, deren Nonprofit-Abo nach
+    Entzug nur noch lesbar ist, und Zulassungen, die ohne Bestätigung abgelaufen sind (keine Sperre,
+    der Plattform-Admin entscheidet). Nur Organisationsnamen, keine Personendaten."""
+    greeting = text(lang, "email.greeting", name=recipient_name)
+    intro = text(lang, "email.nonprofitOwner.intro")
+    action = text(lang, "email.nonprofitOwner.action")
+    rows = [Row(title=name, sub=text(lang, "email.nonprofitOwner.lapsed"), right="", marker="dot", color=AMBER) for name in lapsed]
+    rows += [Row(title=name, sub=text(lang, "email.nonprofitOwner.expired"), right="", marker="dot", color=NAVY) for name in expired]
+    hint = text(lang, "email.nonprofitOwner.hint")
+    html_parts = [
+        _kicker(text(lang, "email.kicker.nonprofit"), AMBER), _title(text(lang, "email.nonprofitOwner.title")), _greeting(greeting, intro),
+        _rows(rows), _box(escape(hint)),
+    ]
+    if url:
+        html_parts.append(_button(action, url))
+    plain = [greeting, "", intro, ""]
+    plain += [f"- {name}: {text(lang, 'email.nonprofitOwner.lapsed')}" for name in lapsed]
+    plain += [f"- {name}: {text(lang, 'email.nonprofitOwner.expired')}" for name in expired]
+    plain += ["", hint, ""]
+    plain += [f"{action}: {url}", ""] if url else []
+    html = _frame(brand=None, label=text(lang, "email.system"), card=_card("".join(html_parts)), footer_html="")
+    subject = text(lang, "email.nonprofitOwner.subject", count=len(lapsed) + len(expired))
+    return Rendered(subject=_one_line(subject), text="\n".join(plain), html=html)
+
+
 # ── Claude-Zugriff (1.10): Hinweise an die Person und an die Verwaltung ──────
 
 
@@ -1330,6 +1393,7 @@ FINE_RENDERERS = {
     "platform.dpa": render_dpa_published, "platform.privacy_breach": render_privacy_breach,
     "platform.announcement": render_announcement,
     "platform.charge_reminder": render_charge_reminder,
+    "platform.nonprofit": render_nonprofit,
     "claude.connection": render_claude_connection,
     "claude.admin": render_claude_admin,
     "setup.reminder": render_setup_reminder,

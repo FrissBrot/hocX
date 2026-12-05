@@ -57,7 +57,8 @@
       "unhealthyDomains": "{count, plural, one {# dominio non raggiungibile} other {# domini non raggiungibili}}",
       "storageHot": "{count, plural, one {# organizzazione all’85 % di spazio o più} other {# organizzazioni all’85 % di spazio o più}}",
       "jobs": "{count, plural, one {# job in background in errore o in ritardo} other {# job in background in errore o in ritardo}}",
-      "backups": "I backup segnalano un problema"
+      "backups": "I backup segnalano un problema",
+      "nonprofit": "{count, plural, one {# richiesta Nonprofit aperta} other {# richieste Nonprofit aperte}}"
     }
   },
   "charts": {

@@ -338,7 +338,15 @@
     "agendaMonthRequired": "Scegli un mese.",
     "agendaBoundOnlyPostpone": "L’argomento è già in un verbale. Usa «Rinvia» per spostarlo.",
     "agendaPointMismatch": "Il punto scelto non appartiene a questo modello.",
-    "agendaSaveFailed": "Non è stato possibile salvare l’argomento."
+    "agendaSaveFailed": "Non è stato possibile salvare l’argomento.",
+    "nonprofitAlreadyApproved": "L’organizzazione è già ammessa come organizzazione senza scopo di lucro.",
+    "nonprofitAlreadyPending": "C’è già una richiesta Nonprofit aperta.",
+    "nonprofitIncomplete": "Compilate tutte le indicazioni obbligatorie e spuntate entrambe le conferme.",
+    "nonprofitInvalid": "Indicazioni non valide nella richiesta.",
+    "nonprofitNameChanged": "Il nome dell’organizzazione è cambiato dopo la verifica.",
+    "nonprofitNoPending": "Non c’è nessuna richiesta Nonprofit aperta.",
+    "nonprofitNotApproved": "L’organizzazione non è ammessa come organizzazione senza scopo di lucro.",
+    "nonprofitReasonRequired": "Indicate un motivo."
   },
   "metadata": {
     "title": "Dati del documento",
@@ -769,7 +777,8 @@
       "platform": "Comunicazione del gestore",
       "claude": "Accesso Claude",
       "integration": "Fonti esterne",
-      "setup": "Configurazione"
+      "setup": "Configurazione",
+      "nonprofit": "Nonprofit"
     },
     "title": {
       "todosNew": "Nuove attività per te",
@@ -1125,6 +1134,29 @@
         "claude_access": "Accesso Claude della piattaforma"
       },
       "adminFallback": "Admin della piattaforma n. {id}"
+    },
+    "nonprofit": {
+      "lapsedSubject": "{tenant}: abbonamento Nonprofit in sola lettura",
+      "lapsedTitle": "L’abbonamento Nonprofit è terminato",
+      "lapsedBody": "L’ammissione Nonprofit di {tenant} è stata revocata e il periodo pagato è terminato. Da ora le funzioni dell’abbonamento Nonprofit sono in sola lettura – nessun dato è stato eliminato.",
+      "lapsedHint": "Non appena viene prenotato un altro abbonamento, tutto è di nuovo pienamente utilizzabile. Il cambio lo fa hocX: contatta il gestore.",
+      "lapsedButton": "Vedi abbonamento e utilizzo",
+      "expiringSubject": "{tenant}: confermare l’ammissione Nonprofit",
+      "expiringTitle": "Confermare l’ammissione Nonprofit",
+      "expiringBody": "L’ammissione Nonprofit di {tenant} è valida fino al {date}. Confermate entro tale data che i vostri dati sono ancora corretti e aggiornateli se necessario.",
+      "expiringHint": "La conferma richiede un minuto e prolunga l’ammissione di due anni. Senza conferma non viene bloccato nulla – hocX vi contatterà.",
+      "expiringButton": "Conferma ora",
+      "mandatory": "I messaggi sull’ammissione Nonprofit all’amministrazione ti arrivano sempre, non possono essere disattivati."
+    },
+    "nonprofitOwner": {
+      "subject": "hocX Nonprofit: decisione necessaria ({count})",
+      "title": "Nonprofit: decisione necessaria",
+      "intro": "Il controllo giornaliero Nonprofit ha rilevato quanto segue:",
+      "lapsed": "In sola lettura dopo la revoca e la fine del periodo pagato – prenotare un nuovo abbonamento",
+      "expired": "Ammissione scaduta senza conferma – prolungare o revocare",
+      "hint": "Non è stato eliminato nulla e nessuna ammissione è stata revocata automaticamente. Decidi nel portale di amministrazione alla voce Nonprofit.",
+      "action": "Apri nel portale di amministrazione",
+      "ntfy": "Sola lettura: {lapsed}, scadute: {expired} – {names}"
     }
   },
   "eventField": {

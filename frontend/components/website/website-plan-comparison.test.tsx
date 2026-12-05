@@ -8,7 +8,7 @@ import type { PublicFeature, PublicPlan } from "@/types/api";
 import { WebsitePlanComparison } from "./website-plan-comparison";
 
 function plan(code: string, overrides: Partial<PublicPlan> = {}): PublicPlan {
-  return { code, name: code, description: null, price_monthly_rp: 1900, price_yearly_rp: 19000, included_user_limit: 10, included_storage_bytes: 5 * 1024 ** 3, is_featured: false, features: [], ...overrides };
+  return { code, name: code, description: null, price_monthly_rp: 1900, price_yearly_rp: 19000, included_user_limit: 10, included_storage_bytes: 5 * 1024 ** 3, is_featured: false, nonprofit_only: false, features: [], ...overrides };
 }
 
 const features: PublicFeature[] = [

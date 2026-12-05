@@ -58,6 +58,12 @@ export function AdminNavIcon({ name }: { name: AdminIconKey }) {
         <path d="M9 12l2 2 4-4" />
       </>
     ),
+    nonprofit: (
+      <>
+        <path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0112 7.6a4.3 4.3 0 017.5 2.7c0 5.6-7.5 10.2-7.5 10.2z" />
+        <path d="M9 13h6" />
+      </>
+    ),
     documents: (
       <>
         <path d="M7 3.5h7l4 4V20.5H7z" />

@@ -653,7 +653,8 @@
     "login": "Anmelden",
     "copyright": "© {year} hocX",
     "status": "Statusseite",
-    "verify": "Echtheit prüfen"
+    "verify": "Echtheit prüfen",
+    "nonprofit": "hocX Nonprofit"
   },
   "changes": {
     "metaTitle": "Neuigkeiten – hocX",
@@ -664,5 +665,222 @@
     "version": "hocX {version}",
     "empty": "Noch keine Neuigkeiten.",
     "back": "Zur Startseite"
+  },
+  "nonprofit": {
+    "meta": {
+      "title": "hocX Nonprofit – gute Werkzeuge für Organisationen, die etwas bewegen",
+      "description": "Nonprofit-Abos ohne Gewinnmarge für nicht gewinnorientierte Organisationen: Sitzungen, Protokolle, Pendenzen, Termine und Fotos an einem Ort. Wir prüfen jede Anfrage persönlich."
+    },
+    "nav": {
+      "cta": "Nonprofit-Abos"
+    },
+    "startMailSubject": "hocX Nonprofit: Konto eröffnen",
+    "includedIn": "Enthalten in {plan}",
+    "hero": {
+      "eyebrow": "hocX Nonprofit · Unser gesellschaftliches Engagement",
+      "titleLead": "Wer etwas für die Gesellschaft leistet,",
+      "titleEmphasis": "verdient gute Werkzeuge.",
+      "lead1": "Ehrenamtliches Engagement verbindet Menschen, schafft Gemeinschaft und hält unsere Gesellschaft zusammen.",
+      "lead2": "Deshalb möchten wir nicht gewinnorientierten Organisationen den Zugang zu professioneller Software ohne Gewinnmarge ermöglichen. Unabhängig von ihrer Grösse und ihrem Tätigkeitsbereich.",
+      "areasLabel": "Tätigkeitsbereiche",
+      "areas": {
+        "youth": "Jugendarbeit",
+        "social": "Soziales Engagement",
+        "sport": "Sport und Bewegung",
+        "culture": "Kultur und Musik",
+        "nature": "Natur und Umwelt",
+        "neighbourhood": "Nachbarschaft und Quartier"
+      },
+      "ctaStartFree": "Kostenlos starten",
+      "ctaStart": "{days} Tage testen",
+      "ctaApply": "Nonprofit-Status beantragen",
+      "note": "So geht’s: Organisation regulär eröffnen, danach in den Einstellungen unter Abo & Nutzung › Nonprofit den Status beantragen. Eine steuerliche Gemeinnützigkeit setzen wir nicht voraus – wir prüfen persönlich, ob Ihre Organisation nicht gewinnorientiert arbeitet und einen Beitrag zur Gesellschaft leistet.",
+      "origin": "hocX entstand aus der ehrenamtlichen Jugendarbeit und dem Wunsch, Sitzungsprotokolle einfacher zu erstellen. Heute entwickeln wir Software für Unternehmen und Organisationen – und möchten ehrenamtliches Engagement in der gesamten Gesellschaft unterstützen."
+    },
+    "criteria": {
+      "eyebrow": "Wer mitmachen kann",
+      "title": "Für Organisationen, die etwas bewegen – nicht für Gewinn.",
+      "lead": "hocX Nonprofit richtet sich an Organisationen, die nicht gewinnorientiert arbeiten, überwiegend von Ehrenamtlichen getragen werden und einen Beitrag zur Gesellschaft leisten. Eine steuerliche Gemeinnützigkeit setzen wir nicht voraus.",
+      "nonprofit": {
+        "title": "Nicht gewinnorientiert",
+        "items": {
+          "purpose": "Ideeller Zweck mit eigenen Statuten, etwa auch als Stiftung oder Genossenschaft – oder als Gruppe mit einer verantwortlichen Person",
+          "noDistribution": "Keine Gewinnausschüttung: Überschüsse bleiben in der Organisation",
+          "volunteers": "Vorstand und Leitung überwiegend ehrenamtlich; Spesen und einzelne Angestellte sind in Ordnung",
+          "income": "Einnahmen aus Festen, Kursen oder Verkauf nur für den eigenen Zweck"
+        }
+      },
+      "benefit": {
+        "title": "Gesellschaftlicher Nutzen",
+        "lead": "In mindestens einem dieser Bereiche, offen für neue Mitglieder oder die Öffentlichkeit:",
+        "items": {
+          "youth": "Kinder und Jugend",
+          "sport": "Sport und Bewegung",
+          "culture": "Kultur, Musik und Brauchtum",
+          "social": "Soziales und Integration",
+          "health": "Gesundheit",
+          "nature": "Natur, Umwelt und Tierschutz",
+          "education": "Bildung",
+          "neighbourhood": "Nachbarschaft und Quartier",
+          "humanitarian": "Humanitäre Hilfe"
+        }
+      },
+      "excluded": {
+        "title": "Nicht berechtigt",
+        "items": {
+          "companies": "Unternehmen und Einzelfirmen",
+          "associations": "Wirtschafts-, Berufs- und Arbeitgeberverbände",
+          "public": "Öffentlich-rechtliche Stellen wie Gemeinden und Schulen",
+          "paidManagement": "Organisationen mit überwiegend bezahlter Geschäftsführung",
+          "politics": "Politische Parteien und Kampagnen"
+        },
+        "regular": "Für sie gibt es die regulären Abos.",
+        "regularLink": "Zu den Abos"
+      }
+    },
+    "steps": {
+      "title": "So läuft die Anfrage",
+      "items": {
+        "start": {
+          "title": "Organisation eröffnen",
+          "text": "Starten Sie regulär mit hocX. Ihr bisheriges Abo bleibt, bis wir es nach der Zusage gemeinsam umstellen."
+        },
+        "apply": {
+          "title": "Antrag in den Einstellungen",
+          "text": "Unter Abo & Nutzung › Nonprofit: Zweck, Beitrag zur Gesellschaft und eine Kontaktperson aus Vorstand oder Leitung. Mit J+S-Lagern genügt die Angabe Ihrer J+S-Organisation als Nachweis."
+        },
+        "review": {
+          "title": "Persönliche Prüfung",
+          "text": "Wir prüfen jede Anfrage selbst. Bei einer Zusage wird Ihre Organisation zugleich verifiziert, und wir melden uns, um das passende Nonprofit-Abo umzustellen. Bei einer Absage erklären wir den Grund, Sie können Angaben ergänzen."
+        }
+      }
+    },
+    "plans": {
+      "eyebrow": "Nonprofit-Abos",
+      "title": "Abos ohne Gewinnmarge.",
+      "note": "In CHF, exkl. MWST. Preise und Umfang kommen wie bei allen Abos aus unserem Preiskatalog.",
+      "empty": "Die Nonprofit-Abos sind gerade nicht verfügbar. Schreiben Sie uns, wir melden uns persönlich.",
+      "orMonthly": "oder {price} monatlich",
+      "cta": "Nonprofit-Status beantragen",
+      "foot": "Nonprofit-Abos gibt es nach der Prüfung, nicht direkt beim Start. Die Umstellung übernimmt hocX nach der Zusage; derselbe Link führt Sie zu Ihrem Nonprofit-Status.",
+      "compareLink": "Alle Funktionen im Vergleich auf der Startseite →"
+    },
+    "uses": {
+      "title": "Was Organisationen mit hocX machen",
+      "items": {
+        "meetings": {
+          "title": "Sitzungen und Protokolle",
+          "text": "Vorstandssitzungen und Versammlungen vorbereiten, gemeinsam mitschreiben, als PDF abschliessen."
+        },
+        "members": {
+          "title": "Mitglieder und Listen",
+          "text": "Mitglieder ohne Login unbegrenzt erfassen, Zuständigkeiten und Material in Listen führen."
+        },
+        "events": {
+          "title": "Termine und Anwesenheit",
+          "text": "Termine im Kalender auf dem Handy, Anwesenheit pro Anlass mit Jahresübersicht."
+        },
+        "todos": {
+          "title": "Pendenzen",
+          "text": "Wer macht was bis wann – mit Erinnerung per E-Mail vor der Frist."
+        },
+        "abgabebox": {
+          "title": "Abgabebox",
+          "text": "Anmeldungen, Fotos und Unterlagen einsammeln, ohne dass jemand ein Konto braucht."
+        },
+        "cash": {
+          "title": "Kasse",
+          "text": "Konten und Buchungen an einem Ort, der Kontostand steht von selbst im Protokoll."
+        }
+      }
+    },
+    "examples": {
+      "title": "So unterschiedlich wie das Engagement",
+      "items": {
+        "sport": {
+          "title": "Turn- und Sportgruppen",
+          "text": "Trainings als wiederkehrende Termine, Anwesenheit pro Training und die Sitzungen des Leitungsteams an einem Ort."
+        },
+        "culture": {
+          "title": "Chor, Theater und Kultur",
+          "text": "Proben und Auftritte im Kalender, Unterlagen als Dateien, Aufgaben rund um den nächsten Anlass als Pendenzen."
+        },
+        "projects": {
+          "title": "Soziale und ökologische Projekte",
+          "text": "Einsätze von Freiwilligen planen, Beschlüsse festhalten und nachverfolgen, was noch offen ist."
+        }
+      }
+    },
+    "youth": {
+      "eyebrow": "Für Jugendorganisationen",
+      "title": "Leitungssitzungen, Lager und Fotos.",
+      "lead": "Dort, wo hocX entstanden ist: für Jubla-Scharen, Pfadi- und Cevi-Abteilungen, Jungscharen und andere Jugendorganisationen – mit allem, was sie zusätzlich brauchen.",
+      "items": {
+        "meetings": {
+          "title": "Leitungssitzungen",
+          "text": "Gemeinsam mitschreiben, Anwesenheit erfassen, Pendenzen mit Frist verteilen."
+        },
+        "camps": {
+          "title": "Lager mit eCamp",
+          "text": "Das Lagerprogramm aus eCamp übernehmen; Fotos landen bei der passenden Aktivität."
+        },
+        "photos": {
+          "title": "Lagerfotos",
+          "text": "Hunderte Fotos und Videos, nach Anlass und Aktivität sortiert. Alben per Link teilen und jederzeit widerrufen."
+        },
+        "fines": {
+          "title": "Bussen",
+          "text": "Bussen für Absenzen, nach Ihrem Tarif. Kassierte Bussen landen direkt in der Kasse."
+        }
+      },
+      "disclaimer": "Die Verbandsnamen stehen als Beispiele. hocX ist kein Angebot dieser Verbände."
+    },
+    "privacy": {
+      "eyebrow": "Datenschutz",
+      "title": "Fotos von Kindern geschützt.",
+      "text": "Fotos sieht nur, wer in Ihrer Organisation dazu berechtigt ist. Über die Abgabebox eingereichte Fotos kommen ohne Standort, ausser die Person schickt ihn ausdrücklich mit. Teilen Sie ein Album per Link, wählen Sie, ob Standort, Datum und Kamera aus den Dateien entfernt werden, und widerrufen den Link jederzeit. Was Sie zeigen, entscheidet Ihre Organisation – hocX nutzt Ihre Fotos nie für eigene Zwecke."
+    },
+    "faq": {
+      "eyebrow": "Fragen",
+      "title": "Was Organisationen fragen.",
+      "lead": "Etwas fehlt? Schreiben Sie uns, wir antworten persönlich.",
+      "items": {
+        "taxExempt": {
+          "q": "Brauchen wir eine Steuerbefreiung?",
+          "a": "Nein. Eine Verfügung über die Steuerbefreiung beschleunigt die Prüfung, ist aber keine Voraussetzung. Wichtig sind ein ideeller Zweck, keine Gewinnausschüttung und ehrenamtliches Engagement."
+        },
+        "js": {
+          "q": "Wir führen J+S-Lager durch. Reicht das als Nachweis?",
+          "a": "Ja. Lager im Lagersport/Trekking lässt J+S nur für Jugendorganisationen zu, die nicht nach Gewinn streben. Nennen Sie uns Ihre J+S-Organisation, dann ist die Prüfung schnell erledigt. Für andere J+S-Sportarten gilt das nicht automatisch, weil dort auch Sportschulen und Firmen zugelassen sind."
+        },
+        "group": {
+          "q": "Wir sind eine lose Gruppe ohne Statuten. Geht das?",
+          "a": "Ja, wenn eine Person die Verantwortung übernimmt. Beschreiben Sie in ein paar Sätzen, was Ihre Gruppe macht und für wen."
+        },
+        "statusChange": {
+          "q": "Was passiert, wenn sich unser Status ändert?",
+          "a": "Erfüllt Ihre Organisation die Kriterien nicht mehr oder wird ihre Verifizierung aufgehoben, endet die Zulassung. Ihr Nonprofit-Abo läuft bis zum Ende der bezahlten Periode und wird nicht verlängert; danach sind seine Funktionen nur noch lesbar, bis ein anderes Abo gebucht ist. Wir besprechen mit Ihnen ein reguläres Abo. Es wird nichts automatisch umgebucht, und Ihre Daten bleiben vollständig erhalten."
+        },
+        "children": {
+          "q": "Was gilt für Jugendgruppen mit Fotos von Kindern?",
+          "a": "Fotos sieht nur, wer in Ihrer Organisation dazu berechtigt ist. Geteilte Alben lassen sich jederzeit widerrufen, Standort und Kameradaten können Sie beim Teilen entfernen."
+        },
+        "booking": {
+          "q": "Wird nach der Zusage automatisch umgestellt?",
+          "a": "Nein. Die Zusage bucht nichts: Nach der Zusage melden wir uns und stellen das Nonprofit-Abo nach Absprache um – Sie können sich auch selbst bei uns melden. Mit der Zusage ist Ihre Organisation zudem durch hocX verifiziert."
+        },
+        "renewal": {
+          "q": "Muss die Zulassung erneuert werden?",
+          "a": "Ja, alle zwei Jahre kurz: 30 Tage vor Ablauf erinnern wir Sie, und Sie bestätigen Ihre Angaben in den Einstellungen unter Abo & Nutzung › Nonprofit. Ohne Bestätigung wird nichts gesperrt – wir melden uns bei Ihnen."
+        }
+      }
+    },
+    "back": "← Zur Startseite"
+  },
+  "nonprofitTeaser": {
+    "eyebrow": "hocX Nonprofit",
+    "title": "Für nicht gewinnorientierte Organisationen",
+    "text": "Eigene Abos ohne Gewinnmarge – für Organisationen, die überwiegend ehrenamtlich etwas für die Gesellschaft leisten. Wir prüfen jede Anfrage persönlich.",
+    "cta": "Mehr zu hocX Nonprofit"
   }
 }

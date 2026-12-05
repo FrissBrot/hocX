@@ -6,8 +6,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 908 (Plattform-Admin: 234)
-- Mandanten-Routen mit Rechteprüfung: 551
+- Routen gesamt: 921 (Plattform-Admin: 243)
+- Mandanten-Routen mit Rechteprüfung: 555
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 123
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 0
 - Routen, die Dateiinhalt ausliefern: 35
@@ -536,6 +536,10 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `POST /api/lists/{list_definition_id}/entries` | meetings.edit |
 | `GET /api/media-settings` | settings.manage |
 | `PATCH /api/media-settings` | settings.manage |
+| `GET /api/nonprofit` | settings.manage |
+| `DELETE /api/nonprofit/application` | settings.manage |
+| `POST /api/nonprofit/application` | settings.manage |
+| `POST /api/nonprofit/confirmation` | settings.manage |
 | `DELETE /api/participants` | participants.manage · je nach Fall: access.manage |
 | `GET /api/participants` | participants.read |
 | `POST /api/participants` | participants.manage |

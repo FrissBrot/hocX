@@ -795,6 +795,10 @@
       "live_pair_check": {
         "title": "Vérifier les paires Live Photo (unique)",
         "description": "Tâche unique après la mise à jour 1.12 : vérifie chaque photo existante avec vidéo Live pour détecter une vidéo mal associée (format, durée, similarité d'image) et ne la détache qu'en cas de soupçon clair. Signale ensuite « terminé » chaque jour."
+      },
+      "nonprofit_lifecycle": {
+        "title": "Contrôler les admissions Nonprofit",
+        "description": "Chaque jour : après le retrait d’une admission et la fin de la période payée, met les fonctions de l’abonnement Nonprofit en lecture seule (jusqu’à la réservation d’un autre abonnement), rappelle aux organisations de confirmer 30 jours avant l’expiration de l’admission et signale les admissions expirées aux propriétaires de la plateforme. Ne bloque et ne supprime rien."
       }
     },
     "kpis": {
@@ -1192,7 +1196,9 @@
     },
     "plan": {
       "sectionTitle": "Plan",
-      "ariaLabel": "Plan"
+      "ariaLabel": "Plan",
+      "nonprofitNotAllowed": "Les plans Nonprofit ne sont réservables que pour les mandants avec admission Nonprofit et vérification valable.",
+      "nonprofitRebooking": "Plan Nonprofit sans droit valable : il court jusqu’à la fin de la période facturée, aucune nouvelle facture ensuite. Veuillez changer de plan."
     },
     "billing": {
       "sectionTitle": "Facturation"
@@ -1338,7 +1344,8 @@
     "monthly": "Mensuel",
     "yearly": "Annuel",
     "noPlanAssigned": "Aucun plan attribué",
-    "noPriceSet": "Aucun prix défini"
+    "noPriceSet": "Aucun prix défini",
+    "nonprofitOnly": "Nonprofit"
   },
   "errorLog": {
     "title": "Journal des erreurs",
@@ -1708,7 +1715,10 @@
     },
     "planChangeAffectsTenants": "Les modifications des modules s'appliquent immédiatement à toutes les organisations qui ont déjà ce plan.",
     "planChangeAffectsTenantsHelp": "Un module ajouté est entièrement réservé pour toutes les organisations de ce plan. Un module retiré passe en «lecture seule» (les données restent) ou disparaît (domaines). Les modules réservés individuellement restent inchangés.",
-    "colTenants": "Mandants"
+    "colTenants": "Mandants",
+    "nonprofitBadge": "Nonprofit",
+    "nonprofitOnly": "Uniquement pour les organisations Nonprofit admises",
+    "nonprofitOnlyHelp": "Réservable uniquement pour les mandants avec admission Nonprofit et vérification valable (aussi via les actions groupées et l’API). Le site web montre le plan séparément sous hocX Nonprofit."
   },
   "catalogImport": {
     "title": "Importer la configuration",
@@ -2082,7 +2092,9 @@
       "claude_connection_expiring": "Accès Claude : connexion bientôt expirée",
       "claude_daily_limit": "Accès Claude : limite quotidienne atteinte",
       "setup_reminder": "Configuration : rappel",
-      "setup_desktop_link": "Configuration : lien pour l'ordinateur"
+      "setup_desktop_link": "Configuration : lien pour l'ordinateur",
+      "platform_nonprofit_lapsed": "Nonprofit : lecture seule",
+      "platform_nonprofit_expiring": "Nonprofit : confirmer"
     },
     "reasons": {
       "recipient_missing": "destinataire supprimé",
@@ -2932,6 +2944,131 @@
       "runway_short": "À ce rythme, le stockage suffit encore environ {days} jours (indication sous {threshold} jours). Planifier une extension.",
       "oversold": "{ratio}× la capacité a été vendu aux organisations (indication dès {factor}×). Cela ne pose problème que si les organisations utilisent réellement leur quota.",
       "price_missing": "Stockage S3 externe : saisis ci-dessous le prix par To pour afficher les coûts."
+    }
+  },
+  "nonprofit": {
+    "title": "hocX Nonprofit",
+    "description": "Examiner personnellement les demandes Nonprofit. L’admission vérifie l’organisation dans la même étape (une vérification existante est conservée) et ne réserve aucun abonnement ; ensuite, les plans Nonprofit sont réservables pour ce mandant.",
+    "loading": "Chargement …",
+    "empty": "Aucune demande.",
+    "emptyPending": "Aucune demande en cours.",
+    "requestedAs": "Demandé sous « {name} »",
+    "currentPlan": "Abonnement : {plan}",
+    "verified": "Vérifiée",
+    "notVerified": "Non vérifiée",
+    "contactValue": "{name} ({role})",
+    "detailsTitle": "Demande Nonprofit de « {name} »",
+    "rebookingNotice": "{count, plural, one {# mandant est} other {# mandants sont}} sur un plan Nonprofit sans droit valable (court jusqu’à la fin de la période, pas de renouvellement). Changer sous Prix › Changer de plan.",
+    "filter": {
+      "pending": "En cours",
+      "approved": "Approuvées",
+      "rejected": "Refusées",
+      "withdrawn": "Retirées",
+      "all": "Toutes"
+    },
+    "status": {
+      "pending": "En cours",
+      "approved": "Approuvée",
+      "rejected": "Refusée",
+      "withdrawn": "Retirée"
+    },
+    "columns": {
+      "organisation": "Organisation",
+      "purpose": "But",
+      "verification": "Vérification",
+      "requested": "Demandée",
+      "status": "Statut",
+      "actions": "Actions"
+    },
+    "fields": {
+      "legalForm": "Forme",
+      "purpose": "But",
+      "contribution": "Contribution à la collectivité",
+      "areas": "Domaines",
+      "contact": "Personne de contact",
+      "website": "Site web",
+      "evidence": "Justificatif"
+    },
+    "actions": {
+      "details": "Détails",
+      "review": "Examiner",
+      "approve": "Approuver",
+      "reject": "Refuser",
+      "revoke": "Retirer l’admission",
+      "extend": "Prolonger de 2 ans",
+      "acknowledge": "Pris connaissance"
+    },
+    "modal": {
+      "approveTitle": "Approuver la demande Nonprofit de « {name} »",
+      "rejectTitle": "Refuser la demande Nonprofit de « {name} »",
+      "revokeTitle": "Retirer l’admission Nonprofit de « {name} »",
+      "approveHint": "N’approuver qu’après avoir vérifié le but, l’utilisation des bénéfices et le bénévolat. L’abonnement reste inchangé.",
+      "approveUnverified": "« {name} » n’est pas encore vérifiée : l’admission vérifie aussi l’organisation sous ce nom. Ensuite, seul le support peut modifier le nom.",
+      "approveVerified": "L’organisation est déjà vérifiée ; la vérification reste inchangée.",
+      "rejectHint": "L’admin du mandant voit le motif dans les paramètres. Une vérification existante est conservée.",
+      "revokeHint": "Plus de nouvel abonnement Nonprofit possible. Un abonnement en cours continue jusqu’à la fin de la période et n’est pas renouvelé ; pas de changement, pas de suppression.",
+      "note": "Remarque (comment vérifié)",
+      "reasonRequired": "Motif (obligatoire)",
+      "cancel": "Annuler",
+      "extendTitle": "Prolonger l’admission Nonprofit de « {name} »",
+      "extendHint": "L’admission est ensuite valable 24 mois à partir d’aujourd’hui. Note facultative, p. ex. comment elle a été confirmée."
+    },
+    "done": {
+      "approve": "« {name} » est admise comme Nonprofit.",
+      "reject": "Demande de « {name} » refusée.",
+      "revoke": "Admission Nonprofit de « {name} » retirée.",
+      "extend": "Admission de « {name} » prolongée de 2 ans."
+    },
+    "tenant": {
+      "title": "hocX Nonprofit",
+      "approved": "Admise depuis le {date}",
+      "notApproved": "Non admise",
+      "by": "par {email}",
+      "verificationMissing": "Admise mais pas (plus) vérifiée : aucune nouvelle réservation Nonprofit possible.",
+      "needsRebooking": "Sur « {plan} » sans droit valable : court jusqu’à la fin de la période, puis pas de renouvellement. Veuillez changer de plan.",
+      "revoked": "Admission retirée le {date} : {note}",
+      "noApplications": "Aucune demande pour l’instant.",
+      "validUntil": "Valable jusqu’au {date}",
+      "expired": "Expirée le {date}",
+      "reconfirmed": "dernière confirmation le {date}",
+      "expiredHint": "L’admission a expiré sans confirmation. Rien n’est bloqué : prolonger ou retirer.",
+      "readOnly": "Depuis le {date}, les fonctions de l’abonnement Nonprofit sont en lecture seule (admission retirée, période payée terminée). Réserver un autre abonnement pour les débloquer.",
+      "revokedWithVerification": "Admission retirée le {date} : vérification retirée. Une nouvelle vérification ne la rétablit pas (nouvelle demande nécessaire)."
+    },
+    "errors": {
+      "generic": "L’action a échoué.",
+      "nonprofitAlreadyApproved": "L’organisation est déjà admise comme Nonprofit.",
+      "nonprofitAlreadyPending": "Une demande est déjà en cours.",
+      "nonprofitNoPending": "Il n’y a pas de demande en cours.",
+      "nonprofitNameChanged": "Le nom a changé entre-temps. Veuillez recharger et vérifier à nouveau.",
+      "nonprofitReasonRequired": "Veuillez indiquer un motif.",
+      "nonprofitNotApproved": "L’organisation n’est pas admise comme Nonprofit.",
+      "verificationNameChanged": "Le nom a changé depuis la demande."
+    },
+    "followup": {
+      "title": "À examiner",
+      "description": "Confirmations des organisations (tous les 2 ans), admissions expirées sans confirmation et organisations dont l’abonnement Nonprofit est en lecture seule après un retrait. Les admissions expirées ne sont pas bloquées automatiquement.",
+      "empty": "Rien à examiner.",
+      "columns": {
+        "kind": "Avis",
+        "date": "Date"
+      },
+      "kinds": {
+        "confirmation": "Confirmation",
+        "expired": "Expirée",
+        "readOnly": "Lecture seule"
+      },
+      "changed": "Indications modifiées",
+      "unchanged": "Indications inchangées",
+      "changedHint": "L’organisation a modifié ses indications lors de la confirmation.",
+      "unchangedHint": "L’organisation a confirmé ses indications sans changement.",
+      "validUntil": "désormais valable jusqu’au {date}",
+      "readOnlyHint": "Réserver un autre abonnement sous Mandant › Abonnement.",
+      "detailsTitle": "Confirmation de « {name} »",
+      "confirmedBy": "Confirmé par {email}",
+      "acknowledged": "Confirmation de « {name} » prise en compte.",
+      "acknowledgedAt": "Prise en compte le {date}",
+      "open": "Ouvert"
     }
   }
 }

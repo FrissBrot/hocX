@@ -59,6 +59,7 @@ _ADMIN_ROUTE_MODULES = (
     ("admin_auth", "/api/admin/auth"),
     ("admin", "/api/admin"),
     ("admin_identity_verification", "/api/admin"),
+    ("admin_nonprofit", "/api/admin"),
     ("admin_document_templates", "/api/admin"),
     ("admin_cloud_import", "/api/admin"),
     ("admin_dpa", "/api/admin"),

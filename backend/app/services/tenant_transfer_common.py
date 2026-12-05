@@ -150,6 +150,17 @@ FORCED_SECURE_DEFAULTS: dict[str, Any] = {
     "identity_verification_note": None,
     "identity_verification_revoked_at": None,
     "identity_verification_revoked_reason": None,
+    # hocX Nonprofit: die Zulassung erteilt ein Plattform-Admin dieser Installation, nie ein Archiv
+    "nonprofit_approved_at": None,
+    "nonprofit_approved_by_admin_id": None,
+    "nonprofit_revoked_at": None,
+    "nonprofit_revoked_note": None,
+    "nonprofit_revoked_reason": None,
+    "nonprofit_expires_at": None,
+    "nonprofit_reconfirmed_at": None,
+    "nonprofit_reminder_sent_at": None,
+    "nonprofit_expiry_reported_at": None,
+    "nonprofit_lapsed_at": None,
     # Aufnahmedatum in der Datei (0203): nie ungeprüft aus dem Archiv; der Import setzt beides
     # selbst (TenantImportService._capture_file_overrides), sonst bleiben sie leer.
     "capture_exif_original": None,

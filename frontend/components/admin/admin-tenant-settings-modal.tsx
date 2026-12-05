@@ -22,7 +22,9 @@ import { DateInput } from "@/components/ui/date-input";
 import { Modal } from "@/components/ui/modal";
 import { SearchInput } from "@/components/ui/search-input";
 import { Tabs } from "@/components/ui/tabs";
+import { StatusBanner } from "@/components/ui/status-banner";
 import { AdminTenantVerificationPanel } from "@/components/admin/admin-identity-verification";
+import { AdminTenantNonprofitPanel } from "@/components/admin/admin-nonprofit";
 import { stepUpFetch } from "@/lib/admin-step-up";
 import { browserApiFetch } from "@/lib/api/client";
 import { useToast } from "@/contexts/toast-context";
@@ -304,7 +306,12 @@ export function AdminTenantSettingsModal({ open, onClose, tenant, onSaved, embed
       setSelectedFeatures(new Set(updated.addon_features));
       showToast(t("tenantModal.toasts.subscriptionSaved"), "success");
     } catch (error) {
-      showToast(error instanceof Error ? error.message : t("tenantModal.toasts.subscriptionSaveFailed"), "error");
+      // hocX Nonprofit: Backend lehnt Nonprofit-Pläne ohne Zulassung + Verifizierung mit festem Code ab
+      const message = error instanceof Error ? error.message : "";
+      showToast(
+        message === "nonprofit_plan_not_allowed" ? t("tenantModal.plan.nonprofitNotAllowed") : message || t("tenantModal.toasts.subscriptionSaveFailed"),
+        "error",
+      );
     } finally {
       setSubscriptionBusy(false);
     }
@@ -634,6 +641,12 @@ export function AdminTenantSettingsModal({ open, onClose, tenant, onSaved, embed
                         />
                       ))}
                     </div>
+                    {selectedPlan?.nonprofit_only && selectedPlan.code !== tenant.plan_code && !tenant.nonprofit_eligible ? (
+                      <StatusBanner tone="warning" message={t("tenantModal.plan.nonprofitNotAllowed")} />
+                    ) : null}
+                    {tenant.plan_nonprofit_only && tenant.nonprofit_eligible === false ? (
+                      <StatusBanner tone="warning" message={t("tenantModal.plan.nonprofitRebooking")} />
+                    ) : null}
                   </section>
 
                   <section className="admin-form-section">
@@ -1088,7 +1101,12 @@ export function AdminTenantSettingsModal({ open, onClose, tenant, onSaved, embed
           {
             id: "verifizierung",
             label: t("tenantModal.tabs.verification"),
-            content: <AdminTenantVerificationPanel tenantId={tenant.id} tenantName={tenant.name} />
+            content: (
+              <>
+                <AdminTenantVerificationPanel tenantId={tenant.id} tenantName={tenant.name} />
+                <AdminTenantNonprofitPanel tenantId={tenant.id} tenantName={tenant.name} canDecide={!readOnly} />
+              </>
+            )
           }
   ];
 

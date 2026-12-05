@@ -146,6 +146,11 @@ KINDS: dict[str, Kind] = {
     # Zahlungserinnerung/Mahnung zu einer offenen Forderung (Cashflow › Forderungen, von Hand):
     # Pflichtmitteilung an die Vereins-Admins
     "platform.charge_reminder": Kind("platform.charge_reminder", "platform_notices", "platform.charge_reminder"),
+    # hocX Nonprofit (1.13, services/nonprofit_lifecycle_service.py): Pflichtmitteilungen an die
+    # Organisations-Admins - Nonprofit-Abo nach Entzug und Periodenende «nur lesen» bzw. Zulassung
+    # läuft in 30 Tagen ab (Bestätigen im Reiter «Nonprofit»)
+    "platform.nonprofit_lapsed": Kind("platform.nonprofit_lapsed", "platform_notices", "platform.nonprofit"),
+    "platform.nonprofit_expiring": Kind("platform.nonprofit_expiring", "platform_notices", "platform.nonprofit"),
     # Claude-Zugriff (1.10, notifications/claude.py): an die Person wie Sicherheitsmails (Pflicht) -
     # neue/erweiterte Verbindung, Widerruf durch Admin bzw. wegen Token-Wiederverwendung, Ablauf in 7 Tagen
     "claude.connection_created": Kind("claude.connection_created", "account", "claude.connection"),

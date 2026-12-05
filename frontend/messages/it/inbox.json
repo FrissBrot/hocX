@@ -217,6 +217,14 @@
     "hitobito_events_new": {
       "title": "{new, plural, one {Nuovo evento da {source}} other {# nuovi eventi da {source}}}",
       "sub": "{title}: decidi se creare, collegare o ignorare."
+    },
+    "platform_nonprofit_lapsed": {
+      "title": "Abbonamento Nonprofit in sola lettura",
+      "sub": "Periodo pagato terminato dopo la revoca – prenotare un altro abbonamento per usare di nuovo tutto."
+    },
+    "platform_nonprofit_expiring": {
+      "title": "Confermare l’ammissione Nonprofit",
+      "sub": "Valida fino al {due} – confermare brevemente nella scheda Nonprofit."
     }
   }
 }

@@ -217,6 +217,14 @@
     "hitobito_events_new": {
       "title": "{new, plural, one {Neuer Anlass aus {source}} other {# neue Anlässe aus {source}}}",
       "sub": "{title}: entscheiden, ob neu erstellen, verknüpfen oder ignorieren."
+    },
+    "platform_nonprofit_lapsed": {
+      "title": "Nonprofit-Abo nur noch lesbar",
+      "sub": "Bezahlte Periode nach Entzug vorbei – ein anderes Abo buchen, um wieder alles zu nutzen."
+    },
+    "platform_nonprofit_expiring": {
+      "title": "Nonprofit-Zulassung bestätigen",
+      "sub": "Gültig bis {due} – im Reiter Nonprofit kurz bestätigen."
     }
   }
 }

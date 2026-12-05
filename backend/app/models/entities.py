@@ -109,6 +109,22 @@ class Tenant(Base, TimestampMixin):
     identity_verification_note: Mapped[str | None] = mapped_column(Text)
     identity_verification_revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     identity_verification_revoked_reason: Mapped[str | None] = mapped_column(Text)
+    # hocX Nonprofit (0720): Zulassung durch einen Plattform-Admin (nonprofit_service). Buchbar sind
+    # Nonprofit-Pläne nur mit Zulassung UND gültiger Verifizierung (identity_verified_at).
+    nonprofit_approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    nonprofit_approved_by_admin_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("platform_admin.id", ondelete="SET NULL"))
+    nonprofit_revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    nonprofit_revoked_note: Mapped[str | None] = mapped_column(Text)
+    # 0721: 'admin' (Entzug von Hand) | 'verification_revoked' (mit der Verifizierung entzogen)
+    nonprofit_revoked_reason: Mapped[str | None] = mapped_column(Text)
+    # 0721: Zulassung läuft nach 24 Monaten ab (Genehmigung bzw. letzte Bestätigung); ein Ablauf
+    # sperrt nichts, er wird den Plattform-Ownern gemeldet (nonprofit_lifecycle_service).
+    nonprofit_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    nonprofit_reconfirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    nonprofit_reminder_sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    nonprofit_expiry_reported_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # 0721: nach Entzug und Ende der bezahlten Periode Features des Nonprofit-Plans «nur lesen»
+    nonprofit_lapsed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # Cashflow im Adminportal (0127_cashflow): ab diesem Datum entstehen Forderungen je
     # Abrechnungsperiode (NULL = Erstellungsdatum). billing_charged_until ist der Cursor der
     # Forderungserzeugung - bis hierhin sind alle Perioden abgerechnet (siehe cashflow_service).
@@ -210,6 +226,9 @@ class Plan(Base):
     # sehen neue Nutzer von Mandanten mit niedriger Priorität zuerst die Überlast-Seite
     # (app/core/db_admission.py).
     load_priority: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default=text("1"), default=1)
+    # hocX Nonprofit (0720): nur für zugelassene und verifizierte Organisationen buchbar
+    # (services/nonprofit_service.py). Unabhängig von is_bookable (Website, «Neuer Mandant»).
+    nonprofit_only: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("FALSE"), default=False)
 
 
 class PlanFeature(Base):
@@ -1141,6 +1160,83 @@ class IdentityVerificationRequest(Base):
     status: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'pending'"), default="pending")
     tenant_name: Mapped[str] = mapped_column(Text, nullable=False)
     message: Mapped[str | None] = mapped_column(Text)
+    requested_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
+    requested_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("NOW()"))
+    decided_by_admin_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("platform_admin.id", ondelete="SET NULL"))
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    decision_note: Mapped[str | None] = mapped_column(Text)
+
+
+class NonprofitConfirmation(Base):
+    """Bestätigung der Nonprofit-Angaben durch einen Mandanten-Admin (0721, alle 2 Jahre). Verlängert
+    die Zulassung sofort; der Plattform-Admin nimmt sie im Adminportal zur Kenntnis."""
+
+    __tablename__ = "nonprofit_confirmation"
+    __table_args__ = (
+        CheckConstraint(
+            "legal_form IN ('association', 'foundation', 'cooperative', 'group', 'other')", name="ck_nonprofit_confirmation_legal_form"
+        ),
+        Index("idx_nonprofit_confirmation_tenant", "tenant_id", "confirmed_at"),
+        Index("idx_nonprofit_confirmation_open", "confirmed_at", postgresql_where=text("acknowledged_at IS NULL")),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    public_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True), nullable=False, unique=True, server_default=text("uuidv7()")
+    )
+    tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), nullable=False)
+    tenant_name: Mapped[str] = mapped_column(Text, nullable=False)
+    legal_form: Mapped[str] = mapped_column(Text, nullable=False)
+    purpose: Mapped[str] = mapped_column(Text, nullable=False)
+    contribution: Mapped[str] = mapped_column(Text, nullable=False)
+    areas: Mapped[list[str]] = mapped_column(ARRAY(Text), nullable=False, server_default=text("'{}'"), default=list)
+    website_url: Mapped[str | None] = mapped_column(Text)
+    evidence: Mapped[str | None] = mapped_column(Text)
+    contact_name: Mapped[str] = mapped_column(Text, nullable=False)
+    contact_role: Mapped[str] = mapped_column(Text, nullable=False)
+    # Angaben gegenüber dem letzten Stand (Antrag bzw. vorherige Bestätigung) geändert
+    changed: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("FALSE"), default=False)
+    confirmed_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
+    confirmed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("NOW()"))
+    previous_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    acknowledged_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    acknowledged_by_admin_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("platform_admin.id", ondelete="SET NULL"))
+
+
+class NonprofitApplication(Base):
+    """Antrag eines Mandanten-Admins auf hocX Nonprofit (0720). Ein Plattform-Admin genehmigt
+    (setzt tenant.nonprofit_approved_* und verifiziert die Organisation im selben Schritt) oder
+    lehnt mit Begründung ab. Höchstens ein offener Antrag je Mandant; der Verlauf bleibt."""
+
+    __tablename__ = "nonprofit_application"
+    __table_args__ = (
+        CheckConstraint("status IN ('pending', 'approved', 'rejected', 'withdrawn')", name="ck_nonprofit_application_status"),
+        CheckConstraint(
+            "legal_form IN ('association', 'foundation', 'cooperative', 'group', 'other')", name="ck_nonprofit_application_legal_form"
+        ),
+        CheckConstraint("confirms_no_profit AND confirms_volunteer_led", name="ck_nonprofit_application_confirmed"),
+        Index("uq_nonprofit_application_pending", "tenant_id", unique=True, postgresql_where=text("status = 'pending'")),
+        Index("idx_nonprofit_application_tenant", "tenant_id", "requested_at"),
+        Index("idx_nonprofit_application_status", "status", "requested_at"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    public_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True), nullable=False, unique=True, server_default=text("uuidv7()")
+    )
+    tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), nullable=False)
+    status: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'pending'"), default="pending")
+    tenant_name: Mapped[str] = mapped_column(Text, nullable=False)
+    legal_form: Mapped[str] = mapped_column(Text, nullable=False)
+    purpose: Mapped[str] = mapped_column(Text, nullable=False)
+    contribution: Mapped[str] = mapped_column(Text, nullable=False)
+    areas: Mapped[list[str]] = mapped_column(ARRAY(Text), nullable=False, server_default=text("'{}'"), default=list)
+    website_url: Mapped[str | None] = mapped_column(Text)
+    evidence: Mapped[str | None] = mapped_column(Text)
+    contact_name: Mapped[str] = mapped_column(Text, nullable=False)
+    contact_role: Mapped[str] = mapped_column(Text, nullable=False)
+    confirms_no_profit: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    confirms_volunteer_led: Mapped[bool] = mapped_column(Boolean, nullable=False)
     requested_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
     requested_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("NOW()"))
     decided_by_admin_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("platform_admin.id", ondelete="SET NULL"))

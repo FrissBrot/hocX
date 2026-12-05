@@ -1,0 +1,40 @@
+{
+  "version": "1.13.0",
+  "draft": true,
+  "title": {
+    "de": "hocX Nonprofit für Organisationen, die etwas bewegen",
+    "en": "hocX Nonprofit for organisations that make a difference",
+    "fr": "hocX Nonprofit pour les organisations qui font bouger les choses",
+    "it": "hocX Nonprofit per le organizzazioni che fanno la differenza"
+  },
+  "items": [
+    {
+      "title": {
+        "de": "Nonprofit-Status beantragen",
+        "en": "Apply for nonprofit status",
+        "fr": "Demander le statut Nonprofit",
+        "it": "Richiedere lo stato Nonprofit"
+      },
+      "text": {
+        "de": "Nicht gewinnorientierte Organisationen beantragen den Nonprofit-Status direkt in den Einstellungen unter Abo & Nutzung. Wir prüfen jeden Antrag persönlich; mit der Zusage ist Ihre Organisation zugleich verifiziert, und Sie können die Nonprofit-Abos wählen – Ihr bisheriges Abo bleibt, bis Sie wechseln.",
+        "en": "Non-profit organisations apply for nonprofit status directly in the settings under Subscription & usage. We review every application personally; with the approval your organisation is also verified and you can choose the Nonprofit plans – your current plan stays until you switch.",
+        "fr": "Les organisations sans but lucratif demandent le statut Nonprofit directement dans les paramètres sous Abonnement et utilisation. Nous examinons chaque demande personnellement ; avec l’admission, votre organisation est aussi vérifiée et vous pouvez choisir les abonnements Nonprofit – votre abonnement actuel reste jusqu’à ce que vous changiez.",
+        "it": "Le organizzazioni senza scopo di lucro richiedono lo stato Nonprofit direttamente nelle impostazioni sotto Abbonamento e utilizzo. Esaminiamo personalmente ogni richiesta; con l’ammissione la vostra organizzazione è anche verificata e potete scegliere gli abbonamenti Nonprofit – l’abbonamento attuale resta finché non cambiate."
+      }
+    },
+    {
+      "title": {
+        "de": "Neue Seite hocX Nonprofit",
+        "en": "New hocX Nonprofit page",
+        "fr": "Nouvelle page hocX Nonprofit",
+        "it": "Nuova pagina hocX Nonprofit"
+      },
+      "text": {
+        "de": "Eine eigene Seite erklärt, wer mitmachen kann, wie die Anfrage abläuft und was die Nonprofit-Abos kosten – Preise und Umfang immer aktuell aus unserem Preiskatalog.",
+        "en": "A dedicated page explains who can take part, how the request works and what the Nonprofit plans cost – prices and scope always up to date from our price catalogue.",
+        "fr": "Une page dédiée explique qui peut participer, comment se déroule la demande et ce que coûtent les abonnements Nonprofit – prix et contenu toujours à jour selon notre catalogue de prix.",
+        "it": "Una pagina dedicata spiega chi può partecipare, come funziona la richiesta e quanto costano gli abbonamenti Nonprofit – prezzi e contenuto sempre aggiornati dal nostro catalogo prezzi."
+      }
+    }
+  ]
+}

@@ -153,6 +153,7 @@ export function PlanOption({
         <span className="admin-plan-option-title">
           <strong>{plan.name}</strong>
           {!plan.is_bookable ? <Badge className="admin-badge-sm">{t("notBookable")}</Badge> : null}
+          {plan.nonprofit_only ? <Badge className="admin-badge-sm" variant="info">{t("nonprofitOnly")}</Badge> : null}
         </span>
         <span className="muted">
           {plan.included_user_limit === null ? t("unlimitedUsers") : t("userCount", { count: plan.included_user_limit })}

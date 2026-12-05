@@ -158,6 +158,11 @@ class AdminTenantRead(BaseModel):
     # Identitätsprüfung (tenant.identity_verified_at) - für den abgeleiteten Status «nicht verifiziert»
     # in Liste und Detailseite (Admin-Redesign §2 B).
     identity_verified_at: datetime | None = None
+    # hocX Nonprofit: Zulassung, Berechtigung (Zulassung + Verifizierung) und ob der Plan ein
+    # Nonprofit-Plan ist (ohne Berechtigung: Meldung «umbuchen»)
+    nonprofit_approved_at: datetime | None = None
+    nonprofit_eligible: bool = False
+    plan_nonprofit_only: bool = False
 
 
 class AdminTenantWebsiteListingUpdate(BaseModel):
@@ -206,6 +211,8 @@ class AdminPlanRead(BaseModel):
     is_featured: bool = False
     # Priorität bei Überlast: 0 niedrig, 1 normal, 2 hoch (app/core/db_admission.py).
     load_priority: int = 1
+    # hocX Nonprofit: nur für zugelassene und verifizierte Organisationen buchbar.
+    nonprofit_only: bool = False
     # Anzahl Mandanten mit diesem Plan (Karten auf der Preisseite, Filter der Mandantenliste).
     tenant_count: int = 0
 
@@ -226,6 +233,9 @@ class AdminPlanWrite(BaseModel):
     is_featured: bool = False
     # Wer bei Überlast zuerst die Überlast-Seite sieht: 0 niedrig, 1 normal, 2 hoch (nie vorab).
     load_priority: int = Field(default=1, ge=0, le=2)
+    # hocX Nonprofit: nur für zugelassene und verifizierte Organisationen buchbar (bleibt davon
+    # unabhängig «buchbar»/öffentlich, siehe is_bookable).
+    nonprofit_only: bool = False
     # Nur bei POST /api/admin/plans ausgewertet: gewuenschter Code. Leer = aus dem Namen erzeugt.
     code: str | None = Field(default=None, pattern=r"^[a-z0-9_]+$")
 

@@ -91,11 +91,15 @@ def _lock_for_decision(db: Session, tenant: Tenant) -> None:
     db.refresh(tenant, with_for_update={"key_share": True})
 
 
-def approve(db: Session, tenant: Tenant, *, admin_id: int, admin_email: str, note: str | None, expected_name: str | None = None) -> None:
+def approve(
+    db: Session, tenant: Tenant, *, admin_id: int, admin_email: str, note: str | None, expected_name: str | None = None, commit: bool = True,
+) -> None:
     """Bestätigt die Organisation. Mit offenem Antrag wird dieser abgeschlossen; ohne Antrag
     kann ein Plattform-Admin auch direkt bestätigen (z. B. nach telefonischer Prüfung).
     ``expected_name``: der Name, den der Plattform-Admin geprüft hat (aus seiner Ansicht) - hat
-    der Verein inzwischen umbenannt, wird abgelehnt statt den neuen Namen zu bestätigen."""
+    der Verein inzwischen umbenannt, wird abgelehnt statt den neuen Namen zu bestätigen.
+    ``commit=False``: Teil einer grösseren Transaktion (Genehmigung eines Nonprofit-Antrags,
+    nonprofit_service.approve), der Aufrufer committet einmal für alles."""
     _lock_for_decision(db, tenant)
     if expected_name is not None and expected_name != tenant.name:
         raise VerificationStateError("apiError.verificationNameChanged")
@@ -116,7 +120,10 @@ def approve(db: Session, tenant: Tenant, *, admin_id: int, admin_email: str, not
     tenant.identity_verification_revoked_at = None
     tenant.identity_verification_revoked_reason = None
     db.add(tenant)
-    audit.log(db, action="admin.identity_verification_approved", actor_email=admin_email, entity_type="tenant", entity_id=tenant.id, details={"name": tenant.name})
+    audit.log(
+        db, action="admin.identity_verification_approved", actor_email=admin_email, entity_type="tenant", entity_id=tenant.id,
+        details={"name": tenant.name}, commit=commit,
+    )
 
 
 def reject(db: Session, tenant: Tenant, *, admin_id: int, admin_email: str, note: str) -> None:
@@ -134,7 +141,10 @@ def reject(db: Session, tenant: Tenant, *, admin_id: int, admin_email: str, note
 
 
 def revoke(db: Session, tenant: Tenant, *, admin_email: str | None, reason: str, note: str | None = None, actor_email: str | None = None) -> bool:
-    """Hebt eine bestehende Bestätigung auf. False, wenn der Mandant nicht verifiziert war."""
+    """Hebt eine bestehende Bestätigung auf. False, wenn der Mandant nicht verifiziert war. Sperrt
+    den Mandanten wie die Bestätigung (gleichzeitiger Wechsel auf einen Nonprofit-Plan wartet) und
+    entzieht eine Nonprofit-Zulassung mit. Ohne Commit (der Aufrufer schreibt fest)."""
+    _lock_for_decision(db, tenant)
     if tenant.identity_verified_at is None:
         return False
     tenant.identity_verified_at = None
@@ -143,10 +153,24 @@ def revoke(db: Session, tenant: Tenant, *, admin_email: str | None, reason: str,
     tenant.identity_verification_revoked_at = datetime.now(UTC)
     tenant.identity_verification_revoked_reason = reason
     db.add(tenant)
+    # hocX Nonprofit (Entscheid 4.12.2026): ohne Verifizierung keine Nonprofit-Zulassung - in
+    # derselben Transaktion entziehen (Audit admin.nonprofit_revoked, Grund verification_revoked).
+    # Eine spätere Verifizierung stellt sie nicht wieder her (neuer Antrag nötig).
+    from app.services import nonprofit_service
+
+    nonprofit_revoked = nonprofit_service.revoke_with_verification(db, tenant, actor_email=actor_email or admin_email)
+    details = {"nonprofit_revoked": True} if nonprofit_revoked else None
+    # Ohne Commit: der Aufrufer schreibt Verifizierung, Zulassung und beide Audit-Einträge gemeinsam fest
     if reason == REVOKED_BY_ADMIN:
-        audit.log(db, action="admin.identity_verification_revoked", actor_email=admin_email, entity_type="tenant", entity_id=tenant.id)
+        audit.log(
+            db, action="admin.identity_verification_revoked", actor_email=admin_email, entity_type="tenant", entity_id=tenant.id,
+            details=details, commit=False,
+        )
     else:
-        audit.log(db, action="identity_verification.revoked", actor_email=actor_email or admin_email, tenant_id=tenant.id, details={"reason": reason})
+        audit.log(
+            db, action="identity_verification.revoked", actor_email=actor_email or admin_email, tenant_id=tenant.id,
+            details={"reason": reason, **(details or {})}, commit=False,
+        )
     return True
 
 

@@ -1193,6 +1193,10 @@ export type AdminTenantSummary = {
   show_on_website: boolean;
   // Identitätsprüfung (Admin-Redesign: Status «nicht verifiziert»)
   identity_verified_at?: string | null;
+  /** hocX Nonprofit (Zulassung, Berechtigung = Zulassung + Verifizierung, Plan ist Nonprofit-Plan) */
+  nonprofit_approved_at?: string | null;
+  nonprofit_eligible?: boolean;
+  plan_nonprofit_only?: boolean;
 };
 
 export type AdminTenantStoragePackage = {
@@ -1291,6 +1295,8 @@ export type AdminPlan = {
   is_featured: boolean;
   /** Priorität bei Überlast: 0 niedrig, 1 normal, 2 hoch. */
   load_priority: LoadPriority;
+  /** hocX Nonprofit: nur für zugelassene und verifizierte Organisationen buchbar. */
+  nonprofit_only: boolean;
   tenant_count: number;
 };
 
@@ -1308,6 +1314,7 @@ export type AdminPlanWrite = {
   is_bookable: boolean;
   is_featured: boolean;
   load_priority: LoadPriority;
+  nonprofit_only: boolean;
   /** Nur beim Anlegen ausgewertet; leer = aus dem Namen erzeugt. */
   code?: string | null;
 };
@@ -1322,6 +1329,8 @@ export type PublicPlan = {
   included_user_limit: number | null;
   included_storage_bytes: number | null;
   is_featured: boolean;
+  /** hocX Nonprofit: getrennt darstellen; keine Buchungsberechtigung für alle. */
+  nonprofit_only: boolean;
   features: { code: string; name: string }[];
 };
 
