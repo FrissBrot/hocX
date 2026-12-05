@@ -60,6 +60,8 @@ Keine Migrationen.
   eigene Zeile, «Zurück» links, die Aktionen rechts.
 - Auf dem Handy schob die Rollen-Tabelle des Assistenten die Seite seitlich hinaus; jede Rolle steht
   jetzt als eigener Block. Lange Organisationsnamen in der Briefkopf-Vorschau werden gekürzt.
+  Bei 390 und 320 px stehen Logo-Knöpfe und Hinweis neben dem Profilbild, und die Schriftprobe im
+  Erscheinungsbild drückt die Feldspalte nicht mehr über den Kartenrand.
 
 ## [1.13.0] - 2026-12-05
 

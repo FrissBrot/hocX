@@ -1129,6 +1129,21 @@
   overflow-wrap: anywhere;
 }
 
+/* Schriftprobe (white-space: nowrap) darf die Feldspalte nicht auf ihre volle Länge ziehen: das
+   Feld ist selbst ein Grid, dessen automatische Spalte sonst die volle Textlänge annimmt */
+.setup-brand-details-body .studio-field-grid > *,
+.setup-brand-details-body .field-stack {
+  min-width: 0;
+}
+
+.setup-brand-details-body .field-stack {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.setup-brand-details-body .brand-identity-font-sample {
+  max-width: 100%;
+}
+
 @container setup-step (max-width: 720px) {
   .setup-brand-details-body .studio-field-grid {
     grid-template-columns: minmax(0, 1fr);

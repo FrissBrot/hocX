@@ -66,7 +66,8 @@ test("Landing Page: Daten aus dem Katalog und Bedienung per Tastatur", async ({ 
   await page.getByRole("contentinfo").getByRole("link", { name: "hocX Nonprofit" }).click();
   await expect(page).toHaveURL(/\/website\/nonprofit$/);
   await expect(page.getByRole("heading", { level: 1, name: /Wer etwas für die Gesellschaft leistet/ })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Nonprofit-Konditionen anfragen" })).toHaveAttribute("href", /^mailto:/);
+  // Inhalt aus 1.13: Antrag in den Einstellungen (Abo & Nutzung › Nonprofit), nicht per E-Mail
+  await expect(page.getByRole("link", { name: "Nonprofit-Status beantragen" }).first()).toHaveAttribute("href", /\/tenant-settings\/abo\?tab=nonprofit$/);
 });
 
 test("Landing Page: Screenshots Light/Dark, 1440 und 390 px", async ({ page }) => {
