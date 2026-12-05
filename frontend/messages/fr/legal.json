@@ -11,7 +11,8 @@
     "privacy": "Déclaration de protection des données",
     "terms": "Conditions d’utilisation",
     "subprocessors": "Prestataires mandatés",
-    "subprocessorsLink": "Liste actuelle des prestataires mandatés (prestataire, finalité, pays, catégories de données)"
+    "subprocessorsLink": "Liste actuelle des prestataires mandatés (prestataire, finalité, pays, catégories de données)",
+    "security": "Sécurité"
   },
   "privacy": {
     "meta": {

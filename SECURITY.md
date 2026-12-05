@@ -20,6 +20,14 @@ Hilfreich in einer Meldung:
 - Schritte zum Nachvollziehen bzw. ein Proof of Concept,
 - ob und wo die Lücke schon anderweitig bekannt ist.
 
+## Überblick für Kundinnen, Kunden und ihre IT
+
+Die Sicherheitsseite der hocX-Website (Pfad `/security`) fasst zusammen, wie hocX Konten,
+Organisationen und Daten schützt und wo die Grenzen liegen. Jede Aussage dort ist mit einer
+Fundstelle belegt: [`website/content/security-claims.json`](website/content/security-claims.json)
+(geprüft von `scripts/check-security-claims.py` in der CI). Maschinenlesbar nennt
+`/.well-known/security.txt` (RFC 9116) denselben Meldeweg.
+
 ## Unterstützte Versionen
 
 Sicherheitskorrekturen erscheinen als Patch-Release der **jeweils neuesten Minor-Version**
@@ -63,6 +71,11 @@ Please report security issues **privately** via GitHub's «Private vulnerability
 **[Report a vulnerability](https://github.com/FrissBrot/hocX/security/advisories/new)**.
 This is the only reporting channel. Please do not open public issues for security vulnerabilities,
 and no pull requests or discussions containing details.
+
+**Overview:** the security page of the hocX website (path `/security`) summarises how hocX protects
+accounts, organisations and data, with evidence for every statement in
+[`website/content/security-claims.json`](website/content/security-claims.json).
+`/.well-known/security.txt` (RFC 9116) names the same reporting channel.
 
 **Supported versions:** security fixes are released as patch releases of the latest minor version
 only.

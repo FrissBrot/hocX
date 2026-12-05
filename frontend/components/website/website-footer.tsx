@@ -55,6 +55,7 @@ export function WebsiteFooter({
               <a href={websiteHref(base, "privacy")}>{t("privacy")}</a>
               <a href={websiteHref(base, "terms")}>{t("terms")}</a>
               <a href={websiteHref(base, "subprocessors")}>{t("subprocessors")}</a>
+              <a href={websiteHref(base, "security")}>{t("security")}</a>
               {statusUrl ? <a href={statusUrl}>{t("status")}</a> : null}
             </div>
             <div className="ws-footer-column">

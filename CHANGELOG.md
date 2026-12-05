@@ -149,6 +149,17 @@ Passkey-Pflicht je Rolle und Faktor-Bestätigung im Vorgang, Organisation lösch
   listet Personen, die im letzten Abruf fehlten, mit «zuletzt gesehen am …» und wann der Austritt übernommen wird
   (bzw. «wartet auf Bestätigung»). «Jetzt abgleichen» meldet Fortschritt und Ergebnis (neu, geändert, ausgetreten,
   offen) direkt in der Seitenleiste.
+- **Sicherheitsseite der Website (`/security`):** Wie hocX Konten, Organisationen und Daten schützt, mit
+  Grenzen und Geplantem (nach Design f1a069b3fa61, alle Sprachen, Light/Dark). Jede Aussage steht mit
+  Status (vorhanden, geplant, Betriebsangabe, Grenze) und Belegen (Code, Test, Handbuch, Register) in
+  `website/content/security-claims.json`; `scripts/check-security-claims.py` prüft in CI, Pre-Commit und
+  Release-Workflow, dass jeder Beleg existiert, «vorhanden» einen Code- oder Testbeleg hat und die Seite
+  je Feature-Version neu geprüft wird, und erzeugt `frontend/lib/website/security-claims.generated.json`.
+  Registerzahlen kommen aus `security-audit/REGISTER.md` (Übersicht wird mitgeprüft). Neu
+  `/.well-known/security.txt` (RFC 9116) mit dem Meldeweg über GitHub «Private vulnerability reporting»;
+  Fusszeile, Rechtstexte, Startseite und `SECURITY.md` verweisen auf die Seite. Register: neuer
+  Abschnitt Bedrohungsmodell-Review (TM-01 bis TM-15), I-04 umgesetzt, H-08 (mehrere Backup-Ziele)
+  geplant 1.14.
 
 ### Geändert
 

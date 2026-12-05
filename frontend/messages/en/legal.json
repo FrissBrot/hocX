@@ -11,7 +11,8 @@
     "privacy": "Privacy Policy",
     "terms": "Terms of Use",
     "subprocessors": "Engaged service providers",
-    "subprocessorsLink": "Current list of engaged service providers (provider, purpose, country, data categories)"
+    "subprocessorsLink": "Current list of engaged service providers (provider, purpose, country, data categories)",
+    "security": "Security"
   },
   "privacy": {
     "meta": {

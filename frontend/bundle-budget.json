@@ -736,6 +736,11 @@
       "css_gzip_kb": 54,
       "css_raw_kb": 335
     },
+    "/website/security": {
+      "js_gzip_kb": 218,
+      "css_gzip_kb": 61,
+      "css_raw_kb": 377
+    },
     "/website/subprocessors": {
       "js_gzip_kb": 215,
       "css_gzip_kb": 54,

@@ -133,6 +133,20 @@
         "fr": "Pour les connexions à MiData, jubla.db ou cevi.db, vous voyez qui manquait lors de la dernière récupération et quand la sortie sera reprise. « Synchroniser maintenant » affiche directement la progression et le résultat.",
         "it": "Per le connessioni a MiData, jubla.db o cevi.db vedete chi mancava nell’ultimo recupero e quando verrà ripresa l’uscita. «Sincronizza ora» mostra subito avanzamento e risultato."
       }
+    },
+    {
+      "title": {
+        "de": "Neue Seite: Sicherheit, die Sie nachvollziehen können",
+        "en": "New page: security you can verify",
+        "fr": "Nouvelle page : une sécurité que vous pouvez vérifier",
+        "it": "Nuova pagina: una sicurezza che potete verificare"
+      },
+      "text": {
+        "de": "Eine eigene Seite erklärt, wie hocX Konten, Organisationen und Daten schützt – und wo die Grenzen liegen. Jede Aussage ist mit einer Fundstelle im öffentlichen Quellcode belegt, Geplantes ist als geplant gekennzeichnet. Ideal zum Weiterleiten an Ihre IT.",
+        "en": "A dedicated page explains how hocX protects accounts, organisations and data – and where the limits are. Every statement is backed by a reference in the public source code, and planned items are marked as planned. Ideal for forwarding to your IT.",
+        "fr": "Une page dédiée explique comment hocX protège les comptes, les organisations et les données – et où se situent les limites. Chaque affirmation est étayée par une source dans le code public, ce qui est prévu est signalé comme tel. Idéal à transmettre à votre service informatique.",
+        "it": "Una pagina dedicata spiega come hocX protegge account, organizzazioni e dati – e dove sono i limiti. Ogni affermazione è comprovata da un riferimento nel codice sorgente pubblico, ciò che è previsto è indicato come tale. Ideale da inoltrare al vostro reparto IT."
+      }
     }
   ]
 }

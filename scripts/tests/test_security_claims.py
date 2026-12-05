@@ -1,0 +1,164 @@
+import contextlib
+import importlib.util
+import io
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[2]
+spec = importlib.util.spec_from_file_location("check_security_claims", REPO / "scripts/check-security-claims.py")
+module = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(module)
+
+LOCALES = {"defaultLocale": "de", "locales": {"de": {}, "en": {}}}
+CHANGELOG = "# Changelog\n\n## [Unveröffentlicht]\n\n## [1.12.0] - 2026-12-03\n\n### Neu\n\n- **Etwas.**\n"
+REGISTER = """# Fundregister
+
+## Übersicht
+
+| Status | Anzahl |
+|---|---|
+| umgesetzt | 1 |
+| teilweise | 0 |
+| geplant | 1 |
+| akzeptiert | 0 |
+| offen | 1 |
+| **Summe** | **3** |
+
+## Register (Audit)
+
+| ID | Prio | Feststellung | Massnahme | Status | Version | Beleg |
+|---|---|---|---|---|---|---|
+| A-01 | P2 | Etwas | M1 | umgesetzt (1.9.1) | – | x |
+| A-02 | P2 | Später | M2 | geplant (1.14) | – | – |
+| A-03 | P2 | Unklar | M3 | offen | – | – |
+"""
+
+
+def text(value="Text"):
+    return {"de": value, "en": value}
+
+
+def claim(cid="X-ONE", *, status="vorhanden", evidence=None, **extra):
+    data = {"id": cid, "section": "konten", "slot": "detail", "status": status, "text": text(),
+            "evidence": evidence if evidence is not None else [{"type": "code", "path": "app/auth.py", "symbol": "def login"}]}
+    data.update(extra)
+    return data
+
+
+class SecurityClaimsTests(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.root = Path(self._tmp.name)
+        self.write("i18n/locales.json", LOCALES)
+        self.write("CHANGELOG.md", CHANGELOG)
+        self.write("security-audit/REGISTER.md", REGISTER)
+        self.write("app/auth.py", "def login(user):\n    return user\n")
+        self.write("tests/test_auth.py", "def test_login_works():\n    assert True\n")
+        self.write("RUNBOOK.md", "## 15. Backup\n")
+
+    def write(self, relative, data):
+        path = self.root / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(data if isinstance(data, str) else json.dumps(data), encoding="utf-8")
+
+    def source(self, claims, **extra):
+        data = {"version": "1.13.0", "reviewed_at": "2026-12-05", "repository_url": "https://github.com/x/y",
+                "report_url": "https://github.com/x/y/security/advisories/new", "claims": claims,
+                "repository": [{"path": "app", "text": text()}], "resources": [{"id": "r", "page": "privacy", "title": text(), "text": text()}]}
+        data.update(extra)
+        self.write(module.SOURCE, data)
+
+    def errors(self):
+        _, errors = module.build(self.root)
+        return errors
+
+    def run_main(self, *args):
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()) as err:
+            code = module.main([*args, "--root", str(self.root)])
+        return code, err.getvalue()
+
+    def test_valid_claims_pass_and_generate(self):
+        self.source([
+            claim(),
+            claim("X-TWO", evidence=[{"type": "test", "path": "tests/test_auth.py", "test": "test_login_works"}]),
+            claim("X-PLAN", status="geplant", planned_version="1.14", evidence=[{"type": "register", "path": module.REGISTER, "symbol": "A-02"}]),
+            claim("X-OPS", status="betrieb", evidence=[{"type": "runbook", "path": "RUNBOOK.md", "symbol": "## 15. Backup"}]),
+        ])
+        self.assertEqual(self.errors(), [])
+        code, _ = self.run_main()
+        self.assertEqual(code, 0)
+        generated = json.loads((self.root / module.OUTPUT).read_text(encoding="utf-8"))
+        self.assertEqual(generated["register"], {"umgesetzt": 1, "teilweise": 0, "geplant": 1, "akzeptiert": 0, "offen": 1, "total": 3})
+        self.assertEqual(generated["claims"][0]["evidence"][0]["line"], 1)
+        self.assertEqual(self.run_main("--check")[0], 0)
+
+    def test_claim_without_evidence_fails(self):
+        self.source([claim(evidence=[])])
+        self.assertTrue(any("mindestens ein Beleg" in e for e in self.errors()))
+
+    def test_missing_path_symbol_or_test_fails(self):
+        self.source([
+            claim("X-A", evidence=[{"type": "code", "path": "app/gone.py", "symbol": "x"}]),
+            claim("X-B", evidence=[{"type": "code", "path": "app/auth.py", "symbol": "def logout"}]),
+            claim("X-C", evidence=[{"type": "test", "path": "tests/test_auth.py", "test": "test_removed"}]),
+            claim("X-D", status="betrieb", evidence=[{"type": "register", "path": module.REGISTER, "symbol": "Z-99"}]),
+        ])
+        errors = "\n".join(self.errors())
+        self.assertIn("app/gone.py", errors)
+        self.assertIn("def logout", errors)
+        self.assertIn("test_removed", errors)
+        self.assertIn("Z-99", errors)
+
+    def test_present_needs_code_or_test(self):
+        self.source([claim(evidence=[{"type": "runbook", "path": "RUNBOOK.md", "symbol": "## 15. Backup"}])])
+        self.assertTrue(any("«vorhanden» braucht einen Beleg im Code" in e for e in self.errors()))
+
+    def test_planned_needs_future_version_and_not_implemented_register(self):
+        self.source([claim(status="geplant", planned_version="1.13", evidence=[{"type": "register", "path": module.REGISTER, "symbol": "A-01"}])])
+        errors = "\n".join(self.errors())
+        self.assertIn("geplant für 1.13", errors)
+        self.assertIn("A-01 ist umgesetzt", errors)
+
+    def test_outdated_version_and_register_overview_fail(self):
+        self.write("CHANGELOG.md", CHANGELOG + "\n## [1.14.0] - 2027-01-10\n")
+        self.write("security-audit/REGISTER.md", REGISTER.replace("| **Summe** | **3** |", "| **Summe** | **4** |"))
+        self.source([claim()])
+        errors = "\n".join(self.errors())
+        self.assertIn("veröffentlicht ist 1.14", errors)
+        self.assertIn("Übersicht stimmt nicht", errors)
+
+    def test_missing_locale_and_internal_details_fail(self):
+        self.source([claim(text={"de": "Admin unter 10.0.0.5:8443"})])
+        errors = "\n".join(self.errors())
+        self.assertIn("Text für «en» fehlt", errors)
+        self.assertIn("IP-Adresse", errors)
+        self.assertIn("Portnummer", errors)
+
+    def test_open_register_entry_never_backs_a_present_or_operational_claim(self):
+        open_ref = [{"type": "register", "path": module.REGISTER, "symbol": "A-03"}]
+        self.source([
+            claim("X-OPS", status="betrieb", evidence=open_ref),
+            claim("X-LIMIT", status="grenze", evidence=open_ref),
+        ])
+        errors = self.errors()
+        self.assertTrue(any("X-OPS" in e and "A-03 ist offen" in e for e in errors))
+        self.assertFalse(any("X-LIMIT" in e for e in errors))
+
+    def test_paths_must_stay_in_repository(self):
+        self.source([claim(evidence=[{"type": "code", "path": "../etc/passwd", "symbol": "root"}])])
+        self.assertTrue(any("relativ zum Repository" in e for e in self.errors()))
+
+    def test_check_detects_stale_generated_file(self):
+        self.source([claim()])
+        self.assertEqual(self.run_main()[0], 0)
+        self.source([claim(text=text("Neu"))])
+        code, err = self.run_main("--check")
+        self.assertEqual(code, 1)
+        self.assertIn("nicht aktuell", err)
+
+
+if __name__ == "__main__":
+    unittest.main()

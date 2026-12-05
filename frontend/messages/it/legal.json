@@ -11,7 +11,8 @@
     "privacy": "Informativa sulla protezione dei dati",
     "terms": "Condizioni d’uso",
     "subprocessors": "Fornitori incaricati",
-    "subprocessorsLink": "Elenco attuale dei fornitori incaricati (fornitore, finalità, Stato, categorie di dati)"
+    "subprocessorsLink": "Elenco attuale dei fornitori incaricati (fornitore, finalità, Stato, categorie di dati)",
+    "security": "Sicurezza"
   },
   "privacy": {
     "meta": {
