@@ -199,6 +199,8 @@ def run_job(db: Session, *, now: datetime | None = None, notify_owners: bool = T
     candidates = db.scalars(
         select(Tenant)
         .where((Tenant.plan_code.in_(nonprofit_plans) & ~nonprofit_service.eligible_condition()) | Tenant.nonprofit_lapsed_at.is_not(None))
+        # Zur Löschung vorgemerkt (0810): gesperrt, keine Änderungen und keine Mails mehr
+        .where(Tenant.deletion_due_at.is_(None))
         .order_by(Tenant.id)
     ).all()
     for tenant in candidates:
@@ -233,6 +235,7 @@ def run_job(db: Session, *, now: datetime | None = None, notify_owners: bool = T
         .where(
             Tenant.nonprofit_approved_at.is_not(None), Tenant.nonprofit_expires_at.is_not(None),
             Tenant.nonprofit_expires_at > now, Tenant.nonprofit_expires_at <= window_end, Tenant.nonprofit_reminder_sent_at.is_(None),
+            Tenant.deletion_due_at.is_(None),
         )
         .order_by(Tenant.id)
     ).all():
@@ -256,6 +259,7 @@ def run_job(db: Session, *, now: datetime | None = None, notify_owners: bool = T
         .where(
             Tenant.nonprofit_approved_at.is_not(None), Tenant.nonprofit_expires_at.is_not(None),
             Tenant.nonprofit_expires_at <= now, Tenant.nonprofit_expiry_reported_at.is_(None),
+            Tenant.deletion_due_at.is_(None),
         )
         .order_by(Tenant.id)
     ).all():

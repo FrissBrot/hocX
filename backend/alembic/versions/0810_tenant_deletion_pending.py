@@ -10,8 +10,11 @@ zurück. Der Job ``tenant_deletion_purge`` löscht nach Ablauf über die bestehe
 
 Die Abgabebox (Rolle hocx_abgabebox) hat keine Rechte auf ``tenant``; sie fragt die Sperre über
 ``abgabebox_tenant_locked()`` ab (SECURITY DEFINER, nur für den Mandanten des gebundenen Links,
-Muster 0183 abgabebox_storage_quota). tenant hat keine RLS-Policy (Plattform-Tabelle), daran
-ändert sich nichts.
+Muster 0183 abgabebox_storage_quota). Die RLS-Policies von ``tenant`` (seit 0700) bleiben
+unverändert; die Funktion ist SECURITY DEFINER.
+
+Downgrade bricht ab, solange Organisationen zur Löschung vorgemerkt sind: ohne die Spalten wären sie
+stillschweigend wieder entsperrt. Vorher die Vormerkungen abbrechen (Adminportal) oder ausführen.
 
 Revision ID: 0810_tenant_deletion_pending
 Revises: 0802_factor_veto
@@ -63,6 +66,12 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    pending = op.get_bind().execute(sa.text("SELECT count(*) FROM public.tenant WHERE deletion_due_at IS NOT NULL")).scalar()
+    if pending:
+        raise RuntimeError(
+            f"0810 downgrade abgebrochen: {pending} Organisation(en) zur Löschung vorgemerkt. "
+            "Vormerkungen zuerst abbrechen oder ausführen - sonst wären sie ohne Hinweis wieder entsperrt."
+        )
     op.execute("DROP FUNCTION IF EXISTS public.abgabebox_tenant_locked()")
     op.drop_index("idx_tenant_deletion_due", table_name="tenant")
     op.drop_constraint("ck_tenant_deletion_pending_consistent", "tenant", type_="check")

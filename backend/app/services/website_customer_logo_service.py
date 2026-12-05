@@ -198,7 +198,8 @@ def rendered_logo(tenant: Tenant) -> tuple[str, RenderedLogo] | None:
 def _listed():
     """Öffentlich genannt wird nur, wer im Adminportal für die Website freigegeben ist
     (Mandant › Einstellungen «Auf der Website zeigen», ``show_on_website``, Standard aus)."""
-    return (Tenant.show_on_website.is_(True),)
+    # Zur Löschung vorgemerkte Organisationen (0810) sind gesperrt und erscheinen nicht mehr
+    return (Tenant.show_on_website.is_(True), Tenant.deletion_due_at.is_(None))
 
 
 def listed_tenants(db: Session) -> list[Tenant]:

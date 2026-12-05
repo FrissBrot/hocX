@@ -10,6 +10,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
 
 from app.schemas.base import MAX_QUERY_OFFSET
+from app.auth_security.action_confirm import ActionConfirmation, action_confirmation
 from app.auth_security.step_up import ADMIN, require_recent_auth
 from app.core.csv_limits import CsvTooManyRows
 from app.core.db import get_db
@@ -216,9 +217,17 @@ def patch_participant(
     payload: ParticipantUpdate,
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
+    confirmation: ActionConfirmation = Depends(action_confirmation("tenant.security_policy")),
 ):
     require_permission(user, P.PARTICIPANTS_MANAGE)
     participant = _get_participant_or_404(db, participant_id, user)
+    if "role_ids" in payload.model_fields_set and payload.role_ids is not None:
+        # Rolle mit MFA-/Passkey-Pflicht entziehen = Bestätigung im Vorgang (1.13, TM-02)
+        from app.services import role_service
+
+        requested = role_service.resolve_roles(db, user.current_tenant_id, payload.role_ids)
+        if role_service.removes_security_role(db, participant.id, requested):
+            confirmation.require(user)
     # Ein Austrittsdatum sperrt den Login (has_left) wie Deaktivieren - gleiche Schutzregel.
     changes_exit = "left_at" in payload.model_fields_set and payload.left_at != participant.left_at
     if participant.login_enabled and (payload.model_fields_set & {"email", "is_active"} or changes_exit):

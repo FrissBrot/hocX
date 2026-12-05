@@ -709,8 +709,14 @@ def patch_user(
     payload: UserUpdate,
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
+    confirmation: ActionConfirmation = Depends(action_confirmation("tenant.security_policy")),
 ):
     internal_user_id = _resolve_user_id(db, user_id, user)
+    if payload.role_ids is not None or payload.system_role is not None:
+        # Rolle mit MFA-/Passkey-Pflicht entziehen = Bestätigung im Vorgang (1.13, TM-02)
+        requested = service._requested_roles(db, user.current_tenant_id, payload.role_ids, payload.system_role)
+        if role_service.removes_security_role(db, internal_user_id, requested):
+            confirmation.require(user)
     try:
         current = service.update_user(db, internal_user_id, payload, user)
     except ValueError as exc:

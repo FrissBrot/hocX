@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import hashlib
 import io
+import logging
 import uuid
 from pathlib import Path
 from typing import Any, Iterable
@@ -26,6 +27,8 @@ from app.core.storage import MAIN, InvalidObjectKey, ObjectNotFound, get_object_
 from app.models import DocumentAsset
 from app.services import upload_pipeline
 from app.services.file_service import MAX_UPLOAD_BYTES
+
+_logger = logging.getLogger(__name__)
 
 ASSET_DIR = "document_assets"
 IMAGE_TYPES = {"PNG": ("image/png", ".png"), "JPEG": ("image/jpeg", ".jpg"), "WEBP": ("image/webp", ".webp")}
@@ -140,6 +143,17 @@ def font_payload(filename: str, content: bytes) -> tuple[bytes | None, str]:
     return None, ".woff"
 
 
+def _upload_render_error(exc, key: str) -> Exception:
+    """Render-Worker-Fehler bei einem Upload: überlastete Worker sind ein Betriebsproblem (kein
+    ValueError, landet über den globalen Handler im Fehlerprotokoll); Abbruch durch Timeout,
+    Speicherlimit oder unlesbare Datei bleibt die kuratierte Meldung, mit Diagnose im Log
+    (Security-Review Integration 1.13, N2)."""
+    if getattr(exc, "key", None) == "error.busy":
+        return RuntimeError(f"Render-Worker überlastet beim Upload: {exc}")
+    _logger.warning("Upload im Render-Worker abgelehnt (%s): %s", getattr(exc, "key", "?"), getattr(exc, "detail", None))
+    return AssetValidationError(key)
+
+
 async def unpacked_font(content: bytes, tenant_id: int | None) -> tuple[bytes, str]:  # loop-ok: nur im Worker-Thread (wie create_asset)
     """WOFF/WOFF2 → TTF/OTF im Render-Worker (DocumentRenderer.unpack_font)."""
     from app.documents.renderer import DocumentRenderError, get_renderer
@@ -147,7 +161,7 @@ async def unpacked_font(content: bytes, tenant_id: int | None) -> tuple[bytes, s
     try:
         data = await get_renderer().unpack_font(content, max_bytes=MAX_FONT_SFNT_BYTES, tenant_id=tenant_id)
     except DocumentRenderError as exc:
-        raise AssetValidationError("apiError.invalidFont") from exc
+        raise _upload_render_error(exc, "apiError.invalidFont") from exc
     if data[:4] not in _SFNT_SIGNATURES:
         raise AssetValidationError("apiError.invalidFont")
     return data, ".otf" if data[:4] == b"OTTO" else ".ttf"
@@ -301,7 +315,7 @@ async def _rasterized_pdf(content: bytes, page_number: int, tenant_id: int) -> b
     try:
         png, _pages = await get_renderer().rasterize_upload(content, page_number=page_number, tenant_id=tenant_id)
     except DocumentRenderError as exc:
-        raise AssetValidationError("apiError.invalidPdf") from exc
+        raise _upload_render_error(exc, "apiError.invalidPdf") from exc
     return png
 
 

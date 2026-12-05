@@ -522,6 +522,12 @@ def confirm(db: Session, tenant: Tenant, *, actor: CurrentUser, data: Confirmati
 
 
 def acknowledge_confirmation(db: Session, row: NonprofitConfirmation, *, admin_id: int, admin_email: str) -> None:
+    # Sperren und neu lesen: eine gleichzeitige Bestätigung nach Ablauf macht dieselbe offene Zeile
+    # zum Verlängerungsantrag (Security-Review Integration 1.13, N4)
+    tenant = db.get(Tenant, row.tenant_id)
+    if tenant is not None:
+        _lock(db, tenant)
+    db.refresh(row)
     if row.acknowledged_at is not None:
         return
     # Ein Verlängerungsantrag braucht eine Entscheidung (Verlängern oder Entziehen), keine Kenntnisnahme

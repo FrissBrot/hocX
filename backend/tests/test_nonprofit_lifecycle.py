@@ -512,3 +512,20 @@ def test_never_approved_tenant_on_flagged_plan_is_only_reported(db, setup):
     after = dict(db.execute(select(TenantFeature.feature_code, TenantFeature.access).where(TenantFeature.tenant_id == tenant.id)).all())
     assert after == before
     assert np_admin.count_nonprofit_applications(db=db, _=admin)["needs_rebooking"] == 1
+
+
+def test_tenant_scheduled_for_deletion_gets_no_reminder_or_changes(db, setup, sent):
+    """Security-Review Integration 1.13 (N1): zur Löschung vorgemerkte Organisation (0810) ist
+    gesperrt - der Job erinnert, meldet und ändert dort nichts."""
+    tenant, _, admin = _approved(db, setup)
+    tenant.nonprofit_expires_at = datetime.now(UTC) + timedelta(days=10)
+    tenant.deletion_scheduled_at = datetime.now(UTC)
+    tenant.deletion_due_at = datetime.now(UTC) + timedelta(days=7)
+    db.flush()
+    result = nonprofit_lifecycle_service.run_job(db, notify_owners=False)
+    assert result["reminded"] == 0
+    tenant.nonprofit_expires_at = datetime.now(UTC) - timedelta(days=1)
+    db.flush()
+    assert nonprofit_lifecycle_service.run_job(db, notify_owners=False)["expired"] == 0
+    db.refresh(tenant)
+    assert tenant.nonprofit_reminder_sent_at is None and tenant.nonprofit_expiry_reported_at is None

@@ -274,3 +274,80 @@ def test_weakening_the_policy_needs_confirmation_of_this_request(db):
         users_route.put_passkey_policy(TenantPasskeyPolicyUpdate(require_passkey=False), db=db, user=actor, confirmation=unconfirmed("tenant.security_policy"))
     assert exc.value.detail["code"] == "action_confirmation_required"
     assert db.get(Tenant, tenant.id).require_passkey is True
+
+
+# ── Security-Review Integration 1.13 ────────────────────────────────────
+
+
+def test_new_first_passkey_confirms_under_the_policy_despite_cooldown(db):
+    """M1: Pflicht-Konto mit TOTP-Bestand richtet den ersten Passkey ein (Abkühlung 24 h). Unter der
+    Pflicht zählt TOTP nicht als «älterer Faktor» - der Passkey muss bestätigen können."""
+    tenant = make_tenant(db, "Pflicht neuer Passkey")
+    user, _secret = make_mfa_enrolled_user(db, email="pk-cool@example.com", tenant_id=tenant.id, role_code="writer")
+    passkey = _add_passkey(db, user)
+    passkey.cooldown_until = datetime.now(UTC) + timedelta(hours=23)
+    tenant.require_passkey = True
+    db.flush()
+    record = sessions.create(db, user_id=user.id, tenant_id=tenant.id, mfa=True, amr=["pwd", "passkey"])
+    current = build_current_user(db, user, mfa_verified=True)
+    current.session_id = record.id
+    service = StepUpService()
+    assert service.options(db, current, "localhost").methods == ["passkey"]
+    assert [factor.id for factor in service._factors(db, user.id, factor_type="webauthn")] == [passkey.id]
+    started = service.start_passkey(db, current, request_host="localhost", request_origin="http://localhost")
+    assert started.flow_token
+
+
+def test_new_passkey_in_cooldown_does_not_confirm_without_policy(db):
+    """TM-14 bleibt ohne Pflicht: der ältere TOTP bestätigt, der neue Passkey noch nicht."""
+    tenant = make_tenant(db, "Ohne Pflicht neuer Passkey")
+    user, _secret = make_mfa_enrolled_user(db, email="pk-cool-free@example.com", tenant_id=tenant.id, role_code="writer")
+    passkey = _add_passkey(db, user)
+    passkey.cooldown_until = datetime.now(UTC) + timedelta(hours=23)
+    db.flush()
+    service = StepUpService()
+    assert service._factors(db, user.id, factor_type="webauthn") == []
+    assert [factor.factor_type for factor in service._factors(db, user.id)] == ["totp"]
+
+
+def test_weakening_via_roles_needs_confirmation(db):
+    """M2: MFA-Pflicht einer Rolle abschalten, Rolle mit Pflicht löschen oder einem Konto entziehen
+    schwächt wie die Organisations-Pflicht - Bestätigung im Vorgang. Verschärfen bzw. andere Rollen
+    nicht."""
+    from app.api.routes import roles as roles_route
+    from app.schemas.role import RoleUpdate, UserRolesUpdate
+    from app.schemas.user import UserUpdate
+
+    tenant = make_tenant(db, "Rollen abschwächen")
+    _admin_row, actor = _admin(db, tenant, "pk-roles-admin@example.com", passkey=False)
+    member = make_app_user(db, "pk-roles-member@example.com", tenant_id=tenant.id, role_code="writer")
+    writer = _role(db, tenant.id, "writer")
+    writer.require_mfa = True
+    db.flush()
+    # Rolle entziehen (writer → reader): ohne Bestätigung abgelehnt, mit Bestätigung erlaubt
+    reader = _role(db, tenant.id, "reader")
+    with pytest.raises(HTTPException) as exc:
+        roles_route.set_user_roles(member.public_id, UserRolesUpdate(role_ids=[reader.public_id]), db=db, user=actor,
+                                   confirmation=unconfirmed("tenant.security_policy"))
+    assert exc.value.detail["code"] == "action_confirmation_required"
+    roles_route.set_user_roles(member.public_id, UserRolesUpdate(role_ids=[writer.public_id, reader.public_id]), db=db, user=actor,
+                               confirmation=unconfirmed("tenant.security_policy"))  # nur hinzufügen: keine Bestätigung
+    # MFA-Pflicht der Rolle abschalten
+    with pytest.raises(HTTPException) as exc:
+        roles_route.update_role(writer.public_id, RoleUpdate(require_mfa=False), db=db, user=actor, confirmation=unconfirmed("tenant.security_policy"))
+    assert exc.value.detail["code"] == "action_confirmation_required"
+    db.refresh(writer)
+    assert writer.require_mfa is True
+    roles_route.update_role(writer.public_id, RoleUpdate(require_mfa=False), db=db, user=actor, confirmation=confirmed("tenant.security_policy"))
+    db.refresh(writer)
+    assert writer.require_mfa is False
+    # Verschärfen braucht keine Bestätigung
+    roles_route.update_role(writer.public_id, RoleUpdate(require_mfa=True), db=db, user=actor, confirmation=unconfirmed("tenant.security_policy"))
+    db.refresh(writer)
+    assert writer.require_mfa is True
+    # Über /users ebenso
+    with pytest.raises(HTTPException) as exc:
+        users_route.patch_user(member.public_id, UserUpdate(role_ids=[reader.public_id]),
+                               db=db, user=actor, confirmation=unconfirmed("tenant.security_policy"))
+    assert exc.value.detail["code"] == "action_confirmation_required"
+

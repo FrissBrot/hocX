@@ -589,3 +589,14 @@ def import_role(
     _replace_permissions(db, role, frozenset(str(key) for key in expand(kept)), _validated_scopes(kept, valid_scopes))
     db.flush()
     return role
+
+
+def removes_security_role(db: Session, user_id: int, new_roles: list[TenantRole] | None) -> bool:
+    """Nimmt die neue Rollenauswahl dem Konto eine Rolle mit MFA- oder Passkey-Pflicht weg? Dann
+    schwächt die Zuweisung den Schutz wie das Abschalten der Pflicht und verlangt die Bestätigung
+    im Vorgang ``tenant.security_policy`` (Security-Review Integration 1.13, M2)."""
+    if new_roles is None:
+        return False
+    kept = {role.id for role in new_roles}
+    current = roles_by_user(db, [user_id]).get(user_id, [])
+    return any((role.require_mfa or role.require_passkey) and role.id not in kept for role in current)

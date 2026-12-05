@@ -51,6 +51,12 @@ class StepUpService:
         solange ein älterer da ist - sonst diente ein abgefangen hinzugefügter Faktor sofort als
         Bestätigung für Export, Claude-Verbindung, Passwort oder Sicherheitsregeln."""
         all_factors = self.mfa._list_factors(db, user_id)
+        if passkey_policy.passkey_only(db, user_id):
+            # Passkey-Pflicht: nur Passkeys bestätigen. Ältere TOTP-Faktoren zählen hier nicht als
+            # «älterer Faktor» - sonst sperrte die Abkühlung des ersten Passkeys (Pflicht-Konto mit
+            # TOTP-Bestand) 24 h lang jede Bestätigung (Security-Review Integration 1.13, M1).
+            # Abkühlung gilt unter den Passkeys weiter.
+            all_factors = [factor for factor in all_factors if factor.factor_type == "webauthn"]
         now = datetime.now(UTC)
         settled = [factor for factor in all_factors if not factor.cooldown_until or factor.cooldown_until <= now]
         usable = settled or all_factors
