@@ -222,6 +222,14 @@ Installationen aktualisieren können.
   auch beim ersten Seitenaufruf. Das Backend übernimmt die Adresse nur vom Dienst `frontend`, mit gültiger,
   höchstens 60 s alter Signatur für genau diese Anfrage; sonst gilt die bisherige Regel.
 
+### Neu
+
+- **Mitglieder aus MiData/jubla.db/cevi.db: «Fehlen im letzten Abruf».** Die Seitenleiste einer Mitglieder-Verbindung
+  listet Personen, die im letzten Abruf fehlten, mit «zuletzt gesehen am …» und wann der Austritt übernommen wird
+  (bzw. «wartet auf Bestätigung»). «Jetzt abgleichen» meldet Fortschritt und Ergebnis (neu, geändert, ausgetreten,
+  offen) direkt in der Seitenleiste.
+
+
 ## [1.12.2] - 2026-12-04
 
 Patch-Version 1.12.2: Fehlerbehebungen bei Abgaben und Anliegen sowie eine einheitliche Regel, wer

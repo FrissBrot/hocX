@@ -1711,6 +1711,23 @@
           }
         }
       },
+      "missing": {
+        "title": "Absentes de la dernière récupération",
+        "text": "{count, plural, one {# personne ne figure} other {# personnes ne figurent}} plus dans la sélection de {source}. hocX enregistre la sortie dès que la date est connue, au plus tard à la deuxième synchronisation sans elles.",
+        "columns": {
+          "person": "Personne",
+          "exit": "Sortie enregistrée"
+        },
+        "empty": "Personne ne manque.",
+        "unknown": "Personne n° {id}",
+        "exitAt": "synchronisation du {date}",
+        "confirmation": "en attente de confirmation",
+        "paused": "Synchronisation en pause",
+        "more": "{count, plural, one {# autre personne non affichée} other {# autres personnes non affichées}}.",
+        "note": "Si une personne n’est que temporairement invisible (p. ex. changement de rôle dans {source}), elle reste active dès qu’elle réapparaît.",
+        "lastSeenOn": "vue pour la dernière fois le {date}"
+      },
+      "syncResult": "Dernière synchronisation : {created} nouvelles, {updated} modifiées, {deleted} sorties{kept, plural, =0 {} one {, # en attente} other {, # en attente}}.",
       "syncedToast": "Synchronisation terminée : {created} nouvelles, {updated} modifiées, {deleted} sorties."
     }
   },

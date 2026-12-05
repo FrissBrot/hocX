@@ -502,35 +502,65 @@ def reset_hitobito_ignored(connection_id: uuid.UUID, db: Session = Depends(get_d
 # --- Verknüpfungen (Datenhoheit 1.12) -------------------------------------------------------------
 
 LINK_PAGE_MAX = 200
+MISSING_PAGE_MAX = 50
 
 
-def _link_read(db: Session, link: IntegrationPersonLink, host: str, tenant_id: int) -> HitobitoPersonLinkRead:
+def _link_read(db: Session, link: IntegrationPersonLink, host: str, tenant_id: int, *, connection=None) -> HitobitoPersonLinkRead:
     person_id = link.app_user_id if link.state == "linked" else link.unlinked_user_id
     person = db.get(AppUser, person_id) if person_id else None
+    extra: dict = {}
+    if connection is not None:
+        # «Fehlen im letzten Abruf»: wie und wann der Austritt übernommen wird
+        waiting = db.scalar(select(func.count()).select_from(IntegrationConflict).where(
+            IntegrationConflict.tenant_id == tenant_id, IntegrationConflict.link_id == link.id, IntegrationConflict.field == "left_at",
+        ))
+        if waiting:
+            exit_status = "confirmation"
+        elif connection.status == "active" and connection.next_sync_at is not None:
+            exit_status = "next_sync"
+        else:
+            exit_status = "paused"
+        extra = {
+            "last_seen_on": link.last_seen_on, "missing_runs": int(link.missing_count or 0), "exit_status": exit_status,
+            "exit_expected_at": connection.next_sync_at if exit_status == "next_sync" else None,
+        }
     return HitobitoPersonLinkRead(
         id=link.id, state=link.state, external_id=link.external_id, person=_person_ref(person, tenant_id),
-        url=ownership.person_url(host, link.external_id), updated_at=link.updated_at,
+        url=ownership.person_url(host, link.external_id), updated_at=link.updated_at, **extra,
     )
 
 
 @router.get("/integrations/hitobito/connections/{connection_id}/people", response_model=HitobitoPersonLinkPage)
 def list_hitobito_people(
     connection_id: uuid.UUID,
-    state: str = Query(default="linked", pattern="^(linked|ignored)$"),
+    state: str = Query(default="linked", pattern="^(linked|ignored|missing)$"),
     offset: int = Query(default=0, ge=0, le=100_000),
     limit: int = Query(default=50, ge=1, le=LINK_PAGE_MAX),
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
 ):
     """Verknüpfte bzw. nicht übernommene (ignorierte) hitobito-Personen der Verbindung. Nur
-    Anzeigename des Mitglieds und die hitobito-Nummer, keine Werte aus hitobito."""
+    Anzeigename des Mitglieds und die hitobito-Nummer, keine Werte aus hitobito.
+
+    ``missing`` (1.13): verknüpfte Personen, die im letzten Abruf fehlten und deren Austritt noch
+    nicht übernommen ist - mit «zuletzt gesehen» und wann der Austritt übernommen wird."""
     tenant_id = _tenant(user)
     setup_service.ensure_dpa_accepted(db, tenant_id)
     connection = _load(db, tenant_id, connection_id)
     base = select(IntegrationPersonLink).where(
         IntegrationPersonLink.tenant_id == tenant_id, IntegrationPersonLink.connection_id == connection.id,
-        IntegrationPersonLink.state == state,
+        IntegrationPersonLink.state == ("linked" if state == "missing" else state),
     )
+    if state == "missing":
+        base = base.join(AppUser, (AppUser.id == IntegrationPersonLink.app_user_id) & (AppUser.tenant_id == tenant_id)).where(
+            IntegrationPersonLink.missing_count > 0, AppUser.left_at.is_(None),
+        )
+        total = db.scalar(select(func.count()).select_from(base.subquery())) or 0
+        # Je Zeile zwei Einzelabfragen (_link_read): Seite auf MISSING_PAGE_MAX begrenzt (Security-Review)
+        rows = db.scalars(base.order_by(AppUser.display_name, IntegrationPersonLink.id).offset(offset).limit(min(limit, MISSING_PAGE_MAX))).all()
+        return HitobitoPersonLinkPage(
+            items=[_link_read(db, link, connection.instance_host, tenant_id, connection=connection) for link in rows], total=int(total),
+        )
     total = db.scalar(select(func.count()).select_from(base.subquery())) or 0
     if state == "linked":
         ordered = base.outerjoin(AppUser, (AppUser.id == IntegrationPersonLink.app_user_id) & (AppUser.tenant_id == tenant_id)).order_by(
