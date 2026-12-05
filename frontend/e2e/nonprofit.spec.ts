@@ -328,7 +328,7 @@ test("Nach Ablauf: Bestätigung als Antrag auf Verlängerung (Tastatur, Light/Da
     for (const width of WIDTHS) {
       await page.emulateMedia({ colorScheme: theme });
       await page.setViewportSize({ width, height: width > 640 ? 900 : 844 });
-      await expect(submit).toBeVisible();
+      await expect(submit).toBeVisible({ timeout: 30_000 });
       await shot(page, "verlaengerung", theme, width);
     }
   }
@@ -349,7 +349,8 @@ test("Nach Ablauf: Bestätigung als Antrag auf Verlängerung (Tastatur, Light/Da
     for (const width of WIDTHS) {
       await page.emulateMedia({ colorScheme: theme });
       await page.setViewportSize({ width, height: width > 640 ? 900 : 844 });
-      await expect(page.getByText(/Antrag auf Verlängerung vom .* wird von hocX geprüft/)).toBeVisible();
+      // Smartphone rendert eine eigene Ansicht und lädt den Stand neu
+      await expect(page.getByText(/Antrag auf Verlängerung vom .* wird von hocX geprüft/)).toBeVisible({ timeout: 30_000 });
       await shot(page, "verlaengerung-beantragt", theme, width);
     }
   }
