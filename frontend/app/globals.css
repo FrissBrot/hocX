@@ -837,8 +837,31 @@ a.topbar-breadcrumb-link:hover {
 
 .hitobito-suggestion-quiet { display: flex; justify-content: flex-start; }
 
-.hitobito-locked-input[readonly],
-.hitobito-locked-input input[readonly] { background: var(--panel); color: var(--muted); cursor: default; }
+/* Gesperrtes Feld (LockedField, 1.13.1): statischer Wert statt readOnly-Input - kein Fokus,
+   kein Text-Cursor, keine Hover-/Fokus-Optik; gestrichelter Rand + Schloss zeigen «nicht änderbar».
+   Gleiche Höhe wie ein Eingabefeld, damit das Formular beim Sperren nicht springt. */
+.locked-field-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+
+.locked-field-value {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 48px;
+  padding: var(--space-3) var(--space-4);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--panel);
+  color: var(--muted);
+  font-size: var(--text-base);
+  cursor: default;
+  user-select: text;
+}
+
+.locked-field-text { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+
+.locked-field-empty { font-style: italic; }
+
+.locked-field-icon { flex: none; color: var(--muted); }
 
 .export-restricted-warning { display: grid; gap: var(--space-2); font-size: var(--text-sm); }
 

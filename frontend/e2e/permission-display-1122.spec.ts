@@ -208,13 +208,15 @@ test("Leser, Kassier und Writer sehen Namen und ehrliche Hinweise statt falscher
     const writerContext = await browser.newContext({ storageState: authFiles.writer, viewport: { width: 1440, height: 1000 } });
     const writerPage = await writerContext.newPage();
     await writerPage.goto(`/participants/${accounts.kassier.id}`);
-    const email = writerPage.locator("#person-email");
-    await expect(email).toHaveAttribute("readonly", "");
+    // 1.13.1: gesperrt als statischer Wert (kein Eingabefeld, nicht fokussierbar), Hinweis als Beschreibung
+    const email = writerPage.getByTestId("person-email-locked");
+    await expect(email).toContainText(accounts.kassier.email);
+    await expect(email).toHaveAccessibleDescription(/Benutzer & Rollen verwalten|Manage users & roles/);
+    await expect(writerPage.locator("#person-email")).toHaveCount(0);
     await expect(writerPage.getByTestId("person-email-no-permission")).toBeVisible();
-    // Tastatur: das Feld bleibt fokussierbar (lesbar), Tippen ändert nichts
-    await email.focus();
+    await email.locator(".locked-field-value").click();
     await writerPage.keyboard.type("neu@example.invalid");
-    await expect(email).toHaveValue(accounts.kassier.email);
+    await expect(email).not.toContainText("neu@example.invalid");
     await shots(writerPage, "writer-login-adresse", async () => {
       await writerPage.goto(`/participants/${accounts.kassier.id}`);
       await expect(writerPage.getByTestId("person-email-no-permission")).toBeVisible();

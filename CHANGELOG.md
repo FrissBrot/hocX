@@ -8,6 +8,16 @@ Installationen aktualisieren können.
 
 ## [Unveröffentlicht]
 
+### Behoben
+
+- **Gesperrte Felder sind nicht mehr anklickbar.** Felder, die eine verbundene Mitgliederdatenbank
+  (MiData, jubla.db, cevi.db) führt, die Login-Adresse und den Austritt ohne «Benutzer & Rollen
+  verwalten» sowie den verifizierten Namen der Organisation zeigt hocX jetzt als gesperrten Wert
+  mit Schloss statt als schreibgeschütztes Eingabefeld: kein Fokusrahmen, kein Text-Cursor, per
+  Tab übersprungen; der Wert bleibt lesbar und kopierbar. Screenreader lesen Feldname, Wert,
+  «gesperrt» und den Grund. Gilt für die Personenseite, die mobile Personenbearbeitung, die mobile
+  Benutzerverwaltung und das Organisationsprofil (neuer Baustein `LockedField`, DESIGN.md).
+
 ## [1.13.0] - 2026-12-05
 
 Feature-Version 1.13.0: hocX Nonprofit (Antrag, Prüfung, Bestätigung alle 2 Jahre, Website-Seite),

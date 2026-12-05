@@ -63,7 +63,7 @@ test("Tastatur: Profil zeigt ungespeicherte Änderungen, Termine-Schalter mit Le
   await page.goto("/tenant-settings");
   const name = page.getByLabel("Name der Organisation");
   await expect(name).toBeVisible({ timeout: 30_000 });
-  test.skip(await name.getAttribute("readonly") !== null, "Demo-Organisation ist verifiziert (anderer Lauf)");
+  test.skip(await page.getByTestId("tenant-name-locked").count() > 0, "Demo-Organisation ist verifiziert (anderer Lauf)");
   await name.focus();
   await page.keyboard.press("End");
   await page.keyboard.type(" X");
@@ -141,20 +141,26 @@ test("Verifizierter Name: nur lesend mit Hinweis, Änderung per API abgelehnt", 
         await page.emulateMedia({ colorScheme: theme });
         await page.setViewportSize({ width, height: width > 640 ? 900 : 844 });
         await page.goto("/tenant-settings");
-        const name = page.getByLabel("Name der Organisation");
+        // 1.13.1: gesperrt als statischer Wert (kein Eingabefeld), Hinweis als Beschreibung
+        const name = page.getByTestId("tenant-name-locked");
         await expect(name).toBeVisible({ timeout: 30_000 });
-        await expect(name).toHaveAttribute("readonly", "");
+        await expect(name).toContainText(tenant.name);
+        await expect(name).toHaveAccessibleDescription(/Verifizierter Name/);
+        await expect(page.getByRole("textbox", { name: "Name der Organisation" })).toHaveCount(0);
         await expect(page.getByText("Von hocX verifiziert")).toBeVisible();
         await expect(page.getByText("Verifizierter Name – Änderung nur über den Support.")).toBeVisible();
         await expect(page.getByRole("link", { name: "Support kontaktieren" })).toHaveAttribute("href", /^mailto:/);
         await shot(page, "verifiziert", theme, width);
       }
     }
-    // Tastatur: Feld erreichbar, Tippen ändert nichts
-    const name = page.getByLabel("Name der Organisation");
-    await name.focus();
+    // Klick fokussiert nichts, Tippen ändert nichts; der Support-Link bleibt per Tastatur erreichbar
+    const name = page.getByTestId("tenant-name-locked");
+    await name.locator(".locked-field-value").click();
     await page.keyboard.type("XYZ");
-    await expect(name).toHaveValue(tenant.name);
+    await expect(name).not.toContainText("XYZ");
+    const support = page.getByRole("link", { name: "Support kontaktieren" });
+    await support.focus();
+    await expect(support).toBeFocused();
 
     // Serverseitig: Namensänderung 409 mit Code, gleicher Name erlaubt
     const tenantPath = `/api/tenants/${tenant.id}`;
