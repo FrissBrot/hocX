@@ -19,6 +19,7 @@ from __future__ import annotations
 import json
 import os
 import subprocess
+import sys
 import uuid
 from pathlib import Path
 
@@ -66,8 +67,12 @@ def chain_db():
 
 
 def _alembic(url, *args: str) -> subprocess.CompletedProcess:
-    env = {**os.environ, "DATABASE_URL": url.render_as_string(hide_password=False)}
-    return subprocess.run(["alembic", *args], cwd=BACKEND_ROOT, env=env, capture_output=True, text=True, timeout=600)
+    # Wie im Deploy-Container: alembic aus backend/, das Paket `app` importierbar (CI läuft ohne Container)
+    python_path = os.pathsep.join(filter(None, [str(BACKEND_ROOT), os.environ.get("PYTHONPATH")]))
+    env = {**os.environ, "DATABASE_URL": url.render_as_string(hide_password=False), "PYTHONPATH": python_path}
+    return subprocess.run(
+        [sys.executable, "-m", "alembic", *args], cwd=BACKEND_ROOT, env=env, capture_output=True, text=True, timeout=600
+    )
 
 
 def _ok(result: subprocess.CompletedProcess) -> None:
