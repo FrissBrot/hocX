@@ -2,10 +2,10 @@
   "version": "1.13.0",
   "draft": true,
   "title": {
-    "de": "hocX Nonprofit für Organisationen, die etwas bewegen",
-    "en": "hocX Nonprofit for organisations that make a difference",
-    "fr": "hocX Nonprofit pour les organisations qui font bouger les choses",
-    "it": "hocX Nonprofit per le organizzazioni che fanno la differenza"
+    "de": "hocX Nonprofit, Ihr Erscheinungsbild in jeder Vorlage und besser geschützte Konten",
+    "en": "hocX Nonprofit, your brand in every template and better-protected accounts",
+    "fr": "hocX Nonprofit, votre identité visuelle dans chaque modèle et des comptes mieux protégés",
+    "it": "hocX Nonprofit, la vostra immagine in ogni modello e account meglio protetti"
   },
   "items": [
     {
@@ -16,10 +16,24 @@
         "it": "Richiedere lo stato Nonprofit"
       },
       "text": {
-        "de": "Nicht gewinnorientierte Organisationen beantragen den Nonprofit-Status direkt in den Einstellungen unter Abo & Nutzung. Wir prüfen jeden Antrag persönlich; mit der Zusage ist Ihre Organisation zugleich verifiziert, und Sie können die Nonprofit-Abos wählen – Ihr bisheriges Abo bleibt, bis Sie wechseln.",
-        "en": "Non-profit organisations apply for nonprofit status directly in the settings under Subscription & usage. We review every application personally; with the approval your organisation is also verified and you can choose the Nonprofit plans – your current plan stays until you switch.",
-        "fr": "Les organisations sans but lucratif demandent le statut Nonprofit directement dans les paramètres sous Abonnement et utilisation. Nous examinons chaque demande personnellement ; avec l’admission, votre organisation est aussi vérifiée et vous pouvez choisir les abonnements Nonprofit – votre abonnement actuel reste jusqu’à ce que vous changiez.",
-        "it": "Le organizzazioni senza scopo di lucro richiedono lo stato Nonprofit direttamente nelle impostazioni sotto Abbonamento e utilizzo. Esaminiamo personalmente ogni richiesta; con l’ammissione la vostra organizzazione è anche verificata e potete scegliere gli abbonamenti Nonprofit – l’abbonamento attuale resta finché non cambiate."
+        "de": "Nicht gewinnorientierte Organisationen beantragen den Nonprofit-Status direkt in den Einstellungen unter Abo & Nutzung. Wir prüfen jeden Antrag persönlich; mit der Zusage ist Ihre Organisation zugleich verifiziert. Danach melden wir uns und stellen Ihr Abo nach Absprache auf ein Nonprofit-Abo um – Ihr bisheriges Abo bleibt bis dahin unverändert.",
+        "en": "Non-profit organisations apply for nonprofit status directly in the settings under Subscription & usage. We review every application personally; once approved, your organisation is verified at the same time. We then get in touch and switch your subscription to a nonprofit plan as agreed – until then your current subscription stays as it is.",
+        "fr": "Les organisations à but non lucratif demandent le statut nonprofit directement dans les paramètres, sous Abonnement & utilisation. Nous examinons chaque demande personnellement ; avec l’accord, votre organisation est en même temps vérifiée. Nous vous contactons ensuite et passons votre abonnement à un abonnement nonprofit, d’entente avec vous – jusque-là, votre abonnement actuel reste inchangé.",
+        "it": "Le organizzazioni senza scopo di lucro richiedono lo statuto nonprofit direttamente nelle impostazioni, sotto Abbonamento e utilizzo. Esaminiamo ogni richiesta personalmente; con l’approvazione la vostra organizzazione è anche verificata. In seguito vi contattiamo e passiamo il vostro abbonamento a un abbonamento nonprofit come concordato – fino ad allora l’abbonamento attuale resta invariato."
+      }
+    },
+    {
+      "title": {
+        "de": "Nonprofit alle zwei Jahre kurz bestätigen",
+        "en": "Confirm nonprofit status briefly every two years",
+        "fr": "Confirmer brièvement le statut nonprofit tous les deux ans",
+        "it": "Confermare brevemente lo statuto nonprofit ogni due anni"
+      },
+      "text": {
+        "de": "Die Zulassung gilt zwei Jahre. Rechtzeitig vorher erinnert hocX Ihre Admins; Sie prüfen die vorausgefüllten Angaben und bestätigen mit wenigen Klicks. Ist die Frist schon abgelaufen, prüfen wir Ihre Bestätigung und verlängern – gesperrt wird dabei nichts.",
+        "en": "Approval is valid for two years. hocX reminds your admins in good time; you check the pre-filled details and confirm in a few clicks. If the deadline has already passed, we review your confirmation and renew – nothing is blocked in the meantime.",
+        "fr": "L’agrément est valable deux ans. hocX rappelle vos admins à temps ; vous vérifiez les informations préremplies et confirmez en quelques clics. Si le délai est déjà échu, nous examinons votre confirmation et prolongeons – rien n’est bloqué entre-temps.",
+        "it": "L’ammissione vale due anni. hocX ricorda per tempo ai vostri admin di confermare; verificate i dati precompilati e confermate con pochi clic. Se il termine è già scaduto, esaminiamo la vostra conferma e prorogiamo – nel frattempo non viene bloccato nulla."
       }
     },
     {
@@ -34,6 +48,90 @@
         "en": "A dedicated page explains who can take part, how the request works and what the Nonprofit plans cost – prices and scope always up to date from our price catalogue.",
         "fr": "Une page dédiée explique qui peut participer, comment se déroule la demande et ce que coûtent les abonnements Nonprofit – prix et contenu toujours à jour selon notre catalogue de prix.",
         "it": "Una pagina dedicata spiega chi può partecipare, come funziona la richiesta e quanto costano gli abbonamenti Nonprofit – prezzi e contenuto sempre aggiornati dal nostro catalogo prezzi."
+      }
+    },
+    {
+      "title": {
+        "de": "Vorlagen gleich in Ihrem Erscheinungsbild",
+        "en": "Templates in your own look right away",
+        "fr": "Des modèles directement à vos couleurs",
+        "it": "Modelli subito con la vostra immagine"
+      },
+      "text": {
+        "de": "Die Vorlagen im Katalog zeigen schon in der Vorschau Ihr Logo, Ihre Farben, Schriften, Fusszeile und Briefpapier. Logos für helle und dunkle Flächen, eigene Schriften und Briefpapier richten Sie in der Einrichtung oder im Brand Studio ein; zehn weitere Schriften sind mitgeliefert.",
+        "en": "Catalogue templates already show your logo, colours, fonts, footer and letterhead in the preview. You set up logos for light and dark backgrounds, your own fonts and letterhead in the setup or in Brand Studio; ten more fonts are included.",
+        "fr": "Les modèles du catalogue affichent déjà dans l’aperçu votre logo, vos couleurs, polices, pied de page et papier à en-tête. Vous configurez logos pour fonds clairs et foncés, vos propres polices et papier à en-tête dans l’assistant ou dans le Brand Studio ; dix polices supplémentaires sont incluses.",
+        "it": "I modelli del catalogo mostrano già nell’anteprima il vostro logo, colori, caratteri, piè di pagina e carta intestata. Loghi per sfondi chiari e scuri, caratteri propri e carta intestata si impostano nella configurazione o nel Brand Studio; sono inclusi dieci caratteri in più."
+      }
+    },
+    {
+      "title": {
+        "de": "Farben direkt aus dem Logo",
+        "en": "Colours straight from your logo",
+        "fr": "Des couleurs tirées de votre logo",
+        "it": "Colori presi direttamente dal logo"
+      },
+      "text": {
+        "de": "Der Farbwähler schlägt die wichtigsten Farben Ihres Logos vor – berechnet im Browser, das Bild verlässt Ihr Gerät nicht. Mit der Pipette nehmen Sie eine Farbe auf; zu helle Hauptfarben werden markiert, mit einer gut lesbaren Variante.",
+        "en": "The colour picker suggests the main colours of your logo – calculated in the browser, the image never leaves your device. Use the eyedropper to pick a colour; main colours that are too light are flagged, with a more readable variant.",
+        "fr": "Le sélecteur de couleurs propose les couleurs principales de votre logo – calculées dans le navigateur, l’image ne quitte pas votre appareil. La pipette permet de prélever une couleur ; les couleurs principales trop claires sont signalées, avec une variante bien lisible.",
+        "it": "Il selettore di colori propone i colori principali del vostro logo – calcolati nel browser, l’immagine non lascia il vostro dispositivo. Con il contagocce prelevate un colore; i colori principali troppo chiari vengono segnalati, con una variante ben leggibile."
+      }
+    },
+    {
+      "title": {
+        "de": "Listen einfacher bearbeiten",
+        "en": "Edit lists more easily",
+        "fr": "Modifier les listes plus facilement",
+        "it": "Modificare le liste più facilmente"
+      },
+      "text": {
+        "de": "Ein neuer Dialog zeigt Spalten mit Typ, Vorschau und Einstellungen auf einen Blick. Im Protokoll erscheint eine Liste als Tabelle oder als Zuordnung «wer macht was» – Listen ohne Personen, etwa Material, immer als Tabelle.",
+        "en": "A new dialog shows columns with type, preview and settings at a glance. In the minutes a list appears as a table or as an assignment of who does what – lists without people, such as equipment, always as a table.",
+        "fr": "Une nouvelle boîte de dialogue montre d’un coup d’œil les colonnes avec leur type, l’aperçu et les réglages. Dans le procès-verbal, une liste apparaît en tableau ou en attribution « qui fait quoi » – les listes sans personnes, comme le matériel, toujours en tableau.",
+        "it": "Una nuova finestra mostra a colpo d’occhio colonne con tipo, anteprima e impostazioni. Nel verbale una lista appare come tabella o come assegnazione «chi fa cosa» – le liste senza persone, come il materiale, sempre come tabella."
+      }
+    },
+    {
+      "title": {
+        "de": "Pendenzen und Termine übersichtlicher",
+        "en": "Clearer tasks and events",
+        "fr": "Tâches et événements plus lisibles",
+        "it": "Compiti ed eventi più chiari"
+      },
+      "text": {
+        "de": "Auf der Übersicht sind Pendenzen nach Fälligkeit gruppiert und lassen sich mit einem Klick abhaken oder zurücknehmen. Termine erscheinen nach Woche mit Kategorie, Ferien als ruhige Info und Abgabefristen mit dem aktuellen Stand.",
+        "en": "On the overview, tasks are grouped by due date and can be ticked off or undone with one click. Events appear by week with their category, holidays as a quiet note and submission deadlines with current progress.",
+        "fr": "Sur la vue d’ensemble, les tâches sont regroupées par échéance et se cochent ou s’annulent d’un clic. Les événements apparaissent par semaine avec leur catégorie, les vacances comme simple information et les délais de remise avec l’état actuel.",
+        "it": "Nella panoramica i compiti sono raggruppati per scadenza e si spuntano o si annullano con un clic. Gli eventi appaiono per settimana con la categoria, le vacanze come semplice informazione e le scadenze delle consegne con lo stato attuale."
+      }
+    },
+    {
+      "title": {
+        "de": "Passkey-Pflicht und besser geschützte Konten",
+        "en": "Passkey requirement and better-protected accounts",
+        "fr": "Passkey obligatoire et comptes mieux protégés",
+        "it": "Passkey obbligatoria e account meglio protetti"
+      },
+      "text": {
+        "de": "Ihre Organisation kann für alle oder für bestimmte Rollen einen Passkey verlangen. Heikle Änderungen wie ein neuer zweiter Faktor oder eine neue Login-Adresse bestätigen Sie jedes Mal neu, und ein Link «Das war ich nicht» macht unerwünschte Änderungen sofort rückgängig.",
+        "en": "Your organisation can require a passkey for everyone or for specific roles. Sensitive changes such as a new second factor or a new login address are confirmed every time, and a “This wasn’t me” link immediately reverses unwanted changes.",
+        "fr": "Votre organisation peut exiger une passkey pour tous ou pour certains rôles. Les changements sensibles, comme un nouveau deuxième facteur ou une nouvelle adresse de connexion, se confirment à chaque fois, et un lien « Ce n’était pas moi » annule immédiatement les changements indésirables.",
+        "it": "La vostra organizzazione può richiedere una passkey per tutti o per determinati ruoli. Le modifiche delicate, come un nuovo secondo fattore o un nuovo indirizzo di accesso, si confermano ogni volta, e un link «Non sono stato io» annulla subito le modifiche indesiderate."
+      }
+    },
+    {
+      "title": {
+        "de": "Mitgliederabgleich mit MiData nachvollziehbar",
+        "en": "Member sync with MiData made transparent",
+        "fr": "Synchronisation des membres avec MiData plus transparente",
+        "it": "Sincronizzazione dei membri con MiData più trasparente"
+      },
+      "text": {
+        "de": "Bei Verbindungen zu MiData, jubla.db oder cevi.db sehen Sie, wer im letzten Abruf fehlte und wann der Austritt übernommen wird. «Jetzt abgleichen» zeigt Fortschritt und Ergebnis direkt an.",
+        "en": "For connections to MiData, jubla.db or cevi.db you see who was missing in the last fetch and when the exit will be applied. “Sync now” shows progress and results right away.",
+        "fr": "Pour les connexions à MiData, jubla.db ou cevi.db, vous voyez qui manquait lors de la dernière récupération et quand la sortie sera reprise. « Synchroniser maintenant » affiche directement la progression et le résultat.",
+        "it": "Per le connessioni a MiData, jubla.db o cevi.db vedete chi mancava nell’ultimo recupero e quando verrà ripresa l’uscita. «Sincronizza ora» mostra subito avanzamento e risultato."
       }
     }
   ]

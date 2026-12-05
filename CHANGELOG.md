@@ -8,19 +8,60 @@ Installationen aktualisieren können.
 
 ## [Unveröffentlicht]
 
+Feature-Version 1.13.0: hocX Nonprofit (Antrag, Prüfung, Bestätigung alle 2 Jahre, Website-Seite),
+Erscheinungsbild der Organisation in Katalogvorlagen mit Farbwahl aus dem Logo und zehn weiteren
+Schriften, neuer Listen-Dialog mit «Tabelle | Zuordnung», Übersichts-Widgets im neuen Design,
+Passkey-Pflicht je Rolle und Faktor-Bestätigung im Vorgang, Organisation löschen mit Frist.
 
 ### Wichtig beim Update
 
-- **Migration** `0720_nonprofit` läuft automatisch: Spalte `plan.nonprofit_only` (Bestand `false`),
-  Zulassungsspalten an `tenant` (`nonprofit_approved_at`/`_by_admin_id`, `nonprofit_revoked_at`/
-  `_note`) und neue Tabelle `nonprofit_application` (mit RLS). Bestehende Pläne, Abos und Mandanten
-  bleiben unverändert.
-- **Migration** `0721_nonprofit_lifecycle`: Gültigkeit der Zulassung (`tenant.nonprofit_expires_at`,
-  Bestand = Genehmigung + 24 Monate), Bestätigung/Erinnerung/Ablaufmeldung, «nur lesen» nach Entzug
-  (`nonprofit_lapsed_at`), Entzugsgrund (`nonprofit_revoked_reason`) und Tabelle
-  `nonprofit_confirmation` (mit RLS). Neuer Job `nonprofit_lifecycle` (täglich, Lock 202600721).
-- **Betreiber**: Nonprofit-Pläne im Admin-Panel unter Preise anlegen bzw. kennzeichnen («Nur für
-  zugelassene Nonprofit-Organisationen»), sonst bleibt die Website-Seite `/nonprofit` ohne Abos
+- **Migrationen** laufen automatisch, in dieser Reihenfolge ab 1.12.2 (`0702_session_location`):
+  `0720_nonprofit` → `0721_nonprofit_lifecycle` → `0722_nonprofit_renewal` →
+  `0790_list_block_display` → `0800_passkey_policy` → `0801_email_change_hold` → `0802_factor_veto` →
+  `0810_tenant_deletion_pending` → `0841_brand_name_follows_tenant` → `0850_font_license_confirm`.
+  - `0720`: Spalte `plan.nonprofit_only` (Bestand `false`), Zulassungsspalten an `tenant` und Tabelle
+    `nonprofit_application` (mit RLS). Bestehende Pläne, Abos und Mandanten bleiben unverändert.
+  - `0721`: Gültigkeit der Zulassung (`tenant.nonprofit_expires_at`, Bestand = Genehmigung + 24
+    Monate), Erinnerung/Ablaufmeldung, «nur lesen» nach Entzug, Entzugsgrund und Tabelle
+    `nonprofit_confirmation` (mit RLS). Bestehende Zulassungen ohne Verifizierung werden entzogen
+    (Grund «Verifizierung entzogen»).
+  - `0722`: `nonprofit_confirmation.renewal_requested` (Bestätigung nach Ablauf = Antrag).
+  - `0790`: setzt bei bestehenden Tabellenblöcken mit Liste (Bausteine, Vorlagen, offene Protokolle)
+    die Darstellung: Zuordnung, wenn die Liste eine Personen-Spalte hat, sonst Tabelle.
+    Abgeschlossene Protokolle und historische Listenstände bleiben unverändert.
+  - `0800`–`0810`: Passkey-Pflicht je Organisation/Rolle, Haltefrist für neue Login-Adressen,
+    «Das war ich nicht» für Faktoren, Vormerkung zur Löschung.
+  - `0841`: `document_brand.name_follows_tenant`; Standard-Erscheinungsbilder, deren Name dem
+    aktuellen oder einem früheren Organisationsnamen entspricht, folgen ab jetzt dem Namen.
+  - `0850`: `document_asset.license_confirmed_at/_by` für hochgeladene Schriften.
+- **Neues Secret `CLIENT_IP_SIGNING_SECRET`** (nur backend und frontend): `scripts/deploy.sh` erzeugt es
+  beim Update automatisch, nichts zu tun. Optional `CLIENT_IP_SIGNER_HOSTS` (Standard `frontend`), nur
+  bei abweichendem Dienstnamen setzen (RUNBOOK 38).
+- **Neue Jobs:** `nonprofit_lifecycle` (Backend, täglich, Lock 202600721), `email_change_apply`
+  (Backend, alle 5 min, Lock 202600801) und `tenant_deletion_purge` (job-worker, stündlich, Lock
+  202600810). Alle unter `/admin/jobs`.
+- **Image:** Das Backend-Image wird um rund 11 MB grösser (zehn zusätzliche Schriften); neue
+  Python-Abhängigkeit `brotli` (WOFF2-Schriften), im Image enthalten.
+- **Logo der Organisation in Dokumenten:** Hat ein Erscheinungsbild kein eigenes Dokument-Logo,
+  zeigen Dokumente ab jetzt das Logo der Organisation (auch auf dunklen Flächen und als Signet,
+  solange keine Variante gesetzt ist). Bestehende Exporte ohne Dokument-Logo erscheinen beim
+  nächsten Export also mit dem Organisationslogo; früher erzeugte PDFs bleiben unverändert.
+- **Neue Mails:** Nonprofit-Erinnerung 30 Tage vor Ablauf und «nur lesen» nach Entzug an die
+  Organisations-Admins, Meldungen an die Plattform-Owner (nur lesen, abgelaufen); «Das war ich nicht»
+  an die bisherige Adresse bei einer Änderung der Login-E-Mail und beim Hinzufügen eines weiteren
+  Faktors. Versand über die bestehende Mail-Konfiguration.
+- **Verhalten ändert sich:** Faktor hinzufügen/entfernen, Login-Adresse ändern, Organisations-Export, neue
+  Claude-Verbindung und Passwort ändern (mit Faktor) fragen jetzt **jedes Mal** nach dem zweiten Faktor -
+  auch direkt nach der Anmeldung. Skripte, die diese Routen aufrufen, müssen die Bestätigung im Vorgang
+  mitmachen (RUNBOOK 42).
+- **Konten ohne zweiten Faktor:** eine neue Login-Adresse gilt erst 24 h nach dem Antrag
+  (`AUTH_EMAIL_CHANGE_HOLD_HOURS`); nach «Passwort vergessen» sind sensible Aktionen 48 h gesperrt
+  (`AUTH_RESET_COOLDOWN_HOURS`, `0` = aus).
+- **Organisation löschen** im Adminportal merkt nur noch vor (7 Tage, `TENANT_DELETION_GRACE_DAYS`); die
+  Organisation erscheint als «Zur Löschung vorgemerkt». Sofort löschen nur noch über die Server-Konsole mit
+  `--immediately` (RUNBOOK 39.1).
+- **Betreiber (Nonprofit):** Nonprofit-Pläne im Admin-Panel unter Preise anlegen bzw. kennzeichnen («Nur
+  für zugelassene Nonprofit-Organisationen»), sonst bleibt die Website-Seite `/nonprofit` ohne Abos
   (RUNBOOK «hocX Nonprofit prüfen»).
 
 ### Neu
@@ -48,9 +89,11 @@ Installationen aktualisieren können.
   die Organisations-Admins (App + Mail) und an die Plattform-Owner (Mail, Glocke im Admin-Panel).
 - **Bestätigung alle 2 Jahre**: Die Zulassung gilt 24 Monate ab Genehmigung bzw. letzter Bestätigung.
   30 Tage vorher werden die Organisations-Admins erinnert (App + Mail) und bestätigen im Reiter
-  «Nonprofit» kurz ihre (vorbelegten) Angaben; jederzeit auch als «Angaben aktualisieren». Die
-  Bestätigung geht im Admin-Panel unter Nonprofit › Zur Kenntnis ein. Ohne Bestätigung wird nichts
-  gesperrt: die Plattform-Owner werden informiert und verlängern oder entziehen.
+  «Nonprofit» kurz ihre (vorbelegten) Angaben; jederzeit auch als «Angaben aktualisieren». Vor Ablauf
+  verlängert die Bestätigung sofort und geht im Admin-Panel unter Nonprofit › Zur Kenntnis ein. Nach
+  Ablauf wird sie zum **Antrag auf Verlängerung**, den der Plattform-Admin prüft (Verlängern oder
+  Entziehen). Ohne Bestätigung wird nichts gesperrt: die Plattform-Owner werden informiert und
+  verlängern oder entziehen.
 - **Buchen bleibt beim Betreiber**: Texte in App und Website sagen nun durchgehend, dass sich hocX
   nach der Zusage meldet und das Nonprofit-Abo nach Absprache umstellt.
 - **Website-Seite `/nonprofit`** (Design «hocX Nonprofit Seite»): Kriterien, Ablauf, Nonprofit-Abos
@@ -58,49 +101,6 @@ Installationen aktualisieren können.
   dem Preiskatalog, Einsatzbeispiele, Jugendorganisationen, Datenschutz und Fragen, in allen
   Sprachen. Die Startseite zeigt nur noch die kommerziellen Abos und verweist unter den Preisen und
   in der Fusszeile auf hocX Nonprofit.
-
-### Geändert
-
-- Übersicht: Widgets «Meine Pendenzen» und «Termine & Fristen» nach neuem Design (6accd39c2348).
-  Pendenzen gruppiert nach «Überfällig», «Nächste Wochen» und «Später» mit Quelle (Protokoll oder
-  ohne Protokoll), Fälligkeit rechts («30.10. · seit 35 Tagen»), runder Haken und Hinweis
-  «Erledigt … Rückgängig» im Widget statt Toast; Kopf mit Anzahl offen und überfälligen. Termine nach
-  Kalenderwoche gruppiert mit Datumskachel (heute hervorgehoben), Kategorie mit Farbpunkt, Ferien &
-  Feiertage als ruhige Info-Zeile, Abgabefristen mit Fortschritt («12 von 18») und Link zur Abgabe,
-  dazu Fristen einzelner Abgabe-Elemente als eigene Zeile «Abgabe: … · <Element>» (Einzelabgaben
-  und Termin-Abgaben; gleiche Sicht wie die Abgabenliste, ohne geschlossene Elemente und ohne
-  Doppel zur Frist der Abgabe).
-  Leere Zustände mit Symbol und Hinweis, Zeilenzahl je Grösse S/M/L/XL, Sprung zur Fachseite mit
-  Pfeil-Symbol in allen Widgets. `GET /api/dashboard` liefert dafür bei «Termine & Fristen» Kategorie,
-  Enddatum, Ferien-Kennzeichen und Abgabe-Fortschritt (gleiche Rechte wie
-  `/api/submission-assignments/summaries`), bis zu 10 Termine und 8 Pendenzen.
-
-### Geändert
-
-- **Feiertage und Schulferien: klarere Standardwerte:** Eine neue Feiertagsquelle (Einstellungen ›
-  Externe Quellen und Einrichtungs-Assistent, Schritt Termine) holt standardmässig nur die
-  Feiertage; Schulferien sind aus und lassen sich zuschalten. Bestehende Quellen behalten ihre
-  Auswahl. Der Hinweis «Für Schulferien braucht es mindestens einen Kanton» erscheint nur noch
-  einmal, direkt am Schalter «Schulferien», und nur wenn dieser eingeschaltet ist. Die Auswahl
-  heisst neu «Regionen für Feiertage» mit dem Hinweis, dass sie nur für diese Feiertagsquelle gilt
-  (nicht zu verwechseln mit dem in 1.12 entfernten Kanton der Organisation). In der API ist
-  `school` beim Anlegen ohne Angabe neu `false`.
-
-### Wichtig beim Update
-
-- **Migration** `0841_brand_name_follows_tenant` läuft automatisch: neue Spalte
-  `document_brand.name_follows_tenant`. Standard-Erscheinungsbilder, deren Name dem aktuellen oder
-  einem früheren Organisationsnamen entspricht, folgen ab jetzt dem Organisationsnamen.
-- **Migration** `0850_font_license_confirm` (nach 0841): `document_asset.license_confirmed_at/_by`
-  für hochgeladene Schriften. Neue Python-Abhängigkeit `brotli` (WOFF2-Schriften), im Image enthalten.
-- **Logo der Organisation in Dokumenten:** Hat ein Erscheinungsbild kein eigenes Dokument-Logo,
-  zeigen Dokumente ab jetzt das Logo der Organisation (auch auf dunklen Flächen und als Signet,
-  solange keine Variante gesetzt ist). Bestehende Exporte ohne Dokument-Logo erscheinen beim
-  nächsten Export also mit dem Organisationslogo; früher erzeugte PDFs bleiben unverändert.
-- Das Backend-Image wird um rund 11 MB grösser (zehn zusätzliche Schriften, siehe Neu).
-
-### Neu
-
 - **Farbwahl mit Pipette und Farben aus dem Logo:** Der Farbwähler (Einrichtung › Erscheinungsbild,
   Brand Studio, Document Studio) schlägt unter «Aus eurem Logo» die 3–6 wichtigsten Farben des Logos
   vor (im Browser berechnet, kein Bild geht an den Server); im Assistenten stehen sie zusätzlich als
@@ -124,19 +124,6 @@ Installationen aktualisieren können.
   (SIL OFL 1.1 bzw. Apache 2.0, unverändert bei hocX gespeichert, kein CDN; Lizenzen und
   Prüfsummen in `backend/app/documents/fonts/README.md`, Übersicht `THIRD_PARTY_NOTICES.md`).
   Die Auswahl in Einrichtung und Brand Studio zeigt eine Schriftprobe.
-
-### Geändert
-
-- **Neue Vorlage aus dem Katalog:** Vorgewählt ist das Erscheinungsbild der Organisation (vorher
-  das Beispiel-CD des Designs).
-- **Uploads im Document Studio:** WOFF/WOFF2-Schriften werden im Render-Worker (Speicherlimit,
-  Timeout) entpackt, Briefpapier-PDFs dort gerastert; gespeichert wird nur TTF/OTF bzw. PNG.
-- **Standard-Erscheinungsbild folgt dem Organisationsnamen:** Das automatisch angelegte Profil heisst
-  immer wie die Organisation, auch nach einer Umbenennung. Ein eigener Name im Brand Studio bleibt;
-  «Wieder dem Namen der Organisation folgen» stellt es zurück.
-
-### Neu
-
 - **Listen: neuer Dialog «Liste bearbeiten».** Spalten mit Typ-Menü (Symbol und Kurzerklärung je
   Datentyp), «⋯»-Menü zum Verschieben und Entfernen (Tastatur: Alt+Pfeil im Titelfeld), Vorschau
   und Einstellungen («Aktiv», «Quelle der Gruppenstatistik») rechts. Die Rollen «Bezeichnung» und
@@ -147,38 +134,6 @@ Installationen aktualisieren können.
   (für neue Blöcke an); Spalten, Sortierung, Gruppierung und Filter eingeklappt unter «Weitere
   Anzeigeoptionen»; Live-Vorschau zeigt die gewählte Darstellung. Das PDF zeigt eine Zuordnung
   mit der Bezeichnung zuerst, den Verantwortlichen zuletzt und «Offen» bei leeren Einträgen.
-
-### Geändert
-
-- **Behoben: Listen ohne Personen-Spalte** (z. B. Material) erschienen im Protokoll als
-  «0 von n besetzt». Sie zeigen jetzt immer die Tabelle.
-- Migration `0790_list_block_display` setzt bei bestehenden Tabellenblöcken mit Liste (Bausteine,
-  Vorlagen, offene Protokolle) die Darstellung: Zuordnung, wenn die Liste eine Personen-Spalte hat,
-  sonst Tabelle. Abgeschlossene Protokolle und historische Listenstände bleiben unverändert.
-
-### Wichtig beim Update
-
-- **Migrationen** (automatisch): `0800_passkey_policy` → `0801_email_change_hold` → `0802_factor_veto` →
-  `0810_tenant_deletion_pending`
-  (Kette wird beim Zusammenführen der 1.13-Zweige geordnet).
-- **Neues Secret `CLIENT_IP_SIGNING_SECRET`** (nur backend und frontend): `scripts/deploy.sh` erzeugt es beim
-  Update automatisch, nichts zu tun. Optional `CLIENT_IP_SIGNER_HOSTS` (Standard `frontend`), nur bei
-  abweichendem Dienstnamen setzen (RUNBOOK 38).
-- **Neue Jobs:** `email_change_apply` (Backend, alle 5 min, Lock 202600801) und `tenant_deletion_purge`
-  (job-worker, stündlich, Lock 202600810).
-- **Verhalten ändert sich:** Faktor hinzufügen/entfernen, Login-Adresse ändern, Organisations-Export, neue
-  Claude-Verbindung und Passwort ändern (mit Faktor) fragen jetzt **jedes Mal** nach dem zweiten Faktor -
-  auch direkt nach der Anmeldung. Skripte, die diese Routen aufrufen, müssen die Bestätigung im Vorgang
-  mitmachen (RUNBOOK 42).
-- **Konten ohne zweiten Faktor:** eine neue Login-Adresse gilt erst 24 h nach dem Antrag
-  (`AUTH_EMAIL_CHANGE_HOLD_HOURS`); nach «Passwort vergessen» sind sensible Aktionen 48 h gesperrt
-  (`AUTH_RESET_COOLDOWN_HOURS`, `0` = aus).
-- **Organisation löschen** im Adminportal merkt nur noch vor (7 Tage, `TENANT_DELETION_GRACE_DAYS`); die
-  Organisation erscheint als «Zur Löschung vorgemerkt». Sofort löschen nur noch über die Server-Konsole mit
-  `--immediately` (RUNBOOK 39.1).
-
-### Neu
-
 - **Passkey-Pflicht je Organisation und Rolle:** Unter Zugriff › Sicherheit kann eine Organisation für alle
   Logins oder für gewählte Rollen einen Passkey verlangen. Betroffene Konten melden sich dann nur noch mit
   Passkey an und bestätigen nur noch damit; bestehende Konten ohne Passkey haben 3 Tage Zeit
@@ -190,6 +145,46 @@ Installationen aktualisieren können.
 - **Organisation löschen mit Frist (Plattform-Admin):** Organisationen werden beim Löschen zunächst 7 Tage
   zur Löschung vorgemerkt (gesperrt, Daten bleiben erhalten) und erst danach vom Job `tenant_deletion_purge`
   endgültig gelöscht; jeder Owner kann die Löschung bis dahin abbrechen.
+- **Mitglieder aus MiData/jubla.db/cevi.db: «Fehlen im letzten Abruf».** Die Seitenleiste einer Mitglieder-Verbindung
+  listet Personen, die im letzten Abruf fehlten, mit «zuletzt gesehen am …» und wann der Austritt übernommen wird
+  (bzw. «wartet auf Bestätigung»). «Jetzt abgleichen» meldet Fortschritt und Ergebnis (neu, geändert, ausgetreten,
+  offen) direkt in der Seitenleiste.
+
+### Geändert
+
+- Übersicht: Widgets «Meine Pendenzen» und «Termine & Fristen» nach neuem Design (6accd39c2348).
+  Pendenzen gruppiert nach «Überfällig», «Nächste Wochen» und «Später» mit Quelle (Protokoll oder
+  ohne Protokoll), Fälligkeit rechts («30.10. · seit 35 Tagen»), runder Haken und Hinweis
+  «Erledigt … Rückgängig» im Widget statt Toast; Kopf mit Anzahl offen und überfälligen. Termine nach
+  Kalenderwoche gruppiert mit Datumskachel (heute hervorgehoben), Kategorie mit Farbpunkt, Ferien &
+  Feiertage als ruhige Info-Zeile, Abgabefristen mit Fortschritt («12 von 18») und Link zur Abgabe,
+  dazu Fristen einzelner Abgabe-Elemente als eigene Zeile «Abgabe: … · <Element>» (Einzelabgaben
+  und Termin-Abgaben; gleiche Sicht wie die Abgabenliste, ohne geschlossene Elemente und ohne
+  Doppel zur Frist der Abgabe).
+  Leere Zustände mit Symbol und Hinweis, Zeilenzahl je Grösse S/M/L/XL, Sprung zur Fachseite mit
+  Pfeil-Symbol in allen Widgets. `GET /api/dashboard` liefert dafür bei «Termine & Fristen» Kategorie,
+  Enddatum, Ferien-Kennzeichen und Abgabe-Fortschritt (gleiche Rechte wie
+  `/api/submission-assignments/summaries`), bis zu 10 Termine und 8 Pendenzen.
+- **Feiertage und Schulferien: klarere Standardwerte:** Eine neue Feiertagsquelle (Einstellungen ›
+  Externe Quellen und Einrichtungs-Assistent, Schritt Termine) holt standardmässig nur die
+  Feiertage; Schulferien sind aus und lassen sich zuschalten. Bestehende Quellen behalten ihre
+  Auswahl. Der Hinweis «Für Schulferien braucht es mindestens einen Kanton» erscheint nur noch
+  einmal, direkt am Schalter «Schulferien», und nur wenn dieser eingeschaltet ist. Die Auswahl
+  heisst neu «Regionen für Feiertage» mit dem Hinweis, dass sie nur für diese Feiertagsquelle gilt
+  (nicht zu verwechseln mit dem in 1.12 entfernten Kanton der Organisation). In der API ist
+  `school` beim Anlegen ohne Angabe neu `false`.
+- **Neue Vorlage aus dem Katalog:** Vorgewählt ist das Erscheinungsbild der Organisation (vorher
+  das Beispiel-CD des Designs).
+- **Uploads im Document Studio:** WOFF/WOFF2-Schriften werden im Render-Worker (Speicherlimit,
+  Timeout) entpackt, Briefpapier-PDFs dort gerastert; gespeichert wird nur TTF/OTF bzw. PNG.
+- **Standard-Erscheinungsbild folgt dem Organisationsnamen:** Das automatisch angelegte Profil heisst
+  immer wie die Organisation, auch nach einer Umbenennung. Ein eigener Name im Brand Studio bleibt;
+  «Wieder dem Namen der Organisation folgen» stellt es zurück.
+
+### Behoben
+
+- **Listen ohne Personen-Spalte** (z. B. Material) erschienen im Protokoll als
+  «0 von n besetzt». Sie zeigen jetzt immer die Tabelle.
 
 ### Sicherheit
 
@@ -217,18 +212,16 @@ Installationen aktualisieren können.
   Sitzungen, Freigabelinks, Kalender-Abos, CalDAV, Claude-Verbindungen und die Abgabebox der Organisation
   gesperrt (auch persönliche Abgabe-Links; «Daten aufräumen» ist während der Vormerkung gesperrt).
   Vormerken, Abbruch und endgültige Löschung lösen den Admin-Alarm aus.
+- **Abschwächen über Rollen ebenfalls bestätigt:** MFA-Pflicht einer Rolle abschalten, eine Rolle mit
+  MFA- oder Passkey-Pflicht löschen oder einem Konto entziehen verlangt die Bestätigung im Vorgang wie
+  das Abschwächen der Organisations-Pflicht. Unter Passkey-Pflicht bestätigt der erste Passkey eines
+  Kontos auch während der 24-h-Abkühlung. Zur Löschung vorgemerkte Organisationen bekommen keine
+  Nonprofit-Erinnerungen mehr und erscheinen nicht in der Kundenliste der Website. Ein Downgrade unter
+  `0810` bricht ab, solange Löschvormerkungen offen sind.
 - **Signierte Client-Adresse aus dem SSR (Security-Review M1):** Serverseitig gerenderte Seiten reichen die
   Client-Adresse HMAC-signiert an das Backend weiter. Sitzungsort-Überwachung und Ratelimits greifen damit
   auch beim ersten Seitenaufruf. Das Backend übernimmt die Adresse nur vom Dienst `frontend`, mit gültiger,
   höchstens 60 s alter Signatur für genau diese Anfrage; sonst gilt die bisherige Regel.
-
-### Neu
-
-- **Mitglieder aus MiData/jubla.db/cevi.db: «Fehlen im letzten Abruf».** Die Seitenleiste einer Mitglieder-Verbindung
-  listet Personen, die im letzten Abruf fehlten, mit «zuletzt gesehen am …» und wann der Austritt übernommen wird
-  (bzw. «wartet auf Bestätigung»). «Jetzt abgleichen» meldet Fortschritt und Ergebnis (neu, geändert, ausgetreten,
-  offen) direkt in der Seitenleiste.
-
 
 ## [1.12.2] - 2026-12-04
 
