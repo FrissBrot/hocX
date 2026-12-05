@@ -252,3 +252,83 @@ def test_confirmation_of_an_account_in_another_tenant_is_rejected(db):
     token = _confirm(_client(db, _actor(db, user_a)), method="POST", path="/api/users/me/mfa/totp/start", body=b"", code=current_totp_code(secret_a))
     response = _client(db, _actor(db, user_b)).post("/api/users/me/mfa/totp/start", headers={"x-hocx-confirm": token})
     assert response.status_code == 403
+
+
+# ── Login-Adresse eines fremden Kontos durch die Verwaltung (1.13, vertraulicher Fund) ─────────
+
+
+def _admin_client(db, email: str, tenant):
+    from app.api.routes import participants as participants_route
+
+    admin, secret = make_mfa_enrolled_user(db, email=email, tenant_id=tenant.id, role_code="admin")
+    actor = _actor(db, admin)
+    app = FastAPI()
+    app.include_router(auth.router, prefix="/api/auth")
+    app.include_router(users.router, prefix="/api/users")
+    app.include_router(participants_route.router, prefix="/api")
+    app.dependency_overrides[get_db] = lambda: db
+    app.dependency_overrides[get_current_user] = lambda: actor
+    return TestClient(app), admin, secret
+
+
+def test_foreign_login_email_change_needs_confirmation_on_every_path(db):
+    """Gestohlene Admin-Sitzung (frisch angemeldet) biegt die Login-Adresse eines anderen Kontos um
+    (danach «Passwort vergessen» an die neue Adresse): über /users, /participants und die
+    hitobito-Übernahme nur mit Bestätigung genau dieser Anfrage."""
+    tenant = make_tenant(db, "Fremde Adresse")
+    client, admin, secret = _admin_client(db, "ac-foreign-admin@example.com", tenant)
+    member = make_app_user(db, "ac-foreign-member@example.com", tenant_id=tenant.id, role_code="reader")
+    headers = {"content-type": "application/json"}
+    for path in (f"/api/users/{member.public_id}", f"/api/participants/{member.public_id}"):
+        body = json.dumps({"email": "angreifer@example.net"}).encode()
+        response = client.patch(path, content=body, headers=headers)
+        assert response.status_code == 403, (path, response.text)
+        assert response.json()["detail"]["code"] == "action_confirmation_required"
+        assert response.json()["detail"]["action"] == "user.email_change"
+        db.expire_all()
+        assert db.get(AppUser, member.id).email == "ac-foreign-member@example.com"
+        assert account.pending_email_changes(db, [member.id]) == {}
+        # Bestätigung für eine andere Adresse gilt nicht
+        _reset_counter(db, admin.id)
+        token = _confirm(client, method="PATCH", path=path, body=json.dumps({"email": "andere@example.org"}).encode(), code=current_totp_code(secret))
+        rejected = client.patch(path, content=body, headers={**headers, "x-hocx-confirm": token})
+        assert rejected.status_code == 403 and rejected.json()["detail"]["reason"] == "invalid"
+    # Gebunden an genau diese Anfrage: erlaubt
+    _reset_counter(db, admin.id)
+    path = f"/api/users/{member.public_id}"
+    body = json.dumps({"email": "member-neu@example.org"}).encode()
+    token = _confirm(client, method="PATCH", path=path, body=body, code=current_totp_code(secret))
+    ok = client.patch(path, content=body, headers={**headers, "x-hocx-confirm": token})
+    assert ok.status_code == 200, ok.text
+    # Andere Felder ohne Adressänderung brauchen keine Bestätigung
+    unchanged = client.patch(f"/api/participants/{member.public_id}", content=json.dumps({"first_name": "Mia"}).encode(), headers=headers)
+    assert unchanged.status_code == 200, unchanged.text
+    # Person ohne Login: Kontaktadresse ohne Bestätigung
+    contact = make_app_user(db, "ac-foreign-contact@example.com", tenant_id=tenant.id, role_code="reader")
+    contact.login_enabled = False
+    db.flush()
+    plain = client.patch(f"/api/participants/{contact.public_id}", content=json.dumps({"email": "kontakt-neu@example.org"}).encode(), headers=headers)
+    assert plain.status_code == 200, plain.text
+
+
+def test_foreign_login_email_hitobito_accept_needs_confirmation(db):
+    tenant = make_tenant(db, "Fremde Adresse hitobito")
+    client, _admin, _secret = _admin_client(db, "ac-hito-admin@example.com", tenant)
+    member = make_app_user(db, "ac-hito-member@example.com", tenant_id=tenant.id, role_code="reader")
+    response = client.post(f"/api/participants/{member.public_id}/hitobito-email/accept")
+    assert response.status_code == 403 and response.json()["detail"]["code"] == "action_confirmation_required"
+
+
+def test_foreign_tenant_account_gives_404_not_a_confirmation_prompt(db):
+    """Fremd-Mandant: kein Orakel über die Bestätigung - erst die Mandantenprüfung (404)."""
+    tenant = make_tenant(db, "Eigener Mandant Adresse")
+    other = make_tenant(db, "Fremder Mandant Adresse")
+    client, _admin, _secret = _admin_client(db, "ac-tenant-admin@example.com", tenant)
+    foreign = make_app_user(db, "ac-tenant-foreign@example.com", tenant_id=other.id, role_code="reader")
+    body = json.dumps({"email": "angreifer@example.net"}).encode()
+    for path in (f"/api/users/{foreign.public_id}", f"/api/participants/{foreign.public_id}"):
+        response = client.patch(path, content=body, headers={"content-type": "application/json"})
+        assert response.status_code == 404, (path, response.text)
+    assert client.post(f"/api/participants/{foreign.public_id}/hitobito-email/accept").status_code == 404
+    db.expire_all()
+    assert db.get(AppUser, foreign.id).email == "ac-tenant-foreign@example.com"

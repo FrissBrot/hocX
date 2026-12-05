@@ -37,7 +37,7 @@ from app.services import public_id_service, role_service
 from app.services.data_export import personal as personal_data
 from app.services.audit_service import AuditService
 from app.services.mfa_service import MfaService
-from app.services.user_service import UserService
+from app.services.user_service import UserService, login_email_changes
 
 from app.notifications import account as account_links
 from app.notifications import preferences as notification_preferences
@@ -703,6 +703,17 @@ def get_user(
     return current
 
 
+def _changes_foreign_login_email(db: Session, actor: CurrentUser, target_id: int, values: dict) -> bool:
+    """Neue Login-Adresse eines FREMDEN Kontos durch die Verwaltung (Login aktiv): wirkt über
+    «Passwort vergessen» wie eine Konto-Übernahme, darum Bestätigung genau dieser Anfrage im
+    Vorgang wie beim eigenen Wechsel (1.13). Die eigene Adresse geht nur im Profil."""
+    if target_id == actor.user_id or "email" not in values:
+        return False
+    target = db.get(AppUser, target_id)
+    return bool(target is not None and target.tenant_id == actor.current_tenant_id and target.login_enabled
+                and login_email_changes(target.email, values))
+
+
 @router.patch("/{user_id}", response_model=UserRead)
 def patch_user(
     user_id: uuid.UUID,
@@ -710,13 +721,18 @@ def patch_user(
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
     confirmation: ActionConfirmation = Depends(action_confirmation("tenant.security_policy")),
+    email_confirmation: ActionConfirmation = Depends(action_confirmation("user.email_change")),
 ):
     internal_user_id = _resolve_user_id(db, user_id, user)
+    weakening = False
     if payload.role_ids is not None or payload.system_role is not None:
         # Rolle mit MFA-/Passkey-Pflicht entziehen = Bestätigung im Vorgang (1.13, TM-02)
         requested = service._requested_roles(db, user.current_tenant_id, payload.role_ids, payload.system_role)
-        if role_service.removes_security_role(db, internal_user_id, requested):
-            confirmation.require(user)
+        weakening = role_service.removes_security_role(db, internal_user_id, requested)
+    if weakening:
+        confirmation.require(user)
+    elif _changes_foreign_login_email(db, user, internal_user_id, payload.model_dump(include={"email"}, exclude_unset=True)):
+        email_confirmation.require(user)
     try:
         current = service.update_user(db, internal_user_id, payload, user)
     except ValueError as exc:

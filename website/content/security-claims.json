@@ -1571,10 +1571,10 @@
         "it": "Conferma nell’azione"
       },
       "text": {
-        "de": "Einen Faktor hinzufügen oder entfernen, die eigene Login-Adresse ändern, die ganze Organisation exportieren oder Claude verbinden: Dafür verlangt hocX jedes Mal eine Bestätigung genau für diese Aktion. Ein gestohlenes Sitzungs-Cookie allein reicht dafür nicht.",
-        "en": "Adding or removing a factor, changing your own login address, exporting the whole organisation or connecting Claude: each time, hocX asks for a confirmation bound to exactly this action. A stolen session cookie alone is not enough.",
-        "fr": "Ajouter ou retirer un facteur, changer sa propre adresse de connexion, exporter toute l’organisation ou connecter Claude : à chaque fois, hocX exige une confirmation liée exactement à cette action. Un cookie de session volé ne suffit pas.",
-        "it": "Aggiungere o rimuovere un fattore, cambiare il proprio indirizzo di accesso, esportare l’intera organizzazione o collegare Claude: ogni volta hocX chiede una conferma legata proprio a questa azione. Un cookie di sessione rubato da solo non basta."
+        "de": "Einen Faktor hinzufügen oder entfernen, eine Login-Adresse ändern (die eigene oder als Verwaltung die eines anderen Kontos), die ganze Organisation exportieren oder Claude verbinden: Dafür verlangt hocX jedes Mal eine Bestätigung genau für diese Aktion. Ein gestohlenes Sitzungs-Cookie allein reicht dafür nicht.",
+        "en": "Adding or removing a factor, changing a login address (your own, or another account’s as an administrator), exporting the whole organisation or connecting Claude: each time, hocX asks for a confirmation bound to exactly this action. A stolen session cookie alone is not enough.",
+        "fr": "Ajouter ou retirer un facteur, changer une adresse de connexion (la sienne ou, en tant qu’administration, celle d’un autre compte), exporter toute l’organisation ou connecter Claude : à chaque fois, hocX exige une confirmation liée exactement à cette action. Un cookie de session volé ne suffit pas.",
+        "it": "Aggiungere o rimuovere un fattore, cambiare un indirizzo di accesso (il proprio o, come amministrazione, quello di un altro account), esportare l’intera organizzazione o collegare Claude: ogni volta hocX chiede una conferma legata proprio a questa azione. Un cookie di sessione rubato da solo non basta."
       },
       "evidence": [
         {
@@ -1591,6 +1591,16 @@
           "type": "test",
           "path": "backend/tests/test_action_confirm.py",
           "test": "test_confirmation_is_bound_to_path_and_body"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_action_confirm.py",
+          "test": "test_foreign_login_email_change_needs_confirmation_on_every_path"
+        },
+        {
+          "type": "register",
+          "path": "security-audit/REGISTER.md",
+          "symbol": "TM-16"
         }
       ]
     },
@@ -1977,6 +1987,32 @@
           "type": "code",
           "path": "backend/app/auth_security/session_location.py",
           "symbol": "gestohlenes Cookie"
+        }
+      ]
+    },
+    {
+      "id": "ACC-PLANNED",
+      "section": "konten",
+      "slot": "planned",
+      "status": "geplant",
+      "planned_version": "1.14",
+      "title": {
+        "de": "Sitzungen ans Gerät binden",
+        "en": "Binding sessions to the device",
+        "fr": "Lier les sessions à l’appareil",
+        "it": "Legare le sessioni al dispositivo"
+      },
+      "text": {
+        "de": "Ab hocX 1.14 sollen Sitzungen an das Gerät gebunden werden, auf dem Sie sich angemeldet haben (Device Bound Session Credentials), mit kurzlebigen Cookies. Ein kopiertes Cookie soll dann auf einem anderen Gerät nicht mehr funktionieren.",
+        "en": "From hocX 1.14, sessions are to be bound to the device you signed in on (Device Bound Session Credentials), with short-lived cookies. A copied cookie should then no longer work on another device.",
+        "fr": "À partir de hocX 1.14, les sessions doivent être liées à l’appareil sur lequel vous vous êtes connecté (Device Bound Session Credentials), avec des cookies de courte durée. Un cookie copié ne devrait alors plus fonctionner sur un autre appareil.",
+        "it": "Da hocX 1.14 le sessioni dovranno essere legate al dispositivo su cui avete effettuato l’accesso (Device Bound Session Credentials), con cookie di breve durata. Un cookie copiato non dovrebbe più funzionare su un altro dispositivo."
+      },
+      "evidence": [
+        {
+          "type": "register",
+          "path": "security-audit/REGISTER.md",
+          "symbol": "TM-17"
         }
       ]
     },

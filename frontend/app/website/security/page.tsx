@@ -520,6 +520,7 @@ export default async function WebsiteSecurityPage() {
           <Cards claims={c("konten", "card")} locale={locale} columns={3} />
           <Details claims={c("konten", "detail")} locale={locale} title={detailsTitle} />
           <Limits claims={c("konten", "limit")} locale={locale} title={limitsTitle} />
+          <Planned claims={c("konten", "planned")} locale={locale} t={tSec} />
           <Evidence data={data} section="konten" t={tSec} />
         </section>
 

@@ -223,6 +223,11 @@ Passkey-Pflicht je Rolle und Faktor-Bestätigung im Vorgang, Organisation lösch
   Sitzungen, Freigabelinks, Kalender-Abos, CalDAV, Claude-Verbindungen und die Abgabebox der Organisation
   gesperrt (auch persönliche Abgabe-Links; «Daten aufräumen» ist während der Vormerkung gesperrt).
   Vormerken, Abbruch und endgültige Löschung lösen den Admin-Alarm aus.
+- **Login-Adresse eines anderen Kontos nur mit Bestätigung im Vorgang:** Ändert die Verwaltung die
+  Login-Adresse eines anderen Kontos (Benutzer, Personen, Übernahme der Adresse aus der
+  Mitgliederdatenbank), verlangt hocX wie beim eigenen Wechsel eine Bestätigung genau dieser Anfrage.
+  Die bisherige Adresse erhält den Hinweis mit «Das war ich nicht», bei Konten ohne zweiten Faktor gilt
+  die Haltefrist.
 - **Abschwächen über Rollen ebenfalls bestätigt:** MFA-Pflicht einer Rolle abschalten, eine Rolle mit
   MFA- oder Passkey-Pflicht löschen oder einem Konto entziehen verlangt die Bestätigung im Vorgang wie
   das Abschwächen der Organisations-Pflicht. Unter Passkey-Pflicht bestätigt der erste Passkey eines

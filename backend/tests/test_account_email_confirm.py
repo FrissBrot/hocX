@@ -68,8 +68,15 @@ def _no_hold(monkeypatch):
     monkeypatch.setattr(settings, "auth_email_change_hold_hours", 0)
 
 
-def _client(db, actor) -> TestClient:
+def _client(db, actor, *, confirm_email: bool = False) -> TestClient:
+    """``confirm_email``: Bestätigung im Vorgang für fremde Login-Adressen gilt als erbracht (1.13;
+    die Bindung selbst prüft tests/test_action_confirm.py)."""
     app = FastAPI()
+    if confirm_email:
+        from app.auth_security.action_confirm import action_confirmation
+        from tests.factories import confirmed
+
+        app.dependency_overrides[action_confirmation("user.email_change")] = lambda: confirmed("user.email_change")
     app.include_router(auth.router, prefix="/api/auth")
     app.include_router(participants.router, prefix="/api")
     app.include_router(users.router, prefix="/api/users")
@@ -172,7 +179,7 @@ def test_preview_of_a_free_invite_says_available(db, club, sent):
 
 
 def test_admin_email_change_answer_is_identical_for_free_and_taken_address(db, club, sent):
-    client = _client(db, club["actor"])
+    client = _client(db, club["actor"], confirm_email=True)
     berta = _login_user(db, club["tenant"], "berta@example.com")
     carl = _login_user(db, club["tenant"], "carl@example.com")
     free = client.patch(f"/api/users/{berta.public_id}", json={"email": "neu-frei@example.com"})
@@ -271,7 +278,7 @@ def test_admin_can_cancel_a_pending_change_and_foreign_tenant_cannot(db, club, s
 
 def test_unchanged_email_in_a_form_save_keeps_the_pending_change(db, club, sent):
     berta = _login_user(db, club["tenant"], "berta@example.com")
-    client = _client(db, club["actor"])
+    client = _client(db, club["actor"], confirm_email=True)
     client.patch(f"/api/participants/{berta.public_id}", json={"email": "neu@example.com"})
     client.patch(f"/api/participants/{berta.public_id}", json={"email": "berta@example.com", "display_name": "Berta Neu"})
     client.patch(f"/api/users/{berta.public_id}", json={"email": "berta@example.com", "first_name": "Berta"})

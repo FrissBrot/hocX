@@ -24,12 +24,12 @@ Massnahmen. Sie sind mit 1.9.1 umgesetzt (Zweige `fix/sec-1.9.1-*`, zusammengef�
 
 | Status | Anzahl |
 |---|---|
-| umgesetzt | 45 |
-| teilweise | 13 |
+| umgesetzt | 46 |
+| teilweise | 14 |
 | geplant | 13 |
 | akzeptiert | 5 |
 | offen | 21 |
-| **Summe** | **97** |
+| **Summe** | **99** |
 
 Gezählt sind die Tabellen «Register» und «Bedrohungsmodell-Review»; `scripts/check-security-claims.py`
 prüft die Zahlen in der CI (die Sicherheitsseite der Website zeigt sie).
@@ -69,14 +69,14 @@ prüft die Zahlen in der CI (die Sicherheitsseite der Website zeigt sie).
 | A-07 | P3 | Lookup-Regel nur diff-basiert, 58 Altbestand-Aufrufe | – | offen | nicht im Versionsplan | – |
 | A-08 | P3 | RLS-Testmodus nur wöchentlich, 8 Dateien | M9 | umgesetzt (1.12.1) | – | CI-Job `backend-rls` in `ci.yml` (Teilmenge `RLS_PR_TESTS` je PR), ganze Suite weiter wöchentlich (`rbac-audit.yml`, CHANGELOG [1.9.1]) |
 | A-10 | P3 | Mandanten-API und Plattform-Admin teilen eine DB-Rolle | M18 (Teil), getrennte Rollen (langfristig) | teilweise (1.9.1) – Rest: getrennte DB-Rolle für den Plattform-Admin (langfristig) | Versionsplan 1.9.1 (M18), volle Trennung Backlog | CHANGELOG [1.9.1]: Sicherheitsprotokolle append-only (M18), eigene Rolle `hocx_connector` für den Claude-Connector |
-| B-03 | P3 | Mandanten-Passkey-Prüfung schwächer als Admin-Pfad | M19 | geplant (1.10.0) | Versionsplan 1.10.0 | – |
-| B-04 | P3 | WebAuthn-Kern: `crossOrigin`, Zähler 0, Backup-Flags | M19 | geplant (1.10.0) | Versionsplan 1.10.0 | – |
+| B-03 | P3 | Mandanten-Passkey-Prüfung schwächer als Admin-Pfad | M19 | geplant (1.14) | 1.14 (Prüfung 05.12.2026: Vorgang noch per `GET` gelesen, `SignCountError` wie jeder Fehler, Detailtext an den Client) | `app/services/mfa_service.py` (`_load_flow`) |
+| B-04 | P3 | WebAuthn-Kern: `crossOrigin`, Zähler 0, Backup-Flags | M19 | geplant (1.14) | 1.14 (Prüfung 05.12.2026: `_verify_client_data` prüft nur Challenge und Origin, Zählerprüfung nur bei beiden Werten > 0) | `app/core/webauthn.py` |
 | B-05 | P3 | Admin-Session zustandslos, 12 h, kein Einzel-Widerruf | – (langfristig) | geplant (Backlog, ohne Termin) | Versionsplan «Langfristig» | – |
 | B-06 | P3 | Anzeige der Sicherheitseinstellungen weicht ab | Q8 | umgesetzt (1.8.0, 1.9.1) | – | Anzeige: b15337fd (auf `main`, 1.8.0); getrennte Step-up-Vorgangsdauer 2 min: CHANGELOG [1.9.1] |
 | B-07 | P3 | «Letzter Owner» ohne Sperre; kein Break-Glass für Rolle/Aktivierung | M11 | umgesetzt (1.9.1) | – | CHANGELOG [1.9.1]: Sperre bei der Prüfung, `admin_cli set-role`, `activate`, `deactivate` |
-| B-08 | P3 | Organisations-Verifizierung ohne Passkey-Bestätigung | M20 | geplant (1.10.0) | Versionsplan 1.10.0 | – |
-| B-09 | P3 | Import-Ticket 2 h, nicht an Inhalt gebunden | – | geplant (1.10.0) | Versionsplan 1.10.0 | – |
-| B-10 | P3 | Mandanten-Step-up ohne Inventar | M20 | geplant (1.10.0) | Versionsplan 1.10.0 | – |
+| B-08 | P3 | Organisations-Verifizierung ohne Passkey-Bestätigung | M20 | geplant (1.14) | 1.14 – heute bewusst als Prüfvermerk ohne Passkey ausgenommen (gilt auch für die Nonprofit-Genehmigung, die mitverifiziert); Entscheid offen | `tests/test_admin_step_up.py` (`EXEMPT`) |
+| B-09 | P3 | Import-Ticket 2 h, nicht an Inhalt gebunden | – | geplant (1.14) | 1.14 (Prüfung 05.12.2026: TTL weiter 2 h, Ticket nur an Admin und Namen gebunden) | `app/api/routes/admin.py` (`IMPORT_TICKET_TTL_SECONDS`) |
+| B-10 | P3 | Mandanten-Step-up ohne Inventar | M20 | teilweise (1.13.0) – Rest: Inventartest für Mandanten-Routen, Entscheid zu Konto löschen, Aufbewahrung und Datenschutz-Einstellungen | 1.14 | Bestätigung im Vorgang für Faktoren, Login-Adressen (auch fremder Konten), Export, Claude und Abschwächen der Sicherheitsregeln: `app/auth_security/action_confirm.py`, `tests/test_action_confirm.py`, `tests/test_passkey_policy.py` |
 | C-03 | P3 | Document-Studio-Assets ohne Scan-Status/Rescan | M12 | umgesetzt (1.9.1) | Versionsplan 1.9.0 | CHANGELOG [1.9.1] «Scan-Status und Dateityp auf allen Eingangswegen» |
 | C-04 | P3 | Inline-Auslieferung mit ungeprüftem Import-MIME | M12 | umgesetzt (1.9.1) | Versionsplan 1.9.0 | CHANGELOG [1.9.1] «Scan-Status und Dateityp auf allen Eingangswegen» (feste Inline-Typenliste) |
 | C-05 | P3 | Mandantenimport ungeprüft; `pending`-Abgabebox-Dateien gesperrt | M12 | umgesetzt (1.9.1) | Versionsplan 1.9.0 | CHANGELOG [1.9.1] «Scan-Status und Dateityp auf allen Eingangswegen» (Mandantenimport, Nachscan Abgabebox) |
@@ -100,7 +100,7 @@ prüft die Zahlen in der CI (die Sicherheitsseite der Website zeigt sie).
 | I-04 | P3 | Kein Meldeweg für Schwachstellen | Q10 | umgesetzt (1.8.0, GitHub-Einstellung) | – | `SECURITY.md`, 2e3be849; `gh api …/private-vulnerability-reporting` am 2026-12-05: `enabled: true`; Sicherheitsseite /security und `/.well-known/security.txt` verweisen darauf (1.13.0) |
 | I-05 | P3 | Lokale Leitplanken opt-in | – | offen | nicht im Versionsplan | – |
 | X-01 | P3 | Passwort-Hashing nicht memory-hard | – (langfristig) | geplant (Backlog, ohne Termin) | Versionsplan «Langfristig» | – |
-| X-02 | P3 | `ValueError`-Texte ungefiltert an den Client | – | geplant (1.10.0) | Versionsplan 1.10.0 | – |
+| X-02 | P3 | `ValueError`-Texte ungefiltert an den Client | – | geplant (später) | nach 1.14 (Prüfung 05.12.2026: rund 100 Routen geben `detail=str(exc)` weiter) | `app/api/routes/protocols.py` |
 | X-03 | P3 | Strenge der Eingabeschemata nicht flächendeckend | – | offen | nicht im Versionsplan | – |
 | A-09 | VERIFY | Kein Katalognachweis für `SECURITY DEFINER`-Funktionen | – | offen | nicht im Versionsplan | – |
 | C-11 | VERIFY | Laufzeitwirksamkeit der Upload-Kontrollen nicht geprüft | – | offen | nicht im Versionsplan | – |
@@ -144,6 +144,8 @@ Plattform-Admin, Lieferkette, Server-Härtung …). Umsetzung 1.12.1 und 1.13.0 
 | TM-13 | INFO | `SECURITY_MODEL.md` ohne neue Angreiferfähigkeiten | Modell ergänzen | offen | – | – |
 | TM-14 | P2 | Neuer Faktor aus frischer Sitzung als Persistenz (auch Passkey-Einrichtung nach Fristablauf) | Abkühlung und «Das war ich nicht» für jeden weiteren Faktor | umgesetzt (1.13.0) | – | `tests/test_factor_veto.py`, Migration `0802_factor_veto`, `AUTH_NEW_FACTOR_COOLDOWN_HOURS` |
 | TM-15 | P3 | Vertrauensgrenze bei der Übernahme der Client-Adresse nachschärfen (Härtung, Security-Review 1.13) | Härtung | offen | – | – |
+| TM-16 | P2 | Verwaltung konnte die Login-Adresse eines anderen Kontos ohne Bestätigung im Vorgang ändern (nur Zeitfenster); danach «Passwort vergessen» an die neue Adresse | Bestätigung im Vorgang auf allen Wegen (`/users`, `/participants`, hitobito-Übernahme); Hinweis mit «Das war ich nicht» an die bisherige Adresse und Haltefrist wie beim eigenen Wechsel | umgesetzt (1.13.0) | – | `app/api/routes/users.py` (`_changes_foreign_login_email`), `tests/test_action_confirm.py` (`test_foreign_login_email_change_needs_confirmation_on_every_path`), `tests/test_email_change_hold.py` |
+| TM-17 | P3 | Sitzungen nicht kryptografisch an das Gerät gebunden (gestohlenes Cookie) | Gerätegebundene Sitzungen (DBSC) und kurzlebige Cookies | geplant (1.14) | 1.14 (Roadmap) | – |
 
 ## Nachtlauf- und Review-Funde 1.9.1
 

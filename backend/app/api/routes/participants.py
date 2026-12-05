@@ -218,16 +218,21 @@ def patch_participant(
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
     confirmation: ActionConfirmation = Depends(action_confirmation("tenant.security_policy")),
+    email_confirmation: ActionConfirmation = Depends(action_confirmation("user.email_change")),
 ):
     require_permission(user, P.PARTICIPANTS_MANAGE)
     participant = _get_participant_or_404(db, participant_id, user)
+    weakening = False
     if "role_ids" in payload.model_fields_set and payload.role_ids is not None:
         # Rolle mit MFA-/Passkey-Pflicht entziehen = Bestätigung im Vorgang (1.13, TM-02)
         from app.services import role_service
 
         requested = role_service.resolve_roles(db, user.current_tenant_id, payload.role_ids)
-        if role_service.removes_security_role(db, participant.id, requested):
-            confirmation.require(user)
+        weakening = role_service.removes_security_role(db, participant.id, requested)
+    foreign_login_email = (
+        participant.login_enabled and participant.id != user.user_id
+        and login_email_changes(participant.email, payload.model_dump(include={"email"}, exclude_unset=True))
+    )
     # Ein Austrittsdatum sperrt den Login (has_left) wie Deaktivieren - gleiche Schutzregel.
     changes_exit = "left_at" in payload.model_fields_set and payload.left_at != participant.left_at
     if participant.login_enabled and (payload.model_fields_set & {"email", "is_active"} or changes_exit):
@@ -240,6 +245,12 @@ def patch_participant(
             from app.auth_security.action_confirm import ensure_own_login_email_via_profile
 
             ensure_own_login_email_via_profile(user, participant.id)
+    # Bestätigung im Vorgang (1.13): Abschwächen über Rollen bzw. neue Login-Adresse eines fremden
+    # Kontos (wie der eigene Wechsel) - ein Token gilt für genau diese Anfrage
+    if weakening:
+        confirmation.require(user)
+    elif foreign_login_email:
+        email_confirmation.require(user)
     try:
         if payload.model_fields_set & {"login_enabled", "password", "role_ids"}:
             require_permission(user, P.ACCESS_MANAGE)
@@ -875,7 +886,12 @@ def suggestion_failure(exc) -> HTTPException:
 
 
 @router.post("/participants/{participant_id}/hitobito-email/accept", response_model=dict[str, str])
-def accept_participant_hitobito_email(participant_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+def accept_participant_hitobito_email(
+    participant_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+    confirmation: ActionConfirmation = Depends(action_confirmation("user.email_change")),
+):
     """Vorschlag aus hitobito für die Login-Adresse übernehmen (1.12): startet den Bestätigungsweg
     (Link an die neue Adresse, Hinweis an die bisherige). Wie eine Änderung der Login-Adresse durch die
     Verwaltung: ``access.manage``, Schutzregel 1, frische Anmeldung. Fremde/unbekannte Person: 404."""
@@ -893,6 +909,8 @@ def accept_participant_hitobito_email(participant_id: uuid.UUID, db: Session = D
     ensure_own_login_email_via_profile(user, participant.id)
     _ensure_can_manage_login(db, user, participant)
     require_recent_auth(user, kind=ADMIN, action="user.update_access")
+    # Neue Login-Adresse eines fremden Kontos: Bestätigung im Vorgang wie beim eigenen Wechsel (1.13)
+    confirmation.require(user)
     try:
         hitobito_people.accept_email_suggestion(db, participant, actor_user_id=user.user_id)
     except base_sync.SyncFailure as exc:
