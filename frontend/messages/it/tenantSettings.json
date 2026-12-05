@@ -1130,7 +1130,7 @@
       "previewEmpty": "Per questa selezione non ci sono voci nel periodo.",
       "previewAnnounce": "{count, plural, one {Anteprima: # appuntamento} other {Anteprima: # appuntamenti}}",
       "previewError": "Impossibile caricare l'anteprima.",
-      "loadError": "Impossibile caricare paesi e regioni.",
+      "optionsUnavailable": "La banca dati dei giorni festivi al momento non risponde. Ricarica tra un momento.",
       "saveError": "Salvataggio non riuscito.",
       "halfDay": "Mezza giornata",
       "modifiedKept": "{count, plural, one {# appuntamento è stato modificato a mano e resta invariato.} other {# appuntamenti sono stati modificati a mano e restano invariati.}}",

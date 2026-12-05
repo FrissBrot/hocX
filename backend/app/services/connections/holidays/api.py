@@ -44,7 +44,15 @@ COUNTRY_RE = re.compile(r"^[A-Z]{2}$")
 CODE_RE = re.compile(r"^[A-Z]{2}(-[A-Z0-9]{1,12}){1,5}$")
 LANGUAGE_RE = re.compile(r"^[A-Z]{2}$")
 MAX_ITEMS = 5000
+# Auswahllisten (Länder, Regionen, Schulgruppen) ändern sich selten: 24 h frisch, danach bei einem
+# API-Ausfall noch bis zu 7 Tage als Rückfall (Prod 1.12.x: 424 «network TimeoutError» beim Öffnen
+# der Einrichtung)
 CACHE_SECONDS = 24 * 3600
+STALE_SECONDS = 7 * 24 * 3600
+# Auf die Auswahllisten wartet jemand im Browser: kurze Zeitlimits (Verbindung, Lesen) statt 10/60 s
+# des Abgleichs, dafür einmal wiederholen
+OPTIONS_TIMEOUTS = (5.0, 15.0)
+RETRY_DELAY_SECONDS = 0.5
 _cache: dict[tuple[str, ...], tuple[float, list[dict]]] = {}
 _cache_lock = threading.Lock()
 
@@ -116,16 +124,23 @@ class OpenHolidaysProvider(IntegrationProvider):
         )
 
     def _cached(self, key: tuple[str, ...], loader) -> list[dict]:
+        """Frisch aus dem Zwischenspeicher (24 h), sonst laden - bei einem vorübergehenden Fehler
+        (Netz, 5xx) einmal wiederholt; scheitert auch das, gilt der abgelaufene Stand (bis 7 Tage)."""
         now = time.monotonic()
         with _cache_lock:
             hit = _cache.get(key)
             if hit is not None and hit[0] > now:
                 return hit[1]
-        data = loader()
+        try:
+            data = _load_with_retry(loader)
+        except ProviderError:
+            if hit is not None and hit[0] + STALE_SECONDS - CACHE_SECONDS > now:
+                return hit[1]
+            raise
         with _cache_lock:
             if len(_cache) > 200:
                 _cache.clear()
-            _cache[key] = (now + CACHE_SECONDS, data)
+            _cache[key] = (time.monotonic() + CACHE_SECONDS, data)
         return data
 
     def countries(self, client: SafeHttpClient) -> list[dict]:
@@ -140,6 +155,20 @@ class OpenHolidaysProvider(IntegrationProvider):
         if not COUNTRY_RE.match(country):
             raise InvalidSourceData("invalid_country")
         return self._cached((self.host(), "groups", country), lambda: self.get_list(client, "/Groups", {"countryIsoCode": country}))
+
+
+def _transient(exc: ProviderError) -> bool:
+    return exc.code == "network" or (exc.status is not None and exc.status >= 500)
+
+
+def _load_with_retry(loader):
+    try:
+        return loader()
+    except ProviderError as exc:
+        if not _transient(exc):
+            raise
+    time.sleep(RETRY_DELAY_SECONDS)
+    return loader()
 
 
 def clear_cache() -> None:

@@ -1,5 +1,6 @@
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
+import logging
 from typing import TypeVar
 
 from fastapi import Depends
@@ -85,3 +86,73 @@ def release_for_stream(db: Session, response: T) -> T:
     darf die Session nicht mehr benutzen."""
     db.commit()
     return response
+
+
+_isolated_logger = logging.getLogger(__name__)
+_T = TypeVar("_T")
+
+
+class SavepointTransactionControlError(RuntimeError):
+    """Code in einem isolierten Abschnitt (``run_in_savepoint``) wollte die Transaktion der
+    Anfrage beenden (``rollback``/``close``). Gilt als Fehler dieses Abschnitts."""
+
+
+@contextmanager
+def _transaction_control_guard(db: Session) -> Iterator[None]:
+    """Fach-Code, der in einem Sammel-Endpunkt (Übersicht) läuft, darf die Anfrage-Transaktion nicht
+    beenden: ``commit()`` würde Savepoint und äussere Transaktion schliessen (ResourceClosedError
+    «This transaction is closed», Prod 1.12.x) und das Zeitlimit (set_config(..., true)) samt
+    Abfrage-Kontext aufheben. Darum gilt ``commit()`` hier als ``flush()`` (die Änderung bleibt im
+    Savepoint, die Anfrage entscheidet selbst), ``rollback()``/``close()`` als Fehler des Abschnitts.
+    Geflushte Änderungen sind damit «best effort»: GET /api/dashboard committet nicht (nur das
+    Fehlerprotokoll committet die Session, wenn ein Widget scheitert) - für das Nachführen
+    abgeleiteter Daten (Anwesenheitslisten) genügt das, es wird beim nächsten Lesen neu berechnet."""
+    names = ("commit", "rollback", "close")
+    previous = {name: db.__dict__.get(name) for name in names}
+
+    def _refuse(name: str) -> Callable[..., None]:
+        def refuse(*_args, **_kwargs) -> None:
+            raise SavepointTransactionControlError(f"Session.{name}() in einem isolierten Abschnitt")
+        return refuse
+
+    db.commit = db.flush  # type: ignore[method-assign]
+    db.rollback = _refuse("rollback")  # type: ignore[method-assign]
+    db.close = _refuse("close")  # type: ignore[method-assign]
+    try:
+        yield
+    finally:
+        for name, value in previous.items():
+            if value is None:
+                db.__dict__.pop(name, None)
+            else:
+                setattr(db, name, value)
+
+
+def run_in_savepoint(db: Session, fn: Callable[[], _T], *, on_reset: Callable[[Session], None] | None = None) -> _T:
+    """``fn`` in einem eigenen Savepoint ausführen (Widgets der Übersicht, Sammel-Endpunkte): ein
+    Fehler (auch Zeitlimit) rollt nur diesen Savepoint zurück und wird weitergereicht, die
+    Anfrage-Transaktion bleibt für die nächsten Abschnitte nutzbar. ``fn`` kann die Transaktion nicht
+    schliessen (``_transaction_control_guard``). Lässt sich der Savepoint nicht mehr zurückrollen
+    (Verbindung verloren o. ä.), beginnt die Anfrage-Transaktion neu und ``on_reset`` setzt
+    transaktionslokale Einstellungen (z. B. statement_timeout) wieder.
+
+    Nicht als ``with db.begin_nested()``: die Test-Session startet ihren äusseren Savepoint in einem
+    Ereignis neu, das innerhalb eines «with» nicht laufen darf."""
+    savepoint = db.begin_nested()
+    try:
+        with _transaction_control_guard(db):
+            result = fn()
+        savepoint.commit()
+    except Exception:
+        try:
+            savepoint.rollback()
+        except Exception:  # noqa: BLE001 - Rückfall unten; der ursprüngliche Fehler geht weiter
+            _isolated_logger.warning("Savepoint nicht zurückrollbar, Anfrage-Transaktion beginnt neu", exc_info=True)
+            try:
+                db.rollback()
+                if on_reset is not None:
+                    on_reset(db)
+            except Exception:  # noqa: BLE001 - die nächsten Abschnitte scheitern dann einzeln
+                _isolated_logger.warning("Anfrage-Transaktion nicht wiederherstellbar", exc_info=True)
+        raise
+    return result

@@ -8,6 +8,13 @@ Installationen aktualisieren können.
 
 ## [Unveröffentlicht]
 
+### Behoben
+
+- **Übersicht hing bzw. antwortete mit 500 («This transaction is closed»):** Das Widget «Nächste Sitzung» führte veraltete Anwesenheitslisten nach und committete dabei mitten in seinem Savepoint - das schloss die Transaktion der ganzen Anfrage. Jedes Widget (und Layout/Einrichtungsstand) läuft jetzt isoliert (`run_in_savepoint` in `app/core/db.py`): ein Commit im Fach-Code wird dort zum Flush, Rollback/Close gelten als Fehler nur dieses Widgets, und nach einem verlorenen Savepoint beginnt die Anfrage-Transaktion samt Zeitlimit neu. Die Übersicht antwortet nie mehr als Ganzes mit 500.
+- **Abgebrochene Uploads im Fehlerprotokoll:** Bricht der Browser eine Anfrage mitten im Body ab (Netz weg, Fenster zu), antwortet das Backend mit 499 statt 500 und schreibt keinen Eintrag ins Fehlerprotokoll (alle Upload-/Body-Routen, auch FastAPIs «error parsing the body»). Teil-Dateien werden gelöscht; ein abgebrochener Galerie-Upload schliesst seinen Vorgang im Upload-Verlauf sofort («abgebrochen», wenn nichts gespeichert wurde) statt erst nach 24 h. Der Browser sendet die Vorgangs-ID dafür vor den Dateien.
+- **Abfragen ohne Mandantenkontext (Messphase M15):** Der Statusendpunkt für die externe Überwachung (`/api/system-status/summary`, Bedrohungserkennung über die Anmeldeereignisse) und CalDAV-Anmeldungen laufen ausdrücklich im Systemkontext, der OAuth-Rücksprung des Datei-Imports im Mandanten des Vorgangs - sie bleiben mit «kein Kontext = keine Zeilen» funktionsfähig und werden nicht mehr gezählt.
+- **Feiertage & Schulferien: Auswahllisten bei langsamer API:** Länder/Regionen/Schulgruppen laden mit kurzen Zeitlimits, werden bei einem Netz-/Serverfehler einmal wiederholt und fallen danach auf den zuletzt geladenen Stand (bis 7 Tage) zurück. Scheitert es trotzdem, zeigt der Dialog eine verständliche Meldung mit «Erneut laden».
+
 ## [1.13.0] - 2026-12-05
 
 Feature-Version 1.13.0: hocX Nonprofit (Antrag, Prüfung, Bestätigung alle 2 Jahre, Website-Seite),

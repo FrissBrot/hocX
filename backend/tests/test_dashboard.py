@@ -613,3 +613,45 @@ def test_dashboard_runtime_with_large_tenant(db):
     elapsed = time.monotonic() - started
     print(f"  attend (Statistik): {elapsed * 1000:.0f} ms")
     assert elapsed < 5
+
+
+def test_session_widget_refresh_does_not_close_the_request_transaction(db):
+    """Prod-Fehlerprotokoll 1.12.x: GET /api/dashboard -> 500 ResourceClosedError «This transaction
+    is closed». Das Widget «Nächste Sitzung» führt veraltete Anwesenheitslisten nach
+    (refresh_membership_blocks) und committete dabei im Savepoint des Widgets - das schloss die
+    äussere Transaktion samt Savepoint. Jetzt: kein Commit im Widget, alle Widgets antworten."""
+    from tests.factories import make_participant, make_protocol_element, make_template_participant
+    from tests.factories import make_protocol_element_block
+
+    tenant = make_tenant(db)
+    reader = _account(db, tenant, "reader", features=frozenset())
+    template = make_template(db, tenant.id)
+    person = make_participant(db, tenant.id, "Neu Dabei")
+    make_template_participant(db, template.id, person.id)
+    protocol = make_protocol(db, tenant.id, template.id, protocol_number="P-next", protocol_date=date.today() + timedelta(days=3))
+    # Veraltete Liste: die neue Person fehlt -> Nachführen ändert den Block
+    make_protocol_element_block(db, make_protocol_element(db, protocol.id).id, {"attendance_entries": []}, element_type_code="attendance")
+    result = _get(db, reader)
+    assert result["widgets"]["session"]["state"] == "normal", result["widgets"]
+    assert result["widgets"]["todos"]["state"] in {"normal", "empty"}
+    assert result["widgets"]["agenda"]["state"] in {"normal", "empty"}
+    # Die Anfrage-Transaktion lebt weiter (Zeitlimit gilt weiter für alle Widgets)
+    assert db.execute(text("SHOW statement_timeout")).scalar() == f"{dashboard_service.SUMMARY_STATEMENT_TIMEOUT_MS}ms"
+
+
+def test_widget_that_commits_or_rolls_back_is_isolated(db, monkeypatch):
+    """Ein Widget darf die Transaktion der Anfrage nie beenden: Commit im Fach-Code wird zum Flush
+    im Savepoint, Rollback/Close gelten als Fehler dieses Widgets; die übrigen Widgets antworten."""
+    tenant = make_tenant(db)
+    reader = _account(db, tenant, "reader", features=frozenset())
+    for method in ("commit", "rollback", "close"):
+        def closing(_db, _user, _method=method):
+            getattr(_db, _method)()
+            return {"empty": True}
+
+        monkeypatch.setitem(dashboard_service.SUMMARIES, "session", closing)
+        result = _get(db, reader)
+        assert result["widgets"]["session"]["state"] == ("empty" if method == "commit" else "error"), method
+        assert result["widgets"]["todos"]["state"] in {"normal", "empty"}, method
+        assert result["widgets"]["agenda"]["state"] in {"normal", "empty"}, method
+        assert db.execute(text("SHOW statement_timeout")).scalar() == f"{dashboard_service.SUMMARY_STATEMENT_TIMEOUT_MS}ms"

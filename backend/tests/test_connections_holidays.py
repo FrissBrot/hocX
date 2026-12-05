@@ -45,7 +45,7 @@ def fake(monkeypatch):
     monkeypatch.setattr(type(provider), "request_rate", None)
     monkeypatch.setattr(
         providers, "client_for",
-        lambda p: SafeHttpClient(p.host_policy(), transport=providers.PacedTransport(FakeTransport(lambda request: server.handle(request)), p)),
+        lambda p, **_kwargs: SafeHttpClient(p.host_policy(), transport=providers.PacedTransport(FakeTransport(lambda request: server.handle(request)), p)),
     )
     monkeypatch.setattr(holiday_routes, "enforce_rate_limit", lambda *a, **k: None)
     monkeypatch.setattr(routes, "enforce_rate_limit", lambda *a, **k: None)

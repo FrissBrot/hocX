@@ -131,7 +131,7 @@ def holiday_options(
     except base_sync.SyncFailure as exc:
         _raise_sync_failure(exc)
     language = holiday_sync.language_for(db, tenant_id, HolidayConfig())
-    client = providers.client_for(found)
+    client = providers.client_for(found, timeouts=holiday_api.OPTIONS_TIMEOUTS)
     try:
         countries = found.countries(client)
         suggested_country, suggested_regions = DEFAULT_COUNTRY, []

@@ -1130,7 +1130,7 @@
       "previewEmpty": "There are no entries in the period for this selection.",
       "previewAnnounce": "{count, plural, one {Preview: # event} other {Preview: # events}}",
       "previewError": "The preview could not be loaded.",
-      "loadError": "Countries and regions could not be loaded.",
+      "optionsUnavailable": "The holiday database is not responding right now. Please reload in a moment.",
       "saveError": "Saving failed.",
       "halfDay": "Half day",
       "modifiedKept": "{count, plural, one {# event was changed by hand and stays unchanged.} other {# events were changed by hand and stay unchanged.}}",
