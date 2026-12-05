@@ -644,6 +644,7 @@ assert services["frontend"]["environment"].get("HOCX_FRONTEND_ROLE") == "public"
 grep -q '"CLIENT_IP_SIGNING_SECRET"' backend/app/core/config.py || { echo "config.py: CLIENT_IP_SIGNING_SECRET ohne _FILE" >&2; exit 1; }
 grep -q 'CLIENT_IP_SIGNING_SECRET' scripts/lib/env.sh || { echo "env.sh-Allowlist ohne CLIENT_IP_SIGNING_SECRET" >&2; exit 1; }
 grep -q 'CLIENT_IP_SIGNING_SECRET' scripts/lib/env_migrate.sh || { echo "env_migrate.sh erzeugt CLIENT_IP_SIGNING_SECRET nicht" >&2; exit 1; }
+# shellcheck disable=SC2016  # literales Suchmuster
 grep -q 'write_secret_file "$secrets_dir" client_ip_signing_secret "$CLIENT_IP_SIGNING_SECRET"' scripts/deploy.sh || { echo "deploy.sh: Secret-Datei client_ip_signing_secret" >&2; exit 1; }
 for example in .env.prod.example .env.test.example .env.example; do
   grep -q '^CLIENT_IP_SIGNING_SECRET=' "$example" || { echo "$example ohne CLIENT_IP_SIGNING_SECRET" >&2; exit 1; }
