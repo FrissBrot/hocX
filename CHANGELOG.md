@@ -8,6 +8,74 @@ Installationen aktualisieren können.
 
 ## [Unveröffentlicht]
 
+## [1.13.1] - 2026-12-05
+
+Patch-Version 1.13.1: Einrichtungs-Assistent auf mittleren und schmalen Bildschirmen, eigenes Favicon
+der Abgabebox, Website-Startseite für Geschäftskunden, überarbeitete Seite «hocX Nonprofit»,
+gesperrte Felder ohne Eingabefeld-Optik und Funde aus dem Fehlerprotokoll (Übersicht, Upload-Abbruch,
+RLS-Kontext, Feiertags-Optionen).
+Keine Migrationen.
+
+### Geändert
+
+- **Website für Geschäftskunden.** Die Startseite richtet sich zuerst an KMU, Geschäftsleitungen und
+  Verbände; Preise, Limits, Abrechnung und Abo-Berechtigungen kommen unverändert aus dem Preiskatalog:
+  - Hero mit Einordnung «Schweizer Software für Sitzungsmanagement und Zusammenarbeit», neuem Lead und
+    «Demo vereinbaren» (nur mit `WEBSITE_CONTACT_EMAIL`, sonst «Produkt ansehen»); der Versionshinweis
+    steht nur noch unter Neuigkeiten, der Konflikthinweis nicht mehr im Hero.
+  - Durchgehend fiktive KMU-Beispiele (Geschäftsleitungssitzung, Kundenportal, Lieferantenofferten,
+    Projektkonto), gekennzeichnet als «Beispiel mit fiktiven Daten». Keine Aussage mehr, hocX ersetze
+    andere Werkzeuge; die Kasse ist ausdrücklich keine Buchhaltung.
+  - Zielgruppen in der Reihenfolge Unternehmen & KMU, Geschäftsleitungen & Vorstände, Verbände &
+    Stiftungen, gemeinnützige und nicht gewinnorientierte Organisationen (mit Link auf hocX Nonprofit),
+    dazu ein Abschnitt «hocX Nonprofit» vor der Sicherheit. Der Hinweis unter den Preisen heisst jetzt
+    «Zu den Nonprofit-Abos» und führt direkt zu den Abos auf der Nonprofit-Seite.
+  - Sicherheit mit «Rollen und Zugriffsrechte» statt Kinderfotos; «kein KI-Training durch hocX» klar
+    getrennt von der Claude-Verbindung. Link zur Sicherheitsseite bleibt in Abschnitt und Fusszeile.
+  - «Beliebteste Wahl» entfällt bei Preiskarten und im Vergleich; unter den Preisen steht, dass der
+    Testzugang persönlich eingerichtet wird, die Anfrage-Mail ist vorausgefüllt. Kostenlose Abos heissen
+    «Kostenlos» mit «Kostenlos starten».
+  - Fragen nach Kaufrelevanz, neu «neben Microsoft 365», «Wer sieht was» und
+    «Auftragsbearbeitungsvertrag»; der Testablauf steht wörtlich aus den Nutzungsbedingungen.
+  - Seitentitel und Beschreibung für KMU, Open-Graph-Vorschau, neue Fusszeilen-Tagline, kleines
+    Schweizerkreuz (Quadrat, ohne Wappenschild) im Hero und mit «Aus der Schweiz» in der Fusszeile.
+  - Vier Abos am Desktop in einer Reihe, auf Tablets 2 × 2, auf dem Handy untereinander; Kopfzeile
+    bleibt einzeilig; Funktionsvergleich auf dem Handy mit schmaler fester Funktionsspalte;
+    Produkt-Tour ohne kleine senkrechte Scrollleiste neben den Reitern.
+- **Seite «hocX Nonprofit»** in der Gestaltung der neuen Website: Tätigkeitsbereiche mit eigenen
+  Symbolen, Abschnitt für Jugendorganisationen (Jubla, Pfadi, Cevi, Jungscharen) mit überarbeiteten
+  Texten. Funktionen, die in keinem Nonprofit-Abo des Katalogs buchbar sind, entfallen; Bussen und das
+  Teilen von Alben werden nur beschrieben, soweit buchbar, Zusatzfunktionen als «Als Zusatz buchbar».
+  Inhalt wie in 1.13.0: Nonprofit-Abos mit Preisen aus dem Katalog, Antrag in den Einstellungen unter
+  Abo & Nutzung › Nonprofit, Umstellung nach der Zusage durch hocX, Bestätigung alle zwei Jahre.
+- **Abgabebox mit eigenem Favicon:** hX mit einem Abzeichen «Pfeil nach oben» unten rechts, damit sich
+  die Abgabe im Browser-Tab und in Lesezeichen von hocX unterscheidet. Die 16-px-Stufe ist von Hand
+  gezeichnet. Quelle: `design/icons/`.
+
+### Behoben
+
+- **Einrichtungs-Assistent auf mittleren und schmalen Bildschirmen:** Im Schritt «Organisation» ragten
+  Name, Sprache und Organisations-ID zwischen etwa 900 und 1200 px Fensterbreite über den Rand der
+  Karte «Stammdaten». Die Vorschau steht jetzt unter dem Inhalt, sobald die Schritt-Karte schmaler als
+  720 px ist, und das Profilformular stellt das Bild über die Felder, wenn seine Karte schmaler als
+  560 px ist (Container-Abfragen statt Fensterbreite). Die Fusszeile setzt den Hinweis dann auf eine
+  eigene Zeile, «Zurück» links, die Aktionen rechts.
+- Auf dem Handy schob die Rollen-Tabelle des Assistenten die Seite seitlich hinaus; jede Rolle steht
+  jetzt als eigener Block. Lange Organisationsnamen in der Briefkopf-Vorschau werden gekürzt.
+  Bei 390 und 320 px stehen Logo-Knöpfe und Hinweis neben dem Profilbild, und die Schriftprobe im
+  Erscheinungsbild drückt die Feldspalte nicht mehr über den Kartenrand.
+- **Gesperrte Felder sind nicht mehr anklickbar.** Felder, die eine verbundene Mitgliederdatenbank
+  (MiData, jubla.db, cevi.db) führt, die Login-Adresse und den Austritt ohne «Benutzer & Rollen
+  verwalten» sowie den verifizierten Namen der Organisation zeigt hocX jetzt als gesperrten Wert
+  mit Schloss statt als schreibgeschütztes Eingabefeld: kein Fokusrahmen, kein Text-Cursor, per
+  Tab übersprungen; der Wert bleibt lesbar und kopierbar. Screenreader lesen Feldname, Wert,
+  «gesperrt» und den Grund. Gilt für die Personenseite, die mobile Personenbearbeitung, die mobile
+  Benutzerverwaltung und das Organisationsprofil (neuer Baustein `LockedField`, DESIGN.md).
+- **Übersicht hing bzw. antwortete mit 500 («This transaction is closed»):** Das Widget «Nächste Sitzung» führte veraltete Anwesenheitslisten nach und committete dabei mitten in seinem Savepoint - das schloss die Transaktion der ganzen Anfrage. Jedes Widget (und Layout/Einrichtungsstand) läuft jetzt isoliert (`run_in_savepoint` in `app/core/db.py`): ein Commit im Fach-Code wird dort zum Flush, Rollback/Close gelten als Fehler nur dieses Widgets, und nach einem verlorenen Savepoint beginnt die Anfrage-Transaktion samt Zeitlimit neu. Die Übersicht antwortet nie mehr als Ganzes mit 500.
+- **Abgebrochene Uploads im Fehlerprotokoll:** Bricht der Browser eine Anfrage mitten im Body ab (Netz weg, Fenster zu), antwortet das Backend mit 499 statt 500 und schreibt keinen Eintrag ins Fehlerprotokoll (alle Upload-/Body-Routen, auch FastAPIs «error parsing the body»). Teil-Dateien werden gelöscht; ein abgebrochener Galerie-Upload schliesst seinen Vorgang im Upload-Verlauf sofort («abgebrochen», wenn nichts gespeichert wurde) statt erst nach 24 h. Der Browser sendet die Vorgangs-ID dafür vor den Dateien.
+- **Abfragen ohne Mandantenkontext (Messphase M15):** Der Statusendpunkt für die externe Überwachung (`/api/system-status/summary`, Bedrohungserkennung über die Anmeldeereignisse) und CalDAV-Anmeldungen laufen ausdrücklich im Systemkontext, der OAuth-Rücksprung des Datei-Imports im Mandanten des Vorgangs - sie bleiben mit «kein Kontext = keine Zeilen» funktionsfähig und werden nicht mehr gezählt.
+- **Feiertage & Schulferien: Auswahllisten bei langsamer API:** Länder/Regionen/Schulgruppen laden mit kurzen Zeitlimits, werden bei einem Netz-/Serverfehler einmal wiederholt und fallen danach auf den zuletzt geladenen Stand (bis 7 Tage) zurück. Scheitert es trotzdem, zeigt der Dialog eine verständliche Meldung mit «Erneut laden».
+
 ## [1.13.0] - 2026-12-05
 
 Feature-Version 1.13.0: hocX Nonprofit (Antrag, Prüfung, Bestätigung alle 2 Jahre, Website-Seite),

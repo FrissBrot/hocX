@@ -3,7 +3,7 @@ import { getMessages } from "next-intl/server";
 // Angaben, die verbindlich in den Rechtstexten stehen (messages/<locale>/legal.json): Hosting aus
 // der Datenschutzerklärung (die Datensicherung beschreibt die Website seit 1.9.1 in Alltagssprache
 // ohne Werkzeugnamen, website.security.items.backup), Kündigung, Datenexport, Preisänderung und
-// Zahlungsfrist aus den Nutzungsbedingungen. Die Website zeigt genau diese Sätze, damit es nur eine
+// Zahlungsfrist sowie die Testphase aus den Nutzungsbedingungen. Die Website zeigt genau diese Sätze, damit es nur eine
 // Quelle gibt und keine neuen Zusagen entstehen. Nur serverseitig: die Texte gehen als fertige
 // Strings in die Seite, der Namespace «legal» muss deshalb nicht an den Browser
 // (lib/i18n/message-scopes.ts).
@@ -17,6 +17,8 @@ export type WebsiteLegalFacts = {
   termination: string;
   /** Zahlungsfrist (terms.pricing.p2) und Preisänderungen (terms.pricing.p5) */
   prices: string;
+  /** Testphase: Dauer, Umfang, Ende ohne Kosten und Aufbewahrung danach (terms.pricing.p4) */
+  trial: string;
 };
 
 function text(value: unknown): string {
@@ -35,5 +37,6 @@ export async function websiteLegalFacts(): Promise<WebsiteLegalFacts> {
     hosting: text(recipients.hosting),
     termination: join(text(terms.termination?.p1), text(terms.termination?.p3)),
     prices: join(text(terms.pricing?.p2), text(terms.pricing?.p5)),
+    trial: text(terms.pricing?.p4),
   };
 }

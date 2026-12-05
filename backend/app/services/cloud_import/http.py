@@ -228,14 +228,19 @@ def resolve_public(host: str) -> str:
 class _PinnedHTTPSConnection(http.client.HTTPSConnection):
     """Verbindet mit der vorab geprüften Adresse, prüft das Zertifikat aber auf den Hostnamen."""
 
-    def __init__(self, host: str, address: str, context: ssl.SSLContext) -> None:
-        super().__init__(host, 443, timeout=CONNECT_TIMEOUT, context=context)
+    def __init__(
+        self, host: str, address: str, context: ssl.SSLContext, *,
+        connect_timeout: float = CONNECT_TIMEOUT, read_timeout: float = READ_TIMEOUT,
+    ) -> None:
+        super().__init__(host, 443, timeout=connect_timeout, context=context)
         self._address = address
         self._ssl_context = context
+        self._connect_timeout = connect_timeout
+        self._read_timeout = read_timeout
 
     def connect(self) -> None:
-        sock = socket.create_connection((self._address, 443), CONNECT_TIMEOUT)
-        sock.settimeout(READ_TIMEOUT)
+        sock = socket.create_connection((self._address, 443), self._connect_timeout)
+        sock.settimeout(self._read_timeout)
         self.sock = self._ssl_context.wrap_socket(sock, server_hostname=self.host)
 
 
@@ -259,12 +264,19 @@ class _HttpClientResponse:
 
 
 class RealTransport:
-    def __init__(self) -> None:
+    """``connect_timeout``/``read_timeout``: kürzer für Abfragen, auf die jemand im Browser wartet
+    (z. B. Auswahllisten), Standard für Abgleich und Downloads."""
+
+    def __init__(self, *, connect_timeout: float = CONNECT_TIMEOUT, read_timeout: float = READ_TIMEOUT) -> None:
         self._context = ssl.create_default_context()
+        self._connect_timeout = connect_timeout
+        self._read_timeout = read_timeout
 
     def open(self, method: str, host: str, target: str, headers: dict[str, str], body: bytes | None) -> RawResponse:
         address = resolve_public(host)
-        connection = _PinnedHTTPSConnection(host, address, self._context)
+        connection = _PinnedHTTPSConnection(
+            host, address, self._context, connect_timeout=self._connect_timeout, read_timeout=self._read_timeout,
+        )
         try:
             connection.request(method, target, body=body, headers=headers)
             response = connection.getresponse()

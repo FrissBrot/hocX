@@ -32,7 +32,7 @@ from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
 from app.core.client_ip import rate_limit_source
-from app.core.db import get_db
+from app.core.db import get_db, system_scope_dependency
 from app.core.permissions import P
 from app.core.rate_limit import consume_attempt, enforce_rate_limit, release_attempt
 from app.core.security import CurrentUser, require_permission
@@ -43,7 +43,9 @@ from app.services.caldav import connections, ical, xmlio
 from app.services.caldav.origin import public_origin
 from app.services.caldav.xmlio import APPLE, CALDAV, CS, DAV, qname
 
-router = APIRouter()
+# Ohne Sitzung (Basic Auth eines Kalender-Abos): die Anmeldung sucht die Verbindung
+# mandantenübergreifend im Systemkontext; danach bindet _resolve_user den Mandanten (geht vor)
+router = APIRouter(dependencies=[Depends(system_scope_dependency("public_link:caldav"))])
 
 BASE = "/api/caldav"
 METHODS = ["OPTIONS", "GET", "HEAD", "PROPFIND", "REPORT", "PUT", "DELETE", "PROPPATCH", "MKCOL", "MKCALENDAR", "MOVE", "COPY", "POST", "LOCK", "UNLOCK", "ACL"]

@@ -5,6 +5,7 @@ import { WebsiteFooter } from "@/components/website/website-footer";
 import { WebsiteHeader } from "@/components/website/website-header";
 import { WebsiteIcon, type WebsiteIconName } from "@/components/website/website-icon";
 import { formatPlanPrice, planFeatureLines } from "@/components/website/website-plan-features";
+import type { FeatureCode } from "@/lib/features.generated";
 import { backendFetch } from "@/lib/api/client";
 import { getMainAppUrl } from "@/lib/site-config";
 import { featureAvailability, TRIAL_DAYS, type FeatureAvailability } from "@/lib/website/facts";
@@ -19,46 +20,51 @@ import type { PublicPlan, PublicPlanComparison } from "@/types/api";
 // - Ablauf (Nutzer-Entscheid 3.12.2026): regulär starten, danach in den Einstellungen unter
 //   Abo & Nutzung › Nonprofit beantragen; zugelassene Organisationen kommen über denselben Link zur
 //   Abo-Auswahl. «Enthalten in …» je Funktion bezieht sich auf die Nonprofit-Abos.
-// - Texte: messages/<locale>/website.json, Abschnitt «nonprofit».
+// - Texte: messages/<locale>/website.json, Abschnitt «nonprofit». Gestaltung, Bereiche und Abschnitt
+//   Jugendorganisationen nach PR 249 (1.13.1): Funktionen, die laut Katalog in keinem Nonprofit-Abo
+//   buchbar sind, entfallen; Bussen/Fotos-Teilen beschreiben nur, was buchbar ist.
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("website.nonprofit.meta");
-  return { title: t("title"), description: t("description") };
+  // Vorschau beim Teilen (Open Graph) mit denselben Texten wie Titel und Beschreibung
+  return { title: t("title"), description: t("description"), openGraph: { type: "website", title: t("title"), description: t("description") } };
 }
 
 const AREAS: readonly { key: string; icon: WebsiteIconName }[] = [
-  { key: "youth", icon: "users" },
+  { key: "youth", icon: "tent" },
   { key: "social", icon: "heart" },
-  { key: "sport", icon: "sport" },
+  { key: "sport", icon: "pulse" },
   { key: "culture", icon: "music" },
   { key: "nature", icon: "leaf" },
-  { key: "neighbourhood", icon: "home" },
+  { key: "neighbourhood", icon: "users" },
 ];
 const CRITERIA_NONPROFIT = ["purpose", "noDistribution", "volunteers", "income"] as const;
 const CRITERIA_AREAS = ["youth", "sport", "culture", "social", "health", "nature", "education", "neighbourhood", "humanitarian"] as const;
 const CRITERIA_EXCLUDED = ["companies", "associations", "public", "paidManagement", "politics"] as const;
 const STEPS = ["start", "apply", "review"] as const;
 // Funktionen mit Feature-Code: «Enthalten in …» kommt aus den Nonprofit-Abos des Katalogs
-const USES: readonly { key: string; icon: WebsiteIconName; feature?: string }[] = [
+type Item = { key: string; icon: WebsiteIconName; feature?: FeatureCode };
+const USES: readonly Item[] = [
   { key: "meetings", icon: "doc" },
-  { key: "members", icon: "users" },
+  { key: "members", icon: "list" },
   { key: "events", icon: "cal" },
   { key: "todos", icon: "todo" },
   { key: "abgabebox", icon: "download", feature: "abgabebox" },
   { key: "cash", icon: "cash", feature: "finance" },
 ];
 const EXAMPLES = ["sport", "culture", "projects"] as const;
-const YOUTH: readonly { key: string; icon: WebsiteIconName; feature?: string }[] = [
+const YOUTH: readonly Item[] = [
   { key: "meetings", icon: "doc" },
-  { key: "camps", icon: "cal" },
-  { key: "photos", icon: "photo", feature: "photo_sharing" },
+  { key: "camps", icon: "tent" },
+  { key: "photos", icon: "photo" },
   { key: "fines", icon: "cash", feature: "finance" },
 ];
 const FAQ_ITEMS = ["taxExempt", "js", "group", "statusChange", "children", "booking", "renewal"] as const;
 
-function AvailabilityChip({ available, label }: { available: FeatureAvailability; label: (plan: string) => string }) {
-  if (available.kind !== "plan") return null;
-  return <span className="ws-chip ws-chip-info">{label(available.plan)}</span>;
+function AvailabilityChip({ available, label, addon }: { available: FeatureAvailability; label: (plan: string) => string; addon: string }) {
+  if (available.kind === "plan") return <span className="ws-chip ws-chip-info">{label(available.plan)}</span>;
+  if (available.kind === "addon") return <span className="ws-chip ws-chip-info">{addon}</span>;
+  return null;
 }
 
 type Translate = (key: string, values?: Record<string, string>) => string;
@@ -97,8 +103,16 @@ export default async function WebsiteNonprofitPage() {
   const startHref = contactEmail ? `mailto:${contactEmail}?subject=${encodeURIComponent(tNp("startMailSubject"))}` : appLoginUrl;
   const startLabel = freeStart ? tNp("hero.ctaStartFree") : tNp("hero.ctaStart", { days: TRIAL_DAYS });
   const npComparison: PublicPlanComparison = { ...comparison, plans: nonprofitPlans };
-  const availability = (feature?: string): FeatureAvailability => (feature ? featureAvailability(feature, npComparison) : { kind: "all" });
+  const availability = (feature?: FeatureCode): FeatureAvailability => (feature ? featureAvailability(feature, npComparison) : { kind: "all" });
   const includedIn = (plan: string) => tNp("includedIn", { plan });
+  const addonLabel = tNp("addon");
+  // Ohne Nonprofit-Abos im Katalog liefert featureAvailability «all»: dann bleibt alles sichtbar
+  const bookable = (items: readonly Item[]) =>
+    items.map((item) => ({ ...item, available: availability(item.feature) })).filter((item) => item.available.kind !== "unavailable");
+  const finesText = availability("todo_fines").kind === "unavailable" ? tNp("youth.items.fines.textAttendance") : tNp("youth.items.fines.text");
+  const photoSharing = availability("photo_sharing").kind !== "unavailable";
+  const youthText = (key: string) =>
+    key === "fines" ? finesText : key === "photos" && photoSharing ? `${tNp("youth.items.photos.text")} ${tNp("youth.items.photosShare")}` : tNp(`youth.items.${key}.text`);
   const home = (anchor: string) => websiteHref(base, "home", anchor);
 
   return (
@@ -264,7 +278,7 @@ export default async function WebsiteNonprofitPage() {
             {tNp("uses.title")}
           </h2>
           <ul className="ws-more-grid ws-engagement-grid">
-            {USES.map((item) => (
+            {bookable(USES).map((item) => (
               <li key={item.key} className="ws-card ws-more-item">
                 <span className="ws-icon-tile ws-icon-tile-soft">
                   <WebsiteIcon name={item.icon} />
@@ -272,7 +286,7 @@ export default async function WebsiteNonprofitPage() {
                 <span className="ws-ui-stack ws-more-text">
                   <strong>{tNp(`uses.items.${item.key}.title`)}</strong>
                   <span className="ws-muted">{tNp(`uses.items.${item.key}.text`)}</span>
-                  <AvailabilityChip available={availability(item.feature)} label={includedIn} />
+                  <AvailabilityChip available={item.available} label={includedIn} addon={addonLabel} />
                 </span>
               </li>
             ))}
@@ -294,22 +308,24 @@ export default async function WebsiteNonprofitPage() {
           </div>
         </section>
 
-        <section className="ws-container ws-section">
+        <section id="jugend" className="ws-container ws-section" aria-labelledby="ws-np-youth-title">
           <div className="ws-section-intro">
             <div className="ws-eyebrow">{tNp("youth.eyebrow")}</div>
-            <h2 className="ws-h2">{tNp("youth.title")}</h2>
+            <h2 id="ws-np-youth-title" className="ws-h2">
+              {tNp("youth.title")}
+            </h2>
             <p className="ws-lead">{tNp("youth.lead")}</p>
           </div>
           <ul className="ws-more-grid ws-engagement-grid">
-            {YOUTH.map((item) => (
+            {bookable(YOUTH).map((item) => (
               <li key={item.key} className="ws-card ws-more-item">
                 <span className="ws-icon-tile ws-icon-tile-soft">
                   <WebsiteIcon name={item.icon} />
                 </span>
                 <span className="ws-ui-stack ws-more-text">
                   <strong>{tNp(`youth.items.${item.key}.title`)}</strong>
-                  <span className="ws-muted">{tNp(`youth.items.${item.key}.text`)}</span>
-                  <AvailabilityChip available={availability(item.feature)} label={includedIn} />
+                  <span className="ws-muted">{youthText(item.key)}</span>
+                  <AvailabilityChip available={item.available} label={includedIn} addon={addonLabel} />
                 </span>
               </li>
             ))}

@@ -42,6 +42,7 @@ from sqlalchemy.orm import Session
 
 from app.core import runtime_metrics
 from app.core.dashboard_catalog_generated import CATALOG
+from app.core.db import run_in_savepoint
 from app.core.permissions import P
 from app.core.security import CurrentUser
 from app.models import CycleConfig, Event, FinanceAccount, FinanceTransaction, Tenant, UserDashboardPreference
@@ -730,12 +731,11 @@ def build_widget(db: Session, user: CurrentUser, widget_id: str) -> WidgetResult
     if widget["requires_mfa"] and not user.mfa_verified:
         return WidgetResult("step_up", [], None)
     actions = widget_actions(user, widget_id)
-    savepoint = db.begin_nested()
     try:
-        data = SUMMARIES[widget_id](db, user)
-        savepoint.commit()
+        # Eigener Savepoint je Widget; der Fach-Code darf die Anfrage-Transaktion nicht beenden
+        # (Prod 1.12.x: Commit beim Nachführen der Anwesenheit -> 500 «This transaction is closed»)
+        data = run_in_savepoint(db, lambda: SUMMARIES[widget_id](db, user), on_reset=apply_statement_timeout)
     except HTTPException as exc:
-        savepoint.rollback()
         # Unerwarteter Fehler, den die Fach-Route als HTTPException ... from exc weiterwirft: wie der
         # globale Handler protokollieren (CLAUDE.md «Zentrale Fehlererfassung»)
         if exc.__cause__ is not None and not isinstance(exc.__cause__, ValueError) and isinstance(exc.__cause__, Exception):
@@ -744,7 +744,6 @@ def build_widget(db: Session, user: CurrentUser, widget_id: str) -> WidgetResult
         _logger.warning("Dashboard-Widget %s: Fach-Endpunkt lehnt ab (%s)", widget_id, exc.status_code)
         return WidgetResult("error", [], None)
     except Exception as exc:  # noqa: BLE001 - je Widget isoliert; protokolliert in record_errors
-        savepoint.rollback()
         return WidgetResult("error", [], None, exc)
     empty = bool(data.pop("empty", False))
     if _feature_read_only(user, widget["feature"]):
@@ -763,8 +762,7 @@ def setup_open_for(db: Session, user: CurrentUser, errors: list[tuple[str, Excep
     from app.services.setup import service as setup_service
 
     try:
-        with db.begin_nested():
-            summary = setup_service.summary(db, user)
+        summary = run_in_savepoint(db, lambda: setup_service.summary(db, user), on_reset=apply_statement_timeout)
     except Exception as exc:  # noqa: BLE001 - Hero-Wahl ist best effort; Fehler geht ins Fehlerprotokoll
         _logger.exception("Dashboard: Einrichtungsstand nicht lesbar")
         if errors is not None and not _is_timeout(exc):
@@ -776,8 +774,7 @@ def setup_open_for(db: Session, user: CurrentUser, errors: list[tuple[str, Excep
 def dashboard(db: Session, user: CurrentUser) -> tuple[dict[str, Any], list[tuple[str, Exception]]]:
     """``GET /api/dashboard``: Schwerpunkt, Layout und je Widget im Layout Zustand, Aktionen und
     kleine Zusammenfassung. Gibt zusätzlich die unerwarteten Fehler zurück (die Route protokolliert)."""
-    # Nur für diese Transaktion (Request): langsame Zusammenfassungen brechen ab statt zu blockieren
-    db.execute(text("SELECT set_config('statement_timeout', :ms, true)"), {"ms": str(SUMMARY_STATEMENT_TIMEOUT_MS)})
+    apply_statement_timeout(db)
     errors: list[tuple[str, Exception]] = []
     setup_open = setup_open_for(db, user, errors)
     resolved = resolve(user, _preference_or_default(db, user, errors), setup_open=setup_open)
@@ -821,20 +818,18 @@ def dashboard(db: Session, user: CurrentUser) -> tuple[dict[str, Any], list[tupl
 def _preference_or_default(db: Session, user: CurrentUser, errors: list[tuple[str, Exception]]) -> dict[str, Any]:
     """Gespeichertes Layout; ist es nicht lesbar (Zeitlimit, Datenbankfehler), gilt der Standard des
     Schwerpunkts statt die ganze Übersicht scheitern zu lassen (1.12.2)."""
-    # Savepoint wie build_widget (nicht als Kontextmanager: die Test-Session startet ihren
-    # äusseren Savepoint in einem Ereignis neu, das innerhalb eines «with» nicht laufen darf)
-    savepoint = db.begin_nested()
     try:
-        preference = load_preference(db, user)
-        savepoint.commit()
-        return preference
+        return run_in_savepoint(db, lambda: load_preference(db, user), on_reset=apply_statement_timeout)
     except Exception as exc:  # noqa: BLE001 - Standard-Layout statt Fehlerseite; Grund ins Fehlerprotokoll
-        if savepoint.is_active:
-            savepoint.rollback()
         _logger.warning("Dashboard: persönliches Layout nicht lesbar (%s)", type(exc).__name__)
         if not _is_timeout(exc):
             errors.append(("layout", exc))
         return {}
+
+
+def apply_statement_timeout(db: Session) -> None:
+    """Nur für diese Transaktion (Request): langsame Zusammenfassungen brechen ab statt zu blockieren."""
+    db.execute(text("SELECT set_config('statement_timeout', :ms, true)"), {"ms": str(SUMMARY_STATEMENT_TIMEOUT_MS)})
 
 
 def _is_timeout(exc: Exception) -> bool:

@@ -219,3 +219,61 @@ def test_pick_text_prefers_language_then_german_then_english():
     assert api.pick_text(texts, "it") == "Neujahr"
     assert api.pick_text([{"language": "EN", "text": "  New   Year "}], "de") == "New Year"
     assert api.pick_text("x", "de") is None
+
+
+def test_option_lists_retry_once_and_fall_back_to_the_last_known_state(monkeypatch):
+    """Prod 1.12.x: 424 «network TimeoutError» beim Laden der Auswahllisten. Ein vorübergehender
+    Fehler wird einmal wiederholt; scheitert auch das, gilt der abgelaufene Stand (bis 7 Tage)."""
+    api.clear_cache()
+    monkeypatch.setattr(api, "RETRY_DELAY_SECONDS", 0)
+    provider = providers.get("openholidays")
+    clock = {"now": 1000.0}
+    monkeypatch.setattr(api.time, "monotonic", lambda: clock["now"])
+    calls = []
+
+    def flaky(*outcomes):
+        queue = list(outcomes)
+
+        def loader():
+            calls.append(1)
+            outcome = queue.pop(0)
+            if isinstance(outcome, Exception):
+                raise outcome
+            return outcome
+        return loader
+
+    key = ("host", "countries")
+    assert provider._cached(key, flaky(ProviderError("network", detail="TimeoutError"), [{"isoCode": "CH"}])) == [{"isoCode": "CH"}]
+    assert len(calls) == 2
+    # Frisch: kein Abruf
+    calls.clear()
+    assert provider._cached(key, flaky()) == [{"isoCode": "CH"}] and calls == []
+    # Abgelaufen, API weg: alter Stand statt Fehler
+    clock["now"] += api.CACHE_SECONDS + 60
+    timeout = ProviderError("network", detail="TimeoutError")
+    assert provider._cached(key, flaky(timeout, timeout)) == [{"isoCode": "CH"}]
+    assert len(calls) == 2
+    # Kuratierter Fehler (kein Netz-/5xx-Fehler): nicht wiederholt
+    calls.clear()
+    with pytest.raises(ProviderError):
+        provider._cached(("host", "other"), flaky(ProviderError("bad_response", status=200)))
+    assert len(calls) == 1
+    # Älter als 7 Tage: Fehler geht weiter
+    clock["now"] += api.STALE_SECONDS
+    with pytest.raises(ProviderError):
+        provider._cached(key, flaky(timeout, timeout))
+    api.clear_cache()
+
+
+def test_client_timeouts_reach_the_transport(monkeypatch):
+    """Auswahllisten: kurze Zeitlimits (Verbindung/Lesen) statt der 10/60 s des Abgleichs."""
+    from app.services.cloud_import.http import RealTransport
+
+    monkeypatch.setattr(providers, "fake_mode", lambda: False)
+    provider = providers.get("openholidays")
+    client = providers.client_for(provider, timeouts=api.OPTIONS_TIMEOUTS)
+    inner = client.transport._inner
+    assert isinstance(inner, RealTransport)
+    assert (inner._connect_timeout, inner._read_timeout) == api.OPTIONS_TIMEOUTS
+    default = providers.client_for(provider).transport._inner
+    assert (default._connect_timeout, default._read_timeout) == (10.0, 60.0)

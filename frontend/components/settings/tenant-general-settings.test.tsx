@@ -79,15 +79,18 @@ describe("TenantGeneralSettings", () => {
 
   it("verifizierter Name: nur lesend, mit Hinweis und Support-Link, Name wird nicht mitgeschickt", async () => {
     render(<TenantGeneralSettings initialTenant={{ ...TENANT, identity_verified: true }} supportEmail="support@example.org" />);
-    const name = screen.getByLabelText("Name der Organisation");
-    expect(name).toHaveAttribute("readonly");
+    // 1.13.1: gesperrtes Feld als statischer Wert, kein Eingabefeld, nicht fokussierbar
+    const name = screen.getByRole("group", { name: "Name der Organisation" });
+    expect(name).toHaveTextContent(TENANT.name);
     expect(name).toHaveAccessibleDescription(/Verifizierter Name – Änderung nur über den Support/);
+    expect(screen.queryByRole("textbox", { name: "Name der Organisation" })).toBeNull();
     expect(screen.getByText("Von hocX verifiziert")).toBeInTheDocument();
     const support = screen.getByRole("link", { name: "Support kontaktieren" });
     expect(support.getAttribute("href")).toMatch(/^mailto:support@example\.org\?subject=/);
-    // Tastatur: das Feld bleibt erreichbar (Name und Hinweis werden vorgelesen), Tippen ändert nichts
+    // Tastatur: das gesperrte Feld ist kein Tab-Halt, der Support-Link schon
     name.focus();
-    expect(name).toHaveFocus();
+    expect(name).not.toHaveFocus();
+    expect(name.querySelector("input, textarea, [tabindex]")).toBeNull();
     fireEvent.change(languageSelect(), { target: { value: "fr" } });
     fireEvent.submit(screen.getByRole("button", { name: "Speichern" }).closest("form")!);
     await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.any(String), "success"));

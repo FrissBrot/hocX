@@ -36,14 +36,19 @@ function mount(person: Partial<ParticipantSummary>, permissions: Partial<PersonP
 describe("Personenseite ohne «Benutzer & Rollen verwalten» (1.12.2, A-7/A-8/A-11)", () => {
   it("zeigt die Login-Adresse schreibgeschützt mit Hinweis statt eines Fehlers beim Speichern", () => {
     mount({ login_enabled: true, login_status: "active" });
-    expect((screen.getByLabelText("E-Mail") as HTMLInputElement).readOnly).toBe(true);
+    // 1.13.1: gesperrt als statischer Wert (nicht fokussierbar), Hinweis als Beschreibung
+    expect(screen.queryByRole("textbox", { name: "E-Mail" })).toBeNull();
+    const email = screen.getByRole("group", { name: "E-Mail" });
+    expect(email).toHaveTextContent("anna@example.org");
+    expect(email).toHaveAccessibleDescription(/Benutzer & Rollen verwalten/);
+    expect(screen.getByRole("group", { name: "Austrittsdatum" })).toHaveAccessibleDescription(/Benutzer & Rollen verwalten/);
     expect(screen.getByTestId("person-email-no-permission").textContent).toContain("Benutzer & Rollen verwalten");
     expect((screen.getByRole("switch") as HTMLInputElement).disabled).toBe(true);
   });
 
   it("lässt die E-Mail einer Person ohne Login bearbeitbar", () => {
     mount({ login_enabled: false, login_status: "none" });
-    expect((screen.getByLabelText("E-Mail") as HTMLInputElement).readOnly).toBe(false);
+    expect((screen.getByRole("textbox", { name: "E-Mail" }) as HTMLInputElement).readOnly).toBe(false);
     expect(screen.queryByTestId("person-email-no-permission")).toBeNull();
   });
 
@@ -56,5 +61,21 @@ describe("Personenseite ohne «Benutzer & Rollen verwalten» (1.12.2, A-7/A-8/A-
   it("sagt ohne «Sitzungen ansehen», warum keine Vorlagen erscheinen", () => {
     mount({ login_enabled: false }, { templates: false });
     expect(screen.getByText("Vorlagen sind nur mit dem Recht «Sitzungen ansehen» sichtbar.")).toBeTruthy();
+  });
+});
+
+describe("Personenseite mit Datenhoheit hitobito (1.13.1, gesperrte Felder)", () => {
+  it("zeigt übernommene Felder als gesperrte Werte statt Eingabefelder, mit Hinweis als Beschreibung", () => {
+    mount({
+      external_source: "midata", external_url: null, joined_at: "2020-03-01",
+      external_managed_fields: ["first_name", "last_name", "display_name", "email", "joined_at", "left_at"],
+    } as Partial<ParticipantSummary>);
+    for (const label of ["Vorname", "Nachname", "Anzeigename", "E-Mail", "Eintrittsdatum", "Austrittsdatum"]) {
+      expect(screen.queryByRole("textbox", { name: label })).toBeNull();
+      expect(screen.getByRole("group", { name: label })).toHaveAccessibleDescription(/Verwaltet über MiData/);
+    }
+    expect(screen.getByRole("group", { name: "Vorname" })).toHaveTextContent("Anna");
+    expect(screen.getByRole("group", { name: "Eintrittsdatum" })).toHaveTextContent("01.03.2020");
+    expect(screen.queryByRole("button", { name: /Aus Vor- und Nachname/ })).toBeNull();
   });
 });

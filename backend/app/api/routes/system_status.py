@@ -14,7 +14,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 
-from app.core.db import get_db
+from app.core.db import get_db, system_scope_dependency
 from app.services import system_alert_service, system_health_service
 from app.services.notification_settings_service import NotificationSettingsService
 
@@ -29,7 +29,9 @@ def _request_token(request: Request, token: str | None) -> str | None:
     return token
 
 
-@router.get("/system-status/summary")
+# Plattformweiter Systempfad ohne Mandant (Bedrohungserkennung über auth_event, Systemstatus):
+# ausdrücklicher Systemkontext, damit M15 (kein Kontext = keine Zeilen) ihn nicht leert
+@router.get("/system-status/summary", dependencies=[Depends(system_scope_dependency("public:system_status"))])
 def system_status_summary(
     request: Request,
     token: str | None = Query(default=None, max_length=200),

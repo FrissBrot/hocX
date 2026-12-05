@@ -9,7 +9,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy import create_engine, select, text
 from sqlalchemy.pool import NullPool
-from starlette.requests import cookie_parser
+from starlette.exceptions import HTTPException as StarletteHTTPException
+from starlette.requests import ClientDisconnect, cookie_parser
+from starlette.responses import Response
 from sqlalchemy.exc import TimeoutError as SQLAlchemyTimeoutError
 
 from app.api.routes import caldav, caldav_connections
@@ -463,6 +465,34 @@ def _db_busy_response() -> JSONResponse:
     )
 
 
+# Nicht-Standard-Status «Client Closed Request» (nginx): der Browser hat die Anfrage abgebrochen
+CLIENT_CLOSED_REQUEST = 499
+
+
+def _client_gone_response() -> Response:
+    """Browser hat die Anfrage während des Bodys abgebrochen (Netz weg, Fenster zu, Upload
+    abgebrochen): kein Programmfehler, deshalb weder 500 noch Fehlerprotokoll - nur gezählt. Die
+    Antwort erreicht niemanden mehr; 499 steht für das Zugriffslog. Teil-Dateien räumen der
+    Multipart-Parser bzw. GalleryUploadRoute auf."""
+    runtime_metrics.count("client_disconnects")
+    return Response(status_code=CLIENT_CLOSED_REQUEST)
+
+
+@app.exception_handler(ClientDisconnect)
+async def client_disconnect_handler(request: Request, exc: ClientDisconnect) -> Response:
+    return _client_gone_response()
+
+
+@app.exception_handler(StarletteHTTPException)
+async def starlette_http_exception_handler(request: Request, exc: StarletteHTTPException):
+    """Von FastAPI/Starlette selbst geworfene HTTPException (z. B. 400 «There was an error parsing
+    the body», 404/405 des Routings): unverändert wie FastAPIs Standard, ausser der Browser hat beim
+    Lesen des Bodys abgebrochen - dann 499 ohne Fehlerprotokoll wie ClientDisconnect."""
+    if isinstance(exc.__cause__, ClientDisconnect):
+        return _client_gone_response()
+    return await http_exception_handler(request, exc)
+
+
 @app.exception_handler(SQLAlchemyTimeoutError)
 async def db_pool_timeout_handler(request: Request, exc: SQLAlchemyTimeoutError) -> JSONResponse:
     return _db_busy_response()
@@ -515,6 +545,9 @@ async def logged_http_exception_handler(request: Request, exc: HTTPException):
     if isinstance(exc.__cause__, SQLAlchemyTimeoutError):
         # Route hat den Pool-Timeout als SQLAlchemyError abgefangen und umgewandelt.
         return _db_busy_response()
+    if isinstance(exc.__cause__, ClientDisconnect):
+        # Route hat einen Abbruch beim Lesen des Bodys als HTTPException ... from exc weitergeworfen
+        return _client_gone_response()
     if exc.status_code >= 400 and exc.__cause__ is not None and not isinstance(exc.__cause__, ValueError):
         await record_request_error(request, exc.__cause__, exc.status_code)
     await _note_denied_access(request, exc)

@@ -376,6 +376,16 @@ def client_complete(db: Session, job: UploadJob) -> None:
     maybe_finish(db, job.id, job.tenant_id)
 
 
+def close_after_disconnect(db: Session, user, job_id: uuid.UUID) -> UploadJob:
+    """Der Browser hat ein Galerie-Paket mitten im Senden abgebrochen (Netz weg, Fenster zu): den
+    eigenen offenen Vorgang abschliessen wie POST /upload-jobs/{id}/complete, statt ihn 24 h offen
+    zu lassen (close_stale). Ohne gespeicherte Datei endet er «abgebrochen» (final_status).
+    404 wie attach für fremde, geschlossene oder unbekannte Vorgänge. Committet nicht."""
+    job = attach(db, user, job_id, ("gallery",), lock=True)
+    client_complete(db, job)
+    return job
+
+
 def close_stale(db: Session) -> int:
     """log_cleanup: Vorgänge, die länger als 24 h offen sind (Browser geschlossen) und keinen
     laufenden Ingest-Auftrag mehr haben, abschliessen. Läuft mandantenübergreifend."""

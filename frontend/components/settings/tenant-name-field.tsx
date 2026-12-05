@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 
 import { WEBSITE_CONTACT_FALLBACK } from "@/lib/contact";
 import { Badge } from "@/components/ui/badge";
+import { LockedField } from "@/components/ui/locked-field";
 
 type Props = {
   value: string;
@@ -19,8 +20,8 @@ type Props = {
 
 /**
  * Name der Organisation (Einstellungen › Profil, Mobile, Einrichtungs-Assistent). Ist der Name
- * verifiziert, ist das Feld schreibgeschützt (bleibt im Tab-Fluss, damit Screenreader den Namen
- * und den Hinweis vorlesen) und zeigt «Von hocX verifiziert» mit dem Weg zum Support.
+ * verifiziert, ist das Feld gesperrt (LockedField: nicht fokussierbar, Name und Hinweis für
+ * Screenreader über die Gruppe) und zeigt «Von hocX verifiziert» mit dem Weg zum Support.
  */
 export function TenantNameField({ value, onChange, verified, supportEmail, className }: Props) {
   const t = useTranslations("tenantSettings");
@@ -30,16 +31,22 @@ export function TenantNameField({ value, onChange, verified, supportEmail, class
   const mailto = `mailto:${email}?subject=${encodeURIComponent(t("profile.verifiedNameSupportSubject", { name: value }))}`;
   return (
     <div className={className ? `field-stack ${className}` : "field-stack"}>
-      <label className="field-label" htmlFor={inputId}>{t("tenantNameLabel")}</label>
-      <input
-        id={inputId}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        readOnly={verified}
-        aria-describedby={verified ? hintId : undefined}
-        autoComplete="organization"
-        required
-      />
+      {verified ? (
+        // Verifiziert (1.13.1): gesperrtes Feld statt readOnly-Input, nicht anklickbar/fokussierbar;
+        // Screenreader lesen Name + «gesperrt» + den Hinweis mit dem Weg zum Support
+        <LockedField label={t("tenantNameLabel")} value={value} reasonId={hintId} testId="tenant-name-locked" />
+      ) : (
+        <>
+          <label className="field-label" htmlFor={inputId}>{t("tenantNameLabel")}</label>
+          <input
+            id={inputId}
+            value={value}
+            onChange={(event) => onChange(event.target.value)}
+            autoComplete="organization"
+            required
+          />
+        </>
+      )}
       {verified ? (
         <span className="field-help tenant-verified-name" id={hintId}>
           <Badge variant="success" dot>{t("profile.verifiedBadge")}</Badge>

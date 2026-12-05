@@ -51,9 +51,10 @@ class PacedTransport:
         return self._inner.open(method, host, target, headers, body)
 
 
-def client_for(provider: IntegrationProvider) -> SafeHttpClient:
-    """HTTP-Client mit fester Host-Allowlist des Anbieters (SSRF-Schutz aus dem Cloud-Import)."""
-    inner: Transport = RealTransport()
+def client_for(provider: IntegrationProvider, *, timeouts: tuple[float, float] | None = None) -> SafeHttpClient:
+    """HTTP-Client mit fester Host-Allowlist des Anbieters (SSRF-Schutz aus dem Cloud-Import).
+    ``timeouts``: (Verbindung, Lesen) in Sekunden, sonst die Standardwerte des Cloud-Imports."""
+    inner: Transport = RealTransport(connect_timeout=timeouts[0], read_timeout=timeouts[1]) if timeouts else RealTransport()
     if fake_mode():
         inner = provider.fake_transport() or inner
     return SafeHttpClient(provider.host_policy(), transport=PacedTransport(inner, provider))

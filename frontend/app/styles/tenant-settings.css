@@ -616,11 +616,24 @@
   font-size: var(--text-sm);
 }
 
+/* Die Karte ist ein Grid mit automatischer Spalte: ohne min-width: 0 wächst das Formular auf die
+   Mindestbreite seiner Felder und ragt in schmalen Spalten (Einrichtungs-Assistent neben der
+   Vorschau) über den Kartenrand. Die Karte ist zugleich Container: unter 560 px Kartenbreite steht
+   das Profilbild über den Feldern statt daneben - unabhängig von der Fensterbreite. */
+.tenant-section:has(> .tenant-profile-form) {
+  container-type: inline-size;
+}
+
+.tenant-section > * {
+  min-width: 0;
+}
+
 .tenant-profile-form {
   display: grid;
   grid-template-columns: 200px minmax(0, 1fr);
   gap: var(--space-5);
   align-items: start;
+  min-width: 0;
 }
 
 .tenant-profile-image {
@@ -638,8 +651,46 @@
 
 .tenant-profile-fields {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
   max-width: 560px;
+}
+
+/* Felder (Organisations-ID mit Kopierknopf, Auswahl) schrumpfen mit der Karte statt sie aufzuspannen */
+.tenant-profile-fields > * {
+  min-width: 0;
+}
+
+.tenant-profile-fields .field-stack {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@container (max-width: 560px) {
+  .tenant-profile-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* Profilbild links, Knöpfe und Hinweis daneben: spart Höhe gegenüber der zentrierten Spalte.
+     Seit 1.13 steht unter «Profilbild ändern» auch «Logo entfernen»: alles ausser dem Bild in die
+     zweite Spalte, sonst landet der Hinweis in der Bildspalte und macht sie so breit wie die Karte. */
+  .tenant-profile-image {
+    grid-template-columns: auto minmax(0, 1fr);
+    justify-items: start;
+    align-content: center;
+    column-gap: var(--space-4);
+    text-align: left;
+  }
+
+  .tenant-profile-image .tenant-avatar-preview {
+    grid-column: 1;
+    grid-row: 1 / span 3;
+    align-self: center;
+  }
+
+  .tenant-profile-image > :not(.tenant-avatar-preview) {
+    grid-column: 2;
+    max-width: 100%;
+  }
 }
 
 .tenant-profile-domain-hint {

@@ -1130,7 +1130,7 @@
       "previewEmpty": "Aucune entrée dans la période pour cette sélection.",
       "previewAnnounce": "{count, plural, one {Aperçu : # rendez-vous} other {Aperçu : # rendez-vous}}",
       "previewError": "L'aperçu n'a pas pu être chargé.",
-      "loadError": "Les pays et régions n'ont pas pu être chargés.",
+      "optionsUnavailable": "La base de données des jours fériés ne répond pas pour le moment. Veuillez recharger dans un instant.",
       "saveError": "L'enregistrement a échoué.",
       "halfDay": "Demi-journée",
       "modifiedKept": "{count, plural, one {# rendez-vous a été modifié à la main et reste inchangé.} other {# rendez-vous ont été modifiés à la main et restent inchangés.}}",

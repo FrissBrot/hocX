@@ -97,7 +97,7 @@ function ProtocolMock({ t }: { t: T }) {
 
 const TODOS = [
   { key: "todo1", tone: "info" },
-  { key: "todo2", tone: "mute", fine: true },
+  { key: "todo2", tone: "mute" },
   { key: "todo3", tone: "warn" },
   { key: "todo4", tone: "mute" },
   { key: "todo5", tone: "ok", done: true },
@@ -123,7 +123,6 @@ function TodosMock({ t }: { t: T }) {
           </span>
           <span className="ws-todo-due">
             <span className={`ws-chip ws-chip-${todo.tone}`}>{t(`mock.${todo.key}Due`)}</span>
-            {"fine" in todo ? <span className="ws-muted ws-small">{t("mock.todo2Fine")}</span> : null}
           </span>
         </div>
       ))}

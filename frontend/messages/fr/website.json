@@ -1,7 +1,7 @@
 {
   "meta": {
-    "title": "hocX – procès-verbaux, tâches et photos pour organisations",
-    "description": "Tout le monde rédige en même temps, et le PDF est prêt à la fin de la séance. Procès-verbaux, tâches, caisse et photos pour organisations, en un seul endroit."
+    "title": "hocX – Gestion des séances et logiciel de procès-verbaux pour PME",
+    "description": "Préparer les séances, rédiger les procès-verbaux ensemble et mettre en œuvre les décisions. Logiciel suisse pour PME et organisations. Essai gratuit de {days} jours."
   },
   "brand": {
     "home": "hocX – vers la page d’accueil"
@@ -21,17 +21,20 @@
   "hero": {
     "titleLead": "De la séance au procès-verbal terminé.",
     "titleEmphasis": "Sans retouches.",
-    "lead": "Tout le monde rédige en même temps. À la fin de la séance, le PDF est prêt et chaque tâche est chez la bonne personne.",
+    "lead": "Préparez les séances, rédigez les procès-verbaux ensemble et suivez les décisions jusqu’à leur mise en œuvre. Toutes les tâches, tous les documents et toutes les responsabilités au même endroit.",
     "ctaPrimary": "Essai gratuit de {days} jours",
     "ctaSecondary": "Découvrir le produit",
     "bulletsLabel": "En bref",
     "bulletNoCard": "Sans carte de crédit",
     "bulletProvider": "Prestataire suisse",
-    "bulletServer": "Serveurs dans l’UE"
+    "bulletServer": "Serveurs dans l’UE",
+    "eyebrow": "Logiciel suisse de gestion des séances et de collaboration",
+    "ctaDemo": "Planifier une démo",
+    "mockLabel": "Exemple avec des données fictives"
   },
   "mock": {
-    "url": "votre-organisation.hocx.ch/proces-verbaux",
-    "title": "Séance du comité d’août",
+    "url": "votre-entreprise.hocx.ch/proces-verbaux",
+    "title": "Séance de direction d’août",
     "meta": "Me 12.08. · 19:00 · Salle de réunion",
     "stepPlanned": "Planifiée",
     "stepPrepared": "Préparée",
@@ -41,47 +44,45 @@
     "agendaItem": "{number} · {title}",
     "agendaWelcome": "Accueil",
     "agendaAttendance": "Présences",
-    "agendaFinances": "Finances",
-    "agendaAnniversary": "Jubilé",
+    "agendaFinances": "État du projet et budget",
+    "agendaAnniversary": "Personnel",
     "agendaTodos": "Tâches",
     "agendaEvents": "Rendez-vous",
     "agendaMisc": "Divers",
     "saved": "Tout est enregistré",
     "lastChanged": "Modifié en dernier par Anna M. · il y a 1 min",
-    "balanceLabel": "Solde",
-    "balanceValue": "CHF 12 480.00",
+    "balanceLabel": "Solde du compte de projet",
+    "balanceValue": "CHF 48 250.00",
     "deltaLabel": "Depuis la dernière séance",
-    "deltaValue": "+ CHF 1 920.00",
+    "deltaValue": "+ CHF 11 140.00",
     "colDate": "Date",
     "colDescription": "Description",
     "colAmount": "Montant",
     "tx1Date": "02.08.",
-    "tx1Text": "Dons juillet",
-    "tx1Amount": "+ 2 400.00",
+    "tx1Text": "Paiements clients juillet",
+    "tx1Amount": "+ 12 400.00",
     "tx2Date": "05.08.",
-    "tx2Text": "Sponsoring imprimerie",
-    "tx2Amount": "+ 300.00",
+    "tx2Text": "Licence outil de projet",
+    "tx2Amount": "− 480.00",
     "tx3Date": "09.08.",
-    "tx3Text": "Location de salle",
+    "tx3Text": "Location de salle atelier",
     "tx3Amount": "− 780.00",
-    "note": "La responsable des finances présente la situation. Le comité approuve un budget de jubilé jusqu’à <strong>CHF 3 000.–</strong>",
+    "note": "La cheffe de projet présente l’état d’avancement. La direction approuve le budget de <strong>CHF 15 000.–</strong> pour le nouveau portail client.",
     "decision": "Décision",
-    "decisionText": "Budget du jubilé approuvé · 5 oui, 0 non, 1 abstention",
+    "decisionText": "Budget du portail client approuvé · 5 oui, 0 non, 1 abstention",
     "attendance": "Présences",
     "present": "{count, plural, one {# présent} other {# présents}}",
     "excused": "{count, plural, one {# excusé} other {# excusés}}",
     "newTodos": "Nouvelles tâches",
-    "todo1Title": "Demander une offre pour la salle",
-    "todo1Meta": "Luca K. · d’ici la prochaine séance",
-    "todo2Title": "Envoyer l’invitation",
-    "todo2Meta": "Anna M. · 20.08.",
+    "todo1Title": "Obtenir des offres de fournisseurs",
+    "todo1Meta": "Luca K. · jusqu’au 26.08.",
+    "todo2Title": "Mettre à jour le plan de projet",
+    "todo2Meta": "Anna M. · jusqu’au 20.08.",
     "nextEvents": "Prochains rendez-vous",
     "eventMonth": "août",
     "eventDay": "23",
-    "eventTitle": "Fête annuelle",
-    "eventPlace": "Salle communale",
-    "conflictTitle": "Luca modifie le même texte en ce moment.",
-    "conflictText": "Les deux versions sont conservées – vous décidez."
+    "eventTitle": "Réunion de projet",
+    "eventPlace": "Salle de séance"
   },
   "customers": {
     "label": "Ils nous font confiance",
@@ -89,20 +90,20 @@
   },
   "facts": {
     "label": "En bref",
-    "placeTitle": "Un seul endroit au lieu de cinq",
-    "placeText": "Procès-verbal, tâches, caisse, photos",
-    "trialTitle": "{days} jours gratuits",
-    "trialText": "Sans carte de crédit",
-    "serverTitle": "Serveurs dans l’UE",
-    "serverText": "Prestataire suisse",
+    "placeTitle": "Des séances maîtrisées",
+    "placeText": "Procès-verbaux, décisions et tâches",
+    "trialTitle": "Vite mis en place",
+    "trialText": "Essai gratuit de {days} jours",
+    "serverTitle": "Données en toute transparence",
+    "serverText": "Prestataire suisse, serveurs dans l’UE",
     "languagesTitle": "{count, plural, one {En # langue} other {En # langues}}"
   },
   "steps": {
-    "title": "Une séance, trois phases. hocX vous accompagne dans chacune.",
+    "title": "De la préparation à la mise en œuvre. hocX accompagne chaque phase.",
     "step1Label": "01 — Avant",
     "step1Title": "Procès-verbal à partir du modèle",
     "step1Text": "Les points de l’ordre du jour, les tâches ouvertes et les rendez-vous sont déjà là.",
-    "step1Template": "Modèle « Séance du comité »",
+    "step1Template": "Modèle « Séance de direction »",
     "step1Blocks": "7 blocs",
     "step1Todos": "Tâches ouvertes",
     "step1TodosValue": "4 reprises",
@@ -111,13 +112,13 @@
     "step2Label": "02 — Pendant",
     "step2Title": "Rédiger ensemble en direct",
     "step2Text": "Tout le monde rédige en même temps, aussi sur le téléphone.",
-    "step2Live1": "Anna écrit dans <strong>3 · Finances</strong>",
-    "step2Live2": "Luca est sur <strong>4 · Jubilé</strong>",
+    "step2Live1": "Anna rédige dans <strong>3 · État du projet</strong>",
+    "step2Live2": "Luca est sur <strong>4 · Personnel</strong>",
     "step2Live3": "Reto saisit les présences",
     "step3Label": "03 — Après",
-    "step3Title": "PDF prêt, tâches distribuées",
+    "step3Title": "PDF terminé, responsabilités réparties",
     "step3Text": "Un clic, et le PDF est prêt. Les tâches partent par e-mail aux responsables.",
-    "step3Cover": "Procès-verbal séance du comité",
+    "step3Cover": "PV de direction",
     "step3Org": "Votre organisation",
     "step3Pdf": "PDF créé",
     "step3Pages": "12 pages",
@@ -127,15 +128,15 @@
   },
   "why": {
     "eyebrow": "Pourquoi hocX",
-    "title": "Cinq outils en moins. Un seul endroit pour tout.",
+    "title": "Moins de fichiers, d’e-mails et de chats. Un seul endroit pour vos séances.",
     "today": "Aujourd’hui",
-    "todayLabel": "Aujourd’hui : procès-verbal dans Word, corrections par e-mail, tâches dans le chat de groupe, caisse dans Excel, photos sur de nombreux téléphones.",
+    "todayLabel": "Aujourd’hui : procès-verbal dans Word, corrections par e-mail, tâches dans le chat de groupe, chiffres dans Excel, photos sur de nombreux téléphones.",
     "withHocx": "Avec hocX",
     "connected": "Tout est relié",
     "chaos": {
       "word": {
         "app": "Word",
-        "text": "PV_AG_final_v3_NOUVEAU.docx"
+        "text": "PV_direction_final_v3_NOUVEAU.docx"
       },
       "mail": {
         "app": "E-mail",
@@ -143,15 +144,15 @@
       },
       "chat": {
         "app": "Chat de groupe",
-        "text": "« Qui devait commander les tentes ? »"
+        "text": "« Qui demande les offres des fournisseurs ? »"
       },
       "excel": {
         "app": "Excel",
-        "text": "Caisse_2026_Anna.xlsx"
+        "text": "Budget_projet_2026_Anna.xlsx"
       },
       "photos": {
         "app": "Photos",
-        "text": "Photos du camp sur 12 téléphones"
+        "text": "Photos de projet sur 12 téléphones"
       }
     },
     "calm": {
@@ -173,7 +174,7 @@
       "finance": {
         "title": "Caisse",
         "text": "Solde directement dans le procès-verbal",
-        "status": "CHF 12 480"
+        "status": "CHF 48 250"
       },
       "photos": {
         "title": "Photos",
@@ -194,7 +195,6 @@
     "perMonth": "/ mois",
     "perYear": "/ an",
     "onRequest": "Sur demande",
-    "featured": "Le plus populaire",
     "everythingFrom": "Tout de {plan}",
     "usersUpTo": "{count, plural, one {# utilisateur} other {Jusqu’à # utilisateurs}}",
     "usersUnlimited": "Utilisateurs illimités",
@@ -208,11 +208,15 @@
     "compareLink": "Comparer toutes les fonctions →",
     "perMonthEquivalent": "soit {price} par mois",
     "orYearly": "ou {price} par an",
-    "loginsOnly": "Seules les personnes disposant d’un login comptent dans la limite d’utilisateurs. Vous saisissez sans limite les membres sans login."
+    "loginsOnly": "Seules les personnes disposant d’un login comptent dans la limite d’utilisateurs. Vous saisissez sans limite les personnes sans login.",
+    "trialHint": "Nous mettons en place votre accès d’essai personnellement : indiquez-nous simplement pour quelle organisation vous souhaitez tester hocX.",
+    "mailBody": "Bonjour\n\nNous souhaitons tester hocX ({plan}).\n\nNom :\nOrganisation :\nNombre de personnes avec login (environ) :\n\nMeilleures salutations",
+    "free": "Gratuit",
+    "ctaFree": "Commencer gratuitement"
   },
   "tour": {
     "eyebrow": "Produit",
-    "title": "Tout ce qu’un comité ou une direction répartit sinon sur cinq outils.",
+    "title": "De la planification des séances à la mise en œuvre de vos décisions.",
     "tabsLabel": "Domaines du produit",
     "availableFrom": "Inclus dès {plan}",
     "addon": "Disponible en option",
@@ -231,13 +235,13 @@
         "text": "Chaque tâche a une personne responsable et un délai. hocX rappelle à temps.",
         "point1": "E-mail trois jours avant le délai",
         "point2": "Tâches récurrentes réparties automatiquement chaque année",
-        "point3": "Sur demande, une amende quand quelque chose traîne"
+        "point3": "Les tâches ouvertes apparaissent dans la séance suivante"
       },
       "photos": {
         "label": "Photos",
-        "title": "Des centaines de photos de camp, et toujours vite la bonne.",
-        "text": "Les photos se rangent au bon événement grâce à l’heure de prise de vue.",
-        "point1": "Programme depuis eCamp : les photos arrivent à la bonne activité",
+        "title": "Des centaines de photos de projet, et pourtant vite la bonne.",
+        "text": "Les photos se rattachent au bon rendez-vous grâce à leur heure de prise de vue. La documentation photo d’un projet reste ainsi réunie.",
+        "point1": "Albums pour projets, rendez-vous et événements",
         "point2": "Aussi des vidéos, directement depuis le téléphone",
         "point3": "Partager des albums par lien et révoquer à tout moment"
       },
@@ -263,20 +267,20 @@
         "text": "Vous envoyez un lien, les autres téléversent. Vous voyez ce qui manque encore.",
         "point1": "Chaque fichier est d’abord contrôlé contre les virus",
         "point2": "La localisation est retirée des photos",
-        "point3": "Un dépôt règle automatiquement la tâche correspondante"
+        "point3": "Un dépôt clôt automatiquement la tâche correspondante"
       }
     },
     "mock": {
-      "protocolBlock": "4 · Jubilé",
+      "protocolBlock": "4 · Portail client",
       "protocolChanged": "Modifié en dernier par Luca K. · à l’instant",
-      "protocolText": "Le CO propose de fêter le jubilé le <strong>12 juin</strong>. Luca demande deux offres d’ici la prochaine séance.",
+      "protocolText": "Le groupe de projet propose de lancer le portail client le <strong>1er octobre</strong>. Luca obtient deux offres de fournisseurs d’ici au 26.08.",
       "conflictChip": "Question",
       "conflictTitle": "Anna a modifié cette tâche en même temps",
       "yours": "Votre version",
       "theirs": "Version d’Anna",
-      "yoursText": "Demander une offre pour la salle",
+      "yoursText": "Obtenir des offres de fournisseurs",
       "yoursMeta": "Luca K. · d’ici le 26.08.",
-      "theirsText": "Demander deux offres pour la salle",
+      "theirsText": "Obtenir deux offres de fournisseurs",
       "theirsMeta": "Luca K. · d’ici la prochaine séance",
       "keepMine": "Reprendre la mienne",
       "keepTheirs": "Garder la version d’Anna",
@@ -290,35 +294,34 @@
       "todosOpen": "Ouvertes",
       "todosWeek": "Cette semaine",
       "todosDone": "Terminées",
-      "todo1": "Demander une offre pour la salle",
-      "todo1Meta": "Du point 4 · Luca K.",
-      "todo1Due": "prochaine séance",
-      "todo2": "Préparer le rapport de caisse",
-      "todo2Meta": "Paquet de tâches clôture annuelle · Anna M.",
+      "todo1": "Obtenir des offres de fournisseurs",
+      "todo1Meta": "Du point 4 de l’ordre du jour · Luca K.",
+      "todo1Due": "jusqu’au 26.08.",
+      "todo2": "Préparer le rapport trimestriel",
+      "todo2Meta": "Paquet de tâches clôture trimestrielle · Anna M.",
       "todo2Due": "01.12.",
-      "todo2Fine": "Amende en cas de retard",
-      "todo3": "Envoyer l’invitation à la fête annuelle",
+      "todo3": "Envoyer l’invitation à l’événement clients",
       "todo3Meta": "Du point 6 · Anna M.",
       "todo3Due": "dans 3 jours",
-      "todo4": "Remettre le rapport annuel",
+      "todo4": "Remettre les justificatifs de frais",
       "todo4Meta": "Boîte de remise · 14 sur 18 reçus",
       "todo4Due": "31.01.",
       "todo5": "Relire le procès-verbal de juillet",
       "todo5Meta": "Reto B.",
       "todo5Due": "terminée",
       "packageChip": "Paquet de tâches",
-      "packageText": "Clôture annuelle : 6 tâches, chaque année le 1er décembre à la caisse",
-      "albumTitle": "Camp d’été",
-      "albumMeta": "412 photos · 9 vidéos · 48 activités depuis eCamp",
+      "packageText": "Clôture trimestrielle : 6 tâches, attribuées automatiquement à la comptabilité chaque trimestre",
+      "albumTitle": "Transformation du showroom",
+      "albumMeta": "412 photos · 9 vidéos · 6 rendez-vous",
       "bestOf": "Best-of",
       "grouped": "Similaires regroupées",
       "share": "Partager",
-      "activityChip": "Activité",
-      "activityTitle": "Randonnée au lac de montagne",
-      "activityMeta": "Lu, 08:30 – 16:00 · 23 photos, attribuées automatiquement",
+      "activityChip": "Rendez-vous",
+      "activityTitle": "Visite de chantier",
+      "activityMeta": "Lu, 08:30 – 11:00 · 23 photos, attribuées automatiquement",
       "similar": "+6 similaires",
-      "place": "Près de Kandersteg",
-      "docCover": "Procès-verbal séance du comité",
+      "place": "Zurich",
+      "docCover": "Procès-verbal de la séance de direction",
       "docMeta": "12 août · Version 1",
       "docOrg": "Votre organisation",
       "docPage": "Page 3",
@@ -350,21 +353,21 @@
       "sourceWordName": "Procès-verbaux Word",
       "video": "Vidéo · 0:42",
       "submission": {
-        "url": "remise.votre-organisation.ch/photos-camp",
+        "url": "depot.votre-entreprise.ch/documents-projet",
         "org": "Votre organisation",
-        "title": "Photos du camp d’été",
-        "meta": "Délai 31.08. · Photos et vidéos",
+        "title": "Documents du projet client",
+        "meta": "Délai 31.08. · Fichiers et photos",
         "drop": "Glisser les fichiers ici ou choisir",
-        "file1": "Randonnee_lac.jpg",
+        "file1": "Chantier_Nord.jpg",
         "file1Status": "Sans localisation",
-        "file2": "Feu_de_camp.zip",
+        "file2": "Offres.zip",
         "file2Status": "Contrôle antivirus",
-        "file3": "Inscription_camp.pdf",
+        "file3": "Contrat_projet.pdf",
         "file3Status": "Contrôlé",
         "received": "Reçus",
         "receivedValue": "14 / 18",
         "todoDone": "Tâche terminée",
-        "todoDoneText": "La remise du groupe Renards a automatiquement terminé la tâche « Rassembler les photos du camp »."
+        "todoDoneText": "Le dépôt de l’équipe Nord a automatiquement clos la tâche « Collecter les documents du projet »."
       }
     },
     "verifyLink": "Ouvrir la page de vérification →"
@@ -383,16 +386,16 @@
       "point3": "Cocher les tâches directement sur le téléphone, si vous le souhaitez",
       "mock": {
         "time": "9:41",
-        "weekday": "Samedi",
-        "date": "19 décembre",
-        "event1": "Noël en forêt",
-        "event1Meta": "17:00 – 21:00 · hocX – Rendez-vous",
-        "event2": "Séance des responsables",
+        "weekday": "Vendredi",
+        "date": "18 décembre",
+        "event1": "Planification annuelle",
+        "event1Meta": "09:00 – 12:00 · hocX – Rendez-vous",
+        "event2": "Séance d’équipe",
         "event2Meta": "Ve 15.01. · 19:30 · hocX – Rendez-vous",
         "event3": "Anniversaire de Mia",
         "event3Meta": "Toute la journée · Privé",
         "reminders": "Rappels · hocX – Tâches",
-        "todo1": "Commander les tentes",
+        "todo1": "Obtenir des offres de fournisseurs",
         "todo1Due": "Échéance 31.01.",
         "todo2": "Envoyer l’invitation",
         "todo2Due": "Échéance aujourd’hui",
@@ -407,38 +410,36 @@
       }
     },
     "cash": {
-      "label": "Caisse & amendes",
-      "title": "La caisse qui figure déjà dans le procès-verbal.",
-      "text": "Comptes et écritures en un seul endroit. Le solde apparaît de lui-même dans le prochain procès-verbal.",
-      "point1": "Amendes pour absences et tâches en retard, selon votre tarif",
-      "point1Attendance": "Amendes pour absences, selon votre tarif",
-      "point2": "Les amendes encaissées arrivent directement dans la caisse",
+      "label": "Caisse",
+      "title": "Le solde qui figure déjà dans le procès-verbal.",
+      "text": "Comptes et écritures au même endroit, pour avoir une vue d’ensemble en séance. Cela ne remplace pas votre comptabilité.",
+      "point1": "Saisir recettes et dépenses par compte",
+      "point2": "Plusieurs comptes, par exemple pour les projets et les frais",
       "point3": "Solde et variation depuis la dernière séance dans le procès-verbal",
       "mock": {
         "balance": "Solde",
-        "balanceValue": "12 480",
-        "balanceSub": "CHF · compte de l’organisation",
+        "balanceValue": "48 250",
+        "balanceSub": "CHF · Compte de projet",
         "delta": "Depuis la dernière séance",
-        "deltaValue": "+ 1 920",
+        "deltaValue": "+ 11 140",
         "deltaSub": "CHF · 3 écritures",
-        "fines": "Amendes ouvertes",
-        "finesValue": "35",
-        "finesSub": "CHF · 4 personnes",
-        "ledger": "Écritures · compte de l’organisation",
+        "fines": "Comptes",
+        "finesValue": "3",
+        "finesSub": "Projets, exploitation, frais",
+        "ledger": "Écritures · Compte de projet",
         "add": "+ Saisir une écriture",
         "row1Date": "02.08.",
-        "row1Text": "Cotisations juillet",
-        "row1Amount": "+ 2 400.00",
+        "row1Text": "Paiements clients juillet",
+        "row1Amount": "+ 12 400.00",
         "row2Date": "05.08.",
-        "row2Text": "Sponsoring imprimerie",
-        "row2Amount": "+ 300.00",
+        "row2Text": "Licence outil de projet",
+        "row2Amount": "− 480.00",
         "row3Date": "09.08.",
         "row3Text": "Location de salle",
         "row3Amount": "− 780.00",
         "row4Date": "14.08.",
-        "row4Text": "Amende · tâche en retard",
-        "row4Amount": "+ 10.00",
-        "fineTag": "Amende"
+        "row4Text": "Recettes liées au projet",
+        "row4Amount": "+ 300.00"
       }
     },
     "claude": {
@@ -449,9 +450,9 @@
       "point2": "Les noms sont masqués par défaut",
       "point3": "Votre organisation l’active, vous pouvez y mettre fin à tout moment",
       "mock": {
-        "question": "Qu’a décidé le comité cette année au sujet du jubilé, et qu’est-ce qui reste ouvert ?",
-        "answer": "En août, le comité a approuvé un budget de <strong>CHF 3 000</strong> pour le jubilé. La tâche <strong>« Demander une offre pour la salle »</strong> est encore ouverte.",
-        "connection": "Connexion « Comité – rétrospective annuelle »",
+        "question": "Qu’a décidé la direction au sujet du portail client, et qu’est-ce qui est encore ouvert ?",
+        "answer": "En août, la direction a approuvé un budget de <strong>CHF 15 000</strong> pour le portail client. La tâche <strong>« Obtenir des offres de fournisseurs »</strong> est encore ouverte.",
+        "connection": "Connexion « Direction – Projets »",
         "connectionMeta": "Lecture seule · procès-verbaux et tâches · noms masqués",
         "revocable": "Révocable à tout moment"
       }
@@ -462,7 +463,7 @@
     "items": {
       "events": {
         "title": "Rendez-vous",
-        "text": "Avec les jours fériés et vacances scolaires de votre canton"
+        "text": "Avec les jours fériés de votre canton, et les vacances scolaires si vous le souhaitez"
       },
       "attendance": {
         "title": "Présences",
@@ -470,7 +471,7 @@
       },
       "lists": {
         "title": "Listes",
-        "text": "Membres, charges, matériel"
+        "text": "Personnes, responsabilités, inventaire"
       },
       "search": {
         "title": "Recherche",
@@ -495,30 +496,31 @@
   },
   "audiences": {
     "eyebrow": "Pour qui",
-    "title": "Pour toutes celles et ceux qui se réunissent régulièrement.",
+    "title": "Pour les organisations qui décident et agissent ensemble.",
     "items": {
       "boards": {
-        "title": "Comités & fédérations",
-        "text": "Préparer les séances, consigner les décisions, suivre les tâches."
+        "title": "Directions & comités",
+        "text": "Préparer les séances, documenter les décisions et suivre leur mise en œuvre."
       },
       "youth": {
-        "title": "Organisations de jeunesse",
-        "text": "Séances de responsables et camps, avec photos et programme depuis eCamp."
+        "title": "Organisations d’utilité publique et à but non lucratif",
+        "text": "Des outils professionnels à des conditions de soutien particulières."
       },
       "companies": {
         "title": "Entreprises & PME",
-        "text": "Des procès-verbaux uniformes, des responsabilités claires."
+        "text": "Des procès-verbaux uniformes, des responsabilités claires et des décisions traçables."
       },
       "committees": {
-        "title": "Commissions & fondations",
-        "text": "Des procès-verbaux dont même des tiers peuvent vérifier l’authenticité."
+        "title": "Associations faîtières & fondations",
+        "text": "Collaborer entre les organes et documenter de manière traçable."
       }
-    }
+    },
+    "youthLink": "Vers hocX Nonprofit"
   },
   "security": {
     "eyebrow": "Sécurité et protection des données",
     "title": "Vos données vous appartiennent.",
-    "text": "Les procès-verbaux contiennent des noms et des décisions, les photos montrent souvent des enfants. hocX est conçu pour cela dès le départ.",
+    "text": "Les procès-verbaux, les décisions d’entreprise et les documents internes contiennent des informations confidentielles. hocX est conçu pour que l’accès à ces données reste maîtrisable.",
     "privacy": "Déclaration de protection des données",
     "subprocessors": "Prestataires mandatés",
     "items": {
@@ -530,21 +532,21 @@
         "title": "Connexion sécurisée",
         "text": "Avec empreinte digitale, reconnaissance faciale ou app de codes."
       },
-      "photos": {
-        "title": "Photos d’enfants protégées",
-        "text": "Seules les personnes autorisées les voient. Les liens partagés peuvent être révoqués."
-      },
       "viruses": {
         "title": "Contrôle antivirus",
         "text": "Chaque fichier téléversé est contrôlé."
       },
       "noAds": {
-        "title": "Pas de publicité, pas d’entraînement d’IA",
-        "text": "Vos données servent uniquement à exploiter hocX."
+        "title": "Pas de publicité, pas d’entraînement d’IA par hocX",
+        "text": "hocX utilise vos données uniquement pour l’exploitation. Une connexion Claude n’existe que si votre organisation l’active."
       },
       "provider": {
         "title": "Prestataire suisse",
         "text": "Les serveurs et les sauvegardes se trouvent dans l’UE."
+      },
+      "roles": {
+        "title": "Rôles et droits d’accès",
+        "text": "Chaque personne ne voit et ne modifie que ce que son rôle permet."
       }
     },
     "more": "En savoir plus sur la sécurité"
@@ -555,7 +557,6 @@
     "lead": "Ce que contient chaque abonnement – toujours à jour selon notre catalogue de prix.",
     "caption": "Fonctions et abonnements en comparaison",
     "featureColumn": "Fonction",
-    "featured": "Le plus choisi",
     "groupBasics": "Prix et étendue",
     "rowPriceMonthly": "Prix par mois",
     "rowPriceYearly": "Prix par année",
@@ -578,7 +579,8 @@
       "submissions": "Remises",
       "administration": "Administration",
       "other": "Autres fonctions"
-    }
+    },
+    "free": "Gratuit"
   },
   "faq": {
     "eyebrow": "Questions",
@@ -593,17 +595,13 @@
         "q": "Où sont stockées nos données ?",
         "a": "Serveurs et sauvegardes se trouvent dans l’UE. {hosting} ; les sauvegardes chiffrées sont conservées dans un second centre de données dans l’UE. hocX est un fournisseur suisse et respecte la loi suisse sur la protection des données et, si nécessaire, le RGPD. Les autres services que nous utilisons figurent publiquement dans la liste des prestataires mandatés."
       },
-      "children": {
-        "q": "Comment hocX protège-t-il les photos d’enfants ?",
-        "a": "Seules les personnes autorisées dans votre organisation voient les photos. Les photos remises via la boîte de remise arrivent sans localisation, sauf si la personne l’envoie expressément. Si vous partagez un album par lien, vous choisissez si la localisation, la date et l’appareil sont retirés des fichiers, et vous pouvez révoquer le lien à tout moment. Ce que vous montrez, votre organisation le décide – hocX n’utilise jamais vos photos à ses propres fins."
-      },
       "accounts": {
         "q": "Tout le monde a-t-il besoin d’un compte ?",
-        "a": "Non. Qui dépose seulement des documents utilise un lien. Les membres sans login apparaissent quand même dans les présences et les tâches."
+        "a": "Non. Qui ne fait que remettre des documents utilise un lien. Les personnes sans login apparaissent tout de même dans les présences et les tâches."
       },
       "members": {
-        "q": "Tous les membres comptent-ils dans la limite d’utilisateurs ?",
-        "a": "Non. Seules les personnes avec accès et les invitations en cours comptent dans la limite d’utilisateurs de l’abonnement. Vous saisissez les membres sans accès sans limite ; ils apparaissent quand même dans les présences, amendes et tâches. Les personnes qui sont parties ne comptent plus."
+        "q": "Toutes les personnes comptent-elles dans la limite d’utilisateurs ?",
+        "a": "Non. Seules les personnes disposant d’un login et les invitations en attente comptent dans la limite d’utilisateurs de l’abonnement. Vous saisissez sans limite les personnes sans login ; elles apparaissent tout de même dans les présences et les tâches. Les personnes sorties ne comptent plus."
       },
       "claude": {
         "q": "Puis-je utiliser hocX avec Claude ? Que voit Claude ?",
@@ -614,7 +612,7 @@
         "a": "Oui. Vous pouvez placer hocX comme app sur l’écran d’accueil et rédiger aussi sur le téléphone."
       },
       "trial": {
-        "q": "Que se passe-t-il après les {days} jours ?",
+        "q": "Comment se déroule l’essai, et que se passe-t-il après {days} jours ?",
         "a": "Sans abonnement, l’essai se termine simplement, sans frais. Vous pouvez exporter vos données à tout moment."
       },
       "termination": {
@@ -624,11 +622,24 @@
         "q": "Les prix peuvent-ils changer, et quand une facture est-elle due ?"
       },
       "notTechnical": {
-        "q": "Nous ne sommes pas des techniciens. Allons-nous y arriver ?",
-        "a": "Oui. hocX fonctionne dans le navigateur et sur le téléphone, il n’y a rien à installer. Les modèles donnent la structure du procès-verbal."
+        "q": "La mise en place demande-t-elle beaucoup d’efforts ?",
+        "a": "hocX fonctionne dans le navigateur et sur le téléphone, rien à installer. Des modèles définissent la structure du procès-verbal ; vous reprenez les procès-verbaux existants avec l’assistant d’importation."
+      },
+      "m365": {
+        "q": "Pouvons-nous utiliser hocX en parallèle de Microsoft 365 ?",
+        "a": "Oui. hocX ne remplace pas Microsoft 365, il le complète pour les séances, les décisions et les tâches. Vous reprenez des fichiers depuis OneDrive et SharePoint, et les rendez-vous et tâches apparaissent dans Outlook via un abonnement de calendrier."
+      },
+      "rights": {
+        "q": "Qui peut voir quels documents et quelles décisions ?",
+        "a": "Ce sont les rôles qui le déterminent. Chaque personne ne voit et ne modifie que ce que ses rôles permettent. Des rôles standard sont prêts dans chaque abonnement ; les rôles personnalisés sont inclus selon l’abonnement."
+      },
+      "avv": {
+        "q": "Existe-t-il un contrat de sous-traitance ?",
+        "a": "Oui. Votre organisation est responsable de ses données, hocX les traite en tant que sous-traitant. Votre organisation accepte le contrat de sous-traitance dans hocX sous Paramètres › Protection des données, dès qu’il est publié."
       }
     },
-    "termsLink": "Plus de détails dans les conditions d’utilisation"
+    "termsLink": "Plus de détails dans les conditions d’utilisation",
+    "trialSetup": "Nous mettons en place votre accès d’essai personnellement."
   },
   "cta": {
     "titleLead": "La prochaine séance arrive.",
@@ -638,7 +649,7 @@
     "demo": "Demander une démo"
   },
   "footer": {
-    "tagline": "Procès-verbaux, tâches et photos pour organisations.",
+    "tagline": "Séances, décisions et collaboration pour les organisations.",
     "navLabel": "Pied de page",
     "product": "Produit",
     "features": "Fonctions",
@@ -656,7 +667,8 @@
     "status": "Page d’état",
     "verify": "Vérifier l’authenticité",
     "nonprofit": "hocX Nonprofit",
-    "security": "Sécurité"
+    "security": "Sécurité",
+    "origin": "De Suisse"
   },
   "changes": {
     "metaTitle": "Nouveautés – hocX",
@@ -815,32 +827,34 @@
     },
     "youth": {
       "eyebrow": "Pour les organisations de jeunesse",
-      "title": "Séances de direction, camps et photos.",
-      "lead": "Là où hocX est né : pour les groupes Jubla, les sections scoutes et Cevi, les Jungscharen et autres organisations de jeunesse – avec tout ce dont elles ont besoin en plus.",
+      "title": "Séances de responsables, camps et photos.",
+      "lead": "Là où hocX est né : pour les groupes Jubla, scouts et Cevi et les autres organisations de jeunesse – avec tout ce dont ils ont besoin en plus.",
       "items": {
         "meetings": {
-          "title": "Séances de direction",
-          "text": "Rédiger ensemble, saisir les présences, répartir des tâches avec échéance."
+          "title": "Séances de responsables",
+          "text": "Rédiger ensemble, saisir les présences, répartir les tâches avec un délai."
         },
         "camps": {
           "title": "Camps avec eCamp",
-          "text": "Reprendre le programme du camp depuis eCamp ; les photos arrivent dans l’activité correspondante."
+          "text": "Reprendre le programme du camp depuis eCamp ; les photos se rangent à l’activité correspondante."
         },
         "photos": {
           "title": "Photos de camp",
-          "text": "Des centaines de photos et vidéos, triées par événement et activité. Partager des albums par lien et révoquer à tout moment."
+          "text": "Des centaines de photos et de vidéos, triées par événement et activité."
         },
         "fines": {
           "title": "Amendes",
-          "text": "Amendes pour absences, selon votre tarif. Les amendes encaissées arrivent directement dans la caisse."
-        }
+          "text": "Amendes pour absences et tâches en retard, selon votre tarif. Les amendes encaissées vont directement dans la caisse.",
+          "textAttendance": "Amendes pour absences, selon votre tarif. Les amendes encaissées vont directement dans la caisse."
+        },
+        "photosShare": "Partager des albums par lien et les révoquer à tout moment."
       },
-      "disclaimer": "Les noms des fédérations sont donnés à titre d’exemple. hocX n’est pas une offre de ces fédérations."
+      "disclaimer": "Les noms des associations sont cités à titre d’exemple. hocX n’est pas une offre de ces associations."
     },
     "privacy": {
       "eyebrow": "Protection des données",
       "title": "Photos d’enfants protégées.",
-      "text": "Seules les personnes autorisées de votre organisation voient les photos. Les photos envoyées via la boîte de dépôt arrivent sans localisation, sauf si la personne l’envoie explicitement. Si vous partagez un album par lien, vous choisissez si la localisation, la date et l’appareil sont retirés des fichiers, et vous révoquez le lien à tout moment. Votre organisation décide de ce qu’elle montre – hocX n’utilise jamais vos photos à ses propres fins."
+      "text": "Seules les personnes autorisées dans votre organisation voient les photos. Les photos remises via la boîte de remise arrivent sans localisation, sauf si la personne l’envoie expressément. Si vous partagez un album par lien, vous choisissez si la localisation, la date et l’appareil sont retirés des fichiers, et vous pouvez révoquer le lien à tout moment. Ce que vous montrez, votre organisation le décide – hocX n’utilise jamais vos photos à ses propres fins."
     },
     "faq": {
       "eyebrow": "Questions",
@@ -877,13 +891,14 @@
         }
       }
     },
-    "back": "← Retour à l’accueil"
+    "back": "← Retour à l’accueil",
+    "addon": "Disponible en option"
   },
   "nonprofitTeaser": {
     "eyebrow": "hocX Nonprofit",
     "title": "Pour les organisations sans but lucratif",
     "text": "Des abonnements sans marge – pour les organisations qui contribuent à la collectivité principalement grâce à des bénévoles. Nous examinons chaque demande personnellement.",
-    "cta": "En savoir plus sur hocX Nonprofit"
+    "cta": "Voir les abonnements Nonprofit"
   },
   "securityPage": {
     "meta": {
@@ -1126,5 +1141,11 @@
       "start": "Essai gratuit",
       "back": "Retour à la page produit"
     }
+  },
+  "engagementTeaser": {
+    "eyebrow": "hocX Nonprofit",
+    "title": "Qui s’engage pour la collectivité mérite de bons outils.",
+    "text": "Nous proposons hocX sans marge bénéficiaire aux organisations à but non lucratif utiles à la collectivité – du chœur à l’organisation de jeunesse jusqu’au projet social.",
+    "link": "En savoir plus sur hocX Nonprofit"
   }
 }

@@ -36,7 +36,8 @@ type Props = {
  * ändert: Link zur Person in hitobito (nur wenn das Backend ihn sicher ableiten konnte, sonst nur
  * der Name der Instanz). Datenhoheit 1.12, Backend services/connections/hitobito/ownership.py.
  * Bewusst zurückhaltend: graue Hinweiszeile mit Schloss statt farbiger Box, Aktionen als Textlinks.
- * Die gesperrten Felder selbst sind über .hitobito-locked-input gekennzeichnet.
+ * Die gesperrten Felder selbst zeigt LockedField (components/ui/locked-field.tsx) mit
+ * aria-describedby auf diesen Hinweis.
  */
 export function HitobitoManagedNotice({ person, id, onUnlink, busy = false, text }: Props) {
   const t = useTranslations("common.hitobitoManaged");

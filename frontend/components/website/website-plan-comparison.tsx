@@ -25,7 +25,9 @@ export function WebsitePlanComparison({ plans, features }: Props) {
     if (last && last.module === feature.module) last.items.push(feature);
     else groups.push({ module: feature.module, items: [feature] });
   }
-  const price = (rp: number | null) => (rp === null ? <span className="ws-compare-muted">{t("onRequest")}</span> : formatPlanPrice(rp, locale));
+  // 0 Rappen = kostenloses Abo (z. B. «Starter»): «Kostenlos» statt «CHF 0.–»
+  const price = (rp: number | null) =>
+    rp === null ? <span className="ws-compare-muted">{t("onRequest")}</span> : rp === 0 ? t("free") : formatPlanPrice(rp, locale);
   const storage = (bytes: number | null) => {
     if (bytes === null) return t("unlimited");
     const gb = bytes / GIB;
@@ -75,7 +77,6 @@ export function WebsitePlanComparison({ plans, features }: Props) {
             </th>
             {plans.map((plan) => (
               <th key={plan.code} scope="col" className={plan.is_featured ? "ws-compare-plan ws-compare-plan-featured" : "ws-compare-plan"}>
-                {plan.is_featured ? <span className="ws-compare-flag">{t("featured")}</span> : null}
                 <span className="ws-compare-plan-name">{plan.name}</span>
               </th>
             ))}

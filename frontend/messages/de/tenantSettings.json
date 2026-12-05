@@ -1130,7 +1130,7 @@
       "previewEmpty": "Für diese Auswahl gibt es im Zeitraum keine Einträge.",
       "previewAnnounce": "{count, plural, one {Vorschau: # Termin} other {Vorschau: # Termine}}",
       "previewError": "Vorschau konnte nicht geladen werden.",
-      "loadError": "Länder und Regionen konnten nicht geladen werden.",
+      "optionsUnavailable": "Die Feiertags-Datenbank antwortet gerade nicht. Bitte in einem Moment erneut laden.",
       "saveError": "Speichern fehlgeschlagen.",
       "halfDay": "Halbtag",
       "modifiedKept": "{count, plural, one {# Termin wurde von Hand geändert und bleibt unverändert.} other {# Termine wurden von Hand geändert und bleiben unverändert.}}",
