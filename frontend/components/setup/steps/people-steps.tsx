@@ -178,7 +178,7 @@ export function RolesStep({ ctx }: SetupStepProps) {
   return (
     <SetupStepForm ctx={ctx} nextLabel={t("next")}>
       <p className="muted setup-step-intro">{t("intro")}</p>
-      <DataTable columns={[t("colRole"), t("colFor"), t("colMay")]}>
+      <DataTable className="setup-roles-table" columns={[t("colRole"), t("colFor"), t("colMay")]}>
         {STANDARD_ROLES.map((role) => (
           <tr key={role}>
             <td><strong>{tNav(`roles.${role}`)}</strong></td>

@@ -616,11 +616,24 @@
   font-size: var(--text-sm);
 }
 
+/* Die Karte ist ein Grid mit automatischer Spalte: ohne min-width: 0 wächst das Formular auf die
+   Mindestbreite seiner Felder und ragt in schmalen Spalten (Einrichtungs-Assistent neben der
+   Vorschau) über den Kartenrand. Die Karte ist zugleich Container: unter 560 px Kartenbreite steht
+   das Profilbild über den Feldern statt daneben - unabhängig von der Fensterbreite. */
+.tenant-section:has(> .tenant-profile-form) {
+  container-type: inline-size;
+}
+
+.tenant-section > * {
+  min-width: 0;
+}
+
 .tenant-profile-form {
   display: grid;
   grid-template-columns: 200px minmax(0, 1fr);
   gap: var(--space-5);
   align-items: start;
+  min-width: 0;
 }
 
 .tenant-profile-image {
@@ -640,6 +653,33 @@
   display: grid;
   gap: var(--space-4);
   max-width: 560px;
+}
+
+@container (max-width: 560px) {
+  .tenant-profile-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* Profilbild links, Knopf und Hinweis daneben: spart Höhe gegenüber der zentrierten Spalte */
+  .tenant-profile-image {
+    grid-template-columns: auto minmax(0, 1fr);
+    justify-items: start;
+    align-items: center;
+    column-gap: var(--space-4);
+    text-align: left;
+  }
+
+  .tenant-profile-image .tenant-avatar-preview {
+    grid-row: span 2;
+  }
+
+  .tenant-profile-image > .button-secondary {
+    align-self: end;
+  }
+
+  .tenant-profile-image > .field-help {
+    align-self: start;
+  }
 }
 
 .tenant-profile-domain-hint {
