@@ -308,6 +308,7 @@
 /* Schritt als Karte mit Kopf, Inhalt und Fusszeile (Design «hocX Einrichtung», Schritt): Kopf und
    Fusszeile laufen bis an den Kartenrand; unter 640 px ohne Kartenrahmen (Design Mobile). */
 .setup-step {
+  container: setup-step / inline-size;
   width: min(960px, 100%);
   display: flex;
   flex-direction: column;
@@ -372,6 +373,13 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
+  min-width: 0;
+}
+
+/* .table-shell ist sonst so breit wie die Tabelle (align-self: start in der Spalte) und schiebt die
+   Seite auf dem Handy seitlich hinaus; gestreckt scrollt die Tabelle in ihrem Rahmen. */
+.setup-step-body > .table-shell {
+  align-self: stretch;
 }
 
 .setup-step-footer {
@@ -616,6 +624,34 @@
   align-items: start;
 }
 
+/* Spalten richten sich nach der Breite der Schritt-Karte, nicht des Fensters: zwischen 901 und
+   etwa 1200 px bleibt neben Schrittliste und Vorschau sonst kaum Platz für das Formular (Felder
+   ragten über den Kartenrand). Unter 720 px Kartenbreite steht die Vorschau unter dem Inhalt. */
+@container setup-step (max-width: 720px) {
+  .setup-step-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .setup-step-columns .setup-preview {
+    position: static;
+  }
+
+  /* Fusszeile: Hinweis auf eigener Zeile, darunter Zurück links und die Aktionen rechts, statt
+     dass die Hauptaktion allein in eine zweite Zeile rutscht */
+  .setup-step-footer {
+    justify-content: flex-end;
+  }
+
+  .setup-step-footer-note {
+    order: -1;
+    flex-basis: 100%;
+  }
+
+  .setup-step-footer > .button-secondary:first-child {
+    margin-right: auto;
+  }
+}
+
 .setup-preview {
   position: sticky;
   top: var(--space-4);
@@ -746,6 +782,13 @@
   align-items: center;
   gap: var(--space-2);
   min-width: 0;
+}
+
+.setup-pv-letter-org strong {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .setup-pv-letter-org .setup-pv-logo {
@@ -1104,5 +1147,37 @@
 
   .setup-step-footer-note {
     display: none;
+  }
+}
+
+/* Rollen-Übersicht im Assistenten: auf dem Smartphone je Rolle ein Block (Name, für wen, was sie
+   darf) statt einer Tabelle mit drei schmalen Spalten. */
+@media (max-width: 640px) {
+  .setup-roles-table thead {
+    display: none;
+  }
+
+  .setup-roles-table,
+  .setup-roles-table tbody,
+  .setup-roles-table tr,
+  .setup-roles-table td {
+    display: block;
+  }
+
+  .setup-roles-table tr {
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .setup-roles-table tr + tr {
+    border-top: 1px solid var(--border);
+  }
+
+  .setup-roles-table td {
+    padding: 0;
+    border: 0;
+  }
+
+  .setup-roles-table td + td {
+    margin-top: var(--space-1);
   }
 }

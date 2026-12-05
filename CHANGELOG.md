@@ -8,6 +8,17 @@ Installationen aktualisieren können.
 
 ## [Unveröffentlicht]
 
+### Behoben
+
+- **Einrichtungs-Assistent auf mittleren und schmalen Bildschirmen:** Im Schritt «Organisation» ragten
+  Name, Sprache und Organisations-ID zwischen etwa 900 und 1200 px Fensterbreite über den Rand der
+  Karte «Stammdaten». Die Vorschau «So sieht es aus» steht jetzt unter dem Inhalt, sobald die
+  Schritt-Karte schmaler als 720 px ist, und das Profilformular stellt das Bild über die Felder,
+  wenn seine Karte schmaler als 560 px ist (Container-Abfragen statt Fensterbreite). Die Fusszeile
+  setzt den Hinweis dann auf eine eigene Zeile, «Zurück» links, die Aktionen rechts.
+- Auf dem Handy schob die Rollen-Tabelle des Assistenten die Seite seitlich hinaus; jede Rolle steht
+  jetzt als eigener Block. Lange Organisationsnamen in der Briefkopf-Vorschau werden gekürzt.
+
 ## [1.12.2] - 2026-12-04
 
 Patch-Version 1.12.2: Fehlerbehebungen bei Abgaben und Anliegen sowie eine einheitliche Regel, wer
