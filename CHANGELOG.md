@@ -8,6 +8,8 @@ Installationen aktualisieren können.
 
 ## [Unveröffentlicht]
 
+## [1.13.0] - 2026-12-05
+
 Feature-Version 1.13.0: hocX Nonprofit (Antrag, Prüfung, Bestätigung alle 2 Jahre, Website-Seite),
 Erscheinungsbild der Organisation in Katalogvorlagen mit Farbwahl aus dem Logo und zehn weiteren
 Schriften, neuer Listen-Dialog mit «Tabelle | Zuordnung», Übersichts-Widgets im neuen Design,
