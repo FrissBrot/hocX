@@ -45,8 +45,9 @@ import type { PublicPlanComparison } from "@/types/api";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("website.meta");
-  // Vorschau beim Teilen (Open Graph) mit denselben Texten wie Titel und Beschreibung
-  return { title: t("title"), description: t("description"), openGraph: { type: "website", title: t("title"), description: t("description") } };
+  // Testdauer aus lib/website/facts.ts (keine Zahl in website.json); Open Graph mit denselben Texten
+  const description = t("description", { days: TRIAL_DAYS });
+  return { title: t("title"), description, openGraph: { type: "website", title: t("title"), description } };
 }
 
 // «Und vieles mehr, in jedem Abo»: nur Grundfunktionen ohne Abo-Bindung (CLAUDE.md, Abo-Features)

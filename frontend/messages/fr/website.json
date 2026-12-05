@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "hocX – Gestion des séances et logiciel de procès-verbaux pour PME",
-    "description": "Préparer les séances, rédiger les procès-verbaux ensemble et mettre en œuvre les décisions. Logiciel suisse pour PME et organisations. Essai gratuit de 30 jours."
+    "description": "Préparer les séances, rédiger les procès-verbaux ensemble et mettre en œuvre les décisions. Logiciel suisse pour PME et organisations. Essai gratuit de {days} jours."
   },
   "brand": {
     "home": "hocX – vers la page d’accueil"

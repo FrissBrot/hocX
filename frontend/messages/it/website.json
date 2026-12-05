@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "hocX – Gestione delle sedute e software per verbali per PMI",
-    "description": "Preparare le sedute, scrivere insieme i verbali e attuare le decisioni. Software svizzero per PMI e organizzazioni. Prova gratuita di 30 giorni."
+    "description": "Preparare le sedute, scrivere insieme i verbali e attuare le decisioni. Software svizzero per PMI e organizzazioni. Prova gratuita di {days} giorni."
   },
   "brand": {
     "home": "hocX – alla pagina iniziale"

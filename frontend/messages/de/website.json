@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "hocX – Sitzungsmanagement und Protokollsoftware für KMU",
-    "description": "Sitzungen vorbereiten, gemeinsam Protokolle schreiben und Beschlüsse umsetzen. Schweizer Software für KMU und Organisationen. 30 Tage kostenlos testen."
+    "description": "Sitzungen vorbereiten, gemeinsam Protokolle schreiben und Beschlüsse umsetzen. Schweizer Software für KMU und Organisationen. {days} Tage kostenlos testen."
   },
   "brand": {
     "home": "hocX – zur Startseite"

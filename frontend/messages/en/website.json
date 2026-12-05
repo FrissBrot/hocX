@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "hocX – Meeting management and minutes software for SMEs",
-    "description": "Prepare meetings, write minutes together and put decisions into practice. Swiss software for SMEs and organisations. Try free for 30 days."
+    "description": "Prepare meetings, write minutes together and put decisions into practice. Swiss software for SMEs and organisations. Try free for {days} days."
   },
   "brand": {
     "home": "hocX – go to the home page"
