@@ -43,8 +43,27 @@ export type TodosData = {
   /** Ohne meetings.read_drafts: Pendenzen aus Protokollen erst nach Abschluss */
   drafts_hidden?: boolean;
 };
-export type AgendaItem = { kind: "event" | "deadline"; id: string; title: string; date: string; time: string | null; sub: string };
-export type AgendaData = { items: AgendaItem[] };
+export type AgendaItem = {
+  kind: "event" | "deadline";
+  id: string;
+  title: string;
+  date: string;
+  /** Ende eines mehrtägigen Termins (1.13), sonst null */
+  end_date?: string | null;
+  time: string | null;
+  sub: string;
+  /** Termin-Kategorie (event_category.id, 5 = Ferien & Feiertage), bei Fristen null */
+  category_id?: number | null;
+  /** Ferien & Feiertage: ruhige Info-Zeile */
+  quiet?: boolean;
+  /** Frist eines einzelnen Elements (1.13): Name und Referenz des Elements, Fortschritt 0/1 bzw. 1/1 */
+  element?: string | null;
+  element_ref?: string | null;
+  /** Fristen: Fortschritt der Abgabe */
+  submitted?: number;
+  total?: number;
+};
+export type AgendaData = { items: AgendaItem[]; days?: number };
 export type CurrencyTotal = { currency_label: string; amount: number };
 export type MyFinesData = { items: AttendanceFineListItem[]; count: number; totals: CurrencyTotal[] };
 export type FinesData = { items: AttendanceFineListItem[]; summary: OpenFinesSummary };

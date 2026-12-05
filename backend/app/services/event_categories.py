@@ -6,7 +6,8 @@ angelegt vom Datenconnector OpenHolidays (``services/connections/holidays``). Si
 - bekommen keine Fotos zugeordnet (``photo_event_link_service``),
 - zählen nicht in Statistik, Anwesenheit und Bussen (``statistics_common``),
 - bekommen keine Protokoll-Zyklen (``event_service``),
-- erscheinen nicht als Abgabe-/Paket-/Fälligkeits-Termin und nicht als «nächste Termine» im Dashboard,
+- erscheinen nicht als Abgabe-/Paket-/Fälligkeits-Termin und nicht als «nächste Sitzung» im Dashboard;
+  im Widget «Termine & Fristen» nur als ruhige Info-Zeile (``quiet``, seit 1.13),
 - erscheinen in Terminlisten/Kalendern von Protokollen und Document Studio nur, wenn der Baustein
   sie ausdrücklich einschliesst (``event_filter.include_holidays`` bzw. ``include_holidays``),
 - erscheinen im Kalender-Abo nur mit ``calendar_feed.include_holidays``.

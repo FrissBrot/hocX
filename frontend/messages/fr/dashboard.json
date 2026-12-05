@@ -172,16 +172,18 @@
     "todos": {
       "title": "Mes tâches",
       "description": "Vos tâches ouvertes à cocher",
-      "empty": "Aucune tâche ouverte. Bravo.",
-      "link": "Toutes les tâches",
+      "empty": "Aucune tâche ouverte",
+      "link": "Toutes",
       "noPermission": "Les tâches issues des procès-verbaux ne sont visibles qu’avec le droit « Voir les séances ».",
-      "emptyAfterClose": "Aucune tâche ouverte. Les tâches issues des procès-verbaux apparaissent dès que le procès-verbal est clôturé."
+      "emptyAfterClose": "Aucune tâche ouverte. Les tâches issues des procès-verbaux apparaissent dès que le procès-verbal est clôturé.",
+      "emptyHint": "Les nouvelles tâches issues des procès-verbaux apparaissent ici dès que le procès-verbal est clôturé."
     },
     "agenda": {
       "title": "Rendez-vous et délais",
       "description": "Les prochains rendez-vous et délais de dépôt",
-      "empty": "Rien de prévu ces 4 prochaines semaines.",
-      "link": "Calendrier"
+      "empty": "Rien de prévu ces 4 prochaines semaines",
+      "link": "Calendrier",
+      "emptyHint": "Les rendez-vous et délais de dépôt apparaissent ici automatiquement."
     },
     "drafts": {
       "title": "Procès-verbaux en cours",
@@ -296,5 +298,40 @@
   "countsSummary": "{count, plural, one {Nombres pour # date} other {Nombres pour # dates}}",
   "sessionSlotTitle": "Séance",
   "sessionSlotOwnExcused": "Tu es excusé·e.",
-  "sessionSlotOwnExpected": "Tu es attendu·e."
+  "sessionSlotOwnExpected": "Tu es attendu·e.",
+  "timeline": {
+    "openCount": "{count, plural, one {# ouverte} other {# ouvertes}}",
+    "range": "{count, plural, one {semaine prochaine} other {# prochaines semaines}}",
+    "groups": {
+      "overdue": "En retard",
+      "soon": "Prochaines semaines",
+      "later": "Plus tard",
+      "thisWeek": "Cette semaine",
+      "nextWeek": "La semaine prochaine",
+      "inWeeks": "Dans {count} semaines"
+    },
+    "due": {
+      "since": "{count, plural, one {depuis hier} other {depuis # jours}}",
+      "today": "aujourd’hui",
+      "tomorrow": "demain",
+      "inDays": "dans {count} jours",
+      "inWeeks": "{count, plural, one {dans une semaine} other {dans # semaines}}",
+      "none": "sans échéance"
+    },
+    "todayTile": "Auj.",
+    "until": "jusqu’au {date}",
+    "deadlineTitle": "Dépôt : {title}",
+    "progress": "{submitted} sur {total}",
+    "done": "Terminé : {task}",
+    "undo": "Annuler",
+    "undoAria": "Rouvrir « {task} »",
+    "fromProtocol": "Procès-verbal {number}",
+    "category": {
+      "1": "Camp",
+      "2": "Séance de groupe",
+      "3": "Événement responsables",
+      "5": "Vacances"
+    },
+    "deadlineElementTitle": "Dépôt : {title} · {element}"
+  }
 }
