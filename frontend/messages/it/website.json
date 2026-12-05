@@ -546,7 +546,8 @@
         "title": "Fornitore svizzero",
         "text": "Server e backup si trovano nell’UE."
       }
-    }
+    },
+    "more": "Di più sulla sicurezza"
   },
   "comparison": {
     "eyebrow": "Confronto",
@@ -654,7 +655,8 @@
     "copyright": "© {year} hocX",
     "status": "Pagina di stato",
     "verify": "Verificare l’autenticità",
-    "nonprofit": "hocX Nonprofit"
+    "nonprofit": "hocX Nonprofit",
+    "security": "Sicurezza"
   },
   "changes": {
     "metaTitle": "Novità – hocX",
@@ -882,5 +884,247 @@
     "title": "Per le organizzazioni senza scopo di lucro",
     "text": "Abbonamenti dedicati senza margine – per organizzazioni che contribuiscono alla collettività soprattutto grazie ai volontari. Esaminiamo personalmente ogni richiesta.",
     "cta": "Di più su hocX Nonprofit"
+  },
+  "securityPage": {
+    "meta": {
+      "title": "Sicurezza – hocX",
+      "description": "Come hocX protegge account, organizzazioni e dati – ogni affermazione di sicurezza con prova nel repository pubblico."
+    },
+    "hero": {
+      "eyebrow": "Sicurezza e fiducia",
+      "titleLead": "Una sicurezza che potete",
+      "titleEmphasis": "verificare.",
+      "ctaSource": "Vedere il codice sorgente",
+      "ctaIt": "Documenti per il vostro reparto IT",
+      "bulletsLabel": "In breve"
+    },
+    "mock": {
+      "path": "/profilo/sicurezza",
+      "title": "Sicurezza",
+      "subtitle": "Come accedete e dove siete connessi",
+      "signIn": "Accesso",
+      "passkeys": "Passkey",
+      "passkeysDevices": "MacBook, iPhone",
+      "passkeysCount": "2 attive",
+      "codeApp": "App di autenticazione",
+      "codeAppText": "Secondo fattore per gli accessi con password",
+      "configured": "Configurata",
+      "password": "Password",
+      "passwordText": "Modificata 3 mesi fa",
+      "change": "Modificare",
+      "devices": "Dispositivi connessi",
+      "device1": "Chrome su macOS",
+      "thisDevice": "Questo dispositivo",
+      "current": "Attuale",
+      "device2": "Safari su iPhone",
+      "device2Text": "Attivo 2 ore fa",
+      "device3": "Firefox su Windows",
+      "device3Text": "Attivo 3 giorni fa",
+      "signOut": "Disconnettere",
+      "signOutOthers": "Disconnettere tutti gli altri dispositivi"
+    },
+    "facts": {
+      "label": "Dati chiave",
+      "stand": "Ultima verifica dei contenuti: {date} · hocX {version}",
+      "standNote": "Ogni affermazione di sicurezza di questa pagina è comprovata da un riferimento nel codice pubblico, nei test, nel manuale operativo o nel registro di sicurezza. Le indicazioni sull’esercizio (sedi, procedure) si basano sul manuale operativo."
+    },
+    "sectionNav": {
+      "label": "Sezioni di questa pagina",
+      "transparenz": "Trasparenza",
+      "ki": "Sicurezza assistita dall’IA",
+      "releases": "Dal codice alla release",
+      "konten": "Account",
+      "mandanten": "Separazione dei tenant",
+      "infrastruktur": "Infrastruttura",
+      "daten": "Dati e backup",
+      "meldungen": "Controlli e segnalazioni",
+      "ressourcen": "Per il vostro reparto IT",
+      "fragen": "Domande"
+    },
+    "sections": {
+      "transparenz": {
+        "eyebrow": "Trasparenza",
+        "title": "La fiducia non deve essere cieca."
+      },
+      "ki": {
+        "eyebrow": "Sicurezza assistita dall’IA",
+        "title": "La sicurezza non è un test unico."
+      },
+      "releases": {
+        "eyebrow": "Dal codice alla release",
+        "title": "Ogni aggiornamento passa per controlli fissi."
+      },
+      "konten": {
+        "eyebrow": "Account e sessioni",
+        "title": "Protezione all’accesso e oltre."
+      },
+      "mandanten": {
+        "eyebrow": "Separazione dei tenant",
+        "title": "La vostra organizzazione ha il suo spazio protetto."
+      },
+      "infrastruktur": {
+        "eyebrow": "Infrastruttura e accesso admin",
+        "title": "Un percorso proprio e protetto per l’amministrazione."
+      },
+      "daten": {
+        "eyebrow": "Dati, file e backup",
+        "title": "Salvati, controllati, cifrati."
+      },
+      "meldungen": {
+        "eyebrow": "Controlli e segnalazioni",
+        "title": "Riconoscere i rischi, correggerli, riverificare."
+      },
+      "ressourcen": {
+        "eyebrow": "Per il vostro reparto IT",
+        "title": "Tutto per la vostra verifica di sicurezza in un unico posto."
+      },
+      "fragen": {
+        "eyebrow": "Domande",
+        "title": "Domande frequenti."
+      }
+    },
+    "common": {
+      "limitsTitle": "Ambito e limiti",
+      "detailsTitle": "Dettagli tecnici",
+      "evidenceTitle": "Prove per questa sezione ({count})",
+      "evidenceLead": "Riferimenti nel repository pubblico. Un controllo automatico verifica a ogni modifica che esistano.",
+      "evidenceTypes": {
+        "code": "Codice",
+        "test": "Test",
+        "runbook": "Manuale",
+        "config": "Configurazione",
+        "register": "Registro"
+      },
+      "planned": "Previsto · hocX {version}",
+      "fictional": "Esempio con dati fittizi."
+    },
+    "transparenz": {
+      "public": "pubblico",
+      "caption": "Pubblico: codice sorgente di app, Abgabebox e portale di amministrazione, test, regole di sicurezza e registro di sicurezza. È il punto di partenza migliore per gli specialisti.",
+      "vaultTitle": "Non pubblico"
+    },
+    "ki": {
+      "contEyebrow": "Analisi di sicurezza continua",
+      "contTitle": "Più verifiche. Non meno responsabilità.",
+      "loopLabel": "Fasi dell’analisi di sicurezza continua",
+      "loop": {
+        "analyze": {
+          "title": "Analizzare",
+          "text": "codice nuovo ed esistente"
+        },
+        "assess": {
+          "title": "Valutare",
+          "text": "priorità secondo l’impatto"
+        },
+        "document": {
+          "title": "Documentare",
+          "text": "registro di sicurezza"
+        },
+        "secure": {
+          "title": "Mettere in sicurezza",
+          "text": "correzione e test"
+        }
+      },
+      "zones": {
+        "dev": "Sviluppo",
+        "devItems": {
+          "source": "Codice sorgente",
+          "test": "Ambienti di test con dati di test",
+          "ai": "Supporto e revisione IA"
+        },
+        "wall": "separati per regola",
+        "ops": "Esercizio",
+        "opsItems": {
+          "data": "Dati della vostra organizzazione",
+          "files": "File e foto",
+          "backups": "Backup"
+        }
+      }
+    },
+    "releases": {
+      "flowLabel": "Percorso di una modifica fino all’esercizio",
+      "detailsTitle": "Strumenti e controlli obbligatori"
+    },
+    "konten": {
+      "flowLabel": "Dall’accesso all’azione delicata",
+      "idle": "Senza attività",
+      "max": "Al massimo",
+      "idleValue": "{hours} ore",
+      "maxValue": "{days} giorni",
+      "dialog": {
+        "title": "Confermate di nuovo",
+        "action": "Aggiungere un secondo fattore",
+        "text": "State aggiungendo una nuova app di autenticazione al vostro account. Confermate proprio questa modifica con la vostra passkey.",
+        "cancel": "Annullare",
+        "confirm": "Confermare con la passkey"
+      }
+    },
+    "mandanten": {
+      "orgA": "Organizzazione A",
+      "orgB": "Organizzazione B",
+      "blocked": "Accesso ai dati altrui bloccato",
+      "detailsTitle": "Come viene verificata la separazione"
+    },
+    "infrastruktur": {
+      "colOrgs": "Per le organizzazioni",
+      "internet": "Internet",
+      "https": "HTTPS",
+      "app": "Applicazione pubblica",
+      "appSub": "accesso, diritti, query",
+      "internal": "interno",
+      "services": "Servizi interni",
+      "servicesSub": "banca dati, archivio file, antivirus",
+      "colAdmin": "Amministrazione della piattaforma",
+      "admin": "Admin della piattaforma",
+      "tunnel": "tunnel privato",
+      "portal": "Portale di amministrazione",
+      "portalSub": "non raggiungibile da Internet",
+      "confirm": "passkey per le azioni delicate",
+      "management": "Amministrazione",
+      "managementSub": "con registro di audit",
+      "caption": "L’applicazione per le organizzazioni è raggiungibile pubblicamente, la banca dati no. L’amministrazione della piattaforma ha un proprio accesso privato."
+    },
+    "daten": {
+      "uploadsTitle": "File caricati",
+      "uploadsLabel": "Percorso di un file caricato",
+      "backupsTitle": "Backup",
+      "backupsLabel": "Percorso di un backup",
+      "keepLabel": "Conservazione dei backup"
+    },
+    "meldungen": {
+      "processLabel": "Come hocX gestisce i rischi di sicurezza",
+      "registerButton": "Vedere il registro di sicurezza",
+      "registerTitle": "Stato attuale del registro",
+      "registerText": "Il registro contiene vulnerabilità così come rafforzamenti e miglioramenti aggiuntivi. Una voce aperta non è automaticamente una falla.",
+      "registerAria": "Registro di sicurezza, {total} voci: {done} attuate, {partial} parziali, {planned} previste, {open} aperte, {accepted} accettate consapevolmente",
+      "registerStatus": {
+        "umgesetzt": "attuate",
+        "teilweise": "parziali",
+        "geplant": "previste",
+        "offen": "aperte",
+        "akzeptiert": "accettate consapevolmente"
+      },
+      "registerNote": "{total} voci, stato hocX {version}. Non è un valore in tempo reale; fa fede il registro su GitHub.",
+      "reportTitle": "Se segnalate una falla",
+      "reportLabel": "Fasi di una segnalazione confidenziale",
+      "reportButton": "Segnalare in modo confidenziale"
+    },
+    "ressourcen": {
+      "lead": "Il vostro reparto IT, il fornitore IT o la responsabile della protezione dei dati sta verificando hocX? Qui trovano i documenti per la verifica interna.",
+      "shareTitle": "Inoltrare questa pagina",
+      "shareText": "Inviate il link di questa pagina alla persona che verifica le vostre decisioni IT.",
+      "copy": "Copiare il link",
+      "copied": "Link copiato.",
+      "copyFailed": "Copia non possibile – copiate l’indirizzo dalla barra degli indirizzi."
+    },
+    "fragen": {
+      "lead": "Il vostro reparto IT ha altre domande? Scriveteci."
+    },
+    "final": {
+      "title": "Provatelo voi stessi.",
+      "text": "{days} giorni gratis, senza carta di credito.",
+      "start": "Prova gratuita",
+      "back": "Torna alla pagina del prodotto"
+    }
   }
 }

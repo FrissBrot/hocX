@@ -546,7 +546,8 @@
         "title": "Swiss provider",
         "text": "Servers and backups are located in the EU."
       }
-    }
+    },
+    "more": "More about security"
   },
   "comparison": {
     "eyebrow": "Comparison",
@@ -654,7 +655,8 @@
     "copyright": "© {year} hocX",
     "status": "Status page",
     "verify": "Check authenticity",
-    "nonprofit": "hocX Nonprofit"
+    "nonprofit": "hocX Nonprofit",
+    "security": "Security"
   },
   "changes": {
     "metaTitle": "News – hocX",
@@ -882,5 +884,247 @@
     "title": "For non-profit organisations",
     "text": "Dedicated plans without profit margin – for organisations that contribute to society mainly through volunteers. We review every request personally.",
     "cta": "More about hocX Nonprofit"
+  },
+  "securityPage": {
+    "meta": {
+      "title": "Security – hocX",
+      "description": "How hocX protects accounts, organisations and data – every security statement backed by evidence in the public repository."
+    },
+    "hero": {
+      "eyebrow": "Security & trust",
+      "titleLead": "Security you can",
+      "titleEmphasis": "verify yourself.",
+      "ctaSource": "View source code",
+      "ctaIt": "Documents for your IT",
+      "bulletsLabel": "At a glance"
+    },
+    "mock": {
+      "path": "/profile/security",
+      "title": "Security",
+      "subtitle": "How you sign in and where you are signed in",
+      "signIn": "Sign-in",
+      "passkeys": "Passkeys",
+      "passkeysDevices": "MacBook, iPhone",
+      "passkeysCount": "2 active",
+      "codeApp": "Authenticator app",
+      "codeAppText": "Second factor for sign-ins with a password",
+      "configured": "Set up",
+      "password": "Password",
+      "passwordText": "Last changed 3 months ago",
+      "change": "Change",
+      "devices": "Signed-in devices",
+      "device1": "Chrome on macOS",
+      "thisDevice": "This device",
+      "current": "Current",
+      "device2": "Safari on iPhone",
+      "device2Text": "Last active 2 hours ago",
+      "device3": "Firefox on Windows",
+      "device3Text": "Last active 3 days ago",
+      "signOut": "Sign out",
+      "signOutOthers": "Sign out all other devices"
+    },
+    "facts": {
+      "label": "Key facts",
+      "stand": "Content last reviewed: {date} · hocX {version}",
+      "standNote": "Every security statement on this page is backed by a reference in the public code, in tests, in the operations manual or in the security register. Operational details (locations, procedures) are based on the operations manual."
+    },
+    "sectionNav": {
+      "label": "Sections of this page",
+      "transparenz": "Transparency",
+      "ki": "AI-assisted security",
+      "releases": "From code to release",
+      "konten": "Accounts",
+      "mandanten": "Tenant separation",
+      "infrastruktur": "Infrastructure",
+      "daten": "Data & backups",
+      "meldungen": "Checks & reports",
+      "ressourcen": "For your IT",
+      "fragen": "Questions"
+    },
+    "sections": {
+      "transparenz": {
+        "eyebrow": "Transparency",
+        "title": "Trust doesn’t have to be blind."
+      },
+      "ki": {
+        "eyebrow": "AI-assisted security",
+        "title": "Security is not a one-off test."
+      },
+      "releases": {
+        "eyebrow": "From code to release",
+        "title": "Every update goes through fixed checks."
+      },
+      "konten": {
+        "eyebrow": "Accounts and sessions",
+        "title": "Protection at sign-in and beyond."
+      },
+      "mandanten": {
+        "eyebrow": "Tenant separation",
+        "title": "Your organisation has its own protected space."
+      },
+      "infrastruktur": {
+        "eyebrow": "Infrastructure and admin access",
+        "title": "A separate, protected path for administration."
+      },
+      "daten": {
+        "eyebrow": "Data, files and backups",
+        "title": "Backed up, checked, encrypted."
+      },
+      "meldungen": {
+        "eyebrow": "Checks and reports",
+        "title": "Detect risks, fix them, check again."
+      },
+      "ressourcen": {
+        "eyebrow": "For your IT",
+        "title": "Everything for your security review in one place."
+      },
+      "fragen": {
+        "eyebrow": "Questions",
+        "title": "Frequently asked."
+      }
+    },
+    "common": {
+      "limitsTitle": "Scope and limitations",
+      "detailsTitle": "Technical details",
+      "evidenceTitle": "Evidence for this section ({count})",
+      "evidenceLead": "References in the public repository. An automated check makes sure on every change that they exist.",
+      "evidenceTypes": {
+        "code": "Code",
+        "test": "Test",
+        "runbook": "Manual",
+        "config": "Configuration",
+        "register": "Register"
+      },
+      "planned": "Planned · hocX {version}",
+      "fictional": "Example with fictitious data."
+    },
+    "transparenz": {
+      "public": "public",
+      "caption": "Public: source code of the app, Abgabebox and admin portal, tests, security rules and the security register. This is the best place for experts to start.",
+      "vaultTitle": "Not public"
+    },
+    "ki": {
+      "contEyebrow": "Continuous security analysis",
+      "contTitle": "More checking. No less responsibility.",
+      "loopLabel": "Steps of the continuous security analysis",
+      "loop": {
+        "analyze": {
+          "title": "Analyse",
+          "text": "new and existing code"
+        },
+        "assess": {
+          "title": "Assess",
+          "text": "priority by impact"
+        },
+        "document": {
+          "title": "Document",
+          "text": "security register"
+        },
+        "secure": {
+          "title": "Secure",
+          "text": "fix and test"
+        }
+      },
+      "zones": {
+        "dev": "Development",
+        "devItems": {
+          "source": "Source code",
+          "test": "Test environments with test data",
+          "ai": "AI support and AI review"
+        },
+        "wall": "separated by rule",
+        "ops": "Operation",
+        "opsItems": {
+          "data": "Your organisation’s data",
+          "files": "Files and photos",
+          "backups": "Backups"
+        }
+      }
+    },
+    "releases": {
+      "flowLabel": "Path of a change into operation",
+      "detailsTitle": "Tools and mandatory checks"
+    },
+    "konten": {
+      "flowLabel": "From sign-in to a sensitive action",
+      "idle": "Without activity",
+      "max": "At most",
+      "idleValue": "{hours} hours",
+      "maxValue": "{days} days",
+      "dialog": {
+        "title": "Please confirm again",
+        "action": "Add second factor",
+        "text": "You are adding a new authenticator app to your account. Confirm exactly this change with your passkey.",
+        "cancel": "Cancel",
+        "confirm": "Confirm with passkey"
+      }
+    },
+    "mandanten": {
+      "orgA": "Organisation A",
+      "orgB": "Organisation B",
+      "blocked": "Access to other data stopped",
+      "detailsTitle": "How separation is checked"
+    },
+    "infrastruktur": {
+      "colOrgs": "For organisations",
+      "internet": "Internet",
+      "https": "HTTPS",
+      "app": "Public application",
+      "appSub": "sign-in, permissions, queries",
+      "internal": "internal",
+      "services": "Internal services",
+      "servicesSub": "database, file storage, virus scan",
+      "colAdmin": "Platform administration",
+      "admin": "Platform admin",
+      "tunnel": "private tunnel",
+      "portal": "Admin portal",
+      "portalSub": "not reachable from the internet",
+      "confirm": "passkey for sensitive actions",
+      "management": "Administration",
+      "managementSub": "with audit log",
+      "caption": "The application for organisations is publicly reachable, the database is not. Platform administration has its own private access."
+    },
+    "daten": {
+      "uploadsTitle": "Uploaded files",
+      "uploadsLabel": "Path of an uploaded file",
+      "backupsTitle": "Backups",
+      "backupsLabel": "Path of a backup",
+      "keepLabel": "Backup retention"
+    },
+    "meldungen": {
+      "processLabel": "How hocX handles security risks",
+      "registerButton": "View security register",
+      "registerTitle": "Current state of the register",
+      "registerText": "The register contains vulnerabilities as well as additional hardening and improvements. An open entry is not automatically a vulnerability.",
+      "registerAria": "Security register, {total} entries: {done} implemented, {partial} partial, {planned} planned, {open} open, {accepted} deliberately accepted",
+      "registerStatus": {
+        "umgesetzt": "implemented",
+        "teilweise": "partial",
+        "geplant": "planned",
+        "offen": "open",
+        "akzeptiert": "deliberately accepted"
+      },
+      "registerNote": "{total} entries, as of hocX {version}. Not a live value; the register on GitHub is authoritative.",
+      "reportTitle": "If you report a vulnerability",
+      "reportLabel": "Steps of a confidential report",
+      "reportButton": "Report confidentially"
+    },
+    "ressourcen": {
+      "lead": "Is your IT team, IT provider or data protection officer reviewing hocX? Here they find the documents for the internal review.",
+      "shareTitle": "Forward this page",
+      "shareText": "Send the link to this page to the person who reviews IT decisions for you.",
+      "copy": "Copy link",
+      "copied": "Link copied.",
+      "copyFailed": "Copying is not possible – please copy the address from the address bar."
+    },
+    "fragen": {
+      "lead": "Does your IT have more questions? Write to us."
+    },
+    "final": {
+      "title": "Try it yourself.",
+      "text": "{days} days free, no credit card.",
+      "start": "Try for free",
+      "back": "Back to the product page"
+    }
   }
 }

@@ -58,6 +58,13 @@ if git diff --cached --name-only | grep -qE '^(CHANGELOG\.md|website/content/|i1
   [ "$status" -eq 0 ] || exit "$status"
 fi
 
+# Sicherheitsseite (website/content/security-claims.json): jede Aussage belegt, Belege vorhanden,
+# Register-Übersicht stimmt. Die Belege liegen im ganzen Repository, darum gegen die Arbeitskopie;
+# die CI prüft jeden Stand vollständig.
+if git diff --cached --name-only | grep -qE '^(website/content/security-claims\.json|security-audit/REGISTER\.md|frontend/lib/website/security-claims\.generated\.json|CHANGELOG\.md)$'; then
+  python3 "$REPO_ROOT/scripts/check-security-claims.py" --check
+fi
+
 if command -v gitleaks >/dev/null 2>&1; then
   gitleaks protect --staged --config "$CONFIG" --redact
   exit $?

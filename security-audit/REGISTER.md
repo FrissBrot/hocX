@@ -1,6 +1,6 @@
 # Fundregister Sicherheit
 
-Stand: 2026-12-04 (hocX 1.12.0 auf `main`, 1.12.1 im Zweig `release/1.12.1-int`). Zentrales Register aller offenen
+Stand: 2026-12-05 (hocX 1.12.2 auf `main`, 1.13.0 im Zweig `release/1.13-int`). Zentrales Register aller offenen
 und erledigten Feststellungen (Security-Audit 2026-11-28, I-02). Ersetzt `FINDINGS.md` und
 `TODO.md` dieses Ordners als Arbeitsliste.
 
@@ -24,12 +24,15 @@ Massnahmen. Sie sind mit 1.9.1 umgesetzt (Zweige `fix/sec-1.9.1-*`, zusammengef�
 
 | Status | Anzahl |
 |---|---|
-| umgesetzt | 41 |
-| teilweise | 12 |
-| geplant | 12 |
+| umgesetzt | 45 |
+| teilweise | 13 |
+| geplant | 13 |
 | akzeptiert | 5 |
-| offen | 11 |
-| **Summe** | **81** |
+| offen | 21 |
+| **Summe** | **97** |
+
+Gezählt sind die Tabellen «Register» und «Bedrohungsmodell-Review»; `scripts/check-security-claims.py`
+prüft die Zahlen in der CI (die Sicherheitsseite der Website zeigt sie).
 
 ## Register (Security-Audit 2026-11-28)
 
@@ -38,7 +41,7 @@ Massnahmen. Sie sind mit 1.9.1 umgesetzt (Zweige `fix/sec-1.9.1-*`, zusammengef�
 | G-01 | P1 | Kein erzwungenes Gate zwischen Commit und Produktion | Q1 | umgesetzt (GitHub-Einstellung, vor 1.8.0) | – | `gh api repos/…/branches/main/protection` am 2026-11-30: 10 Pflicht-Checks (u. a. `backend-tests`, `e2e-tests`, `security-lint`, `secret-scan`, `dependency-audit`), `enforce_admins`, kein Force-Push |
 | A-01 | P2 | Owner-DB-Zugang im Backend-Container | M1 | umgesetzt (1.9.1) | Versionsplan 1.8.1; Arbeit aus `fix/sec-1.8.1-migrations` (34ce62d9, 20d1e789, nicht auf `main`) | CHANGELOG [1.9.1] «Migrationen in einem eigenen Einmal-Dienst»; `scripts/tests/test_release_config.sh`, `app/core/db_role_guard.py` |
 | A-02 | P2 | Kein Start-Check, dass die Laufzeit als `hocx_app` läuft | Q4 | umgesetzt (1.6.2) | – | CHANGELOG 1.6.2 «Start-Check der Datenbankrolle (A-02)», c7fbf445 |
-| A-03 | P2 | RLS ohne gebundenen Mandanten offen (fail-open) | M8 (Etappen a/b), M15 (c) | teilweise (1.9.1, Messphase 1.12.1) – Rest: «kein Kontext = keine Zeilen» (M15, Etappe c) | Versionsplan 1.9.0 (M8), M15 nach Messphase 1.13 | Etappen a/b: CHANGELOG [1.9.1] «Ausdrücklicher Systemkontext»; Messphase: `app/core/rls_unscoped_monitor.py`, Tabelle `rls_unscoped_query` (0701), Systemstatus «Abfragen ohne Mandantenkontext», RUNBOOK 37 (CHANGELOG 1.12.1) |
+| A-03 | P2 | RLS ohne gebundenen Mandanten offen (fail-open) | M8 (Etappen a/b), M15 (c) | teilweise (1.9.1, Messphase 1.12.1) – Rest: «kein Kontext = keine Zeilen» (M15, Etappe c), geplant 1.14 | Versionsplan 1.9.0 (M8), M15 nach der Messphase in 1.14 | Etappen a/b: CHANGELOG [1.9.1] «Ausdrücklicher Systemkontext»; Messphase: `app/core/rls_unscoped_monitor.py`, Tabelle `rls_unscoped_query` (0701), Systemstatus «Abfragen ohne Mandantenkontext», RUNBOOK 37 (CHANGELOG 1.12.1) |
 | B-01 | P2 | Admin-API akzeptiert Origin der Hauptdomain | Q5 | umgesetzt (1.6.2) | – | CHANGELOG 1.6.2 (B-01), 4b15ed46 |
 | B-02 | P2 | Admin-Konto ohne Passkey: Passwort allein genügt (TOFU ohne Frist) | Q6, M11 | teilweise (1.6.2, 1.9.1) – Rest: Einmal-Registrierungscode statt Vertrauen auf das Passwort | Versionsplan 1.9.0 (M11) | Teil 1: CHANGELOG 1.6.2 «Admin-Konten ohne Passkey (B-02)», 4b15ed46; Teil 2 (Frist für die Ersteinrichtung, `admin_cli allow-passkey-setup`): CHANGELOG [1.9.1] |
 | C-01 | P2 | Dokument-Worker ohne Netzabschottung | M2 | umgesetzt (1.9.1) | Versionsplan 1.8.1 | CHANGELOG [1.9.1] «Netze getrennt» (`parser-egress` intern) und «Landlock für den document-worker» |
@@ -94,14 +97,15 @@ Massnahmen. Sie sind mit 1.9.1 umgesetzt (Zweige `fix/sec-1.9.1-*`, zusammengef�
 | H-03 | P3 | `compact` macht böswillige Löschungen endgültig | – | offen | nicht im Versionsplan | – |
 | H-04 | P3 | Weg «neuer Server» nicht geübt | – (langfristig) | geplant (Backlog, ohne Termin) | Versionsplan «Langfristig»; Messvorlage in `backup/betrieb.md` | – |
 | I-03 | P3 | Review ist Konvention, nicht nachweisbar | – | offen | nicht im Versionsplan | Branch-Schutz verlangt Checks, keine Review-Pflicht nachgewiesen |
-| I-04 | P3 | Kein Meldeweg für Schwachstellen | Q10 | teilweise (1.8.0) – Rest: «Private vulnerability reporting» im Repository einschalten | – | `SECURITY.md`, 2e3be849; `gh api …/private-vulnerability-reporting` am 2026-11-30: `enabled: false` |
+| I-04 | P3 | Kein Meldeweg für Schwachstellen | Q10 | umgesetzt (1.8.0, GitHub-Einstellung) | – | `SECURITY.md`, 2e3be849; `gh api …/private-vulnerability-reporting` am 2026-12-05: `enabled: true`; Sicherheitsseite /security und `/.well-known/security.txt` verweisen darauf (1.13.0) |
 | I-05 | P3 | Lokale Leitplanken opt-in | – | offen | nicht im Versionsplan | – |
 | X-01 | P3 | Passwort-Hashing nicht memory-hard | – (langfristig) | geplant (Backlog, ohne Termin) | Versionsplan «Langfristig» | – |
 | X-02 | P3 | `ValueError`-Texte ungefiltert an den Client | – | geplant (1.10.0) | Versionsplan 1.10.0 | – |
 | X-03 | P3 | Strenge der Eingabeschemata nicht flächendeckend | – | offen | nicht im Versionsplan | – |
 | A-09 | VERIFY | Kein Katalognachweis für `SECURITY DEFINER`-Funktionen | – | offen | nicht im Versionsplan | – |
 | C-11 | VERIFY | Laufzeitwirksamkeit der Upload-Kontrollen nicht geprüft | – | offen | nicht im Versionsplan | – |
-| H-05 | VERIFY | Widersprüchliche Offsite-Doku; Borg in Produktion nicht belegt | – | offen | nicht im Versionsplan | RUNBOOK Abschnitt 10 nennt weiterhin «kein Offsite-Backup aktiv» |
+| H-08 | P2 | Server und alle Sicherungen hängen an einem Anbieterkonto (Bedrohungsmodell-Review 2026-12-04) | Sicherungen an mehrere unabhängige Ziele | geplant (1.14) | Plan «Backups an mehrere Orte» (4.12.2026), Konto-Härtung vorab RUNBOOK 41 | – |
+| H-05 | VERIFY | Widersprüchliche Offsite-Doku; Borg in Produktion nicht belegt | – | offen – Rest: Borg-Lauf in Produktion belegen (Betreiber) | nicht im Versionsplan | RUNBOOK Abschnitt 10 seit 1.13.0 präzisiert (Hinweis gilt nur ohne Borg, Abschnitt 15); Sicherheitsseite nennt das Ziel nur als «vorgesehen» und führt den fehlenden Nachweis als Grenze |
 | I-06 | VERIFY | Nachtlauf im Repo nicht beschrieben | – | offen | nicht im Versionsplan | – |
 | X-05 | VERIFY | S3-Endpunktprüfung lässt private Netze zu | – | offen | nicht im Versionsplan | – |
 | C-09 | INFO | Verschlüsselte Container für ClamAV nicht prüfbar | – | akzeptiert (systembedingte Grenze jedes Scanners; solche Dateien werden nie inline ausgeliefert und nur im document-worker geöffnet) | – | 03-GAP-ANALYSIS C-09 |
@@ -116,6 +120,30 @@ Massnahmen. Sie sind mit 1.9.1 umgesetzt (Zweige `fix/sec-1.9.1-*`, zusammengef�
 | H-06 | INFO | Voll-Restore verliert Anmeldeereignisse/Vorfälle seit dem Punkt | M6 | umgesetzt (1.9.1) | – | RUNBOOK 33.3: alte DB `hocx_pre_restore_<zeit>` erst nach Auswertung entfernen (CHANGELOG [1.9.1]) |
 | H-07 | INFO | Vertraulichkeit der Backups hängt am Produktivserver | – | akzeptiert (bei einem selbst sichernden System unvermeidbar und dokumentiert; Vorgehen bei Abfluss in RUNBOOK 33.4 D) | – | `docs-site/docs/technik/backup/sicherheit.md` |
 | X-04 | INFO | CSP `style-src 'unsafe-inline'`; Permissions-Policy nur am Edge | – | akzeptiert (bewusst, begründet in `frontend/lib/csp.ts`) | – | 03-GAP-ANALYSIS X-04 |
+
+## Bedrohungsmodell-Review 2026-12-04 (TM-)
+
+Quelle: Bedrohungsmodell-Review vom 04.12.2026 (Szenarien Phishing-Proxy, gekapertes Postfach,
+Plattform-Admin, Lieferkette, Server-Härtung …). Umsetzung 1.12.1 und 1.13.0 (CHANGELOG
+[Unveröffentlicht] «Sicherheit», RUNBOOK 39 und 42).
+
+| ID | Prio | Feststellung (kurz) | Massnahme | Status | Version / Plan | Beleg |
+|---|---|---|---|---|---|---|
+| TM-01 | P1 | Kein phishing-resistenter Faktor erzwingbar | Passkey-Pflicht je Organisation und Rolle | umgesetzt (1.13.0) | – | `app/core/passkey_policy.py`, `tests/test_passkey_policy.py`, RUNBOOK 42 |
+| TM-02 | P1 | Frische (abgephishte) Sitzung erfüllt den Step-up automatisch | Faktor-Bestätigung im Vorgang, an die Anfrage gebunden | umgesetzt (1.13.0) | – | `app/auth_security/action_confirm.py`, `tests/test_action_confirm.py` |
+| TM-03 | P1 | Postfach genügt zur Übernahme von Konten ohne Faktor | Veto-Link, Haltefrist, Sperrfrist nach Reset | teilweise (1.13.0) – Rest: Konten mit Faktor ändern die Adresse sofort, das Veto beendet danach nur Sitzungen | – | `tests/test_email_change_hold.py`, Migration `0801`, RUNBOOK 42 |
+| TM-04 | P1 | Mail-Domain ohne DMARC/MTA-STS/TLS-RPT/CAA, DKIM falsch publiziert | DNS-Einträge setzen | offen (Betrieb) – Anleitung RUNBOOK 40, Einträge nicht belegt | Betrieb | RUNBOOK 40 |
+| TM-05 | P2 | Plattform-Admin: zerstörerische Aktionen ohne Meldung, Frist oder Vier-Augen | Admin-Alarm, Löschfrist, Vier-Augen | teilweise (1.12.1, 1.13.0) – Rest: Vier-Augen-Prinzip | 1.14+ | `app/auth_security/admin_action_alert.py` (1.12.1), `app/services/tenant_deletion_service.py` (1.13.0, 7 Tage), `tests/test_tenant_deletion.py` |
+| TM-06 | P2 | Sicherheitsprotokolle ohne Hash-Kette und laufende Offsite-Kopie | Hash-Kette, externer Anker | offen | – | – |
+| TM-07 | P2 | Keine Erkennung von Massen-Downloads berechtigter Konten | Zähler und Alarmregel | offen | – | – |
+| TM-08 | P2 | GitHub: Umgebung `production` ohne Reviewer, keine Review-Pflicht, breite Job-Rechte | GitHub-Einstellungen, Job-`permissions` | offen | Betrieb (ergänzt G-08, I-03) | – |
+| TM-09 | P2 | Host-Härtung nicht dokumentiert und nicht überprüfbar | Host-Baseline im RUNBOOK | offen | Betrieb | – |
+| TM-10 | P3 | Drittsystem-Tokens langlebig/breit, Widerruf nicht im Kompromittierungsablauf | Token-Alter, Scope-Hinweise | offen | – | – |
+| TM-11 | P3 | Nutzerdateien ohne `sandbox`/CORP, kein COOP | Antwort-Header | offen | – | – |
+| TM-12 | P3 | Freigabe- und Abgabebox-Tokens im Klartext in der DB | Hashen | offen | – | – |
+| TM-13 | INFO | `SECURITY_MODEL.md` ohne neue Angreiferfähigkeiten | Modell ergänzen | offen | – | – |
+| TM-14 | P2 | Neuer Faktor aus frischer Sitzung als Persistenz (auch Passkey-Einrichtung nach Fristablauf) | Abkühlung und «Das war ich nicht» für jeden weiteren Faktor | umgesetzt (1.13.0) | – | `tests/test_factor_veto.py`, Migration `0802_factor_veto`, `AUTH_NEW_FACTOR_COOLDOWN_HOURS` |
+| TM-15 | P3 | Vertrauensgrenze bei der Übernahme der Client-Adresse nachschärfen (Härtung, Security-Review 1.13) | Härtung | offen | – | – |
 
 ## Nachtlauf- und Review-Funde 1.9.1
 

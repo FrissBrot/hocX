@@ -181,6 +181,14 @@ Preise, Abos, Funktionsvergleich und Kundenliste kommen weiterhin live aus der D
    `"feature": "<code>"` aus `permissions/features.json`, dann `python3 scripts/sync-website-content.py`
    (schreibt `frontend/lib/website/releases.generated.json`, mit einchecken).
 3. Patch-Versionen (x.y.z, z > 0) bringen keine Funktionen und brauchen nichts.
+4. **Sicherheitsseite (`/security`)** bei jeder Feature-Version: alle Aussagen in
+   `website/content/security-claims.json` gegen den neuen Stand prüfen (Code, Tests, Register,
+   Betrieb), «geplant» mit erreichter Zielversion auf «vorhanden» mit Beleg umstellen oder den Plan
+   nachführen, dann `version` und `reviewed_at` setzen und `python3 scripts/check-security-claims.py`
+   (schreibt `frontend/lib/website/security-claims.generated.json`). Ohne neue `version` schlägt der
+   Check fehl, sobald der CHANGELOG eine neuere x.y.0 enthält (CI und Release-Workflow). Aussagen
+   der Art «betrieb» (Standorte, Sicherungsziele, Abläufe) bestätigt der Betreiber; nicht
+   Belegbares kommt nicht auf die Seite.
 
 Beispiel `website/content/1.9.0.json`:
 
@@ -629,7 +637,10 @@ beim Aufruf von `deploy.sh`), der neueste immer.
   Abschnitt «Umfang der Sicherung».
 - **Manuell testen**: `./scripts/backup_db.sh` direkt im Repo-Root ausführen und danach
   `ls -lh backups/` prüfen.
-- **⚠️ Offenes Risiko: kein Offsite-Backup aktiv (Audit I5, 2026-08-16).** `backups/`
+- **⚠️ Gilt nur für das alte Dump-Skript ohne Borg:** Externe Sicherungen sind über das
+  Borg-Backup vorgesehen (Abschnitt 15; Nachweis des Produktionslaufs offen, Register H-05); der
+  folgende Hinweis beschreibt den Stand ohne Borg.
+  **Offenes Risiko: kein Offsite-Backup aktiv (Audit I5, 2026-08-16).** `backups/`
   liegt auf derselben Partition wie das Docker-Volume der Live-DB (`postgres18_data`) -
   bei Festplatten- oder Hostausfall sind Live-Daten und alle lokalen Backups gleichzeitig
   weg. Das Skript unterstützt seit diesem Fund einen optionalen rclone-Sync (siehe

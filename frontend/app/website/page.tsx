@@ -468,6 +468,9 @@ export default async function WebsitePage() {
                   <a href={websiteHref(base, "subprocessors")} className="ws-text-link">
                     {t("security.subprocessors")}
                   </a>
+                  <a href={websiteHref(base, "security")} className="ws-text-link">
+                    {t("security.more")}
+                  </a>
                 </div>
               </div>
               <ul className="ws-security-grid">

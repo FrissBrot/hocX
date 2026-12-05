@@ -186,6 +186,18 @@ jobs:
           git archive "$CANDIDATE_SHA" CHANGELOG.md website/content i18n/locales.json permissions/features.json frontend/lib/website/releases.generated.json | tar -x -C "$candidate_root"
           python3 scripts/sync-website-content.py --check --root "$candidate_root" | tee -a "$GITHUB_STEP_SUMMARY"
 
+      # Sicherheitsseite: Aussagen und Belege des getesteten Commits (ganzer Stand, weil die Belege im
+      # ganzen Repository liegen). Eine neue Feature-Version erzwingt die erneute Prüfung («version»).
+      - name: Security page claims for the release
+        env:
+          CANDIDATE_SHA: ${{ steps.proof.outputs.candidate_sha }}
+        run: |
+          set -euo pipefail
+          candidate_root="$RUNNER_TEMP/candidate-security-claims"
+          mkdir -p "$candidate_root"
+          git archive "$CANDIDATE_SHA" | tar -x -C "$candidate_root"
+          python3 scripts/check-security-claims.py --check --root "$candidate_root" | tee -a "$GITHUB_STEP_SUMMARY"
+
       - name: Prepare changelog and check existing tag
         env:
           CANDIDATE_SHA: ${{ steps.proof.outputs.candidate_sha }}

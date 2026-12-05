@@ -262,5 +262,5 @@ async function route(request: NextRequest, requestHeaders: Headers) {
 export const config = {
   // manifest.webmanifest und icons/: die App-Installation lädt sie vor dem Login (app/manifest.ts).
   // favicon.ico läuft mit, damit die Admin-Domain das Konsolen-Icon bekommt (route() oben).
-  matcher: ["/((?!api/|api$|_next/static|_next/image|robots\\.txt|sitemap\\.xml|manifest\\.webmanifest|icons/).*)"]
+  matcher: ["/((?!api/|api$|_next/static|_next/image|robots\\.txt|\\.well-known/security\\.txt$|sitemap\\.xml|manifest\\.webmanifest|icons/).*)"]
 };

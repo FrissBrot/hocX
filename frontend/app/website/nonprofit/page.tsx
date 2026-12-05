@@ -111,7 +111,7 @@ export default async function WebsiteNonprofitPage() {
           { href: home("produkt"), label: t("nav.product") },
           { href: home("mehr"), label: t("nav.features") },
           { href: home("fuer-wen"), label: t("nav.audiences") },
-          { href: home("sicherheit"), label: t("nav.security") },
+          { href: websiteHref(base, "security"), label: t("nav.security") },
           { href: home("preise"), label: t("nav.pricing") },
         ]}
         loginHref={appLoginUrl}

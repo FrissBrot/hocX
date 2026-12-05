@@ -11,7 +11,8 @@
     "privacy": "Datenschutzerklärung",
     "terms": "Nutzungsbedingungen",
     "subprocessors": "Beigezogene Dienstleister",
-    "subprocessorsLink": "Aktuelle Liste der beigezogenen Dienstleister (Anbieter, Zweck, Staat, Datenkategorien)"
+    "subprocessorsLink": "Aktuelle Liste der beigezogenen Dienstleister (Anbieter, Zweck, Staat, Datenkategorien)",
+    "security": "Sicherheit"
   },
   "privacy": {
     "meta": {
