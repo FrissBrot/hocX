@@ -980,7 +980,7 @@
 }
 
 .setup-choice-row {
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
 }
 
 .setup-holidays {
@@ -1109,6 +1109,45 @@
   flex-direction: column;
   gap: var(--space-3);
   padding: var(--space-4);
+}
+
+/* Unterabschnitte Logos, Schriften, Fusszeile und Briefpapier (brand-identity.tsx, 1.13) richten sich
+   wie die übrigen Schritte nach der Breite der Schritt-Karte (Container setup-step), nicht nach dem
+   Fenster: neben Schrittliste und Vorschau (901 bis etwa 1200 px) und auf dem Handy bis 320 px ohne
+   seitlichen Überlauf. Die Regeln in studio.css gelten weiter für das Brand Studio. */
+.setup-brand-more,
+.setup-brand-details,
+.setup-brand-details-body > * {
+  min-width: 0;
+}
+
+.setup-brand-details-body .brand-identity-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
+}
+
+.setup-brand-details-body .brand-identity-slot-body {
+  overflow-wrap: anywhere;
+}
+
+@container setup-step (max-width: 720px) {
+  .setup-brand-details-body .studio-field-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@container setup-step (max-width: 560px) {
+  .setup-brand-details-body {
+    padding: var(--space-3);
+  }
+
+  .setup-brand-details-body .brand-identity-footer-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-1);
+  }
+
+  .setup-brand-details-body .brand-identity-footer-toggle {
+    padding-bottom: 0;
+  }
 }
 
 .setup-brand-preview-page {

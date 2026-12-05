@@ -240,3 +240,63 @@ for (const theme of THEMES) {
     }
   });
 }
+
+// Überlauf-Messung (1.13.1, PR 247 auf 1.13 abgeglichen): Organisation und Erscheinungsbild mit allen
+// aufgeklappten Unterabschnitten (Logos, Schriften, Fusszeile, Briefpapier) dürfen bei keiner Breite
+// über die Schritt-Karte bzw. das Fenster hinausragen. Nur lesen, nichts speichern.
+const OVERFLOW_WIDTHS = [1440, 1100, 901, 900, 640, 390, 320] as const;
+
+async function overflowOffenders(page: Page) {
+  return page.evaluate(() => {
+    const step = document.querySelector(".setup-step");
+    if (!step) return ["keine .setup-step"];
+    const limit = step.getBoundingClientRect().right + 1;
+    const offenders: string[] = [];
+    if (document.documentElement.scrollWidth > window.innerWidth) offenders.push(`Seite ${document.documentElement.scrollWidth} > ${window.innerWidth}`);
+    for (const element of step.querySelectorAll<HTMLElement>("*")) {
+      const box = element.getBoundingClientRect();
+      if (box.width === 0 || box.height === 0) continue;
+      // Inhalte in eigenen Scroll-Rahmen (Tabellen) zählen nicht
+      if (element.closest(".table-shell, .table-scroll")) continue;
+      if (box.right > limit) offenders.push(`${element.tagName.toLowerCase()}.${[...element.classList].join(".")} rechts ${Math.round(box.right)} > ${Math.round(limit)}`);
+    }
+    return offenders.slice(0, 10);
+  });
+}
+
+test("Organisation und Erscheinungsbild ohne Überlauf (1440 bis 320 px)", async ({ browser }) => {
+  test.setTimeout(240_000);
+  for (const width of OVERFLOW_WIDTHS) {
+    const mobile = width <= 640;
+    const context = await browser.newContext({ viewport: { width, height: 900 }, isMobile: mobile, hasTouch: mobile, storageState: "e2e/.auth/admin.json" });
+    const page = await context.newPage();
+    try {
+      await page.goto("/setup?step=profil");
+      await expect(page.getByRole("heading", { level: 1, name: "Organisation", exact: true })).toBeVisible();
+      await page.waitForLoadState("networkidle");
+      expect.soft(await overflowOffenders(page), `Organisation bei ${width} px`).toEqual([]);
+
+      await page.goto("/setup?step=brand");
+      await expect(page.getByRole("heading", { level: 1, name: "Erscheinungsbild", exact: true })).toBeVisible();
+      await expect(page.locator("#setup-step-form button[type=submit]")).toBeEnabled({ timeout: 20_000 });
+      const sections = page.locator("details.setup-brand-details");
+      await expect(sections.first()).toBeVisible({ timeout: 20_000 });
+      for (const summary of await sections.locator("summary").all()) {
+        await summary.focus();
+        await page.keyboard.press("Enter");
+      }
+      await expect(page.locator("details.setup-brand-details:not([open])")).toHaveCount(0);
+      await page.waitForLoadState("networkidle");
+      expect.soft(await overflowOffenders(page), `Erscheinungsbild bei ${width} px`).toEqual([]);
+      if (width === 1440 || width === 390 || width === 1100 || width === 320) {
+        for (const theme of ["light", "dark"] as const) {
+          await page.evaluate((value) => document.documentElement.setAttribute("data-theme", value), theme);
+          await page.waitForTimeout(150);
+          await page.screenshot({ path: `test-results/setup-wizard-brand-open-${theme}-${width}.png`, fullPage: true });
+        }
+      }
+    } finally {
+      await context.close();
+    }
+  }
+});
