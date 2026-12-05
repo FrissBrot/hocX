@@ -193,7 +193,8 @@
       "processing": "In Verarbeitung",
       "ready": "Bereit",
       "partial": "Teilweise verarbeitet",
-      "failed": "Verarbeitung fehlgeschlagen"
+      "failed": "Verarbeitung fehlgeschlagen",
+      "restricted": "Nicht in deiner Ansicht"
     },
     "pdfReady": "Bereit",
     "jobStatus": {
@@ -262,7 +263,10 @@
     "autoRefresh": "Die Ansicht aktualisiert sich selbst.",
     "openPdfTitle": "PDF in neuem Tab öffnen",
     "reprocessRunning": "Läuft…",
-    "historyHint": "Jede neue Fassung (z. B. eine korrigierte Abgabe) wird als Version gespeichert. Klicke eine Version an, um ihre PDF-Ansicht links zu sehen."
+    "historyHint": "Jede neue Fassung (z. B. eine korrigierte Abgabe) wird als Version gespeichert. Klicke eine Version an, um ihre PDF-Ansicht links zu sehen.",
+    "viewRestricted": "Dieses PDF enthält Angaben, die deine Rolle nicht sehen darf",
+    "viewRestrictedHint": "Zum Beispiel Bussen anderer Personen oder den Kontostand. Im Protokoll kannst du ein PDF in deiner Ansicht erstellen.",
+    "noVersion": "Keine Version vorhanden."
   },
   "uploadResults": {
     "title": "Upload-Ergebnis",

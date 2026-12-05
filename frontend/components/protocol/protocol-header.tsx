@@ -217,7 +217,7 @@ export const ProtocolHeader = memo(function ProtocolHeader({
       </div>
 
       {exportOpen ? (
-        <DocumentExportDialog open={exportOpen} onClose={() => setExportOpen(false)} context={{ documentType: "protocol", protocolId }} />
+        <DocumentExportDialog open={exportOpen} onClose={() => setExportOpen(false)} context={{ documentType: "protocol", protocolId, protocolClosed: finished }} />
       ) : null}
       <Modal open={workflowHelpOpen} title={t("workflowHelpTopic")} onClose={() => setWorkflowHelpOpen(false)}>
         <p className="protocol-workflow-help-text">{t("workflowHelp")}</p>

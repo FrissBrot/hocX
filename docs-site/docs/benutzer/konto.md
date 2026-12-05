@@ -141,6 +141,14 @@ bekannten Geräte mit grober Gerätebeschreibung («Firefox · Windows») und �
 **Land** der Anmeldung. Hinweis-Mails zu einer Anmeldung von einem neuen Gerät oder mit erhöhtem
 Risiko nennen ebenfalls das Land.
 
+Den Hinweis «Anmeldung von einem neuen Gerät» gibt es nicht, wenn du dich mit deinem bestehenden
+Passkey oder deiner Authenticator-App aus demselben Netz, mit demselben Browser und aus demselben Land
+anmeldest wie bei einer Anmeldung mit zweitem Faktor in den letzten 30 Tagen und dabei kein erhöhtes
+Risiko erkannt wird – zum Beispiel, wenn dein Browser beim Schliessen die Cookies löscht. Wurden in
+dieser Zeit Sitzungen aus einem anderen Grund als Abmelden beendet (z. B. «Alle anderen abmelden»,
+Passwort- oder E-Mail-Wechsel), ein Gerät vergessen oder das Konto nach Fehlversuchen gesperrt, kommt
+der Hinweis wieder bei jedem unbekannten Gerät.
+
 **Datenschutz:** Das Land ermittelt der Server selbst aus der IP-Adresse, mit der Datenbank
 «IP to Country Lite» von [DB-IP.com](https://db-ip.com) (Lizenz CC BY 4.0), die auf dem Server liegt –
 es geht keine Anfrage an einen fremden Dienst. Gespeichert wird nur das Land, nie die IP-Adresse, und

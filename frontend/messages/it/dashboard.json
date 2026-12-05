@@ -173,7 +173,9 @@
       "title": "I miei compiti",
       "description": "I tuoi compiti aperti da spuntare",
       "empty": "Nessun compito aperto. Ben fatto.",
-      "link": "Tutti i compiti"
+      "link": "Tutti i compiti",
+      "noPermission": "I compiti dei verbali sono visibili solo con il permesso «Vedere le sedute».",
+      "emptyAfterClose": "Nessun compito aperto. I compiti dei verbali compaiono non appena il verbale è concluso."
     },
     "agenda": {
       "title": "Appuntamenti e scadenze",
@@ -291,5 +293,8 @@
     "failed": "Impossibile salvare il movimento",
     "invalid": "Inserisci un importo superiore a 0 e una descrizione."
   },
-  "countsSummary": "{count, plural, one {Numeri per # appuntamento} other {Numeri per # appuntamenti}}"
+  "countsSummary": "{count, plural, one {Numeri per # appuntamento} other {Numeri per # appuntamenti}}",
+  "sessionSlotTitle": "Riunione",
+  "sessionSlotOwnExcused": "Sei giustificato/a.",
+  "sessionSlotOwnExpected": "Sei atteso/a."
 }

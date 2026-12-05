@@ -281,5 +281,8 @@
     "gpsMessage": "«{name}» contiene dati GPS. Includerli, come nel caricamento di foto?",
     "gpsInclude": "Includi GPS",
     "gpsStrip": "Carica senza GPS"
-  }
+  },
+  "noPermissionDescription": "I compiti dei verbali sono visibili solo con il permesso «Vedere le sedute». Qui trovi i tuoi compiti senza verbale e quelli delle consegne.",
+  "emptyHintAfterClose": "I compiti dei verbali compaiono qui non appena il verbale è concluso.",
+  "assignNoPermission": "Per assegnare serve il permesso «Vedere i membri»."
 }

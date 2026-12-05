@@ -409,3 +409,111 @@ def test_dashboard_requests_are_rate_limited_per_account(db, monkeypatch):
     assert info.value.status_code == 429
     # Anderes Konto ist nicht betroffen
     _get(db, _account(db, tenant, "reader"))
+
+
+# ── Robustheit (1.12.2: Übersicht blieb auf «Wird geladen …») ─────────────
+
+
+def test_attend_without_meetings_read_is_empty_instead_of_loading_forever(db):
+    # Statistik (Kennzahl des Widgets) verlangt meetings.read; eine eigene Rolle nur mit
+    # reports.personal bekam 403 und das Widget blieb auf «Wird geladen …».
+    tenant = make_tenant(db)
+    personal = _account(db, tenant, "custom", permissions=frozenset({"reports.personal"}))
+    result = dashboard_service.build_widget(db, personal, "attend")
+    assert result.state == "empty"
+    writer = _account(db, tenant, "writer")
+    assert dashboard_service.build_widget(db, writer, "attend").state == "normal"
+
+
+def test_unreadable_layout_falls_back_to_default_and_is_logged(db, monkeypatch):
+    tenant = make_tenant(db)
+    reader = _account(db, tenant, "reader", features=frozenset())
+
+    def broken(_db, _user):
+        raise RuntimeError("Layout kaputt")
+
+    monkeypatch.setattr(dashboard_service, "load_preference", broken)
+    result = _get(db, reader)
+    assert _ids(result) == ["session", "todos", "agenda"] and result["customized"] is False
+    assert {widget["state"] for widget in result["widgets"].values()} <= {"normal", "empty"}
+    assert db.scalars(select(SystemErrorLog).where(SystemErrorLog.tenant_id == tenant.id, SystemErrorLog.error_type == "RuntimeError")).all()
+
+
+def test_widget_timeout_keeps_other_widgets_and_answers(db, monkeypatch):
+    # Zeitlimit einer Zusammenfassung (statement_timeout) bricht nur dieses Widget ab, die
+    # Transaktion bleibt für die übrigen Widgets nutzbar.
+    tenant = make_tenant(db)
+    reader = _account(db, tenant, "reader", features=frozenset())
+
+    def slow(_db, _user):
+        _db.execute(text("SET LOCAL statement_timeout = 50"))
+        _db.execute(text("SELECT pg_sleep(1)"))
+
+    monkeypatch.setitem(dashboard_service.SUMMARIES, "session", slow)
+    result = _get(db, reader)
+    assert result["widgets"]["session"]["state"] == "error"
+    assert result["widgets"]["todos"]["state"] in {"normal", "empty"}
+    assert result["widgets"]["agenda"]["state"] in {"normal", "empty"}
+
+
+def test_dashboard_runtime_with_large_tenant(db):
+    """Laufzeit mit vielen Protokollen, Pendenzen, Terminen, Buchungen und Dateien: die ganze
+    Übersicht (jeder Schwerpunkt) bleibt unter dem Anfragebudget, kein Widget scheitert."""
+    import time
+
+    from sqlalchemy import insert
+
+    from app.models import Event, Protocol, ProtocolTodo, StoredFile, TodoStatus
+
+    tenant = make_tenant(db)
+    admin = _account(db, tenant, "admin")
+    template = make_template(db, tenant.id)
+    today = date.today()
+    db.execute(insert(Protocol), [
+        {"tenant_id": tenant.id, "template_id": template.id, "template_version": 1, "protocol_number": f"P-{i}",
+         "protocol_date": today - timedelta(days=i % 900), "status": ("geplant", "durchgeführt", "abgeschlossen")[i % 3],
+         "track_changes_enabled": False}
+        for i in range(3000)
+    ])
+    open_status = db.scalar(select(TodoStatus.id).where(TodoStatus.code == "open"))
+    db.execute(insert(ProtocolTodo), [
+        {"tenant_id": tenant.id, "sort_index": i, "task": f"Pendenz {i}", "todo_status_id": open_status}
+        for i in range(4000)
+    ])
+    db.execute(insert(Event), [
+        {"tenant_id": tenant.id, "title": f"Termin {i}", "event_date": today + timedelta(days=(i % 400) - 200), "event_category_id": 1}
+        for i in range(2000)
+    ])
+    accounts = [make_finance_account(db, tenant.id, name=f"Konto {n}") for n in range(4)]
+    db.execute(insert(FinanceTransaction), [
+        {"account_id": accounts[i % 4].id, "amount": (i % 50) - 20, "description": f"Buchung {i}",
+         "transaction_date": today - timedelta(days=i % 700)}
+        for i in range(8000)
+    ])
+    db.execute(insert(StoredFile), [
+        {"tenant_id": tenant.id, "original_name": f"foto-{i}.jpg", "mime_type": "image/jpeg", "storage_path": f"t/{i}.jpg",
+         "file_size_bytes": 1000}
+        for i in range(5000)
+    ])
+    db.flush()
+    for focus in ("admin", "cash", "meet"):
+        _put(db, admin, focus, None)
+        started = time.monotonic()
+        result = _get(db, admin)
+        elapsed = time.monotonic() - started
+        assert {widget["state"] for widget in result["widgets"].values()} <= {"normal", "empty", "read_only"}, result["widgets"]
+        print(f"Schwerpunkt {focus}: {elapsed * 1000:.0f} ms für {len(result['widgets'])} Widgets")
+        # Grosszügig (CI unter Last); lokal 0,2-1,4 s
+        assert elapsed < dashboard_service.REQUEST_BUDGET_SECONDS
+    for widget_id in dashboard_service.WIDGET_ORDER:
+        started = time.monotonic()
+        dashboard_service.build_widget(db, admin, widget_id)
+        print(f"  {widget_id}: {(time.monotonic() - started) * 1000:.0f} ms")
+    # Kennzahl des Widgets «Anwesenheit» (lädt der Browser über die Statistik, ohne Cache)
+    from app.api.routes.statistics import get_statistics_overview
+
+    started = time.monotonic()
+    get_statistics_overview(db=db, user=admin, year=today.year, cycle_config_id=None, cycle_offset=0, cached=False, compare=False)
+    elapsed = time.monotonic() - started
+    print(f"  attend (Statistik): {elapsed * 1000:.0f} ms")
+    assert elapsed < 5

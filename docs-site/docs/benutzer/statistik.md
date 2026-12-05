@@ -29,6 +29,9 @@ in der Währung der Organisation ([Einstellungen](einstellungen.md#finanzen)).
   *abgeschlossen* sind. Vorbereitete Protokolle zählen noch nicht, weil sich die Anwesenheit bis
   zur Sitzung ändern kann.
 - **Protokolle** zählt ebenfalls nur durchgeführte und abgeschlossene Protokolle.
+- Wer nicht das Recht «Entwürfe ansehen» hat, sieht in allen Zahlen (Protokolle, Anwesenheit,
+  Jahre, Bussen-Summen, Pendenzen) nur abgeschlossene Protokolle; Personen, die nur bestimmten
+  Sitzungen zugeordnet sind, nur diese. Bussen-Summen bleiben anonym.
 - **Todos** umfasst Todos aus Protokollen, freie Todos und Todos aus Abgaben.
 - **Bussen** sind die Anwesenheitsbussen aus den Protokollen; begründet gelöschte Bussen zählen
   nicht.

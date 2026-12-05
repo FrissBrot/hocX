@@ -24,6 +24,21 @@ export function linkState(linkIds: string[], links: Pick<SubmissionLink, "id" | 
   return assigned.some((link) => !link.expired) ? "ok" : "expired";
 }
 
+/**
+ * Link-Zustand einer Abgabe für die Anzeige. Wer Abgaben verwaltet, hat die Link-Liste geladen und
+ * sieht Änderungen daran sofort (lokal berechnet). Alle anderen laden die Links (mit Token) nicht –
+ * für sie gilt der vom Backend berechnete `link_state`; fehlt er, kein Hinweis statt eines falschen
+ * «Keinem aktiven Link zugeordnet» (Fehler 1.12.1).
+ */
+export function assignmentLinkState(
+  assignment: Pick<SubmissionAssignment, "link_ids" | "link_state">,
+  links: Pick<SubmissionLink, "id" | "expired">[],
+  linksLoaded: boolean,
+): LinkState {
+  if (linksLoaded) return linkState(assignment.link_ids, links);
+  return assignment.link_state ?? "ok";
+}
+
 export function boxHint(
   summary: AssignmentSummary | undefined,
   completed: boolean,

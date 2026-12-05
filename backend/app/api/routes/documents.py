@@ -16,7 +16,7 @@ from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
-from sqlalchemy import and_, false, or_, select
+from sqlalchemy import and_, false, or_, select, true
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
@@ -559,8 +559,7 @@ def list_document_exports(
     # gemeinsame PDF (alle Bussen, Kontostand) bzw. das PDF einer anderen Person enthielte Daten,
     # die eine eingeschränkte Person nicht sehen darf
     view = document_service.document_view_key(db, user)
-    if view != document_service.FULL_VIEW:
-        statement = statement.where(or_(DocumentExport.protocol_id.is_(None), DocumentExport.options_json["view"].astext == view))
+    view_ok = true() if view == document_service.FULL_VIEW else or_(DocumentExport.protocol_id.is_(None), DocumentExport.options_json["view"].astext == view)
     # Fremde Exporte (AccessService.foreign_export_allows): nur mit den Datenrechten, die ihr Inhalt
     # verlangte (Mitgliederdaten, Finanzen, Bilder) - sonst stünde z. B. die Mitgliederliste mit
     # E-Mail-Adressen für die Kasse zum Download bereit, auch als Teil einer eigenen
@@ -568,11 +567,13 @@ def list_document_exports(
     # wären. Altbestand ohne gespeicherte Angabe: ohne Protokollbezug EXPORT_ACCESS_TAGS, mit
     # Protokollbezug wie bisher (nur die Sicht).
     non_protocol_ok = document_service.export_access_clause(user, protocol=False) if document_service.exports_are_complete(db, user) else false()
-    statement = statement.where(or_(
+    access_ok = or_(
         DocumentExport.created_by == user.user_id,
         and_(DocumentExport.protocol_id.is_not(None), document_service.export_access_clause(user, protocol=True)),
         and_(DocumentExport.protocol_id.is_(None), non_protocol_ok),
-    ))
+    )
+    # Nutzerentscheid 1.12.2: PDFs abgeschlossener Protokolle in jeder Sicht für alle Leser
+    statement = statement.where(or_(document_service.closed_protocol_export_clause(db, user), and_(view_ok, access_ok)))
     if document_type:
         statement = statement.where(DocumentExport.document_type == document_type)
     exports = db.scalars(statement.order_by(DocumentExport.created_at.desc(), DocumentExport.id.desc()).offset(offset).limit(limit))

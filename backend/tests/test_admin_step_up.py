@@ -59,7 +59,15 @@ def _post_admin(client, body: dict, headers: dict | None = None):
 def test_create_admin_requires_bound_step_up(db):
     admin, passkey, actor = _owner(db)
     client = _client(db, actor)
-    body = {"email": f"neu-{uuid.uuid4().hex[:6]}@example.com", "display_name": "Neu", "password": secrets.token_urlsafe(18)}
+    # Zufallspasswort, das die Passwortregel sicher erfüllt: token_urlsafe traf gelegentlich «neu»
+    # (Name/E-Mail), ein häufiges Wort oder eine Folge und scheiterte dann (flaky).
+    from app.core.password_policy import evaluate_password
+
+    email = f"neu-{uuid.uuid4().hex[:6]}@example.com"
+    password = secrets.token_urlsafe(18)
+    while not evaluate_password(password, personal=[email, "Neu"]).acceptable:
+        password = secrets.token_urlsafe(18)
+    body = {"email": email, "display_name": "Neu", "password": password}
 
     missing = _post_admin(client, body)
     assert missing.status_code == 403 and missing.json()["detail"]["code"] == "admin_step_up_required"

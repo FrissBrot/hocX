@@ -9,13 +9,14 @@
 //
 // - Jede Spec-Datei landet in genau einem Shard (kein Test geht verloren, keiner läuft doppelt).
 // - Die Specs, die den ganzen Demo-Mandanten umstellen (SERIAL_TAIL_SPECS, Projekte tenant-wide …
-//   tenant-claude), laufen alle im letzten Shard - dort wie bisher nach allen anderen Specs.
+//   tenant-claude, dazu das Password Spraying security-spraying), laufen alle im letzten Shard - dort
+//   wie bisher nach allen anderen Specs.
 // - Verteilt wird gierig nach Gewicht (längste zuerst an den leichtesten Shard): gemessene Sekunden
 //   aus e2e/.e2e-durations.json, sonst Anzahl test(-Aufrufe der Datei.
 import fs from "node:fs";
 import path from "node:path";
 
-export const SERIAL_TAIL_SPECS = /^(feature-gating|storage-quota|storage-packages|claude-access)\.spec\.ts$/;
+export const SERIAL_TAIL_SPECS = /^(feature-gating|storage-quota|storage-packages|claude-access|permission-display-1122|security-incidents-17)\.spec\.ts$/;
 
 export type ShardSpec = { index: number; total: number };
 

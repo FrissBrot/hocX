@@ -12,7 +12,7 @@ Anpassen. Fehlt dir nur das Recht für eine Aktion, fehlt im Widget einfach der 
 
 | Widget | Was es zeigt | Direkt im Widget |
 |---|---|---|
-| **Nächste Sitzung** | Datum, Protokoll und Teilnehmende der nächsten Sitzung | Protokoll öffnen; Personen entschuldigen (mit dem Recht, Protokolle zu bearbeiten) |
+| **Nächste Sitzung** | Datum, Protokoll und Teilnehmende der nächsten Sitzung; ohne das Recht «Entwürfe ansehen» nur Datum, Zeit und Ort aus dem Termin und deine eigene An-/Abmeldung | Protokoll öffnen; Personen entschuldigen (mit dem Recht, Protokolle zu bearbeiten) |
 | **Meine Pendenzen** | deine offenen Pendenzen, überfällige markiert | abhaken |
 | **Termine & Fristen** | Termine der nächsten 4 Wochen, mit Abgaben auch die Abgabefristen | – |
 | **Protokolle in Arbeit** / **Zur Freigabe** | «In Arbeit»: vorbereitete und durchgeführte Protokolle; «Zur Freigabe»: durchgeführte Protokolle, die noch freigegeben werden müssen | Neues Protokoll |

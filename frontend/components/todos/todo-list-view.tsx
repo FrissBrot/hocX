@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 
 import { DataTable } from "@/components/ui/data-table";
 import { EmptyState } from "@/components/ui/empty-state";
+import { StatusBanner } from "@/components/ui/status-banner";
 import { FilterTabOption, FilterTabs } from "@/components/ui/filter-tabs";
 import { SearchInput } from "@/components/ui/search-input";
 import { DocumentExportButton } from "@/components/documents/export-dialog";
@@ -367,6 +368,11 @@ export function TodoListView({ allTodos, myTodos, session, canEdit = true, todoB
       </div>
       )}
 
+      {/* Ohne «Sitzungen ansehen»: eigene Pendenzen ohne Protokoll, Protokoll-Pendenzen brauchen
+          das Recht (Nutzerentscheid 1.12.2) */}
+      {!can(session, "meetings.read") ? (
+        <div data-testid="todos-protocol-permission-hint"><StatusBanner tone="neutral" message={t("noPermissionDescription")} /></div>
+      ) : null}
       {showEmptyState ? (
         <EmptyState
           title={t("emptyTitle")}
@@ -383,7 +389,8 @@ export function TodoListView({ allTodos, myTodos, session, canEdit = true, todoB
               </button>
             </>
           }
-          hint={t("emptyHint")}
+          // Ohne «Entwürfe ansehen» erscheinen Pendenzen aus Protokollen erst nach dem Abschluss
+          hint={can(session, "meetings.read_drafts") ? t("emptyHint") : t("emptyHintAfterClose")}
         />
       ) : view === "board" && !personal ? (
         <TodoBoard
@@ -500,6 +507,7 @@ export function TodoListView({ allTodos, myTodos, session, canEdit = true, todoB
 
       {showCreate && <TodoCreateModal
         participants={participants}
+        participantsHidden={!can(session, "participants.read")}
         canUploadFiles={can(session, "files.manage")}
         canUploadImages={can(session, "photos.manage")}
         todoBlocks={todoBlocks}
@@ -516,6 +524,7 @@ export function TodoListView({ allTodos, myTodos, session, canEdit = true, todoB
         todo={editingTodo}
         canEdit={canEdit}
         participants={participants}
+        participantsHidden={!can(session, "participants.read")}
         tagSuggestions={allTagSuggestions}
         showFine={finesEnabled}
         canCollectSubmission={canEdit && can(session, "submissions.manage")}

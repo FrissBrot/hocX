@@ -52,4 +52,7 @@ Titel und Text bleiben jederzeit änderbar, bis das Protokoll abgeschlossen ist.
   schreibgeschützt.
 - Im PDF des Protokolls stehen die Anliegen unter ihrem Traktandum (Titel fett, darunter der Text).
 
-Lesende sehen die Anliegen, ändern können sie Schreibende und Admins.
+Ändern können Anliegen Schreibende und Admins. Wer Protokoll-Entwürfe sehen darf («Entwürfe
+ansehen»), sieht alle Anliegen. Wer nur «Sitzungen ansehen» hat, sieht – wie bei den Protokollen –
+nur Anliegen abgeschlossener Sitzungen; der Reiter *Offen* fällt dann weg. Personen, die als
+Teilnehmende einer Vorlage zugeordnet sind, sehen weiterhin die Anliegen dieser Vorlage.

@@ -281,5 +281,8 @@
     "gpsMessage": "“{name}” contains GPS data. Include it, as with photo uploads?",
     "gpsInclude": "Include GPS",
     "gpsStrip": "Upload without GPS"
-  }
+  },
+  "noPermissionDescription": "Tasks from minutes are only visible with the “View meetings” permission. Here you see your tasks without minutes and from submissions.",
+  "emptyHintAfterClose": "Tasks from minutes appear here as soon as the minutes are finalised.",
+  "assignNoPermission": "Assigning requires the “View members” permission."
 }

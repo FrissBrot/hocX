@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { boxHint, linkState, splitOpenAssignments, windowExpired } from "@/lib/submissions/box-availability";
+import { assignmentLinkState, boxHint, linkState, splitOpenAssignments, windowExpired } from "@/lib/submissions/box-availability";
 import type { AssignmentSummary, SubmissionBoxAvailability } from "@/types/api";
 
 function summary(box: Partial<SubmissionBoxAvailability>): AssignmentSummary {
@@ -65,6 +65,21 @@ describe("linkState", () => {
     expect(linkState(["geloescht"], links)).toBe("unassigned");
     expect(linkState(["alt"], links)).toBe("expired");
     expect(linkState(["alt", "aktiv"], links)).toBe("ok");
+  });
+});
+
+describe("assignmentLinkState", () => {
+  const links = [{ id: "aktiv", expired: false }];
+  it("ohne geladene Links (nur ansehen) gilt der Zustand aus dem Backend, nicht die leere Liste", () => {
+    expect(assignmentLinkState({ link_ids: ["aktiv"], link_state: "ok" }, [], false)).toBe("ok");
+    expect(assignmentLinkState({ link_ids: ["alt"], link_state: "expired" }, [], false)).toBe("expired");
+    expect(assignmentLinkState({ link_ids: [], link_state: "unassigned" }, [], false)).toBe("unassigned");
+    // Älteres Backend ohne Feld: kein falscher Hinweis
+    expect(assignmentLinkState({ link_ids: ["aktiv"] }, [], false)).toBe("ok");
+  });
+  it("mit geladenen Links (Verwaltung) zählt die lokale Liste", () => {
+    expect(assignmentLinkState({ link_ids: ["aktiv"], link_state: "unassigned" }, links, true)).toBe("ok");
+    expect(assignmentLinkState({ link_ids: ["weg"], link_state: "ok" }, links, true)).toBe("unassigned");
   });
 });
 

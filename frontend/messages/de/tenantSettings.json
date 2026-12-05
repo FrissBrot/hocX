@@ -1178,6 +1178,7 @@
     "hitobito": {
       "connectedToast": "Mitglieder verbunden – {count, plural, one {# Person} other {# Personen}} übernommen bzw. verknüpft.",
       "factPeopleValue": "{count, plural, one {# Person} other {# Personen}}",
+      "factPeopleExited": "{count, plural, one {# Person} other {# Personen}}, davon {exited} ausgetreten",
       "enterToken": "Neuen Schlüssel eintragen",
       "modeToken": "API-Schlüssel gespeichert",
       "factInstance": "Datenbank",
@@ -1705,7 +1706,8 @@
             "spezial_time2": "Spezial Zeit 2"
           }
         }
-      }
+      },
+      "syncedToast": "Abgleich fertig: {created} neu, {updated} geändert, {deleted} ausgetreten."
     }
   },
   "dpa": {

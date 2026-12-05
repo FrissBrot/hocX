@@ -117,9 +117,14 @@ class FinesRepository:
         return [self._to_list_item(db, row) for row in rows]
 
     def list_fines_for_user(
-        self, db: Session, tenant_id: int, user_id: int, skip: int = 0, limit: int = 50, *, status: str | None = None
+        self, db: Session, tenant_id: int, user_id: int, skip: int = 0, limit: int = 50, *, status: str | None = None, protocol_scope=None
     ) -> list[AttendanceFineListItem]:
-        """Return only fines belonging to participant records linked to this account."""
+        """Return only fines belonging to participant records linked to this account.
+
+        ``protocol_scope`` (AccessService.protocol_read_scope; None = alle lesbar): die eigene
+        Busse bleibt immer sichtbar, aber Nummer, Datum und ID eines Protokolls, das das Konto nicht
+        lesen darf (Entwurf, nicht zugeordnet), werden geleert - sonst verriete die Liste dessen
+        Existenz, Nummer und Datum (Berechtigungs-Konsistenz B-10)."""
         statement = (
             self._base_query()
             .join(Participant, Participant.id == AttendanceFine.participant_id)
@@ -129,6 +134,11 @@ class FinesRepository:
                 Participant.id == user_id,
             )
         )
+        if protocol_scope is not None:
+            statement = statement.add_columns(
+                protocol_scope.readable(Protocol.id).label("protocol_readable"),
+                protocol_scope.readable(ClosedProtocol.id).label("closed_protocol_readable"),
+            )
         if status is not None:
             statement = statement.where(AttendanceFine.status == status)
         rows = db.execute(
@@ -137,7 +147,19 @@ class FinesRepository:
             .offset(skip)
             .limit(limit)
         ).all()
-        return [self._to_list_item(db, row) for row in rows]
+        items = [self._to_list_item(db, row) for row in rows]
+        if protocol_scope is None:
+            return items
+        return [self._mask_unreadable_protocols(item, row) for item, row in zip(items, rows, strict=True)]
+
+    @staticmethod
+    def _mask_unreadable_protocols(item: AttendanceFineListItem, row) -> AttendanceFineListItem:
+        update: dict = {}
+        if not row.protocol_readable:
+            update.update(protocol_id=None, protocol_number=None, protocol_date=None)
+        if item.closed_in_protocol_id is not None and not row.closed_protocol_readable:
+            update["closed_in_protocol_id"] = None
+        return item.model_copy(update=update) if update else item
 
     def open_fines_summary(self, db: Session, tenant_id: int, *, user_id: int | None = None, protocol_scope=None) -> dict:
         """Summe der offenen Präsenz-Bussen je Währung über alle Bussen (nicht nur eine Seite)

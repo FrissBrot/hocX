@@ -129,6 +129,32 @@ describe("Dokumente im Dateien-Tab", () => {
     expect((screen.getByRole("link", { name: "Download" }) as HTMLAnchorElement).getAttribute("href")).toBe("/api/stored-files/file-1/content");
   });
 
+  // 1.12.2: Protokoll-PDF einer anderen Sicht (z. B. mit allen Bussen) - der Leser bekam
+  // «Verarbeitung fehlgeschlagen» und eine endlos ladende Vorschau
+  it("erklärt ein Protokoll-PDF einer anderen Sicht statt «fehlgeschlagen» und «Lädt…»", async () => {
+    browserApiFetchMock.mockImplementation(async (url: string) =>
+      url === `/api/documents/${DOC_ID}` ? makeDetail({ source_kind: "protocol_export", status: "ready", versions: [], current_version_id: null, view_restricted: true }) : null
+    );
+    const item = makeItem({
+      original_name: "Protokoll R-1.pdf",
+      document: { ...makeItem().document!, view_restricted: true, pdf_url: null, pdf_download_url: null, preview_url: null },
+    });
+    render(<FileDetailModal item={item} tagSuggestions={[]} onClose={() => {}} onNavigate={() => {}} onTagsSaved={() => {}} />);
+
+    expect(await screen.findByTestId("document-view-restricted")).toHaveTextContent("Dieses PDF enthält Angaben, die deine Rolle nicht sehen darf");
+    expect(screen.getAllByText("Nicht in deiner Ansicht").length).toBeGreaterThan(0);
+    expect(screen.queryByText("Verarbeitung fehlgeschlagen")).not.toBeInTheDocument();
+    expect(screen.queryByText("Lädt…")).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /herunterladen/ })).not.toBeInTheDocument();
+  });
+
+  it("zeigt in der Liste «Nicht in deiner Ansicht» statt eines Fehlerstatus", () => {
+    const item = makeItem({ document: { ...makeItem().document!, status: "failed", view_restricted: true, pdf_url: null, pdf_download_url: null } });
+    render(<FilesTable items={[item]} onOpenDetail={() => {}} onNavigate={() => {}} onShare={() => {}} actionsFor={() => []} />);
+    expect(screen.getByText("Nicht in deiner Ansicht")).toBeInTheDocument();
+    expect(screen.queryByText("Verarbeitung fehlgeschlagen")).not.toBeInTheDocument();
+  });
+
   it("zeigt im Detaildialog die Vorschau der ersten PDF-Seite, den Original-Download und den extrahierten Text", async () => {
     browserApiFetchMock.mockImplementation(async (url: string) => {
       if (url === `/api/documents/${DOC_ID}`) return makeDetail();

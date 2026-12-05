@@ -69,3 +69,10 @@ it("explains missing email and disabled platform delivery", async () => {
   expect(await screen.findByText(/keine E-Mail-Adresse/)).toBeInTheDocument();
   expect(screen.getByText(/noch nicht eingerichtet/)).toBeInTheDocument();
 });
+
+it("Ladefehler: Fehler mit «Erneut laden» statt endlos «Wird geladen …» (1.12.2)", async () => {
+  api.mockImplementationOnce(() => Promise.reject(new Error("Server nicht erreichbar")));
+  render(<NotificationPreferencesPanel open />);
+  fireEvent.click(await screen.findByRole("button", { name: "Erneut laden" }));
+  expect(await screen.findByRole("switch", { name: "Erinnerungen an Aufgaben per E-Mail" })).toBeInTheDocument();
+});

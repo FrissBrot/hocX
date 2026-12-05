@@ -81,6 +81,18 @@ class TemplateParticipantAssignmentRead(ParticipantRead):
     exclude_from_attendance: bool = False
 
 
+class ParticipantNameRead(BaseModel):
+    """Nur der Name einer Person (1.12.2, Klasse A): für Leser eines Protokolls bzw. Termins ohne
+    participants.read/-manage. Bewusst ohne E-Mail, Login, Rollen und Mitgliedschaftsdaten."""
+
+    id: uuid.UUID
+    display_name: str
+    first_name: str | None = None
+    last_name: str | None = None
+    # Anwesenheitsliste: Person steht in der Vorlage, zählt aber nicht zur Anwesenheit
+    exclude_from_attendance: bool = False
+
+
 class ParticipantImportRow(BaseModel):
     display_name: str
     first_name: str | None = None

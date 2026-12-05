@@ -197,6 +197,10 @@ class SubmissionAssignmentRead(PublicIdModel, SubmissionAssignmentBase):
     tenant_id: uuid.UUID
     public_slug: str
     link_ids: list[uuid.UUID] = Field(default_factory=list)
+    # Erreichbarkeit über die zugeordneten Abgabe-Links (1.12.2): «ok» = mindestens ein gültiger
+    # Link, «expired» = nur abgelaufene, «unassigned» = keiner. Serverseitig berechnet, damit Personen
+    # ohne submissions.manage (die die Link-Liste samt Token nicht laden) keinen falschen Hinweis sehen.
+    link_state: Literal["ok", "expired", "unassigned"] = "unassigned"
     # Prüfer des Auftrags (öffentliche Konto-IDs, Migration 0195)
     reviewer_ids: list[uuid.UUID] = Field(default_factory=list)
     # Kontext-Freigabe des Auftrags (Migration 0196); «default» = Standard des Moduls
@@ -205,6 +209,9 @@ class SubmissionAssignmentRead(PublicIdModel, SubmissionAssignmentBase):
     completed_at: datetime | None = None
     # Elemente einer Einzelabgabe (Migration 0198), sonst leer
     manual_elements: list[SubmissionManualElementRead] = Field(default_factory=list)
+    # Namen der Quelle (1.12.2, A-10): Liste bzw. Zyklus, auch ohne Leserecht auf Listen/Zyklen
+    list_name: str | None = None
+    cycle_config_name: str | None = None
     created_at: datetime
     updated_at: datetime
 
@@ -317,6 +324,9 @@ class SubmissionElementRead(BaseModel):
     responsible_participant_id: uuid.UUID | None = None
     # Alle Verantwortlichen (mehrere = gemeinsam); responsible_participant_id ist die erste
     responsible_participant_ids: list[uuid.UUID] = Field(default_factory=list)
+    # Namen der Verantwortlichen in derselben Reihenfolge (1.12.2, A-6): Leser von Abgaben ohne
+    # participants.read sahen sonst «Unbekannter Teilnehmer»
+    responsible_participant_names: list[str] = Field(default_factory=list)
     # Über den persönlichen Link zurückgezogene Dateien (0181), wiederherstellbar
     withdrawn_count: int = 0
 

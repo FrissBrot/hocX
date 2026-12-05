@@ -19,6 +19,7 @@ from app.claude_access import settings_service, tokens
 from app.claude_access.config_schema import ConnectionConfig, effective_file_sources, effective_sources, parse_stored, to_stored
 from app.claude_access.constants import MAX_CONNECTIONS_PER_USER, MAX_EXPIRY_DAYS, PENDING_MINUTES
 from app.claude_access.rights import cut_user
+from app.core.permissions import P
 from app.core.security import CurrentUser
 from app.models import AppUser, ClaudeConnection, StoredFile, Template
 from app.models.entities import PhotoAlbum
@@ -366,27 +367,80 @@ def clamp_expiry(db: Session, tenant_id: int, max_days: int) -> int:
 # ── Zusammenfassung ohne Objekt-IDs (Admin-Ansicht, Zustimmungsseite) ──────
 
 
-def summary(db: Session, tenant_id: int, raw_config: Any) -> dict[str, Any]:
+def _viewer_templates(db: Session, viewer: CurrentUser | None):
+    """Welche Vorlagen ``viewer`` lesen darf: ``None`` = alle (ohne Betrachter: Eigentümersicht),
+    sonst eine Menge interner IDs (leer = keine)."""
+    if viewer is None:
+        return None
+    from app.services.access_service import AccessService
+
+    if not viewer.can(P.MEETINGS_READ):
+        return set()
+    return AccessService().readable_template_ids(db, viewer)
+
+
+def _viewer_assignments(db: Session, viewer: CurrentUser | None):
+    """Abgabe-Aufträge, die ``viewer`` lesen darf (submissions.read inkl. Reichweite
+    «zugewiesene»): ``None`` = alle, sonst Menge interner IDs."""
+    if viewer is None:
+        return None
+    from app.services.submission_reviewer_service import visible_assignment_ids
+
+    if not viewer.can(P.SUBMISSIONS_READ):
+        return set()
+    return visible_assignment_ids(db, viewer)
+
+
+def _split_visible(rows: list[tuple[int, str]], allowed: set[int] | None) -> tuple[list[str], int]:
+    """(sichtbare Namen, Anzahl ausgeblendeter) - ``allowed`` None = alle sichtbar."""
+    names = [name for row_id, name in rows if allowed is None or row_id in allowed]
+    return names, len(rows) - len(names)
+
+
+def summary(db: Session, tenant_id: int, raw_config: Any, *, viewer: CurrentUser | None = None) -> dict[str, Any]:
+    """Filter einer Verbindung in Worten. ``viewer``: Admin-Sicht auf fremde Verbindungen
+    (Berechtigungs-Konsistenz B-7) - Namen von Vorlagen, Alben und Abgaben nur, wenn der
+    Betrachter sie selbst lesen darf, sonst nur ihre Anzahl (``hidden_*``). Ohne ``viewer``
+    (eigene Verbindung, Zustimmung) alle Namen."""
     config = parse_stored(raw_config)
     if config is None:
         return {"areas": [], "invalid": True}
     # 1.11: «weit offen» (ausdrücklich «alle …») für den Hinweis «jetzt eingrenzen»
     result: dict[str, Any] = {"areas": config.areas(), "wide_open": config.wide_open_areas()}
     if config.protocols is not None:
-        names = list(db.scalars(select(Template.name).where(
-            Template.public_id.in_(config.protocols.template_ids), Template.tenant_id == tenant_id).order_by(Template.name))) \
+        rows = [(row.id, row.name) for row in db.execute(select(Template.id, Template.name).where(
+            Template.public_id.in_(config.protocols.template_ids), Template.tenant_id == tenant_id).order_by(Template.name))] \
             if config.protocols.template_ids else []
+        names, hidden = _split_visible(rows, _viewer_templates(db, viewer) if rows else None)
         result["protocols"] = {"templates": names, "all_templates": config.protocols.all_templates, "date_from": config.protocols.date_from, "date_to": config.protocols.date_to,
                                "mask_names": config.protocols.mask_names}
+        if viewer is not None:
+            result["protocols"]["hidden_templates"] = hidden
     if config.photos is not None:
-        albums = list(db.scalars(select(PhotoAlbum.name).where(
+        album_rows = list(db.execute(select(PhotoAlbum.id, PhotoAlbum.name, PhotoAlbum.submission_assignment_id).where(
             PhotoAlbum.id.in_(config.photos.album_ids), PhotoAlbum.tenant_id == tenant_id).order_by(PhotoAlbum.name))) \
             if config.photos.album_ids else []
+        albums = [row.name for row in album_rows]
+        hidden_albums = 0
+        if viewer is not None and album_rows:
+            if not viewer.can(P.PHOTOS_READ):
+                albums, hidden_albums = [], len(album_rows)
+            else:
+                # Wie die Albenliste (list_albums_with_stats): Alben eines nicht lesbaren
+                # Abgabe-Auftrags verraten mit dem Namen dessen Titel
+                from app.services.context_visibility_service import readable_assignment_ids
+
+                readable = readable_assignment_ids(db, viewer)
+                albums = [row.name for row in album_rows
+                          if readable is None or row.submission_assignment_id is None or row.submission_assignment_id in readable]
+                hidden_albums = len(album_rows) - len(albums)
         result["photos"] = {
             "albums": albums, "all_photos": config.photos.all_photos, "selected_photo_count": len(config.photos.file_ids), "sources": list(effective_sources(config.photos)),
             "tags_any": list(config.photos.tags_any), "date_from": config.photos.date_from, "date_to": config.photos.date_to,
             "allow_originals": config.photos.allow_originals, "exclude_cloud_imports": config.photos.exclude_cloud_imports,
         }
+        if viewer is not None:
+            result["photos"]["hidden_albums"] = hidden_albums
     if config.todos is not None:
         result["todos"] = {"all_todos": config.todos.all_todos, "only_mine": config.todos.only_mine, "only_open": config.todos.only_open,
                            "tags_any": list(config.todos.tags_any), "mask_names": config.todos.mask_names}
@@ -401,8 +455,11 @@ def summary(db: Session, tenant_id: int, raw_config: Any) -> dict[str, Any]:
     if config.submissions is not None:
         from app.models import SubmissionAssignment
 
-        titles = list(db.scalars(select(SubmissionAssignment.title).where(
+        rows = [(row.id, row.title) for row in db.execute(select(SubmissionAssignment.id, SubmissionAssignment.title).where(
             SubmissionAssignment.public_id.in_(config.submissions.assignment_ids), SubmissionAssignment.tenant_id == tenant_id,
-        ).order_by(SubmissionAssignment.title)))
+        ).order_by(SubmissionAssignment.title))]
+        titles, hidden = _split_visible(rows, _viewer_assignments(db, viewer) if rows else None)
         result["submissions"] = {"assignments": titles, "mask_names": config.submissions.mask_names}
+        if viewer is not None:
+            result["submissions"]["hidden_assignments"] = hidden
     return result

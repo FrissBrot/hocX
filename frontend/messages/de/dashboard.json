@@ -173,7 +173,9 @@
       "title": "Meine Pendenzen",
       "description": "Deine offenen Aufgaben zum Abhaken",
       "empty": "Keine offenen Pendenzen. Gut gemacht.",
-      "link": "Alle Pendenzen"
+      "link": "Alle Pendenzen",
+      "noPermission": "Pendenzen aus Protokollen siehst du nur mit dem Recht «Sitzungen ansehen».",
+      "emptyAfterClose": "Keine offenen Pendenzen. Pendenzen aus Protokollen erscheinen, sobald das Protokoll abgeschlossen ist."
     },
     "agenda": {
       "title": "Termine & Fristen",
@@ -291,5 +293,8 @@
     "failed": "Buchung konnte nicht gespeichert werden",
     "invalid": "Gib einen Betrag über 0 und eine Beschreibung ein."
   },
-  "countsSummary": "{count, plural, one {Anzahlen für # Termin} other {Anzahlen für # Termine}}"
+  "countsSummary": "{count, plural, one {Anzahlen für # Termin} other {Anzahlen für # Termine}}",
+  "sessionSlotTitle": "Sitzung",
+  "sessionSlotOwnExcused": "Du bist abgemeldet.",
+  "sessionSlotOwnExpected": "Du bist angemeldet."
 }

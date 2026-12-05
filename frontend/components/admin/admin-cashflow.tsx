@@ -7,6 +7,7 @@ import dynamic from "next/dynamic";
 import { ActionIcon } from "@/components/ui/action-icons";
 import { ActionMenu, ActionMenuItem } from "@/components/ui/action-menu";
 import { Badge, BadgeVariant } from "@/components/ui/badge";
+import { LoadState } from "@/components/ui/load-state";
 import { DataTable } from "@/components/ui/data-table";
 import { DateInput } from "@/components/ui/date-input";
 import { FilterTabs } from "@/components/ui/filter-tabs";
@@ -98,6 +99,7 @@ export function AdminCashflow({ initialOverview, canExport = false }: { initialO
   const [overview, setOverview] = useState(initialOverview);
   const [year, setYear] = useState(initialOverview.year);
   const [costs, setCosts] = useState<CashflowCost[] | null>(null);
+  const [costsFailed, setCostsFailed] = useState(false);
   const [editingCost, setEditingCost] = useState<CashflowCost | "new" | null>(null);
   const showToast = useToast();
   const latest = useLatest({ t, showToast });
@@ -114,9 +116,11 @@ export function AdminCashflow({ initialOverview, canExport = false }: { initialO
   );
 
   const reloadCosts = useCallback(async () => {
+    setCostsFailed(false);
     try {
       setCosts(await browserApiFetch<CashflowCost[]>("/api/admin/cashflow/costs"));
     } catch (error) {
+      setCostsFailed(true);
       latest.current.showToast(errorText(error, latest.current.t("toast.loadFailed")), "error");
     }
   }, [latest]);
@@ -176,7 +180,7 @@ export function AdminCashflow({ initialOverview, canExport = false }: { initialO
           {
             id: "costs",
             label: t("tabs.costs"),
-            content: <CostsTab t={t} costs={costs} onEdit={setEditingCost} onChanged={costsChanged} />,
+            content: <CostsTab t={t} costs={costs} failed={costsFailed} onRetry={() => void reloadCosts()} onEdit={setEditingCost} onChanged={costsChanged} />,
           },
         ]}
       />
@@ -385,6 +389,7 @@ function ChargesTab({ t, onChanged }: { t: TFunc; onChanged: () => Promise<void>
   const [query, setQuery] = useState("");
   const [offset, setOffset] = useState(0);
   const [page, setPage] = useState<TenantChargePage | null>(null);
+  const [pageFailed, setPageFailed] = useState(false);
   const [detail, setDetail] = useState<TenantCharge | null>(null);
   const latest = useLatest({ t, showToast });
   const confirm = useConfirm();
@@ -450,9 +455,11 @@ function ChargesTab({ t, onChanged }: { t: TFunc; onChanged: () => Promise<void>
     const params = new URLSearchParams({ offset: String(offset), limit: String(CHARGE_PAGE_SIZE) });
     if (filter !== "all") params.set("status", filter);
     if (query.trim()) params.set("q", query.trim());
+    setPageFailed(false);
     try {
       setPage(await browserApiFetch<TenantChargePage>(`/api/admin/cashflow/charges?${params.toString()}`));
     } catch (error) {
+      setPageFailed(true);
       latest.current.showToast(errorText(error, latest.current.t("toast.loadFailed")), "error");
     }
   }, [filter, offset, query, latest]);
@@ -540,7 +547,7 @@ function ChargesTab({ t, onChanged }: { t: TFunc; onChanged: () => Promise<void>
           { key: "paid", label: t("charges.columns.paidOn") },
           { key: "actions", label: "" },
         ]}
-        emptyMessage={page ? t("charges.empty") : t("loading")}
+        emptyMessage={page ? t("charges.empty") : <LoadState failed={pageFailed && t("toast.loadFailed")} onRetry={() => void load()} loadingLabel={t("loading")} />}
         footer={showPagination ? <Pagination offset={offset} limit={CHARGE_PAGE_SIZE} total={page?.total ?? 0} onOffsetChange={setOffset} /> : undefined}
       >
         {(page?.items ?? []).map((charge) => {
@@ -688,9 +695,12 @@ function costAmountText(t: TFunc, cost: Pick<CashflowCost, "kind" | "amount_rp" 
   return t(`costs.fixedAmount.${cost.interval ?? "monthly"}`, { amount: formatRappen(cost.amount_rp, locale) });
 }
 
-function CostsTab({ t, costs, onEdit, onChanged }: {
+function CostsTab({ t, costs, failed, onRetry, onEdit, onChanged }: {
   t: TFunc;
   costs: CashflowCost[] | null;
+  /** Laden gescheitert: Fehler mit «Erneut laden» statt «Wird geladen …» */
+  failed: boolean;
+  onRetry: () => void;
   onEdit: (cost: CashflowCost) => void;
   onChanged: () => Promise<void>;
 }) {
@@ -759,7 +769,7 @@ function CostsTab({ t, costs, onEdit, onChanged }: {
           { key: "status", label: t("costs.columns.status") },
           { key: "actions", label: "" },
         ]}
-        emptyMessage={costs ? t("costs.empty") : t("loading")}
+        emptyMessage={costs ? t("costs.empty") : <LoadState failed={failed && t("toast.loadFailed")} onRetry={onRetry} loadingLabel={t("loading")} />}
       >
         {list.map((cost) => (
           <tr key={cost.id}>

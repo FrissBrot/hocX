@@ -8,6 +8,114 @@ Installationen aktualisieren können.
 
 ## [Unveröffentlicht]
 
+## [1.12.2] - 2026-12-04
+
+Patch-Version 1.12.2: Fehlerbehebungen bei Abgaben und Anliegen sowie eine einheitliche Regel, wer
+Inhalte nicht abgeschlossener Sitzungen sieht (Pendenzen, Statistik, nächste Sitzung, Claude-Zugriff).
+Keine Migrationen.
+
+### Wichtig beim Update
+
+- **Mails zu Pendenzen aus Protokollen erst beim Abschluss:** Zuweisung, Erinnerungen, «Abgabe
+  eingegangen» und Bussen-Mails zu Pendenzen aus einem Protokoll gehen für alle erst raus, wenn das
+  Protokoll abgeschlossen ist (gesammelt je Person). Pendenzen ohne Protokoll wie bisher. Wiedereröffnen
+  und erneutes Abschliessen erzeugt keine zweite Mail.
+- **Sichtbarkeit:** Personen ohne «Entwürfe ansehen» sehen Pendenzen aus einem Protokoll erst nach dem
+  Abschluss (auch eigene), die nächste Sitzung nur noch als Termin, und die Statistik zählt für sie nur
+  abgeschlossene Protokolle. Wer mehr sehen soll, braucht das Recht «Entwürfe ansehen».
+
+### Behoben
+
+- **Abgaben: falscher Hinweis «Keinem aktiven Link zugeordnet».** Wer Abgaben ansehen oder prüfen, aber
+  nicht verwalten darf, sah bei jeder offenen Abgabe «Zurzeit nicht in der Abgabebox · Keinem aktiven
+  Link zugeordnet», obwohl die Abgabe erreichbar war. Ursache: Die Seite lädt die Abgabe-Links (mit Token)
+  nur für die Verwaltung und berechnete den Zustand aus der leeren Liste. Jetzt liefert das Backend den
+  Link-Zustand je Abgabe (`link_state`: gültig, abgelaufen, keiner) ohne Links oder Token offenzulegen;
+  Desktop und Smartphone nutzen ihn. Aktionsknöpfe bleiben der Verwaltung vorbehalten.
+
+- **Übersicht:** Automatisch erzeugte Sitzungs-Platzhalter ohne Protokoll erscheinen nicht mehr in den
+  Widgets «Termine & Fristen» und «Anzahlen» (wie in der Terminliste und im Kalender-Abo).
+- **Zyklen:** Die Zyklusliste einer Vorlage zeigt keine Jahre mehr, die nur aus Protokollen stammen, die
+  man nicht lesen darf.
+- **Übersicht blieb auf «Wird geladen …» hängen.** Scheiterte das Laden der Übersicht beim Seitenaufbau (Zeitlimit, Überlast, Rate-Limit, Serverfehler), lud der Browser nie nach. Jetzt lädt die Übersicht im Browser nach, wiederholt einmal automatisch und zeigt danach «Die Übersicht konnte nicht geladen werden» mit «Erneut laden» (Desktop und Smartphone).
+- **Widget «Anwesenheit» blieb auf «Wird geladen …».** Scheiterte die Kennzahl (z. B. eigene Rolle mit «Personenbezogene Daten aller», aber ohne «Sitzungen ansehen», oder Zeitlimit), blieb das Widget stehen. Ohne Leserecht zeigt es nun den leeren Zustand, bei einem Fehler «Konnte nicht geladen werden» mit «Erneut laden».
+- **Weitere Bereiche blieben nach einem Ladefehler auf «Wird geladen …»** (teils mit kurzem Fehler-Toast): Document Studio › Gestaltung und Komponenten, Profil › Benachrichtigungen und Geräte/Sitzungen, Aufgabenpakete › Vorschau, Externe Quellen › Personen und Entscheidungen (dort zusätzlich doppelt Fehlerbanner und Ladetext), Plattform-Admin › Fehlerprotokoll (Gruppen), Cashflow (Forderungen, Kosten) und Verifizierung im Mandanten-Dialog. Sie zeigen jetzt einen klaren Fehlertext mit «Erneut laden» (gemeinsamer Baustein `LoadState`).
+- **Übersicht robuster:** ist das persönliche Layout nicht lesbar, gilt der Standard statt eines Fehlers der ganzen Übersicht; langsame und fehlerhafte Widgets werden mit Widget-Code protokolliert (ohne Daten).
+- **Mitglieder aus MiData/jubla.db/cevi.db: Austritte werden wieder im nächsten Abgleich übernommen.** Wurde eine
+  Rolle am Tag des letzten Abgleichs nach dem Lauf gelöscht, datiert die Mitgliederdatenbank das Ende auf gestern
+  zurück; hocX fand dieses Datum nicht und übernahm den Austritt erst zwei Läufe später. hocX fragt jetzt auch den
+  Vortag ab, zählt nur am Stichtag aktive Rollen und nie Austritt-/Ehemaligen-Rollen (auch nicht aus einer älteren
+  Auswahl). «Verknüpfte Personen» nennt zusätzlich, wie viele davon ausgetreten sind; die Meldung nach «Jetzt
+  abgleichen» sagt bei Mitglieder-Verbindungen «ausgetreten» statt «entfernt».
+- **Anzeigen bei fehlenden Rechten** (Berechtigungs-Konsistenz, Klasse A): Wo Daten wegen eines fehlenden Rechts nicht geladen werden, zeigt hocX jetzt die nötigen Angaben in knapper Form oder einen ehrlichen Hinweis statt eines falschen Leerzustands.
+  - Protokoll: Die Anwesenheit zeigt allen, die das Protokoll lesen dürfen, die Personen der Vorlage mit Namen (neu `GET /api/protocols/{id}/attendance-roster`, nur Namen, keine Kontaktdaten) statt «0 Teilnehmende»; Rollen mit «Sitzungen bearbeiten» ohne «Teilnehmende verwalten» können die Anwesenheit erfassen (A-1).
+  - Saldo- und Buchungsblöcke sagen ohne «Kassenbuch ansehen», dass das Recht fehlt, statt «Kein Konto ausgewählt» (A-2); der Bussenblock sagt ohne «Personenbezogene Daten aller», dass Bussen nur mit diesem Recht sichtbar sind, statt «Keine Bussen» (A-3).
+  - Listenblöcke zeigen Lesern ohne «Sitzungen bearbeiten» den festgehaltenen Listenstand statt leerer Formularzeilen; «Listeneintrag gelöscht» erscheint nur noch, wenn der Eintrag wirklich fehlt (A-4).
+  - Termine: Eingetragene Personen erscheinen auch ohne «Mitglieder ansehen» mit Namen (neu `GET /api/events/people`); Personen auswählen bietet hocX nur mit diesem Recht an (A-5).
+  - Abgaben: Verantwortliche erscheinen mit Namen statt «Unbekannter Teilnehmer», die Quelle mit Listen- bzw. Zyklusnamen (A-6, A-10).
+  - Personenseite: Eine Einladung heisst ohne «Benutzer & Rollen verwalten» neutral «Eingeladen»; Login-Adresse, Aktiv und Austritt eines Kontos mit Login sind ohne dieses Recht schreibgeschützt mit Hinweis statt eines Fehlers beim Speichern, auch mobil (dort schickte das Speichern bisher immer E-Mail und Aktiv mit und scheiterte) (A-7, A-8).
+  - «Meine Aufgaben», Pendenzen und das Widget «Meine Pendenzen» zeigen ohne «Sitzungen ansehen» die eigenen Pendenzen ohne Protokoll (auch aus Abgaben) mit dem Hinweis, dass Protokoll-Pendenzen das Recht brauchen, statt «Gut gemacht»; ohne «Entwürfe ansehen» erklären die Leerzustände, dass Pendenzen aus Protokollen nach dem Abschluss erscheinen (A-9).
+  - Ablage: Ein Protokoll-PDF, das eine Person nicht öffnen darf (offenes Protokoll in einer anderen Sicht), zeigte «Verarbeitung fehlgeschlagen» und eine endlos ladende Vorschau. Jetzt steht «Nicht in deiner Ansicht» mit Hinweis; Liste und Detail liefern dafür keine Datei-Links und keinen Download-Knopf mehr, auch mobil.
+  - Leere Auswahlen wegen fehlender Rechte: Pendenzen zuweisen, Listen und Personen im Abgabe-Formular, Vorlagen auf der Personenseite und der Bezug beim Hochladen zeigen einen Hinweis bzw. blenden die Kategorie aus. Mobil lädt die Personenbearbeitung ohne «Sitzungen ansehen» keine Vorlagen mehr (bisher Fehler-Toast und beim Speichern eine leere Vorlagenzuordnung) (A-11).
+- **Hinweis «Anmeldung von einem neuen Gerät» bei jeder Anmeldung:** Kam das Gerätecookie (`__Host-hocx_device`)
+  nicht zurück – Browser löscht Cookies beim Schliessen, zweites Konto im selben Browser überschreibt es –,
+  galt jede Anmeldung als neues Gerät. Die Mail entfällt jetzt im vertrauten Umfeld: zweiter Faktor (schon
+  eingerichtet), kein Risiko, und eine Anmeldung mit zweitem Faktor desselben Kontos aus demselben Netz
+  (/24 bzw. /48), mit derselben Browserfamilie und aus demselben Land in den letzten 30 Tagen; nicht nach
+  einer Sperre und nicht, wenn in dieser Zeit Sitzungen aus Sicherheitsgründen beendet oder Geräte vergessen
+  wurden. Das Gerät wird weiter als neu gespeichert, Ereignis `login.success` und Alarmregeln bleiben
+  unverändert (`details.new_device_notice = familiar_context`).
+
+### Geändert
+
+- **Abgeschlossene Protokolle vollständig für alle Leser** (bewusster Nutzerentscheid): Wer «Sitzungen
+  ansehen» hat und ein abgeschlossenes Protokoll lesen darf, sieht es vollständig - auch Bussen- und
+  Finanzblöcke (nur was die Blöcke zeigen: Buchungen nach Zeitraum des Blocks und Stand wie im Block,
+  über `GET /api/protocols/{id}/finance-view`; Bussen über `/protocols/{id}/fines`) und das finale
+  Protokoll-PDF in der Ablage (Detail, Download, Teilen). «PDF öffnen» liefert dasselbe finale PDF statt
+  einer eingeschränkten Fassung; der Export-Dialog zeigt dafür keinen Hinweis mehr. Weiter an die eigenen
+  Rechte gebunden bleiben: Kontaktdaten und Rollen von Mitgliedern, Bilder ohne Protokollbezug,
+  mandantenweite Bausteine eigener Vorlagen (Mitgliederlisten, Finanzübersichten, Statistik), PDFs aus der
+  Zeit vor dem Abschluss und persönliche PDFs anderer. Für nicht abgeschlossene Protokolle gilt weiter die
+  Entwurfsregel. Eine Klassifizierung einzelner Dokumente folgt später als eigene Funktion.
+- **«Meine Aufgaben» ohne «Sitzungen ansehen»:** `GET /api/todos/my` verlangt «Sitzungen ansehen» oder
+  «Eigene Pendenzen erledigen»; ohne «Sitzungen ansehen» kommen nur eigene Pendenzen ohne Protokoll
+  (auch aus Abgaben). Die Navigation bleibt sichtbar.
+- **Warnung beim Zuweisen:** Wer eine Pendenz (aus einem Protokoll oder frei) oder die Verantwortung für
+  ein Abgabe-Element einer Person gibt, die das mit ihren Rollen nicht sieht, bekommt im Dialog eine
+  Warnung (Desktop und mobil, auch bei mehreren Personen) - bei Protokoll-Pendenzen ohne «Entwürfe
+  ansehen» mit dem Hinweis, dass die Person sie erst nach dem Abschluss sieht. Mit Rollenverwaltung
+  nennt sie das fehlende Recht und verlinkt Rollen und Person, sonst bittet sie, eine Person mit
+  Rollenverwaltung zu informieren. Speichern bleibt erlaubt. Neu `POST /api/participants/assignment-visibility`
+  (meetings.edit bzw. submissions.manage; je Person nur «sieht es / erst nach Abschluss», das fehlende
+  Recht nur mit «Benutzer & Rollen verwalten»).
+
+### Sicherheit
+
+- **Pendenzen aus nicht abgeschlossenen Protokollen:** Ohne «Entwürfe ansehen» erst nach dem Abschluss
+  sichtbar – auch eigene – in Pendenzenliste, «Meine Pendenzen», Einzelabruf, Kalender-Abo/CalDAV,
+  Übersicht, Dokumenten (Pendenzen-Tabelle mit Hinweis) und offenen Pendenzen früherer Sitzungen.
+  Eingeschränkte Lesende nur aus zugeordneten Protokollen. Pendenzen ohne Protokoll unverändert.
+  Mails dazu erst beim Abschluss (siehe oben).
+- **Nächste Sitzung:** Ohne «Entwürfe ansehen» liefern `next-session`/`upcoming-sessions` und das Widget
+  nur Datum, Zeit und Ort aus dem Termin sowie die eigene An-/Abmeldung – kein Titel, keine Nummer, kein
+  Status, keine Anwesenheit anderer.
+- **Statistik:** Protokollzahl, Anwesenheit, Jahre, Bussen-Summen (weiterhin anonym) und Pendenzen zählen
+  ohne «Entwürfe ansehen» nur abgeschlossene Protokolle, für eingeschränkte Lesende nur zugeordnete; der
+  Zwischenspeicher trennt Konten mit unterschiedlicher Protokollsicht. Gilt auch für PDF-Kennzahlen.
+- **Claude-Zugriff (Admin):** Die Benutzerliste zeigt Login-E-Mails nur mit «Zugänge verwalten» und sucht
+  ohne dieses Recht nur nach Namen. Die Übersicht fremder Verbindungen zeigt Namen von Vorlagen, Alben und
+  Abgaben nur mit eigenem Leserecht, sonst die Anzahl. Claude ordnet Fotos keinen Termin mehr über einen
+  Protokoll-Entwurf zu.
+- **Eigene Bussen:** Nummer, Datum und Link eines Protokolls erscheinen (Liste und Widget) nur, wenn man
+  das Protokoll lesen darf; die Busse selbst bleibt sichtbar.
+- **Anliegen nicht abgeschlossener Sitzungen für Personen ohne «Entwürfe ansehen».** Mit nur «Sitzungen
+  ansehen» waren alle Anliegen sichtbar, auch offene, eingeplante und solche von noch nicht
+  abgeschlossenen Protokollen. Jetzt gilt dieselbe Regel wie für Protokolle: nur Anliegen abgeschlossener
+  Protokolle (Liste, Zähler, Reiter, Einzelzugriff, Anliegen je Protokoll). Der Reiter *Offen* entfällt
+  für diese Personen, der Hinweistext ist angepasst. Eingeschränkte Lesende (Teilnehmer-Zuordnung) und
+  Konten mit «Entwürfe ansehen» sehen unverändert dieselben Anliegen wie bisher.
+
 ## [1.12.1] - 2026-12-04
 
 Patch-Version 1.12.1: Härtung der Mandantentrennung (RLS-Inventar aus dem Datenbankkatalog, RLS-Testmodus in

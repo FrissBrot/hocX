@@ -1,7 +1,8 @@
 """Anliegen: Liste unter «Arbeiten», Erstell-Popup und Anzeige im Protokolleditor.
 
-Lesen wie Protokolle/Vorlagen (eingeschränkte Leser nur für ihre Vorlagen), Schreiben ab
-Schreibrolle im eigenen Mandanten. Logik in app/services/agenda_item_service.py."""
+Lesen wie Protokolle/Vorlagen (eingeschränkte Leser nur für ihre Vorlagen; ohne
+meetings.read_drafts nur Anliegen abgeschlossener Protokolle, 1.12.2), Schreiben ab Schreibrolle
+im eigenen Mandanten. Logik in app/services/agenda_item_service.py."""
 
 from __future__ import annotations
 
@@ -79,7 +80,9 @@ def _readable_template_ids(db: Session, user: CurrentUser) -> set[int] | None:
 
 def _get_item_or_404(db: Session, item_id: uuid.UUID, user: CurrentUser, *, for_write: bool = False) -> AgendaItem:
     item = public_id_service.get_by_public_id(db, AgendaItem, item_id, tenant_id=user.current_tenant_id)
-    if item is None or not access_service.can_read_template(db, user, item.template_id):
+    # Wer keine Entwürfe sieht, sieht nur Anliegen abgeschlossener Protokolle (1.12.2) - 404 wie
+    # bei einer fremden ID (kein Existenz-Orakel).
+    if item is None or not access_service.can_read_agenda_item(db, user, template_id=item.template_id, protocol_id=item.protocol_id):
         raise HTTPException(status_code=404, detail=_msg(user, "agendaItemNotFound"))
     if for_write and service.is_frozen(db, item):
         raise HTTPException(status_code=409, detail=_msg(user, "agendaItemFrozen"))
@@ -215,7 +218,10 @@ def _write_error(exc: Exception, user: CurrentUser) -> HTTPException:
 @router.get("/agenda-items", response_model=list[AgendaItemRead])
 def list_agenda_items(db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
     require_permission(user, P.MEETINGS_READ)
-    items = service.list_for_tenant(db, user.current_tenant_id, template_ids=_readable_template_ids(db, user))
+    items = service.list_for_tenant(
+        db, user.current_tenant_id, template_ids=_readable_template_ids(db, user),
+        protocol_scope=access_service.agenda_item_scope(db, user),
+    )
     return _build_reads(db, items, user)
 
 

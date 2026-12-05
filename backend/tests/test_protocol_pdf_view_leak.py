@@ -45,9 +45,12 @@ def _pdf(db, protocol, view: str) -> StoredFile:
 def _setup(db):
     tenant = make_tenant(db, "Verein PDF-Sicht")
     template = make_template(db, tenant.id)
-    protocol = make_protocol(db, tenant.id, template.id, protocol_number="S-1", protocol_date=date(2026, 3, 1), status="abgeschlossen")
+    # Nutzerentscheid 1.12.2: abgeschlossene Protokolle sehen alle Leser vollständig (auch das volle
+    # PDF, test_closed_protocol_full_view_1122.py) - die Sicht schützt weiter offene Protokolle: hier
+    # ein durchgeführtes Protokoll und eine Person mit «Entwürfe ansehen», aber ohne Bussen-/Finanzrechte
+    protocol = make_protocol(db, tenant.id, template.id, protocol_number="S-1", protocol_date=date(2026, 3, 1), status="durchgeführt")
     me = make_participant(db, tenant.id, "Lea Leserin")
-    reader = make_current_user(tenant.id, role="reader", user_id=me.id, permissions=system_role_permissions("reader"))
+    reader = make_current_user(tenant.id, role="reader", user_id=me.id, permissions=system_role_permissions("reader") | {"meetings.read_drafts"})
     full = _pdf(db, protocol, FULL_VIEW)  # Auto-PDF beim Abschliessen: alle Bussen, Kontostand
     return protocol, reader, full
 

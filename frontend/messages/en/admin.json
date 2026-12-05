@@ -1396,7 +1396,8 @@
         "resolved": "Group marked as resolved.",
         "ignored": "Group is ignored – it no longer counts in metrics and monitoring."
       }
-    }
+    },
+    "groupsLoadFailed": "The groups could not be loaded."
   },
   "domains": {
     "title": "Domains",

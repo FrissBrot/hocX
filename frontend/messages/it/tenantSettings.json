@@ -1178,6 +1178,7 @@
     "hitobito": {
       "connectedToast": "Membri collegati – {count, plural, one {# persona importata o collegata} other {# persone importate o collegate}}.",
       "factPeopleValue": "{count, plural, one {# persona} other {# persone}}",
+      "factPeopleExited": "{count, plural, one {# persona} other {# persone}}, di cui {exited} uscite",
       "enterToken": "Inserisci una nuova chiave",
       "modeToken": "Chiave API salvata",
       "factInstance": "Banca dati",
@@ -1705,7 +1706,8 @@
             "spezial_time2": "Orario speciale 2"
           }
         }
-      }
+      },
+      "syncedToast": "Sincronizzazione completata: {created} nuove, {updated} modificate, {deleted} uscite."
     }
   },
   "dpa": {

@@ -228,6 +228,15 @@ class BuildContext:
     # Platzhalter statt als Abbruch behandeln. Leer = Verhalten wie bisher (PDF, Vorschau).
     skip_block_codes: frozenset[str] = frozenset()
     unavailable_block_text: str | None = None
+    # Abgeschlossenes Protokoll (Nutzerentscheid 1.12.2): wer es lesen darf, sieht die Bussen- und
+    # Finanzblöcke DIESES Protokolls vollständig. Nur dafür - alles Mandantenweite (Statistik, andere
+    # Protokolle, Listen, Bilder, Mitglieder) prüft weiter die Rechte der Person (Security-Review).
+    closed_full_protocol_id: int | None = None
+    # Enthält mandantenweite Personen-/Finanzdaten (require «writer»/«finance»), siehe require()
+    tenant_wide_access: bool = False
+
+    def full_for(self, protocol: Any) -> bool:
+        return protocol is not None and self.closed_full_protocol_id is not None and protocol.id == self.closed_full_protocol_id
 
     def protocol_content(self, protocol: Any):
         """Alle Inhalte eines Protokolls (repository.ProtocolContent), einmal je Aufbau."""
@@ -280,6 +289,9 @@ class BuildContext:
             return
         # Erst nach bestandener Prüfung vermerken: ohne Recht fehlen die Daten im Dokument
         self.used_access.add(access)
+        # Mandantenweite Daten (Bausteine mit access=writer/finance, Statistik): beim finalen PDF eines
+        # abgeschlossenen Protokolls nur für Personen mit denselben Rechten (options_json.tenant_wide)
+        self.tenant_wide_access = True
 
     def restriction_note(self, key: str, **params: object) -> str:
         """Platzhalter-Text für Daten, die der Exportierende nicht sehen darf (``restricted.<key>``

@@ -38,3 +38,22 @@ describe("ConfigSummaryList: Quelle Abgabebox (1.10.2)", () => {
     expect(screen.queryByText(/Abgabebox: /)).not.toBeInTheDocument();
   });
 });
+
+describe("ConfigSummaryList: Admin-Sicht ohne eigenes Leserecht (B-7)", () => {
+  it("zeigt statt Namen nur die Anzahl und nicht «Nichts freigegeben»", () => {
+    const summary: ClaudeConfigSummary = {
+      areas: ["protocols", "photos", "submissions"],
+      protocols: { templates: [], hidden_templates: 2, date_from: null, date_to: null, mask_names: true },
+      photos: { ...PHOTOS, albums: ["Sommerlager"], hidden_albums: 1 },
+      submissions: { assignments: [], hidden_assignments: 1, mask_names: true },
+    };
+    render(<ConfigSummaryList summary={summary} />);
+    expect(screen.getByText("2 weitere Vorlagen ohne dein Leserecht")).toBeInTheDocument();
+    expect(screen.getByText("Alben: Sommerlager")).toBeInTheDocument();
+    expect(screen.getByText("1 weiteres Album ohne dein Leserecht")).toBeInTheDocument();
+    expect(screen.getByText("1 weitere Abgabe ohne dein Leserecht")).toBeInTheDocument();
+    expect(screen.getByText("Abgabebox: nur aus 1 gewählten Abgabe ohne dein Leserecht")).toBeInTheDocument();
+    expect(screen.queryByText("Nichts freigegeben")).not.toBeInTheDocument();
+    expect(screen.queryByText("Keine Abgabe gewählt")).not.toBeInTheDocument();
+  });
+});

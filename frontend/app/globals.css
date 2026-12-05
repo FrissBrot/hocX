@@ -756,6 +756,21 @@ a.topbar-breadcrumb-link:hover {
 
 .status-banner.status-warning { border-color: var(--warning); background: var(--warning-bg); color: var(--warning-fg); }
 
+/* Warnung beim Zuweisen (1.12.2): Person sieht die Pendenz bzw. Abgabe mit ihren Rollen nicht */
+.assignment-visibility-warning {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--warning);
+  border-radius: var(--radius-md);
+  background: var(--warning-bg);
+  color: var(--warning-fg);
+  font-size: var(--text-sm);
+}
+.assignment-visibility-warning-compact { padding: var(--space-2); font-size: var(--text-xs); }
+.assignment-visibility-warning-item { display: grid; gap: var(--space-1); }
+.assignment-visibility-warning a { color: inherit; text-decoration: underline; }
+
 /* Datenhoheit hitobito (1.12): Kennzeichnung gesperrter Felder (Personenseite, Mobile, Mein Konto).
    Zurückhaltend: graue Zeile mit Schloss, keine Fläche; Aktionen als Textlinks. */
 .hitobito-managed {
@@ -2657,6 +2672,18 @@ button.table-row-link.table-row-toggle {
 
 .table-empty {
   padding: var(--space-4);
+}
+
+/* Lade-/Fehlerzustand eines Bereichs (components/ui/load-state.tsx) */
+.load-state-failed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.load-state-failed p {
+  margin: 0;
 }
 
 .stack-tight {

@@ -35,7 +35,7 @@ from pydantic import TypeAdapter
 from pydantic.fields import FieldInfo
 from pydantic_core import PydanticUndefined
 from fastapi import params
-from sqlalchemy import and_, case, func, select, text
+from sqlalchemy import and_, case, exists, func, or_, select, text
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session
@@ -62,6 +62,8 @@ QUICK_ACTIONS: dict[str, dict[str, Any]] = CATALOG["quick_actions"]
 SUMMARY_STATEMENT_TIMEOUT_MS = 2500
 # Obergrenze für die ganze Anfrage GET /api/dashboard
 REQUEST_BUDGET_SECONDS = 6.0
+# Ab dieser Dauer je Widget ein Log-Eintrag (nur Widget-Code und Dauer)
+SLOW_WIDGET_LOG_MS = 1000
 # «Letzte Buchungen»: höchstens so viele Konten je Anfrage (je Konto eine Fach-Abfrage)
 TX_MAX_ACCOUNTS = 8
 LIST_LIMIT = 6
@@ -282,7 +284,8 @@ def _session(db: Session, user: CurrentUser) -> dict[str, Any]:
     from app.schemas.protocol import NextSessionRead
 
     sessions = _dump(list[NextSessionRead], _call(protocol_routes.get_upcoming_sessions, db=db, user=user))
-    sessions = [session for session in sessions if session.get("protocol")][:3]
+    # Ohne «Entwürfe ansehen» nur als Termin (slot, 1.12.2)
+    sessions = [session for session in sessions if session.get("protocol") or session.get("slot")][:3]
     return {"sessions": sessions, "empty": not sessions}
 
 
@@ -290,15 +293,30 @@ def _todos(db: Session, user: CurrentUser) -> dict[str, Any]:
     from app.api.routes import todos as todo_routes
     from app.schemas.protocol import TodoListItem
 
-    # Eigene Pendenzen (GET /api/todos/my braucht meetings.read; Abhaken ist todos.complete_own)
-    if not user.can(P.MEETINGS_READ):
-        return {"items": [], "open": 0, "overdue": 0, "empty": True}
+    # Eigene Pendenzen (GET /api/todos/my: meetings.read oder todos.complete_own). Ohne «Sitzungen
+    # ansehen» nur Pendenzen ohne Protokoll; «restricted» sagt im Widget, dass Protokoll-Pendenzen
+    # das Recht brauchen (Nutzerentscheid 1.12.2)
+    if not user.can(P.MEETINGS_READ) and not user.can(P.TODOS_COMPLETE_OWN):
+        return {"items": [], "open": 0, "overdue": 0, "empty": True, "restricted": True}
     rows = _dump(list[TodoListItem], _call(todo_routes.list_my_todos, skip=0, limit=200, db=db, user=user))
     today = date.today().isoformat()
     open_items = [row for row in rows if row.get("todo_status_code") not in ("done", "cancelled")]
     open_items.sort(key=lambda row: (row.get("resolved_due_date") or "9999-12-31"))
     overdue = sum(1 for row in open_items if row.get("resolved_due_date") and str(row["resolved_due_date"])[:10] < today)
-    return {"items": open_items[:LIST_LIMIT], "open": len(open_items), "overdue": overdue, "empty": not open_items}
+    return {
+        "items": open_items[:LIST_LIMIT], "open": len(open_items), "overdue": overdue, "empty": not open_items,
+        # Ohne «Entwürfe ansehen» erscheinen Pendenzen aus Protokollen erst nach dem Abschluss
+        "drafts_hidden": not user.can(P.MEETINGS_READ_DRAFTS),
+        "restricted": not user.can(P.MEETINGS_READ),
+    }
+
+
+def _not_bare_session_marker():
+    """Automatisch erzeugte Sitzungs-Platzhalter ohne Protokoll ausblenden - wie GET /api/events
+    und der ICS-Feed (EventRepository.list; 1.12.2, B-9)."""
+    from app.models import Protocol
+
+    return or_(Event.is_session_marker.is_(False), exists().where(Protocol.event_id == Event.id))
 
 
 def _agenda(db: Session, user: CurrentUser) -> dict[str, Any]:
@@ -313,6 +331,7 @@ def _agenda(db: Session, user: CurrentUser) -> dict[str, Any]:
             Event.event_category_id != HOLIDAY_CATEGORY_ID,
             func.coalesce(Event.event_end_date, Event.event_date) >= today,
             Event.event_date <= today + timedelta(days=AGENDA_DAYS),
+            _not_bare_session_marker(),
         )
         .order_by(Event.event_date, Event.start_time.nulls_last())
         .limit(LIST_LIMIT + 2)
@@ -345,11 +364,14 @@ def _myfines(db: Session, user: CurrentUser) -> dict[str, Any]:
     from app.core.security import require_feature
     from app.repositories.fines_repository import FinesRepository
     from app.schemas.fines import AttendanceFineListItem
+    from app.services.access_service import AccessService
 
     # Eigene Bussen: wie GET /api/fines ohne reports.personal (eigene Daten, Feature lesend)
     require_feature(user, "finance", write=False)
     rows = _dump(list[AttendanceFineListItem], FinesRepository().list_fines_for_user(
         db, user.current_tenant_id, user.user_id, skip=0, limit=50, status="pending",
+        # Protokollnummer/-datum nur aus lesbaren Protokollen (1.12.2, B-10)
+        protocol_scope=AccessService().protocol_read_scope(db, user),
     ))
     return {"items": rows[:LIST_LIMIT], "count": len(rows), "totals": _totals(rows), "empty": not rows}
 
@@ -592,7 +614,10 @@ def _security(db: Session, user: CurrentUser) -> dict[str, Any]:
 
 def _attend(db: Session, user: CurrentUser) -> dict[str, Any]:
     # Kennzahl lädt das Widget über GET /api/statistics/overview?year=…&cached=1 (gleicher Cache wie
-    # die Statistik); hier nur die Sichtbarkeit.
+    # die Statistik); hier nur die Sichtbarkeit. Die Statistik verlangt meetings.read - ohne (eigene
+    # Rolle nur mit reports.personal) bekäme das Widget 403 und bliebe auf «Wird geladen …» (1.12.2).
+    if not user.can(P.MEETINGS_READ):
+        return {"year": date.today().year, "empty": True}
     return {"year": date.today().year, "empty": False}
 
 
@@ -611,6 +636,7 @@ def _counts(db: Session, user: CurrentUser) -> dict[str, Any]:
         select(Event).where(
             Event.tenant_id == user.current_tenant_id, Event.event_category_id != HOLIDAY_CATEGORY_ID, Event.is_cancelled.is_(False),
             func.coalesce(Event.event_end_date, Event.event_date) >= today - timedelta(days=30), has_numbers,
+            _not_bare_session_marker(),
         ).order_by(Event.event_date, Event.id).limit(8)
     ).all()
     events = [
@@ -693,7 +719,7 @@ def dashboard(db: Session, user: CurrentUser) -> tuple[dict[str, Any], list[tupl
     db.execute(text("SELECT set_config('statement_timeout', :ms, true)"), {"ms": str(SUMMARY_STATEMENT_TIMEOUT_MS)})
     errors: list[tuple[str, Exception]] = []
     setup_open = setup_open_for(db, user, errors)
-    resolved = resolve(user, load_preference(db, user), setup_open=setup_open)
+    resolved = resolve(user, _preference_or_default(db, user, errors), setup_open=setup_open)
     widgets: dict[str, Any] = {}
     # Gesamtbudget der Anfrage (Security-Review M1): der Statement-Timeout gilt je Abfrage; ist das
     # Budget aufgebraucht, bekommen die übrigen Widgets «Fehler» (Erneut laden) statt gerechnet zu werden.
@@ -703,12 +729,19 @@ def dashboard(db: Session, user: CurrentUser) -> tuple[dict[str, Any], list[tupl
             runtime_metrics.count("dashboard_widget_budget_exceeded")
             widgets[item["id"]] = {"state": "error", "actions": [], "data": None}
             continue
+        started = time.monotonic()
         result = build_widget(db, user, item["id"])
+        elapsed_ms = (time.monotonic() - started) * 1000
+        runtime_metrics.observe_max("dashboard_widget_max_ms", elapsed_ms)
+        if elapsed_ms > SLOW_WIDGET_LOG_MS:
+            _logger.info("Dashboard-Widget %s: langsam (%d ms)", item["id"], elapsed_ms)
         if result.error is not None:
             if _is_timeout(result.error):
                 runtime_metrics.count("dashboard_widget_timeouts")
                 _logger.info("Dashboard-Widget %s: Zeitlimit erreicht", item["id"])
             else:
+                # Nur Widget-Code und Fehlerart, nie Daten; der Grund steht im Fehlerprotokoll
+                _logger.warning("Dashboard-Widget %s: nicht verfügbar (%s)", item["id"], type(result.error).__name__)
                 errors.append((item["id"], result.error))
         widgets[item["id"]] = {"state": result.state, "actions": result.actions, "data": result.data}
     return {
@@ -722,6 +755,25 @@ def dashboard(db: Session, user: CurrentUser) -> tuple[dict[str, Any], list[tupl
         "quick_actions": quick_actions(user, resolved["focus"]),
         "widgets": widgets,
     }, errors
+
+
+def _preference_or_default(db: Session, user: CurrentUser, errors: list[tuple[str, Exception]]) -> dict[str, Any]:
+    """Gespeichertes Layout; ist es nicht lesbar (Zeitlimit, Datenbankfehler), gilt der Standard des
+    Schwerpunkts statt die ganze Übersicht scheitern zu lassen (1.12.2)."""
+    # Savepoint wie build_widget (nicht als Kontextmanager: die Test-Session startet ihren
+    # äusseren Savepoint in einem Ereignis neu, das innerhalb eines «with» nicht laufen darf)
+    savepoint = db.begin_nested()
+    try:
+        preference = load_preference(db, user)
+        savepoint.commit()
+        return preference
+    except Exception as exc:  # noqa: BLE001 - Standard-Layout statt Fehlerseite; Grund ins Fehlerprotokoll
+        if savepoint.is_active:
+            savepoint.rollback()
+        _logger.warning("Dashboard: persönliches Layout nicht lesbar (%s)", type(exc).__name__)
+        if not _is_timeout(exc):
+            errors.append(("layout", exc))
+        return {}
 
 
 def _is_timeout(exc: Exception) -> bool:

@@ -282,6 +282,9 @@ export type SubmissionAssignment = {
   /** 0 = aktueller Zyklus, -1 = vorheriger usw. Leer, wenn kein Zyklus-Filter gesetzt ist. */
   cycle_offsets: number[];
   list_definition_id: string | null;
+  /** Namen der Quelle (Liste bzw. Zyklus), auch ohne Leserecht darauf (1.12.2) */
+  list_name?: string | null;
+  cycle_config_name?: string | null;
   deadline: string | null;
   allowed_file_types: string[];
   max_files_per_element: number | null;
@@ -305,6 +308,8 @@ export type SubmissionAssignment = {
   /** Gesetzt, sobald alle Elemente abgegeben oder geschlossen sind (Reiter «Abgeschlossen», 0182) */
   completed_at?: string | null;
   link_ids: string[];
+  /** Erreichbarkeit über die zugeordneten Abgabe-Links, serverseitig berechnet (1.12.2) */
+  link_state?: "ok" | "expired" | "unassigned";
   /** Prüfer des Auftrags (Konten mit Login, Migration 0195) */
   reviewer_ids?: string[];
   /** Wer darf eingereichte Dateien sehen? (Kontext-Freigabe, Migration 0196) */
@@ -436,6 +441,8 @@ export type DocumentSummary = {
   current_version_number: number | null;
   current_version_label: string | null;
   detail_url: string;
+  /** Export einer anderen Sicht bzw. mit Daten ausserhalb der eigenen Rechte: keine Datei-URLs (1.12.2) */
+  view_restricted?: boolean;
 };
 
 export type DocumentFileRead = {
@@ -487,6 +494,8 @@ export type DocumentDetail = {
   current_version_id: string | null;
   versions: DocumentVersionRead[];
   can_reprocess: boolean;
+  /** Aktuelle Version für diese Person nicht sichtbar (Protokollexport einer anderen Sicht, 1.12.2) */
+  view_restricted?: boolean;
 };
 
 export type DocumentText = {
@@ -1103,6 +1112,8 @@ export type SubmissionElementStatusEntry = {
   responsible_participant_id: string | null;
   /** Alle Verantwortlichen (mehrere = gemeinsam); responsible_participant_id ist die erste */
   responsible_participant_ids?: string[];
+  /** Namen der Verantwortlichen in derselben Reihenfolge (auch ohne participants.read, 1.12.2) */
+  responsible_participant_names?: string[];
   /** Über den persönlichen Link zurückgezogene Dateien, wiederherstellbar */
   withdrawn_count?: number;
 };
@@ -2187,10 +2198,20 @@ export type NextSessionAttendanceEntry = {
   status: string;
 };
 
+/** Kommende Sitzung als reiner Termin (ohne «Entwürfe ansehen», 1.12.2) */
+export type NextSessionSlot = {
+  date: string;
+  start_time: string | null;
+  end_time: string | null;
+  location: string | null;
+};
+
 export type NextSessionInfo = {
   protocol: ProtocolSummary | null;
   attendance_block_id: string | null;
+  /** Ohne Protokoll-Daten: höchstens die eigene An-/Abmeldung */
   entries: NextSessionAttendanceEntry[];
+  slot?: NextSessionSlot | null;
 };
 
 export type ElementDefinitionBlock = {
@@ -2465,6 +2486,13 @@ export type ProtocolElement = {
   visibility_customized?: boolean;
 };
 
+/** Finanzdaten eines abgeschlossenen Protokolls für Leser ohne finances.read (1.12.2) */
+export type ProtocolFinanceView = {
+  accounts: FinanceAccount[];
+  transactions: Record<string, FinanceTransaction[]>;
+  balances_at_protocol_date: Record<string, number>;
+};
+
 export type FinanceAccount = {
   id: string;
   name: string;
@@ -2500,7 +2528,10 @@ export type AttendanceFine = {
   created_at: string;
 };
 
-export type AttendanceFineListItem = AttendanceFine & {
+export type AttendanceFineListItem = Omit<AttendanceFine, "protocol_id"> & {
+  /** Eigene Bussen (ohne reports.personal): null, wenn das Protokoll nicht lesbar ist (B-10),
+   * dann auch Nummer und Datum null. */
+  protocol_id: string | null;
   protocol_number: string | null;
   protocol_date: string | null;
   currency_label: string | null;

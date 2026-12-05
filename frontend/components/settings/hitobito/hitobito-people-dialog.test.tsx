@@ -68,4 +68,12 @@ describe("HitobitoPeopleDialog", () => {
       expect.objectContaining({ body: JSON.stringify({ action: "reevaluate" }) }),
     ));
   });
+
+  it("Ladefehler: Fehler an Stelle der Liste mit «Erneut laden», kein doppeltes «Wird geladen …» (1.12.2)", async () => {
+    apiFetch.mockImplementationOnce(async () => { throw new Error("Server nicht erreichbar"); });
+    render(<HitobitoPeopleDialog connection={CONNECTION} onClose={() => undefined} onChanged={() => undefined} />);
+    const retry = await screen.findByRole("button", { name: "Erneut laden" });
+    fireEvent.click(retry);
+    expect(await screen.findByRole("button", { name: "Verknüpfung von Tim Berger aufheben" })).toBeInTheDocument();
+  });
 });

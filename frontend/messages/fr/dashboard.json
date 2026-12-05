@@ -173,7 +173,9 @@
       "title": "Mes tâches",
       "description": "Vos tâches ouvertes à cocher",
       "empty": "Aucune tâche ouverte. Bravo.",
-      "link": "Toutes les tâches"
+      "link": "Toutes les tâches",
+      "noPermission": "Les tâches issues des procès-verbaux ne sont visibles qu’avec le droit « Voir les séances ».",
+      "emptyAfterClose": "Aucune tâche ouverte. Les tâches issues des procès-verbaux apparaissent dès que le procès-verbal est clôturé."
     },
     "agenda": {
       "title": "Rendez-vous et délais",
@@ -291,5 +293,8 @@
     "failed": "L’écriture n’a pas pu être enregistrée",
     "invalid": "Saisissez un montant supérieur à 0 et une description."
   },
-  "countsSummary": "{count, plural, one {Nombres pour # date} other {Nombres pour # dates}}"
+  "countsSummary": "{count, plural, one {Nombres pour # date} other {Nombres pour # dates}}",
+  "sessionSlotTitle": "Séance",
+  "sessionSlotOwnExcused": "Tu es excusé·e.",
+  "sessionSlotOwnExpected": "Tu es attendu·e."
 }

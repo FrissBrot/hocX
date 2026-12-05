@@ -281,5 +281,8 @@
     "gpsMessage": "«{name}» enthält GPS-Daten. Wie beim Foto-Upload mitsenden?",
     "gpsInclude": "GPS mitsenden",
     "gpsStrip": "Ohne GPS hochladen"
-  }
+  },
+  "noPermissionDescription": "Pendenzen aus Protokollen siehst du nur mit dem Recht «Sitzungen ansehen». Hier stehen deine Pendenzen ohne Protokoll und aus Abgaben.",
+  "emptyHintAfterClose": "Pendenzen aus Protokollen erscheinen hier, sobald das Protokoll abgeschlossen ist.",
+  "assignNoPermission": "Zuweisen kann nur, wer das Recht «Mitglieder ansehen» hat."
 }

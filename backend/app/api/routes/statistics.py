@@ -5,7 +5,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 from redis.exceptions import RedisError
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.cycle_utils import format_cycle_name
@@ -13,15 +13,16 @@ from app.core.db import get_db
 from app.core.redis_client import get_redis_sync
 from app.core.permissions import P
 from app.core.security import CurrentUser, get_current_user, require_permission
-from app.models.entities import CycleConfig, FinanceAccount, ListDefinition, Participant, Protocol
+from app.models.entities import CycleConfig, FinanceAccount, ListDefinition, Participant
 from app.services import public_id_service
-from app.services.access_service import AccessService
+from app.services.access_service import AccessService, ProtocolReadScope
 from app.services.statistics_common import (
     chart_cycle_bounds,
     aggregate_attendance,
     aggregate_todo_counts,
     aggregate_todo_insights,
     calendar_year_bounds,
+    count_protocols,
     fetch_attendance_blocks,
     fetch_finance_by_account_month,
     fetch_fines_by_participant,
@@ -34,6 +35,7 @@ from app.services.statistics_common import (
     fetch_todo_rows,
     own_person_key,
     previous_year_bounds,
+    protocol_scope_cache_token,
 )
 from app.services.todo_fine_service import today as today_local
 
@@ -210,7 +212,7 @@ STATS_CACHE_SECONDS = 30
 
 def _stats_cache_key(
     user: CurrentUser, cycle_config_id: uuid.UUID | None, cycle_offset: int, own_key: str | None, restricted: bool = False,
-    year: int | None = None, compare: bool = False,
+    year: int | None = None, compare: bool = False, protocol_scope: ProtocolReadScope | None = None,
 ) -> str:
     # Der Schlüssel enthält die Sicht des Aufrufers (alle Personen oder nur die eigene, PRIV-001):
     # sonst bekäme ein Leser das von einem Admin berechnete Ergebnis mit allen Personen aus dem
@@ -219,8 +221,11 @@ def _stats_cache_key(
     fines = user.has_feature("finance", write=False)
     scope = own_key or "all"
     if restricted:
-        # Eingeschränkte Leser sehen nur Zahlen ihrer Vorlagen - eigener Eintrag je Konto.
+        # Eingeschränkte Leser sehen nur Zahlen ihrer Protokolle - eigener Eintrag je Konto.
         scope = f"{scope}:tpl{user.user_id}"
+    # Welche Protokolle zählen (B-3): alle (read_drafts), nur abgeschlossene oder die zugeordneten -
+    # sonst bekäme ein Leser ohne Entwürfe die Zahlen eines Schreibers aus dem Cache.
+    scope = f"{scope}:p{protocol_scope_cache_token(protocol_scope)}"
     period = f"y{year}:{int(compare)}" if year is not None else "-"
     return f"hocx:stats:{user.current_tenant_id}:{cycle_config_id or '-'}:{cycle_offset}:{period}:{int(finance)}{int(fines)}:{scope}"
 
@@ -238,9 +243,10 @@ def get_statistics_overview(
     user: CurrentUser = Depends(get_current_user),
 ):
     require_permission(user, P.MEETINGS_READ)
+    protocol_scope = access_service.protocol_read_scope(db, user)
     key = _stats_cache_key(
         user, cycle_config_id, cycle_offset, own_person_key(db, user), access_service.is_restricted_reader(db, user),
-        year, compare,
+        year, compare, protocol_scope,
     )
     if cached:
         try:
@@ -249,7 +255,7 @@ def get_statistics_overview(
             raw = None
         if raw:
             return StatisticsOverview.model_validate_json(raw)
-    result = _compute_statistics_overview(db, user, cycle_config_id, cycle_offset, year=year, compare=compare)
+    result = _compute_statistics_overview(db, user, cycle_config_id, cycle_offset, year=year, compare=compare, protocol_scope=protocol_scope)
     try:
         get_redis_sync().set(key, result.model_dump_json(), ex=STATS_CACHE_SECONDS)
     except RedisError:
@@ -259,7 +265,7 @@ def get_statistics_overview(
 
 def _compute_statistics_overview(
     db: Session, user: CurrentUser, cycle_config_id: uuid.UUID | None, cycle_offset: int,
-    *, year: int | None = None, compare: bool = False,
+    *, year: int | None = None, compare: bool = False, protocol_scope: ProtocolReadScope | None = None,
 ) -> StatisticsOverview:
     tenant_id = user.current_tenant_id
     today = today_local()
@@ -271,12 +277,13 @@ def _compute_statistics_overview(
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
 
-    # Eingeschränkte Leser (nur bestimmten Vorlagen zugeordnet) sehen nur Zahlen aus diesen
-    # Vorlagen (Audit 07, C9); None = alle Vorlagen des Mandanten.
-    template_ids = access_service.readable_template_ids(db, user)
+    # Protokollzahl, Anwesenheit, Jahre, Bussen und Pendenzen zählen nur Protokolle, die der
+    # Aufrufer öffnen darf (1.12.2, B-2/B-3/B-5): ohne «Entwürfe ansehen» nur abgeschlossene,
+    # eingeschränkte Leser nur die zugeordneten (ersetzt den Vorlagen-Filter aus Audit 07, C9);
+    # mit meetings.read_drafts (None) alle. Pendenzen ohne Protokoll zählen weiter.
 
     # ── Protocols total ──────────────────────────────────────────────────────
-    protocols_total = _protocols_total(db, tenant_id, bounds, template_ids)
+    protocols_total = count_protocols(db, tenant_id, bounds, protocol_scope=protocol_scope)
 
     # ── Cycles ───────────────────────────────────────────────────────────────
     cycle_configs = {
@@ -320,7 +327,7 @@ def _compute_statistics_overview(
     ]
 
     # ── Attendance ───────────────────────────────────────────────────────────
-    attendance_blocks = fetch_attendance_blocks(db, tenant_id, bounds, template_ids)
+    attendance_blocks = fetch_attendance_blocks(db, tenant_id, bounds, protocol_scope=protocol_scope)
     monthly_att, per_participant_att = aggregate_attendance(attendance_blocks)
     # Leser sehen je Person nur sich selbst (PRIV-001), siehe statistics_common.own_person_key.
     own_key = own_person_key(db, user)
@@ -345,8 +352,8 @@ def _compute_statistics_overview(
     attendance_over_time = _attendance_months(monthly_att)
 
     # ── Todos ────────────────────────────────────────────────────────────────
-    todos_summary = _todo_summary(db, tenant_id, bounds, template_ids)
-    insights = aggregate_todo_insights(db, tenant_id, fetch_todo_insight_rows(db, tenant_id, bounds, template_ids), today)
+    todos_summary = _todo_summary(db, tenant_id, bounds, protocol_scope)
+    insights = aggregate_todo_insights(db, tenant_id, fetch_todo_insight_rows(db, tenant_id, bounds, protocol_scope=protocol_scope), today)
     todo_insights = TodoInsightStat(
         overdue=insights.overdue,
         overdue_long=insights.overdue_long,
@@ -362,8 +369,9 @@ def _compute_statistics_overview(
     # ── Fines ────────────────────────────────────────────────────────────────
     # Bussen nur mit gebuchtem Finanzmodul (lesend genügt), dieselbe Bedingung wie GET /fines.
     fines_visible = user.has_feature("finance", write=False)
-    fines_by_participant = _fines_by_participant(db, tenant_id, bounds, template_ids, sees_everyone, own_key) if fines_visible else []
-    fines_by_type = _fines_by_type(db, tenant_id, bounds, template_ids) if fines_visible else []
+    # Auch die anonymen Summen nur aus lesbaren Protokollen (B-2), wie GET /fines.
+    fines_by_participant = _fines_by_participant(db, tenant_id, bounds, protocol_scope, sees_everyone, own_key) if fines_visible else []
+    fines_by_type = _fines_by_type(db, tenant_id, bounds, protocol_scope) if fines_visible else []
     # Bezahlt/offen: ohne Sicht auf alle Personen nur die eigenen Bussen.
     fines_status = [
         FineStatusStat(
@@ -371,7 +379,9 @@ def _compute_statistics_overview(
             paid_count=int(r.paid_count), paid_amount=float(r.paid_amount or 0),
             open_count=int(r.open_count), open_amount=float(r.open_amount or 0),
         )
-        for r in fetch_fines_status(db, tenant_id, bounds, template_ids, participant_id=None if sees_everyone else user.user_id)
+        for r in fetch_fines_status(
+            db, tenant_id, bounds, participant_id=None if sees_everyone else user.user_id, protocol_scope=protocol_scope,
+        )
     ] if fines_visible else []
 
     # ── Finance by month ─────────────────────────────────────────────────────
@@ -402,11 +412,11 @@ def _compute_statistics_overview(
     participants_active = sum(1 for p in participants if p.is_active and (p.left_at is None or p.left_at >= today))
 
     # ── Jahre und Vorjahresvergleich (Dashboard v2) ─────────────────────────
-    available_years = sorted({y for y in fetch_protocol_years(db, tenant_id, template_ids) if y <= today.year} | {today.year})
+    available_years = sorted({y for y in fetch_protocol_years(db, tenant_id, protocol_scope=protocol_scope) if y <= today.year} | {today.year})
     comparison = None
     if year is not None and compare:
         comparison = _comparison(
-            db, user, previous_year_bounds(year, today), template_ids,
+            db, user, previous_year_bounds(year, today), protocol_scope,
             sees_everyone=sees_everyone, own_key=own_key, fines_visible=fines_visible, can_read_finance=can_read_finance,
         )
 
@@ -440,16 +450,6 @@ def _compute_statistics_overview(
 _FINE_TYPE_LABELS = {"absent": "Unentschuldigt", "late": "Verspätet"}
 
 
-def _protocols_total(db: Session, tenant_id: int, bounds, template_ids) -> int:
-    # Durchgeführte/abgeschlossene Protokolle im gewählten Zeitraum, wie die Anwesenheit (U6).
-    conditions = [Protocol.tenant_id == tenant_id, Protocol.status.in_(["durchgeführt", "abgeschlossen"])]
-    if bounds is not None:
-        conditions += [Protocol.protocol_date >= bounds[0], Protocol.protocol_date <= bounds[1]]
-    if template_ids is not None:
-        conditions.append(Protocol.template_id.in_(template_ids))
-    return db.scalar(select(func.count()).select_from(Protocol).where(*conditions)) or 0
-
-
 def _attendance_months(monthly_att) -> list[AttendanceMonth]:
     return [
         AttendanceMonth(month=m, present=c.present, late=c.late, absent=c.absent, excused=c.excused, total=c.total)
@@ -457,13 +457,13 @@ def _attendance_months(monthly_att) -> list[AttendanceMonth]:
     ]
 
 
-def _todo_summary(db: Session, tenant_id: int, bounds, template_ids) -> TodoSummary:
-    todos = fetch_todo_rows(db, tenant_id, bounds, template_ids)
+def _todo_summary(db: Session, tenant_id: int, bounds, protocol_scope) -> TodoSummary:
+    todos = fetch_todo_rows(db, tenant_id, bounds, protocol_scope=protocol_scope)
     todo_open, todo_done = aggregate_todo_counts(todos)
     return TodoSummary(open=todo_open, done=todo_done, total=len(todos))
 
 
-def _fines_by_participant(db: Session, tenant_id: int, bounds, template_ids, sees_everyone: bool, own_key: str | None) -> list[FineByStat]:
+def _fines_by_participant(db: Session, tenant_id: int, bounds, protocol_scope, sees_everyone: bool, own_key: str | None) -> list[FineByStat]:
     return sorted(
         [
             FineByStat(
@@ -472,7 +472,7 @@ def _fines_by_participant(db: Session, tenant_id: int, bounds, template_ids, see
                 absent_count=int(r.absent_count or 0), late_count=int(r.late_count or 0),
                 absent_amount=float(r.absent_amount or 0), late_amount=float(r.late_amount or 0),
             )
-            for r in fetch_fines_by_participant(db, tenant_id, bounds, template_ids)
+            for r in fetch_fines_by_participant(db, tenant_id, bounds, protocol_scope=protocol_scope)
             if sees_everyone or r.participant_key == own_key
         ],
         key=lambda x: x.count,
@@ -480,7 +480,7 @@ def _fines_by_participant(db: Session, tenant_id: int, bounds, template_ids, see
     )
 
 
-def _fines_by_type(db: Session, tenant_id: int, bounds, template_ids) -> list[FineTypeStat]:
+def _fines_by_type(db: Session, tenant_id: int, bounds, protocol_scope) -> list[FineTypeStat]:
     return [
         FineTypeStat(
             fine_type=r.fine_type,
@@ -489,20 +489,20 @@ def _fines_by_type(db: Session, tenant_id: int, bounds, template_ids) -> list[Fi
             amount=float(r.amount or 0),
             currency=r.currency or "",
         )
-        for r in fetch_fines_by_type(db, tenant_id, bounds, template_ids)
+        for r in fetch_fines_by_type(db, tenant_id, bounds, protocol_scope=protocol_scope)
     ]
 
 
 def _comparison(
-    db: Session, user: CurrentUser, bounds: tuple[date, date], template_ids, *,
+    db: Session, user: CurrentUser, bounds: tuple[date, date], protocol_scope, *,
     sees_everyone: bool, own_key: str | None, fines_visible: bool, can_read_finance: bool,
 ) -> StatisticsComparison:
-    """Vorjahr mit denselben Regeln wie der gewählte Zeitraum: Vorlagen-Filter für eingeschränkte
-    Leser, Bussen nur mit Finanzmodul, Finanzen nur mit finances.read, je Person nur sich selbst
+    """Vorjahr mit denselben Regeln wie der gewählte Zeitraum: nur lesbare Protokolle
+    (protocol_scope, auch für Pendenzen), Bussen nur mit Finanzmodul, Finanzen nur mit finances.read, je Person nur sich selbst
     ohne reports.personal."""
     tenant_id = user.current_tenant_id
-    monthly_att, _ = aggregate_attendance(fetch_attendance_blocks(db, tenant_id, bounds, template_ids))
-    insights = aggregate_todo_insights(db, tenant_id, fetch_todo_insight_rows(db, tenant_id, bounds, template_ids), today_local())
+    monthly_att, _ = aggregate_attendance(fetch_attendance_blocks(db, tenant_id, bounds, protocol_scope=protocol_scope))
+    insights = aggregate_todo_insights(db, tenant_id, fetch_todo_insight_rows(db, tenant_id, bounds, protocol_scope=protocol_scope), today_local())
     finance_by_account: list[FinanceAccountTotal] = []
     if can_read_finance:
         totals: dict[int, dict] = {}
@@ -518,11 +518,11 @@ def _comparison(
     return StatisticsComparison(
         period_start=bounds[0],
         period_end=bounds[1],
-        protocols_total=_protocols_total(db, tenant_id, bounds, template_ids),
+        protocols_total=count_protocols(db, tenant_id, bounds, protocol_scope=protocol_scope),
         attendance_over_time=_attendance_months(monthly_att),
-        todos=_todo_summary(db, tenant_id, bounds, template_ids),
+        todos=_todo_summary(db, tenant_id, bounds, protocol_scope),
         todo_avg_days_to_done=insights.avg_days_to_done,
-        fines_by_type=_fines_by_type(db, tenant_id, bounds, template_ids) if fines_visible else [],
-        own_fines=_fines_by_participant(db, tenant_id, bounds, template_ids, False, own_key) if fines_visible and not sees_everyone else [],
+        fines_by_type=_fines_by_type(db, tenant_id, bounds, protocol_scope) if fines_visible else [],
+        own_fines=_fines_by_participant(db, tenant_id, bounds, protocol_scope, False, own_key) if fines_visible and not sees_everyone else [],
         finance_by_account=finance_by_account,
     )

@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 
 import { FileTypeIcon } from "./file-type-icon";
-import { DOCUMENT_STATUS_VARIANT } from "./document-panel";
+import { DOCUMENT_BADGE_VARIANT, documentBadgeKey } from "./document-panel";
 import { SOURCE_BADGE_VARIANT, SOURCE_KEY } from "./file-detail-modal";
 import { ActionIcon } from "@/components/ui/action-icons";
 import { ActionMenu, type ActionMenuItem } from "@/components/ui/action-menu";
@@ -76,8 +76,8 @@ export function FilesTable({
                 <span className="files-table-name-text">
                   <span className="files-table-name-line">
                     <span className="files-table-filename" title={display.showsGeneratedPdf ? t("grid.originalHint", { name: item.original_name }) : display.name}>{display.name}</span>
-                    {item.document && item.document.status !== "ready" && item.document.status !== "processing" ? (
-                      <Badge variant={DOCUMENT_STATUS_VARIANT[item.document.status]}>{t(`document.statusLabel.${item.document.status}`)}</Badge>
+                    {item.document && documentBadgeKey(item.document) !== "ready" && documentBadgeKey(item.document) !== "processing" ? (
+                      <Badge variant={DOCUMENT_BADGE_VARIANT[documentBadgeKey(item.document)!]}>{t(`document.statusLabel.${documentBadgeKey(item.document)}`)}</Badge>
                     ) : null}
                     {item.document && item.document.version_count > 1 ? (
                       <Badge variant="neutral">{item.document.current_version_label ?? t("document.versionNumber", { number: item.document.current_version_number ?? 1 })}</Badge>

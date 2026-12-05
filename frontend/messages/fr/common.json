@@ -19,6 +19,8 @@
   "searchPlaceholder": "Rechercher…",
   "loading": "Chargement…",
   "retry": "Réessayer",
+  "loadFailed": "Impossible de charger.",
+  "reload": "Recharger",
   "refresh": "Actualiser",
   "download": "Télécharger",
   "upload": "Téléverser",
@@ -481,5 +483,20 @@
     "partSkipped": "{count} ignoré(s)",
     "partMetadataUpdated": "{count} ignoré(s) avec métadonnées complétées",
     "partFailed": "{count} en échec"
+  },
+  "assignmentVisibility": {
+    "cannotSeeTodo": "{name} ne peut pas voir cette tâche avec ses droits.",
+    "cannotSeeSubmission": "{name} ne peut pas voir ce dépôt avec ses droits.",
+    "afterClose": "{name} ne verra cette tâche qu’une fois le procès-verbal clôturé.",
+    "howTo": "Donne à la personne un rôle avec le droit « {permission} ».",
+    "rolesLink": "Ouvrir les rôles",
+    "personLink": "Ouvrir {name}",
+    "askAdmin": "L’enregistrement reste possible. Merci d’informer une personne qui gère les rôles.",
+    "permission": {
+      "meetings_read": "Voir les séances",
+      "meetings_read_drafts": "Voir les brouillons",
+      "todos_complete_own": "Terminer ses tâches",
+      "submissions_read": "Voir les dépôts"
+    }
   }
 }

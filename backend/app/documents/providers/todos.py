@@ -235,6 +235,16 @@ def _is_restricted_reader(ctx: BuildContext) -> bool:
     return ctx.user is not None and AccessService()._is_restricted_reader(ctx.db, ctx.user)
 
 
+def _protocol_scope(ctx: BuildContext):
+    """Pendenzen aus Protokollen nur aus lesbaren Protokollen (1.12.2, B-5): ohne «Entwürfe
+    ansehen» erst nach dem Abschluss. ``None`` = alle (oder ohne Konto, z. B. Systemlauf)."""
+    if ctx.user is None:
+        return None
+    from app.services.access_service import AccessService
+
+    return AccessService().protocol_read_scope(ctx.db, ctx.user)
+
+
 def list_tenant_todo_rows(ctx: BuildContext) -> list[Any]:
     """Pendenzen, die der Exportierende sehen darf. Eingeschränkte Leser sehen nur die ihrer
     Protokolle und die ihnen zugewiesenen - das gilt als eingeschränkte Fassung (Platzhalter bzw.
@@ -244,20 +254,24 @@ def list_tenant_todo_rows(ctx: BuildContext) -> list[Any]:
 
     repository = ProtocolTodoRepository()
     user = ctx.user
+    scope = _protocol_scope(ctx)
     if user is not None and _is_restricted_reader(ctx):
         access = AccessService()
         protocol_ids = access.repository.list_protocol_ids(ctx.db, user_id=user.user_id, tenant_id=ctx.tenant_id)
-        rows = list(repository.list_for_protocols_or_assigned(ctx.db, ctx.tenant_id, protocol_ids, user.user_id, skip=0, limit=_LIMIT))
-        if len(rows) < len(repository.list_for_tenant(ctx.db, ctx.tenant_id, skip=0, limit=_LIMIT)):
-            # Auch ohne eigenen Block (z. B. Zahlen in Vorlagentexten): Kopfhinweis im PDF
-            ctx.restriction_note("todos")
-        return rows
-    return list(repository.list_for_tenant(ctx.db, ctx.tenant_id, skip=0, limit=_LIMIT))
+        rows = list(repository.list_for_protocols_or_assigned(
+            ctx.db, ctx.tenant_id, protocol_ids, user.user_id, skip=0, limit=_LIMIT, protocol_scope=scope,
+        ))
+    else:
+        rows = list(repository.list_for_tenant(ctx.db, ctx.tenant_id, skip=0, limit=_LIMIT, protocol_scope=scope))
+    if scope is not None and len(rows) < len(repository.list_for_tenant(ctx.db, ctx.tenant_id, skip=0, limit=_LIMIT)):
+        # Auch ohne eigenen Block (z. B. Zahlen in Vorlagentexten): Kopfhinweis im PDF
+        ctx.restriction_note("todos")
+    return rows
 
 
 def hidden_todo_count(ctx: BuildContext, params: TodoTableParams, shown: int) -> int:
     """Wie viele Pendenzen derselben Auswahl der Exportierende nicht sehen darf."""
-    if not _is_restricted_reader(ctx):
+    if _protocol_scope(ctx) is None:
         return 0
     from app.repositories.protocol_todo_repository import ProtocolTodoRepository
 

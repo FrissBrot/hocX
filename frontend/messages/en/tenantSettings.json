@@ -1178,6 +1178,7 @@
     "hitobito": {
       "connectedToast": "Members connected – {count, plural, one {# person} other {# people}} imported or linked.",
       "factPeopleValue": "{count, plural, one {# person} other {# people}}",
+      "factPeopleExited": "{count, plural, one {# person} other {# people}}, {exited} of them left",
       "enterToken": "Enter a new key",
       "modeToken": "API key saved",
       "factInstance": "Database",
@@ -1705,7 +1706,8 @@
             "spezial_time2": "Special time 2"
           }
         }
-      }
+      },
+      "syncedToast": "Sync finished: {created} new, {updated} changed, {deleted} left."
     }
   },
   "dpa": {

@@ -32,24 +32,30 @@ def _month_label(value: str) -> str:
         return value
 
 
-def _template_ids(ctx: BuildContext) -> set[int] | None:
-    """Eingeschränkte Leser: nur Zahlen ihrer Vorlagen, wie /statistics/overview (Audit 07, C9) -
-    mit Platzhalter, damit die Zahlen nicht als Gesamtzahlen gelesen werden."""
+def _protocol_scope(ctx: BuildContext):
+    """Welche Protokolle Protokollzahl, Anwesenheit, Bussen und Pendenzen zählen - wie
+    /statistics/overview (1.12.2, B-2/B-3/B-5; ersetzt den Vorlagen-Filter aus Audit 07, C9):
+    ohne «Entwürfe ansehen» nur abgeschlossene, eingeschränkte Leser nur die zugeordneten.
+    Fehlen dadurch Protokolle, steht ein Platzhalter am Block."""
     if ctx.user is None:
         return None
-    from app.models import Template
     from app.services.access_service import AccessService
 
-    readable = AccessService().readable_template_ids(ctx.db, ctx.user)
-    if readable is not None:
-        others = ctx.db.scalar(select(func.count(Template.id)).where(Template.tenant_id == ctx.tenant_id, Template.id.not_in(readable or {-1})))
-        if others:
-            ctx.restriction_note("statisticsScope")
-    return readable
+    scope = ctx.memo(("statistics", "protocol_scope"), lambda: AccessService().protocol_read_scope(ctx.db, ctx.user))
+    if scope is not None:
+        hidden = ctx.memo(("statistics", "protocols_hidden"), lambda: ctx.db.scalar(
+            select(Protocol.id).where(
+                Protocol.tenant_id == ctx.tenant_id, Protocol.status.in_(["durchgeführt", "abgeschlossen"]),
+                ~scope.readable(Protocol.id),
+            ).limit(1)
+        ) is not None)
+        if hidden:
+            ctx.restriction_note("statisticsScope" if scope.mode == "assigned" else "statisticsFinal")
+    return scope
 
 
 def _attendance(ctx: BuildContext, bounds):
-    return stats.aggregate_attendance(stats.fetch_attendance_blocks(ctx.db, ctx.tenant_id, bounds, _template_ids(ctx)))
+    return stats.aggregate_attendance(stats.fetch_attendance_blocks(ctx.db, ctx.tenant_id, bounds, protocol_scope=_protocol_scope(ctx)))
 
 
 def _visible_people(ctx: BuildContext, people):
@@ -117,7 +123,7 @@ def provide_chart(ctx: BuildContext, spec: BlockSpec, params: ChartParams):
         ]
     elif chart == "fines_by_participant":
         # Beträge verschiedener Währungen nicht addieren (MAIN-BE-019 aus main): Hauptwährung.
-        rows = _main_currency_rows(_visible_fine_rows(ctx, stats.fetch_fines_by_participant(ctx.db, ctx.tenant_id, bounds, _template_ids(ctx))))
+        rows = _main_currency_rows(_visible_fine_rows(ctx, stats.fetch_fines_by_participant(ctx.db, ctx.tenant_id, bounds, protocol_scope=_protocol_scope(ctx))))
         rows = sorted(rows, key=lambda row: float(row.amount or 0), reverse=True)[:10]
         categories = [row.name for row in rows]
         horizontal = True
@@ -126,7 +132,7 @@ def provide_chart(ctx: BuildContext, spec: BlockSpec, params: ChartParams):
     elif chart == "fines_by_type":
         # Anzahl je Typ über alle Währungen (die Abfrage liefert je Typ und Währung eine Zeile).
         counts: dict[str, int] = {}
-        for row in stats.fetch_fines_by_type(ctx.db, ctx.tenant_id, bounds, _template_ids(ctx)):
+        for row in stats.fetch_fines_by_type(ctx.db, ctx.tenant_id, bounds, protocol_scope=_protocol_scope(ctx)):
             counts[row.fine_type] = counts.get(row.fine_type, 0) + int(row.count)
         kind = "donut"
         categories = list(counts)
@@ -134,7 +140,7 @@ def provide_chart(ctx: BuildContext, spec: BlockSpec, params: ChartParams):
         category_tones = ["warning" if fine_type == "late" else "danger" for fine_type in counts]
         series = [ChartSeries(label_key="chart.count", values=list(counts.values()))]
     elif chart == "todos":
-        open_count, done_count = stats.aggregate_todo_counts(stats.fetch_todo_rows(ctx.db, ctx.tenant_id, bounds, _template_ids(ctx)))
+        open_count, done_count = stats.aggregate_todo_counts(stats.fetch_todo_rows(ctx.db, ctx.tenant_id, bounds, protocol_scope=_protocol_scope(ctx)))
         kind = "donut"
         categories = ["done", "open"]
         category_keys = ["chart.done", "chart.open"]
@@ -168,14 +174,8 @@ def provide_chart(ctx: BuildContext, spec: BlockSpec, params: ChartParams):
 
 
 def _protocol_count(ctx: BuildContext, bounds) -> int:
-    statement = select(func.count(Protocol.id)).where(Protocol.tenant_id == ctx.tenant_id, Protocol.status.in_(["durchgeführt", "abgeschlossen"]))
-    if bounds is not None:
-        statement = statement.where(Protocol.protocol_date >= bounds[0], Protocol.protocol_date <= bounds[1])
-    # Eingeschränkte Leser: nur Sitzungen ihrer Vorlagen, wie Anwesenheit/Pendenzen/Bussen im selben Block
-    template_ids = _template_ids(ctx)
-    if template_ids is not None:
-        statement = statement.where(Protocol.template_id.in_(template_ids or {-1}))
-    return int(ctx.db.scalar(statement) or 0)
+    # Nur lesbare Sitzungen, wie Anwesenheit und Bussen im selben Block (B-3)
+    return stats.count_protocols(ctx.db, ctx.tenant_id, bounds, protocol_scope=_protocol_scope(ctx))
 
 
 def _event_count(ctx: BuildContext, bounds) -> int:
@@ -205,7 +205,7 @@ def provide_kpis(ctx: BuildContext, spec: BlockSpec, params: KpiTilesParams):
             tiles.append(KpiTile(label_key="kpi.attendanceRate", value=format_percent(attended, total), tone="success"))
         elif key in ("openTodos", "doneTodos"):
             if todo_counts is None:
-                todo_counts = stats.aggregate_todo_counts(stats.fetch_todo_rows(ctx.db, ctx.tenant_id, bounds, _template_ids(ctx)))
+                todo_counts = stats.aggregate_todo_counts(stats.fetch_todo_rows(ctx.db, ctx.tenant_id, bounds, protocol_scope=_protocol_scope(ctx)))
             value = todo_counts[0] if key == "openTodos" else todo_counts[1]
             tiles.append(KpiTile(label_key=f"kpi.{key}", value=format_number(value), tone="warning" if key == "openTodos" else "success"))
         elif key == "events":
@@ -219,7 +219,7 @@ def provide_kpis(ctx: BuildContext, spec: BlockSpec, params: KpiTilesParams):
             tiles.append(KpiTile(label_key="kpi.members", value=format_number(count)))
         elif key == "finesTotal":
             totals: dict[str, float] = {}
-            for row in stats.fetch_fines_by_participant(ctx.db, ctx.tenant_id, bounds, _template_ids(ctx)):
+            for row in stats.fetch_fines_by_participant(ctx.db, ctx.tenant_id, bounds, protocol_scope=_protocol_scope(ctx)):
                 totals[row.currency or ""] = totals.get(row.currency or "", 0.0) + float(row.amount or 0)
             value = " · ".join(f"{format_amount(total)} {code}".strip() for code, total in totals.items()) or format_amount(0)
             tiles.append(KpiTile(label_key="kpi.finesTotal", value=value))
@@ -240,7 +240,7 @@ def provide_table(ctx: BuildContext, spec: BlockSpec, params: StatTableParams):
             rows.append(TableRow(cells=[text_cell(person.name), *(amount_cell(str(getattr(counts, status))) for status in ("present", "late", "excused", "absent")), amount_cell(format_percent(counts.present + counts.late, counts.total))]))
     elif params.table == "fines_by_participant":
         columns = [col("name", "col.person", width="fill"), col("count", "col.count", align="right"), col("amount", "col.amount", align="right")]
-        for row in sorted(_visible_fine_rows(ctx, stats.fetch_fines_by_participant(ctx.db, ctx.tenant_id, bounds, _template_ids(ctx))), key=lambda item: float(item.amount or 0), reverse=True):
+        for row in sorted(_visible_fine_rows(ctx, stats.fetch_fines_by_participant(ctx.db, ctx.tenant_id, bounds, protocol_scope=_protocol_scope(ctx))), key=lambda item: float(item.amount or 0), reverse=True):
             rows.append(TableRow(cells=[text_cell(row.name), amount_cell(str(int(row.count))), amount_cell(f"{format_amount(row.amount)} {row.currency or ''}".strip())]))
     elif params.table == "groups":
         columns = [col("group", "col.group", width="fill"), col("sessions", "col.sessions", align="right"), col("with", "col.sessionsWithParticipants", align="right"), col("avg", "col.avgParticipants", align="right")]

@@ -438,7 +438,9 @@
     "cancel": "Abbrechen",
     "create": "Erstellen",
     "loading": "Wird geladen …",
-    "save": "Speichern"
+    "save": "Speichern",
+    "loadFailed": "Die Gestaltungen konnten nicht geladen werden.",
+    "retry": "Erneut laden"
   },
   "component": {
     "attendance": "Anwesenheit",

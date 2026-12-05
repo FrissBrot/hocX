@@ -53,7 +53,11 @@ def list_fines(
     """
     require_feature(user, "finance", write=False)
     if not user.can(P.REPORTS_PERSONAL):
-        return repo.list_fines_for_user(db, user.current_tenant_id, user.user_id, skip=skip, limit=limit, status=fine_status)
+        # Eigene Bussen immer, Protokollangaben aber nur zu lesbaren Protokollen (B-10)
+        return repo.list_fines_for_user(
+            db, user.current_tenant_id, user.user_id, skip=skip, limit=limit, status=fine_status,
+            protocol_scope=access_service.protocol_read_scope(db, user),
+        )
     # Wie die Einzelrouten (_readable_protocol_id): Bussen von Protokollen, die das Konto nicht lesen
     # darf (Entwürfe ohne meetings.read_drafts, nicht zugeordnete), erscheinen nicht - sonst verriet
     # die Liste Entwurfs-ID, -Nummer und -Datum (Security-Review 1.5.2).
@@ -149,15 +153,25 @@ def update_fine_tariff(
     return result
 
 
+def _require_protocol_fine_reader(db: Session, protocol_id: uuid.UUID, user: CurrentUser) -> int:
+    """Bussen eines Protokolls: mit reports.personal immer; ohne nur bei abgeschlossenen Protokollen,
+    die die Person lesen darf (Nutzerentscheid 1.12.2: abgeschlossene Protokolle sehen alle Leser
+    vollständig). Entwürfe bleiben reports.personal vorbehalten."""
+    require_permission(user, P.MEETINGS_READ)
+    require_feature(user, "finance", write=False)
+    internal_id = _resolve_protocol_id(db, protocol_id, user)
+    if not user.can(P.REPORTS_PERSONAL) and not access_service.closed_readable_protocol(db, user, internal_id):
+        require_permission(user, P.REPORTS_PERSONAL)
+    return internal_id
+
+
 @router.get("/protocols/{protocol_id}/pending-fines", response_model=list[AttendanceFineListItem])
 def list_pending_fines(
     protocol_id: uuid.UUID,
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
 ):
-    require_permission(user, P.REPORTS_PERSONAL)
-    require_feature(user, "finance", write=False)
-    internal_id = _resolve_protocol_id(db, protocol_id, user)
+    internal_id = _require_protocol_fine_reader(db, protocol_id, user)
     return repo.list_pending_fines_for_protocol(db, internal_id, user.current_tenant_id)
 
 
@@ -167,9 +181,7 @@ def list_protocol_fines(
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
 ):
-    require_permission(user, P.REPORTS_PERSONAL)
-    require_feature(user, "finance", write=False)
-    internal_id = _resolve_protocol_id(db, protocol_id, user)
+    internal_id = _require_protocol_fine_reader(db, protocol_id, user)
     return repo.list_fines_for_protocol(db, internal_id, user.current_tenant_id)
 
 

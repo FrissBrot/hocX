@@ -139,7 +139,8 @@
     "mailOff": "Les invitations par e-mail ne sont pas possibles car l'envoi d'e-mails n'est pas configuré.",
     "afterCreate": "Inviter par e-mail après l'ajout",
     "saveEmailFirst": "L'adresse e-mail a été modifiée : enregistrez d'abord, puis invitez.",
-    "mailDisturbed": "L’envoi d’e-mails est actuellement perturbé. Les invitations seront envoyées dès qu’il fonctionnera à nouveau."
+    "mailDisturbed": "L’envoi d’e-mails est actuellement perturbé. Les invitations seront envoyées dès qu’il fonctionnera à nouveau.",
+    "pendingNoDetails": "Invité·e. L’invitation n’a pas encore été acceptée."
   },
   "deleteDialog": {
     "title": "Supprimer définitivement « {name} » ?",
@@ -244,7 +245,10 @@
     "emailPendingCancelled": "Modification en attente de l’adresse de connexion annulée",
     "emailPendingToast": "Lien de confirmation envoyé à {email}. L’adresse de connexion ne change qu’après confirmation.",
     "loginConfirmSentToast": "Lien de confirmation envoyé à {email}. L’accès devient actif dès que la personne confirme son adresse.",
-    "passwordDescriptionConfirm": "Communique le mot de passe à la personne de manière sûre. L’accès ne devient actif que lorsqu’elle confirme le lien reçu par e-mail. Une invitation par e-mail est plus simple."
+    "passwordDescriptionConfirm": "Communique le mot de passe à la personne de manière sûre. L’accès ne devient actif que lorsqu’elle confirme le lien reçu par e-mail. Une invitation par e-mail est plus simple.",
+    "emailLoginNoPermission": "Adresse de connexion : seules les personnes ayant le droit « Gérer utilisateurs & rôles » peuvent la modifier.",
+    "loginStatusNoPermission": "Seules les personnes ayant le droit « Gérer utilisateurs & rôles » peuvent modifier le statut actif et la date de sortie d’un compte avec connexion.",
+    "templatesNoPermission": "Les modèles ne sont visibles qu’avec le droit « Voir les séances »."
   },
   "newMember": {
     "description": "La personne apparaît ensuite dans la liste des membres. Sans invitation, elle reste membre sans connexion.",

@@ -135,6 +135,27 @@ class AccessService:
             return ProtocolReadScope(tenant_id=user.current_tenant_id, mode="assigned", protocol_ids=frozenset(ids))
         return ProtocolReadScope(tenant_id=user.current_tenant_id, mode="final")
 
+    def agenda_item_scope(self, db: Session, user: CurrentUser) -> ProtocolReadScope | None:
+        """Welche Anliegen (agenda_item) ein Konto sieht, zusätzlich zur Vorlagen-Regel
+        (readable_template_ids). ``None`` = keine Einschränkung über das Protokoll: mit
+        meetings.read_drafts alle, eingeschränkte Leser wie bisher alle ihrer Vorlagen (sie sehen
+        auch die offenen Protokolle dieser Vorlagen). Übrige Leser nur Anliegen, die an ein
+        lesbares (abgeschlossenes) Protokoll gebunden sind - offene und wartende Anliegen sind
+        Inhalt nicht abgeschlossener Sitzungen (1.12.2, dieselbe Regel wie die Protokollliste)."""
+        scope = self.protocol_read_scope(db, user)
+        if scope is None or scope.mode == "assigned":
+            return None
+        return scope
+
+    def can_read_agenda_item(self, db: Session, user: CurrentUser, *, template_id: int, protocol_id: int | None) -> bool:
+        """Einzelprüfung zu agenda_item_scope + Vorlagen-Regel."""
+        if not self.can_read_template(db, user, template_id):
+            return False
+        scope = self.agenda_item_scope(db, user)
+        if scope is None:
+            return True
+        return protocol_id is not None and self.can_read_protocol(db, user, protocol_id)
+
     def readable_template_ids(self, db: Session, user: CurrentUser) -> set[int] | None:
         """Sitzungsvorlagen, die ein eingeschränkter Leser sehen darf; ``None`` = alle des Mandanten."""
         if not self._is_restricted_reader(db, user):
@@ -195,15 +216,11 @@ class AccessService:
     def ensure_can_read_todo(self, db: Session, user: CurrentUser, todo_id: int) -> None:
         protocol_id = self.repository.protocol_id_for_todo(db, todo_id=todo_id)
         if protocol_id is not None:
+            # Pendenzen aus einem Protokoll folgen dem Protokoll (1.12.2, Entscheid B-5; vorher
+            # folgten sie der Aufgabenliste und waren auch aus Entwürfen sichtbar): ohne «Entwürfe
+            # ansehen» erst nach dem Abschluss, eingeschränkte Leser nur aus zugeordneten
+            # Protokollen - auch die eigenen. Gleiche Regel wie GET /todos (protocol_read_scope).
             if self.can_read_protocol(db, user, protocol_id):
-                return
-            # Aufgaben folgen der Aufgabenliste (GET /todos), nicht dem Protokollstatus: wer nicht
-            # eingeschränkt ist, sieht dort alle Aufgaben des Mandanten - auch aus noch nicht
-            # abgeschlossenen Protokollen. Eingeschränkte Leser zusätzlich ihre eigenen.
-            todo = db.get(ProtocolTodo, todo_id)
-            if todo is not None and todo.tenant_id == user.current_tenant_id and user.can(P.MEETINGS_READ) and (
-                not self._is_restricted_reader(db, user) or user.user_id in self._todo_assignee_user_ids(db, todo)
-            ):
                 return
             # 404 wie bei einer unbekannten ID (kein Existenz-Orakel für Entwürfe, SECURITY-RULES 1.6)
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Todo not found")
@@ -259,15 +276,42 @@ class AccessService:
         from app.documents.service import FULL_VIEW, document_view_key
         from app.models.entities import DocumentExport
 
-        views = list(db.scalars(
-            select(DocumentExport.options_json["view"].astext).where(
+        rows = db.execute(
+            select(DocumentExport.options_json["view"].astext, DocumentExport.protocol_id, DocumentExport.document_type, DocumentExport.public_id).where(
                 DocumentExport.stored_file_id == stored_file_id, DocumentExport.protocol_id.is_not(None)
             )
-        ))
-        if not views:
+        ).all()
+        if not rows:
+            return True
+        # Nutzerentscheid 1.12.2: das finale PDF abgeschlossener Protokolle in jeder Sicht für alle Leser
+        open_views = [
+            view for view, protocol_id, document_type, public_id in rows
+            if not self.closed_protocol_export(db, user, protocol_id, document_type, public_id)
+        ]
+        if not open_views:
             return True
         key = document_view_key(db, user)
-        return key == FULL_VIEW or all(view == key for view in views)
+        return key == FULL_VIEW or all(view == key for view in open_views)
+
+    def closed_readable_protocol(self, db: Session, user: CurrentUser, protocol_id: int | None) -> bool:
+        """Abgeschlossenes Protokoll, das ``user`` lesen darf: Bussen- und Finanzblöcke für alle Leser
+        (Nutzerentscheid 1.12.2)."""
+        if protocol_id is None:
+            return False
+        row = self.repository.tenant_and_status_for_protocol(db, protocol_id=protocol_id)
+        return row is not None and row.status == FINAL_PROTOCOL_STATUS and self.can_read_protocol(db, user, protocol_id)
+
+    def closed_protocol_export(self, db: Session, user: CurrentUser, protocol_id: int | None, document_type: str | None, export_public_id) -> bool:
+        """Finales Protokoll-PDF (document_type «protocol», im Register als «abgeschlossen» geführt) eines
+        abgeschlossenen, lesbaren Protokolls: für alle Leser (Nutzerentscheid 1.12.2). PDFs aus der
+        Entwurfszeit und eingeschränkte/persönliche Fassungen fallen nicht darunter."""
+        from app.models.entities import DocumentRegistry
+
+        if document_type != "protocol" or not self.closed_readable_protocol(db, user, protocol_id):
+            return False
+        return db.scalar(
+            select(DocumentRegistry.status_code).where(DocumentRegistry.public_id == export_public_id)
+        ) == FINAL_PROTOCOL_STATUS
 
     def foreign_export_allows(self, db: Session, user: CurrentUser, stored_file_id: int) -> bool:
         """Export, den jemand anderes erzeugt hat: die Engine hat ihn nach den Rechten des
@@ -283,22 +327,29 @@ class AccessService:
           Datenrechte, denn eine eigene Vorlage für Protokoll/Einladung/Anwesenheit kann eine
           Mitgliederliste oder Finanzdaten enthalten (may_read_protocol_export; Altbestand ohne
           Angabe wie bisher)."""
-        from app.documents.permissions import may_read_export, may_read_protocol_export
+        from app.documents.permissions import may_read_closed_protocol_export, may_read_export, may_read_protocol_export
         from app.documents.service import exports_are_complete
         from app.models.entities import DocumentExport
 
         rows = [
-            (options or {}, created_by, protocol_id)
-            for options, created_by, protocol_id in db.execute(
-                select(DocumentExport.options_json, DocumentExport.created_by, DocumentExport.protocol_id).where(
-                    DocumentExport.stored_file_id == stored_file_id
-                )
+            (options or {}, created_by, protocol_id, document_type, public_id)
+            for options, created_by, protocol_id, document_type, public_id in db.execute(
+                select(
+                    DocumentExport.options_json, DocumentExport.created_by, DocumentExport.protocol_id, DocumentExport.document_type, DocumentExport.public_id,
+                ).where(DocumentExport.stored_file_id == stored_file_id)
             )
             if created_by != user.user_id
         ]
-        if not all(may_read_protocol_export(user, options, created_by) for options, created_by, protocol_id in rows if protocol_id is not None):
-            return False
-        foreign = [options for options, _created_by, protocol_id in rows if protocol_id is None]
+        for options, created_by, protocol_id, document_type, public_id in rows:
+            if protocol_id is None:
+                continue
+            if self.closed_protocol_export(db, user, protocol_id, document_type, public_id):
+                allowed = may_read_closed_protocol_export(user, options, created_by)
+            else:
+                allowed = may_read_protocol_export(user, options, created_by)
+            if not allowed:
+                return False
+        foreign = [options for options, _created_by, protocol_id, _type, _public_id in rows if protocol_id is None]
         if not foreign:
             return True
         if not exports_are_complete(db, user):

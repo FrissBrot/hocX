@@ -1082,6 +1082,7 @@
     "rolesHidden": "Not included: members’ roles (missing permission).",
     "sessionsHidden": "Not included: meetings ({count}) you are not allowed to see (missing permission).",
     "sheetTitle": "Notice",
+    "statisticsFinal": "Incomplete: the figures only cover finalised minutes (missing permission for drafts).",
     "statisticsScope": "Incomplete: the figures only cover the templates you have access to (missing permission).",
     "tableBanner": "Restricted version: this data is incomplete because you lack permission for part of it. Missing:",
     "todos": "Not included: to-dos from minutes you are not allowed to see (missing permission).",

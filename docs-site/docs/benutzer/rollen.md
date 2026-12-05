@@ -45,7 +45,7 @@ braucht, bekommt einfach beide Rollen.
 
 | Bereich | Berechtigung | Erlaubt |
 |---|---|---|
-| Sitzungen & Protokolle | Sitzungen ansehen | Termine, abgeschlossene Protokolle, Traktanden, Aufgaben, PDF-Export |
+| Sitzungen & Protokolle | Sitzungen ansehen | Termine, abgeschlossene Protokolle vollständig (auch Bussen, Finanzblöcke und das Protokoll-PDF; nur E-Mail-Adressen und Rollen von Mitgliedern nicht), Traktanden, Aufgaben, PDF-Export |
 | | Entwürfe ansehen | Auch nicht abgeschlossene Protokolle |
 | | Sitzungen bearbeiten | Termine, Protokolle, Traktanden, Aufgaben, Listen, Word-Import |
 | | Protokolle freigeben | Protokolle abschliessen (mit Vier-Augen-Prinzip nicht die eigenen) |

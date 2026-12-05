@@ -38,7 +38,7 @@
         },
         "security_logins": {
           "label": "Accesso da un nuovo dispositivo",
-          "hint": "Quando qualcuno accede al tuo account da un dispositivo che non conosciamo ancora, o vi inserisce più volte un codice errato dopo la password corretta (al massimo una volta alla settimana)."
+          "hint": "Quando qualcuno accede al tuo account da un dispositivo che non conosciamo ancora (salvo con il secondo fattore dalla stessa rete, dallo stesso browser e dallo stesso paese degli ultimi 30 giorni), o vi inserisce più volte un codice errato dopo la password corretta (al massimo una volta alla settimana)."
         },
         "imports": {
           "label": "Importazione di file",

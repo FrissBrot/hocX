@@ -74,5 +74,8 @@
   },
   "cancel": "Cancel",
   "boundHintNoProtocol": "Already part of a protocol. To change the template, agenda item or date, postpone the topic.",
-  "scheduleHelp": "«Next meeting»: appears in the next planned or prepared protocol of this template. «Month»: appears in the next protocol from the first of that month at the earliest."
+  "scheduleHelp": "«Next meeting»: appears in the next planned or prepared protocol of this template. «Month»: appears in the next protocol from the first of that month at the earliest.",
+  "pageIntroClosedOnly": "Topics discussed in finalised meetings. Open topics appear once the protocol is finalised.",
+  "emptyTitleClosedOnly": "No discussed topics",
+  "emptyDescriptionClosedOnly": "Topics appear here once the protocol of their meeting is finalised."
 }

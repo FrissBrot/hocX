@@ -82,7 +82,10 @@ MAX_INTERVAL_MINUTES = 24 * 60
 MAX_CONNECTIONS_PER_TENANT = 3
 MISSING_RUNS_BEFORE_EXIT = 2
 RETURN_GRACE_DAYS = 30
-MAX_EXIT_LOOKUPS = 20
+# Nachfragen je Abgleich (je Sichttag zwei: letzter Sichttag und Vortag, siehe _exit_dates)
+MAX_EXIT_LOOKUPS = 40
+# Obergrenze aller Nachfragen je Abgleich (Security-Review 1.12.2); der Rest fällt auf MISSING_RUNS zurück
+MAX_EXIT_REQUESTS = 40
 DUE_BATCH = 10
 # Job: Mandant im Assistenten-Modus ohne angenommenen AVV - später erneut prüfen (process_due)
 DPA_RETRY = timedelta(hours=1)
@@ -133,6 +136,21 @@ class Selection:
         if not api.ID_RE.match(layer) or not group_ids or not role_types:
             raise InvalidSourceData("invalid_config")
         return cls(layer, sorted(set(group_ids))[:200], sorted(set(role_types))[:200])
+
+    def counted(self, host: str) -> Selection:
+        """Nur Rollentypen, die als aktive Mitgliedschaft zählen dürfen (Fix 1.12.2): eine
+        gespeicherte Auswahl mit Austritt-/Ehemaligen-Rollen (Jubla legt beim Löschen der letzten
+        Rolle ``…::Alumnus`` in derselben Gruppe an, hitobito_jubla ``alumnus_manager.rb``) hielte
+        Ausgetretene sonst für immer im Abruf. Die Auswahl wird beim Speichern geprüft, hier noch
+        einmal unabhängig von Metadaten (Typname/Gruppentyp genügen)."""
+        profile = instances.profile_for(host)
+        types = [
+            kind for kind in self.role_types
+            if instances.classify(profile, instances.RoleType(kind, "", None, instances.group_type_of(kind))) not in instances.NEVER_CATEGORIES
+        ]
+        if not types:
+            raise InvalidSourceData("invalid_config")
+        return Selection(self.layer_group_id, self.group_ids, types)
 
 
 def role_types_hash(types: dict) -> str:
@@ -793,25 +811,38 @@ def _source(db: Session, connection: IntegrationConnection, selection: Selection
 
 
 def _exit_dates(client, host: str, token: str, selection: Selection, absent: list[IntegrationPersonLink], today: date) -> dict[str, date]:
-    """Genaues Austrittsdatum für verschwundene Personen: Rollen am letzten Sichttag mit ``end_on``."""
-    by_day: dict[date, list[str]] = {}
+    """Genaues Austrittsdatum für verschwundene Personen: ihre Rollen am letzten Sichttag **und am
+    Vortag**, sofern alle ein ``end_on`` vor heute haben.
+
+    Fix 1.12.2: «Rolle löschen» in hitobito beendet eine Rolle rückwirkend auf gestern
+    (hitobito ``app/models/role.rb`` ``Role#destroy``: ``update!(end_on: Date.current.yesterday)``).
+    Wird die Rolle am selben Tag *nach* unserem Abgleich gelöscht, liegt ``end_on`` einen Tag vor
+    ``last_seen_on`` - am letzten Sichttag allein ist sie dann nicht mehr aktiv, die Nachfrage fand
+    nichts und der Austritt wartete auf ``MISSING_RUNS_BEFORE_EXIT`` weitere Läufe."""
+    by_day: dict[date, set[str]] = {}
     for link in absent:
-        if link.last_seen_on is not None:
-            by_day.setdefault(link.last_seen_on, []).append(link.external_id)
-    found: dict[str, date] = {}
-    for day, ids in sorted(by_day.items(), reverse=True)[:MAX_EXIT_LOOKUPS]:
+        if link.last_seen_on is not None and api.ID_RE.match(link.external_id or ""):
+            for day in (link.last_seen_on, link.last_seen_on - timedelta(days=1)):
+                by_day.setdefault(day, set()).add(link.external_id)
+    per_person: dict[str, set[api.Membership]] = {}
+    requests = 0
+    for day, id_set in sorted(by_day.items(), reverse=True)[:MAX_EXIT_LOOKUPS]:
+        ids = sorted(id_set, key=int)
         for start in range(0, len(ids), 100):
+            if requests >= MAX_EXIT_REQUESTS:
+                break
+            requests += 1
             snapshot = api.people(
                 client, host, token, group_ids=selection.group_ids, role_types=selection.role_types, active_on=day,
                 person_ids=ids[start : start + 100],
             )
-            per_person: dict[str, list[api.Membership]] = {}
             for role in snapshot.roles:
-                per_person.setdefault(role.person_id, []).append(role)
-            for person_id, roles in per_person.items():
-                ends = [role.end_on for role in roles]
-                if ends and all(end is not None for end in ends) and max(ends) < today:  # type: ignore[type-var]
-                    found[person_id] = max(ends)  # type: ignore[type-var]
+                per_person.setdefault(role.person_id, set()).add(role)
+    found: dict[str, date] = {}
+    for person_id, roles in per_person.items():
+        ends = [role.end_on for role in roles]
+        if ends and all(end is not None for end in ends) and max(ends) < today:  # type: ignore[type-var]
+            found[person_id] = max(ends)  # type: ignore[type-var]
     return found
 
 
@@ -971,7 +1002,7 @@ def run(
         _record_failure(db, connection, code)
         raise base_sync.SyncFailure(code, exc.status) from None
     try:
-        selection = Selection.parse(connection.config)
+        selection = Selection.parse(connection.config).counted(connection.instance_host)
     except InvalidSourceData as exc:
         _record_failure(db, connection, exc.code)
         raise base_sync.SyncFailure(exc.code, 422) from None
@@ -987,7 +1018,7 @@ def run(
     host = connection.instance_host
     try:
         client = api.client_for(host)
-        snapshot = api.people(client, host, token, group_ids=selection.group_ids, role_types=selection.role_types)
+        snapshot = api.people(client, host, token, group_ids=selection.group_ids, role_types=selection.role_types, reference=day)
         absent = [
             link for link in db.scalars(select(IntegrationPersonLink).where(
                 IntegrationPersonLink.tenant_id == connection.tenant_id, IntegrationPersonLink.connection_id == connection.id,
@@ -1403,9 +1434,23 @@ def counts(db: Session, connection: IntegrationConnection) -> dict[str, int]:
             IntegrationConflict.tenant_id == connection.tenant_id, IntegrationConflict.connection_id == connection.id,
         ).group_by(IntegrationConflict.kind)
     ).all())
+    # Fix 1.12.2: «Verknüpfte Personen» zählt auch Ausgetretene (die Verknüpfung bleibt für einen
+    # Wiedereintritt bestehen). Darum getrennt: davon ausgetreten bzw. fehlen im letzten Abruf
+    # (Austritt noch nicht übernommen).
+    linked_people = (
+        select(func.count()).select_from(IntegrationPersonLink)
+        .join(AppUser, (AppUser.id == IntegrationPersonLink.app_user_id) & (AppUser.tenant_id == IntegrationPersonLink.tenant_id))
+        .where(
+            IntegrationPersonLink.tenant_id == connection.tenant_id, IntegrationPersonLink.connection_id == connection.id,
+            IntegrationPersonLink.state == "linked",
+        )
+    )
+    exited = db.scalar(linked_people.where(AppUser.left_at.is_not(None), AppUser.left_at < api.today()))
+    missing = db.scalar(linked_people.where(IntegrationPersonLink.missing_count > 0, AppUser.left_at.is_(None)))
     return {
         "linked": int(rows.get("linked", 0)), "ignored": int(rows.get("ignored", 0)), "pending": int(rows.get("pending", 0)),
         "conflicts": int(sum(value for key, value in conflicts.items() if key != "match")),
+        "exited": int(exited or 0), "missing": int(missing or 0),
     }
 
 

@@ -370,7 +370,10 @@ export function FinesView({
       return (
         <div className="kasse-cell">
           <span className="kasse-source">
-            <Link className="kasse-source-link" href={`/protocols/${row.fine.protocol_id}` as Route}>{row.fine.protocol_number ?? "—"}</Link>
+            {/* Ohne protocol_id (Protokoll nicht lesbar, B-10) kein Link */}
+            {row.fine.protocol_id
+              ? <Link className="kasse-source-link" href={`/protocols/${row.fine.protocol_id}` as Route}>{row.fine.protocol_number ?? "—"}</Link>
+              : <span className="muted">—</span>}
             {row.fine.protocol_date ? <span className="muted"> {formatDate(row.fine.protocol_date)}</span> : null}
           </span>
           <span className="kasse-sub">{t("kasse.sourceProtocol", { account: account?.name ?? t("unknownAccount") })}</span>

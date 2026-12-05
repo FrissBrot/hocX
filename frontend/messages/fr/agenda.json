@@ -74,5 +74,8 @@
   },
   "cancel": "Annuler",
   "boundHintNoProtocol": "Figure déjà dans un procès-verbal. Pour changer le modèle, le point ou l’échéance, reportez le sujet.",
-  "scheduleHelp": "«Prochaine séance»: apparaît dans le prochain procès-verbal planifié ou préparé de ce modèle. «Mois»: apparaît au plus tôt dès le premier du mois dans le prochain procès-verbal."
+  "scheduleHelp": "«Prochaine séance»: apparaît dans le prochain procès-verbal planifié ou préparé de ce modèle. «Mois»: apparaît au plus tôt dès le premier du mois dans le prochain procès-verbal.",
+  "pageIntroClosedOnly": "Sujets traités lors de séances clôturées. Les sujets ouverts apparaissent dès que le procès-verbal est clôturé.",
+  "emptyTitleClosedOnly": "Aucun sujet traité",
+  "emptyDescriptionClosedOnly": "Les sujets apparaissent ici dès que le procès-verbal de leur séance est clôturé."
 }

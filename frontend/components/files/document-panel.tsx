@@ -27,6 +27,16 @@ export const DOCUMENT_STATUS_VARIANT: Record<DocumentStatus, BadgeVariant> = {
   failed: "danger",
 };
 
+/** Statusanzeige eines Dokuments: «restricted», wenn diese Person die aktuelle Version nicht
+ * öffnen darf (Protokoll-PDF einer anderen Sicht) - statt «Verarbeitung fehlgeschlagen» (1.12.2). */
+export type DocumentBadgeKey = DocumentStatus | "restricted";
+export function documentBadgeKey(summary: DocumentSummary | null | undefined, detail?: DocumentDetail | null): DocumentBadgeKey | null {
+  if (!summary && !detail) return null;
+  if (detail?.view_restricted || (!detail && summary?.view_restricted)) return "restricted";
+  return detail?.status ?? summary!.status;
+}
+export const DOCUMENT_BADGE_VARIANT: Record<DocumentBadgeKey, BadgeVariant> = { ...DOCUMENT_STATUS_VARIANT, restricted: "neutral" };
+
 /** Lädt die Dokumentdetails zu einem Eintrag im Dateien-Tab und aktualisiert sie, solange die
  * Verarbeitung läuft. */
 export function useDocumentDetail(summary: DocumentSummary | null | undefined) {
@@ -171,6 +181,18 @@ export function DocumentPreviewPane({
   }
 
   if (loadFailed) return <p className="file-detail-preview-note muted">{t("document.loadError")}</p>;
+  if (detail?.view_restricted && !version) {
+    // Protokoll-PDF einer anderen Sicht (z. B. mit allen Bussen): ehrlicher Hinweis statt
+    // endlosem «Lädt…» (1.12.2)
+    return (
+      <div className="file-detail-preview-empty" data-testid="document-view-restricted">
+        <span className="file-detail-preview-glyph"><FileTypeIcon name={name} /></span>
+        <p><strong>{t("document.viewRestricted")}</strong></p>
+        <p className="muted">{t("document.viewRestrictedHint")}</p>
+      </div>
+    );
+  }
+  if (detail && !version) return <p className="file-detail-preview-note muted">{t("document.noVersion")}</p>;
   if (!detail || !version) return <p className="file-detail-preview-note muted">{t("detail.loading")}</p>;
 
   const older = !version.is_current;

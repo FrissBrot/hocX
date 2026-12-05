@@ -281,5 +281,8 @@
     "gpsMessage": "« {name} » contient des données GPS. Les inclure, comme pour le téléversement de photos ?",
     "gpsInclude": "Inclure le GPS",
     "gpsStrip": "Téléverser sans GPS"
-  }
+  },
+  "noPermissionDescription": "Les tâches issues des procès-verbaux ne sont visibles qu’avec le droit « Voir les séances ». Ici figurent tes tâches sans procès-verbal et issues des dépôts.",
+  "emptyHintAfterClose": "Les tâches issues des procès-verbaux apparaissent ici dès que le procès-verbal est clôturé.",
+  "assignNoPermission": "Pour attribuer, il faut le droit « Voir les membres »."
 }

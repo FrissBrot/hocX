@@ -176,22 +176,28 @@ def build_detail(db: Session, document: Document, *, can_write: bool, user: Curr
             select(DocumentVersion).where(DocumentVersion.document_id == document.id).order_by(DocumentVersion.version_number.desc())
         )
     )
+    current = document.current_version_id
+    view_restricted = False
     if user is not None:
         versions = [version for version in versions if version_view_allowed(db, user, document, version.id)]
+        view_restricted = current is not None and all(version.id != current for version in versions)
     version_ids = [version.id for version in versions]
+    # Status der aktuellen Version auch, wenn sie für diese Person nicht sichtbar ist (nur der
+    # Verarbeitungsstand, keine Datei-URLs) - sonst stand dort «Verarbeitung fehlgeschlagen»
+    status_ids = version_ids + ([current] if view_restricted else [])
     files: dict[int, dict[str, StoredFile]] = defaultdict(dict)
     for row, stored_file in db.execute(
         select(DocumentFile, StoredFile)
         .join(StoredFile, StoredFile.id == DocumentFile.stored_file_id)
-        .where(DocumentFile.document_version_id.in_(version_ids))
+        .where(DocumentFile.document_version_id.in_(status_ids))
     ).all():
         files[row.document_version_id][row.role] = stored_file
     jobs: dict[int, dict[str, DocumentJob]] = defaultdict(dict)
-    for job in db.scalars(select(DocumentJob).where(DocumentJob.document_version_id.in_(version_ids))):
+    for job in db.scalars(select(DocumentJob).where(DocumentJob.document_version_id.in_(status_ids))):
         jobs[job.document_version_id][job.kind] = job
     extractions = {
         extraction.document_version_id: extraction
-        for extraction in db.scalars(select(DocumentExtraction).where(DocumentExtraction.document_version_id.in_(version_ids)))
+        for extraction in db.scalars(select(DocumentExtraction).where(DocumentExtraction.document_version_id.in_(status_ids)))
     }
 
     creator_ids = {version.created_by for version in versions if version.created_by is not None}
@@ -233,7 +239,6 @@ def build_detail(db: Session, document: Document, *, can_write: bool, user: Curr
                 created_by_name=creator_names.get(version.created_by) if version.created_by is not None else None,
             )
         )
-    current = document.current_version_id
     current_jobs = jobs.get(current, {}) if current else {}
     status_value = overall_status(
         current_jobs.get(JOB_KIND_PDF), current_jobs.get(JOB_KIND_EXTRACT), extractions.get(current), FILE_ROLE_PDF in files.get(current, {})
@@ -248,8 +253,33 @@ def build_detail(db: Session, document: Document, *, can_write: bool, user: Curr
         updated_at=document.updated_at,
         current_version_id=current_version.public_id if current_version else None,
         versions=version_reads,
-        can_reprocess=can_write and any(job.status in ("failed", "blocked") for job in current_jobs.values()),
+        can_reprocess=can_write and not view_restricted and any(job.status in ("failed", "blocked") for job in current_jobs.values()),
+        view_restricted=view_restricted,
     )
+
+
+def mark_restricted_exports(db: Session, user: CurrentUser, items) -> None:
+    """Dateien-Tab (1.12.2): Exporte, die diese Person nicht öffnen darf (Protokoll-PDF einer
+    anderen Sicht, fremder Export mit Daten ausserhalb ihrer Rechte - dieselbe Regel wie
+    ensure_can_read_stored_file), bekommen ``view_restricted`` und keine Datei-URLs. Vorher zeigte
+    die Ablage «Verarbeitung fehlgeschlagen» und eine endlos ladende Vorschau."""
+    from app.models.entities import DocumentExport
+
+    with_document = {item.id: item for item in items if getattr(item, "document", None) is not None}
+    if not with_document:
+        return
+    ids = dict(db.execute(
+        select(StoredFile.public_id, StoredFile.id)
+        .join(DocumentExport, DocumentExport.stored_file_id == StoredFile.id)
+        .where(StoredFile.public_id.in_(list(with_document)), StoredFile.tenant_id == user.current_tenant_id)
+    ).all())
+    for public_id, stored_file_id in ids.items():
+        if access_service.protocol_export_view_allows(db, user, stored_file_id) and access_service.foreign_export_allows(db, user, stored_file_id):
+            continue
+        summary = with_document[public_id].document
+        summary.view_restricted = True
+        summary.pdf_url = summary.pdf_download_url = summary.preview_url = None
+        summary.current_version_label = None  # wie im Detail: keine Angaben zur verborgenen Version
 
 
 # ── Kurzstatus für den Dateien-Tab ───────────────────────────────────────────

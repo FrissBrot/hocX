@@ -1165,6 +1165,15 @@
         "writer"
       ]
     },
+    "GET /api/events/people": {
+      "handler": "events.list_event_people",
+      "allowed": [
+        "admin",
+        "writer",
+        "kassier",
+        "reader"
+      ]
+    },
     "POST /api/events/rename-tag": {
       "handler": "events.rename_tag",
       "allowed": [
@@ -2014,6 +2023,13 @@
         "writer"
       ]
     },
+    "POST /api/participants/assignment-visibility": {
+      "handler": "participants.check_assignment_visibility",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
     "POST /api/participants/bulk-invite": {
       "handler": "participants.bulk_invite_participants",
       "allowed": [
@@ -2497,6 +2513,15 @@
         "writer"
       ]
     },
+    "GET /api/protocols/{protocol_id}/attendance-roster": {
+      "handler": "participants.list_protocol_attendance_roster",
+      "allowed": [
+        "admin",
+        "writer",
+        "kassier",
+        "reader"
+      ]
+    },
     "POST /api/protocols/{protocol_id}/attendance/{participant_id}/excuse": {
       "handler": "protocols.excuse_participant",
       "allowed": [
@@ -2577,12 +2602,22 @@
         "writer"
       ]
     },
+    "GET /api/protocols/{protocol_id}/finance-view": {
+      "handler": "finance.get_protocol_finance_view",
+      "allowed": [
+        "admin",
+        "writer",
+        "kassier",
+        "reader"
+      ]
+    },
     "GET /api/protocols/{protocol_id}/fines": {
       "handler": "fines.list_protocol_fines",
       "allowed": [
         "admin",
         "writer",
-        "kassier"
+        "kassier",
+        "reader"
       ]
     },
     "GET /api/protocols/{protocol_id}/pdf-coverage": {
@@ -2599,7 +2634,8 @@
       "allowed": [
         "admin",
         "writer",
-        "kassier"
+        "kassier",
+        "reader"
       ]
     },
     "GET /api/protocols/{protocol_id}/pending-todos": {

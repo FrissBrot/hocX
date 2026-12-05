@@ -438,7 +438,9 @@
     "cancel": "Annulla",
     "create": "Crea",
     "loading": "Caricamento …",
-    "save": "Salva"
+    "save": "Salva",
+    "loadFailed": "Le identità grafiche non hanno potuto essere caricate.",
+    "retry": "Ricarica"
   },
   "component": {
     "attendance": "Presenze",

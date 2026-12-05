@@ -1396,7 +1396,8 @@
         "resolved": "Groupe marqué comme réglé.",
         "ignored": "Groupe ignoré – il ne compte plus dans les indicateurs ni le monitoring."
       }
-    }
+    },
+    "groupsLoadFailed": "Les groupes n’ont pas pu être chargés."
   },
   "domains": {
     "title": "Domaines",

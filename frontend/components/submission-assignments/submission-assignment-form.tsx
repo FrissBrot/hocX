@@ -19,6 +19,8 @@ import { TagInput } from "@/components/ui/tag-input";
 import type { TagConfig } from "@/lib/hooks/use-tag-config";
 import { CYCLE_OFFSET_OPTIONS, cycleOffsetLabel } from "@/lib/utils/cycle-offsets";
 import { formatDate, formatDateInputValue, formatShortWeekdayDate } from "@/lib/utils/format";
+import { AssignmentVisibilityWarning } from "@/components/ui/assignment-visibility-warning";
+import { useAssignmentVisibility } from "@/lib/participants/assignment-visibility";
 import {
   CycleConfigSummary,
   StructuredListDefinition,
@@ -752,6 +754,10 @@ type Props = {
   availableReviewers?: SubmissionReviewerCandidate[];
   /** Personen des Mandanten für die Verantwortlichen der Elemente einer Einzelabgabe (0198) */
   availableParticipants?: ResponsibleCandidate[];
+  /** Listen bzw. Personen fehlen wegen eines Rechts (meetings.edit bzw. participants.read): Hinweis
+   * statt «Keine … gefunden» (A-11) */
+  listsHidden?: boolean;
+  participantsHidden?: boolean;
   /** Tags des Vereins (Farben aus /api/tag-config) als Vorschläge für die Pendenzen-Tags */
   todoTagConfig?: TagConfig;
   /** Rückfrage vor dem Entfernen eines gespeicherten Elements (seine Dateien werden gelöscht). Ohne: sofort */
@@ -777,6 +783,8 @@ export function SubmissionAssignmentFormModal({
   availableEvents = [],
   availableReviewers = [],
   availableParticipants = [],
+  listsHidden = false,
+  participantsHidden = false,
   todoTagConfig = {},
   confirmRemoveElement,
   onSubmit,
@@ -911,6 +919,9 @@ export function SubmissionAssignmentFormModal({
   // Aktive Personen; bereits gewählte bleiben wählbar (sonst verschwänden sie aus der Auswahl)
   const chosenResponsible = new Set(form.manual_elements.flatMap((element) => element.responsible_participant_ids));
   const responsibleCandidates = availableParticipants.filter((person) => person.is_active !== false || chosenResponsible.has(person.id));
+  // Warnung, wenn eine verantwortliche Person die Abgabe mit ihren Rollen nicht sieht (1.12.2)
+  const responsibleIds = form.source_type === "manual" ? form.manual_elements.flatMap((element) => element.responsible_participant_ids) : [];
+  const responsibleVisibility = useAssignmentVisibility({ kind: "submission" }, responsibleIds, open);
   const hasResponsible = isManual ? manualResponsibleCount(form) > 0 : Boolean(form.responsible_participant_source) && responsibleOptions.length > 0;
 
   function stepLabel(key: SectionKey): string {
@@ -1045,7 +1056,7 @@ export function SubmissionAssignmentFormModal({
             ) : null}
 
             {form.source_type === "list" ? (
-              <FieldRow label={t("listLabel")} labelId={ids("list")} help={t("fields.listHelp")} invalid={problemField === "list"}>
+              <FieldRow label={t("listLabel")} labelId={ids("list")} help={listsHidden ? t("fields.listsNoPermission") : t("fields.listHelp")} invalid={problemField === "list"}>
                 {listsAsChips ? (
                   <ChipRadioGroup
                     labelledBy={ids("list")}
@@ -1062,7 +1073,7 @@ export function SubmissionAssignmentFormModal({
                     onChange={(list) => setForm((c) => ({ ...c, list_definition_id: list ? list.id : "", responsible_participant_source: "" }))}
                     placeholder={t("chooseListPlaceholder")}
                     searchPlaceholder={t("searchListPlaceholder")}
-                    emptyLabel={t("noListsFound")}
+                    emptyLabel={listsHidden ? t("fields.listsNoPermission") : t("noListsFound")}
                     triggerProps={{ "aria-labelledby": ids("list") }}
                   />
                 )}
@@ -1131,7 +1142,7 @@ export function SubmissionAssignmentFormModal({
                             values={element.responsible_participant_ids}
                             onChange={(selected) => updateElement(element.key, { responsible_participant_ids: selected })}
                             emptySelectionLabel={t("wizard.manual.responsibleNone")}
-                            emptyLabel={t("wizard.manual.noParticipants")}
+                            emptyLabel={participantsHidden ? t("wizard.manual.participantsNoPermission") : t("wizard.manual.noParticipants")}
                             triggerProps={{ "aria-label": t("wizard.manual.responsibleAria", { name }) }}
                           />
                         </div>
@@ -1149,6 +1160,11 @@ export function SubmissionAssignmentFormModal({
                     );
                   })}
                 </ul>
+                <AssignmentVisibilityWarning
+                  people={[...new Set(responsibleIds)].map((id) => ({ id, name: availableParticipants.find((person) => person.id === id)?.display_name ?? "" }))}
+                  visibility={responsibleVisibility}
+                  kind="submission"
+                />
                 <div className="subm-elements-foot">
                   <button type="button" className="subm-add-element" onClick={addElement}>{t("wizard.manual.addElement")}</button>
                 </div>

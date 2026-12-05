@@ -58,25 +58,51 @@ def test_upcoming_attendance_and_excuses_are_separate_per_protocol(db):
         assert [s.entries[0].status for s in sessions] == ["absent", "excused"]
 
 
-def test_members_without_draft_access_get_no_draft_notes(db):
+def test_members_without_draft_access_get_only_a_slot(db):
     """Das Dashboard zeigt allen Mitgliedern die kommenden Sitzungen. Wer Entwürfe nicht lesen darf
-    (GET /protocols/{id} ergibt 404, RBAC S-2), bekommt dort auch keine Sitzungsnotizen des
-    Entwurfs - nur Nummer, Titel, Datum und die Anwesenheit für die Entschuldigen-Chips."""
+    (GET /protocols/{id} ergibt 404, RBAC S-2), bekommt sie seit 1.12.2 (B-4) nur als Termin:
+    Datum, Zeit und Ort aus dem Termin und die eigene An-/Abmeldung - kein Titel, keine Nummer,
+    kein Status, keine Sitzungsnotizen und keine Anwesenheit anderer."""
+    from datetime import time
+
     from app.api.routes.protocols import get_next_session, get_upcoming_sessions
-    from tests.factories import make_app_user, make_current_user
+    from app.core.security import build_current_user
+    from tests.factories import make_app_user, make_current_user, make_event
 
     tenant = make_tenant(db)
     template = make_template(db, tenant.id)
+    event = make_event(db, tenant.id, event_date=date(2099, 1, 1), title="Höck")
+    event.start_time, event.end_time, event.location = time(19, 30), time(21, 0), "Pfarreiheim"
     protocol = make_protocol(db, tenant.id, template.id, protocol_number="P-9", protocol_date=date(2099, 1, 1), status="vorbereitet")
+    protocol.title = "Geheimer Entwurfstitel"
+    protocol.event_id = event.id
     protocol.session_notes = "Vertraulich: Ausschluss von M. besprechen"
-    member = make_app_user(db, email="mitglied@example.com", first_name="Mia", last_name="Mitglied", tenant_id=tenant.id)
+    member = make_app_user(db, email="mitglied@example.com", first_name="Mia", last_name="Mitglied", tenant_id=tenant.id, role_code="reader")
+    other = make_participant(db, tenant.id, "Andere Person")
+    make_template_participant(db, template.id, member.id)
+    make_template_participant(db, template.id, other.id)
+    make_protocol_element_block(db, make_protocol_element(db, protocol.id).id, {
+        "attendance_entries": [
+            {"participant_id": member.id, "participant_name": "Mia Mitglied", "status": "excused"},
+            {"participant_id": other.id, "participant_name": "Andere Person", "status": "absent"},
+        ],
+    }, element_type_code="attendance")
     db.flush()
 
-    reader = make_current_user(tenant.id, role="reader", user_id=member.id)
+    reader = build_current_user(db, member)
     sessions = get_upcoming_sessions(db=db, user=reader)
-    assert [s.protocol.protocol_number for s in sessions] == ["P-9"]
-    assert sessions[0].protocol.session_notes is None
-    assert get_next_session(db=db, user=reader).protocol.session_notes is None
+    assert len(sessions) == 1
+    session = sessions[0]
+    assert session.protocol is None
+    assert (session.slot.date, session.slot.start_time, session.slot.end_time, session.slot.location) == (
+        date(2099, 1, 1), time(19, 30), time(21, 0), "Pfarreiheim",
+    )
+    assert [entry.participant_id for entry in session.entries] == [member.public_id]
+    dumped = str(session.model_dump())
+    assert "P-9" not in dumped and "Geheimer" not in dumped and "Vertraulich" not in dumped and "Andere" not in dumped
+    single = get_next_session(db=db, user=reader)
+    assert single.protocol is None and single.slot.location == "Pfarreiheim"
 
     writer = make_current_user(tenant.id, role="writer", user_id=member.id)
-    assert get_upcoming_sessions(db=db, user=writer)[0].protocol.session_notes == protocol.session_notes
+    full = get_upcoming_sessions(db=db, user=writer)[0]
+    assert full.protocol.session_notes == protocol.session_notes and full.slot is None and len(full.entries) == 2

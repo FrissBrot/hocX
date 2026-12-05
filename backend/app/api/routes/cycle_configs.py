@@ -14,6 +14,7 @@ from app.models.entities import CycleConfig, PhotoAlbum, PhotoAlbumItem, Protoco
 from app.schemas.cycle_config import CycleConfigCreate, CycleConfigRead, CycleConfigUpdate, CycleInfo
 from app.schemas.event import EVENT_DATE_MAX, EVENT_DATE_MIN
 from app.services import public_id_service
+from app.services.access_service import AccessService
 from app.services.event_cycle_service import lock_cycle_assignments
 from app.services.event_service import EventService, swiss_today
 
@@ -230,16 +231,22 @@ def list_cycles(
     cfg = _get_owned(db, cycle_config_id, user.current_tenant_id)
 
     # Collect all protocol dates for templates using this cycle config
+    conditions = [
+        Template.tenant_id == user.current_tenant_id,
+        Template.cycle_config_id == cfg.id,
+        # Altbestand ausserhalb des Datumsbereichs (vor der Grenze in ProtocolCreate/Update
+        # entstanden, z. B. Jahr 1) liesse get_cycle_year mit ValueError abbrechen.
+        Protocol.protocol_date.between(EVENT_DATE_MIN, EVENT_DATE_MAX),
+    ]
+    # Nur Protokolle, die das Konto lesen darf (Berechtigungs-Konsistenz B-8): sonst verriete ein
+    # Zyklusjahr, dass es einen Entwurf bzw. ein nicht zugeordnetes Protokoll in diesem Jahr gibt.
+    scope = AccessService().protocol_read_scope(db, user)
+    if scope is not None:
+        conditions.append(scope.readable(Protocol.id))
     protocol_dates = db.scalars(
         select(Protocol.protocol_date)
         .join(Template, Template.id == Protocol.template_id)
-        .where(
-            Template.tenant_id == user.current_tenant_id,
-            Template.cycle_config_id == cfg.id,
-            # Altbestand ausserhalb des Datumsbereichs (vor der Grenze in ProtocolCreate/Update
-            # entstanden, z. B. Jahr 1) liesse get_cycle_year mit ValueError abbrechen.
-            Protocol.protocol_date.between(EVENT_DATE_MIN, EVENT_DATE_MAX),
-        )
+        .where(*conditions)
         .order_by(Protocol.protocol_date)
     ).all()
 

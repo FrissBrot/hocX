@@ -157,25 +157,31 @@ class ProtocolTodoService:
             for row in rows
         ]
 
-    def list_todos_for_tenant(self, db: Session, tenant_id: int, skip: int = 0, limit: int = 100) -> list[TodoListItem]:
-        rows = self.repository.list_for_tenant(db, tenant_id, skip=skip, limit=limit)
+    def list_todos_for_tenant(self, db: Session, tenant_id: int, skip: int = 0, limit: int = 100, *, protocol_scope=None) -> list[TodoListItem]:
+        rows = self.repository.list_for_tenant(db, tenant_id, skip=skip, limit=limit, protocol_scope=protocol_scope)
         self._prime_public_ids(db, rows)
         return [self._row_to_list_item(db, row) for row in rows]
 
-    def list_todos_for_user(self, db: Session, tenant_id: int, user_id: int, skip: int = 0, limit: int = 100) -> list[TodoListItem]:
-        rows = self.repository.list_for_user(db, tenant_id, user_id, skip=skip, limit=limit)
+    def list_todos_for_user(
+        self, db: Session, tenant_id: int, user_id: int, skip: int = 0, limit: int = 100, *, protocol_scope=None,
+    ) -> list[TodoListItem]:
+        rows = self.repository.list_for_user(db, tenant_id, user_id, skip=skip, limit=limit, protocol_scope=protocol_scope)
         self._prime_public_ids(db, rows)
         return [self._row_to_list_item(db, row) for row in rows]
 
     def list_todos_for_protocols_or_assigned(
-        self, db: Session, tenant_id: int, protocol_ids: list[int], user_id: int, skip: int = 0, limit: int = 100
+        self, db: Session, tenant_id: int, protocol_ids: list[int], user_id: int, skip: int = 0, limit: int = 100, *, protocol_scope=None,
     ) -> list[TodoListItem]:
-        rows = self.repository.list_for_protocols_or_assigned(db, tenant_id, protocol_ids, user_id, skip=skip, limit=limit)
+        rows = self.repository.list_for_protocols_or_assigned(
+            db, tenant_id, protocol_ids, user_id, skip=skip, limit=limit, protocol_scope=protocol_scope,
+        )
         self._prime_public_ids(db, rows)
         return [self._row_to_list_item(db, row) for row in rows]
 
-    def list_pending_for_protocol(self, db: Session, protocol_id: int, template_id: int, protocol_date) -> list[TodoListItem]:
-        rows = self.repository.list_pending_for_protocol(db, protocol_id, template_id, protocol_date)
+    def list_pending_for_protocol(
+        self, db: Session, protocol_id: int, template_id: int, protocol_date, *, protocol_scope=None,
+    ) -> list[TodoListItem]:
+        rows = self.repository.list_pending_for_protocol(db, protocol_id, template_id, protocol_date, protocol_scope=protocol_scope)
         self._prime_public_ids(db, rows)
         return [self._row_to_list_item(db, row) for row in rows]
 

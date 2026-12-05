@@ -214,4 +214,14 @@ describe("FinesView (Kasse › Bussen)", () => {
     // Ohne finances.read kein Reiter «Konten»
     expect(screen.queryByRole("tab", { name: "Konten" })).not.toBeInTheDocument();
   });
+
+  it("eigene Busse eines nicht lesbaren Protokolls: Betrag ja, aber kein Protokoll-Link (B-10)", () => {
+    const hidden = attendance("9", "Mia Mitglied", "p-mia", { protocol_id: null, protocol_number: null, protocol_date: null });
+    renderView({ initialFines: [hidden], initialTodoFines: [] });
+    expect(document.querySelector('a[href*="/protocols/"]')).toBeNull();
+    fireEvent.click(screen.getByRole("tab", { name: "Liste" }));
+    expect(screen.getByRole("table")).toBeInTheDocument();
+    expect(document.querySelector("a.kasse-source-link")).toBeNull();
+    expect(document.querySelector('a[href*="/protocols/"]')).toBeNull();
+  });
 });

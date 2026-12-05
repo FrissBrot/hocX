@@ -248,6 +248,10 @@ def list_files(
         near_sort=sees_location,
         time_marker_id=_visible_time_marker(db, user, time_marker_id) if time_marker_id is not None else None,
     )
+    # Exporte in einer anderen Sicht: Hinweis statt «Verarbeitung fehlgeschlagen» (1.12.2)
+    from app.services import document_read_service  # lazy wie in file_service (Importzyklus)
+
+    document_read_service.mark_restricted_exports(db, user, items)
     # Ortsname nur für Fotos des eigenen Mandanten; Distanz nur für Konten, die Koordinaten sehen
     photo_places.attach_places(db, user.current_tenant_id, items, near=near_filter, with_distance=sees_location)
     if album_id is not None:

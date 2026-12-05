@@ -1396,7 +1396,8 @@
         "resolved": "Gruppo segnato come risolto.",
         "ignored": "Gruppo ignorato – non conta più negli indicatori e nel monitoraggio."
       }
-    }
+    },
+    "groupsLoadFailed": "I gruppi non hanno potuto essere caricati."
   },
   "domains": {
     "title": "Domini",

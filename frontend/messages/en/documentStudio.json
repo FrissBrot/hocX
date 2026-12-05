@@ -438,7 +438,9 @@
     "cancel": "Cancel",
     "create": "Create",
     "loading": "Loading …",
-    "save": "Save"
+    "save": "Save",
+    "loadFailed": "The brand designs could not be loaded.",
+    "retry": "Reload"
   },
   "component": {
     "attendance": "Attendance",

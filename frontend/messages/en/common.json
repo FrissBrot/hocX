@@ -19,6 +19,8 @@
   "searchPlaceholder": "Search…",
   "loading": "Loading…",
   "retry": "Try again",
+  "loadFailed": "Could not be loaded.",
+  "reload": "Reload",
   "refresh": "Refresh",
   "download": "Download",
   "upload": "Upload",
@@ -481,5 +483,20 @@
     "partSkipped": "{count} skipped",
     "partMetadataUpdated": "{count} skipped with metadata added",
     "partFailed": "{count} failed"
+  },
+  "assignmentVisibility": {
+    "cannotSeeTodo": "{name} cannot see this task with their permissions.",
+    "cannotSeeSubmission": "{name} cannot see this submission with their permissions.",
+    "afterClose": "{name} will only see this task once the minutes are finalised.",
+    "howTo": "Give the person a role with the “{permission}” permission.",
+    "rolesLink": "Open roles",
+    "personLink": "Open {name}",
+    "askAdmin": "You can still save. Please let someone who manages roles know.",
+    "permission": {
+      "meetings_read": "View meetings",
+      "meetings_read_drafts": "View drafts",
+      "todos_complete_own": "Complete own tasks",
+      "submissions_read": "View submissions"
+    }
   }
 }

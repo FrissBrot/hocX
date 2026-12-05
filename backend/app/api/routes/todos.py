@@ -11,7 +11,7 @@ from app.schemas.base import MAX_QUERY_OFFSET
 from app.core.db import get_db
 from app.notifications import inbox as inbox_notifications
 from app.core.permissions import P
-from app.core.security import CurrentUser, get_current_user, permission_denied, require_permission
+from app.core.security import CurrentUser, get_current_user, require_any_permission, permission_denied, require_permission
 from app.models.entities import ElementType, Event, Protocol, ProtocolElement, ProtocolElementBlock, ProtocolTodo, Template
 from app.schemas.protocol import (
     ProtocolTodoCreate,
@@ -124,12 +124,19 @@ def list_todo_tags(db: Session = Depends(get_db), user: CurrentUser = Depends(ge
     require_permission(user, P.MEETINGS_READ)
     if access_service._is_restricted_reader(db, user):
         return []
+    # Ohne «Entwürfe ansehen» keine Tags aus Pendenzen nicht abgeschlossener Protokolle (1.12.2, B-5)
+    final_only = access_service.protocol_read_scope(db, user) is not None
     rows = db.execute(
         text(
-            "SELECT DISTINCT tag FROM protocol_todo, jsonb_array_elements_text(tags) AS tag"
-            " WHERE tenant_id = :tenant_id AND jsonb_typeof(tags) = 'array' LIMIT 2000"
+            "SELECT DISTINCT tag FROM protocol_todo t"
+            " LEFT JOIN protocol_element_block b ON b.id = t.protocol_element_block_id"
+            " LEFT JOIN protocol_element e ON e.id = b.protocol_element_id"
+            " LEFT JOIN protocol p ON p.id = e.protocol_id,"
+            " jsonb_array_elements_text(t.tags) AS tag"
+            " WHERE t.tenant_id = :tenant_id AND jsonb_typeof(t.tags) = 'array'"
+            " AND (NOT :final_only OR t.protocol_element_block_id IS NULL OR p.status = 'abgeschlossen') LIMIT 2000"
         ),
-        {"tenant_id": user.current_tenant_id},
+        {"tenant_id": user.current_tenant_id, "final_only": final_only},
     ).scalars().all()
     seen: dict[str, str] = {}
     for tag in rows:
@@ -146,14 +153,17 @@ def list_all_todos(
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
 ):
-    """Every role sees all tenant todos, except restricted readers (participant-linked or
-    otherwise scoped accounts) who only see todos from protocols they have access to, plus
-    anything directly assigned to them."""
+    """Alle Pendenzen des Mandanten; eingeschränkte Leser nur die ihrer Protokolle und die ihnen
+    zugewiesenen. Pendenzen aus Protokollen erst, wenn das Protokoll lesbar ist (ohne «Entwürfe
+    ansehen»: abgeschlossen; 1.12.2, B-5)."""
     require_permission(user, P.MEETINGS_READ)
+    scope = access_service.protocol_read_scope(db, user)
     if access_service._is_restricted_reader(db, user):
         protocol_ids = access_service.repository.list_protocol_ids(db, user_id=user.user_id, tenant_id=user.current_tenant_id)
-        return service.list_todos_for_protocols_or_assigned(db, user.current_tenant_id, protocol_ids, user.user_id, skip=skip, limit=limit)
-    return service.list_todos_for_tenant(db, user.current_tenant_id, skip=skip, limit=limit)
+        return service.list_todos_for_protocols_or_assigned(
+            db, user.current_tenant_id, protocol_ids, user.user_id, skip=skip, limit=limit, protocol_scope=scope,
+        )
+    return service.list_todos_for_tenant(db, user.current_tenant_id, skip=skip, limit=limit, protocol_scope=scope)
 
 
 @router.get("/todos/my", response_model=list[TodoListItem])
@@ -163,9 +173,15 @@ def list_my_todos(
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
 ):
-    """Always returns only todos assigned to the current user."""
-    require_permission(user, P.MEETINGS_READ)
-    return service.list_todos_for_user(db, user.current_tenant_id, user.user_id, skip=skip, limit=limit)
+    """Nur die dem Konto zugewiesenen Pendenzen; aus Protokollen erst, wenn das Protokoll lesbar
+    ist (ohne «Entwürfe ansehen»: abgeschlossen; 1.12.2, B-5). Ohne «Sitzungen ansehen» nur die
+    eigenen Pendenzen ohne Protokoll (auch aus Abgaben) - Nutzerentscheid 1.12.2: «Meine Aufgaben»
+    bleibt für eigene Pendenzen nutzbar (protocol_read_scope «none» blendet Protokoll-Pendenzen aus)."""
+    require_any_permission(user, P.MEETINGS_READ, P.TODOS_COMPLETE_OWN)
+    return service.list_todos_for_user(
+        db, user.current_tenant_id, user.user_id, skip=skip, limit=limit,
+        protocol_scope=access_service.protocol_read_scope(db, user),
+    )
 
 
 @router.get("/protocol-element-blocks/{protocol_element_block_id}/todos", response_model=list[ProtocolTodoRead])

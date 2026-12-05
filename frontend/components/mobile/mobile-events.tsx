@@ -27,11 +27,14 @@ export function MobileEvents({
   initialEvents,
   participants: initialParticipants,
   canEdit = true,
+  canPickPeople = true,
 }: {
   initialEvents: EventSummary[];
   participants: ParticipantSummary[];
   /** Ohne Schreibrecht (nur meetings.read): ansehen, nichts anlegen oder ändern. */
   canEdit?: boolean;
+  /** participants.read: Personen auswählen; sonst nur die Namen der Eingetragenen (A-5) */
+  canPickPeople?: boolean;
 }) {
   const t = useTranslations("mobile");
   const locale = useLocale();
@@ -39,7 +42,8 @@ export function MobileEvents({
   const { tagConfig, updateTagColor, renameTag } = useTagConfig();
   const { options: cycleOptions } = useCycleOptions();
   const [events, setEvents] = useAllEvents(initialEvents);
-  const participants = useParticipants(true, initialParticipants);
+  // Ohne participants.read nicht nachladen (403): die Seite liefert dann die Namen der Eingetragenen
+  const participants = useParticipants(canPickPeople, initialParticipants);
   const protocolsByEvent = useProtocolsByEvent(true);
   const [period, setPeriod] = useState<Period>("upcoming");
   const [tagFilter, setTagFilter] = useState<string | null>(null);
@@ -185,6 +189,7 @@ export function MobileEvents({
           }}
           allowEndDate
           availableParticipants={participants}
+          canPickPeople={canPickPeople}
           knownEventTags={tags}
           tagConfig={tagConfig}
           onTagColorChange={updateTagColor}

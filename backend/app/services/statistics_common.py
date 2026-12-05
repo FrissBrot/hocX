@@ -14,12 +14,13 @@ call site - keep it in sync by hand if the merge rule changes here.
 """
 from __future__ import annotations
 
+import hashlib
 from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 from decimal import Decimal
 
-from sqlalchemy import Row, func, select, text
+from sqlalchemy import Row, func, or_, select, text
 from sqlalchemy.orm import Session
 
 from app.core.permissions import P
@@ -31,6 +32,7 @@ from app.models.entities import (
     ProtocolTodo,
     TodoStatus,
 )
+from app.services.access_service import FINAL_PROTOCOL_STATUS, ProtocolReadScope
 from app.services.event_categories import HOLIDAY_CATEGORY_ID
 
 # Welche Listen die Gruppen liefern, markiert list_definition.is_group_source (Migration 0176,
@@ -82,10 +84,57 @@ def _template_sql(template_ids: set[int] | None, alias: str = "p") -> tuple[str,
     return f" AND {alias}.template_id = ANY(:template_ids)", {"template_ids": sorted(template_ids) or [0]}  # sql-ok: fester Alias aus dem Code
 
 
+# Lesbare Protokolle (1.12.2, Berechtigungs-Konsistenz B-2/B-3): Protokollzahl, Anwesenheit, Jahre
+# und Bussen zählen nur Protokolle, die der Aufrufer auch öffnen darf - dieselbe Regel wie
+# AccessService.can_read_protocol und GET /fines. ``protocol_scope`` ist das Ergebnis von
+# AccessService.protocol_read_scope: None = alle Protokolle des Mandanten (meetings.read_drafts),
+# mode "final" = nur abgeschlossene, mode "assigned" = nur die zugeordneten (eingeschränkte Leser),
+# mode "none" = keine. Bussen hängen immer an einem Protokoll (attendance_fine.protocol_id NOT NULL).
+def _protocol_scope_condition(protocol_scope: ProtocolReadScope | None, protocol_id_column) -> list:
+    return [] if protocol_scope is None else [protocol_scope.readable(protocol_id_column)]
+
+
+def _protocol_scope_sql(protocol_scope: ProtocolReadScope | None, alias: str = "p") -> tuple[str, dict]:
+    """Wie _protocol_scope_condition für die Text-Abfragen der Bussen; ``alias`` ist die bereits
+    auf den Mandanten eingeschränkte Protokolltabelle."""
+    if protocol_scope is None:
+        return "", {}
+    if protocol_scope.tenant_id is None or protocol_scope.mode == "none":
+        return " AND FALSE", {}
+    if protocol_scope.mode == "assigned":
+        return f" AND {alias}.id = ANY(:scope_protocol_ids)", {"scope_protocol_ids": sorted(protocol_scope.protocol_ids) or [0]}  # sql-ok: fester Alias aus dem Code
+    return f" AND {alias}.status = :scope_final_status", {"scope_final_status": FINAL_PROTOCOL_STATUS}  # sql-ok: fester Alias aus dem Code
+
+
+def _todo_scope_condition(protocol_scope: ProtocolReadScope | None) -> list:
+    """Pendenzen wie GET /todos (1.12.2, B-5): aus Protokollen nur, wenn das Protokoll lesbar ist;
+    Pendenzen ohne Protokoll zählen weiter (protocol_todo_repository.protocol_scope_clause).
+    Eingeschränkte Leser zählen wie bisher nur Pendenzen ihrer (zugeordneten) Protokolle - ihre
+    Pendenzenliste zeigt freie Pendenzen anderer Personen auch nicht. Setzt den LEFT JOIN auf
+    Protocol voraus."""
+    if protocol_scope is None:
+        return []
+    if protocol_scope.mode == "assigned":
+        return [protocol_scope.readable(Protocol.id)]
+    return [or_(ProtocolTodo.protocol_element_block_id.is_(None), protocol_scope.readable(Protocol.id))]
+
+
+def protocol_scope_cache_token(protocol_scope: ProtocolReadScope | None) -> str:
+    """Kurzer, stabiler Teil eines Cache-Schlüssels für den Protokoll-Scope: Ergebnisse dürfen nie
+    zwischen Konten mit verschiedener Protokollsicht geteilt werden (B-3)."""
+    if protocol_scope is None:
+        return "all"
+    if protocol_scope.mode != "assigned":
+        return protocol_scope.mode
+    digest = hashlib.sha256(",".join(str(i) for i in sorted(protocol_scope.protocol_ids)).encode()).hexdigest()[:16]
+    return f"assigned-{digest}"
+
+
 # ── Attendance ────────────────────────────────────────────────────────────────
 
 def fetch_attendance_blocks(
     db: Session, tenant_id: int, bounds: tuple[date, date] | None = None, template_ids: set[int] | None = None,
+    protocol_scope: ProtocolReadScope | None = None,
 ) -> list[tuple[date, dict]]:
     """Raw (protocol_date, configuration_snapshot_json) rows for every attendance block
     that counts towards statistics/charts.
@@ -94,7 +143,7 @@ def fetch_attendance_blocks(
     haven't happened yet - attendance is still being tracked/editable and only becomes
     final at the vorbereitet -> durchgeführt transition (see
     list_snapshot_service.clear_tracked_changes_for_protocol) - so it must not feed the
-    statistics.
+    statistics. ``protocol_scope``: nur lesbare Protokolle (siehe _protocol_scope_condition).
     """
     attendance_type_id = db.scalar(select(ElementType.id).where(ElementType.code == "attendance"))
     if not attendance_type_id:
@@ -109,6 +158,7 @@ def fetch_attendance_blocks(
             ProtocolElementBlock.element_type_id == attendance_type_id,
             *_date_conditions(Protocol.protocol_date, bounds),
             *([] if template_ids is None else [Protocol.template_id.in_(template_ids)]),
+            *_protocol_scope_condition(protocol_scope, Protocol.id),
         )
         .order_by(Protocol.protocol_date)
     ).all()
@@ -187,9 +237,10 @@ def aggregate_attendance(
 
 def fetch_todo_rows(
     db: Session, tenant_id: int, bounds: tuple[date, date] | None = None, template_ids: set[int] | None = None,
+    protocol_scope: ProtocolReadScope | None = None,
 ) -> list[Row]:
-    """template_ids (eingeschränkte Leser): nur Todos aus Protokollen dieser Vorlagen; freie Todos
-    ohne Protokoll zählen dann nicht."""
+    """template_ids: nur Todos aus Protokollen dieser Vorlagen; freie Todos ohne Protokoll zählen
+    dann nicht. protocol_scope: siehe _todo_scope_condition."""
     return db.execute(
         select(TodoStatus.code, ProtocolTodo.completed_at)
         # LEFT JOINs - protocol_element_block_id is nullable (standalone todos and
@@ -203,6 +254,7 @@ def fetch_todo_rows(
         .where(ProtocolTodo.tenant_id == tenant_id)
         .where(*_date_conditions(_todo_period_date(), bounds))
         .where(*([] if template_ids is None else [Protocol.template_id.in_(template_ids)]))
+        .where(*_todo_scope_condition(protocol_scope))
     ).all()
 
 
@@ -216,6 +268,7 @@ def aggregate_todo_counts(rows: list[Row]) -> tuple[int, int]:
 
 def fetch_fines_by_participant(
     db: Session, tenant_id: int, bounds: tuple[date, date] | None = None, template_ids: set[int] | None = None,
+    protocol_scope: ProtocolReadScope | None = None,
 ) -> list[Row]:
     """SUM() on the DB side over the Numeric(15,2) amount column, instead of repeated
     Python float additions of CHF amounts (audit finding M12) - same pattern already used
@@ -232,6 +285,7 @@ def fetch_fines_by_participant(
     Beträge werden je Währung des Kontos getrennt (MAIN-BE-019) - eine Person mit Bussen in
     zwei Währungen ergibt zwei Zeilen. Mit Begründung gelöschte Bussen zählen nicht."""
     template_filter, template_params = _template_sql(template_ids)
+    scope_filter, scope_params = _protocol_scope_sql(protocol_scope)
     return db.execute(
         text(  # sql-ok: nur feste Teilabfragen/Ausdrücke aus diesem Modul, Werte gebunden
             f"""
@@ -254,19 +308,21 @@ def fetch_fines_by_participant(
               AND af.status <> 'deleted'
               AND (CAST(:date_start AS date) IS NULL OR p.protocol_date >= :date_start)
               AND (CAST(:date_end AS date) IS NULL OR p.protocol_date <= :date_end)
-              {template_filter}
+              {template_filter}{scope_filter}
             GROUP BY COALESCE('id:' || af.participant_id::text, 'name:' || af.participant_name_snapshot), fa.currency_label
         """),
-        {"tenant_id": tenant_id, "date_start": bounds[0] if bounds else None, "date_end": bounds[1] if bounds else None, **template_params},
+        {"tenant_id": tenant_id, "date_start": bounds[0] if bounds else None, "date_end": bounds[1] if bounds else None, **template_params, **scope_params},
     ).all()
 
 
 def fetch_fines_by_type(
     db: Session, tenant_id: int, bounds: tuple[date, date] | None = None, template_ids: set[int] | None = None,
+    protocol_scope: ProtocolReadScope | None = None,
 ) -> list[Row]:
     """SUM() on the DB side, see fetch_fines_by_participant. Returns (fine_type, currency,
     count, amount) rows with amount as Decimal, one row per type and currency."""
     template_filter, template_params = _template_sql(template_ids)
+    scope_filter, scope_params = _protocol_scope_sql(protocol_scope)
     return db.execute(
         text(  # sql-ok: nur feste Teilabfragen/Ausdrücke aus diesem Modul, Werte gebunden
             f"""
@@ -282,10 +338,10 @@ def fetch_fines_by_type(
               AND af.status <> 'deleted'
               AND (CAST(:date_start AS date) IS NULL OR p.protocol_date >= :date_start)
               AND (CAST(:date_end AS date) IS NULL OR p.protocol_date <= :date_end)
-              {template_filter}
+              {template_filter}{scope_filter}
             GROUP BY af.fine_type, fa.currency_label
         """),
-        {"tenant_id": tenant_id, "date_start": bounds[0] if bounds else None, "date_end": bounds[1] if bounds else None, **template_params},
+        {"tenant_id": tenant_id, "date_start": bounds[0] if bounds else None, "date_end": bounds[1] if bounds else None, **template_params, **scope_params},
     ).all()
 
 
@@ -295,11 +351,13 @@ def fetch_fines_status(
     bounds: tuple[date, date] | None = None,
     template_ids: set[int] | None = None,
     participant_id: int | None = None,
+    protocol_scope: ProtocolReadScope | None = None,
 ) -> list[Row]:
     """Bezahlte (eingezogene) und offene Bussen je Währung (Dashboard v2, «Bezahlt / offen").
     ``participant_id`` schränkt auf die Bussen einer Person ein (Sicht ohne reports.personal,
     PRIV-001). Gelöschte Bussen zählen nicht."""
     template_filter, template_params = _template_sql(template_ids)
+    scope_filter, scope_params = _protocol_scope_sql(protocol_scope)
     person_filter = "" if participant_id is None else " AND af.participant_id = :participant_id"
     return db.execute(
         text(  # sql-ok: nur feste Teilabfragen/Ausdrücke aus diesem Modul, Werte gebunden
@@ -317,13 +375,13 @@ def fetch_fines_status(
               AND af.status <> 'deleted'
               AND (CAST(:date_start AS date) IS NULL OR p.protocol_date >= :date_start)
               AND (CAST(:date_end AS date) IS NULL OR p.protocol_date <= :date_end)
-              {template_filter}{person_filter}
+              {template_filter}{scope_filter}{person_filter}
             GROUP BY fa.currency_label
             ORDER BY fa.currency_label
         """),
         {
             "tenant_id": tenant_id, "date_start": bounds[0] if bounds else None, "date_end": bounds[1] if bounds else None,
-            **template_params, **({} if participant_id is None else {"participant_id": participant_id}),
+            **template_params, **scope_params, **({} if participant_id is None else {"participant_id": participant_id}),
         },
     ).all()
 
@@ -353,6 +411,7 @@ class TodoInsights:
 
 def fetch_todo_insight_rows(
     db: Session, tenant_id: int, bounds: tuple[date, date] | None = None, template_ids: set[int] | None = None,
+    protocol_scope: ProtocolReadScope | None = None,
 ) -> list[Row]:
     """Pendenzen des Zeitraums mit aufgelöster Fälligkeit und Verantwortlichen - dieselbe Basis
     wie die Pendenzenliste (ProtocolTodoRepository._base_todo_query), damit «überfällig» hier und
@@ -365,6 +424,7 @@ def fetch_todo_insight_rows(
     query = query.where(*_date_conditions(_todo_period_date(), bounds))
     if template_ids is not None:
         query = query.where(Protocol.template_id.in_(template_ids))
+    query = query.where(*_todo_scope_condition(protocol_scope))
     return db.execute(query).all()
 
 
@@ -442,13 +502,29 @@ def previous_year_bounds(year: int, today: date) -> tuple[date, date]:
     return start, end
 
 
-def fetch_protocol_years(db: Session, tenant_id: int, template_ids: set[int] | None = None) -> list[int]:
-    """Jahre mit durchgeführten/abgeschlossenen Protokollen (Auswahl der Statistik)."""
+def fetch_protocol_years(
+    db: Session, tenant_id: int, template_ids: set[int] | None = None, protocol_scope: ProtocolReadScope | None = None,
+) -> list[int]:
+    """Jahre mit durchgeführten/abgeschlossenen Protokollen (Auswahl der Statistik), nur lesbare."""
     conditions = [Protocol.tenant_id == tenant_id, Protocol.status.in_(["durchgeführt", "abgeschlossen"]), Protocol.protocol_date.is_not(None)]
     if template_ids is not None:
         conditions.append(Protocol.template_id.in_(template_ids))
+    conditions += _protocol_scope_condition(protocol_scope, Protocol.id)
     year = func.extract("year", Protocol.protocol_date)
     return sorted({int(value) for value in db.scalars(select(year).where(*conditions).distinct()).all() if value is not None})
+
+
+def count_protocols(
+    db: Session, tenant_id: int, bounds: tuple[date, date] | None = None, template_ids: set[int] | None = None,
+    protocol_scope: ProtocolReadScope | None = None,
+) -> int:
+    """Durchgeführte/abgeschlossene Protokolle im Zeitraum, wie die Anwesenheit (U6) - nur lesbare
+    (B-3: vorher zählte ein Leser ohne «Entwürfe ansehen» auch durchgeführte mit)."""
+    conditions = [Protocol.tenant_id == tenant_id, Protocol.status.in_(["durchgeführt", "abgeschlossen"]), *_date_conditions(Protocol.protocol_date, bounds)]
+    if template_ids is not None:
+        conditions.append(Protocol.template_id.in_(template_ids))
+    conditions += _protocol_scope_condition(protocol_scope, Protocol.id)
+    return int(db.scalar(select(func.count()).select_from(Protocol).where(*conditions)) or 0)
 
 
 # ── Finance ───────────────────────────────────────────────────────────────────

@@ -156,9 +156,12 @@ def put_tenant_settings(payload: TenantSettingsUpdate, db: Session = Depends(get
     return _tenant_settings(db, user)
 
 
-def _tenant_user_read(db: Session, caps: settings_service.TenantCaps, person: AppUser, state: str, counts: dict[int, tuple[int, int]]) -> dict:
+def _tenant_user_read(db: Session, caps: settings_service.TenantCaps, person: AppUser, state: str, counts: dict[int, tuple[int, int]],
+                      *, with_email: bool) -> dict:
+    """``with_email``: Login-E-Mail nur mit access.manage - wie GET /users (Berechtigungs-Konsistenz
+    B-1); settings.manage allein zeigt nur den Namen."""
     total, active = counts.get(person.id, (0, 0))
-    return {"id": person.public_id, "display_name": person.display_name, "email": person.email, "state": state,
+    return {"id": person.public_id, "display_name": person.display_name, "email": person.email if with_email else None, "state": state,
             "effective": settings_service.user_effectively_allowed(caps, state), "connection_count": total, "active_connection_count": active}
 
 
@@ -186,16 +189,23 @@ class TenantUserSearch(BaseModel):
 
 def _tenant_users(db: Session, user: CurrentUser, q: str | None, offset: int, limit: int) -> dict:
     caps = settings_service.tenant_caps(db, user.current_tenant_id)
+    with_email = user.can(P.ACCESS_MANAGE)
     statement = select(AppUser).where(AppUser.tenant_id == user.current_tenant_id, AppUser.login_enabled.is_(True))
     if q:
         pattern = contains_pattern(q)
-        statement = statement.where(or_(AppUser.display_name.ilike(pattern, escape=LIKE_ESCAPE), AppUser.email.ilike(pattern, escape=LIKE_ESCAPE)))
+        # Nach E-Mail-Teilen nur suchen, wer die E-Mail auch sehen darf - sonst wäre die Suche ein
+        # Orakel für Adressen (B-1)
+        statement = statement.where(
+            or_(AppUser.display_name.ilike(pattern, escape=LIKE_ESCAPE), AppUser.email.ilike(pattern, escape=LIKE_ESCAPE))
+            if with_email else AppUser.display_name.ilike(pattern, escape=LIKE_ESCAPE)
+        )
     total = int(db.scalar(select(func.count()).select_from(statement.subquery())) or 0)
     people = list(db.scalars(statement.order_by(AppUser.display_name, AppUser.id).offset(offset).limit(limit)))
     states = dict(db.execute(select(ClaudeAccessUser.user_id, ClaudeAccessUser.state).where(
         ClaudeAccessUser.tenant_id == user.current_tenant_id, ClaudeAccessUser.user_id.in_([p.id for p in people] or [-1]))).all())
     counts = _connection_counts(db, user.current_tenant_id, [p.id for p in people])
-    return {"items": [_tenant_user_read(db, caps, person, states.get(person.id, "default"), counts) for person in people], "total": total}
+    return {"items": [_tenant_user_read(db, caps, person, states.get(person.id, "default"), counts, with_email=with_email) for person in people],
+            "total": total}
 
 
 @router.get("/claude-access/tenant/users")
@@ -239,20 +249,22 @@ def put_tenant_user(user_id: uuid.UUID, payload: UserStateUpdate, db: Session = 
     db.commit()
     caps = settings_service.tenant_caps(db, user.current_tenant_id)
     return _tenant_user_read(db, caps, person, settings_service.user_state(db, user.current_tenant_id, person.id),
-                             _connection_counts(db, user.current_tenant_id, [person.id]))
+                             _connection_counts(db, user.current_tenant_id, [person.id]), with_email=user.can(P.ACCESS_MANAGE))
 
 
-def _connection_base(db: Session, row: ClaudeConnection, state: connections.EffectiveState) -> dict[str, Any]:
+def _connection_base(db: Session, row: ClaudeConnection, state: connections.EffectiveState, *, viewer: CurrentUser | None = None) -> dict[str, Any]:
+    """``viewer``: Admin-Sicht (fremde Verbindungen) - Namen in der Zusammenfassung nur nach den
+    eigenen Leserechten des Admins (B-7); None = Eigentümer."""
     return {
         "id": row.public_id, "name": row.name, "status": row.status, "effective_status": state.status, "restriction_reasons": state.reasons,
-        "summary": connections.summary(db, row.tenant_id, row.config), "created_at": row.created_at, "authorized_at": row.authorized_at,
+        "summary": connections.summary(db, row.tenant_id, row.config, viewer=viewer), "created_at": row.created_at, "authorized_at": row.authorized_at,
         "expires_at": row.expires_at, "last_used_at": row.last_used_at, "revoked_at": row.revoked_at, "revoke_reason": row.revoke_reason,
         "client_host": row.client_host,
     }
 
 
-def _admin_connection(db: Session, row: ClaudeConnection, owner: AppUser | None) -> dict[str, Any]:
-    data = _connection_base(db, row, connections.effective_state(db, row, owner=owner))
+def _admin_connection(db: Session, row: ClaudeConnection, owner: AppUser | None, viewer: CurrentUser) -> dict[str, Any]:
+    data = _connection_base(db, row, connections.effective_state(db, row, owner=owner), viewer=viewer)
     data["user"] = {"id": owner.public_id, "display_name": owner.display_name} if owner is not None else None
     return data
 
@@ -273,7 +285,7 @@ def list_tenant_connections(
     rows = list(db.scalars(statement.order_by(ClaudeConnection.created_at.desc()).offset(offset).limit(limit)))
     owners = {person.id: person for person in db.scalars(select(AppUser).where(
         AppUser.id.in_([row.user_id for row in rows] or [-1]), AppUser.tenant_id == user.current_tenant_id))}
-    return {"items": [_admin_connection(db, row, owners.get(row.user_id)) for row in rows], "total": total}
+    return {"items": [_admin_connection(db, row, owners.get(row.user_id), user) for row in rows], "total": total}
 
 
 @router.post("/claude-access/tenant/connections/{connection_id}/revoke")
@@ -290,7 +302,7 @@ def revoke_tenant_connection(connection_id: uuid.UUID, db: Session = Depends(get
     if was_open:
         claude_mail.connection_revoked(db, row, reason="admin")
     db.commit()
-    return _admin_connection(db, row, db.get(AppUser, row.user_id))
+    return _admin_connection(db, row, db.get(AppUser, row.user_id), user)
 
 
 def _log_page(db: Session, tenant_id: int, row: ClaudeConnection, before: datetime | None, limit: int, *, with_ids: bool) -> dict:
@@ -400,10 +412,21 @@ def get_my_options(db: Session = Depends(get_db), user: CurrentUser = Depends(ge
         event_tags = sorted({tag for tag in db.scalars(select(Event.tag).where(
             Event.tenant_id == user.current_tenant_id, Event.tag.is_not(None)).distinct().limit(500)) if tag}, key=str.casefold)
         if not AccessService().is_restricted_reader(db, principal_user):
-            from app.models import ProtocolTodo
+            from app.models import Protocol, ProtocolElement, ProtocolElementBlock, ProtocolTodo
+            from app.repositories.protocol_todo_repository import protocol_scope_clause
 
+            # Tags nur aus Pendenzen, die die Person sieht (1.12.2, B-5: aus Entwürfen erst nach dem Abschluss)
+            scope = AccessService().protocol_read_scope(db, principal_user)
+            tag_query = (
+                select(ProtocolTodo.tags)
+                .outerjoin(ProtocolElementBlock, ProtocolElementBlock.id == ProtocolTodo.protocol_element_block_id)
+                .outerjoin(ProtocolElement, ProtocolElement.id == ProtocolElementBlock.protocol_element_id)
+                .outerjoin(Protocol, Protocol.id == ProtocolElement.protocol_id)
+                .where(ProtocolTodo.tenant_id == user.current_tenant_id, protocol_scope_clause(scope))
+                .limit(5000)
+            )
             seen: dict[str, str] = {}
-            for tags_value in db.scalars(select(ProtocolTodo.tags).where(ProtocolTodo.tenant_id == user.current_tenant_id).limit(5000)):
+            for tags_value in db.scalars(tag_query):
                 for tag in tags_value or []:
                     value = str(tag).strip()
                     if value and value.lower() not in seen:

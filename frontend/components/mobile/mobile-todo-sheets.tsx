@@ -28,6 +28,8 @@ import { canCollectAsSubmission } from "@/components/todos/use-create-submission
 import type { TagConfig } from "@/lib/hooks/use-tag-config";
 import type { ParticipantSummary, TodoListItem } from "@/types/api";
 import { useInboxSubjectSeen } from "@/lib/inbox/inbox-store";
+import { AssignmentVisibilityWarning } from "@/components/ui/assignment-visibility-warning";
+import { useAssignmentVisibility } from "@/lib/participants/assignment-visibility";
 
 type DuePatch = { due_date: string | null; due_event_id: string | null; due_marker: string | null };
 
@@ -95,6 +97,9 @@ export function TodoDetailSheet({
   const showFiles = (canCollect && canCollectAsSubmission(todo)) || !!submission;
 
   const askConflict = useConflictChoice();
+  // Warnung, wenn eine zugewiesene Person die Pendenz mit ihren Rollen nicht sieht (1.12.2)
+  const assigneeIds = todo.assigned_participant_ids?.length ? todo.assigned_participant_ids : [todo.assigned_participant_id];
+  const assigneeVisibility = useAssignmentVisibility({ kind: "todo", protocolId: todo.protocol_id }, assigneeIds, canEdit);
   /** Eigene laufende Busse (409 todo_fine_running) verständlich melden. */
   function errorText(error: unknown, fallback: string): string {
     if (error instanceof ApiError && (error.detail as { code?: unknown } | undefined)?.code === "todo_fine_running") return tTodos("fineRunningLocked");
@@ -266,6 +271,17 @@ export function TodoDetailSheet({
             }
           />
         </div>
+        {canEdit ? (
+          <AssignmentVisibilityWarning
+            compact
+            people={assigneeIds.filter((id): id is string => Boolean(id)).map((id, index) => ({
+              id,
+              name: participants.find((person) => person.id === id)?.display_name ?? todo.assigned_participant_name?.split(", ")[index] ?? "",
+            }))}
+            visibility={assigneeVisibility}
+            kind="todo"
+          />
+        ) : null}
 
         <div className="mobile-field-block">
           <div className="mobile-eyebrow">{tTodos("colTags")}</div>
@@ -349,6 +365,16 @@ function AssigneePicker({
   const filtered = query.trim()
     ? active.filter((participant) => participant.display_name.toLowerCase().includes(query.trim().toLowerCase()))
     : active;
+
+  // Ohne participants.read gibt es keine Personenliste: Hinweis statt einer Auswahl, die nur
+  // «Niemand» anbietet (A-11)
+  if (session && !can(session, "participants.read")) {
+    return (
+      <div className="mobile-picker">
+        <p className="mobile-muted-sm" data-testid="mobile-assign-no-permission">{tTodos("assignNoPermission")}</p>
+      </div>
+    );
+  }
 
   return (
     <div className="mobile-picker">
