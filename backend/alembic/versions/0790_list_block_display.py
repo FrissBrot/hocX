@@ -14,6 +14,15 @@ Abgeschlossene Protokolle bleiben unverändert (ohne Wert gilt beim Anzeigen die
 ausgewertet am eingefrorenen Snapshot). Historische Listenstände (table_snapshot) sind nicht
 betroffen. Der Änderungszähler der Protokoll-Blöcke (Trigger aus 0149) zählt nicht hoch.
 
+Deploy (1.13.1): alembic/env.py fährt alle Migrationen in EINER Transaktion. Jedes UPDATE auf
+protocol_element_block reiht ein Ereignis des zurückgestellten Constraint-Triggers
+trg_protocol_element_block_protocol_revision ein (0283, DEFERRABLE INITIALLY DEFERRED); solange es
+aussteht, lehnt Postgres jedes ALTER TABLE auf die Tabelle ab («pending trigger events»). Darum
+werden die ausstehenden Ereignisse vor DISABLE/ENABLE TRIGGER ausgeführt (SET CONSTRAINTS …
+IMMEDIATE) und der Trigger danach wieder zurückgestellt - wie zuvor, für alle folgenden Migrationen.
+Die Protokoll-Revision zählt damit für die geänderten Protokolle wie bei jeder anderen Änderung um 1
+hoch (Clients laden neu).
+
 Downgrade: entfernt den Schlüssel wieder - ältere Versionen kennen ihn nicht, und das Schema der
 Blockkonfiguration lehnt unbekannte Schlüssel beim Speichern ab.
 
@@ -156,10 +165,24 @@ _TARGETS = (
 )
 
 
+# Zurückgestellte Constraint-Trigger auf protocol_element_block (0283); alle INITIALLY DEFERRED.
+_DEFERRED_TRIGGERS = ("public.trg_protocol_element_block_protocol_revision",)
+
+
+def _config_version_trigger(enabled: bool) -> None:
+    """DISABLE/ENABLE des Änderungszählers ohne «pending trigger events»: ausstehende Ereignisse der
+    zurückgestellten Trigger zuerst ausführen, danach wieder zurückstellen (Ausgangszustand)."""
+    names = ", ".join(_DEFERRED_TRIGGERS)
+    op.execute(f"SET CONSTRAINTS {names} IMMEDIATE")  # sql-ok: feste Triggernamen aus dem Code
+    action = "ENABLE" if enabled else "DISABLE"
+    op.execute(f"ALTER TABLE public.protocol_element_block {action} TRIGGER trg_protocol_element_block_config_version")  # sql-ok: feste Werte
+    op.execute(f"SET CONSTRAINTS {names} DEFERRED")  # sql-ok: feste Triggernamen aus dem Code
+
+
 def upgrade() -> None:
     conn = op.get_bind()
     types_by_list = _types_by_list(conn)
-    op.execute("ALTER TABLE public.protocol_element_block DISABLE TRIGGER trg_protocol_element_block_config_version")
+    _config_version_trigger(False)
     for table, column, query, nested in _TARGETS:
         changed = 0
         for rows in _batched(conn, query):
@@ -169,7 +192,7 @@ def upgrade() -> None:
                     _update(conn, table, column, row_id, new_value)
                     changed += 1
         logger.info("0790 %s.%s: %s Konfigurationen mit Darstellung ergänzt", table, column, changed)
-    op.execute("ALTER TABLE public.protocol_element_block ENABLE TRIGGER trg_protocol_element_block_config_version")
+    _config_version_trigger(True)
 
 
 def _strip(value):
@@ -182,11 +205,11 @@ def _strip(value):
 
 def downgrade() -> None:
     conn = op.get_bind()
-    op.execute("ALTER TABLE public.protocol_element_block DISABLE TRIGGER trg_protocol_element_block_config_version")
+    _config_version_trigger(False)
     for table, column, query, _nested in _TARGETS:
         for rows in _batched(conn, query.replace("WHERE p.status <> 'abgeschlossen' AND", "WHERE")):
             for row_id, value in rows:
                 new_value = _strip(value)
                 if new_value != value:
                     _update(conn, table, column, row_id, new_value)
-    op.execute("ALTER TABLE public.protocol_element_block ENABLE TRIGGER trg_protocol_element_block_config_version")
+    _config_version_trigger(True)
