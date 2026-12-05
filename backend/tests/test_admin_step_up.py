@@ -247,6 +247,8 @@ EXEMPT = {
     ("POST", "/api/admin/tenants/{tenant_id}/nonprofit/approve"): "Prüfvermerk (Nonprofit + Verifizierung), kein Datenzugang; Audit-Log",
     ("POST", "/api/admin/tenants/{tenant_id}/nonprofit/reject"): "Prüfvermerk, kein Datenzugang; Audit-Log",
     ("POST", "/api/admin/tenants/{tenant_id}/nonprofit/revoke"): "Prüfvermerk, kein Datenzugang; Audit-Log",
+    ("POST", "/api/admin/tenants/{tenant_id}/nonprofit/extend"): "Prüfvermerk (Gültigkeit verlängern), kein Datenzugang; Audit-Log",
+    ("POST", "/api/admin/nonprofit-confirmations/{confirmation_id}/acknowledge"): "nur Kenntnisnahme einer Bestätigung, kein Datenzugang; Audit-Log",
     ("POST", "/api/admin/document-templates/{template_id}/archive"): "Vorlagenpflege, kein Datenzugang",
     ("POST", "/api/admin/document-templates/{template_id}/platform-default"): "Vorlagenpflege, kein Datenzugang",
     ("POST", "/api/admin/maintenance"): "Wartungsfenster (Verfügbarkeit, kein Datenzugang); Audit-Log",

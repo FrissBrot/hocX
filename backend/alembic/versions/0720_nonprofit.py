@@ -14,7 +14,7 @@
   Claude-Connector bekommt keine Rechte.
 
 Revision ID: 0720_nonprofit
-Revises: 0680_mfa_reset_pending
+Revises: 0702_session_location
 Create Date: 2026-12-04
 """
 
@@ -23,7 +23,7 @@ from __future__ import annotations
 from alembic import op
 
 revision = "0720_nonprofit"
-down_revision = "0680_mfa_reset_pending"
+down_revision = "0702_session_location"
 branch_labels = None
 depends_on = None
 
