@@ -81,13 +81,42 @@ describe("Einrichtung: Design-Details (Vorschau, QR, Erscheinungsbild, Termine, 
     renderStep(testStep("brand", { group: "org" }));
     const forest = await screen.findByRole("radio", { name: "Waldgrün" });
     fireEvent.click(forest);
-    expect(screen.getByRole("complementary", { name: "So sieht es aus" }).textContent).toContain("Traktanden");
+    // Vorschau: echtes Katalogdokument (1.13), Auswahl des Dokuments
+    expect(screen.getByRole("complementary", { name: "So sehen eure Dokumente aus" }).textContent).toContain("Dokument aus dem Katalog");
     fireEvent.submit(document.getElementById("setup-step-form")!);
     await waitFor(() => expect(browserApiFetchMock).toHaveBeenCalledWith("/api/document-brands/b1", expect.objectContaining({ method: "PATCH" })));
     const call = browserApiFetchMock.mock.calls.find(([url]) => url === "/api/document-brands/b1")!;
     const body = JSON.parse((call[1] as { body: string }).body);
     expect(body.lock_version).toBe(3);
     expect(body.tokens.colors.primary).toBe("#2E6B45");
+  });
+
+  it("nimmt A4-Fusszeile und Kontaktangaben aus den weiteren Angaben mit (Tastatur)", async () => {
+    browserApiFetchMock.mockImplementation((url: string, init?: { method?: string }) => {
+      if (url === "/api/document-brands" && !init?.method) {
+        return Promise.resolve([{ id: "b1", name: "Standard", is_default: true, archived: false, lock_version: 3, tokens: BRAND_TOKENS }]);
+      }
+      if (url === "/api/document-assets") return Promise.resolve([]);
+      if (url === "/api/document-brands/b1") return Promise.resolve({ id: "b1", lock_version: 4, tokens: BRAND_TOKENS });
+      if (url === "/api/setup") return Promise.resolve(testState([testStep("brand", { group: "org", status: "done" })]));
+      return Promise.resolve(undefined);
+    });
+    renderStep(testStep("brand", { group: "org" }));
+    const summary = await screen.findByText("Fusszeile A4");
+    for (const title of ["Logos", "Schriften", "Briefpapier"]) expect(screen.getByText(title)).toBeTruthy();
+    fireEvent.click(summary);
+    const toggle = screen.getByRole("checkbox", { name: "A4-Fusszeile mit den Angaben der Organisation" });
+    toggle.focus();
+    fireEvent.click(toggle);
+    fireEvent.change(screen.getByRole("textbox", { name: "Telefon" }), { target: { value: "031 000 00 00" } });
+    fireEvent.click(screen.getByRole("checkbox", { name: "Bank / IBAN anzeigen" }));
+    fireEvent.submit(document.getElementById("setup-step-form")!);
+    await waitFor(() => expect(browserApiFetchMock).toHaveBeenCalledWith("/api/document-brands/b1", expect.objectContaining({ method: "PATCH" })));
+    const call = browserApiFetchMock.mock.calls.find(([url]) => url === "/api/document-brands/b1")!;
+    const body = JSON.parse((call[1] as { body: string }).body);
+    expect(body.tokens.layout.header_footer.footer_contact).toBe(true);
+    expect(body.tokens.organization.phone).toBe("031 000 00 00");
+    expect(body.tokens.layout.header_footer.footer_fields).not.toContain("iban");
   });
 
   it("bettet den Termin-Import ein und sperrt Feiertage ohne Recht «Externe Quellen»", async () => {

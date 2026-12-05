@@ -12,6 +12,8 @@ describe("audit labels", () => {
     expect(auditVerb("fine.collected")).toBe("collected");
     expect(auditVerb("protocol.status_changed")).toBe("updated");
     expect(auditVerb("backup.restore.create")).toBe("created");
+    expect(auditVerb("admin.tenant_deletion_scheduled")).toBe("scheduled");
+    expect(auditVerb("admin.tenant_deletion_cancelled")).toBe("revoked");
   });
 
   it("combines category and verb, unknown codes stay readable", () => {

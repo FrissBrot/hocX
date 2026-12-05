@@ -47,6 +47,7 @@ jobs:
           python3 -m unittest discover -s scripts/tests -p "test_release_notes.py"
           python3 -m unittest discover -s scripts/tests -p "test_legal_placeholders.py"
           python3 -m unittest discover -s scripts/tests -p "test_website_content.py"
+          python3 -m unittest discover -s scripts/tests -p "test_security_claims.py"
           python3 -m unittest discover -s scripts/tests -p "test_security_rules.py"
           python3 -m unittest discover -s scripts/tests -p "test_i18n_hardcoded_text.py"
           python3 -m unittest discover -s scripts/tests -p "test_keyboard_a11y.py"
@@ -130,6 +131,13 @@ jobs:
       # Katalog stehen, die erzeugte frontend/lib/website/releases.generated.json muss aktuell sein.
       - name: Website-Inhalte - Release-Zusammenfassungen vollständig und generiert
         run: python3 scripts/sync-website-content.py --check
+
+      # Sicherheitsseite (/security, Nutzer-Regel «Sicherheitsseite wahr halten»): jede Aussage in
+      # website/content/security-claims.json hat Belege (Pfad, Symbol bzw. Testname existieren),
+      # «vorhanden» nur mit Code-/Test-Beleg, «geplant» mit Zielversion; Register-Übersicht stimmt,
+      # die erzeugte frontend/lib/website/security-claims.generated.json ist aktuell.
+      - name: Sicherheitsseite - Aussagen belegt und generiert
+        run: python3 scripts/check-security-claims.py --check
 
       # Dokument-Engine: Typst-Tokens kommen aus design/tokens.css, die festen PDF-Texte aus
       # frontend/messages/*/documentPdf.json - beide Kopien im Backend werden nie von Hand
@@ -500,6 +508,11 @@ jobs:
         tests/test_statistics_protocol_scope.py
         tests/test_permission_display_1122.py
         tests/test_closed_protocol_full_view_1122.py
+        tests/test_nonprofit.py
+        tests/test_nonprofit_lifecycle.py
+        tests/test_passkey_policy.py
+        tests/test_tenant_deletion.py
+        tests/test_list_block_display.py
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

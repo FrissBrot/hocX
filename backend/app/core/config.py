@@ -33,6 +33,8 @@ def _load_file_secrets() -> None:
         # Getrennt von ADMIN_AUTH_SECRET (Security-Audit 2026-11-28, M5/F-03): Datenschlüssel für
         # secret_crypto, Schlüssel der Kamera-Kürzel und Übergangswert einer Admin-Secret-Rotation
         "DATA_ENCRYPTION_KEY", "DATA_ENCRYPTION_KEY_PREVIOUS", "CAMERA_SERIAL_KEY", "ADMIN_AUTH_SECRET_PREVIOUS",
+        # Signierte Client-Adresse aus dem SSR des Frontends (1.13, app/core/client_ip.py)
+        "CLIENT_IP_SIGNING_SECRET",
     ):
         file_variable = f"{variable}_FILE"
         if variable not in os.environ and (path := os.environ.get(file_variable)):
@@ -312,6 +314,18 @@ class Settings(BaseSettings):
     # Step-up (SEC-AUTH-010): Höchstalter der letzten starken Anmeldung
     auth_step_up_mfa_minutes: int = 10
     auth_step_up_admin_minutes: int = 15
+    # 1.13 (Bedrohungsmodell TM-02/TM-03): Faktor-Bestätigung im Vorgang gilt so viele Sekunden
+    # (einmalig, an Methode/Pfad/Body gebunden, app/auth_security/action_confirm.py)
+    auth_action_confirm_ttl_seconds: int = 120
+    # Neue Login-Adresse eines Kontos ohne zweiten Faktor wird erst nach dieser Haltefrist wirksam
+    auth_email_change_hold_hours: int = 24
+    # Nach «Passwort vergessen» ohne zweiten Faktor: Sperrfrist für sensible Aktionen (0 = aus)
+    auth_reset_cooldown_hours: int = 48
+    # Übergangsfrist der Passkey-Pflicht für bestehende Konten (app/core/passkey_policy.py)
+    auth_passkey_grace_days: int = 3
+    # Neuer Faktor aus neuer Sitzung/unbekanntem Gerät (Konto hatte schon einen): so lange keine
+    # anderen Faktoren entfernen, keine Login-Adresse ändern (1.13, TM-14; 0 = aus)
+    auth_new_factor_cooldown_hours: int = 24
     # Sicherheitsereignisse (auth_event): Aufbewahrung
     auth_event_retention_days: int = 90
     # Vorfälle des Anmeldeschutzes samt Notizen (1.6, Migration 0282): ab letzter Aktivität
@@ -375,6 +389,9 @@ class Settings(BaseSettings):
     auth_session_location_compare: Literal["asn", "country"] = "asn"
     # Messphase M15 (app/core/rls_unscoped_monitor.py): Abfragen ohne Mandanten-/Systemkontext zählen.
     rls_unscoped_monitor: bool = True
+    # Organisation löschen (1.13, TM-05): Frist zwischen Vormerkung und endgültiger Löschung durch
+    # den Job tenant_deletion_purge (services/tenant_deletion_service.py). Mindestens 1 Tag.
+    tenant_deletion_grace_days: int = Field(default=7, ge=1)
     geoip_auto_update: bool = True
     # Foto-Standorte (app/services/geo_places.py): Ortsdaten aus GeoNames (CC BY 4.0) und swisstopo
     # swissNAMES3D, vom Job geo_places_update (job-worker) monatlich in Postgres geladen. Nur dieser
@@ -584,6 +601,14 @@ class Settings(BaseSettings):
     # zusammen mit dem Gate-Secret und NICHT für X-Forwarded-For (Client-IP bleibt bei
     # trusted_proxy_hosts). Leer = nur die Proxys aus trusted_proxy_hosts/trusted_proxy_cidrs.
     admin_frontend_hosts: str = ""
+    # Signierte Client-Adresse aus dem SSR (1.13, RUNBOOK §38, app/core/client_ip.py): der
+    # Next.js-Server reicht bei serverseitigen Aufrufen die X-Forwarded-For-Kette seines Requests
+    # mit HMAC-SHA256 signiert weiter. Leer (oder kürzer als 32 Zeichen) = aus, wie bis 1.12.
+    client_ip_signing_secret: str = ""
+    # Namen der signierenden Frontends im Compose-Netz (Release: frontend); nur von deren Adressen
+    # zählt eine Signatur. Leer = die Proxys aus trusted_proxy_hosts/trusted_proxy_cidrs
+    # (Entwicklung, E2E: private Netze).
+    client_ip_signer_hosts: str = ""
     # Netz parser-egress im Release-Stack intern (Standard): Dokument-, Foto- und Video-Worker ohne
     # Internet. Nur für die Prüfung parser_network (externes S3-Profil braucht eine Route).
     parser_network_internal: bool = True

@@ -12,6 +12,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
+from app.auth_security.action_confirm import ActionConfirmation, action_confirmation
 from app.auth_security.step_up import ADMIN, require_recent_auth
 from app.core.db import get_db
 from app.core.permissions import CATALOG, P
@@ -67,11 +68,20 @@ def create_role(payload: RoleCreate, db: Session = Depends(get_db), user: Curren
 
 
 @router.patch("/roles/{role_id}", response_model=RoleRead)
-def update_role(role_id: uuid.UUID, payload: RoleUpdate, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+def update_role(
+    role_id: uuid.UUID,
+    payload: RoleUpdate,
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+    confirmation: ActionConfirmation = Depends(action_confirmation("tenant.security_policy")),
+):
     require_permission(user, P.ACCESS_MANAGE)
     require_recent_auth(user, kind=ADMIN, action="role.update")
     require_feature(user, F.CUSTOM_ROLES, write=True)
     role = role_service.get_role(db, user.current_tenant_id, role_id)
+    # MFA-Pflicht einer Rolle abschalten schwächt wie die Organisations-Pflicht (1.13, TM-02)
+    if role.require_mfa and payload.require_mfa is False:
+        confirmation.require(user)
     mfa_before = role.require_mfa
     scopes_before = role_service.role_scopes(db, role)
     try:
@@ -90,10 +100,18 @@ def update_role(role_id: uuid.UUID, payload: RoleUpdate, db: Session = Depends(g
 
 
 @router.delete("/roles/{role_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_role(role_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+def delete_role(
+    role_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+    confirmation: ActionConfirmation = Depends(action_confirmation("tenant.security_policy")),
+):
     require_permission(user, P.ACCESS_MANAGE)
     require_recent_auth(user, kind=ADMIN, action="role.delete")
     role = role_service.get_role(db, user.current_tenant_id, role_id)
+    # Rolle mit MFA- oder Passkey-Pflicht löschen = Pflicht für ihre Konten aufheben (1.13, TM-02)
+    if role.require_mfa or role.require_passkey:
+        confirmation.require(user)
     role_internal_id, role_name = role.id, role.name
     try:
         role_service.delete_role(db, user, role)
@@ -105,13 +123,22 @@ def delete_role(role_id: uuid.UUID, db: Session = Depends(get_db), user: Current
 
 
 @router.put("/users/{user_id}/roles", response_model=list[RoleRef])
-def set_user_roles(user_id: uuid.UUID, payload: UserRolesUpdate, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+def set_user_roles(
+    user_id: uuid.UUID,
+    payload: UserRolesUpdate,
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+    confirmation: ActionConfirmation = Depends(action_confirmation("tenant.security_policy")),
+):
     require_permission(user, P.ACCESS_MANAGE)
     require_recent_auth(user, kind=ADMIN, action="user.roles")
     target = public_id_service.get_by_public_id(db, AppUser, user_id, tenant_id=user.current_tenant_id)
     if target is None:
         raise HTTPException(status_code=404, detail="User not found")
     roles = role_service.resolve_roles(db, user.current_tenant_id, payload.role_ids)
+    # Rolle mit MFA-/Passkey-Pflicht entziehen schwächt den Schutz des Kontos (1.13, TM-02)
+    if role_service.removes_security_role(db, target.id, roles):
+        confirmation.require(user)
     try:
         role_service.set_user_roles(db, user, target, roles)
         db.commit()

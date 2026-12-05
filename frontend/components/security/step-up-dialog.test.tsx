@@ -89,3 +89,26 @@ it("explains a session used from another place or network (reason location_chang
   expect(await screen.findByText(/von einem anderen Ort oder Netz aus genutzt/)).toBeInTheDocument();
   expect(screen.queryByText("Andere Erklärung")).not.toBeInTheDocument();
 });
+
+it("binds the confirmation to the request and returns the one-time token (1.13)", async () => {
+  api.mockImplementation((_url: string, init?: { method?: string }) =>
+    Promise.resolve(init?.method === "POST" ? { auth_time: "2026-12-04T10:00:00Z", confirmation: "einmal" } : { methods: ["totp"], auth_time: null }));
+  const done = vi.fn();
+  const binding = { method: "POST", path: "/api/users/me/email-change", body_sha256: "a".repeat(64) };
+  render(<StepUpDialog open onDone={done} binding={binding} />);
+  expect(await screen.findByText(/genau diese Aktion/)).toBeInTheDocument();
+  fireEvent.change(await screen.findByLabelText(/Code aus der Authenticator-App/), { target: { value: "123456" } });
+  // Tastatur: Enter im Formular bestätigt
+  fireEvent.submit(screen.getByRole("button", { name: "Bestätigen" }).closest("form")!);
+  await waitFor(() => expect(done).toHaveBeenCalledWith("einmal"));
+  const post = api.mock.calls.find(([, init]) => init?.method === "POST");
+  expect(JSON.parse(post![1].body)).toEqual({ method: "totp", code: "123456", binding });
+});
+
+it("says when the organisation requires the passkey", async () => {
+  passkeys.supported = true;
+  api.mockResolvedValue({ methods: ["passkey"], passkey_required: true, auth_time: null });
+  render(<StepUpDialog open onDone={vi.fn()} />);
+  expect(await screen.findByText(/verlangt dafür deinen Passkey/)).toBeInTheDocument();
+  expect(screen.queryByLabelText(/Code aus der Authenticator-App/)).not.toBeInTheDocument();
+});

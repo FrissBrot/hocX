@@ -301,8 +301,8 @@
     "unknownType": "Type de document inconnu.",
     "noTable": "Le document ne contient aucun tableau pour ce format.",
     "assetNotFound": "Le fichier choisi n’appartient pas à ce mandant ou n’est pas du bon type.",
-    "invalidImage": "Seuls PNG, JPEG ou WebP jusqu’à 6000 pixels sont autorisés.",
-    "invalidFont": "Seules les polices TTF ou OTF valides sont autorisées.",
+    "invalidImage": "Seuls PNG, JPEG ou WebP jusqu’à 6000 pixels sont autorisés (papier à en-tête aussi en PDF).",
+    "invalidFont": "Seules les polices valides (WOFF2, WOFF, TTF ou OTF) sont autorisées.",
     "invalidKind": "Type de fichier inconnu.",
     "tooLarge": "Le fichier est trop volumineux.",
     "quotaExceeded": "Le quota de stockage de l’organisation est atteint - le fichier n’a pas été enregistré.",
@@ -338,7 +338,19 @@
     "agendaMonthRequired": "Veuillez choisir un mois.",
     "agendaBoundOnlyPostpone": "Le sujet figure déjà dans un procès-verbal. Utilisez «Reporter» pour le déplacer.",
     "agendaPointMismatch": "Le point choisi n’appartient pas à ce modèle.",
-    "agendaSaveFailed": "Le sujet n’a pas pu être enregistré."
+    "agendaSaveFailed": "Le sujet n’a pas pu être enregistré.",
+    "nonprofitAlreadyApproved": "L’organisation est déjà admise comme organisation à but non lucratif.",
+    "nonprofitAlreadyPending": "Une demande Nonprofit est déjà en cours.",
+    "nonprofitIncomplete": "Veuillez remplir toutes les indications obligatoires et cocher les deux confirmations.",
+    "nonprofitInvalid": "Indications non valables dans la demande.",
+    "nonprofitNameChanged": "Le nom de l’organisation a changé depuis l’examen.",
+    "nonprofitNoPending": "Il n’y a pas de demande Nonprofit en cours.",
+    "nonprofitNotApproved": "L’organisation n’est pas admise comme organisation à but non lucratif.",
+    "nonprofitReasonRequired": "Veuillez indiquer un motif.",
+    "fontTooLarge": "Les fichiers de police ne doivent pas dépasser 8 Mo.",
+    "fontLicense": "Veuillez confirmer que votre organisation peut utiliser cette police.",
+    "invalidPdf": "Le PDF n’a pas pu être lu ou la page manque.",
+    "nonprofitRenewalNeedsDecision": "Une demande de prolongation nécessite une décision : prolonger ou retirer."
   },
   "metadata": {
     "title": "Informations sur le document",
@@ -738,7 +750,11 @@
         "emailChangeRequestedByAdmin": "Nouvel e-mail de connexion demandé par l’administration de ton organisation, valable seulement après confirmation",
         "emailChangeRequestedHitobito": "Ton e-mail de connexion va être modifié : un nouvel e-mail a été saisi dans {source}. Il ne s’applique qu’après confirmation via le lien envoyé à la nouvelle adresse. Si ce n’était pas toi, informe immédiatement l’administration de ton organisation. Tu peux l’annuler dans hocX sous « Mon compte »."
       },
-      "sourceFallback": "ta base de données des membres"
+      "sourceFallback": "ta base de données des membres",
+      "vetoAction": "Ce n'était pas moi – annuler la modification",
+      "vetoHint": "Tu n'as pas demandé de nouvelle adresse e-mail de connexion ? Annule la modification ici. Toutes les sessions de ton compte seront également fermées.",
+      "vetoFactorAction": "Ce n'était pas moi – supprimer le facteur",
+      "vetoFactorHint": "Tu n'as pas ajouté toi-même ce second facteur ? Supprime-le ici. Toutes les sessions de ton compte seront fermées ; change ensuite ton mot de passe."
     },
     "export": {
       "subjectReady": "{tenant} : export de données prêt",
@@ -769,7 +785,8 @@
       "platform": "Communication de l'exploitant",
       "claude": "Accès Claude",
       "integration": "Sources externes",
-      "setup": "Configuration"
+      "setup": "Configuration",
+      "nonprofit": "Nonprofit"
     },
     "title": {
       "todosNew": "Nouvelles tâches pour toi",
@@ -1085,7 +1102,8 @@
         "role": "Nouveau rôle : {role}",
         "active": "Nouveau statut : {status}",
         "area": "Domaine : {area}",
-        "credentials": "Contient les hachages des mots de passe de tous les comptes de l’organisation"
+        "credentials": "Contient les hachages des mots de passe de tous les comptes de l’organisation",
+        "deletionDue": "Suppression définitive au plus tôt : {at}"
       },
       "status": {
         "active": "actif",
@@ -1114,7 +1132,9 @@
         "admin_sessions_ended": "Sessions d’un admin de la plateforme terminées",
         "security_events_exported": "Événements de sécurité ou journal d’audit exportés",
         "tenant_import_authorized": "Importation d’une organisation autorisée",
-        "recovery_kit_script": "Script du kit de secours récupéré"
+        "recovery_kit_script": "Script du kit de secours récupéré",
+        "tenant_deletion_scheduled": "Organisation programmée pour suppression",
+        "tenant_deletion_cancelled": "Suppression d'une organisation annulée"
       },
       "areas": {
         "ntfy": "Canal d’alerte (ntfy)",
@@ -1124,7 +1144,31 @@
         "backup_protection": "Protection d’un point de restauration réduite",
         "claude_access": "Accès Claude de la plateforme"
       },
-      "adminFallback": "Admin de la plateforme n° {id}"
+      "adminFallback": "Admin de la plateforme n° {id}",
+      "jobActor": "Tâche de fond (délai de suppression écoulé)"
+    },
+    "nonprofit": {
+      "lapsedSubject": "{tenant} : abonnement Nonprofit en lecture seule",
+      "lapsedTitle": "L’abonnement Nonprofit a pris fin",
+      "lapsedBody": "L’admission Nonprofit de {tenant} a été retirée et la période payée est terminée. Les fonctions de l’abonnement Nonprofit sont désormais en lecture seule – aucune donnée n’a été supprimée.",
+      "lapsedHint": "Dès qu’un autre abonnement est réservé, tout est à nouveau pleinement utilisable. hocX effectue le changement : contacte l’exploitant.",
+      "lapsedButton": "Voir l’abonnement et l’utilisation",
+      "expiringSubject": "{tenant} : confirmer l’admission Nonprofit",
+      "expiringTitle": "Confirmer l’admission Nonprofit",
+      "expiringBody": "L’admission Nonprofit de {tenant} est valable jusqu’au {date}. Confirmez d’ici là que vos indications sont toujours correctes et mettez-les à jour si nécessaire.",
+      "expiringHint": "La confirmation prend une minute et prolonge l’admission de deux ans. Sans confirmation, rien n’est bloqué – hocX prendra alors contact avec vous.",
+      "expiringButton": "Confirmer maintenant",
+      "mandatory": "Les messages sur l’admission Nonprofit à l’administration te parviennent toujours, ils ne peuvent pas être désactivés."
+    },
+    "nonprofitOwner": {
+      "subject": "hocX Nonprofit : décision requise ({count})",
+      "title": "Nonprofit : décision requise",
+      "intro": "Le contrôle quotidien Nonprofit a constaté ce qui suit :",
+      "lapsed": "En lecture seule après retrait et fin de la période payée – réserver un nouvel abonnement",
+      "expired": "Admission expirée sans confirmation – prolonger ou retirer",
+      "hint": "Rien n’a été supprimé et aucune admission n’a été retirée automatiquement. Décide dans le portail d’administration sous Nonprofit.",
+      "action": "Ouvrir dans le portail d’administration",
+      "ntfy": "Lecture seule : {lapsed}, expirées : {expired} – {names}"
     }
   },
   "eventField": {
@@ -1220,5 +1264,8 @@
       "elections": "Élections",
       "motions": "Propositions"
     }
+  },
+  "listAssignment": {
+    "open": "Ouvert"
   }
 }

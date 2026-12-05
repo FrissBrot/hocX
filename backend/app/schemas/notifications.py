@@ -125,8 +125,15 @@ class AccountLinkPreviewRead(BaseModel):
 
 
 class AccountLinkConfirmRead(BaseModel):
-    purpose: Literal["email_change", "login_confirm"]
+    # email_change_held (1.13): bestätigt, wirksam erst ab effective_at (Konto ohne zweiten Faktor)
+    purpose: Literal["email_change", "email_change_held", "login_confirm"]
     email: str
+    effective_at: datetime | None = None
+
+
+class EmailChangeVetoRead(BaseModel):
+    """«Das war ich nicht» (1.13): Änderung abgebrochen bzw. schon wirksam (nur Sitzungen beendet)."""
+    result: Literal["cancelled", "already_applied"]
 
 
 class AccountLinkCompleteRead(BaseModel):

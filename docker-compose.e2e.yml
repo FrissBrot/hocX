@@ -88,6 +88,9 @@ services:
       PHOTO_SIMILARITY_REFRESH_INTERVAL_MINUTES: "0.25"
       # Foto-Standorte: keine Downloads im E2E-Stack - scripts/e2e.sh lädt den kleinen Testdatensatz
       GEO_PLACES_AUTO_UPDATE: "false"
+      # Signierte Client-Adresse aus dem SSR (1.13): im E2E-Stack an, damit jeder Seitenaufruf den Weg
+      # mitprüft (fester Testwert, nur hier; gleicher Wert beim Frontend unten)
+      CLIENT_IP_SIGNING_SECRET: e2e-client-ip-signing-secret-0123456789abcdef
   frontend:
     # Produktions-Build wie auf dem Server (`next build` + Standalone-Server) statt `next dev`: keine
     # Kompilierung beim ersten Aufruf jeder Route (Wartezeiten und Zeitüberschreitungen in den
@@ -115,6 +118,7 @@ services:
       # Zustimmungsseite /claude-connect: form-action für den Connector und den Schein-Client
       CLAUDE_CONNECTOR_DOMAIN: connect-e2e.test
       CLAUDE_ALLOWED_REDIRECT_URIS: https://claude-e2e.test/callback
+      CLIENT_IP_SIGNING_SECRET: e2e-client-ip-signing-secret-0123456789abcdef
   abgabebox-backend:
     # Wie das Backend oben: ohne --reload und mit Keep-Alive 75 s (Abgabebox-Frontend proxyt
     # /api über ABGABEBOX_API_PROXY_TARGET, sonst ECONNRESET bei wiederverwendeten Verbindungen).

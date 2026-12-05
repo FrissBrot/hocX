@@ -47,6 +47,7 @@ type PlanFormState = {
   description: string;
   isBookable: boolean;
   isFeatured: boolean;
+  nonprofitOnly: boolean;
   loadPriority: LoadPriority;
   priceMonthlyChf: string;
   priceYearlyChf: string;
@@ -190,6 +191,7 @@ function planToForm(plan: AdminPlan): PlanFormState {
     description: plan.description ?? "",
     isBookable: plan.is_bookable,
     isFeatured: plan.is_featured,
+    nonprofitOnly: plan.nonprofit_only,
     loadPriority: plan.load_priority,
     priceMonthlyChf: rpToChfInput(plan.price_monthly_rp),
     priceYearlyChf: rpToChfInput(plan.price_yearly_rp),
@@ -210,6 +212,7 @@ const emptyPlanForm: PlanFormState = {
   description: "",
   isBookable: true,
   isFeatured: false,
+  nonprofitOnly: false,
   loadPriority: 1,
   priceMonthlyChf: "",
   priceYearlyChf: "",
@@ -340,6 +343,7 @@ export function AdminPlanPricing({ initialPlans, initialFeatures, initialStorage
         description: planForm.description.trim() === "" ? null : planForm.description.trim(),
         is_bookable: planForm.isBookable,
         is_featured: planForm.isFeatured,
+        nonprofit_only: planForm.nonprofitOnly,
         load_priority: planForm.loadPriority,
         price_monthly_rp: chfInputToRp(planForm.priceMonthlyChf),
         price_yearly_rp: chfInputToRp(planForm.priceYearlyChf),
@@ -502,6 +506,7 @@ export function AdminPlanPricing({ initialPlans, initialFeatures, initialStorage
                       <h2>{plan.name}</h2>
                       <div className="admin-badge-row">
                         {plan.is_featured ? <Badge variant="info">{t("featuredBadge")}</Badge> : null}
+                        {plan.nonprofit_only ? <Badge variant="info">{t("nonprofitBadge")}</Badge> : null}
                         {plan.load_priority !== 1 ? (
                           <Badge variant={plan.load_priority === 0 ? "warning" : "info"}>{t(`loadPriority.badge.${plan.load_priority}`)}</Badge>
                         ) : null}
@@ -733,6 +738,17 @@ export function AdminPlanPricing({ initialPlans, initialFeatures, initialStorage
                     {t("featuredOnWebsite")}
                   </label>
                   <span className="field-help">{t("featuredOnWebsiteHelp")}</span>
+                </div>
+                <div className="field-stack">
+                  <label className="admin-inline-check">
+                    <input
+                      type="checkbox"
+                      checked={planForm.nonprofitOnly}
+                      onChange={(event) => updatePlanForm({ nonprofitOnly: event.target.checked })}
+                    />
+                    {t("nonprofitOnly")}
+                  </label>
+                  <span className="field-help">{t("nonprofitOnlyHelp")}</span>
                 </div>
                 <div className="field-stack">
                   <span className="field-label">{t("loadPriority.label")}</span>

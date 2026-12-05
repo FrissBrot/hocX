@@ -680,6 +680,26 @@
       "platform": true,
       "admin_level": "A"
     },
+    "GET /api/admin/nonprofit-applications": {
+      "handler": "admin_nonprofit.list_nonprofit_applications",
+      "platform": true,
+      "admin_level": "A"
+    },
+    "GET /api/admin/nonprofit-applications/counts": {
+      "handler": "admin_nonprofit.count_nonprofit_applications",
+      "platform": true,
+      "admin_level": "A"
+    },
+    "POST /api/admin/nonprofit-confirmations/{confirmation_id}/acknowledge": {
+      "handler": "admin_nonprofit.acknowledge_nonprofit_confirmation",
+      "platform": true,
+      "admin_level": "W"
+    },
+    "GET /api/admin/nonprofit-followup": {
+      "handler": "admin_nonprofit.list_nonprofit_followup",
+      "platform": true,
+      "admin_level": "A"
+    },
     "GET /api/admin/notifications": {
       "handler": "admin.get_notification_settings",
       "platform": true,
@@ -1123,6 +1143,12 @@
       "admin_level": "W",
       "step_up": "tenant-export"
     },
+    "POST /api/admin/tenants/{tenant_id}/deletion/cancel": {
+      "handler": "admin.cancel_tenant_deletion",
+      "platform": true,
+      "admin_level": "W",
+      "step_up": "tenant-delete"
+    },
     "POST /api/admin/tenants/{tenant_id}/export": {
       "handler": "admin.export_tenant",
       "platform": true,
@@ -1157,6 +1183,31 @@
     },
     "POST /api/admin/tenants/{tenant_id}/identity-verification/revoke": {
       "handler": "admin_identity_verification.revoke_identity_verification",
+      "platform": true,
+      "admin_level": "W"
+    },
+    "GET /api/admin/tenants/{tenant_id}/nonprofit": {
+      "handler": "admin_nonprofit.get_tenant_nonprofit",
+      "platform": true,
+      "admin_level": "A"
+    },
+    "POST /api/admin/tenants/{tenant_id}/nonprofit/approve": {
+      "handler": "admin_nonprofit.approve_nonprofit",
+      "platform": true,
+      "admin_level": "W"
+    },
+    "POST /api/admin/tenants/{tenant_id}/nonprofit/extend": {
+      "handler": "admin_nonprofit.extend_nonprofit",
+      "platform": true,
+      "admin_level": "W"
+    },
+    "POST /api/admin/tenants/{tenant_id}/nonprofit/reject": {
+      "handler": "admin_nonprofit.reject_nonprofit",
+      "platform": true,
+      "admin_level": "W"
+    },
+    "POST /api/admin/tenants/{tenant_id}/nonprofit/revoke": {
+      "handler": "admin_nonprofit.revoke_nonprofit",
       "platform": true,
       "admin_level": "W"
     },
@@ -1366,6 +1417,14 @@
     },
     "POST /api/auth/challenge/email/verify": {
       "handler": "auth.verify_email_challenge",
+      "note": "Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung"
+    },
+    "POST /api/auth/email-change/veto": {
+      "handler": "auth.email_change_veto",
+      "note": "Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung"
+    },
+    "POST /api/auth/factor-veto": {
+      "handler": "auth.factor_veto",
       "note": "Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung"
     },
     "POST /api/auth/login": {
@@ -3521,6 +3580,30 @@
         "settings.manage"
       ]
     },
+    "GET /api/nonprofit": {
+      "handler": "nonprofit.get_nonprofit_status",
+      "requires": [
+        "settings.manage"
+      ]
+    },
+    "DELETE /api/nonprofit/application": {
+      "handler": "nonprofit.withdraw_nonprofit_application",
+      "requires": [
+        "settings.manage"
+      ]
+    },
+    "POST /api/nonprofit/application": {
+      "handler": "nonprofit.submit_nonprofit_application",
+      "requires": [
+        "settings.manage"
+      ]
+    },
+    "POST /api/nonprofit/confirmation": {
+      "handler": "nonprofit.confirm_nonprofit",
+      "requires": [
+        "settings.manage"
+      ]
+    },
     "DELETE /api/participants": {
       "handler": "participants.bulk_delete_participants",
       "requires": [
@@ -5238,6 +5321,12 @@
       "handler": "tenants.verify_tenant_domain",
       "note": "TenantService.require_manageable (settings.manage)"
     },
+    "DELETE /api/tenants/{tenant_id}/profile-image": {
+      "handler": "tenants.delete_tenant_profile_image",
+      "requires": [
+        "settings.manage"
+      ]
+    },
     "GET /api/tenants/{tenant_id}/profile-image": {
       "handler": "tenants.tenant_profile_image",
       "note": "Vereinslogo: angemeldet eigener Mandant/vertraute Partner, ohne Anmeldung nur Login-Branding der App-Domain bzw. Prüfseite (tenant_logo_is_public), IP-Rate-Limit, sonst 404"
@@ -5773,6 +5862,12 @@
     },
     "PUT /api/users/mfa-policy": {
       "handler": "users.put_mfa_policy",
+      "requires": [
+        "access.manage"
+      ]
+    },
+    "PUT /api/users/passkey-policy": {
+      "handler": "users.put_passkey_policy",
       "requires": [
         "access.manage"
       ]

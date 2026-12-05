@@ -46,6 +46,7 @@ export function WebsiteFooter({
               <a href={websiteHref(base, "home", "produkt")}>{t("features")}</a>
               <a href={websiteHref(base, "home", "preise")}>{t("pricing")}</a>
               <a href={websiteHref(base, "changes")}>{t("news")}</a>
+              <a href={websiteHref(base, "nonprofit")}>{t("nonprofit")}</a>
               {docsUrl ? <a href={docsUrl}>{t("docs")}</a> : null}
             </div>
             <div className="ws-footer-column">
@@ -54,6 +55,7 @@ export function WebsiteFooter({
               <a href={websiteHref(base, "privacy")}>{t("privacy")}</a>
               <a href={websiteHref(base, "terms")}>{t("terms")}</a>
               <a href={websiteHref(base, "subprocessors")}>{t("subprocessors")}</a>
+              <a href={websiteHref(base, "security")}>{t("security")}</a>
               {statusUrl ? <a href={statusUrl}>{t("status")}</a> : null}
             </div>
             <div className="ws-footer-column">

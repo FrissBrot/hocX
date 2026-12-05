@@ -40,6 +40,7 @@ const KINDS = [
   "export.ready", "export.failed", "cloud_import.needs_reauth", "cloud_import.done", "cloud_import.failed", "integration.paused",
   "claude.connection_created", "claude.connection_widened", "claude.connection_revoked", "claude.connection_expiring", "claude.daily_limit",
   "platform.announcement", "platform.charge_reminder", "platform.subprocessors_changed", "platform.dpa_published", "platform.privacy_breach",
+  "platform.nonprofit_lapsed", "platform.nonprofit_expiring",
 ] as const;
 const KPI_STATUSES = ["sent", "pending", "failed", "skipped"] as const;
 

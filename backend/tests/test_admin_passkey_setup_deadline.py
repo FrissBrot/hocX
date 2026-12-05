@@ -98,8 +98,15 @@ def test_admin_with_passkey_is_not_affected_by_the_deadline(db):
 
 
 def test_created_admin_gets_a_deadline(db):
+    # Zufallspasswort, das die Regel sicher erfüllt: token_urlsafe traf gelegentlich Name, Folgen oder
+    # häufige Wörter (password_weak, flaky in der CI)
+    from app.core.password_policy import evaluate_password
+
+    password = secrets.token_urlsafe(24)
+    while not evaluate_password(password, personal=["Neu", "neu-frist@example.com"]).acceptable:
+        password = secrets.token_urlsafe(24)
     created = PlatformAdminService().create_admin(db, PlatformAdminCreate(
-        email="neu-frist@example.com", display_name="Neu", password=secrets.token_urlsafe(24), is_active=True, role="support",
+        email="neu-frist@example.com", display_name="Neu", password=password, is_active=True, role="support",
     ))
     admin = db.scalars(select(PlatformAdmin).where(PlatformAdmin.public_id == created.id)).one()
     assert admin.passkey_setup_until is not None

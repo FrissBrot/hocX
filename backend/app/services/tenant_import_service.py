@@ -603,6 +603,11 @@ class TenantImportService:
         if data.get("plan_code") and self.db.get(Plan, data["plan_code"]) is None:
             self.warnings.append(f"Preisplan '{data['plan_code']}' existiert auf dieser Installation nicht - Mandant ohne Plan importiert.")
             overrides["plan_code"] = None
+        elif data.get("plan_code") and getattr(self.db.get(Plan, data["plan_code"]), "nonprofit_only", False):
+            # hocX Nonprofit: ein importierter Mandant ist nie zugelassen (Zulassung und Verifizierung
+            # kommen nie aus dem Archiv) - ein Nonprofit-Plan wäre sonst ohne Prüfung gebucht.
+            self.warnings.append(f"Preisplan '{data['plan_code']}' ist nur für zugelassene Nonprofit-Organisationen - Mandant ohne Plan importiert.")
+            overrides["plan_code"] = None
         new_tenant = self._build(Tenant, data, overrides)
         self.db.add(new_tenant)
         self.db.commit()

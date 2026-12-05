@@ -546,7 +546,8 @@
         "title": "Prestataire suisse",
         "text": "Les serveurs et les sauvegardes se trouvent dans l’UE."
       }
-    }
+    },
+    "more": "En savoir plus sur la sécurité"
   },
   "comparison": {
     "eyebrow": "Comparaison",
@@ -653,7 +654,9 @@
     "login": "Se connecter",
     "copyright": "© {year} hocX",
     "status": "Page d’état",
-    "verify": "Vérifier l’authenticité"
+    "verify": "Vérifier l’authenticité",
+    "nonprofit": "hocX Nonprofit",
+    "security": "Sécurité"
   },
   "changes": {
     "metaTitle": "Nouveautés – hocX",
@@ -664,5 +667,464 @@
     "version": "hocX {version}",
     "empty": "Pas encore de nouveautés.",
     "back": "Retour à la page d’accueil"
+  },
+  "nonprofit": {
+    "meta": {
+      "title": "hocX Nonprofit – de bons outils pour les organisations qui font bouger les choses",
+      "description": "Abonnements Nonprofit sans marge pour les organisations sans but lucratif : séances, procès-verbaux, tâches, rendez-vous et photos au même endroit. Nous examinons chaque demande personnellement."
+    },
+    "nav": {
+      "cta": "Abonnements Nonprofit"
+    },
+    "startMailSubject": "hocX Nonprofit : ouvrir un compte",
+    "includedIn": "Inclus dans {plan}",
+    "hero": {
+      "eyebrow": "hocX Nonprofit · Notre engagement pour la collectivité",
+      "titleLead": "Qui s’engage pour la collectivité",
+      "titleEmphasis": "mérite de bons outils.",
+      "lead1": "L’engagement bénévole relie les gens, crée de la communauté et maintient la cohésion de notre collectivité.",
+      "lead2": "C’est pourquoi nous voulons permettre aux organisations sans but lucratif d’accéder à un logiciel professionnel sans marge bénéficiaire, quels que soient leur taille et leur domaine d’activité.",
+      "areasLabel": "Domaines d’activité",
+      "areas": {
+        "youth": "Travail de jeunesse",
+        "social": "Engagement social",
+        "sport": "Sport et mouvement",
+        "culture": "Culture et musique",
+        "nature": "Nature et environnement",
+        "neighbourhood": "Voisinage et quartier"
+      },
+      "ctaStartFree": "Commencer gratuitement",
+      "ctaStart": "Essayer {days} jours",
+      "ctaApply": "Demander le statut Nonprofit",
+      "note": "Comment faire : ouvrir l’organisation normalement, puis demander le statut dans les paramètres sous Abonnement et utilisation › Nonprofit. Une exonération fiscale n’est pas requise – nous vérifions personnellement que votre organisation n’a pas de but lucratif et contribue à la collectivité.",
+      "origin": "hocX est né du travail de jeunesse bénévole et de l’envie de rédiger plus simplement les procès-verbaux. Aujourd’hui, nous développons des logiciels pour les entreprises et les organisations – et voulons soutenir l’engagement bénévole dans toute la collectivité."
+    },
+    "criteria": {
+      "eyebrow": "Qui peut participer",
+      "title": "Pour les organisations qui font bouger les choses – pas pour le profit.",
+      "lead": "hocX Nonprofit s’adresse aux organisations sans but lucratif, portées principalement par des bénévoles et qui contribuent à la collectivité. Une exonération fiscale n’est pas requise.",
+      "nonprofit": {
+        "title": "Sans but lucratif",
+        "items": {
+          "purpose": "But idéal avec ses propres statuts, aussi comme fondation ou coopérative – ou comme groupe avec une personne responsable",
+          "noDistribution": "Pas de distribution de bénéfices : les excédents restent dans l’organisation",
+          "volunteers": "Comité et direction principalement bénévoles ; défraiements et quelques employés sont acceptés",
+          "income": "Recettes de fêtes, cours ou ventes uniquement pour son propre but"
+        }
+      },
+      "benefit": {
+        "title": "Utilité pour la collectivité",
+        "lead": "Dans au moins un de ces domaines, ouvert aux nouveaux membres ou au public :",
+        "items": {
+          "youth": "Enfance et jeunesse",
+          "sport": "Sport et mouvement",
+          "culture": "Culture, musique et traditions",
+          "social": "Social et intégration",
+          "health": "Santé",
+          "nature": "Nature, environnement et protection des animaux",
+          "education": "Formation",
+          "neighbourhood": "Voisinage et quartier",
+          "humanitarian": "Aide humanitaire"
+        }
+      },
+      "excluded": {
+        "title": "Non éligibles",
+        "items": {
+          "companies": "Entreprises et entreprises individuelles",
+          "associations": "Associations économiques, professionnelles et patronales",
+          "public": "Collectivités publiques comme les communes et les écoles",
+          "paidManagement": "Organisations à direction principalement rémunérée",
+          "politics": "Partis politiques et campagnes"
+        },
+        "regular": "Les abonnements standard sont là pour eux.",
+        "regularLink": "Vers les abonnements"
+      }
+    },
+    "steps": {
+      "title": "Comment se déroule la demande",
+      "items": {
+        "start": {
+          "title": "Ouvrir l’organisation",
+          "text": "Commencez normalement avec hocX. Votre abonnement reste le même jusqu’à ce que nous le changions ensemble après l’admission."
+        },
+        "apply": {
+          "title": "Demande dans les paramètres",
+          "text": "Sous Abonnement et utilisation › Nonprofit : but, contribution à la collectivité et une personne de contact du comité ou de la direction. Avec des camps J+S, l’indication de votre organisation J+S suffit comme justificatif."
+        },
+        "review": {
+          "title": "Examen personnel",
+          "text": "Nous examinons chaque demande nous-mêmes. En cas d’admission, votre organisation est vérifiée en même temps et nous vous contactons pour passer au tarif Nonprofit adapté. En cas de refus, nous en expliquons la raison et vous pouvez compléter les indications."
+        }
+      }
+    },
+    "plans": {
+      "eyebrow": "Abonnements Nonprofit",
+      "title": "Des abonnements sans marge.",
+      "note": "En CHF, hors TVA. Les prix et le contenu proviennent de notre catalogue de prix, comme pour tous les abonnements.",
+      "empty": "Les abonnements Nonprofit ne sont pas disponibles pour le moment. Écrivez-nous, nous vous répondrons personnellement.",
+      "orMonthly": "ou {price} par mois",
+      "cta": "Demander le statut Nonprofit",
+      "foot": "Les abonnements Nonprofit sont disponibles après l’examen, pas dès le début. hocX effectue le changement après l’admission ; le même lien vous mène à votre statut Nonprofit.",
+      "compareLink": "Toutes les fonctions comparées sur la page d’accueil →"
+    },
+    "uses": {
+      "title": "Ce que les organisations font avec hocX",
+      "items": {
+        "meetings": {
+          "title": "Séances et procès-verbaux",
+          "text": "Préparer les séances du comité et les assemblées, rédiger ensemble, finaliser en PDF."
+        },
+        "members": {
+          "title": "Membres et listes",
+          "text": "Saisir des membres sans connexion sans limite, gérer responsabilités et matériel dans des listes."
+        },
+        "events": {
+          "title": "Rendez-vous et présences",
+          "text": "Rendez-vous dans le calendrier du téléphone, présences par événement avec aperçu annuel."
+        },
+        "todos": {
+          "title": "Tâches",
+          "text": "Qui fait quoi et pour quand – avec un rappel par e-mail avant l’échéance."
+        },
+        "abgabebox": {
+          "title": "Boîte de dépôt",
+          "text": "Collecter inscriptions, photos et documents sans que personne n’ait besoin d’un compte."
+        },
+        "cash": {
+          "title": "Caisse",
+          "text": "Comptes et écritures au même endroit, le solde apparaît automatiquement dans le procès-verbal."
+        }
+      }
+    },
+    "examples": {
+      "title": "Aussi varié que l’engagement",
+      "items": {
+        "sport": {
+          "title": "Groupes de gymnastique et de sport",
+          "text": "Entraînements comme rendez-vous récurrents, présences par entraînement et séances de l’équipe dirigeante au même endroit."
+        },
+        "culture": {
+          "title": "Chœur, théâtre et culture",
+          "text": "Répétitions et représentations dans le calendrier, documents comme fichiers, tâches autour du prochain événement."
+        },
+        "projects": {
+          "title": "Projets sociaux et écologiques",
+          "text": "Planifier les interventions des bénévoles, consigner les décisions et suivre ce qui reste ouvert."
+        }
+      }
+    },
+    "youth": {
+      "eyebrow": "Pour les organisations de jeunesse",
+      "title": "Séances de direction, camps et photos.",
+      "lead": "Là où hocX est né : pour les groupes Jubla, les sections scoutes et Cevi, les Jungscharen et autres organisations de jeunesse – avec tout ce dont elles ont besoin en plus.",
+      "items": {
+        "meetings": {
+          "title": "Séances de direction",
+          "text": "Rédiger ensemble, saisir les présences, répartir des tâches avec échéance."
+        },
+        "camps": {
+          "title": "Camps avec eCamp",
+          "text": "Reprendre le programme du camp depuis eCamp ; les photos arrivent dans l’activité correspondante."
+        },
+        "photos": {
+          "title": "Photos de camp",
+          "text": "Des centaines de photos et vidéos, triées par événement et activité. Partager des albums par lien et révoquer à tout moment."
+        },
+        "fines": {
+          "title": "Amendes",
+          "text": "Amendes pour absences, selon votre tarif. Les amendes encaissées arrivent directement dans la caisse."
+        }
+      },
+      "disclaimer": "Les noms des fédérations sont donnés à titre d’exemple. hocX n’est pas une offre de ces fédérations."
+    },
+    "privacy": {
+      "eyebrow": "Protection des données",
+      "title": "Photos d’enfants protégées.",
+      "text": "Seules les personnes autorisées de votre organisation voient les photos. Les photos envoyées via la boîte de dépôt arrivent sans localisation, sauf si la personne l’envoie explicitement. Si vous partagez un album par lien, vous choisissez si la localisation, la date et l’appareil sont retirés des fichiers, et vous révoquez le lien à tout moment. Votre organisation décide de ce qu’elle montre – hocX n’utilise jamais vos photos à ses propres fins."
+    },
+    "faq": {
+      "eyebrow": "Questions",
+      "title": "Ce que demandent les organisations.",
+      "lead": "Il manque quelque chose ? Écrivez-nous, nous répondons personnellement.",
+      "items": {
+        "taxExempt": {
+          "q": "Avons-nous besoin d’une exonération fiscale ?",
+          "a": "Non. Une décision d’exonération fiscale accélère l’examen, mais n’est pas une condition. Ce qui compte : un but idéal, aucune distribution de bénéfices et l’engagement bénévole."
+        },
+        "js": {
+          "q": "Nous organisons des camps J+S. Est-ce suffisant comme justificatif ?",
+          "a": "Oui. J+S n’admet les camps en sport de camp/trekking que pour les organisations de jeunesse sans but lucratif. Indiquez-nous votre organisation J+S, et l’examen est vite fait. Pour les autres sports J+S, ce n’est pas automatique, car des écoles de sport et des entreprises y sont aussi admises."
+        },
+        "group": {
+          "q": "Nous sommes un groupe informel sans statuts. Est-ce possible ?",
+          "a": "Oui, si une personne en assume la responsabilité. Décrivez en quelques phrases ce que fait votre groupe et pour qui."
+        },
+        "statusChange": {
+          "q": "Que se passe-t-il si notre statut change ?",
+          "a": "Si votre organisation ne remplit plus les critères ou si sa vérification est retirée, l’admission prend fin. Votre abonnement Nonprofit court jusqu’à la fin de la période payée et n’est pas renouvelé ; ensuite ses fonctions sont en lecture seule jusqu’à la réservation d’un autre abonnement. Nous discutons avec vous d’un abonnement standard. Rien n’est changé automatiquement, et vos données restent entièrement conservées."
+        },
+        "children": {
+          "q": "Qu’en est-il des groupes de jeunes avec des photos d’enfants ?",
+          "a": "Seules les personnes autorisées de votre organisation voient les photos. Les albums partagés peuvent être révoqués à tout moment, et vous pouvez retirer la localisation et les données de l’appareil lors du partage."
+        },
+        "booking": {
+          "q": "L’abonnement est-il changé automatiquement après l’admission ?",
+          "a": "Non. L’admission ne réserve rien : après l’admission, nous vous contactons et passons à l’abonnement Nonprofit d’entente avec vous – vous pouvez aussi nous contacter vous-même. Avec l’admission, votre organisation est en outre vérifiée par hocX."
+        },
+        "renewal": {
+          "q": "L’admission doit-elle être renouvelée ?",
+          "a": "Oui, brièvement tous les deux ans : 30 jours avant l’expiration, nous vous le rappelons et vous confirmez vos indications dans les paramètres sous Abonnement et utilisation › Nonprofit. Sans confirmation, rien n’est bloqué – nous vous contactons."
+        }
+      }
+    },
+    "back": "← Retour à l’accueil"
+  },
+  "nonprofitTeaser": {
+    "eyebrow": "hocX Nonprofit",
+    "title": "Pour les organisations sans but lucratif",
+    "text": "Des abonnements sans marge – pour les organisations qui contribuent à la collectivité principalement grâce à des bénévoles. Nous examinons chaque demande personnellement.",
+    "cta": "En savoir plus sur hocX Nonprofit"
+  },
+  "securityPage": {
+    "meta": {
+      "title": "Sécurité – hocX",
+      "description": "Comment hocX protège les comptes, les organisations et les données – chaque affirmation de sécurité étayée dans le dépôt public."
+    },
+    "hero": {
+      "eyebrow": "Sécurité & confiance",
+      "titleLead": "Une sécurité que vous pouvez",
+      "titleEmphasis": "vérifier.",
+      "ctaSource": "Voir le code source",
+      "ctaIt": "Documents pour votre informatique",
+      "bulletsLabel": "En bref"
+    },
+    "mock": {
+      "path": "/profil/securite",
+      "title": "Sécurité",
+      "subtitle": "Comment vous vous connectez et où vous êtes connecté",
+      "signIn": "Connexion",
+      "passkeys": "Passkeys",
+      "passkeysDevices": "MacBook, iPhone",
+      "passkeysCount": "2 actives",
+      "codeApp": "Application d’authentification",
+      "codeAppText": "Second facteur pour les connexions avec mot de passe",
+      "configured": "Configurée",
+      "password": "Mot de passe",
+      "passwordText": "Modifié il y a 3 mois",
+      "change": "Modifier",
+      "devices": "Appareils connectés",
+      "device1": "Chrome sur macOS",
+      "thisDevice": "Cet appareil",
+      "current": "Actuel",
+      "device2": "Safari sur iPhone",
+      "device2Text": "Actif il y a 2 heures",
+      "device3": "Firefox sur Windows",
+      "device3Text": "Actif il y a 3 jours",
+      "signOut": "Déconnecter",
+      "signOutOthers": "Déconnecter tous les autres appareils"
+    },
+    "facts": {
+      "label": "Points clés",
+      "stand": "Dernière vérification du contenu : {date} · hocX {version}",
+      "standNote": "Chaque affirmation de sécurité de cette page est étayée par une source dans le code public, les tests, le manuel d’exploitation ou le registre de sécurité. Les indications d’exploitation (sites, procédures) reposent sur le manuel d’exploitation."
+    },
+    "sectionNav": {
+      "label": "Sections de cette page",
+      "transparenz": "Transparence",
+      "ki": "Sécurité assistée par IA",
+      "releases": "Du code à la version",
+      "konten": "Comptes",
+      "mandanten": "Séparation des locataires",
+      "infrastruktur": "Infrastructure",
+      "daten": "Données & sauvegardes",
+      "meldungen": "Contrôles & signalements",
+      "ressourcen": "Pour votre informatique",
+      "fragen": "Questions"
+    },
+    "sections": {
+      "transparenz": {
+        "eyebrow": "Transparence",
+        "title": "La confiance n’a pas besoin d’être aveugle."
+      },
+      "ki": {
+        "eyebrow": "Sécurité assistée par IA",
+        "title": "La sécurité n’est pas un test ponctuel."
+      },
+      "releases": {
+        "eyebrow": "Du code à la version",
+        "title": "Chaque mise à jour passe par des contrôles fixes."
+      },
+      "konten": {
+        "eyebrow": "Comptes et sessions",
+        "title": "Protection à la connexion et au-delà."
+      },
+      "mandanten": {
+        "eyebrow": "Séparation des locataires",
+        "title": "Votre organisation a son propre espace protégé."
+      },
+      "infrastruktur": {
+        "eyebrow": "Infrastructure et accès admin",
+        "title": "Un accès propre et protégé pour l’administration."
+      },
+      "daten": {
+        "eyebrow": "Données, fichiers et sauvegardes",
+        "title": "Sauvegardé, contrôlé, chiffré."
+      },
+      "meldungen": {
+        "eyebrow": "Contrôles et signalements",
+        "title": "Détecter, corriger, revérifier."
+      },
+      "ressourcen": {
+        "eyebrow": "Pour votre informatique",
+        "title": "Tout pour votre analyse de sécurité au même endroit."
+      },
+      "fragen": {
+        "eyebrow": "Questions",
+        "title": "Questions fréquentes."
+      }
+    },
+    "common": {
+      "limitsTitle": "Portée et limites",
+      "detailsTitle": "Détails techniques",
+      "evidenceTitle": "Preuves pour cette section ({count})",
+      "evidenceLead": "Sources dans le dépôt public. Un contrôle automatique vérifie à chaque modification qu’elles existent.",
+      "evidenceTypes": {
+        "code": "Code",
+        "test": "Test",
+        "runbook": "Manuel",
+        "config": "Configuration",
+        "register": "Registre"
+      },
+      "planned": "Prévu · hocX {version}",
+      "fictional": "Exemple avec des données fictives."
+    },
+    "transparenz": {
+      "public": "public",
+      "caption": "Public : code source de l’application, de l’Abgabebox et du portail d’administration, tests, règles de sécurité et registre de sécurité. C’est le meilleur point de départ pour les spécialistes.",
+      "vaultTitle": "Non public"
+    },
+    "ki": {
+      "contEyebrow": "Analyse de sécurité continue",
+      "contTitle": "Plus de contrôle. Pas moins de responsabilité.",
+      "loopLabel": "Étapes de l’analyse de sécurité continue",
+      "loop": {
+        "analyze": {
+          "title": "Analyser",
+          "text": "code nouveau et existant"
+        },
+        "assess": {
+          "title": "Évaluer",
+          "text": "priorité selon l’impact"
+        },
+        "document": {
+          "title": "Documenter",
+          "text": "registre de sécurité"
+        },
+        "secure": {
+          "title": "Sécuriser",
+          "text": "correction et test"
+        }
+      },
+      "zones": {
+        "dev": "Développement",
+        "devItems": {
+          "source": "Code source",
+          "test": "Environnements de test avec données de test",
+          "ai": "Assistance et revue par IA"
+        },
+        "wall": "séparés par règle",
+        "ops": "Exploitation",
+        "opsItems": {
+          "data": "Données de votre organisation",
+          "files": "Fichiers et photos",
+          "backups": "Sauvegardes"
+        }
+      }
+    },
+    "releases": {
+      "flowLabel": "Parcours d’une modification jusqu’à l’exploitation",
+      "detailsTitle": "Outils et contrôles obligatoires"
+    },
+    "konten": {
+      "flowLabel": "De la connexion à l’action sensible",
+      "idle": "Sans activité",
+      "max": "Au maximum",
+      "idleValue": "{hours} heures",
+      "maxValue": "{days} jours",
+      "dialog": {
+        "title": "Veuillez confirmer à nouveau",
+        "action": "Ajouter un second facteur",
+        "text": "Vous ajoutez une nouvelle application d’authentification à votre compte. Confirmez exactement cette modification avec votre passkey.",
+        "cancel": "Annuler",
+        "confirm": "Confirmer avec la passkey"
+      }
+    },
+    "mandanten": {
+      "orgA": "Organisation A",
+      "orgB": "Organisation B",
+      "blocked": "Accès aux données d’autrui bloqué",
+      "detailsTitle": "Comment la séparation est vérifiée"
+    },
+    "infrastruktur": {
+      "colOrgs": "Pour les organisations",
+      "internet": "Internet",
+      "https": "HTTPS",
+      "app": "Application publique",
+      "appSub": "connexion, droits, requêtes",
+      "internal": "interne",
+      "services": "Services internes",
+      "servicesSub": "base de données, stockage, antivirus",
+      "colAdmin": "Administration de la plateforme",
+      "admin": "Admin de la plateforme",
+      "tunnel": "tunnel privé",
+      "portal": "Portail d’administration",
+      "portalSub": "inaccessible depuis Internet",
+      "confirm": "passkey pour les actions sensibles",
+      "management": "Administration",
+      "managementSub": "avec journal d’audit",
+      "caption": "L’application pour les organisations est accessible publiquement, la base de données non. L’administration de la plateforme dispose de son propre accès privé."
+    },
+    "daten": {
+      "uploadsTitle": "Fichiers téléversés",
+      "uploadsLabel": "Parcours d’un fichier téléversé",
+      "backupsTitle": "Sauvegardes",
+      "backupsLabel": "Parcours d’une sauvegarde",
+      "keepLabel": "Conservation des sauvegardes"
+    },
+    "meldungen": {
+      "processLabel": "Comment hocX traite les risques de sécurité",
+      "registerButton": "Voir le registre de sécurité",
+      "registerTitle": "État actuel du registre",
+      "registerText": "Le registre contient des vulnérabilités ainsi que des durcissements et améliorations supplémentaires. Une entrée ouverte n’est pas automatiquement une faille.",
+      "registerAria": "Registre de sécurité, {total} entrées : {done} mises en œuvre, {partial} partielles, {planned} prévues, {open} ouvertes, {accepted} acceptées délibérément",
+      "registerStatus": {
+        "umgesetzt": "mises en œuvre",
+        "teilweise": "partielles",
+        "geplant": "prévues",
+        "offen": "ouvertes",
+        "akzeptiert": "acceptées délibérément"
+      },
+      "registerNote": "{total} entrées, état hocX {version}. Pas une valeur en direct ; le registre sur GitHub fait foi.",
+      "reportTitle": "Si vous signalez une faille",
+      "reportLabel": "Étapes d’un signalement confidentiel",
+      "reportButton": "Signaler en toute confidentialité"
+    },
+    "ressourcen": {
+      "lead": "Votre service informatique, votre prestataire ou votre responsable de la protection des données examine hocX ? Ils trouvent ici les documents pour l’analyse interne.",
+      "shareTitle": "Transmettre cette page",
+      "shareText": "Envoyez le lien de cette page à la personne qui examine vos décisions informatiques.",
+      "copy": "Copier le lien",
+      "copied": "Lien copié.",
+      "copyFailed": "Copie impossible – veuillez copier l’adresse depuis la barre d’adresse."
+    },
+    "fragen": {
+      "lead": "Votre informatique a d’autres questions ? Écrivez-nous."
+    },
+    "final": {
+      "title": "Essayez vous-même.",
+      "text": "{days} jours gratuits, sans carte de crédit.",
+      "start": "Essai gratuit",
+      "back": "Retour à la page produit"
+    }
   }
 }

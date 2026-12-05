@@ -21,6 +21,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
+from app.auth_security.action_confirm import ActionConfirmation, action_confirmation
 from app.auth_security.step_up import ADMIN, MFA, require_recent_auth
 from app.claude_access import access_log, connections, consent, settings_service
 from app.claude_access.config_schema import ConnectionConfig, parse_stored, to_stored
@@ -464,12 +465,18 @@ class ConnectionCreate(BaseModel):
 
 
 @router.post("/claude-access/me/connections", status_code=201)
-def create_my_connection(payload: ConnectionCreate, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+def create_my_connection(
+    payload: ConnectionCreate,
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+    confirmation: ActionConfirmation = Depends(action_confirmation("claude_access.connection_create")),
+):
     require_any_permission(user, P.MEETINGS_READ, P.PHOTOS_READ, P.FILES_READ, P.SUBMISSIONS_READ)
     require_feature(user, F.CLAUDE_ACCESS)
     if not payload.acknowledged:
         raise HTTPException(status_code=422, detail={"code": "claude_ack_required", "message": "Hinweis bestätigen", "params": {}})
-    require_recent_auth(user, kind=MFA, action="claude_access.connection_create")
+    # Neue Claude-Verbindung: Bestätigung genau dieser Verbindung im Vorgang (1.13, TM-02)
+    confirmation.require(user)
     try:
         config = connections.parse_config(payload.config)
         row = connections.create(db, user, name=payload.name, expires_in_days=payload.expires_in_days, config=config)
@@ -493,7 +500,8 @@ class ConnectionUpdate(BaseModel):
 
 @router.patch("/claude-access/me/connections/{connection_id}")
 def update_my_connection(connection_id: uuid.UUID, payload: ConnectionUpdate, db: Session = Depends(get_db),
-                         user: CurrentUser = Depends(get_current_user)):
+                         user: CurrentUser = Depends(get_current_user),
+                         confirmation: ActionConfirmation = Depends(action_confirmation("claude_access.connection_widen"))):
     try:
         row = connections.get_own(db, user, connection_id)
         config = connections.parse_config(payload.config) if payload.config is not None else None
@@ -501,7 +509,8 @@ def update_my_connection(connection_id: uuid.UUID, payload: ConnectionUpdate, db
         if widening:
             require_any_permission(user, P.MEETINGS_READ, P.PHOTOS_READ, P.FILES_READ, P.SUBMISSIONS_READ)
             require_feature(user, F.CLAUDE_ACCESS)
-            require_recent_auth(user, kind=MFA, action="claude_access.connection_widen")
+            # Erweitern: Bestätigung genau dieser Änderung im Vorgang (1.13)
+            confirmation.require(user)
         connections.update(db, user, row, name=payload.name, config=config, expires_in_days=payload.expires_in_days)
     except ClaudeAccessError as exc:
         raise _raise(exc) from None
@@ -530,12 +539,14 @@ def get_my_connection_status(connection_id: uuid.UUID, db: Session = Depends(get
 
 
 @router.post("/claude-access/me/connections/{connection_id}/prepare")
-def prepare_my_connection(connection_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+def prepare_my_connection(connection_id: uuid.UUID, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user),
+                          confirmation: ActionConfirmation = Depends(action_confirmation("claude_access.connection_prepare"))):
     require_any_permission(user, P.MEETINGS_READ, P.PHOTOS_READ, P.FILES_READ, P.SUBMISSIONS_READ)
     require_feature(user, F.CLAUDE_ACCESS)
     try:
         row = connections.get_own(db, user, connection_id)
-        require_recent_auth(user, kind=MFA, action="claude_access.connection_prepare")
+        # Neu verbindbar = neue Zustimmung möglich: Bestätigung im Vorgang (1.13)
+        confirmation.require(user)
         connections.prepare(db, user, row)
     except ClaudeAccessError as exc:
         raise _raise(exc) from None
@@ -646,14 +657,20 @@ def inspect_consent(payload: ConsentInspect, db: Session = Depends(get_db), user
 
 
 @router.post("/claude-access/consent/approve")
-def approve_consent(payload: ConsentApprove, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+def approve_consent(
+    payload: ConsentApprove,
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+    confirmation: ActionConfirmation = Depends(action_confirmation("claude_access.consent")),
+):
     require_any_permission(user, P.MEETINGS_READ, P.PHOTOS_READ, P.FILES_READ, P.SUBMISSIONS_READ)
     require_feature(user, F.CLAUDE_ACCESS)
     enforce_rate_limit(f"claude_consent:{user.user_id}", limit=30, period_seconds=60)
     request = consent.get_request(payload.request_id)
     if request is None or request.decision is not None:
         raise _consent_not_found()
-    require_recent_auth(user, kind=MFA, action="claude_access.consent")
+    # Zustimmung = Claude erhält Zugriff: Bestätigung im Vorgang (1.13, TM-02)
+    confirmation.require(user)
     if settings_service.availability_reason(db, user) is not None:
         raise HTTPException(status_code=403, detail={"code": "claude_unavailable", "message": "Claude-Zugriff nicht verfügbar",
                                                      "params": {"reason": settings_service.availability_reason(db, user)}})

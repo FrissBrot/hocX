@@ -26,6 +26,7 @@ from starlette.responses import Response
 from app.api.routes import users as users_routes
 from app.models import UserMfaFactor
 from app.schemas.user import UserUpdate
+from tests.factories import confirmed, unconfirmed  # noqa: F401 (1.13 Faktor-Bestätigung)
 from tests.factories import make_app_user, make_current_user, make_mfa_enrolled_user, make_tenant
 
 
@@ -98,12 +99,12 @@ def test_foreign_factor_answers_like_unknown_factor_for_managed_account(db, setu
 def test_foreign_factor_answers_like_unknown_factor_for_own_account(db, setup):
     """Eigenen Faktor löschen: ein fremder Faktor antwortet wie ein unbekannter."""
     actor = setup["member_actor"]
-    unknown = _answer(lambda: users_routes.delete_my_mfa_factor(uuid.uuid4(), _request(), Response(), db=db, user=actor))
+    unknown = _answer(lambda: users_routes.delete_my_mfa_factor(uuid.uuid4(), _request(), Response(), db=db, user=actor, confirmation=confirmed("mfa.remove")))
     foreign = _answer(lambda: users_routes.delete_my_mfa_factor(
-        _factor_public_id(db, setup["foreign"].id), _request(), Response(), db=db, user=actor,
+        _factor_public_id(db, setup["foreign"].id), _request(), Response(), db=db, user=actor,confirmation=confirmed("mfa.remove")
     ))
     same_tenant = _answer(lambda: users_routes.delete_my_mfa_factor(
-        _factor_public_id(db, setup["admin"].id), _request(), Response(), db=db, user=actor,
+        _factor_public_id(db, setup["admin"].id), _request(), Response(), db=db, user=actor,confirmation=confirmed("mfa.remove")
     ))
     assert unknown[0] == 404
     assert foreign == unknown

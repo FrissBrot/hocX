@@ -609,7 +609,8 @@
     "tabs": {
       "subscription": "Subscription & usage",
       "invoices": "Invoices",
-      "storage": "Storage"
+      "storage": "Storage",
+      "nonprofit": "Nonprofit"
     },
     "totalPerMonth": "Total per month",
     "totalPerYear": "Total per year",
@@ -650,7 +651,9 @@
     "verifiedNameSupport": "Contact support",
     "verifiedNameSupportSubject": "Name change for “{name}”",
     "verifiedNameLocked": "The name has been verified by hocX and can only be changed via support.",
-    "unsavedChanges": "Unsaved changes"
+    "unsavedChanges": "Unsaved changes",
+    "removeProfileImage": "Remove logo",
+    "profileImageRemoved": "Logo removed."
   },
   "security": {
     "title": "Security & sign-ins",
@@ -711,7 +714,9 @@
       "stepup_required": "Confirmation requested",
       "device_revoke": "Device forgotten",
       "mfa_setup_skipped": "MFA setup skipped",
-      "session_location_changed": "Session from another country/network"
+      "session_location_changed": "Session from another country/network",
+      "email_change_veto": "Login email: “This wasn't me”",
+      "email_change_applied": "Login email changed after holding period"
     },
     "outcomes": {
       "success": "Success",
@@ -1083,9 +1088,9 @@
       "country": "Country",
       "loading": "Loading …",
       "suggested": "Suggested from the organisation's photo locations.",
-      "regions": "Cantons / regions",
+      "regions": "Regions for holidays",
       "regionsNone": "Nationwide holidays only",
-      "regionsHelp": "Several possible. Identical days are merged, otherwise the region is shown in brackets.",
+      "regionsHelp": "Applies only to this holiday source. Several possible. Identical days are merged, otherwise the region is shown in brackets.",
       "regionsCountry": "nationwide",
       "locals": "Municipalities (optional)",
       "localsNone": "No municipality",
@@ -1144,7 +1149,6 @@
       "disconnectAndDelete": "Disconnect and delete events",
       "access": "Login",
       "accessValue": "None – public data from the OpenHolidays API (ODbL).",
-      "regionsHelpNone": "Without a canton, hocX only fetches nationwide holidays. School holidays need at least one canton.",
       "rhythm": "Rhythm",
       "rhythmValue": "Weekly, for the current and the next two years. Events changed by hand are left untouched.",
       "localsCount": "{count, plural, one {+ # municipality} other {+ # municipalities}}",
@@ -1707,6 +1711,23 @@
           }
         }
       },
+      "missing": {
+        "title": "Missing from the last fetch",
+        "text": "{count, plural, one {# person is} other {# people are}} no longer in the selection in {source}. hocX records the exit as soon as the exit date is known, at the latest on the second sync without them.",
+        "columns": {
+          "person": "Person",
+          "exit": "Exit recorded"
+        },
+        "empty": "Nobody is missing.",
+        "unknown": "Person no. {id}",
+        "exitAt": "sync on {date}",
+        "confirmation": "awaiting confirmation",
+        "paused": "Sync paused",
+        "more": "{count, plural, one {# more person} other {# more people}} not shown.",
+        "note": "If someone is only temporarily not visible (e.g. a role change in {source}), they stay active as soon as they appear in the fetch again.",
+        "lastSeenOn": "last seen on {date}"
+      },
+      "syncResult": "Last sync: {created} new, {updated} changed, {deleted} left{kept, plural, =0 {} one {, # open} other {, # open}}.",
       "syncedToast": "Sync finished: {created} new, {updated} changed, {deleted} left."
     }
   },
@@ -1848,6 +1869,88 @@
       "protocol": "The jump in {month} comes mainly from files {named, select, yes {in the minutes “{title}”} other {in a set of minutes}} ({size}).",
       "cloud_import": "The jump in {month} comes mainly from a cloud import ({size}).",
       "photos": "The jump in {month} comes mainly from photos ({size})."
+    }
+  },
+  "nonprofit": {
+    "title": "hocX Nonprofit",
+    "intro": "Non-profit organisations can use the Nonprofit plans. We review every application personally; tax-exempt status is not required.",
+    "status": {
+      "none": "No application",
+      "pending": "Under review",
+      "approved": "Approved",
+      "rejected": "Rejected"
+    },
+    "loading": "Loading …",
+    "loadFailed": "The nonprofit status could not be loaded.",
+    "error": "The action failed.",
+    "approvedSince": "Your organisation has been approved as a nonprofit since {date} and is therefore also verified by hocX. From now on, only support can change the name.",
+    "verificationMissing": "Your organisation’s verification has been withdrawn. As long as it is missing, you cannot book a new Nonprofit plan.",
+    "pendingInfo": "Application submitted on {date}. We review it personally and will get back to you.",
+    "rejectedInfo": "The last application was rejected: {reason} You can add details and submit a new application.",
+    "revokedInfo": "The nonprofit approval has been withdrawn. A running Nonprofit plan continues until the end of the paid period and is not renewed; after that its features are read-only until another plan is booked. Your data remains fully intact.",
+    "noAutoBooking": "An application or approval does not change your plan. After approval, hocX will get in touch and switch you to the Nonprofit plan by arrangement.",
+    "withdraw": "Withdraw application",
+    "withdrawConfirm": "Withdraw the open nonprofit application?",
+    "withdrawn": "Application withdrawn.",
+    "submitted": "Application submitted.",
+    "docsLink": "More in the help",
+    "form": {
+      "title": "Apply for nonprofit status",
+      "intro": "Briefly describe who you are and what you contribute to society. Prior verification is not needed – if approved, we verify the organisation at the same time.",
+      "legalForm": "Type of organisation",
+      "purpose": "Purpose of the organisation",
+      "purposeHelp": "A few sentences or the purpose clause of your statutes. Surpluses stay within the organisation.",
+      "contribution": "Contribution to society",
+      "contributionHelp": "Who do you serve, and how open are you to new members or the public?",
+      "areas": "Areas (optional)",
+      "contactName": "Contact person",
+      "contactRole": "Role",
+      "contactRoleHelp": "From the board or management, e.g. president",
+      "website": "Website (optional)",
+      "evidence": "Evidence or note (optional)",
+      "evidenceHelp": "For example a J+S organisation, a tax exemption ruling or a register entry. Speeds up the review but is not required.",
+      "confirmNoProfit": "We are not profit-oriented and do not distribute profits.",
+      "confirmVolunteer": "The board and management work mainly on a voluntary basis.",
+      "submit": "Submit application"
+    },
+    "plans": {
+      "title": "Nonprofit plans",
+      "eligibleHint": "Your organisation can book these plans.",
+      "notEligibleHint": "Bookable once your application is approved. Prices and scope from the current price catalogue.",
+      "howToBook": "Booking: hocX switches you to the Nonprofit plan by arrangement. If you have not heard from us after approval, contact the operator.",
+      "empty": "There are currently no Nonprofit plans in the price catalogue.",
+      "current": "Current plan",
+      "perYear": "{price} / year",
+      "perMonth": "{price} / month",
+      "orMonthly": "or {price} monthly",
+      "onRequest": "On request",
+      "users": "{count, plural, one {# user} other {Up to # users}}",
+      "unlimitedUsers": "Unlimited users",
+      "storage": "{size} storage",
+      "unlimitedStorage": "Unlimited storage",
+      "howToBookAfterApproval": "After approval, hocX will get in touch and switch you to the Nonprofit plan you want – you do not need to book anything yourself."
+    },
+    "nextSteps": "hocX switches the Nonprofit plan for you: after approval we will get in touch, or you can contact the operator. Until then your current plan stays unchanged.",
+    "revokedWithVerificationInfo": "The nonprofit approval was withdrawn together with your organisation’s verification. A new verification does not restore it – a new application is needed. A running Nonprofit plan continues until the end of the paid period, after that its features are read-only. Your data remains fully intact.",
+    "validUntil": "The approval is valid until {date} and is briefly confirmed every two years.",
+    "reconfirmedOn": "last confirmed on {date}",
+    "expiredInfo": "The approval has expired. Please confirm your details below – hocX will review them and renew the approval. Nothing is blocked.",
+    "readOnlyInfo": "Since {date}, the features of the Nonprofit plan are read-only (approval withdrawn, paid period over). No data was deleted. As soon as hocX has booked another plan for you, everything is usable again – please contact the operator.",
+    "confirm": {
+      "title": "Confirm your nonprofit approval",
+      "intro": "Are your details still correct? Check them briefly, adjust them if needed and confirm. The approval is then valid for another two years; hocX takes note of the details.",
+      "submit": "Confirm details",
+      "done": "Thank you – the approval is confirmed for two years.",
+      "due": "The approval expires on {date}. Please confirm your details below.",
+      "update": "Update details"
+    },
+    "renew": {
+      "title": "Request renewal of the nonprofit approval",
+      "intro": "The approval has expired. Check your details, update them if needed and send them. hocX reviews the request and renews the approval; nothing is blocked in the meantime.",
+      "submit": "Request renewal",
+      "done": "Thank you – hocX is reviewing your renewal request.",
+      "pending": "Your renewal request from {date} is being reviewed by hocX. Nothing is blocked in the meantime.",
+      "update": "Update request"
     }
   }
 }

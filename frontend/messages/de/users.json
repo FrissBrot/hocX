@@ -121,7 +121,19 @@
     "fourEyesTitle": "Vier-Augen-Prinzip für Protokolle",
     "fourEyesHelp": "Wer ein Protokoll verfasst hat, kann es nicht selbst abschliessen – eine andere Person mit dem Recht «Protokolle abschliessen» schliesst ab.",
     "fourEyesOn": "Vier-Augen-Prinzip eingeschaltet",
-    "fourEyesOff": "Vier-Augen-Prinzip ausgeschaltet"
+    "fourEyesOff": "Vier-Augen-Prinzip ausgeschaltet",
+    "passkeyTitle": "Passkey-Pflicht",
+    "passkeyIntro": "Passkeys sind gegen Phishing geschützt: sie funktionieren nur auf der echten hocX-Adresse. Wer einen Passkey verlangen muss, meldet sich danach nur noch damit an und bestätigt sensible Aktionen nur noch damit – Code aus der App und Code per E-Mail gelten dann nicht mehr.",
+    "passkeyAllTitle": "Passkey für alle Logins verlangen",
+    "passkeyAllHelp": "Bestehende Logins ohne Passkey haben 3 Tage Zeit, einen einzurichten. Neue Logins richten ihn beim ersten Login ein.",
+    "passkeyRolesLabel": "Passkey für diese Rollen verlangen",
+    "passkeyRolesPlaceholder": "Keine Rolle gewählt",
+    "passkeyRolesHelp": "Zum Beispiel für Rollen mit Administrations- oder Kassenrechten. Gilt für alle Logins mit einer dieser Rollen.",
+    "passkeyMissing": "{count, plural, =0 {Alle {total} betroffenen Logins haben einen Passkey.} one {# von {total} betroffenen Logins hat noch keinen Passkey.} other {# von {total} betroffenen Logins haben noch keinen Passkey.}}",
+    "passkeyConfirmTitle": "Passkey verlangen?",
+    "passkeyConfirmMessage": "Betroffene Logins melden sich danach nur noch mit Passkey an. Wer noch keinen hat, hat 3 Tage Zeit, ihn einzurichten. Sitzungen ohne Passkey enden, sobald die Person einen Passkey hat oder die Frist um ist.",
+    "passkeyConfirm": "Passkey verlangen",
+    "passkeySaved": "Passkey-Pflicht gespeichert"
   },
   "access": {
     "title": "Wer hat Zugriff",

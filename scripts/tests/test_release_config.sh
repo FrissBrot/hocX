@@ -627,6 +627,29 @@ for name in ("backend", "claude-connector", "abgabebox-backend"):
     assert services[name]["environment"].get("TRUSTED_PROXY_HOSTS") == "traefik", name
 '
 
+# 1.13 (RUNBOOK §38, SECURITY-RULES 5.2): das Secret der signierten Client-Adresse haben nur backend
+# und das öffentliche frontend; das Backend nimmt Signaturen nur vom Dienst frontend an.
+docker compose --env-file .env.prod.example "${COMPOSE_FILES[@]}" config --format json | python3 -c '
+import json, sys
+services = json.load(sys.stdin)["services"]
+users = sorted(n for n, s in services.items() if any(x["source"] == "client_ip_signing_secret" for x in s.get("secrets") or []))
+assert users == ["backend", "frontend"], f"client_ip_signing_secret bei: {users}"
+for name in users:
+    assert services[name]["environment"].get("CLIENT_IP_SIGNING_SECRET_FILE") == "/run/secrets/client_ip_signing_secret", name
+plain = sorted(n for n, s in services.items() if (s.get("environment") or {}).get("CLIENT_IP_SIGNING_SECRET"))
+assert plain == [], f"CLIENT_IP_SIGNING_SECRET im Klartext bei: {plain}"
+assert services["backend"]["environment"].get("CLIENT_IP_SIGNER_HOSTS") == "frontend"
+assert services["frontend"]["environment"].get("HOCX_FRONTEND_ROLE") == "public"
+'
+grep -q '"CLIENT_IP_SIGNING_SECRET"' backend/app/core/config.py || { echo "config.py: CLIENT_IP_SIGNING_SECRET ohne _FILE" >&2; exit 1; }
+grep -q 'CLIENT_IP_SIGNING_SECRET' scripts/lib/env.sh || { echo "env.sh-Allowlist ohne CLIENT_IP_SIGNING_SECRET" >&2; exit 1; }
+grep -q 'CLIENT_IP_SIGNING_SECRET' scripts/lib/env_migrate.sh || { echo "env_migrate.sh erzeugt CLIENT_IP_SIGNING_SECRET nicht" >&2; exit 1; }
+# shellcheck disable=SC2016  # literales Suchmuster
+grep -q 'write_secret_file "$secrets_dir" client_ip_signing_secret "$CLIENT_IP_SIGNING_SECRET"' scripts/deploy.sh || { echo "deploy.sh: Secret-Datei client_ip_signing_secret" >&2; exit 1; }
+for example in .env.prod.example .env.test.example .env.example; do
+  grep -q '^CLIENT_IP_SIGNING_SECRET=' "$example" || { echo "$example ohne CLIENT_IP_SIGNING_SECRET" >&2; exit 1; }
+done
+
 # 1.10.2 (Prod-Fehler «Admin-Konsole nicht erreichbar» nach 1.9.1): Jeder Dienst mit
 # HOCX_FRONTEND_ROLE=admin ruft die Admin-API serverseitig direkt beim Backend auf (Gate-Header +
 # X-Forwarded-Host). Das Admin-Gate muss ihn als Quelle für X-Forwarded-Host annehmen

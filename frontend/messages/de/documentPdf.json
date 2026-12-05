@@ -301,8 +301,8 @@
     "unknownType": "Unbekannter Dokumenttyp.",
     "noTable": "Das Dokument enthält keine Tabelle für dieses Format.",
     "assetNotFound": "Die gewählte Datei gehört nicht zu diesem Mandanten oder hat die falsche Art.",
-    "invalidImage": "Nur PNG, JPEG oder WebP bis 6000 Pixel sind erlaubt.",
-    "invalidFont": "Nur gültige TTF- oder OTF-Schriften sind erlaubt.",
+    "invalidImage": "Nur PNG, JPEG oder WebP bis 6000 Pixel sind erlaubt (Briefpapier auch als PDF).",
+    "invalidFont": "Nur gültige Schriften (WOFF2, WOFF, TTF oder OTF) sind erlaubt.",
     "invalidKind": "Unbekannte Dateiart.",
     "tooLarge": "Die Datei ist zu gross.",
     "quotaExceeded": "Das Speicherkontingent der Organisation ist erreicht - die Datei wurde nicht gespeichert.",
@@ -338,7 +338,19 @@
     "agendaMonthRequired": "Bitte einen Monat wählen.",
     "agendaBoundOnlyPostpone": "Das Anliegen steht schon in einem Protokoll. Zum Verschieben «Vertagen» verwenden.",
     "agendaPointMismatch": "Der gewählte Punkt gehört nicht zu dieser Vorlage.",
-    "agendaSaveFailed": "Das Anliegen konnte nicht gespeichert werden."
+    "agendaSaveFailed": "Das Anliegen konnte nicht gespeichert werden.",
+    "nonprofitAlreadyApproved": "Die Organisation ist bereits als Nonprofit zugelassen.",
+    "nonprofitAlreadyPending": "Es gibt bereits einen offenen Nonprofit-Antrag.",
+    "nonprofitIncomplete": "Bitte alle Pflichtangaben ausfüllen und beide Bestätigungen setzen.",
+    "nonprofitInvalid": "Ungültige Angaben im Antrag.",
+    "nonprofitNameChanged": "Der Name der Organisation hat sich seit der Prüfung geändert.",
+    "nonprofitNoPending": "Es gibt keinen offenen Nonprofit-Antrag.",
+    "nonprofitNotApproved": "Die Organisation ist nicht als Nonprofit zugelassen.",
+    "nonprofitReasonRequired": "Bitte eine Begründung angeben.",
+    "fontTooLarge": "Schriftdateien dürfen höchstens 8 MB gross sein.",
+    "fontLicense": "Bitte bestätigt, dass eure Organisation die Schrift verwenden darf.",
+    "invalidPdf": "Das PDF konnte nicht gelesen werden oder die Seite fehlt.",
+    "nonprofitRenewalNeedsDecision": "Ein Antrag auf Verlängerung braucht eine Entscheidung: verlängern oder entziehen."
   },
   "metadata": {
     "title": "Angaben zum Dokument",
@@ -738,7 +750,11 @@
         "emailChangeRequestedByAdmin": "Neue Login-E-Mail durch die Verwaltung deiner Organisation beantragt, gilt erst nach Bestätigung",
         "emailChangeRequestedHitobito": "Deine Login-Adresse wird geändert: In {source} wurde eine neue E-Mail eingetragen. Sie gilt erst nach der Bestätigung per Link an die neue Adresse. Warst du das nicht, informiere sofort die Verwaltung deiner Organisation. Abbrechen kannst du sie in hocX unter «Mein Konto»."
       },
-      "sourceFallback": "deiner Mitgliederdatenbank"
+      "sourceFallback": "deiner Mitgliederdatenbank",
+      "vetoAction": "Das war ich nicht – Änderung abbrechen",
+      "vetoHint": "Hast du keine neue Login-E-Mail beantragt? Dann brich die Änderung hier ab. Damit werden auch alle Sitzungen deines Kontos beendet.",
+      "vetoFactorAction": "Das war ich nicht – Faktor entfernen",
+      "vetoFactorHint": "Hast du diesen zweiten Faktor nicht selbst hinzugefügt? Dann entferne ihn hier. Dabei werden alle Sitzungen deines Kontos beendet; ändere danach dein Passwort."
     },
     "export": {
       "subjectReady": "{tenant}: Datenexport bereit",
@@ -769,7 +785,8 @@
       "platform": "Mitteilung des Betreibers",
       "claude": "Claude-Zugriff",
       "integration": "Externe Quellen",
-      "setup": "Einrichtung"
+      "setup": "Einrichtung",
+      "nonprofit": "Nonprofit"
     },
     "title": {
       "todosNew": "Neue Aufgaben für dich",
@@ -1085,7 +1102,8 @@
         "role": "Neue Rolle: {role}",
         "active": "Neuer Status: {status}",
         "area": "Bereich: {area}",
-        "credentials": "Enthält die Passwort-Hashes aller Konten der Organisation"
+        "credentials": "Enthält die Passwort-Hashes aller Konten der Organisation",
+        "deletionDue": "Endgültige Löschung frühestens: {at}"
       },
       "status": {
         "active": "aktiv",
@@ -1114,7 +1132,9 @@
         "admin_sessions_ended": "Sitzungen eines Plattform-Admins beendet",
         "security_events_exported": "Sicherheitsereignisse bzw. Audit-Log exportiert",
         "tenant_import_authorized": "Import einer Organisation freigegeben",
-        "recovery_kit_script": "Skript der Notfallmappe abgerufen"
+        "recovery_kit_script": "Skript der Notfallmappe abgerufen",
+        "tenant_deletion_scheduled": "Organisation zur Löschung vorgemerkt",
+        "tenant_deletion_cancelled": "Löschung einer Organisation abgebrochen"
       },
       "areas": {
         "ntfy": "Alarmkanal (ntfy)",
@@ -1124,7 +1144,31 @@
         "backup_protection": "Schutz eines Sicherungspunkts reduziert",
         "claude_access": "Claude-Zugriff der Plattform"
       },
-      "adminFallback": "Plattform-Admin #{id}"
+      "adminFallback": "Plattform-Admin #{id}",
+      "jobActor": "Hintergrundjob (Löschfrist abgelaufen)"
+    },
+    "nonprofit": {
+      "lapsedSubject": "{tenant}: Nonprofit-Abo nur noch lesbar",
+      "lapsedTitle": "Nonprofit-Abo ist abgelaufen",
+      "lapsedBody": "Die Nonprofit-Zulassung von {tenant} wurde entzogen und die bezahlte Periode ist zu Ende. Die Funktionen des Nonprofit-Abos sind ab jetzt nur noch lesbar – es wurden keine Daten gelöscht.",
+      "lapsedHint": "Sobald ein anderes Abo gebucht ist, ist wieder alles voll nutzbar. Die Umstellung macht hocX: Melde dich dafür beim Betreiber.",
+      "lapsedButton": "Abo und Nutzung ansehen",
+      "expiringSubject": "{tenant}: Nonprofit-Zulassung bestätigen",
+      "expiringTitle": "Nonprofit-Zulassung bestätigen",
+      "expiringBody": "Die Nonprofit-Zulassung von {tenant} gilt bis am {date}. Bitte bestätigt bis dahin kurz, dass eure Angaben noch stimmen, und aktualisiert sie bei Bedarf.",
+      "expiringHint": "Die Bestätigung dauert eine Minute und verlängert die Zulassung um zwei Jahre. Ohne Bestätigung wird nichts gesperrt – hocX meldet sich dann bei euch.",
+      "expiringButton": "Jetzt bestätigen",
+      "mandatory": "Mitteilungen zur Nonprofit-Zulassung an die Verwaltung bekommst du immer, sie lassen sich nicht abschalten."
+    },
+    "nonprofitOwner": {
+      "subject": "hocX Nonprofit: Entscheid nötig ({count})",
+      "title": "Nonprofit: Entscheid nötig",
+      "intro": "Der tägliche Nonprofit-Lauf hat Folgendes festgestellt:",
+      "lapsed": "Nach Entzug und Ende der bezahlten Periode nur noch lesbar – neues Abo buchen",
+      "expired": "Zulassung ohne Bestätigung abgelaufen – verlängern oder entziehen",
+      "hint": "Es wurde nichts gelöscht und keine Zulassung automatisch entzogen. Entscheide im Adminportal unter Nonprofit.",
+      "action": "Im Adminportal öffnen",
+      "ntfy": "Nur lesen: {lapsed}, abgelaufen: {expired} – {names}"
     }
   },
   "eventField": {
@@ -1220,5 +1264,8 @@
       "elections": "Wahlen",
       "motions": "Anträge"
     }
+  },
+  "listAssignment": {
+    "open": "Offen"
   }
 }

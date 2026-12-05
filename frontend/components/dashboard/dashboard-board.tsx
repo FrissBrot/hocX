@@ -17,13 +17,14 @@ import { useRegisterDashboardQuickActions, type QuickActionEntry } from "@/lib/d
 import type { SetupState } from "@/types/api";
 
 import { addWidget, hideWidget, moveWidget, packSpans, resizeWidget, spanClass } from "./dashboard-layout";
-import type { DashboardData, DashboardFocusId, DashboardLayoutItem, DashboardQuickAction, DashboardWidgetId } from "./dashboard-types";
+import type { DashboardData, DashboardFocusId, DashboardLayoutItem, DashboardQuickAction, DashboardWidgetId, DashboardWidgetSize } from "./dashboard-types";
 import { useDashboard } from "./use-dashboard";
 import { WidgetFrame } from "./widget-frame";
 import { AccessWidgetBody, FilesWidgetBody, OrgWidgetBody, ReviewWidgetBody, SecurityWidgetBody, SubsWidgetBody } from "./widgets-admin";
 import { CashWidgetBody, ChartWidgetBody, FinesWidgetBody, MyFinesWidgetBody, TxWidgetBody } from "./widgets-finance";
 import {
   AgendaWidgetBody,
+  agendaBadge,
   AttendWidgetBody,
   CountsWidgetBody,
   PackagesWidgetBody,
@@ -158,16 +159,16 @@ export function DashboardBoard({ initialData, userName, setupState = null, varia
     }
   }
 
-  function renderBody(id: DashboardWidgetId): ReactNode {
+  function renderBody(id: DashboardWidgetId, size: DashboardWidgetSize): ReactNode {
     const widget = data!.widgets[id];
     if (!widget?.data) return null;
     switch (id) {
       case "session":
         return <SessionWidgetBody widget={widget} />;
       case "todos":
-        return <TodosWidgetBody widget={widget} />;
+        return <TodosWidgetBody widget={widget} size={size} />;
       case "agenda":
-        return <AgendaWidgetBody widget={widget} />;
+        return <AgendaWidgetBody widget={widget} size={size} />;
       case "drafts":
       case "approve":
         return <ProtocolListBody widget={widget} id={id} />;
@@ -365,12 +366,12 @@ export function DashboardBoard({ initialData, userName, setupState = null, varia
                 <WidgetFrame
                   id={item.id}
                   widget={widget}
-                  badge={item.id === "todos" ? todosBadge(widget, t) : undefined}
+                  badge={item.id === "todos" ? todosBadge(widget, t) : item.id === "agenda" ? agendaBadge(widget, t) : undefined}
                   edit={customizing && !mobile ? editBar(item, index) : undefined}
                   onRetry={() => void reload()}
                   footer={footerFor(item.id)}
                 >
-                  {renderBody(item.id)}
+                  {renderBody(item.id, item.size)}
                 </WidgetFrame>
               ) : (
                 <section className="card dash-widget dash-widget-pending" aria-label={titleOf(item.id)}>

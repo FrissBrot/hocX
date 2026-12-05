@@ -26,7 +26,7 @@ _LISTS_OF_OBJECTS = ("rows", "columns", "attendance_entries", "entries", "event_
 # Listen mit beliebigen Einträgen
 _LISTS = ("bullet_items", "attendance_excluded_participant_ids")
 _OBJECTS = ("auto_source",)
-_TEXTS = ("selected_date", "selected_time", "session_label")
+_TEXTS = ("selected_date", "selected_time", "session_label", "linked_list_display")
 # Der Mitgliederabgleich liest diese Schlüssel mit config.get(key, []) - null bricht dort ab
 _NOT_NULL = ("attendance_entries", "entries")
 

@@ -5,7 +5,7 @@ import type { PublicPlan, PublicPlanComparison } from "@/types/api";
 import { featureAvailability, languageSentence } from "./facts";
 
 function plan(code: string, features: string[]): PublicPlan {
-  return { code, name: code, description: null, price_monthly_rp: 100, price_yearly_rp: null, included_user_limit: null, included_storage_bytes: null, is_featured: false, features: features.map((f) => ({ code: f, name: f })) };
+  return { code, name: code, description: null, price_monthly_rp: 100, price_yearly_rp: null, included_user_limit: null, included_storage_bytes: null, is_featured: false, nonprofit_only: false, features: features.map((f) => ({ code: f, name: f })) };
 }
 
 const comparison: PublicPlanComparison = {

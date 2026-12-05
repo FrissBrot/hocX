@@ -4,7 +4,9 @@
     "active": "Attivo",
     "readOnly": "Sola lettura",
     "contractEnding": "Contratto in scadenza",
-    "unverified": "Non verificato"
+    "unverified": "Non verificato",
+    "nonprofitRebooking": "Cambiare Nonprofit",
+    "deletionPending": "Programmata per l’eliminazione"
   },
   "statusFilter": {
     "all": "Tutti gli stati",

@@ -11,6 +11,7 @@ import { attemptBridgeRedirect } from "@/lib/bridge-redirect";
 import { browserApiFetch } from "@/lib/api/client";
 import { PROFILE_HREF, profileHrefFromLink, profileSectionFromPath, profileSectionHref } from "@/lib/profile/sections";
 import { ShellAccountProvider, type ShellAccount } from "@/contexts/shell-account-context";
+import { LogoPaletteSourceProvider } from "@/lib/color/use-image-palette";
 import { getRuntimeConfig } from "@/lib/runtime-config";
 import { SessionInfo } from "@/types/api";
 import { can } from "@/lib/permissions";
@@ -42,7 +43,7 @@ import { CopyrightNotice } from "@/components/ui/copyright-notice";
 import { MobileMorePanel, MobileShellProviders, MobileTabBar } from "@/components/mobile/mobile-shell";
 import { useIsMobile, useViewportEpoch } from "@/lib/hooks/use-is-mobile";
 import { InstallAppPrompt } from "@/components/ui/install-app-prompt";
-import { MfaGraceBanner } from "@/components/ui/mfa-grace-banner";
+import { MfaGraceBanner, ResetCooldownBanner } from "@/components/ui/mfa-grace-banner";
 import { PasswordBreachedBanner } from "@/components/ui/password-breached-banner";
 import { findListSearchInput } from "@/lib/search/list-search";
 import { useGlobalSearchShortcuts, useShortcutLabel } from "@/lib/search/shortcuts";
@@ -701,6 +702,8 @@ function AppShellInner({ children, initialSession = null }: { children: ReactNod
               />
             ) : null}
             {desktop ? <MfaGraceBanner until={session?.mfa_grace_until} onSetup={() => openProfile(profileSectionHref("security"))} /> : null}
+            {desktop ? <MfaGraceBanner kind="passkey" until={session?.passkey_grace_until} onSetup={() => openProfile(profileSectionHref("security"))} /> : null}
+            <ResetCooldownBanner until={session?.sensitive_locked_until} />
             <InstallAppPrompt />
             {session && can(session, "settings.manage") ? (
               <LegalNoticePrompt
@@ -711,7 +714,10 @@ function AppShellInner({ children, initialSession = null }: { children: ReactNod
               />
             ) : null}
             <SettingsFrame groups={settingsGroups} pathname={pathname} enabled={desktop && inSettings && usesSettingsFrame(pathname)}>
-              <ShellAccountProvider value={account}>{children}</ShellAccountProvider>
+              <ShellAccountProvider value={account}>
+                {/* Logo der Organisation: Farbvorschläge in jedem ColorInput (1.13) */}
+                <LogoPaletteSourceProvider value={session?.current_tenant?.profile_image_url ?? null}>{children}</LogoPaletteSourceProvider>
+              </ShellAccountProvider>
             </SettingsFrame>
           </main>
         </div>

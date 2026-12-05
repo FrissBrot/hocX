@@ -23,6 +23,17 @@ einen Login hat (Login-Adressen sind plattformweit eindeutig), darf ein Vereins-
 Ohne eingerichteten Mailversand gibt es keinen Link; dann bleibt es beim direkten Weg mit sofortiger
 Prüfung (``mail_configured``, Entscheid im Bericht 1.10).
 
+Gekapertes Postfach (1.13, Bedrohungsmodell TM-03):
+- Der Hinweis an die bisherige Adresse trägt einen «Das war ich nicht»-Link (``veto``, 7 Tage, nur
+  der Hash in ``account_token.veto_token_hash``): er bricht die Änderung ab, beendet alle Sitzungen
+  und erzeugt ein Sicherheitsereignis. Ist die Änderung schon wirksam, beendet er nur die Sitzungen.
+- Konten ohne zweiten Faktor: die bestätigte neue Adresse wird erst nach der Haltefrist
+  (``auth_email_change_hold_hours`` ab Antrag) wirksam (``confirmed_at``/``effective_at``, Job
+  ``email_change_apply``). Mit Faktor bestätigt die Person die Änderung im Vorgang
+  (``auth_security/action_confirm.py``), dann gilt sie sofort mit dem Link.
+- Nach «Passwort vergessen» ohne zweiten Faktor sind sensible Aktionen ``auth_reset_cooldown_hours``
+  gesperrt (``app_user.sensitive_locked_until``).
+
 Sicherheitshinweise (Passwort geändert, zweiter Faktor geändert/zurückgesetzt) gehen immer raus,
 die Person kann sie nicht abschalten (Kategorie `account`, nicht wählbar).
 """
@@ -55,6 +66,11 @@ KIND_BY_PURPOSE = {
 WITHOUT_LOGIN = frozenset({"invite", "login_confirm"})
 SET_PASSWORD_PATH = "/auth/set-password"
 CONFIRM_EMAIL_PATH = "/auth/confirm-email"
+# «Das war ich nicht» (1.13, TM-03): Link in der Mail an die bisherige Adresse
+VETO_EMAIL_PATH = "/auth/email-change-veto"
+# «Das war ich nicht» zu einem neuen zweiten Faktor (1.13, TM-14)
+VETO_FACTOR_PATH = "/auth/factor-veto"
+VETO_TTL = timedelta(days=7)
 EMAIL_UNAVAILABLE = {
     "code": "login_email_unavailable",
     "message": "Diese E-Mail-Adresse kann für dieses Konto nicht verwendet werden. Bitte gib deiner Organisation eine andere Adresse an.",
@@ -254,8 +270,12 @@ def request_email_change(
         return None
     limit_link_mails(actor_user_id)
     token = _issue(db, user, "email_change", created_by_user_id=actor_user_id, new_email=new)
+    # Haltefrist beim Antrag festlegen (1.13): ein erst danach eingerichteter Faktor hebt sie nicht auf
+    planned_hold = _planned_hold(db, user)
+    if planned_hold is not None:
+        token.effective_at = planned_hold
     by_admin = actor_user_id is None or actor_user_id != user.id
-    payload: dict = {"at": _now().isoformat(), "by_admin": by_admin}
+    payload: dict = {"at": _now().isoformat(), "by_admin": by_admin, "token_id": token.id}
     details: dict = {"by_admin": by_admin}
     if source is not None:
         payload["source"] = details["source"] = source
@@ -396,12 +416,15 @@ def complete_for_user(db: Session, token: str, password: str) -> tuple[str, AppU
     _revoke_open(db, user.id, "invite")
     _revoke_open(db, user.id, "login_confirm")
     if row.purpose == "password_reset":
+        # Reset als Reaktion auf eine fremde Adressänderung (1.13): offene bzw. gehaltene Änderung endet
+        _revoke_open(db, user.id, "email_change")
         notify_security(db, user, "security.password_changed")
         # Passwort vergessen = mögliche Übernahme: alle Sessions und bekannten Geräte vergessen
         from app.auth_security import devices, sessions
 
         sessions.revoke_all(db, user.id, reason="password_reset")
         devices.revoke_all(db, user.id)
+        _start_reset_cooldown(db, user, now)
     _commit_login_email(db)
     from app.auth_security import events
 
@@ -458,20 +481,21 @@ def confirm(db: Session, token: str) -> tuple[str, AppUser]:
     purpose = locked.purpose
     now = _now()
     by_admin = locked.created_by_user_id is not None and locked.created_by_user_id != user.id
+    held_until = None
     if purpose == "email_change":
         new_email = (locked.new_email or "").strip().lower()
         _ensure_email_available_for_link(db, user, new_email, purpose)
-        old_email = user.email
-        user.email = new_email
-        locked.used_at = now
-        # Offene Links an die alte Adresse gelten nicht mehr
-        _revoke_open(db, user.id, "password_reset")
-        _revoke_open(db, user.id, "email_change")
-        # Neue Login-Adresse = neue Identität: bestehende Sitzungen enden (SECURITY-RULES 3.3,
-        # Security-Review 1.10); danach mit der neuen Adresse anmelden
-        user.session_revoke_at = now
-        notify_email_changed(db, user, old_email, by_admin=by_admin)
-        action = "user.email_change_confirmed"
+        held_until = _hold_until(db, user, locked, now)
+        if held_until is not None:
+            # Konto ohne zweiten Faktor (1.13): bestätigt, aber erst nach der Haltefrist wirksam.
+            # Der Link ist damit verbraucht; Abbruch per «Das war ich nicht» oder im Profil.
+            locked.confirmed_at, locked.effective_at = now, held_until
+            locked.token_hash = None
+            locked.expires_at = held_until + timedelta(days=7)
+            action = "user.email_change_held"
+        else:
+            _apply_email_change(db, user, locked, now, by_admin=by_admin)
+            action = "user.email_change_confirmed"
     else:
         _ensure_email_available_for_link(db, user, user.email, purpose)
         user_limit_service.ensure_login_capacity(db, user.tenant_id, for_user_id=user.id)
@@ -485,19 +509,165 @@ def confirm(db: Session, token: str) -> tuple[str, AppUser]:
     _commit_login_email(db)
     from app.auth_security import events
 
-    events.record(event_type="account_link.confirm", outcome="success", user_id=user.id, tenant_id=user.tenant_id, details={"purpose": purpose})
+    events.record(event_type="account_link.confirm", outcome="success", user_id=user.id, tenant_id=user.tenant_id,
+                  details={"purpose": purpose, "mode": "held" if held_until else "direct"})
     AuditService().log(db, action=action, tenant_id=user.tenant_id, actor_user_id=user.id, entity_type="app_user", entity_id=user.id, details={"by_admin": by_admin})
-    return purpose, user
+    return ("email_change_held" if held_until else purpose), user
+
+
+def _apply_email_change(db: Session, user: AppUser, token: AccountToken, now: datetime, *, by_admin: bool) -> None:
+    """Neue Login-Adresse wirksam machen (ohne Commit): Link bzw. Haltefrist sind erledigt."""
+    old_email = user.email
+    user.email = (token.new_email or "").strip().lower()
+    token.used_at = now
+    # Offene Links an die alte Adresse gelten nicht mehr
+    _revoke_open(db, user.id, "password_reset")
+    _revoke_open(db, user.id, "email_change")
+    # Neue Login-Adresse = neue Identität: bestehende Sitzungen enden (SECURITY-RULES 3.3,
+    # Security-Review 1.10); danach mit der neuen Adresse anmelden
+    user.session_revoke_at = now
+    notify_email_changed(db, user, old_email, by_admin=by_admin)
+
+
+def _has_second_factor(db: Session, user_id: int) -> bool:
+    from app.models import UserMfaFactor
+
+    return db.scalar(select(UserMfaFactor.id).where(UserMfaFactor.user_id == user_id).limit(1)) is not None
+
+
+def _hold_until(db: Session, user: AppUser, token: AccountToken, now: datetime) -> datetime | None:
+    """Haltefrist (1.13): Konten ohne zweiten Faktor bekommen die neue Adresse erst
+    ``auth_email_change_hold_hours`` nach dem Antrag. None = sofort wirksam."""
+    from app.core.config import settings
+
+    # Beim Antrag festgelegt (_planned_hold): gilt auch, wenn inzwischen ein Faktor dazukam
+    planned = token.effective_at
+    if planned is not None:
+        planned = planned if planned.tzinfo else planned.replace(tzinfo=timezone.utc)
+        return planned if planned > now else None
+    hours = settings.auth_email_change_hold_hours
+    if hours <= 0 or _has_second_factor(db, user.id):
+        return None
+    created = token.created_at if token.created_at.tzinfo else token.created_at.replace(tzinfo=timezone.utc)
+    effective = created + timedelta(hours=hours)
+    return effective if effective > now else None
+
+
+def _planned_hold(db: Session, user: AppUser) -> datetime | None:
+    """Haltefrist ab Antrag für ein Konto, das beim Antrag keinen zweiten Faktor hat (sonst None)."""
+    from app.core.config import settings
+
+    hours = settings.auth_email_change_hold_hours
+    if hours <= 0 or _has_second_factor(db, user.id):
+        return None
+    return _now() + timedelta(hours=hours)
+
+
+def _start_reset_cooldown(db: Session, user: AppUser, now: datetime) -> None:
+    """Sperrfrist nach «Passwort vergessen» ohne zweiten Faktor (1.13, TM-03; ohne Commit)."""
+    from app.core.config import settings
+
+    hours = settings.auth_reset_cooldown_hours
+    if hours > 0 and not _has_second_factor(db, user.id):
+        user.sensitive_locked_until = now + timedelta(hours=hours)
+
+
+def apply_held_email_changes(db: Session) -> dict[str, int]:
+    """Job ``email_change_apply`` (1.13): bestätigte Adressänderungen nach Ablauf der Haltefrist
+    wirksam machen. Ist die Adresse inzwischen vergeben, verfällt die Änderung (nur Ereignis)."""
+    from app.auth_security import events
+    from app.core.tenant_scope import tenant_scope
+
+    applied = dropped = 0
+    now = _now()
+    due = db.execute(
+        select(AccountToken.id, AccountToken.tenant_id).where(
+            AccountToken.purpose == "email_change", AccountToken.confirmed_at.is_not(None), AccountToken.used_at.is_(None),
+            AccountToken.revoked_at.is_(None), AccountToken.effective_at <= now,
+        ).order_by(AccountToken.effective_at).limit(200)
+    ).all()
+    for token_id, tenant_id in due:
+        with tenant_scope(db, tenant_id):
+            token = db.scalar(select(AccountToken).where(AccountToken.id == token_id).with_for_update().execution_options(populate_existing=True))
+            if token is None or token.used_at is not None or token.revoked_at is not None:
+                db.rollback()
+                continue
+            user = db.get(AppUser, token.user_id)
+            new_email = (token.new_email or "").strip().lower()
+            if (
+                user is None or user.tenant_id != token.tenant_id or not user.is_active or user.has_left or not user.login_enabled
+                or not login_email_available(db, new_email, excluding_user_id=user.id)
+            ):
+                token.revoked_at = now
+                db.commit()
+                if user is not None:
+                    events.record(event_type="account_link.email_unavailable", outcome="failure", user_id=user.id, tenant_id=user.tenant_id,
+                                  details={"purpose": "email_change", "mode": "held"})
+                dropped += 1
+                continue
+            by_admin = token.created_by_user_id is not None and token.created_by_user_id != user.id
+            _apply_email_change(db, user, token, now, by_admin=by_admin)
+            try:
+                _commit_login_email(db)
+            except HTTPException:
+                # Adresse im Rennen vergeben: Änderung verfällt (nicht später doch noch wirksam)
+                db.execute(update(AccountToken).where(AccountToken.id == token_id).values(revoked_at=now))
+                db.commit()
+                dropped += 1
+                continue
+            events.record(event_type="email_change.applied", outcome="success", user_id=user.id, tenant_id=user.tenant_id, details={"mode": "held"})
+            AuditService().log(db, action="user.email_change_confirmed", tenant_id=user.tenant_id, actor_user_id=None, entity_type="app_user",
+                               entity_id=user.id, details={"by_admin": by_admin, "held": True})
+            applied += 1
+    return {"applied": applied, "dropped": dropped}
+
+
+def veto_email_change(db: Session, token: str) -> str:
+    """«Das war ich nicht» aus der Mail an die bisherige Adresse (1.13, TM-03). Offene Änderung:
+    abbrechen. In jedem Fall alle Sitzungen und bekannten Geräte beenden, Sicherheitsereignis und
+    Audit. Einmalig. Liefert ``cancelled`` bzw. ``already_applied``; ungültig → 400 ``link_invalid``."""
+    from app.auth_security import devices, events, sessions
+
+    invalid = HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail={"code": "link_invalid", "message": "Der Link ist ungültig oder abgelaufen."})
+    if not token or len(token) > 200:
+        raise invalid
+    row = db.scalar(
+        select(AccountToken).where(AccountToken.veto_token_hash == hash_token(token), AccountToken.purpose == "email_change")
+        .with_for_update().execution_options(populate_existing=True)
+    )
+    now = _now()
+    if row is None or row.veto_expires_at is None or row.veto_expires_at <= now:
+        raise invalid
+    user = db.get(AppUser, row.user_id)
+    if user is None or user.tenant_id != row.tenant_id:
+        raise invalid
+    row.veto_token_hash = None
+    if row.used_at is None and row.revoked_at is None:
+        row.revoked_at = now
+        result = "cancelled"
+    else:
+        result = "already_applied" if row.used_at is not None else "cancelled"
+    user.session_revoke_at = now
+    sessions.revoke_all(db, user.id, reason="email_change_veto")
+    devices.revoke_all(db, user.id)
+    db.commit()
+    events.record(event_type="email_change.veto", outcome="blocked" if result == "cancelled" else "info", user_id=user.id,
+                  tenant_id=user.tenant_id, details={"reason": result})
+    AuditService().log(db, action="user.email_change_vetoed", tenant_id=user.tenant_id, actor_user_id=None, entity_type="app_user",
+                       entity_id=user.id, details={"result": result})
+    return result
 
 
 # ── Sicherheitshinweise ─────────────────────────────────────────────────
 
 
-def notify_security(db: Session, user: AppUser | None, kind: str, *, by_admin: bool = False) -> None:
-    """Sicherheitshinweis an die Person selbst (ohne Commit, in der Transaktion des Aufrufers)."""
+def notify_security(db: Session, user: AppUser | None, kind: str, *, by_admin: bool = False, extra: dict | None = None) -> None:
+    """Sicherheitshinweis an die Person selbst (ohne Commit, in der Transaktion des Aufrufers).
+    ``extra``: z. B. ``factor_id`` für den «Das war ich nicht»-Link zu einem neuen Faktor (1.13)."""
     if user is None or not user.login_enabled:
         return
-    publish(db, kind=kind, tenant_id=user.tenant_id, recipient_ids=[user.id], payload={"at": _now().isoformat(), "by_admin": by_admin})
+    publish(db, kind=kind, tenant_id=user.tenant_id, recipient_ids=[user.id],
+            payload={"at": _now().isoformat(), "by_admin": by_admin, **(extra or {})})
 
 
 def notify_email_changed(db: Session, user: AppUser | None, old_email: str | None, *, by_admin: bool) -> None:
@@ -552,11 +722,105 @@ def link_items_for(db: Session, notifications: list, recipient_id: int, *, base_
     return items
 
 
-def security_items_for(db: Session, notifications: list, recipient_id: int, **_) -> dict[int, dict]:
+def _veto_link(db: Session, notification, recipient_id: int, base_url: str | None) -> str | None:
+    """«Das war ich nicht»-Link (1.13) zum Hinweis «neue Login-Adresse beantragt» bzw. «neuer Faktor»:
+    Token erst beim Versand, nur der Hash wird gespeichert, das Token steht nur im URL-Fragment."""
+    if not base_url:
+        return None
+    if notification.kind == "security.mfa_added":
+        return _factor_veto_link(db, notification, recipient_id, base_url)
+    if notification.kind != "security.email_change_requested":
+        return None
+    token_id = (notification.payload or {}).get("token_id")
+    row = db.get(AccountToken, int(token_id)) if isinstance(token_id, int) else None
+    if row is None or row.user_id != recipient_id or row.purpose != "email_change" or row.used_at or row.revoked_at:
+        return None
+    token = secrets.token_urlsafe(32)
+    row.veto_token_hash, row.veto_expires_at = hash_token(token), _now() + VETO_TTL
+    return f"{base_url}{VETO_EMAIL_PATH}#token={token}"
+
+
+def _factor_veto_link(db: Session, notification, recipient_id: int, base_url: str) -> str | None:
+    from app.models import UserMfaFactor
+
+    payload = notification.payload or {}
+    factor_id = payload.get("factor_id")
+    # Nur für einen weiteren Faktor (Konto hatte schon einen): beim ersten Faktor würde ein
+    # gekapertes Postfach sonst den einzigen Faktor entfernen (Security-Review 1.13)
+    if not payload.get("veto"):
+        return None
+    factor = db.get(UserMfaFactor, int(factor_id)) if isinstance(factor_id, int) else None
+    if factor is None or factor.user_id != recipient_id or factor.veto_token_hash is not None:
+        return None
+    token = secrets.token_urlsafe(32)
+    factor.veto_token_hash, factor.veto_expires_at = hash_token(token), _now() + VETO_TTL
+    return f"{base_url}{VETO_FACTOR_PATH}#token={token}"
+
+
+def veto_new_factor(db: Session, token: str) -> str:
+    """«Das war ich nicht» aus dem Hinweis «Neuer zweiter Faktor» (1.13, TM-14; Link nur für einen
+    weiteren Faktor): entfernt genau diesen Faktor, solange ein älterer bleibt (``removed``), sonst nur
+    die Sitzungen (``sessions_ended``). In jedem Fall alle Sitzungen und bekannten Geräte beendet,
+    Sperrfrist für sensible Aktionen, Sicherheitsereignis und Audit. Einmalig; ungültig → 400."""
+    from app.auth_security import devices, events, sessions
+    from app.models import UserMfaFactor
+
+    invalid = HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail={"code": "link_invalid", "message": "Der Link ist ungültig oder abgelaufen."})
+    if not token or len(token) > 200:
+        raise invalid
+    found = db.scalar(select(UserMfaFactor.user_id).where(UserMfaFactor.veto_token_hash == hash_token(token)))
+    if found is None:
+        raise invalid
+    # Konto zuerst sperren (gleiche Reihenfolge wie delete_self_factor), dann den Faktor
+    user = db.scalar(select(AppUser).where(AppUser.id == found).with_for_update().execution_options(populate_existing=True))
+    factor = db.scalar(
+        select(UserMfaFactor).where(UserMfaFactor.veto_token_hash == hash_token(token)).with_for_update().execution_options(populate_existing=True)
+    )
+    now = _now()
+    if user is None or factor is None or factor.user_id != user.id or factor.veto_expires_at is None or factor.veto_expires_at <= now:
+        raise invalid
+    factor_type = factor.factor_type
+    factor_id = factor.id
+    # Nur entfernen, solange ein älterer Faktor bleibt - nie den letzten (sonst genügte ein gekapertes
+    # Postfach, um den zweiten Faktor auszuhebeln). Sonst nur Sitzungen beenden und melden.
+    older = db.scalar(select(UserMfaFactor.id).where(
+        UserMfaFactor.user_id == user.id, UserMfaFactor.id < factor.id,
+    ).limit(1))
+    removed = older is not None
+    if removed:
+        db.delete(factor)
+    else:
+        factor.veto_token_hash = None
+    db.flush()
+    user.session_revoke_at = now
+    # Wie nach einem Reset ohne Faktor: sensible Aktionen vorübergehend gesperrt
+    from app.core.config import settings
+
+    if settings.auth_reset_cooldown_hours > 0:
+        user.sensitive_locked_until = max(user.sensitive_locked_until or now, now + timedelta(hours=settings.auth_reset_cooldown_hours))
+    sessions.revoke_all(db, user.id, reason="factor_veto")
+    devices.revoke_all(db, user.id)
+    if removed:
+        notify_security(db, user, "security.mfa_removed")
+    db.commit()
+    if removed:
+        from app.services.mfa_service import MfaService
+
+        service = MfaService()
+        service._sync_preferred_factor_type(db, user, service._list_factors(db, user.id))
+    events.record(event_type="mfa.remove", outcome="blocked" if removed else "info", user_id=user.id, tenant_id=user.tenant_id,
+                  details={"factor": "passkey" if factor_type == "webauthn" else factor_type, "reason": "factor_veto"})
+    AuditService().log(db, action="user.mfa_factor_vetoed", tenant_id=user.tenant_id, actor_user_id=None, entity_type="user_mfa_factor",
+                       entity_id=factor_id, details={"factor": factor_type, "removed": removed})
+    return "removed" if removed else "sessions_ended"
+
+
+def security_items_for(db: Session, notifications: list, recipient_id: int, base_url: str | None = None, **_) -> dict[int, dict]:
     items: dict[int, dict] = {}
     for notification in notifications:
         at = notification.payload.get("at")
         items[notification.id] = {
+            "veto_link": _veto_link(db, notification, recipient_id, base_url),
             "kind": notification.kind,
             "at": datetime.fromisoformat(at) if at else notification.created_at,
             "by_admin": bool(notification.payload.get("by_admin")),

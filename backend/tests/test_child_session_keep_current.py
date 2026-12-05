@@ -18,6 +18,7 @@ from app.auth_security import sessions
 from app.core.security import build_current_user, create_session_token, validate_session_token
 from app.models import AuthSession
 from app.schemas.user import UserPasswordChange
+from tests.factories import confirmed, unconfirmed  # noqa: F401 (1.13 Faktor-Bestätigung)
 from tests.factories import make_app_user, make_tenant
 
 PASSWORD = "correct horse battery staple"
@@ -73,7 +74,7 @@ def test_password_change_keeps_the_current_bridge_session(db):
     parent_cookie = create_session_token(user.id, sid=str(parent.id), expires_at=parent.expires_at)
     response = Response()
     users_route.change_my_password(
-        UserPasswordChange(current_password=PASSWORD, new_password="Kx7#qLm2!vRt9wZp"), _req(), response, db=db, user=current,
+        UserPasswordChange(current_password=PASSWORD, new_password="Kx7#qLm2!vRt9wZp"), _req(), response, db=db, user=current,confirmation=confirmed("password.change")
     )
     db.expire_all()
     assert db.get(AuthSession, other.id).revoked_at is not None

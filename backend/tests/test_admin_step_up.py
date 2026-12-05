@@ -156,6 +156,8 @@ STEP_UP = {
     ("PUT", "/api/admin/notifications/email"): "platform-settings",
     ("POST", "/api/admin/notifications/status-token"): "platform-settings",
     ("DELETE", "/api/admin/tenants/{tenant_id}"): "tenant-delete",
+    # 1.13: Löschen nur noch vormerken - Abbrechen ebenfalls mit Passkey
+    ("POST", "/api/admin/tenants/{tenant_id}/deletion/cancel"): "tenant-delete",
     ("POST", "/api/admin/tenants/{tenant_id}/cleanup"): "tenant-delete",
     ("POST", "/api/admin/tenants/{tenant_id}/export"): "tenant-export",
     ("POST", "/api/admin/tenants/{tenant_id}/clone"): "tenant-export",
@@ -243,6 +245,12 @@ EXEMPT = {
     ("POST", "/api/admin/tenants/{tenant_id}/identity-verification/approve"): "Prüfvermerk, kein Datenzugang; Audit-Log",
     ("POST", "/api/admin/tenants/{tenant_id}/identity-verification/reject"): "Prüfvermerk, kein Datenzugang; Audit-Log",
     ("POST", "/api/admin/tenants/{tenant_id}/identity-verification/revoke"): "Prüfvermerk, kein Datenzugang; Audit-Log",
+    # hocX Nonprofit: wie die Verifizierung (Genehmigung verifiziert mit), kein Datenzugang, keine Buchung
+    ("POST", "/api/admin/tenants/{tenant_id}/nonprofit/approve"): "Prüfvermerk (Nonprofit + Verifizierung), kein Datenzugang; Audit-Log",
+    ("POST", "/api/admin/tenants/{tenant_id}/nonprofit/reject"): "Prüfvermerk, kein Datenzugang; Audit-Log",
+    ("POST", "/api/admin/tenants/{tenant_id}/nonprofit/revoke"): "Prüfvermerk, kein Datenzugang; Audit-Log",
+    ("POST", "/api/admin/tenants/{tenant_id}/nonprofit/extend"): "Prüfvermerk (Gültigkeit verlängern), kein Datenzugang; Audit-Log",
+    ("POST", "/api/admin/nonprofit-confirmations/{confirmation_id}/acknowledge"): "nur Kenntnisnahme einer Bestätigung, kein Datenzugang; Audit-Log",
     ("POST", "/api/admin/document-templates/{template_id}/archive"): "Vorlagenpflege, kein Datenzugang",
     ("POST", "/api/admin/document-templates/{template_id}/platform-default"): "Vorlagenpflege, kein Datenzugang",
     ("POST", "/api/admin/maintenance"): "Wartungsfenster (Verfügbarkeit, kein Datenzugang); Audit-Log",

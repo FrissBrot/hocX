@@ -118,7 +118,11 @@
     "noDraftToConfirm": "Kein Entwurf zum Bestätigen",
     "permissionRequired": "Dafür fehlt dir die Berechtigung. Lade die Seite neu, falls sich deine Rolle geändert hat.",
     "featureNotBooked": "Diese Funktion ist im Abo eurer Organisation nicht enthalten.",
-    "featureReadOnly": "Diese Funktion ist nur noch lesend verfügbar, weil sie nicht mehr im Abo eurer Organisation ist."
+    "featureReadOnly": "Diese Funktion ist nur noch lesend verfügbar, weil sie nicht mehr im Abo eurer Organisation ist.",
+    "actionConfirmationRequired": "Diese Aktion wurde nicht bestätigt. Bitte bestätige sie mit deinem zweiten Faktor bzw. Passwort.",
+    "resetCooldown": "Nach dem Zurücksetzen deines Passworts ist diese Aktion vorübergehend gesperrt. Das schützt dein Konto, falls jemand Zugriff auf dein Postfach hat.",
+    "passkeyRequired": "Deine Organisation verlangt die Anmeldung mit Passkey. Bitte melde dich neu an.",
+    "factorCooldown": "Ein neuer zweiter Faktor ist noch in der Schutzfrist. Diese Aktion ist danach wieder möglich."
   },
   "profileImage": {
     "invalidType": "Bitte ein PNG-, JPG-, GIF- oder WebP-Bild wählen (SVG wird nicht unterstützt).",
@@ -200,7 +204,8 @@
       "restored": "wiederhergestellt",
       "collected": "kassiert",
       "revoked": "zurückgezogen",
-      "published": "freigegeben"
+      "published": "freigegeben",
+      "scheduled": "vorgemerkt"
     }
   },
   "protectedExport": {
@@ -253,7 +258,19 @@
     "saturationBrightnessValue": "Sättigung {saturation} %, Helligkeit {brightness} %",
     "hue": "Farbton",
     "hex": "Hex-Wert",
-    "swatches": "Farbvorschläge"
+    "swatches": "Farbvorschläge",
+    "eyedropper": "Farbe vom Bildschirm aufnehmen",
+    "pickFromLogo": "Farbe aus dem Logo wählen",
+    "pickHelp": "Ins Logo klicken oder mit den Pfeiltasten zielen und mit Enter übernehmen. Esc bricht ab.",
+    "pickPreview": "Farbe an dieser Stelle: {hex}",
+    "pickTransparent": "Hier ist das Logo durchsichtig.",
+    "pickUnavailable": "Das Logo konnte nicht geladen werden.",
+    "logoImage": "Logo",
+    "logoColors": "Aus eurem Logo",
+    "logoColor": "Logofarbe {hex}",
+    "logoColorLow": "Logofarbe {hex}, wenig Kontrast zu Weiss",
+    "lowContrast": "Wenig Kontrast zu Weiss ({ratio, number}:1). Für Titel und Text auf Weiss braucht es mindestens 3:1.",
+    "useDarker": "Abgedunkelt verwenden ({hex})"
   },
   "installApp": {
     "title": "hocX als App installieren",
@@ -497,6 +514,26 @@
       "meetings_read_drafts": "Entwürfe ansehen",
       "todos_complete_own": "Eigene Pendenzen erledigen",
       "submissions_read": "Abgaben ansehen"
+    }
+  },
+  "nonprofit": {
+    "legalForms": {
+      "association": "Verein",
+      "foundation": "Stiftung",
+      "cooperative": "Genossenschaft",
+      "group": "Gruppe ohne Statuten (mit verantwortlicher Person)",
+      "other": "Andere nicht gewinnorientierte Form"
+    },
+    "areas": {
+      "youth": "Kinder und Jugend",
+      "sport": "Sport und Bewegung",
+      "culture": "Kultur, Musik und Brauchtum",
+      "social": "Soziales und Integration",
+      "health": "Gesundheit",
+      "nature": "Natur, Umwelt und Tierschutz",
+      "education": "Bildung",
+      "neighbourhood": "Nachbarschaft und Quartier",
+      "humanitarian": "Humanitäre Hilfe"
     }
   }
 }

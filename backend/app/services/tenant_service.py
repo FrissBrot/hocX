@@ -15,7 +15,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
-from app.core.storage import MAIN, get_object_store, object_response, validate_key
+from app.core.storage import MAIN, InvalidObjectKey, get_object_store, object_response, validate_key
 from app.core.permissions import P
 from app.core.security import CurrentUser, require_feature, require_permission
 from app.models import AppUser, Feature, Plan, PlanFeature, StoragePackage, Tenant, TenantDomain, TenantStoragePackage
@@ -366,6 +366,28 @@ class TenantService:
                 db.rollback()
                 raise _name_locked_error() from exc
 
+        db.add(tenant)
+        db.commit()
+        db.refresh(tenant)
+        return self._read_model(tenant, actor)
+
+    def remove_profile_image(self, db: Session, tenant_id: int, actor: CurrentUser) -> TenantRead | None:
+        """Logo der Organisation entfernen (Einrichtung/Einstellungen). Die Datei wird im
+        Objektspeicher zum Löschen vorgemerkt (Job storage_purge), ohne Logo zeigt hocX das Kürzel."""
+        tenant = db.get(Tenant, tenant_id)
+        if tenant is None:
+            return None
+        if tenant_id not in self._manageable_tenant_ids(actor):
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Tenant cannot be edited by current user")
+        require_permission(actor, P.SETTINGS_MANAGE)
+        key = tenant.profile_image_path
+        if key:
+            tenant.profile_image_path = None
+            try:
+                get_object_store().delete(db, MAIN, key)
+            except InvalidObjectKey:
+                pass  # Altbestand mit ungültigem Key: nur den Verweis entfernen
+            AuditService().log(db, action="tenant.profile_image_removed", actor=actor, tenant_id=tenant.id, commit=False)
         db.add(tenant)
         db.commit()
         db.refresh(tenant)

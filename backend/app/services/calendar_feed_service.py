@@ -270,6 +270,10 @@ def resolve(db: Session, token: str) -> tuple[CalendarFeed, CurrentUser] | None:
     app_user = db.get(AppUser, feed.user_id)
     if app_user is None or not app_user.is_active or app_user.tenant_id != feed.tenant_id:
         return None
+    from app.services.tenant_deletion_service import tenant_locked
+
+    if tenant_locked(db, feed.tenant_id):  # zur Löschung vorgemerkt (1.13): wie unbekannt
+        return None
     if not is_token_valid_for(feed, app_user):
         return None
     user = build_current_user(db, app_user)

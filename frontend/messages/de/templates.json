@@ -679,7 +679,6 @@
       "sortDirection": "Richtung",
       "sortAsc": "A–Z",
       "sortDesc": "Z–A",
-      "highlightEmpty": "Leere Werte im Protokoll und PDF hervorheben",
       "linkedOptionsHelp": "Diese Anzeigeoptionen gelten nur für diesen Block, im Protokoll und im PDF.",
       "eventFields": "Felder aus dem Termin",
       "eventFieldsPlaceholder": "Terminfelder auswählen",
@@ -693,7 +692,18 @@
       "noFilter": "Alle Zeilen",
       "filterText": "… diesen Text enthält",
       "visibleColumns": "Sichtbare Spalten",
-      "allColumns": "Alle Spalten"
+      "allColumns": "Alle Spalten",
+      "display": "Darstellung im Protokoll",
+      "displayTable": "Tabelle",
+      "displayAssignment": "Zuordnung",
+      "displayTableHelp": "Alle Spalten nebeneinander, so wie in der Liste.",
+      "displayAssignmentHelp": "Pro Eintrag, wer zuständig ist. Zeigt «x von y besetzt» und offene Einträge.",
+      "highlightOpen": "Offene hervorheben",
+      "highlightOpenHelp": "Einträge ohne Person erscheinen im Protokoll und im PDF als «Offen».",
+      "highlightEmptyCells": "Offene hervorheben",
+      "highlightEmptyCellsHelp": "Leere Zellen erscheinen im Protokoll und im PDF hervorgehoben.",
+      "moreOptions": "Weitere Anzeigeoptionen",
+      "groupShowsTable": "Mit Gruppierung zeigt der Block im Protokoll eine Tabelle."
     },
     "eventField": {
       "title": "Titel",
@@ -1035,7 +1045,10 @@
         "todoChip": "{due} · {status}",
         "todoDue": "fällig {date}",
         "todoNoDue": "ohne Fälligkeit",
-        "emptyAtTodo": "leer bei der Pendenz"
+        "emptyAtTodo": "leer bei der Pendenz",
+        "filledOf": "{filled} von {total} besetzt",
+        "nobody": "Noch niemand zugeteilt",
+        "open": "Offen"
       },
       "addTodoField": "+ Feld aus Pendenz",
       "todoMenuNote": "Felder der Pendenz, für die der Block entsteht.",

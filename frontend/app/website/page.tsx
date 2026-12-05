@@ -75,7 +75,18 @@ export default async function WebsitePage() {
     websiteCustomers().then((result) => result ?? []),
     websiteCustomerCount(),
   ]);
-  const plans = comparison.plans;
+  // hocX Nonprofit: Nonprofit-Abos (Katalogkennzeichnung) stehen getrennt auf /nonprofit, hier nur
+  // die kommerziellen Abos; Vergleich und «enthalten ab» rechnen ebenfalls nur mit diesen.
+  const nonprofitPlanCount = comparison.plans.filter((plan) => plan.nonprofit_only).length;
+  const plans = comparison.plans.filter((plan) => !plan.nonprofit_only);
+  const commercial: PublicPlanComparison = {
+    ...comparison,
+    plans,
+    // Funktionen, die nur in einem Nonprofit-Abo stecken, gehören nicht in diesen Vergleich
+    features: comparison.features.filter(
+      (feature) => feature.standalone_price_monthly_rp !== null || plans.some((plan) => plan.features.some((own) => own.code === feature.code)),
+    ),
+  };
   const base = await websiteBasePath();
   const appUrl = getMainAppUrl() ?? "";
   const appLoginUrl = `${appUrl}/login`;
@@ -86,7 +97,7 @@ export default async function WebsitePage() {
   const languages = languageSentence(locales, toIntlLocale(locale));
   // Wie im Design: die Sprachen in ihrer eigenen Schreibweise (Deutsch, English, Français …)
   const nativeLanguages = locales.map((code) => localeConfig[code].nativeLabel).join(", ");
-  const availability = (feature: string): FeatureAvailability => featureAvailability(feature, comparison);
+  const availability = (feature: string): FeatureAvailability => featureAvailability(feature, commercial);
   const tourAvailability = Object.fromEntries(tourFeatureCodes().map((code) => [code, availability(code)]));
   const claudeAvailability = availability(CLAUDE_FEATURE);
   const latest = WEBSITE_RELEASES[0] ?? null;
@@ -378,6 +389,18 @@ export default async function WebsitePage() {
               </a>
             </p>
           ) : null}
+          {nonprofitPlanCount > 0 ? (
+            <div className="ws-card ws-engagement-teaser">
+              <div className="ws-ui-stack">
+                <div className="ws-eyebrow">{t("nonprofitTeaser.eyebrow")}</div>
+                <h3 className="ws-h3">{t("nonprofitTeaser.title")}</h3>
+                <p className="ws-muted">{t("nonprofitTeaser.text")}</p>
+              </div>
+              <a href={websiteHref(base, "nonprofit")} className="ws-button ws-button-outline">
+                {t("nonprofitTeaser.cta")}
+              </a>
+            </div>
+          ) : null}
         </section>
 
         <section id="produkt" className="ws-container ws-section">
@@ -445,6 +468,9 @@ export default async function WebsitePage() {
                   <a href={websiteHref(base, "subprocessors")} className="ws-text-link">
                     {t("security.subprocessors")}
                   </a>
+                  <a href={websiteHref(base, "security")} className="ws-text-link">
+                    {t("security.more")}
+                  </a>
                 </div>
               </div>
               <ul className="ws-security-grid">
@@ -466,7 +492,7 @@ export default async function WebsitePage() {
               <h2 className="ws-h2">{t("comparison.title")}</h2>
               <p className="ws-lead">{t("comparison.lead")}</p>
             </div>
-            <WebsitePlanComparison plans={plans} features={comparison.features} />
+            <WebsitePlanComparison plans={plans} features={commercial.features} />
           </section>
         ) : null}
 

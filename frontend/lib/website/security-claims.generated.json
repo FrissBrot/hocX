@@ -1,0 +1,4115 @@
+{
+  "_hinweis": "Generiert von scripts/check-security-claims.py aus website/content/security-claims.json und security-audit/REGISTER.md - nicht von Hand bearbeiten.",
+  "version": "1.13.0",
+  "reviewed_at": "2026-12-05",
+  "repository_url": "https://github.com/FrissBrot/hocX",
+  "report_url": "https://github.com/FrissBrot/hocX/security/advisories/new",
+  "register": {
+    "umgesetzt": 46,
+    "teilweise": 14,
+    "geplant": 13,
+    "akzeptiert": 5,
+    "offen": 21,
+    "total": 99
+  },
+  "repository": [
+    {
+      "path": "backend",
+      "is_dir": true,
+      "text": {
+        "de": "App und API",
+        "en": "App and API",
+        "fr": "Application et API",
+        "it": "App e API"
+      }
+    },
+    {
+      "path": "frontend",
+      "is_dir": true,
+      "text": {
+        "de": "Oberfläche",
+        "en": "User interface",
+        "fr": "Interface",
+        "it": "Interfaccia"
+      }
+    },
+    {
+      "path": "backend/tests",
+      "is_dir": true,
+      "text": {
+        "de": "Tests, auch zur Datentrennung",
+        "en": "Tests, including data separation",
+        "fr": "Tests, y compris la séparation des données",
+        "it": "Test, anche sulla separazione dei dati"
+      }
+    },
+    {
+      "path": "SECURITY-RULES.md",
+      "is_dir": false,
+      "text": {
+        "de": "Sicherheitsregeln für jede Änderung",
+        "en": "Security rules for every change",
+        "fr": "Règles de sécurité pour chaque modification",
+        "it": "Regole di sicurezza per ogni modifica"
+      }
+    },
+    {
+      "path": "security-audit/REGISTER.md",
+      "is_dir": false,
+      "text": {
+        "de": "Sicherheitsregister mit Status",
+        "en": "Security register with status",
+        "fr": "Registre de sécurité avec statut",
+        "it": "Registro di sicurezza con stato"
+      }
+    },
+    {
+      "path": "permissions/route-map.json",
+      "is_dir": false,
+      "text": {
+        "de": "welche Berechtigung jede Route prüft",
+        "en": "which permission each route checks",
+        "fr": "quelle autorisation chaque route vérifie",
+        "it": "quale autorizzazione verifica ogni route"
+      }
+    },
+    {
+      "path": ".github/workflows",
+      "is_dir": true,
+      "text": {
+        "de": "automatische Prüfabläufe",
+        "en": "automated check workflows",
+        "fr": "processus de contrôle automatiques",
+        "it": "processi di controllo automatici"
+      }
+    },
+    {
+      "path": "website/content/security-claims.json",
+      "is_dir": false,
+      "text": {
+        "de": "Aussagen dieser Seite mit Belegen",
+        "en": "Statements on this page with evidence",
+        "fr": "Affirmations de cette page avec preuves",
+        "it": "Affermazioni di questa pagina con prove"
+      }
+    },
+    {
+      "path": "LICENSE",
+      "is_dir": false,
+      "text": {
+        "de": "Lizenz: einsehbar, nicht frei verwendbar",
+        "en": "Licence: viewable, not free to use",
+        "fr": "Licence : consultable, pas d’utilisation libre",
+        "it": "Licenza: consultabile, non liberamente utilizzabile"
+      }
+    }
+  ],
+  "resources": [
+    {
+      "id": "source",
+      "repo_path": "",
+      "title": {
+        "de": "Öffentlicher Quellcode",
+        "en": "Public source code",
+        "fr": "Code source public",
+        "it": "Codice sorgente pubblico"
+      },
+      "text": {
+        "de": "Implementierung und Entwicklungsverlauf",
+        "en": "Implementation and development history",
+        "fr": "Implémentation et historique",
+        "it": "Implementazione e cronologia dello sviluppo"
+      }
+    },
+    {
+      "id": "register",
+      "repo_path": "security-audit/REGISTER.md",
+      "title": {
+        "de": "Sicherheitsregister",
+        "en": "Security register",
+        "fr": "Registre de sécurité",
+        "it": "Registro di sicurezza"
+      },
+      "text": {
+        "de": "Feststellungen, Massnahmen und Status",
+        "en": "Findings, measures and status",
+        "fr": "Constats, mesures et statut",
+        "it": "Rilievi, misure e stato"
+      }
+    },
+    {
+      "id": "rules",
+      "repo_path": "SECURITY-RULES.md",
+      "title": {
+        "de": "Sicherheitsregeln",
+        "en": "Security rules",
+        "fr": "Règles de sécurité",
+        "it": "Regole di sicurezza"
+      },
+      "text": {
+        "de": "Regeln, nach denen jede Änderung geprüft wird",
+        "en": "Rules every change is checked against",
+        "fr": "Règles selon lesquelles chaque modification est vérifiée",
+        "it": "Regole secondo cui viene verificata ogni modifica"
+      }
+    },
+    {
+      "id": "changelog",
+      "repo_path": "CHANGELOG.md",
+      "title": {
+        "de": "Release-Historie",
+        "en": "Release history",
+        "fr": "Historique des versions",
+        "it": "Cronologia delle release"
+      },
+      "text": {
+        "de": "Änderungen und Sicherheitsupdates je Version",
+        "en": "Changes and security updates per version",
+        "fr": "Modifications et mises à jour de sécurité par version",
+        "it": "Modifiche e aggiornamenti di sicurezza per versione"
+      }
+    },
+    {
+      "id": "claims",
+      "repo_path": "website/content/security-claims.json",
+      "title": {
+        "de": "Belege dieser Seite",
+        "en": "Evidence for this page",
+        "fr": "Preuves de cette page",
+        "it": "Prove di questa pagina"
+      },
+      "text": {
+        "de": "Jede Aussage mit Fundstelle im Code, in Tests oder im Betriebshandbuch",
+        "en": "Every statement with its location in code, tests or the operations manual",
+        "fr": "Chaque affirmation avec sa source dans le code, les tests ou le manuel d’exploitation",
+        "it": "Ogni affermazione con il riferimento nel codice, nei test o nel manuale operativo"
+      }
+    },
+    {
+      "id": "privacy",
+      "page": "privacy",
+      "title": {
+        "de": "Datenschutzerklärung",
+        "en": "Privacy policy",
+        "fr": "Déclaration de confidentialité",
+        "it": "Informativa sulla privacy"
+      },
+      "text": {
+        "de": "Bearbeitung personenbezogener Daten",
+        "en": "Processing of personal data",
+        "fr": "Traitement des données personnelles",
+        "it": "Trattamento dei dati personali"
+      }
+    },
+    {
+      "id": "subprocessors",
+      "page": "subprocessors",
+      "title": {
+        "de": "Beigezogene Dienstleister",
+        "en": "Subprocessors",
+        "fr": "Sous-traitants",
+        "it": "Subresponsabili"
+      },
+      "text": {
+        "de": "Hosting und weitere Datenbearbeitung",
+        "en": "Hosting and further data processing",
+        "fr": "Hébergement et autres traitements",
+        "it": "Hosting e ulteriori trattamenti"
+      }
+    },
+    {
+      "id": "contact",
+      "anchor": "meldungen",
+      "title": {
+        "de": "Sicherheitskontakt",
+        "en": "Security contact",
+        "fr": "Contact sécurité",
+        "it": "Contatto sicurezza"
+      },
+      "text": {
+        "de": "Vertrauliche Meldungen über GitHub",
+        "en": "Confidential reports via GitHub",
+        "fr": "Signalements confidentiels via GitHub",
+        "it": "Segnalazioni confidenziali tramite GitHub"
+      }
+    }
+  ],
+  "claims": [
+    {
+      "id": "HERO-LEAD",
+      "section": "hero",
+      "slot": "lead",
+      "status": "vorhanden",
+      "text": {
+        "de": "Der Quellcode von hocX ist öffentlich einsehbar, mehrere Schutzschichten trennen die Organisationen, und jede Änderung muss automatische Prüfungen bestehen, bevor sie in den Hauptstand kommt.",
+        "en": "The source code of hocX is publicly viewable, several layers of protection keep organisations apart, and every change has to pass automated checks before it reaches the main branch.",
+        "fr": "Le code source de hocX est consultable publiquement, plusieurs couches de protection séparent les organisations, et chaque modification doit réussir des contrôles automatiques avant d’entrer dans la branche principale.",
+        "it": "Il codice sorgente di hocX è consultabile pubblicamente, più livelli di protezione separano le organizzazioni e ogni modifica deve superare controlli automatici prima di entrare nel ramo principale."
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": ".github/workflows/ci.yml",
+          "label": "security-lint:",
+          "line": 1043
+        },
+        {
+          "type": "code",
+          "path": ".semgrep/tenant-scope.yml",
+          "label": "rules:",
+          "line": 7
+        },
+        {
+          "type": "register",
+          "path": "security-audit/REGISTER.md",
+          "label": "G-01"
+        }
+      ]
+    },
+    {
+      "id": "HERO-B-SOURCE",
+      "section": "hero",
+      "slot": "bullet",
+      "status": "betrieb",
+      "text": {
+        "de": "Öffentlicher Quellcode",
+        "en": "Public source code",
+        "fr": "Code source public",
+        "it": "Codice sorgente pubblico"
+      },
+      "evidence": [
+        {
+          "type": "runbook",
+          "path": "SECURITY.md",
+          "label": "github.com/FrissBrot/hocX",
+          "line": 10
+        }
+      ]
+    },
+    {
+      "id": "HERO-B-EU",
+      "section": "hero",
+      "slot": "bullet",
+      "status": "betrieb",
+      "text": {
+        "de": "Server in der EU",
+        "en": "Servers in the EU",
+        "fr": "Serveurs dans l’UE",
+        "it": "Server nell’UE"
+      },
+      "evidence": [
+        {
+          "type": "config",
+          "path": "frontend/messages/de/legal.json",
+          "label": "Rechenzentrum Helsinki (Finnland)",
+          "line": 157
+        },
+        {
+          "type": "runbook",
+          "path": "docs/legal/avv-entwurf.md",
+          "label": "Finnland (Helsinki)",
+          "line": 211
+        }
+      ]
+    },
+    {
+      "id": "HERO-B-SIGNED",
+      "section": "hero",
+      "slot": "bullet",
+      "status": "vorhanden",
+      "text": {
+        "de": "Signierte Releases",
+        "en": "Signed releases",
+        "fr": "Versions signées",
+        "it": "Release firmate"
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": ".github/workflows/build-test-images.yml",
+          "label": "cosign sign --yes",
+          "line": 131
+        },
+        {
+          "type": "test",
+          "path": "scripts/tests/test_sbom_attestation.sh",
+          "label": "verify_sbom_attestation"
+        }
+      ]
+    },
+    {
+      "id": "FACT-SOURCE",
+      "section": "hero",
+      "slot": "fact",
+      "status": "betrieb",
+      "label": {
+        "de": "Quellcode",
+        "en": "Source code",
+        "fr": "Code source",
+        "it": "Codice sorgente"
+      },
+      "title": {
+        "de": "Öffentlich auf GitHub",
+        "en": "Public on GitHub",
+        "fr": "Public sur GitHub",
+        "it": "Pubblico su GitHub"
+      },
+      "text": {
+        "de": "Jede und jeder kann den Code auf GitHub einsehen, jede Version ist als Release nachvollziehbar.",
+        "en": "Anyone can view the code on GitHub, and every version can be traced as a release.",
+        "fr": "Chacun peut consulter le code sur GitHub, et chaque version est traçable en tant que release.",
+        "it": "Chiunque può consultare il codice su GitHub e ogni versione è tracciabile come release."
+      },
+      "evidence": [
+        {
+          "type": "runbook",
+          "path": "SECURITY.md",
+          "label": "github.com/FrissBrot/hocX",
+          "line": 10
+        },
+        {
+          "type": "runbook",
+          "path": "CHANGELOG.md",
+          "label": "## [1.12.0]",
+          "line": 450
+        }
+      ]
+    },
+    {
+      "id": "FACT-HOSTING",
+      "section": "hero",
+      "slot": "fact",
+      "status": "betrieb",
+      "label": {
+        "de": "Hosting",
+        "en": "Hosting",
+        "fr": "Hébergement",
+        "it": "Hosting"
+      },
+      "title": {
+        "de": "Hetzner, Helsinki",
+        "en": "Hetzner, Helsinki",
+        "fr": "Hetzner, Helsinki",
+        "it": "Hetzner, Helsinki"
+      },
+      "text": {
+        "de": "Anwendung und Datenbank laufen in Finnland; die Datenbank ist nicht aus dem Internet erreichbar.",
+        "en": "The application and database run in Finland; the database cannot be reached from the internet.",
+        "fr": "L’application et la base de données tournent en Finlande ; la base de données n’est pas accessible depuis Internet.",
+        "it": "Applicazione e banca dati girano in Finlandia; la banca dati non è raggiungibile da Internet."
+      },
+      "evidence": [
+        {
+          "type": "config",
+          "path": "frontend/messages/de/legal.json",
+          "label": "Rechenzentrum Helsinki (Finnland)",
+          "line": 157
+        },
+        {
+          "type": "code",
+          "path": "docker-compose.release.yml",
+          "label": "internal: true",
+          "line": 1751
+        }
+      ]
+    },
+    {
+      "id": "FACT-BACKUP",
+      "section": "hero",
+      "slot": "fact",
+      "status": "betrieb",
+      "label": {
+        "de": "Backups",
+        "en": "Backups",
+        "fr": "Sauvegardes",
+        "it": "Backup"
+      },
+      "title": {
+        "de": "Verschlüsselte Sicherungen",
+        "en": "Encrypted backups",
+        "fr": "Sauvegardes chiffrées",
+        "it": "Backup cifrati"
+      },
+      "text": {
+        "de": "Mit BorgBackup (AES-256) verschlüsselt, bevor sie den Server verlassen; als Ziel ist ein zweites Rechenzentrum in Deutschland vorgesehen.",
+        "en": "Encrypted with BorgBackup (AES-256) before they leave the server; a second data centre in Germany is designated as the target.",
+        "fr": "Chiffrées avec BorgBackup (AES-256) avant de quitter le serveur ; un second centre de données en Allemagne est prévu comme cible.",
+        "it": "Cifrati con BorgBackup (AES-256) prima di lasciare il server; come destinazione è previsto un secondo centro dati in Germania."
+      },
+      "evidence": [
+        {
+          "type": "runbook",
+          "path": "RUNBOOK.md",
+          "label": "## 15. Offsite-Backup (BorgBackup, Hetzner Storage Box)",
+          "line": 1010
+        },
+        {
+          "type": "config",
+          "path": "frontend/messages/de/legal.json",
+          "label": "BorgBackup, AES-256",
+          "line": 159
+        },
+        {
+          "type": "code",
+          "path": "backend/app/backup/borg.py",
+          "label": "encryption: str = \"repokey-blake2\"",
+          "line": 480
+        }
+      ]
+    },
+    {
+      "id": "FACT-RELEASES",
+      "section": "hero",
+      "slot": "fact",
+      "status": "vorhanden",
+      "label": {
+        "de": "Releases",
+        "en": "Releases",
+        "fr": "Versions",
+        "it": "Release"
+      },
+      "title": {
+        "de": "Geprüft und signiert",
+        "en": "Checked and signed",
+        "fr": "Contrôlées et signées",
+        "it": "Verificate e firmate"
+      },
+      "text": {
+        "de": "Unser Deploy-Ablauf installiert nur hocX-Versionen, deren Signatur und Herkunft er mit cosign bestätigt hat; fremde Abbilder sind auf feste Prüfsummen gepinnt.",
+        "en": "Our deployment process only installs hocX versions whose signature and origin it has verified with cosign; third-party images are pinned to fixed checksums.",
+        "fr": "Notre processus de déploiement n’installe que des versions hocX dont il a vérifié la signature et l’origine avec cosign ; les images tierces sont figées sur des sommes de contrôle fixes.",
+        "it": "Il nostro processo di deploy installa solo versioni hocX di cui ha verificato firma e provenienza con cosign; le immagini di terzi sono bloccate su checksum fissi."
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "scripts/deploy.sh",
+          "label": "verify_release_images()",
+          "line": 1116
+        },
+        {
+          "type": "test",
+          "path": "scripts/tests/test_sbom_attestation.sh",
+          "label": "verify_sbom_attestation"
+        }
+      ]
+    },
+    {
+      "id": "TR-LEAD",
+      "section": "transparenz",
+      "slot": "lead",
+      "status": "betrieb",
+      "text": {
+        "de": "Der gesamte Quellcode von hocX liegt öffentlich auf GitHub. So können Sie, Ihre IT oder unabhängige Fachleute nachprüfen, wie Anmeldung, Rechte und Datentrennung umgesetzt sind.",
+        "en": "The entire source code of hocX is public on GitHub. You, your IT team or independent experts can check how sign-in, permissions and data separation are implemented.",
+        "fr": "L’ensemble du code source de hocX est public sur GitHub. Vous, votre service informatique ou des spécialistes indépendants pouvez vérifier comment la connexion, les droits et la séparation des données sont mis en œuvre.",
+        "it": "L’intero codice sorgente di hocX è pubblico su GitHub. Voi, il vostro reparto IT o specialisti indipendenti potete verificare come sono realizzati accesso, diritti e separazione dei dati."
+      },
+      "evidence": [
+        {
+          "type": "runbook",
+          "path": "SECURITY.md",
+          "label": "github.com/FrissBrot/hocX",
+          "line": 10
+        },
+        {
+          "type": "runbook",
+          "path": "SECURITY-RULES.md",
+          "label": "## 1. Mandantentrennung",
+          "line": 13
+        }
+      ]
+    },
+    {
+      "id": "TR-VAULT-DATA",
+      "section": "transparenz",
+      "slot": "vault",
+      "status": "betrieb",
+      "text": {
+        "de": "Daten unserer Kundinnen und Kunden",
+        "en": "Our customers’ data",
+        "fr": "Les données de nos clientes et clients",
+        "it": "I dati delle nostre clienti e dei nostri clienti"
+      },
+      "evidence": [
+        {
+          "type": "runbook",
+          "path": "SECURITY-RULES.md",
+          "label": "ausschliesslich mit Testdaten",
+          "line": 152
+        }
+      ]
+    },
+    {
+      "id": "TR-VAULT-SECRETS",
+      "section": "transparenz",
+      "slot": "vault",
+      "status": "vorhanden",
+      "text": {
+        "de": "Schlüssel, Passwörter und Zugangsdaten – eine automatische Prüfung sucht bei jeder Änderung danach",
+        "en": "Keys, passwords and credentials – an automated check looks for them in every change",
+        "fr": "Clés, mots de passe et identifiants – un contrôle automatique les recherche à chaque modification",
+        "it": "Chiavi, password e credenziali – un controllo automatico li cerca a ogni modifica"
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": ".github/workflows/ci.yml",
+          "label": "secret-scan:",
+          "line": 1087
+        },
+        {
+          "type": "code",
+          "path": ".github/workflows/secret-scan.yml",
+          "label": "gitleaks",
+          "line": 14
+        }
+      ]
+    },
+    {
+      "id": "TR-LIM-PROOF",
+      "section": "transparenz",
+      "slot": "limit",
+      "status": "grenze",
+      "text": {
+        "de": "Öffentlicher Code ermöglicht unabhängige Prüfung. Er beweist nicht, dass sie stattgefunden hat oder dass keine Fehler mehr da sind.",
+        "en": "Public code makes independent review possible. It does not prove that such a review has taken place or that no errors remain.",
+        "fr": "Un code public rend un contrôle indépendant possible. Il ne prouve pas que ce contrôle a eu lieu ni qu’il ne reste aucune erreur.",
+        "it": "Il codice pubblico rende possibile una verifica indipendente. Non dimostra che sia avvenuta né che non vi siano più errori."
+      },
+      "evidence": [
+        {
+          "type": "register",
+          "path": "security-audit/REGISTER.md",
+          "label": "I-03"
+        }
+      ]
+    },
+    {
+      "id": "TR-LIM-LICENSE",
+      "section": "transparenz",
+      "slot": "limit",
+      "status": "grenze",
+      "text": {
+        "de": "Der Code ist öffentlich einsehbar, die Lizenz erlaubt aber kein Verwenden, Kopieren oder Weitergeben. hocX ist deshalb nicht Open Source.",
+        "en": "The code is publicly viewable, but the licence does not allow using, copying or redistributing it. hocX is therefore not open source.",
+        "fr": "Le code est consultable publiquement, mais la licence n’autorise ni l’utilisation, ni la copie, ni la redistribution. hocX n’est donc pas open source.",
+        "it": "Il codice è consultabile pubblicamente, ma la licenza non ne consente l’uso, la copia o la ridistribuzione. hocX non è quindi open source."
+      },
+      "evidence": [
+        {
+          "type": "config",
+          "path": "LICENSE",
+          "label": "No permission is granted to use, copy",
+          "line": 5
+        }
+      ]
+    },
+    {
+      "id": "KI-LEAD",
+      "section": "ki",
+      "slot": "lead",
+      "status": "betrieb",
+      "text": {
+        "de": "Sicherheit ist ein laufender Prozess. hocX setzt KI gezielt ein, um Änderungen systematisch auf Sicherheitsfehler zu prüfen und Funde bis zur Behebung zu verfolgen.",
+        "en": "Security is an ongoing process. hocX uses AI deliberately to check changes systematically for security flaws and to follow findings through to the fix.",
+        "fr": "La sécurité est un processus continu. hocX utilise l’IA de manière ciblée pour examiner systématiquement les modifications à la recherche de failles et suivre les constats jusqu’à leur correction.",
+        "it": "La sicurezza è un processo continuo. hocX impiega l’IA in modo mirato per verificare sistematicamente le modifiche alla ricerca di errori di sicurezza e seguire i rilievi fino alla correzione."
+      },
+      "evidence": [
+        {
+          "type": "runbook",
+          "path": "CLAUDE.md",
+          "label": "Security-Review des Diffs",
+          "line": 23
+        },
+        {
+          "type": "runbook",
+          "path": ".claude/agents/security-reviewer.md",
+          "label": "name: security-reviewer",
+          "line": 2
+        }
+      ]
+    },
+    {
+      "id": "KI-C-RULES",
+      "section": "ki",
+      "slot": "card",
+      "status": "betrieb",
+      "title": {
+        "de": "Systematische Analyse",
+        "en": "Systematic analysis",
+        "fr": "Analyse systématique",
+        "it": "Analisi sistematica"
+      },
+      "text": {
+        "de": "Änderungen an Anmeldung, Datentrennung, Uploads oder Datenbank prüft ein KI-Review gezielt nach festen Sicherheitsregeln.",
+        "en": "Changes to sign-in, data separation, uploads or the database are checked by an AI review against fixed security rules.",
+        "fr": "Les modifications touchant la connexion, la séparation des données, les téléversements ou la base de données sont examinées par une revue IA selon des règles de sécurité fixes.",
+        "it": "Le modifiche ad accesso, separazione dei dati, caricamenti o banca dati vengono esaminate da una revisione IA secondo regole di sicurezza fisse."
+      },
+      "evidence": [
+        {
+          "type": "runbook",
+          "path": "SECURITY-RULES.md",
+          "label": "Security-Review des Diffs",
+          "line": 138
+        },
+        {
+          "type": "runbook",
+          "path": ".claude/agents/security-reviewer.md",
+          "label": "name: security-reviewer",
+          "line": 2
+        }
+      ]
+    },
+    {
+      "id": "KI-C-SEPARATE",
+      "section": "ki",
+      "slot": "card",
+      "status": "betrieb",
+      "title": {
+        "de": "Getrennte Durchläufe",
+        "en": "Separate passes",
+        "fr": "Passages séparés",
+        "it": "Passaggi separati"
+      },
+      "text": {
+        "de": "Entwicklung und Sicherheitsprüfung laufen getrennt, mit eigener Prüfanweisung für den Review.",
+        "en": "Development and security review run separately, with their own review instructions.",
+        "fr": "Le développement et le contrôle de sécurité sont séparés, avec des instructions de revue propres.",
+        "it": "Sviluppo e verifica di sicurezza sono separati, con istruzioni di revisione proprie."
+      },
+      "evidence": [
+        {
+          "type": "runbook",
+          "path": ".claude/agents/security-reviewer.md",
+          "label": "name: security-reviewer",
+          "line": 2
+        }
+      ]
+    },
+    {
+      "id": "KI-C-EXISTING",
+      "section": "ki",
+      "slot": "card",
+      "status": "betrieb",
+      "title": {
+        "de": "Auch Bestehendes prüfen",
+        "en": "Existing code too",
+        "fr": "L’existant aussi",
+        "it": "Anche l’esistente"
+      },
+      "text": {
+        "de": "Nicht nur neue Änderungen: Sicherheitsaudits und Reviews untersuchen auch bestehenden Code erneut.",
+        "en": "Not only new changes: security audits and reviews also re-examine existing code.",
+        "fr": "Pas seulement les nouveautés : les audits et revues de sécurité réexaminent aussi le code existant.",
+        "it": "Non solo le novità: audit e revisioni di sicurezza riesaminano anche il codice esistente."
+      },
+      "evidence": [
+        {
+          "type": "runbook",
+          "path": "security-audit/FINAL_REPORT.md",
+          "label": "# hocX Security Audit",
+          "line": 1
+        },
+        {
+          "type": "register",
+          "path": "security-audit/REGISTER.md",
+          "label": "TM-01"
+        }
+      ]
+    },
+    {
+      "id": "KI-C-REGISTER",
+      "section": "ki",
+      "slot": "card",
+      "status": "betrieb",
+      "title": {
+        "de": "Nachvollziehbare Ergebnisse",
+        "en": "Traceable results",
+        "fr": "Résultats traçables",
+        "it": "Risultati tracciabili"
+      },
+      "text": {
+        "de": "Funde aus Audits, Reviews und Meldungen erfassen wir mit Kennung, Priorität und Status im Sicherheitsregister; vertrauliche Funde erst nach der Behebung.",
+        "en": "Findings from audits, reviews and reports are recorded with an ID, priority and status in the security register; confidential findings only after the fix.",
+        "fr": "Les constats issus d’audits, de revues et de signalements sont consignés avec identifiant, priorité et statut dans le registre de sécurité ; les constats confidentiels seulement après correction.",
+        "it": "I rilievi di audit, revisioni e segnalazioni vengono registrati con codice, priorità e stato nel registro di sicurezza; quelli confidenziali solo dopo la correzione."
+      },
+      "evidence": [
+        {
+          "type": "runbook",
+          "path": "security-audit/REGISTER.md",
+          "label": "**Pflegeregel:**",
+          "line": 7
+        }
+      ]
+    },
+    {
+      "id": "KI-CONT-1",
+      "section": "ki",
+      "slot": "text",
+      "status": "betrieb",
+      "text": {
+        "de": "KI macht umfangreiche Codeanalysen möglich, die von Hand kaum machbar wären. Wir nutzen das, um auch bestehende Implementierungen zu hinterfragen und Sicherheitsrisiken systematisch zu untersuchen.",
+        "en": "AI makes extensive code analysis possible that would hardly be feasible by hand. We use it to question existing implementations as well and to examine security risks systematically.",
+        "fr": "L’IA rend possibles des analyses de code étendues, difficilement réalisables à la main. Nous l’utilisons pour remettre en question aussi les implémentations existantes et examiner systématiquement les risques.",
+        "it": "L’IA rende possibili analisi del codice estese, difficilmente realizzabili a mano. La usiamo per mettere in discussione anche le implementazioni esistenti ed esaminare sistematicamente i rischi."
+      },
+      "evidence": [
+        {
+          "type": "runbook",
+          "path": "security-audit/REGISTER.md",
+          "label": "## Register (Security-Audit 2026-11-28)",
+          "line": 37
+        }
+      ]
+    },
+    {
+      "id": "KI-CONT-2",
+      "section": "ki",
+      "slot": "text",
+      "status": "betrieb",
+      "text": {
+        "de": "Die Ergebnisse werden dokumentiert, bewertet und durch technische Prüfungen ergänzt.",
+        "en": "The results are documented, assessed and complemented by technical checks.",
+        "fr": "Les résultats sont documentés, évalués et complétés par des contrôles techniques.",
+        "it": "I risultati vengono documentati, valutati e completati da controlli tecnici."
+      },
+      "evidence": [
+        {
+          "type": "runbook",
+          "path": "security-audit/REGISTER.md",
+          "label": "**Pflegeregel:**",
+          "line": 7
+        }
+      ]
+    },
+    {
+      "id": "KI-STACK-AI",
+      "section": "ki",
+      "slot": "stack",
+      "status": "betrieb",
+      "title": {
+        "de": "KI-Sicherheitsreview",
+        "en": "AI security review",
+        "fr": "Revue de sécurité IA",
+        "it": "Revisione di sicurezza IA"
+      },
+      "text": {
+        "de": "zusätzliche Prüfung bei sicherheitsrelevanten Änderungen",
+        "en": "an additional check for security-relevant changes",
+        "fr": "contrôle supplémentaire pour les modifications sensibles",
+        "it": "controllo aggiuntivo per le modifiche rilevanti per la sicurezza"
+      },
+      "evidence": [
+        {
+          "type": "runbook",
+          "path": "SECURITY-RULES.md",
+          "label": "Security-Review des Diffs",
+          "line": 138
+        }
+      ]
+    },
+    {
+      "id": "KI-STACK-SIGNED",
+      "section": "ki",
+      "slot": "stack",
+      "status": "vorhanden",
+      "title": {
+        "de": "Signierte Releases",
+        "en": "Signed releases",
+        "fr": "Versions signées",
+        "it": "Release firmate"
+      },
+      "text": {
+        "de": "installiert werden nur geprüfte und signierte hocX-Versionen",
+        "en": "only checked and signed hocX versions are installed",
+        "fr": "seules des versions hocX contrôlées et signées sont installées",
+        "it": "vengono installate solo versioni hocX verificate e firmate"
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "scripts/deploy.sh",
+          "label": "verify_release_images()",
+          "line": 1116
+        }
+      ]
+    },
+    {
+      "id": "KI-STACK-CI",
+      "section": "ki",
+      "slot": "stack",
+      "status": "vorhanden",
+      "title": {
+        "de": "Automatische Tests und Scans",
+        "en": "Automated tests and scans",
+        "fr": "Tests et analyses automatiques",
+        "it": "Test e scansioni automatici"
+      },
+      "text": {
+        "de": "Pflicht vor jeder Zusammenführung, dazu jede Woche",
+        "en": "required before every merge, plus every week",
+        "fr": "obligatoires avant chaque fusion, et chaque semaine",
+        "it": "obbligatori prima di ogni unione, e ogni settimana"
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": ".github/workflows/ci.yml",
+          "label": "backend-tests:",
+          "line": 555
+        },
+        {
+          "type": "code",
+          "path": ".github/workflows/image-scan.yml",
+          "label": "cron:",
+          "line": 13
+        },
+        {
+          "type": "register",
+          "path": "security-audit/REGISTER.md",
+          "label": "G-01"
+        }
+      ]
+    },
+    {
+      "id": "KI-STACK-ACCESS",
+      "section": "ki",
+      "slot": "stack",
+      "status": "vorhanden",
+      "title": {
+        "de": "Technische Zugriffskontrollen",
+        "en": "Technical access controls",
+        "fr": "Contrôles d’accès techniques",
+        "it": "Controlli d’accesso tecnici"
+      },
+      "text": {
+        "de": "Anmeldung, Rechte, begrenzte Abfragen, Datenbank-Regeln",
+        "en": "sign-in, permissions, scoped queries, database rules",
+        "fr": "connexion, droits, requêtes limitées, règles de base de données",
+        "it": "accesso, diritti, query limitate, regole della banca dati"
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/core/tenant_scope.py",
+          "label": "def bind_tenant_scope",
+          "line": 95
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_tenant_rls.py",
+          "label": "test_scope_limits_reads_to_the_bound_tenant"
+        }
+      ]
+    },
+    {
+      "id": "KI-STACK-CAPTION",
+      "section": "ki",
+      "slot": "stack-caption",
+      "status": "betrieb",
+      "title": {
+        "de": "KI ergänzt unsere Sicherheitsmechanismen. Sie ersetzt sie nicht.",
+        "en": "AI complements our security mechanisms. It does not replace them.",
+        "fr": "L’IA complète nos mécanismes de sécurité. Elle ne les remplace pas.",
+        "it": "L’IA integra i nostri meccanismi di sicurezza. Non li sostituisce."
+      },
+      "text": {
+        "de": "Automatische Tests, technische Zugriffskontrollen und nachvollziehbare Releases bleiben das Fundament. Verantwortlich für jede Änderung bleiben Menschen.",
+        "en": "Automated tests, technical access controls and traceable releases remain the foundation. People remain responsible for every change.",
+        "fr": "Les tests automatiques, les contrôles d’accès techniques et des versions traçables restent le fondement. Des personnes restent responsables de chaque modification.",
+        "it": "Test automatici, controlli d’accesso tecnici e release tracciabili restano la base. Le persone restano responsabili di ogni modifica."
+      },
+      "evidence": [
+        {
+          "type": "runbook",
+          "path": "CLAUDE.md",
+          "label": "Security-Review des Diffs",
+          "line": 23
+        },
+        {
+          "type": "register",
+          "path": "security-audit/REGISTER.md",
+          "label": "G-01"
+        }
+      ]
+    },
+    {
+      "id": "KI-SEPARATION",
+      "section": "ki",
+      "slot": "separation",
+      "status": "betrieb",
+      "title": {
+        "de": "Die Entwicklungs-KI arbeitet nur mit Testdaten.",
+        "en": "The development AI works with test data only.",
+        "fr": "L’IA de développement travaille uniquement avec des données de test.",
+        "it": "L’IA di sviluppo lavora solo con dati di test."
+      },
+      "text": {
+        "de": "Nach unseren Regeln sieht sie Quellcode und Testumgebungen, nie die Daten Ihrer Organisation. hocX trainiert keine KI mit Ihren Daten.",
+        "en": "Under our rules it sees source code and test environments, never your organisation’s data. hocX does not train any AI on your data.",
+        "fr": "Selon nos règles, elle voit le code source et les environnements de test, jamais les données de votre organisation. hocX n’entraîne aucune IA avec vos données.",
+        "it": "Secondo le nostre regole vede il codice sorgente e gli ambienti di test, mai i dati della vostra organizzazione. hocX non addestra alcuna IA con i vostri dati."
+      },
+      "evidence": [
+        {
+          "type": "runbook",
+          "path": "SECURITY-RULES.md",
+          "label": "ausschliesslich mit Testdaten",
+          "line": 152
+        },
+        {
+          "type": "config",
+          "path": "frontend/messages/de/legal.json",
+          "label": "das Training von KI-Modellen",
+          "line": 54
+        }
+      ]
+    },
+    {
+      "id": "KI-LIM-RULE",
+      "section": "ki",
+      "slot": "limit",
+      "status": "grenze",
+      "text": {
+        "de": "Der KI-Sicherheitsreview und die Testdaten-Regel sind feste Regeln in unserem Entwicklungsablauf, werden technisch aber nicht erzwungen.",
+        "en": "The AI security review and the test-data rule are fixed rules in our development process, but they are not technically enforced.",
+        "fr": "La revue de sécurité IA et la règle des données de test sont des règles fixes de notre processus de développement, mais elles ne sont pas imposées techniquement.",
+        "it": "La revisione di sicurezza IA e la regola sui dati di test sono regole fisse del nostro processo di sviluppo, ma non sono imposte tecnicamente."
+      },
+      "evidence": [
+        {
+          "type": "register",
+          "path": "security-audit/REGISTER.md",
+          "label": "I-03"
+        },
+        {
+          "type": "runbook",
+          "path": "SECURITY-RULES.md",
+          "label": "## 7. KI-gestützte Entwicklung",
+          "line": 148
+        }
+      ]
+    },
+    {
+      "id": "KI-LIM-AUDIT",
+      "section": "ki",
+      "slot": "limit",
+      "status": "grenze",
+      "text": {
+        "de": "Der Review ist kein unabhängiges externes Audit. KI-Änderungen durchlaufen dieselben Pflichtprüfungen wie alle anderen.",
+        "en": "The review is not an independent external audit. AI changes go through the same mandatory checks as all others.",
+        "fr": "La revue n’est pas un audit externe indépendant. Les modifications faites par l’IA passent par les mêmes contrôles obligatoires que toutes les autres.",
+        "it": "La revisione non è un audit esterno indipendente. Le modifiche dell’IA passano per gli stessi controlli obbligatori di tutte le altre."
+      },
+      "evidence": [
+        {
+          "type": "register",
+          "path": "security-audit/REGISTER.md",
+          "label": "G-01"
+        }
+      ]
+    },
+    {
+      "id": "REL-LEAD",
+      "section": "releases",
+      "slot": "lead",
+      "status": "vorhanden",
+      "text": {
+        "de": "Bevor eine Änderung in den Hauptstand von hocX kommt, müssen automatische Prüfungen grün sein. Fällt eine durch, wird nicht zusammengeführt.",
+        "en": "Before a change enters the main branch of hocX, automated checks must pass. If one fails, nothing is merged.",
+        "fr": "Avant qu’une modification n’entre dans la branche principale de hocX, les contrôles automatiques doivent être au vert. Si l’un échoue, rien n’est fusionné.",
+        "it": "Prima che una modifica entri nel ramo principale di hocX, i controlli automatici devono essere superati. Se uno fallisce, non si unisce nulla."
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": ".github/workflows/ci.yml",
+          "label": "backend-tests:",
+          "line": 555
+        },
+        {
+          "type": "register",
+          "path": "security-audit/REGISTER.md",
+          "label": "G-01"
+        }
+      ]
+    },
+    {
+      "id": "REL-S1",
+      "section": "releases",
+      "slot": "step",
+      "status": "betrieb",
+      "title": {
+        "de": "Änderung",
+        "en": "Change",
+        "fr": "Modification",
+        "it": "Modifica"
+      },
+      "text": {
+        "de": "Mensch oder KI, auf eigenem Zweig",
+        "en": "person or AI, on its own branch",
+        "fr": "personne ou IA, sur sa propre branche",
+        "it": "persona o IA, su un proprio ramo"
+      },
+      "evidence": [
+        {
+          "type": "register",
+          "path": "security-audit/REGISTER.md",
+          "label": "G-01"
+        }
+      ]
+    },
+    {
+      "id": "REL-S2",
+      "section": "releases",
+      "slot": "step",
+      "status": "vorhanden",
+      "title": {
+        "de": "Pflichtprüfungen",
+        "en": "Mandatory checks",
+        "fr": "Contrôles obligatoires",
+        "it": "Controlli obbligatori"
+      },
+      "outcome": {
+        "de": "Rot → nicht zusammengeführt",
+        "en": "Red → not merged",
+        "fr": "Rouge → pas de fusion",
+        "it": "Rosso → nessuna unione"
+      },
+      "text": {
+        "de": "Tests, Secret-Scan, Abhängigkeiten, Sicherheitsregeln",
+        "en": "tests, secret scan, dependencies, security rules",
+        "fr": "tests, recherche de secrets, dépendances, règles de sécurité",
+        "it": "test, ricerca di segreti, dipendenze, regole di sicurezza"
+      },
+      "tone": "stop",
+      "evidence": [
+        {
+          "type": "code",
+          "path": ".github/workflows/ci.yml",
+          "label": "dependency-audit:",
+          "line": 998
+        },
+        {
+          "type": "code",
+          "path": ".github/workflows/ci.yml",
+          "label": "secret-scan:",
+          "line": 1087
+        },
+        {
+          "type": "register",
+          "path": "security-audit/REGISTER.md",
+          "label": "G-01"
+        }
+      ]
+    },
+    {
+      "id": "REL-S3",
+      "section": "releases",
+      "slot": "step",
+      "status": "vorhanden",
+      "title": {
+        "de": "Release-Kandidat",
+        "en": "Release candidate",
+        "fr": "Version candidate",
+        "it": "Release candidate"
+      },
+      "outcome": {
+        "de": "Schwere Lücke mit verfügbarer Korrektur → kein Release, Ausnahmen nur begründet",
+        "en": "Serious vulnerability with an available fix → no release, exceptions only with a reason",
+        "fr": "Faille grave avec correctif disponible → pas de version, exceptions seulement motivées",
+        "it": "Vulnerabilità grave con correzione disponibile → nessuna release, eccezioni solo motivate"
+      },
+      "text": {
+        "de": "Container-Scan, Signatur und Stückliste",
+        "en": "container scan, signature and bill of materials",
+        "fr": "analyse des conteneurs, signature et nomenclature",
+        "it": "scansione dei container, firma e distinta dei componenti"
+      },
+      "tone": "stop",
+      "evidence": [
+        {
+          "type": "code",
+          "path": ".github/workflows/release.yml",
+          "label": "--ignore-unfixed --severity HIGH,CRITICAL",
+          "line": 359
+        },
+        {
+          "type": "code",
+          "path": ".github/workflows/build-test-images.yml",
+          "label": "cosign attest --yes --type cyclonedx",
+          "line": 153
+        }
+      ]
+    },
+    {
+      "id": "REL-S4",
+      "section": "releases",
+      "slot": "step",
+      "status": "vorhanden",
+      "title": {
+        "de": "Auslieferung",
+        "en": "Delivery",
+        "fr": "Livraison",
+        "it": "Consegna"
+      },
+      "outcome": {
+        "de": "Signatur falsch → wird nicht installiert",
+        "en": "Wrong signature → not installed",
+        "fr": "Signature fausse → pas installée",
+        "it": "Firma errata → non installata"
+      },
+      "text": {
+        "de": "der Deploy-Ablauf prüft Signatur und Herkunft",
+        "en": "the deployment process checks signature and origin",
+        "fr": "le déploiement vérifie signature et origine",
+        "it": "il deploy verifica firma e provenienza"
+      },
+      "tone": "stop",
+      "evidence": [
+        {
+          "type": "code",
+          "path": "scripts/deploy.sh",
+          "label": "verify_release_images()",
+          "line": 1116
+        },
+        {
+          "type": "test",
+          "path": "scripts/tests/test_sbom_attestation.sh",
+          "label": "verify_sbom_attestation"
+        }
+      ]
+    },
+    {
+      "id": "REL-S5",
+      "section": "releases",
+      "slot": "step",
+      "status": "vorhanden",
+      "title": {
+        "de": "Betrieb",
+        "en": "Operation",
+        "fr": "Exploitation",
+        "it": "Esercizio"
+      },
+      "outcome": {
+        "de": "Fund → Patch-Release",
+        "en": "Finding → patch release",
+        "fr": "Constat → version corrective",
+        "it": "Rilievo → release di correzione"
+      },
+      "text": {
+        "de": "jede Woche: erneuter Container-Scan und Backend-Tests mit aktiver Row-Level Security",
+        "en": "every week: another container scan and backend tests with Row-Level Security enabled",
+        "fr": "chaque semaine : nouvelle analyse des conteneurs et tests backend avec Row-Level Security active",
+        "it": "ogni settimana: nuova scansione dei container e test backend con Row-Level Security attiva"
+      },
+      "tone": "info",
+      "evidence": [
+        {
+          "type": "code",
+          "path": ".github/workflows/image-scan.yml",
+          "label": "cron:",
+          "line": 13
+        },
+        {
+          "type": "code",
+          "path": ".github/workflows/rbac-audit.yml",
+          "label": "cron:",
+          "line": 11
+        },
+        {
+          "type": "runbook",
+          "path": "SECURITY.md",
+          "label": "Patch-Release",
+          "line": 33
+        }
+      ]
+    },
+    {
+      "id": "REL-D-CHECKS",
+      "section": "releases",
+      "slot": "detail",
+      "status": "vorhanden",
+      "text": {
+        "de": "Pflicht-Checks am Hauptzweig: Backend- und Frontend-Tests, E2E-Tests, Migrationen, Secret-Scan (Gitleaks), Abhängigkeitsprüfung (pip-audit, npm audit) und Sicherheitsregeln (Semgrep-Regel zur Mandantentrennung, eigene Prüfskripte)",
+        "en": "Mandatory checks on the main branch: backend and frontend tests, E2E tests, migrations, secret scan (Gitleaks), dependency audit (pip-audit, npm audit) and security rules (Semgrep rule for tenant separation, custom check scripts)",
+        "fr": "Contrôles obligatoires sur la branche principale : tests backend et frontend, tests E2E, migrations, recherche de secrets (Gitleaks), audit des dépendances (pip-audit, npm audit) et règles de sécurité (règle Semgrep de séparation des locataires, scripts de contrôle propres)",
+        "it": "Controlli obbligatori sul ramo principale: test backend e frontend, test E2E, migrazioni, ricerca di segreti (Gitleaks), audit delle dipendenze (pip-audit, npm audit) e regole di sicurezza (regola Semgrep per la separazione dei tenant, script di controllo propri)"
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": ".github/workflows/ci.yml",
+          "label": "e2e-tests:",
+          "line": 966
+        },
+        {
+          "type": "code",
+          "path": ".github/workflows/ci.yml",
+          "label": "migration-check:",
+          "line": 151
+        },
+        {
+          "type": "code",
+          "path": ".github/workflows/ci.yml",
+          "label": "dependency-audit:",
+          "line": 998
+        },
+        {
+          "type": "code",
+          "path": ".github/workflows/ci.yml",
+          "label": "security-lint:",
+          "line": 1043
+        },
+        {
+          "type": "register",
+          "path": "security-audit/REGISTER.md",
+          "label": "G-01"
+        }
+      ]
+    },
+    {
+      "id": "REL-D-ROUTES",
+      "section": "releases",
+      "slot": "detail",
+      "status": "vorhanden",
+      "text": {
+        "de": "Rechte-Übersicht: Jede Änderung an einer Berechtigungsprüfung erscheint als Unterschied in der Route-Übersicht",
+        "en": "Permission overview: every change to a permission check shows up as a difference in the route map",
+        "fr": "Vue des droits : toute modification d’un contrôle d’autorisation apparaît comme différence dans la carte des routes",
+        "it": "Panoramica dei diritti: ogni modifica a un controllo di autorizzazione appare come differenza nella mappa delle route"
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": ".github/workflows/ci.yml",
+          "label": "Rechte-Übersicht ist aktuell",
+          "line": 98
+        },
+        {
+          "type": "code",
+          "path": "permissions/route-map.json",
+          "label": "\"routes\"",
+          "line": 3
+        }
+      ]
+    },
+    {
+      "id": "REL-D-SAST",
+      "section": "releases",
+      "slot": "detail",
+      "status": "vorhanden",
+      "text": {
+        "de": "Zusätzlich breite statische Analyse mit CodeQL und Semgrep (Python, TypeScript, OWASP Top 10) bei Pull-Requests auf den Hauptzweig",
+        "en": "In addition, broad static analysis with CodeQL and Semgrep (Python, TypeScript, OWASP Top 10) on pull requests to the main branch",
+        "fr": "En plus, une analyse statique large avec CodeQL et Semgrep (Python, TypeScript, OWASP Top 10) sur les pull requests vers la branche principale",
+        "it": "Inoltre, un’ampia analisi statica con CodeQL e Semgrep (Python, TypeScript, OWASP Top 10) sulle pull request verso il ramo principale"
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": ".github/workflows/semgrep.yml",
+          "label": "OWASP Top 10",
+          "line": 4
+        },
+        {
+          "type": "register",
+          "path": "security-audit/REGISTER.md",
+          "label": "G-05"
+        }
+      ]
+    },
+    {
+      "id": "REL-D-SIGN",
+      "section": "releases",
+      "slot": "detail",
+      "status": "vorhanden",
+      "text": {
+        "de": "Release: Trivy-Scan des Kandidaten, Signatur mit Sigstore cosign, CycloneDX-Stückliste als signierte Bescheinigung",
+        "en": "Release: Trivy scan of the candidate, signature with Sigstore cosign, CycloneDX bill of materials as a signed attestation",
+        "fr": "Version : analyse Trivy de la candidate, signature avec Sigstore cosign, nomenclature CycloneDX comme attestation signée",
+        "it": "Release: scansione Trivy del candidato, firma con Sigstore cosign, distinta CycloneDX come attestazione firmata"
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": ".github/workflows/build-test-images.yml",
+          "label": "cosign attest --yes --type cyclonedx",
+          "line": 153
+        },
+        {
+          "type": "test",
+          "path": "scripts/tests/test_sbom_attestation.sh",
+          "label": "verify_sbom_attestation"
+        }
+      ]
+    },
+    {
+      "id": "REL-D-PINNED",
+      "section": "releases",
+      "slot": "detail",
+      "status": "vorhanden",
+      "text": {
+        "de": "Abhängigkeiten gepinnt: Python-Pakete mit Prüfsummen, GitHub Actions und Container-Images auf feste Versionen",
+        "en": "Dependencies pinned: Python packages with checksums, GitHub Actions and container images to fixed versions",
+        "fr": "Dépendances figées : paquets Python avec sommes de contrôle, GitHub Actions et images de conteneurs sur des versions fixes",
+        "it": "Dipendenze bloccate: pacchetti Python con checksum, GitHub Actions e immagini container su versioni fisse"
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "scripts/lock-python-deps.sh",
+          "label": "hash",
+          "line": 2
+        },
+        {
+          "type": "register",
+          "path": "security-audit/REGISTER.md",
+          "label": "G-07"
+        }
+      ]
+    },
+    {
+      "id": "REL-LIM-SAST",
+      "section": "releases",
+      "slot": "limit",
+      "status": "grenze",
+      "text": {
+        "de": "Blockierend ist nur die statische Analyse zur Datentrennung; die breite Analyse meldet Funde, hält einen Pull-Request aber nicht auf.",
+        "en": "Only the static analysis for data separation is blocking; the broad analysis reports findings but does not hold up a pull request.",
+        "fr": "Seule l’analyse statique de séparation des données est bloquante ; l’analyse large signale des constats sans bloquer une pull request.",
+        "it": "Solo l’analisi statica sulla separazione dei dati è bloccante; quella ampia segnala i rilievi ma non ferma una pull request."
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": ".github/workflows/semgrep.yml",
+          "label": "continue-on-error: true",
+          "line": 29
+        },
+        {
+          "type": "register",
+          "path": "security-audit/REGISTER.md",
+          "label": "G-05"
+        }
+      ]
+    },
+    {
+      "id": "REL-LIM-HUMAN",
+      "section": "releases",
+      "slot": "limit",
+      "status": "grenze",
+      "text": {
+        "de": "Die automatischen Pflichtprüfungen sind technisch erzwungen; eine menschliche Freigabe jeder Änderung ist es nicht.",
+        "en": "The automated mandatory checks are technically enforced; human approval of every change is not.",
+        "fr": "Les contrôles obligatoires automatiques sont imposés techniquement ; l’approbation humaine de chaque modification ne l’est pas.",
+        "it": "I controlli obbligatori automatici sono imposti tecnicamente; l’approvazione umana di ogni modifica no."
+      },
+      "evidence": [
+        {
+          "type": "register",
+          "path": "security-audit/REGISTER.md",
+          "label": "I-03"
+        }
+      ]
+    },
+    {
+      "id": "REL-LIM-AUDIT",
+      "section": "releases",
+      "slot": "limit",
+      "status": "grenze",
+      "text": {
+        "de": "Releases werden nicht extern auditiert.",
+        "en": "Releases are not audited externally.",
+        "fr": "Les versions ne font pas l’objet d’un audit externe.",
+        "it": "Le release non sono sottoposte ad audit esterni."
+      },
+      "evidence": [
+        {
+          "type": "runbook",
+          "path": "security-audit/REGISTER.md",
+          "label": "## Register (Security-Audit 2026-11-28)",
+          "line": 37
+        }
+      ]
+    },
+    {
+      "id": "ACC-LEAD",
+      "section": "konten",
+      "slot": "lead",
+      "status": "vorhanden",
+      "text": {
+        "de": "Ein Passwort allein ist heute zu wenig. hocX unterstützt Passkeys, prüft auffällige Anmeldungen zusätzlich und verlangt für heikle Aktionen eine erneute Bestätigung.",
+        "en": "A password alone is no longer enough. hocX supports passkeys, checks unusual sign-ins additionally and asks for renewed confirmation for sensitive actions.",
+        "fr": "Un mot de passe seul ne suffit plus. hocX prend en charge les passkeys, contrôle davantage les connexions inhabituelles et exige une nouvelle confirmation pour les actions sensibles.",
+        "it": "Una password da sola oggi non basta. hocX supporta le passkey, controlla ulteriormente gli accessi insoliti e chiede una nuova conferma per le azioni delicate."
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/core/webauthn.py",
+          "label": "def verify_assertion",
+          "line": 189
+        },
+        {
+          "type": "code",
+          "path": "backend/app/auth_security/risk.py",
+          "label": "def assess",
+          "line": 85
+        },
+        {
+          "type": "code",
+          "path": "backend/app/auth_security/step_up.py",
+          "label": "def require_recent_auth",
+          "line": 46
+        }
+      ]
+    },
+    {
+      "id": "ACC-S1",
+      "section": "konten",
+      "slot": "step",
+      "status": "vorhanden",
+      "title": {
+        "de": "Anmeldung",
+        "en": "Sign-in",
+        "fr": "Connexion",
+        "it": "Accesso"
+      },
+      "text": {
+        "de": "am besten mit Passkey: Fingerabdruck, Gesicht oder Geräte-PIN",
+        "en": "ideally with a passkey: fingerprint, face or device PIN",
+        "fr": "idéalement avec une passkey : empreinte, visage ou code de l’appareil",
+        "it": "idealmente con una passkey: impronta, volto o PIN del dispositivo"
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/core/webauthn.py",
+          "label": "def verify_assertion",
+          "line": 189
+        }
+      ]
+    },
+    {
+      "id": "ACC-S2",
+      "section": "konten",
+      "slot": "step",
+      "status": "vorhanden",
+      "title": {
+        "de": "Risikoprüfung",
+        "en": "Risk check",
+        "fr": "Contrôle des risques",
+        "it": "Verifica del rischio"
+      },
+      "outcome": {
+        "de": "Auffällig → zweiter Faktor oder Code per E-Mail",
+        "en": "Unusual → second factor or code by email",
+        "fr": "Inhabituel → second facteur ou code par e-mail",
+        "it": "Insolito → secondo fattore o codice via e-mail"
+      },
+      "text": {
+        "de": "unbekanntes Gerät, neues Netz, neues Land?",
+        "en": "unknown device, new network, new country?",
+        "fr": "appareil inconnu, nouveau réseau, nouveau pays ?",
+        "it": "dispositivo sconosciuto, nuova rete, nuovo paese?"
+      },
+      "tone": "info",
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/auth_security/risk.py",
+          "label": "def assess",
+          "line": 85
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_auth_hardening.py",
+          "label": "test_risky_login_without_factor_requires_an_email_code"
+        }
+      ]
+    },
+    {
+      "id": "ACC-S3",
+      "section": "konten",
+      "slot": "step",
+      "status": "vorhanden",
+      "title": {
+        "de": "Sitzung",
+        "en": "Session",
+        "fr": "Session",
+        "it": "Sessione"
+      },
+      "text": {
+        "de": "abgemeldet nach 8 Stunden ohne Aktivität, spätestens nach 14 Tagen",
+        "en": "signed out after 8 hours of inactivity, after 14 days at the latest",
+        "fr": "déconnexion après 8 heures d’inactivité, au plus tard après 14 jours",
+        "it": "disconnessione dopo 8 ore di inattività, al più tardi dopo 14 giorni"
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/core/config.py",
+          "label": "auth_session_idle_minutes: int = 8 * 60",
+          "line": 266
+        },
+        {
+          "type": "code",
+          "path": "backend/app/core/config.py",
+          "label": "auth_session_absolute_hours: int = 14 * 24",
+          "line": 267
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_auth_hardening.py",
+          "label": "test_T8_single_session_revoke_and_idle_timeout"
+        }
+      ]
+    },
+    {
+      "id": "ACC-S4",
+      "section": "konten",
+      "slot": "step",
+      "status": "vorhanden",
+      "title": {
+        "de": "Heikle Aktion",
+        "en": "Sensitive action",
+        "fr": "Action sensible",
+        "it": "Azione delicata"
+      },
+      "outcome": {
+        "de": "Erneut bestätigen: Passkey, App-Code oder Passwort",
+        "en": "Confirm again: passkey, app code or password",
+        "fr": "Confirmer à nouveau : passkey, code d’application ou mot de passe",
+        "it": "Confermare di nuovo: passkey, codice app o password"
+      },
+      "text": {
+        "de": "Rollen, Exporte, Sicherheitseinstellungen",
+        "en": "roles, exports, security settings",
+        "fr": "rôles, exports, paramètres de sécurité",
+        "it": "ruoli, esportazioni, impostazioni di sicurezza"
+      },
+      "tone": "ok",
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/auth_security/step_up.py",
+          "label": "def require_recent_auth",
+          "line": 46
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_auth_hardening.py",
+          "label": "test_role_change_of_other_member_needs_step_up"
+        }
+      ]
+    },
+    {
+      "id": "ACC-TIMES",
+      "section": "konten",
+      "slot": "times",
+      "status": "vorhanden",
+      "title": {
+        "de": "Wie lange eine Sitzung gilt",
+        "en": "How long a session lasts",
+        "fr": "Durée de validité d’une session",
+        "it": "Quanto dura una sessione"
+      },
+      "text": {
+        "de": "Wer 8 Stunden nichts tut, wird abgemeldet. Spätestens nach 14 Tagen ist eine neue Anmeldung nötig. Das sind die Standardwerte; 8 Stunden sind rund 2 % von 14 Tagen.",
+        "en": "Anyone inactive for 8 hours is signed out. A new sign-in is required after 14 days at the latest. These are the default values; 8 hours is about 2 % of 14 days.",
+        "fr": "Après 8 heures sans activité, la session se termine. Une nouvelle connexion est nécessaire au plus tard après 14 jours. Ce sont les valeurs par défaut ; 8 heures représentent environ 2 % de 14 jours.",
+        "it": "Dopo 8 ore senza attività si viene disconnessi. Al più tardi dopo 14 giorni serve un nuovo accesso. Sono i valori predefiniti; 8 ore sono circa il 2 % di 14 giorni."
+      },
+      "values": {
+        "idle_hours": 8,
+        "max_hours": 336
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/core/config.py",
+          "label": "auth_session_idle_minutes: int = 8 * 60",
+          "line": 266
+        },
+        {
+          "type": "code",
+          "path": "backend/app/core/config.py",
+          "label": "auth_session_absolute_hours: int = 14 * 24",
+          "line": 267
+        }
+      ]
+    },
+    {
+      "id": "ACC-CONFIRM",
+      "section": "konten",
+      "slot": "confirm",
+      "status": "vorhanden",
+      "title": {
+        "de": "Bestätigung im Vorgang",
+        "en": "Confirmation within the action",
+        "fr": "Confirmation dans l’action",
+        "it": "Conferma nell’azione"
+      },
+      "text": {
+        "de": "Einen Faktor hinzufügen oder entfernen, eine Login-Adresse ändern (die eigene oder als Verwaltung die eines anderen Kontos), die ganze Organisation exportieren oder Claude verbinden: Dafür verlangt hocX jedes Mal eine Bestätigung genau für diese Aktion. Ein gestohlenes Sitzungs-Cookie allein reicht dafür nicht.",
+        "en": "Adding or removing a factor, changing a login address (your own, or another account’s as an administrator), exporting the whole organisation or connecting Claude: each time, hocX asks for a confirmation bound to exactly this action. A stolen session cookie alone is not enough.",
+        "fr": "Ajouter ou retirer un facteur, changer une adresse de connexion (la sienne ou, en tant qu’administration, celle d’un autre compte), exporter toute l’organisation ou connecter Claude : à chaque fois, hocX exige une confirmation liée exactement à cette action. Un cookie de session volé ne suffit pas.",
+        "it": "Aggiungere o rimuovere un fattore, cambiare un indirizzo di accesso (il proprio o, come amministrazione, quello di un altro account), esportare l’intera organizzazione o collegare Claude: ogni volta hocX chiede una conferma legata proprio a questa azione. Un cookie di sessione rubato da solo non basta."
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/auth_security/action_confirm.py",
+          "label": "ACTIONS = frozenset",
+          "line": 50
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_action_confirm.py",
+          "label": "test_fresh_session_alone_does_not_add_a_factor"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_action_confirm.py",
+          "label": "test_confirmation_is_bound_to_path_and_body"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_action_confirm.py",
+          "label": "test_foreign_login_email_change_needs_confirmation_on_every_path"
+        },
+        {
+          "type": "register",
+          "path": "security-audit/REGISTER.md",
+          "label": "TM-16"
+        }
+      ]
+    },
+    {
+      "id": "ACC-C-PASSKEY",
+      "section": "konten",
+      "slot": "card",
+      "status": "vorhanden",
+      "title": {
+        "de": "Passkey-Pflicht",
+        "en": "Passkey requirement",
+        "fr": "Passkey obligatoire",
+        "it": "Passkey obbligatoria"
+      },
+      "text": {
+        "de": "Organisationen können für alle oder einzelne Rollen Passkeys verlangen. Bestehende Konten richten den Passkey innerhalb einer kurzen Übergangsfrist ein; danach melden sie sich nur noch mit Passkey an und bestätigen nur noch damit.",
+        "en": "Organisations can require passkeys for everyone or for specific roles. Existing accounts set up the passkey within a short transition period; after that they sign in and confirm with a passkey only.",
+        "fr": "Les organisations peuvent exiger des passkeys pour tous ou pour certains rôles. Les comptes existants configurent la passkey dans un court délai de transition ; ensuite, ils se connectent et confirment uniquement avec la passkey.",
+        "it": "Le organizzazioni possono richiedere passkey per tutti o per singoli ruoli. Gli account esistenti configurano la passkey entro un breve periodo di transizione; poi accedono e confermano solo con la passkey."
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/core/passkey_policy.py",
+          "label": "def passkey_only",
+          "line": 64
+        },
+        {
+          "type": "code",
+          "path": "backend/app/core/passkey_policy.py",
+          "label": "def passkey_grace_until",
+          "line": 69
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_passkey_policy.py",
+          "label": "test_existing_totp_account_has_grace_then_must_set_up_a_passkey"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_passkey_policy.py",
+          "label": "test_role_policy_applies_only_to_holders_of_the_role"
+        }
+      ]
+    },
+    {
+      "id": "ACC-C-VETO",
+      "section": "konten",
+      "slot": "card",
+      "status": "vorhanden",
+      "title": {
+        "de": "«Das war ich nicht»",
+        "en": "“That wasn’t me”",
+        "fr": "« Ce n’était pas moi »",
+        "it": "«Non sono stato io»"
+      },
+      "text": {
+        "de": "Ändert sich Ihre Login-Adresse oder kommt ein weiterer Faktor dazu, erhalten Sie eine Mail mit «Das war ich nicht» (eine Woche gültig). Damit beenden Sie alle Sitzungen; ein neuer Faktor wird entfernt, eine noch nicht wirksame Adressänderung abgebrochen.",
+        "en": "If your login address changes or another factor is added, you receive an email with “That wasn’t me” (valid for one week). It ends all sessions; a new factor is removed and an address change that is not yet in effect is cancelled.",
+        "fr": "Si votre adresse de connexion change ou si un autre facteur est ajouté, vous recevez un e-mail avec « Ce n’était pas moi » (valable une semaine). Il met fin à toutes les sessions ; un nouveau facteur est retiré et un changement d’adresse pas encore effectif est annulé.",
+        "it": "Se il vostro indirizzo di accesso cambia o si aggiunge un altro fattore, ricevete un’e-mail con «Non sono stato io» (valida una settimana). Termina tutte le sessioni; un nuovo fattore viene rimosso e un cambio di indirizzo non ancora effettivo viene annullato."
+      },
+      "evidence": [
+        {
+          "type": "test",
+          "path": "backend/tests/test_email_change_hold.py",
+          "label": "test_veto_cancels_the_change_and_ends_all_sessions"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_factor_veto.py",
+          "label": "test_mail_carries_a_veto_link_that_removes_the_factor_and_ends_sessions"
+        }
+      ]
+    },
+    {
+      "id": "ACC-C-MAILBOX",
+      "section": "konten",
+      "slot": "card",
+      "status": "vorhanden",
+      "title": {
+        "de": "Schutz bei gekapertem Postfach",
+        "en": "Protection if your mailbox is taken over",
+        "fr": "Protection en cas de boîte mail piratée",
+        "it": "Protezione se la casella e-mail viene violata"
+      },
+      "text": {
+        "de": "Bei Konten ohne zweiten Faktor wird eine neue Login-Adresse erst nach einer Wartefrist wirksam. Nach «Passwort vergessen» bleiben bei diesen Konten heikle Aktionen eine Zeit lang gesperrt.",
+        "en": "For accounts without a second factor, a new login address only takes effect after a waiting period. After “Forgot password”, sensitive actions stay locked for a while on these accounts.",
+        "fr": "Pour les comptes sans second facteur, une nouvelle adresse de connexion ne prend effet qu’après un délai d’attente. Après « Mot de passe oublié », les actions sensibles de ces comptes restent bloquées un certain temps.",
+        "it": "Per gli account senza secondo fattore un nuovo indirizzo di accesso diventa effettivo solo dopo un periodo di attesa. Dopo «Password dimenticata» le azioni delicate di questi account restano bloccate per un po’."
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/core/config.py",
+          "label": "auth_email_change_hold_hours",
+          "line": 321
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_email_change_hold.py",
+          "label": "test_change_without_factor_is_held_until_the_job_applies_it"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_action_confirm.py",
+          "label": "test_reset_without_factor_locks_sensitive_actions"
+        }
+      ]
+    },
+    {
+      "id": "ACC-C-COOLDOWN",
+      "section": "konten",
+      "slot": "card",
+      "status": "vorhanden",
+      "title": {
+        "de": "Neuer Faktor mit Abkühlzeit",
+        "en": "New factor with a cooling-off period",
+        "fr": "Nouveau facteur avec délai de carence",
+        "it": "Nuovo fattore con periodo di attesa"
+      },
+      "text": {
+        "de": "Kommt zu einem bestehenden Faktor ein weiterer hinzu, kann das Konto vorübergehend keine anderen Faktoren entfernen und die Login-Adresse nicht ändern; der neue Faktor gilt so lange nicht als Bestätigung.",
+        "en": "If another factor is added to an existing one, the account temporarily cannot remove other factors or change the login address; meanwhile the new factor does not count as confirmation.",
+        "fr": "Si un facteur supplémentaire s’ajoute à un facteur existant, le compte ne peut temporairement ni retirer d’autres facteurs ni changer l’adresse de connexion ; entre-temps, le nouveau facteur ne vaut pas confirmation.",
+        "it": "Se a un fattore esistente se ne aggiunge un altro, l’account non può temporaneamente rimuovere altri fattori né cambiare l’indirizzo di accesso; nel frattempo il nuovo fattore non vale come conferma."
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/core/config.py",
+          "label": "auth_new_factor_cooldown_hours",
+          "line": 328
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_factor_veto.py",
+          "label": "test_factor_from_a_new_session_cools_down_and_blocks_removal_and_email_change"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_factor_veto.py",
+          "label": "test_cooled_factor_cannot_confirm_while_an_older_one_exists"
+        }
+      ]
+    },
+    {
+      "id": "ACC-C-LOCATION",
+      "section": "konten",
+      "slot": "card",
+      "status": "vorhanden",
+      "title": {
+        "de": "Sitzungsort im Blick",
+        "en": "Session location monitored",
+        "fr": "Lieu de la session surveillé",
+        "it": "Luogo della sessione sotto controllo"
+      },
+      "text": {
+        "de": "Wird eine Sitzung plötzlich aus einem anderen Land (und, wo eingerichtet, aus einem anderen Netz) genutzt, verlangt hocX standardmässig eine erneute Bestätigung. Gespeichert werden dafür nur Land und Netz, nie die IP-Adresse.",
+        "en": "If a session is suddenly used from another country (and, where set up, another network), hocX asks for renewed confirmation by default. Only the country and network are stored for this, never the IP address.",
+        "fr": "Si une session est soudain utilisée depuis un autre pays (et, si configuré, un autre réseau), hocX exige par défaut une nouvelle confirmation. Seuls le pays et le réseau sont enregistrés, jamais l’adresse IP.",
+        "it": "Se una sessione viene improvvisamente usata da un altro paese (e, dove configurato, da un’altra rete), hocX chiede per impostazione predefinita una nuova conferma. Si salvano solo paese e rete, mai l’indirizzo IP."
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/core/config.py",
+          "label": "auth_session_location_check: Literal[\"off\", \"monitor\", \"step_up\"] = \"step_up\"",
+          "line": 388
+        },
+        {
+          "type": "code",
+          "path": "backend/app/auth_security/session_location.py",
+          "label": "def check",
+          "line": 66
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_session_location.py",
+          "label": "test_other_country_requires_confirmation_and_records_one_event"
+        }
+      ]
+    },
+    {
+      "id": "ACC-D-COOKIE",
+      "section": "konten",
+      "slot": "detail",
+      "status": "vorhanden",
+      "text": {
+        "de": "Sitzungs-Cookie mit Präfix __Host-, Secure, HttpOnly und SameSite=Lax; serverseitiges Sitzungsregister",
+        "en": "Session cookie with the __Host- prefix, Secure, HttpOnly and SameSite=Lax; server-side session registry",
+        "fr": "Cookie de session avec préfixe __Host-, Secure, HttpOnly et SameSite=Lax ; registre des sessions côté serveur",
+        "it": "Cookie di sessione con prefisso __Host-, Secure, HttpOnly e SameSite=Lax; registro delle sessioni lato server"
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/core/security.py",
+          "label": "samesite=\"lax\"",
+          "line": 266
+        },
+        {
+          "type": "code",
+          "path": "backend/app/core/security.py",
+          "label": "__Host-",
+          "line": 185
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_auth_hardening.py",
+          "label": "test_N2_legacy_cookie_name_only_during_transition"
+        }
+      ]
+    },
+    {
+      "id": "ACC-D-DEVICES",
+      "section": "konten",
+      "slot": "detail",
+      "status": "vorhanden",
+      "text": {
+        "de": "Liste «Angemeldete Geräte»: einzelne Geräte oder alle anderen Geräte abmelden",
+        "en": "“Signed-in devices” list: sign out individual devices or all other devices",
+        "fr": "Liste « Appareils connectés » : déconnecter un appareil ou tous les autres",
+        "it": "Elenco «Dispositivi connessi»: disconnettere singoli dispositivi o tutti gli altri"
+      },
+      "evidence": [
+        {
+          "type": "test",
+          "path": "backend/tests/test_auth_hardening.py",
+          "label": "test_T8_single_session_revoke_and_idle_timeout"
+        },
+        {
+          "type": "config",
+          "path": "frontend/messages/de/security.json",
+          "label": "Alle anderen Geräte abmelden",
+          "line": 254
+        }
+      ]
+    },
+    {
+      "id": "ACC-D-STEPUP",
+      "section": "konten",
+      "slot": "detail",
+      "status": "vorhanden",
+      "text": {
+        "de": "Erneute Bestätigung für Faktoren, Rollen, Rechte, Exporte und Domains, sobald die letzte Bestätigung der Sitzung nicht mehr frisch ist",
+        "en": "Renewed confirmation for factors, roles, permissions, exports and domains once the session’s last confirmation is no longer recent",
+        "fr": "Nouvelle confirmation pour facteurs, rôles, droits, exports et domaines dès que la dernière confirmation de la session n’est plus récente",
+        "it": "Nuova conferma per fattori, ruoli, diritti, esportazioni e domini appena l’ultima conferma della sessione non è più recente"
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/auth_security/step_up.py",
+          "label": "def require_recent_auth",
+          "line": 46
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_auth_hardening.py",
+          "label": "test_T17_removing_a_factor_needs_a_fresh_step_up"
+        }
+      ]
+    },
+    {
+      "id": "ACC-D-HIBP",
+      "section": "konten",
+      "slot": "detail",
+      "status": "vorhanden",
+      "text": {
+        "de": "Leak-Prüfung über Have I Been Pwned mit k-Anonymität: nur die ersten 5 Zeichen des SHA-1-Werts verlassen den Server",
+        "en": "Leak check via Have I Been Pwned with k-anonymity: only the first 5 characters of the SHA-1 value leave the server",
+        "fr": "Vérification des fuites via Have I Been Pwned avec k-anonymat : seuls les 5 premiers caractères du SHA-1 quittent le serveur",
+        "it": "Controllo delle fughe tramite Have I Been Pwned con k-anonimato: solo i primi 5 caratteri del valore SHA-1 lasciano il server"
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/auth_security/breach.py",
+          "label": "def check_on_login",
+          "line": 52
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_password_leak.py",
+          "label": "test_hit_sends_only_the_five_char_prefix_with_padding_header"
+        }
+      ]
+    },
+    {
+      "id": "ACC-D-BLOCKS",
+      "section": "konten",
+      "slot": "detail",
+      "status": "vorhanden",
+      "text": {
+        "de": "Sperren bei gehäuften Fehlversuchen, ohne die Inhaberin auf bekannten Geräten auszusperren",
+        "en": "Blocks after repeated failed attempts, without locking the owner out on known devices",
+        "fr": "Blocages après des échecs répétés, sans exclure la titulaire sur ses appareils connus",
+        "it": "Blocchi dopo ripetuti tentativi falliti, senza escludere la titolare sui dispositivi noti"
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/auth_security/blocks.py",
+          "label": "def is_blocked",
+          "line": 105
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_auth_hardening.py",
+          "label": "test_T6_known_device_still_logs_in_after_a_lockout_attack"
+        }
+      ]
+    },
+    {
+      "id": "ACC-D-CALDAV",
+      "section": "konten",
+      "slot": "detail",
+      "status": "vorhanden",
+      "text": {
+        "de": "Kalender-Abo (CalDAV) mit eigenem App-Passwort je Gerät, nur als Hash gespeichert und jederzeit widerrufbar",
+        "en": "Calendar subscription (CalDAV) with its own app password per device, stored only as a hash and revocable at any time",
+        "fr": "Abonnement calendrier (CalDAV) avec mot de passe d’application propre à chaque appareil, enregistré uniquement sous forme de hachage et révocable à tout moment",
+        "it": "Abbonamento al calendario (CalDAV) con una password app per dispositivo, salvata solo come hash e revocabile in ogni momento"
+      },
+      "evidence": [
+        {
+          "type": "test",
+          "path": "backend/tests/test_caldav.py",
+          "label": "test_wrong_password_revoke_and_session_revoke"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_caldav.py",
+          "label": "test_password_is_only_stored_as_hash"
+        }
+      ]
+    },
+    {
+      "id": "ACC-D-SSRIP",
+      "section": "konten",
+      "slot": "detail",
+      "status": "vorhanden",
+      "text": {
+        "de": "Auch beim ersten Seitenaufruf greifen Ortsprüfung und Anfragebegrenzung: der Webserver reicht die Client-Adresse signiert an das Backend weiter",
+        "en": "Location check and rate limiting also apply on the first page load: the web server passes the client address on to the backend with a signature",
+        "fr": "Le contrôle du lieu et la limitation des requêtes s’appliquent dès le premier affichage : le serveur web transmet l’adresse du client signée au backend",
+        "it": "Controllo del luogo e limitazione delle richieste valgono anche al primo caricamento: il server web trasmette l’indirizzo del client firmato al backend"
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/core/client_ip.py",
+          "label": "def sign_client_ip",
+          "line": 170
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_client_ip_signature.py",
+          "label": "test_replay_on_other_path_or_method_is_ignored"
+        }
+      ]
+    },
+    {
+      "id": "ACC-LIM-PHISHING",
+      "section": "konten",
+      "slot": "limit",
+      "status": "grenze",
+      "text": {
+        "de": "Phishing-resistent ist die Anmeldung mit Passkey. Passwort und App-Code schützen deutlich besser als ein Passwort allein, aber nicht gleich stark; mit der Passkey-Pflicht kann Ihre Organisation den Passkey verlangen.",
+        "en": "Signing in with a passkey is phishing-resistant. Password plus app code protects far better than a password alone, but not as strongly; with the passkey requirement your organisation can insist on passkeys.",
+        "fr": "La connexion par passkey résiste à l’hameçonnage. Mot de passe et code d’application protègent bien mieux qu’un mot de passe seul, mais pas autant ; avec la passkey obligatoire, votre organisation peut l’exiger.",
+        "it": "L’accesso con passkey resiste al phishing. Password e codice app proteggono molto meglio di una sola password, ma non altrettanto; con la passkey obbligatoria la vostra organizzazione può richiederla."
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/core/passkey_policy.py",
+          "label": "phishing-resistente",
+          "line": 4
+        }
+      ]
+    },
+    {
+      "id": "ACC-LIM-BINDING",
+      "section": "konten",
+      "slot": "limit",
+      "status": "grenze",
+      "text": {
+        "de": "Sitzungen sind nicht kryptografisch an das Gerät gebunden. Gegen gestohlene Cookies schützen die Bestätigung im Vorgang und die Überwachung des Sitzungsorts; Geräte können Sie jederzeit abmelden.",
+        "en": "Sessions are not cryptographically bound to the device. Confirmation within the action and session location monitoring protect against stolen cookies; you can sign devices out at any time.",
+        "fr": "Les sessions ne sont pas liées cryptographiquement à l’appareil. La confirmation dans l’action et la surveillance du lieu protègent contre les cookies volés ; vous pouvez déconnecter des appareils à tout moment.",
+        "it": "Le sessioni non sono legate crittograficamente al dispositivo. Contro i cookie rubati proteggono la conferma nell’azione e il controllo del luogo; potete disconnettere i dispositivi in ogni momento."
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/auth_security/session_location.py",
+          "label": "gestohlenes Cookie",
+          "line": 5
+        }
+      ]
+    },
+    {
+      "id": "ACC-PLANNED",
+      "section": "konten",
+      "slot": "planned",
+      "status": "geplant",
+      "title": {
+        "de": "Sitzungen ans Gerät binden",
+        "en": "Binding sessions to the device",
+        "fr": "Lier les sessions à l’appareil",
+        "it": "Legare le sessioni al dispositivo"
+      },
+      "text": {
+        "de": "Ab hocX 1.14 sollen Sitzungen an das Gerät gebunden werden, auf dem Sie sich angemeldet haben (Device Bound Session Credentials), mit kurzlebigen Cookies. Ein kopiertes Cookie soll dann auf einem anderen Gerät nicht mehr funktionieren.",
+        "en": "From hocX 1.14, sessions are to be bound to the device you signed in on (Device Bound Session Credentials), with short-lived cookies. A copied cookie should then no longer work on another device.",
+        "fr": "À partir de hocX 1.14, les sessions doivent être liées à l’appareil sur lequel vous vous êtes connecté (Device Bound Session Credentials), avec des cookies de courte durée. Un cookie copié ne devrait alors plus fonctionner sur un autre appareil.",
+        "it": "Da hocX 1.14 le sessioni dovranno essere legate al dispositivo su cui avete effettuato l’accesso (Device Bound Session Credentials), con cookie di breve durata. Un cookie copiato non dovrebbe più funzionare su un altro dispositivo."
+      },
+      "planned_version": "1.14",
+      "evidence": [
+        {
+          "type": "register",
+          "path": "security-audit/REGISTER.md",
+          "label": "TM-17"
+        }
+      ]
+    },
+    {
+      "id": "MT-LEAD",
+      "section": "mandanten",
+      "slot": "lead",
+      "status": "vorhanden",
+      "text": {
+        "de": "Mehrere technische Kontrollen sorgen dafür, dass Personen nur auf Daten ihrer eigenen Organisation zugreifen, für die sie berechtigt sind.",
+        "en": "Several technical controls ensure that people only access data of their own organisation that they are authorised for.",
+        "fr": "Plusieurs contrôles techniques garantissent que les personnes n’accèdent qu’aux données de leur propre organisation pour lesquelles elles sont autorisées.",
+        "it": "Più controlli tecnici garantiscono che le persone accedano solo ai dati della propria organizzazione per cui sono autorizzate."
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/core/tenant_scope.py",
+          "label": "def bind_tenant_scope",
+          "line": 95
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_tenant_rls.py",
+          "label": "test_scope_limits_reads_to_the_bound_tenant"
+        }
+      ]
+    },
+    {
+      "id": "MT-L1",
+      "section": "mandanten",
+      "slot": "layer",
+      "status": "vorhanden",
+      "title": {
+        "de": "Anmeldung",
+        "en": "Sign-in",
+        "fr": "Connexion",
+        "it": "Accesso"
+      },
+      "text": {
+        "de": "Die Sitzung legt fest, zu welcher Organisation eine Anfrage gehört.",
+        "en": "The session determines which organisation a request belongs to.",
+        "fr": "La session détermine à quelle organisation appartient une requête.",
+        "it": "La sessione stabilisce a quale organizzazione appartiene una richiesta."
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/core/tenant_scope.py",
+          "label": "def bind_tenant_scope",
+          "line": 95
+        }
+      ]
+    },
+    {
+      "id": "MT-L2",
+      "section": "mandanten",
+      "slot": "layer",
+      "status": "vorhanden",
+      "title": {
+        "de": "Rechte",
+        "en": "Permissions",
+        "fr": "Droits",
+        "it": "Diritti"
+      },
+      "text": {
+        "de": "Jede geschützte API-Route prüft Rolle und Berechtigung, bevor sie Daten lädt.",
+        "en": "Every protected API route checks role and permission before loading data.",
+        "fr": "Chaque route API protégée vérifie rôle et autorisation avant de charger des données.",
+        "it": "Ogni route API protetta verifica ruolo e autorizzazione prima di caricare i dati."
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "permissions/route-map.json",
+          "label": "\"routes\"",
+          "line": 3
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_route_permission_inventory.py",
+          "label": "test_every_tenant_route_checks_a_permission"
+        }
+      ]
+    },
+    {
+      "id": "MT-L3",
+      "section": "mandanten",
+      "slot": "layer",
+      "status": "vorhanden",
+      "title": {
+        "de": "Abfragen",
+        "en": "Queries",
+        "fr": "Requêtes",
+        "it": "Query"
+      },
+      "text": {
+        "de": "Datenbankabfragen werden auf die eigene Organisation begrenzt; eine automatische Regel meldet jede neue unbegrenzte Abfrage.",
+        "en": "Database queries are limited to your own organisation; an automated rule reports every new unlimited query.",
+        "fr": "Les requêtes en base de données sont limitées à votre organisation ; une règle automatique signale toute nouvelle requête non limitée.",
+        "it": "Le query alla banca dati vengono limitate alla propria organizzazione; una regola automatica segnala ogni nuova query non limitata."
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": ".semgrep/tenant-scope.yml",
+          "label": "rules:",
+          "line": 7
+        },
+        {
+          "type": "code",
+          "path": ".github/workflows/ci.yml",
+          "label": "--baseline-commit",
+          "line": 1074
+        }
+      ]
+    },
+    {
+      "id": "MT-L4",
+      "section": "mandanten",
+      "slot": "layer",
+      "status": "vorhanden",
+      "title": {
+        "de": "Datenbank",
+        "en": "Database",
+        "fr": "Base de données",
+        "it": "Banca dati"
+      },
+      "text": {
+        "de": "Für Anfragen einer Organisation filtert PostgreSQL Row-Level Security die Zeilen zusätzlich; ein Test stellt sicher, dass jede Tabelle erfasst ist.",
+        "en": "For requests of an organisation, PostgreSQL Row-Level Security additionally filters the rows; a test ensures that every table is covered.",
+        "fr": "Pour les requêtes d’une organisation, la Row-Level Security de PostgreSQL filtre en plus les lignes ; un test garantit que chaque table est couverte.",
+        "it": "Per le richieste di un’organizzazione la Row-Level Security di PostgreSQL filtra inoltre le righe; un test garantisce che ogni tabella sia coperta."
+      },
+      "evidence": [
+        {
+          "type": "test",
+          "path": "backend/tests/test_tenant_rls.py",
+          "label": "test_every_table_with_tenant_id_has_row_level_security"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_rls_inventory.py",
+          "label": "test_every_table_is_tenant_scoped_child_scoped_or_listed_as_global"
+        }
+      ]
+    },
+    {
+      "id": "MT-CAPTION",
+      "section": "mandanten",
+      "slot": "caption",
+      "status": "vorhanden",
+      "text": {
+        "de": "Alle Organisationen nutzen dieselbe Anwendung und dieselbe Datenbank. Getrennt werden sie durch mehrere Prüfschichten, damit die Trennung nicht an einer einzelnen Prüfung hängt.",
+        "en": "All organisations use the same application and the same database. Several layers of checks keep them apart, so separation does not depend on a single check.",
+        "fr": "Toutes les organisations utilisent la même application et la même base de données. Plusieurs couches de contrôle les séparent, afin que la séparation ne dépende pas d’un seul contrôle.",
+        "it": "Tutte le organizzazioni usano la stessa applicazione e la stessa banca dati. Più livelli di controllo le separano, così la separazione non dipende da un solo controllo."
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/core/tenant_scope.py",
+          "label": "def bind_tenant_scope",
+          "line": 95
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_tenant_rls.py",
+          "label": "test_scope_rejects_writes_into_another_tenant"
+        }
+      ]
+    },
+    {
+      "id": "MT-D-TESTS",
+      "section": "mandanten",
+      "slot": "detail",
+      "status": "vorhanden",
+      "text": {
+        "de": "Automatische Tests prüfen, dass Daten fremder Organisationen weder sichtbar noch änderbar sind",
+        "en": "Automated tests check that data of other organisations is neither visible nor changeable",
+        "fr": "Des tests automatiques vérifient que les données d’autres organisations ne sont ni visibles ni modifiables",
+        "it": "Test automatici verificano che i dati di altre organizzazioni non siano né visibili né modificabili"
+      },
+      "evidence": [
+        {
+          "type": "test",
+          "path": "backend/tests/test_tenant_rls.py",
+          "label": "test_scope_rejects_writes_into_another_tenant"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_tenant_rls.py",
+          "label": "test_scope_limits_reads_to_the_bound_tenant"
+        }
+      ]
+    },
+    {
+      "id": "MT-D-RLSRUN",
+      "section": "mandanten",
+      "slot": "detail",
+      "status": "vorhanden",
+      "text": {
+        "de": "Jeder Pull-Request führt ausgewählte Tests mit aktiver Row-Level Security aus; die vollständige Backend-Testsuite läuft jede Woche damit",
+        "en": "Every pull request runs selected tests with Row-Level Security enabled; the full backend test suite runs with it every week",
+        "fr": "Chaque pull request exécute des tests choisis avec la Row-Level Security active ; la suite complète de tests backend tourne ainsi chaque semaine",
+        "it": "Ogni pull request esegue test selezionati con Row-Level Security attiva; la suite completa dei test backend gira così ogni settimana"
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": ".github/workflows/ci.yml",
+          "label": "backend-rls:",
+          "line": 426
+        },
+        {
+          "type": "code",
+          "path": ".github/workflows/rbac-audit.yml",
+          "label": "cron:",
+          "line": 11
+        }
+      ]
+    },
+    {
+      "id": "MT-D-SEMGREP",
+      "section": "mandanten",
+      "slot": "detail",
+      "status": "vorhanden",
+      "text": {
+        "de": "Jeder Pull-Request prüft neue, nicht auf die Organisation begrenzte Abfragen (Semgrep)",
+        "en": "Every pull request checks for new queries not limited to the organisation (Semgrep)",
+        "fr": "Chaque pull request recherche de nouvelles requêtes non limitées à l’organisation (Semgrep)",
+        "it": "Ogni pull request cerca nuove query non limitate all’organizzazione (Semgrep)"
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": ".github/workflows/ci.yml",
+          "label": "--baseline-commit",
+          "line": 1074
+        },
+        {
+          "type": "code",
+          "path": ".semgrep/tenant-scope.yml",
+          "label": "rules:",
+          "line": 7
+        }
+      ]
+    },
+    {
+      "id": "MT-D-404",
+      "section": "mandanten",
+      "slot": "detail",
+      "status": "vorhanden",
+      "text": {
+        "de": "Fremde und nicht vorhandene Objekte ergeben dieselbe Antwort, damit sich nicht erraten lässt, was existiert",
+        "en": "Objects of other organisations and non-existent objects get the same response, so nobody can guess what exists",
+        "fr": "Les objets d’autres organisations et les objets inexistants donnent la même réponse, pour qu’on ne puisse pas deviner ce qui existe",
+        "it": "Oggetti di altre organizzazioni e oggetti inesistenti danno la stessa risposta, così non si può indovinare cosa esiste"
+      },
+      "evidence": [
+        {
+          "type": "test",
+          "path": "backend/tests/test_bulk_assign_target.py",
+          "label": "test_foreign_or_unknown_targets_give_the_same_404"
+        },
+        {
+          "type": "runbook",
+          "path": "SECURITY-RULES.md",
+          "label": "## 1. Mandantentrennung",
+          "line": 13
+        }
+      ]
+    },
+    {
+      "id": "MT-PLANNED",
+      "section": "mandanten",
+      "slot": "planned",
+      "status": "geplant",
+      "title": {
+        "de": "Ohne Organisation keine Daten",
+        "en": "No organisation, no data",
+        "fr": "Sans organisation, pas de données",
+        "it": "Senza organizzazione nessun dato"
+      },
+      "text": {
+        "de": "Heute misst hocX, welche Abfragen ohne zugeordnete Organisation laufen. Ab hocX 1.14 soll die Datenbank solchen Abfragen keine Zeilen mehr liefern.",
+        "en": "Today hocX measures which queries run without an assigned organisation. From hocX 1.14 the database is to return no rows to such queries.",
+        "fr": "Aujourd’hui, hocX mesure quelles requêtes s’exécutent sans organisation attribuée. À partir de hocX 1.14, la base de données ne doit plus renvoyer de lignes à ces requêtes.",
+        "it": "Oggi hocX misura quali query girano senza organizzazione assegnata. Da hocX 1.14 la banca dati non dovrà più restituire righe a tali query."
+      },
+      "planned_version": "1.14",
+      "evidence": [
+        {
+          "type": "register",
+          "path": "security-audit/REGISTER.md",
+          "label": "A-03"
+        },
+        {
+          "type": "code",
+          "path": "backend/app/core/rls_unscoped_monitor.py",
+          "label": "def note",
+          "line": 127
+        },
+        {
+          "type": "runbook",
+          "path": "RUNBOOK.md",
+          "label": "## 37. Abfragen ohne Mandantenkontext",
+          "line": 3401
+        }
+      ]
+    },
+    {
+      "id": "MT-LIM-SHARED",
+      "section": "mandanten",
+      "slot": "limit",
+      "status": "grenze",
+      "text": {
+        "de": "Bewusst geteilte Inhalte, etwa öffentliche Links oder geteilte Fotoalben, sind für die Empfänger sichtbar, so wie Sie es festlegen.",
+        "en": "Content you deliberately share, such as public links or shared photo albums, is visible to its recipients as you decide.",
+        "fr": "Les contenus partagés volontairement, comme des liens publics ou des albums photo partagés, sont visibles pour leurs destinataires, comme vous le décidez.",
+        "it": "I contenuti condivisi di proposito, come link pubblici o album fotografici condivisi, sono visibili ai destinatari come stabilite voi."
+      },
+      "evidence": [
+        {
+          "type": "test",
+          "path": "backend/tests/test_tenant_rls.py",
+          "label": "test_shared_album_is_visible_to_the_partner_and_photos_only_after_accepting"
+        }
+      ]
+    },
+    {
+      "id": "MT-LIM-RLS",
+      "section": "mandanten",
+      "slot": "limit",
+      "status": "grenze",
+      "text": {
+        "de": "Die Datenbankregel greift heute für Anfragen, die einer Organisation zugeordnet sind; die übrigen Schichten gelten immer.",
+        "en": "Today the database rule applies to requests assigned to an organisation; the other layers always apply.",
+        "fr": "Aujourd’hui, la règle de base de données s’applique aux requêtes attribuées à une organisation ; les autres couches s’appliquent toujours.",
+        "it": "Oggi la regola della banca dati vale per le richieste assegnate a un’organizzazione; gli altri livelli valgono sempre."
+      },
+      "evidence": [
+        {
+          "type": "register",
+          "path": "security-audit/REGISTER.md",
+          "label": "A-03"
+        }
+      ]
+    },
+    {
+      "id": "INF-LEAD",
+      "section": "infrastruktur",
+      "slot": "lead",
+      "status": "vorhanden",
+      "text": {
+        "de": "Die Plattform-Verwaltung ist vom öffentlichen Teil getrennt: eigener Zugang, eigene Anmeldung und eine eigene Bestätigung für heikle Aktionen.",
+        "en": "Platform administration is separated from the public part: its own access, its own sign-in and its own confirmation for sensitive actions.",
+        "fr": "L’administration de la plateforme est séparée de la partie publique : accès propre, connexion propre et confirmation propre pour les actions sensibles.",
+        "it": "L’amministrazione della piattaforma è separata dalla parte pubblica: accesso proprio, login proprio e conferma propria per le azioni delicate."
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/core/admin_gate.py",
+          "label": "def is_admin_api_path",
+          "line": 66
+        },
+        {
+          "type": "code",
+          "path": "backend/app/core/admin_step_up.py",
+          "label": "def step_up_binding",
+          "line": 79
+        }
+      ]
+    },
+    {
+      "id": "INF-C-PRIVATE",
+      "section": "infrastruktur",
+      "slot": "card",
+      "status": "vorhanden",
+      "title": {
+        "de": "Privater Zugang",
+        "en": "Private access",
+        "fr": "Accès privé",
+        "it": "Accesso privato"
+      },
+      "text": {
+        "de": "Das Admin-Portal ist nur über einen privaten Tunnel erreichbar. Kommt eine Admin-Anfrage auf anderem Weg, antwortet die Anwendung, als gäbe es den Pfad nicht.",
+        "en": "The admin portal can only be reached through a private tunnel. If an admin request arrives any other way, the application responds as if the path did not exist.",
+        "fr": "Le portail d’administration n’est accessible que par un tunnel privé. Si une requête d’administration arrive autrement, l’application répond comme si le chemin n’existait pas.",
+        "it": "Il portale di amministrazione è raggiungibile solo tramite un tunnel privato. Se una richiesta di amministrazione arriva per un’altra via, l’applicazione risponde come se il percorso non esistesse."
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/core/admin_gate.py",
+          "label": "def is_admin_api_path",
+          "line": 66
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_admin_gate.py",
+          "label": "test_missing_or_wrong_gate_header_is_404"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_admin_gate.py",
+          "label": "test_rejection_looks_like_an_unknown_path"
+        }
+      ]
+    },
+    {
+      "id": "INF-C-PASSKEY",
+      "section": "infrastruktur",
+      "slot": "card",
+      "status": "vorhanden",
+      "title": {
+        "de": "Passkey für die Verwaltung",
+        "en": "Passkey for administration",
+        "fr": "Passkey pour l’administration",
+        "it": "Passkey per l’amministrazione"
+      },
+      "text": {
+        "de": "Plattform-Admins melden sich mit Passwort und Passkey an. Neue Admin-Konten richten den Passkey in einer zeitlich begrenzten Ersteinrichtung ein, die sich noch auf das Passwort stützt. Heikle Verwaltungsaktionen bestätigen sie mit dem Passkey, gebunden an genau diese Aktion.",
+        "en": "Platform admins sign in with password and passkey. New admin accounts set up the passkey in a time-limited initial setup that still relies on the password. They confirm sensitive administrative actions with the passkey, bound to exactly that action.",
+        "fr": "Les admins de la plateforme se connectent avec mot de passe et passkey. Les nouveaux comptes admin configurent la passkey lors d’une configuration initiale limitée dans le temps, qui s’appuie encore sur le mot de passe. Ils confirment les actions sensibles avec la passkey, liée exactement à cette action.",
+        "it": "Gli admin della piattaforma accedono con password e passkey. I nuovi account admin configurano la passkey in una configurazione iniziale limitata nel tempo, che si basa ancora sulla password. Confermano le azioni amministrative delicate con la passkey, legata proprio a quell’azione."
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/core/admin_step_up.py",
+          "label": "def step_up_binding",
+          "line": 79
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_admin_step_up.py",
+          "label": "test_every_mutating_admin_route_has_step_up_or_a_reason"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_admin_step_up.py",
+          "label": "test_step_up_start_route_binds_purpose_and_request"
+        },
+        {
+          "type": "register",
+          "path": "security-audit/REGISTER.md",
+          "label": "B-02"
+        }
+      ]
+    },
+    {
+      "id": "INF-C-ALERT",
+      "section": "infrastruktur",
+      "slot": "card",
+      "status": "vorhanden",
+      "title": {
+        "de": "Protokolliert und gemeldet",
+        "en": "Logged and reported",
+        "fr": "Journalisé et signalé",
+        "it": "Registrato e segnalato"
+      },
+      "text": {
+        "de": "Verwaltungsaktionen landen im Audit-Log. Ausgewählte zerstörerische oder abflussrelevante Aktionen, etwa eine Organisation löschen oder exportieren, meldet hocX sofort den anderen Plattform-Ownern.",
+        "en": "Administrative actions are written to the audit log. hocX immediately reports selected destructive or data-exporting actions, such as deleting or exporting an organisation, to the other platform owners.",
+        "fr": "Les actions d’administration sont consignées dans le journal d’audit. hocX signale immédiatement aux autres propriétaires de la plateforme certaines actions destructrices ou d’exportation, comme supprimer ou exporter une organisation.",
+        "it": "Le azioni amministrative finiscono nel registro di audit. hocX segnala subito agli altri owner della piattaforma determinate azioni distruttive o di esportazione, come eliminare o esportare un’organizzazione."
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/auth_security/admin_action_alert.py",
+          "label": "class ActionSpec",
+          "line": 55
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_admin_action_alert.py",
+          "label": "test_other_owners_get_mail_not_actor_support_or_inactive"
+        },
+        {
+          "type": "code",
+          "path": "backend/alembic/versions/0370_security_log_append_only.py",
+          "label": "def upgrade",
+          "line": 216
+        }
+      ]
+    },
+    {
+      "id": "INF-C-DELETE",
+      "section": "infrastruktur",
+      "slot": "card",
+      "status": "vorhanden",
+      "title": {
+        "de": "Löschen mit Frist",
+        "en": "Deletion with a grace period",
+        "fr": "Suppression avec délai",
+        "it": "Eliminazione con termine"
+      },
+      "text": {
+        "de": "Löscht die Plattform-Verwaltung eine Organisation, ist diese zuerst vorgemerkt und gesperrt, standardmässig 7 Tage. Die Daten bleiben so lange erhalten, und die Löschung lässt sich abbrechen.",
+        "en": "If platform administration deletes an organisation, it is first scheduled and locked, for 7 days by default. The data is kept during that time, and the deletion can be cancelled.",
+        "fr": "Si l’administration de la plateforme supprime une organisation, celle-ci est d’abord programmée et bloquée, 7 jours par défaut. Les données sont conservées pendant ce temps et la suppression peut être annulée.",
+        "it": "Se l’amministrazione della piattaforma elimina un’organizzazione, questa viene prima prenotata e bloccata, per impostazione predefinita 7 giorni. I dati restano conservati e l’eliminazione può essere annullata."
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/core/config.py",
+          "label": "tenant_deletion_grace_days: int = Field(default=7, ge=1)",
+          "line": 394
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_tenant_deletion.py",
+          "label": "test_delete_route_only_schedules_locks_and_keeps_data"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_tenant_deletion.py",
+          "label": "test_cancel_restores_access_and_alerts"
+        }
+      ]
+    },
+    {
+      "id": "INF-NOTE",
+      "section": "infrastruktur",
+      "slot": "note",
+      "status": "grenze",
+      "text": {
+        "de": "Plattform-Admins betreiben die Server und können technisch auf Daten zugreifen, etwa für Support oder Wiederherstellung. Die Kontrollen oben begrenzen, protokollieren und melden diesen Zugriff, schliessen ihn aber nicht aus. Admins Ihrer Organisation sind davon getrennt und sehen nur Ihre Organisation.",
+        "en": "Platform admins run the servers and can technically access data, for example for support or recovery. The controls above limit, log and report this access but do not rule it out. Admins of your organisation are separate from this and only see your organisation.",
+        "fr": "Les admins de la plateforme exploitent les serveurs et peuvent techniquement accéder aux données, par exemple pour le support ou une restauration. Les contrôles ci-dessus limitent, journalisent et signalent cet accès, sans l’exclure. Les admins de votre organisation en sont séparés et ne voient que votre organisation.",
+        "it": "Gli admin della piattaforma gestiscono i server e possono tecnicamente accedere ai dati, ad esempio per supporto o ripristino. I controlli sopra limitano, registrano e segnalano questo accesso, ma non lo escludono. Gli admin della vostra organizzazione ne sono separati e vedono solo la vostra organizzazione."
+      },
+      "evidence": [
+        {
+          "type": "register",
+          "path": "security-audit/REGISTER.md",
+          "label": "H-07"
+        }
+      ]
+    },
+    {
+      "id": "INF-D-GATE",
+      "section": "infrastruktur",
+      "slot": "detail",
+      "status": "vorhanden",
+      "text": {
+        "de": "Admin-API nur über den Admin-Einstieg; ohne gültigen Zugangsnachweis antwortet sie überall mit 404 (fail closed)",
+        "en": "Admin API only via the admin entry point; without valid proof of access it answers 404 everywhere (fail closed)",
+        "fr": "API d’administration uniquement via l’entrée admin ; sans preuve d’accès valable, elle répond partout 404 (fail closed)",
+        "it": "API di amministrazione solo tramite l’accesso admin; senza prova d’accesso valida risponde ovunque con 404 (fail closed)"
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/core/admin_gate.py",
+          "label": "def is_admin_api_path",
+          "line": 66
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_admin_gate.py",
+          "label": "test_missing_or_wrong_gate_header_is_404"
+        }
+      ]
+    },
+    {
+      "id": "INF-D-STEPUP",
+      "section": "infrastruktur",
+      "slot": "detail",
+      "status": "vorhanden",
+      "text": {
+        "de": "Admin-Bestätigung: Passkey je Anfrage, gebunden an Zweck, Methode, Pfad und Inhalt; jede Ausnahme ist im Code einzeln begründet",
+        "en": "Admin confirmation: passkey per request, bound to purpose, method, path and content; every exception is justified individually in the code",
+        "fr": "Confirmation admin : passkey par requête, liée au but, à la méthode, au chemin et au contenu ; chaque exception est justifiée individuellement dans le code",
+        "it": "Conferma admin: passkey per richiesta, legata a scopo, metodo, percorso e contenuto; ogni eccezione è motivata singolarmente nel codice"
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/core/admin_step_up.py",
+          "label": "def step_up_binding",
+          "line": 79
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_admin_step_up.py",
+          "label": "test_every_mutating_admin_route_has_step_up_or_a_reason"
+        }
+      ]
+    },
+    {
+      "id": "INF-D-NETWORKS",
+      "section": "infrastruktur",
+      "slot": "detail",
+      "status": "vorhanden",
+      "text": {
+        "de": "Datenbank, Dateispeicher und Virenprüfung laufen in internen Netzen ohne Zugang aus dem Internet",
+        "en": "Database, file storage and virus scanning run in internal networks with no access from the internet",
+        "fr": "Base de données, stockage de fichiers et antivirus tournent dans des réseaux internes sans accès depuis Internet",
+        "it": "Banca dati, archivio file e antivirus girano in reti interne senza accesso da Internet"
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "docker-compose.release.yml",
+          "label": "internal: true",
+          "line": 1751
+        },
+        {
+          "type": "register",
+          "path": "security-audit/REGISTER.md",
+          "label": "E-03"
+        }
+      ]
+    },
+    {
+      "id": "INF-D-TLS",
+      "section": "infrastruktur",
+      "slot": "detail",
+      "status": "vorhanden",
+      "text": {
+        "de": "Verbindungen nur verschlüsselt über HTTPS (TLS 1.2 oder neuer)",
+        "en": "Connections encrypted over HTTPS only (TLS 1.2 or newer)",
+        "fr": "Connexions uniquement chiffrées via HTTPS (TLS 1.2 ou plus récent)",
+        "it": "Connessioni solo cifrate via HTTPS (TLS 1.2 o più recente)"
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "infra/traefik/dynamic/security.yml",
+          "label": "minVersion: VersionTLS12",
+          "line": 18
+        },
+        {
+          "type": "code",
+          "path": "infra/traefik/traefik.yml",
+          "label": "redirections:",
+          "line": 22
+        }
+      ]
+    },
+    {
+      "id": "INF-D-HOSTING",
+      "section": "infrastruktur",
+      "slot": "detail",
+      "status": "betrieb",
+      "text": {
+        "de": "Server bei Hetzner in Helsinki (Finnland)",
+        "en": "Servers at Hetzner in Helsinki (Finland)",
+        "fr": "Serveurs chez Hetzner à Helsinki (Finlande)",
+        "it": "Server presso Hetzner a Helsinki (Finlandia)"
+      },
+      "evidence": [
+        {
+          "type": "config",
+          "path": "frontend/messages/de/legal.json",
+          "label": "Rechenzentrum Helsinki (Finnland)",
+          "line": 157
+        },
+        {
+          "type": "runbook",
+          "path": "docs/legal/avv-entwurf.md",
+          "label": "Finnland (Helsinki)",
+          "line": 211
+        }
+      ]
+    },
+    {
+      "id": "DAT-LEAD",
+      "section": "daten",
+      "slot": "lead",
+      "status": "betrieb",
+      "text": {
+        "de": "Verbindungen sind verschlüsselt, hochgeladene Dateien werden geprüft, und Sicherungen werden verschlüsselt, bevor sie den Server verlassen.",
+        "en": "Connections are encrypted, uploaded files are checked, and backups are encrypted before they leave the server.",
+        "fr": "Les connexions sont chiffrées, les fichiers téléversés sont contrôlés et les sauvegardes sont chiffrées avant de quitter le serveur.",
+        "it": "Le connessioni sono cifrate, i file caricati vengono controllati e i backup vengono cifrati prima di lasciare il server."
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "infra/traefik/dynamic/security.yml",
+          "label": "minVersion: VersionTLS12",
+          "line": 18
+        },
+        {
+          "type": "runbook",
+          "path": "RUNBOOK.md",
+          "label": "## 15. Offsite-Backup (BorgBackup, Hetzner Storage Box)",
+          "line": 1010
+        },
+        {
+          "type": "config",
+          "path": "frontend/messages/de/legal.json",
+          "label": "BorgBackup, AES-256",
+          "line": 159
+        }
+      ]
+    },
+    {
+      "id": "DAT-U1",
+      "section": "daten",
+      "slot": "step",
+      "status": "vorhanden",
+      "group": "upload",
+      "title": {
+        "de": "Upload",
+        "en": "Upload",
+        "fr": "Téléversement",
+        "it": "Caricamento"
+      },
+      "text": {
+        "de": "verschlüsselt über HTTPS",
+        "en": "encrypted over HTTPS",
+        "fr": "chiffré via HTTPS",
+        "it": "cifrato via HTTPS"
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "infra/traefik/dynamic/security.yml",
+          "label": "minVersion: VersionTLS12",
+          "line": 18
+        }
+      ]
+    },
+    {
+      "id": "DAT-U2",
+      "section": "daten",
+      "slot": "step",
+      "status": "vorhanden",
+      "group": "upload",
+      "title": {
+        "de": "Grösse und Dateityp",
+        "en": "Size and file type",
+        "fr": "Taille et type",
+        "it": "Dimensione e tipo"
+      },
+      "outcome": {
+        "de": "Unzulässig → abgelehnt",
+        "en": "Not permitted → rejected",
+        "fr": "Non autorisé → refusé",
+        "it": "Non ammesso → rifiutato"
+      },
+      "text": {
+        "de": "nur erlaubte Formate und Grössen; der Typ wird am Inhalt erkannt",
+        "en": "only permitted formats and sizes; the type is detected from the content",
+        "fr": "uniquement formats et tailles autorisés ; le type est reconnu d’après le contenu",
+        "it": "solo formati e dimensioni ammessi; il tipo viene riconosciuto dal contenuto"
+      },
+      "tone": "stop",
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/core/image_limits.py",
+          "label": "def exceeds_pixel_limit",
+          "line": 33
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_scan_status_alignment.py",
+          "label": "test_import_determines_mime_from_content"
+        }
+      ]
+    },
+    {
+      "id": "DAT-U3",
+      "section": "daten",
+      "slot": "step",
+      "status": "vorhanden",
+      "group": "upload",
+      "title": {
+        "de": "Virenprüfung",
+        "en": "Virus scan",
+        "fr": "Antivirus",
+        "it": "Antivirus"
+      },
+      "outcome": {
+        "de": "Fund → nicht verfügbar",
+        "en": "Finding → not available",
+        "fr": "Détection → non disponible",
+        "it": "Rilevamento → non disponibile"
+      },
+      "text": {
+        "de": "jede Datei wird auf Viren geprüft",
+        "en": "every file is scanned for viruses",
+        "fr": "chaque fichier est analysé",
+        "it": "ogni file viene analizzato"
+      },
+      "tone": "stop",
+      "evidence": [
+        {
+          "type": "test",
+          "path": "backend/tests/test_document_uploads.py",
+          "label": "test_save_document_uploads_rejects_infected_file_without_storing_it"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_scan_status_alignment.py",
+          "label": "test_asset_upload_is_rejected_when_the_scan_has_no_verdict"
+        }
+      ]
+    },
+    {
+      "id": "DAT-U4",
+      "section": "daten",
+      "slot": "step",
+      "status": "vorhanden",
+      "group": "upload",
+      "title": {
+        "de": "Verfügbar",
+        "en": "Available",
+        "fr": "Disponible",
+        "it": "Disponibile"
+      },
+      "text": {
+        "de": "erst nach bestandener Prüfung können andere die Datei öffnen",
+        "en": "others can only open the file after it has passed the checks",
+        "fr": "les autres ne peuvent ouvrir le fichier qu’après le contrôle réussi",
+        "it": "gli altri possono aprire il file solo dopo il controllo superato"
+      },
+      "evidence": [
+        {
+          "type": "test",
+          "path": "backend/tests/test_scan_status_alignment.py",
+          "label": "test_rescan_releases_an_imported_pending_submission_file"
+        },
+        {
+          "type": "register",
+          "path": "security-audit/REGISTER.md",
+          "label": "C-05"
+        }
+      ]
+    },
+    {
+      "id": "DAT-B1",
+      "section": "daten",
+      "slot": "step",
+      "status": "vorhanden",
+      "group": "backup",
+      "title": {
+        "de": "Sicherung",
+        "en": "Backup",
+        "fr": "Sauvegarde",
+        "it": "Backup"
+      },
+      "text": {
+        "de": "Daten und Dateien Ihrer Organisation, standardmässig alle 6 Stunden",
+        "en": "your organisation’s data and files, every 6 hours by default",
+        "fr": "données et fichiers de votre organisation, toutes les 6 heures par défaut",
+        "it": "dati e file della vostra organizzazione, ogni 6 ore per impostazione predefinita"
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/models/backup_entities.py",
+          "label": "interval_hours: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text(\"6\"))",
+          "line": 30
+        }
+      ]
+    },
+    {
+      "id": "DAT-B2",
+      "section": "daten",
+      "slot": "step",
+      "status": "vorhanden",
+      "group": "backup",
+      "title": {
+        "de": "Verschlüsseln",
+        "en": "Encrypt",
+        "fr": "Chiffrer",
+        "it": "Cifrare"
+      },
+      "text": {
+        "de": "auf unserem Server, mit BorgBackup (AES-256)",
+        "en": "on our server, with BorgBackup (AES-256)",
+        "fr": "sur notre serveur, avec BorgBackup (AES-256)",
+        "it": "sul nostro server, con BorgBackup (AES-256)"
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/backup/borg.py",
+          "label": "encryption: str = \"repokey-blake2\"",
+          "line": 480
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_backup_borg.py",
+          "label": "test_import_list_extract_and_export"
+        }
+      ]
+    },
+    {
+      "id": "DAT-B3",
+      "section": "daten",
+      "slot": "step",
+      "status": "vorhanden",
+      "group": "backup",
+      "title": {
+        "de": "Übertragung",
+        "en": "Transfer",
+        "fr": "Transfert",
+        "it": "Trasferimento"
+      },
+      "text": {
+        "de": "nur verschlüsselte Daten verlassen den Server",
+        "en": "only encrypted data leaves the server",
+        "fr": "seules des données chiffrées quittent le serveur",
+        "it": "solo dati cifrati lasciano il server"
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/backup/borg.py",
+          "label": "Nur authentifizierte repokey-Verschlüsselung ist zulässig",
+          "line": 482
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_backup_borg.py",
+          "label": "test_ssh_append_only_and_host_key_pinning"
+        }
+      ]
+    },
+    {
+      "id": "DAT-B4",
+      "section": "daten",
+      "slot": "step",
+      "status": "betrieb",
+      "group": "backup",
+      "title": {
+        "de": "Zweites Rechenzentrum",
+        "en": "Second data centre",
+        "fr": "Second centre de données",
+        "it": "Secondo centro dati"
+      },
+      "outcome": {
+        "de": "Speicheranbieter sieht nur verschlüsselte Daten",
+        "en": "Storage provider only sees encrypted data",
+        "fr": "Le fournisseur de stockage ne voit que des données chiffrées",
+        "it": "Il fornitore di archiviazione vede solo dati cifrati"
+      },
+      "text": {
+        "de": "vorgesehen: Falkenstein (Deutschland)",
+        "en": "designated: Falkenstein (Germany)",
+        "fr": "prévu : Falkenstein (Allemagne)",
+        "it": "previsto: Falkenstein (Germania)"
+      },
+      "tone": "ok",
+      "evidence": [
+        {
+          "type": "config",
+          "path": "frontend/messages/de/legal.json",
+          "label": "BorgBackup, AES-256",
+          "line": 159
+        },
+        {
+          "type": "runbook",
+          "path": "RUNBOOK.md",
+          "label": "## 15. Offsite-Backup (BorgBackup, Hetzner Storage Box)",
+          "line": 1010
+        }
+      ]
+    },
+    {
+      "id": "DAT-K-INTERVAL",
+      "section": "daten",
+      "slot": "stat",
+      "status": "vorhanden",
+      "title": {
+        "de": "6 Std.",
+        "en": "6 h",
+        "fr": "6 h",
+        "it": "6 ore"
+      },
+      "text": {
+        "de": "Standardabstand zwischen zwei Sicherungen",
+        "en": "default interval between two backups",
+        "fr": "intervalle par défaut entre deux sauvegardes",
+        "it": "intervallo predefinito tra due backup"
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/models/backup_entities.py",
+          "label": "interval_hours: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text(\"6\"))",
+          "line": 30
+        }
+      ]
+    },
+    {
+      "id": "DAT-K-KEEP",
+      "section": "daten",
+      "slot": "stat",
+      "status": "vorhanden",
+      "title": {
+        "de": "14 Tage",
+        "en": "14 days",
+        "fr": "14 jours",
+        "it": "14 giorni"
+      },
+      "text": {
+        "de": "so lange bleibt jede Sicherung mindestens erhalten (Standard)",
+        "en": "minimum time every backup is kept (default)",
+        "fr": "durée minimale de conservation de chaque sauvegarde (par défaut)",
+        "it": "durata minima di conservazione di ogni backup (predefinita)"
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/backup/retention.py",
+          "label": "keep_within_days: int = 14",
+          "line": 63
+        }
+      ]
+    },
+    {
+      "id": "DAT-K-LONG",
+      "section": "daten",
+      "slot": "stat",
+      "status": "vorhanden",
+      "title": {
+        "de": "14 · 8 · 12",
+        "en": "14 · 8 · 12",
+        "fr": "14 · 8 · 12",
+        "it": "14 · 8 · 12"
+      },
+      "text": {
+        "de": "tägliche, wöchentliche und monatliche Stände darüber hinaus (Standard)",
+        "en": "daily, weekly and monthly versions beyond that (default)",
+        "fr": "versions quotidiennes, hebdomadaires et mensuelles au-delà (par défaut)",
+        "it": "versioni giornaliere, settimanali e mensili oltre a ciò (predefinito)"
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/backup/retention.py",
+          "label": "keep_monthly: int = 12",
+          "line": 66
+        },
+        {
+          "type": "code",
+          "path": "backend/app/backup/retention.py",
+          "label": "keep_weekly: int = 8",
+          "line": 65
+        }
+      ]
+    },
+    {
+      "id": "DAT-K-RESTORE",
+      "section": "daten",
+      "slot": "stat",
+      "status": "vorhanden",
+      "title": {
+        "de": "monatlich",
+        "en": "monthly",
+        "fr": "mensuel",
+        "it": "mensile"
+      },
+      "text": {
+        "de": "automatischer Wiederherstellungstest (Standard)",
+        "en": "automatic restore test (default)",
+        "fr": "test de restauration automatique (par défaut)",
+        "it": "test di ripristino automatico (predefinito)"
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/models/backup_entities.py",
+          "label": "restore_test_interval_days: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text(\"30\"))",
+          "line": 39
+        },
+        {
+          "type": "runbook",
+          "path": "docs-site/docs/technik/backup/betrieb.md",
+          "label": "Restore-Test monatlich",
+          "line": 15
+        }
+      ]
+    },
+    {
+      "id": "DAT-D-SECRETS",
+      "section": "daten",
+      "slot": "detail",
+      "status": "vorhanden",
+      "text": {
+        "de": "Geheimnisse wie App-Code-Schlüssel und Zugangsdaten zu Mail- und Kalenderdiensten speichert hocX verschlüsselt in der Datenbank",
+        "en": "hocX stores secrets such as app code keys and credentials for mail and calendar services encrypted in the database",
+        "fr": "hocX enregistre chiffrés dans la base de données les secrets comme les clés de code d’application et les identifiants des services de messagerie et d’agenda",
+        "it": "hocX salva cifrati nella banca dati i segreti come le chiavi dei codici app e le credenziali dei servizi di posta e calendario"
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/core/secret_crypto.py",
+          "label": "MultiFernet",
+          "line": 8
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_secret_crypto_keys.py",
+          "label": "test_wrong_key_raises_instead_of_returning_ciphertext"
+        }
+      ]
+    },
+    {
+      "id": "DAT-D-APPEND",
+      "section": "daten",
+      "slot": "detail",
+      "status": "betrieb",
+      "text": {
+        "de": "Der Backup-Zugang des Servers ist am Sicherungsziel auf Anhängen beschränkt; Löschungen über diesen Zugang lassen sich bis zur nächsten Wartung rückgängig machen. Der Host-Schlüssel des Ziels ist fest hinterlegt",
+        "en": "The server’s backup access is restricted to appending at the backup target; deletions via this access can be undone until the next maintenance. The target’s host key is pinned",
+        "fr": "L’accès de sauvegarde du serveur est limité à l’ajout sur la cible ; les suppressions via cet accès peuvent être annulées jusqu’à la prochaine maintenance. La clé d’hôte de la cible est fixée",
+        "it": "L’accesso di backup del server è limitato all’aggiunta sulla destinazione; le cancellazioni tramite questo accesso si possono annullare fino alla manutenzione successiva. La chiave host della destinazione è fissata"
+      },
+      "evidence": [
+        {
+          "type": "runbook",
+          "path": "RUNBOOK.md",
+          "label": "--append-only",
+          "line": 1020
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_backup_borg.py",
+          "label": "test_ssh_append_only_and_host_key_pinning"
+        }
+      ]
+    },
+    {
+      "id": "DAT-PLANNED",
+      "section": "daten",
+      "slot": "planned",
+      "status": "geplant",
+      "title": {
+        "de": "Sicherungen an mehreren Orten",
+        "en": "Backups in several places",
+        "fr": "Sauvegardes à plusieurs endroits",
+        "it": "Backup in più luoghi"
+      },
+      "text": {
+        "de": "Künftig sollen Sicherungen zusätzlich an weitere, voneinander unabhängige Ziele gehen.",
+        "en": "In future, backups are additionally to go to further, independent targets.",
+        "fr": "À l’avenir, les sauvegardes doivent aussi aller vers d’autres cibles indépendantes.",
+        "it": "In futuro i backup dovranno andare anche verso altre destinazioni indipendenti."
+      },
+      "planned_version": "1.14",
+      "evidence": [
+        {
+          "type": "register",
+          "path": "security-audit/REGISTER.md",
+          "label": "H-08"
+        }
+      ]
+    },
+    {
+      "id": "DAT-NOTE",
+      "section": "daten",
+      "slot": "note",
+      "status": "grenze",
+      "text": {
+        "de": "hocX ist keine Ende-zu-Ende-verschlüsselte Anwendung: Der Server muss Ihre Daten lesen können, um Protokolle, Suche und PDFs zu erstellen.",
+        "en": "hocX is not an end-to-end encrypted application: the server must be able to read your data to create minutes, search and PDFs.",
+        "fr": "hocX n’est pas une application chiffrée de bout en bout : le serveur doit pouvoir lire vos données pour créer procès-verbaux, recherche et PDF.",
+        "it": "hocX non è un’applicazione cifrata end-to-end: il server deve poter leggere i vostri dati per creare verbali, ricerca e PDF."
+      },
+      "evidence": [
+        {
+          "type": "register",
+          "path": "security-audit/REGISTER.md",
+          "label": "H-07"
+        }
+      ]
+    },
+    {
+      "id": "DAT-LIM-DR",
+      "section": "daten",
+      "slot": "limit",
+      "status": "grenze",
+      "text": {
+        "de": "Wiederherstellungen werden automatisch getestet; eine vollständige Notfallübung auf einem neuen Server steht noch aus.",
+        "en": "Restores are tested automatically; a full disaster-recovery exercise on a new server is still pending.",
+        "fr": "Les restaurations sont testées automatiquement ; un exercice complet de reprise sur un nouveau serveur reste à faire.",
+        "it": "I ripristini vengono testati automaticamente; un’esercitazione completa di emergenza su un nuovo server è ancora da fare."
+      },
+      "evidence": [
+        {
+          "type": "register",
+          "path": "security-audit/REGISTER.md",
+          "label": "H-04"
+        }
+      ]
+    },
+    {
+      "id": "DAT-LIM-OFFSITE",
+      "section": "daten",
+      "slot": "limit",
+      "status": "grenze",
+      "text": {
+        "de": "Den laufenden Betrieb der Sicherung im zweiten Rechenzentrum haben wir im Sicherheitsregister noch nicht belegt.",
+        "en": "We have not yet documented the ongoing operation of the backup in the second data centre in the security register.",
+        "fr": "Le fonctionnement continu de la sauvegarde dans le second centre de données n’est pas encore attesté dans le registre de sécurité.",
+        "it": "Il funzionamento continuo del backup nel secondo centro dati non è ancora documentato nel registro di sicurezza."
+      },
+      "evidence": [
+        {
+          "type": "register",
+          "path": "security-audit/REGISTER.md",
+          "label": "H-05"
+        },
+        {
+          "type": "runbook",
+          "path": "RUNBOOK.md",
+          "label": "## 15. Offsite-Backup (BorgBackup, Hetzner Storage Box)",
+          "line": 1010
+        }
+      ]
+    },
+    {
+      "id": "DAT-LIM-ARCHIVES",
+      "section": "daten",
+      "slot": "limit",
+      "status": "grenze",
+      "text": {
+        "de": "Verschlüsselte Archive kann die Virenprüfung nicht öffnen; solche Dateien zeigt hocX nie direkt im Browser an.",
+        "en": "The virus scan cannot open encrypted archives; hocX never displays such files directly in the browser.",
+        "fr": "L’antivirus ne peut pas ouvrir les archives chiffrées ; hocX n’affiche jamais ces fichiers directement dans le navigateur.",
+        "it": "L’antivirus non può aprire archivi cifrati; hocX non mostra mai tali file direttamente nel browser."
+      },
+      "evidence": [
+        {
+          "type": "register",
+          "path": "security-audit/REGISTER.md",
+          "label": "C-09"
+        }
+      ]
+    },
+    {
+      "id": "DAT-LIM-UPLOADS",
+      "section": "daten",
+      "slot": "limit",
+      "status": "grenze",
+      "text": {
+        "de": "Die Wirksamkeit der Upload-Prüfungen im laufenden Betrieb ist noch nicht gesondert getestet; belegt sind sie im Code und in automatischen Tests.",
+        "en": "The effectiveness of the upload checks in live operation has not yet been tested separately; they are backed by code and automated tests.",
+        "fr": "L’efficacité des contrôles de téléversement en exploitation n’a pas encore été testée séparément ; ils sont attestés par le code et des tests automatiques.",
+        "it": "L’efficacia dei controlli sui caricamenti in esercizio non è ancora stata testata separatamente; sono comprovati da codice e test automatici."
+      },
+      "evidence": [
+        {
+          "type": "register",
+          "path": "security-audit/REGISTER.md",
+          "label": "C-11"
+        }
+      ]
+    },
+    {
+      "id": "DAT-LIM-CERT",
+      "section": "daten",
+      "slot": "limit",
+      "status": "grenze",
+      "text": {
+        "de": "Zertifizierungen wie ISO 27001 oder SOC 2 hat hocX nicht.",
+        "en": "hocX does not hold certifications such as ISO 27001 or SOC 2.",
+        "fr": "hocX ne détient pas de certifications comme ISO 27001 ou SOC 2.",
+        "it": "hocX non possiede certificazioni come ISO 27001 o SOC 2."
+      },
+      "evidence": [
+        {
+          "type": "runbook",
+          "path": "security-audit/REGISTER.md",
+          "label": "## Register (Security-Audit 2026-11-28)",
+          "line": 37
+        }
+      ]
+    },
+    {
+      "id": "REP-LEAD",
+      "section": "meldungen",
+      "slot": "lead",
+      "status": "betrieb",
+      "text": {
+        "de": "Funde aus Audits, Reviews und Meldungen von aussen durchlaufen einen festen Ablauf und stehen mit Status im öffentlichen Sicherheitsregister; vertrauliche Funde nach der Behebung.",
+        "en": "Findings from audits, reviews and outside reports go through a fixed process and are listed with their status in the public security register; confidential findings after the fix.",
+        "fr": "Les constats issus d’audits, de revues et de signalements externes suivent un processus fixe et figurent avec leur statut dans le registre de sécurité public ; les constats confidentiels après correction.",
+        "it": "I rilievi di audit, revisioni e segnalazioni esterne seguono un processo fisso e figurano con il loro stato nel registro di sicurezza pubblico; quelli confidenziali dopo la correzione."
+      },
+      "evidence": [
+        {
+          "type": "runbook",
+          "path": "security-audit/REGISTER.md",
+          "label": "**Pflegeregel:**",
+          "line": 7
+        }
+      ]
+    },
+    {
+      "id": "REP-P1",
+      "section": "meldungen",
+      "slot": "step",
+      "status": "betrieb",
+      "group": "process",
+      "title": {
+        "de": "Erkennen",
+        "en": "Detect",
+        "fr": "Détecter",
+        "it": "Rilevare"
+      },
+      "text": {
+        "de": "automatische Prüfungen, Reviews, Audits, Meldungen von aussen",
+        "en": "automated checks, reviews, audits, outside reports",
+        "fr": "contrôles automatiques, revues, audits, signalements externes",
+        "it": "controlli automatici, revisioni, audit, segnalazioni esterne"
+      },
+      "evidence": [
+        {
+          "type": "runbook",
+          "path": "security-audit/REGISTER.md",
+          "label": "**Pflegeregel:**",
+          "line": 7
+        }
+      ]
+    },
+    {
+      "id": "REP-P2",
+      "section": "meldungen",
+      "slot": "step",
+      "status": "betrieb",
+      "group": "process",
+      "title": {
+        "de": "Bewerten",
+        "en": "Assess",
+        "fr": "Évaluer",
+        "it": "Valutare"
+      },
+      "text": {
+        "de": "Priorität nach Auswirkung",
+        "en": "priority by impact",
+        "fr": "priorité selon l’impact",
+        "it": "priorità secondo l’impatto"
+      },
+      "evidence": [
+        {
+          "type": "runbook",
+          "path": "security-audit/REGISTER.md",
+          "label": "**Pflegeregel:**",
+          "line": 7
+        }
+      ]
+    },
+    {
+      "id": "REP-P3",
+      "section": "meldungen",
+      "slot": "step",
+      "status": "betrieb",
+      "group": "process",
+      "title": {
+        "de": "Dokumentieren",
+        "en": "Document",
+        "fr": "Documenter",
+        "it": "Documentare"
+      },
+      "text": {
+        "de": "Eintrag mit Kennung im Register",
+        "en": "entry with an ID in the register",
+        "fr": "entrée avec identifiant dans le registre",
+        "it": "voce con codice nel registro"
+      },
+      "evidence": [
+        {
+          "type": "runbook",
+          "path": "security-audit/REGISTER.md",
+          "label": "**Pflegeregel:**",
+          "line": 7
+        }
+      ]
+    },
+    {
+      "id": "REP-P4",
+      "section": "meldungen",
+      "slot": "step",
+      "status": "betrieb",
+      "group": "process",
+      "title": {
+        "de": "Beheben",
+        "en": "Fix",
+        "fr": "Corriger",
+        "it": "Correggere"
+      },
+      "text": {
+        "de": "Korrektur, Patch der neuesten Version",
+        "en": "correction, patch of the latest version",
+        "fr": "correction, correctif de la dernière version",
+        "it": "correzione, patch dell’ultima versione"
+      },
+      "evidence": [
+        {
+          "type": "runbook",
+          "path": "security-audit/REGISTER.md",
+          "label": "**Pflegeregel:**",
+          "line": 7
+        }
+      ]
+    },
+    {
+      "id": "REP-P5",
+      "section": "meldungen",
+      "slot": "step",
+      "status": "betrieb",
+      "group": "process",
+      "title": {
+        "de": "Erneut prüfen",
+        "en": "Re-check",
+        "fr": "Revérifier",
+        "it": "Riverificare"
+      },
+      "text": {
+        "de": "Status erst mit Beleg auf «umgesetzt»",
+        "en": "status set to “implemented” only with evidence",
+        "fr": "statut « mis en œuvre » seulement avec preuve",
+        "it": "stato «attuato» solo con prova"
+      },
+      "evidence": [
+        {
+          "type": "runbook",
+          "path": "security-audit/REGISTER.md",
+          "label": "**Pflegeregel:**",
+          "line": 7
+        }
+      ]
+    },
+    {
+      "id": "REP-R1",
+      "section": "meldungen",
+      "slot": "step",
+      "status": "betrieb",
+      "group": "report",
+      "title": {
+        "de": "Meldung",
+        "en": "Report",
+        "fr": "Signalement",
+        "it": "Segnalazione"
+      },
+      "text": {
+        "de": "vertraulich über GitHub, nicht als öffentliches Issue",
+        "en": "confidentially via GitHub, not as a public issue",
+        "fr": "confidentiel via GitHub, pas comme issue publique",
+        "it": "confidenziale tramite GitHub, non come issue pubblica"
+      },
+      "evidence": [
+        {
+          "type": "runbook",
+          "path": "SECURITY.md",
+          "label": "Private vulnerability reporting",
+          "line": 8
+        },
+        {
+          "type": "register",
+          "path": "security-audit/REGISTER.md",
+          "label": "I-04"
+        }
+      ]
+    },
+    {
+      "id": "REP-R2",
+      "section": "meldungen",
+      "slot": "step",
+      "status": "betrieb",
+      "group": "report",
+      "title": {
+        "de": "Eingangsbestätigung",
+        "en": "Acknowledgement",
+        "fr": "Accusé de réception",
+        "it": "Conferma di ricezione"
+      },
+      "text": {
+        "de": "angestrebt innerhalb etwa einer Woche",
+        "en": "aimed for within about a week",
+        "fr": "visé dans un délai d’environ une semaine",
+        "it": "prevista entro circa una settimana"
+      },
+      "evidence": [
+        {
+          "type": "runbook",
+          "path": "SECURITY.md",
+          "label": "Das ist eine Absicht, keine zugesicherte Frist",
+          "line": 63
+        }
+      ]
+    },
+    {
+      "id": "REP-R3",
+      "section": "meldungen",
+      "slot": "step",
+      "status": "betrieb",
+      "group": "report",
+      "title": {
+        "de": "Behebung",
+        "en": "Fix",
+        "fr": "Correction",
+        "it": "Correzione"
+      },
+      "text": {
+        "de": "Analyse und Korrektur",
+        "en": "analysis and correction",
+        "fr": "analyse et correction",
+        "it": "analisi e correzione"
+      },
+      "evidence": [
+        {
+          "type": "runbook",
+          "path": "SECURITY.md",
+          "label": "## Ablauf",
+          "line": 59
+        }
+      ]
+    },
+    {
+      "id": "REP-R4",
+      "section": "meldungen",
+      "slot": "step",
+      "status": "betrieb",
+      "group": "report",
+      "title": {
+        "de": "Patch-Release",
+        "en": "Patch release",
+        "fr": "Version corrective",
+        "it": "Release di correzione"
+      },
+      "text": {
+        "de": "für die jeweils neueste Version",
+        "en": "for the latest version",
+        "fr": "pour la version la plus récente",
+        "it": "per la versione più recente"
+      },
+      "evidence": [
+        {
+          "type": "runbook",
+          "path": "SECURITY.md",
+          "label": "jeweils neuesten Minor-Version",
+          "line": 33
+        }
+      ]
+    },
+    {
+      "id": "REP-R5",
+      "section": "meldungen",
+      "slot": "step",
+      "status": "betrieb",
+      "group": "report",
+      "title": {
+        "de": "Veröffentlichung",
+        "en": "Publication",
+        "fr": "Publication",
+        "it": "Pubblicazione"
+      },
+      "text": {
+        "de": "Sicherheitsmeldung auf GitHub, Nennung auf Wunsch",
+        "en": "security advisory on GitHub, credit on request",
+        "fr": "avis de sécurité sur GitHub, mention sur demande",
+        "it": "avviso di sicurezza su GitHub, menzione su richiesta"
+      },
+      "evidence": [
+        {
+          "type": "runbook",
+          "path": "SECURITY.md",
+          "label": "GitHub Security Advisory",
+          "line": 64
+        }
+      ]
+    },
+    {
+      "id": "REP-CTA",
+      "section": "meldungen",
+      "slot": "report",
+      "status": "betrieb",
+      "title": {
+        "de": "Sicherheitslücke gefunden?",
+        "en": "Found a vulnerability?",
+        "fr": "Vous avez trouvé une faille ?",
+        "it": "Avete trovato una vulnerabilità?"
+      },
+      "text": {
+        "de": "Bitte melden Sie sie vertraulich über «Private vulnerability reporting» auf GitHub. Wir bestätigen den Eingang und nennen Sie nach der Behebung auf Wunsch.",
+        "en": "Please report it confidentially via “Private vulnerability reporting” on GitHub. We acknowledge receipt and credit you after the fix if you wish.",
+        "fr": "Merci de la signaler de manière confidentielle via « Private vulnerability reporting » sur GitHub. Nous accusons réception et vous mentionnons après correction si vous le souhaitez.",
+        "it": "Segnalatela in modo confidenziale tramite «Private vulnerability reporting» su GitHub. Confermiamo la ricezione e vi menzioniamo dopo la correzione, se lo desiderate."
+      },
+      "evidence": [
+        {
+          "type": "runbook",
+          "path": "SECURITY.md",
+          "label": "Private vulnerability reporting",
+          "line": 8
+        },
+        {
+          "type": "register",
+          "path": "security-audit/REGISTER.md",
+          "label": "I-04"
+        }
+      ]
+    },
+    {
+      "id": "REP-LIM-EXTERNAL",
+      "section": "meldungen",
+      "slot": "limit",
+      "status": "grenze",
+      "text": {
+        "de": "Geprüft wird automatisch bei jeder Änderung und jede Woche, dazu mit internen Sicherheitsreviews, auch KI-gestützt. Ein externes Sicherheitsunternehmen hat hocX bisher nicht geprüft.",
+        "en": "Checks run automatically on every change and every week, plus internal security reviews, some AI-assisted. No external security company has reviewed hocX so far.",
+        "fr": "Les contrôles ont lieu automatiquement à chaque modification et chaque semaine, ainsi que par des revues de sécurité internes, aussi assistées par IA. Aucune entreprise de sécurité externe n’a encore examiné hocX.",
+        "it": "I controlli avvengono automaticamente a ogni modifica e ogni settimana, oltre a revisioni di sicurezza interne, anche assistite dall’IA. Nessuna azienda di sicurezza esterna ha finora verificato hocX."
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": ".github/workflows/ci.yml",
+          "label": "security-lint:",
+          "line": 1043
+        },
+        {
+          "type": "runbook",
+          "path": "security-audit/REGISTER.md",
+          "label": "## Register (Security-Audit 2026-11-28)",
+          "line": 37
+        }
+      ]
+    },
+    {
+      "id": "REP-LIM-BOUNTY",
+      "section": "meldungen",
+      "slot": "limit",
+      "status": "grenze",
+      "text": {
+        "de": "Ein Bug-Bounty-Programm gibt es nicht.",
+        "en": "There is no bug bounty programme.",
+        "fr": "Il n’existe pas de programme de bug bounty.",
+        "it": "Non esiste un programma di bug bounty."
+      },
+      "evidence": [
+        {
+          "type": "runbook",
+          "path": "SECURITY.md",
+          "label": "## Ablauf",
+          "line": 59
+        }
+      ]
+    },
+    {
+      "id": "FAQ-TENANT",
+      "section": "fragen",
+      "slot": "faq",
+      "status": "vorhanden",
+      "title": {
+        "de": "Können andere Organisationen meine Daten sehen?",
+        "en": "Can other organisations see my data?",
+        "fr": "D’autres organisations peuvent-elles voir mes données ?",
+        "it": "Altre organizzazioni possono vedere i miei dati?"
+      },
+      "text": {
+        "de": "Genau das verhindern mehrere Prüfschichten: Anmeldung, Rechte, begrenzte Abfragen und Regeln in der Datenbank. Sichtbar wird nur, was Sie bewusst teilen, etwa über einen öffentlichen Link.",
+        "en": "That is exactly what several layers of checks prevent: sign-in, permissions, scoped queries and rules in the database. Only what you deliberately share becomes visible, for example via a public link.",
+        "fr": "C’est précisément ce qu’empêchent plusieurs couches de contrôle : connexion, droits, requêtes limitées et règles dans la base de données. Seul ce que vous partagez volontairement devient visible, par exemple via un lien public.",
+        "it": "È proprio ciò che impediscono più livelli di controllo: accesso, diritti, query limitate e regole nella banca dati. Diventa visibile solo ciò che condividete di proposito, ad esempio tramite un link pubblico."
+      },
+      "evidence": [
+        {
+          "type": "test",
+          "path": "backend/tests/test_tenant_rls.py",
+          "label": "test_scope_limits_reads_to_the_bound_tenant"
+        },
+        {
+          "type": "code",
+          "path": ".semgrep/tenant-scope.yml",
+          "label": "rules:",
+          "line": 7
+        }
+      ]
+    },
+    {
+      "id": "FAQ-PHISHING",
+      "section": "fragen",
+      "slot": "faq",
+      "status": "vorhanden",
+      "title": {
+        "de": "Was schützt mein Konto bei Phishing?",
+        "en": "What protects my account against phishing?",
+        "fr": "Qu’est-ce qui protège mon compte contre l’hameçonnage ?",
+        "it": "Cosa protegge il mio account dal phishing?"
+      },
+      "text": {
+        "de": "Am besten ein Passkey: Er funktioniert nur auf der echten hocX-Adresse. Ihre Organisation kann Passkeys für alle oder einzelne Rollen verlangen. Mit Passwort und App-Code sind Sie gut geschützt, aber nicht gleich stark.",
+        "en": "Ideally a passkey: it only works on the genuine hocX address. Your organisation can require passkeys for everyone or for specific roles. Password plus app code protects you well, but not as strongly.",
+        "fr": "Idéalement une passkey : elle ne fonctionne que sur la véritable adresse hocX. Votre organisation peut exiger des passkeys pour tous ou certains rôles. Avec mot de passe et code d’application, vous êtes bien protégé, mais pas autant.",
+        "it": "Idealmente una passkey: funziona solo sul vero indirizzo hocX. La vostra organizzazione può richiedere passkey per tutti o per singoli ruoli. Con password e codice app siete ben protetti, ma non altrettanto."
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/core/passkey_policy.py",
+          "label": "RP-ID-Bindung",
+          "line": 4
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_passkey_policy.py",
+          "label": "test_role_policy_applies_only_to_holders_of_the_role"
+        }
+      ]
+    },
+    {
+      "id": "FAQ-STOLEN",
+      "section": "fragen",
+      "slot": "faq",
+      "status": "vorhanden",
+      "title": {
+        "de": "Was passiert, wenn jemand meine Sitzung stiehlt?",
+        "en": "What happens if someone steals my session?",
+        "fr": "Que se passe-t-il si quelqu’un vole ma session ?",
+        "it": "Cosa succede se qualcuno ruba la mia sessione?"
+      },
+      "text": {
+        "de": "Unter Mein Profil › Sicherheit melden Sie einzelne Geräte oder alle anderen Geräte ab. Wird die Sitzung aus einem anderen Land genutzt, verlangt hocX eine erneute Bestätigung. Einen neuen Faktor, eine neue eigene Login-Adresse oder einen Export der ganzen Organisation gibt es nur mit einer Bestätigung genau für diese Aktion.",
+        "en": "Under My profile › Security you can sign out individual devices or all other devices. If the session is used from another country, hocX asks for renewed confirmation. A new factor, a new login address of your own or an export of the whole organisation always needs a confirmation for exactly that action.",
+        "fr": "Sous Mon profil › Sécurité, vous déconnectez un appareil ou tous les autres. Si la session est utilisée depuis un autre pays, hocX exige une nouvelle confirmation. Un nouveau facteur, une nouvelle adresse de connexion propre ou un export de toute l’organisation exigent toujours une confirmation pour cette action précise.",
+        "it": "In Il mio profilo › Sicurezza disconnettete singoli dispositivi o tutti gli altri. Se la sessione viene usata da un altro paese, hocX chiede una nuova conferma. Un nuovo fattore, un nuovo indirizzo di accesso proprio o un’esportazione dell’intera organizzazione richiedono sempre una conferma proprio per quell’azione."
+      },
+      "evidence": [
+        {
+          "type": "test",
+          "path": "backend/tests/test_session_location.py",
+          "label": "test_other_country_requires_confirmation_and_records_one_event"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_action_confirm.py",
+          "label": "test_fresh_session_alone_does_not_add_a_factor"
+        }
+      ]
+    },
+    {
+      "id": "FAQ-ADMIN",
+      "section": "fragen",
+      "slot": "faq",
+      "status": "vorhanden",
+      "title": {
+        "de": "Wer kann administrativ auf meine Daten zugreifen?",
+        "en": "Who can access my data administratively?",
+        "fr": "Qui peut accéder à mes données en tant qu’administrateur ?",
+        "it": "Chi può accedere ai miei dati come amministratore?"
+      },
+      "text": {
+        "de": "Die Admins Ihrer Organisation im Rahmen ihrer Rolle. Technisch auch die Plattform-Admins von hocX: über einen privaten Zugang, mit Passkey-Bestätigung für heikle Aktionen und Audit-Log; ausgewählte zerstörerische Aktionen werden sofort den anderen Plattform-Ownern gemeldet.",
+        "en": "Your organisation’s admins within their role. Technically also the platform admins of hocX: via private access, with passkey confirmation for sensitive actions and an audit log; selected destructive actions are reported immediately to the other platform owners.",
+        "fr": "Les admins de votre organisation dans le cadre de leur rôle. Techniquement aussi les admins de la plateforme hocX : via un accès privé, avec confirmation par passkey pour les actions sensibles et journal d’audit ; certaines actions destructrices sont signalées immédiatement aux autres propriétaires de la plateforme.",
+        "it": "Gli admin della vostra organizzazione nell’ambito del loro ruolo. Tecnicamente anche gli admin della piattaforma hocX: tramite accesso privato, con conferma tramite passkey per le azioni delicate e registro di audit; determinate azioni distruttive vengono segnalate subito agli altri owner della piattaforma."
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/core/admin_gate.py",
+          "label": "def is_admin_api_path",
+          "line": 66
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_admin_action_alert.py",
+          "label": "test_other_owners_get_mail_not_actor_support_or_inactive"
+        }
+      ]
+    },
+    {
+      "id": "FAQ-DELETE",
+      "section": "fragen",
+      "slot": "faq",
+      "status": "vorhanden",
+      "title": {
+        "de": "Kann meine Organisation auf einen Schlag gelöscht werden?",
+        "en": "Can my organisation be deleted in one go?",
+        "fr": "Mon organisation peut-elle être supprimée d’un coup ?",
+        "it": "La mia organizzazione può essere eliminata in un colpo?"
+      },
+      "text": {
+        "de": "Die Plattform-Verwaltung löscht eine Organisation nicht sofort: Die Löschung ist zuerst vorgemerkt (standardmässig 7 Tage), die Organisation in dieser Zeit gesperrt, die Daten bleiben erhalten, und die Löschung lässt sich abbrechen. Sofort löschen geht nur direkt auf dem Server.",
+        "en": "Platform administration does not delete an organisation immediately: the deletion is first scheduled (7 days by default), the organisation is locked during that time, the data is kept and the deletion can be cancelled. Immediate deletion is only possible directly on the server.",
+        "fr": "L’administration de la plateforme ne supprime pas une organisation immédiatement : la suppression est d’abord programmée (7 jours par défaut), l’organisation est bloquée entre-temps, les données sont conservées et la suppression peut être annulée. Une suppression immédiate n’est possible que directement sur le serveur.",
+        "it": "L’amministrazione della piattaforma non elimina subito un’organizzazione: l’eliminazione viene prima prenotata (per impostazione predefinita 7 giorni), nel frattempo l’organizzazione è bloccata, i dati restano conservati e l’eliminazione può essere annullata. L’eliminazione immediata è possibile solo direttamente sul server."
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/services/tenant_deletion_service.py",
+          "label": "--immediately",
+          "line": 17
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_tenant_deletion.py",
+          "label": "test_delete_route_only_schedules_locks_and_keeps_data"
+        }
+      ]
+    },
+    {
+      "id": "FAQ-UPDATE",
+      "section": "fragen",
+      "slot": "faq",
+      "status": "vorhanden",
+      "title": {
+        "de": "Was passiert bei einem fehlerhaften Update?",
+        "en": "What happens with a faulty update?",
+        "fr": "Que se passe-t-il en cas de mise à jour défectueuse ?",
+        "it": "Cosa succede con un aggiornamento difettoso?"
+      },
+      "text": {
+        "de": "Jede Änderung muss vorher automatische Tests und Sicherheitsprüfungen bestehen, und unser Deploy-Ablauf installiert nur signierte Releases. Fehler können trotzdem durchrutschen; Korrekturen erscheinen als Patch-Release.",
+        "en": "Every change has to pass automated tests and security checks first, and our deployment process only installs signed releases. Errors can still slip through; fixes are published as patch releases.",
+        "fr": "Chaque modification doit d’abord réussir des tests automatiques et des contrôles de sécurité, et notre processus de déploiement n’installe que des versions signées. Des erreurs peuvent malgré tout passer ; les corrections paraissent en version corrective.",
+        "it": "Ogni modifica deve prima superare test automatici e controlli di sicurezza, e il nostro processo di deploy installa solo release firmate. Possono comunque sfuggire errori; le correzioni escono come release di correzione."
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": ".github/workflows/ci.yml",
+          "label": "backend-tests:",
+          "line": 555
+        },
+        {
+          "type": "code",
+          "path": "scripts/deploy.sh",
+          "label": "verify_release_images()",
+          "line": 1116
+        },
+        {
+          "type": "register",
+          "path": "security-audit/REGISTER.md",
+          "label": "G-01"
+        }
+      ]
+    },
+    {
+      "id": "FAQ-BACKUP",
+      "section": "fragen",
+      "slot": "faq",
+      "status": "betrieb",
+      "title": {
+        "de": "Wie werden meine Daten gesichert?",
+        "en": "How is my data backed up?",
+        "fr": "Comment mes données sont-elles sauvegardées ?",
+        "it": "Come vengono salvati i miei dati?"
+      },
+      "text": {
+        "de": "Standardmässig alle 6 Stunden, verschlüsselt auf unserem Server; die Übertragung in ein zweites Rechenzentrum ist vorgesehen. Ältere Stände bleiben täglich, wöchentlich und monatlich erhalten.",
+        "en": "Every 6 hours by default, encrypted on our server; transfer to a second data centre is designated. Older versions are kept daily, weekly and monthly.",
+        "fr": "Toutes les 6 heures par défaut, chiffrées sur notre serveur ; le transfert vers un second centre de données est prévu. Des versions plus anciennes sont conservées par jour, semaine et mois.",
+        "it": "Ogni 6 ore per impostazione predefinita, cifrati sul nostro server; il trasferimento in un secondo centro dati è previsto. Le versioni più vecchie restano conservate per giorno, settimana e mese."
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/backup/retention.py",
+          "label": "keep_monthly: int = 12",
+          "line": 66
+        },
+        {
+          "type": "runbook",
+          "path": "RUNBOOK.md",
+          "label": "## 15. Offsite-Backup (BorgBackup, Hetzner Storage Box)",
+          "line": 1010
+        }
+      ]
+    },
+    {
+      "id": "FAQ-OPEN",
+      "section": "fragen",
+      "slot": "faq",
+      "status": "grenze",
+      "title": {
+        "de": "Ist öffentlicher Quellcode automatisch sicher?",
+        "en": "Is public source code automatically secure?",
+        "fr": "Un code source public est-il automatiquement sûr ?",
+        "it": "Il codice sorgente pubblico è automaticamente sicuro?"
+      },
+      "text": {
+        "de": "Nein. Er macht Prüfungen möglich und Fehler schwerer zu verstecken, beweist aber nicht, dass alles geprüft ist.",
+        "en": "No. It makes reviews possible and errors harder to hide, but it does not prove that everything has been checked.",
+        "fr": "Non. Il rend les contrôles possibles et les erreurs plus difficiles à cacher, mais ne prouve pas que tout a été vérifié.",
+        "it": "No. Rende possibili le verifiche e più difficile nascondere gli errori, ma non dimostra che tutto sia stato controllato."
+      },
+      "evidence": [
+        {
+          "type": "register",
+          "path": "security-audit/REGISTER.md",
+          "label": "I-03"
+        }
+      ]
+    },
+    {
+      "id": "FAQ-AI",
+      "section": "fragen",
+      "slot": "faq",
+      "status": "betrieb",
+      "title": {
+        "de": "Welche Rolle spielt KI?",
+        "en": "What role does AI play?",
+        "fr": "Quel rôle joue l’IA ?",
+        "it": "Che ruolo ha l’IA?"
+      },
+      "text": {
+        "de": "KI ist eine zusätzliche Kontrolle: Sie prüft Änderungen systematisch auf Sicherheitsfehler. Nach unseren Regeln arbeitet die Entwicklungs-KI nur mit Testdaten, nie mit Daten Ihrer Organisation. Sie ersetzt weder Tests noch menschliche Verantwortung, und hocX trainiert keine KI mit Ihren Daten.",
+        "en": "AI is an additional control: it checks changes systematically for security flaws. Under our rules the development AI only works with test data, never with your organisation’s data. It replaces neither tests nor human responsibility, and hocX does not train any AI on your data.",
+        "fr": "L’IA est un contrôle supplémentaire : elle examine systématiquement les modifications à la recherche de failles. Selon nos règles, l’IA de développement travaille uniquement avec des données de test, jamais avec celles de votre organisation. Elle ne remplace ni les tests ni la responsabilité humaine, et hocX n’entraîne aucune IA avec vos données.",
+        "it": "L’IA è un controllo aggiuntivo: verifica sistematicamente le modifiche alla ricerca di errori di sicurezza. Secondo le nostre regole l’IA di sviluppo lavora solo con dati di test, mai con i dati della vostra organizzazione. Non sostituisce né i test né la responsabilità umana, e hocX non addestra alcuna IA con i vostri dati."
+      },
+      "evidence": [
+        {
+          "type": "runbook",
+          "path": "SECURITY-RULES.md",
+          "label": "ausschliesslich mit Testdaten",
+          "line": 152
+        },
+        {
+          "type": "config",
+          "path": "frontend/messages/de/legal.json",
+          "label": "das Training von KI-Modellen",
+          "line": 54
+        }
+      ]
+    },
+    {
+      "id": "FAQ-CLAUDE",
+      "section": "fragen",
+      "slot": "faq",
+      "status": "vorhanden",
+      "title": {
+        "de": "Muss ich Claude verwenden?",
+        "en": "Do I have to use Claude?",
+        "fr": "Dois-je utiliser Claude ?",
+        "it": "Devo usare Claude?"
+      },
+      "text": {
+        "de": "Nein. Die Claude-Verbindung ist eine freiwillige Funktion und standardmässig ausgeschaltet. Wie sie mit Daten umgeht, steht in der Datenschutzerklärung.",
+        "en": "No. The Claude connection is an optional feature and switched off by default. How it handles data is described in the privacy policy.",
+        "fr": "Non. La connexion Claude est une fonction facultative, désactivée par défaut. Son traitement des données est décrit dans la déclaration de confidentialité.",
+        "it": "No. Il collegamento a Claude è una funzione facoltativa e disattivata per impostazione predefinita. Come tratta i dati è descritto nell’informativa sulla privacy."
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/models/claude_access_entities.py",
+          "label": "enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text(\"false\"), default=False)",
+          "line": 26
+        },
+        {
+          "type": "config",
+          "path": "frontend/messages/de/legal.json",
+          "label": "standardmässig ausgeschaltet",
+          "line": 129
+        }
+      ]
+    },
+    {
+      "id": "FAQ-REPORT",
+      "section": "fragen",
+      "slot": "faq",
+      "status": "betrieb",
+      "title": {
+        "de": "Wie melde ich eine Sicherheitslücke?",
+        "en": "How do I report a vulnerability?",
+        "fr": "Comment signaler une faille ?",
+        "it": "Come segnalo una vulnerabilità?"
+      },
+      "text": {
+        "de": "Vertraulich über «Private vulnerability reporting» auf GitHub (Link im Abschnitt «Prüfungen und Meldungen»), nicht als öffentliches Issue.",
+        "en": "Confidentially via “Private vulnerability reporting” on GitHub (link in the “Checks and reports” section), not as a public issue.",
+        "fr": "De manière confidentielle via « Private vulnerability reporting » sur GitHub (lien dans la section « Contrôles et signalements »), pas comme issue publique.",
+        "it": "In modo confidenziale tramite «Private vulnerability reporting» su GitHub (link nella sezione «Controlli e segnalazioni»), non come issue pubblica."
+      },
+      "evidence": [
+        {
+          "type": "runbook",
+          "path": "SECURITY.md",
+          "label": "Private vulnerability reporting",
+          "line": 8
+        },
+        {
+          "type": "register",
+          "path": "security-audit/REGISTER.md",
+          "label": "I-04"
+        }
+      ]
+    }
+  ]
+}

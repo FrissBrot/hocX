@@ -44,7 +44,8 @@
     "legal": "Aspetti legali",
     "claudeAccess": "Accesso Claude",
     "privacyBreaches": "Violazioni dei dati",
-    "storageUsage": "Panoramica spazio"
+    "storageUsage": "Panoramica spazio",
+    "nonprofit": "Nonprofit"
   },
   "keywords": {
     "pricing": "prezzi piani funzionalità pacchetti di archiviazione cambio",
@@ -59,7 +60,8 @@
     "legal": "contratto responsabile del trattamento fornitori incaricati sub-responsabili protezione dei dati DPA",
     "claudeAccess": "Claude IA MCP connettore Anthropic interruttore di emergenza",
     "privacyBreaches": "registro violazione dati incidente notifica IFPDT RGPD art. 33",
-    "storageUsage": "spazio capacità venduto contingente autonomia previsione costi S3"
+    "storageUsage": "spazio capacità venduto contingente autonomia previsione costi S3",
+    "nonprofit": "Nonprofit associazione richiesta ammissione"
   },
   "actions": {
     "themeLight": "Aspetto: chiaro",
@@ -122,7 +124,9 @@
     "items": {
       "verifications_open": "{count, plural, one {# verifica aperta} other {# verifiche aperte}}",
       "security_alerts": "{count, plural, one {# nuovo incidente di sicurezza} other {# nuovi incidenti di sicurezza}}",
-      "operations_problems": "{count, plural, one {# problema di esercizio} other {# problemi di esercizio}}"
+      "operations_problems": "{count, plural, one {# problema di esercizio} other {# problemi di esercizio}}",
+      "nonprofit_open": "{count, plural, one {# richiesta Nonprofit aperta} other {# richieste Nonprofit aperte}}",
+      "nonprofit_followup": "{count, plural, one {# avviso Nonprofit da esaminare} other {# avvisi Nonprofit da esaminare}}"
     }
   },
   "account": {

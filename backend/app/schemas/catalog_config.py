@@ -39,6 +39,8 @@ class CatalogPlanEntry(_CatalogEntry):
     is_bookable: bool = True
     is_featured: bool = False
     load_priority: int = Field(default=1, ge=0, le=2)
+    # hocX Nonprofit (1.13): fehlt das Feld (ältere Dateien), gilt false
+    nonprofit_only: bool = False
     sort_order: int = 0
 
 

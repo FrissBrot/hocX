@@ -172,16 +172,18 @@
     "todos": {
       "title": "Meine Pendenzen",
       "description": "Deine offenen Aufgaben zum Abhaken",
-      "empty": "Keine offenen Pendenzen. Gut gemacht.",
-      "link": "Alle Pendenzen",
+      "empty": "Keine offenen Pendenzen",
+      "link": "Alle",
       "noPermission": "Pendenzen aus Protokollen siehst du nur mit dem Recht «Sitzungen ansehen».",
-      "emptyAfterClose": "Keine offenen Pendenzen. Pendenzen aus Protokollen erscheinen, sobald das Protokoll abgeschlossen ist."
+      "emptyAfterClose": "Keine offenen Pendenzen. Pendenzen aus Protokollen erscheinen, sobald das Protokoll abgeschlossen ist.",
+      "emptyHint": "Neue Pendenzen aus Protokollen erscheinen hier, sobald das Protokoll abgeschlossen ist."
     },
     "agenda": {
       "title": "Termine & Fristen",
       "description": "Die nächsten Termine und Abgabefristen",
-      "empty": "In den nächsten 4 Wochen steht nichts an.",
-      "link": "Kalender"
+      "empty": "In den nächsten 4 Wochen steht nichts an",
+      "link": "Kalender",
+      "emptyHint": "Termine und Abgabefristen erscheinen hier automatisch."
     },
     "drafts": {
       "title": "Protokolle in Arbeit",
@@ -296,5 +298,40 @@
   "countsSummary": "{count, plural, one {Anzahlen für # Termin} other {Anzahlen für # Termine}}",
   "sessionSlotTitle": "Sitzung",
   "sessionSlotOwnExcused": "Du bist abgemeldet.",
-  "sessionSlotOwnExpected": "Du bist angemeldet."
+  "sessionSlotOwnExpected": "Du bist angemeldet.",
+  "timeline": {
+    "openCount": "{count} offen",
+    "range": "nächste {count, plural, one {Woche} other {# Wochen}}",
+    "groups": {
+      "overdue": "Überfällig",
+      "soon": "Nächste Wochen",
+      "later": "Später",
+      "thisWeek": "Diese Woche",
+      "nextWeek": "Nächste Woche",
+      "inWeeks": "In {count} Wochen"
+    },
+    "due": {
+      "since": "{count, plural, one {seit gestern} other {seit # Tagen}}",
+      "today": "heute",
+      "tomorrow": "morgen",
+      "inDays": "in {count} Tagen",
+      "inWeeks": "{count, plural, one {in einer Woche} other {in # Wochen}}",
+      "none": "ohne Termin"
+    },
+    "todayTile": "Heute",
+    "until": "bis {date}",
+    "deadlineTitle": "Abgabe: {title}",
+    "progress": "{submitted} von {total}",
+    "done": "Erledigt: {task}",
+    "undo": "Rückgängig",
+    "undoAria": "«{task}» wieder öffnen",
+    "fromProtocol": "Protokoll {number}",
+    "category": {
+      "1": "Lager",
+      "2": "Gruppenstunde",
+      "3": "Leiteranlass",
+      "5": "Ferien"
+    },
+    "deadlineElementTitle": "Abgabe: {title} · {element}"
+  }
 }

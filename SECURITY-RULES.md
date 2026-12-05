@@ -137,6 +137,13 @@ derselben Zeile **begründet** markiert; eine Markierung ohne echten Grund ist e
 - Berührt die Änderung Auth, Mandantenzugriff, öffentliche Endpunkte, Uploads, Migrationen oder
   Secrets: vor dem Commit ein Security-Review des Diffs (in Claude Code: Agent `security-reviewer`
   bzw. `/security-review`). Funde werden behoben oder mit Begründung im Commit erwähnt.
+- **Sicherheitsseite wahr halten:** Ändert sich etwas an Anmeldung/MFA/Passkeys, Sitzungen,
+  Kryptografie, Backups, RLS/Mandantentrennung, Admin-Zugang, Release-/Deploy-Ablauf oder Hosting,
+  im selben Change `website/content/security-claims.json` prüfen und nachführen (Text, Status,
+  Belege), danach `python3 scripts/check-security-claims.py`. Jede Aussage braucht einen Beleg;
+  «vorhanden» nur mit Code- oder Testbeleg, Geplantes nur als «geplant» mit Zielversion, keine
+  genauen Schwellen, Limits oder internen Hosts. Betroffene Registereinträge
+  (`security-audit/REGISTER.md`) im selben Change nachführen; die CI prüft Belege und Übersicht.
 
 ## 7. KI-gestützte Entwicklung
 

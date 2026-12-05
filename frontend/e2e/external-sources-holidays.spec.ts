@@ -69,6 +69,14 @@ for (const width of [1440, 390]) {
     await page.keyboard.press("Enter");
     await page.keyboard.press("Escape");
     await expect(dialog.locator("button.mini-menu-trigger", { hasText: "Zürich" })).toBeVisible();
+    // Standard 1.13: Feiertage an, Schulferien aus; Schulferien per Tastatur zuschalten
+    await expect(dialog.getByRole("switch", { name: "Feiertage", exact: true })).toBeChecked();
+    const school = dialog.getByRole("switch", { name: "Schulferien", exact: true });
+    await expect(school).not.toBeChecked();
+    await school.focus();
+    await page.keyboard.press("Space");
+    await expect(school).toBeChecked();
+    await expect(dialog.getByText("Für Schulferien braucht es mindestens einen Kanton.")).toHaveCount(0);
     await shoot(page, "02-auswahl", width);
     await next.click();
 

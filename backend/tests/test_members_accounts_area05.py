@@ -17,6 +17,7 @@ from app.schemas.participant import ParticipantCreate, ParticipantUpdate
 from app.schemas.user import UserPasswordChange, UserUpdate
 from app.services import role_service
 from app.services.participant_service import ParticipantService
+from tests.factories import confirmed, unconfirmed  # noqa: F401 (1.13 Faktor-Bestätigung)
 from tests.factories import assign_roles, entry_value, make_app_user, make_current_user, make_list_definition, make_list_entry, make_participant, make_tenant
 
 import secrets as _secrets
@@ -199,7 +200,7 @@ def test_own_password_change_issues_new_session_cookie(db):
     person = make_app_user(db, "selbst@example.com", password=PASSWORD, tenant_id=tenant.id)
     actor = make_current_user(tenant.id, role="reader", user_id=person.id)
     response = Response()
-    user_routes.change_my_password(UserPasswordChange(current_password=PASSWORD, new_password=STRONG_PASSWORD), _plain_request(), response, db, actor)
+    user_routes.change_my_password(UserPasswordChange(current_password=PASSWORD, new_password=STRONG_PASSWORD), _plain_request(), response, db, actor, confirmation=confirmed("password.change"))
     assert "hocx_session=" in response.headers.get("set-cookie", "")
     assert verify_password(STRONG_PASSWORD, person.password_hash)
     assert person.session_revoke_at is not None
@@ -210,7 +211,7 @@ def test_wrong_current_password_has_stable_code(db):
     person = make_app_user(db, "falsch@example.com", password=PASSWORD, tenant_id=tenant.id)
     actor = make_current_user(tenant.id, role="reader", user_id=person.id)
     with pytest.raises(HTTPException) as error:
-        user_routes.change_my_password(UserPasswordChange(current_password="nicht-das-passwort", new_password=STRONG_PASSWORD), _plain_request(), Response(), db, actor)
+        user_routes.change_my_password(UserPasswordChange(current_password="nicht-das-passwort", new_password=STRONG_PASSWORD), _plain_request(), Response(), db, actor, confirmation=confirmed("password.change"))
     assert error.value.status_code == 400
     assert error.value.detail["code"] == "wrong_current_password"
 

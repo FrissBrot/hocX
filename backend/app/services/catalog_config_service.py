@@ -128,6 +128,7 @@ PLAN_FIELDS = (
     _Field("is_bookable", "is_bookable"),
     _Field("is_featured", "is_featured"),
     _Field("load_priority", "load_priority"),
+    _Field("nonprofit_only", "nonprofit_only"),
     _Field("sort_order", "sort_order"),
 )
 STORAGE_PACKAGE_FIELDS = (
@@ -202,6 +203,7 @@ class CatalogConfigService:
                 "is_bookable": p.is_bookable,
                 "is_featured": p.is_featured,
                 "load_priority": p.load_priority,
+                "nonprofit_only": p.nonprofit_only,
                 "sort_order": p.sort_order,
             }
             for p in db.scalars(select(Plan).order_by(Plan.sort_order.asc(), Plan.price_yearly_rp.asc().nulls_first(), Plan.code.asc()))
@@ -382,6 +384,11 @@ class CatalogConfigService:
             target: dict[str, Any] = dict(existing) if existing is not None and not full_replace else {}
             for spec in FIELDS_BY_SECTION[section]:
                 if not full_replace and spec.key not in set_keys:
+                    continue
+                if spec.key == "nonprofit_only" and spec.key not in set_keys and existing is not None:
+                    # Ältere Dateien (vor 1.13) kennen das Feld nicht: auch beim Überschreiben bleibt
+                    # die Nonprofit-Kennzeichnung, statt den Plan still für alle buchbar zu machen.
+                    target[spec.attr] = existing.get(spec.attr, False)
                     continue
                 old = existing.get(spec.attr) if existing is not None else None
                 try:
@@ -598,6 +605,7 @@ class CatalogConfigService:
                     "is_bookable": "true = bei neuen Mandanten und auf der Website wählbar, false = nur vom Admin zuweisbar. Standard: true.",
                     "is_featured": "true = auf der Website als 'Beliebteste Wahl' hervorgehoben. Standard: false.",
                     "load_priority": "Priorität bei Überlast: 0 = niedrig (neue Nutzer sehen zuerst die Überlast-Seite), 1 = normal, 2 = hoch (nie vorab abgewiesen). Standard: 1.",
+                    "nonprofit_only": "true = nur für zugelassene und verifizierte Nonprofit-Organisationen buchbar; die Website zeigt den Plan getrennt unter hocX Nonprofit. Standard: false (fehlt in älteren Dateien).",
                     "sort_order": "Ganze Zahl für die Reihenfolge. Standard: 0.",
                 },
                 "storage_packages": {

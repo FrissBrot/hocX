@@ -679,7 +679,6 @@
       "sortDirection": "Direzione",
       "sortAsc": "A–Z",
       "sortDesc": "Z–A",
-      "highlightEmpty": "Evidenzia i valori vuoti",
       "linkedOptionsHelp": "Queste opzioni valgono solo per questo blocco, nel verbale e nel PDF.",
       "eventFields": "Campi dell’evento",
       "eventFieldsPlaceholder": "Scegli campi dell’evento",
@@ -693,7 +692,18 @@
       "noFilter": "Tutte le righe",
       "filterText": "… contiene questo testo",
       "visibleColumns": "Colonne visibili",
-      "allColumns": "Tutte le colonne"
+      "allColumns": "Tutte le colonne",
+      "display": "Visualizzazione nel verbale",
+      "displayTable": "Tabella",
+      "displayAssignment": "Assegnazione",
+      "displayTableHelp": "Tutte le colonne affiancate, come nella lista.",
+      "displayAssignmentHelp": "Chi è responsabile di ogni voce. Mostra «x di y assegnati» e le voci aperte.",
+      "highlightOpen": "Evidenzia le voci aperte",
+      "highlightOpenHelp": "Le voci senza persona appaiono come «Aperto» nel verbale e nel PDF.",
+      "highlightEmptyCells": "Evidenzia le voci aperte",
+      "highlightEmptyCellsHelp": "Le celle vuote sono evidenziate nel verbale e nel PDF.",
+      "moreOptions": "Altre opzioni di visualizzazione",
+      "groupShowsTable": "Con un raggruppamento, il blocco mostra una tabella nel verbale."
     },
     "eventField": {
       "title": "Titolo",
@@ -1035,7 +1045,10 @@
         "todoChip": "{due} · {status}",
         "todoDue": "scadenza {date}",
         "todoNoDue": "senza scadenza",
-        "emptyAtTodo": "vuoto per l’attività"
+        "emptyAtTodo": "vuoto per l’attività",
+        "filledOf": "{filled} di {total} assegnati",
+        "nobody": "Ancora nessuno assegnato",
+        "open": "Aperto"
       },
       "addTodoField": "+ Campo dall’attività",
       "todoMenuNote": "Campi dell’attività per cui viene creato il blocco.",

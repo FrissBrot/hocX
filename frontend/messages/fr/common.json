@@ -118,7 +118,11 @@
     "noDraftToConfirm": "Aucun brouillon à confirmer",
     "permissionRequired": "Vous n'avez pas l'autorisation nécessaire. Rechargez la page si votre rôle a changé.",
     "featureNotBooked": "Cette fonction n'est pas incluse dans l'abonnement de votre organisation.",
-    "featureReadOnly": "Cette fonction n'est plus disponible qu'en lecture, car elle ne fait plus partie de l'abonnement de votre organisation."
+    "featureReadOnly": "Cette fonction n'est plus disponible qu'en lecture, car elle ne fait plus partie de l'abonnement de votre organisation.",
+    "actionConfirmationRequired": "Cette action n'a pas été confirmée. Confirme-la avec ton second facteur ou ton mot de passe.",
+    "resetCooldown": "Après la réinitialisation de ton mot de passe, cette action est temporairement bloquée. Cela protège ton compte si quelqu'un a accès à ta boîte e-mail.",
+    "passkeyRequired": "Ton organisation exige la connexion avec une clé d'accès (passkey). Merci de te reconnecter.",
+    "factorCooldown": "Un nouveau second facteur est encore dans son délai de protection. Cette action sera de nouveau possible ensuite."
   },
   "profileImage": {
     "invalidType": "Veuillez choisir une image PNG, JPG, GIF ou WebP (le SVG n'est pas pris en charge).",
@@ -200,7 +204,8 @@
       "restored": "restauré",
       "collected": "encaissé",
       "revoked": "retiré",
-      "published": "publié"
+      "published": "publié",
+      "scheduled": "programmé"
     }
   },
   "protectedExport": {
@@ -253,7 +258,19 @@
     "saturationBrightnessValue": "Saturation {saturation} %, luminosité {brightness} %",
     "hue": "Teinte",
     "hex": "Valeur hexadécimale",
-    "swatches": "Suggestions de couleurs"
+    "swatches": "Suggestions de couleurs",
+    "eyedropper": "Prélever une couleur à l’écran",
+    "pickFromLogo": "Choisir une couleur dans le logo",
+    "pickHelp": "Cliquez dans le logo, ou visez avec les flèches et validez avec Entrée. Échap annule.",
+    "pickPreview": "Couleur à cet endroit : {hex}",
+    "pickTransparent": "Le logo est transparent à cet endroit.",
+    "pickUnavailable": "Le logo n’a pas pu être chargé.",
+    "logoImage": "Logo",
+    "logoColors": "De votre logo",
+    "logoColor": "Couleur du logo {hex}",
+    "logoColorLow": "Couleur du logo {hex}, peu de contraste sur blanc",
+    "lowContrast": "Peu de contraste sur blanc ({ratio, number}:1). Les titres et le texte sur blanc demandent au moins 3:1.",
+    "useDarker": "Utiliser une teinte plus foncée ({hex})"
   },
   "installApp": {
     "title": "Installer hocX comme application",
@@ -497,6 +514,26 @@
       "meetings_read_drafts": "Voir les brouillons",
       "todos_complete_own": "Terminer ses tâches",
       "submissions_read": "Voir les dépôts"
+    }
+  },
+  "nonprofit": {
+    "legalForms": {
+      "association": "Association",
+      "foundation": "Fondation",
+      "cooperative": "Coopérative",
+      "group": "Groupe sans statuts (avec une personne responsable)",
+      "other": "Autre forme sans but lucratif"
+    },
+    "areas": {
+      "youth": "Enfance et jeunesse",
+      "sport": "Sport et mouvement",
+      "culture": "Culture, musique et traditions",
+      "social": "Social et intégration",
+      "health": "Santé",
+      "nature": "Nature, environnement et protection des animaux",
+      "education": "Formation",
+      "neighbourhood": "Voisinage et quartier",
+      "humanitarian": "Aide humanitaire"
     }
   }
 }

@@ -81,6 +81,7 @@ EXEMPT_COLUMNS: dict[str, str] = {
     "platform_notification_settings.status_token_encrypted": "Plattform-Statusseite (hocX-Betrieb), kein Mandant",
     "platform_notification_settings.ntfy_token_encrypted": "Zugang zum ntfy-Server für Betriebsalarme, kein Link",
     "user_mfa_factor.secret_encrypted": "TOTP-Schlüssel des zweiten Faktors, kein Link",
+    "user_mfa_factor.veto_token_hash": "«Das war ich nicht» im Sicherheitshinweis «Neuer Faktor» an die Person selbst (1.13): entfernt nur diesen Faktor und beendet Sitzungen, gibt keinen Zugang zu Daten; einmalig, 7 Tage, nur Hash",
     "storage_profile.secret_key_enc": "Zugangsdaten zum Objektspeicher (Betrieb), kein Link",
     "storage_profile.restricted_secret_key_enc": "Zugangsdaten zum Objektspeicher (Betrieb), kein Link",
     "storage_profile.readonly_secret_key_enc": "Nur-Lese-Zugangsdaten des Foto-Workers (Betrieb), kein Link",

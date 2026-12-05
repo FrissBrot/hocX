@@ -189,6 +189,8 @@ export async function LegalPage({ kind }: Readonly<{ kind: LegalKind }>) {
               {" · "}
               <a href={websiteHref(base, "subprocessors")}>{t("common.subprocessors")}</a>
               {" · "}
+              <a href={websiteHref(base, "security")}>{t("common.security")}</a>
+              {" · "}
               <a href="#top">{t("common.backToTop")}</a>
             </p>
           </article>

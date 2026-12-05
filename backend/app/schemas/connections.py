@@ -39,7 +39,8 @@ class HolidayConfigIn(BaseModel):
     regions: list[str] = Field(default_factory=list, max_length=30)
     groups: list[str] = Field(default_factory=list, max_length=30)
     public: bool = True
-    school: bool = True
+    # Neue Quellen: Schulferien aus (1.13); gespeicherte Einstellungen liest normalize.HolidayConfig.parse unverändert
+    school: bool = False
     optional: bool = False
     bank: bool = False
     mode: Literal["info", "events"] = "info"

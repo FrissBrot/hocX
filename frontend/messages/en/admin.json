@@ -795,6 +795,18 @@
       "live_pair_check": {
         "title": "Check Live Photo pairs (one-off)",
         "description": "One-off job after the update to 1.12: checks every existing photo with a Live video for a wrongly matched video (aspect ratio, duration, image similarity) and detaches it only when clearly suspicious. Reports «done» daily afterwards."
+      },
+      "nonprofit_lifecycle": {
+        "title": "Check nonprofit approvals",
+        "description": "Daily: after an approval was withdrawn and the paid period has ended, sets the features of the Nonprofit plan to read-only (until another plan is booked), reminds organisations to confirm 30 days before the approval expires and reports expired approvals to the platform owners. Blocks and deletes nothing."
+      },
+      "tenant_deletion_purge": {
+        "title": "Delete scheduled organisations",
+        "description": "Permanently deletes organisations scheduled for deletion once the deletion period has expired (hourly). Schedules cancelled before then are not affected."
+      },
+      "email_change_apply": {
+        "title": "Login addresses after holding period",
+        "description": "Activates confirmed new login addresses of accounts without a second factor once the holding period has passed."
       }
     },
     "kpis": {
@@ -1192,7 +1204,9 @@
     },
     "plan": {
       "sectionTitle": "Plan",
-      "ariaLabel": "Plan"
+      "ariaLabel": "Plan",
+      "nonprofitNotAllowed": "Nonprofit plans can only be booked by tenants with nonprofit approval and valid verification.",
+      "nonprofitRebooking": "Nonprofit plan without valid eligibility: runs until the end of the billed period, no new invoice afterwards. Please rebook."
     },
     "billing": {
       "sectionTitle": "Billing"
@@ -1338,7 +1352,8 @@
     "monthly": "Monthly",
     "yearly": "Yearly",
     "noPlanAssigned": "No plan assigned",
-    "noPriceSet": "No price set"
+    "noPriceSet": "No price set",
+    "nonprofitOnly": "Nonprofit"
   },
   "errorLog": {
     "title": "Error log",
@@ -1567,9 +1582,6 @@
     "cloneFailed": "Organization could not be cloned",
     "exportFailed": "Export failed",
     "deleteConfirmTitle": "Delete \"{name}\"?",
-    "deleteConfirmMessage": "{participants} participants, {users} user accounts, and all protocols, events and files of this organization will be lost. This cannot be undone.",
-    "deletePermanently": "Delete permanently",
-    "deleted": "Organization deleted",
     "deleteFailed": "Organization could not be deleted",
     "importedWithWarnings": "{count, plural, one {Organization imported with # note} other {Organization imported with # notes}}",
     "imported": "Organization imported",
@@ -1587,7 +1599,16 @@
     "exportCsv": "CSV",
     "exportCsvHint": "Download the list with the current filters as CSV (no personal data)",
     "exportCsvDone": "Tenant list downloaded as CSV",
-    "exportCsvFailed": "The export failed."
+    "exportCsvFailed": "The export failed.",
+    "deleteScheduleMessage": "The organisation is locked immediately: nobody can sign in any more, public links and the Abgabebox stop working. It is only deleted for good ({participants} participants, {users} user accounts and all minutes, events and files) once the deletion period has expired (default: 7 days). Until then, any owner can cancel the deletion.",
+    "deleteSchedule": "Schedule for deletion",
+    "deletionScheduled": "Organisation scheduled for deletion and locked",
+    "deletionCancelConfirmTitle": "Cancel deletion of \"{name}\"?",
+    "deletionCancelConfirmMessage": "The schedule is removed and the lock is lifted. Sign-ins, public links and the Abgabebox work again as before.",
+    "deletionCancel": "Cancel deletion",
+    "deletionCancelled": "Deletion cancelled, organisation unlocked",
+    "deletionCancelFailed": "Deletion could not be cancelled",
+    "deletionPendingBanner": "Scheduled for deletion: the organisation is locked and will be deleted for good from {date}. Until then, the deletion can be cancelled."
   },
   "pricing": {
     "title": "Pricing",
@@ -1708,7 +1729,10 @@
     },
     "planChangeAffectsTenants": "Changes to the modules apply immediately to all organizations already on this plan.",
     "planChangeAffectsTenantsHelp": "A newly added module is fully booked for all organizations on this plan. A removed module switches to «read only» there (data is kept) or is dropped (domains). Individually booked modules stay unchanged.",
-    "colTenants": "Tenants"
+    "colTenants": "Tenants",
+    "nonprofitBadge": "Nonprofit",
+    "nonprofitOnly": "Only for approved nonprofit organisations",
+    "nonprofitOnlyHelp": "Bookable only for tenants with nonprofit approval and valid verification (also via bulk actions and the API). The website shows the plan separately under hocX Nonprofit."
   },
   "catalogImport": {
     "title": "Import configuration",
@@ -2082,7 +2106,9 @@
       "claude_connection_expiring": "Claude access: connection expiring",
       "claude_daily_limit": "Claude access: daily limit reached",
       "setup_reminder": "Setup: reminder",
-      "setup_desktop_link": "Setup: link for the computer"
+      "setup_desktop_link": "Setup: link for the computer",
+      "platform_nonprofit_lapsed": "Nonprofit: read-only",
+      "platform_nonprofit_expiring": "Nonprofit: confirm"
     },
     "reasons": {
       "recipient_missing": "recipient deleted",
@@ -2932,6 +2958,137 @@
       "runway_short": "At this rate storage will last about {days} more days (hint below {threshold} days). Plan an expansion.",
       "oversold": "{ratio}× the capacity has been sold to organisations (hint from {factor}×). This only becomes a problem once organisations actually use their quota.",
       "price_missing": "External S3 storage: enter the price per TB below to see the costs."
+    }
+  },
+  "nonprofit": {
+    "title": "hocX Nonprofit",
+    "description": "Review nonprofit applications personally. Approving verifies the organisation in the same step (an existing verification is kept) and books no plan; afterwards the Nonprofit plans can be booked for this tenant.",
+    "loading": "Loading …",
+    "empty": "No applications.",
+    "emptyPending": "No open applications.",
+    "requestedAs": "Requested as “{name}”",
+    "currentPlan": "Plan: {plan}",
+    "verified": "Verified",
+    "notVerified": "Not verified",
+    "contactValue": "{name} ({role})",
+    "detailsTitle": "Nonprofit application from “{name}”",
+    "rebookingNotice": "{count, plural, one {# tenant is} other {# tenants are}} on a Nonprofit plan without valid eligibility (runs until the end of the period, not renewed). Rebook under Pricing › Rebook.",
+    "filter": {
+      "pending": "Open",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "withdrawn": "Withdrawn",
+      "all": "All"
+    },
+    "status": {
+      "pending": "Open",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "withdrawn": "Withdrawn"
+    },
+    "columns": {
+      "organisation": "Organisation",
+      "purpose": "Purpose",
+      "verification": "Verification",
+      "requested": "Requested",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "fields": {
+      "legalForm": "Type",
+      "purpose": "Purpose",
+      "contribution": "Contribution to society",
+      "areas": "Areas",
+      "contact": "Contact person",
+      "website": "Website",
+      "evidence": "Evidence"
+    },
+    "actions": {
+      "details": "Details",
+      "review": "Review",
+      "approve": "Approve",
+      "reject": "Reject",
+      "revoke": "Withdraw approval",
+      "extend": "Extend by 2 years",
+      "acknowledge": "Acknowledged"
+    },
+    "modal": {
+      "approveTitle": "Approve nonprofit application from “{name}”",
+      "rejectTitle": "Reject nonprofit application from “{name}”",
+      "revokeTitle": "Withdraw nonprofit approval of “{name}”",
+      "approveHint": "Only approve once purpose, use of profits and volunteer work have been checked. The plan stays unchanged.",
+      "approveUnverified": "“{name}” is not verified yet: approval also verifies the organisation under this name. Afterwards, only support can change the name.",
+      "approveVerified": "The organisation is already verified; the verification stays unchanged.",
+      "rejectHint": "The tenant admin sees the reason in the settings. An existing verification is kept.",
+      "revokeHint": "No new Nonprofit plan possible. A running plan continues until the end of the period and is not renewed; no rebooking, no deletion.",
+      "note": "Note (how it was checked)",
+      "reasonRequired": "Reason (required)",
+      "cancel": "Cancel",
+      "extendTitle": "Extend the nonprofit approval of “{name}”",
+      "extendHint": "The approval is then valid for 24 months from today. Note optional, e.g. how it was confirmed."
+    },
+    "done": {
+      "approve": "“{name}” is approved as a nonprofit.",
+      "reject": "Application from “{name}” rejected.",
+      "revoke": "Nonprofit approval of “{name}” withdrawn.",
+      "extend": "Approval of “{name}” extended by 2 years."
+    },
+    "tenant": {
+      "title": "hocX Nonprofit",
+      "approved": "Approved since {date}",
+      "notApproved": "Not approved",
+      "by": "by {email}",
+      "verificationMissing": "Approved but not (or no longer) verified: no new Nonprofit booking possible.",
+      "needsRebooking": "On “{plan}” without valid eligibility: runs until the end of the period, then no renewal. Please rebook.",
+      "revoked": "Approval withdrawn on {date}: {note}",
+      "noApplications": "No applications yet.",
+      "validUntil": "Valid until {date}",
+      "expired": "Expired on {date}",
+      "reconfirmed": "last confirmed on {date}",
+      "expiredHint": "The approval expired without confirmation. Nothing is blocked: extend or withdraw.",
+      "readOnly": "Since {date}, the features of the Nonprofit plan are read-only (approval withdrawn, paid period over). Book another plan to unlock them again.",
+      "revokedWithVerification": "Approval withdrawn on {date}: verification withdrawn. A new verification does not restore it (new application needed).",
+      "renewalPending": "Renewal request from {date}: review the details, then renew or revoke. Nothing is blocked."
+    },
+    "errors": {
+      "generic": "The action failed.",
+      "nonprofitAlreadyApproved": "The organisation is already approved as a nonprofit.",
+      "nonprofitAlreadyPending": "There is already an open application.",
+      "nonprofitNoPending": "There is no open application.",
+      "nonprofitNameChanged": "The name has changed in the meantime. Please reload and review again.",
+      "nonprofitReasonRequired": "Please give a reason.",
+      "nonprofitNotApproved": "The organisation is not approved as a nonprofit.",
+      "verificationNameChanged": "The name has changed since the application.",
+      "nonprofitRenewalNeedsDecision": "A renewal request needs a decision: renew or revoke."
+    },
+    "followup": {
+      "title": "To review",
+      "description": "Confirmations from organisations (every 2 years; after expiry as a renewal request), approvals that expired without confirmation, and organisations whose nonprofit subscription is read-only after a revocation. Nothing is blocked automatically on expiry.",
+      "empty": "Nothing to review.",
+      "columns": {
+        "kind": "Notice",
+        "date": "Date"
+      },
+      "kinds": {
+        "confirmation": "Confirmation",
+        "expired": "Expired",
+        "readOnly": "Read-only",
+        "renewal": "Renewal request"
+      },
+      "changed": "Details changed",
+      "unchanged": "Details unchanged",
+      "changedHint": "The organisation changed its details when confirming.",
+      "unchangedHint": "The organisation confirmed its previous details unchanged.",
+      "validUntil": "now valid until {date}",
+      "readOnlyHint": "Book another plan under Tenant › Plan.",
+      "detailsTitle": "Confirmation from “{name}”",
+      "confirmedBy": "Confirmed by {email}",
+      "acknowledged": "Confirmation from “{name}” acknowledged.",
+      "acknowledgedAt": "Acknowledged on {date}",
+      "open": "Open",
+      "renewalHint": "The organisation only confirmed its details after expiry. The approval is not renewed automatically: review the details, then renew or revoke.",
+      "renewalDetailsTitle": "Renewal request from “{name}”",
+      "expiredOn": "expired on {date}"
     }
   }
 }

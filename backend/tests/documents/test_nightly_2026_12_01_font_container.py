@@ -49,7 +49,7 @@ def _woff(*, padding: int = 0) -> bytes:
 
 
 def _upload(db, tenant_id: int, content: bytes, filename: str = "schrift.ttf"):
-    return asyncio.run(asset_service.create_asset(db, tenant_id, kind="font", filename=filename, content=content, user_id=None))
+    return asyncio.run(asset_service.create_asset(db, tenant_id, kind="font", filename=filename, content=content, user_id=None, license_confirmed=True))
 
 
 def test_raw_truetype_font_is_still_accepted(db):

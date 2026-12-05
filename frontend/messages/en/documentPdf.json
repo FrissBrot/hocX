@@ -301,8 +301,8 @@
     "unknownType": "Unknown document type.",
     "noTable": "The document contains no table for this format.",
     "assetNotFound": "The selected file does not belong to this tenant or has the wrong type.",
-    "invalidImage": "Only PNG, JPEG or WebP up to 6000 pixels are allowed.",
-    "invalidFont": "Only valid TTF or OTF fonts are allowed.",
+    "invalidImage": "Only PNG, JPEG or WebP up to 6000 pixels are allowed (letterhead also as PDF).",
+    "invalidFont": "Only valid fonts (WOFF2, WOFF, TTF or OTF) are allowed.",
     "invalidKind": "Unknown file kind.",
     "tooLarge": "The file is too large.",
     "quotaExceeded": "The organisation's storage quota has been reached - the file was not saved.",
@@ -338,7 +338,19 @@
     "agendaMonthRequired": "Please choose a month.",
     "agendaBoundOnlyPostpone": "The topic is already part of a protocol. Use «Postpone» to move it.",
     "agendaPointMismatch": "The selected item does not belong to this template.",
-    "agendaSaveFailed": "The topic could not be saved."
+    "agendaSaveFailed": "The topic could not be saved.",
+    "nonprofitAlreadyApproved": "The organisation is already approved as a nonprofit.",
+    "nonprofitAlreadyPending": "There is already an open nonprofit application.",
+    "nonprofitIncomplete": "Please fill in all required details and tick both confirmations.",
+    "nonprofitInvalid": "Invalid details in the application.",
+    "nonprofitNameChanged": "The organisation's name has changed since the review.",
+    "nonprofitNoPending": "There is no open nonprofit application.",
+    "nonprofitNotApproved": "The organisation is not approved as a nonprofit.",
+    "nonprofitReasonRequired": "Please give a reason.",
+    "fontTooLarge": "Font files may be at most 8 MB.",
+    "fontLicense": "Please confirm that your organisation may use this font.",
+    "invalidPdf": "The PDF could not be read or the page is missing.",
+    "nonprofitRenewalNeedsDecision": "A renewal request needs a decision: renew or revoke."
   },
   "metadata": {
     "title": "Document details",
@@ -738,7 +750,11 @@
         "emailChangeRequestedByAdmin": "New login email requested by the administrators of your organisation, valid only after confirmation",
         "emailChangeRequestedHitobito": "Your login email is being changed: a new email was entered in {source}. It only applies once confirmed via the link sent to the new address. If this was not you, inform the administrators of your organisation immediately. You can cancel it in hocX under “My account”."
       },
-      "sourceFallback": "your member database"
+      "sourceFallback": "your member database",
+      "vetoAction": "This wasn't me – cancel the change",
+      "vetoHint": "Didn't request a new login email? Cancel the change here. This also ends all sessions of your account.",
+      "vetoFactorAction": "This wasn't me – remove the factor",
+      "vetoFactorHint": "Didn't add this second factor yourself? Remove it here. This ends all sessions of your account; change your password afterwards."
     },
     "export": {
       "subjectReady": "{tenant}: Data export ready",
@@ -769,7 +785,8 @@
       "platform": "Notice from the operator",
       "claude": "Claude access",
       "integration": "External sources",
-      "setup": "Setup"
+      "setup": "Setup",
+      "nonprofit": "Nonprofit"
     },
     "title": {
       "todosNew": "New to-dos for you",
@@ -1085,7 +1102,8 @@
         "role": "New role: {role}",
         "active": "New status: {status}",
         "area": "Area: {area}",
-        "credentials": "Contains the password hashes of all accounts of the organisation"
+        "credentials": "Contains the password hashes of all accounts of the organisation",
+        "deletionDue": "Final deletion no earlier than: {at}"
       },
       "status": {
         "active": "active",
@@ -1114,7 +1132,9 @@
         "admin_sessions_ended": "Sessions of a platform admin ended",
         "security_events_exported": "Security events or audit log exported",
         "tenant_import_authorized": "Import of an organisation authorised",
-        "recovery_kit_script": "Recovery kit script retrieved"
+        "recovery_kit_script": "Recovery kit script retrieved",
+        "tenant_deletion_scheduled": "Organisation scheduled for deletion",
+        "tenant_deletion_cancelled": "Deletion of an organisation cancelled"
       },
       "areas": {
         "ntfy": "Alert channel (ntfy)",
@@ -1124,7 +1144,31 @@
         "backup_protection": "Protection of a restore point reduced",
         "claude_access": "Platform Claude access"
       },
-      "adminFallback": "Platform admin #{id}"
+      "adminFallback": "Platform admin #{id}",
+      "jobActor": "Background job (deletion period expired)"
+    },
+    "nonprofit": {
+      "lapsedSubject": "{tenant}: Nonprofit plan is now read-only",
+      "lapsedTitle": "Nonprofit plan has ended",
+      "lapsedBody": "The nonprofit approval of {tenant} was withdrawn and the paid period has ended. From now on, the features of the Nonprofit plan are read-only – no data was deleted.",
+      "lapsedHint": "As soon as another plan is booked, everything is fully usable again. hocX makes the switch: please contact the operator.",
+      "lapsedButton": "View plan and usage",
+      "expiringSubject": "{tenant}: confirm your nonprofit approval",
+      "expiringTitle": "Confirm your nonprofit approval",
+      "expiringBody": "The nonprofit approval of {tenant} is valid until {date}. Please briefly confirm by then that your details are still correct and update them if needed.",
+      "expiringHint": "Confirming takes a minute and extends the approval by two years. Nothing is blocked without confirmation – hocX will then get in touch with you.",
+      "expiringButton": "Confirm now",
+      "mandatory": "You always receive messages about the nonprofit approval as an administrator; they cannot be switched off."
+    },
+    "nonprofitOwner": {
+      "subject": "hocX Nonprofit: decision needed ({count})",
+      "title": "Nonprofit: decision needed",
+      "intro": "The daily nonprofit run found the following:",
+      "lapsed": "Read-only after withdrawal and end of the paid period – book a new plan",
+      "expired": "Approval expired without confirmation – extend or withdraw",
+      "hint": "Nothing was deleted and no approval was withdrawn automatically. Decide in the admin portal under Nonprofit.",
+      "action": "Open in admin portal",
+      "ntfy": "Read-only: {lapsed}, expired: {expired} – {names}"
     }
   },
   "eventField": {
@@ -1220,5 +1264,8 @@
       "elections": "Elections",
       "motions": "Motions"
     }
+  },
+  "listAssignment": {
+    "open": "Open"
   }
 }

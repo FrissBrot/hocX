@@ -18,6 +18,7 @@ from app.core.storage import MAIN, get_object_store
 from app.models import TenantDataExport
 from app.services.data_export import tenant as tenant_export
 from app.services.tenant_export_service import TenantExportService
+from tests.factories import confirmed, unconfirmed  # noqa: F401 (1.13 Faktor-Bestätigung)
 from tests.factories import (
     system_role_permissions,
     make_app_user,
@@ -69,18 +70,18 @@ def test_export_needs_admin_with_mfa_and_only_one_at_a_time(db):
     request = routes.TenantDataExportRequest(password=password)
 
     with pytest.raises(HTTPException) as no_mfa:
-        routes.create_tenant_data_export(request, db, dataclasses.replace(user, mfa_verified=False))
+        routes.create_tenant_data_export(request, db, dataclasses.replace(user, mfa_verified=False), confirmation=confirmed("tenant.export"))
     assert no_mfa.value.status_code == 403
     with pytest.raises(HTTPException) as writer:
-        routes.create_tenant_data_export(request, db, dataclasses.replace(user, permissions=system_role_permissions("writer")))
+        routes.create_tenant_data_export(request, db, dataclasses.replace(user, permissions=system_role_permissions("writer")), confirmation=confirmed("tenant.export"))
     assert writer.value.status_code == 403
 
-    created = routes.create_tenant_data_export(request, db, user)
+    created = routes.create_tenant_data_export(request, db, user, confirmation=confirmed("tenant.export"))
     assert created.status == "queued"
     job = db.get(TenantDataExport, created.id)
     assert job.password_encrypted and password not in job.password_encrypted
     with pytest.raises(HTTPException) as busy:
-        routes.create_tenant_data_export(request, db, user)
+        routes.create_tenant_data_export(request, db, user, confirmation=confirmed("tenant.export"))
     assert busy.value.status_code == 409
 
 

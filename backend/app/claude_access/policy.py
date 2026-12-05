@@ -126,6 +126,10 @@ def resolve_connection(db: Session, connection_id: int, *, now: datetime | None 
     owner = db.get(AppUser, connection.user_id)
     if not _account_ok(db, owner, connection):
         return None
+    from app.services.tenant_deletion_service import tenant_locked
+
+    if tenant_locked(db, connection.tenant_id):  # zur Löschung vorgemerkt (1.13)
+        return None
     config = parse_stored(connection.config)
     if config is None:
         return None

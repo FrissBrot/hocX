@@ -13,6 +13,19 @@
 
 #let mm-list(values) = (top: values.at(0) * 1mm, right: values.at(1) * 1mm, bottom: values.at(2) * 1mm, left: values.at(3) * 1mm)
 
+// Eigenes Briefpapier (brand.stationery, brand_service.resolve_brand): Bild für Seite 1 bzw. die
+// Folgeseiten ganzseitig unter allem anderen, eigener Satzspiegel, Kopf/Fuss auf Wunsch aus.
+#let stationery = brand.at("stationery", default: none)
+
+#let stationery-path() = {
+  if stationery == none { none } else if here().page() == 1 { stationery.first } else { stationery.follow }
+}
+
+#let stationery-layer() = context {
+  let path = stationery-path()
+  if path != none { place(top + left, image("/" + path, width: 100%, height: 100%, fit: "cover")) }
+}
+
 #let master-of(id) = {
   let key = if id == none { doc.settings.default_master } else { id }
   doc.masters.at(key, default: doc.masters.at(doc.settings.default_master, default: (header: none, footer: none, background: ())))
@@ -23,13 +36,17 @@
   let use-first = first != none and here().page() == locate(<hocx-content-start>).page()
   let source = if use-first { first } else { master }
   let node = source.at(slot, default: none)
-  if node != none { render-node(ctx, node) }
+  let hidden = stationery != none and stationery-path() != none and stationery.at(if slot == "header" { "hide_header" } else { "hide_footer" }, default: false)
+  if node != none and not hidden { render-node(ctx, node) }
 }
 
-#let background-content(master, first, draft-watermark) = context {
-  let use-first = first != none and here().page() == locate(<hocx-content-start>).page()
-  let source = if use-first { first } else { master }
-  for node in source.at("background", default: ()) { render-node(ctx, node) }
+#let background-content(master, first, draft-watermark) = {
+  stationery-layer()
+  context {
+    let use-first = first != none and here().page() == locate(<hocx-content-start>).page()
+    let source = if use-first { first } else { master }
+    for node in source.at("background", default: ()) { render-node(ctx, node) }
+  }
 }
 
 #let page-args(master-id, first-id: none) = {
@@ -40,7 +57,7 @@
   let orientation = master.at("orientation", default: none)
   if orientation == "landscape" and width < height { (width, height) = (height, width) }
   if orientation == "portrait" and width > height { (width, height) = (height, width) }
-  let margins = master.at("margins", default: doc.page.margins)
+  let margins = if stationery != none and stationery.margins != none { stationery.margins } else { master.at("margins", default: doc.page.margins) }
   (
     width: width,
     height: height,
@@ -89,7 +106,7 @@
 // Titelseite (eigene Seite, zählt nicht zur Seitennummerierung des Inhalts)
 #if snippets == none and doc.title_page != none {
   let tp = doc.title_page
-  let args = if tp.master != none { page-args(tp.master) } else { page-args(none) + (header: none, footer: none, background: none) }
+  let args = if tp.master != none { page-args(tp.master) } else { page-args(none) + (header: none, footer: none, background: stationery-layer()) }
   if tp.background != none { args.insert("fill", rgb(tp.background)) }
   page(..args, render-marked(ctx, tp.children))
   counter(page).update(1)
@@ -101,6 +118,8 @@
     let last = index == doc.segments.len() - 1
     page(..page-args(segment.master, first-id: first-id), {
       if index == 0 { [#metadata("start") <hocx-content-start>] }
+      // Briefpapier: zusätzlicher Abstand oben auf Seite 1 (Briefkopf, Adressfeld)
+      if index == 0 and doc.title_page == none and stationery != none and stationery.first_page_offset > 0 { v(stationery.first_page_offset * 1mm) }
       // Eingeschränkte Fassung: vor allem Inhalt sagen, dass Teile wegen fehlender Rechte fehlen
       if index == 0 and doc.flags.at("restricted", default: none) != none { restriction-note(ctx, doc.flags.restricted) }
       render-marked(ctx, segment.nodes)

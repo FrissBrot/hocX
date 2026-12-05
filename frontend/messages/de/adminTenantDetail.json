@@ -4,7 +4,9 @@
     "active": "Aktiv",
     "readOnly": "Nur-Lesen",
     "contractEnding": "Vertrag endet",
-    "unverified": "Nicht verifiziert"
+    "unverified": "Nicht verifiziert",
+    "nonprofitRebooking": "Nonprofit umbuchen",
+    "deletionPending": "Zur Löschung vorgemerkt"
   },
   "statusFilter": {
     "all": "Alle Status",

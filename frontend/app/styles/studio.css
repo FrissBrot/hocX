@@ -92,6 +92,125 @@
   outline-offset: 1px;
 }
 
+/* Werkzeuge des Farbwählers (1.13): Pipette und Farbe aus dem Logo */
+.color-picker-tools {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.color-picker-tool-active {
+  --button-bg: var(--accent-soft);
+  --button-hover-bg: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent-strong);
+}
+
+.color-picker-pick {
+  display: grid;
+  gap: var(--space-1);
+}
+
+/* Logo-Vorschau zum Anklicken; Karomuster zeigt durchsichtige Stellen */
+.color-picker-pick-area {
+  position: relative;
+  justify-self: start;
+  max-width: 100%;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background-color: var(--panel);
+  background-image:
+    linear-gradient(45deg, var(--border) 25%, transparent 25%, transparent 75%, var(--border) 75%),
+    linear-gradient(45deg, var(--border) 25%, transparent 25%, transparent 75%, var(--border) 75%);
+  background-size: 12px 12px;
+  background-position: 0 0, 6px 6px;
+  cursor: crosshair;
+  line-height: 0;
+}
+
+.color-picker-pick-area:focus-visible {
+  outline: 2px solid var(--focus-ring-color);
+  outline-offset: 2px;
+}
+
+.color-picker-pick-canvas {
+  display: block;
+  max-width: 100%;
+  image-rendering: pixelated;
+}
+
+.color-picker-pick-cursor {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--on-solid);
+  border-radius: 50%;
+  box-shadow: var(--shadow-soft), inset 0 0 0 1px var(--text);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.color-picker-pick-value,
+.color-picker-pick-empty {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.color-picker-logo {
+  display: grid;
+  gap: var(--space-1);
+}
+
+/* Logofarbe mit wenig Kontrast zu Weiss: Warnpunkt in der Ecke (Text steht im aria-label/title) */
+.color-picker-swatch-low {
+  position: relative;
+}
+
+.color-picker-swatch-low::after {
+  content: "";
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 8px;
+  height: 8px;
+  border: 1px solid var(--panel-solid);
+  border-radius: 50%;
+  background: var(--warning);
+}
+
+.color-contrast-hint {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--warning-bg);
+  color: var(--warning-fg);
+  font-size: var(--text-sm);
+}
+
+.color-contrast-apply {
+  justify-self: start;
+  padding-inline: var(--space-2);
+  color: var(--warning-fg);
+}
+
+.color-contrast-sample {
+  flex-shrink: 0;
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xs);
+}
+
+@media (max-width: 640px) {
+  .color-picker-swatch {
+    min-height: 32px;
+  }
+}
+
 .color-input-hidden {
   position: absolute;
   inset: 0;
@@ -2001,4 +2120,113 @@
 .studio-usage-banner-dismiss {
   flex-shrink: 0;
   color: inherit;
+}
+
+/* Brand Studio: Standardprofil wieder dem Organisationsnamen folgen lassen (1.13) */
+.studio-name-follow {
+  justify-self: start;
+  padding-inline: var(--space-2);
+}
+
+/* ── Erscheinungsbild: Logos, Schriften, A4-Fusszeile, Briefpapier (brand-identity.tsx, 1.13) ──
+   Gemeinsam für Brand Studio und Einrichtung (setup/layout lädt studio.css). */
+
+.brand-identity-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: var(--space-3);
+}
+
+.brand-identity-slot {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+}
+
+.brand-identity-slot-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.brand-identity-thumb {
+  flex: 0 0 auto;
+  width: 72px;
+  height: 72px;
+  display: grid;
+  place-items: center;
+  padding: var(--space-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--panel-solid);
+  font-size: var(--text-xs);
+  overflow: hidden;
+}
+
+/* Vorschau des Logos für dunkle Flächen auf dunklem Grund (Dokumentfarbe egal, nur Kontrast) */
+.brand-identity-thumb-dark {
+  background: var(--text);
+}
+
+.brand-identity-thumb img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.brand-identity-slot-letterhead .brand-identity-thumb,
+.brand-identity-slot-letterhead_follow .brand-identity-thumb {
+  width: 60px;
+  height: 85px;
+}
+
+.brand-identity-footer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.brand-identity-footer-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-3);
+  align-items: end;
+}
+
+.brand-identity-footer-toggle {
+  padding-bottom: var(--space-2);
+}
+
+.brand-identity-font-upload {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+@media (max-width: 640px) {
+  .brand-identity-footer-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-1);
+  }
+
+  .brand-identity-footer-toggle {
+    padding-bottom: 0;
+  }
+}
+
+/* Schriftprobe unter der Schriftwahl (brand-identity.tsx); die Familie setzt die Komponente */
+.brand-identity-font-sample {
+  display: block;
+  margin-top: var(--space-1);
+  font-size: var(--text-base);
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.brand-identity-font-sample-heading {
+  font-size: var(--text-lg);
+  font-weight: 700;
 }

@@ -217,6 +217,14 @@
     "hitobito_events_new": {
       "title": "{new, plural, one {Nouvel événement de {source}} other {# nouveaux événements de {source}}}",
       "sub": "{title} : décider s'il faut créer, relier ou ignorer."
+    },
+    "platform_nonprofit_lapsed": {
+      "title": "Abonnement Nonprofit en lecture seule",
+      "sub": "Période payée terminée après le retrait – réserver un autre abonnement pour tout utiliser à nouveau."
+    },
+    "platform_nonprofit_expiring": {
+      "title": "Confirmer l’admission Nonprofit",
+      "sub": "Valable jusqu’au {due} – confirmer brièvement dans l’onglet Nonprofit."
     }
   }
 }

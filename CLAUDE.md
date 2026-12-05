@@ -21,6 +21,7 @@ Kurzfassung, falls die Datei nicht geladen wurde:
 - SQL nur mit gebundenen Parametern; keine Geheimnisse in URLs, Logs oder im Repo; zustandsändernd nie per `GET`.
 - `python3 scripts/check-security-rules.py <Dateien>` muss `Sicherheitsregeln: ok` melden (läuft auch als Hook, im Pre-Commit und in der CI). Ausnahmen nur begründet in derselben Zeile markieren.
 - Änderungen an Auth, Mandantenzugriff, öffentlichen Endpunkten, Uploads, Migrationen oder Secrets: vor dem Commit Security-Review des Diffs (Agent `security-reviewer`).
+- Änderungen an Auth/MFA, Sitzungen, Krypto, Backups, RLS, Admin-Zugang, Release/Deploy oder Hosting: im selben Change `website/content/security-claims.json` (Sicherheitsseite `/security`) und `security-audit/REGISTER.md` nachführen; `python3 scripts/check-security-claims.py` (CI, Pre-Commit). Jede Aussage belegt, Geplantes nie als vorhanden (SECURITY-RULES 6).
 - KI-gestützte Entwicklung (SECURITY-RULES 7): nur mit Testdaten (E2E-/Test-Stacks, Seeds); kein Zugang zu produktiven Datenbanken, Backups, Secrets oder Prod-Hosts – Befehle auf Prod-/Test-Host gibt nur der Mensch ein. Geteilte Prod-Inhalte (Screenshots, Fehlerprotokolle) nur zur Fehleranalyse, nicht speichern und nicht in Repo/Berichte/Tests übernehmen (Organisationen und Personen anonymisieren). Secrets nie auslesen, nur Namen/Pfade.
 
 ## Design-Regeln (verbindlich)
@@ -212,6 +213,7 @@ Host-Cronjobs immer über `scripts/run_job.sh <job> <befehl>` starten (meldet L�
 
 - Preise, Abos, Pakete, Funktionsvergleich und Kundenliste kommen live aus der DB (`routes/public_catalog.py`); nie Zahlen, Preise oder Paketlisten fest in `website.json` oder Komponenten schreiben. Vereine erscheinen nur mit dem Adminportal-Schalter `show_on_website`, sonst nur in der gerundeten Anzahl.
 - **Jede Feature-Version (x.y.0) braucht `website/content/<x.y.0>.json`** (kundenverständliche Zusammenfassung in allen Locales, optional Feature-Codes), angelegt als Entwurf (`"draft": true`) sobald `[Unveröffentlicht]` neue Funktionen hat, beim Release ohne `draft`. Danach `python3 scripts/sync-website-content.py`; `--check` läuft in CI, Pre-Commit und Release-Workflow (RUNBOOK Abschnitt 3, «Website-Inhalte»).
+- **Sicherheitsseite `/security`:** alle Aussagen kommen aus `website/content/security-claims.json` (Text je Locale, Status `vorhanden`/`geplant`/`betrieb`/`grenze`, Belege mit Pfad und Symbol bzw. Testname), nie fest in `page.tsx` oder `website.json`. `python3 scripts/check-security-claims.py` prüft die Belege und erzeugt `frontend/lib/website/security-claims.generated.json`; jede neue Feature-Version erzwingt eine erneute Prüfung (`version`).
 
 ## Prüfen
 

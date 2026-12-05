@@ -546,7 +546,8 @@
         "title": "Swiss provider",
         "text": "Servers and backups are located in the EU."
       }
-    }
+    },
+    "more": "More about security"
   },
   "comparison": {
     "eyebrow": "Comparison",
@@ -653,7 +654,9 @@
     "login": "Sign in",
     "copyright": "© {year} hocX",
     "status": "Status page",
-    "verify": "Check authenticity"
+    "verify": "Check authenticity",
+    "nonprofit": "hocX Nonprofit",
+    "security": "Security"
   },
   "changes": {
     "metaTitle": "News – hocX",
@@ -664,5 +667,464 @@
     "version": "hocX {version}",
     "empty": "No news yet.",
     "back": "Back to the home page"
+  },
+  "nonprofit": {
+    "meta": {
+      "title": "hocX Nonprofit – good tools for organisations that make a difference",
+      "description": "Nonprofit plans without profit margin for non-profit organisations: meetings, minutes, tasks, events and photos in one place. We review every request personally."
+    },
+    "nav": {
+      "cta": "Nonprofit plans"
+    },
+    "startMailSubject": "hocX Nonprofit: open an account",
+    "includedIn": "Included in {plan}",
+    "hero": {
+      "eyebrow": "hocX Nonprofit · Our commitment to society",
+      "titleLead": "Those who do something for society",
+      "titleEmphasis": "deserve good tools.",
+      "lead1": "Volunteering connects people, creates community and holds our society together.",
+      "lead2": "That is why we want to give non-profit organisations access to professional software without a profit margin – regardless of their size and field of activity.",
+      "areasLabel": "Fields of activity",
+      "areas": {
+        "youth": "Youth work",
+        "social": "Social commitment",
+        "sport": "Sport and exercise",
+        "culture": "Culture and music",
+        "nature": "Nature and environment",
+        "neighbourhood": "Neighbourhood and community"
+      },
+      "ctaStartFree": "Start for free",
+      "ctaStart": "Try for {days} days",
+      "ctaApply": "Apply for nonprofit status",
+      "note": "How it works: open your organisation as usual, then apply for the status in the settings under Subscription & usage › Nonprofit. Tax-exempt status is not required – we check personally whether your organisation is non-profit and contributes to society.",
+      "origin": "hocX grew out of volunteer youth work and the wish to write meeting minutes more easily. Today we develop software for companies and organisations – and want to support volunteering across society."
+    },
+    "criteria": {
+      "eyebrow": "Who can take part",
+      "title": "For organisations that make a difference – not for profit.",
+      "lead": "hocX Nonprofit is for organisations that are not profit-oriented, are mainly run by volunteers and contribute to society. Tax-exempt status is not required.",
+      "nonprofit": {
+        "title": "Not profit-oriented",
+        "items": {
+          "purpose": "Non-commercial purpose with your own statutes, also as a foundation or cooperative – or as a group with a responsible person",
+          "noDistribution": "No profit distribution: surpluses stay in the organisation",
+          "volunteers": "Board and management mainly volunteers; expenses and individual employees are fine",
+          "income": "Income from events, courses or sales only for your own purpose"
+        }
+      },
+      "benefit": {
+        "title": "Benefit to society",
+        "lead": "In at least one of these areas, open to new members or the public:",
+        "items": {
+          "youth": "Children and youth",
+          "sport": "Sport and exercise",
+          "culture": "Culture, music and traditions",
+          "social": "Social work and integration",
+          "health": "Health",
+          "nature": "Nature, environment and animal welfare",
+          "education": "Education",
+          "neighbourhood": "Neighbourhood and community",
+          "humanitarian": "Humanitarian aid"
+        }
+      },
+      "excluded": {
+        "title": "Not eligible",
+        "items": {
+          "companies": "Companies and sole proprietorships",
+          "associations": "Business, professional and employer associations",
+          "public": "Public bodies such as municipalities and schools",
+          "paidManagement": "Organisations with mainly paid management",
+          "politics": "Political parties and campaigns"
+        },
+        "regular": "The regular plans are available for them.",
+        "regularLink": "To the plans"
+      }
+    },
+    "steps": {
+      "title": "How the request works",
+      "items": {
+        "start": {
+          "title": "Open your organisation",
+          "text": "Start with hocX as usual. Your current plan stays until we switch it together after approval."
+        },
+        "apply": {
+          "title": "Apply in the settings",
+          "text": "Under Subscription & usage › Nonprofit: purpose, contribution to society and a contact person from the board or management. If you run J+S camps, your J+S organisation is enough as evidence."
+        },
+        "review": {
+          "title": "Personal review",
+          "text": "We review every request ourselves. If approved, your organisation is verified at the same time and we get in touch to switch you to the right Nonprofit plan. If rejected, we explain why and you can add details."
+        }
+      }
+    },
+    "plans": {
+      "eyebrow": "Nonprofit plans",
+      "title": "Plans without profit margin.",
+      "note": "In CHF, excl. VAT. Prices and scope come from our price catalogue, as for all plans.",
+      "empty": "The Nonprofit plans are not available right now. Write to us and we will get back to you personally.",
+      "orMonthly": "or {price} monthly",
+      "cta": "Apply for nonprofit status",
+      "foot": "Nonprofit plans are available after the review, not right at the start. hocX makes the switch after approval; the same link takes you to your nonprofit status.",
+      "compareLink": "All features compared on the home page →"
+    },
+    "uses": {
+      "title": "What organisations do with hocX",
+      "items": {
+        "meetings": {
+          "title": "Meetings and minutes",
+          "text": "Prepare board meetings and assemblies, take notes together, finalise as PDF."
+        },
+        "members": {
+          "title": "Members and lists",
+          "text": "Record unlimited members without login, keep responsibilities and equipment in lists."
+        },
+        "events": {
+          "title": "Events and attendance",
+          "text": "Events in the calendar on your phone, attendance per occasion with an annual overview."
+        },
+        "todos": {
+          "title": "Tasks",
+          "text": "Who does what by when – with an e-mail reminder before the deadline."
+        },
+        "abgabebox": {
+          "title": "Submission box",
+          "text": "Collect registrations, photos and documents without anyone needing an account."
+        },
+        "cash": {
+          "title": "Cash",
+          "text": "Accounts and transactions in one place, the balance appears in the minutes automatically."
+        }
+      }
+    },
+    "examples": {
+      "title": "As diverse as the commitment",
+      "items": {
+        "sport": {
+          "title": "Gymnastics and sports groups",
+          "text": "Training sessions as recurring events, attendance per session and the leadership team’s meetings in one place."
+        },
+        "culture": {
+          "title": "Choir, theatre and culture",
+          "text": "Rehearsals and performances in the calendar, documents as files, tasks for the next event as to-dos."
+        },
+        "projects": {
+          "title": "Social and environmental projects",
+          "text": "Plan volunteer assignments, record decisions and track what is still open."
+        }
+      }
+    },
+    "youth": {
+      "eyebrow": "For youth organisations",
+      "title": "Leader meetings, camps and photos.",
+      "lead": "Where hocX was born: for Jubla groups, scout and Cevi sections, Jungschar groups and other youth organisations – with everything they additionally need.",
+      "items": {
+        "meetings": {
+          "title": "Leader meetings",
+          "text": "Take notes together, record attendance, assign tasks with deadlines."
+        },
+        "camps": {
+          "title": "Camps with eCamp",
+          "text": "Take over the camp programme from eCamp; photos end up with the matching activity."
+        },
+        "photos": {
+          "title": "Camp photos",
+          "text": "Hundreds of photos and videos, sorted by occasion and activity. Share albums by link and revoke at any time."
+        },
+        "fines": {
+          "title": "Fines",
+          "text": "Fines for absences, according to your rates. Collected fines go straight into the cash book."
+        }
+      },
+      "disclaimer": "The federation names are examples. hocX is not an offering of these federations."
+    },
+    "privacy": {
+      "eyebrow": "Privacy",
+      "title": "Photos of children protected.",
+      "text": "Only people authorised in your organisation see photos. Photos submitted via the submission box arrive without location unless the person explicitly sends it. When you share an album by link, you choose whether location, date and camera are removed from the files, and you can revoke the link at any time. Your organisation decides what you show – hocX never uses your photos for its own purposes."
+    },
+    "faq": {
+      "eyebrow": "Questions",
+      "title": "What organisations ask.",
+      "lead": "Something missing? Write to us, we answer personally.",
+      "items": {
+        "taxExempt": {
+          "q": "Do we need a tax exemption?",
+          "a": "No. A tax exemption ruling speeds up the review but is not required. What matters is a non-commercial purpose, no distribution of profits and volunteer commitment."
+        },
+        "js": {
+          "q": "We run J+S camps. Is that enough as evidence?",
+          "a": "Yes. J+S only allows camps in camp sports/trekking for youth organisations that do not pursue profit. Tell us your J+S organisation and the review is done quickly. This does not automatically apply to other J+S sports, as sports schools and companies are also admitted there."
+        },
+        "group": {
+          "q": "We are an informal group without statutes. Is that possible?",
+          "a": "Yes, if one person takes responsibility. Describe in a few sentences what your group does and for whom."
+        },
+        "statusChange": {
+          "q": "What happens if our status changes?",
+          "a": "If your organisation no longer meets the criteria or its verification is withdrawn, the approval ends. Your Nonprofit plan runs until the end of the paid period and is not renewed; after that its features are read-only until another plan is booked. We will discuss a regular plan with you. Nothing is switched automatically, and your data remains fully intact."
+        },
+        "children": {
+          "q": "What applies to youth groups with photos of children?",
+          "a": "Only people authorised in your organisation see photos. Shared albums can be revoked at any time, and you can remove location and camera data when sharing."
+        },
+        "booking": {
+          "q": "Is the plan switched automatically after approval?",
+          "a": "No. Approval books nothing: after approval we get in touch and switch you to the Nonprofit plan by arrangement – you can also contact us yourself. With the approval, your organisation is also verified by hocX."
+        },
+        "renewal": {
+          "q": "Does the approval need to be renewed?",
+          "a": "Yes, briefly every two years: 30 days before it expires we remind you, and you confirm your details in the settings under Subscription & usage › Nonprofit. Nothing is blocked without confirmation – we will get in touch with you."
+        }
+      }
+    },
+    "back": "← Back to the home page"
+  },
+  "nonprofitTeaser": {
+    "eyebrow": "hocX Nonprofit",
+    "title": "For non-profit organisations",
+    "text": "Dedicated plans without profit margin – for organisations that contribute to society mainly through volunteers. We review every request personally.",
+    "cta": "More about hocX Nonprofit"
+  },
+  "securityPage": {
+    "meta": {
+      "title": "Security – hocX",
+      "description": "How hocX protects accounts, organisations and data – every security statement backed by evidence in the public repository."
+    },
+    "hero": {
+      "eyebrow": "Security & trust",
+      "titleLead": "Security you can",
+      "titleEmphasis": "verify yourself.",
+      "ctaSource": "View source code",
+      "ctaIt": "Documents for your IT",
+      "bulletsLabel": "At a glance"
+    },
+    "mock": {
+      "path": "/profile/security",
+      "title": "Security",
+      "subtitle": "How you sign in and where you are signed in",
+      "signIn": "Sign-in",
+      "passkeys": "Passkeys",
+      "passkeysDevices": "MacBook, iPhone",
+      "passkeysCount": "2 active",
+      "codeApp": "Authenticator app",
+      "codeAppText": "Second factor for sign-ins with a password",
+      "configured": "Set up",
+      "password": "Password",
+      "passwordText": "Last changed 3 months ago",
+      "change": "Change",
+      "devices": "Signed-in devices",
+      "device1": "Chrome on macOS",
+      "thisDevice": "This device",
+      "current": "Current",
+      "device2": "Safari on iPhone",
+      "device2Text": "Last active 2 hours ago",
+      "device3": "Firefox on Windows",
+      "device3Text": "Last active 3 days ago",
+      "signOut": "Sign out",
+      "signOutOthers": "Sign out all other devices"
+    },
+    "facts": {
+      "label": "Key facts",
+      "stand": "Content last reviewed: {date} · hocX {version}",
+      "standNote": "Every security statement on this page is backed by a reference in the public code, in tests, in the operations manual or in the security register. Operational details (locations, procedures) are based on the operations manual."
+    },
+    "sectionNav": {
+      "label": "Sections of this page",
+      "transparenz": "Transparency",
+      "ki": "AI-assisted security",
+      "releases": "From code to release",
+      "konten": "Accounts",
+      "mandanten": "Tenant separation",
+      "infrastruktur": "Infrastructure",
+      "daten": "Data & backups",
+      "meldungen": "Checks & reports",
+      "ressourcen": "For your IT",
+      "fragen": "Questions"
+    },
+    "sections": {
+      "transparenz": {
+        "eyebrow": "Transparency",
+        "title": "Trust doesn’t have to be blind."
+      },
+      "ki": {
+        "eyebrow": "AI-assisted security",
+        "title": "Security is not a one-off test."
+      },
+      "releases": {
+        "eyebrow": "From code to release",
+        "title": "Every update goes through fixed checks."
+      },
+      "konten": {
+        "eyebrow": "Accounts and sessions",
+        "title": "Protection at sign-in and beyond."
+      },
+      "mandanten": {
+        "eyebrow": "Tenant separation",
+        "title": "Your organisation has its own protected space."
+      },
+      "infrastruktur": {
+        "eyebrow": "Infrastructure and admin access",
+        "title": "A separate, protected path for administration."
+      },
+      "daten": {
+        "eyebrow": "Data, files and backups",
+        "title": "Backed up, checked, encrypted."
+      },
+      "meldungen": {
+        "eyebrow": "Checks and reports",
+        "title": "Detect risks, fix them, check again."
+      },
+      "ressourcen": {
+        "eyebrow": "For your IT",
+        "title": "Everything for your security review in one place."
+      },
+      "fragen": {
+        "eyebrow": "Questions",
+        "title": "Frequently asked."
+      }
+    },
+    "common": {
+      "limitsTitle": "Scope and limitations",
+      "detailsTitle": "Technical details",
+      "evidenceTitle": "Evidence for this section ({count})",
+      "evidenceLead": "References in the public repository. An automated check makes sure on every change that they exist.",
+      "evidenceTypes": {
+        "code": "Code",
+        "test": "Test",
+        "runbook": "Manual",
+        "config": "Configuration",
+        "register": "Register"
+      },
+      "planned": "Planned · hocX {version}",
+      "fictional": "Example with fictitious data."
+    },
+    "transparenz": {
+      "public": "public",
+      "caption": "Public: source code of the app, Abgabebox and admin portal, tests, security rules and the security register. This is the best place for experts to start.",
+      "vaultTitle": "Not public"
+    },
+    "ki": {
+      "contEyebrow": "Continuous security analysis",
+      "contTitle": "More checking. No less responsibility.",
+      "loopLabel": "Steps of the continuous security analysis",
+      "loop": {
+        "analyze": {
+          "title": "Analyse",
+          "text": "new and existing code"
+        },
+        "assess": {
+          "title": "Assess",
+          "text": "priority by impact"
+        },
+        "document": {
+          "title": "Document",
+          "text": "security register"
+        },
+        "secure": {
+          "title": "Secure",
+          "text": "fix and test"
+        }
+      },
+      "zones": {
+        "dev": "Development",
+        "devItems": {
+          "source": "Source code",
+          "test": "Test environments with test data",
+          "ai": "AI support and AI review"
+        },
+        "wall": "separated by rule",
+        "ops": "Operation",
+        "opsItems": {
+          "data": "Your organisation’s data",
+          "files": "Files and photos",
+          "backups": "Backups"
+        }
+      }
+    },
+    "releases": {
+      "flowLabel": "Path of a change into operation",
+      "detailsTitle": "Tools and mandatory checks"
+    },
+    "konten": {
+      "flowLabel": "From sign-in to a sensitive action",
+      "idle": "Without activity",
+      "max": "At most",
+      "idleValue": "{hours} hours",
+      "maxValue": "{days} days",
+      "dialog": {
+        "title": "Please confirm again",
+        "action": "Add second factor",
+        "text": "You are adding a new authenticator app to your account. Confirm exactly this change with your passkey.",
+        "cancel": "Cancel",
+        "confirm": "Confirm with passkey"
+      }
+    },
+    "mandanten": {
+      "orgA": "Organisation A",
+      "orgB": "Organisation B",
+      "blocked": "Access to other data stopped",
+      "detailsTitle": "How separation is checked"
+    },
+    "infrastruktur": {
+      "colOrgs": "For organisations",
+      "internet": "Internet",
+      "https": "HTTPS",
+      "app": "Public application",
+      "appSub": "sign-in, permissions, queries",
+      "internal": "internal",
+      "services": "Internal services",
+      "servicesSub": "database, file storage, virus scan",
+      "colAdmin": "Platform administration",
+      "admin": "Platform admin",
+      "tunnel": "private tunnel",
+      "portal": "Admin portal",
+      "portalSub": "not reachable from the internet",
+      "confirm": "passkey for sensitive actions",
+      "management": "Administration",
+      "managementSub": "with audit log",
+      "caption": "The application for organisations is publicly reachable, the database is not. Platform administration has its own private access."
+    },
+    "daten": {
+      "uploadsTitle": "Uploaded files",
+      "uploadsLabel": "Path of an uploaded file",
+      "backupsTitle": "Backups",
+      "backupsLabel": "Path of a backup",
+      "keepLabel": "Backup retention"
+    },
+    "meldungen": {
+      "processLabel": "How hocX handles security risks",
+      "registerButton": "View security register",
+      "registerTitle": "Current state of the register",
+      "registerText": "The register contains vulnerabilities as well as additional hardening and improvements. An open entry is not automatically a vulnerability.",
+      "registerAria": "Security register, {total} entries: {done} implemented, {partial} partial, {planned} planned, {open} open, {accepted} deliberately accepted",
+      "registerStatus": {
+        "umgesetzt": "implemented",
+        "teilweise": "partial",
+        "geplant": "planned",
+        "offen": "open",
+        "akzeptiert": "deliberately accepted"
+      },
+      "registerNote": "{total} entries, as of hocX {version}. Not a live value; the register on GitHub is authoritative.",
+      "reportTitle": "If you report a vulnerability",
+      "reportLabel": "Steps of a confidential report",
+      "reportButton": "Report confidentially"
+    },
+    "ressourcen": {
+      "lead": "Is your IT team, IT provider or data protection officer reviewing hocX? Here they find the documents for the internal review.",
+      "shareTitle": "Forward this page",
+      "shareText": "Send the link to this page to the person who reviews IT decisions for you.",
+      "copy": "Copy link",
+      "copied": "Link copied.",
+      "copyFailed": "Copying is not possible – please copy the address from the address bar."
+    },
+    "fragen": {
+      "lead": "Does your IT have more questions? Write to us."
+    },
+    "final": {
+      "title": "Try it yourself.",
+      "text": "{days} days free, no credit card.",
+      "start": "Try for free",
+      "back": "Back to the product page"
+    }
   }
 }

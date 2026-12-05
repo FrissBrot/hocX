@@ -1,5 +1,6 @@
 "use client";
 
+import { TenantNonprofitPanel } from "@/components/settings/tenant-nonprofit-panel";
 import { useRouter } from "next/navigation";
 import { ChangeEvent, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
@@ -187,8 +188,11 @@ export function MobileTenantSubscription({
   initialTenant,
   canManageMedia = false,
   canOpenTrash = false,
+  canApplyNonprofit = false,
 }: {
   initialTenant: TenantSummary;
+  /** settings.manage: Abschnitt hocX Nonprofit (1.13) */
+  canApplyNonprofit?: boolean;
   /** 1.11: Speicher-Bereich mit Verlauf, Abspielkopien und Papierkorb wie im Desktop-Reiter «Speicher». */
   canManageMedia?: boolean;
   canOpenTrash?: boolean;
@@ -285,6 +289,8 @@ export function MobileTenantSubscription({
           ))
         )}
       </MobileGroupCard>
+
+      {canApplyNonprofit ? <TenantNonprofitPanel /> : null}
 
       <div className="mobile-card mobile-list-card">
         <MobileListRow label={tMobile("tenant.manageUsers")} onClick={() => router.push("/users")} />

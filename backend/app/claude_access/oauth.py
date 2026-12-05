@@ -198,6 +198,10 @@ def _owner_ok(db: Session, connection: ClaudeConnection) -> bool:
         return False
     if connection.status == "active" and connections.session_revoked_since(owner, connection):
         return False
+    from app.services.tenant_deletion_service import tenant_locked
+
+    if tenant_locked(db, connection.tenant_id):  # zur Löschung vorgemerkt (1.13)
+        return False
     user = build_current_user(db, owner)
     return settings_service.availability_reason(db, user) is None
 

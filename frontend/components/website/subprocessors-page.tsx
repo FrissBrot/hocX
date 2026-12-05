@@ -79,6 +79,8 @@ export async function SubprocessorsPage() {
             {" · "}
             <a href={websiteHref(base, "terms")}>{t("common.terms")}</a>
             {" · "}
+            <a href={websiteHref(base, "security")}>{t("common.security")}</a>
+            {" · "}
             <a href="#top">{t("common.backToTop")}</a>
           </p>
         </article>

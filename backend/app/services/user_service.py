@@ -118,6 +118,7 @@ class UserService:
                     mfa_enabled=user.id in with_mfa,
                     pending_email=pending[user.id].new_email if user.id in pending else None,
                     pending_email_expires_at=pending[user.id].expires_at if user.id in pending else None,
+                    pending_email_effective_at=pending[user.id].effective_at if user.id in pending and pending[user.id].confirmed_at else None,
                     joined_at=user.joined_at,
                     left_at=user.left_at,
                     created_at=user.created_at,
@@ -312,6 +313,10 @@ class UserService:
                 from app.auth_security.step_up import ADMIN, require_recent_auth
 
                 require_recent_auth(actor, kind=ADMIN, action="user.update_access")
+            if was_login_enabled and login_email_changes(user.email, values):
+                from app.auth_security.action_confirm import ensure_own_login_email_via_profile
+
+                ensure_own_login_email_via_profile(actor, user.id)
         if payload.password:
             tenant_name = db.scalar(select(Tenant.name).where(Tenant.id == user.tenant_id))
             ensure_password_acceptable(payload.password, personal=(user.first_name, user.last_name, user.display_name, values.get("email", user.email), tenant_name))

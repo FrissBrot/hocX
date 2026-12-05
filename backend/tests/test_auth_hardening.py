@@ -44,6 +44,7 @@ from app.schemas.user import LoginRequest
 from app.services.auth_service import AuthService
 from app.services.mfa_service import MfaService
 from app.services.notification_settings_service import NotificationSettingsService
+from tests.factories import confirmed, unconfirmed  # noqa: F401 (1.13 Faktor-Bestätigung)
 from tests.factories import make_app_user, make_mfa_enrolled_user, make_tenant
 
 PASSWORD = "correct horse battery staple"
@@ -658,12 +659,13 @@ def test_T17_removing_a_factor_needs_a_fresh_step_up(db):
     current.mfa_verified = True
     current.session_id = record.id
     current.auth_time = record.auth_time
+    # 1.13: Faktor entfernen verlangt eine Bestätigung genau dieser Anfrage (action_confirm)
     with pytest.raises(HTTPException) as exc:
-        users_route.delete_my_mfa_factor(factor.public_id, _req(), Response(), db=db, user=current)
-    assert exc.value.status_code == 403 and exc.value.detail["code"] == "step_up_required"
+        users_route.delete_my_mfa_factor(factor.public_id, _req(), Response(), db=db, user=current, confirmation=unconfirmed("mfa.remove"))
+    assert exc.value.status_code == 403 and exc.value.detail["code"] == "action_confirmation_required"
     result = StepUpService().verify(db, Response(), current, StepUpRequest(method="totp", code=current_totp_code(secret)), request_host=None)
     current.auth_time = result.auth_time
-    users_route.delete_my_mfa_factor(factor.public_id, _req(), Response(), db=db, user=current)
+    users_route.delete_my_mfa_factor(factor.public_id, _req(), Response(), db=db, user=current, confirmation=confirmed("mfa.remove"))
     assert _events(db, event_type="stepup.success", actor_user_id=user.id)
     assert _events(db, event_type="mfa.remove", actor_user_id=user.id)
 

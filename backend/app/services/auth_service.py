@@ -7,6 +7,7 @@ from sqlalchemy import exists, select
 from sqlalchemy.orm import Session
 
 from app.auth_security import breach, devices, email_challenge, events, notify, risk
+from app.core import passkey_policy
 from app.auth_security import context as request_context
 from app.auth_security import sessions as session_register
 from app.auth_security.guard import (
@@ -374,7 +375,9 @@ class AuthService:
             return False
         ctx = request_context.current()
         record = session_register.create(
-            db, user_id=user.id, tenant_id=user.tenant_id, mfa=bridge.mfa_verified, amr=["bridge"], parent_id=parent.id if parent else None,
+            db, user_id=user.id, tenant_id=user.tenant_id, mfa=bridge.mfa_verified,
+            # Anmeldemethode der Eltern-Session übernehmen (Passkey-Pflicht 1.13 prüft amr)
+            amr=["bridge", *((parent.amr or []) if parent else [])], parent_id=parent.id if parent else None,
             device_id=parent.device_id if parent else None, host=request_host, ip_net_hash=ctx.net_hash, user_agent_family=ctx.user_agent_family,
             # Grundlage der Sitzungsüberwachung von der Eltern-Session (nicht vom einlösenden Ort)
             country=parent.country if parent else ctx.country, asn=parent.asn if parent else ctx.asn,
@@ -392,6 +395,9 @@ class AuthService:
         self, db: Session, response: Response, payload: TotpLoginVerifyRequest, request: Request | None = None
     ) -> LoginResponse:
         context = self.mfa_service.verify_login_totp(db, ticket=payload.ticket, code=payload.code)
+        if passkey_policy.passkey_setup_due(db, context.user.id, tenant_id=context.user.tenant_id):
+            # Passkey-Pflicht nach der Frist (1.13): erst den Passkey einrichten, dann die Sitzung
+            return LoginResponse(authenticated=False, mfa=self.mfa_service.start_passkey_setup_after_factor(db, context, factor="totp"))
         return self._finish_login(
             db,
             response,
@@ -560,6 +566,8 @@ class AuthService:
             assigned_only=sorted(user.assigned_only),
             roles=[RoleRef(id=role.public_id, name=role.name, system_key=role.system_key) for role in user.roles],
             mfa_grace_until=user.mfa_grace_until,
+            passkey_grace_until=user.passkey_grace_until,
+            sensitive_locked_until=_future(user.sensitive_locked_until),
             password_breached=user.password_breached,
             video_uploads_enabled=settings.video_uploads_enabled,
         )
@@ -579,6 +587,12 @@ class AuthService:
     ) -> LoginResponse:
         """Session ausstellen: Gerät merken (SEC-AUTH-006), Session-Register (SEC-AUTH-011),
         Ereignis ``login.success`` und Sicherheitsmails (neues Gerät, verdächtig, nach Sperre)."""
+        from app.services import tenant_deletion_service
+
+        if tenant_deletion_service.tenant_locked(db, user.tenant_id):
+            # Organisation zur Löschung vorgemerkt (1.13): keine neue Sitzung. Erst nach Passwort bzw.
+            # Faktor erreichbar, verrät also niemandem ohne Zugangsdaten etwas.
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail={"code": "tenant_locked", "message": "Diese Organisation ist gesperrt"})
         first_login = user.first_login_at is None
         if first_login:
             # Ab jetzt ein bestehendes Konto: wird MFA später Pflicht, gilt die 3-Tage-Frist
@@ -655,3 +669,11 @@ class AuthService:
             parent_sid=str(record.id),
         )
         return LoginResponse(**self.session(current_user, response, bridge_redirect_url).model_dump(), mfa=None)
+
+
+def _future(value: datetime | None) -> datetime | None:
+    """Zeitpunkt nur, solange er in der Zukunft liegt (Hinweis in der App)."""
+    if value is None:
+        return None
+    value = value if value.tzinfo else value.replace(tzinfo=timezone.utc)
+    return value if value > datetime.now(timezone.utc) else None

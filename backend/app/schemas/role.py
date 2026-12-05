@@ -30,6 +30,8 @@ class RoleRead(RoleRef):
     locked: bool = False
     # MFA für alle Konten mit dieser Rolle (Migration 0192)
     require_mfa: bool = False
+    # Passkey für alle Konten mit dieser Rolle (1.13, Migration 0800; Einstellungen › Sicherheit)
+    require_passkey: bool = False
 
 
 class RoleCreate(BaseModel):

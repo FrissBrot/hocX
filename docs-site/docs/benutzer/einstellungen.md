@@ -123,6 +123,41 @@ Der Tab **Abo & Nutzung** zeigt euren Plan, die Abrechnung, Benutzer und Speiche
 - **Abrechnung**: Forderungen je Abrechnungsperiode mit Status (offen, überfällig, bezahlt,
   erlassen). Zahlbar innert 30 Tagen ab Periodenbeginn.
 
+### hocX Nonprofit {#nonprofit}
+
+Nicht gewinnorientierte Organisationen können unter **Abo & Nutzung › Nonprofit** den
+Nonprofit-Status beantragen (Recht «Einstellungen verwalten»). Eine vorgängige Verifizierung und
+eine steuerliche Gemeinnützigkeit braucht es nicht.
+
+- **Antrag**: Form der Organisation, Zweck, Beitrag zur Gesellschaft, Kontaktperson aus Vorstand
+  oder Leitung, optional Bereiche, Website und ein Nachweis (z. B. J+S-Organisation, Verfügung zur
+  Steuerbefreiung). Zwei Bestätigungen sind Pflicht: keine Gewinnausschüttung, Vorstand und
+  Leitung überwiegend ehrenamtlich. Es gibt immer höchstens einen offenen Antrag; einen offenen
+  Antrag könnt ihr zurückziehen.
+- **Status**: kein Antrag, in Prüfung, genehmigt oder abgelehnt. Bei einer Ablehnung steht der
+  Grund im Reiter; ihr könnt Angaben ergänzen und neu beantragen.
+- **Genehmigung**: hocX prüft jeden Antrag persönlich. Mit der Genehmigung ist eure Organisation
+  zugleich verifiziert (Abzeichen auf der Prüfseite, siehe [Echtheitsprüfung](#echtheit)); den
+  Namen ändert danach nur noch der Support. Das Abo bleibt unverändert und ihr bucht nichts
+  selbst: Nach der Zusage meldet sich hocX bei euch und stellt das Nonprofit-Abo nach Absprache
+  um. Habt ihr nichts gehört, wendet euch an den Betreiber.
+- **Nonprofit-Abos**: Preise, Benutzer, Speicher und Module stehen im Reiter, live aus dem
+  Preiskatalog. Möglich sind sie nur mit Genehmigung und gültiger Verifizierung.
+- **Bestätigung alle 2 Jahre**: Die Zulassung gilt zwei Jahre ab Genehmigung bzw. letzter
+  Bestätigung (Datum im Reiter). 30 Tage vor Ablauf bekommen die Admins eurer Organisation eine
+  Erinnerung in hocX und per Mail; im Reiter **Nonprofit** prüft ihr die vorbelegten Angaben, passt
+  sie bei Bedarf an und bestätigt. Vor Ablauf verlängert das die Zulassung sofort um zwei Jahre.
+  Über **Angaben aktualisieren** geht das auch früher, z. B. bei einer neuen Kontaktperson. Ist die
+  Zulassung schon abgelaufen, wird eure Bestätigung zum **Antrag auf Verlängerung**: hocX prüft die
+  Angaben und verlängert die Zulassung (oder meldet sich bei Fragen). Bis dahin und auch ohne
+  Bestätigung wird nichts gesperrt.
+- **Entzug**: Erfüllt eure Organisation die Kriterien nicht mehr oder wird die Verifizierung
+  aufgehoben, endet die Zulassung (mit der Verifizierung zusammen; eine spätere erneute
+  Verifizierung stellt sie nicht wieder her, dafür braucht es einen neuen Antrag). Ein laufendes
+  Nonprofit-Abo läuft bis zum Ende der bezahlten Periode und wird nicht verlängert. Danach sind die
+  Funktionen des Nonprofit-Abos **nur noch lesbar**, bis ein anderes Abo gebucht ist; ihr bekommt
+  dazu eine Mitteilung. Es wird nichts automatisch umgebucht und nichts gelöscht.
+
 ## Echtheitsprüfung {#echtheit}
 
 Wie PDFs geprüft werden, wie ihr Name und Logo auf der Prüfseite zeigt und wie die Verifizierung

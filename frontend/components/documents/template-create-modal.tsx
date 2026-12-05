@@ -54,9 +54,10 @@ export function TemplateCreateModal({ open, onClose, types, categories, template
   const [chosenBrand, setBrandId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const chosen = typeCatalog.find((item) => item.key === catalogKey) ?? null;
-  // Ein Design bringt standardmässig sein eigenes CD mit; sonst gilt das Standard-Erscheinungsbild
+  // Vorgewählt ist immer das Standard-Erscheinungsbild der Organisation (1.13, wie die Vorschau
+  // im Katalog); das Beispiel-CD eines Designs gibt es nur noch auf ausdrücklichen Wunsch
   const designBrandAvailable = canBrand && start === "catalog" && chosen?.kind === "design";
-  const fallbackBrand = designBrandAvailable ? DESIGN_BRAND : defaultBrand?.id ?? null;
+  const fallbackBrand = defaultBrand?.id ?? null;
   const brandId = chosenBrand && (chosenBrand !== DESIGN_BRAND || designBrandAvailable) ? chosenBrand : fallbackBrand;
   const withDesignBrand = designBrandAvailable && brandId === DESIGN_BRAND;
   const copySource = typeCopies.find((item) => item.id === copyId) ?? null;
@@ -90,8 +91,13 @@ export function TemplateCreateModal({ open, onClose, types, categories, template
     setBusy(true);
     try {
       let created: DocumentTemplateDetail;
-      if (start === "catalog" && chosen) created = await adoptCatalogItem(chosen, name.trim(), withDesignBrand);
-      else created = await studioApi.createTemplate({ name: name.trim(), document_type: documentType, from_template_id: start === "copy" ? copySource?.id ?? null : null });
+      if (start === "catalog" && chosen) {
+        created = await adoptCatalogItem(chosen, name.trim(), withDesignBrand, chosen.kind === "design" && !withDesignBrand ? brandId : null);
+        if (chosen.kind === "design") {
+          onCreated(created);
+          return;
+        }
+      } else created = await studioApi.createTemplate({ name: name.trim(), document_type: documentType, from_template_id: start === "copy" ? copySource?.id ?? null : null });
       // Ohne Auswahl folgt die Vorlage dem Standard-Erscheinungsbild des Vereins
       if (!withDesignBrand && brandId && defaultBrand && brandId !== defaultBrand.id) await studioApi.updateTemplate(created.id, { brand_id: brandId });
       onCreated(created);
@@ -224,12 +230,12 @@ export function TemplateCreateModal({ open, onClose, types, categories, template
             <label className="field-stack">
               <span className="field-label">{t("create.brand")}</span>
               <Select value={brandId ?? ""} onChange={(event) => setBrandId(event.target.value || null)}>
-                {designBrandAvailable ? <option value={DESIGN_BRAND}>{t("create.brandDesign")}</option> : null}
                 {activeBrands.map((brand) => (
                   <option key={brand.id} value={brand.id}>
-                    {brand.is_default ? t("create.brandDefault", { name: brand.name }) : brand.name}
+                    {brand.is_default ? t("create.brandOrganisation", { name: brand.name }) : brand.name}
                   </option>
                 ))}
+                {designBrandAvailable ? <option value={DESIGN_BRAND}>{t("create.brandDesign")}</option> : null}
               </Select>
             </label>
             <span className="field-help studio-create-fields-help">{t(withDesignBrand ? "create.brandDesignHelp" : "create.brandHelp")}</span>

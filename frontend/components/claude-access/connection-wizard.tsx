@@ -66,7 +66,8 @@ function isoInDays(days: number, now: number = Date.now()): string {
 function stepUpMissing(error: unknown): boolean {
   if (!(error instanceof ApiError) || error.status !== 403) return false;
   const detail = error.detail as { code?: unknown } | null | undefined;
-  return detail?.code === "step_up_required";
+  // 1.13: neue Verbindung verlangt die Bestätigung genau dieser Anfrage (action_confirmation_required)
+  return detail?.code === "step_up_required" || detail?.code === "action_confirmation_required";
 }
 
 function stateFromConnection(connection: ClaudeConnection): ClaudeConnectionState {

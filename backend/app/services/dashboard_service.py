@@ -68,6 +68,10 @@ SLOW_WIDGET_LOG_MS = 1000
 TX_MAX_ACCOUNTS = 8
 LIST_LIMIT = 6
 AGENDA_DAYS = 28
+# Widgets «Meine Pendenzen» / «Termine & Fristen» (Design 6accd39c2348, 1.13): die Grösse L/XL zeigt
+# mehr Zeilen als M, darum liefern beide etwas mehr als LIST_LIMIT; das Frontend kürzt je Grösse
+TODOS_LIMIT = 8
+AGENDA_LIMIT = 10
 # «Einnahmen und Ausgaben»: aktuelles Geschäftsjahr (Periode des Hauptzyklus), ohne Hauptzyklus
 # die letzten CHART_FALLBACK_MONTHS Monate bis heute
 CHART_FALLBACK_MONTHS = 12
@@ -304,7 +308,7 @@ def _todos(db: Session, user: CurrentUser) -> dict[str, Any]:
     open_items.sort(key=lambda row: (row.get("resolved_due_date") or "9999-12-31"))
     overdue = sum(1 for row in open_items if row.get("resolved_due_date") and str(row["resolved_due_date"])[:10] < today)
     return {
-        "items": open_items[:LIST_LIMIT], "open": len(open_items), "overdue": overdue, "empty": not open_items,
+        "items": open_items[:TODOS_LIMIT], "open": len(open_items), "overdue": overdue, "empty": not open_items,
         # Ohne «Entwürfe ansehen» erscheinen Pendenzen aus Protokollen erst nach dem Abschluss
         "drafts_hidden": not user.can(P.MEETINGS_READ_DRAFTS),
         "restricted": not user.can(P.MEETINGS_READ),
@@ -324,33 +328,90 @@ def _agenda(db: Session, user: CurrentUser) -> dict[str, Any]:
 
     require_permission(user, P.MEETINGS_READ)  # wie GET /api/events
     today = date.today()
+    until = today + timedelta(days=AGENDA_DAYS)
     rows = db.execute(
-        select(Event.public_id, Event.title, Event.event_date, Event.event_end_date, Event.start_time, Event.location, Event.tag)
+        select(Event.public_id, Event.title, Event.event_date, Event.event_end_date, Event.start_time, Event.location, Event.tag,
+               Event.event_category_id)
         .where(
             Event.tenant_id == user.current_tenant_id, Event.is_cancelled.is_(False),
-            Event.event_category_id != HOLIDAY_CATEGORY_ID,
             func.coalesce(Event.event_end_date, Event.event_date) >= today,
-            Event.event_date <= today + timedelta(days=AGENDA_DAYS),
+            Event.event_date <= until,
             _not_bare_session_marker(),
         )
         .order_by(Event.event_date, Event.start_time.nulls_last())
-        .limit(LIST_LIMIT + 2)
+        .limit(AGENDA_LIMIT)
     ).all()
+    # Ferien & Feiertage erscheinen seit 1.13 als ruhige Info-Zeile (Design 6accd39c2348), zählen
+    # aber weiter nicht als Termin mit Protokoll/Anwesenheit (services/event_categories.py)
     items = [
         {"kind": "event", "id": str(row.public_id), "title": row.title, "date": row.event_date.isoformat(),
-         "time": row.start_time.strftime("%H:%M") if row.start_time else None, "sub": row.location or row.tag or ""}
+         "end_date": row.event_end_date.isoformat() if row.event_end_date else None,
+         "time": row.start_time.strftime("%H:%M") if row.start_time else None, "sub": row.location or row.tag or "",
+         "category_id": row.event_category_id, "quiet": row.event_category_id == HOLIDAY_CATEGORY_ID}
         for row in rows
     ]
-    # Abgabefristen zusätzlich mit submissions.read (Feature Abgabebox), wie GET /api/submission-assignments
+    # Abgabefristen zusätzlich mit submissions.read (Feature Abgabebox), wie GET /api/submission-assignments;
+    # Fortschritt wie GET /api/submission-assignments/summaries (gleiches Recht, gleiche Reichweite)
     if user.can(P.SUBMISSIONS_READ):
-        for assignment in _assignments(db, user):
-            deadline = assignment.get("deadline")
-            if assignment.get("completed_at") or not deadline:
+        open_assignments = [assignment for assignment in _assignments(db, user) if not assignment.get("completed_at")]
+        deadlines = [
+            assignment for assignment in open_assignments
+            if assignment.get("deadline") and today.isoformat() <= str(assignment["deadline"]) <= until.isoformat()
+        ]
+        summaries = _submission_summaries(db, user) if deadlines else {}
+        for assignment in deadlines:
+            summary = summaries.get(assignment["id"]) or {}
+            items.append({"kind": "deadline", "id": assignment["id"], "title": assignment["title"], "date": str(assignment["deadline"]),
+                          "end_date": None, "time": None, "sub": "", "category_id": None, "quiet": False,
+                          "submitted": summary.get("submitted", 0), "total": summary.get("total", 0)})
+        items.extend(_element_deadlines(db, user, open_assignments, today, until))
+    items.sort(key=lambda item: (max(item["date"], today.isoformat()), item["time"] or ""))
+    return {"items": items[:AGENDA_LIMIT], "days": AGENDA_DAYS, "empty": not items}
+
+
+# Abgaben, deren Elemente eigene Fristen haben (Einzelabgaben mit Elementen, Termin-Abgaben); bei
+# Listen-Abgaben gilt die Frist der Abgabe für alle Einträge
+ELEMENT_DEADLINE_SOURCES = ("manual", "events")
+# Höchstens so viele Abgaben je Anfrage auf Element-Fristen prüfen (je Abgabe eine Fach-Abfrage)
+ELEMENT_DEADLINE_MAX_ASSIGNMENTS = 12
+
+
+def _element_deadlines(db: Session, user: CurrentUser, assignments: list[dict[str, Any]], today: date, until: date) -> list[dict[str, Any]]:
+    """Fristen einzelner Abgabe-Elemente (Fensterende je Element) im Zeitraum, über
+    GET /api/submission-assignments/{id}/elements - gleiches Recht und gleiche Prüfer-Reichweite
+    wie die Abgabenliste. Ohne Elemente, die von Hand geschlossen sind oder deren Frist die der
+    Abgabe selbst ist (die steht schon als eigene Zeile)."""
+    from app.api.routes import submission_assignments as submission_routes
+    from app.schemas.submission import SubmissionElementRead
+
+    candidates = [assignment for assignment in assignments if assignment.get("source_type") in ELEMENT_DEADLINE_SOURCES]
+    items: list[dict[str, Any]] = []
+    for assignment in candidates[:ELEMENT_DEADLINE_MAX_ASSIGNMENTS]:
+        try:
+            elements = _dump(list[SubmissionElementRead], _call(
+                submission_routes.list_elements, assignment_id=uuid.UUID(str(assignment["id"])), db=db, user=user,
+            ))
+        except HTTPException as exc:
+            # Abgabe zwischen Liste und Elementen gelöscht oder Zuweisung entzogen: überspringen
+            if exc.status_code == 404:
                 continue
-            if today.isoformat() <= str(deadline) <= (today + timedelta(days=AGENDA_DAYS)).isoformat():
-                items.append({"kind": "deadline", "id": assignment["id"], "title": assignment["title"], "date": str(deadline), "time": None, "sub": ""})
-    items.sort(key=lambda item: (item["date"], item["time"] or ""))
-    return {"items": items[: LIST_LIMIT + 2], "empty": not items}
+            raise
+        own_deadline = str(assignment.get("deadline") or "")
+        for element in elements:
+            end = element.get("window_end")
+            if not end or element.get("status") == "closed" or str(end) == own_deadline:
+                continue
+            if not today.isoformat() <= str(end) <= until.isoformat():
+                continue
+            label = element.get("label") or ""
+            items.append({
+                "kind": "deadline", "id": assignment["id"], "title": assignment["title"], "date": str(end),
+                "end_date": None, "time": None, "sub": "", "category_id": None, "quiet": False,
+                # Element nur nennen, wenn es nicht die Abgabe selbst ist (Standard-Element einer Einzelabgabe)
+                "element": label if label and label != assignment["title"] else None, "element_ref": element["element_ref"],
+                "submitted": 1 if element.get("status") == "submitted" else 0, "total": 1,
+            })
+    return items
 
 
 def _assignments(db: Session, user: CurrentUser) -> list[dict[str, Any]]:

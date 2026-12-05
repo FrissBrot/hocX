@@ -33,6 +33,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.core.error_log import record_system_error
+from app.services import nonprofit_service
 
 from app.models import CashflowCost, Feature, Plan, PlanFeature, StoragePackage, Tenant, TenantCharge, TenantFeature, TenantStoragePackage
 from app.schemas.cashflow import (
@@ -223,6 +224,13 @@ def sync_charges(db: Session, *, today: date | None = None, tenant_ids: list[int
         if cursor > today:
             continue
         amount, lines = compute_tenant_charge(db, tenant, context)
+        plan = context.plans.get(tenant.plan_code) if context is not None and tenant.plan_code else None
+        if plan is not None and plan.nonprofit_only and not nonprofit_service.is_eligible(tenant):
+            # hocX Nonprofit (Entscheid 3.12.2026): nach Entzug von Zulassung oder Verifizierung
+            # läuft die bereits abgerechnete Periode aus, eine neue entsteht nicht (keine
+            # Verlängerung, keine automatische Umbuchung). Das Adminportal meldet den Mandanten zum
+            # Umbuchen; der Cursor rückt wie bei Perioden ohne Preis trotzdem vor.
+            amount = None
         months = _cycle_months(tenant.billing_cycle)
         periods = 0
         while cursor <= today and periods < _MAX_PERIODS_PER_SYNC:

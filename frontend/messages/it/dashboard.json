@@ -172,16 +172,18 @@
     "todos": {
       "title": "I miei compiti",
       "description": "I tuoi compiti aperti da spuntare",
-      "empty": "Nessun compito aperto. Ben fatto.",
-      "link": "Tutti i compiti",
+      "empty": "Nessun compito aperto",
+      "link": "Tutti",
       "noPermission": "I compiti dei verbali sono visibili solo con il permesso «Vedere le sedute».",
-      "emptyAfterClose": "Nessun compito aperto. I compiti dei verbali compaiono non appena il verbale è concluso."
+      "emptyAfterClose": "Nessun compito aperto. I compiti dei verbali compaiono non appena il verbale è concluso.",
+      "emptyHint": "I nuovi compiti dai verbali appaiono qui non appena il verbale è chiuso."
     },
     "agenda": {
       "title": "Appuntamenti e scadenze",
       "description": "I prossimi appuntamenti e le scadenze di consegna",
-      "empty": "Niente in programma nelle prossime 4 settimane.",
-      "link": "Calendario"
+      "empty": "Niente in programma nelle prossime 4 settimane",
+      "link": "Calendario",
+      "emptyHint": "Appuntamenti e scadenze di consegna appaiono qui automaticamente."
     },
     "drafts": {
       "title": "Verbali in corso",
@@ -296,5 +298,40 @@
   "countsSummary": "{count, plural, one {Numeri per # appuntamento} other {Numeri per # appuntamenti}}",
   "sessionSlotTitle": "Riunione",
   "sessionSlotOwnExcused": "Sei giustificato/a.",
-  "sessionSlotOwnExpected": "Sei atteso/a."
+  "sessionSlotOwnExpected": "Sei atteso/a.",
+  "timeline": {
+    "openCount": "{count, plural, one {# aperto} other {# aperti}}",
+    "range": "{count, plural, one {prossima settimana} other {prossime # settimane}}",
+    "groups": {
+      "overdue": "Scaduti",
+      "soon": "Prossime settimane",
+      "later": "Più avanti",
+      "thisWeek": "Questa settimana",
+      "nextWeek": "Settimana prossima",
+      "inWeeks": "Tra {count} settimane"
+    },
+    "due": {
+      "since": "{count, plural, one {da ieri} other {da # giorni}}",
+      "today": "oggi",
+      "tomorrow": "domani",
+      "inDays": "tra {count} giorni",
+      "inWeeks": "{count, plural, one {tra una settimana} other {tra # settimane}}",
+      "none": "senza scadenza"
+    },
+    "todayTile": "Oggi",
+    "until": "fino al {date}",
+    "deadlineTitle": "Consegna: {title}",
+    "progress": "{submitted} di {total}",
+    "done": "Completato: {task}",
+    "undo": "Annulla",
+    "undoAria": "Riapri «{task}»",
+    "fromProtocol": "Verbale {number}",
+    "category": {
+      "1": "Campo",
+      "2": "Incontro di gruppo",
+      "3": "Evento responsabili",
+      "5": "Vacanze"
+    },
+    "deadlineElementTitle": "Consegna: {title} · {element}"
+  }
 }

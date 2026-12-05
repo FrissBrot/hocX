@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   ApiError,
   backendFetch,
+  bindingFor,
   browserApiFetch,
   browserApiUpload,
   DEFAULT_BROWSER_TIMEOUT_MS,
@@ -246,5 +247,58 @@ describe("403 step_up_required (Bugfix 1.12: Erweitern nie still verlieren)", ()
     unregister();
     expect(result.saved).toBe(true);
     expect(spy).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("403 action_confirmation_required (1.13: Bestätigung genau dieser Anfrage)", () => {
+  afterEach(() => vi.restoreAllMocks());
+  const CONFIRM = { detail: { code: "action_confirmation_required", message: "Bitte bestätige diese Aktion", action: "user.email_change" } };
+
+  function serverAnswers(...bodies: [number, unknown][]) {
+    const spy = vi.spyOn(globalThis, "fetch");
+    for (const [status, body] of bodies) spy.mockImplementationOnce(async () => new Response(JSON.stringify(body), { status }));
+    return spy;
+  }
+
+  it("bindet Methode, Pfad ohne Query und SHA-256 des Bodys", async () => {
+    const binding = await bindingFor("post", "/api/users/me/email-change?x=1", '{"email":"a@b.ch"}');
+    expect(binding).toEqual({
+      method: "POST",
+      path: "/api/users/me/email-change",
+      // sha256('{"email":"a@b.ch"}')
+      body_sha256: expect.stringMatching(/^[0-9a-f]{64}$/),
+    });
+    const empty = await bindingFor("POST", "/api/users/me/mfa/totp/start", undefined);
+    expect(empty?.body_sha256).toBe("e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855");
+    expect(await bindingFor("POST", "/api/x", new FormData())).toBeNull();
+  });
+
+  it("wiederholt genau einmal mit dem Einmal-Token im Header", async () => {
+    const handler = vi.fn(async () => "einmal-token");
+    const unregister = setStepUpHandler(handler);
+    const spy = serverAnswers([403, CONFIRM], [200, { ok: true }]);
+    const body = JSON.stringify({ email: "neu@example.com" });
+    const result = await browserApiFetch<{ ok: boolean }>("/api/users/me/email-change", { method: "POST", body });
+    unregister();
+    expect(result.ok).toBe(true);
+    expect(handler).toHaveBeenCalledWith(undefined, "action", expect.objectContaining({ method: "POST", path: "/api/users/me/email-change" }));
+    const retry = spy.mock.calls[1][1] as RequestInit;
+    expect((retry.headers as Record<string, string>)["X-Hocx-Confirm"]).toBe("einmal-token");
+    expect(retry.body).toBe(body);
+  });
+
+  it("abgebrochen: kein zweiter Versuch, Fehler mit Code", async () => {
+    const unregister = setStepUpHandler(async () => false);
+    const spy = serverAnswers([403, CONFIRM]);
+    const error = (await browserApiFetch("/api/users/me/mfa/totp/start", { method: "POST" }).catch((err: unknown) => err)) as ApiError;
+    unregister();
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect((error.detail as { code: string }).code).toBe("action_confirmation_required");
+  });
+
+  it("Sperrfrist nach Reset: zentrale, übersetzte Meldung statt Backend-Text", async () => {
+    serverAnswers([403, { detail: { code: "reset_cooldown", message: "roh", until: "2026-12-06T10:00:00Z" } }]);
+    const error = (await browserApiFetch("/api/roles", { method: "POST", body: "{}" }).catch((err: unknown) => err)) as ApiError;
+    expect(error.message).not.toBe("roh");
   });
 });

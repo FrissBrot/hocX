@@ -2002,6 +2002,30 @@
         "admin"
       ]
     },
+    "GET /api/nonprofit": {
+      "handler": "nonprofit.get_nonprofit_status",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "DELETE /api/nonprofit/application": {
+      "handler": "nonprofit.withdraw_nonprofit_application",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "POST /api/nonprofit/application": {
+      "handler": "nonprofit.submit_nonprofit_application",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "POST /api/nonprofit/confirmation": {
+      "handler": "nonprofit.confirm_nonprofit",
+      "allowed": [
+        "admin"
+      ]
+    },
     "DELETE /api/participants": {
       "handler": "participants.bulk_delete_participants",
       "allowed": [
@@ -3509,6 +3533,12 @@
         "writer"
       ]
     },
+    "DELETE /api/tenants/{tenant_id}/profile-image": {
+      "handler": "tenants.delete_tenant_profile_image",
+      "allowed": [
+        "admin"
+      ]
+    },
     "GET /api/time-markers": {
       "handler": "time_markers.list_markers",
       "allowed": [
@@ -3878,6 +3908,12 @@
     },
     "PUT /api/users/mfa-policy": {
       "handler": "users.put_mfa_policy",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "PUT /api/users/passkey-policy": {
+      "handler": "users.put_passkey_policy",
       "allowed": [
         "admin"
       ]

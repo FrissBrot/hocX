@@ -16,9 +16,22 @@ describe("deriveTenantStatus", () => {
     expect(keys).toEqual(["readOnly", "contractEnding", "unverified"]);
   });
 
+  it("Nonprofit-Plan ohne Berechtigung meldet «umbuchen», mit Berechtigung nicht", () => {
+    expect(deriveTenantStatus({ ...base, plan_nonprofit_only: true, nonprofit_eligible: false }, NOW).map((s) => s.key)).toEqual(["nonprofitRebooking"]);
+    expect(deriveTenantStatus({ ...base, plan_nonprofit_only: true, nonprofit_eligible: true }, NOW).map((s) => s.key)).toEqual(["active"]);
+    expect(deriveTenantStatus({ ...base, plan_nonprofit_only: false, nonprofit_eligible: false }, NOW).map((s) => s.key)).toEqual(["active"]);
+  });
+
   it("Vertragsende in 30 Tagen oder später gilt noch nicht als «endet»", () => {
     expect(deriveTenantStatus({ ...base, contract_ends_on: "2026-12-21" }, NOW).map((s) => s.key)).toEqual(["active"]);
     expect(deriveTenantStatus({ ...base, contract_ends_on: "2026-12-20" }, NOW).map((s) => s.key)).toEqual(["contractEnding"]);
+  });
+
+  it("zur Löschung vorgemerkt steht zuerst und verdrängt «aktiv»", () => {
+    expect(deriveTenantStatus({ ...base, deletion_due_at: "2026-11-28T10:00:00Z" }, NOW).map((s) => s.key)).toEqual(["deletionPending"]);
+    const keys = deriveTenantStatus({ ...base, read_only_features: ["finance"], deletion_due_at: "2026-11-28T10:00:00Z" }, NOW).map((s) => s.key);
+    expect(keys).toEqual(["deletionPending", "readOnly"]);
+    expect(deriveTenantStatus({ ...base, deletion_due_at: null }, NOW).map((s) => s.key)).toEqual(["active"]);
   });
 
   it("unbekannte Verifizierung (Feld fehlt) wird nicht als «nicht verifiziert» gezeigt", () => {

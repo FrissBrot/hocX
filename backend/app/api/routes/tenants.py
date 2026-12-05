@@ -153,6 +153,21 @@ async def _patch_tenant_impl(  # loop-ok: nur über run_coroutine_in_thread (cor
     return tenant
 
 
+@router.delete("/tenants/{tenant_id}/profile-image", response_model=TenantRead)
+def delete_tenant_profile_image(
+    tenant_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    """Logo der Organisation entfernen (Einrichtung › Organisation, Einstellungen)."""
+    internal_id = _resolve_own_tenant(db, tenant_id, user)
+    require_permission(user, P.SETTINGS_MANAGE)
+    tenant = service.remove_profile_image(db, internal_id, user)
+    if tenant is None:
+        raise HTTPException(status_code=404, detail="Tenant not found")
+    return tenant
+
+
 @router.get("/tenants/{tenant_id}/subscription", response_model=TenantSubscriptionRead)
 def get_tenant_subscription(
     tenant_id: uuid.UUID,

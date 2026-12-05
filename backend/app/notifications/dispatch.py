@@ -31,6 +31,15 @@ PENDING_EXPIRY = timedelta(days=7)
 RETENTION = timedelta(days=90)
 # Grössere Logos nicht in jede Mail packen (Profilbilder sind normalisierte PNGs, meist klein)
 LOGO_MAX_BYTES = 200_000
+
+
+def _nonprofit_items_for(db: Session, notifications: list, recipient_id: int, **kwargs) -> dict[int, dict]:
+    # Lazy: services/nonprofit_lifecycle_service importiert app.notifications
+    from app.services import nonprofit_lifecycle_service
+
+    return nonprofit_lifecycle_service.items_for(db, notifications, recipient_id, **kwargs)
+
+
 # Aktuelle Daten je Gruppe; fehlt eine Benachrichtigung im Ergebnis, ist sie überholt.
 ITEM_LOADERS = {
     "todo.new": todos.items_for,
@@ -57,6 +66,7 @@ ITEM_LOADERS = {
     "platform.privacy_breach": platform.breach_items_for,
     "platform.announcement": platform.announcement_items_for,
     "platform.charge_reminder": platform.charge_reminder_items_for,
+    "platform.nonprofit": _nonprofit_items_for,
     "cloud_import": cloud_import.items_for,
     "integration": integrations.items_for,
     "claude.connection": claude.person_items_for,

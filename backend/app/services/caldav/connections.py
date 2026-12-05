@@ -371,6 +371,10 @@ def _resolve_user(db: Session, connection: CalDavConnection) -> CurrentUser | No
     app_user = db.get(AppUser, connection.user_id)
     if not is_secret_valid_for(connection, app_user):
         return None
+    from app.services.tenant_deletion_service import tenant_locked
+
+    if tenant_locked(db, connection.tenant_id):  # zur Löschung vorgemerkt (1.13): wie ungültig
+        return None
     user = build_current_user(db, app_user)
     if user.current_tenant_id != connection.tenant_id or not user.can(P.MEETINGS_READ):
         return None

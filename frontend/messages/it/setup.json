@@ -286,7 +286,15 @@
         }
       },
       "loadFailed": "Impossibile caricare l'aspetto. Puoi impostarlo più tardi nel Document Studio.",
-      "moreTitle": "Altre opzioni"
+      "moreTitle": "Altre opzioni",
+      "previewLabel": "Ecco i vostri documenti",
+      "previewDocument": "Documento dal catalogo",
+      "previewAlt": "Prima pagina del documento scelto con l’immagine della vostra organizzazione",
+      "previewHelp": "Documento reale del catalogo con contenuti d’esempio - così verranno adottati tutti i modelli.",
+      "previewLoading": "Creazione anteprima …",
+      "previewFailed": "Impossibile creare l’anteprima.",
+      "moreSections": "Altri elementi dell’immagine",
+      "moreSectionsHelp": "Facoltativo: loghi, caratteri, piè di pagina A4 e carta intestata. Tutto si può modificare poi nel Brand Studio."
     },
     "avv": {
       "intro": "Il contratto di elaborazione dei dati regola come il gestore di hocX tratta i vostri dati. Accettalo prima di aggiungere membri e inviti.",

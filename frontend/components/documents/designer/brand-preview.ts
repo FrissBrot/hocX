@@ -4,16 +4,12 @@
 
 import type { BrandOverrides, BrandTokens, Length } from "@/components/documents/designer/types";
 import type { DocumentAsset, ResolvedBrand } from "@/lib/documents/api";
+import { BUILTIN_FONTS, builtinFont } from "@/lib/documents/builtin-fonts";
 
 export const MM_TO_PX = 96 / 25.4;
 export const PT_TO_PX = 96 / 72;
 
-const FONT_FAMILIES: Record<string, string> = {
-  inter: "Inter",
-  liberation_sans: "Liberation Sans",
-  liberation_serif: "Liberation Serif",
-  noto_sans: "Noto Sans",
-};
+const FONT_FAMILIES: Record<string, string> = Object.fromEntries(BUILTIN_FONTS.map((font) => [font.key, font.family]));
 
 export type BrandView = {
   colors: Record<string, string>;
@@ -76,12 +72,6 @@ export function resolvedBrandView(resolved: ResolvedBrand, fallback: BrandView):
 
 // Mitgelieferte Schriften der Dokument-Engine (backend/app/documents/fonts), geladen über
 // /api/document-studio/fonts, damit Zeilenumbrüche und Breiten denen im PDF entsprechen.
-const BUILTIN_FONT_FILES: Record<string, string> = {
-  Inter: "Inter",
-  "Liberation Sans": "LiberationSans",
-  "Liberation Serif": "LiberationSerif",
-  "Noto Sans": "NotoSans",
-};
 const FONT_VARIANTS = [
   { file: "Regular", weight: "400", style: "normal" },
   { file: "Bold", weight: "700", style: "normal" },
@@ -95,12 +85,13 @@ export function registerDocumentFonts(families: string[], assets: DocumentAsset[
   if (typeof document === "undefined" || typeof FontFace === "undefined" || !document.fonts) return;
   for (const family of families) {
     if (registeredFonts.has(family)) continue;
-    const prefix = BUILTIN_FONT_FILES[family];
+    const builtin = builtinFont(family);
+    const prefix = builtin?.prefix;
     const uploads = assets.filter((asset) => asset.kind === "font" && asset.font_family === family);
     if (!prefix && uploads.length === 0) continue;
     registeredFonts.add(family);
     const faces = prefix
-      ? FONT_VARIANTS.map((variant) => new FontFace(family, `url(/api/document-studio/fonts/${prefix}-${variant.file}.ttf)`, { weight: variant.weight, style: variant.style }))
+      ? FONT_VARIANTS.filter((variant) => builtin!.variants.includes(variant.file)).map((variant) => new FontFace(family, `url(/api/document-studio/fonts/${prefix}-${variant.file}.ttf)`, { weight: variant.weight, style: variant.style }))
       : uploads.map((asset) => new FontFace(family, `url(${asset.content_url})`));
     for (const face of faces) {
       document.fonts.add(face);

@@ -286,7 +286,15 @@
         }
       },
       "loadFailed": "L'apparence n'a pas pu être chargée. Tu peux la définir plus tard dans le Document Studio.",
-      "moreTitle": "Plus d'options"
+      "moreTitle": "Plus d'options",
+      "previewLabel": "Voici vos documents",
+      "previewDocument": "Document du catalogue",
+      "previewAlt": "Première page du document choisi avec l’identité de votre organisation",
+      "previewHelp": "Vrai document du catalogue avec contenu d’exemple - tous les modèles seront repris ainsi.",
+      "previewLoading": "Création de l’aperçu …",
+      "previewFailed": "L’aperçu n’a pas pu être créé.",
+      "moreSections": "Autres éléments de l’identité visuelle",
+      "moreSectionsHelp": "Facultatif : logos, polices, pied de page A4 et papier à en-tête. Tout reste modifiable dans le Brand Studio."
     },
     "avv": {
       "intro": "Le contrat de sous-traitance règle comment l'exploitant de hocX traite vos données. Accepte-le avant d'ajouter des membres et des invitations.",

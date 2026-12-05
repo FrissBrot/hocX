@@ -609,7 +609,8 @@
     "tabs": {
       "subscription": "Abo & Nutzung",
       "invoices": "Rechnungen",
-      "storage": "Speicher"
+      "storage": "Speicher",
+      "nonprofit": "Nonprofit"
     },
     "totalPerMonth": "Total pro Monat",
     "totalPerYear": "Total pro Jahr",
@@ -650,7 +651,9 @@
     "verifiedNameSupport": "Support kontaktieren",
     "verifiedNameSupportSubject": "Namensänderung für «{name}»",
     "verifiedNameLocked": "Der Name ist von hocX verifiziert und kann nur über den Support geändert werden.",
-    "unsavedChanges": "Ungespeicherte Änderungen"
+    "unsavedChanges": "Ungespeicherte Änderungen",
+    "removeProfileImage": "Logo entfernen",
+    "profileImageRemoved": "Logo entfernt."
   },
   "security": {
     "title": "Sicherheit & Anmeldungen",
@@ -711,7 +714,9 @@
       "stepup_required": "Bestätigung verlangt",
       "device_revoke": "Gerät vergessen",
       "mfa_setup_skipped": "MFA-Einrichtung übersprungen",
-      "session_location_changed": "Sitzung aus anderem Land/Netz"
+      "session_location_changed": "Sitzung aus anderem Land/Netz",
+      "email_change_veto": "Login-E-Mail: «Das war ich nicht»",
+      "email_change_applied": "Login-E-Mail nach Haltefrist geändert"
     },
     "outcomes": {
       "success": "Erfolg",
@@ -1083,9 +1088,9 @@
       "country": "Land",
       "loading": "Wird geladen …",
       "suggested": "Vorgeschlagen nach den Fotostandorten der Organisation.",
-      "regions": "Kantone / Regionen",
+      "regions": "Regionen für Feiertage",
       "regionsNone": "Nur landesweite Feiertage",
-      "regionsHelp": "Mehrere möglich. Gleiche Tage werden zusammengefasst, sonst steht die Region in Klammern.",
+      "regionsHelp": "Gilt nur für diese Feiertagsquelle. Mehrere möglich. Gleiche Tage werden zusammengefasst, sonst steht die Region in Klammern.",
       "regionsCountry": "landesweit",
       "locals": "Gemeinden (optional)",
       "localsNone": "Keine Gemeinde",
@@ -1144,7 +1149,6 @@
       "disconnectAndDelete": "Trennen und Termine löschen",
       "access": "Anmeldung",
       "accessValue": "Keine – öffentliche Daten der OpenHolidays API (ODbL).",
-      "regionsHelpNone": "Ohne Kanton holt hocX nur landesweite Feiertage. Für Schulferien braucht es mindestens einen Kanton.",
       "rhythm": "Rhythmus",
       "rhythmValue": "Wöchentlich, für das laufende und die zwei folgenden Jahre. Von Hand geänderte Termine bleiben unberührt.",
       "localsCount": "{count, plural, one {+ # Gemeinde} other {+ # Gemeinden}}",
@@ -1707,6 +1711,23 @@
           }
         }
       },
+      "missing": {
+        "title": "Fehlen im letzten Abruf",
+        "text": "{count, plural, one {# Person ist} other {# Personen sind}} in {source} nicht mehr in der gewählten Auswahl. hocX übernimmt den Austritt, sobald das Austrittsdatum feststeht, spätestens beim zweiten Abgleich ohne sie.",
+        "columns": {
+          "person": "Person",
+          "exit": "Austritt übernommen"
+        },
+        "empty": "Niemand fehlt.",
+        "unknown": "Person Nr. {id}",
+        "exitAt": "Abgleich am {date}",
+        "confirmation": "wartet auf Bestätigung",
+        "paused": "Abgleich pausiert",
+        "more": "{count, plural, one {# weitere Person} other {# weitere Personen}} nicht angezeigt.",
+        "note": "Ist jemand nur vorübergehend nicht sichtbar (z. B. Rollenwechsel in {source}), bleibt die Person aktiv, sobald sie wieder im Abruf erscheint.",
+        "lastSeenOn": "zuletzt gesehen am {date}"
+      },
+      "syncResult": "Letzter Abgleich: {created} neu, {updated} geändert, {deleted} ausgetreten{kept, plural, =0 {} one {, # offen} other {, # offen}}.",
       "syncedToast": "Abgleich fertig: {created} neu, {updated} geändert, {deleted} ausgetreten."
     }
   },
@@ -1848,6 +1869,88 @@
       "protocol": "Der Sprung im {month} kommt vor allem von Dateien {named, select, yes {im Protokoll «{title}»} other {in einem Protokoll}} ({size}).",
       "cloud_import": "Der Sprung im {month} kommt vor allem von einem Cloud-Import ({size}).",
       "photos": "Der Sprung im {month} kommt vor allem von Fotos ({size})."
+    }
+  },
+  "nonprofit": {
+    "title": "hocX Nonprofit",
+    "intro": "Nicht gewinnorientierte Organisationen können die Nonprofit-Abos nutzen. Wir prüfen jeden Antrag persönlich; eine steuerliche Gemeinnützigkeit setzen wir nicht voraus.",
+    "status": {
+      "none": "Kein Antrag",
+      "pending": "In Prüfung",
+      "approved": "Genehmigt",
+      "rejected": "Abgelehnt"
+    },
+    "loading": "Wird geladen …",
+    "loadFailed": "Der Nonprofit-Status konnte nicht geladen werden.",
+    "error": "Die Aktion ist fehlgeschlagen.",
+    "approvedSince": "Eure Organisation ist seit {date} als Nonprofit zugelassen und damit auch durch hocX verifiziert. Den Namen ändert ab jetzt nur noch der Support.",
+    "verificationMissing": "Die Verifizierung eurer Organisation ist aufgehoben. Solange sie fehlt, könnt ihr kein Nonprofit-Abo neu buchen.",
+    "pendingInfo": "Antrag eingereicht am {date}. Wir prüfen ihn persönlich und melden uns.",
+    "rejectedInfo": "Der letzte Antrag wurde abgelehnt: {reason} Ihr könnt Angaben ergänzen und einen neuen Antrag stellen.",
+    "revokedInfo": "Die Nonprofit-Zulassung wurde entzogen. Ein laufendes Nonprofit-Abo läuft bis zum Ende der bezahlten Periode und wird nicht verlängert; danach sind seine Funktionen nur noch lesbar, bis ein anderes Abo gebucht ist. Eure Daten bleiben vollständig erhalten.",
+    "noAutoBooking": "Ein Antrag oder eine Genehmigung ändert euer Abo nicht. Nach der Zusage meldet sich hocX bei euch und stellt das Nonprofit-Abo nach Absprache um.",
+    "withdraw": "Antrag zurückziehen",
+    "withdrawConfirm": "Den offenen Nonprofit-Antrag zurückziehen?",
+    "withdrawn": "Antrag zurückgezogen.",
+    "submitted": "Antrag eingereicht.",
+    "docsLink": "Mehr dazu in der Hilfe",
+    "form": {
+      "title": "Nonprofit-Status beantragen",
+      "intro": "Beschreibt kurz, wer ihr seid und was ihr für die Gesellschaft leistet. Eine vorgängige Verifizierung braucht es nicht – bei einer Genehmigung verifizieren wir die Organisation gleich mit.",
+      "legalForm": "Form der Organisation",
+      "purpose": "Zweck der Organisation",
+      "purposeHelp": "Ein paar Sätze oder der Zweckartikel aus den Statuten. Überschüsse bleiben in der Organisation.",
+      "contribution": "Beitrag zur Gesellschaft",
+      "contributionHelp": "Für wen seid ihr da, und wie offen seid ihr für neue Mitglieder oder die Öffentlichkeit?",
+      "areas": "Bereiche (optional)",
+      "contactName": "Kontaktperson",
+      "contactRole": "Funktion",
+      "contactRoleHelp": "Aus Vorstand oder Leitung, z. B. Präsidium",
+      "website": "Website (optional)",
+      "evidence": "Nachweis oder Hinweis (optional)",
+      "evidenceHelp": "Zum Beispiel J+S-Organisation, Verfügung zur Steuerbefreiung oder Registereintrag. Beschleunigt die Prüfung, ist aber keine Voraussetzung.",
+      "confirmNoProfit": "Wir arbeiten nicht gewinnorientiert und schütten keine Gewinne aus.",
+      "confirmVolunteer": "Vorstand und Leitung arbeiten überwiegend ehrenamtlich.",
+      "submit": "Antrag einreichen"
+    },
+    "plans": {
+      "title": "Nonprofit-Abos",
+      "eligibleHint": "Eure Organisation kann diese Abos buchen.",
+      "notEligibleHint": "Buchbar nach der Genehmigung eures Antrags. Preise und Umfang aus dem aktuellen Preiskatalog.",
+      "howToBook": "Buchen: hocX stellt das Nonprofit-Abo nach Absprache für euch um. Habt ihr nach der Zusage noch nichts gehört, meldet euch beim Betreiber.",
+      "empty": "Zurzeit sind keine Nonprofit-Abos im Preiskatalog.",
+      "current": "Aktuelles Abo",
+      "perYear": "{price} / Jahr",
+      "perMonth": "{price} / Monat",
+      "orMonthly": "oder {price} monatlich",
+      "onRequest": "Auf Anfrage",
+      "users": "{count, plural, one {# Benutzer} other {Bis # Benutzer}}",
+      "unlimitedUsers": "Unbegrenzt Benutzer",
+      "storage": "{size} Speicher",
+      "unlimitedStorage": "Unbegrenzter Speicher",
+      "howToBookAfterApproval": "Nach der Zusage meldet sich hocX bei euch und stellt das gewünschte Nonprofit-Abo um – selbst buchen müsst ihr nichts."
+    },
+    "nextSteps": "Das Nonprofit-Abo stellt hocX für euch um: Nach der Zusage melden wir uns, oder ihr wendet euch an den Betreiber. Bis dahin bleibt euer bisheriges Abo unverändert.",
+    "revokedWithVerificationInfo": "Die Nonprofit-Zulassung wurde zusammen mit der Verifizierung eurer Organisation entzogen. Eine erneute Verifizierung stellt sie nicht wieder her – dafür braucht es einen neuen Antrag. Ein laufendes Nonprofit-Abo läuft bis zum Ende der bezahlten Periode, danach sind seine Funktionen nur noch lesbar. Eure Daten bleiben vollständig erhalten.",
+    "validUntil": "Die Zulassung gilt bis {date} und wird alle zwei Jahre kurz bestätigt.",
+    "reconfirmedOn": "zuletzt bestätigt am {date}",
+    "expiredInfo": "Die Zulassung ist abgelaufen. Bitte bestätigt eure Angaben unten – hocX prüft sie und verlängert die Zulassung. Gesperrt wird nichts.",
+    "readOnlyInfo": "Seit {date} sind die Funktionen des Nonprofit-Abos nur noch lesbar (Zulassung entzogen, bezahlte Periode vorbei). Es wurden keine Daten gelöscht. Sobald hocX ein anderes Abo für euch gebucht hat, ist wieder alles nutzbar – meldet euch dafür beim Betreiber.",
+    "confirm": {
+      "title": "Nonprofit-Zulassung bestätigen",
+      "intro": "Stimmen eure Angaben noch? Prüft sie kurz, passt sie bei Bedarf an und bestätigt. Die Zulassung gilt danach wieder zwei Jahre; hocX nimmt die Angaben zur Kenntnis.",
+      "submit": "Angaben bestätigen",
+      "done": "Danke – die Zulassung ist für zwei Jahre bestätigt.",
+      "due": "Die Zulassung läuft am {date} ab. Bitte bestätigt eure Angaben unten.",
+      "update": "Angaben aktualisieren"
+    },
+    "renew": {
+      "title": "Verlängerung der Nonprofit-Zulassung beantragen",
+      "intro": "Die Zulassung ist abgelaufen. Prüft eure Angaben, passt sie bei Bedarf an und sendet sie. hocX prüft den Antrag und verlängert die Zulassung; bis dahin ist nichts gesperrt.",
+      "submit": "Verlängerung beantragen",
+      "done": "Danke – hocX prüft euren Antrag auf Verlängerung.",
+      "pending": "Euer Antrag auf Verlängerung vom {date} wird von hocX geprüft. Bis dahin ist nichts gesperrt.",
+      "update": "Antrag aktualisieren"
     }
   }
 }

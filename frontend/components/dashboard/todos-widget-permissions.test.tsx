@@ -34,6 +34,7 @@ describe("Widget «Meine Pendenzen» ohne Rechte (1.12.2, A-9)", () => {
 
   it("bleibt mit allen Rechten beim bisherigen Leerzustand", () => {
     render(<TodosWidgetBody widget={widget({ drafts_hidden: false })} />);
-    expect(screen.getByText("Keine offenen Pendenzen. Gut gemacht.")).toBeTruthy();
+    // Leerzustand im Widget-Design 1.13 (Symbol, Titel, Hinweis)
+    expect(screen.getByText("Keine offenen Pendenzen")).toBeTruthy();
   });
 });

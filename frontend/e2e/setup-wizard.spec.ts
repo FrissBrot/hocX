@@ -66,7 +66,6 @@ for (const theme of THEMES) {
       const languageNew = languageValues.find((value) => value !== languageBefore)!;
       await languageSelect.selectOption(languageNew);
       const patchResponse = page.waitForResponse((response) => /\/api\/tenants\/[^/]+$/.test(new URL(response.url()).pathname) && response.request().method() === "PATCH");
-      const stepResponse = page.waitForResponse((response) => response.url().endsWith("/api/setup/steps/profil") && response.request().method() === "PUT");
       await page.getByRole("button", { name: /Speichern und weiter|Weiter/ }).focus();
       await page.keyboard.press("Enter");
       const patched = await patchResponse;
@@ -77,7 +76,14 @@ for (const theme of THEMES) {
         form: { name: savedTenant.name, default_language: languageBefore },
       };
       expect(savedTenant.default_language ?? "").toBe(languageNew);
-      expect((await stepResponse).ok()).toBe(true);
+      // Schritt danach erledigt - von Hand oder schon aus den Daten (z. B. Logo vorhanden, das
+      // color-picker-logo.spec im selben Stack hochlädt; dann schickt «weiter» keinen Status)
+      await expect
+        .poll(async () => {
+          const state: { steps: { key: string; status: string }[] } = await (await page.request.get("/api/setup")).json();
+          return state.steps.find((step) => step.key === "profil")?.status;
+        })
+        .toBe("done");
 
       // ── Erscheinungsbild: Farbe per Tastatur, Vorschau Protokoll-PDF (nicht speichern: Demo-Brand
       //    bleibt für andere Specs unverändert) ──
@@ -88,7 +94,7 @@ for (const theme of THEMES) {
       await bordeaux.focus();
       await page.keyboard.press("Space");
       await expect(bordeaux).toBeChecked();
-      await expect(page.getByRole("complementary", { name: "So sieht es aus" })).toContainText("Traktanden");
+      await expect(page.getByRole("complementary", { name: "So sehen eure Dokumente aus" })).toContainText("Dokument aus dem Katalog");
       await page.getByRole("radio", { name: "Modern" }).focus();
       await page.keyboard.press("Space");
       await expect(page.getByRole("radio", { name: "Modern" })).toBeChecked();
@@ -99,6 +105,17 @@ for (const theme of THEMES) {
       await expect(page.getByRole("checkbox", { name: "Jahresprogramm aus Excel oder CSV" })).toBeChecked();
       // Spezialfelder der Termine (1.12): Verweis auf Einstellungen › Termine
       await expect(page.getByRole("link", { name: /Termine öffnen/ })).toHaveAttribute("href", "/tenant-settings/events");
+      // Feiertage (1.13): nur, solange der Demo-Verein noch keine Feiertagsquelle hat (andere Specs)
+      const holidayChoice = page.getByRole("checkbox", { name: "Feiertage und Schulferien" });
+      await page.waitForLoadState("networkidle"); // Abfrage, ob schon eine Quelle besteht
+      if ((await holidayChoice.isChecked()) && (await holidayChoice.isEnabled())) {
+        const embedded = page.locator(".setup-holidays");
+        await expect(embedded.getByRole("switch", { name: "Feiertage", exact: true })).toBeChecked({ timeout: 20_000 });
+        const school = embedded.getByRole("switch", { name: "Schulferien", exact: true });
+        await expect(school).not.toBeChecked();
+        await expect(embedded.getByText("Regionen für Feiertage")).toBeVisible();
+        await expect(embedded.getByText("Für Schulferien braucht es mindestens einen Kanton.")).toHaveCount(0);
+      }
       await shot("events");
       await page.getByRole("button", { name: "Datei wählen", exact: true }).focus();
       await page.keyboard.press("Enter");

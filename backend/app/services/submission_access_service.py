@@ -141,6 +141,10 @@ def resolve(db: Session, token: str, *, touch: bool = True) -> Access | None:
     now = _now()
     if row is None or row.revoked_at is not None or row.expires_at <= now:
         return None
+    from app.services.tenant_deletion_service import tenant_locked
+
+    if tenant_locked(db, row.tenant_id):  # Organisation zur Löschung vorgemerkt (1.13): gesperrt
+        return None
     bind_tenant_scope(db, row.tenant_id)
     access = _resolve_bound(db, row, now, touch=touch)
     if access is None:

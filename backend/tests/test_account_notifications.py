@@ -10,6 +10,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
 from sqlalchemy import select, update
 
+from app.core.config import settings
 from app.api.routes import auth, participants
 from app.core.db import get_db
 from app.core.security import get_current_user, verify_password
@@ -175,9 +176,10 @@ def _berta(db, club):
     return make_app_user(db, "berta@example.com", tenant_id=club["tenant"].id, first_name="Berta", last_name="B", role_code="reader")
 
 
-def test_login_email_change_notifies_the_old_address_without_links(db, club, sent):
+def test_login_email_change_notifies_the_old_address_with_only_the_veto_link(db, club, sent, monkeypatch):
     """Seit 1.10 wird die neue Login-Adresse erst mit dem Link wirksam: die alte Adresse bekommt
     sofort einen Hinweis ohne Link, nach der Bestätigung den bisherigen Hinweis «geändert»."""
+    monkeypatch.setattr(settings, "auth_email_change_hold_hours", 0)  # Haltefrist: test_email_change_hold.py
     berta = _berta(db, club)
     actor = make_current_user(club["tenant"].id, role="admin", user_id=club["anna"].id)
     UserService().update_user(db, berta.id, UserUpdate(email=" Berta.Neu@example.com "), actor)
@@ -186,9 +188,10 @@ def test_login_email_change_notifies_the_old_address_without_links(db, club, sen
     assert set(by_address) == {"berta@example.com", "berta.neu@example.com"}
     notice = by_address["berta@example.com"]
     assert "Verwaltung deiner Organisation" in notice.text
-    # Reiner Hinweis an die alte Adresse: weder die neue Adresse noch ein Link oder Token
+    # Hinweis an die alte Adresse: nicht die neue Adresse, als einziger Link «Das war ich nicht»
+    # (1.13, Token nur im Fragment, kein Bestätigungslink)
     assert "berta.neu@example.com" not in notice.text
-    assert "#token=" not in notice.text
+    assert re.findall(r"#token=", notice.text) == ["#token="] and "/auth/email-change-veto#token=" in notice.text
     token = re.search(r"/auth/confirm-email#token=([A-Za-z0-9_\-]+)", by_address["berta.neu@example.com"].text).group(1)
     sent.clear()
     account.confirm(db, token)

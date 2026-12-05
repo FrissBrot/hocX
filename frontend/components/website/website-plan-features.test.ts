@@ -16,6 +16,7 @@ function plan(overrides: Partial<PublicPlan>): PublicPlan {
     included_user_limit: 5,
     included_storage_bytes: 2 * 1024 ** 3,
     is_featured: false,
+    nonprofit_only: false,
     features: [],
     ...overrides,
   };

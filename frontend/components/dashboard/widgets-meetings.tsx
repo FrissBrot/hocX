@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import type { Route } from "next";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 
@@ -11,17 +11,19 @@ import { TODO_STATUS } from "@/components/protocol/protocol-editor-shared";
 import { protocolStatusLabel } from "@/components/protocol/protocol-status";
 import { attendanceRate, percentLabel, sumAttendance } from "@/components/statistics/statistics-model";
 import { useYearOverview } from "@/components/statistics/use-statistics-overview";
+import { ActionIcon } from "@/components/ui/action-icons";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch } from "@/lib/api/client";
 import { markInboxSubjectSeen, notifyInboxChanged } from "@/lib/inbox/inbox-store";
 import { useEventFieldConfig } from "@/lib/hooks/use-event-field-config";
-import { formatDate } from "@/lib/utils/format";
+import { formatDate, toIntlLocale } from "@/lib/utils/format";
 import type { NextSessionAttendanceEntry, NextSessionInfo, TodoListItem } from "@/types/api";
 
-import type { AgendaData, AttendData, CountsData, DashboardWidget, PackagesData, ProtocolListData, SessionData, TodosData } from "./dashboard-types";
+import type { AgendaData, AttendData, CountsData, DashboardWidget, DashboardWidgetSize, PackagesData, ProtocolListData, SessionData, TodosData } from "./dashboard-types";
 import { useSessionAttendance } from "./use-session-attendance";
 import { WidgetEmpty } from "./widget-frame";
+import { AGENDA_ROWS, TODO_ROWS, agendaDay, groupRows, shortDayMonth, todoDue, weekOffset, type DueText } from "./widget-timeline";
 
 type TFunc = (key: string, values?: Record<string, string | number | Date>) => string;
 
@@ -199,16 +201,34 @@ export function SessionWidgetBody({ widget }: { widget: DashboardWidget }) {
   );
 }
 
-// ── Meine Pendenzen ──
+// ── Meine Pendenzen (Design 6accd39c2348) ──
 
-export function TodosWidgetBody({ widget }: { widget: DashboardWidget }) {
+function dueLabel(text: DueText, tl: TFunc): string {
+  switch (text.key) {
+    case "year":
+      return String(text.year);
+    case "since":
+    case "inDays":
+    case "inWeeks":
+      return tl(`due.${text.key}`, { count: text.count });
+    default:
+      return tl(`due.${text.key}`);
+  }
+}
+
+export function TodosWidgetBody({ widget, size = "M" }: { widget: DashboardWidget; size?: DashboardWidgetSize }) {
   const t = useTranslations("dashboard");
+  const tl = useTranslations("dashboard.timeline");
+  const locale = useLocale();
   const showToast = useToast();
   const data = widget.data as TodosData;
   const canComplete = widget.actions.includes("complete");
   const [done, setDone] = useState<Record<string, boolean>>({});
   const [busy, setBusy] = useState<Record<string, boolean>>({});
+  // Zuletzt abgehakte Pendenz: Hinweis mit «Rückgängig» unter der Liste statt Toast
+  const [lastDone, setLastDone] = useState<TodoListItem | null>(null);
   const today = todayIso();
+  const intlLocale = toIntlLocale(locale);
 
   async function toggle(todo: TodoListItem) {
     const nextDone = !done[todo.id];
@@ -221,10 +241,8 @@ export function TodosWidgetBody({ widget }: { widget: DashboardWidget }) {
         method: "PATCH",
         body: JSON.stringify({ todo_status_id: nextDone ? TODO_STATUS.done : TODO_STATUS.open }),
       });
-      if (nextDone) {
-        markInboxSubjectSeen("todo", todo.id);
-        showToast(t("todoDone", { task: todo.task }), "success");
-      }
+      if (nextDone) markInboxSubjectSeen("todo", todo.id);
+      setLastDone(nextDone ? todo : null);
       notifyInboxChanged();
     } catch (error) {
       setDone((current) => ({ ...current, [todo.id]: !nextDone }));
@@ -239,77 +257,163 @@ export function TodosWidgetBody({ widget }: { widget: DashboardWidget }) {
   const restrictedNote = data.restricted ? <p className="muted dash-widget-empty">{t("widgets.todos.noPermission")}</p> : null;
   if (data.items.length === 0) {
     if (restrictedNote) return restrictedNote;
-    return data.drafts_hidden ? <p className="muted dash-widget-empty">{t("widgets.todos.emptyAfterClose")}</p> : <WidgetEmpty id="todos" />;
+    return data.drafts_hidden ? <p className="muted dash-widget-empty">{t("widgets.todos.emptyAfterClose")}</p> : <WidgetEmpty id="todos" icon="task" />;
   }
+  const shown = data.items.slice(0, TODO_ROWS[size]);
+  const more = data.open - shown.length;
+  const rows = shown.map((todo) => ({ todo, due: todoDue(todo.resolved_due_date, today) }));
   return (
     <>
-    {restrictedNote}
-    <ul className="dash-list">
-      {data.items.map((todo) => {
-        const isDone = !!done[todo.id];
-        const overdue = !isDone && !!todo.resolved_due_date && todo.resolved_due_date.slice(0, 10) < today;
-        const sub = [todo.protocol_number ?? t("withoutProtocol"), todo.resolved_due_date ? t("dueOn", { date: formatDate(todo.resolved_due_date) }) : ""]
-          .filter(Boolean)
-          .join(" · ");
-        return (
-          <li key={todo.id} className={`dash-row${isDone ? " dash-row-done" : ""}`}>
-            {canComplete ? (
-              <button
-                type="button"
-                role="checkbox"
-                aria-checked={isDone}
-                aria-label={t("todoCheck", { task: todo.task })}
-                className="dash-check"
-                disabled={busy[todo.id]}
-                onClick={() => void toggle(todo)}
-              >
-                <span aria-hidden="true">{isDone ? "✓" : ""}</span>
-              </button>
-            ) : null}
-            <Link href={(todo.protocol_id ? `/protocols/${todo.protocol_id}` : "/todos") as Route} className="dash-row-link">
-              <span className="dash-row-text">
-                <span className="dash-row-title">{todo.task}</span>
-                <span className="dash-row-sub">{sub}</span>
-              </span>
-            </Link>
-            {overdue ? <Badge variant="danger">{t("overdue")}</Badge> : null}
-          </li>
-        );
-      })}
-    </ul>
+      {restrictedNote}
+      <ul className="dash-timeline">
+        {groupRows(rows, (row) => row.due.group).map((group) => (
+          <Fragment key={group.key}>
+            <li className={`dash-group${group.key === "overdue" ? " dash-group-bad" : ""}`}>
+              {tl(`groups.${group.key}`)}
+            </li>
+            {group.rows.map(({ todo, due }) => {
+              const isDone = !!done[todo.id];
+              return (
+                <li key={todo.id} className={`dash-todo${isDone ? " dash-todo-done" : ""}${canComplete ? "" : " dash-todo-readonly"}`}>
+                  {canComplete ? (
+                    <button
+                      type="button"
+                      role="checkbox"
+                      aria-checked={isDone}
+                      aria-label={t("todoCheck", { task: todo.task })}
+                      className="dash-todo-check"
+                      disabled={busy[todo.id]}
+                      onClick={() => void toggle(todo)}
+                    >
+                      {isDone ? <ActionIcon name="check" width={13} height={13} /> : null}
+                    </button>
+                  ) : null}
+                  <Link href={(todo.protocol_id ? `/protocols/${todo.protocol_id}` : "/todos") as Route} className="dash-row-link dash-todo-main">
+                    <span className="dash-todo-title">{todo.task}</span>
+                    <span className="dash-todo-sub">
+                      <span className="dash-todo-source">
+                        <ActionIcon name={todo.protocol_number ? "protocol" : "task"} width={13} height={13} />
+                        {todo.protocol_number ? tl("fromProtocol", { number: todo.protocol_number }) : t("withoutProtocol")}
+                      </span>
+                    </span>
+                  </Link>
+                  <span className={`dash-due${due.tone === "bad" && !isDone ? " dash-due-bad" : ""}${due.tone === "soon" && !isDone ? " dash-due-soon" : ""}`}>
+                    {todo.resolved_due_date ? shortDayMonth(todo.resolved_due_date, intlLocale) : null}
+                    <small>{dueLabel(due.text, tl)}</small>
+                  </span>
+                </li>
+              );
+            })}
+          </Fragment>
+        ))}
+      </ul>
+      {more > 0 ? <p className="dash-more">{t("moreCount", { count: more })}</p> : null}
+      {lastDone ? (
+        <div className="dash-undo" role="status">
+          <span>{tl("done", { task: lastDone.task })}</span>
+          <button type="button" className="dash-undo-button" aria-label={tl("undoAria", { task: lastDone.task })} disabled={busy[lastDone.id]} onClick={() => void toggle(lastDone)}>
+            {tl("undo")}
+          </button>
+        </div>
+      ) : null}
     </>
   );
 }
 
+/** Kopf von «Meine Pendenzen»: Anzahl offen und überfällige als Badge. */
 export function todosBadge(widget: DashboardWidget | undefined, t: TFunc) {
   const data = widget?.data as TodosData | null | undefined;
-  return data && data.overdue > 0 ? <Badge variant="danger">{t("overdueCount", { count: data.overdue })}</Badge> : null;
+  if (!data || widget?.state === "step_up" || widget?.state === "error" || data.open === 0) return null;
+  return (
+    <>
+      <span className="dash-count">{t("timeline.openCount", { count: data.open })}</span>
+      {data.overdue > 0 ? <Badge variant="danger">{t("overdueCount", { count: data.overdue })}</Badge> : null}
+    </>
+  );
 }
 
-// ── Termine & Fristen ──
+// ── Termine & Fristen (Design 6accd39c2348) ──
 
-export function AgendaWidgetBody({ widget }: { widget: DashboardWidget }) {
+/** Kategorien mit eigener Farbe; «Andere» (4) bleibt ohne Kategorie-Zeile. */
+const AGENDA_CATEGORIES = new Set([1, 2, 3, 5]);
+
+/** Kopf von «Termine & Fristen»: Zeitraum (auf dem Smartphone ausgeblendet). */
+export function agendaBadge(widget: DashboardWidget | undefined, t: TFunc) {
+  const data = widget?.data as AgendaData | null | undefined;
+  if (!data || widget?.state === "step_up" || widget?.state === "error") return null;
+  return <span className="dash-count dash-count-range">{t("timeline.range", { count: Math.round((data.days ?? 28) / 7) })}</span>;
+}
+
+function agendaGroupLabel(offset: number, tl: TFunc): string {
+  if (offset === 0) return tl("groups.thisWeek");
+  if (offset === 1) return tl("groups.nextWeek");
+  return tl("groups.inWeeks", { count: offset });
+}
+
+export function AgendaWidgetBody({ widget, size = "M" }: { widget: DashboardWidget; size?: DashboardWidgetSize }) {
   const t = useTranslations("dashboard");
+  const tl = useTranslations("dashboard.timeline");
   const locale = useLocale();
   const data = widget.data as AgendaData;
-  if (data.items.length === 0) return <WidgetEmpty id="agenda" />;
+  const today = todayIso();
+  if (data.items.length === 0) return <WidgetEmpty id="agenda" icon="calendar" />;
+  const rows = data.items.slice(0, AGENDA_ROWS[size]).map((item) => ({ item, day: agendaDay(item.date, today) }));
   return (
-    <ul className="dash-list">
-      {data.items.map((item) => (
-        <li key={`${item.kind}:${item.id}`} className="dash-row">
-          <span className="dash-row-date" aria-hidden="true">
-            <span className="dash-row-date-day">{dateParts.day(item.date)}</span>
-            <span className="dash-row-date-weekday">{dateParts.weekdayShort(item.date, locale)}</span>
-          </span>
-          <span className="dash-row-text">
-            <span className="dash-row-title">{item.title}</span>
-            <span className="dash-row-sub">
-              {[formatDate(item.date), item.time, item.sub].filter(Boolean).join(" · ")}
-            </span>
-          </span>
-          {item.kind === "deadline" ? <Badge variant="warning">{t("kind.deadline")}</Badge> : null}
-          <span className="dash-row-meta">{countdownLabel(item.date, t)}</span>
-        </li>
+    <ul className="dash-timeline">
+      {groupRows(rows, (row) => weekOffset(row.day, today)).map((group) => (
+        <Fragment key={group.key}>
+          <li className="dash-group">
+            {agendaGroupLabel(group.key, tl)}
+          </li>
+          {group.rows.map(({ item, day }, index) => {
+            const sameDay = index > 0 && group.rows[index - 1].day === day;
+            const isToday = day === today;
+            const isDeadline = item.kind === "deadline";
+            const href = isDeadline ? `/submission-assignments?assignment=${encodeURIComponent(item.id)}` : "/events";
+            const category = !isDeadline && item.category_id && AGENDA_CATEGORIES.has(item.category_id) ? item.category_id : null;
+            const meta = [item.time, item.end_date && item.end_date !== item.date ? tl("until", { date: formatDate(item.end_date) }) : "", item.sub].filter(Boolean).join(" · ");
+            const total = item.total ?? 0;
+            const percent = total > 0 ? Math.round(((item.submitted ?? 0) / total) * 100) : 0;
+            return (
+              <li key={`${item.kind}:${item.id}:${item.element_ref ?? ""}`} className={`dash-event${item.quiet ? " dash-event-quiet" : ""}`}>
+                <span className={`dash-date-tile${isToday ? " dash-date-tile-today" : ""}${sameDay ? " dash-date-tile-same" : ""}`} aria-hidden="true">
+                  <span className="dash-date-tile-month">{isToday ? tl("todayTile") : dateParts.monthShort(day, locale)}</span>
+                  <span className="dash-date-tile-day">{dateParts.day(day)}</span>
+                  <span className="dash-date-tile-weekday">{dateParts.weekdayShort(day, locale)}</span>
+                </span>
+                <Link href={href as Route} className="dash-row-link dash-event-main">
+                  <span className="dash-event-title">{isDeadline
+                      ? item.element
+                        ? tl("deadlineElementTitle", { title: item.title, element: item.element })
+                        : tl("deadlineTitle", { title: item.title })
+                      : item.title}</span>
+                  <span className="visually-hidden">{formatDate(day)}</span>
+                  {category || meta || isDeadline ? (
+                    <span className="dash-event-sub">
+                      {category ? (
+                        <span className="dash-event-category">
+                          <i className={`dash-event-dot dash-event-dot-${category}`} aria-hidden="true" />
+                          {tl(`category.${category}`)}
+                        </span>
+                      ) : null}
+                      {meta ? <span>{meta}</span> : null}
+                      {isDeadline && total > 0 ? (
+                        <span className="dash-event-progress">
+                          {tl("progress", { submitted: item.submitted ?? 0, total })}
+                          <span className="dash-meter dash-meter-warning" aria-hidden="true">
+                            {/* Breite in % ist ein Laufzeitwert (DESIGN.md 1.5) */}
+                            <span className="dash-meter-fill" style={{ width: `${percent}%` }} />
+                          </span>
+                        </span>
+                      ) : null}
+                    </span>
+                  ) : null}
+                </Link>
+                {isDeadline ? <Badge variant="warning">{t("kind.deadline")}</Badge> : null}
+              </li>
+            );
+          })}
+        </Fragment>
       ))}
     </ul>
   );

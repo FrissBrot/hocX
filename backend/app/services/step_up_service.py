@@ -9,10 +9,12 @@ from typing import Any
 from fastapi import HTTPException, Response, status
 from sqlalchemy.orm import Session
 
+from app.auth_security import action_confirm
 from app.auth_security import context as request_context
 from app.auth_security import events
 from app.auth_security import sessions as session_register
 from app.auth_security.guard import consume_factor_attempt, refund_factor_attempt
+from app.core import passkey_policy
 from app.core.auth_pseudonym import subject_hash
 from app.core.rate_limit import consume_attempt, release_attempt
 from app.core.secret_crypto import decrypt_secret
@@ -44,8 +46,27 @@ class StepUpService:
     def __init__(self) -> None:
         self.mfa = MfaService()
 
+    def _factors(self, db: Session, user_id: int, factor_type: str | None = None) -> list[UserMfaFactor]:
+        """Faktoren, die bestätigen dürfen: ein neuer Faktor in der Abkühlzeit (1.13, TM-14) nicht,
+        solange ein älterer da ist - sonst diente ein abgefangen hinzugefügter Faktor sofort als
+        Bestätigung für Export, Claude-Verbindung, Passwort oder Sicherheitsregeln."""
+        all_factors = self.mfa._list_factors(db, user_id)
+        if passkey_policy.passkey_only(db, user_id):
+            # Passkey-Pflicht: nur Passkeys bestätigen. Ältere TOTP-Faktoren zählen hier nicht als
+            # «älterer Faktor» - sonst sperrte die Abkühlung des ersten Passkeys (Pflicht-Konto mit
+            # TOTP-Bestand) 24 h lang jede Bestätigung (Security-Review Integration 1.13, M1).
+            # Abkühlung gilt unter den Passkeys weiter.
+            all_factors = [factor for factor in all_factors if factor.factor_type == "webauthn"]
+        now = datetime.now(UTC)
+        settled = [factor for factor in all_factors if not factor.cooldown_until or factor.cooldown_until <= now]
+        usable = settled or all_factors
+        return [factor for factor in usable if factor_type is None or factor.factor_type == factor_type]
+
     def _methods(self, db: Session, user_id: int, request_host: str | None, *, auth_time: datetime | None = None) -> list[str]:
-        factors = self.mfa._list_factors(db, user_id)
+        factors = self._factors(db, user_id)
+        if passkey_policy.passkey_only(db, user_id):
+            # Passkey-Pflicht (1.13): kein TOTP, kein Passwort als Bestätigung
+            return ["passkey"] if self.mfa.can_add_passkey_here(request_host) else []
         methods: list[str] = []
         if any(factor.factor_type == "totp" and factor.secret_encrypted for factor in factors):
             methods.append("totp")
@@ -57,7 +78,10 @@ class StepUpService:
 
     def options(self, db: Session, user: CurrentUser, request_host: str | None) -> StepUpOptionsRead:
         methods = self._methods(db, user.user_id, request_host, auth_time=user.auth_time)
-        return StepUpOptionsRead(methods=methods, preferred=self._preferred(db, user.user_id, methods), auth_time=user.auth_time)  # type: ignore[arg-type]
+        return StepUpOptionsRead(
+            methods=methods, preferred=self._preferred(db, user.user_id, methods), auth_time=user.auth_time,  # type: ignore[arg-type]
+            passkey_required=passkey_policy.passkey_only(db, user.user_id),
+        )
 
     def _preferred(self, db: Session, user_id: int, methods: list[str]) -> str | None:
         """Standardmethode fürs Login (gleiche Regel wie dort), sofern sie hier nutzbar ist."""
@@ -71,7 +95,7 @@ class StepUpService:
     def start_passkey(self, db: Session, user: CurrentUser, *, request_host: str | None, request_origin: str) -> PasskeyAssertionStartRead:
         rp_id = self.mfa.rp_id_for_request_host(request_host)
         factors = [
-            factor for factor in self.mfa._list_factors(db, user.user_id, factor_type="webauthn")
+            factor for factor in self._factors(db, user.user_id, factor_type="webauthn")
             if factor.webauthn_rp_id == rp_id and factor.webauthn_credential_id
         ]
         if not factors:
@@ -100,7 +124,7 @@ class StepUpService:
 
     def _verify_totp(self, db: Session, user: CurrentUser, code: str) -> None:
         attempt = consume_factor_attempt(user.user_id, kind="totp")
-        for factor in self.mfa._list_factors(db, user.user_id, factor_type="totp"):
+        for factor in self._factors(db, user.user_id, factor_type="totp"):
             if not factor.secret_encrypted:
                 continue
             counter = verify_totp_code(decrypt_secret(factor.secret_encrypted), code, min_counter=factor.totp_last_counter)
@@ -117,10 +141,8 @@ class StepUpService:
         credential_id = credential.get("rawId") or credential.get("id")
         factor = None
         if isinstance(credential_id, str) and credential_id:
-            factor = db.query(UserMfaFactor).filter(
-                UserMfaFactor.user_id == user.user_id, UserMfaFactor.factor_type == "webauthn",
-                UserMfaFactor.webauthn_credential_id == credential_id, UserMfaFactor.webauthn_rp_id == str(flow["rp_id"]),
-            ).one_or_none()
+            factor = next((item for item in self._factors(db, user.user_id, factor_type="webauthn")
+                           if item.webauthn_credential_id == credential_id and item.webauthn_rp_id == str(flow["rp_id"])), None)
         if factor is None or not factor.webauthn_public_key_pem:
             raise self._fail(user, "passkey", "passkey_unknown", "Unbekannte Passkey-Anmeldung")
         try:
@@ -171,4 +193,11 @@ class StepUpService:
             issue_session_cookie(response, user.user_id, mfa_verified=record.mfa, sid=str(record.id), expires_at=record.expires_at)
         events.record(event_type="stepup.success", outcome="success", user_id=user.user_id, tenant_id=user.current_tenant_id,
                       session_id=record.id, details={"method": payload.method})
-        return StepUpRead(auth_time=record.auth_time)
+        confirmation = None
+        if payload.binding is not None:
+            # Faktor-Bestätigung im Vorgang (1.13): Einmal-Token, nur für genau diese Anfrage und Sitzung
+            confirmation = action_confirm.issue(
+                user_id=user.user_id, session_id=record.id, method=payload.method,
+                binding=action_confirm.binding_for(payload.binding.method, payload.binding.path, payload.binding.body_sha256),
+            )
+        return StepUpRead(auth_time=record.auth_time, confirmation=confirmation)

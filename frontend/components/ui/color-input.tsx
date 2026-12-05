@@ -4,11 +4,18 @@
 // Ein Farbfeld-Button öffnet ein Popover mit Sättigungs-/Helligkeitsfläche, Farbton-Regler (beide
 // per Maus und Tastatur), Hex-Eingabe und Farbfeldern (eigene `swatches`, sonst eine Palette).
 // Wert immer «#RRGGBB» in Grossbuchstaben; onChange läuft wie beim nativen Feld schon beim Ziehen.
+// 1.13: Pipette (EyeDropper-API, nur Chromium/Edge), Farbe per Klick aus dem Logo (alle Browser)
+// und Vorschläge «Aus eurem Logo» (dominante Farben, rein im Browser berechnet, lib/color).
 
-import { KeyboardEvent, PointerEvent, RefObject, useEffect, useRef, useState } from "react";
+import { KeyboardEvent, MouseEvent, PointerEvent, RefObject, useEffect, useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { createPortal } from "react-dom";
 
+import { contrastOnWhite, darkenForContrast, isLowContrastPrimary, rgbToHex } from "@/lib/color/image-palette";
+import { isPaletteSourceAllowed, loadImagePixels, useImagePalette, useLogoPaletteSource, type ImagePixels } from "@/lib/color/use-image-palette";
+import { usePopupEscape } from "@/lib/hooks/use-popup-escape";
+
+import { ActionIcon } from "./action-icons";
 import { usePopoverDismiss, usePopoverFocus, usePopoverPosition } from "./popover";
 
 const HEX = /^#([0-9a-f]{6})$/i;
@@ -58,6 +65,24 @@ function hsvToHex({ h, s, v }: Hsv): string {
 
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
 
+type EyeDropperResult = { sRGBHex: string };
+type EyeDropperConstructor = new () => { open: (options?: { signal?: AbortSignal }) => Promise<EyeDropperResult> };
+
+/** EyeDropper-API (Chromium/Edge); Firefox und Safari haben sie nicht. */
+export function eyeDropperConstructor(): EyeDropperConstructor | null {
+  if (typeof window === "undefined") return null;
+  const candidate = (window as unknown as { EyeDropper?: EyeDropperConstructor }).EyeDropper;
+  return typeof candidate === "function" ? candidate : null;
+}
+
+/** Ergebnis der Pipette («#rrggbb» oder, bei älteren Versionen, «rgb(a)(…)») als «#RRGGBB». */
+export function eyeDropperHex(value: string): string | null {
+  const hex = normalizeHex(value);
+  if (hex) return hex;
+  const match = /^rgba?\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)/i.exec(value.trim());
+  return match ? rgbToHex([Number(match[1]), Number(match[2]), Number(match[3])]) : null;
+}
+
 type Props = {
   value: string | null | undefined;
   onChange: (value: string) => void;
@@ -67,12 +92,31 @@ type Props = {
   /** Farbfelder, z. B. die Farben des Brand-Profils */
   swatches?: { value: string; label: string }[];
   className?: string;
+  /**
+   * Bild (URL derselben Herkunft), aus dem Farbvorschläge und die Farbaufnahme kommen. Ohne Angabe
+   * das Logo der Organisation aus der App-Shell; `null` schaltet beides ab.
+   */
+  suggestionsFromImage?: string | null;
+  /** Farbe dient als Hauptfarbe (Text/Titel auf Weiss): zu wenig Kontrast kennzeichnen */
+  contrastHint?: boolean;
 };
 
-export function ColorInput({ value, onChange, "aria-label": ariaLabel, id, disabled, swatches, className }: Props) {
+export function ColorInput({
+  value,
+  onChange,
+  "aria-label": ariaLabel,
+  id,
+  disabled,
+  swatches,
+  className,
+  suggestionsFromImage,
+  contrastHint,
+}: Props) {
   const t = useTranslations("common");
   const [open, setOpen] = useState(false);
   const buttonRef = useRef<HTMLButtonElement | null>(null);
+  const shellLogo = useLogoPaletteSource();
+  const image = suggestionsFromImage === undefined ? shellLogo : suggestionsFromImage;
   const hex = normalizeHex(value) ?? "#000000"; // design-ok: Ersatzwert eines leeren Farbfelds (Daten)
   return (
     <>
@@ -96,6 +140,8 @@ export function ColorInput({ value, onChange, "aria-label": ariaLabel, id, disab
           value={hex}
           label={ariaLabel ?? t("colorField.choose")}
           swatches={swatches ?? PALETTE.map((item) => ({ value: item, label: item }))}
+          image={isPaletteSourceAllowed(image) ? image : null}
+          contrastHint={Boolean(contrastHint)}
           onChange={onChange}
           onClose={(keyboard) => {
             setOpen(false);
@@ -112,6 +158,8 @@ function ColorPopover({
   value,
   label,
   swatches,
+  image,
+  contrastHint,
   onChange,
   onClose,
 }: {
@@ -119,14 +167,20 @@ function ColorPopover({
   value: string;
   label: string;
   swatches: { value: string; label: string }[];
+  image: string | null;
+  contrastHint: boolean;
   onChange: (value: string) => void;
   onClose: (keyboard: boolean) => void;
 }) {
   const t = useTranslations("common");
+  const logoColors = useImagePalette(image);
+  const EyeDropper = eyeDropperConstructor();
+  const [picking, setPicking] = useState(false);
+  const pickButtonRef = useRef<HTMLButtonElement | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
   const areaRef = useRef<HTMLDivElement | null>(null);
   const hueRef = useRef<HTMLDivElement | null>(null);
-  const style = usePopoverPosition(true, anchorRef, "start", 6, { minWidth: 248, estimatedHeight: 340 });
+  const style = usePopoverPosition(true, anchorRef, "start", 6, { minWidth: 248, estimatedHeight: 420 });
   const close = () => onClose(panelRef.current?.contains(document.activeElement) ?? false);
   usePopoverDismiss(true, close, [anchorRef, panelRef]);
   // Tab verlässt das Panel hinter dem Farbfeld-Button statt am Ende von <body>
@@ -146,6 +200,24 @@ function ColorPopover({
     const next = hexToHsv(value);
     setHsv(next.s ? next : { ...next, h: hsvRef.current.h });
   }, [value]);
+
+  function choose(hexValue: string) {
+    const normalized = normalizeHex(hexValue);
+    if (!normalized) return;
+    setHsv(hexToHsv(normalized));
+    onChange(normalized);
+  }
+
+  async function pickFromScreen() {
+    if (!EyeDropper) return;
+    try {
+      const result = await new EyeDropper().open();
+      const picked = eyeDropperHex(result.sRGBHex);
+      if (picked) choose(picked);
+    } catch {
+      // Abgebrochen (Esc) oder nicht erlaubt: Farbe bleibt unverändert
+    }
+  }
 
   function apply(next: Hsv) {
     hsvRef.current = next;
@@ -258,6 +330,48 @@ function ColorPopover({
           }}
         />
       </label>
+      {EyeDropper || image ? (
+        <div className="color-picker-tools">
+          {EyeDropper ? (
+            <button
+              type="button"
+              className="button-secondary button-icon color-picker-tool"
+              aria-label={t("colorField.eyedropper")}
+              title={t("colorField.eyedropper")}
+              onClick={() => void pickFromScreen()}
+            >
+              <ActionIcon name="eyedropper" />
+            </button>
+          ) : null}
+          {image ? (
+            <button
+              ref={pickButtonRef}
+              type="button"
+              className={`button-secondary button-icon color-picker-tool${picking ? " color-picker-tool-active" : ""}`}
+              aria-label={t("colorField.pickFromLogo")}
+              title={t("colorField.pickFromLogo")}
+              aria-pressed={picking}
+              onClick={() => setPicking((current) => !current)}
+            >
+              <ActionIcon name="image" />
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+      {image && picking ? (
+        <ImagePixelPicker
+          url={image}
+          onPick={(picked) => {
+            choose(picked);
+            setPicking(false);
+            pickButtonRef.current?.focus();
+          }}
+          onCancel={() => {
+            setPicking(false);
+            pickButtonRef.current?.focus();
+          }}
+        />
+      ) : null}
       <div className="color-picker-swatches" role="group" aria-label={t("colorField.swatches")}>
         {swatches.filter((swatch) => normalizeHex(swatch.value)).map((swatch) => (
           <button
@@ -268,16 +382,181 @@ function ColorPopover({
             aria-label={swatch.label}
             title={swatch.label}
             aria-pressed={normalizeHex(swatch.value) === value}
-            onClick={() => {
-              const normalized = normalizeHex(swatch.value);
-              if (!normalized) return;
-              setHsv(hexToHsv(normalized));
-              onChange(normalized);
-            }}
+            onClick={() => choose(swatch.value)}
           />
         ))}
       </div>
+      {logoColors.length ? (
+        <div className="color-picker-logo" role="group" aria-label={t("colorField.logoColors")}>
+          <span className="field-label" aria-hidden="true">{t("colorField.logoColors")}</span>
+          <div className="color-picker-swatches">
+            {logoColors.map((color) => {
+              const low = contrastHint && isLowContrastPrimary(color);
+              const swatchLabel = low ? t("colorField.logoColorLow", { hex: color }) : t("colorField.logoColor", { hex: color });
+              return (
+                <button
+                  key={color}
+                  type="button"
+                  className={`color-picker-swatch${color === value ? " color-picker-swatch-active" : ""}${low ? " color-picker-swatch-low" : ""}`}
+                  style={{ background: color }}
+                  aria-label={swatchLabel}
+                  title={swatchLabel}
+                  aria-pressed={color === value}
+                  onClick={() => choose(color)}
+                />
+              );
+            })}
+          </div>
+        </div>
+      ) : null}
+      {contrastHint ? <ContrastHint value={value} onApply={choose} /> : null}
     </div>,
     document.body
+  );
+}
+
+/**
+ * Hinweis, wenn eine Hauptfarbe auf Weiss zu wenig Kontrast hat (WCAG < 3:1), mit Knopf für die
+ * abgedunkelte Variante desselben Farbtons. Nichts, solange der Kontrast reicht.
+ */
+export function ContrastHint({ value, onApply }: { value: string | null | undefined; onApply: (value: string) => void }) {
+  const t = useTranslations("common");
+  const hex = normalizeHex(value);
+  if (!hex || !isLowContrastPrimary(hex)) return null;
+  const darker = darkenForContrast(hex);
+  return (
+    <div className="color-contrast-hint" role="status">
+      <span>{t("colorField.lowContrast", { ratio: Math.round(contrastOnWhite(hex) * 10) / 10 })}</span>
+      <button type="button" className="button-ghost color-contrast-apply" onClick={() => onApply(darker)}>
+        <span className="color-contrast-sample" style={{ background: darker }} aria-hidden="true" />
+        {t("colorField.useDarker", { hex: darker })}
+      </button>
+    </div>
+  );
+}
+
+// Grösse der Logo-Vorschau im Farbwähler (Panel 248 px abzüglich Innenabstand)
+const PICK_WIDTH = 224;
+const PICK_HEIGHT = 112;
+
+/**
+ * Farbe per Klick aus einem Bild (Fallback ohne Pipette, z. B. Firefox/Safari). Pfeiltasten
+ * bewegen das Fadenkreuz (Umschalt: 10 px), Enter/Leertaste übernimmt, Escape bricht ohne
+ * Änderung ab. Transparente Stellen werden nicht übernommen.
+ */
+function ImagePixelPicker({ url, onPick, onCancel }: { url: string; onPick: (hex: string) => void; onCancel: () => void }) {
+  const t = useTranslations("common");
+  const wrapperRef = useRef<HTMLDivElement | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const [pixels, setPixels] = useState<ImagePixels | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [cursor, setCursor] = useState({ x: 0, y: 0 });
+  const helpId = useId();
+  usePopupEscape(true, onCancel, wrapperRef);
+
+  useEffect(() => {
+    let active = true;
+    void loadImagePixels(url, PICK_WIDTH, PICK_HEIGHT).then((result) => {
+      if (!active) return;
+      if (!result) {
+        setFailed(true);
+        return;
+      }
+      setPixels(result);
+      setCursor({ x: Math.floor(result.width / 2), y: Math.floor(result.height / 2) });
+      wrapperRef.current?.focus();
+    });
+    return () => {
+      active = false;
+    };
+  }, [url]);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const context = canvas?.getContext("2d");
+    if (!canvas || !context || !pixels || typeof ImageData === "undefined") return;
+    context.putImageData(new ImageData(new Uint8ClampedArray(pixels.data), pixels.width, pixels.height), 0, 0);
+  }, [pixels]);
+
+  const colorAt = (x: number, y: number): string | null => {
+    if (!pixels) return null;
+    const index = (Math.min(pixels.height - 1, Math.max(0, y)) * pixels.width + Math.min(pixels.width - 1, Math.max(0, x))) * 4;
+    if (pixels.data[index + 3] < 128) return null;
+    return rgbToHex([pixels.data[index], pixels.data[index + 1], pixels.data[index + 2]]);
+  };
+
+  const pointFromEvent = (event: MouseEvent<HTMLElement> | PointerEvent<HTMLElement>) => { // i18n-ok: TypeScript-Typ, kein Text
+    const rect = event.currentTarget.getBoundingClientRect();
+    const width = pixels?.width ?? 1;
+    const height = pixels?.height ?? 1;
+    return {
+      x: Math.floor(clamp((event.clientX - rect.left) / (rect.width || 1)) * (width - 1)),
+      y: Math.floor(clamp((event.clientY - rect.top) / (rect.height || 1)) * (height - 1)),
+    };
+  };
+
+  function onKey(event: KeyboardEvent<HTMLDivElement>) {
+    if (!pixels) return;
+    const step = event.shiftKey ? 10 : 1;
+    const moves: Record<string, [number, number]> = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
+    if (moves[event.key]) {
+      event.preventDefault();
+      const [dx, dy] = moves[event.key];
+      setCursor((current) => ({
+        x: Math.min(pixels.width - 1, Math.max(0, current.x + dx)),
+        y: Math.min(pixels.height - 1, Math.max(0, current.y + dy)),
+      }));
+    } else if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      const color = colorAt(cursor.x, cursor.y);
+      if (color) onPick(color);
+    }
+  }
+
+  if (failed) {
+    return <p className="muted color-picker-pick-empty">{t("colorField.pickUnavailable")}</p>;
+  }
+  const current = colorAt(cursor.x, cursor.y);
+  return (
+    <div className="color-picker-pick">
+      <div
+        ref={wrapperRef}
+        className="color-picker-pick-area"
+        role="group"
+        tabIndex={0}
+        aria-label={t("colorField.pickFromLogo")}
+        aria-describedby={helpId}
+        onKeyDown={onKey}
+        onPointerMove={(event) => setCursor(pointFromEvent(event))}
+        onClick={(event) => {
+          const point = pointFromEvent(event);
+          setCursor(point);
+          const color = colorAt(point.x, point.y);
+          if (color) onPick(color);
+        }}
+      >
+        <canvas
+          ref={canvasRef}
+          className="color-picker-pick-canvas"
+          width={pixels?.width ?? 1}
+          height={pixels?.height ?? 1}
+          role="img"
+          aria-label={t("colorField.logoImage")}
+        />
+        {pixels ? (
+          <span
+            className="color-picker-pick-cursor"
+            // Laufzeitposition des Fadenkreuzes
+            style={{ left: `${((cursor.x + 0.5) / pixels.width) * 100}%`, top: `${((cursor.y + 0.5) / pixels.height) * 100}%` }}
+            aria-hidden="true"
+          />
+        ) : null}
+      </div>
+      <p id={helpId} className="field-help">{t("colorField.pickHelp")}</p>
+      <p className="color-picker-pick-value" aria-live="polite">
+        <span className="color-contrast-sample" style={current ? { background: current } : undefined} aria-hidden="true" />
+        {current ? t("colorField.pickPreview", { hex: current }) : t("colorField.pickTransparent")}
+      </p>
+    </div>
   );
 }

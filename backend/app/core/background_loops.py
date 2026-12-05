@@ -129,6 +129,14 @@ BACKGROUND_LOCK_IDS: dict[str, int] = {
     "inbox_maintenance": 202600540,
     # Ansichtsstufe der Galerie (1.12, services/photo_display_cache.py)
     "photo_display_cache_cleanup": 202600610,
+    # hocX Nonprofit (1.13, Migration 0721, services/nonprofit_lifecycle_service.py): Nur-Lesen nach
+    # Entzug, Erinnerung vor Ablauf, Ablaufmeldung. 202600721 nach der Migrationsnummer.
+    "nonprofit_lifecycle": 202600721,
+    # Haltefrist neuer Login-Adressen (1.13, Migration 0801): 202600801 nach der Migrationsnummer.
+    "email_change_apply": 202600801,
+    # Organisation löschen nach Frist (1.13, Migration 0810, services/tenant_deletion_service.py).
+    # 202600810 nach der Migrationsnummer (wie holiday_sync).
+    "tenant_deletion_purge": 202600810,
 }
 
 # Lock-IDs anderer Dienste auf derselben Datenbank - Advisory Locks gelten datenbankweit, nicht

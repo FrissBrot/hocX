@@ -34,7 +34,8 @@ ORIGIN = f"https://{RP_ID}"
 # Echte Zustellung (conftest schaltet sie für alle anderen Tests ab)
 _REAL_DELIVER = admin_action_alert.deliver
 _REAL_ALERT = admin_action_alert.alert
-CLI_ACTIONS = {"admin_mfa_reset", "admin_passkey_setup_allowed"}
+# tenant_deleted: seit 1.13 sofort nur über die Server-Konsole (delete-tenant --immediately) bzw. den Job
+CLI_ACTIONS = {"admin_mfa_reset", "admin_passkey_setup_allowed", "tenant_deleted"}
 EXPORT_PASSWORD = f"Export-{secrets.token_urlsafe(12)}"
 
 
@@ -118,16 +119,18 @@ def test_other_owners_get_mail_not_actor_support_or_inactive(db, channels):
     support, inactive = _admin(db, "support"), _admin(db, active=False)
     tenant = make_tenant(db, "Alarm Organisation")
     client = _client(db, actor)
-    assert client.delete(f"/api/admin/tenants/{tenant.public_id}").status_code == 204
+    assert client.delete(f"/api/admin/tenants/{tenant.public_id}").status_code == 200
     assert len(_to(channels, other)) == len(_to(channels, third)) == 1
     assert _to(channels, actor) == _to(channels, support) == _to(channels, inactive) == []
     mail = _to(channels, other)[0]
-    assert "Organisation gelöscht" in mail.subject and "Anna Aktiv" in mail.subject
+    assert "Organisation zur Löschung vorgemerkt" in mail.subject and "Anna Aktiv" in mail.subject
     assert "Alarm Organisation" in mail.text and str(tenant.public_id) in mail.text
-    assert "https://admin.example.com/admin/security/audit" in mail.text
+    assert "Endgültige Löschung frühestens" in mail.text
+    url = f"https://admin.example.com/admin/tenants/{tenant.public_id}"
+    assert url in mail.text
     [push] = channels["ntfy"]
     assert push["message"].priority == admin_action_alert.NTFY_PRIORITY == 4
-    assert push["topic"] == "hocx-alarm" and push["message"].click == "https://admin.example.com/admin/security/audit"
+    assert push["topic"] == "hocx-alarm" and push["message"].click == url
     assert "Alarm Organisation" in push["message"].message
 
 
@@ -299,7 +302,17 @@ def _target(db, role: str = "support", *, active: bool = True) -> PlatformAdmin:
 def _trigger(action: str, db, client, monkeypatch, tmp_path, actor: CurrentAdmin) -> int:
     """Löst die Aktion über ihre Route (bzw. ihren CLI-Befehl) aus; gibt den Statuscode zurück."""
     if action == "tenant_deleted":
-        return client.delete(f"/api/admin/tenants/{make_tenant(db, 'Weg Organisation').public_id}").status_code
+        tenant = make_tenant(db, f"Weg Organisation {uuid.uuid4().hex[:6]}")
+        return 200 if _cli(db, monkeypatch, "delete-tenant", "--tenant", str(tenant.public_id), "--confirm-name", tenant.name,
+                           "--immediately") == 0 else 500
+    if action == "tenant_deletion_scheduled":
+        return client.delete(f"/api/admin/tenants/{make_tenant(db, 'Vormerk Organisation').public_id}").status_code
+    if action == "tenant_deletion_cancelled":
+        from app.services import tenant_deletion_service
+
+        tenant = make_tenant(db, "Abbruch Organisation")
+        tenant_deletion_service.schedule(db, tenant.id, admin_id=actor.admin_id)
+        return client.post(f"/api/admin/tenants/{tenant.public_id}/deletion/cancel").status_code
     if action == "tenant_data_cleanup":
         tenant = make_tenant(db, "Aufräum Organisation")
         return client.post(f"/api/admin/tenants/{tenant.public_id}/cleanup", json={"categories": ["todos"], "confirm_name": tenant.name}).status_code

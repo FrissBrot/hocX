@@ -181,7 +181,9 @@
       "admin_logout": "Admin: Abmeldung",
       "access_denied_burst": "Viele abgelehnte Zugriffe",
       "access_rls_violation": "Datenbank-Zugriffsverletzung",
-      "session_location_changed": "Sitzung aus anderem Land/Netz"
+      "session_location_changed": "Sitzung aus anderem Land/Netz",
+      "email_change_veto": "Login-E-Mail: «Das war ich nicht»",
+      "email_change_applied": "Login-E-Mail nach Haltefrist geändert"
     },
     "incompleteReasons": {
       "wrong_code": "falscher Code",

@@ -13,10 +13,25 @@ Traefik als Proxy, nicht jeder andere Container im selben Netz (Frontends, docs,
 sonst mit gefälschtem X-Forwarded-For Sperren und Zähler umgehen könnte. Die Auflösung gilt
 ``HOSTS_TTL_SECONDS``; scheitert sie, bleibt der letzte bekannte Stand (ein kurzer DNS-Aussetzer
 macht nicht alle Nutzer zu einer Adresse). Ohne je eine Adresse gilt niemand als Proxy.
+
+Signierte Client-Adresse aus dem SSR (1.13, RUNBOOK §38, Security-Review M1): Ruft der Next.js-Server
+das Backend serverseitig auf (``INTERNAL_API_URL``, nicht über Traefik), wäre die Quelle sonst der
+Frontend-Container. Er reicht deshalb die X-Forwarded-For-Kette seines eigenen Requests (von Traefik)
+im Header ``X-Hocx-Client-IP`` weiter, signiert in ``X-Hocx-Client-IP-Sig`` (``v1:<unix-zeit>:<hex>``,
+HMAC-SHA256 mit ``CLIENT_IP_SIGNING_SECRET`` über Version, Zeit, Methode, Pfad und Kette; Frontend:
+``frontend/lib/api/client-ip-signature.ts``). Die Kette gilt dann wie ein X-Forwarded-For von Traefik,
+aber nur, wenn (1) ein Secret konfiguriert ist, (2) der direkte Peer ein signierendes Frontend ist
+(``client_ip_signer_hosts``, Release: ``frontend``; leer = die vertrauenswürdigen Proxys), (3) die
+Signatur stimmt (Vergleich in konstanter Zeit) und (4) höchstens ``SIGNATURE_MAX_AGE_SECONDS`` alt ist
+und Methode und Pfad zur Anfrage passen. Sonst gilt alles wie bisher (nie eine Ablehnung der Anfrage).
+Ein Browser kommt nie über den Peer-Check; Header und Signatur werden nie geloggt.
 """
 from __future__ import annotations
 
+import hashlib
+import hmac
 import ipaddress
+import logging
 import socket
 import threading
 import time
@@ -25,6 +40,8 @@ from functools import lru_cache
 from starlette.requests import HTTPConnection
 
 from app.core.config import settings
+
+logger = logging.getLogger(__name__)
 
 
 @lru_cache(maxsize=8)
@@ -131,11 +148,109 @@ def _is_trusted(address: str) -> bool:
     return any(ip in network for network in _networks(settings.trusted_proxy_cidrs))
 
 
+SIGNED_CHAIN_HEADER = "x-hocx-client-ip"
+SIGNATURE_HEADER = "x-hocx-client-ip-sig"
+SIGNATURE_VERSION = "v1"
+# Höchstalter einer Signatur (Sekunden, beide Richtungen): Frontend und Backend laufen auf demselben
+# Host, die Anfrage geht direkt weiter - 60 s lassen Puffer für einen langsamen Render.
+SIGNATURE_MAX_AGE_SECONDS = 60
+MIN_SECRET_LENGTH = 32
+MAX_CHAIN_LENGTH = 1024
+MAX_CHAIN_HOPS = 16
+_SCOPE_CACHE_KEY = "hocx.signed_client_chain"
+_WARN_INTERVAL_SECONDS = 300.0
+_last_warning: dict[str, float] = {}
+
+
+def client_ip_signature_payload(timestamp: int, method: str, path: str, chain: str) -> bytes:
+    """Signierter Inhalt - identisch zu ``signaturePayload`` in frontend/lib/api/client-ip-signature.ts."""
+    return f"hocx-client-ip\n{SIGNATURE_VERSION}\n{timestamp}\n{method.upper()}\n{path}\n{chain}".encode()
+
+
+def sign_client_ip(secret: str, timestamp: int, method: str, path: str, chain: str) -> str:
+    digest = hmac.new(secret.encode(), client_ip_signature_payload(timestamp, method, path, chain), hashlib.sha256).hexdigest()
+    return f"{SIGNATURE_VERSION}:{timestamp}:{digest}"
+
+
+def _warn(reason: str) -> None:
+    """Abgelehnte Signatur eines signierenden Frontends: höchstens alle 5 Minuten je Grund (ohne
+    Werte) - meist ein falsches/fehlendes Secret auf einer Seite nach einem Update."""
+    now = time.monotonic()
+    last = _last_warning.get(reason)
+    if last is not None and now - last < _WARN_INTERVAL_SECONDS:
+        return
+    _last_warning[reason] = now
+    logger.warning("Signierte Client-Adresse aus dem Frontend nicht übernommen (%s)", reason)
+
+
+def _is_signer(address: str) -> bool:
+    if settings.client_ip_signer_hosts.strip():
+        return address_in_hosts(address, settings.client_ip_signer_hosts)
+    return _is_trusted(address)
+
+
+def _valid_chain(chain: str) -> bool:
+    if not chain or len(chain) > MAX_CHAIN_LENGTH:
+        return False
+    hops = chain.split(",")
+    return len(hops) <= MAX_CHAIN_HOPS and all(_parse(hop.strip()) is not None for hop in hops)
+
+
+def _verified_signed_chain(request: HTTPConnection, peer: str) -> str | None:
+    """X-Forwarded-For-Kette aus dem SSR, wenn sie gültig signiert von einem signierenden Frontend
+    kommt - sonst None (dann gilt das bisherige Verhalten)."""
+    secret = settings.client_ip_signing_secret
+    signature = request.headers.get(SIGNATURE_HEADER)
+    chain = request.headers.get(SIGNED_CHAIN_HEADER)
+    if not signature or chain is None or len(secret) < MIN_SECRET_LENGTH:
+        return None
+    scope = getattr(request, "scope", None)
+    # Nur HTTP: das SSR öffnet keine WebSockets; Methode und Pfad müssen bekannt sein
+    if not isinstance(scope, dict) or scope.get("type") != "http":
+        return None
+    if not _is_signer(peer):
+        return None  # Browser/andere Container: Header zählen nie (auch nicht als Fehler)
+    parts = signature.split(":")
+    if len(parts) != 3 or parts[0] != SIGNATURE_VERSION or not parts[1].isdigit() or len(parts[2]) != 64:
+        _warn("format")
+        return None
+    timestamp = int(parts[1])
+    if abs(time.time() - timestamp) > SIGNATURE_MAX_AGE_SECONDS:
+        _warn("expired")
+        return None
+    raw_path = scope.get("raw_path")
+    path = raw_path.decode("latin-1") if isinstance(raw_path, (bytes, bytearray)) else str(scope.get("path") or "")
+    expected = sign_client_ip(secret, timestamp, str(scope.get("method") or ""), path, chain)
+    if not hmac.compare_digest(expected.encode(), signature.encode()):
+        _warn("signature")
+        return None
+    if not _valid_chain(chain):
+        _warn("chain")
+        return None
+    return chain
+
+
+def _signed_chain(request: HTTPConnection, peer: str) -> str | None:
+    # Je Anfrage einmal prüfen (Audit-Kontext, Ratelimits und Routen fragen mehrfach)
+    scope = getattr(request, "scope", None)
+    if isinstance(scope, dict) and _SCOPE_CACHE_KEY in scope:
+        return scope[_SCOPE_CACHE_KEY]
+    chain = _verified_signed_chain(request, peer)
+    if isinstance(scope, dict):
+        scope[_SCOPE_CACHE_KEY] = chain
+    return chain
+
+
 def client_ip(request: HTTPConnection) -> str:
     peer = request.client.host if request.client else "unknown"
-    forwarded = request.headers.get("x-forwarded-for")
-    if not forwarded or not _is_trusted(peer):
-        return peer
+    signed = _signed_chain(request, peer)
+    if signed is not None:
+        # Wie ein X-Forwarded-For von Traefik: von rechts der erste Eintrag, der kein Proxy ist
+        forwarded = signed
+    else:
+        forwarded = request.headers.get("x-forwarded-for")
+        if not forwarded or not _is_trusted(peer):
+            return peer
     hops = [hop.strip() for hop in forwarded.split(",") if hop.strip()]
     for hop in reversed(hops):
         if not _is_trusted(hop):

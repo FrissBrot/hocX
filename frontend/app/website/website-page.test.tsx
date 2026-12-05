@@ -54,7 +54,7 @@ import { clearWebsitePublicData } from "@/lib/website/public-data";
 import WebsitePage from "./page";
 
 function plan(code: string, overrides: Partial<PublicPlan> = {}): PublicPlan {
-  return { code, name: code, description: null, price_monthly_rp: 1900, price_yearly_rp: 19000, included_user_limit: 10, included_storage_bytes: 5 * 1024 ** 3, is_featured: false, features: [], ...overrides };
+  return { code, name: code, description: null, price_monthly_rp: 1900, price_yearly_rp: 19000, included_user_limit: 10, included_storage_bytes: 5 * 1024 ** 3, is_featured: false, nonprofit_only: false, features: [], ...overrides };
 }
 
 afterEach(() => {
@@ -101,6 +101,31 @@ describe("WebsitePage", () => {
     expect(within(everyday).getByText("Bussen für Absenzen, nach Ihrem Tarif")).toBeVisible();
     expect(document.getElementById("claude")).toBeNull();
     expect(screen.queryByText("Fragen Sie Ihre Protokolle mit Claude")).toBeNull();
+  });
+
+  it("zeigt Nonprofit-Abos nicht bei den kommerziellen Preisen, sondern als Hinweis auf /nonprofit", async () => {
+    state.comparison = {
+      plans: [
+        plan("Starter", { price_monthly_rp: 0, price_yearly_rp: 0 }),
+        plan("Gemeinnützig", { price_monthly_rp: 500, price_yearly_rp: 6000, nonprofit_only: true, features: [{ code: "photo_sharing", name: "Fotos teilen" }] }),
+      ],
+      features: [{ code: "photo_sharing", name: "Fotos teilen", description: null, module: "photos", standalone_price_monthly_rp: null }],
+    };
+    render(await WebsitePage());
+    const pricing = document.getElementById("preise") as HTMLElement;
+    expect(within(pricing).getByRole("heading", { name: "Starter" })).toBeVisible();
+    expect(within(pricing).queryByRole("heading", { name: "Gemeinnützig" })).toBeNull();
+    expect(within(pricing).getByRole("link", { name: "Mehr zu hocX Nonprofit" })).toHaveAttribute("href", "/website/nonprofit");
+    // Vergleich ohne Nonprofit-Abo und ohne Funktionen, die nur dort enthalten sind
+    const compare = document.getElementById("vergleich") as HTMLElement;
+    expect(within(compare).queryByText("Gemeinnützig")).toBeNull();
+    expect(within(compare).queryByText("Fotos teilen")).toBeNull();
+  });
+
+  it("ohne Nonprofit-Abo im Katalog fehlt der Hinweis", async () => {
+    state.comparison = { plans: [plan("Basis")], features: [] };
+    render(await WebsitePage());
+    expect(screen.queryByRole("link", { name: "Mehr zu hocX Nonprofit" })).toBeNull();
   });
 
   it("ohne Abgabebox im Katalog fehlt der Reiter, mit Claude erscheint der Abschnitt", async () => {

@@ -34,6 +34,7 @@ from app.schemas.user import EmailChangeRequest, UserUpdate
 from app.services.notification_settings_service import NotificationSettingsService
 from app.services.participant_service import ParticipantService
 from app.services.user_service import UserService
+from tests.factories import confirmed, unconfirmed  # noqa: F401 (1.13 Faktor-Bestätigung)
 from tests.factories import make_app_user, make_current_user, make_tenant
 from tests.test_connections_hitobito import TODAY, _admin, _create, _person, _setup, _sync, server  # noqa: F401 - Fixture
 
@@ -135,7 +136,7 @@ def test_self_service_cannot_change_own_managed_login_email(db, server, mail):
     tenant, _user, _connection_id, pia = _with_login_pia(db)
     me = make_current_user(tenant.id, role="reader", user_id=pia.id)
     with pytest.raises(HTTPException) as error:
-        user_routes.request_my_email_change(EmailChangeRequest(email="pia.selbst@example.org"), db=db, user=me)
+        user_routes.request_my_email_change(EmailChangeRequest(email="pia.selbst@example.org"), db=db, user=me, confirmation=confirmed("user.email_change"))
     assert error.value.status_code == 409 and _code(error) == "hitobito_managed"
     assert account.pending_email_change(db, pia.id) is None
     # Mein Konto zeigt die Kennzeichnung
@@ -299,7 +300,7 @@ def test_person_accepts_the_suggestion_and_confirms_by_link(db, server, mail, se
     server.people[3].email = "pia.neu@example.org"
     _sync(db, user, connection_id)
     me = _fresh(make_current_user(tenant.id, user_id=pia.id))
-    read = user_routes.accept_my_hitobito_email(db=db, user=me)
+    read = user_routes.accept_my_hitobito_email(db=db, user=me, confirmation=confirmed("user.email_change"))
     assert read.pending_email == "pia.neu@example.org" and read.external_pending_email is True
     assert read.external_email_suggestion is None
     assert [row.new_email for row in _open_changes(db, pia.id)] == ["pia.neu@example.org"]
@@ -312,7 +313,13 @@ def test_person_accepts_the_suggestion_and_confirms_by_link(db, server, mail, se
     assert "hitobito" not in notice.text and "hitobito" not in notice.html
     confirm_mail = next(item for item in sent if item.to == "pia.neu@example.org")
     token = confirm_mail.text.split("/auth/confirm-email#token=")[1].split()[0]
-    account.confirm(db, token)
+    # Konto ohne zweiten Faktor (1.13): erst nach der Haltefrist wirksam
+    assert account.confirm(db, token)[0] == "email_change_held"
+    assert _person(db, tenant.id, "Pia", "Keller").email == "pia.keller@example.org"
+    held = account.pending_email_change(db, pia.id)
+    held.effective_at = held.effective_at - timedelta(days=2)
+    db.flush()
+    assert account.apply_held_email_changes(db)["applied"] == 1
     assert _person(db, tenant.id, "Pia", "Keller").email == "pia.neu@example.org"
     _sync(db, user, connection_id)
     assert db.scalar(select(func.count()).select_from(IntegrationConflict).where(IntegrationConflict.link_id == _link(db, pia.id).id)) == 0
@@ -323,15 +330,16 @@ def test_self_accept_needs_a_fresh_login_and_a_suggestion(db, server, mail):
     tenant, user, connection_id, pia = _with_login_pia(db)
     me = _fresh(make_current_user(tenant.id, user_id=pia.id))
     with pytest.raises(HTTPException) as error:
-        user_routes.accept_my_hitobito_email(db=db, user=me)
+        user_routes.accept_my_hitobito_email(db=db, user=me, confirmation=confirmed("user.email_change"))
     assert error.value.status_code == 404 and _code(error) == "no_suggestion"
     server.people[3].email = "pia.neu@example.org"
     _sync(db, user, connection_id)
     stale = make_current_user(tenant.id, user_id=pia.id)
     stale.auth_time = datetime.now(timezone.utc) - timedelta(days=2)
     with pytest.raises(HTTPException) as error:
-        user_routes.accept_my_hitobito_email(db=db, user=stale)
-    assert _code(error) == "step_up_required" and _open_changes(db, pia.id) == []
+        user_routes.accept_my_hitobito_email(db=db, user=stale, confirmation=unconfirmed("user.email_change"))
+    # 1.13: ohne Bestätigung genau dieser Übernahme (action_confirm) keine Änderung
+    assert _code(error) == "action_confirmation_required" and _open_changes(db, pia.id) == []
 
 
 def test_admin_accepts_on_the_person_page_with_rights_and_step_up(db, server, mail):
@@ -342,15 +350,15 @@ def test_admin_accepts_on_the_person_page_with_rights_and_step_up(db, server, ma
     account_row = make_app_user(db, f"{uuid.uuid4().hex[:8]}@example.org", tenant_id=tenant.id)
     limited = _fresh(make_current_user(tenant.id, user_id=account_row.id, permissions=frozenset({str(P.PARTICIPANTS_MANAGE), str(P.PARTICIPANTS_READ)})))
     with pytest.raises(HTTPException) as error:
-        participant_routes.accept_participant_hitobito_email(pia.public_id, db=db, user=limited)
+        participant_routes.accept_participant_hitobito_email(pia.public_id, db=db, user=limited, confirmation=confirmed("user.email_change"))
     assert error.value.status_code == 403
     # frische Anmeldung nötig
     stale = make_current_user(tenant.id, role="admin", user_id=user.user_id)
     stale.auth_time = datetime.now(timezone.utc) - timedelta(days=2)
     with pytest.raises(HTTPException) as error:
-        participant_routes.accept_participant_hitobito_email(pia.public_id, db=db, user=stale)
+        participant_routes.accept_participant_hitobito_email(pia.public_id, db=db, user=stale, confirmation=confirmed("user.email_change"))
     assert _code(error) == "step_up_required" and _open_changes(db, pia.id) == []
-    participant_routes.accept_participant_hitobito_email(pia.public_id, db=db, user=_fresh(user))
+    participant_routes.accept_participant_hitobito_email(pia.public_id, db=db, user=_fresh(user), confirmation=confirmed("user.email_change"))
     assert [row.new_email for row in _open_changes(db, pia.id)] == ["pia.chefin@example.org"]
 
 
@@ -401,7 +409,7 @@ def test_ignore_hides_the_hint_but_the_address_stays_acceptable(db, server, mail
     _deliver(db)
     assert sent == []
     # ausgeblendet, aber übernehmbar: die Person startet den Bestätigungsweg
-    read = user_routes.accept_my_hitobito_email(db=db, user=_fresh(me))
+    read = user_routes.accept_my_hitobito_email(db=db, user=_fresh(me), confirmation=confirmed("user.email_change"))
     assert read.pending_email == "pia.drei@example.org" and read.external_email_suggestion is None
     assert [row.new_email for row in _open_changes(db, pia.id)] == ["pia.drei@example.org"]
 
@@ -412,13 +420,13 @@ def test_expired_link_turns_back_into_a_suggestion(db, server, mail):
     tenant, user, connection_id, pia = _with_login_pia(db)
     server.people[3].email = "pia.neu@example.org"
     _sync(db, user, connection_id)
-    participant_routes.accept_participant_hitobito_email(pia.public_id, db=db, user=_fresh(user))
+    participant_routes.accept_participant_hitobito_email(pia.public_id, db=db, user=_fresh(user), confirmation=confirmed("user.email_change"))
     account.cancel_email_change(db, pia.id)
     db.flush()
     _sync(db, user, connection_id)
     assert _suggestion(db, pia.id) == "pia.neu@example.org" and _open_changes(db, pia.id) == []
     me = _fresh(make_current_user(tenant.id, user_id=pia.id))
-    assert user_routes.accept_my_hitobito_email(db=db, user=me).pending_email == "pia.neu@example.org"
+    assert user_routes.accept_my_hitobito_email(db=db, user=me, confirmation=confirmed("user.email_change")).pending_email == "pia.neu@example.org"
 
 
 def test_admin_suggestion_routes_need_the_contact_right(db, server, mail):
@@ -465,7 +473,7 @@ def test_taken_address_gives_the_same_answer_as_a_free_one(db, server, mail, sen
         connection_id = _create(db, user, decisions=[HitobitoDecisionIn(external_id="3", action="link", participant_id=pia.public_id)]).connection.id
         server.people[3].email = address
         result = _sync(db, user, connection_id)
-        accepted = participant_routes.accept_participant_hitobito_email(pia.public_id, db=db, user=_fresh(user))
+        accepted = participant_routes.accept_participant_hitobito_email(pia.public_id, db=db, user=_fresh(user), confirmation=confirmed("user.email_change"))
         conflict = db.scalar(select(IntegrationConflict).where(IntegrationConflict.link_id == _link(db, pia.id).id))
         read = participant_routes.get_participant(pia.public_id, db=db, user=user)
         counts = {key: getattr(result, key) for key in ("created", "updated", "deleted", "unchanged", "kept")}
@@ -480,7 +488,7 @@ def test_without_mail_the_suggestion_cannot_be_accepted(db, server):
     _sync(db, user, connection_id)
     assert _person(db, tenant.id, "Pia", "Keller").email == "pia.keller@example.org"
     with pytest.raises(HTTPException) as error:
-        participant_routes.accept_participant_hitobito_email(pia.public_id, db=db, user=_fresh(user))
+        participant_routes.accept_participant_hitobito_email(pia.public_id, db=db, user=_fresh(user), confirmation=confirmed("user.email_change"))
     assert _code(error) == "email_not_configured" and _open_changes(db, pia.id) == []
 
 
@@ -500,7 +508,7 @@ def test_disconnect_lifts_the_lock_and_cancels_a_pending_hitobito_address(db, se
     tenant, user, connection_id, pia = _with_login_pia(db)
     server.people[3].email = "pia.neu@example.org"
     _sync(db, user, connection_id)
-    participant_routes.accept_participant_hitobito_email(pia.public_id, db=db, user=_fresh(user))
+    participant_routes.accept_participant_hitobito_email(pia.public_id, db=db, user=_fresh(user), confirmation=confirmed("user.email_change"))
     assert len(_open_changes(db, pia.id)) == 1
     routes.delete_connection(connection_id, keep_markers=False, keep_events=True, db=db, user=user)
     assert _open_changes(db, pia.id) == []
@@ -520,7 +528,7 @@ def test_unlink_person_frees_fields_and_sync_neither_relinks_nor_creates(db, ser
     tenant, user, connection_id, pia = _with_login_pia(db)
     server.people[3].email = "pia.neu@example.org"
     _sync(db, user, connection_id)
-    participant_routes.accept_participant_hitobito_email(pia.public_id, db=db, user=_fresh(user))
+    participant_routes.accept_participant_hitobito_email(pia.public_id, db=db, user=_fresh(user), confirmation=confirmed("user.email_change"))
     count_before = db.scalar(select(func.count()).select_from(AppUser).where(AppUser.tenant_id == tenant.id))
     hitobito_routes.unlink_hitobito_person(pia.public_id, db=db, user=user)
     # offene Login-Adresse aus hitobito verfällt
@@ -589,7 +597,7 @@ def test_revert_in_hitobito_cancels_the_pending_login_address(db, server, mail):
     tenant, user, connection_id, pia = _with_login_pia(db)
     server.people[3].email = "angreifer@example.org"
     _sync(db, user, connection_id)
-    participant_routes.accept_participant_hitobito_email(pia.public_id, db=db, user=_fresh(user))
+    participant_routes.accept_participant_hitobito_email(pia.public_id, db=db, user=_fresh(user), confirmation=confirmed("user.email_change"))
     assert len(_open_changes(db, pia.id)) == 1
     server.people[3].email = "pia.keller@example.org"
     _sync(db, user, connection_id)
@@ -601,7 +609,7 @@ def test_second_change_in_hitobito_replaces_the_pending_request_by_a_new_suggest
     tenant, user, connection_id, pia = _with_login_pia(db)
     server.people[3].email = "eins@example.org"
     _sync(db, user, connection_id)
-    participant_routes.accept_participant_hitobito_email(pia.public_id, db=db, user=_fresh(user))
+    participant_routes.accept_participant_hitobito_email(pia.public_id, db=db, user=_fresh(user), confirmation=confirmed("user.email_change"))
     server.people[3].email = "zwei@example.org"
     _sync(db, user, connection_id)
     # die übernommene Anfrage verfällt, die neue Adresse ist wieder nur ein Vorschlag

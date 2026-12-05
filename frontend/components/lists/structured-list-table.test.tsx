@@ -227,3 +227,32 @@ it("zählt als Aufmerksamkeit nur unbesetzte Zeilen, auch ohne «Leere hervorheb
   expect(screen.getByText("3 Einträge · 1 braucht Aufmerksamkeit")).toBeInTheDocument();
   expect(screen.getByText("Material").closest("tr")?.querySelector(".badge-success")?.textContent).toBe("Geändert");
 });
+
+it("zeigt eine Liste ohne Personen-Spalte im Protokoll als Tabelle statt «x von y besetzt» (1.13)", () => {
+  const definition = { id: "material", name: "Material", columns: [{ id: "c1", title: "Gegenstand", value_type: "text", sort_index: 10 }, { id: "c2", title: "Ort", value_type: "text", sort_index: 20 }], label_column_id: null, responsible_column_id: null } as StructuredListDefinition;
+  const entries = [
+    { id: "e1", sort_index: 0, values: { c1: { text_value: "Zelt" }, c2: { text_value: "Keller" } } },
+    { id: "e2", sort_index: 1, values: { c1: { text_value: "Kocher" } } },
+  ] as unknown as StructuredListEntry[];
+  render(<StructuredListTable definition={definition} entries={entries} availableParticipants={[]} availableEvents={[]}
+    editable={false} protocolView={{ highlightEmpty: true }} highlightEmptyCells
+    onCreateEntry={vi.fn()} onUpdateEntry={vi.fn()} onDeleteEntry={vi.fn()} />);
+  expect(document.querySelector(".linked-list-block")).toBeNull();
+  expect(screen.queryByText(/besetzt/)).toBeNull();
+  expect(screen.getByRole("columnheader", { name: "Ort" })).toBeInTheDocument();
+  expect(screen.getByText("Keller")).toBeInTheDocument();
+  expect(document.querySelectorAll(".linked-list-empty-highlight")).toHaveLength(1);
+});
+
+it("zeigt die Zuordnung mit der ersten Personen-Spalte, die Bezeichnung aus der ersten Textspalte", () => {
+  const definition = { id: "aemtli", name: "Ämtli", columns: [{ id: "p", title: "Wer", value_type: "participants", sort_index: 10 }, { id: "t", title: "Ämtli", value_type: "text", sort_index: 20 }], label_column_id: null, responsible_column_id: null } as StructuredListDefinition;
+  const entries = [
+    { id: "e1", sort_index: 0, values: { t: { text_value: "Abwart" }, p: { participant_ids: ["a"], participant_names: ["Anna"] } } },
+    { id: "e2", sort_index: 1, values: { t: { text_value: "Getränke" } } },
+  ] as unknown as StructuredListEntry[];
+  render(<StructuredListTable definition={definition} entries={entries} availableParticipants={[]} availableEvents={[]}
+    editable protocolView={{ highlightEmpty: true }}
+    onCreateEntry={vi.fn()} onUpdateEntry={vi.fn()} onDeleteEntry={vi.fn()} />);
+  expect(screen.getByRole("progressbar", { name: "1 von 2 besetzt" })).toBeInTheDocument();
+  expect(document.querySelector(".linked-list-label")?.textContent).toContain("Abwart");
+});

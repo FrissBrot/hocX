@@ -118,7 +118,11 @@
     "noDraftToConfirm": "No draft to confirm",
     "permissionRequired": "You don't have permission to do this. Reload the page if your role has changed.",
     "featureNotBooked": "This feature is not included in your organisation's subscription.",
-    "featureReadOnly": "This feature is now read-only because it is no longer part of your organisation's subscription."
+    "featureReadOnly": "This feature is now read-only because it is no longer part of your organisation's subscription.",
+    "actionConfirmationRequired": "This action was not confirmed. Please confirm it with your second factor or password.",
+    "resetCooldown": "After resetting your password, this action is temporarily locked. This protects your account in case someone has access to your mailbox.",
+    "passkeyRequired": "Your organisation requires signing in with a passkey. Please sign in again.",
+    "factorCooldown": "A new second factor is still in its protection period. This action will be possible again afterwards."
   },
   "profileImage": {
     "invalidType": "Please choose a PNG, JPG, GIF or WebP image (SVG is not supported).",
@@ -200,7 +204,8 @@
       "restored": "restored",
       "collected": "collected",
       "revoked": "withdrawn",
-      "published": "published"
+      "published": "published",
+      "scheduled": "scheduled"
     }
   },
   "protectedExport": {
@@ -253,7 +258,19 @@
     "saturationBrightnessValue": "Saturation {saturation} %, brightness {brightness} %",
     "hue": "Hue",
     "hex": "Hex value",
-    "swatches": "Colour suggestions"
+    "swatches": "Colour suggestions",
+    "eyedropper": "Pick a colour from the screen",
+    "pickFromLogo": "Pick a colour from the logo",
+    "pickHelp": "Click into the logo, or aim with the arrow keys and press Enter. Esc cancels.",
+    "pickPreview": "Colour at this point: {hex}",
+    "pickTransparent": "The logo is transparent here.",
+    "pickUnavailable": "The logo could not be loaded.",
+    "logoImage": "Logo",
+    "logoColors": "From your logo",
+    "logoColor": "Logo colour {hex}",
+    "logoColorLow": "Logo colour {hex}, low contrast on white",
+    "lowContrast": "Low contrast on white ({ratio, number}:1). Headings and text on white need at least 3:1.",
+    "useDarker": "Use darker shade ({hex})"
   },
   "installApp": {
     "title": "Install hocX as an app",
@@ -497,6 +514,26 @@
       "meetings_read_drafts": "View drafts",
       "todos_complete_own": "Complete own tasks",
       "submissions_read": "View submissions"
+    }
+  },
+  "nonprofit": {
+    "legalForms": {
+      "association": "Association",
+      "foundation": "Foundation",
+      "cooperative": "Cooperative",
+      "group": "Group without statutes (with a responsible person)",
+      "other": "Other non-profit form"
+    },
+    "areas": {
+      "youth": "Children and youth",
+      "sport": "Sport and exercise",
+      "culture": "Culture, music and traditions",
+      "social": "Social work and integration",
+      "health": "Health",
+      "nature": "Nature, environment and animal welfare",
+      "education": "Education",
+      "neighbourhood": "Neighbourhood and community",
+      "humanitarian": "Humanitarian aid"
     }
   }
 }

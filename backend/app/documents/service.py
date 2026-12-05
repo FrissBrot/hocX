@@ -104,6 +104,8 @@ class DocumentRequest(BaseModel):
     template_id: uuid.UUID | None = None
     revision_id: uuid.UUID | None = None
     content: LayoutJson | None = None
+    # Design aus dem Katalog (examples.py) als Vorlage der Vorschau, z. B. im eigenen CD
+    example_key: str | None = Field(None, max_length=60, pattern=r"^[a-z0-9_-]+$")
     brand_id: uuid.UUID | None = None
     brand_tokens: dict[str, Any] | None = None
     # Seitenkontext (z. B. aktive Filter der Todo-Seite, gewählte Liste)
@@ -128,7 +130,7 @@ class DocumentRequest(BaseModel):
     def is_studio_preview(self) -> bool:
         return (
             self.content is not None or self.revision_id is not None or self.brand_tokens is not None
-            or self.data_mode == "sample" or self.protocol_template_id is not None
+            or self.data_mode == "sample" or self.protocol_template_id is not None or self.example_key is not None
         )
 
 
@@ -331,8 +333,22 @@ def prepare(
         elif protocol is not None and protocol.template_id != session_template.id:
             raise DocumentNotFoundError("Protocol")
 
+    # Design aus dem Katalog (nur Vorschau): bestimmt den Dokumenttyp, bevor die Pflicht zu einem
+    # Protokoll geprüft wird; ein anderer angefragter Typ ist «nicht gefunden»
+    example_content = None
+    example_type = None
+    if request.example_key is not None:
+        from app.documents import examples
+
+        example = examples.get_example(request.example_key)
+        if example is None or request.content is not None or request.revision_id is not None:
+            raise DocumentNotFoundError("DesignExample")
+        if request.document_type is not None and request.document_type != example.document_type:
+            raise DocumentNotFoundError("DesignExample")
+        example_content = examples.example_content(example)
+        example_type = example.document_type
     explicit = _resolve_explicit_template(db, tenant_id, request)
-    document_type = request.document_type or (explicit.document_type if explicit is not None else None) or ("protocol" if protocol else "custom")
+    document_type = example_type or request.document_type or (explicit.document_type if explicit is not None else None) or ("protocol" if protocol else "custom")
     doc_type = get_type(document_type)
     sample = request.data_mode == "sample"
     if doc_type.needs_protocol and protocol is None and not sample and session_template is None:
@@ -356,12 +372,15 @@ def prepare(
         if revision is None:
             raise DocumentNotFoundError("DocumentTemplateRevision")
         template_source = "revision"
-    if request.content is None and revision is None:
+    if request.content is None and revision is None and example_content is None:
         resolved = template_service.resolve_template(
             db, tenant_id, document_type, explicit=explicit, protocol_template_id=session_template.id if session_template is not None else protocol.template_id if protocol is not None else None
         )
         template, revision, template_source = resolved.template, resolved.revision, resolved.source
-    if request.content is not None:
+    if example_content is not None:
+        content = example_content
+        template_source = "example"
+    elif request.content is not None:
         content = TemplateContent.model_validate(request.content)
         template_source = "unsaved"
     else:

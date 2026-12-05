@@ -17,7 +17,12 @@ import { FilterTabs } from "@/components/ui/filter-tabs";
 import { Modal } from "@/components/ui/modal";
 import { Pagination } from "@/components/ui/pagination";
 import { SearchInput } from "@/components/ui/search-input";
-import { TenantCloneModal, TenantExportModal, useTenantDelete } from "@/components/admin/tenant-detail/tenant-action-modals";
+import {
+  TenantCloneModal,
+  TenantExportModal,
+  useTenantDelete,
+  useTenantDeletionCancel,
+} from "@/components/admin/tenant-detail/tenant-action-modals";
 import { adminDownload } from "@/lib/admin/download";
 import { browserApiFetch } from "@/lib/api/client";
 import { stepUpFetch } from "@/lib/admin-step-up";
@@ -76,6 +81,7 @@ export function AdminTenantManagement({ initialPage, initialPlans, initialPlanFi
   const [plans, setPlans] = useState<AdminPlan[]>(initialPlans);
   const [planFilter, setPlanFilter] = useState(initialPlanFilter);
   const confirmDeleteTenant = useTenantDelete();
+  const confirmCancelDeletion = useTenantDeletionCancel();
   const [cloneTenant, setCloneTenant] = useState<AdminTenantSummary | null>(null);
   const [exportTenant, setExportTenant] = useState<AdminTenantSummary | null>(null);
   const [importModalOpen, setImportModalOpen] = useState(false);
@@ -262,15 +268,14 @@ export function AdminTenantManagement({ initialPage, initialPlans, initialPlanFi
   }
 
   async function deleteTenant(tenant: AdminTenantSummary) {
+    // 1.13: Löschen merkt nur vor (gesperrt, endgültig nach der Frist) - die Zeile bleibt mit Status
     if (!(await confirmDeleteTenant(tenant))) return;
-    // Deleting the last item on a page would strand the view past the new end - fall
-    // back a page first if that's about to happen (changing offset re-triggers the load).
-    if (tenants.length === 1 && offset > 0) {
-      setOffset(offset - PAGE_SIZE);
-    } else {
-      await fetchPage(offset, search);
-    }
-    void reloadPlans();
+    await fetchPage(offset, search);
+  }
+
+  async function cancelDeletion(tenant: AdminTenantSummary) {
+    if (!(await confirmCancelDeletion(tenant))) return;
+    await fetchPage(offset, search);
   }
 
   function openImport() {
@@ -463,7 +468,9 @@ export function AdminTenantManagement({ initialPage, initialPlans, initialPlanFi
                     { label: t("settings"), onClick: () => openDetail(tenant) },
                     { label: t("clone"), onClick: () => openClone(tenant) },
                     { label: t("export"), onClick: () => openExport(tenant) },
-                    { label: t("delete"), onClick: () => deleteTenant(tenant), danger: true },
+                    tenant.deletion_due_at
+                      ? { label: t("deletionCancel"), onClick: () => cancelDeletion(tenant) }
+                      : { label: t("delete"), onClick: () => deleteTenant(tenant), danger: true },
                   ]}
                 />
               </td>

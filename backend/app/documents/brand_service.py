@@ -14,11 +14,11 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from sqlalchemy import func, select, update
+from sqlalchemy import case, func, select, update
 from sqlalchemy.orm import Session
 
 from app.documents import assets as asset_service
-from app.documents.brand import BUILTIN_FONTS, FALLBACK_FONTS, BrandTokens, parse_tokens, preset_tokens, resolve_appearance
+from app.documents.brand import BUILTIN_FONTS, FALLBACK_FONTS, BrandTokens, footer_contact_lines, parse_tokens, preset_tokens, resolve_appearance
 from app.documents.context import AssetCollector
 from app.documents.hashing import json_hash
 from app.documents.locking import lock_row
@@ -51,6 +51,20 @@ def get_brand(db: Session, tenant_id: int, public_id: uuid.UUID | None) -> Docum
     if public_id is None:
         return None
     return db.scalar(select(DocumentBrand).where(DocumentBrand.tenant_id == tenant_id, DocumentBrand.public_id == public_id))
+
+
+def display_name(db: Session, brand: DocumentBrand) -> str:
+    """Angezeigter Profilname: folgt das Profil der Organisation, deren aktueller Name."""
+    if brand.name_follows_tenant:
+        tenant = db.get(Tenant, brand.tenant_id)
+        if tenant is not None and tenant.name:
+            return tenant.name[:120]
+    return brand.name
+
+
+def display_name_column():
+    """SQL-Ausdruck des angezeigten Namens (braucht einen Join auf ``Tenant``)."""
+    return case((DocumentBrand.name_follows_tenant & (func.coalesce(Tenant.name, "") != ""), func.left(Tenant.name, 120)), else_=DocumentBrand.name)
 
 
 def default_brand(db: Session, tenant_id: int) -> DocumentBrand | None:
@@ -164,12 +178,22 @@ def update_brand(
     is_default: bool | None = None,
     note: str | None = None,
     user_id: int | None = None,
+    name_follows_tenant: bool | None = None,
 ) -> DocumentBrand:
     lock_row(db, brand)
     if expected_lock_version is not None and expected_lock_version != brand.lock_version:
         raise BrandConflictError(brand.lock_version)
     if name is not None and name.strip():
-        brand.name = name.strip()[:120]
+        cleaned = name.strip()[:120]
+        # Unveränderter Name (das Formular schickt ihn bei jedem Speichern mit) lässt ein
+        # folgendes Profil folgen; jeder andere Name ist eine bewusste Umbenennung
+        if not (brand.name_follows_tenant and cleaned == display_name(db, brand)):
+            brand.name = cleaned
+            brand.name_follows_tenant = False
+    if name_follows_tenant is not None:
+        # Wieder folgen (Knopf im Brand Studio); der gespeicherte eigene Name bleibt als Rückfall
+        # Nur das Standardprofil folgt der Organisation
+        brand.name_follows_tenant = name_follows_tenant and brand.is_default
     if description is not None:
         brand.description = description.strip()[:600] or None
     if tokens is not None:
@@ -258,7 +282,11 @@ def ensure_default_brand(db: Session, tenant_id: int) -> DocumentBrand:
         db.flush()
         return existing
     tenant = db.get(Tenant, tenant_id)
-    return create_brand(db, tenant_id, name=tenant.name if tenant is not None else "Brand", tokens=BrandTokens(), is_default=True)
+    brand = create_brand(db, tenant_id, name=tenant.name if tenant is not None else "Brand", tokens=BrandTokens(), is_default=True)
+    # Ohne eigenen Namen: zeigt immer den aktuellen Organisationsnamen (0841)
+    brand.name_follows_tenant = True
+    db.flush()
+    return brand
 
 
 # ── Auflösung für den Compile ───────────────────────────────────────────────
@@ -330,18 +358,40 @@ def resolve_brand(db: Session, tenant_id: int, revision: DocumentBrandRevision |
     paths = {
         "logo": image(assets.logo),
         "logo_alt": image(assets.logo_alt),
+        "logo_mark": image(assets.logo_mark),
         "letterhead": image(assets.letterhead),
+        "letterhead_follow": image(assets.letterhead_follow),
         "background": image(assets.background),
         "watermark": image(assets.watermark),
         "footer_image": image(assets.footer_image),
     }
     images = {item.key: image(item.asset_id) for item in assets.images}
+    tenant = db.get(Tenant, tenant_id)
+    if paths["logo"] is None:
+        # Kein Dokument-Logo im Profil: das Logo der Organisation (1.13). Varianten für dunkle
+        # Flächen und Signet fallen darauf zurück (siehe env unten), solange keine eigene gesetzt ist.
+        paths["logo"] = _tenant_logo(tenant, collector, resolved)
     resolved.files = collector.files
 
     layout = tokens.layout
     hf = layout.header_footer
+    organization = tokens.organization
+    organization_name = organization.name or (tenant.name if tenant is not None else "")
+    contact_line, details_line = footer_contact_lines(tokens, organization_name)
+    stationery = layout.stationery
+    stationery_on = stationery.enabled and (paths["letterhead"] is not None or paths["letterhead_follow"] is not None)
     resolved.env = {
         **paths,
+        # Automatische Logo-Wahl: dunkler Grund → Logo für dunkle Flächen, kleine Flächen → Signet;
+        # fehlt die Variante, das Hauptlogo
+        "logo_dark": paths["logo_alt"] or paths["logo"],
+        "logo_mark": paths["logo_mark"] or paths["logo"],
+        "has_logo_dark": paths["logo_alt"] is not None,
+        "has_logo_mark": paths["logo_mark"] is not None,
+        "footer_contact": hf.footer_contact and bool(contact_line or details_line),
+        "footer_contact_line": contact_line,
+        "footer_details_line": details_line,
+        "stationery": stationery_on,
         "images": images,
         "footer_text": hf.footer_text,
         "header_show_logo": hf.header_show_logo and paths["logo"] is not None,
@@ -359,14 +409,16 @@ def resolve_brand(db: Session, tenant_id: int, revision: DocumentBrandRevision |
         "verify_show_id": tokens.verify.show_id,
         "verify_show_qr": tokens.verify.show_qr,
     }
-    tenant = db.get(Tenant, tenant_id)
-    organization = tokens.organization
     resolved.organization = {
-        "name": organization.name or (tenant.name if tenant is not None else ""),
+        "name": organization_name,
         "address": organization.address,
         "contact": organization.contact,
         "website": organization.website,
         "place": organization.place,
+        "phone": organization.phone,
+        "email": organization.email,
+        "iban": organization.iban,
+        "uid": organization.uid,
     }
     colors = tokens.colors.model_dump(mode="json", exclude={"custom"})
     typography = tokens.typography
@@ -400,5 +452,38 @@ def resolve_brand(db: Session, tenant_id: int, revision: DocumentBrandRevision |
             "empty_blocks": layout.empty_blocks,
         },
         "appearance": resolve_appearance(tokens),
+        # Briefpapier (main.typ): Bildpfade im Compile-Root, Satzspiegel in mm
+        "stationery": {
+            "first": paths["letterhead"],
+            "follow": paths["letterhead_follow"],
+            "margins": _margins(stationery.margins) if stationery.margins is not None else None,
+            "first_page_offset": stationery.first_page_offset,
+            "hide_header": stationery.hide_header,
+            "hide_footer": stationery.hide_footer,
+        } if stationery_on else None,
     }
     return resolved
+
+
+def _tenant_logo(tenant: Tenant | None, collector: AssetCollector, resolved: ResolvedBrand) -> str | None:
+    """Logo der Organisation (``tenant.profile_image_path``, beim Hochladen geprüft und als PNG
+    normalisiert) als Rückfall für das Dokument-Logo; nur der eigene Mandant, Pfad vom Server."""
+    import hashlib
+
+    from app.core.storage import MAIN, InvalidObjectKey, ObjectNotFound, get_object_store
+
+    key = tenant.profile_image_path if tenant is not None else None
+    if not key:
+        return None
+    try:
+        content = get_object_store().get_bytes(MAIN, key)
+    except (ObjectNotFound, InvalidObjectKey):
+        return None
+    # Für den Design-Hash: ein anderes Organisationslogo ergibt ein anderes Dokument
+    resolved.asset_checksums["tenant-logo"] = hashlib.sha256(content).hexdigest()
+    ref = collector.add_image(content, key="brand:tenant-logo")
+    return None if ref.missing else ref.path
+
+
+def _margins(spacing) -> list[float]:
+    return [spacing.top, spacing.right, spacing.bottom, spacing.left]

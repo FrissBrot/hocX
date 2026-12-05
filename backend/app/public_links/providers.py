@@ -163,9 +163,10 @@ def _account_links(db: Session, tenant_id: int) -> list[PublicLink]:
 
 
 register(Provider(
-    kind="account_link", token_columns=("account_token.token_hash",),
-    # Einlösen über /api/auth/account-link/… (Anmeldebereich, siehe EXEMPT_PUBLIC_ROUTES)
-    public_routes=("/api/auth/account-link/",), collect=_account_links,
+    kind="account_link", token_columns=("account_token.token_hash", "account_token.veto_token_hash"),
+    # Einlösen über /api/auth/account-link/… (Anmeldebereich, siehe EXEMPT_PUBLIC_ROUTES); «Das war
+    # ich nicht» (1.13) gehört zur offenen Adressänderung und erscheint mit ihr in der Liste
+    public_routes=("/api/auth/account-link/", "/api/auth/email-change/veto"), collect=_account_links,
 ))
 
 

@@ -9,16 +9,19 @@ import { StatusBanner } from "@/components/ui/status-banner";
 import { browserApiFetch } from "@/lib/api/client";
 import { apiErrorMessage } from "@/lib/api/error-message";
 import { browserSupportsPasskeys, getPasskeyAssertion } from "@/lib/webauthn";
+import type { StepUpBinding } from "@/lib/api/client";
 import type { StepUpMethod, StepUpOptions } from "@/types/api";
 
 type Props = {
   open: boolean;
-  /** true: bestätigt, die Aktion wird wiederholt; false: abgebrochen */
-  onDone: (confirmed: boolean) => void;
+  /** true bzw. Einmal-Token (mit binding): bestätigt, die Aktion wird wiederholt; false: abgebrochen */
+  onDone: (result: boolean | string) => void;
   /** Erklärung der Aktion (z. B. «Eine Verbindung zu Claude gibt Daten frei …»), sonst Standardtext */
   description?: string;
   /** Grund aus dem Backend: "location_changed" = Sitzung aus anderem Land/Netz (eigene Erklärung) */
   reason?: string;
+  /** Bestätigung im Vorgang (1.13): gilt nur für genau diese Anfrage, Ergebnis ist ein Einmal-Token */
+  binding?: StepUpBinding;
 };
 
 /**
@@ -26,10 +29,11 @@ type Props = {
  * Faktor (Code oder Passkey) bzw. Passwort für Konten ohne Faktor. Wird von StepUpProvider
  * geöffnet, sobald das Backend 403 step_up_required meldet.
  */
-export function StepUpDialog({ open, onDone, description, reason }: Props) {
+export function StepUpDialog({ open, onDone, description, reason, binding }: Props) {
   const t = useTranslations("security.stepUp");
   const tSecurity = useTranslations("security");
   const [methods, setMethods] = useState<StepUpMethod[]>([]);
+  const [passkeyRequired, setPasskeyRequired] = useState(false);
   const [method, setMethod] = useState<StepUpMethod | null>(null);
   // Optionen geladen (sonst ist eine leere Methodenliste von «lädt noch» nicht zu unterscheiden)
   const [loaded, setLoaded] = useState(false);
@@ -50,6 +54,7 @@ export function StepUpDialog({ open, onDone, description, reason }: Props) {
         if (cancelled) return;
         const usable = options.methods.filter((item) => item !== "passkey" || browserSupportsPasskeys());
         setMethods(usable);
+        setPasskeyRequired(Boolean(options.passkey_required));
         // Standardmethode des Kontos vorwählen (z. B. Passkey), sonst die erste nutzbare
         const preferred = options.preferred && usable.includes(options.preferred) ? options.preferred : null;
         setMethod(preferred ?? usable[0] ?? null);
@@ -70,8 +75,12 @@ export function StepUpDialog({ open, onDone, description, reason }: Props) {
     setBusy(true);
     setError("");
     try {
-      await browserApiFetch("/api/auth/step-up", { method: "POST", body: JSON.stringify(body), skipStepUp: true });
-      onDone(true);
+      const result = await browserApiFetch<{ confirmation?: string | null }>("/api/auth/step-up", {
+        method: "POST",
+        body: JSON.stringify(binding ? { ...body, binding } : body),
+        skipStepUp: true,
+      });
+      onDone(binding ? (result?.confirmation ?? false) : true);
     } catch (err) {
       setError(apiErrorMessage(err, tSecurity, "apiErrors", t("failed")));
     } finally {
@@ -107,7 +116,10 @@ export function StepUpDialog({ open, onDone, description, reason }: Props) {
   return (
     <Modal open={open} title={t("title")} onClose={() => onDone(false)}>
       <form className="grid" onSubmit={submit}>
-        <p className="muted">{reason === "location_changed" ? t("locationChanged") : description || t("description")}</p>
+        <p className="muted">
+          {reason === "location_changed" ? t("locationChanged") : description || (binding ? t("actionDescription") : t("description"))}
+        </p>
+        {passkeyRequired ? <p className="field-help">{t("passkeyRequired")}</p> : null}
         {methods.length > 1 && method ? (
           <FilterTabs
             options={methods.map((item) => ({ value: item, label: t(`methods.${item}`) }))}
