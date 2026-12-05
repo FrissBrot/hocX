@@ -33,7 +33,12 @@ function renderPage(followup: AdminNonprofitFollowup) {
 
 beforeEach(() => {
   fetchMock.mockReset();
-  fetchMock.mockResolvedValue({ confirmations: [], expired: [], read_only: [] });
+  fetchMock.mockImplementation(async (path: string) => {
+    if (path.startsWith("/api/admin/nonprofit-applications/counts")) return {};
+    if (path.startsWith("/api/admin/nonprofit-applications")) return [];
+    if (path.startsWith("/api/admin/nonprofit-followup")) return { confirmations: [], expired: [], read_only: [] };
+    return { tenant_id: "t1", tenant_name: "Turnverein Beispiel" };
+  });
 });
 
 describe("AdminNonprofitApplications › Zur Kenntnis", () => {
@@ -50,7 +55,6 @@ describe("AdminNonprofitApplications › Zur Kenntnis", () => {
     expect(extend).toHaveFocus();
     fireEvent.click(extend);
     const dialog = await screen.findByRole("dialog");
-    fetchMock.mockResolvedValueOnce({ tenant_id: "t1", tenant_name: "Turnverein Beispiel" });
     fireEvent.click(within(dialog).getByRole("button", { name: "Um 2 Jahre verlängern" }));
     await waitFor(() => expect(fetchMock).toHaveBeenCalledWith("/api/admin/tenants/t1/nonprofit/extend", expect.objectContaining({ method: "POST" })));
   });
