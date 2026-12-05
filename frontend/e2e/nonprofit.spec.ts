@@ -295,3 +295,69 @@ test("Bestätigung alle 2 Jahre: Angaben per Tastatur bestätigen, Adminportal n
     await context.close();
   }
 });
+
+test("Nach Ablauf: Bestätigung als Antrag auf Verlängerung (Tastatur, Light/Dark, 1440/390)", async ({ page }) => {
+  // Ablauf lässt sich im E2E-Stack nicht herbeiführen (keine DB-Zeitreise): der echte Stand wird
+  // abgefangen und als abgelaufen ausgeliefert; die Bestätigung geht nicht an den Server. Das
+  // Backend-Verhalten (keine Verlängerung, Antrag, Entscheid im Adminportal) prüft
+  // backend/tests/test_nonprofit_lifecycle.py.
+  test.setTimeout(120_000);
+  let renewalAt: string | null = null;
+  let posted = 0;
+  await page.route("**/api/nonprofit", async (route) => {
+    const response = await route.fetch();
+    const state = await response.json();
+    await route.fulfill({
+      response,
+      json: { ...state, expires_at: "2026-12-01T10:00:00Z", confirm_due: true, expired: true, renewal_requested_at: renewalAt },
+    });
+  });
+  await page.route("**/api/nonprofit/confirmation", async (route) => {
+    posted += 1;
+    renewalAt = "2026-12-05T10:00:00Z";
+    const current = await page.request.get("/api/nonprofit");
+    const state = await current.json();
+    await route.fulfill({ json: { ...state, expires_at: "2026-12-01T10:00:00Z", confirm_due: true, expired: true, renewal_requested_at: renewalAt } });
+  });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/tenant-settings/abo?tab=nonprofit");
+  const submit = page.getByRole("button", { name: "Verlängerung beantragen" });
+  await expect(submit).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText(/hocX prüft sie und verlängert die Zulassung/)).toBeVisible();
+  for (const theme of THEMES) {
+    for (const width of WIDTHS) {
+      await page.emulateMedia({ colorScheme: theme });
+      await page.setViewportSize({ width, height: width > 640 ? 900 : 844 });
+      await expect(submit).toBeVisible();
+      await shot(page, "verlaengerung", theme, width);
+    }
+  }
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.getByRole("checkbox", { name: /nicht gewinnorientiert/ }).focus();
+  await page.keyboard.press("Space");
+  await page.getByRole("checkbox", { name: /überwiegend ehrenamtlich/ }).focus();
+  await page.keyboard.press("Space");
+  await expect(submit).toBeEnabled();
+  await submit.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByText(/prüft euren Antrag auf Verlängerung/)).toBeVisible({ timeout: 30_000 });
+  expect(posted).toBe(1);
+  await expect(page.getByText(/Antrag auf Verlängerung vom .* wird von hocX geprüft/)).toBeVisible();
+  await expect(submit).toHaveCount(0);
+  for (const theme of THEMES) {
+    for (const width of WIDTHS) {
+      await page.emulateMedia({ colorScheme: theme });
+      await page.setViewportSize({ width, height: width > 640 ? 900 : 844 });
+      await expect(page.getByText(/Antrag auf Verlängerung vom .* wird von hocX geprüft/)).toBeVisible();
+      await shot(page, "verlaengerung-beantragt", theme, width);
+    }
+  }
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const update = page.getByRole("button", { name: "Antrag aktualisieren" });
+  await update.focus();
+  await page.keyboard.press("Enter");
+  await expect(update).toHaveAttribute("aria-expanded", "true");
+  await expect(submit).toBeVisible();
+});

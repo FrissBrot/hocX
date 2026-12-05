@@ -919,11 +919,15 @@ Prüfen:
    unter Nonprofit › **Zur Kenntnis** (geänderte Angaben markiert) → lesen, bei Zweifeln entziehen,
    sonst **Zur Kenntnis genommen**. Abgelaufen ohne Bestätigung: Mail an die Owner, Eintrag unter
    Zur Kenntnis, **keine Sperre** – **Um 2 Jahre verlängern** (z. B. nach telefonischer Rückfrage)
-   oder **Zulassung entziehen**.
+   oder **Zulassung entziehen**. Bestätigt die Organisation erst **nach Ablauf**, verlängert das nicht
+   mehr selbst (Migration 0722): die Zeile heisst **Antrag auf Verlängerung** (statt «abgelaufen»),
+   Angaben prüfen, dann **Um 2 Jahre verlängern** oder **Zulassung entziehen** – beides erledigt den
+   Antrag; «Zur Kenntnis genommen» gibt es dafür nicht.
 
 Audit-Log: `nonprofit.requested`, `nonprofit.withdrawn`, `admin.nonprofit_approved` (mit
 `verified_with_approval`), `admin.nonprofit_rejected`, `admin.nonprofit_revoked` (`reason`: `admin`
-bzw. `verification_revoked`), `nonprofit.confirmed`, `admin.nonprofit_confirmation_acknowledged`,
+bzw. `verification_revoked`), `nonprofit.confirmed`, `nonprofit.renewal_requested` (nach Ablauf),
+`admin.nonprofit_confirmation_acknowledged`,
 `admin.nonprofit_extended`, `nonprofit.lapsed_read_only`, bei Genehmigung
 ohne vorherige Verifizierung zusätzlich `admin.identity_verification_approved`. Mandanten-Export/
 -Import und Kopien übernehmen Zulassung und Verifizierung nie.

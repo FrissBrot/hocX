@@ -1934,7 +1934,7 @@
     "revokedWithVerificationInfo": "Die Nonprofit-Zulassung wurde zusammen mit der Verifizierung eurer Organisation entzogen. Eine erneute Verifizierung stellt sie nicht wieder her – dafür braucht es einen neuen Antrag. Ein laufendes Nonprofit-Abo läuft bis zum Ende der bezahlten Periode, danach sind seine Funktionen nur noch lesbar. Eure Daten bleiben vollständig erhalten.",
     "validUntil": "Die Zulassung gilt bis {date} und wird alle zwei Jahre kurz bestätigt.",
     "reconfirmedOn": "zuletzt bestätigt am {date}",
-    "expiredInfo": "Die Zulassung ist abgelaufen. Bitte bestätigt eure Angaben unten – gesperrt wird nichts, hocX meldet sich bei euch.",
+    "expiredInfo": "Die Zulassung ist abgelaufen. Bitte bestätigt eure Angaben unten – hocX prüft sie und verlängert die Zulassung. Gesperrt wird nichts.",
     "readOnlyInfo": "Seit {date} sind die Funktionen des Nonprofit-Abos nur noch lesbar (Zulassung entzogen, bezahlte Periode vorbei). Es wurden keine Daten gelöscht. Sobald hocX ein anderes Abo für euch gebucht hat, ist wieder alles nutzbar – meldet euch dafür beim Betreiber.",
     "confirm": {
       "title": "Nonprofit-Zulassung bestätigen",
@@ -1943,6 +1943,14 @@
       "done": "Danke – die Zulassung ist für zwei Jahre bestätigt.",
       "due": "Die Zulassung läuft am {date} ab. Bitte bestätigt eure Angaben unten.",
       "update": "Angaben aktualisieren"
+    },
+    "renew": {
+      "title": "Verlängerung der Nonprofit-Zulassung beantragen",
+      "intro": "Die Zulassung ist abgelaufen. Prüft eure Angaben, passt sie bei Bedarf an und sendet sie. hocX prüft den Antrag und verlängert die Zulassung; bis dahin ist nichts gesperrt.",
+      "submit": "Verlängerung beantragen",
+      "done": "Danke – hocX prüft euren Antrag auf Verlängerung.",
+      "pending": "Euer Antrag auf Verlängerung vom {date} wird von hocX geprüft. Bis dahin ist nichts gesperrt.",
+      "update": "Antrag aktualisieren"
     }
   }
 }

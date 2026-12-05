@@ -37,6 +37,7 @@
     "nonprofitNoPending": "Non c’è nessuna richiesta Nonprofit aperta.",
     "nonprofitNotApproved": "L’organizzazione non è ammessa come organizzazione senza scopo di lucro.",
     "nonprofitReasonRequired": "Indicate un motivo.",
+    "nonprofitRenewalNeedsDecision": "Una richiesta di proroga richiede una decisione: prorogare o revocare.",
     "notFound": "L’elemento richiesto non è stato trovato.",
     "permission": "Non hai l’autorizzazione per questo contenuto.",
     "previewOnly": "Queste indicazioni sono consentite solo nell’anteprima.",

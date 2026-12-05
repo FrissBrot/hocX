@@ -1227,6 +1227,8 @@ class NonprofitConfirmation(Base):
     confirmed_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
     confirmed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("NOW()"))
     previous_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # 0722: nach Ablauf bestätigt - Antrag auf Verlängerung, der Plattform-Admin entscheidet
+    renewal_requested: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("FALSE"), default=False)
     acknowledged_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     acknowledged_by_admin_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("platform_admin.id", ondelete="SET NULL"))
 

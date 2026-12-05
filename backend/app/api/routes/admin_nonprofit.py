@@ -68,6 +68,8 @@ class AdminNonprofitConfirmationRead(BaseModel):
     contact_name: str | None
     contact_role: str | None
     changed: bool
+    # 0722: nach Ablauf bestätigt - Antrag auf Verlängerung (Verlängern oder Entziehen)
+    renewal_requested: bool = False
     confirmed_by_email: str | None
     confirmed_at: datetime
     previous_expires_at: datetime | None
@@ -162,6 +164,7 @@ def _confirmation_read(db: Session, row: NonprofitConfirmation, tenant: Tenant, 
         contact_name=row.contact_name if owner else None,
         contact_role=row.contact_role if owner else None,
         changed=row.changed,
+        renewal_requested=row.renewal_requested,
         confirmed_by_email=_email(db, AppUser, row.confirmed_by) if owner else None,
         confirmed_at=row.confirmed_at,
         previous_expires_at=row.previous_expires_at,
@@ -230,7 +233,18 @@ def count_nonprofit_applications(db: Session = Depends(get_db), _: CurrentAdmin 
     # 0721: Bestätigungen zur Kenntnis, abgelaufene Zulassungen (keine Sperre), «nur lesen» nach Entzug
     counts["confirmations_open"] = int(db.scalar(select(func.count(NonprofitConfirmation.id)).where(NonprofitConfirmation.acknowledged_at.is_(None))) or 0)
     counts["expired"] = int(
-        db.scalar(select(func.count(Tenant.id)).where(Tenant.nonprofit_approved_at.is_not(None), Tenant.nonprofit_expires_at <= func.now())) or 0
+        db.scalar(
+            select(func.count(Tenant.id)).where(
+                Tenant.nonprofit_approved_at.is_not(None), Tenant.nonprofit_expires_at <= func.now(), ~nonprofit.open_renewal_condition(),
+            )
+        ) or 0
+    )
+    counts["renewals_open"] = int(
+        db.scalar(
+            select(func.count(NonprofitConfirmation.id)).where(
+                NonprofitConfirmation.acknowledged_at.is_(None), NonprofitConfirmation.renewal_requested.is_(True),
+            )
+        ) or 0
     )
     counts["read_only"] = int(db.scalar(select(func.count(Tenant.id)).where(Tenant.nonprofit_lapsed_at.is_not(None))) or 0)
     return counts
@@ -270,18 +284,19 @@ def reject_nonprofit(tenant_id: uuid.UUID, body: AdminNonprofitDecision, db: Ses
 
 @router.post("/tenants/{tenant_id}/nonprofit/revoke", response_model=AdminTenantNonprofitRead)
 def revoke_nonprofit(tenant_id: uuid.UUID, body: AdminNonprofitDecision, db: Session = Depends(get_db), admin: CurrentAdmin = Depends(require_admin_write)):
-    return _decide(db, tenant_id, lambda tenant: nonprofit.revoke(db, tenant, admin_email=admin.email, note=body.note))
+    return _decide(db, tenant_id, lambda tenant: nonprofit.revoke(db, tenant, admin_email=admin.email, note=body.note, admin_id=admin.admin_id))
 
 
 @router.post("/tenants/{tenant_id}/nonprofit/extend", response_model=AdminTenantNonprofitRead)
 def extend_nonprofit(tenant_id: uuid.UUID, body: AdminNonprofitDecision, db: Session = Depends(get_db), admin: CurrentAdmin = Depends(require_admin_write)):
     """Zulassung um 24 Monate ab heute verlängern (z. B. nach Ablauf ohne Bestätigung)."""
-    return _decide(db, tenant_id, lambda tenant: nonprofit.extend(db, tenant, admin_email=admin.email, note=body.note))
+    return _decide(db, tenant_id, lambda tenant: nonprofit.extend(db, tenant, admin_email=admin.email, note=body.note, admin_id=admin.admin_id))
 
 
 class AdminNonprofitFollowupRead(BaseModel):
-    """Seite /admin/nonprofit, Abschnitt «Zur Kenntnis»: offene Bestätigungen, abgelaufene
-    Zulassungen und Mandanten, deren Nonprofit-Abo nach Entzug nur noch lesbar ist."""
+    """Seite /admin/nonprofit, Abschnitt «Zur Kenntnis»: offene Bestätigungen (darunter
+    Verlängerungsanträge nach Ablauf, 0722), abgelaufene Zulassungen ohne Antrag und Mandanten,
+    deren Nonprofit-Abo nach Entzug nur noch lesbar ist."""
 
     confirmations: list[AdminNonprofitConfirmationRead]
     expired: list[AdminTenantNonprofitRead]
@@ -298,8 +313,9 @@ def list_nonprofit_followup(db: Session = Depends(get_db), admin: CurrentAdmin =
         .order_by(NonprofitConfirmation.confirmed_at.asc())
         .limit(200)
     ).all()
+    # Abgelaufen ohne Antrag (mit Antrag steht der Mandant schon unter den Bestätigungen, 0722)
     expired = db.scalars(
-        select(Tenant).where(Tenant.nonprofit_approved_at.is_not(None), Tenant.nonprofit_expires_at <= func.now())
+        select(Tenant).where(Tenant.nonprofit_approved_at.is_not(None), Tenant.nonprofit_expires_at <= func.now(), ~nonprofit.open_renewal_condition())
         .order_by(Tenant.nonprofit_expires_at.asc()).limit(200)
     ).all()
     read_only = db.scalars(select(Tenant).where(Tenant.nonprofit_lapsed_at.is_not(None)).order_by(Tenant.nonprofit_lapsed_at.asc()).limit(200)).all()
@@ -317,7 +333,11 @@ def acknowledge_nonprofit_confirmation(
     row = public_id_service.get_by_public_id(db, NonprofitConfirmation, confirmation_id)  # nosemgrep: public-id-lookup-without-tenant -- Plattform-Admin-Route (require_admin_write), mandantenübergreifend gewollt
     if row is None:
         raise HTTPException(status_code=404, detail="Confirmation not found")
-    nonprofit.acknowledge_confirmation(db, row, admin_id=admin.admin_id, admin_email=admin.email)
+    try:
+        nonprofit.acknowledge_confirmation(db, row, admin_id=admin.admin_id, admin_email=admin.email)
+    except nonprofit.NonprofitStateError as exc:
+        db.rollback()
+        raise HTTPException(status_code=409, detail=str(exc)) from None
     db.commit()
     from app.services.admin_overview_service import invalidate_nav_counts
 

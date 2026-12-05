@@ -349,7 +349,8 @@
     "nonprofitReasonRequired": "Please give a reason.",
     "fontTooLarge": "Font files may be at most 8 MB.",
     "fontLicense": "Please confirm that your organisation may use this font.",
-    "invalidPdf": "The PDF could not be read or the page is missing."
+    "invalidPdf": "The PDF could not be read or the page is missing.",
+    "nonprofitRenewalNeedsDecision": "A renewal request needs a decision: renew or revoke."
   },
   "metadata": {
     "title": "Document details",
@@ -1263,5 +1264,8 @@
       "elections": "Elections",
       "motions": "Motions"
     }
+  },
+  "listAssignment": {
+    "open": "Open"
   }
 }

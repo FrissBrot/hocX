@@ -33,6 +33,9 @@ Nachträge (Nutzer-Entscheide 4.12.2026, Migration 0721):
   auch als «Angaben aktualisieren» möglich); das verlängert sofort
   und geht zur Kenntnis ans Adminportal. Ein Ablauf ohne Bestätigung sperrt nichts: der
   Plattform-Admin verlängert (``extend``) oder entzieht.
+- Nach Ablauf verlängert eine Bestätigung nicht mehr selbst (Nutzer-Entscheid 5.12.2026, Migration
+  0722): sie wird zum Antrag auf Verlängerung (``renewal_requested``), den der Plattform-Admin unter
+  /admin/nonprofit mit «Verlängern» (``extend``) oder «Entziehen» (``revoke``) erledigt.
 """
 from __future__ import annotations
 
@@ -119,6 +122,33 @@ def confirm_window_open(tenant: Tenant, now: datetime | None = None) -> bool:
 
 def is_expired(tenant: Tenant, now: datetime | None = None) -> bool:
     return is_approved(tenant) and tenant.nonprofit_expires_at is not None and tenant.nonprofit_expires_at <= (now or datetime.now(UTC))
+
+
+def open_renewal_condition():
+    """SQL-Bedingung: der Mandant hat einen offenen Antrag auf Verlängerung (Bestätigung nach Ablauf)."""
+    return (
+        select(NonprofitConfirmation.id)
+        .where(
+            NonprofitConfirmation.tenant_id == Tenant.id, NonprofitConfirmation.renewal_requested.is_(True),
+            NonprofitConfirmation.acknowledged_at.is_(None),
+        )
+        .exists()
+    )
+
+
+def open_renewal(db: Session, tenant_id: int) -> NonprofitConfirmation | None:
+    row = open_confirmation(db, tenant_id)
+    return row if row is not None and row.renewal_requested else None
+
+
+def _close_renewal(db: Session, tenant: Tenant, *, admin_id: int | None) -> NonprofitConfirmation | None:
+    """Ein offener Verlängerungsantrag ist mit der Entscheidung des Plattform-Admins erledigt."""
+    row = open_renewal(db, tenant.id)
+    if row is not None:
+        row.acknowledged_at = datetime.now(UTC)
+        row.acknowledged_by_admin_id = admin_id
+        db.add(row)
+    return row
 
 
 def eligible_condition():
@@ -306,7 +336,7 @@ def reject(db: Session, tenant: Tenant, *, admin_id: int, admin_email: str, note
     )
 
 
-def revoke(db: Session, tenant: Tenant, *, admin_email: str, note: str | None) -> None:
+def revoke(db: Session, tenant: Tenant, *, admin_email: str, note: str | None, admin_id: int | None = None) -> None:
     """Entzieht die Zulassung. Verifizierung und Abo bleiben; ein laufendes Nonprofit-Abo wird
     nicht verlängert und erscheint im Adminportal zum Umbuchen."""
     _lock(db, tenant)
@@ -317,9 +347,10 @@ def revoke(db: Session, tenant: Tenant, *, admin_email: str, note: str | None) -
         raise NonprofitStateError("apiError.nonprofitReasonRequired")
     _clear_approval(tenant, reason=REVOKED_BY_ADMIN, note=reason)
     db.add(tenant)
+    renewal = _close_renewal(db, tenant, admin_id=admin_id)
     audit.log(
         db, action="admin.nonprofit_revoked", actor_email=admin_email, tenant_id=tenant.id, entity_type="tenant", entity_id=tenant.id,
-        details={"reason": REVOKED_BY_ADMIN}, commit=False,
+        details={"reason": REVOKED_BY_ADMIN, "renewal_request": renewal is not None}, commit=False,
     )
 
 
@@ -343,6 +374,7 @@ def revoke_with_verification(db: Session, tenant: Tenant, *, actor_email: str | 
         return False
     _clear_approval(tenant, reason=REVOKED_WITH_VERIFICATION, note=None)
     db.add(tenant)
+    _close_renewal(db, tenant, admin_id=None)
     audit.log(
         db, action="admin.nonprofit_revoked", actor_email=actor_email, tenant_id=tenant.id, entity_type="tenant", entity_id=tenant.id,
         details={"reason": REVOKED_WITH_VERIFICATION}, commit=False,
@@ -350,14 +382,18 @@ def revoke_with_verification(db: Session, tenant: Tenant, *, actor_email: str | 
     return True
 
 
-def extend(db: Session, tenant: Tenant, *, admin_email: str, note: str | None) -> None:
-    """Plattform-Admin verlängert die Zulassung um 24 Monate ab heute (z. B. nach Ablauf ohne
-    Bestätigung oder nach telefonischer Rückfrage)."""
+def extend(db: Session, tenant: Tenant, *, admin_email: str, note: str | None, admin_id: int | None = None) -> None:
+    """Plattform-Admin verlängert die Zulassung um 24 Monate ab heute (nach Ablauf ohne Bestätigung,
+    nach einem Verlängerungsantrag oder nach telefonischer Rückfrage). Ein offener
+    Verlängerungsantrag ist damit erledigt; seine Angaben gelten als bestätigt."""
     _lock(db, tenant)
     if not is_approved(tenant):
         raise NonprofitStateError("apiError.nonprofitNotApproved")
     previous = tenant.nonprofit_expires_at
     _reset_validity(tenant, datetime.now(UTC))
+    renewal = _close_renewal(db, tenant, admin_id=admin_id)
+    if renewal is not None:
+        tenant.nonprofit_reconfirmed_at = renewal.confirmed_at
     db.add(tenant)
     audit.log(
         db, action="admin.nonprofit_extended", actor_email=admin_email, tenant_id=tenant.id, entity_type="tenant", entity_id=tenant.id,
@@ -365,6 +401,7 @@ def extend(db: Session, tenant: Tenant, *, admin_email: str, note: str | None) -
             "previous_expires_at": previous.isoformat() if previous else None,
             "expires_at": tenant.nonprofit_expires_at.isoformat() if tenant.nonprofit_expires_at else None,
             "note": _clean(note, NOTE_MAX),
+            "renewal_request": renewal is not None,
         },
         commit=False,
     )
@@ -427,8 +464,10 @@ def confirmations(db: Session, tenant_id: int, *, limit: int = 10) -> list[Nonpr
 
 def confirm(db: Session, tenant: Tenant, *, actor: CurrentUser, data: ConfirmationInput) -> NonprofitConfirmation:
     """Mandanten-Admin bestätigt bzw. aktualisiert die Angaben. Fällig ab 30 Tage vor Ablauf
-    (Erinnerung, Formular offen); früher geht es als «Angaben aktualisieren». Verlängert die
-    Zulassung um 24 Monate ab jetzt; die Bestätigung geht zur Kenntnis an /admin/nonprofit."""
+    (Erinnerung, Formular offen); früher geht es als «Angaben aktualisieren». Vor Ablauf verlängert
+    das die Zulassung sofort um 24 Monate ab jetzt (Bestätigung zur Kenntnis an /admin/nonprofit).
+    Nach Ablauf verlängert nichts automatisch: die Bestätigung wird zum Antrag auf Verlängerung,
+    den der Plattform-Admin prüft (``extend`` bzw. ``revoke``)."""
     _lock(db, tenant)
     if not is_approved(tenant):
         raise NonprofitStateError("apiError.nonprofitNotApproved")
@@ -454,24 +493,30 @@ def confirm(db: Session, tenant: Tenant, *, actor: CurrentUser, data: Confirmati
         (list(getattr(previous, key) or []) if key == "areas" else getattr(previous, key)) != values[key] for key in _COMPARED
     )
     now = datetime.now(UTC)
+    renewal = is_expired(tenant, now)
     row = open_confirmation(db, tenant.id)
     if row is None:
         row = NonprofitConfirmation(tenant_id=tenant.id, previous_expires_at=tenant.nonprofit_expires_at)
         db.add(row)
+    elif renewal and not row.renewal_requested:
+        # Eine ältere, noch offene Bestätigung wird zum Antrag für die jetzt abgelaufene Frist
+        row.previous_expires_at = tenant.nonprofit_expires_at
     # Eine noch offene Bestätigung wird aktualisiert (eine Zeile je Mandant in «Zur Kenntnis»)
     row.tenant_name = tenant.name
     row.changed = changed
     row.confirmed_by = actor.user_id
     row.confirmed_at = now
+    row.renewal_requested = renewal
     for key, value in values.items():
         setattr(row, key, value)
-    tenant.nonprofit_reconfirmed_at = now
-    _reset_validity(tenant, now)
-    db.add(tenant)
+    if not renewal:
+        tenant.nonprofit_reconfirmed_at = now
+        _reset_validity(tenant, now)
+        db.add(tenant)
     db.flush()
     audit.log(
-        db, action="nonprofit.confirmed", actor=actor, tenant_id=tenant.id, entity_type="nonprofit_confirmation", entity_id=row.id,
-        details={"changed": changed}, commit=False,
+        db, action="nonprofit.renewal_requested" if renewal else "nonprofit.confirmed", actor=actor, tenant_id=tenant.id,
+        entity_type="nonprofit_confirmation", entity_id=row.id, details={"changed": changed}, commit=False,
     )
     return row
 
@@ -479,6 +524,9 @@ def confirm(db: Session, tenant: Tenant, *, actor: CurrentUser, data: Confirmati
 def acknowledge_confirmation(db: Session, row: NonprofitConfirmation, *, admin_id: int, admin_email: str) -> None:
     if row.acknowledged_at is not None:
         return
+    # Ein Verlängerungsantrag braucht eine Entscheidung (Verlängern oder Entziehen), keine Kenntnisnahme
+    if row.renewal_requested:
+        raise NonprofitStateError("apiError.nonprofitRenewalNeedsDecision")
     row.acknowledged_at = datetime.now(UTC)
     row.acknowledged_by_admin_id = admin_id
     audit.log(

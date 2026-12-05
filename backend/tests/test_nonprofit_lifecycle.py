@@ -364,3 +364,151 @@ def test_never_approved_tenant_on_flagged_plan_is_not_made_read_only(db, setup):
     db.refresh(tenant)
     result = nonprofit_lifecycle_service.run_job(db, now=datetime(2030, 1, 1, tzinfo=UTC), notify_owners=False)
     assert result["lapsed"] == 0
+
+
+# ── Nutzer-Entscheid 5.12.2026 (Migration 0722): Bestätigung nach Ablauf = Antrag auf Verlängerung ──
+
+
+def _expire(db, tenant):
+    tenant.nonprofit_expires_at = datetime.now(UTC) - timedelta(days=3)
+    tenant.nonprofit_reminder_sent_at = datetime.now(UTC) - timedelta(days=33)
+    db.flush()
+    return tenant.nonprofit_expires_at
+
+
+def test_confirmation_before_expiry_still_extends_immediately(db, setup):
+    tenant, user, admin = _approved(db, setup)
+    tenant.nonprofit_expires_at = datetime.now(UTC) + timedelta(days=2)
+    db.flush()
+    state = np_routes.confirm_nonprofit(np_routes.NonprofitConfirmationWrite(**_application().model_dump()), db=db, user=user)
+    db.refresh(tenant)
+    assert tenant.nonprofit_expires_at > datetime.now(UTC) + timedelta(days=700)
+    assert state.renewal_requested_at is None and state.reconfirmed_at is not None
+    row = db.scalar(select(NonprofitConfirmation).where(NonprofitConfirmation.tenant_id == tenant.id))
+    assert row.renewal_requested is False
+    assert np_admin.count_nonprofit_applications(db=db, _=admin)["renewals_open"] == 0
+
+
+def test_confirmation_after_expiry_is_renewal_request_admin_extends(db, setup):
+    tenant, user, admin = _approved(db, setup)
+    old_expiry = _expire(db, tenant)
+    state = np_routes.confirm_nonprofit(
+        np_routes.NonprofitConfirmationWrite(**_application(contact_name="Ben Neu").model_dump()), db=db, user=user,
+    )
+    db.refresh(tenant)
+    # Keine automatische Verlängerung: weiterhin abgelaufen, aber nichts gesperrt
+    assert tenant.nonprofit_expires_at == old_expiry and tenant.nonprofit_reconfirmed_at is None
+    assert state.expired and state.renewal_requested_at is not None
+    assert nonprofit_service.is_approved(tenant) and nonprofit_service.is_eligible(tenant)
+    row = db.scalar(select(NonprofitConfirmation).where(NonprofitConfirmation.tenant_id == tenant.id))
+    assert row.renewal_requested is True and row.acknowledged_at is None and row.previous_expires_at == old_expiry
+    assert "nonprofit.renewal_requested" in _audit_actions(db) and "nonprofit.confirmed" not in _audit_actions(db)
+    # Erneut senden aktualisiert denselben Antrag
+    np_routes.confirm_nonprofit(np_routes.NonprofitConfirmationWrite(**_application(contact_name="Cora Drei").model_dump()), db=db, user=user)
+    rows = db.scalars(select(NonprofitConfirmation).where(NonprofitConfirmation.tenant_id == tenant.id)).all()
+    assert len(rows) == 1 and rows[0].contact_name == "Cora Drei" and rows[0].renewal_requested
+    db.refresh(tenant)
+    assert tenant.nonprofit_expires_at == old_expiry
+    # Adminportal: als Antrag unter «Zur Kenntnis», nicht doppelt als «abgelaufen»
+    counts = np_admin.count_nonprofit_applications(db=db, _=admin)
+    assert counts["renewals_open"] == 1 and counts["confirmations_open"] == 1 and counts["expired"] == 0
+    followup = np_admin.list_nonprofit_followup(db=db, admin=admin)
+    assert [item.id for item in followup.confirmations] == [row.public_id] and followup.confirmations[0].renewal_requested
+    assert followup.expired == []
+    # Navigationszähler (admin_overview_service, «nonprofit_followup»): Antrag einmal, nicht doppelt
+    nav = db.execute(text(
+        "SELECT (SELECT count(*) FROM nonprofit_confirmation WHERE acknowledged_at IS NULL) "
+        "+ (SELECT count(*) FROM tenant t WHERE t.nonprofit_approved_at IS NOT NULL AND t.nonprofit_expires_at <= now() "
+        "AND NOT EXISTS (SELECT 1 FROM nonprofit_confirmation c WHERE c.tenant_id = t.id AND c.renewal_requested "
+        "AND c.acknowledged_at IS NULL))"
+    )).scalar()
+    assert nav == 1
+    # Kenntnisnahme allein genügt nicht: es braucht eine Entscheidung
+    with pytest.raises(HTTPException) as exc:
+        np_admin.acknowledge_nonprofit_confirmation(row.public_id, db=db, admin=admin)
+    assert exc.value.status_code == 409 and exc.value.detail == "apiError.nonprofitRenewalNeedsDecision"
+    # Verlängern erledigt den Antrag
+    admin_state = np_admin.extend_nonprofit(tenant.public_id, np_admin.AdminNonprofitDecision(note="Angaben geprüft"), db=db, admin=admin)
+    assert not admin_state.expired and admin_state.expires_at > datetime.now(UTC) + timedelta(days=700)
+    db.refresh(row)
+    db.refresh(tenant)
+    assert row.acknowledged_at is not None and row.acknowledged_by_admin_id == admin.admin_id
+    assert tenant.nonprofit_reconfirmed_at == row.confirmed_at
+    assert np_routes.get_nonprofit_status(db=db, user=user).renewal_requested_at is None
+    counts = np_admin.count_nonprofit_applications(db=db, _=admin)
+    assert counts["renewals_open"] == 0 and counts["confirmations_open"] == 0
+    # Die nächste Bestätigung vor Ablauf verlängert wieder sofort
+    tenant.nonprofit_expires_at = datetime.now(UTC) + timedelta(days=5)
+    db.flush()
+    np_routes.confirm_nonprofit(np_routes.NonprofitConfirmationWrite(**_application().model_dump()), db=db, user=user)
+    db.refresh(tenant)
+    assert tenant.nonprofit_expires_at > datetime.now(UTC) + timedelta(days=700)
+
+
+def test_renewal_request_admin_revokes(db, setup):
+    tenant, user, admin = _approved(db, setup)
+    _expire(db, tenant)
+    np_routes.confirm_nonprofit(np_routes.NonprofitConfirmationWrite(**_application().model_dump()), db=db, user=user)
+    row = db.scalar(select(NonprofitConfirmation).where(NonprofitConfirmation.tenant_id == tenant.id))
+    np_admin.revoke_nonprofit(tenant.public_id, np_admin.AdminNonprofitDecision(note="Zweck nicht mehr gemeinnützig"), db=db, admin=admin)
+    db.refresh(row)
+    db.refresh(tenant)
+    assert row.acknowledged_at is not None and tenant.nonprofit_approved_at is None
+    assert np_admin.count_nonprofit_applications(db=db, _=admin)["renewals_open"] == 0
+    state = np_routes.get_nonprofit_status(db=db, user=user)
+    assert state.status != "approved" and state.renewal_requested_at is None
+    # Nach dem Entzug keine Bestätigung mehr
+    with pytest.raises(HTTPException) as exc:
+        np_routes.confirm_nonprofit(np_routes.NonprofitConfirmationWrite(**_application().model_dump()), db=db, user=user)
+    assert exc.value.status_code == 409
+
+
+def test_older_open_confirmation_becomes_renewal_request_after_expiry(db, setup):
+    """Eine noch nicht zur Kenntnis genommene Bestätigung (vor Ablauf) wird nach Ablauf beim erneuten
+    Senden zum Antrag für die abgelaufene Frist - ohne Verlängerung."""
+    tenant, user, admin = _approved(db, setup)
+    np_routes.confirm_nonprofit(np_routes.NonprofitConfirmationWrite(**_application().model_dump()), db=db, user=user)
+    old_expiry = _expire(db, tenant)
+    np_routes.confirm_nonprofit(np_routes.NonprofitConfirmationWrite(**_application().model_dump()), db=db, user=user)
+    rows = db.scalars(select(NonprofitConfirmation).where(NonprofitConfirmation.tenant_id == tenant.id)).all()
+    assert len(rows) == 1 and rows[0].renewal_requested and rows[0].previous_expires_at == old_expiry
+    db.refresh(tenant)
+    assert tenant.nonprofit_expires_at == old_expiry
+
+
+def test_read_only_keeps_domains_and_claude_access(db, setup):
+    """Bestätigter Entscheid: bei «nur lesen» laufen Domains und Claude-Zugriff (downgrade blocked) weiter."""
+    tenant, _, admin = _approved(db, setup)
+    for code in ("finance", "custom_domain", "claude_access"):
+        db.add(PlanFeature(plan_code="np_test_np", feature_code=code))
+    db.flush()
+    _book(db, tenant, "np_test_np", admin)
+    tenant.billing_cycle = "yearly"
+    tenant.billing_start_date = date(2026, 1, 1)
+    db.flush()
+    cashflow_service.sync_charges(db, today=date(2026, 3, 1))
+    np_admin.revoke_nonprofit(tenant.public_id, np_admin.AdminNonprofitDecision(note="Zweck geändert"), db=db, admin=admin)
+    result = nonprofit_lifecycle_service.run_job(db, now=datetime(2027, 1, 2, 6, tzinfo=UTC), notify_owners=False)
+    assert result["lapsed"] == 1
+    access = dict(db.execute(
+        select(TenantFeature.feature_code, TenantFeature.access)
+        .where(TenantFeature.tenant_id == tenant.id, TenantFeature.feature_code.in_(("finance", "custom_domain", "claude_access")))
+    ).all())
+    assert access == {"finance": "read_only", "custom_domain": "full", "claude_access": "full"}
+
+
+def test_never_approved_tenant_on_flagged_plan_is_only_reported(db, setup):
+    """Bestätigter Entscheid: nie zugelassene Organisation auf einem Nonprofit-Plan wird nur gemeldet
+    (Umbuchen-Liste), nie automatisch eingeschränkt."""
+    tenant, _, _, admin = setup
+    db.execute(text("UPDATE tenant SET plan_code = 'np_test_np' WHERE id = :id"), {"id": tenant.id})
+    db.flush()
+    db.refresh(tenant)
+    before = dict(db.execute(select(TenantFeature.feature_code, TenantFeature.access).where(TenantFeature.tenant_id == tenant.id)).all())
+    result = nonprofit_lifecycle_service.run_job(db, now=datetime(2030, 1, 1, tzinfo=UTC), notify_owners=False)
+    assert result["lapsed"] == 0 and result["reapplied"] == 0
+    db.refresh(tenant)
+    assert tenant.nonprofit_lapsed_at is None
+    after = dict(db.execute(select(TenantFeature.feature_code, TenantFeature.access).where(TenantFeature.tenant_id == tenant.id)).all())
+    assert after == before
+    assert np_admin.count_nonprofit_applications(db=db, _=admin)["needs_rebooking"] == 1

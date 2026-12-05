@@ -69,10 +69,12 @@ export type NonprofitState = {
   /** Bestätigen-Formular offen (ab 30 Tage vor Ablauf) */
   confirm_due?: boolean;
   expired?: boolean;
+  /** Nach Ablauf bestätigt: Antrag auf Verlängerung wartet auf hocX (seit) */
+  renewal_requested_at?: string | null;
   /** Seit wann die Funktionen des Nonprofit-Abos nur noch lesbar sind (nach Entzug) */
   read_only_since?: string | null;
   details?: NonprofitDetails | null;
-  confirmations?: { confirmed_at: string; changed: boolean }[];
+  confirmations?: { confirmed_at: string; changed: boolean; renewal_requested?: boolean }[];
   verified_at: string | null;
   eligible: boolean;
   current_plan_code: string | null;
@@ -186,7 +188,8 @@ function ApplicationForm({
   state: NonprofitState;
   busy: boolean;
   onSubmit: (form: FormState) => void;
-  mode?: "apply" | "confirm";
+  /** apply: Antrag; confirm: Bestätigung vor Ablauf (verlängert sofort); renew: nach Ablauf (Antrag auf Verlängerung) */
+  mode?: "apply" | "confirm" | "renew";
   initial?: FormState;
 }) {
   const t = useTranslations("tenantSettings.nonprofit");
@@ -204,8 +207,8 @@ function ApplicationForm({
         if (formIsComplete(form)) onSubmit(form);
       }}
     >
-      <h3 className="tenant-nonprofit-heading">{mode === "confirm" ? t("confirm.title") : t("form.title")}</h3>
-      <p className="muted">{mode === "confirm" ? t("confirm.intro") : t("form.intro")}</p>
+      <h3 className="tenant-nonprofit-heading">{mode === "apply" ? t("form.title") : t(`${mode}.title`)}</h3>
+      <p className="muted">{mode === "apply" ? t("form.intro") : t(`${mode}.intro`)}</p>
       <label className="field-stack">
         <span className="field-label">{t("form.legalForm")}</span>
         <Select value={form.legal_form} onChange={(event) => update({ legal_form: event.target.value })}>
@@ -263,7 +266,7 @@ function ApplicationForm({
       </label>
       <div className="tenant-nonprofit-actions">
         <button type="submit" className="button-primary" disabled={busy || !formIsComplete(form)}>
-          {mode === "confirm" ? t("confirm.submit") : t("form.submit")}
+          {mode === "apply" ? t("form.submit") : t(`${mode}.submit`)}
         </button>
       </div>
     </form>
@@ -310,7 +313,9 @@ export function TenantNonprofitPanel() {
 
   function confirmDetails(form: FormState) {
     const body = { ...form, website_url: form.website_url.trim() || null, evidence: form.evidence.trim() || null };
-    void call(`${API}/confirmation`, { method: "POST", body: JSON.stringify(body) }, t("confirm.done")).then((ok) => { if (ok) setEditing(false); });
+    // Nach Ablauf verlängert die Bestätigung nicht selbst: Antrag, den hocX prüft
+    const done = state?.expired ? t("renew.done") : t("confirm.done");
+    void call(`${API}/confirmation`, { method: "POST", body: JSON.stringify(body) }, done).then((ok) => { if (ok) setEditing(false); });
   }
 
   async function withdraw() {
@@ -324,6 +329,7 @@ export function TenantNonprofitPanel() {
   const pending = state.applications.find((row) => row.status === "pending") ?? null;
   const latestRejected = state.status === "rejected" ? state.applications.find((row) => row.status === "rejected") ?? null : null;
   const canApply = state.status === "none" || state.status === "rejected";
+  const renewalPending = state.status === "approved" && !!state.renewal_requested_at;
 
   return (
     <div className="tenant-abo-stack tenant-nonprofit">
@@ -342,7 +348,10 @@ export function TenantNonprofitPanel() {
             {state.reconfirmed_at ? ` · ${t("reconfirmedOn", { date: formatDateTime(state.reconfirmed_at, locale) })}` : ""}
           </p>
         ) : null}
-        {state.status === "approved" && state.expired ? <StatusBanner tone="warning" message={t("expiredInfo")} /> : null}
+        {state.status === "approved" && state.expired && !renewalPending ? <StatusBanner tone="warning" message={t("expiredInfo")} /> : null}
+        {renewalPending && state.renewal_requested_at ? (
+          <StatusBanner tone="neutral" message={t("renew.pending", { date: formatDateTime(state.renewal_requested_at, locale) })} />
+        ) : null}
         {state.status === "approved" && state.confirm_due && !state.expired && state.expires_at ? (
           <StatusBanner tone="warning" message={t("confirm.due", { date: formatDateTime(state.expires_at, locale) })} />
         ) : null}
@@ -373,7 +382,7 @@ export function TenantNonprofitPanel() {
         </section>
       ) : null}
 
-      {state.status === "approved" && !state.confirm_due ? (
+      {state.status === "approved" && (!state.confirm_due || renewalPending) ? (
         <div className="tenant-nonprofit-actions">
           <button
             type="button"
@@ -382,19 +391,19 @@ export function TenantNonprofitPanel() {
             aria-controls="tenant-nonprofit-confirm"
             onClick={() => setEditing((current) => !current)}
           >
-            {t("confirm.update")}
+            {renewalPending ? t("renew.update") : t("confirm.update")}
           </button>
         </div>
       ) : null}
 
-      {state.status === "approved" && (state.confirm_due || editing) ? (
+      {state.status === "approved" && ((state.confirm_due && !renewalPending) || editing) ? (
         <section className="card tenant-nonprofit-card" id="tenant-nonprofit-confirm">
           {/* key: nach einer Bestätigung neu vorbelegen */}
           <ApplicationForm
-            key={state.reconfirmed_at ?? "first"}
+            key={state.renewal_requested_at ?? state.reconfirmed_at ?? "first"}
             state={state}
             busy={busy}
-            mode="confirm"
+            mode={state.expired ? "renew" : "confirm"}
             initial={formFromDetails(state.details)}
             onSubmit={confirmDetails}
           />

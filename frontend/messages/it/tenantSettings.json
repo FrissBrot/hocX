@@ -1934,7 +1934,7 @@
     "revokedWithVerificationInfo": "L’ammissione Nonprofit è stata revocata insieme alla verifica della vostra organizzazione. Una nuova verifica non la ripristina – serve una nuova domanda. Un abbonamento Nonprofit in corso continua fino alla fine del periodo pagato, dopo le sue funzioni sono in sola lettura. I vostri dati restano integralmente conservati.",
     "validUntil": "L’ammissione è valida fino al {date} e va confermata brevemente ogni due anni.",
     "reconfirmedOn": "ultima conferma il {date}",
-    "expiredInfo": "L’ammissione è scaduta. Confermate i vostri dati qui sotto – non viene bloccato nulla, hocX vi contatterà.",
+    "expiredInfo": "L’ammissione è scaduta. Confermate i vostri dati qui sotto – hocX li verifica e proroga l’ammissione. Non viene bloccato nulla.",
     "readOnlyInfo": "Dal {date} le funzioni dell’abbonamento Nonprofit sono in sola lettura (ammissione revocata, periodo pagato terminato). Nessun dato è stato eliminato. Non appena hocX ha prenotato un altro abbonamento per voi, tutto è di nuovo utilizzabile – rivolgetevi al gestore.",
     "confirm": {
       "title": "Confermare l’ammissione Nonprofit",
@@ -1943,6 +1943,14 @@
       "done": "Grazie – l’ammissione è confermata per due anni.",
       "due": "L’ammissione scade il {date}. Confermate i vostri dati qui sotto.",
       "update": "Aggiornare i dati"
+    },
+    "renew": {
+      "title": "Richiedere la proroga dell’ammissione nonprofit",
+      "intro": "L’ammissione è scaduta. Verificate i vostri dati, adattateli se necessario e inviateli. hocX esamina la richiesta e proroga l’ammissione; nel frattempo non viene bloccato nulla.",
+      "submit": "Richiedere la proroga",
+      "done": "Grazie – hocX sta esaminando la vostra richiesta di proroga.",
+      "pending": "La vostra richiesta di proroga del {date} è in esame presso hocX. Nel frattempo non viene bloccato nulla.",
+      "update": "Aggiornare la richiesta"
     }
   }
 }

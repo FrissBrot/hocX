@@ -5,7 +5,8 @@
 - Antrag stellen bzw. offenen Antrag zurückziehen. Genehmigt oder abgelehnt wird im Adminportal
   (routes/admin_nonprofit.py). Ein Antrag ändert weder Verifizierung noch Abo noch Berechtigung.
 - Zulassung alle 2 Jahre bestätigen (ab 30 Tage vor Ablauf, ``POST /nonprofit/confirmation``):
-  verlängert sofort, die Angaben gehen zur Kenntnis ans Adminportal.
+  vor Ablauf verlängert das sofort, die Angaben gehen zur Kenntnis ans Adminportal; nach Ablauf
+  wird daraus ein Antrag auf Verlängerung, den der Plattform-Admin prüft (0722).
 
 Alles nur für den eigenen Mandanten (``user.current_tenant_id``) und mit ``settings.manage``
 (Antragsangaben sind Verwaltungsdaten). Gebucht wird über die bestehende Abo-Verwaltung des
@@ -61,6 +62,8 @@ class NonprofitPlanRead(BaseModel):
 class NonprofitConfirmationRead(BaseModel):
     confirmed_at: datetime
     changed: bool
+    # 0722: nach Ablauf bestätigt - Antrag auf Verlängerung
+    renewal_requested: bool = False
 
 
 class NonprofitDetailsRead(BaseModel):
@@ -88,6 +91,8 @@ class NonprofitStatusRead(BaseModel):
     reconfirmed_at: datetime | None = None
     confirm_due: bool = False
     expired: bool = False
+    # Nach Ablauf bestätigt (0722): Antrag auf Verlängerung wartet auf den Plattform-Admin
+    renewal_requested_at: datetime | None = None
     # Nach Entzug und Ende der bezahlten Periode: Features des Nonprofit-Plans nur lesbar
     read_only_since: datetime | None = None
     details: NonprofitDetailsRead | None = None
@@ -148,6 +153,7 @@ def _details(row: NonprofitApplication | NonprofitConfirmation | None) -> Nonpro
 def _read(db: Session, tenant: Tenant) -> NonprofitStatusRead:
     rows = nonprofit.applications(db, tenant.id)
     approved = nonprofit.is_approved(tenant)
+    renewal = nonprofit.open_renewal(db, tenant.id) if approved else None
     return NonprofitStatusRead(
         status=_status(tenant, rows),
         approved_at=tenant.nonprofit_approved_at,
@@ -157,9 +163,10 @@ def _read(db: Session, tenant: Tenant) -> NonprofitStatusRead:
         reconfirmed_at=tenant.nonprofit_reconfirmed_at if approved else None,
         confirm_due=nonprofit.confirm_window_open(tenant),
         expired=nonprofit.is_expired(tenant),
+        renewal_requested_at=renewal.confirmed_at if renewal is not None else None,
         read_only_since=tenant.nonprofit_lapsed_at,
         details=_details(nonprofit.latest_details(db, tenant.id)) if approved else None,
-        confirmations=[NonprofitConfirmationRead(confirmed_at=row.confirmed_at, changed=row.changed) for row in nonprofit.confirmations(db, tenant.id)],
+        confirmations=[NonprofitConfirmationRead(confirmed_at=row.confirmed_at, changed=row.changed, renewal_requested=row.renewal_requested) for row in nonprofit.confirmations(db, tenant.id)],
         verified_at=tenant.identity_verified_at,
         eligible=nonprofit.is_eligible(tenant),
         current_plan_code=tenant.plan_code,
@@ -234,9 +241,14 @@ def confirm_nonprofit(body: NonprofitConfirmationWrite, db: Session = Depends(ge
     tenant = _tenant(db, user)
     data = nonprofit.ConfirmationInput(**body.model_dump())
     try:
-        nonprofit.confirm(db, tenant, actor=user, data=data)
+        row = nonprofit.confirm(db, tenant, actor=user, data=data)
     except nonprofit.NonprofitStateError as exc:
         db.rollback()
         raise _state_error(user, exc) from None
     db.commit()
+    if row.renewal_requested:
+        from app.services.admin_overview_service import invalidate_nav_counts
+
+        # Verlängerungsantrag sofort im Adminportal zählen (Glocke/Navigation)
+        invalidate_nav_counts()
     return _read(db, tenant)

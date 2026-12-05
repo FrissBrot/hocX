@@ -359,7 +359,10 @@ def nav_counts(db: Session, *, owner: bool) -> dict:
             "nonprofit_followup": _scalar(
                 db,
                 "SELECT (SELECT count(*) FROM nonprofit_confirmation WHERE acknowledged_at IS NULL) "
-                "+ (SELECT count(*) FROM tenant WHERE nonprofit_approved_at IS NOT NULL AND nonprofit_expires_at <= now()) "
+                # abgelaufen ohne Verlängerungsantrag (mit Antrag schon oben gezählt, 0722)
+                "+ (SELECT count(*) FROM tenant t WHERE t.nonprofit_approved_at IS NOT NULL AND t.nonprofit_expires_at <= now() "
+                "AND NOT EXISTS (SELECT 1 FROM nonprofit_confirmation c WHERE c.tenant_id = t.id AND c.renewal_requested "
+                "AND c.acknowledged_at IS NULL)) "
                 "+ (SELECT count(*) FROM tenant WHERE nonprofit_lapsed_at IS NOT NULL)",
             ),
             "security_alerts": None,

@@ -349,7 +349,8 @@
     "nonprofitReasonRequired": "Bitte eine Begründung angeben.",
     "fontTooLarge": "Schriftdateien dürfen höchstens 8 MB gross sein.",
     "fontLicense": "Bitte bestätigt, dass eure Organisation die Schrift verwenden darf.",
-    "invalidPdf": "Das PDF konnte nicht gelesen werden oder die Seite fehlt."
+    "invalidPdf": "Das PDF konnte nicht gelesen werden oder die Seite fehlt.",
+    "nonprofitRenewalNeedsDecision": "Ein Antrag auf Verlängerung braucht eine Entscheidung: verlängern oder entziehen."
   },
   "metadata": {
     "title": "Angaben zum Dokument",
@@ -1263,5 +1264,8 @@
       "elections": "Wahlen",
       "motions": "Anträge"
     }
+  },
+  "listAssignment": {
+    "open": "Offen"
   }
 }

@@ -3047,7 +3047,8 @@
       "reconfirmed": "dernière confirmation le {date}",
       "expiredHint": "L’admission a expiré sans confirmation. Rien n’est bloqué : prolonger ou retirer.",
       "readOnly": "Depuis le {date}, les fonctions de l’abonnement Nonprofit sont en lecture seule (admission retirée, période payée terminée). Réserver un autre abonnement pour les débloquer.",
-      "revokedWithVerification": "Admission retirée le {date} : vérification retirée. Une nouvelle vérification ne la rétablit pas (nouvelle demande nécessaire)."
+      "revokedWithVerification": "Admission retirée le {date} : vérification retirée. Une nouvelle vérification ne la rétablit pas (nouvelle demande nécessaire).",
+      "renewalPending": "Demande de prolongation du {date} : vérifier les informations, puis prolonger ou retirer. Rien n’est bloqué."
     },
     "errors": {
       "generic": "L’action a échoué.",
@@ -3057,11 +3058,12 @@
       "nonprofitNameChanged": "Le nom a changé entre-temps. Veuillez recharger et vérifier à nouveau.",
       "nonprofitReasonRequired": "Veuillez indiquer un motif.",
       "nonprofitNotApproved": "L’organisation n’est pas admise comme Nonprofit.",
-      "verificationNameChanged": "Le nom a changé depuis la demande."
+      "verificationNameChanged": "Le nom a changé depuis la demande.",
+      "nonprofitRenewalNeedsDecision": "Une demande de prolongation nécessite une décision : prolonger ou retirer."
     },
     "followup": {
       "title": "À examiner",
-      "description": "Confirmations des organisations (tous les 2 ans), admissions expirées sans confirmation et organisations dont l’abonnement Nonprofit est en lecture seule après un retrait. Les admissions expirées ne sont pas bloquées automatiquement.",
+      "description": "Confirmations des organisations (tous les 2 ans ; après l’échéance sous forme de demande de prolongation), agréments échus sans confirmation et organisations dont l’abonnement nonprofit n’est plus qu’en lecture après un retrait. Rien n’est bloqué automatiquement à l’échéance.",
       "empty": "Rien à examiner.",
       "columns": {
         "kind": "Avis",
@@ -3070,7 +3072,8 @@
       "kinds": {
         "confirmation": "Confirmation",
         "expired": "Expirée",
-        "readOnly": "Lecture seule"
+        "readOnly": "Lecture seule",
+        "renewal": "Demande de prolongation"
       },
       "changed": "Indications modifiées",
       "unchanged": "Indications inchangées",
@@ -3082,7 +3085,10 @@
       "confirmedBy": "Confirmé par {email}",
       "acknowledged": "Confirmation de « {name} » prise en compte.",
       "acknowledgedAt": "Prise en compte le {date}",
-      "open": "Ouvert"
+      "open": "Ouvert",
+      "renewalHint": "L’organisation n’a confirmé ses informations qu’après l’échéance. L’agrément n’est pas prolongé automatiquement : vérifier les informations, puis prolonger ou retirer.",
+      "renewalDetailsTitle": "Demande de prolongation de « {name} »",
+      "expiredOn": "échu le {date}"
     }
   }
 }

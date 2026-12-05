@@ -37,6 +37,7 @@
     "nonprofitNoPending": "Es gibt keinen offenen Nonprofit-Antrag.",
     "nonprofitNotApproved": "Die Organisation ist nicht als Nonprofit zugelassen.",
     "nonprofitReasonRequired": "Bitte eine Begründung angeben.",
+    "nonprofitRenewalNeedsDecision": "Ein Antrag auf Verlängerung braucht eine Entscheidung: verlängern oder entziehen.",
     "notFound": "Das gewünschte Objekt wurde nicht gefunden.",
     "permission": "Für diesen Inhalt fehlt die Berechtigung.",
     "previewOnly": "Diese Angaben sind nur in der Vorschau erlaubt.",

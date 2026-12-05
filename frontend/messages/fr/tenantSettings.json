@@ -1934,7 +1934,7 @@
     "revokedWithVerificationInfo": "L’admission Nonprofit a été retirée en même temps que la vérification de votre organisation. Une nouvelle vérification ne la rétablit pas – une nouvelle demande est nécessaire. Un abonnement Nonprofit en cours se poursuit jusqu’à la fin de la période payée, ensuite ses fonctions sont en lecture seule. Vos données restent entièrement conservées.",
     "validUntil": "L’admission est valable jusqu’au {date} et se confirme brièvement tous les deux ans.",
     "reconfirmedOn": "dernière confirmation le {date}",
-    "expiredInfo": "L’admission a expiré. Merci de confirmer vos indications ci-dessous – rien n’est bloqué, hocX vous contactera.",
+    "expiredInfo": "L’agrément a expiré. Merci de confirmer vos informations ci-dessous – hocX les vérifie et prolonge l’agrément. Rien n’est bloqué.",
     "readOnlyInfo": "Depuis le {date}, les fonctions de l’abonnement Nonprofit sont en lecture seule (admission retirée, période payée terminée). Aucune donnée n’a été supprimée. Dès que hocX a réservé un autre abonnement pour vous, tout est à nouveau utilisable – adressez-vous à l’exploitant.",
     "confirm": {
       "title": "Confirmer l’admission Nonprofit",
@@ -1943,6 +1943,14 @@
       "done": "Merci – l’admission est confirmée pour deux ans.",
       "due": "L’admission expire le {date}. Merci de confirmer vos indications ci-dessous.",
       "update": "Mettre à jour les indications"
+    },
+    "renew": {
+      "title": "Demander la prolongation de l’agrément nonprofit",
+      "intro": "L’agrément a expiré. Vérifiez vos informations, adaptez-les si nécessaire et envoyez-les. hocX examine la demande et prolonge l’agrément ; d’ici là, rien n’est bloqué.",
+      "submit": "Demander la prolongation",
+      "done": "Merci – hocX examine votre demande de prolongation.",
+      "pending": "Votre demande de prolongation du {date} est en cours d’examen par hocX. D’ici là, rien n’est bloqué.",
+      "update": "Mettre à jour la demande"
     }
   }
 }

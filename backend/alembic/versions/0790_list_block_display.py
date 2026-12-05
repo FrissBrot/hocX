@@ -18,7 +18,7 @@ Downgrade: entfernt den Schlüssel wieder - ältere Versionen kennen ihn nicht, 
 Blockkonfiguration lehnt unbekannte Schlüssel beim Speichern ab.
 
 Revision ID: 0790_list_block_display
-Revises: 0721_nonprofit_lifecycle
+Revises: 0722_nonprofit_renewal
 Create Date: 2026-12-04
 """
 import json
@@ -28,7 +28,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision = "0790_list_block_display"
-down_revision = "0721_nonprofit_lifecycle"
+down_revision = "0722_nonprofit_renewal"
 branch_labels = None
 depends_on = None
 

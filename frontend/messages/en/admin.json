@@ -3047,7 +3047,8 @@
       "reconfirmed": "last confirmed on {date}",
       "expiredHint": "The approval expired without confirmation. Nothing is blocked: extend or withdraw.",
       "readOnly": "Since {date}, the features of the Nonprofit plan are read-only (approval withdrawn, paid period over). Book another plan to unlock them again.",
-      "revokedWithVerification": "Approval withdrawn on {date}: verification withdrawn. A new verification does not restore it (new application needed)."
+      "revokedWithVerification": "Approval withdrawn on {date}: verification withdrawn. A new verification does not restore it (new application needed).",
+      "renewalPending": "Renewal request from {date}: review the details, then renew or revoke. Nothing is blocked."
     },
     "errors": {
       "generic": "The action failed.",
@@ -3057,11 +3058,12 @@
       "nonprofitNameChanged": "The name has changed in the meantime. Please reload and review again.",
       "nonprofitReasonRequired": "Please give a reason.",
       "nonprofitNotApproved": "The organisation is not approved as a nonprofit.",
-      "verificationNameChanged": "The name has changed since the application."
+      "verificationNameChanged": "The name has changed since the application.",
+      "nonprofitRenewalNeedsDecision": "A renewal request needs a decision: renew or revoke."
     },
     "followup": {
       "title": "To review",
-      "description": "Confirmations by organisations (every 2 years), approvals that expired without confirmation and organisations whose Nonprofit plan is read-only after a withdrawal. Expired approvals are not blocked automatically.",
+      "description": "Confirmations from organisations (every 2 years; after expiry as a renewal request), approvals that expired without confirmation, and organisations whose nonprofit subscription is read-only after a revocation. Nothing is blocked automatically on expiry.",
       "empty": "Nothing to review.",
       "columns": {
         "kind": "Notice",
@@ -3070,7 +3072,8 @@
       "kinds": {
         "confirmation": "Confirmation",
         "expired": "Expired",
-        "readOnly": "Read-only"
+        "readOnly": "Read-only",
+        "renewal": "Renewal request"
       },
       "changed": "Details changed",
       "unchanged": "Details unchanged",
@@ -3082,7 +3085,10 @@
       "confirmedBy": "Confirmed by {email}",
       "acknowledged": "Confirmation from “{name}” acknowledged.",
       "acknowledgedAt": "Acknowledged on {date}",
-      "open": "Open"
+      "open": "Open",
+      "renewalHint": "The organisation only confirmed its details after expiry. The approval is not renewed automatically: review the details, then renew or revoke.",
+      "renewalDetailsTitle": "Renewal request from “{name}”",
+      "expiredOn": "expired on {date}"
     }
   }
 }

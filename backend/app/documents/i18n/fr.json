@@ -37,6 +37,7 @@
     "nonprofitNoPending": "Il n’y a pas de demande Nonprofit en cours.",
     "nonprofitNotApproved": "L’organisation n’est pas admise comme organisation à but non lucratif.",
     "nonprofitReasonRequired": "Veuillez indiquer un motif.",
+    "nonprofitRenewalNeedsDecision": "Une demande de prolongation nécessite une décision : prolonger ou retirer.",
     "notFound": "L’élément demandé est introuvable.",
     "permission": "Vous n’avez pas l’autorisation pour ce contenu.",
     "previewOnly": "Ces indications ne sont autorisées que dans l’aperçu.",

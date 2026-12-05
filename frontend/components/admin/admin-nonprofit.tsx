@@ -59,6 +59,8 @@ export type AdminNonprofitConfirmation = {
   contact_name: string | null;
   contact_role: string | null;
   changed: boolean;
+  /** Nach Ablauf bestätigt (0722): Antrag auf Verlängerung - verlängern oder entziehen */
+  renewal_requested?: boolean;
   confirmed_by_email: string | null;
   confirmed_at: string;
   previous_expires_at: string | null;
@@ -97,8 +99,10 @@ export type AdminNonprofitFollowup = {
 };
 
 type StatusFilter = "pending" | "approved" | "rejected" | "withdrawn" | "all";
-export type NonprofitCounts = Partial<Record<StatusFilter | "needs_rebooking" | "confirmations_open" | "expired" | "read_only", number>>;
+export type NonprofitCounts = Partial<Record<StatusFilter | "needs_rebooking" | "confirmations_open" | "renewals_open" | "expired" | "read_only", number>>;
 type DecisionKind = "approve" | "reject" | "revoke" | "extend";
+/** Ziel einer Entscheidung aus «Zur Kenntnis» (abgelaufene Zulassung oder Verlängerungsantrag) */
+type DecisionTarget = Pick<AdminTenantNonprofit, "tenant_id" | "tenant_name" | "verified_at">;
 type Decision = { kind: DecisionKind; tenantId: string; tenantName: string; application: AdminNonprofitApplication | null; verified: boolean };
 
 const STATUS_VARIANTS: Record<AdminNonprofitApplication["status"], BadgeVariant> = {
@@ -199,7 +203,9 @@ function DecisionModal({ decision, onClose, onDone }: { decision: Decision | nul
   );
 }
 
-/** «Zur Kenntnis»: Bestätigungen der Organisationen, abgelaufene Zulassungen (verlängern oder
+const renewalTarget = (row: AdminNonprofitConfirmation): DecisionTarget => ({ tenant_id: row.tenant_id, tenant_name: row.current_tenant_name, verified_at: null });
+
+/** «Zur Kenntnis»: Bestätigungen der Organisationen (nach Ablauf als Verlängerungsantrag), abgelaufene Zulassungen (verlängern oder
  *  entziehen, keine automatische Sperre) und Mandanten mit Nonprofit-Abo «nur lesen» nach Entzug. */
 function NonprofitFollowup({
   followup,
@@ -209,7 +215,7 @@ function NonprofitFollowup({
 }: {
   followup: AdminNonprofitFollowup;
   canDecide: boolean;
-  onDecide: (kind: DecisionKind, tenant: AdminTenantNonprofit) => void;
+  onDecide: (kind: DecisionKind, tenant: DecisionTarget) => void;
   onChanged: () => void;
 }) {
   const t = useTranslations("admin.nonprofit");
@@ -243,17 +249,30 @@ function NonprofitFollowup({
           <tr key={`c-${row.id}`}>
             <td><strong>{row.current_tenant_name}</strong></td>
             <td>
-              <Badge variant="info" dot>{t("followup.kinds.confirmation")}</Badge>
+              {row.renewal_requested ? (
+                <Badge variant="warning" dot>{t("followup.kinds.renewal")}</Badge>
+              ) : (
+                <Badge variant="info" dot>{t("followup.kinds.confirmation")}</Badge>
+              )}
               <div className="muted">{row.changed ? t("followup.changed") : t("followup.unchanged")}</div>
             </td>
             <td className="muted">
               {formatDateTime(row.confirmed_at, locale)}
-              {row.expires_at ? <div>{t("followup.validUntil", { date: formatDateTime(row.expires_at, locale) })}</div> : null}
+              {row.renewal_requested && row.previous_expires_at ? (
+                <div>{t("followup.expiredOn", { date: formatDateTime(row.previous_expires_at, locale) })}</div>
+              ) : row.expires_at ? (
+                <div>{t("followup.validUntil", { date: formatDateTime(row.expires_at, locale) })}</div>
+              ) : null}
             </td>
             <td>
               <div className="admin-nonprofit-row-actions">
                 <button type="button" className="button-secondary" onClick={() => setDetails(row)}>{t("actions.details")}</button>
-                {canDecide ? (
+                {canDecide && row.renewal_requested ? (
+                  <>
+                    <button type="button" className="button-danger" onClick={() => onDecide("revoke", renewalTarget(row))}>{t("actions.revoke")}</button>
+                    <button type="button" className="button-primary" onClick={() => onDecide("extend", renewalTarget(row))}>{t("actions.extend")}</button>
+                  </>
+                ) : canDecide ? (
                   <button type="button" className="button-primary" disabled={busy === row.id} onClick={() => void acknowledge(row)}>{t("actions.acknowledge")}</button>
                 ) : null}
               </div>
@@ -288,12 +307,24 @@ function NonprofitFollowup({
         ))}
       </DataTable>
       {details ? (
-        <Modal open size="wide" title={t("followup.detailsTitle", { name: details.current_tenant_name })} onClose={() => setDetails(null)}>
+        <Modal
+          open
+          size="wide"
+          title={t(details.renewal_requested ? "followup.renewalDetailsTitle" : "followup.detailsTitle", { name: details.current_tenant_name })}
+          onClose={() => setDetails(null)}
+        >
           <div className="grid">
+            {details.renewal_requested ? <StatusBanner tone="warning" message={t("followup.renewalHint")} /> : null}
             <StatusBanner tone="neutral" message={details.changed ? t("followup.changedHint") : t("followup.unchangedHint")} />
             <ApplicationDetails application={details} />
             {details.confirmed_by_email ? <p className="muted">{t("followup.confirmedBy", { email: details.confirmed_by_email })}</p> : null}
-            {canDecide ? (
+            {canDecide && details.renewal_requested ? (
+              <div className="modal-actions">
+                <button type="button" className="button-ghost" onClick={() => setDetails(null)}>{t("modal.cancel")}</button>
+                <button type="button" className="button-danger" onClick={() => { const target = renewalTarget(details); setDetails(null); onDecide("revoke", target); }}>{t("actions.revoke")}</button>
+                <button type="button" className="button-primary" onClick={() => { const target = renewalTarget(details); setDetails(null); onDecide("extend", target); }}>{t("actions.extend")}</button>
+              </div>
+            ) : canDecide ? (
               <div className="modal-actions">
                 <button type="button" className="button-ghost" onClick={() => setDetails(null)}>{t("modal.cancel")}</button>
                 <button type="button" className="button-primary" disabled={busy === details.id} onClick={() => void acknowledge(details)}>{t("actions.acknowledge")}</button>
@@ -447,6 +478,7 @@ export function AdminTenantNonprofitPanel({ tenantId, tenantName, canDecide }: {
 
   if (!state) return <p className="muted">{t("loading")}</p>;
   const pending = state.applications.find((row) => row.status === "pending") ?? null;
+  const openRenewal = state.confirmations?.find((row) => row.renewal_requested && !row.acknowledged_at) ?? null;
   const open = (kind: DecisionKind) =>
     setDecision({ kind, tenantId, tenantName, application: kind === "approve" || kind === "reject" ? pending : null, verified: state.verified_at !== null });
 
@@ -471,7 +503,11 @@ export function AdminTenantNonprofitPanel({ tenantId, tenantName, canDecide }: {
           {state.reconfirmed_at ? ` · ${t("tenant.reconfirmed", { date: formatDateTime(state.reconfirmed_at, locale) })}` : ""}
         </p>
       ) : null}
-      {state.expired ? <StatusBanner tone="warning" message={t("tenant.expiredHint")} /> : null}
+      {openRenewal ? (
+        <StatusBanner tone="warning" message={t("tenant.renewalPending", { date: formatDateTime(openRenewal.confirmed_at, locale) })} />
+      ) : state.expired ? (
+        <StatusBanner tone="warning" message={t("tenant.expiredHint")} />
+      ) : null}
       {state.read_only_since ? (
         <StatusBanner tone="warning" message={t("tenant.readOnly", { date: formatDateTime(state.read_only_since, locale) })} />
       ) : null}
@@ -516,7 +552,7 @@ export function AdminTenantNonprofitPanel({ tenantId, tenantName, canDecide }: {
           {state.confirmations.map((row) => (
             <tr key={row.id}>
               <td className="muted">{formatDateTime(row.confirmed_at, locale)}</td>
-              <td>{t("followup.kinds.confirmation")} · {row.changed ? t("followup.changed") : t("followup.unchanged")}</td>
+              <td>{row.renewal_requested ? t("followup.kinds.renewal") : t("followup.kinds.confirmation")} · {row.changed ? t("followup.changed") : t("followup.unchanged")}</td>
               <td>
                 {row.acknowledged_at ? (
                   <Badge variant="success">{t("followup.acknowledgedAt", { date: formatDateTime(row.acknowledged_at, locale) })}</Badge>

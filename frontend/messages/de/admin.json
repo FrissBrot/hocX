@@ -3047,7 +3047,8 @@
       "reconfirmed": "zuletzt bestätigt am {date}",
       "expiredHint": "Die Zulassung ist ohne Bestätigung abgelaufen. Es ist nichts gesperrt: verlängern oder entziehen.",
       "readOnly": "Seit {date} sind die Funktionen des Nonprofit-Abos nur noch lesbar (Zulassung entzogen, bezahlte Periode vorbei). Ein anderes Abo buchen, um sie wieder freizugeben.",
-      "revokedWithVerification": "Zulassung entzogen am {date}: Verifizierung entzogen. Eine erneute Verifizierung stellt sie nicht wieder her (neuer Antrag nötig)."
+      "revokedWithVerification": "Zulassung entzogen am {date}: Verifizierung entzogen. Eine erneute Verifizierung stellt sie nicht wieder her (neuer Antrag nötig).",
+      "renewalPending": "Antrag auf Verlängerung vom {date}: Angaben prüfen, dann verlängern oder entziehen. Gesperrt ist nichts."
     },
     "errors": {
       "generic": "Die Aktion ist fehlgeschlagen.",
@@ -3057,11 +3058,12 @@
       "nonprofitNameChanged": "Der Name hat sich inzwischen geändert. Bitte neu laden und erneut prüfen.",
       "nonprofitReasonRequired": "Bitte eine Begründung angeben.",
       "nonprofitNotApproved": "Die Organisation ist nicht als Nonprofit zugelassen.",
-      "verificationNameChanged": "Der Name hat sich seit dem Antrag geändert."
+      "verificationNameChanged": "Der Name hat sich seit dem Antrag geändert.",
+      "nonprofitRenewalNeedsDecision": "Ein Antrag auf Verlängerung braucht eine Entscheidung: verlängern oder entziehen."
     },
     "followup": {
       "title": "Zur Kenntnis",
-      "description": "Bestätigungen der Organisationen (alle 2 Jahre), abgelaufene Zulassungen ohne Bestätigung und Organisationen, deren Nonprofit-Abo nach einem Entzug nur noch lesbar ist. Abgelaufenes wird nicht automatisch gesperrt.",
+      "description": "Bestätigungen der Organisationen (alle 2 Jahre; nach Ablauf als Antrag auf Verlängerung), abgelaufene Zulassungen ohne Bestätigung und Organisationen, deren Nonprofit-Abo nach einem Entzug nur noch lesbar ist. Abgelaufenes wird nicht automatisch gesperrt.",
       "empty": "Nichts zur Kenntnis.",
       "columns": {
         "kind": "Meldung",
@@ -3070,7 +3072,8 @@
       "kinds": {
         "confirmation": "Bestätigung",
         "expired": "Abgelaufen",
-        "readOnly": "Nur lesen"
+        "readOnly": "Nur lesen",
+        "renewal": "Antrag auf Verlängerung"
       },
       "changed": "Angaben geändert",
       "unchanged": "Angaben unverändert",
@@ -3082,7 +3085,10 @@
       "confirmedBy": "Bestätigt von {email}",
       "acknowledged": "Bestätigung von «{name}» zur Kenntnis genommen.",
       "acknowledgedAt": "Zur Kenntnis am {date}",
-      "open": "Offen"
+      "open": "Offen",
+      "renewalHint": "Die Organisation hat ihre Angaben erst nach Ablauf bestätigt. Die Zulassung verlängert sich nicht von selbst: Angaben prüfen, dann verlängern oder entziehen.",
+      "renewalDetailsTitle": "Antrag auf Verlängerung von «{name}»",
+      "expiredOn": "abgelaufen am {date}"
     }
   }
 }

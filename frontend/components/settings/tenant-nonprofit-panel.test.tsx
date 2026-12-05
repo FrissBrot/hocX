@@ -152,6 +152,41 @@ describe("TenantNonprofitPanel", () => {
     await waitFor(() => expect(screen.queryByRole("button", { name: "Angaben bestätigen" })).toBeNull());
   });
 
+  it("nach Ablauf: Bestätigung wird zum Antrag auf Verlängerung, danach Hinweis «wird geprüft»", async () => {
+    const expired: NonprofitState = {
+      ...base,
+      status: "approved",
+      approved_at: "2024-12-01T10:00:00Z",
+      verified_at: "2024-12-01T10:00:00Z",
+      eligible: true,
+      expires_at: "2026-12-01T10:00:00Z",
+      confirm_due: true,
+      expired: true,
+      details: {
+        legal_form: "association", purpose: "Turnen für Kinder", contribution: "Offene Trainings", areas: ["sport"],
+        website_url: null, evidence: null, contact_name: "Anna", contact_role: "Präsidentin",
+      },
+    };
+    fetchMock.mockImplementation(async (_path: string, init?: RequestInit) =>
+      init?.method === "POST" ? { ...expired, renewal_requested_at: "2026-12-05T10:00:00Z" } : expired,
+    );
+    render(<TenantNonprofitPanel />);
+    const submit = await screen.findByRole("button", { name: "Verlängerung beantragen" });
+    expect(screen.getByText(/hocX prüft sie und verlängert die Zulassung/)).toBeVisible();
+    fireEvent.click(screen.getByLabelText(/nicht gewinnorientiert/));
+    fireEvent.click(screen.getByLabelText(/überwiegend ehrenamtlich/));
+    fireEvent.submit(submit.closest("form") as HTMLFormElement);
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith("/api/nonprofit/confirmation", expect.objectContaining({ method: "POST" })));
+    expect(toast).toHaveBeenCalledWith(expect.stringMatching(/prüft euren Antrag auf Verlängerung/), "success");
+    // Antrag offen: Hinweis statt Formular, Aktualisieren per Knopf (aria-expanded)
+    expect(await screen.findByText(/Antrag auf Verlängerung vom .* wird von hocX geprüft/)).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Verlängerung beantragen" })).toBeNull();
+    const update = screen.getByRole("button", { name: "Antrag aktualisieren" });
+    expect(update).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(update);
+    expect(await screen.findByRole("button", { name: "Verlängerung beantragen" })).toBeVisible();
+  });
+
   it("nur lesen nach Entzug und Entzug mit der Verifizierung werden erklärt", async () => {
     fetchMock.mockResolvedValue({ ...base, revoked_at: "2026-10-01T10:00:00Z", revoked_reason: "verification_revoked", read_only_since: "2027-01-02T06:00:00Z" });
     render(<TenantNonprofitPanel />);

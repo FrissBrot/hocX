@@ -1934,7 +1934,7 @@
     "revokedWithVerificationInfo": "The nonprofit approval was withdrawn together with your organisation’s verification. A new verification does not restore it – a new application is needed. A running Nonprofit plan continues until the end of the paid period, after that its features are read-only. Your data remains fully intact.",
     "validUntil": "The approval is valid until {date} and is briefly confirmed every two years.",
     "reconfirmedOn": "last confirmed on {date}",
-    "expiredInfo": "The approval has expired. Please confirm your details below – nothing is blocked, hocX will get in touch with you.",
+    "expiredInfo": "The approval has expired. Please confirm your details below – hocX will review them and renew the approval. Nothing is blocked.",
     "readOnlyInfo": "Since {date}, the features of the Nonprofit plan are read-only (approval withdrawn, paid period over). No data was deleted. As soon as hocX has booked another plan for you, everything is usable again – please contact the operator.",
     "confirm": {
       "title": "Confirm your nonprofit approval",
@@ -1943,6 +1943,14 @@
       "done": "Thank you – the approval is confirmed for two years.",
       "due": "The approval expires on {date}. Please confirm your details below.",
       "update": "Update details"
+    },
+    "renew": {
+      "title": "Request renewal of the nonprofit approval",
+      "intro": "The approval has expired. Check your details, update them if needed and send them. hocX reviews the request and renews the approval; nothing is blocked in the meantime.",
+      "submit": "Request renewal",
+      "done": "Thank you – hocX is reviewing your renewal request.",
+      "pending": "Your renewal request from {date} is being reviewed by hocX. Nothing is blocked in the meantime.",
+      "update": "Update request"
     }
   }
 }

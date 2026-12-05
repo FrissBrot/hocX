@@ -3047,7 +3047,8 @@
       "reconfirmed": "ultima conferma il {date}",
       "expiredHint": "L’ammissione è scaduta senza conferma. Nulla è bloccato: prolungare o revocare.",
       "readOnly": "Dal {date} le funzioni dell’abbonamento Nonprofit sono in sola lettura (ammissione revocata, periodo pagato terminato). Prenotare un altro abbonamento per sbloccarle.",
-      "revokedWithVerification": "Ammissione revocata il {date}: verifica revocata. Una nuova verifica non la ripristina (serve una nuova domanda)."
+      "revokedWithVerification": "Ammissione revocata il {date}: verifica revocata. Una nuova verifica non la ripristina (serve una nuova domanda).",
+      "renewalPending": "Richiesta di proroga del {date}: verificare i dati, poi prorogare o revocare. Nulla è bloccato."
     },
     "errors": {
       "generic": "L’azione non è riuscita.",
@@ -3057,11 +3058,12 @@
       "nonprofitNameChanged": "Il nome è cambiato nel frattempo. Ricaricare e verificare di nuovo.",
       "nonprofitReasonRequired": "Indicate un motivo.",
       "nonprofitNotApproved": "L’organizzazione non è ammessa come Nonprofit.",
-      "verificationNameChanged": "Il nome è cambiato dalla richiesta."
+      "verificationNameChanged": "Il nome è cambiato dalla richiesta.",
+      "nonprofitRenewalNeedsDecision": "Una richiesta di proroga richiede una decisione: prorogare o revocare."
     },
     "followup": {
       "title": "Da esaminare",
-      "description": "Conferme delle organizzazioni (ogni 2 anni), ammissioni scadute senza conferma e organizzazioni il cui abbonamento Nonprofit è in sola lettura dopo una revoca. Le ammissioni scadute non vengono bloccate automaticamente.",
+      "description": "Conferme delle organizzazioni (ogni 2 anni; dopo la scadenza come richiesta di proroga), ammissioni scadute senza conferma e organizzazioni il cui abbonamento nonprofit è solo in lettura dopo una revoca. Alla scadenza non viene bloccato nulla automaticamente.",
       "empty": "Niente da esaminare.",
       "columns": {
         "kind": "Avviso",
@@ -3070,7 +3072,8 @@
       "kinds": {
         "confirmation": "Conferma",
         "expired": "Scaduta",
-        "readOnly": "Sola lettura"
+        "readOnly": "Sola lettura",
+        "renewal": "Richiesta di proroga"
       },
       "changed": "Dati modificati",
       "unchanged": "Dati invariati",
@@ -3082,7 +3085,10 @@
       "confirmedBy": "Confermato da {email}",
       "acknowledged": "Conferma di «{name}» presa in carico.",
       "acknowledgedAt": "Preso atto il {date}",
-      "open": "Aperto"
+      "open": "Aperto",
+      "renewalHint": "L’organizzazione ha confermato i dati solo dopo la scadenza. L’ammissione non viene prorogata automaticamente: verificare i dati, poi prorogare o revocare.",
+      "renewalDetailsTitle": "Richiesta di proroga di «{name}»",
+      "expiredOn": "scaduta il {date}"
     }
   }
 }

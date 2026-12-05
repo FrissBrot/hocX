@@ -37,6 +37,7 @@
     "nonprofitNoPending": "There is no open nonprofit application.",
     "nonprofitNotApproved": "The organisation is not approved as a nonprofit.",
     "nonprofitReasonRequired": "Please give a reason.",
+    "nonprofitRenewalNeedsDecision": "A renewal request needs a decision: renew or revoke.",
     "notFound": "The requested item was not found.",
     "permission": "You do not have permission for this content.",
     "previewOnly": "These settings are only allowed in the preview.",

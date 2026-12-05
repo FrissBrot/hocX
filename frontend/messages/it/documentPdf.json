@@ -349,7 +349,8 @@
     "nonprofitReasonRequired": "Indicate un motivo.",
     "fontTooLarge": "I file dei caratteri possono pesare al massimo 8 MB.",
     "fontLicense": "Confermate che la vostra organizzazione può usare questo carattere.",
-    "invalidPdf": "Impossibile leggere il PDF o manca la pagina."
+    "invalidPdf": "Impossibile leggere il PDF o manca la pagina.",
+    "nonprofitRenewalNeedsDecision": "Una richiesta di proroga richiede una decisione: prorogare o revocare."
   },
   "metadata": {
     "title": "Dati del documento",
@@ -1263,5 +1264,8 @@
       "elections": "Elezioni",
       "motions": "Proposte"
     }
+  },
+  "listAssignment": {
+    "open": "Aperto"
   }
 }

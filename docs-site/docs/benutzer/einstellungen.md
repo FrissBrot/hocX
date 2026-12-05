@@ -146,9 +146,11 @@ eine steuerliche Gemeinnützigkeit braucht es nicht.
 - **Bestätigung alle 2 Jahre**: Die Zulassung gilt zwei Jahre ab Genehmigung bzw. letzter
   Bestätigung (Datum im Reiter). 30 Tage vor Ablauf bekommen die Admins eurer Organisation eine
   Erinnerung in hocX und per Mail; im Reiter **Nonprofit** prüft ihr die vorbelegten Angaben, passt
-  sie bei Bedarf an und bestätigt. Das verlängert die Zulassung sofort um zwei Jahre. Über **Angaben
-  aktualisieren** geht das auch früher, z. B. bei einer neuen Kontaktperson. Ohne Bestätigung wird
-  nichts gesperrt – hocX meldet sich bei euch.
+  sie bei Bedarf an und bestätigt. Vor Ablauf verlängert das die Zulassung sofort um zwei Jahre.
+  Über **Angaben aktualisieren** geht das auch früher, z. B. bei einer neuen Kontaktperson. Ist die
+  Zulassung schon abgelaufen, wird eure Bestätigung zum **Antrag auf Verlängerung**: hocX prüft die
+  Angaben und verlängert die Zulassung (oder meldet sich bei Fragen). Bis dahin und auch ohne
+  Bestätigung wird nichts gesperrt.
 - **Entzug**: Erfüllt eure Organisation die Kriterien nicht mehr oder wird die Verifizierung
   aufgehoben, endet die Zulassung (mit der Verifizierung zusammen; eine spätere erneute
   Verifizierung stellt sie nicht wieder her, dafür braucht es einen neuen Antrag). Ein laufendes
