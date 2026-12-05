@@ -8,6 +8,12 @@ Installationen aktualisieren können.
 
 ## [Unveröffentlicht]
 
+### Geändert
+
+- **Abgabebox mit eigenem Favicon:** hX mit einem Abzeichen «Pfeil nach oben» unten rechts (Design «hocX Abgabebox
+  Favicon», Variante «Pfeil-Abzeichen»), damit sich die Abgabe im Browser-Tab und in Lesezeichen von hocX unterscheidet.
+  Die 16-px-Stufe ist von Hand gezeichnet, damit das Abzeichen auch so klein erkennbar bleibt. Quelle: `design/icons/`.
+
 ## [1.12.2] - 2026-12-04
 
 Patch-Version 1.12.2: Fehlerbehebungen bei Abgaben und Anliegen sowie eine einheitliche Regel, wer
