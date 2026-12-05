@@ -135,6 +135,27 @@ Installationen aktualisieren können.
   immer wie die Organisation, auch nach einer Umbenennung. Ein eigener Name im Brand Studio bleibt;
   «Wieder dem Namen der Organisation folgen» stellt es zurück.
 
+### Neu
+
+- **Listen: neuer Dialog «Liste bearbeiten».** Spalten mit Typ-Menü (Symbol und Kurzerklärung je
+  Datentyp), «⋯»-Menü zum Verschieben und Entfernen (Tastatur: Alt+Pfeil im Titelfeld), Vorschau
+  und Einstellungen («Aktiv», «Quelle der Gruppenstatistik») rechts. Die Rollen «Bezeichnung» und
+  «Verantwortliche» stehen eingeklappt unter «Erweitert» mit Standard «Automatisch · <Spalte>».
+  Ein Typwechsel zeigt «Werte werden geleert» mit «Rückgängig».
+- **Tabellenblock mit Liste: Darstellung «Tabelle | Zuordnung».** Kleiner Umschalter im Block
+  (nur bei Listen mit Personen-Spalte), Standard automatisch; Schalter «Offene hervorheben»
+  (für neue Blöcke an); Spalten, Sortierung, Gruppierung und Filter eingeklappt unter «Weitere
+  Anzeigeoptionen»; Live-Vorschau zeigt die gewählte Darstellung. Das PDF zeigt eine Zuordnung
+  mit der Bezeichnung zuerst, den Verantwortlichen zuletzt und «Offen» bei leeren Einträgen.
+
+### Geändert
+
+- **Behoben: Listen ohne Personen-Spalte** (z. B. Material) erschienen im Protokoll als
+  «0 von n besetzt». Sie zeigen jetzt immer die Tabelle.
+- Migration `0790_list_block_display` setzt bei bestehenden Tabellenblöcken mit Liste (Bausteine,
+  Vorlagen, offene Protokolle) die Darstellung: Zuordnung, wenn die Liste eine Personen-Spalte hat,
+  sonst Tabelle. Abgeschlossene Protokolle und historische Listenstände bleiben unverändert.
+
 ## [1.12.2] - 2026-12-04
 
 Patch-Version 1.12.2: Fehlerbehebungen bei Abgaben und Anliegen sowie eine einheitliche Regel, wer

@@ -52,8 +52,10 @@ test("Stammlisten: Vorschau, Zuordnung, Suche und Unbesetzt-Filter", async ({ pa
             if (!(await dialog.isVisible())) await page.getByRole("button", { name: "+ Neue Liste", exact: true }).click();
             await expect(dialog).toBeVisible({ timeout: 5_000 });
             // Spalten: Zeile je Spalte mit Titel und Datentyp; dritte Spalte hinzufügen und als Termin wählen
-            if ((await dialog.getByLabel(/^Datentyp von Spalte/).count()) < 3) await dialog.getByRole("button", { name: "Spalte hinzufügen" }).click({ timeout: 5_000 });
-            await dialog.getByLabel("Datentyp von Spalte 3").selectOption("event", { timeout: 5_000 });
+            if ((await dialog.getByRole("button", { name: /^Datentyp von Spalte/ }).count()) < 3) await dialog.getByRole("button", { name: "Spalte hinzufügen" }).click({ timeout: 5_000 });
+            // Typ-Menü (1.13): Symbol und Kurzerklärung je Datentyp
+            await dialog.getByRole("button", { name: /^Datentyp von Spalte 3:/ }).click({ timeout: 5_000 });
+            await page.getByRole("menuitemradio", { name: /Ein Termin/ }).click({ timeout: 5_000 });
             await expect(dialog.locator(".list-definition-preview")).toContainText("Herbstlager", { timeout: 5_000 });
             await page.screenshot({ path: `test-results/lists-dialog-${theme}-${width}.png`, fullPage: true });
           }).toPass({ timeout: 30_000 });

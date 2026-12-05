@@ -220,7 +220,7 @@ export function TableBlockWizard({
                 <span className="field-label">{t("wizard.whichList")}</span>
                 <div className="table-wizard-grid">
                   {data.lists.map((list) => (
-                    <button key={list.id} type="button" className={card(list.id === form.config.linked_list_id)} aria-pressed={list.id === form.config.linked_list_id} onClick={() => setConfig({ linked_list_id: list.id })}>
+                    <button key={list.id} type="button" className={card(list.id === form.config.linked_list_id)} aria-pressed={list.id === form.config.linked_list_id} onClick={() => setConfig({ linked_list_id: list.id, linked_list_display: null })}>
                       <strong>{list.name}</strong>
                       <span className="muted">{[...list.columns].sort((left, right) => left.sort_index - right.sort_index).map((column) => column.title).join(" · ")}</span>
                     </button>

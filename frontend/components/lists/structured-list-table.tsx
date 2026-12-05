@@ -6,6 +6,7 @@ import { useParticipantNameSource } from "@/contexts/participant-directory-conte
 import { Fragment, ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 
+import { hasPersonColumn, labelColumnOf, responsibleColumnOf } from "@/lib/lists/list-display";
 import { ListValueTypeIcon } from "@/components/lists/list-value-type-icon";
 import { Badge } from "@/components/ui/badge";
 import { FilterTabs } from "@/components/ui/filter-tabs";
@@ -56,6 +57,8 @@ type StructuredListTableProps = {
    * kommen fix aus der Liste, zugeteilte Personen als Chips, Besetzungsgrad oben.
    * `highlightEmpty` kommt aus der Block-Konfiguration im Template. Gilt nur ohne Gruppierung. */
   protocolView?: { highlightEmpty?: boolean };
+  /** Darstellung «Tabelle» im Protokoll (1.13): leere Zellen der Nur-Lesen-Ansicht hervorheben. */
+  highlightEmptyCells?: boolean;
   /** Nur Zeilen zeigen, deren Wert in `column` den Text enthält (Block-Option der Vorlage). */
   rowFilter?: { column: StructuredListColumnKey; text: string } | null;
   heading?: ReactNode;
@@ -220,6 +223,7 @@ export function StructuredListTable({
   masterList = false,
   visibleEntryIds,
   protocolView,
+  highlightEmptyCells = false,
   rowFilter = null,
   heading,
   headingActions,
@@ -719,14 +723,10 @@ export function StructuredListTable({
   function renderProtocolView() {
     const isPersonType = (valueType: StructuredListValueType) => valueType === "participant" || valueType === "participants";
     // Rollen der Liste: die Spalte «Verantwortliche» bestimmt "besetzt", die Spalte «Bezeichnung»
-    // ist die fixe Zeilenbeschriftung. Ohne Rollen: erste Personen-Spalte bzw. erste andere Spalte.
-    const assignmentKey =
-      (knownColumn(definition.responsible_column_id) ? definition.responsible_column_id : null)
-      ?? columns.find((column) => isPersonType(column.value_type))?.id
-      ?? columns[columns.length - 1]?.id ?? "";
-    const labelKey =
-      (knownColumn(definition.label_column_id) && definition.label_column_id !== assignmentKey ? definition.label_column_id : null)
-      ?? columns.find((column) => column.id !== assignmentKey)?.id ?? assignmentKey;
+    // ist die fixe Zeilenbeschriftung. Ohne Rollen: erste Personen-Spalte bzw. erste Text-/Termin-
+    // Spalte (lib/lists/list-display.ts). Ohne Personen-Spalte gibt es keine Zuordnung (1.13).
+    const assignmentKey = responsibleColumnOf(definition.columns, definition.responsible_column_id)?.id ?? "";
+    const labelKey = labelColumnOf(definition.columns, definition.label_column_id, assignmentKey)?.id ?? assignmentKey;
     const assignmentType = displayColumnType(assignmentKey);
     const labelType = displayColumnType(labelKey);
     const extraColumns = columns.filter((column) => column.id !== assignmentKey && column.id !== labelKey);
@@ -1017,7 +1017,8 @@ export function StructuredListTable({
     );
   }
 
-  if (protocolView && !activeGroupBy) {
+  // Zuordnung nur mit Personen-Spalte; sonst (z. B. Materialliste) immer die Tabelle
+  if (protocolView && !activeGroupBy && hasPersonColumn(definition.columns)) {
     return renderProtocolView();
   }
 
@@ -1173,7 +1174,9 @@ export function StructuredListTable({
                                   ? renderEditableCell(entry.id, column.id, column.value_type, value, { isNewRow: false })
                                   : (changed || added
                                       ? <span className="tracked-underline">{renderValueSummary(column.value_type, value)}</span>
-                                      : renderValueSummary(column.value_type, value))}
+                                      : highlightEmptyCells && !hasValueContent(column.value_type, value)
+                                        ? <span className="linked-list-empty linked-list-empty-highlight">—</span>
+                                        : renderValueSummary(column.value_type, value))}
                                 {(changed || added) && onAcceptTrackedEntry && (
                                   <TrackedChangeHideButton onAccept={() => onAcceptTrackedEntry(entry.id)} />
                                 )}

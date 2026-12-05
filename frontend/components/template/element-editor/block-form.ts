@@ -124,7 +124,9 @@ export function defaultConfig(code: ElementTypeCode): BlockConfig {
         linked_list_group_by: null,
         linked_list_sort_by: null,
         linked_list_sort_direction: null,
-        linked_list_highlight_empty: false,
+        // «Offene hervorheben» ist neu standardmässig an (1.13); Darstellung null = automatisch
+        linked_list_highlight_empty: true,
+        linked_list_display: null,
         linked_list_filter_column: null,
         linked_list_filter_text: "",
         event_fields: null,
@@ -328,6 +330,7 @@ export function configPayload(form: BlockForm): BlockConfig {
     if (!linked) {
       for (const key of ["linked_list_group_by", "linked_list_sort_by", "linked_list_sort_direction", "linked_list_filter_column"]) config[key] = null;
       config.linked_list_highlight_empty = false;
+      config.linked_list_display = null;
       config.linked_list_filter_text = "";
     }
     if (repeat !== "event" || linked) config.event_fields = null;

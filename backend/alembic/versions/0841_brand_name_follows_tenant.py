@@ -10,7 +10,7 @@ entspricht (Audit ``tenant.renamed``/``admin.tenant_renamed``, ``old_name``), fo
 der Organisation. Andere Namen gelten als bewusst gesetzt und bleiben.
 
 Revision ID: 0841_brand_name_follows_tenant
-Revises: 0721_nonprofit_lifecycle
+Revises: 0790_list_block_display
 Create Date: 2026-12-04
 """
 
@@ -20,7 +20,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision = "0841_brand_name_follows_tenant"
-down_revision = "0721_nonprofit_lifecycle"
+down_revision = "0790_list_block_display"
 branch_labels = None
 depends_on = None
 

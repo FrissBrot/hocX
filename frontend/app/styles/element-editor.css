@@ -1185,3 +1185,27 @@
   flex: 1 1 0;
   min-width: 0;
 }
+
+/* Tabellenblock mit Liste (1.13): Umschalter Tabelle/Zuordnung, «Weitere Anzeigeoptionen» */
+.linked-list-display-row { display: grid; gap: var(--space-2); justify-items: start; }
+.linked-list-more { display: grid; gap: var(--space-3); }
+.linked-list-more-toggle { justify-self: start; display: inline-flex; align-items: center; gap: var(--space-2); }
+.linked-list-more-chevron { display: inline-block; transition: transform var(--dur-fast) var(--ease-out); }
+.linked-list-more-toggle[aria-expanded="true"] .linked-list-more-chevron { transform: rotate(90deg); }
+.linked-list-group-note { margin: 0; color: var(--warning-fg); }
+
+/* Vorschau «Zuordnung» wie im Protokoll (structured-list-table.tsx, linked-list-*) */
+.table-block-assignment { border: 1px solid var(--border); border-radius: var(--radius-sm); overflow: hidden; background: var(--panel-solid); font-size: var(--text-sm); }
+.table-block-assignment-summary { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); padding: var(--space-3); border-bottom: 1px solid var(--border); }
+.table-block-assignment-summary > span:first-child { font-weight: 600; }
+.table-block-assignment-bar { flex: 1 1 100%; height: 6px; border-radius: var(--radius-pill); background: var(--neutral-bg); overflow: hidden; }
+.table-block-assignment-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
+.table-block-assignment-rows { margin: 0; padding: 0; list-style: none; }
+.table-block-assignment-rows > li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: var(--space-2); align-items: center; padding: var(--space-2) var(--space-3); border-top: 1px solid var(--border); }
+.table-block-assignment-rows > li:first-child { border-top: 0; }
+.table-block-assignment-open { background: var(--warning-bg); }
+.table-block-assignment-label { display: grid; min-width: 0; }
+.table-block-assignment-label > * { overflow: hidden; text-overflow: ellipsis; }
+.table-block-assignment-label .muted { font-size: var(--text-xs); }
+.table-block-assignment-people { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); }
+.table-block-assignment-person { padding: 2px var(--space-2); border-radius: var(--radius-pill); background: var(--accent-soft); color: var(--accent-strong); font-size: var(--text-xs); font-weight: 500; }

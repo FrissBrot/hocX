@@ -1050,6 +1050,9 @@
     "upcomingEvents": "Prochaines dates",
     "yes": "Oui"
   },
+  "listAssignment": {
+    "open": "Ouvert"
+  },
   "memberStatus": {
     "active": "Actif",
     "inactive": "Inactif"

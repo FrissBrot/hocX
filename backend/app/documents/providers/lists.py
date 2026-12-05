@@ -14,7 +14,7 @@ from app.documents.context import BuildContext, DocumentPermissionError, format_
 from app.documents.model import Cell, ListTableBlock, TableColumn, TableData, TableGroup, TableRow
 from app.documents.providers.common import inline_text, sort_key, spec_fields, text_cell
 from app.models import Event, ListDefinition, ListEntry, Participant
-from app.services import list_columns, list_legacy_adapter
+from app.services import list_columns, list_display, list_legacy_adapter
 
 
 def form_row_value(ctx: BuildContext, row: dict) -> str:
@@ -38,11 +38,23 @@ class _View:
     Live-Liste oder aus einem eingefrorenen Snapshot (v1 über den Adapter, siehe
     services/list_legacy_adapter.py)."""
 
-    def __init__(self, columns: list[tuple[str, str, str]], entries: list[dict], label_key: str | None = None):
+    def __init__(
+        self,
+        columns: list[tuple[str, str, str]],
+        entries: list[dict],
+        label_key: str | None = None,
+        responsible_key: str | None = None,
+    ):
         self.columns = columns
         self.entries = entries
         self.types = {key: value_type for key, _title, value_type in columns}
         self.label_key = label_key if label_key in self.types else (columns[0][0] if columns else None)
+        # Rolle «Verantwortliche» der Liste, sonst die erste Personen-Spalte (wie list_columns)
+        persons = [key for key, _title, value_type in columns if value_type in list_columns.PARTICIPANT_TYPES]
+        self.responsible_key = (
+            responsible_key if responsible_key in self.types and self.types[responsible_key] in list_columns.PARTICIPANT_TYPES
+            else (persons[0] if persons else None)
+        )
 
     def has(self, key: str | None) -> bool:
         return bool(key) and key in self.types
@@ -51,10 +63,12 @@ class _View:
 def _live_view(definition: ListDefinition, entries: list[ListEntry]) -> _View:
     columns = [(column.key, column.title, column.value_type) for column in list_columns.columns_of(definition)]
     label = list_columns.label_column(definition)
+    responsible = list_columns.responsible_column(definition)
     return _View(
         columns,
         [{"id": entry.id, "sort_index": entry.sort_index, "values": dict(entry.values_json or {})} for entry in entries],
         label.key if label else None,
+        responsible.key if responsible else None,
     )
 
 
@@ -69,7 +83,9 @@ def _snapshot_view(snapshot: dict, definition: ListDefinition | None) -> _View:
         {"id": item.get("id"), "sort_index": item.get("sort_index") or 0, "values": dict(item.get("values") or {})}
         for item in (snapshot.get("entries") or []) if isinstance(item, dict)
     ]
-    return _View(columns, entries, snapshot.get("label_column_id"))
+    # Rollen-IDs nur als Text übernehmen (gespeicherter Snapshot ist benutzerkontrolliert)
+    roles = [snapshot.get(key) if isinstance(snapshot.get(key), str) else None for key in ("label_column_id", "responsible_column_id")]
+    return _View(columns, entries, roles[0], roles[1])
 
 
 def _resolve_key(view: _View, definition: ListDefinition | None, key: Any) -> str | None:
@@ -156,6 +172,16 @@ def list_table(ctx: BuildContext, list_definition_id: int | None, config: dict |
     if isinstance(visible, list) and visible:
         chosen = [resolved for resolved in (_resolve_key(view, definition, key) for key in visible) if resolved]
         keys = list(dict.fromkeys(chosen)) or keys
+    group_by = _resolve_key(view, definition, config.get("linked_list_group_by")) or ""
+    # Darstellung «Zuordnung» (nur mit Personen-Spalte, ohne Gruppierung - wie im Protokoll):
+    # Bezeichnung zuerst, die Verantwortlichen-Spalte zuletzt, leere Zuordnung = «offen»
+    display = list_display.resolve_display(config.get("linked_list_display"), view.types.values())
+    assignment_key = view.responsible_key if display == list_display.DISPLAY_ASSIGNMENT and not group_by else None
+    if assignment_key:
+        label_key = view.label_key if view.label_key != assignment_key else None
+        label_key = label_key or next((key for key, _title, _type in view.columns if key != assignment_key), None)
+        others = [key for key in keys if key not in (label_key, assignment_key)]
+        keys = ([label_key] if label_key else []) + others + [assignment_key]
     titles = {key: title for key, title, _type in view.columns}
     columns = [TableColumn(key=key, label=titles[key]) for key in keys]
     items_source = view.entries
@@ -181,7 +207,6 @@ def list_table(ctx: BuildContext, list_definition_id: int | None, config: dict |
 
         items_source = [entry for entry in items_source if matches(entry)]
 
-    group_by = _resolve_key(view, definition, config.get("linked_list_group_by")) or ""
     sort_by = _resolve_key(view, definition, config.get("linked_list_sort_by")) or ""
     descending = str(config.get("linked_list_sort_direction") or "").lower() == "desc"
 
@@ -208,6 +233,17 @@ def list_table(ctx: BuildContext, list_definition_id: int | None, config: dict |
         if not str(value or "").strip() and highlight_empty:
             return Cell(k="text", v="—", tone="warning")
         return text_cell(value)
+
+    def assignment_cell(key: str, value: str) -> Cell:
+        if key != assignment_key:
+            return text_cell(value)
+        if str(value or "").strip():
+            return text_cell(value)
+        return Cell(k="text", v="", note_key="listAssignment.open", tone="warning" if highlight_empty else "default")
+
+    if assignment_key:
+        rows = [TableRow(cells=[assignment_cell(key, item["texts"][key]) for key in keys]) for item in items]
+        return TableData(columns=columns, groups=[TableGroup(rows=rows)] if rows else [])
 
     if not group_by:
         rows = [TableRow(cells=[cell(item["texts"][key]) for key in keys]) for item in items]
@@ -247,6 +283,8 @@ def provide(ctx: BuildContext, spec: BlockSpec, params: ListTableParams):
         "linked_list_filter_text": params.filter_text,
         "linked_list_highlight_empty": params.highlight_empty,
         "linked_list_visible_columns": params.visible_columns,
+        # Listen-Dokument (Document Studio): immer die Tabelle, die Zuordnung gibt es nur im Protokoll
+        "linked_list_display": list_display.DISPLAY_TABLE,
     }
     table = list_table(ctx, definition.id if definition else None, config) if definition else None
     title = spec.title if spec.title is not None else (definition.name if definition else None)
