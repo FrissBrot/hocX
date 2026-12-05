@@ -19,6 +19,12 @@ const PATHS = {
   check: "M5 12.5l4.5 4.5L19 7.5",
   spark: "M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z",
   lock: "M6 11h12v9H6zM9 11V8a3 3 0 016 0v3",
+  // hocX Nonprofit: Tätigkeitsbereiche
+  tent: "M12 4L3 20h18zM12 4v16M9 20l3-6 3 6",
+  heart: "M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0112 7.3 4.3 4.3 0 0119.5 10c0 5.4-7.5 10-7.5 10z",
+  pulse: "M3 12h4l2-5 4 10 2-5h6",
+  music: "M9 18V5l11-2v13M9 18a3 3 0 11-6 0 3 3 0 016 0zM20 16a3 3 0 11-6 0 3 3 0 016 0z",
+  leaf: "M5 19c0-8 5-14 15-14 0 10-6 15-14 15M5 19l8-8",
 } as const;
 
 export type WebsiteIconName = keyof typeof PATHS;

@@ -20,7 +20,7 @@ export const TOUR_FEATURES: Partial<Record<TourTab, FeatureCode>> = {
 /** Buchbares Feature einzelner Punkte: «enthalten ab» am Punkt, nicht buchbar = Punkt fällt weg.
  *  Die Echtheitsprüfung selbst ist Grundfunktion, nur das eigene Erscheinungsbild ist buchbar. */
 export const TOUR_POINT_FEATURES: Partial<Record<TourTab, Partial<Record<TourPoint, FeatureCode>>>> = {
-  todos: { point2: "task_packages", point3: "todo_fines" },
+  todos: { point2: "task_packages" },
   photos: { point3: "photo_sharing" },
   documents: { point1: "document_designer" },
 };

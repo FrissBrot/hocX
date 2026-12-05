@@ -1,7 +1,7 @@
 {
   "meta": {
-    "title": "hocX – minutes, tasks and photos for organisations",
-    "description": "Everyone takes notes at the same time, and the PDF is ready when the meeting ends. Minutes, to-dos, cash book and photos for organisations in one place."
+    "title": "hocX – Meeting management and minutes software for SMEs",
+    "description": "Prepare meetings, write minutes together and put decisions into practice. Swiss software for SMEs and organisations. Try free for 30 days."
   },
   "brand": {
     "home": "hocX – go to the home page"
@@ -21,17 +21,20 @@
   "hero": {
     "titleLead": "From the meeting to finished minutes.",
     "titleEmphasis": "No rework.",
-    "lead": "Everyone writes at the same time. When the meeting ends, the PDF is ready and every to-do is with the right person.",
+    "lead": "Prepare meetings, write minutes together and follow decisions through to implementation. All to-dos, documents and responsibilities in one place.",
     "ctaPrimary": "Try free for {days} days",
     "ctaSecondary": "See the product",
     "bulletsLabel": "At a glance",
     "bulletNoCard": "No credit card",
     "bulletProvider": "Swiss provider",
-    "bulletServer": "Servers in the EU"
+    "bulletServer": "Servers in the EU",
+    "eyebrow": "Swiss software for meeting management and collaboration",
+    "ctaDemo": "Book a demo",
+    "mockLabel": "Example with fictitious data"
   },
   "mock": {
-    "url": "your-organisation.hocx.ch/minutes",
-    "title": "Board meeting August",
+    "url": "your-company.hocx.ch/minutes",
+    "title": "Management meeting August",
     "meta": "Wed 12.08. · 19:00 · Meeting room",
     "stepPlanned": "Planned",
     "stepPrepared": "Prepared",
@@ -41,47 +44,45 @@
     "agendaItem": "{number} · {title}",
     "agendaWelcome": "Welcome",
     "agendaAttendance": "Attendance",
-    "agendaFinances": "Finances",
-    "agendaAnniversary": "Anniversary",
+    "agendaFinances": "Project status and budget",
+    "agendaAnniversary": "Personnel",
     "agendaTodos": "Tasks",
     "agendaEvents": "Events",
     "agendaMisc": "Other business",
     "saved": "All changes saved",
     "lastChanged": "Last changed by Anna M. · 1 min ago",
-    "balanceLabel": "Balance",
-    "balanceValue": "CHF 12,480.00",
+    "balanceLabel": "Project account balance",
+    "balanceValue": "CHF 48,250.00",
     "deltaLabel": "Since last meeting",
-    "deltaValue": "+ CHF 1,920.00",
+    "deltaValue": "+ CHF 11,140.00",
     "colDate": "Date",
     "colDescription": "Description",
     "colAmount": "Amount",
     "tx1Date": "02.08.",
-    "tx1Text": "July donations",
-    "tx1Amount": "+ 2,400.00",
+    "tx1Text": "Customer payments July",
+    "tx1Amount": "+ 12,400.00",
     "tx2Date": "05.08.",
-    "tx2Text": "Printer sponsorship",
-    "tx2Amount": "+ 300.00",
+    "tx2Text": "Project tool licence",
+    "tx2Amount": "− 480.00",
     "tx3Date": "09.08.",
-    "tx3Text": "Room rental",
+    "tx3Text": "Workshop room hire",
     "tx3Amount": "− 780.00",
-    "note": "The treasurer explains the figures. The board approves the anniversary budget of up to <strong>CHF 3,000</strong>",
+    "note": "The project manager presents the status. Management approves the budget of <strong>CHF 15,000</strong> for the new customer portal.",
     "decision": "Decision",
-    "decisionText": "Anniversary budget approved · 5 yes, 0 no, 1 abstention",
+    "decisionText": "Customer portal budget approved · 5 yes, 0 no, 1 abstention",
     "attendance": "Attendance",
     "present": "{count} present",
     "excused": "{count} excused",
     "newTodos": "New tasks",
-    "todo1Title": "Get a quote for the venue",
-    "todo1Meta": "Luca K. · by next meeting",
-    "todo2Title": "Send invitations",
-    "todo2Meta": "Anna M. · 20.08.",
+    "todo1Title": "Obtain supplier quotes",
+    "todo1Meta": "Luca K. · by 26.08.",
+    "todo2Title": "Update project plan",
+    "todo2Meta": "Anna M. · by 20.08.",
     "nextEvents": "Upcoming events",
     "eventMonth": "Aug",
     "eventDay": "23",
-    "eventTitle": "Annual event",
-    "eventPlace": "Community hall",
-    "conflictTitle": "Luca is editing the same text.",
-    "conflictText": "Both versions are kept – you decide."
+    "eventTitle": "Project meeting",
+    "eventPlace": "Meeting room"
   },
   "customers": {
     "label": "Used by",
@@ -89,20 +90,20 @@
   },
   "facts": {
     "label": "At a glance",
-    "placeTitle": "One place instead of five",
-    "placeText": "Minutes, to-dos, cash book, photos",
-    "trialTitle": "{days} days free",
-    "trialText": "No credit card",
-    "serverTitle": "Servers in the EU",
-    "serverText": "Swiss provider",
+    "placeTitle": "Meetings under control",
+    "placeText": "Minutes, decisions and to-dos",
+    "trialTitle": "Quick to set up",
+    "trialText": "Try free for {days} days",
+    "serverTitle": "Transparent data storage",
+    "serverText": "Swiss provider, servers in the EU",
     "languagesTitle": "{count, plural, one {In # language} other {In # languages}}"
   },
   "steps": {
-    "title": "One meeting, three phases. hocX supports all of them.",
+    "title": "From preparation to implementation. hocX supports every phase.",
     "step1Label": "01 — Before",
     "step1Title": "Minutes from the template",
     "step1Text": "Agenda items, open to-dos and upcoming events are already in.",
-    "step1Template": "Template “Board meeting”",
+    "step1Template": "Template “Management meeting”",
     "step1Blocks": "7 blocks",
     "step1Todos": "Open tasks",
     "step1TodosValue": "4 carried over",
@@ -111,13 +112,13 @@
     "step2Label": "02 — During",
     "step2Title": "Write live, together",
     "step2Text": "Everyone writes at the same time, on the phone too.",
-    "step2Live1": "Anna is writing in <strong>3 · Finances</strong>",
-    "step2Live2": "Luca is at <strong>4 · Anniversary</strong>",
+    "step2Live1": "Anna is writing in <strong>3 · Project status</strong>",
+    "step2Live2": "Luca is at <strong>4 · Personnel</strong>",
     "step2Live3": "Reto is recording attendance",
     "step3Label": "03 — After",
-    "step3Title": "Finished PDF, tasks sent out",
+    "step3Title": "Finished PDF, responsibilities assigned",
     "step3Text": "One click and the PDF is ready. To-dos go to the people responsible by e-mail.",
-    "step3Cover": "Minutes board meeting",
+    "step3Cover": "Management minutes",
     "step3Org": "Your organisation",
     "step3Pdf": "PDF created",
     "step3Pages": "12 pages",
@@ -127,15 +128,15 @@
   },
   "why": {
     "eyebrow": "Why hocX",
-    "title": "Five tools fewer. One place for everything.",
+    "title": "Fewer files, emails and chats. One place for your meetings.",
     "today": "Today",
-    "todayLabel": "Today: minutes in Word, corrections by e-mail, to-dos in the group chat, cash book in Excel, photos on many phones.",
+    "todayLabel": "Today: minutes in Word, corrections by email, to-dos in the group chat, figures in Excel, photos on many phones.",
     "withHocx": "With hocX",
     "connected": "All connected",
     "chaos": {
       "word": {
         "app": "Word",
-        "text": "Minutes_AGM_final_v3_NEW.docx"
+        "text": "Minutes_MGMT_final_v3_NEW.docx"
       },
       "mail": {
         "app": "E-mail",
@@ -143,15 +144,15 @@
       },
       "chat": {
         "app": "Group chat",
-        "text": "“Who was going to order the tents?”"
+        "text": "“Who is getting the supplier quotes?”"
       },
       "excel": {
         "app": "Excel",
-        "text": "Cashbook_2026_Anna.xlsx"
+        "text": "Project_budget_2026_Anna.xlsx"
       },
       "photos": {
         "app": "Photos",
-        "text": "Camp photos on 12 phones"
+        "text": "Project photos on 12 phones"
       }
     },
     "calm": {
@@ -173,7 +174,7 @@
       "finance": {
         "title": "Cash book",
         "text": "Balance right in the minutes",
-        "status": "CHF 12,480"
+        "status": "CHF 48,250"
       },
       "photos": {
         "title": "Photos",
@@ -194,7 +195,6 @@
     "perMonth": "/ month",
     "perYear": "/ year",
     "onRequest": "On request",
-    "featured": "Most popular",
     "everythingFrom": "Everything in {plan}",
     "usersUpTo": "{count, plural, one {# user} other {Up to # users}}",
     "usersUnlimited": "Unlimited users",
@@ -208,11 +208,15 @@
     "compareLink": "Compare all features →",
     "perMonthEquivalent": "equals {price} per month",
     "orYearly": "or {price} per year",
-    "loginsOnly": "Only people with a login count towards the user limit. You can add members without a login without any limit."
+    "loginsOnly": "Only people with a login count towards the user limit. You can add people without a login without any limit.",
+    "trialHint": "We set up your trial access for you personally: just tell us which organisation you would like to try hocX for.",
+    "mailBody": "Hello\n\nWe would like to try hocX ({plan}).\n\nName:\nOrganisation:\nNumber of people with a login (approx.):\n\nKind regards",
+    "free": "Free",
+    "ctaFree": "Start for free"
   },
   "tour": {
     "eyebrow": "Product",
-    "title": "Everything that boards and management otherwise spread across five tools.",
+    "title": "From planning the meeting to putting your decisions into practice.",
     "tabsLabel": "Product areas",
     "availableFrom": "Included from {plan}",
     "addon": "Available as an add-on",
@@ -231,13 +235,13 @@
         "text": "Every to-do has an owner and a deadline. hocX sends reminders in time.",
         "point1": "E-mail three days before the deadline",
         "point2": "Recurring tasks assigned automatically every year",
-        "point3": "Optionally a fine when something is left undone"
+        "point3": "Open to-dos appear in the next meeting"
       },
       "photos": {
         "label": "Photos",
-        "title": "Hundreds of camp photos, and still the right one, fast.",
-        "text": "Photos are matched to the right event by the time they were taken.",
-        "point1": "Programme from eCamp: photos land with the matching activity",
+        "title": "Hundreds of project photos, and still quick to find the right one.",
+        "text": "Photos are assigned to the right event by the time they were taken. That keeps a project's photo documentation together.",
+        "point1": "Albums for projects, events and occasions",
         "point2": "Videos too, straight from the phone",
         "point3": "Share albums by link and revoke them at any time"
       },
@@ -267,16 +271,16 @@
       }
     },
     "mock": {
-      "protocolBlock": "4 · Anniversary",
+      "protocolBlock": "4 · Customer portal",
       "protocolChanged": "Last changed by Luca K. · just now",
-      "protocolText": "The committee suggests celebrating the anniversary on <strong>12 June</strong>. Luca gets two quotes by the next meeting.",
+      "protocolText": "The project group proposes launching the customer portal on <strong>1 October</strong>. Luca will obtain two supplier quotes by 26.08.",
       "conflictChip": "Question",
       "conflictTitle": "Anna changed this task at the same time",
       "yours": "Your version",
       "theirs": "Anna's version",
-      "yoursText": "Get a quote for the venue",
+      "yoursText": "Obtain supplier quotes",
       "yoursMeta": "Luca K. · by 26.08.",
-      "theirsText": "Get two quotes for the venue",
+      "theirsText": "Obtain two supplier quotes",
       "theirsMeta": "Luca K. · by next meeting",
       "keepMine": "Use mine",
       "keepTheirs": "Keep Anna's version",
@@ -290,35 +294,34 @@
       "todosOpen": "Open",
       "todosWeek": "This week",
       "todosDone": "Done",
-      "todo1": "Get a quote for the venue",
+      "todo1": "Obtain supplier quotes",
       "todo1Meta": "From agenda item 4 · Luca K.",
-      "todo1Due": "by next meeting",
-      "todo2": "Prepare treasurer's report",
-      "todo2Meta": "Task package year-end · Anna M.",
+      "todo1Due": "by 26.08.",
+      "todo2": "Prepare quarterly report",
+      "todo2Meta": "Task package quarterly closing · Anna M.",
       "todo2Due": "01.12.",
-      "todo2Fine": "Fine if late",
-      "todo3": "Send annual event invitations",
+      "todo3": "Send invitation to customer event",
       "todo3Meta": "From agenda item 6 · Anna M.",
       "todo3Due": "in 3 days",
-      "todo4": "Submit annual report",
+      "todo4": "Submit expense receipts",
       "todo4Meta": "Submission box · 14 of 18 received",
       "todo4Due": "31.01.",
       "todo5": "Proofread July minutes",
       "todo5Meta": "Reto B.",
       "todo5Due": "done",
       "packageChip": "Task package",
-      "packageText": "Year-end: 6 tasks, to the treasurer every year on 1 December",
-      "albumTitle": "Summer camp",
-      "albumMeta": "412 photos · 9 videos · 48 activities from eCamp",
+      "packageText": "Quarterly closing: 6 to-dos, automatically assigned to accounting every quarter",
+      "albumTitle": "Showroom renovation",
+      "albumMeta": "412 photos · 9 videos · 6 events",
       "bestOf": "Best of",
       "grouped": "Similar grouped",
       "share": "Share",
-      "activityChip": "Activity",
-      "activityTitle": "Hike to the mountain lake",
-      "activityMeta": "Mon, 08:30 – 16:00 · 23 photos, assigned automatically",
+      "activityChip": "Event",
+      "activityTitle": "Site inspection",
+      "activityMeta": "Mon, 08:30 – 11:00 · 23 photos, assigned automatically",
       "similar": "+6 similar",
-      "place": "Near Kandersteg",
-      "docCover": "Minutes board meeting",
+      "place": "Zurich",
+      "docCover": "Minutes of the management meeting",
       "docMeta": "12 August · Version 1",
       "docOrg": "Your organisation",
       "docPage": "Page 3",
@@ -350,21 +353,21 @@
       "sourceWordName": "Word minutes",
       "video": "Video · 0:42",
       "submission": {
-        "url": "submit.your-organisation.ch/camp-photos",
+        "url": "submit.your-company.ch/project-documents",
         "org": "Your organisation",
-        "title": "Summer camp photos",
-        "meta": "Deadline 31.08. · Photos and videos",
+        "title": "Customer project documents",
+        "meta": "Deadline 31.08. · Files and photos",
         "drop": "Drag files here or choose",
-        "file1": "Hike_mountain_lake.jpg",
+        "file1": "Site_North.jpg",
         "file1Status": "Location removed",
-        "file2": "Campfire.zip",
+        "file2": "Quotes.zip",
         "file2Status": "Virus check",
-        "file3": "Camp_registration.pdf",
+        "file3": "Contract_draft.pdf",
         "file3Status": "Checked",
         "received": "Received",
         "receivedValue": "14 / 18",
         "todoDone": "Task completed",
-        "todoDoneText": "The submission from the Foxes group automatically completed the task “Collect camp photos”."
+        "todoDoneText": "Team North's submission automatically completed the to-do “Collect project documents”."
       }
     },
     "verifyLink": "Open verification page →"
@@ -383,16 +386,16 @@
       "point3": "Tick off to-dos right on your phone if you wish",
       "mock": {
         "time": "9:41",
-        "weekday": "Saturday",
-        "date": "19 December",
-        "event1": "Christmas in the woods",
-        "event1Meta": "17:00 – 21:00 · hocX – Events",
-        "event2": "Leaders' meeting",
+        "weekday": "Friday",
+        "date": "18 December",
+        "event1": "Annual planning",
+        "event1Meta": "09:00 – 12:00 · hocX – Events",
+        "event2": "Team meeting",
         "event2Meta": "Fri 15.01. · 19:30 · hocX – Events",
         "event3": "Mia's birthday",
         "event3Meta": "All day · Private",
         "reminders": "Reminders · hocX – To-dos",
-        "todo1": "Order tents",
+        "todo1": "Obtain supplier quotes",
         "todo1Due": "Due 31.01.",
         "todo2": "Send invitation",
         "todo2Due": "Due today",
@@ -407,38 +410,36 @@
       }
     },
     "cash": {
-      "label": "Cash book & fines",
-      "title": "The cash book that is already in the minutes.",
-      "text": "Accounts and transactions in one place. The balance appears in the next minutes by itself.",
-      "point1": "Fines for absences and overdue to-dos, at your own rates",
-      "point1Attendance": "Fines for absences, at your own rates",
-      "point2": "Collected fines go straight into the cash book",
+      "label": "Cash book",
+      "title": "The account balance that is already in the minutes.",
+      "text": "Accounts and bookings in one place, for an overview in the meeting. It does not replace your accounting.",
+      "point1": "Record income and expenses per account",
+      "point2": "Several accounts, for example for projects and expenses",
       "point3": "Balance and change since the last meeting in the minutes",
       "mock": {
         "balance": "Balance",
-        "balanceValue": "12,480",
-        "balanceSub": "CHF · organisation account",
+        "balanceValue": "48,250",
+        "balanceSub": "CHF · Project account",
         "delta": "Since last meeting",
-        "deltaValue": "+ 1,920",
+        "deltaValue": "+ 11,140",
         "deltaSub": "CHF · 3 transactions",
-        "fines": "Open fines",
-        "finesValue": "35",
-        "finesSub": "CHF · 4 people",
-        "ledger": "Transactions · organisation account",
+        "fines": "Accounts",
+        "finesValue": "3",
+        "finesSub": "Projects, operations, expenses",
+        "ledger": "Bookings · Project account",
         "add": "+ Add transaction",
         "row1Date": "02.08.",
-        "row1Text": "Membership fees July",
-        "row1Amount": "+ 2,400.00",
+        "row1Text": "Customer payments July",
+        "row1Amount": "+ 12,400.00",
         "row2Date": "05.08.",
-        "row2Text": "Sponsoring print shop",
-        "row2Amount": "+ 300.00",
+        "row2Text": "Project tool licence",
+        "row2Amount": "− 480.00",
         "row3Date": "09.08.",
         "row3Text": "Room rental",
         "row3Amount": "− 780.00",
         "row4Date": "14.08.",
-        "row4Text": "Fine · to-do late",
-        "row4Amount": "+ 10.00",
-        "fineTag": "Fine"
+        "row4Text": "Project-related income",
+        "row4Amount": "+ 300.00"
       }
     },
     "claude": {
@@ -449,9 +450,9 @@
       "point2": "Names are hidden by default",
       "point3": "Your organisation enables it, you can end it at any time",
       "mock": {
-        "question": "What did the board decide about the anniversary this year, and what is still open?",
-        "answer": "In August the board approved a budget of <strong>CHF 3,000</strong> for the anniversary. The to-do <strong>“Get a quote for the venue”</strong> is still open.",
-        "connection": "Connection “Board – year in review”",
+        "question": "What did management decide about the customer portal, and what is still open?",
+        "answer": "In August, management approved a budget of <strong>CHF 15,000</strong> for the customer portal. The to-do <strong>“Obtain supplier quotes”</strong> is still open.",
+        "connection": "Connection “Management – Projects”",
         "connectionMeta": "Read-only · minutes and to-dos · names hidden",
         "revocable": "Revocable at any time"
       }
@@ -462,7 +463,7 @@
     "items": {
       "events": {
         "title": "Events",
-        "text": "With public and school holidays of your canton"
+        "text": "With your canton's public holidays, and school holidays if you wish"
       },
       "attendance": {
         "title": "Attendance",
@@ -470,7 +471,7 @@
       },
       "lists": {
         "title": "Lists",
-        "text": "Members, duties, equipment"
+        "text": "People, responsibilities, inventory"
       },
       "search": {
         "title": "Search",
@@ -495,30 +496,31 @@
   },
   "audiences": {
     "eyebrow": "Who it's for",
-    "title": "For everyone who meets regularly.",
+    "title": "For organisations that decide and act together.",
     "items": {
       "boards": {
-        "title": "Boards & associations",
-        "text": "Prepare meetings, record decisions, follow up on to-dos."
+        "title": "Management teams & boards",
+        "text": "Prepare meetings, document decisions and follow up on their implementation."
       },
       "youth": {
-        "title": "Youth organisations",
-        "text": "Leaders' meetings and camps, with photos and the programme from eCamp."
+        "title": "Charitable and non-profit organisations",
+        "text": "Professional tools on special support terms."
       },
       "companies": {
         "title": "Companies & SMEs",
-        "text": "Consistent minutes, clear responsibilities."
+        "text": "Consistent meeting minutes, clear responsibilities and traceable decisions."
       },
       "committees": {
-        "title": "Committees & foundations",
-        "text": "Minutes that outsiders can check for authenticity too."
+        "title": "Associations & foundations",
+        "text": "Collaboration across committees and traceable documentation."
       }
-    }
+    },
+    "youthLink": "About hocX Nonprofit"
   },
   "security": {
     "eyebrow": "Security & privacy",
     "title": "Your data belongs to you.",
-    "text": "Minutes contain names and decisions, photos often show children. hocX was designed for this from the start.",
+    "text": "Meeting minutes, business decisions and internal documents contain confidential information. hocX is designed to keep access to this data under control.",
     "privacy": "Privacy Policy",
     "subprocessors": "Engaged service providers",
     "items": {
@@ -530,21 +532,21 @@
         "title": "Secure sign-in",
         "text": "With fingerprint, face recognition or an authenticator app."
       },
-      "photos": {
-        "title": "Photos of children protected",
-        "text": "Only authorised people see them. Shared links can be revoked."
-      },
       "viruses": {
         "title": "Virus scanning",
         "text": "Every uploaded file is checked."
       },
       "noAds": {
-        "title": "No ads, no AI training",
-        "text": "Your data is only used to run hocX."
+        "title": "No ads, no AI training by hocX",
+        "text": "hocX only uses your data to run the service. A Claude connection only exists if your organisation enables it."
       },
       "provider": {
         "title": "Swiss provider",
         "text": "Servers and backups are located in the EU."
+      },
+      "roles": {
+        "title": "Roles and access rights",
+        "text": "Everyone only sees and edits what their role allows."
       }
     }
   },
@@ -554,7 +556,6 @@
     "lead": "What each plan includes – always up to date with our price list.",
     "caption": "Features and plans compared",
     "featureColumn": "Feature",
-    "featured": "Most popular",
     "groupBasics": "Price and scope",
     "rowPriceMonthly": "Price per month",
     "rowPriceYearly": "Price per year",
@@ -577,7 +578,8 @@
       "submissions": "Submissions",
       "administration": "Administration",
       "other": "More features"
-    }
+    },
+    "free": "Free"
   },
   "faq": {
     "eyebrow": "Questions",
@@ -592,17 +594,13 @@
         "q": "Where is our data stored?",
         "a": "Servers and backups are in the EU. {hosting}; the encrypted backups are kept in a second data centre in the EU. hocX is a Swiss provider and follows the Swiss Data Protection Act and, where required, the GDPR. The other services we use are listed publicly in the list of engaged service providers."
       },
-      "children": {
-        "q": "How does hocX protect photos of children?",
-        "a": "Only people authorised in your organisation see photos. Photos submitted via the submission box arrive without location unless the person explicitly includes it. If you share an album via a link, you choose whether location, date and camera are removed from the files, and you can revoke the link at any time. What you show is up to your organisation – hocX never uses your photos for its own purposes."
-      },
       "accounts": {
         "q": "Does everyone need an account?",
-        "a": "No. Anyone who only submits documents uses a link. Members without a login still appear in attendance and to-dos."
+        "a": "No. Anyone who only submits documents uses a link. People without a login still appear in attendance and to-dos."
       },
       "members": {
-        "q": "Do all members count towards the user limit?",
-        "a": "No. Only people with a login and open invitations count towards the plan’s user limit. You can record members without a login without any limit; they still appear in attendance, fines and tasks. People who have left no longer count."
+        "q": "Do all people count towards the user limit?",
+        "a": "No. Only people with a login and open invitations count towards the subscription's user limit. You can add people without a login without any limit; they still appear in attendance and to-dos. People who have left no longer count."
       },
       "claude": {
         "q": "Can I use hocX with Claude? What does Claude see?",
@@ -613,7 +611,7 @@
         "a": "Yes. You can add hocX to your home screen as an app and take notes on the phone too."
       },
       "trial": {
-        "q": "What happens after the {days} days?",
+        "q": "How does the trial work, and what happens after {days} days?",
         "a": "Without a plan the trial simply ends, at no cost. You can export your data at any time."
       },
       "termination": {
@@ -623,11 +621,24 @@
         "q": "Can prices change, and when is an invoice due?"
       },
       "notTechnical": {
-        "q": "We are not technical. Can we manage?",
-        "a": "Yes. hocX runs in the browser and on the phone, there is nothing to install. Templates set the structure of the minutes."
+        "q": "How much effort is the setup?",
+        "a": "hocX runs in the browser and on your phone, there is nothing to install. Templates define the structure of the minutes; you bring in existing minutes with the import assistant."
+      },
+      "m365": {
+        "q": "Can we use hocX alongside Microsoft 365?",
+        "a": "Yes. hocX does not replace Microsoft 365, it complements it for meetings, decisions and to-dos. You bring in files from OneDrive and SharePoint, and events and to-dos appear in Outlook via a calendar subscription."
+      },
+      "rights": {
+        "q": "Who can see which documents and decisions?",
+        "a": "Roles decide that. Everyone only sees and edits what their roles allow. Standard roles are ready in every subscription; custom roles are included depending on the subscription."
+      },
+      "avv": {
+        "q": "Is there a data processing agreement?",
+        "a": "Yes. Your organisation is responsible for its data, hocX processes it as a processor. Your organisation accepts the data processing agreement (DPA) in hocX under Settings › Privacy as soon as it is published."
       }
     },
-    "termsLink": "More in the Terms of Use"
+    "termsLink": "More in the Terms of Use",
+    "trialSetup": "We set up your trial access for you personally."
   },
   "cta": {
     "titleLead": "The next meeting is coming.",
@@ -637,7 +648,7 @@
     "demo": "Book a demo"
   },
   "footer": {
-    "tagline": "Minutes, tasks and photos for organisations.",
+    "tagline": "Meetings, decisions and collaboration for organisations.",
     "navLabel": "Footer",
     "product": "Product",
     "features": "Features",
@@ -653,7 +664,9 @@
     "login": "Sign in",
     "copyright": "© {year} hocX",
     "status": "Status page",
-    "verify": "Check authenticity"
+    "verify": "Check authenticity",
+    "nonprofit": "hocX Nonprofit",
+    "origin": "From Switzerland"
   },
   "changes": {
     "metaTitle": "News – hocX",
@@ -664,5 +677,111 @@
     "version": "hocX {version}",
     "empty": "No news yet.",
     "back": "Back to the home page"
+  },
+  "engagementTeaser": {
+    "eyebrow": "hocX Nonprofit",
+    "title": "Those who contribute to society deserve good tools.",
+    "text": "We would like to offer hocX without a profit margin to non-profit organisations that benefit society – from the choir to the youth organisation to the social project.",
+    "link": "More about hocX Nonprofit"
+  },
+  "nonprofit": {
+    "meta": {
+      "title": "hocX Nonprofit – for non-profit organisations",
+      "description": "hocX without a profit margin for non-profit organisations that benefit society: meetings, members, events and to-dos in one place."
+    },
+    "eyebrow": "hocX Nonprofit · Our commitment to society",
+    "titleLead": "Those who contribute to society",
+    "titleEmphasis": "deserve good tools.",
+    "p1": "Volunteering connects people, creates community and holds our society together.",
+    "p2": "That is why we would like to give non-profit organisations access to professional software without a profit margin. Regardless of their size and their field of activity.",
+    "origin": "hocX grew out of volunteer youth work and the wish to make meeting minutes easier. Today we develop software for companies and organisations – and would like to support volunteering across society.",
+    "areasLabel": "For example",
+    "areas": {
+      "youth": "Youth work",
+      "social": "Social commitment",
+      "sport": "Sport and exercise",
+      "culture": "Culture and music",
+      "nature": "Nature and environment",
+      "neighbourhood": "Neighbourhood and community"
+    },
+    "cta": "Ask about nonprofit terms",
+    "ctaNote": "We do not require tax-exempt status. We check personally whether your organisation is non-profit and contributes to society. We are currently defining the scope and process – tell us briefly who you are, and we will get back to you personally.",
+    "mailSubject": "hocX Nonprofit – enquiry",
+    "back": "Back to the home page",
+    "availableFrom": "Included from {plan}",
+    "addon": "Available as an add-on",
+    "featuresTitle": "What organisations do with hocX",
+    "features": {
+      "meetings": {
+        "title": "Meetings and minutes",
+        "text": "Prepare board meetings and general assemblies, write together, finish as a PDF."
+      },
+      "members": {
+        "title": "Members and lists",
+        "text": "Add members without a login without limit, keep responsibilities and equipment in lists."
+      },
+      "events": {
+        "title": "Events and attendance",
+        "text": "Events in the calendar on your phone, attendance per event with an annual overview."
+      },
+      "todos": {
+        "title": "To-dos",
+        "text": "Who does what by when – with an email reminder before the deadline."
+      },
+      "submissions": {
+        "title": "Submission box",
+        "text": "Collect registrations, photos and documents without anyone needing an account."
+      },
+      "cash": {
+        "title": "Cash book",
+        "text": "Accounts and bookings in one place, the balance appears in the minutes automatically."
+      }
+    },
+    "examplesTitle": "As varied as volunteering itself",
+    "examples": {
+      "sport": {
+        "title": "Gymnastics and sports groups",
+        "text": "Training sessions as recurring events, attendance per session and the leadership team's meetings in one place."
+      },
+      "culture": {
+        "title": "Choir, theatre and culture",
+        "text": "Rehearsals and performances in the calendar, documents as files, tasks for the next event as to-dos."
+      },
+      "social": {
+        "title": "Social and environmental projects",
+        "text": "Plan volunteer assignments, record decisions and follow up on what is still open."
+      }
+    },
+    "youth": {
+      "eyebrow": "For youth organisations",
+      "title": "Leaders' meetings, camps and photos.",
+      "text": "Where hocX began: for Jubla, scout and Cevi groups, Jungschar groups and other youth organisations – with everything they need on top.",
+      "names": "The association names are examples only. hocX is not an offering of these associations.",
+      "items": {
+        "meetings": {
+          "title": "Leaders' meetings",
+          "text": "Write together, record attendance, assign to-dos with deadlines."
+        },
+        "camps": {
+          "title": "Camps with eCamp",
+          "text": "Bring in the camp programme from eCamp; photos end up with the matching activity."
+        },
+        "photos": {
+          "title": "Camp photos",
+          "text": "Hundreds of photos and videos, sorted by event and activity."
+        },
+        "photosShare": "Share albums by link and revoke them at any time.",
+        "fines": {
+          "title": "Fines",
+          "text": "Fines for absences and overdue to-dos, according to your rates. Collected fines go straight into the cash book.",
+          "textAttendance": "Fines for absences, according to your rates. Collected fines go straight into the cash book."
+        }
+      }
+    },
+    "privacy": {
+      "eyebrow": "Privacy",
+      "title": "Photos of children protected.",
+      "text": "Only people authorised in your organisation see photos. Photos submitted via the submission box arrive without location unless the person explicitly includes it. If you share an album via a link, you choose whether location, date and camera are removed from the files, and you can revoke the link at any time. What you show is up to your organisation – hocX never uses your photos for its own purposes."
+    }
   }
 }

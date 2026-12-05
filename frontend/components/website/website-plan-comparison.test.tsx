@@ -28,7 +28,9 @@ describe("WebsitePlanComparison", () => {
       />
     );
     const table = screen.getByRole("table", { name: "Funktionen und Abos im Vergleich" });
-    expect(within(table.querySelector("thead") as HTMLElement).getAllByRole("columnheader").map((cell) => cell.textContent)).toEqual(["Funktion", "Basis", "Beliebteste WahlVerein"]);
+    expect(within(table.querySelector("thead") as HTMLElement).getAllByRole("columnheader").map((cell) => cell.textContent)).toEqual(["Funktion", "Basis", "Verein"]);
+    // Keine Beliebtheitsangabe ohne Nutzungsdaten (hocX_Website_Optimierung.md, Preise)
+    expect(within(table).queryByText("Beliebteste Wahl")).toBeNull();
     const row = (name: string | RegExp) => within(table).getByRole("rowheader", { name }).closest("tr") as HTMLElement;
     expect(within(row("Preis pro Monat")).getAllByRole("cell").map((cell) => cell.textContent)).toEqual(["CHF 19.–", "CHF 19.–"]);
     expect(within(row("Preis pro Jahr")).getAllByRole("cell").map((cell) => cell.textContent)).toEqual(["CHF 190.–", "Auf Anfrage"]);

@@ -8,6 +8,44 @@ Installationen aktualisieren können.
 
 ## [Unveröffentlicht]
 
+### Geändert
+
+- **Website für Geschäftskunden.** Die Startseite richtet sich zuerst an KMU, Geschäftsleitungen und
+  Verbände (Auftrag `hocX_Website_Optimierung.md`, P1 bis P3 soweit ohne Entscheid des Betreibers
+  umsetzbar; Preise, Limits, Abrechnung und Abo-Berechtigungen unverändert):
+  - Hero mit Einordnung «Schweizer Software für Sitzungsmanagement und Zusammenarbeit», neuem Lead und
+    «Demo vereinbaren» (nur mit `WEBSITE_CONTACT_EMAIL`); der Versionshinweis steht nur noch unter
+    Neuigkeiten, der Konflikthinweis nicht mehr im Hero.
+  - Durchgehend fiktive KMU-Beispiele (Geschäftsleitungssitzung, Kundenportal, Lieferantenofferten,
+    Projektkonto) statt Lager, Spenden, Sponsoring und Bussen, gekennzeichnet als «Beispiel mit
+    fiktiven Daten». Keine Aussage mehr, hocX ersetze andere Werkzeuge; die Kasse ist ausdrücklich
+    keine Buchhaltung.
+  - Zielgruppen in der Reihenfolge Unternehmen & KMU, Geschäftsleitungen & Vorstände, Verbände &
+    Stiftungen, gemeinnützige und nicht gewinnorientierte Organisationen; Sicherheit mit «Rollen und Zugriffsrechte» statt
+    Kinderfotos und «kein KI-Training durch hocX» klar getrennt von der Claude-Verbindung.
+  - «Beliebteste Wahl» entfällt bei Preiskarten und im Vergleich; unter den Preisen steht, dass der
+    Testzugang persönlich eingerichtet wird, die Anfrage-Mail ist vorausgefüllt.
+  - Fragen nach Kaufrelevanz, neu «neben Microsoft 365», «Wer sieht was» und
+    «Auftragsbearbeitungsvertrag»; der Testablauf steht wörtlich aus den Nutzungsbedingungen.
+  - Seitentitel und Beschreibung für KMU, Open-Graph-Vorschau, neue Fusszeilen-Tagline.
+  - Kleines Schweizerkreuz (rot-weiss, ohne Wappenschild) vor der Einordnung im Hero und mit «Aus der
+    Schweiz» in der Fusszeile.
+  - Produkt-Tour ohne kleine senkrechte Scrollleiste neben den Reitern.
+  - Kostenlose Abos heissen «Kostenlos» (Karte und Vergleich) statt «CHF 0.–», mit «Kostenlos starten».
+  - Vier Abos stehen am Desktop in einer Reihe, auf Tablets 2 × 2, auf dem Handy untereinander;
+    lange Preise wie «CHF 1'190.–» brechen nicht mehr um.
+  - Kopfzeile bleibt einzeilig: zwischen 640 und 1100 px fällt die Navigation weg statt dreizeilig
+    umzubrechen, unter 400 px nur das Logo.
+  - Funktionsvergleich auf dem Handy mit schmaler fester Funktionsspalte ohne Beschreibung, damit
+    neben ihr mehrere Abos sichtbar bleiben.
+- **Neue Seite «hocX Nonprofit»** (`/nonprofit`) für nicht gewinnorientierte Organisationen mit
+  gesellschaftlichem Nutzen, unabhängig von Grösse und Tätigkeitsbereich (Jugendarbeit, Soziales,
+  Sport, Kultur, Natur, Nachbarschaft): allgemeine Funktionen, Beispiele (Turn- und Sportgruppen,
+  Kultur, soziale Projekte), ein eigener Abschnitt für Jugendorganisationen wie Jubla, Pfadi, Cevi und
+  Jungscharen (Lager mit eCamp, Lagerfotos, Bussen) mit dem Schutz von Kinderfotos und
+  «Nonprofit-Konditionen anfragen» per E-Mail. Buchbare Funktionen nur laut Preiskatalog; Preise, Tarife und Konditionen nennt die Seite
+  bewusst noch keine. Verlinkt aus «Für wen», einem Abschnitt auf der Startseite und der Fusszeile.
+
 ## [1.12.2] - 2026-12-04
 
 Patch-Version 1.12.2: Fehlerbehebungen bei Abgaben und Anliegen sowie eine einheitliche Regel, wer

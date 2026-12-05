@@ -2,10 +2,11 @@ import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 
 import { WebsiteCustomers } from "@/components/website/website-customers";
-import { CASH_FEATURE, CLAUDE_FEATURE, TODO_FINES_FEATURE, WebsiteEveryday } from "@/components/website/website-everyday";
+import { CASH_FEATURE, CLAUDE_FEATURE, WebsiteEveryday } from "@/components/website/website-everyday";
 import { WebsiteFooter, websiteVerifyUrl } from "@/components/website/website-footer";
 import { WebsiteHeader } from "@/components/website/website-header";
 import { WebsiteIcon, type WebsiteIconName } from "@/components/website/website-icon";
+import { WebsiteSwissCross } from "@/components/website/website-swiss-cross";
 import { WebsitePlanComparison } from "@/components/website/website-plan-comparison";
 import { WebsitePricing } from "@/components/website/website-pricing";
 import { WebsiteTour } from "@/components/website/website-tour";
@@ -18,13 +19,15 @@ import { featureAvailability, languageSentence, TRIAL_DAYS, type FeatureAvailabi
 import { websiteLegalFacts } from "@/lib/website/legal-facts";
 import { websiteCustomerCount, websiteCustomers } from "@/lib/website/public-data";
 import { websiteBasePath, websiteHref } from "@/lib/website/paths";
-import { featureVersionLabel, localized, WEBSITE_RELEASES } from "@/lib/website/releases";
 import { tourFeatureCodes } from "@/lib/website/tour";
 import type { PublicPlanComparison } from "@/types/api";
 
 // Öffentliche Landing Page (Hauptdomain, siehe TRAEFIK_WEBSITE_DOMAIN in proxy.ts), Design «hocX
 // Landing Page v3» (seit 1.11): Hero → Kundenleiste → Fakten → Ablauf → Warum hocX → Preise →
-// Produkt-Tour → Im Alltag → Weitere Funktionen → Für wen → Sicherheit → Vergleich → Fragen.
+// Produkt-Tour → Im Alltag → Weitere Funktionen → Für wen → Engagement (hocX Nonprofit) → Sicherheit → Vergleich → Fragen.
+// Positionierung für Geschäftskunden (KMU, Geschäftsleitungen, Verbände): Beispieldaten im Hero und in
+// den Mockups sind fiktive Geschäftsbeispiele; Förderangebot und Jugend-Themen (Lager, eCamp, Bussen,
+// Kinderfotos) stehen auf «hocX Nonprofit» (/nonprofit), die Funktionen selbst bleiben unverändert.
 // Die Kundenleiste «Im Einsatz bei» bleibt auf Wunsch des Betreibers (im Mockup entfallen).
 // Datenquellen:
 // - Texte: messages/<locale>/website.json; in den Fragen Hosting, Kündigung und Preisänderung
@@ -38,11 +41,12 @@ import type { PublicPlanComparison } from "@/types/api";
 //   Funktionen verspricht die Seite nicht.
 // - Kunden: im Adminportal freigegebene Mandanten (GET /api/public/customers) und die abgerundete
 //   Anzahl (GET /api/public/customers/count).
-// Neuigkeiten je Version stehen nur noch auf /changes (website/content, Fusszeile «Neuigkeiten»).
+// Neuigkeiten je Version stehen nur auf /changes (website/content, Fusszeile «Neuigkeiten»), nicht im Hero.
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("website.meta");
-  return { title: t("title"), description: t("description") };
+  // Vorschau beim Teilen (Open Graph) mit denselben Texten wie Titel und Beschreibung
+  return { title: t("title"), description: t("description"), openGraph: { type: "website", title: t("title"), description: t("description") } };
 }
 
 // «Und vieles mehr, in jedem Abo»: nur Grundfunktionen ohne Abo-Bindung (CLAUDE.md, Abo-Features)
@@ -56,9 +60,13 @@ const MORE_ITEMS: readonly { key: string; icon: WebsiteIconName }[] = [
   { key: "languages", icon: "lang" },
   { key: "export", icon: "download" },
 ];
-const AUDIENCES = ["boards", "youth", "companies", "committees"] as const;
-const SECURITY_ITEMS = ["provider", "backup", "login", "photos", "viruses", "noAds"] as const;
-const FAQ_ITEMS = ["notTechnical", "word", "accounts", "members", "mobile", "trial", "data", "children", "claude", "termination", "prices"] as const;
+// Reihenfolge nach Zielgruppe: Unternehmen zuerst, nicht gewinnorientierte Organisationen («youth», Schlüssel
+// historisch) zuletzt mit Link auf /nonprofit
+const AUDIENCES = ["companies", "boards", "committees", "youth"] as const;
+const SECURITY_ITEMS = ["provider", "backup", "login", "roles", "viruses", "noAds"] as const;
+// Nach Kaufrelevanz: Einrichtung, Import, Microsoft 365, Benutzerlimit, Test, Preise, Daten, Rechte,
+// AVV, Kündigung, Handy, Claude. Kinderfotos stehen auf hocX Nonprofit.
+const FAQ_ITEMS = ["notTechnical", "word", "m365", "members", "accounts", "trial", "prices", "data", "rights", "avv", "termination", "mobile", "claude"] as const;
 const OUTLINE = ["agendaWelcome", "agendaAttendance", "agendaFinances", "agendaAnniversary", "agendaTodos", "agendaEvents", "agendaMisc"] as const;
 const OUTLINE_EDITORS = {
   agendaFinances: { initials: "AM", className: "ws-avatar-1" }, // i18n-ok: Initialen im Mockup
@@ -89,8 +97,6 @@ export default async function WebsitePage() {
   const availability = (feature: string): FeatureAvailability => featureAvailability(feature, comparison);
   const tourAvailability = Object.fromEntries(tourFeatureCodes().map((code) => [code, availability(code)]));
   const claudeAvailability = availability(CLAUDE_FEATURE);
-  const latest = WEBSITE_RELEASES[0] ?? null;
-  const latestLabel = latest ? featureVersionLabel(latest.version) : null;
   const verifyUrl = websiteVerifyUrl();
 
   const navLinks = [
@@ -116,14 +122,10 @@ export default async function WebsitePage() {
       <main>
         <section className="ws-container ws-hero">
           <div className="ws-hero-copy">
-            {/* Neuheit der letzten veröffentlichten Version (website/content, ohne Entwürfe) */}
-            {latest && latestLabel ? (
-              <a href={websiteHref(base, "changes", `v${latest.version.replaceAll(".", "-")}`)} className="ws-announce">
-                <span className="ws-chip ws-chip-solid">{latestLabel}</span>
-                <span>{localized(latest.title, locale)}</span>
-                <span aria-hidden="true">→</span>
-              </a>
-            ) : null}
+            <p className="ws-eyebrow ws-hero-eyebrow">
+              <WebsiteSwissCross />
+              {t("hero.eyebrow")}
+            </p>
             <h1 className="ws-display">
               {t("hero.titleLead")} <em>{t("hero.titleEmphasis")}</em>
             </h1>
@@ -132,9 +134,16 @@ export default async function WebsitePage() {
               <a href="#preise" className="ws-button">
                 {t("hero.ctaPrimary", { days })}
               </a>
-              <a href="#produkt" className="ws-button ws-button-outline">
-                {t("hero.ctaSecondary")}
-              </a>
+              {/* Demo nur mit Kontaktadresse (WEBSITE_CONTACT_EMAIL), sonst die Produktvorstellung */}
+              {contactHref ? (
+                <a href={contactHref} className="ws-button ws-button-outline">
+                  {t("hero.ctaDemo")}
+                </a>
+              ) : (
+                <a href="#produkt" className="ws-button ws-button-outline">
+                  {t("hero.ctaSecondary")}
+                </a>
+              )}
             </div>
             <ul className="ws-hero-bullets" aria-label={t("hero.bulletsLabel")}>
               {[t("hero.bulletNoCard"), t("hero.bulletProvider"), t("hero.bulletServer")].map((text) => (
@@ -264,14 +273,7 @@ export default async function WebsitePage() {
                 </div>
               </div>
             </div>
-            <div className="ws-toast">
-              <span className="ws-toast-icon">!</span>{/* i18n-ok: Symbol im Mockup */}
-              <span className="ws-small">
-                <strong>{t("mock.conflictTitle")}</strong>
-                <br />
-                <span className="ws-muted">{t("mock.conflictText")}</span>
-              </span>
-            </div>
+            <p className="ws-mock-caption">{t("hero.mockLabel")}</p>
           </div>
         </section>
 
@@ -393,7 +395,7 @@ export default async function WebsitePage() {
             <div className="ws-eyebrow">{t("everyday.eyebrow")}</div>
             <h2 className="ws-h2">{t("everyday.title")}</h2>
           </div>
-          <WebsiteEveryday cash={availability(CASH_FEATURE)} todoFines={availability(TODO_FINES_FEATURE)} claude={claudeAvailability} />
+          <WebsiteEveryday cash={availability(CASH_FEATURE)} claude={claudeAvailability} />
         </section>
 
         <section className="ws-container ws-section" aria-labelledby="ws-more-title">
@@ -426,8 +428,28 @@ export default async function WebsitePage() {
                 <span className="ws-num">{String(index + 1).padStart(2, "0")}</span>
                 <h3 className="ws-h3">{t(`audiences.items.${key}.title`)}</h3>
                 <p className="ws-muted">{t(`audiences.items.${key}.text`)}</p>
+                {key === "youth" ? (
+                  <a href={websiteHref(base, "nonprofit")} className="ws-text-link">
+                    {t("audiences.youthLink")} →
+                  </a>
+                ) : null}
               </article>
             ))}
+          </div>
+        </section>
+
+        <section id="engagement" className="ws-container ws-section" aria-labelledby="ws-engagement-title">
+          <div className="ws-card ws-engagement-teaser">
+            <div className="ws-ui-stack">
+              <div className="ws-eyebrow">{t("engagementTeaser.eyebrow")}</div>
+              <h2 id="ws-engagement-title" className="ws-h2">
+                {t("engagementTeaser.title")}
+              </h2>
+              <p className="ws-muted">{t("engagementTeaser.text")}</p>
+            </div>
+            <a href={websiteHref(base, "nonprofit")} className="ws-button ws-button-outline">
+              {t("engagementTeaser.link")}
+            </a>
           </div>
         </section>
 
@@ -493,10 +515,12 @@ export default async function WebsitePage() {
                 <p className="ws-muted ws-faq-answer">
                   {key === "data"
                     ? t("faq.items.data.a", { hosting: legalFacts.hosting })
-                    : key === "termination" || key === "prices"
-                      ? legalFacts[key]
-                      : t(`faq.items.${key}.a`, { days })}
-                  {key === "termination" || key === "prices" ? (
+                    : key === "trial"
+                      ? `${t("faq.trialSetup")} ${legalFacts.trial}`.trim()
+                      : key === "termination" || key === "prices"
+                        ? legalFacts[key]
+                        : t(`faq.items.${key}.a`, { days })}
+                  {key === "termination" || key === "prices" || key === "trial" ? (
                     <>
                       {" "}
                       <a href={websiteHref(base, "terms")} className="ws-text-link">

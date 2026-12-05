@@ -3,6 +3,7 @@ import { cleanStatusPageUrl } from "@/lib/status-page-url";
 import { websiteHref } from "@/lib/website/paths";
 
 import { WebsiteBrand } from "./website-brand";
+import { WebsiteSwissCross } from "./website-swiss-cross";
 
 // Fusszeile aller Website-Seiten (Startseite, Neuigkeiten und Rechtstexte). Bewusst synchron: die
 // Seite übergibt die Übersetzungsfunktion des Namespaces website.footer (CLAUDE.md, i18n Regel 3).
@@ -46,6 +47,7 @@ export function WebsiteFooter({
               <a href={websiteHref(base, "home", "produkt")}>{t("features")}</a>
               <a href={websiteHref(base, "home", "preise")}>{t("pricing")}</a>
               <a href={websiteHref(base, "changes")}>{t("news")}</a>
+              <a href={websiteHref(base, "nonprofit")}>{t("nonprofit")}</a>
               {docsUrl ? <a href={docsUrl}>{t("docs")}</a> : null}
             </div>
             <div className="ws-footer-column">
@@ -63,7 +65,13 @@ export function WebsiteFooter({
             </div>
           </nav>
         </div>
-        <div className="ws-footer-bottom ws-muted">{t("copyright", { year: new Date().getFullYear() })}</div>
+        <div className="ws-footer-bottom ws-muted">
+          <span>{t("copyright", { year: new Date().getFullYear() })}</span>
+          <span className="ws-footer-origin">
+            <WebsiteSwissCross />
+            {t("origin")}
+          </span>
+        </div>
       </div>
     </footer>
   );
