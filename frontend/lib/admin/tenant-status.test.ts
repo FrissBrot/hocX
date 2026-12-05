@@ -27,6 +27,13 @@ describe("deriveTenantStatus", () => {
     expect(deriveTenantStatus({ ...base, contract_ends_on: "2026-12-20" }, NOW).map((s) => s.key)).toEqual(["contractEnding"]);
   });
 
+  it("zur Löschung vorgemerkt steht zuerst und verdrängt «aktiv»", () => {
+    expect(deriveTenantStatus({ ...base, deletion_due_at: "2026-11-28T10:00:00Z" }, NOW).map((s) => s.key)).toEqual(["deletionPending"]);
+    const keys = deriveTenantStatus({ ...base, read_only_features: ["finance"], deletion_due_at: "2026-11-28T10:00:00Z" }, NOW).map((s) => s.key);
+    expect(keys).toEqual(["deletionPending", "readOnly"]);
+    expect(deriveTenantStatus({ ...base, deletion_due_at: null }, NOW).map((s) => s.key)).toEqual(["active"]);
+  });
+
   it("unbekannte Verifizierung (Feld fehlt) wird nicht als «nicht verifiziert» gezeigt", () => {
     expect(deriveTenantStatus({ read_only_features: [], contract_ends_on: null }, NOW).map((s) => s.key)).toEqual(["active"]);
   });

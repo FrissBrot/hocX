@@ -59,6 +59,15 @@ def club(db, monkeypatch):
     return {"tenant": tenant, "anna": anna, "actor": actor, "other": other}
 
 
+@pytest.fixture(autouse=True)
+def _no_hold(monkeypatch):
+    """Diese Tests prüfen den Bestätigungsweg 1.10 (sofort wirksam). Haltefrist für Konten ohne
+    zweiten Faktor (1.13): tests/test_email_change_hold.py."""
+    from app.core.config import settings
+
+    monkeypatch.setattr(settings, "auth_email_change_hold_hours", 0)
+
+
 def _client(db, actor) -> TestClient:
     app = FastAPI()
     app.include_router(auth.router, prefix="/api/auth")
@@ -68,6 +77,20 @@ def _client(db, actor) -> TestClient:
     if actor is not None:
         app.dependency_overrides[get_current_user] = lambda: actor
     return TestClient(app)
+
+
+def _email_change(client: TestClient, me, email: str):
+    """Eigene Adressänderung mit Faktor-Bestätigung im Vorgang (1.13): Token wie nach
+    POST /api/auth/step-up mit binding (dort getestet in test_action_confirm.py)."""
+    import hashlib
+    import json
+
+    from app.auth_security import action_confirm
+
+    body = json.dumps({"email": email}).encode()
+    binding = action_confirm.binding_for("POST", "/api/users/me/email-change", hashlib.sha256(body).hexdigest())
+    token = action_confirm.issue(user_id=me.user_id, session_id=me.session_id, binding=binding, method="password")
+    return client.post("/api/users/me/email-change", content=body, headers={"content-type": "application/json", "x-hocx-confirm": token})
 
 
 def _deliver(db) -> None:
@@ -183,7 +206,7 @@ def test_confirming_a_free_new_address_switches_the_login(db, club, sent):
     preview = public.post("/api/auth/account-link/preview", json={"token": token}).json()
     assert preview["purpose"] == "email_change" and preview["email"] == "neu@example.com" and preview["email_available"] is True
     done = public.post("/api/auth/account-link/confirm", json={"token": token})
-    assert done.status_code == 200 and done.json() == {"purpose": "email_change", "email": "neu@example.com"}
+    assert done.status_code == 200 and done.json() == {"purpose": "email_change", "email": "neu@example.com", "effective_at": None}
     db.refresh(berta)
     assert berta.email == "neu@example.com" and berta.login_enabled
     # Bestehende Sitzungen enden mit der neuen Login-Adresse (Security-Review 1.10)
@@ -262,8 +285,8 @@ def test_self_service_email_change_is_pending_and_cancellable(db, club, sent):
     berta = _login_user(db, club["tenant"], "berta@example.com")
     me = make_current_user(club["tenant"].id, role="reader", user_id=berta.id)
     client = _client(db, me)
-    free = client.post("/api/users/me/email-change", json={"email": "Berta.Privat@example.com"})
-    taken = client.post("/api/users/me/email-change", json={"email": "praesident@firma.example"})
+    free = _email_change(client, me, "Berta.Privat@example.com")
+    taken = _email_change(client, me, "praesident@firma.example")
     assert free.status_code == taken.status_code == 200
     assert taken.json()["email"] == "berta@example.com" and taken.json()["pending_email"] == "praesident@firma.example"
     # Nur die neueste Änderung ist offen
@@ -273,21 +296,24 @@ def test_self_service_email_change_is_pending_and_cancellable(db, club, sent):
     assert client.post("/api/users/me/email-change", json={"email": "kein-at"}).status_code == 400
 
 
-def test_self_service_email_change_needs_recent_authentication(db, club, sent):
+def test_self_service_email_change_needs_confirmation_of_this_request(db, club, sent):
     berta = _login_user(db, club["tenant"], "berta@example.com")
     me = make_current_user(club["tenant"].id, role="reader", user_id=berta.id)
-    me.auth_time = datetime.now(timezone.utc) - timedelta(days=2)
+    # 1.13 (TM-02): auch eine eben angemeldete Sitzung braucht die Bestätigung im Vorgang
     response = _client(db, me).post("/api/users/me/email-change", json={"email": "neu@example.com"})
-    assert response.status_code in (401, 403) and response.json()["detail"]["code"] == "step_up_required"
+    assert response.status_code == 403 and response.json()["detail"]["code"] == "action_confirmation_required"
+    assert account.pending_email_changes(db, [berta.id]) == {}
 
 
 def test_old_address_gets_a_notice_when_a_change_is_requested(db, club, sent):
     berta = _login_user(db, club["tenant"], "berta@example.com")
     me = make_current_user(club["tenant"].id, role="reader", user_id=berta.id)
-    _client(db, me).post("/api/users/me/email-change", json={"email": "neu@example.com"})
+    assert _email_change(_client(db, me), me, "neu@example.com").status_code == 200
     _deliver(db)
     notice = next(mail for mail in sent if mail.to == "berta@example.com")
-    assert "Neue Login-E-Mail beantragt" in notice.text and "neu@example.com" not in notice.text and "#token=" not in notice.text
+    assert "Neue Login-E-Mail beantragt" in notice.text and "neu@example.com" not in notice.text
+    # 1.13: einziger Link ist «Das war ich nicht» (kein Bestätigungslink an die alte Adresse)
+    assert "/auth/email-change-veto#token=" in notice.text and "/auth/confirm-email#token=" not in notice.text
 
 
 # ── Login mit Passwort durch die Verwaltung ───────────────────────────

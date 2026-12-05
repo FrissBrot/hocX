@@ -115,6 +115,8 @@ done
 # 1.9.1 (M5/F-03): eigener Datenschlüssel (Fernet) und Schlüssel der Kamera-Kürzel, einmal zufällig
 [ -s .secrets/data_encryption_key ] || secret data_encryption_key "$(openssl rand 32 | openssl base64 -A | tr '+/' '-_')"
 [ -s .secrets/camera_serial_key ] || secret camera_serial_key "$(openssl rand -hex 32)"
+# 1.13 (RUNBOOK §38): Signatur der Client-Adresse aus dem SSR (Backend und Frontend)
+[ -s .secrets/client_ip_signing_secret ] || secret client_ip_signing_secret "$(openssl rand -hex 32)"
 
 # infra/ als Kopie (Backend schreibt Traefik-Konfiguration), Laufzeitverzeichnisse für uid 5000/gid 5001
 rm -rf infra && cp -r "$REPO_DIR/infra" infra

@@ -181,7 +181,9 @@
       "admin_logout": "Admin: sign-out",
       "access_denied_burst": "Many denied requests",
       "access_rls_violation": "Database access violation",
-      "session_location_changed": "Session from another country/network"
+      "session_location_changed": "Session from another country/network",
+      "email_change_veto": "Login email: “This wasn't me”",
+      "email_change_applied": "Login email changed after holding period"
     },
     "incompleteReasons": {
       "wrong_code": "wrong code",

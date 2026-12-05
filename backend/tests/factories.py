@@ -530,3 +530,30 @@ def make_fine(
     db.add(fine)
     db.flush()
     return fine
+
+
+# ── Faktor-Bestätigung im Vorgang (1.13, app/auth_security/action_confirm.py) ──────────────────
+
+
+class _ConfirmedAction:
+    """Für direkte Routenaufrufe in Tests: Bestätigung gilt als erbracht (die Prüfung selbst testet
+    tests/test_action_confirm.py über HTTP). Die Sperrfrist nach einem Reset gilt weiterhin."""
+
+    def __init__(self, action: str) -> None:
+        self.action = action
+
+    def require(self, user, *, skip: bool = False) -> None:
+        from app.auth_security.action_confirm import ensure_not_locked
+
+        ensure_not_locked(user, self.action)
+
+
+def confirmed(action: str) -> _ConfirmedAction:
+    return _ConfirmedAction(action)
+
+
+def unconfirmed(action: str):
+    """Anfrage ohne Header X-Hocx-Confirm."""
+    from app.auth_security.action_confirm import ActionConfirmation
+
+    return ActionConfirmation(action, None, "POST /api/test 0")

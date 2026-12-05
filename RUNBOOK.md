@@ -1661,6 +1661,11 @@ Erfolg hebt die Störung auf. Bei Verbindungs-, TLS- und Anmeldefehlern prüft z
 | `AUTH_RISK_MODE` | `enforce` | `monitor`: Risk Engine nur protokollieren (Zähler-Sperren gelten weiter) |
 | `AUTH_SESSION_IDLE_MINUTES` / `AUTH_SESSION_ABSOLUTE_HOURS` | 480 / 336 | Inaktivität / absolute Dauer einer Session |
 | `AUTH_STEP_UP_MFA_MINUTES` / `AUTH_STEP_UP_ADMIN_MINUTES` | 10 / 15 | Höchstalter der letzten starken Anmeldung für Faktor-Änderungen bzw. Rollen, Exporte, Sicherheitseinstellungen |
+| `AUTH_ACTION_CONFIRM_TTL_SECONDS` | 120 | Gültigkeit der Bestätigung im Vorgang (1.13, Abschnitt 42) |
+| `AUTH_EMAIL_CHANGE_HOLD_HOURS` | 24 | Haltefrist neue Login-Adresse für Konten ohne zweiten Faktor |
+| `AUTH_RESET_COOLDOWN_HOURS` | 48 | Sperrfrist sensibler Aktionen nach «Passwort vergessen» ohne Faktor (0 = aus) |
+| `AUTH_PASSKEY_GRACE_DAYS` | 3 | Übergangsfrist der Passkey-Pflicht für bestehende Konten |
+| `AUTH_NEW_FACTOR_COOLDOWN_HOURS` | 24 | Abkühlung eines neuen Faktors aus neuer Sitzung/unbekanntem Gerät (0 = aus) |
 | `AUTH_EVENT_RETENTION_DAYS` | 90 | Aufbewahrung `auth_event` |
 | `AUTH_ACCOUNT_IP_FAILURES`, `AUTH_ACCOUNT_FAILURES_CHALLENGE`, `AUTH_ACCOUNT_FAILURES_KNOWN_ONLY` | 10, 30, 100 | Konto-Schichten L4/L5 |
 | `AUTH_IP_FAILURES_SOFT/HARD`, `AUTH_NET_FAILURES_SOFT`, `AUTH_NET_FAILURES_HARD_HOUR` | 20/60, 60, 300 | Quell-Schichten L1/L2 |
@@ -2901,6 +2906,7 @@ Security-Audit 2026-11-28, F-03/F-05/F-06 (Massnahme M5). Grundsätze:
 | `ADMIN_AUTH_SECRET` | alten Wert in `ADMIN_AUTH_SECRET_PREVIOUS`, neuen in `ADMIN_AUTH_SECRET`, deployen; nach `ADMIN_SESSION_TTL_HOURS` (12 h) `_PREVIOUS` leeren, erneut deployen. Mit `_PREVIOUS` gelten nur Sitzungen, die vor dem Neustart des Backends ausgestellt wurden. **Bei Verdacht auf Kompromittierung `_PREVIOUS` leer lassen** (alle Admins melden sich neu an). Signiert seit 1.9.1 nur Admin-Sitzungen | keiner; gespeicherte Geheimnisse bleiben lesbar (eigener `DATA_ENCRYPTION_KEY`). Danach ist ein Zurückgehen auf 1.9.0 nicht mehr möglich (liest Daten mit dem alten Ableitungsweg) |
 | `DATA_ENCRYPTION_KEY` | bisherigen Wert in `DATA_ENCRYPTION_KEY_PREVIOUS`, neuen Fernet-Schlüssel in `DATA_ENCRYPTION_KEY`, deployen. `deploy.sh` schlüsselt, sobald das Release läuft, im Dienst `migrate` alle gespeicherten Geheimnisse um (`python -m app.secret_rotation_cli rekey-data`, nur Anzahlen in der Ausgabe). Prüfen: `$DC run --rm --no-deps migrate python -m app.secret_rotation_cli rekey-data --check` meldet «Alle … verschlüsselt» (Exit 0); erst dann `_PREVIOUS` leeren und erneut deployen | keiner; während der Rotation lesen alle Dienste mit beiden Schlüsseln. «unlesbar > 0» = Wert passt zu keinem Schlüssel → `_PREVIOUS` nicht leeren, Ursache klären. Nach der Rotation kein Zurückgehen auf Releases vor 1.9.1 |
 | `CAMERA_SERIAL_KEY` | neuen Wert (64 Hex) setzen, deployen | neue Fotos derselben Kamera erscheinen als neues Gerät (Abschnitt 25) |
+| `CLIENT_IP_SIGNING_SECRET` (1.13) | neuen Wert (64 Hex) setzen, deployen (backend und frontend werden neu erstellt) | keiner; bis beide neu laufen gilt kurz die Adresse des Frontends (Abschnitt 38) |
 | `APP_DB_PASSWORD`, `ABGABEBOX_DB_PASSWORD`, `PHOTO_WORKER_DB_PASSWORD`, `GEO_DB_PASSWORD`, `CONNECTOR_DB_PASSWORD` | neues Passwort **sowohl** im `*_DB_PASSWORD` **als auch** in der zugehörigen `*_DATABASE_URL` eintragen, deployen. `deploy.sh` prüft, dass beide übereinstimmen, setzt das Rollenpasswort nach der Migration selbst (`python -m app.db_role_passwords sync`: SCRAM-Verifier, kein Klartext an den Server, «Passwort neu gesetzt»/«unverändert» je Rolle) und erstellt die Dienste mit der neuen URL neu | im Wartungsfenster: zwischen Abgleich und Neuerstellung können sich alte Container nicht neu anmelden (bestehende Verbindungen bleiben) |
 | `POSTGRES_PASSWORD` (Owner `hocx`, in `DATABASE_URL`) | `$DC exec -T db psql -U hocx -d hocx` → `\password hocx` (neues Passwort), dann `POSTGRES_PASSWORD` und das Passwort in `DATABASE_URL` in `.env` ändern, deployen | kurz: backup-worker wird neu erstellt; `db` läuft weiter (der Wert wirkt nur bei der Erstinitialisierung) |
 | `ADMIN_GATE_SECRET` | neuen Wert setzen, deployen (schreibt `admin-gate.yml`, Abschnitt 21) | Admin-API wenige Sekunden 404, bis Traefik die Datei neu liest |
@@ -3429,10 +3435,16 @@ Bestätigungsdialog von selbst; danach gelten Land und Netz der Bestätigung als
   spätestens 5 Minuten. Ohne Datei wird nur das Land verglichen.
 - Gespeichert werden nur Ländercode und ASN-Nummer an der Sitzung (`auth_session.country/asn`, Migration
   `0702`), nie die Adresse. Plattform-Admin-Sitzungen sind nicht erfasst (eigener Passkey-Step-up je Aktion).
-- **Grenzen (bekannt):** Serverseitig gerenderte Seiten (Next.js ruft das Backend intern auf) liefern keine
-  Client-Adresse und lösen den Wechsel deshalb nicht aus; gesperrt wird ab der ersten Browser-Anfrage
-  (praktisch jede Seite lädt Daten im Browser nach). **Geplant 1.13:** Client-Adresse vom Frontend signiert
-  an das Backend weiterreichen (Security-Review M1). Mit `compare=asn` wechseln VPN, iCloud Private Relay
+- **Serverseitig gerenderte Seiten (ab 1.13):** Der Next.js-Server reicht die Client-Adresse (X-Forwarded-For
+  von Traefik) bei seinen Backend-Aufrufen im Header `X-Hocx-Client-IP` weiter, HMAC-SHA256-signiert mit
+  `CLIENT_IP_SIGNING_SECRET` (`X-Hocx-Client-IP-Sig`, gebunden an Methode, Pfad und Zeit, höchstens 60 s
+  gültig). Das Backend übernimmt sie nur von den Diensten in `CLIENT_IP_SIGNER_HOSTS` (Standard `frontend`;
+  nicht admin-frontend) und nur mit gültiger Signatur, sonst gilt wie bisher die Adresse des Frontends.
+  Damit verlangen auch Seitenaufrufe nach einem Orts- oder Netzwechsel die Bestätigung, bevor serverseitig
+  Daten geliefert werden. Fehlersuche: Backend-Log «Signierte Client-Adresse aus dem Frontend nicht
+  übernommen (signature|expired|format|chain)» heisst Secret ungleich oder Uhren abweichend; die Werte
+  selbst werden nie geloggt. Ohne Secret ist die Funktion aus.
+- **Grenzen (bekannt):** Mit `compare=asn` wechseln VPN, iCloud Private Relay
   und WLAN/Mobilfunk verschiedener Anbieter das Netz häufig - dann `country` wählen. Konten ohne Faktor
   bestätigen mit dem Passwort; wurde beides zusammen gestohlen (Infostealer), hilft nur ein zweiter Faktor.
   Eine Sitzung mit offener Bestätigung stellt keine Anmeldung für Organisations-Domains aus (Domain-Bridge).
@@ -3450,7 +3462,24 @@ Passwort-Reset und MFA-Reset von Konten, Änderung von Login-Adresse, Login oder
 eigene Passkeys hinzufügen/entfernen, Sitzungen eines Admins beenden, Export von Sicherheitsereignissen
 bzw. Audit-Log, Freigabe eines Organisations-Imports, Abruf des Notfallmappen-Skripts sowie
 Sicherheitseinstellungen (ntfy, Plattform-Mail, Status-Token, Sicherungseinstellungen, Schutz eines
-Sicherungspunkts reduzieren, Claude-Zugriff).
+Sicherungspunkts reduzieren, Claude-Zugriff). Seit 1.13 zusätzlich `tenant_deletion_scheduled` (Organisation
+zur Löschung vorgemerkt) und `tenant_deletion_cancelled` (Vormerkung abgebrochen); `tenant_deleted` kommt
+vom Job `tenant_deletion_purge` (Akteur «Hintergrundjob (Löschfrist abgelaufen)») oder von der
+Server-Konsole.
+
+### 39.1 Organisation löschen (ab 1.13)
+
+- **Ablauf:** Adminportal › Organisation › Löschen (Passkey-Bestätigung «tenant-delete», nur Owner) merkt
+  die Organisation vor: sie ist sofort gesperrt (Anmeldung, Sitzungen, Freigabelinks, Kalender-Abos,
+  CalDAV, Claude, Abgabebox), die Daten bleiben unverändert. Nach `TENANT_DELETION_GRACE_DAYS`
+  (Standard 7) löscht der Job `tenant_deletion_purge` (job-worker, stündlich, Lock 202600810) endgültig.
+- **Abbrechen:** auf der Mandantenseite «Löschung abbrechen» (Passkey); danach ist alles wie vorher,
+  bestehende Sitzungen gelten wieder. Exporte bleiben während der Vormerkung möglich.
+- **Notfall-Sofortlöschung** nur auf dem Host:
+  `$DC exec backend python -m app.admin_cli delete-tenant --tenant <public_id> --confirm-name "<Name>" --immediately`;
+  ohne `--immediately` wird nur vorgemerkt. Beides löst den Admin-Alarm an alle aktiven Owner aus.
+- Ein Fehlschlag des Jobs steht im Fehlerprotokoll; die Vormerkung bleibt, der nächste Lauf versucht es erneut.
+- «Daten aufräumen» ist für eine vorgemerkte Organisation gesperrt (409 `tenant_deletion_scheduled`).
 
 **An wen, welche Kanäle:** Mail an alle **anderen** aktiven Plattform-Admins mit Rolle owner (der
 Akteur bekommt nichts; bei `admin_cli` alle aktiven Owner, Akteur «Server-Konsole»), zusätzlich ntfy
@@ -3578,3 +3607,73 @@ Mehrere Backup-Ziele und der Umzug zwischen Zielen kommen mit 1.13 (Plan
   Restore aus dieser Kopie einmal jährlich üben (RUNBOOK 15).
 
 **Prüfung:** jährlich und nach jedem Personalwechsel bei den Betreibern - Liste durchgehen, Datum hier vermerken.
+
+## 42. Sicherheit Teil 1 (1.13): Passkey-Pflicht, Bestätigung im Vorgang, gekapertes Postfach
+
+Aus dem Bedrohungsmodell-Review vom 04.12.2026 (TM-01 bis TM-03).
+
+**Passkey-Pflicht (TM-01).** Organisation › Zugriff › Sicherheit › «Passkey-Pflicht»: für alle Logins
+(`tenant.require_passkey`) und/oder gewählte Rollen (`tenant_role.require_passkey`, Migration `0800`).
+Für betroffene Konten mit Passkey gilt nur noch der Passkey (Login, Step-up, Bestätigung im Vorgang);
+TOTP und Passwort werden abgelehnt (`passkey_required` bzw. `step_up_method_unavailable`), den letzten
+Passkey kann die Person nicht selbst entfernen. Bestehende Konten ohne Passkey haben
+`AUTH_PASSKEY_GRACE_DAYS` (Standard 3) Zeit (`app_user.passkey_grace_until`), danach verlangt der Login
+nach dem bisherigen Faktor die Einrichtung eines Passkeys. Sitzungen eines betroffenen Kontos, die nicht
+mit Passkey entstanden oder bestätigt wurden (`auth_session.amr`), enden mit `passkey_required`.
+Einschalten verlangt einen eigenen Passkey des Admins, frische Anmeldung und wird auditiert
+(`tenant.passkey_policy_updated`). Passkey verloren: wie bisher Faktor durch die Verwaltung zurücksetzen
+(MFA-Reset), danach richtet die Person beim nächsten Login einen neuen Passkey ein.
+
+**Bestätigung im Vorgang (TM-02).** Faktor hinzufügen/entfernen, Login-Adresse ändern (auch Übernahme aus
+der Mitgliederdatenbank), Organisations-Export, neue Claude-Verbindung, Zustimmung in Claude und Passwort
+ändern (mit Faktor) sowie das Abschwächen der MFA- bzw. Passkey-Pflicht der Organisation verlangen immer
+eine Bestätigung genau dieser Anfrage
+(`backend/app/auth_security/action_confirm.py`): 403 `action_confirmation_required` → Dialog «Identität
+bestätigen» → `POST /api/auth/step-up` mit `binding` (Methode, Pfad, SHA-256 des Bodys) → Einmal-Token
+(nur Hash in Redis, `AUTH_ACTION_CONFIRM_TTL_SECONDS`, Standard 120 s, an Konto und Sitzung gebunden) →
+Wiederholung mit Header `X-Hocx-Confirm`. Fehlversuche erscheinen als `stepup.failure` mit
+`reason=confirmation_invalid`. Skripte/Automationen, die diese Routen direkt aufrufen, müssen den Ablauf
+mitmachen (E2E: `frontend/e2e/step-up.ts::confirmedRequest`).
+
+**Gekapertes Postfach (TM-03).**
+- Die Mail an die bisherige Adresse bei einer Adressänderung enthält «Das war ich nicht»
+  (`/auth/email-change-veto#token=…`, 7 Tage, einmalig, nur Hash in `account_token.veto_token_hash`,
+  Migration `0801`, registriert unter Zugangslinks): bricht die Änderung ab, beendet alle Sitzungen und
+  bekannten Geräte, Ereignis `email_change.veto`, Audit `user.email_change_vetoed`. War die Änderung schon
+  wirksam, beendet der Link nur die Sitzungen (`already_applied`) - dann die Adresse durch die Verwaltung
+  zurücksetzen lassen.
+- Die eigene Login-Adresse ändert ein Konto nur im Profil; über Zugriff/Mitglieder antwortet hocX mit
+  `own_login_email_via_profile`. «Passwort vergessen» bricht eine offene bzw. gehaltene Adressänderung ab.
+- Konten ohne zweiten Faktor: die bestätigte neue Login-Adresse wird erst `AUTH_EMAIL_CHANGE_HOLD_HOURS`
+  (Standard 24) nach dem Antrag wirksam (Frist beim Antrag festgelegt, ein danach eingerichteter Faktor
+  hebt sie nicht auf); der Job `email_change_apply` (Backend, alle 5 min, Lock 202600801)
+  setzt sie dann (Ereignis `email_change.applied`). Ist die Adresse inzwischen vergeben, verfällt die
+  Änderung (Ereignis `account_link.email_unavailable`). Mit Faktor gilt die Änderung sofort mit dem Link.
+- Nach «Passwort vergessen» ohne zweiten Faktor sind sensible Aktionen `AUTH_RESET_COOLDOWN_HOURS`
+  (Standard 48, `0` = aus) gesperrt: Login-Adresse, Faktor hinzufügen, Exporte, Claude-Verbindung,
+  Rollen/Rechte und weitere Step-up-Aktionen (403 `reset_cooldown`, Hinweis in der App,
+  `app_user.sensitive_locked_until`). Passwort ändern, Faktor entfernen und Sitzungen anderer beenden
+  bleiben erlaubt. Aufheben im Notfall (Person verifiziert):
+  `UPDATE app_user SET sensitive_locked_until = NULL WHERE public_id = '<id>'` (nur nach Rücksprache,
+  im Audit vermerken).
+
+**Neuer zweiter Faktor (TM-14, Nutzer-Entscheid 04.12.2026).**
+- Der Hinweis «Zweiter Faktor hinzugefügt» (bei einem weiteren Faktor) enthält «Das war ich nicht – Faktor entfernen»
+  (`/auth/factor-veto#token=…`, 7 Tage, einmalig, nur Hash in `user_mfa_factor.veto_token_hash`,
+  Migration `0802`): entfernt genau diesen Faktor, beendet alle Sitzungen und bekannten Geräte, Ereignis
+  `mfa.remove` (Ergebnis `blocked`, Grund `factor_veto`), Audit `user.mfa_factor_vetoed`.
+- **Abkühlung** (`AUTH_NEW_FACTOR_COOLDOWN_HOURS`, Standard 24, `0` = aus): jeder weitere Faktor eines
+  Kontos mit bestehendem Faktor (auch die Passkey-Einrichtung nach Ablauf der Passkey-Frist im Login)
+  verhindert bis `user_mfa_factor.cooldown_until`, dass andere Faktoren entfernt oder die Login-Adresse
+  geändert wird (403 `factor_cooldown`, Hinweis im Profil), und taugt bis dahin nicht als Bestätigung
+  (Step-up/Bestätigung im Vorgang nur mit älteren Faktoren). Den neuen Faktor selbst darf die Person
+  entfernen; die Verwaltung kann Faktoren weiterhin zurücksetzen. Eigene Faktoren und die eigene
+  Login-Adresse lassen sich nicht über Zugriff/Mitglieder ändern (`own_factor_via_profile`,
+  `own_login_email_via_profile`). Wiederherstellungscodes gibt es in hocX nicht (Verlust: Reset durch die
+  Verwaltung).
+- Der Veto-Link kommt nur bei einem **weiteren** Faktor und entfernt nie den letzten: bleibt kein älterer
+  Faktor, beendet er nur die Sitzungen (`sessions_ended`). In beiden Fällen gilt danach die Sperrfrist für
+  sensible Aktionen (`AUTH_RESET_COOLDOWN_HOURS`).
+- Claude-Verbindung erweitern und erneut verbinden (`prepare`) verlangen ebenfalls die Bestätigung im
+  Vorgang.
+

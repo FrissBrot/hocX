@@ -100,6 +100,9 @@ class Tenant(Base, TimestampMixin):
     # MFA-Pflicht für alle Logins der Organisation (Migration 0188, durchgesetzt in
     # app/core/security.py::get_optional_current_user und mfa_service.user_requires_mfa)
     require_mfa: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("FALSE"), default=False)
+    # Passkey-Pflicht für alle Logins (Migration 0800, app/core/passkey_policy.py): Anmeldung und
+    # Bestätigung nur mit Passkey
+    require_passkey: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("FALSE"), default=False)
     # Vier-Augen-Prinzip (Migration 0191): Verfasser schliesst eigenes Protokoll nicht selbst ab
     four_eyes_protocols: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("FALSE"), default=False)
     # Identität der Organisation durch einen Plattform-Admin bestätigt (Abzeichen auf der
@@ -149,6 +152,13 @@ class Tenant(Base, TimestampMixin):
     # card (Bestand, Kopien, Testdaten); nur AdminTenantService.create_tenant legt wizard an.
     setup_mode: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'card'"), default="card")
     setup_started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+    # Zur Löschung vorgemerkt (Migration 0810, services/tenant_deletion_service.py): solange
+    # deletion_due_at gesetzt ist, ist die Organisation gesperrt; danach löscht der Job endgültig.
+    deletion_scheduled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    deletion_due_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    deletion_requested_by_admin_id: Mapped[int | None] = mapped_column(
+        BigInteger, ForeignKey("platform_admin.id", ondelete="SET NULL", name="fk_tenant_deletion_requested_by_admin"),
+    )
 
 
 class TenantDomain(Base, TimestampMixin):
@@ -324,6 +334,8 @@ class TenantRole(Base, TimestampMixin, UpdatedAtMixin):
     description: Mapped[str | None] = mapped_column(Text)
     # MFA für alle Konten mit dieser Rolle (Migration 0192)
     require_mfa: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("FALSE"), default=False)
+    # Passkey-Pflicht für alle Konten mit dieser Rolle (Migration 0800)
+    require_passkey: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("FALSE"), default=False)
     system_key: Mapped[str | None] = mapped_column(Text)
 
 
@@ -382,6 +394,10 @@ class Participant(Base, TimestampMixin, UpdatedAtMixin):
     # Faktor durch Admin zurückgesetzt (Migration 0680): bis ein Faktor eingerichtet ist, gibt es
     # keine neue 3-Tage-Frist - auch nicht, wenn die Pflicht zwischendurch entfiel.
     mfa_reset_pending_since: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Übergangsfrist Passkey-Pflicht (Migration 0800, wie mfa_grace_until)
+    passkey_grace_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Nach «Passwort vergessen» ohne zweiten Faktor: sensible Aktionen bis dann gesperrt (0801)
+    sensitive_locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), nullable=False)
     first_name: Mapped[str | None] = mapped_column(Text)
     last_name: Mapped[str | None] = mapped_column(Text)
@@ -436,6 +452,7 @@ class UserMfaFactor(Base, TimestampMixin, UpdatedAtMixin):
         # check constraint enforces exactly one owner per row.
         Index("idx_user_mfa_factor_platform_admin", "platform_admin_id", "factor_type"),
         UniqueConstraint("webauthn_credential_id", name="uq_user_mfa_factor_webauthn_credential_id"),
+        UniqueConstraint("veto_token_hash", name="uq_user_mfa_factor_veto_hash"),
         CheckConstraint("factor_type IN ('totp', 'webauthn')", name="ck_user_mfa_factor_type"),
         # Plattform-Admins nur mit Passkey (0205_admin_passkey_only)
         CheckConstraint("platform_admin_id IS NULL OR factor_type = 'webauthn'", name="ck_user_mfa_factor_admin_passkey"),
@@ -470,6 +487,11 @@ class UserMfaFactor(Base, TimestampMixin, UpdatedAtMixin):
     last_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # Gesperrt, weil der Zähler zurücklief (0205, admin_mfa_service, Systemcheck admin_passkeys)
     locked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # 0802 (1.13, TM-14): «Das war ich nicht» im Hinweis «Neuer Faktor» (nur Hash) und 24 h Abkühlung
+    # für einen Faktor aus neuer Sitzung/unbekanntem Gerät eines Kontos, das schon einen Faktor hatte
+    veto_token_hash: Mapped[str | None] = mapped_column(Text)
+    veto_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    cooldown_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class PlatformAdmin(Base, TimestampMixin, UpdatedAtMixin):
@@ -2949,6 +2971,9 @@ class AccountToken(Base):
         CheckConstraint("purpose IN ('password_reset', 'invite', 'email_change', 'login_confirm')", name="ck_account_token_purpose"),
         CheckConstraint("(purpose = 'email_change') = (new_email IS NOT NULL AND new_email <> '')", name="ck_account_token_new_email"),
         UniqueConstraint("token_hash", name="uq_account_token_hash"),
+        UniqueConstraint("veto_token_hash", name="uq_account_token_veto_hash"),
+        Index("idx_account_token_held", "effective_at", postgresql_where=text(
+            "purpose = 'email_change' AND confirmed_at IS NOT NULL AND used_at IS NULL AND revoked_at IS NULL")),
         Index("idx_account_token_tenant", "tenant_id"),
         Index("idx_account_token_open", "user_id", "purpose", postgresql_where=text("used_at IS NULL AND revoked_at IS NULL")),
     )
@@ -2967,6 +2992,12 @@ class AccountToken(Base):
     expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # 0801: «Das war ich nicht»-Link an die bisherige Adresse (nur Hash) und Haltefrist für Konten
+    # ohne zweiten Faktor (bestätigt, aber erst ab effective_at wirksam)
+    veto_token_hash: Mapped[str | None] = mapped_column(Text)
+    veto_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    effective_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class NotificationPreference(Base):

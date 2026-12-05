@@ -5,21 +5,26 @@ import { useTranslations } from "next-intl";
 
 import { Badge } from "@/components/ui/badge";
 import { DocsLink } from "@/components/ui/help-popover";
+import { SearchableMultiSelect } from "@/components/ui/searchable-select";
 import { StatusBanner } from "@/components/ui/status-banner";
 import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch } from "@/lib/api/client";
 import { apiErrorMessage } from "@/lib/api/error-message";
-import type { TenantMfaPolicy } from "@/types/api";
+import { roleName } from "@/lib/permissions";
+import type { RoleRead, TenantMfaPolicy } from "@/types/api";
 
 /** Zugriff › Sicherheit: MFA-Regeln der Organisation. Die Pflicht bei Administrationsrechten ist
  * fest (Katalog), «MFA für alle Logins» schaltet der Admin (tenant.require_mfa, access.manage). */
-export function AccessSecurity({ initialPolicy, initialFourEyes = null }: {
+export function AccessSecurity({ initialPolicy, roles = [], initialFourEyes = null }: {
   initialPolicy: TenantMfaPolicy | null;
+  /** Rollen der Organisation für die Passkey-Pflicht je Rolle (1.13) */
+  roles?: RoleRead[];
   /** Vier-Augen-Prinzip (Migration 0191); null = keine Berechtigung (settings.manage) */
   initialFourEyes?: boolean | null;
 }) {
   const t = useTranslations("users");
+  const tNav = useTranslations("nav");
   const tSecurity = useTranslations("security");
   const showToast = useToast();
   const confirm = useConfirm();
@@ -37,6 +42,35 @@ export function AccessSecurity({ initialPolicy, initialFourEyes = null }: {
       });
       setFourEyes(saved?.four_eyes_protocols ?? next);
       showToast(t(next ? "security.fourEyesOn" : "security.fourEyesOff"), "success");
+    } catch (error) {
+      showToast(apiErrorMessage(error, tSecurity, "apiErrors", t("security.saveFailed")), "error");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  // Passkey-Pflicht (1.13, Bedrohungsmodell TM-01): für alle Logins und/oder gewählte Rollen. Jede
+  // Änderung verlangt eine frische Anmeldung (Step-up-Dialog über browserApiFetch) und wird auditiert.
+  async function savePasskeyPolicy(requirePasskey: boolean, roleIds: string[]) {
+    if (!policy || busy) return;
+    const tightening = (requirePasskey && !policy.require_passkey)
+      || roleIds.some((id) => !(policy.passkey_role_ids ?? []).includes(id));
+    if (tightening) {
+      const ok = await confirm({
+        title: t("security.passkeyConfirmTitle"),
+        message: t("security.passkeyConfirmMessage"),
+        confirmLabel: t("security.passkeyConfirm"),
+      });
+      if (!ok) return;
+    }
+    setBusy(true);
+    try {
+      const saved = await browserApiFetch<TenantMfaPolicy>("/api/users/passkey-policy", {
+        method: "PUT",
+        body: JSON.stringify({ require_passkey: requirePasskey, role_ids: roleIds }),
+      });
+      setPolicy(saved);
+      showToast(t("security.passkeySaved"), "success");
     } catch (error) {
       showToast(apiErrorMessage(error, tSecurity, "apiErrors", t("security.saveFailed")), "error");
     } finally {
@@ -117,6 +151,51 @@ export function AccessSecurity({ initialPolicy, initialFourEyes = null }: {
       ) : (
         <StatusBanner tone="error" message={t("security.loadFailed")} />
       )}
+      {policy ? (
+        <section className="grid" aria-labelledby="access-security-passkey">
+          <h2 id="access-security-passkey" className="section-title">{t("security.passkeyTitle")}</h2>
+          <p className="field-help">{t("security.passkeyIntro")}</p>
+          <label className="profile-toggle">
+            <span className="profile-toggle-text">
+              <span>{t("security.passkeyAllTitle")}</span>
+              <span className="field-help">{t("security.passkeyAllHelp")}</span>
+            </span>
+            <input
+              type="checkbox"
+              role="switch"
+              checked={Boolean(policy.require_passkey)}
+              disabled={busy}
+              onChange={(event) => void savePasskeyPolicy(event.target.checked, policy.passkey_role_ids ?? [])}
+            />
+            <span className="album-picker-switch-track" aria-hidden="true" />
+          </label>
+          {!policy.require_passkey ? (
+            <div className="field-stack">
+              <span className="field-label" id="access-security-passkey-roles">{t("security.passkeyRolesLabel")}</span>
+              <SearchableMultiSelect
+                options={roles}
+                getId={(role) => role.id}
+                getLabel={(role) => roleName(role, tNav)}
+                values={policy.passkey_role_ids ?? []}
+                onChange={(ids) => void savePasskeyPolicy(false, ids)}
+                placeholder={t("security.passkeyRolesPlaceholder")}
+                disabled={busy}
+                triggerProps={{ "aria-labelledby": "access-security-passkey-roles" }}
+              />
+              <span className="field-help">{t("security.passkeyRolesHelp")}</span>
+            </div>
+          ) : null}
+          {(policy.passkey_logins_total ?? 0) > 0 ? (
+            <StatusBanner
+              tone={(policy.passkey_logins_without ?? 0) > 0 ? "warning" : "neutral"}
+              message={t("security.passkeyMissing", {
+                count: policy.passkey_logins_without ?? 0,
+                total: policy.passkey_logins_total ?? 0,
+              })}
+            />
+          ) : null}
+        </section>
+      ) : null}
       {fourEyes !== null ? (
         <label className="profile-toggle">
           <span className="profile-toggle-text">

@@ -749,7 +749,11 @@
         "emailChangeRequestedByAdmin": "Nuova e-mail di accesso richiesta dall’amministrazione della tua organizzazione, valida solo dopo la conferma",
         "emailChangeRequestedHitobito": "La tua e-mail di accesso sta per essere modificata: in {source} è stata inserita una nuova e-mail. Vale solo dopo la conferma tramite il link inviato al nuovo indirizzo. Se non sei stato tu, informa subito l’amministrazione della tua organizzazione. Puoi annullarla in hocX in «Il mio account»."
       },
-      "sourceFallback": "banca dati dei membri"
+      "sourceFallback": "banca dati dei membri",
+      "vetoAction": "Non sono stato io – annulla la modifica",
+      "vetoHint": "Non hai richiesto un nuovo indirizzo e-mail di accesso? Annulla la modifica qui. Verranno chiuse anche tutte le sessioni del tuo account.",
+      "vetoFactorAction": "Non sono stato io – rimuovi il fattore",
+      "vetoFactorHint": "Non hai aggiunto tu questo secondo fattore? Rimuovilo qui. Verranno chiuse tutte le sessioni del tuo account; cambia poi la password."
     },
     "export": {
       "subjectReady": "{tenant}: esportazione dati pronta",
@@ -1097,7 +1101,8 @@
         "role": "Nuovo ruolo: {role}",
         "active": "Nuovo stato: {status}",
         "area": "Ambito: {area}",
-        "credentials": "Contiene gli hash delle password di tutti gli account dell’organizzazione"
+        "credentials": "Contiene gli hash delle password di tutti gli account dell’organizzazione",
+        "deletionDue": "Eliminazione definitiva non prima di: {at}"
       },
       "status": {
         "active": "attivo",
@@ -1126,7 +1131,9 @@
         "admin_sessions_ended": "Sessioni di un admin della piattaforma terminate",
         "security_events_exported": "Eventi di sicurezza o registro di audit esportati",
         "tenant_import_authorized": "Importazione di un’organizzazione autorizzata",
-        "recovery_kit_script": "Script del kit di emergenza scaricato"
+        "recovery_kit_script": "Script del kit di emergenza scaricato",
+        "tenant_deletion_scheduled": "Organizzazione programmata per l'eliminazione",
+        "tenant_deletion_cancelled": "Eliminazione di un'organizzazione annullata"
       },
       "areas": {
         "ntfy": "Canale di allarme (ntfy)",
@@ -1136,7 +1143,8 @@
         "backup_protection": "Protezione di un punto di ripristino ridotta",
         "claude_access": "Accesso Claude della piattaforma"
       },
-      "adminFallback": "Admin della piattaforma n. {id}"
+      "adminFallback": "Admin della piattaforma n. {id}",
+      "jobActor": "Processo in background (termine di eliminazione scaduto)"
     },
     "nonprofit": {
       "lapsedSubject": "{tenant}: abbonamento Nonprofit in sola lettura",

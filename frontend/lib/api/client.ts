@@ -41,12 +41,46 @@ export type BrowserApiFetchInit = RequestInit & {
 // die Aktion wird einmal wiederholt. Registriert von StepUpProvider (contexts/step-up-context.tsx).
 // reason: Grund aus dem Backend (z. B. "location_changed" bei Sitzungsnutzung aus anderem Land/Netz,
 // backend auth_security/session_location.py) - der Dialog zeigt dann eine eigene Erklärung.
-type StepUpHandler = (description?: string, reason?: string) => Promise<boolean>;
+//
+// Faktor-Bestätigung im Vorgang (1.13, backend auth_security/action_confirm.py): meldet das Backend
+// 403 action_confirmation_required, bestätigt der Dialog den Faktor gebunden an genau diese Anfrage
+// (Methode, Pfad, SHA-256 des Bodys) und liefert ein Einmal-Token; die Wiederholung schickt es im
+// Header X-Hocx-Confirm. Ein Zeitfenster gibt es dafür nicht: jede solche Aktion fragt neu.
+export type StepUpBinding = { method: string; path: string; body_sha256: string };
+type StepUpHandler = (description?: string, reason?: string, binding?: StepUpBinding) => Promise<boolean | string>;
 let stepUpHandler: StepUpHandler | null = null;
+
+export const CONFIRM_HEADER = "X-Hocx-Confirm";
 
 /** Faktor abfragen lassen (true = bestätigt). Für Aufrufe ausserhalb von browserApiFetch (Downloads). */
 export async function requestStepUp(description?: string): Promise<boolean> {
-  return stepUpHandler ? stepUpHandler(description) : false;
+  return stepUpHandler ? Boolean(await stepUpHandler(description)) : false;
+}
+
+/** Bestätigung für genau diese Anfrage (1.13): Einmal-Token oder null (abgebrochen/nicht möglich). */
+export async function requestActionConfirmation(binding: StepUpBinding, description?: string): Promise<string | null> {
+  if (!stepUpHandler) return null;
+  const result = await stepUpHandler(description, "action", binding);
+  return typeof result === "string" && result ? result : null;
+}
+
+async function sha256Hex(text: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+/** Bindung einer Anfrage: Methode, Pfad ohne Query, SHA-256 des Bodys (leer = Hash von ""). Nur für
+ * Text-Bodys (JSON); FormData/Blob lassen sich nicht binden (null). */
+export async function bindingFor(method: string | undefined, path: string, body: BodyInit | null | undefined): Promise<StepUpBinding | null> {
+  if (body !== undefined && body !== null && typeof body !== "string") return null;
+  return { method: (method ?? "GET").toUpperCase(), path: path.split("?")[0].split("#")[0], body_sha256: await sha256Hex(body ?? "") };
+}
+
+function plainHeaders(headers: HeadersInit | undefined): Record<string, string> {
+  if (!headers) return {};
+  if (headers instanceof Headers) return Object.fromEntries(headers.entries());
+  if (Array.isArray(headers)) return Object.fromEntries(headers);
+  return { ...headers };
 }
 
 export function setStepUpHandler(handler: StepUpHandler | null): () => void {
@@ -156,9 +190,21 @@ export async function browserApiFetch<T>(path: string, options?: BrowserApiFetch
       && window.location.pathname !== "/login") {
       window.location.assign("/login?reason=mfa_setup_required");
     }
+    // Passkey-Pflicht der Organisation (1.13): die Sitzung entstand ohne Passkey - neu anmelden
+    if (response.status === 403 && typeof window !== "undefined" && detailCode(body) === "passkey_required"
+      && window.location.pathname !== "/login") {
+      window.location.assign("/login?reason=passkey_required");
+    }
     if (response.status === 403 && !skipStepUp && stepUpHandler && detailCode(body) === "step_up_required") {
       if (await stepUpHandler(stepUpDescription, detailReason(body) ?? undefined)) {
         return browserApiFetch<T>(path, { ...options, skipStepUp: true });
+      }
+    }
+    if (response.status === 403 && !skipStepUp && stepUpHandler && detailCode(body) === "action_confirmation_required") {
+      const binding = await bindingFor(init.method, path, init.body);
+      const token = binding ? await requestActionConfirmation(binding, stepUpDescription) : null;
+      if (token) {
+        return browserApiFetch<T>(path, { ...options, skipStepUp: true, headers: { ...plainHeaders(init.headers), [CONFIRM_HEADER]: token } });
       }
     }
     throw errorFromResponse(response.status, body);
@@ -225,6 +271,11 @@ export function safeReturnPath(from: string | null | undefined): string {
 // landeten roh im Toast; hier für jede Seite zentral in die UI-Sprache übersetzt.
 const CENTRAL_FORBIDDEN = new Map<string, ClientMessageKey>([
   ["permission_required", "permissionRequired"],
+  // 1.13: Bestätigung abgebrochen bzw. Sperrfrist nach «Passwort vergessen» ohne zweiten Faktor
+  ["action_confirmation_required", "actionConfirmationRequired"],
+  ["reset_cooldown", "resetCooldown"],
+  ["factor_cooldown", "factorCooldown"],
+  ["passkey_required", "passkeyRequired"],
   ["feature_not_booked", "featureNotBooked"],
   ["feature_read_only", "featureReadOnly"],
 ]);

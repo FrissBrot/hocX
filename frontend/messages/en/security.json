@@ -89,7 +89,9 @@
     "totpLabelPlaceholder": "e.g. iPhone",
     "totpDoneTitle": "Authenticator app set up",
     "totpDoneText": "From your next login you can also use a code from the app. You will receive a security email.",
-    "makeDefault": "Make sign-in default: {method}"
+    "makeDefault": "Make sign-in default: {method}",
+    "cooldownTitle": "New factor: 24-hour protection period",
+    "cooldownNotice": "Another second factor was added. Until {until} you can't remove other factors or change your login email, and you confirm sensitive actions only with your previous factors. If this wasn't you, use the “This wasn't me” link in the email."
   },
   "mfaAdminModal": {
     "loadFailed": "MFA data could not be loaded",
@@ -185,7 +187,15 @@
     "login_email_unavailable": "This email address cannot be used for this account.",
     "passkey_setup_expired": "The deadline for setting up a passkey has expired. An owner must allow the setup again (reactivate the account or admin_cli allow-passkey-setup).",
     "hitobito_managed": "These details are managed in {source} and can only be changed there.",
-    "no_suggestion": "There is no suggestion for the login email."
+    "no_suggestion": "There is no suggestion for the login email.",
+    "passkey_policy_own_passkey_missing": "Set up a passkey for your own account first (Profile › Security).",
+    "passkey_last_required": "Your organisation requires a passkey – you can't remove the last one.",
+    "passkey_required": "Your organisation requires your passkey for this.",
+    "action_confirmation_required": "This action was not confirmed.",
+    "reset_cooldown": "After resetting your password, this action is temporarily locked.",
+    "own_login_email_via_profile": "Change your own login email under My profile (with confirmation).",
+    "factor_cooldown": "A new second factor is still in its protection period. This action will be possible again afterwards.",
+    "own_factor_via_profile": "Manage your own factors under My profile."
   },
   "grace": {
     "title": "Second factor becomes mandatory",
@@ -217,7 +227,9 @@
     "cancel": "Cancel",
     "confirm": "Confirm",
     "checking": "Checking …",
-    "locationChanged": "Your session is being used from a different place or network than when you signed in. Please confirm it is you."
+    "locationChanged": "Your session is being used from a different place or network than when you signed in. Please confirm it is you.",
+    "actionDescription": "Please confirm exactly this action. The confirmation only applies to this one step.",
+    "passkeyRequired": "Your organisation requires your passkey for this."
   },
   "sessions": {
     "title": "Signed-in devices",
@@ -286,5 +298,15 @@
     "back": "Security",
     "signInTitle": "Sign-in",
     "passwordSub": "Other devices are signed out afterwards"
+  },
+  "passkeyGrace": {
+    "title": "Passkey becomes mandatory",
+    "message": "Your organisation requires a passkey for your account. Set it up by {until} – afterwards you sign in with it only.",
+    "later": "Later",
+    "setup": "Set up now"
+  },
+  "resetCooldown": {
+    "title": "Sensitive actions temporarily locked",
+    "message": "Your password was reset via “Forgot password”. To protect your account you can't change your login email, second factor, exports, Claude connections or permissions until {until}. If this wasn't you, contact your organisation immediately."
   }
 }

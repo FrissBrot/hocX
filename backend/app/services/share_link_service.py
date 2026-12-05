@@ -111,6 +111,10 @@ def resolve_active(db: Session, token: str) -> ShareLink | None:
         return None
     if link.expires_at is not None and link.expires_at <= datetime.now(UTC):
         return None
+    from app.services.tenant_deletion_service import tenant_locked
+
+    if tenant_locked(db, link.tenant_id):  # zur Löschung vorgemerkt (1.13): wie unbekannt
+        return None
     # Audit MAIN-SEC-003: Ein Album-Link gilt nur, solange der anlegende Mandant das Album
     # noch sehen darf (Besitzer oder angenommene Freigabe). Sonst überlebte der Link eines
     # Partners den Widerruf der Album-Freigabe.

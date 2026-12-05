@@ -466,6 +466,8 @@
         "tenant_cloned": "Organizzazione clonata",
         "tenant_data_cleanup": "Dati di un’organizzazione ripuliti definitivamente",
         "tenant_deleted": "Organizzazione eliminata",
+        "tenant_deletion_cancelled": "Eliminazione di un'organizzazione annullata",
+        "tenant_deletion_scheduled": "Organizzazione programmata per l'eliminazione",
         "tenant_exported": "Organizzazione esportata",
         "tenant_exported_credentials": "Organizzazione esportata con gli hash delle password",
         "tenant_import_authorized": "Importazione di un’organizzazione autorizzata",
@@ -488,12 +490,14 @@
         "admin": "Account admin: {name}",
         "area": "Ambito: {area}",
         "credentials": "Contiene gli hash delle password di tutti gli account dell’organizzazione",
+        "deletionDue": "Eliminazione definitiva non prima di: {at}",
         "newName": "Nuova organizzazione: {name}",
         "organisation": "Organizzazione: {name} ({id})",
         "role": "Nuovo ruolo: {role}"
       },
       "hint": "Non eri informato o ti sembra strano? Chiarisci subito l’azione con la persona che l’ha eseguita e controlla il registro di audit. In caso di sospetto di sessione compromessa: termina le sessioni dell’admin e disattiva l’account (RUNBOOK sezione 39).",
       "intro": "{actor} ha eseguito un’azione sensibile nel portale di amministrazione il {at}: {action}.",
+      "jobActor": "Processo in background (termine di eliminazione scaduto)",
       "mandatory": "Gli allarmi sulle azioni sensibili della piattaforma vanno a tutti gli altri proprietari e non si possono disattivare.",
       "status": {
         "active": "attivo",
@@ -824,7 +828,11 @@
       "passwordChanged": "Password modificata ({at})",
       "passwordChangedByAdmin": "Password reimpostata dall’amministrazione della tua organizzazione ({at})",
       "sourceFallback": "banca dati dei membri",
-      "subject": "{tenant}: avviso di sicurezza sul tuo account"
+      "subject": "{tenant}: avviso di sicurezza sul tuo account",
+      "vetoAction": "Non sono stato io – annulla la modifica",
+      "vetoFactorAction": "Non sono stato io – rimuovi il fattore",
+      "vetoFactorHint": "Non hai aggiunto tu questo secondo fattore? Rimuovilo qui. Verranno chiuse tutte le sessioni del tuo account; cambia poi la password.",
+      "vetoHint": "Non hai richiesto un nuovo indirizzo e-mail di accesso? Annulla la modifica qui. Verranno chiuse anche tutte le sessioni del tuo account."
     },
     "settingsHint": "Scegli quali e-mail ricevere nelle tue impostazioni delle notifiche: {url}",
     "settingsHintHtml": "Scegli quali e-mail ricevere nelle tue {link}.",

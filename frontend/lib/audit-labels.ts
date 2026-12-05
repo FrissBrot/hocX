@@ -16,6 +16,7 @@ export type AuditVerb =
   | "collected"
   | "revoked"
   | "published"
+  | "scheduled"
   | "other";
 
 export const AUDIT_CATEGORIES = [
@@ -33,6 +34,8 @@ export function auditVerb(action: string): AuditVerb {
   if (suffix.includes("login_failed")) return "loginFailed";
   if (suffix.includes("mfa_failed")) return "mfaFailed";
   if (suffix === "login") return "login";
+  // Zur Löschung vorgemerkt (1.13, admin.tenant_deletion_scheduled) - vor «deleted»/«created»
+  if (suffix.endsWith("_scheduled")) return "scheduled";
   if (suffix.includes("viewed")) return "viewed";
   if (suffix.includes("export")) return "exported";
   if (suffix.includes("imported")) return "imported";

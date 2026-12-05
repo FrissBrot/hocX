@@ -714,7 +714,9 @@
       "stepup_required": "Bestätigung verlangt",
       "device_revoke": "Gerät vergessen",
       "mfa_setup_skipped": "MFA-Einrichtung übersprungen",
-      "session_location_changed": "Sitzung aus anderem Land/Netz"
+      "session_location_changed": "Sitzung aus anderem Land/Netz",
+      "email_change_veto": "Login-E-Mail: «Das war ich nicht»",
+      "email_change_applied": "Login-E-Mail nach Haltefrist geändert"
     },
     "outcomes": {
       "success": "Erfolg",

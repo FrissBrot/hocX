@@ -749,7 +749,11 @@
         "emailChangeRequestedByAdmin": "Neue Login-E-Mail durch die Verwaltung deiner Organisation beantragt, gilt erst nach Bestätigung",
         "emailChangeRequestedHitobito": "Deine Login-Adresse wird geändert: In {source} wurde eine neue E-Mail eingetragen. Sie gilt erst nach der Bestätigung per Link an die neue Adresse. Warst du das nicht, informiere sofort die Verwaltung deiner Organisation. Abbrechen kannst du sie in hocX unter «Mein Konto»."
       },
-      "sourceFallback": "deiner Mitgliederdatenbank"
+      "sourceFallback": "deiner Mitgliederdatenbank",
+      "vetoAction": "Das war ich nicht – Änderung abbrechen",
+      "vetoHint": "Hast du keine neue Login-E-Mail beantragt? Dann brich die Änderung hier ab. Damit werden auch alle Sitzungen deines Kontos beendet.",
+      "vetoFactorAction": "Das war ich nicht – Faktor entfernen",
+      "vetoFactorHint": "Hast du diesen zweiten Faktor nicht selbst hinzugefügt? Dann entferne ihn hier. Dabei werden alle Sitzungen deines Kontos beendet; ändere danach dein Passwort."
     },
     "export": {
       "subjectReady": "{tenant}: Datenexport bereit",
@@ -1097,7 +1101,8 @@
         "role": "Neue Rolle: {role}",
         "active": "Neuer Status: {status}",
         "area": "Bereich: {area}",
-        "credentials": "Enthält die Passwort-Hashes aller Konten der Organisation"
+        "credentials": "Enthält die Passwort-Hashes aller Konten der Organisation",
+        "deletionDue": "Endgültige Löschung frühestens: {at}"
       },
       "status": {
         "active": "aktiv",
@@ -1126,7 +1131,9 @@
         "admin_sessions_ended": "Sitzungen eines Plattform-Admins beendet",
         "security_events_exported": "Sicherheitsereignisse bzw. Audit-Log exportiert",
         "tenant_import_authorized": "Import einer Organisation freigegeben",
-        "recovery_kit_script": "Skript der Notfallmappe abgerufen"
+        "recovery_kit_script": "Skript der Notfallmappe abgerufen",
+        "tenant_deletion_scheduled": "Organisation zur Löschung vorgemerkt",
+        "tenant_deletion_cancelled": "Löschung einer Organisation abgebrochen"
       },
       "areas": {
         "ntfy": "Alarmkanal (ntfy)",
@@ -1136,7 +1143,8 @@
         "backup_protection": "Schutz eines Sicherungspunkts reduziert",
         "claude_access": "Claude-Zugriff der Plattform"
       },
-      "adminFallback": "Plattform-Admin #{id}"
+      "adminFallback": "Plattform-Admin #{id}",
+      "jobActor": "Hintergrundjob (Löschfrist abgelaufen)"
     },
     "nonprofit": {
       "lapsedSubject": "{tenant}: Nonprofit-Abo nur noch lesbar",

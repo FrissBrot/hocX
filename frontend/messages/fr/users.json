@@ -121,7 +121,19 @@
     "fourEyesTitle": "Principe des quatre yeux pour les procès-verbaux",
     "fourEyesHelp": "La personne qui a rédigé un procès-verbal ne peut pas le clôturer elle-même – une autre personne avec le droit «Valider les procès-verbaux» le fait.",
     "fourEyesOn": "Principe des quatre yeux activé",
-    "fourEyesOff": "Principe des quatre yeux désactivé"
+    "fourEyesOff": "Principe des quatre yeux désactivé",
+    "passkeyTitle": "Clé d'accès obligatoire",
+    "passkeyIntro": "Les clés d'accès (passkeys) résistent à l'hameçonnage : elles ne fonctionnent que sur la véritable adresse hocX. Les comptes concernés se connectent et confirment les actions sensibles uniquement avec leur clé d'accès – les codes de l'application et par e-mail ne sont plus acceptés.",
+    "passkeyAllTitle": "Exiger une clé d'accès pour toutes les connexions",
+    "passkeyAllHelp": "Les connexions existantes sans clé d'accès ont 3 jours pour en configurer une. Les nouvelles la configurent lors de la première connexion.",
+    "passkeyRolesLabel": "Exiger une clé d'accès pour ces rôles",
+    "passkeyRolesPlaceholder": "Aucun rôle sélectionné",
+    "passkeyRolesHelp": "Par exemple pour les rôles avec des droits d'administration ou de caisse. S'applique à toutes les connexions ayant l'un de ces rôles.",
+    "passkeyMissing": "{count, plural, =0 {Les {total} connexions concernées ont toutes une clé d'accès.} one {# connexion concernée sur {total} n'a pas encore de clé d'accès.} other {# connexions concernées sur {total} n'ont pas encore de clé d'accès.}}",
+    "passkeyConfirmTitle": "Exiger une clé d'accès ?",
+    "passkeyConfirmMessage": "Les connexions concernées se feront uniquement avec une clé d'accès. Les personnes qui n'en ont pas ont 3 jours pour la configurer. Les sessions sans clé d'accès prennent fin dès que la personne en a une ou que le délai est écoulé.",
+    "passkeyConfirm": "Exiger la clé d'accès",
+    "passkeySaved": "Exigence de clé d'accès enregistrée"
   },
   "access": {
     "title": "Qui a accès",

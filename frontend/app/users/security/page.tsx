@@ -7,7 +7,7 @@ import { RouteTabs } from "@/components/ui/route-tabs";
 import { userAreaTabs } from "@/components/ui/section-tabs";
 import { backendFetchWithSession, requireSession } from "@/lib/api/server";
 import { can } from "@/lib/permissions";
-import { TenantMfaPolicy } from "@/types/api";
+import { RoleRead, TenantMfaPolicy } from "@/types/api";
 
 export default async function AccessSecurityPage() {
   const session = await requireSession();
@@ -15,7 +15,10 @@ export default async function AccessSecurityPage() {
     redirect("/");
   }
   const t = await getTranslations("nav");
-  const policy = await backendFetchWithSession<TenantMfaPolicy>("/api/users/mfa-policy");
+  const [policy, roles] = await Promise.all([
+    backendFetchWithSession<TenantMfaPolicy>("/api/users/mfa-policy"),
+    backendFetchWithSession<RoleRead[]>("/api/roles"),
+  ]);
   const protocolPolicy = can(session, "settings.manage")
     ? await backendFetchWithSession<{ four_eyes_protocols: boolean }>("/api/users/protocol-policy")
     : null;
@@ -24,7 +27,7 @@ export default async function AccessSecurityPage() {
     <AppShell initialSession={session}>
       <RouteTabs tabs={userAreaTabs(t)} activeHref="/users/security" />
       <section className="panel">
-        <AccessSecurity initialPolicy={policy} initialFourEyes={protocolPolicy ? protocolPolicy.four_eyes_protocols : null} />
+        <AccessSecurity initialPolicy={policy} roles={roles ?? []} initialFourEyes={protocolPolicy ? protocolPolicy.four_eyes_protocols : null} />
       </section>
     </AppShell>
   );

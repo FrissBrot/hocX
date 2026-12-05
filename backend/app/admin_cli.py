@@ -27,6 +27,14 @@ unter einer Sperre aller Admin-Zeilen; deactivate beendet die Sessions des Konto
 
     docker compose -p <projekt> exec backend python -m app.admin_cli set-role --email admin@example.ch --role owner
 
+delete-tenant (1.13, TM-05): Organisation löschen. Im Adminportal wird nur noch zur Löschung
+vorgemerkt (7 Tage gesperrt, dann löscht der Job tenant_deletion_purge). Hier ohne --immediately
+ebenso; nur mit ausdrücklichem --immediately sofort und endgültig. Der Name muss zur Bestätigung
+exakt angegeben werden. Beides löst den Admin-Alarm aus (alle aktiven Owner).
+
+    docker compose -p <projekt> exec backend python -m app.admin_cli delete-tenant \
+        --tenant <public_id> --confirm-name "Mein Verein" --immediately
+
 reset-passkeys/reset-password beenden alle Sessions und offenen Login-Vorgänge (session_revoke_at), löschen die Sperrzähler
 des Kontos und schreiben den Audit-Eintrag (actor «cli») in derselben Transaktion.
 """
@@ -238,6 +246,54 @@ def create_user(tenant_name: str, email: str, role: str, display_name: str | Non
         return 0
 
 
+def delete_tenant(tenant_public_id: str, confirm_name: str, *, immediately: bool) -> int:
+    import uuid
+
+    from sqlalchemy import select
+
+    from app.models import Tenant
+    from app.services import tenant_deletion_service
+
+    try:
+        public_id = uuid.UUID(tenant_public_id.strip())
+    except ValueError:
+        print("--tenant braucht die ID (public_id) der Organisation.", file=sys.stderr)
+        return 2
+    with SessionLocal() as db:
+        bind_system_scope(db, "cli:admin")
+        tenant = db.scalar(select(Tenant).where(Tenant.public_id == public_id))
+        if tenant is None:
+            print(f"Keine Organisation mit der ID {tenant_public_id!r}.", file=sys.stderr)
+            return 1
+        if confirm_name != tenant.name:
+            print("Der Name stimmt nicht überein - nichts geändert.", file=sys.stderr)
+            return 1
+        tenant_id = tenant.id
+        ref = admin_action_alert.tenant_ref(db, tenant_id)
+        if not immediately:
+            try:
+                scheduled = tenant_deletion_service.schedule(db, tenant_id, admin_id=None)
+            except tenant_deletion_service.DeletionStateError as exc:
+                print(str(exc), file=sys.stderr)
+                return 1
+            if scheduled is None:
+                return 1
+            AuditService().log(db, action="admin.tenant_deletion_scheduled", actor_email=CLI_ACTOR, tenant_id=tenant_id,
+                               entity_type="tenant", entity_id=tenant_id, details={"due_at": scheduled.deletion_due_at.isoformat(), "via": "cli"})
+            admin_action_alert.alert(db, "tenant_deletion_scheduled", actor=None, tenant=ref, due_at=scheduled.deletion_due_at, sync=True)
+            print(f"{tenant.name!r} ist zur Löschung vorgemerkt (gesperrt) bis {scheduled.deletion_due_at.isoformat()}.")
+            return 0
+        report = tenant_deletion_service.delete_now(db, tenant_id)
+        if report is None:
+            return 1
+        # tenant_id nicht setzen: die Organisation ist gelöscht (FK audit_log.tenant_id)
+        AuditService().log(db, action="admin.tenant_deleted", actor_email=CLI_ACTOR, entity_type="tenant", entity_id=tenant_id,
+                           details={"report": report, "via": "cli_immediately"})
+        admin_action_alert.alert(db, "tenant_deleted", actor=None, tenant=ref, sync=True)
+        print(f"{ref.name if ref else tenant_public_id!r} wurde sofort und endgültig gelöscht.")
+        return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m app.admin_cli", description="Notausgang Plattform-Admin")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -258,7 +314,13 @@ def main(argv: list[str] | None = None) -> int:
     create.add_argument("--email", required=True)
     create.add_argument("--role", choices=["admin", "writer", "kassier", "reader"], default="reader")
     create.add_argument("--display-name")
+    delete = commands.add_parser("delete-tenant", help="Organisation zur Löschung vormerken bzw. mit --immediately sofort löschen")
+    delete.add_argument("--tenant", required=True, help="ID (public_id) der Organisation")
+    delete.add_argument("--confirm-name", required=True, help="Name der Organisation zur Bestätigung (exakt)")
+    delete.add_argument("--immediately", action="store_true", help="Sofort und endgültig löschen statt vormerken")
     args = parser.parse_args(argv)
+    if args.command == "delete-tenant":
+        return delete_tenant(args.tenant, args.confirm_name, immediately=args.immediately)
     if args.command == "create-user":
         password = sys.stdin.read().strip()
         if not password:

@@ -113,6 +113,8 @@ KEYS: dict[str, KeyInfo] = {
                             "Fotos derselben Kamera erscheinen als neues Gerät", secret=True),
     "ADMIN_GATE_SECRET": _k("security", "always", "Nachweis, dass Admin-Anfragen über den Admin-Zugang kamen",
                             "wird neu erzeugt, nichts geht verloren", secret=True),
+    "CLIENT_IP_SIGNING_SECRET": _k("security", "always", "signiert die Client-Adresse, die das Frontend bei serverseitigen Aufrufen weiterreicht (ab 1.13)",
+                                   "wird neu erzeugt, nichts geht verloren", secret=True),
     "STORAGE_CREDENTIALS_KEY": _k("storage", "always", "verschlüsselt die Zugangsdaten der S3-Speicherprofile",
                                   "externe S3-Profile müssen neu eingegeben werden; Dateien dort bleiben, aber unerreichbar bis dahin", secret=True),
     "EXPORT_ENCRYPTION_KEY": _k("security", "always", "Schlüssel der Mandanten-Exporte ohne Passwort",
@@ -144,6 +146,8 @@ KEYS: dict[str, KeyInfo] = {
                                "ohne: Standard admin-frontend; nichts geht verloren"),
     "TRUSTED_PROXY_HOSTS": _k("domains", "optional", "Hosts, deren X-Forwarded-For gilt (Standard traefik)",
                               "ohne: Standard traefik; nichts geht verloren"),
+    "CLIENT_IP_SIGNER_HOSTS": _k("domains", "optional", "Frontends, deren signierte Client-Adresse gilt (Standard frontend, ab 1.13)",
+                                 "ohne: Standard frontend; nichts geht verloren"),
     # --- Domains --------------------------------------------------------------------------------
     "TRAEFIK_DOMAIN": _k("domains", "always", "Hauptdomain der Mandanten-App", "Anmeldung und Links zeigen auf eine falsche Adresse"),
     "TRAEFIK_ADMIN_DOMAIN": _k("domains", "always", "Domain der Admin-Konsole (Passkeys sind daran gebunden)", "Admin-Passkeys funktionieren nur mit derselben Domain"),

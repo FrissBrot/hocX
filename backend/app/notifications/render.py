@@ -731,6 +731,17 @@ def render_account(
             _box(escape(hint), background=RED_SOFT, color=RED_DARK, weight=600),
         ]
         plain = [greeting, "", intro, "", *[f"- {row.title} ({row.right})" for row in rows], "", hint, ""]
+        # «Das war ich nicht» (1.13): Einmal-Link in der Mail an die bisherige Adresse bricht eine
+        # beantragte Adressänderung ab und beendet alle Sitzungen (Token nur im URL-Fragment)
+        # Je Art höchstens ein Knopf: neue Login-Adresse bzw. neuer zweiter Faktor (TM-14)
+        for item in items if not changed else []:
+            if not item.get("veto_link"):
+                continue
+            factor = item["kind"] == "security.mfa_added"
+            veto_action = text(lang, "email.security.vetoFactorAction" if factor else "email.security.vetoAction")
+            veto_hint = text(lang, "email.security.vetoFactorHint" if factor else "email.security.vetoHint")
+            html_parts += [_p(escape(veto_hint), size=14), _button(veto_action, item["veto_link"])]
+            plain += [veto_hint, f"{veto_action}: {item['veto_link']}", ""]
         # «Warst du das nicht?» → Passwort ändern / Sitzungen beenden: Link nur in die App (Profil ›
         # Sicherheit), nie mit Token. Nicht an die alte Adresse nach einer E-Mail-Änderung.
         security_url = _security_url(base_url, can_login) if not changed else None

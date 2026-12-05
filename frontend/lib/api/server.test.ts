@@ -9,6 +9,7 @@ vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
 
 import type { SessionInfo } from "@/types/api";
 
+import { resetClientIpSigningSecretCache, signClientIp } from "./client-ip-signature";
 import { backendFetchWithSession, withoutBridgeRedirect } from "./server";
 
 describe("backendFetchWithSession (SEC-AUTH-001)", () => {
@@ -37,6 +38,33 @@ describe("backendFetchWithSession (SEC-AUTH-001)", () => {
     await backendFetchWithSession("/api/auth/session");
 
     expect(fetchSpy.mock.calls[0][1]?.headers).toEqual({ Cookie: "hocx_admin_session=s" });
+  });
+});
+
+describe("backendFetchWithSession: signierte Client-Adresse (1.13, RUNBOOK §38)", () => {
+  // Zur Laufzeit erzeugt (kein Secret im Repo)
+  const secret = `test-${crypto.randomUUID()}-${crypto.randomUUID()}`;
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllEnvs();
+    resetClientIpSigningSecretCache();
+  });
+
+  it("reicht die X-Forwarded-For-Kette signiert weiter, wenn ein Secret gesetzt ist", async () => {
+    vi.stubEnv("CLIENT_IP_SIGNING_SECRET", secret);
+    resetClientIpSigningSecretCache();
+    vi.mocked(headers).mockResolvedValue(new Headers({ "x-forwarded-for": "203.0.113.7" }) as Awaited<ReturnType<typeof headers>>);
+    vi.spyOn(Date, "now").mockReturnValue(1765000000_000);
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("{}", { status: 200 }));
+
+    await backendFetchWithSession("/api/events?skip=0");
+
+    expect(fetchSpy.mock.calls[0][1]?.headers).toEqual({
+      "x-hocx-client-ip": "203.0.113.7",
+      "x-hocx-client-ip-sig": signClientIp(secret, 1765000000, "GET", "/api/events", "203.0.113.7"),
+      Cookie: "hocx_admin_session=s"
+    });
   });
 });
 

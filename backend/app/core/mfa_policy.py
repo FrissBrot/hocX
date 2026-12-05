@@ -6,7 +6,8 @@ WebSocket-Verbindung, der Login-Flow (``MfaService.prepare_login``), die Profil-
 von ``/api/auth/account-link/complete``, die Seite blendet danach «Später einrichten» aus).
 
 Pflicht, sobald das Konto eine Permission mit ``requires_mfa`` hat (Administration, über Rollen),
-eine seiner Rollen MFA verlangt (``tenant_role.require_mfa``, Migration 0192) ODER sein Mandant MFA
+eine seiner Rollen MFA verlangt (``tenant_role.require_mfa``, Migration 0192), Organisation oder Rolle einen Passkey
+verlangen (``require_passkey``, 1.13, ``app.core.passkey_policy``) ODER sein Mandant MFA
 für alle Logins verlangt (``tenant.require_mfa``, Migration 0188,
 ``app.core.tenant_mfa.tenant_requires_mfa``).
 
@@ -33,6 +34,7 @@ def account_requires_mfa(
     permissions: Iterable[str] | None = None,
     tenant_id: int | None = None,
     role_requires_mfa: bool | None = None,
+    role_requires_passkey: bool | None = None,
 ) -> bool:
     """True, wenn das Konto ohne bestätigten zweiten Faktor keine Session bekommen darf.
 
@@ -49,6 +51,11 @@ def account_requires_mfa(
     if tenant_requires_mfa(db, tenant_id):
         return True
     if role_requires_mfa if role_requires_mfa is not None else _role_requires_mfa(db, user_id):
+        return True
+    # Passkey-Pflicht (1.13, app/core/passkey_policy.py) schliesst die MFA-Pflicht ein
+    from app.core.passkey_policy import account_requires_passkey
+
+    if account_requires_passkey(db, user_id, tenant_id=tenant_id, role_requires_passkey=role_requires_passkey):
         return True
     if permissions is None:
         # Spät importiert: app.core.security importiert dieses Modul.
@@ -127,9 +134,10 @@ def forget_ended_grace(db: Session, tenant_id: int, *, user_id: int | None = Non
     conditions = [
         AppUser.tenant_id == tenant_id,
         AppUser.mfa_grace_until.is_not(None),
-        ~exists().where(Tenant.id == tenant_id, Tenant.require_mfa.is_(True)),
+        ~exists().where(Tenant.id == tenant_id, (Tenant.require_mfa.is_(True)) | (Tenant.require_passkey.is_(True))),
         ~exists().where(UserMfaFactor.user_id == AppUser.id),
-        ~exists().where(UserRole.user_id == AppUser.id, UserRole.role_id == TenantRole.id, TenantRole.require_mfa.is_(True)),
+        ~exists().where(UserRole.user_id == AppUser.id, UserRole.role_id == TenantRole.id,
+                        (TenantRole.require_mfa.is_(True)) | (TenantRole.require_passkey.is_(True))),
     ]
     if user_id is not None:
         conditions.append(AppUser.id == user_id)

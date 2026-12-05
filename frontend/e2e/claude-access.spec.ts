@@ -7,7 +7,7 @@ import { CONNECTIONS_PATH, startByKeyboard } from "./connections-page";
 
 import { authFiles, platformAdminSpecPasskeyFile, tenantTotpFile } from "./auth";
 import { SoftPasskey, stepUpHeaders } from "./soft-passkey";
-import { confirmTenantStepUp, withTenantStepUp } from "./step-up";
+import { confirmedRequest, confirmStepUpDialog, confirmTenantStepUp, withTenantStepUp } from "./step-up";
 import { freshTotpCode, markTotpCounterUsed } from "./totp";
 import { uniquePng } from "./unique-fixture";
 
@@ -249,6 +249,8 @@ test.describe("Claude-Zugriff", () => {
     await expect(dialog.getByRole("status").filter({ hasText: "Bestätige zuerst den Hinweis." })).toBeVisible();
     await dialog.getByRole("checkbox", { name: /gebe diese Daten/ }).press("Space");
     await dialog.getByRole("button", { name: "Verbindung anlegen" }).press("Enter");
+    // 1.13: neue Verbindung = Bestätigung genau dieser Anfrage (auch bei frischer Sitzung)
+    await confirmStepUpDialog(page, ADMIN_EMAIL);
     await expect(dialog.getByRole("heading", { name: "In Claude verbinden" })).toBeVisible();
     await expect(dialog.getByText("Warte auf Claude.")).toBeVisible();
     await expect(dialog.getByText(RESOURCE, { exact: true })).toBeVisible();
@@ -273,8 +275,9 @@ test.describe("Claude-Zugriff", () => {
     else await expect(claudeTab.getByText(CONNECTION_NAME).first()).toBeVisible();
     await expect(claudeTab.getByText("Claude ändert und löscht nichts")).toBeVisible();
     await expect(claudeTab.getByRole("region", { name: "Was Claude lesen darf" }).getByText("Alle Vorlagen")).toBeVisible();
-    // Step-up «mfa» gilt noch von oben (dieselbe Sitzung, 10 min); Abbrechen steht vor Verbinden
+    // Zustimmung gibt Claude Zugriff: Bestätigung genau dieser Zustimmung (1.13); Abbrechen steht vor Verbinden
     await claudeTab.getByRole("button", { name: "Verbinden" }).click();
+    await confirmStepUpDialog(claudeTab, ADMIN_EMAIL);
     await expect.poll(() => callbacks.length, { timeout: 20_000 }).toBeGreaterThan(0);
     const callback = callbacks[callbacks.length - 1];
     expect(callback.searchParams.get("state")).toBe(state);
@@ -325,7 +328,8 @@ test.describe("Claude-Zugriff", () => {
     const mine = (await (await page.request.get("/api/claude-access/me/connections")).json()) as Json[];
     const connection = mine.find((item) => item.name === CONNECTION_NAME)!;
     expect(connection.effective_status).toBe("active");
-    const widened = await page.request.patch(`/api/claude-access/me/connections/${connection.id}`, {
+    // Erweitern: Bestätigung genau dieser Änderung (1.13)
+    const widened = await confirmedRequest(page.request, ADMIN_EMAIL, "PATCH", `/api/claude-access/me/connections/${connection.id}`, {
       data: { config: { ...connection.config, photos: { album_ids: [], file_ids: [], all_photos: true, sources: [], tags_any: [], date_from: null, date_to: null, allow_originals: false } } },
       headers: { Origin: origin },
     });
@@ -350,7 +354,7 @@ test.describe("Claude-Zugriff", () => {
     const stem = `claude-original-${Date.now()}`;
     const uploaded = await uploadPng(tenant, `${stem}.png`);
     await putTenantSettings(tenant, { allow_photo_originals: true });
-    const withOriginals = await page.request.patch(`/api/claude-access/me/connections/${connection.id}`, {
+    const withOriginals = await confirmedRequest(page.request, ADMIN_EMAIL, "PATCH", `/api/claude-access/me/connections/${connection.id}`, {
       data: { config: { ...connection.config, photos: { album_ids: [], file_ids: [], all_photos: true, sources: [], tags_any: [], date_from: null, date_to: null, allow_originals: true } } },
       headers: { Origin: origin },
     });
@@ -447,8 +451,8 @@ test.describe("Claude-Zugriff", () => {
   });
 
   // Bugfix 1.12: Erweitern (Cloud-Importe freigeben) bei abgelaufener Bestätigung. Das Backend antwortet
-  // dann 403 step_up_required; die abgelaufene Anmeldung wird für die ersten beiden PATCH nachgestellt
-  // (dieselbe Antwort wie require_recent_auth, Backend-Test test_legacy_config_is_returned_with_…),
+  // dann 403 action_confirmation_required (1.13: Bestätigung im Vorgang); für die ersten beiden PATCH nachgestellt
+  // (dieselbe Antwort wie action_confirm ohne Header, Backend-Test test_legacy_config_is_returned_with_…),
   // Bestätigung und Speichern laufen echt. Nur Tastatur. Abbrechen → bleibende Meldung im Editor,
   // «Bestätigen und speichern» → Dialog → TOTP → gespeichert, Karte und Editor zeigen den Server-Stand.
   test("Erweitern mit abgelaufener Bestätigung: Dialog oder bleibende Meldung, nie still", async ({ browser }) => {
@@ -475,19 +479,19 @@ test.describe("Claude-Zugriff", () => {
       }
       await confirmTenantStepUp(page.request, ADMIN_EMAIL);
       const name = `Dateien ${tag}`;
-      const created = await page.request.post("/api/claude-access/me/connections", {
+      const created = await confirmedRequest(page.request, ADMIN_EMAIL, "POST", "/api/claude-access/me/connections", {
         headers: { Origin: origin },
         data: { name, expires_in_days: 30, acknowledged: true, config: { schema_version: 1,
           files: { sources: [], tags_any: [], file_ids: [], all_files: true, date_from: null, date_to: null, mask_names: true, exclude_cloud_imports: true } } },
       });
       expect(created.ok(), await created.text()).toBeTruthy();
       const id = ((await created.json()) as Json).id as string;
-      // Abgelaufene Bestätigung nachstellen: die ersten zwei PATCH antworten wie require_recent_auth
+      // Abgelaufene Bestätigung nachstellen: die ersten zwei PATCH antworten wie die Bestätigung im Vorgang ohne Header
       let patches = 0;
       await page.route(`**/api/claude-access/me/connections/${id}`, async (route) => {
         if (route.request().method() === "PATCH" && (patches += 1) <= 2) {
           await route.fulfill({ status: 403, contentType: "application/json",
-            json: { detail: { code: "step_up_required", message: "Bitte bestätige zuerst deine Identität", max_age_minutes: 10 } } });
+            json: { detail: { code: "action_confirmation_required", message: "Bitte bestätige diese Aktion", action: "claude_access.connection_widen" } } });
           return;
         }
         await route.continue();
@@ -624,11 +628,12 @@ test.describe("Claude-Zugriff", () => {
         await dialog.getByRole("checkbox", { name: /gebe diese Daten/ }).check();
         await shot(page, "4-pruefen");
         await dialog.getByRole("button", { name: "Verbindung anlegen" }).click();
+        await confirmStepUpDialog(page, ADMIN_EMAIL);
         await expect(dialog.getByText("Warte auf Claude.")).toBeVisible();
         await shot(page, "5-in-claude-verbinden");
 
         // Zweite vorbereitete Verbindung (API) → Zustimmungsseite mit Auswahl
-        const second = await page.request.post("/api/claude-access/me/connections", {
+        const second = await confirmedRequest(page.request, ADMIN_EMAIL, "POST", "/api/claude-access/me/connections", {
           headers: { Origin: origin },
           data: { name: `Lager ${tag}`, expires_in_days: 90, acknowledged: true, config: { schema_version: 1, events: { date_from: null, date_to: null, tags_any: [], all_events: true, mask_names: true }, todos: { only_mine: true, only_open: true, tags_any: [], mask_names: true } } },
         });
@@ -647,6 +652,7 @@ test.describe("Claude-Zugriff", () => {
         await shot(claudeTab, "6-bestaetigung-eine");
         const before = callbacks.length;
         await claudeTab.getByRole("button", { name: "Verbinden" }).click();
+        await confirmStepUpDialog(claudeTab, ADMIN_EMAIL);
         await expect.poll(() => callbacks.length, { timeout: 20_000 }).toBeGreaterThan(before);
         await exchangeCode(callbacks[callbacks.length - 1].searchParams.get("code")!, verifier);
         await expect(dialog.getByRole("heading", { name: "Verbunden" })).toBeVisible({ timeout: 20_000 });

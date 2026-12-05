@@ -88,7 +88,7 @@ from app.schemas.user import TenantUpdate, UserCreate, UserRead
 from app.services.admin_domain_service import AdminDomainService
 from app.services.admin_error_log_service import AdminErrorLogService
 from app.services.admin_job_status_service import AdminJobStatusService
-from app.services import ntfy_client, system_alert_service, system_health_service
+from app.services import ntfy_client, system_alert_service, system_health_service, tenant_deletion_service
 from app.core.sql_like import prefix_pattern
 from app.core.rate_limit import enforce_rate_limit
 from app.services.notification_settings_service import NotificationSettingsService
@@ -884,23 +884,47 @@ async def _update_tenant_impl(  # loop-ok: nur über run_coroutine_in_thread (co
     return tenant
 
 
-@router.delete("/tenants/{tenant_id}", dependencies=[Depends(require_step_up("tenant-delete"))], status_code=204)
+@router.delete("/tenants/{tenant_id}", dependencies=[Depends(require_step_up("tenant-delete"))], response_model=AdminTenantRead)
 def delete_tenant(tenant_id: uuid.UUID, db: Session = Depends(get_db), current_admin: CurrentAdmin = Depends(require_admin_write)):
+    """Merkt die Organisation zur Löschung vor (1.13, TM-05): gesperrt, Daten unverändert, endgültig
+    löscht der Job tenant_deletion_purge nach ``tenant_deletion_grace_days`` (Standard 7 Tage).
+    Sofort löschen nur über die Server-Konsole (admin_cli delete-tenant --immediately)."""
     internal_tenant_id = _resolve_tenant_id(db, tenant_id)
-    # Name und public_id für den Admin-Alarm vor dem Löschen festhalten
-    deleted_tenant = admin_action_alert.tenant_ref(db, internal_tenant_id)
     try:
-        deleted = tenant_service.delete_tenant(db, internal_tenant_id)
+        tenant = tenant_deletion_service.schedule(db, internal_tenant_id, admin_id=current_admin.admin_id)
+    except tenant_deletion_service.DeletionStateError as exc:
+        raise HTTPException(status_code=409, detail={"code": exc.code, "message": str(exc)}) from None  # kuratiert, kein unerwarteter Fehler
     except SQLAlchemyError as exc:
         db.rollback()
-        raise HTTPException(status_code=400, detail="Tenant could not be deleted") from exc
-    if not deleted:
+        raise HTTPException(status_code=400, detail="Tenant could not be scheduled for deletion") from exc
+    if tenant is None:
         raise HTTPException(status_code=404, detail="Tenant not found")
-    # tenant_id darf hier NICHT gesetzt werden: der Tenant wurde oben bereits geloescht+committed,
-    # audit_log.tenant_id hat eine FK auf tenant(id) - welcher Tenant betroffen war steht in entity_id.
-    audit.log(db, action="admin.tenant_deleted", actor_email=current_admin.email, entity_type="tenant", entity_id=internal_tenant_id,
-              details={"report": deleted})
-    admin_action_alert.alert(db, "tenant_deleted", actor=current_admin, tenant=deleted_tenant)
+    audit.log(db, action="admin.tenant_deletion_scheduled", actor_email=current_admin.email, tenant_id=internal_tenant_id,
+              entity_type="tenant", entity_id=internal_tenant_id, details={"due_at": tenant.deletion_due_at.isoformat()})
+    admin_action_alert.alert(db, "tenant_deletion_scheduled", actor=current_admin, tenant_id=internal_tenant_id, due_at=tenant.deletion_due_at)
+    result = tenant_service.get_tenant(db, internal_tenant_id)
+    if result is None:
+        raise HTTPException(status_code=404, detail="Tenant not found")
+    return result
+
+
+@router.post("/tenants/{tenant_id}/deletion/cancel", dependencies=[Depends(require_step_up("tenant-delete"))], response_model=AdminTenantRead)
+def cancel_tenant_deletion(tenant_id: uuid.UUID, db: Session = Depends(get_db), current_admin: CurrentAdmin = Depends(require_admin_write)):
+    """Vormerkung zur Löschung aufheben (jeder Owner, mit Passkey-Bestätigung): die Sperre fällt weg."""
+    internal_tenant_id = _resolve_tenant_id(db, tenant_id)
+    try:
+        tenant = tenant_deletion_service.cancel(db, internal_tenant_id)
+    except tenant_deletion_service.DeletionStateError as exc:
+        raise HTTPException(status_code=409, detail={"code": exc.code, "message": str(exc)}) from None  # kuratiert, kein unerwarteter Fehler
+    if tenant is None:
+        raise HTTPException(status_code=404, detail="Tenant not found")
+    audit.log(db, action="admin.tenant_deletion_cancelled", actor_email=current_admin.email, tenant_id=internal_tenant_id,
+              entity_type="tenant", entity_id=internal_tenant_id)
+    admin_action_alert.alert(db, "tenant_deletion_cancelled", actor=current_admin, tenant_id=internal_tenant_id)
+    result = tenant_service.get_tenant(db, internal_tenant_id)
+    if result is None:
+        raise HTTPException(status_code=404, detail="Tenant not found")
+    return result
 
 
 @router.get("/tenants/{tenant_id}/cleanup/preview", response_model=TenantCleanupCounts)
@@ -925,6 +949,10 @@ def cleanup_tenant(
         raise HTTPException(status_code=404, detail="Tenant not found")
     if payload.confirm_name.strip() != tenant.name:
         raise HTTPException(status_code=400, detail="Mandantenname stimmt nicht überein")
+    if tenant_deletion_service.tenant_locked(db, internal_tenant_id):
+        # Vormerkung (1.13, TM-05): Daten bleiben bis zum Ablauf der Frist unverändert - kein
+        # sofortiges Aufräumen als Umweg um die 7 Tage
+        raise HTTPException(status_code=409, detail={"code": "tenant_deletion_scheduled", "message": "Die Organisation ist zur Löschung vorgemerkt"})
     if not payload.categories:
         raise HTTPException(status_code=400, detail="Keine Kategorien ausgewählt")
     try:

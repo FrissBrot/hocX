@@ -274,7 +274,8 @@
         "submit": "Envoyer le lien",
         "sentToast": "Lien de confirmation envoyé à {email}.",
         "cancelledToast": "Modification annulée",
-        "failed": "La modification n’a pas pu être lancée."
+        "failed": "La modification n’a pas pu être lancée.",
+        "pendingHeld": "La nouvelle adresse {email} est confirmée et s'applique à partir du {at}. D'ici là, tu peux encore annuler la modification."
       }
     },
     "language": {

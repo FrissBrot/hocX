@@ -11,11 +11,13 @@ import { TotpQrCode } from "@/components/security/totp-qr-code";
 import { Badge } from "@/components/ui/badge";
 import { CopyField } from "@/components/ui/copy-field";
 import { Modal } from "@/components/ui/modal";
+import { StatusBanner } from "@/components/ui/status-banner";
 import { useRadioGroupKeys } from "@/components/ui/segmented-control";
 import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch } from "@/lib/api/client";
 import { apiErrorMessage } from "@/lib/api/error-message";
 import { useMfaEnrollment, formatMfaDate, mfaFactorTypeLabel, useMfaFactorName } from "@/lib/hooks/use-mfa-enrollment";
+import { formatDateTime } from "@/lib/utils/format";
 import { browserSupportsPasskeys } from "@/lib/webauthn";
 import type { Locale } from "@/i18n/locale-config.generated";
 import type { MfaFactorType, UserMfaOverview } from "@/types/api";
@@ -261,6 +263,15 @@ export function MfaProfilePanel({ open, sessionCount = null, variant = "cards" }
 
   // Smartphone (1.11, Design «hocX Profil Mobile»): Status als Hinweis, Faktoren als Liste; Antippen
   // öffnet die Aktionen (Login-Standard, Entfernen) als Blatt von unten.
+  // Neuer Faktor in der Abkühlzeit (1.13, TM-14): bis dann keine anderen Faktoren entfernen, keine
+  // Login-Adresse ändern
+  const cooldownUntil = factors
+    .map((factor) => factor.cooldown_until)
+    .filter((value): value is string => Boolean(value))
+    .sort()
+    .at(-1);
+  const cooldownText = cooldownUntil ? t("cooldownNotice", { until: formatDateTime(cooldownUntil, locale) }) : null;
+
   if (variant === "mobile") {
     const actionFactor = factors.find((factor) => factor.id === actionsFor) ?? null;
     return (
@@ -269,6 +280,7 @@ export function MfaProfilePanel({ open, sessionCount = null, variant = "cards" }
           {required ? t("requiredHint") : hasFactors ? t("activeHint") : t("optionalHint")}
           {preferred ? ` ${t("defaultMethod", { method: mfaFactorTypeLabel(preferred) })}` : ""}
         </PmCallout>
+        {cooldownText ? <PmCallout tone="warning" icon="shield" title={t("cooldownTitle")}>{cooldownText}</PmCallout> : null}
         <PmGroup
           label={t("factorsTitle")}
           foot={overview && !overview.can_add_passkey_here ? t("passkeyMainDomainOnlyNote") : required ? t("factorsDescriptionRequired") : t("factorsDescription")}
@@ -345,6 +357,7 @@ export function MfaProfilePanel({ open, sessionCount = null, variant = "cards" }
         </dl>
       </section>
 
+      {cooldownText ? <StatusBanner tone="warning" message={cooldownText} /> : null}
       <ProfileCard
         width={hasFactors ? "wide" : "full"}
         title={t("factorsTitle")}

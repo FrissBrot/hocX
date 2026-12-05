@@ -274,7 +274,8 @@
         "submit": "Send link",
         "sentToast": "Confirmation link sent to {email}.",
         "cancelledToast": "Change cancelled",
-        "failed": "The change could not be started."
+        "failed": "The change could not be started.",
+        "pendingHeld": "New address {email} is confirmed and applies from {at}. Until then you can still cancel the change."
       }
     },
     "language": {

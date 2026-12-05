@@ -714,7 +714,9 @@
       "stepup_required": "Conferma richiesta",
       "device_revoke": "Dispositivo dimenticato",
       "mfa_setup_skipped": "Configurazione MFA saltata",
-      "session_location_changed": "Sessione da un altro paese/rete"
+      "session_location_changed": "Sessione da un altro paese/rete",
+      "email_change_veto": "E-mail di accesso: «Non sono stato io»",
+      "email_change_applied": "E-mail di accesso modificato dopo il periodo di attesa"
     },
     "outcomes": {
       "success": "Riuscito",

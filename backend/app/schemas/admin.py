@@ -163,6 +163,9 @@ class AdminTenantRead(BaseModel):
     nonprofit_approved_at: datetime | None = None
     nonprofit_eligible: bool = False
     plan_nonprofit_only: bool = False
+    # Zur Löschung vorgemerkt (1.13, Migration 0810): gesperrt bis zur endgültigen Löschung ab deletion_due_at
+    deletion_scheduled_at: datetime | None = None
+    deletion_due_at: datetime | None = None
 
 
 class AdminTenantWebsiteListingUpdate(BaseModel):

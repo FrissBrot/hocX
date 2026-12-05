@@ -749,7 +749,11 @@
         "emailChangeRequestedByAdmin": "Nouvel e-mail de connexion demandé par l’administration de ton organisation, valable seulement après confirmation",
         "emailChangeRequestedHitobito": "Ton e-mail de connexion va être modifié : un nouvel e-mail a été saisi dans {source}. Il ne s’applique qu’après confirmation via le lien envoyé à la nouvelle adresse. Si ce n’était pas toi, informe immédiatement l’administration de ton organisation. Tu peux l’annuler dans hocX sous « Mon compte »."
       },
-      "sourceFallback": "ta base de données des membres"
+      "sourceFallback": "ta base de données des membres",
+      "vetoAction": "Ce n'était pas moi – annuler la modification",
+      "vetoHint": "Tu n'as pas demandé de nouvelle adresse e-mail de connexion ? Annule la modification ici. Toutes les sessions de ton compte seront également fermées.",
+      "vetoFactorAction": "Ce n'était pas moi – supprimer le facteur",
+      "vetoFactorHint": "Tu n'as pas ajouté toi-même ce second facteur ? Supprime-le ici. Toutes les sessions de ton compte seront fermées ; change ensuite ton mot de passe."
     },
     "export": {
       "subjectReady": "{tenant} : export de données prêt",
@@ -1097,7 +1101,8 @@
         "role": "Nouveau rôle : {role}",
         "active": "Nouveau statut : {status}",
         "area": "Domaine : {area}",
-        "credentials": "Contient les hachages des mots de passe de tous les comptes de l’organisation"
+        "credentials": "Contient les hachages des mots de passe de tous les comptes de l’organisation",
+        "deletionDue": "Suppression définitive au plus tôt : {at}"
       },
       "status": {
         "active": "actif",
@@ -1126,7 +1131,9 @@
         "admin_sessions_ended": "Sessions d’un admin de la plateforme terminées",
         "security_events_exported": "Événements de sécurité ou journal d’audit exportés",
         "tenant_import_authorized": "Importation d’une organisation autorisée",
-        "recovery_kit_script": "Script du kit de secours récupéré"
+        "recovery_kit_script": "Script du kit de secours récupéré",
+        "tenant_deletion_scheduled": "Organisation programmée pour suppression",
+        "tenant_deletion_cancelled": "Suppression d'une organisation annulée"
       },
       "areas": {
         "ntfy": "Canal d’alerte (ntfy)",
@@ -1136,7 +1143,8 @@
         "backup_protection": "Protection d’un point de restauration réduite",
         "claude_access": "Accès Claude de la plateforme"
       },
-      "adminFallback": "Admin de la plateforme n° {id}"
+      "adminFallback": "Admin de la plateforme n° {id}",
+      "jobActor": "Tâche de fond (délai de suppression écoulé)"
     },
     "nonprofit": {
       "lapsedSubject": "{tenant} : abonnement Nonprofit en lecture seule",

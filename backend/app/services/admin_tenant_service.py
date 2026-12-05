@@ -170,6 +170,8 @@ class AdminTenantService:
             nonprofit_approved_at=tenant.nonprofit_approved_at,
             nonprofit_eligible=nonprofit_service.is_eligible(tenant),
             plan_nonprofit_only=bool(plan is not None and plan.nonprofit_only),
+            deletion_scheduled_at=tenant.deletion_scheduled_at,
+            deletion_due_at=tenant.deletion_due_at,
         )
 
     def _assigned_storage_packages(self, db: Session, tenant_id: int) -> list[AdminTenantStoragePackageRead]:

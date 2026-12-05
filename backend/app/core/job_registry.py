@@ -136,6 +136,8 @@ JOB_DEFINITIONS: tuple[JobDefinition, ...] = (
     _loop("storage_purge", "storage", 1),
     # Anmeldeschutz: Sicherheitsereignisse nach Frist löschen, Sessions/Geräte aufräumen, Zähler ohne TTL
     _loop("auth_security_maintenance", "cleanup", 60),
+    # Neue Login-Adresse eines Kontos ohne zweiten Faktor nach der Haltefrist wirksam machen (1.13)
+    _loop("email_change_apply", "maintenance", 5),
     # Anmeldung am zweiten Faktor abgebrochen: abgelaufene Login-Tickets als neutrales Ereignis erfassen
     _loop("auth_mfa_abandoned", "maintenance", 1),
     # Vorfälle des Anmeldeschutzes nach 365 Tagen ohne Aktivität löschen (täglich)
@@ -145,6 +147,9 @@ JOB_DEFINITIONS: tuple[JobDefinition, ...] = (
     # Benachrichtigungen in der App: nach 90 Tagen löschen, offene Einträge zu erledigten/gelöschten
     # Subjekten als erledigt markieren (stündlich, app/notifications/inbox.py)
     _loop("inbox_maintenance", "cleanup", 60, service="job-worker"),
+    # Zur Löschung vorgemerkte Organisationen nach Ablauf der Frist endgültig löschen (stündlich,
+    # 1.13, services/tenant_deletion_service.py). Grosse Löschläufe: job-worker.
+    _loop("tenant_deletion_purge", "cleanup", 60, service="job-worker"),
     # Änderungsverlauf der Protokolle nach 365 Tagen löschen (täglich, Collaboration 1.7)
     _loop("protocol_change_log_cleanup", "cleanup", 24 * 60),
     # Claude-Zugriff: abgelaufene Verbindungen beenden, Tokens, Protokoll (90 T) und beendete

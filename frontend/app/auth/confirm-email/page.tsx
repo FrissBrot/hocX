@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
 import { StatusBanner } from "@/components/ui/status-banner";
 import { browserApiFetch } from "@/lib/api/client";
 import { apiErrorCode } from "@/lib/api/error-message";
+import { formatDateTime } from "@/lib/utils/format";
 import type { AccountLinkConfirm, AccountLinkPreview } from "@/types/api";
 
 /**
@@ -26,10 +27,12 @@ function readTokenFromFragment(): string {
   return token;
 }
 
-type Step = "loading" | "invalid" | "locked" | "ready" | "unavailable" | "done";
+type Step = "loading" | "invalid" | "locked" | "ready" | "unavailable" | "done" | "held";
 
 export default function ConfirmEmailPage() {
   const t = useTranslations("auth.confirmEmail");
+  const locale = useLocale();
+  const [effectiveAt, setEffectiveAt] = useState<string | null>(null);
   const [token, setToken] = useState("");
   const [preview, setPreview] = useState<AccountLinkPreview | null>(null);
   const [step, setStep] = useState<Step>("loading");
@@ -69,8 +72,14 @@ export default function ConfirmEmailPage() {
     setBusy(true);
     setError("");
     try {
-      await browserApiFetch<AccountLinkConfirm>("/api/auth/account-link/confirm", { method: "POST", body: JSON.stringify({ token }) });
-      setStep("done");
+      const result = await browserApiFetch<AccountLinkConfirm>("/api/auth/account-link/confirm", { method: "POST", body: JSON.stringify({ token }) });
+      if (result?.purpose === "email_change_held") {
+        // Konto ohne zweiten Faktor (1.13): erst nach der Haltefrist wirksam
+        setEffectiveAt(result.effective_at ?? null);
+        setStep("held");
+      } else {
+        setStep("done");
+      }
     } catch (caught) {
       const code = apiErrorCode(caught);
       if (code === "link_invalid") setStep("invalid");
@@ -107,6 +116,12 @@ export default function ConfirmEmailPage() {
         return message(t("lockedTitle"), t("rateLimited"), toLogin);
       case "unavailable":
         return message(t("unavailableTitle"), t("unavailable", { email: preview?.email ?? "", tenant: preview?.tenant_name ?? "" }), toLogin);
+      case "held":
+        return message(
+          t("doneHeldTitle"),
+          t("doneHeld", { email: preview?.email ?? "", at: effectiveAt ? formatDateTime(effectiveAt, locale) : "" }),
+          toLogin,
+        );
       case "done":
         return message(
           change ? t("doneChangeTitle") : t("doneLoginTitle"),

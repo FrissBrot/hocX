@@ -799,6 +799,14 @@
       "nonprofit_lifecycle": {
         "title": "Nonprofit-Zulassungen prüfen",
         "description": "Täglich: setzt nach Entzug der Zulassung und Ende der bezahlten Periode die Funktionen des Nonprofit-Abos auf «nur lesen» (bis ein anderes Abo gebucht ist), erinnert Organisationen 30 Tage vor Ablauf der Zulassung ans Bestätigen und meldet abgelaufene Zulassungen den Plattform-Ownern. Sperrt und löscht nichts."
+      },
+      "tenant_deletion_purge": {
+        "title": "Vorgemerkte Organisationen löschen",
+        "description": "Löscht Organisationen, die zur Löschung vorgemerkt sind, nach Ablauf der Löschfrist endgültig (stündlich). Vorher abgebrochene Vormerkungen bleiben unberührt."
+      },
+      "email_change_apply": {
+        "title": "Login-Adressen nach Haltefrist",
+        "description": "Macht bestätigte neue Login-Adressen von Konten ohne zweiten Faktor nach der Haltefrist wirksam."
       }
     },
     "kpis": {
@@ -1574,9 +1582,6 @@
     "cloneFailed": "Mandant konnte nicht geklont werden",
     "exportFailed": "Export fehlgeschlagen",
     "deleteConfirmTitle": "\"{name}\" löschen?",
-    "deleteConfirmMessage": "{participants} Teilnehmer, {users} Benutzerzugriffe und alle Protokolle, Termine und Dateien dieses Mandanten gehen dabei verloren. Das kann nicht rückgängig gemacht werden.",
-    "deletePermanently": "Endgültig löschen",
-    "deleted": "Mandant gelöscht",
     "deleteFailed": "Mandant konnte nicht gelöscht werden",
     "importedWithWarnings": "{count, plural, one {Mandant importiert mit # Hinweis} other {Mandant importiert mit # Hinweisen}}",
     "imported": "Mandant importiert",
@@ -1594,7 +1599,16 @@
     "exportCsv": "CSV",
     "exportCsvHint": "Liste mit den gesetzten Filtern als CSV herunterladen (ohne Personendaten)",
     "exportCsvDone": "Mandantenliste als CSV heruntergeladen",
-    "exportCsvFailed": "Der Export ist fehlgeschlagen."
+    "exportCsvFailed": "Der Export ist fehlgeschlagen.",
+    "deleteScheduleMessage": "Die Organisation wird sofort gesperrt: niemand kann sich mehr anmelden, öffentliche Links und die Abgabebox sind nicht mehr erreichbar. Endgültig gelöscht ({participants} Teilnehmer, {users} Benutzerzugriffe und alle Protokolle, Termine und Dateien) wird sie erst nach Ablauf der Löschfrist (Standard: 7 Tage). Bis dahin kann jeder Owner die Löschung abbrechen.",
+    "deleteSchedule": "Zur Löschung vormerken",
+    "deletionScheduled": "Organisation zur Löschung vorgemerkt und gesperrt",
+    "deletionCancelConfirmTitle": "Löschung von \"{name}\" abbrechen?",
+    "deletionCancelConfirmMessage": "Die Vormerkung wird aufgehoben und die Sperre entfällt. Anmeldungen, öffentliche Links und die Abgabebox funktionieren danach wieder wie vorher.",
+    "deletionCancel": "Löschung abbrechen",
+    "deletionCancelled": "Löschung abgebrochen, Organisation wieder freigegeben",
+    "deletionCancelFailed": "Löschung konnte nicht abgebrochen werden",
+    "deletionPendingBanner": "Zur Löschung vorgemerkt: Die Organisation ist gesperrt und wird ab {date} endgültig gelöscht. Bis dahin kann die Löschung abgebrochen werden."
   },
   "pricing": {
     "title": "Preise",

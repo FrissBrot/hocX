@@ -87,8 +87,12 @@ export default function LoginPage() {
 
   // Weitergeleitet, weil die Organisation MFA verlangt (lib/api/client.ts): kurz erklären.
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).get("reason") === "mfa_setup_required") {
+    const reason = new URLSearchParams(window.location.search).get("reason");
+    if (reason === "mfa_setup_required") {
       setNotice({ tone: "info", text: t("mfa.setupRequiredRedirect") });
+    } else if (reason === "passkey_required") {
+      // Passkey-Pflicht der Organisation (1.13): Sitzung ohne Passkey beendet
+      setNotice({ tone: "info", text: t("mfa.passkeyRequiredRedirect") });
     }
   }, [t]);
 
@@ -165,7 +169,7 @@ export default function LoginPage() {
     }
     if (pendingMfa.status === "setup_required") {
       setShowMethodChooser(false);
-      setActiveMethod(canUsePasskeys && pendingMfa.can_add_passkey ? "webauthn" : "totp");
+      setActiveMethod((canUsePasskeys && pendingMfa.can_add_passkey) || pendingMfa.can_add_totp === false ? "webauthn" : "totp");
       return;
     }
     setShowMethodChooser(shouldRequireMethodChoice);
@@ -369,6 +373,12 @@ export default function LoginPage() {
         method: "POST",
         body: JSON.stringify({ ticket: pendingMfa.ticket, code: totpCode }),
       });
+      if (session.mfa) {
+        // Passkey-Pflicht nach Ablauf der Frist (1.13): erst den Passkey einrichten
+        setTotpCode("");
+        setPendingMfa(session.mfa);
+        return;
+      }
       finishLogin(session);
     } catch (caught) {
       showError(caught, t("status.codeCheckFailed"));
@@ -640,6 +650,9 @@ export default function LoginPage() {
           <div className="signin-body">
             <SigninHeading id={TITLE_ID} title={ts("totp.title")} lead={ts("totp.lead")} />
             {messages()}
+            {pendingMfa.passkey_required && pendingMfa.passkey_grace_until ? (
+              <p className="signin-note">{ts("totp.passkeyGraceNote", { until: formatDateTime(pendingMfa.passkey_grace_until, locale) })}</p>
+            ) : null}
             <OneTimeCodeInput
               label={ts("totp.codeLabel")}
               hint={ts("totp.codeHint")}
@@ -738,6 +751,7 @@ export default function LoginPage() {
         ? ts("setup.leadAdmin", { tenant: pendingMfa.tenant_name })
         : ts("setup.leadGeneric");
     const canSkip = pendingMfa.can_skip === true;
+    const passkeyOnly = pendingMfa.passkey_required === true && pendingMfa.can_add_totp === false;
     return (
       <>
         <SigninBack onBack={resetMfaFlow} account={account} />
@@ -751,8 +765,9 @@ export default function LoginPage() {
         >
           <div className="signin-body">
             <SigninIcon name="shieldCheck" tone="success" />
-            <SigninHeading id={TITLE_ID} title={ts("setup.title")} lead={lead} />
+            <SigninHeading id={TITLE_ID} title={ts("setup.title")} lead={passkeyOnly ? ts("setup.leadPasskey") : lead} />
             {messages()}
+            {passkeyOnly && !passkeyPossible ? <p className="signin-note">{ts("setup.passkeyElsewhere")}</p> : null}
             <SigninRadioCards
               name="signin-setup-method"
               label={ts("setup.methodLabel")}
@@ -767,7 +782,7 @@ export default function LoginPage() {
                   badge: passkeyPossible ? ts("setup.recommended") : undefined,
                   disabled: !passkeyPossible,
                 },
-                { key: "totp", icon: "app", title: ts("method.totpSetup"), description: ts("method.totpSetupDescription") },
+                ...(passkeyOnly ? [] : [{ key: "totp", icon: "app" as const, title: ts("method.totpSetup"), description: ts("method.totpSetupDescription") }]),
               ]}
             />
             {canSkip && pendingMfa.grace_until ? (

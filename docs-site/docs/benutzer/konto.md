@@ -35,6 +35,12 @@ Einladung – «Passwort vergessen» hilft hier nicht, weil dein Konto noch kein
    und nur einmal.
 3. Neues Passwort festlegen. Danach sind alle bisherigen Sitzungen beendet.
 
+**Schutzfrist ohne zweiten Faktor:** Hat dein Konto keinen zweiten Faktor, sind nach dem Zurücksetzen
+für 48 Stunden sensible Aktionen gesperrt: Login-E-Mail ändern, zweiten Faktor hinzufügen, Exporte,
+neue Claude-Verbindungen und Rechte ändern. Ein Hinweis oben in der App nennt das Ende der Frist. So
+kann jemand, der nur dein Postfach übernommen hat, das Konto nicht dauerhaft an sich binden. Warst du
+das nicht, melde dich sofort bei deiner Organisation.
+
 Aus Datenschutzgründen zeigt hocX nicht an, ob es zu einer Adresse ein Konto gibt. Kommt keine
 Mail, prüfe den Spam-Ordner oder frag die Verwaltung. Der Link «Passwort vergessen» erscheint nur,
 wenn der E-Mail-Versand eingerichtet ist; sonst setzt die Verwaltung ein neues Passwort.
@@ -62,6 +68,27 @@ zweimal das neue (mindestens 12 Zeichen) eingeben.
 
 Du bleibst auf dem aktuellen Gerät angemeldet; alle anderen Sitzungen (zum Beispiel auf dem
 Handy) werden beendet. Du bekommst einen Sicherheitshinweis per E-Mail.
+
+Hast du einen zweiten Faktor, fragt hocX ihn für den Wechsel jedes Mal ab (siehe
+[Bestätigung im Vorgang](#bestaetigung)).
+
+## Bestätigung im Vorgang {#bestaetigung}
+
+Einige Aktionen bestätigst du **jedes Mal** mit deinem zweiten Faktor (ohne Faktor mit dem Passwort),
+auch wenn du dich eben erst angemeldet hast: zweiten Faktor hinzufügen oder entfernen, Login-E-Mail
+ändern, Passwort ändern, Gesamtexport der Organisation, neue Claude-Verbindung, eine bestehende erweitern oder erneut verbinden, die Zustimmung in
+Claude. Die Bestätigung gilt nur für genau diesen einen Schritt. So nützt eine abgefangene Sitzung
+(zum Beispiel über eine gefälschte Anmeldeseite) nichts, um dein Konto dauerhaft zu übernehmen.
+
+## Login-E-Mail ändern {#login-email}
+
+Die neue Adresse gilt erst, wenn du sie über den Link in der Mail an die **neue** Adresse bestätigst.
+Die **bisherige** Adresse bekommt einen Hinweis mit dem Link **«Das war ich nicht – Änderung
+abbrechen»**: er bricht die Änderung ab und beendet alle Sitzungen deines Kontos.
+
+Hat dein Konto keinen zweiten Faktor, gilt die bestätigte neue Adresse erst **24 Stunden** nach dem
+Antrag. Bis dahin meldest du dich mit der bisherigen Adresse an und kannst die Änderung im Profil
+oder mit dem Link noch abbrechen.
 
 ## Passwortregel {#passwortregel}
 
@@ -114,6 +141,16 @@ Anmeldung mit «Später einrichten», und in der App erinnert ein Hinweis mit de
 geht die Anmeldung nur noch mit zweitem Faktor. Keine Frist gibt es bei Administrationsrechten und
 für neue Konten: Sie richten den Faktor gleich bei der ersten Anmeldung ein.
 
+### Passkey-Pflicht {#passkey-pflicht}
+
+Deine Organisation kann für alle Logins oder für bestimmte Rollen einen **Passkey** verlangen
+(**Zugriff** → **Sicherheit** → **Passkey-Pflicht**). Passkeys sind gegen Phishing geschützt,
+weil sie nur auf der echten hocX-Adresse funktionieren. Gilt die Pflicht für dich und hast du einen
+Passkey, meldest du dich nur noch damit an und bestätigst damit; Code aus der App und Code per
+E-Mail gelten nicht mehr, und den letzten Passkey kannst du nicht selbst entfernen. Hast du noch
+keinen, bleiben dir 3 Tage mit dem bisherigen Faktor; danach richtest du den Passkey bei der nächsten
+Anmeldung ein. Sitzungen, die nicht mit Passkey entstanden sind, enden dann.
+
 ## Zweiten Faktor verloren {#verlust}
 
 hocX hat keine Wiederherstellungscodes. Hast du dein Gerät verloren:
@@ -123,7 +160,14 @@ hocX hat keine Wiederherstellungscodes. Hast du dein Gerät verloren:
    zurückzusetzen: **Zugriff** → bei dir **MFA** → Faktor entfernen.
 3. Danach anmelden und einen neuen Faktor einrichten.
 
-Jede Änderung am zweiten Faktor meldet hocX dir per E-Mail.
+Jede Änderung am zweiten Faktor meldet hocX dir per E-Mail. Die Mail zu einem **weiteren** Faktor enthält
+den Link **«Das war ich nicht – Faktor entfernen»**: er entfernt genau diesen Faktor und beendet alle
+Sitzungen deines Kontos; ändere danach dein Passwort.
+
+**Schutzfrist für neue Faktoren:** Kommt ein weiterer Faktor dazu, kannst du 24 Stunden lang keine anderen
+Faktoren entfernen und keine Login-E-Mail ändern, und sensible Aktionen bestätigst du so lange mit deinen
+bisherigen Faktoren. Den neuen Faktor selbst kannst du jederzeit entfernen. Der Bereich Sicherheit zeigt,
+bis wann die Frist gilt.
 
 ## Wann endet eine Sitzung? {#sitzungen}
 

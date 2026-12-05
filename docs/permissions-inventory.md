@@ -6,9 +6,9 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 922 (Plattform-Admin: 243)
-- Mandanten-Routen mit Rechteprüfung: 556
-- Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 123
+- Routen gesamt: 926 (Plattform-Admin: 244)
+- Mandanten-Routen mit Rechteprüfung: 557
+- Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 125
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 0
 - Routen, die Dateiinhalt ausliefern: 35
 
@@ -87,6 +87,8 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `POST /api/auth/bridge/preview` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
 | `POST /api/auth/challenge/email/resend` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
 | `POST /api/auth/challenge/email/verify` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
+| `POST /api/auth/email-change/veto` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
+| `POST /api/auth/factor-veto` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
 | `POST /api/auth/login` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
 | `POST /api/auth/logout` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
 | `POST /api/auth/logout-all` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
@@ -226,6 +228,8 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `POST /api/auth/bridge/preview` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
 | `POST /api/auth/challenge/email/resend` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
 | `POST /api/auth/challenge/email/verify` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
+| `POST /api/auth/email-change/veto` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
+| `POST /api/auth/factor-veto` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
 | `POST /api/auth/login` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
 | `POST /api/auth/logout` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
 | `POST /api/auth/logout-all` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
@@ -868,6 +872,7 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `DELETE /api/users/me/sessions/{session_id}` | eigene Sitzung beenden, fremde ergeben 404 |
 | `GET /api/users/mfa-policy` | access.manage |
 | `PUT /api/users/mfa-policy` | access.manage |
+| `PUT /api/users/passkey-policy` | access.manage |
 | `GET /api/users/protocol-policy` | settings.manage |
 | `PUT /api/users/protocol-policy` | settings.manage |
 | `DELETE /api/users/{user_id}` | access.manage |

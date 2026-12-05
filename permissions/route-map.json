@@ -1143,6 +1143,12 @@
       "admin_level": "W",
       "step_up": "tenant-export"
     },
+    "POST /api/admin/tenants/{tenant_id}/deletion/cancel": {
+      "handler": "admin.cancel_tenant_deletion",
+      "platform": true,
+      "admin_level": "W",
+      "step_up": "tenant-delete"
+    },
     "POST /api/admin/tenants/{tenant_id}/export": {
       "handler": "admin.export_tenant",
       "platform": true,
@@ -1411,6 +1417,14 @@
     },
     "POST /api/auth/challenge/email/verify": {
       "handler": "auth.verify_email_challenge",
+      "note": "Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung"
+    },
+    "POST /api/auth/email-change/veto": {
+      "handler": "auth.email_change_veto",
+      "note": "Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung"
+    },
+    "POST /api/auth/factor-veto": {
+      "handler": "auth.factor_veto",
       "note": "Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung"
     },
     "POST /api/auth/login": {
@@ -5848,6 +5862,12 @@
     },
     "PUT /api/users/mfa-policy": {
       "handler": "users.put_mfa_policy",
+      "requires": [
+        "access.manage"
+      ]
+    },
+    "PUT /api/users/passkey-policy": {
+      "handler": "users.put_passkey_policy",
       "requires": [
         "access.manage"
       ]

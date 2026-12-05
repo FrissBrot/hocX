@@ -227,6 +227,10 @@ def patch_participant(
         if login_email_changes(participant.email, payload.model_dump(include={"email"}, exclude_unset=True)):
             # Neue Login-Adresse = Konto-Übernahme über «Passwort vergessen» (wie /users, SEC-AUTH-010)
             require_recent_auth(user, kind=ADMIN, action="user.update_access")
+            # Die eigene nur im Profil mit Bestätigung im Vorgang (1.13)
+            from app.auth_security.action_confirm import ensure_own_login_email_via_profile
+
+            ensure_own_login_email_via_profile(user, participant.id)
     try:
         if payload.model_fields_set & {"login_enabled", "password", "role_ids"}:
             require_permission(user, P.ACCESS_MANAGE)
@@ -874,6 +878,10 @@ def accept_participant_hitobito_email(participant_id: uuid.UUID, db: Session = D
     require_permission(user, P.PARTICIPANTS_CONTACTS)
     require_permission(user, P.ACCESS_MANAGE)
     participant = _get_participant_or_404(db, participant_id, user)
+    # Eigene Login-Adresse nur im Profil (Bestätigung im Vorgang, Abkühlung neuer Faktoren, 1.13)
+    from app.auth_security.action_confirm import ensure_own_login_email_via_profile
+
+    ensure_own_login_email_via_profile(user, participant.id)
     _ensure_can_manage_login(db, user, participant)
     require_recent_auth(user, kind=ADMIN, action="user.update_access")
     try:

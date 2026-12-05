@@ -12,6 +12,7 @@ from app.core.db import get_db
 from app.core.permissions import P
 from app.auth_security import events
 from app.auth_security import sessions as session_register
+from app.auth_security.action_confirm import ActionConfirmation, action_confirmation, ensure_no_factor_cooldown
 from app.auth_security.step_up import ADMIN, MFA, require_recent_auth
 from app.core.security import CurrentUser, get_current_user, issue_locale_cookie, issue_session_cookie, require_permission
 from app.models import AuthSession
@@ -23,6 +24,7 @@ from app.schemas.mfa import (
     PreferredMfaMethodUpdate,
     TenantMfaPolicyRead,
     TenantMfaPolicyUpdate,
+    TenantPasskeyPolicyUpdate,
     TenantProtocolPolicy,
     TotpEnrollmentComplete,
     TotpEnrollmentStartRead,
@@ -127,11 +129,14 @@ def put_mfa_policy(
     payload: TenantMfaPolicyUpdate,
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
+    confirmation: ActionConfirmation = Depends(action_confirmation("tenant.security_policy")),
 ):
     require_permission(user, P.ACCESS_MANAGE)
     if not payload.require_mfa:
-        # Abschalten der MFA-Pflicht schwächt alle Konten (SEC-AUTH-010)
-        require_recent_auth(user, kind=ADMIN, action="tenant.mfa_policy_off")
+        # Abschalten der MFA-Pflicht schwächt alle Konten (SEC-AUTH-010); seit 1.13 Bestätigung im
+        # Vorgang, sofern die Pflicht gerade gilt
+        tenant_row = db.get(Tenant, user.current_tenant_id)
+        confirmation.require(user, skip=not (tenant_row is not None and tenant_row.require_mfa))
     result, changed = mfa_service.set_tenant_policy(db, user, require_mfa=payload.require_mfa)
     if changed:
         audit.log(
@@ -141,6 +146,32 @@ def put_mfa_policy(
             entity_type="tenant",
             entity_id=user.current_tenant_id,
             details={"require_mfa": result.require_mfa, "logins_without_mfa": result.logins_without_mfa},
+        )
+    return result
+
+
+@router.put("/passkey-policy", response_model=TenantMfaPolicyRead)
+def put_passkey_policy(
+    payload: TenantPasskeyPolicyUpdate,
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+    confirmation: ActionConfirmation = Depends(action_confirmation("tenant.security_policy")),
+):
+    """Passkey-Pflicht (1.13, Bedrohungsmodell TM-01) für alle Logins und/oder gewählte Rollen.
+    Jede Änderung ist eine Sicherheitseinstellung: frische Anmeldung und Audit; abschwächen
+    (ausschalten, Rollen entfernen) verlangt die Bestätigung im Vorgang."""
+    require_permission(user, P.ACCESS_MANAGE)
+    require_recent_auth(user, kind=ADMIN, action="tenant.passkey_policy")
+    current = mfa_service.get_tenant_policy(db, user)
+    weakening = (current.require_passkey and not payload.require_passkey) or bool(
+        set(current.passkey_role_ids) - set(payload.role_ids)
+    )
+    confirmation.require(user, skip=not weakening)
+    result, change = mfa_service.set_passkey_policy(db, user, require_passkey=payload.require_passkey, role_ids=payload.role_ids)
+    if change is not None:
+        audit.log(
+            db, action="tenant.passkey_policy_updated", actor=user, entity_type="tenant", entity_id=user.current_tenant_id,
+            details={**change, "logins_without_passkey": result.passkey_logins_without},
         )
     return result
 
@@ -240,8 +271,10 @@ def patch_my_preferred_mfa_method(
 def start_my_totp_enrollment(
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
+    confirmation: ActionConfirmation = Depends(action_confirmation("mfa.enroll")),
 ):
-    require_recent_auth(user, kind=MFA, action="mfa.enroll")
+    # Faktor-Bestätigung im Vorgang (1.13, TM-02): nicht nur ein junges auth_time
+    confirmation.require(user)
     return mfa_service.start_self_totp_enrollment(db, user)
 
 
@@ -270,8 +303,9 @@ def start_my_passkey_registration(
     request: Request,
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
+    confirmation: ActionConfirmation = Depends(action_confirmation("mfa.enroll")),
 ):
-    require_recent_auth(user, kind=MFA, action="mfa.enroll")
+    confirmation.require(user)
     return mfa_service.start_self_passkey_registration(
         db,
         user,
@@ -307,9 +341,12 @@ def delete_my_mfa_factor(
     response: Response,
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
+    confirmation: ActionConfirmation = Depends(action_confirmation("mfa.remove")),
 ):
-    require_recent_auth(user, kind=MFA, action="mfa.remove")
     internal_factor_id = _resolve_factor_id(db, factor_id, owner_user_id=user.user_id)
+    # Neuer Faktor in der Abkühlzeit (1.13, TM-14): keine anderen Faktoren entfernen
+    ensure_no_factor_cooldown(db, user, "mfa.remove", excluding_factor_id=internal_factor_id)
+    confirmation.require(user)
     result = mfa_service.delete_self_factor(db, user, internal_factor_id)
     _after_factor_change(db, response, user, method=None)
     return result.model_copy(update={"can_add_passkey_here": mfa_service.can_add_passkey_here(_request_hostname(request))})
@@ -320,12 +357,13 @@ def request_my_email_change(
     payload: EmailChangeRequest,
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
+    confirmation: ActionConfirmation = Depends(action_confirmation("user.email_change")),
 ):
     """Eigene Login-Adresse ändern (1.10): die neue Adresse wartet auf die Bestätigung per Link
     (24 h), die bisherige gilt bis dahin weiter und bekommt einen Hinweis. Ob die neue Adresse auf
     hocX schon vergeben ist, zeigt erst die Bestätigung - die Antwort hier ist immer gleich."""
-    # Neue Login-Adresse = mögliche Konto-Übernahme über «Passwort vergessen» (SEC-AUTH-010)
-    require_recent_auth(user, kind=ADMIN, action="user.email_change")
+    # Neue Login-Adresse = mögliche Konto-Übernahme über «Passwort vergessen» (SEC-AUTH-010);
+    # seit 1.13 Bestätigung genau dieser Adresse im Vorgang (TM-02/TM-03)
     enforce_rate_limit(f"email-change:{user.user_id}", limit=10, period_seconds=60 * 60)
     if not account_links.mail_configured(db):
         raise HTTPException(status_code=409, detail={"code": "email_not_configured", "message": "Der E-Mail-Versand ist nicht eingerichtet."})
@@ -339,24 +377,31 @@ def request_my_email_change(
     ownership.ensure_editable(db, account, {"email": email})
     if not account_links.is_single_address(email):
         raise HTTPException(status_code=400, detail={"code": "email_invalid", "message": "Ungültige E-Mail-Adresse."})
+    ensure_no_factor_cooldown(db, user, "user.email_change")
+    confirmation.require(user)
     account_links.request_email_change(db, account, email, actor_user_id=user.user_id)
     db.commit()
     return service.get_self(db, user)
 
 
 @router.post("/me/hitobito-email/accept", response_model=UserRead)
-def accept_my_hitobito_email(db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+def accept_my_hitobito_email(
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+    confirmation: ActionConfirmation = Depends(action_confirmation("user.email_change")),
+):
     """Vorschlag aus hitobito für die eigene Login-Adresse übernehmen (1.12): startet den
     Bestätigungsweg wie eine eigene Änderung (frische Anmeldung, Link an die neue Adresse)."""
     from app.api.routes.participants import suggestion_failure
     from app.services.connections import sync as base_sync
     from app.services.connections.hitobito import people as hitobito_people
 
-    require_recent_auth(user, kind=ADMIN, action="user.email_change")
     enforce_rate_limit(f"email-change:{user.user_id}", limit=10, period_seconds=60 * 60)
     account = db.get(AppUser, user.user_id)
     if account is None or account.tenant_id != user.current_tenant_id:
         raise HTTPException(status_code=404, detail="User not found")
+    ensure_no_factor_cooldown(db, user, "user.email_change")
+    confirmation.require(user)
     try:
         hitobito_people.accept_email_suggestion(db, account, actor_user_id=user.user_id)
     except base_sync.SyncFailure as exc:
@@ -403,10 +448,11 @@ def change_my_password(
     response: Response,
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
+    confirmation: ActionConfirmation = Depends(action_confirmation("password.change")),
 ):
-    # Altes Passwort wie bisher; mit zweitem Faktor zusätzlich frische Bestätigung (Audit 9.2)
-    if mfa_service.has_factor(db, user.user_id):
-        require_recent_auth(user, kind=MFA, action="password.change")
+    # Altes Passwort wie bisher; mit zweitem Faktor zusätzlich Bestätigung genau dieses Wechsels
+    # (1.13, TM-02). Ohne Faktor ist das bisherige Passwort im Formular die Bestätigung.
+    confirmation.require(user, skip=not mfa_service.has_factor(db, user.user_id))
     try:
         current = service.change_own_password(db, user, payload)
     except SQLAlchemyError as exc:
@@ -625,6 +671,9 @@ def delete_user_mfa_factor(
     require_permission(user, P.ACCESS_MANAGE)
     require_recent_auth(user, kind=ADMIN, action="user.mfa_reset")
     internal_user_id = _resolve_user_id(db, user_id, user)
+    if internal_user_id == user.user_id:
+        # Eigene Faktoren nur im Profil (Bestätigung im Vorgang, Abkühlung neuer Faktoren, 1.13 TM-14)
+        raise HTTPException(status_code=409, detail={"code": "own_factor_via_profile", "message": "Deine eigenen Faktoren verwaltest du unter Mein Profil."})
     # Schutzregel (keine Konten Höherberechtigter) vor der Faktorsuche, sonst verriete 403/404,
     # ob ein Faktor dieses Kontos existiert.
     role_service.ensure_can_manage_account(db, user, internal_user_id)

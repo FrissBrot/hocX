@@ -309,6 +309,10 @@ services:
       # SEC-AUTH-001: nur das Backend. Leer in der Entwicklung = Admin-Gate offen; mit
       # HOCX_ENVIRONMENT=production Pflicht (RUNBOOK Abschnitt 21).
       ADMIN_GATE_SECRET: ${ADMIN_GATE_SECRET:-}
+      # Signierte Client-Adresse aus dem SSR (1.13, app/core/client_ip.py); leer = aus. Ohne
+      # CLIENT_IP_SIGNER_HOSTS gelten die vertrauenswürdigen Proxys (hier private Netze) als Signierer.
+      CLIENT_IP_SIGNING_SECRET: ${CLIENT_IP_SIGNING_SECRET:-}
+      CLIENT_IP_SIGNER_HOSTS: ${CLIENT_IP_SIGNER_HOSTS:-}
       TRAEFIK_DOCS_DOMAIN: ${TRAEFIK_DOCS_DOMAIN:-}
       TRAEFIK_WEBSITE_DOMAIN: ${TRAEFIK_WEBSITE_DOMAIN:-}
       INITIAL_ADMIN_PASSWORD: ${INITIAL_ADMIN_PASSWORD}
@@ -620,6 +624,8 @@ services:
       # Hilfe-Links in der App (lib/docs.ts); leer = keine Links
       TRAEFIK_DOCS_DOMAIN: ${TRAEFIK_DOCS_DOMAIN:-}
       HOCX_APP_URL: ${HOCX_APP_URL:-}
+      # Signiert die Client-Adresse bei serverseitigen Backend-Aufrufen (1.13); leer = aus
+      CLIENT_IP_SIGNING_SECRET: ${CLIENT_IP_SIGNING_SECRET:-}
     depends_on:
       - backend
     volumes:

@@ -63,6 +63,9 @@ class ActionSpec:
 # die zugehörige Route/der CLI-Befehl genau einen Alarm auslöst (tests/test_admin_action_alert.py).
 ACTIONS: dict[str, ActionSpec] = {
     "tenant_deleted": ActionSpec("/admin/security/audit"),
+    # 1.13 (TM-05): Löschen nur noch mit Frist - Vormerken und Abbrechen melden sich ebenfalls
+    "tenant_deletion_scheduled": ActionSpec("/admin/tenants/{tenant}"),
+    "tenant_deletion_cancelled": ActionSpec("/admin/tenants/{tenant}"),
     "tenant_data_cleanup": ActionSpec("/admin/tenants/{tenant}/activity"),
     "tenant_exported": ActionSpec("/admin/tenants/{tenant}/activity"),
     "tenant_cloned": ActionSpec("/admin/tenants/{tenant}/activity"),
@@ -199,7 +202,7 @@ def _path(action: str, tenant: TenantRef | None, area: str | None) -> str:
 
 
 def _facts(lang: str, *, tenant: TenantRef | None, new_name: str | None, target_admin: str | None, role: str | None,
-           active: bool | None, area: str | None, credentials: bool) -> list[str]:
+           active: bool | None, area: str | None, credentials: bool, due_at: datetime | None = None) -> list[str]:
     from app.documents.strings import text
 
     base = "email.adminActionAlert"
@@ -218,6 +221,10 @@ def _facts(lang: str, *, tenant: TenantRef | None, new_name: str | None, target_
         facts.append(text(lang, f"{base}.fact.area", area=text(lang, f"{base}.areas.{area}")))
     if credentials:
         facts.append(text(lang, f"{base}.fact.credentials"))
+    if due_at is not None:
+        from app.services.system_alert_service import format_local
+
+        facts.append(text(lang, f"{base}.fact.deletionDue", at=format_local(due_at)))
     return facts
 
 
@@ -232,6 +239,7 @@ def prepare(
     db: Session, action: str, *, actor_admin_id: int | None, actor_name: str, tenant: TenantRef | None = None,
     new_name: str | None = None, target_admin: str | None = None, role: str | None = None, active: bool | None = None,
     area: str | None = None, credentials: bool = False, before: Channels | None = None, at: datetime | None = None,
+    due_at: datetime | None = None,
 ) -> Notice | None:
     """Meldung vorbereiten oder None, wenn kein Kanal eingerichtet ist (dann Eintrag im Fehlerprotokoll)."""
     if action not in ACTIONS:
@@ -250,7 +258,7 @@ def prepare(
     actor = _plain(actor_name)
     label = action_label(LANGUAGE, action, credentials=credentials)
     facts = _facts(LANGUAGE, tenant=tenant, new_name=new_name, target_admin=target_admin, role=role, active=active, area=area,
-                   credentials=credentials)
+                   credentials=credentials, due_at=due_at)
     notice = Notice(action=action, channels=channels, actor_admin_id=actor_admin_id)
     if channels.email is not None:
         for owner in recipients(db, actor_admin_id=actor_admin_id):
@@ -342,16 +350,18 @@ def alert(
     db: Session, action: str, *, actor: CurrentAdmin | None, tenant: TenantRef | None = None, tenant_id: int | None = None,
     new_name: str | None = None, target_admin: str | None = None, role: str | None = None, active: bool | None = None,
     area: str | None = None, credentials: bool = False, before: Channels | None = None, sync: bool = False,
+    system_actor: str | None = None, due_at: datetime | None = None,
 ) -> bool:
-    """Nach der (committeten) Aktion aufrufen. ``actor`` None heisst Server-Konsole (admin_cli).
-    True, wenn eine Meldung unterwegs ist. Fehler brechen die Aktion nie ab."""
+    """Nach der (committeten) Aktion aufrufen. ``actor`` None heisst Server-Konsole (admin_cli) bzw.,
+    mit ``system_actor`` (Textschlüssel unter email.adminActionAlert, z. B. ``jobActor``), ein
+    Hintergrundjob. True, wenn eine Meldung unterwegs ist. Fehler brechen die Aktion nie ab."""
     try:
         if tenant is None and tenant_id is not None:
             tenant = tenant_ref(db, tenant_id)
         from app.documents.strings import text
 
         if actor is None:
-            actor_admin_id, actor_name = None, text(LANGUAGE, "email.adminActionAlert.cliActor")
+            actor_admin_id, actor_name = None, text(LANGUAGE, f"email.adminActionAlert.{system_actor or 'cliActor'}")
         else:
             # Nie die E-Mail-Adresse: ohne Anzeigenamen ein neutraler Text mit der internen Nummer
             actor_admin_id = actor.admin_id
@@ -359,6 +369,7 @@ def alert(
         notice = prepare(
             db, action, actor_admin_id=actor_admin_id, actor_name=actor_name, tenant=tenant, new_name=new_name,
             target_admin=target_admin, role=role, active=active, area=area, credentials=credentials, before=before,
+            due_at=due_at,
         )
     except Exception as exc:  # noqa: BLE001 - die Aktion ist gespeichert; Alarm bestmöglich, Fehler sichtbar
         _logger.exception("Admin-Alarm %s konnte nicht vorbereitet werden", action)

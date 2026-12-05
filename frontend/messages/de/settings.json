@@ -274,7 +274,8 @@
         "submit": "Link senden",
         "sentToast": "Bestätigungslink an {email} verschickt.",
         "cancelledToast": "Änderung abgebrochen",
-        "failed": "Die Änderung konnte nicht gestartet werden."
+        "failed": "Die Änderung konnte nicht gestartet werden.",
+        "pendingHeld": "Neue Adresse {email} ist bestätigt und gilt ab {at}. Bis dahin kannst du die Änderung noch abbrechen."
       }
     },
     "language": {

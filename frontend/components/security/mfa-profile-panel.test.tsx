@@ -108,3 +108,19 @@ it("offers the login default only for configured methods", async () => {
   expect(within(group).getByRole("radio", { name: /Passkey/ })).toBeDisabled();
   expect(screen.getByRole("button", { name: "Add passkey" })).toHaveClass("button-primary");
 });
+
+it("shows the 24-hour protection period of a new factor (1.13, TM-14)", async () => {
+  api.mockResolvedValue({
+    required: false,
+    has_factors: true,
+    can_add_passkey_here: true,
+    preferred_factor_type: "totp",
+    preferred_factor_label: null,
+    factors: [
+      { id: "f1", factor_type: "totp", label: "Phone", created_at: "2026-11-01T08:00:00Z", last_used_at: null },
+      { id: "f2", factor_type: "webauthn", label: "New", created_at: "2026-12-04T08:00:00Z", last_used_at: null, cooldown_until: "2099-12-05T08:00:00Z" },
+    ],
+  });
+  render(<MfaProfilePanel open />);
+  expect(await screen.findByText(/can't remove other factors or change your login email/)).toBeInTheDocument();
+});

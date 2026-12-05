@@ -362,12 +362,27 @@ def test_delete_tenant_route_audits_without_fk_violation(db):
     tenant.id, so the INSERT raised psycopg.errors.ForeignKeyViolation and the DELETE
     request 500'd (the tenant was in fact already gone by then; only the audit write
     failed). Fixed by not passing tenant_id at all for this event - which tenant was
-    deleted is already recorded via entity_type="tenant"/entity_id."""
+    deleted is already recorded via entity_type="tenant"/entity_id.
+
+    Seit 1.13 merkt die Route nur vor; endgültig löscht der Job (tenant_deletion_service.purge_due),
+    der denselben Audit-Eintrag ohne tenant_id schreibt."""
+    from datetime import timedelta
+
+    from app.services import tenant_deletion_service
+
+    from app.models import PlatformAdmin
+
     tenant = make_tenant(db, "Route Delete Tenant")
-    admin = CurrentAdmin(admin_id=1, admin_public_id=uuid.uuid4(), email="ops@example.com", display_name="Ops")
+    row = PlatformAdmin(email=f"ops-{uuid.uuid4().hex[:8]}@example.com", password_hash="x", display_name="Ops", role="owner", is_active=True)
+    db.add(row)
+    db.flush()
+    admin = CurrentAdmin(admin_id=row.id, admin_public_id=row.public_id, email=row.email, display_name="Ops")
 
     admin_routes.delete_tenant(tenant.public_id, db=db, current_admin=admin)
+    assert db.get(Tenant, tenant.id).deletion_due_at is not None
+    tenant_deletion_service.purge_due(db, now=db.get(Tenant, tenant.id).deletion_due_at + timedelta(seconds=1))
 
+    db.expire_all()
     assert db.get(Tenant, tenant.id) is None
     audit_rows = db.execute(
         text("SELECT action, tenant_id, entity_type, entity_id FROM audit_log WHERE action = 'admin.tenant_deleted' AND entity_id = :id"),
