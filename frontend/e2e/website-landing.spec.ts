@@ -61,6 +61,12 @@ test("Landing Page: Daten aus dem Katalog und Bedienung per Tastatur", async ({ 
   await expect(page).toHaveURL(/\/website\/changes$/);
   await expect(page.getByRole("heading", { level: 1, name: "Neue Funktionen in hocX" })).toBeVisible();
   await expect(page.locator(".ws-release").first()).toBeVisible();
+
+  // «hocX Nonprofit» über die Fusszeile, Anfrage per E-Mail
+  await page.getByRole("contentinfo").getByRole("link", { name: "hocX Nonprofit" }).click();
+  await expect(page).toHaveURL(/\/website\/nonprofit$/);
+  await expect(page.getByRole("heading", { level: 1, name: /Wer etwas für die Gesellschaft leistet/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Nonprofit-Konditionen anfragen" })).toHaveAttribute("href", /^mailto:/);
 });
 
 test("Landing Page: Screenshots Light/Dark, 1440 und 390 px", async ({ page }) => {
@@ -118,6 +124,11 @@ test("Landing Page: Screenshots Light/Dark, 1440 und 390 px", async ({ page }) =
       await expect(page.getByRole("heading", { level: 1, name: "Neue Funktionen in hocX" })).toBeVisible();
       const changesHeight = await page.evaluate(() => document.documentElement.scrollHeight);
       await page.screenshot({ path: `test-results/website-v3-changes-${theme}-${width}.png`, fullPage: true, clip: { x: 0, y: 0, width, height: changesHeight } });
+      await page.goto("/website/nonprofit");
+      await expect(page.getByRole("heading", { level: 1, name: /Wer etwas für die Gesellschaft leistet/ })).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `nonprofit ${theme} ${width}`).toBe(true);
+      const nonprofitHeight = await page.evaluate(() => document.documentElement.scrollHeight);
+      await page.screenshot({ path: `test-results/website-v3-nonprofit-${theme}-${width}.png`, fullPage: true, clip: { x: 0, y: 0, width, height: nonprofitHeight } });
     }
   }
 });

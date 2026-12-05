@@ -27,7 +27,7 @@ export function WebsiteFacts({ days, languageCount, languageNames }: Readonly<{ 
   const t = useTranslations("website.facts");
   const facts: { key: string; icon: WebsiteIconName; title: string; text: string }[] = [
     { key: "place", icon: "doc", title: t("placeTitle"), text: t("placeText") },
-    { key: "trial", icon: "gift", title: t("trialTitle", { days }), text: t("trialText") },
+    { key: "trial", icon: "gift", title: t("trialTitle"), text: t("trialText", { days }) },
     { key: "server", icon: "server", title: t("serverTitle"), text: t("serverText") },
     { key: "languages", icon: "lang", title: t("languagesTitle", { count: languageCount }), text: languageNames },
   ];

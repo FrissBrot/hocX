@@ -73,7 +73,22 @@
   display: flex;
   gap: var(--space-5);
   flex: 1;
-  flex-wrap: wrap;
+  /* Eine Zeile: umbrechende Links machten die Kopfzeile zwischen 640 und 1100 px dreizeilig */
+  flex-wrap: nowrap;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+/* Zu schmal für Navigation, Sprache, Anmelden und Test-Knopf nebeneinander: die Abschnitte sind
+   über die Seite selbst erreichbar (wie auf dem Handy, siehe max-width 640px) */
+@media (max-width: 1100px) {
+  .ws-nav {
+    display: none;
+  }
+
+  .ws-header-actions {
+    margin-left: auto;
+  }
 }
 
 .ws-nav a,
@@ -98,6 +113,18 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
+}
+
+/* Sehr schmale Handys (unter 400 px): nur das Logo, damit Sprache und Test-Knopf auf eine Zeile
+   passen; der Link behält sein aria-label «hocX – zur Startseite» */
+@media (max-width: 400px) {
+  .ws-header .ws-brand-name {
+    display: none;
+  }
+
+  .website .ws-header .ws-button-small {
+    white-space: nowrap;
+  }
 }
 
 /* Sprachwahl kompakt wie im Design («Globus DE»): Menüknopf mit Kürzel, Menü über Popover/Menu */
@@ -390,6 +417,8 @@
   font-size: var(--text-sm);
   color: var(--text);
   overflow-wrap: break-word;
+  /* In schmalen Mockup-Spalten Wörter sauber trennen («Lieferanten-offerten») statt mitten im Wort */
+  hyphens: auto;
 }
 
 .ws-ui-pad {
@@ -504,6 +533,39 @@
   border-color: var(--border-strong);
 }
 
+/* Einordnung über der Hero-Überschrift (ersetzt seit der KMU-Positionierung den Versionshinweis) */
+.ws-hero-eyebrow {
+  margin-bottom: var(--space-5);
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.ws-hero-eyebrow .ws-swiss-cross {
+  margin-top: 2px;
+}
+
+/* Schweizerkreuz (website-swiss-cross.tsx): klein und zurückhaltend, in Texthöhe */
+.ws-swiss-cross {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+
+.ws-footer-origin {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* Hinweis unter dem Hero-Mockup: Beispieldaten sind fiktiv */
+.ws-mock-caption {
+  margin: var(--space-3) 0 0;
+  font-size: var(--text-sm);
+  color: var(--muted);
+  text-align: right;
+}
+
 .ws-hero-lead {
   max-width: 680px;
   margin-bottom: var(--space-6);
@@ -550,6 +612,11 @@
 .ws-editor-body {
   display: grid;
   grid-template-columns: 136px minmax(0, 1fr) 176px;
+}
+
+/* Gliederung: nur zwischen Wörtern umbrechen («Projektstatus und Budget»), keine Silbentrennung */
+.ws-editor-outline {
+  hyphens: manual;
 }
 
 .ws-editor-outline,
@@ -841,6 +908,9 @@
   border-radius: var(--radius-xs);
   box-shadow: var(--shadow-soft);
   line-height: 1.2;
+  /* Lange Wörter («Geschäftsleitung») trennen statt über den Rand laufen */
+  hyphens: auto;
+  overflow-wrap: break-word;
 }
 
 /* --- Produkt-Tour -------------------------------------------------------------------------- */
@@ -853,6 +923,9 @@
 .ws-tour .tabs-list {
   counter-reset: ws-tour;
   overflow-x: auto;
+  /* Mit overflow-x: auto wird overflow-y sonst ebenfalls auto: die Fokusmarkierung der Reiter löste
+     dadurch eine kleine senkrechte Scrollleiste am rechten Rand aus */
+  overflow-y: hidden;
   scrollbar-width: thin;
 }
 
@@ -1394,6 +1467,23 @@
 }
 
 /* --- Preise (Ergänzungen) ------------------------------------------------------------------- */
+/* Vier Abos: eine Reihe am Desktop, 2 × 2 auf Tablets, untereinander auf dem Handy (statt 3 + 1) */
+.ws-plan-grid[data-count="4"] {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+@media (max-width: 1100px) {
+  .ws-plan-grid[data-count="4"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .ws-plan-grid[data-count="4"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .ws-plan-note {
   font-size: var(--text-sm);
   color: var(--ws-plan-sub);
@@ -1403,6 +1493,97 @@
 .ws-pricing-foot {
   margin: var(--space-5) 0 0;
   font-size: var(--text-base);
+}
+
+/* Ablauf des Tests unter den Preiskarten (kein Self-Service, siehe website-pricing.tsx) */
+.ws-pricing-trial {
+  margin: var(--space-5) 0 0;
+  font-size: var(--text-base);
+  color: var(--muted);
+}
+
+/* --- Engagement und hocX Nonprofit ----------------------------------------------------------------------------- */
+.ws-engagement-teaser {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-5) var(--space-6);
+  padding: var(--space-6);
+}
+
+.ws-engagement-teaser > .ws-ui-stack {
+  flex: 1 1 420px;
+  max-width: 720px;
+  min-width: 0;
+}
+
+.ws-engagement-teaser .ws-eyebrow {
+  margin-bottom: 0;
+}
+
+.ws-engagement-hero {
+  padding-top: 72px;
+  max-width: 860px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.ws-engagement-hero .ws-display {
+  font-size: clamp(2.5rem, 5.5vw, 4rem);
+  margin-bottom: var(--space-6);
+}
+
+.ws-engagement-hero .ws-display em {
+  font-weight: 400;
+}
+
+.ws-engagement-hero .ws-lead {
+  margin-bottom: var(--space-4);
+}
+
+.ws-engagement-hero .ws-actions {
+  margin-top: var(--space-6);
+}
+
+/* hocX Nonprofit: Tätigkeitsbereiche als Liste mit Icons, zweispaltig (mobil einspaltig) */
+.ws-nonprofit-areas {
+  list-style: none;
+  margin: var(--space-6) 0 0;
+  padding: var(--space-5) 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4) var(--space-6);
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+
+.ws-nonprofit-areas li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  font-weight: 500;
+}
+
+.ws-nonprofit-area-icon {
+  flex: none;
+  color: var(--primary);
+}
+
+@media (max-width: 640px) {
+  .ws-nonprofit-areas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.ws-engagement-note {
+  margin-top: var(--space-4);
+  max-width: 640px;
+}
+
+.ws-engagement-grid .ws-more-text .ws-chip {
+  align-self: flex-start;
+  margin-top: var(--space-2);
 }
 
 /* --- Fragen --------------------------------------------------------------------------------- */
@@ -1686,17 +1867,38 @@
 }
 
 @media (max-width: 640px) {
+  /* Handy: schmale feste Funktionsspalte ohne Beschreibung, damit neben ihr zwei bis drei Abos
+     sichtbar bleiben; waagrecht gescrollt wird nur die Tabelle (ws-compare-scroll) */
+  .ws-compare {
+    min-width: 0;
+    width: max-content;
+  }
   .ws-compare th,
   .ws-compare td {
     padding: var(--space-2) var(--space-3);
   }
+  .ws-compare td {
+    min-width: 92px;
+    white-space: nowrap;
+    font-size: var(--text-sm);
+  }
   .ws-compare tbody th[scope="row"],
   .ws-compare-corner {
-    min-width: 160px;
+    width: 128px;
+    min-width: 128px;
+    max-width: 128px;
+    font-size: var(--text-sm);
+  }
+  .ws-compare-feature-desc {
+    display: none;
+  }
+  .ws-compare-plan-name {
+    font-size: var(--text-md);
   }
 }
 
 .ws-plan {
+  container-type: inline-size;
   --ws-plan-sub: var(--muted);
   --ws-plan-line: var(--border);
   --ws-plan-check: var(--success);
@@ -1758,7 +1960,9 @@
 }
 
 .ws-plan-amount {
-  font-size: clamp(2.25rem, 4vw, 2.75rem);
+  /* Nach Kartenbreite (vier Abos in einer Reihe): «CHF 1'190.–» bleibt auf einer Zeile */
+  font-size: clamp(1.75rem, 13cqi, 2.75rem);
+  white-space: nowrap;
   font-weight: 700;
   letter-spacing: -0.03em;
 }
@@ -1894,6 +2098,10 @@
   border-top: 1px solid var(--border);
   padding: var(--space-4) 0 var(--space-6);
   font-size: var(--text-sm);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-5);
 }
 
 /* --- Vorher – nachher ------------------------------------------------------------------------ */

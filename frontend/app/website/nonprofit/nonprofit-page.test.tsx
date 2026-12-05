@@ -109,4 +109,23 @@ describe("WebsiteNonprofitPage", () => {
     expect(screen.getByRole("link", { name: "Kostenlos starten" })).toBeVisible();
     expect(screen.getByText(/Nonprofit-Abos sind gerade nicht verfügbar/)).toBeVisible();
   });
+
+  it("Jugendabschnitt und Funktionen nur, wenn in einem Nonprofit-Abo buchbar (Gestaltung PR 249)", async () => {
+    const np = (code: string, features: { code: string; name: string }[] = []) => plan(code, { nonprofit_only: true, features });
+    state.comparison = { plans: [plan("Team", { features: [{ code: "todo_fines", name: "Bussen" }, { code: "finance", name: "Finanzen" }] }), np("NP Basis"), np("NP Plus", [{ code: "abgabebox", name: "Abgabebox" }])], features: [] };
+    const first = render(await WebsiteNonprofitPage());
+    const youth = document.getElementById("jugend") as HTMLElement;
+    for (const title of ["Leitungssitzungen", "Lager mit eCamp", "Lagerfotos"]) expect(within(youth).getByText(title)).toBeVisible();
+    expect(within(youth).getByText(/kein Angebot dieser Verbände/)).toBeVisible();
+    // Kasse/Bussen nur im kommerziellen Abo -> auf der Nonprofit-Seite nicht angeboten
+    expect(within(youth).queryByText("Bussen")).toBeNull();
+    expect(screen.queryByText("Kasse")).toBeNull();
+    expect(screen.getAllByText("Enthalten in NP Plus").length).toBeGreaterThan(0);
+    first.unmount();
+
+    state.comparison = { plans: [np("NP Basis", [{ code: "finance", name: "Finanzen" }])], features: [] };
+    render(await WebsiteNonprofitPage());
+    expect(screen.getByText("Bussen für Absenzen, nach Ihrem Tarif. Kassierte Bussen landen direkt in der Kasse.")).toBeVisible();
+    expect(screen.queryByText("Abgabebox")).toBeNull();
+  });
 });

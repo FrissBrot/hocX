@@ -118,10 +118,10 @@ test("Website zeigt Nonprofit-Abos getrennt mit Katalogpreisen (Light/Dark, 1440
           await page.goto("/website");
           const pricing = page.locator("#preise");
           await expect(pricing.getByRole("heading", { name: "E2E Nonprofit", exact: true })).toHaveCount(0);
-          const teaser = pricing.getByRole("link", { name: "Mehr zu hocX Nonprofit" });
+          const teaser = pricing.getByRole("link", { name: "Zu den Nonprofit-Abos" });
           await teaser.focus();
           await page.keyboard.press("Enter");
-          await expect(page).toHaveURL(/\/website\/nonprofit$/);
+          await expect(page).toHaveURL(/\/website\/nonprofit#abos$/);
         }
       } finally {
         await context.close();

@@ -98,7 +98,7 @@ describe("WebsitePage", () => {
     expect(screen.getByRole("tab", { name: "Abgabebox" })).toBeVisible();
     const everyday = document.getElementById("mehr") as HTMLElement;
     expect(within(everyday).getByText("Als Zusatz buchbar")).toBeVisible();
-    expect(within(everyday).getByText("Bussen für Absenzen, nach Ihrem Tarif")).toBeVisible();
+    expect(within(everyday).queryByText(/Busse/)).toBeNull();
     expect(document.getElementById("claude")).toBeNull();
     expect(screen.queryByText("Fragen Sie Ihre Protokolle mit Claude")).toBeNull();
   });
@@ -115,7 +115,7 @@ describe("WebsitePage", () => {
     const pricing = document.getElementById("preise") as HTMLElement;
     expect(within(pricing).getByRole("heading", { name: "Starter" })).toBeVisible();
     expect(within(pricing).queryByRole("heading", { name: "Gemeinnützig" })).toBeNull();
-    expect(within(pricing).getByRole("link", { name: "Mehr zu hocX Nonprofit" })).toHaveAttribute("href", "/website/nonprofit");
+    expect(within(pricing).getByRole("link", { name: "Zu den Nonprofit-Abos" })).toHaveAttribute("href", "/website/nonprofit#abos");
     // Vergleich ohne Nonprofit-Abo und ohne Funktionen, die nur dort enthalten sind
     const compare = document.getElementById("vergleich") as HTMLElement;
     expect(within(compare).queryByText("Gemeinnützig")).toBeNull();
@@ -125,7 +125,7 @@ describe("WebsitePage", () => {
   it("ohne Nonprofit-Abo im Katalog fehlt der Hinweis", async () => {
     state.comparison = { plans: [plan("Basis")], features: [] };
     render(await WebsitePage());
-    expect(screen.queryByRole("link", { name: "Mehr zu hocX Nonprofit" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Zu den Nonprofit-Abos" })).toBeNull();
   });
 
   it("ohne Abgabebox im Katalog fehlt der Reiter, mit Claude erscheint der Abschnitt", async () => {
@@ -136,18 +136,68 @@ describe("WebsitePage", () => {
     render(await WebsitePage());
     expect(screen.queryByRole("tab", { name: "Abgabebox" })).toBeNull();
     expect(document.getElementById("claude")).not.toBeNull();
-    expect(screen.getByText(/liegengebliebene Pendenzen, nach Ihrem Tarif/)).toBeVisible();
+    // Bussen nur auf hocX Nonprofit, auch wenn sie buchbar sind
+    expect(screen.queryByText(/liegengebliebene Pendenzen, nach Ihrem Tarif/)).toBeNull();
   });
 
-  it("Hero zeigt die Neuheit der letzten Version, FAQ nennt Mitgliederlimit und Kinderfotos", async () => {
-    const { WEBSITE_RELEASES, featureVersionLabel } = await import("@/lib/website/releases");
+  it("Hero richtet sich an KMU, ohne Versionshinweis; Demo nur mit Kontaktadresse", async () => {
+    const first = render(await WebsitePage());
+    expect(screen.getByText("Schweizer Software für Sitzungsmanagement und Zusammenarbeit")).toBeVisible();
+    // Schweizerkreuz dekorativ (im Quadrat, nicht als Wappen) vor der Einordnung und in der Fusszeile
+    expect(document.querySelector(".ws-hero-eyebrow svg.ws-swiss-cross")).toHaveAttribute("aria-hidden", "true");
+    expect(within(screen.getByRole("contentinfo")).getByText("Aus der Schweiz")).toBeVisible();
+    expect(screen.getByText(/verfolgen Sie Beschlüsse bis zur Umsetzung/)).toBeVisible();
+    // Neuigkeiten nur noch unter /changes (Fusszeile), nicht im Hero
+    expect(document.querySelector(".ws-hero a[href*='/changes']")).toBeNull();
+    expect(screen.queryByRole("link", { name: "Demo vereinbaren" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Produkt ansehen" })).toHaveAttribute("href", "#produkt");
+    first.unmount();
+    vi.stubEnv("WEBSITE_CONTACT_EMAIL", "kontakt@example.test");
     render(await WebsitePage());
-    const latest = WEBSITE_RELEASES[0];
-    const badge = screen.getByRole("link", { name: new RegExp(featureVersionLabel(latest.version).replaceAll(".", "\\.")) });
-    expect(badge).toHaveAttribute("href", `/website/changes#v${latest.version.replaceAll(".", "-")}`);
-    expect(badge.textContent).toContain(latest.title.de);
-    expect(screen.getByText("Zählen alle Mitglieder zum Benutzerlimit?")).toBeVisible();
-    expect(screen.getByText("Wie schützt hocX Fotos von Kindern?")).toBeVisible();
+    const hero = document.querySelector(".ws-hero") as HTMLElement;
+    expect(within(hero).getByRole("link", { name: "Demo vereinbaren" })).toHaveAttribute("href", "mailto:kontakt@example.test");
+    vi.unstubAllEnvs();
+  });
+
+  it("FAQ nach Kaufrelevanz, Test-Ablauf wörtlich aus den Nutzungsbedingungen, Kinderfotos nur auf hocX Nonprofit", async () => {
+    render(await WebsitePage());
+    const questions = [...document.querySelectorAll(".ws-faq-question")].map((summary) => summary.textContent?.replace("+", "").trim());
+    expect(questions.slice(0, 4)).toEqual([
+      "Wie aufwendig ist die Einrichtung?",
+      "Können wir unsere Word-Protokolle übernehmen?",
+      "Können wir hocX neben Microsoft 365 einsetzen?",
+      "Zählen alle Personen zum Benutzerlimit?",
+    ]);
+    expect(screen.getByText("Gibt es einen Auftragsbearbeitungsvertrag?")).toBeVisible();
+    expect(screen.queryByText("Wie schützt hocX Fotos von Kindern?")).toBeNull();
+    const legal = loadMessages("de").legal as { terms: { sections: { pricing: { p4: string } } } };
+    expect(document.body.textContent).toContain(legal.terms.sections.pricing.p4);
+    expect(document.body.textContent).toContain("Den Testzugang richten wir persönlich für Sie ein.");
+  });
+
+  it("Hauptseite ohne Lager-, Spenden- und Bussen-Beispiele, mit Link zu hocX Nonprofit", async () => {
+    state.comparison = {
+      plans: [plan("Basis", { features: [{ code: "finance", name: "Finanzen" }, { code: "todo_fines", name: "Bussen" }, { code: "abgabebox", name: "Abgabebox" }] })],
+      features: [],
+    };
+    render(await WebsitePage());
+    // Der Funktionsvergleich zeigt die Namen aus dem Preiskatalog (hier «Bussen») und bleibt vollständig
+    document.getElementById("vergleich")?.remove();
+    const text = document.body.textContent ?? "";
+    // «Bussen» nur dort, wo es für eine korrekte Beschreibung nötig ist (Claude-FAQ: «… und Bussen sieht Claude nie»)
+    for (const word of ["Lager", "Spenden", "Sponsoring", "Bussen für", "Busse bei", "Zelte", "Waldweihnacht", "Leitersitzung", "eCamp", "Jubiläum", "Festlokal", "Vorstandssitzung"]) {
+      expect(text, word).not.toContain(word);
+    }
+    expect(text).not.toContain("Beliebteste Wahl");
+    // Zielgruppen: Unternehmen zuerst, Jugendorganisationen zuletzt mit Link
+    const audiences = [...document.querySelectorAll("#fuer-wen h3")].map((heading) => heading.textContent);
+    expect(audiences).toEqual(["Unternehmen & KMU", "Geschäftsleitungen & Vorstände", "Verbände & Stiftungen", "Gemeinnützige und nicht gewinnorientierte Organisationen"]);
+    expect(screen.getByRole("link", { name: /Zu hocX Nonprofit/ })).toHaveAttribute("href", "/website/nonprofit");
+    expect(screen.getByRole("link", { name: "Mehr zu hocX Nonprofit" })).toHaveAttribute("href", "/website/nonprofit");
+    expect(within(screen.getByRole("contentinfo")).getByRole("link", { name: "hocX Nonprofit" })).toHaveAttribute("href", "/website/nonprofit");
+    // Sicherheit: Rollen statt Kinderfotos
+    expect(screen.getByText("Rollen und Zugriffsrechte")).toBeVisible();
+    expect(screen.queryByText("Fotos von Kindern geschützt")).toBeNull();
   });
 
   it("nennt nur freigegebene Kunden und sonst die gerundete Anzahl", async () => {
@@ -172,9 +222,24 @@ describe("WebsitePage", () => {
     expect(screen.queryByText(/Unterauftragsbearbeiter/)).toBeNull();
     // Abschnitte in der Reihenfolge des Designs
     const ids = [...document.querySelectorAll("main section[id]")].map((section) => section.id);
-    expect(ids).toEqual(["ablauf", "warum", "preise", "produkt", "mehr", "fuer-wen", "sicherheit"]);
+    expect(ids).toEqual(["ablauf", "warum", "preise", "produkt", "mehr", "fuer-wen", "engagement", "sicherheit"]);
     // Die Liste der Neuigkeiten steht nicht mehr auf der Startseite
     expect(document.getElementById("neu")).toBeNull();
+  });
+
+  it("kostenloses Abo als «Kostenlos», vier Abos in einem eigenen Raster", async () => {
+    state.comparison = {
+      plans: [plan("Starter", { price_monthly_rp: 0, price_yearly_rp: 0 }), plan("Team"), plan("Business"), plan("Professional")],
+      features: [],
+    };
+    render(await WebsitePage());
+    const pricing = document.getElementById("preise") as HTMLElement;
+    expect(pricing.querySelector(".ws-plan-grid")).toHaveAttribute("data-count", "4");
+    const starter = within(pricing).getByRole("heading", { name: "Starter" }).closest("article") as HTMLElement;
+    expect(within(starter).getByText("Kostenlos")).toBeVisible();
+    expect(within(starter).getByRole("link", { name: "Kostenlos starten" })).toBeVisible();
+    expect(starter.textContent).not.toContain("CHF 0");
+    expect(document.getElementById("vergleich")?.textContent).not.toContain("CHF 0");
   });
 
   it("nennt den Hosting-Satz der Datenschutzerklärung in den Fragen", async () => {

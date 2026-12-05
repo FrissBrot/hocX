@@ -8,6 +8,59 @@ Installationen aktualisieren können.
 
 ## [Unveröffentlicht]
 
+## [1.13.1] - 2026-12-05
+
+Patch-Version 1.13.1: Einrichtungs-Assistent auf mittleren und schmalen Bildschirmen, eigenes Favicon
+der Abgabebox, Website-Startseite für Geschäftskunden und überarbeitete Seite «hocX Nonprofit».
+Keine Migrationen.
+
+### Geändert
+
+- **Website für Geschäftskunden.** Die Startseite richtet sich zuerst an KMU, Geschäftsleitungen und
+  Verbände; Preise, Limits, Abrechnung und Abo-Berechtigungen kommen unverändert aus dem Preiskatalog:
+  - Hero mit Einordnung «Schweizer Software für Sitzungsmanagement und Zusammenarbeit», neuem Lead und
+    «Demo vereinbaren» (nur mit `WEBSITE_CONTACT_EMAIL`, sonst «Produkt ansehen»); der Versionshinweis
+    steht nur noch unter Neuigkeiten, der Konflikthinweis nicht mehr im Hero.
+  - Durchgehend fiktive KMU-Beispiele (Geschäftsleitungssitzung, Kundenportal, Lieferantenofferten,
+    Projektkonto), gekennzeichnet als «Beispiel mit fiktiven Daten». Keine Aussage mehr, hocX ersetze
+    andere Werkzeuge; die Kasse ist ausdrücklich keine Buchhaltung.
+  - Zielgruppen in der Reihenfolge Unternehmen & KMU, Geschäftsleitungen & Vorstände, Verbände &
+    Stiftungen, gemeinnützige und nicht gewinnorientierte Organisationen (mit Link auf hocX Nonprofit),
+    dazu ein Abschnitt «hocX Nonprofit» vor der Sicherheit. Der Hinweis unter den Preisen heisst jetzt
+    «Zu den Nonprofit-Abos» und führt direkt zu den Abos auf der Nonprofit-Seite.
+  - Sicherheit mit «Rollen und Zugriffsrechte» statt Kinderfotos; «kein KI-Training durch hocX» klar
+    getrennt von der Claude-Verbindung. Link zur Sicherheitsseite bleibt in Abschnitt und Fusszeile.
+  - «Beliebteste Wahl» entfällt bei Preiskarten und im Vergleich; unter den Preisen steht, dass der
+    Testzugang persönlich eingerichtet wird, die Anfrage-Mail ist vorausgefüllt. Kostenlose Abos heissen
+    «Kostenlos» mit «Kostenlos starten».
+  - Fragen nach Kaufrelevanz, neu «neben Microsoft 365», «Wer sieht was» und
+    «Auftragsbearbeitungsvertrag»; der Testablauf steht wörtlich aus den Nutzungsbedingungen.
+  - Seitentitel und Beschreibung für KMU, Open-Graph-Vorschau, neue Fusszeilen-Tagline, kleines
+    Schweizerkreuz (Quadrat, ohne Wappenschild) im Hero und mit «Aus der Schweiz» in der Fusszeile.
+  - Vier Abos am Desktop in einer Reihe, auf Tablets 2 × 2, auf dem Handy untereinander; Kopfzeile
+    bleibt einzeilig; Funktionsvergleich auf dem Handy mit schmaler fester Funktionsspalte;
+    Produkt-Tour ohne kleine senkrechte Scrollleiste neben den Reitern.
+- **Seite «hocX Nonprofit»** in der Gestaltung der neuen Website: Tätigkeitsbereiche mit eigenen
+  Symbolen, Abschnitt für Jugendorganisationen (Jubla, Pfadi, Cevi, Jungscharen) mit überarbeiteten
+  Texten. Funktionen, die in keinem Nonprofit-Abo des Katalogs buchbar sind, entfallen; Bussen und das
+  Teilen von Alben werden nur beschrieben, soweit buchbar, Zusatzfunktionen als «Als Zusatz buchbar».
+  Inhalt wie in 1.13.0: Nonprofit-Abos mit Preisen aus dem Katalog, Antrag in den Einstellungen unter
+  Abo & Nutzung › Nonprofit, Umstellung nach der Zusage durch hocX, Bestätigung alle zwei Jahre.
+- **Abgabebox mit eigenem Favicon:** hX mit einem Abzeichen «Pfeil nach oben» unten rechts, damit sich
+  die Abgabe im Browser-Tab und in Lesezeichen von hocX unterscheidet. Die 16-px-Stufe ist von Hand
+  gezeichnet. Quelle: `design/icons/`.
+
+### Behoben
+
+- **Einrichtungs-Assistent auf mittleren und schmalen Bildschirmen:** Im Schritt «Organisation» ragten
+  Name, Sprache und Organisations-ID zwischen etwa 900 und 1200 px Fensterbreite über den Rand der
+  Karte «Stammdaten». Die Vorschau steht jetzt unter dem Inhalt, sobald die Schritt-Karte schmaler als
+  720 px ist, und das Profilformular stellt das Bild über die Felder, wenn seine Karte schmaler als
+  560 px ist (Container-Abfragen statt Fensterbreite). Die Fusszeile setzt den Hinweis dann auf eine
+  eigene Zeile, «Zurück» links, die Aktionen rechts.
+- Auf dem Handy schob die Rollen-Tabelle des Assistenten die Seite seitlich hinaus; jede Rolle steht
+  jetzt als eigener Block. Lange Organisationsnamen in der Briefkopf-Vorschau werden gekürzt.
+
 ## [1.13.0] - 2026-12-05
 
 Feature-Version 1.13.0: hocX Nonprofit (Antrag, Prüfung, Bestätigung alle 2 Jahre, Website-Seite),

@@ -11,13 +11,13 @@ import { WebsiteIcon } from "./website-icon";
 //   Verbindung eingeschaltet ist, CHANGELOG 1.9.0/1.10.0), Apple per Profil/QR-Code in vier
 //   Schritten, Android über DAVx⁵; Outlook/Google über das Kalender-Abo (ICS), das Pendenzen als
 //   Ganztagestermine am Fälligkeitsdatum liefert (calendar_feed_service). Grundfunktion, kein Feature.
-// - Kasse & Bussen: Feature finance, Bussen für liegengebliebene Pendenzen zusätzlich todo_fines.
+// - Kasse: Feature finance, als Überblick für die Sitzung (keine Buchhaltung). Bussen stehen seit der
+//   KMU-Positionierung nur noch auf «hocX Nonprofit» (app/website/nonprofit).
 // - Claude: Feature claude_access (nur lesend, Namen standardmässig maskiert, je Verbindung
 //   eingegrenzt und widerrufbar, die Organisation schaltet frei, backend/app/claude_access).
 // Ist ein Feature laut Katalog nicht buchbar, fällt das ganze Spotlight weg.
 
 export const CASH_FEATURE = "finance";
-export const TODO_FINES_FEATURE = "todo_fines";
 export const CLAUDE_FEATURE = "claude_access";
 
 const POINTS = ["point1", "point2", "point3"] as const;
@@ -129,7 +129,6 @@ function CashVisual({ t }: { t: T }) {
             <span className="ws-muted">{t(`cash.mock.${key}Date`)}</span>
             <span className="ws-ui-row">
               <span>{t(`cash.mock.${key}Text`)}</span>
-              {key === "row4" ? <span className="ws-chip ws-chip-warn">{t("cash.mock.fineTag")}</span> : null}
             </span>
             <strong className={key === "row3" ? "ws-align-end" : "ws-align-end ws-positive"}>{t(`cash.mock.${key}Amount`)}</strong>
           </div>
@@ -165,16 +164,10 @@ function ClaudeVisual({ t }: { t: T }) {
   );
 }
 
-export function WebsiteEveryday({
-  cash,
-  todoFines,
-  claude,
-}: Readonly<{ cash: FeatureAvailability; todoFines: FeatureAvailability; claude: FeatureAvailability }>) {
+export function WebsiteEveryday({ cash, claude }: Readonly<{ cash: FeatureAvailability; claude: FeatureAvailability }>) {
   const t = useTranslations("website.everyday");
   const points = (area: "calendar" | "cash" | "claude") => POINTS.map((point) => t(`${area}.${point}`));
   const cashPoints = points("cash");
-  // Ohne buchbare Pendenzen-Bussen nur die Bussen aus der Anwesenheit nennen
-  if (todoFines.kind === "unavailable") cashPoints[0] = t("cash.point1Attendance");
   return (
     <div className="ws-spots">
       <Spot label={t("calendar.label")} title={t("calendar.title")} text={t("calendar.text")} points={points("calendar")}>

@@ -13,7 +13,9 @@ type Props = {
   /** Serverseitig gerenderte Abschnittsueberschrift, links neben dem Monat/Jahr-Umschalter. */
   heading: ReactNode;
   plans: PublicPlan[];
-  /** Ziel der Karten-Buttons: mailto mit Plan im Betreff, sonst der Login der App. */
+  /** Ziel der Karten-Buttons: mailto mit Plan im Betreff und vorbereitetem Text, sonst der Login der
+   *  App. Einen Self-Service-Test gibt es nicht (Mandanten legt die Plattform-Administration an),
+   *  deshalb sagt die Seite, dass der Testzugang persönlich eingerichtet wird (pricing.trialHint). */
   contactEmail: string | null;
   appLoginUrl: string;
   /** Testphase in Tagen (lib/website/facts.ts) für den Knopf des empfohlenen Abos */
@@ -68,27 +70,30 @@ export function WebsitePricing({ heading, plans, contactEmail, appLoginUrl, tria
       ) : null}
       </div>
 
-      <div className="ws-plan-grid">
+      {/* data-count: vier Abos stehen am Desktop in einer Reihe, darunter 2 × 2 statt 3 + 1 */}
+      <div className="ws-plan-grid" data-count={plans.length}>
         {plans.map((plan, index) => {
           const yearlyPrice = interval === "year" && plan.price_yearly_rp !== null;
           const priceRp = yearlyPrice ? plan.price_yearly_rp : plan.price_monthly_rp ?? plan.price_yearly_rp;
-          const unit = priceRp === null ? null : yearlyPrice || plan.price_monthly_rp === null ? t("perYear") : t("perMonth");
+          // Kostenloses Abo (0 Rappen): «Kostenlos» ohne Einheit und ohne Umrechnung
+          const free = priceRp === 0;
+          const unit = priceRp === null || free ? null : yearlyPrice || plan.price_monthly_rp === null ? t("perYear") : t("perMonth");
           const lines = planFeatureLines(plan, index > 0 ? plans[index - 1] : null, t);
           const ctaHref = contactEmail
-            ? `mailto:${contactEmail}?subject=${encodeURIComponent(t("mailSubject", { plan: plan.name }))}`
+            ? `mailto:${contactEmail}?subject=${encodeURIComponent(t("mailSubject", { plan: plan.name }))}&body=${encodeURIComponent(t("mailBody", { plan: plan.name }))}`
             : appLoginUrl;
           return (
             <article key={plan.code} className={plan.is_featured ? "ws-plan ws-plan-featured" : "ws-plan"}>
-              {plan.is_featured ? <span className="ws-plan-flag">{t("featured")}</span> : null}
+              {/* Keine Beliebtheitsangabe ohne belastbare Nutzungsdaten; is_featured hebt die Karte nur optisch hervor */}
               <div>
                 <h3 className="ws-plan-name">{plan.name}</h3>
                 {plan.description ? <p className="ws-plan-desc">{plan.description}</p> : null}
               </div>
               <div className="ws-plan-price">
-                <span className="ws-plan-amount">{priceRp === null ? t("onRequest") : formatPlanPrice(priceRp, locale)}</span>
+                <span className="ws-plan-amount">{priceRp === null ? t("onRequest") : free ? t("free") : formatPlanPrice(priceRp, locale)}</span>
                 {unit ? <span className="ws-plan-unit">{unit}</span> : null}
               </div>
-              {yearlyPrice && plan.price_yearly_rp !== null ? (
+              {free ? null : yearlyPrice && plan.price_yearly_rp !== null ? (
                 <span className="ws-plan-note">{t("perMonthEquivalent", { price: formatPlanPrice(Math.round(plan.price_yearly_rp / 12), locale) })}</span>
               ) : interval === "month" && plan.price_monthly_rp !== null && plan.price_yearly_rp !== null ? (
                 <span className="ws-plan-note">{t("orYearly", { price: formatPlanPrice(plan.price_yearly_rp, locale) })}</span>
@@ -104,12 +109,13 @@ export function WebsitePricing({ heading, plans, contactEmail, appLoginUrl, tria
                 ))}
               </ul>
               <a className="ws-plan-cta" href={ctaHref}>
-                {plan.is_featured ? t("ctaFeatured", { days: trialDays }) : t("ctaDefault", { plan: plan.name })}
+                {free ? t("ctaFree") : plan.is_featured ? t("ctaFeatured", { days: trialDays }) : t("ctaDefault", { plan: plan.name })}
               </a>
             </article>
           );
         })}
       </div>
+      {contactEmail ? <p className="ws-pricing-trial">{t("trialHint")}</p> : null}
     </>
   );
 }
