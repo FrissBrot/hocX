@@ -99,6 +99,17 @@ for (const theme of THEMES) {
       await expect(page.getByRole("checkbox", { name: "Jahresprogramm aus Excel oder CSV" })).toBeChecked();
       // Spezialfelder der Termine (1.12): Verweis auf Einstellungen › Termine
       await expect(page.getByRole("link", { name: /Termine öffnen/ })).toHaveAttribute("href", "/tenant-settings/events");
+      // Feiertage (1.13): nur, solange der Demo-Verein noch keine Feiertagsquelle hat (andere Specs)
+      const holidayChoice = page.getByRole("checkbox", { name: "Feiertage und Schulferien" });
+      await page.waitForLoadState("networkidle"); // Abfrage, ob schon eine Quelle besteht
+      if ((await holidayChoice.isChecked()) && (await holidayChoice.isEnabled())) {
+        const embedded = page.locator(".setup-holidays");
+        await expect(embedded.getByRole("switch", { name: "Feiertage", exact: true })).toBeChecked({ timeout: 20_000 });
+        const school = embedded.getByRole("switch", { name: "Schulferien", exact: true });
+        await expect(school).not.toBeChecked();
+        await expect(embedded.getByText("Regionen für Feiertage")).toBeVisible();
+        await expect(embedded.getByText("Für Schulferien braucht es mindestens einen Kanton.")).toHaveCount(0);
+      }
       await shot("events");
       await page.getByRole("button", { name: "Datei wählen", exact: true }).focus();
       await page.keyboard.press("Enter");

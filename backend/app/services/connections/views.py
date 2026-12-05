@@ -104,7 +104,9 @@ def _holiday_fields(db: Session, connection: IntegrationConnection) -> dict:
     from app.services.connections.holidays import sync as holiday_sync
 
     counts = holiday_sync.link_counts(db, connection)
-    config = connection.config or {}
+    # Gespeicherte Einstellung ohne «school» galt als an (normalize.HolidayConfig.parse); der
+    # Eingabe-Standard für neue Quellen ist seit 1.13 aus und darf die Anzeige nicht verfälschen.
+    config = {"school": True, **(connection.config or {})}
     try:
         parsed = HolidayConfigIn.model_validate(config)
     except ValueError:

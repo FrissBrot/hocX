@@ -211,7 +211,6 @@ export function ConnectWizard({ providers, initialProvider, errorText, holidayEr
         : key === "preview" ? tHolidays("create")
           : t("wizard.next");
   const note = holiday && key === "selection" && !form.anyKind ? tHolidays("nothingSelected")
-    : holiday && key === "selection" && form.needsRegion ? tHolidays("regionRequired")
       : !holiday && key === "sync" && !file && ecamp.mode === "stored" && !ecamp.consent ? t("errors.consent_required")
         : !holiday && key === "access" && !file ? t("wizard.rateLimitNote")
           : null;

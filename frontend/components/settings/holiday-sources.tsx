@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useId, useMemo, useRef, useState } from "react";
+import { Fragment, FormEvent, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { DataTable } from "@/components/ui/data-table";
@@ -65,7 +65,7 @@ export function useHolidayForm(connection: ExternalConnection | null, { active, 
   const [locals, setLocals] = useState<string[]>(() => (initial?.regions ?? []).filter((code) => code.split("-").length > 2));
   const [groups, setGroups] = useState<string[]>(initial?.groups ?? []);
   const [kinds, setKinds] = useState<Record<Kind, boolean>>({
-    public: initial?.public ?? true, school: initial?.school ?? true, optional: initial?.optional ?? false, bank: initial?.bank ?? false,
+    public: initial?.public ?? true, school: initial?.school ?? false, optional: initial?.optional ?? false, bank: initial?.bank ?? false,
   });
   const [mode, setMode] = useState<"info" | "events">(initial?.mode ?? "info");
   const [name, setNameValue] = useState(connection?.display_name ?? "");
@@ -222,7 +222,7 @@ export function HolidaySelectionFields({ form, busy }: { form: HolidayForm; busy
           disabled={busy || !form.options}
           emptySelectionLabel={t("regionsNone")}
         />
-        <span className="field-help">{form.cantons.length === 0 ? t("regionsHelpNone") : t("regionsHelp")}</span>
+        <span className="field-help">{t("regionsHelp")}</span>
       </label>
 
       {form.cantons.length ? (
@@ -261,16 +261,18 @@ export function HolidaySelectionFields({ form, busy }: { form: HolidayForm; busy
       <fieldset className="external-sources-fieldset holiday-kinds" disabled={busy}>
         <legend className="field-label">{t("kinds")}</legend>
         {HOLIDAY_KINDS.map((kind) => (
-          <Switch
-            key={kind}
-            checked={form.kinds[kind]}
-            onChange={(checked) => form.setKind(kind, checked)}
-            label={t(`kind.${kind}`)}
-            help={t(`kindHelp.${kind}`)}
-          />
+          <Fragment key={kind}>
+            <Switch
+              checked={form.kinds[kind]}
+              onChange={(checked) => form.setKind(kind, checked)}
+              label={t(`kind.${kind}`)}
+              help={t(`kindHelp.${kind}`)}
+            />
+            {/* Hinweis nur hier, direkt am Schulferien-Schalter (einmal, nur wenn eingeschaltet ohne Kanton) */}
+            {kind === "school" && form.needsRegion ? <StatusBanner tone="warning" message={t("regionRequired")} /> : null}
+          </Fragment>
         ))}
         {!form.anyKind ? <StatusBanner tone="warning" message={t("nothingSelected")} /> : null}
-        {form.needsRegion ? <StatusBanner tone="warning" message={t("regionRequired")} /> : null}
       </fieldset>
     </>
   );

@@ -75,6 +75,17 @@ Installationen aktualisieren können.
   Enddatum, Ferien-Kennzeichen und Abgabe-Fortschritt (gleiche Rechte wie
   `/api/submission-assignments/summaries`), bis zu 10 Termine und 8 Pendenzen.
 
+### Geändert
+
+- **Feiertage und Schulferien: klarere Standardwerte:** Eine neue Feiertagsquelle (Einstellungen ›
+  Externe Quellen und Einrichtungs-Assistent, Schritt Termine) holt standardmässig nur die
+  Feiertage; Schulferien sind aus und lassen sich zuschalten. Bestehende Quellen behalten ihre
+  Auswahl. Der Hinweis «Für Schulferien braucht es mindestens einen Kanton» erscheint nur noch
+  einmal, direkt am Schalter «Schulferien», und nur wenn dieser eingeschaltet ist. Die Auswahl
+  heisst neu «Regionen für Feiertage» mit dem Hinweis, dass sie nur für diese Feiertagsquelle gilt
+  (nicht zu verwechseln mit dem in 1.12 entfernten Kanton der Organisation). In der API ist
+  `school` beim Anlegen ohne Angabe neu `false`.
+
 ## [1.12.2] - 2026-12-04
 
 Patch-Version 1.12.2: Fehlerbehebungen bei Abgaben und Anliegen sowie eine einheitliche Regel, wer

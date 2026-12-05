@@ -60,7 +60,7 @@ def _admin(db, tenant):
 
 
 def _config(**values) -> HolidayConfigIn:
-    return HolidayConfigIn(**{"country": "CH", "regions": ["CH-ZH"], "groups": ["CH-ZH-VS"], **values})
+    return HolidayConfigIn(**{"country": "CH", "regions": ["CH-ZH"], "groups": ["CH-ZH-VS"], "school": True, **values})
 
 
 def _create(db, user, **values):
@@ -88,6 +88,18 @@ def _code(error) -> str:
 
 
 # --- Einrichten ---------------------------------------------------------------------------------
+
+
+def test_stored_config_without_school_key_still_shows_school_on(db, fake):
+    """Bestehende Quelle ohne «school» im gespeicherten JSON: Anzeige wie Abgleich (an), nicht der neue Eingabe-Standard."""
+    from app.services.connections import views
+
+    tenant = make_tenant(db)
+    admin = _admin(db, tenant)
+    connection = db.get(IntegrationConnection, _create(db, admin).connection.id)
+    connection.config = {key: value for key, value in connection.config.items() if key != "school"}
+    db.flush()
+    assert views._holiday_fields(db, connection)["holiday_config"].school is True
 
 
 def test_create_imports_info_events_and_schedules_weekly(db, fake):
@@ -124,6 +136,17 @@ def test_options_and_preview(db, fake):
         holiday_routes.holiday_preview(HolidayConfigIn(country="CH", regions=[], school=True), db=db, user=admin)
     assert _code(error) == "region_required"
 
+
+
+def test_new_source_defaults_public_on_school_off():
+    """1.13: neue Quelle ohne Angabe = nur Feiertage (Schulferien aus, landesweit gültig)."""
+    from app.services.connections.holidays.normalize import HolidayConfig
+
+    config = HolidayConfigIn(country="CH")
+    assert (config.public, config.school, config.optional, config.bank) == (True, False, False, False)
+    assert HolidayConfig.parse(config.model_dump()).school is False  # ohne Kanton gültig
+    # Gespeicherte Einstellungen bestehender Quellen bleiben, wie sie sind (keine Migration)
+    assert HolidayConfig.parse({"country": "CH", "regions": ["CH-ZH"]}).school is True
 
 def test_mode_events_creates_ordinary_events_with_cycles(db, fake):
     tenant = make_tenant(db)
