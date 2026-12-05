@@ -23,6 +23,7 @@ from typing import Annotated, Any, Iterator, Literal, Union, get_args
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from app.documents.builtin_fonts import BuiltinFontKey
 from app.documents.appearance import AppearanceBase, ElementAppearance, validate_appearance_elements, validate_block_overrides
 from app.documents.conditions import Condition
 
@@ -593,8 +594,8 @@ class BrandOverrides(_Strict):
     accent: Annotated[str, Field(pattern=r"^#[0-9A-Fa-f]{6}$")] | None = None
     heading: Annotated[str, Field(pattern=r"^#[0-9A-Fa-f]{6}$")] | None = None
     logo_asset_id: uuid.UUID | None = None
-    body_font: Literal["inter", "liberation_sans", "liberation_serif", "noto_sans"] | None = None
-    heading_font: Literal["inter", "liberation_sans", "liberation_serif", "noto_sans"] | None = None
+    body_font: BuiltinFontKey | None = None
+    heading_font: BuiltinFontKey | None = None
     base_size: float | None = Field(None, ge=7, le=16)
     # Stil (Design als Grundstil, appearance.APPEARANCE_BASES) nur für diese Vorlage
     appearance_base: AppearanceBase | None = None

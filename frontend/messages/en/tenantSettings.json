@@ -651,7 +651,9 @@
     "verifiedNameSupport": "Contact support",
     "verifiedNameSupportSubject": "Name change for “{name}”",
     "verifiedNameLocked": "The name has been verified by hocX and can only be changed via support.",
-    "unsavedChanges": "Unsaved changes"
+    "unsavedChanges": "Unsaved changes",
+    "removeProfileImage": "Remove logo",
+    "profileImageRemoved": "Logo removed."
   },
   "security": {
     "title": "Security & sign-ins",

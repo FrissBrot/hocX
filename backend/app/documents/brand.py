@@ -14,19 +14,14 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from app.documents.builtin_fonts import BUILTIN_FONTS, BuiltinFontKey
 from app.documents.appearance import APPEARANCE_BASES, APPEARANCE_VARIANTS, AppearanceBase, ElementAppearance, corner_radius, validate_appearance_elements
 from app.documents.layout import Spacing
 from app.documents.model import HEX_COLOR_PATTERN
 
 HexColor = Annotated[str, Field(pattern=HEX_COLOR_PATTERN)]
 
-# Mitgelieferte Schriften (fonts/README.md): Schlüssel → Familienname
-BUILTIN_FONTS: dict[str, str] = {
-    "inter": "Inter",
-    "liberation_sans": "Liberation Sans",
-    "liberation_serif": "Liberation Serif",
-    "noto_sans": "Noto Sans",
-}
+# Mitgelieferte Schriften: BUILTIN_FONTS (Schlüssel → Familienname) aus builtin_fonts.py
 # Hängt Typst immer an: deckt fehlende Glyphen und Emoji ab
 FALLBACK_FONTS: tuple[str, ...] = ("Noto Sans", "Noto Color Emoji")
 
@@ -75,7 +70,7 @@ class FontChoice(_Strict):
     """Mitgelieferte Schrift (``builtin``) oder hochgeladene Schriftdateien (``asset_ids``,
     document_asset Art «font»; Familienname aus der Datei)."""
 
-    builtin: Literal["inter", "liberation_sans", "liberation_serif", "noto_sans"] | None = "inter"
+    builtin: BuiltinFontKey | None = "inter"
     asset_ids: list[uuid.UUID] = Field(default_factory=list, max_length=4)
 
 
@@ -83,7 +78,7 @@ class BrandTypography(_Strict):
     body: FontChoice = Field(default_factory=FontChoice)
     heading: FontChoice = Field(default_factory=FontChoice)
     # Zusätzliche Ausweichschriften vor den Standard-Fallbacks
-    fallbacks: list[Literal["inter", "liberation_sans", "liberation_serif", "noto_sans"]] = Field(default_factory=list, max_length=3)
+    fallbacks: list[BuiltinFontKey] = Field(default_factory=list, max_length=3)
     base_size: float = Field(10.5, ge=7, le=16)
     size_title: float = Field(26, ge=10, le=72)
     size_subtitle: float = Field(14, ge=8, le=40)
@@ -105,17 +100,51 @@ class BrandImage(_Strict):
 
 
 class BrandAssets(_Strict):
+    # Hauptlogo (helle Flächen)
     logo: uuid.UUID | None = None
+    # Logo für dunkle Flächen (hell/weiss); Vorlagen wählen es auf dunklem Grund automatisch
+    # (Bindung ``brand.logo_dark``, fällt auf ``logo`` zurück)
     logo_alt: uuid.UUID | None = None
+    # Quadratisches Signet für kleine Flächen (Kopfzeile); ``brand.logo_mark`` fällt auf ``logo`` zurück
+    logo_mark: uuid.UUID | None = None
+    # Briefpapier: Seite 1 und Folgeseiten (Bild; ein PDF wird beim Hochladen gerastert)
     letterhead: uuid.UUID | None = None
+    letterhead_follow: uuid.UUID | None = None
     background: uuid.UUID | None = None
     watermark: uuid.UUID | None = None
     footer_image: uuid.UUID | None = None
     images: list[BrandImage] = Field(default_factory=list, max_length=24)
 
     def ids(self) -> list[uuid.UUID]:
-        fixed = [self.logo, self.logo_alt, self.letterhead, self.background, self.watermark, self.footer_image]
+        fixed = [self.logo, self.logo_alt, self.logo_mark, self.letterhead, self.letterhead_follow, self.background, self.watermark, self.footer_image]
         return [value for value in fixed if value is not None] + [image.asset_id for image in self.images]
+
+
+# Felder der A4-Fusszeile in Anzeigereihenfolge; «text» ist ``footer_text``
+FOOTER_FIELDS: tuple[str, ...] = ("address", "phone", "email", "website", "iban", "uid", "text")
+FooterField = Literal["address", "phone", "email", "website", "iban", "uid", "text"]
+
+
+def footer_contact_lines(tokens: "BrandTokens", organization_name: str = "") -> tuple[str, str]:
+    """Zwei Zeilen der A4-Fusszeile: Kontakt (Adresse, Telefon, E-Mail, Website) und Angaben
+    (IBAN, UID/Handelsregister, freier Text); leere und ausgeschaltete Felder entfallen."""
+    org = tokens.organization
+    hf = tokens.layout.header_footer
+    enabled = set(hf.footer_fields)
+    values = {
+        "address": ", ".join(line.strip() for line in org.address.splitlines() if line.strip()),
+        "phone": org.phone.strip(),
+        "email": org.email.strip(),
+        "website": org.website.strip(),
+        "iban": org.iban.strip(),
+        "uid": org.uid.strip(),
+        "text": hf.footer_text.strip(),
+    }
+    first = [values[key] for key in ("address", "phone", "email", "website") if key in enabled and values[key]]
+    second = [values[key] for key in ("iban", "uid", "text") if key in enabled and values[key]]
+    if first and organization_name and "address" in enabled:
+        first.insert(0, organization_name)
+    return " · ".join(first), " · ".join(second)
 
 
 class BrandHeaderFooter(_Strict):
@@ -127,6 +156,31 @@ class BrandHeaderFooter(_Strict):
     footer_show_number: bool = True
     footer_show_pages: bool = True
     footer_line: bool = True
+    # A4-Fusszeile mit den Angaben der Organisation (Adresse, Telefon, E-Mail, Website, IBAN,
+    # UID/Handelsregister, freier Text); je Feld ein/aus über ``footer_fields``. Aus = bisherige
+    # Fusszeile (nur Text und Seitenzahl), damit bestehende Profile unverändert bleiben.
+    footer_contact: bool = False
+    footer_fields: list[FooterField] = Field(default_factory=lambda: list(FOOTER_FIELDS), max_length=len(FOOTER_FIELDS))
+
+    @field_validator("footer_fields")
+    @classmethod
+    def _unique_fields(cls, value: list[str]) -> list[str]:
+        return list(dict.fromkeys(value))
+
+
+class BrandStationery(_Strict):
+    """Eigenes Briefpapier (``assets.letterhead`` für Seite 1, ``letterhead_follow`` für die
+    Folgeseiten) als Seitenhintergrund aller Vorlagen, mit eigenem Satzspiegel. Aus (Standard):
+    das Briefkopf-Bild steht wie bisher nur Vorlagen zur Verfügung, die es selbst einbinden."""
+
+    enabled: bool = False
+    # Ränder in mm, solange Briefpapier aktiv ist (leer = Ränder des Profils bzw. der Vorlage)
+    margins: Spacing | None = None
+    # Zusätzlicher Abstand oben auf Seite 1 (z. B. Briefkopf mit Adressfeld)
+    first_page_offset: float = Field(0, ge=0, le=120)
+    # Kopf- und Fusszeile der Vorlage auf Seiten mit Briefpapier ausblenden (Briefpapier bringt sie mit)
+    hide_header: bool = False
+    hide_footer: bool = False
 
 
 class BrandLayout(_Strict):
@@ -154,6 +208,7 @@ class BrandLayout(_Strict):
     empty_blocks: Literal["note", "hide"] = "note"
     show_metadata: bool = False
     watermark_draft: bool = True
+    stationery: BrandStationery = Field(default_factory=BrandStationery)
 
 
 class BrandOrganization(_Strict):
@@ -163,6 +218,12 @@ class BrandOrganization(_Strict):
     contact: str = Field("", max_length=300)
     website: str = Field("", max_length=300)
     place: str = Field("", max_length=120)
+    # Angaben für die A4-Fusszeile (BrandHeaderFooter.footer_contact)
+    phone: str = Field("", max_length=60)
+    email: str = Field("", max_length=200)
+    iban: str = Field("", max_length=60)
+    # UID / Handelsregister
+    uid: str = Field("", max_length=120)
 
 
 # ── Erscheinungsbild der Elemente (Grundlagen in appearance.py) ─────────────

@@ -301,8 +301,8 @@
     "unknownType": "Tipo di documento sconosciuto.",
     "noTable": "Il documento non contiene alcuna tabella per questo formato.",
     "assetNotFound": "Il file scelto non appartiene a questo mandante o è del tipo sbagliato.",
-    "invalidImage": "Sono ammessi solo PNG, JPEG o WebP fino a 6000 pixel.",
-    "invalidFont": "Sono ammessi solo caratteri TTF o OTF validi.",
+    "invalidImage": "Sono ammessi solo PNG, JPEG o WebP fino a 6000 pixel (carta intestata anche in PDF).",
+    "invalidFont": "Sono ammessi solo caratteri validi (WOFF2, WOFF, TTF o OTF).",
     "invalidKind": "Tipo di file sconosciuto.",
     "tooLarge": "Il file è troppo grande.",
     "quotaExceeded": "La quota di archiviazione dell’organizzazione è esaurita - il file non è stato salvato.",
@@ -346,7 +346,10 @@
     "nonprofitNameChanged": "Il nome dell’organizzazione è cambiato dopo la verifica.",
     "nonprofitNoPending": "Non c’è nessuna richiesta Nonprofit aperta.",
     "nonprofitNotApproved": "L’organizzazione non è ammessa come organizzazione senza scopo di lucro.",
-    "nonprofitReasonRequired": "Indicate un motivo."
+    "nonprofitReasonRequired": "Indicate un motivo.",
+    "fontTooLarge": "I file dei caratteri possono pesare al massimo 8 MB.",
+    "fontLicense": "Confermate che la vostra organizzazione può usare questo carattere.",
+    "invalidPdf": "Impossibile leggere il PDF o manca la pagina."
   },
   "metadata": {
     "title": "Dati del documento",

@@ -111,8 +111,29 @@ export function useTenantGeneralForm(initialTenant: TenantSummary) {
 
   const primaryDomain = domains.find((d) => d.purpose === "app") ?? domains[0] ?? null;
 
+  /** Logo der Organisation entfernen (DELETE /api/tenants/{id}/profile-image); ein gewähltes,
+   *  noch nicht gespeichertes Bild wird nur verworfen. */
+  async function removeProfileImage(): Promise<void> {
+    if (tenantForm.profileImage) {
+      setTenantForm((current) => ({ ...current, profileImage: null }));
+      return;
+    }
+    if (saving) return;
+    setSaving(true);
+    try {
+      const updated = await browserApiFetch<TenantSummary>(`/api/tenants/${tenantId}/profile-image`, { method: "DELETE" });
+      setTenantForm((current) => ({ ...current, profileImage: null, profileImageUrl: updated.profile_image_url }));
+      router.refresh();
+      showToast(t("profile.profileImageRemoved"), "success");
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : t("saveFailed"), "error");
+    } finally {
+      setSaving(false);
+    }
+  }
+
   const dirty = tenantFormDirty(initialTenant, tenantForm);
-  return { tenantForm, setTenantForm, submitTenant, saveTenant, saving, primaryDomain, nameLocked, dirty };
+  return { tenantForm, setTenantForm, submitTenant, saveTenant, saving, primaryDomain, nameLocked, dirty, removeProfileImage };
 }
 
 /** Sprache gegenüber dem gespeicherten Stand geändert? */
@@ -129,7 +150,7 @@ export function TenantGeneralSettings({ initialTenant, embedded, supportEmail }:
   const t = useTranslations("tenantSettings");
   const tCommon = useTranslations("common");
   const showToast = useToast();
-  const { tenantForm, setTenantForm, submitTenant, saveTenant, saving, primaryDomain, nameLocked, dirty } = useTenantGeneralForm(initialTenant);
+  const { tenantForm, setTenantForm, submitTenant, saveTenant, saving, primaryDomain, nameLocked, dirty, removeProfileImage } = useTenantGeneralForm(initialTenant);
   const profileImageInputRef = useRef<HTMLInputElement>(null);
   const valid = Boolean(tenantForm.name.trim());
   // Eingebettet: der Assistent ruft das aktuelle Speichern auf («Speichern und weiter»); ohne
@@ -165,6 +186,11 @@ export function TenantGeneralSettings({ initialTenant, embedded, supportEmail }:
           <button type="button" className="button-secondary" onClick={() => profileImageInputRef.current?.click()}>
             {t("changeProfileImage")}
           </button>
+          {tenantForm.profileImageUrl || tenantForm.profileImage ? (
+            <button type="button" className="button-ghost" disabled={saving} onClick={() => void removeProfileImage()}>
+              {t("profile.removeProfileImage")}
+            </button>
+          ) : null}
           <span className="field-help">{tenantForm.profileImage ? tenantForm.profileImage.name : t("profile.profileImageHelp")}</span>
           <input
             ref={profileImageInputRef}

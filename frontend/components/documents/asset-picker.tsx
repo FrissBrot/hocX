@@ -31,6 +31,8 @@ export function AssetPicker({ open, onClose, assets, onAssetsChange, onPick, can
   const toast = useToast();
   const [category, setCategory] = useState("all");
   const [uploading, setUploading] = useState(false);
+  // Eigene Schriften nur mit Lizenzbestätigung (Backend prüft)
+  const [license, setLicense] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const visible = assets.filter((asset) => asset.kind === kind && (category === "all" || asset.category === category));
 
@@ -40,7 +42,7 @@ export function AssetPicker({ open, onClose, assets, onAssetsChange, onPick, can
     if (!file) return;
     setUploading(true);
     try {
-      const asset = await studioApi.uploadAsset(file, kind, kind === "image" ? (category === "all" ? defaultCategory : category) : "font");
+      const asset = await studioApi.uploadAsset(file, kind, kind === "image" ? (category === "all" ? defaultCategory : category) : "font", null, { licenseConfirmed: kind === "font" && license });
       onAssetsChange([asset, ...assets]);
       toast(t("assets.uploaded"), "success");
     } catch (error) {
@@ -74,8 +76,14 @@ export function AssetPicker({ open, onClose, assets, onAssetsChange, onPick, can
       )}
       {canUpload && (
         <div className="modal-actions">
-          <input ref={input} type="file" hidden accept={kind === "image" ? "image/png,image/jpeg,image/webp" : ".ttf,.otf"} onChange={(event) => void upload(event)} />
-          <button type="button" className="button-secondary" disabled={uploading} onClick={() => input.current?.click()}>
+          {kind === "font" ? (
+            <label className="studio-inline-check">
+              <input type="checkbox" checked={license} onChange={(event) => setLicense(event.target.checked)} />
+              <span>{t("identity.font.license")}</span>
+            </label>
+          ) : null}
+          <input ref={input} type="file" hidden accept={kind === "image" ? "image/png,image/jpeg,image/webp" : ".ttf,.otf,.woff,.woff2"} onChange={(event) => void upload(event)} />
+          <button type="button" className="button-secondary" disabled={uploading || (kind === "font" && !license)} onClick={() => input.current?.click()}>
             {uploading ? t("assets.uploading") : t("assets.upload")}
           </button>
         </div>

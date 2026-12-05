@@ -9,8 +9,10 @@
    "footer_image": null,
    "images": [],
    "letterhead": null,
+   "letterhead_follow": null,
    "logo": null,
    "logo_alt": null,
+   "logo_mark": null,
    "watermark": null
   },
   "colors": {
@@ -39,6 +41,16 @@
    "border_width": 0.5,
    "empty_blocks": "note",
    "header_footer": {
+    "footer_contact": false,
+    "footer_fields": [
+     "address",
+     "phone",
+     "email",
+     "website",
+     "iban",
+     "uid",
+     "text"
+    ],
     "footer_line": true,
     "footer_show_number": true,
     "footer_show_pages": true,
@@ -64,6 +76,13 @@
    "responsible_display": "title",
    "section_gap": 8.0,
    "show_metadata": false,
+   "stationery": {
+    "enabled": false,
+    "first_page_offset": 0.0,
+    "hide_footer": false,
+    "hide_header": false,
+    "margins": null
+   },
    "table_style": "lines",
    "title_page": false,
    "toc": false,
@@ -72,8 +91,12 @@
   "organization": {
    "address": "",
    "contact": "",
+   "email": "",
+   "iban": "",
    "name": "",
+   "phone": "",
    "place": "",
+   "uid": "",
    "website": ""
   },
   "typography": {
@@ -514,6 +537,38 @@
    },
    {
     "access": "reader",
+    "group": "organization",
+    "item_fields": [],
+    "needs_protocol": false,
+    "path": "organization.phone",
+    "type": "text"
+   },
+   {
+    "access": "reader",
+    "group": "organization",
+    "item_fields": [],
+    "needs_protocol": false,
+    "path": "organization.email",
+    "type": "text"
+   },
+   {
+    "access": "reader",
+    "group": "organization",
+    "item_fields": [],
+    "needs_protocol": false,
+    "path": "organization.iban",
+    "type": "text"
+   },
+   {
+    "access": "reader",
+    "group": "organization",
+    "item_fields": [],
+    "needs_protocol": false,
+    "path": "organization.uid",
+    "type": "text"
+   },
+   {
+    "access": "reader",
     "group": "brand",
     "item_fields": [],
     "needs_protocol": false,
@@ -533,8 +588,56 @@
     "group": "brand",
     "item_fields": [],
     "needs_protocol": false,
+    "path": "brand.logo_dark",
+    "type": "image"
+   },
+   {
+    "access": "reader",
+    "group": "brand",
+    "item_fields": [],
+    "needs_protocol": false,
+    "path": "brand.logo_mark",
+    "type": "image"
+   },
+   {
+    "access": "reader",
+    "group": "brand",
+    "item_fields": [],
+    "needs_protocol": false,
+    "path": "brand.has_logo_dark",
+    "type": "bool"
+   },
+   {
+    "access": "reader",
+    "group": "brand",
+    "item_fields": [],
+    "needs_protocol": false,
+    "path": "brand.has_logo_mark",
+    "type": "bool"
+   },
+   {
+    "access": "reader",
+    "group": "brand",
+    "item_fields": [],
+    "needs_protocol": false,
     "path": "brand.letterhead",
     "type": "image"
+   },
+   {
+    "access": "reader",
+    "group": "brand",
+    "item_fields": [],
+    "needs_protocol": false,
+    "path": "brand.letterhead_follow",
+    "type": "image"
+   },
+   {
+    "access": "reader",
+    "group": "brand",
+    "item_fields": [],
+    "needs_protocol": false,
+    "path": "brand.stationery",
+    "type": "bool"
    },
    {
     "access": "reader",
@@ -566,6 +669,30 @@
     "item_fields": [],
     "needs_protocol": false,
     "path": "brand.footer_text",
+    "type": "text"
+   },
+   {
+    "access": "reader",
+    "group": "brand",
+    "item_fields": [],
+    "needs_protocol": false,
+    "path": "brand.footer_contact",
+    "type": "bool"
+   },
+   {
+    "access": "reader",
+    "group": "brand",
+    "item_fields": [],
+    "needs_protocol": false,
+    "path": "brand.footer_contact_line",
+    "type": "text"
+   },
+   {
+    "access": "reader",
+    "group": "brand",
+    "item_fields": [],
+    "needs_protocol": false,
+    "path": "brand.footer_details_line",
     "type": "text"
    },
    {
@@ -2043,6 +2170,143 @@
     "group": "events",
     "needs_protocol": false,
     "params_schema": {
+     "$defs": {
+      "EventExportCycle": {
+       "additionalProperties": false,
+       "description": "Eine Zyklusperiode (Zyklus-Konfiguration des Mandanten, Startjahr der Periode).",
+       "properties": {
+        "config_id": {
+         "format": "uuid",
+         "title": "Config Id",
+         "type": "string"
+        },
+        "year": {
+         "maximum": 2200,
+         "minimum": 1900,
+         "title": "Year",
+         "type": "integer"
+        }
+       },
+       "required": [
+        "config_id",
+        "year"
+       ],
+       "title": "EventExportCycle",
+       "type": "object"
+      },
+      "EventExportFilter": {
+       "additionalProperties": false,
+       "description": "Filter des Export-Dialogs für Termine (Seitenkontext ``export_filter``, 1.11).\n\nErsetzt die Terminauswahl der Vorlage vollständig: was der Dialog als «N Termine» zählt,\nsteht im PDF, in CSV/Excel und im Kalender. Gegenstück im Browser:\nfrontend/lib/documents/event-export-filter.ts (gleiche Regeln, Abgleich per Test).",
+       "properties": {
+        "categories": {
+         "items": {
+          "enum": [
+           "camp",
+           "group_session",
+           "leader_event",
+           "other"
+          ],
+          "type": "string"
+         },
+         "maxItems": 4,
+         "title": "Categories",
+         "type": "array"
+        },
+        "cycles": {
+         "items": {
+          "$ref": "#/$defs/EventExportCycle"
+         },
+         "maxItems": 20,
+         "title": "Cycles",
+         "type": "array"
+        },
+        "date_from": {
+         "anyOf": [
+          {
+           "format": "date",
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "default": null,
+         "title": "Date From"
+        },
+        "date_to": {
+         "anyOf": [
+          {
+           "format": "date",
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "default": null,
+         "title": "Date To"
+        },
+        "exclude_ids": {
+         "items": {
+          "format": "uuid",
+          "type": "string"
+         },
+         "maxItems": 5000,
+         "title": "Exclude Ids",
+         "type": "array"
+        },
+        "holidays": {
+         "default": "exclude",
+         "enum": [
+          "exclude",
+          "include",
+          "only"
+         ],
+         "title": "Holidays",
+         "type": "string"
+        },
+        "include_cancelled": {
+         "default": true,
+         "title": "Include Cancelled",
+         "type": "boolean"
+        },
+        "query": {
+         "default": "",
+         "maxLength": 200,
+         "title": "Query",
+         "type": "string"
+        },
+        "range": {
+         "default": "all",
+         "enum": [
+          "all",
+          "upcoming",
+          "past",
+          "custom"
+         ],
+         "title": "Range",
+         "type": "string"
+        },
+        "tags": {
+         "items": {
+          "maxLength": 120,
+          "minLength": 1,
+          "type": "string"
+         },
+         "maxItems": 50,
+         "title": "Tags",
+         "type": "array"
+        },
+        "untagged": {
+         "default": false,
+         "title": "Untagged",
+         "type": "boolean"
+        }
+       },
+       "title": "EventExportFilter",
+       "type": "object"
+      }
+     },
      "additionalProperties": false,
      "properties": {
       "columns": {
@@ -2105,6 +2369,18 @@
        "title": "Event Filter",
        "x-widget": "hidden"
       },
+      "export_filter": {
+       "anyOf": [
+        {
+         "$ref": "#/$defs/EventExportFilter"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "default": null,
+       "x-widget": "hidden"
+      },
       "gray_past": {
        "default": true,
        "title": "Gray Past",
@@ -2145,6 +2421,143 @@
     "group": "events",
     "needs_protocol": false,
     "params_schema": {
+     "$defs": {
+      "EventExportCycle": {
+       "additionalProperties": false,
+       "description": "Eine Zyklusperiode (Zyklus-Konfiguration des Mandanten, Startjahr der Periode).",
+       "properties": {
+        "config_id": {
+         "format": "uuid",
+         "title": "Config Id",
+         "type": "string"
+        },
+        "year": {
+         "maximum": 2200,
+         "minimum": 1900,
+         "title": "Year",
+         "type": "integer"
+        }
+       },
+       "required": [
+        "config_id",
+        "year"
+       ],
+       "title": "EventExportCycle",
+       "type": "object"
+      },
+      "EventExportFilter": {
+       "additionalProperties": false,
+       "description": "Filter des Export-Dialogs für Termine (Seitenkontext ``export_filter``, 1.11).\n\nErsetzt die Terminauswahl der Vorlage vollständig: was der Dialog als «N Termine» zählt,\nsteht im PDF, in CSV/Excel und im Kalender. Gegenstück im Browser:\nfrontend/lib/documents/event-export-filter.ts (gleiche Regeln, Abgleich per Test).",
+       "properties": {
+        "categories": {
+         "items": {
+          "enum": [
+           "camp",
+           "group_session",
+           "leader_event",
+           "other"
+          ],
+          "type": "string"
+         },
+         "maxItems": 4,
+         "title": "Categories",
+         "type": "array"
+        },
+        "cycles": {
+         "items": {
+          "$ref": "#/$defs/EventExportCycle"
+         },
+         "maxItems": 20,
+         "title": "Cycles",
+         "type": "array"
+        },
+        "date_from": {
+         "anyOf": [
+          {
+           "format": "date",
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "default": null,
+         "title": "Date From"
+        },
+        "date_to": {
+         "anyOf": [
+          {
+           "format": "date",
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "default": null,
+         "title": "Date To"
+        },
+        "exclude_ids": {
+         "items": {
+          "format": "uuid",
+          "type": "string"
+         },
+         "maxItems": 5000,
+         "title": "Exclude Ids",
+         "type": "array"
+        },
+        "holidays": {
+         "default": "exclude",
+         "enum": [
+          "exclude",
+          "include",
+          "only"
+         ],
+         "title": "Holidays",
+         "type": "string"
+        },
+        "include_cancelled": {
+         "default": true,
+         "title": "Include Cancelled",
+         "type": "boolean"
+        },
+        "query": {
+         "default": "",
+         "maxLength": 200,
+         "title": "Query",
+         "type": "string"
+        },
+        "range": {
+         "default": "all",
+         "enum": [
+          "all",
+          "upcoming",
+          "past",
+          "custom"
+         ],
+         "title": "Range",
+         "type": "string"
+        },
+        "tags": {
+         "items": {
+          "maxLength": 120,
+          "minLength": 1,
+          "type": "string"
+         },
+         "maxItems": 50,
+         "title": "Tags",
+         "type": "array"
+        },
+        "untagged": {
+         "default": false,
+         "title": "Untagged",
+         "type": "boolean"
+        }
+       },
+       "title": "EventExportFilter",
+       "type": "object"
+      }
+     },
      "additionalProperties": false,
      "properties": {
       "date_from": {
@@ -2187,6 +2600,18 @@
        "title": "Event Filter",
        "x-widget": "hidden"
       },
+      "export_filter": {
+       "anyOf": [
+        {
+         "$ref": "#/$defs/EventExportFilter"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "default": null,
+       "x-widget": "hidden"
+      },
       "include_cancelled": {
        "default": true,
        "title": "Include Cancelled",
@@ -2217,6 +2642,143 @@
     "group": "events",
     "needs_protocol": false,
     "params_schema": {
+     "$defs": {
+      "EventExportCycle": {
+       "additionalProperties": false,
+       "description": "Eine Zyklusperiode (Zyklus-Konfiguration des Mandanten, Startjahr der Periode).",
+       "properties": {
+        "config_id": {
+         "format": "uuid",
+         "title": "Config Id",
+         "type": "string"
+        },
+        "year": {
+         "maximum": 2200,
+         "minimum": 1900,
+         "title": "Year",
+         "type": "integer"
+        }
+       },
+       "required": [
+        "config_id",
+        "year"
+       ],
+       "title": "EventExportCycle",
+       "type": "object"
+      },
+      "EventExportFilter": {
+       "additionalProperties": false,
+       "description": "Filter des Export-Dialogs für Termine (Seitenkontext ``export_filter``, 1.11).\n\nErsetzt die Terminauswahl der Vorlage vollständig: was der Dialog als «N Termine» zählt,\nsteht im PDF, in CSV/Excel und im Kalender. Gegenstück im Browser:\nfrontend/lib/documents/event-export-filter.ts (gleiche Regeln, Abgleich per Test).",
+       "properties": {
+        "categories": {
+         "items": {
+          "enum": [
+           "camp",
+           "group_session",
+           "leader_event",
+           "other"
+          ],
+          "type": "string"
+         },
+         "maxItems": 4,
+         "title": "Categories",
+         "type": "array"
+        },
+        "cycles": {
+         "items": {
+          "$ref": "#/$defs/EventExportCycle"
+         },
+         "maxItems": 20,
+         "title": "Cycles",
+         "type": "array"
+        },
+        "date_from": {
+         "anyOf": [
+          {
+           "format": "date",
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "default": null,
+         "title": "Date From"
+        },
+        "date_to": {
+         "anyOf": [
+          {
+           "format": "date",
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "default": null,
+         "title": "Date To"
+        },
+        "exclude_ids": {
+         "items": {
+          "format": "uuid",
+          "type": "string"
+         },
+         "maxItems": 5000,
+         "title": "Exclude Ids",
+         "type": "array"
+        },
+        "holidays": {
+         "default": "exclude",
+         "enum": [
+          "exclude",
+          "include",
+          "only"
+         ],
+         "title": "Holidays",
+         "type": "string"
+        },
+        "include_cancelled": {
+         "default": true,
+         "title": "Include Cancelled",
+         "type": "boolean"
+        },
+        "query": {
+         "default": "",
+         "maxLength": 200,
+         "title": "Query",
+         "type": "string"
+        },
+        "range": {
+         "default": "all",
+         "enum": [
+          "all",
+          "upcoming",
+          "past",
+          "custom"
+         ],
+         "title": "Range",
+         "type": "string"
+        },
+        "tags": {
+         "items": {
+          "maxLength": 120,
+          "minLength": 1,
+          "type": "string"
+         },
+         "maxItems": 50,
+         "title": "Tags",
+         "type": "array"
+        },
+        "untagged": {
+         "default": false,
+         "title": "Untagged",
+         "type": "boolean"
+        }
+       },
+       "title": "EventExportFilter",
+       "type": "object"
+      }
+     },
      "additionalProperties": false,
      "properties": {
       "date_from": {
@@ -2257,6 +2819,18 @@
        ],
        "default": null,
        "title": "Event Filter",
+       "x-widget": "hidden"
+      },
+      "export_filter": {
+       "anyOf": [
+        {
+         "$ref": "#/$defs/EventExportFilter"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "default": null,
        "x-widget": "hidden"
       },
       "include_cancelled": {
@@ -2300,13 +2874,11 @@
      "properties": {
       "filter_column": {
        "default": "",
-       "enum": [
-        "",
-        "column_one",
-        "column_two"
-       ],
+       "maxLength": 64,
        "title": "Filter Column",
-       "type": "string"
+       "type": "string",
+       "x-source": "list_columns",
+       "x-source-param": "list_id"
       },
       "filter_event_id": {
        "anyOf": [
@@ -2351,13 +2923,11 @@
       },
       "group_by": {
        "default": "",
-       "enum": [
-        "",
-        "column_one",
-        "column_two"
-       ],
+       "maxLength": 64,
        "title": "Group By",
-       "type": "string"
+       "type": "string",
+       "x-source": "list_columns",
+       "x-source-param": "list_id"
       },
       "highlight_empty": {
        "default": false,
@@ -2380,13 +2950,11 @@
       },
       "sort_by": {
        "default": "",
-       "enum": [
-        "",
-        "column_one",
-        "column_two"
-       ],
+       "maxLength": 64,
        "title": "Sort By",
-       "type": "string"
+       "type": "string",
+       "x-source": "list_columns",
+       "x-source-param": "list_id"
       },
       "sort_direction": {
        "default": "asc",
@@ -2396,6 +2964,16 @@
        ],
        "title": "Sort Direction",
        "type": "string"
+      },
+      "visible_columns": {
+       "items": {
+        "type": "string"
+       },
+       "maxItems": 20,
+       "title": "Visible Columns",
+       "type": "array",
+       "x-source": "list_columns",
+       "x-source-param": "list_id"
       }
      },
      "title": "ListTableParams",
@@ -3047,7 +3625,17 @@
    "Inter",
    "Liberation Sans",
    "Liberation Serif",
-   "Noto Sans"
+   "Noto Sans",
+   "Source Sans 3",
+   "Source Serif 4",
+   "Lato",
+   "Merriweather",
+   "Montserrat",
+   "Open Sans",
+   "IBM Plex Sans",
+   "IBM Plex Serif",
+   "Roboto Slab",
+   "Work Sans"
   ],
   "library": [
    {

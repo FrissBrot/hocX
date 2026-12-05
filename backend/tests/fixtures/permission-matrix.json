@@ -3533,6 +3533,12 @@
         "writer"
       ]
     },
+    "DELETE /api/tenants/{tenant_id}/profile-image": {
+      "handler": "tenants.delete_tenant_profile_image",
+      "allowed": [
+        "admin"
+      ]
+    },
     "GET /api/time-markers": {
       "handler": "time_markers.list_markers",
       "allowed": [

@@ -178,7 +178,22 @@ def test_frozen_translation_matches_the_app_code_of_its_time():
     for style_key, tokens in _STYLES:
         assert BrandTokens.model_validate(frozen.brand_tokens_from_style(style_key, tokens)) == brand_tokens_from_style(style_key, tokens), (style_key, tokens)
     for blocks, options in _RECIPES:
-        assert TemplateContent.model_validate(frozen.content_from_recipe(blocks, options)) == TemplateContent.model_validate(content_from_recipe(blocks, options))
+        assert TemplateContent.model_validate(frozen.content_from_recipe(blocks, options)) == TemplateContent.model_validate(_without_footer_contact(content_from_recipe(blocks, options)))
+
+
+def _without_footer_contact(content):
+    """Seit 1.13 tragen die Seitenvorlagen den A4-Fusszeilen-Baustein (system_templates.
+    footer_contact, unsichtbar solange aus); 0118 kannte ihn nicht."""
+    data = content.model_dump(mode="json") if hasattr(content, "model_dump") else content
+
+    def strip(value):
+        if isinstance(value, dict):
+            return {key: strip(item) for key, item in value.items()}
+        if isinstance(value, list):
+            return [strip(item) for item in value if not (isinstance(item, dict) and item.get("visible_if") == {"op": "eq", "path": "brand.footer_contact", "value": True})]
+        return value
+
+    return strip(data)
 
 
 def test_migration_no_longer_imports_app_code():

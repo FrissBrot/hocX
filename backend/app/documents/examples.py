@@ -14,6 +14,7 @@ documentPdf, Namen und Beschreibungen übersetzt das Frontend (``documentStudio.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from functools import lru_cache
 from pathlib import Path
 from typing import Any, Callable
 
@@ -21,8 +22,9 @@ from sqlalchemy.orm import Session
 
 from app.documents.appearance import APPEARANCE_BASES
 from app.documents.brand import BrandTokens
+from app.documents.hashing import json_hash
 from app.documents.layout import TemplateContent
-from app.documents.system_templates import bind, content, data, exists, key, lit, node, text, txt, when
+from app.documents.system_templates import bind, content, data, exists, footer_contact, key, lit, node, text, txt, when
 
 ASSET_DIR = Path(__file__).with_name("example_assets")
 
@@ -101,7 +103,9 @@ def _running_master(prefix: str, *, brand_color: str, line_color: str = "$brand.
         name_style.update(transform="lower", letter_spacing=0.2)
     left: list[dict[str, Any]] = []
     if dot:
-        left.append(node("container", f"{prefix}-dot", style={"width": "2.2mm", "height": "2.2mm", **_fill(brand_color, radius=1.1)}, visible_if=when("brand.header_show_logo")))
+        # Mit Signet (Brand-Profil) steht es an Stelle des Farbpunkts
+        left.append(node("container", f"{prefix}-dot", style={"width": "2.2mm", "height": "2.2mm", **_fill(brand_color, radius=1.1)}, visible_if={"op": "all", "items": [when("brand.header_show_logo"), {"op": "not", "item": when("brand.has_logo_mark")}]}))
+    left.append(node("image", f"{prefix}-mark", source={"kind": "binding", "path": "brand.logo_mark"}, fit="contain", style={"width": "auto", "height": "4.5mm"}, visible_if={"op": "all", "items": [when("brand.header_show_logo"), when("brand.has_logo_mark")]}))
     left.append(label_text(f"{prefix}-org", bind("organization.name"), role="small", style={"text": name_style}, visible_if=when("brand.header_show_logo")))
     meta_style = {"size": 8, "align": "right", "color": meta_color}
     separator = [label_text(f"{prefix}-hdr-sep", lit("·"), role="small", style={"text": meta_style}, visible_if={"op": "all", "items": [when("brand.header_show_title"), when("brand.header_show_date")]})] if meta_separator else []
@@ -139,6 +143,7 @@ def _running_master(prefix: str, *, brand_color: str, line_color: str = "$brand.
                     node("page_number", f"{prefix}-ftr-page", style={"text": {"size": 8, "color": page_color, **({"weight": "bold"} if page_bold else {})}}, visible_if=when("brand.footer_show_pages")),
                 ],
             ),
+            footer_contact(f"{prefix}-ftr", color=meta_color),
         ],
     )
     return {
@@ -213,7 +218,9 @@ def _protocol_band() -> dict[str, Any]:
     band = _page_layer(
         "tp-band",
         _area("tp-band-fill", "$brand.primary", y=0, height=88),
-        node("container", "tp-logo-box", visible_if=exists("brand.logo"), style={"padding": _pad(2.5, 3.5), **_fill(WHITE, radius=2)}, frame={"x": 22, "y": 14, "width": 60, "height": 29}, children=[
+        # Dunkles Band: mit Logo für dunkle Flächen dieses frei, sonst das Hauptlogo auf weissem Feld
+        node("image", "tp-logo-dark", source={"kind": "binding", "path": "brand.logo_dark"}, fit="contain", style={"width": "auto", "height": "24mm"}, frame={"x": 22, "y": 16.5, "width": 60, "height": 24}, visible_if=when("brand.has_logo_dark")),
+        node("container", "tp-logo-box", visible_if={"op": "all", "items": [exists("brand.logo"), {"op": "not", "item": when("brand.has_logo_dark")}]}, style={"padding": _pad(2.5, 3.5), **_fill(WHITE, radius=2)}, frame={"x": 22, "y": 14, "width": 60, "height": 29}, children=[
             node("image", "tp-logo", source={"kind": "binding", "path": "brand.logo"}, style={"height": "24mm"}),
         ]),
         text("tp-org", bind("organization.name"), role="small", style={"text": {"size": 9, "weight": "bold", "color": WHITE, "align": "right", "letter_spacing": 0.4, "transform": "lower"}}, frame={"x": 100, "y": 26, "width": 88}),
@@ -293,6 +300,7 @@ def _protocol_construction() -> dict[str, Any]:
         _area("tp-band-fill", "$brand.primary", y=0, height=76),
         _area("tp-band-stripe", "$brand.accent", y=76, height=4),
         text("tp-org", bind("organization.name"), role="small", style={"text": {"size": 16, "weight": "bold", "color": WHITE, "transform": "upper", "letter_spacing": 0.6}}, frame={"x": 18, "y": 14, "width": 120}),
+        node("image", "tp-logo-dark", source={"kind": "binding", "path": "brand.logo_dark"}, fit="contain", style={"width": "auto", "height": "14mm", "align": "right"}, frame={"x": 150, "y": 10, "width": 42, "height": 14}, visible_if=when("brand.has_logo_dark")),
         text("tp-number", bind("document.number"), role="small", style={"text": {"size": 10, "weight": "bold", "color": "$brand.accent", "align": "right", "letter_spacing": 0.8}}, frame={"x": 140, "y": 15, "width": 52}),
         _small("tp-kind", key("docType.protocol"), color="$brand.accent", size=11, bold=True, spacing=1.3, frame={"x": 18, "y": 42, "width": 174}),
         text("tp-title", bind("document.title"), role="title", style={"text": {"size": 34, "color": WHITE, "transform": "upper", "line_height": 0.95}}, frame={"x": 18, "y": 49, "width": 174}),
@@ -427,7 +435,8 @@ def _protocol_corporate() -> dict[str, Any]:
     band = _page_layer(
         "tp-band",
         _area("tp-band-fill", "$brand.primary", y=0, height=80),
-        node("container", "tp-logo-box", visible_if=exists("brand.logo"), style={"padding": _pad(1.5), **_fill(WHITE)}, frame={"x": 20, "y": 14, "width": 30, "height": 12}, children=[
+        node("image", "tp-logo-dark", source={"kind": "binding", "path": "brand.logo_dark"}, fit="contain", style={"width": "auto", "height": "10mm"}, frame={"x": 20, "y": 15, "width": 30, "height": 10}, visible_if=when("brand.has_logo_dark")),
+        node("container", "tp-logo-box", visible_if={"op": "all", "items": [exists("brand.logo"), {"op": "not", "item": when("brand.has_logo_dark")}]}, style={"padding": _pad(1.5), **_fill(WHITE)}, frame={"x": 20, "y": 14, "width": 30, "height": 12}, children=[
             node("image", "tp-logo", source={"kind": "binding", "path": "brand.logo"}, style={"height": "9mm"}),
         ]),
         text("tp-org", bind("organization.name"), style={"text": {"size": 12, "weight": "bold", "color": WHITE, "letter_spacing": 0.2}}, frame={"x": 54, "y": 17.5, "width": 100}),
@@ -597,6 +606,17 @@ def example_tokens(example: DesignExample, images: dict[str, str] | None = None)
     return BrandTokens.model_validate(raw)
 
 
+def content_hash(example: DesignExample) -> str:
+    """Stand des Designs (für den Cache der Vorschaubilder im eigenen CD)."""
+    return _content_hash(example.key)
+
+
+@lru_cache(maxsize=256)
+def _content_hash(example_key: str) -> str:
+    example = get_example(example_key)
+    return json_hash(example_content(example).model_dump(mode="json"))[:16] if example is not None else ""
+
+
 def thumbnail_path(example: DesignExample) -> Path:
     return ASSET_DIR / "thumbnails" / f"{example.key}.png"
 
@@ -616,14 +636,14 @@ def example_content(example: DesignExample) -> TemplateContent:
 
 
 async def import_example(  # loop-ok: nur im Worker-Thread (core/offload.run_coroutine_in_thread)
-    db: Session, tenant_id: int, example: DesignExample, *, name: str, user_id: int | None, with_brand: bool = True
+    db: Session, tenant_id: int, example: DesignExample, *, name: str, user_id: int | None, with_brand: bool = False, brand_id=None
 ):
     """Design aus dem Katalog übernehmen: eine Vorlage mit Entwurf, die sich ihre Herkunft merkt
-    (``catalog_key``). Mit ``with_brand`` kommt das CD des Designs mit: Beispielbilder als Assets
-    und ein eigenes, mit der Vorlage verknüpftes Brand-Profil (nie Standardprofil). Der Verein
-    kann die Vorlage danach auf sein eigenes Erscheinungsbild umstellen und das Design-CD löschen
-    oder es anpassen. Ohne ``with_brand`` nutzt die Vorlage das Standard-Erscheinungsbild. Gibt
-    Vorlage und (falls angelegt) Brand-Profil zurück. Kein Commit."""
+    (``catalog_key``). Standard: die Vorlage folgt dem Erscheinungsbild der Organisation
+    (Standardprofil, bzw. das Profil ``brand_id`` - public_id, vom Aufrufer mandantengebunden
+    geprüft), so wie die Vorschau im Katalog. Mit ``with_brand`` kommt stattdessen das Beispiel-CD
+    des Designs mit: Beispielbilder als Assets und ein eigenes, verknüpftes Brand-Profil (nie
+    Standardprofil). Gibt Vorlage und (falls angelegt) Brand-Profil zurück. Kein Commit."""
     from app.documents import assets as asset_service
     from app.documents import brand_service, template_service
 
@@ -641,7 +661,7 @@ async def import_example(  # loop-ok: nur im Worker-Thread (core/offload.run_cor
         brand = brand_service.create_brand(db, tenant_id, name=name, tokens=example_tokens(example, images), user_id=user_id)
     template, _revision = template_service.create_template(
         db, tenant_id, name=name, document_type=example.document_type, content=example_content(example),
-        brand_id=brand.public_id if brand is not None else None, user_id=user_id,
+        brand_id=brand.public_id if brand is not None else brand_id, user_id=user_id,
     )
     template.catalog_key = example.key
     db.flush()

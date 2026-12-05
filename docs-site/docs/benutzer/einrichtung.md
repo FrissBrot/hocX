@@ -38,8 +38,8 @@ Organisationen werden nicht gesperrt, sie sehen den Vertrag als wichtigen Punkt 
 
 | Gruppe | Schritt | Was passiert |
 |---|---|---|
-| Organisation | Organisation | Name, Logo und **Sprache der Organisation**. Die Sprache der Organisation gilt für neue Personen, für Mails an Personen, die hocX noch nie geöffnet haben, und für Dokumente. Ein verifizierter Name ist nur lesend. |
-| | Erscheinungsbild | Farbe und Schrift für Protokolle und Dokumente (Document Studio). |
+| Organisation | Organisation | Name, Logo (mit «Logo entfernen» wieder löschbar) und **Sprache der Organisation**. Die Sprache der Organisation gilt für neue Personen, für Mails an Personen, die hocX noch nie geöffnet haben, und für Dokumente. Ein verifizierter Name ist nur lesend. |
+| | Erscheinungsbild | Farbe, Schrift und Aufbau für Protokolle und Dokumente, optional Logos (auch für dunkle Flächen, Signet), eigene Schrift, A4-Fusszeile und Briefpapier. Die Vorschau zeigt ein echtes Dokument aus dem Katalog in eurem Erscheinungsbild - so werden alle Vorlagen übernommen. |
 | | Vertrag & Datenschutz | AVV ansehen und annehmen, Datenschutz-Einstellungen. |
 | Personen und Zugriff | Mitglieder | Aus einer Tabelle (Excel oder CSV) importieren, ein paar von Hand erfassen oder – sobald verfügbar – aus MiData, JublaDB oder Cevi-DB übernehmen. |
 | | Rollen | Standardrollen prüfen, bei Bedarf eigene Rollen. |

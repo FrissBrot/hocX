@@ -1,9 +1,8 @@
 "use client";
 
-// Katalog (Gestaltung auf Abruf): alle mitgelieferten Designs und Vorlagen nach Dokumenttyp.
-// Designs zeigen ihr eigenes CD und bringen es beim «Hinzufügen» als verknüpftes Erscheinungsbild
-// mit (sofern man Erscheinungsbilder verwalten darf), Systemvorlagen erscheinen mit dem des
-// Vereins. Was niemand übernimmt, bleibt im Katalog und taucht im Verein nicht auf.
+// Katalog (Gestaltung auf Abruf): alle mitgelieferten Designs und Vorlagen nach Dokumenttyp, in
+// Vorschau und beim «Hinzufügen» im Erscheinungsbild der Organisation (1.13). Was niemand
+// übernimmt, bleibt im Katalog und taucht in der Organisation nicht auf.
 
 import { useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
@@ -22,7 +21,7 @@ type Props = {
   categories: string[];
   initialType?: string | null;
   canAdopt: boolean;
-  // Darf Erscheinungsbilder anlegen: ein Design bringt dann sein CD mit
+  // Darf Erscheinungsbilder verwalten (Hinweis zum Anpassen im Brand Studio)
   canBrand: boolean;
   onAdopted: () => void;
 };
@@ -39,9 +38,8 @@ export function CatalogModal({ open, onClose, items, types, categories, initialT
   async function adopt(item: CatalogItem) {
     setBusy(item.key);
     try {
-      const withBrand = canBrand && item.kind === "design";
-      await adoptCatalogItem(item, item.name, withBrand);
-      toast(t(withBrand ? "catalog.adoptedWithBrand" : "catalog.adopted", { name: item.name }), "success");
+      await adoptCatalogItem(item, item.name);
+      toast(t("catalog.adopted", { name: item.name }), "success");
       onAdopted();
     } catch (reason) {
       toast(apiErrorMessage(reason, t("common.actionFailed")), "error");
@@ -80,6 +78,7 @@ export function CatalogModal({ open, onClose, items, types, categories, initialT
               <div className="studio-catalog-heading">
                 <h3 className="studio-section-title">{t(`docType.${documentType}`)}</h3>
                 <span className="field-help">{t(`docTypeHelp.${documentType}`)}</span>
+                <span className="field-help">{t(canBrand ? "catalog.ownBrandHintManage" : "catalog.ownBrandHint")}</span>
               </div>
               <div className="studio-catalog-grid">
                 {visible.map((item) => (
@@ -92,11 +91,9 @@ export function CatalogModal({ open, onClose, items, types, categories, initialT
                       <h4 className="studio-card-title">{item.name}</h4>
                       <p className="studio-card-description">{item.description}</p>
                       <div className="studio-catalog-actions">
-                        {item.template ? (
-                          <button type="button" className="button-secondary" onClick={() => setPreview(item)}>
-                            {t("library.preview")}
-                          </button>
-                        ) : null}
+                        <button type="button" className="button-secondary" aria-label={t("catalog.previewNamed", { name: item.name })} onClick={() => setPreview(item)}>
+                          {t("library.preview")}
+                        </button>
                         {canAdopt ? (
                           <button
                             type="button"
@@ -123,16 +120,16 @@ export function CatalogModal({ open, onClose, items, types, categories, initialT
 }
 
 // Vorschau einer Katalog-Vorlage im Katalog selbst (kein zweites Modal): mit Beispielinhalten
-// und dem Erscheinungsbild des Vereins.
+// und dem Erscheinungsbild der Organisation (Designs über ``example_key``).
 function CatalogPreview({ item, onBack }: { item: CatalogItem; onBack: () => void }) {
   const t = useTranslations("documentStudio");
   const [pages, setPages] = useState<string[] | null>(null);
   const [error, setError] = useState("");
 
   useEffect(() => {
-    if (!item.template) return;
     const controller = new AbortController();
-    previewDocument({ document_type: item.documentType, template_id: item.template.id, data_mode: "sample" }, 4, controller.signal)
+    const source = item.template ? { template_id: item.template.id } : { example_key: item.key.slice("design:".length) };
+    previewDocument({ document_type: item.documentType, ...source, data_mode: "sample" }, 4, controller.signal)
       .then((result) => setPages(result.pages))
       .catch((reason) => {
         if (!controller.signal.aborted) setError(apiErrorMessage(reason, t("preview.failed")));

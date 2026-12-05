@@ -6,6 +6,7 @@
 // Abschnitte zum Ein-/Ausschalten und Sortieren.
 
 import { useState } from "react";
+import { BUILTIN_FONT_KEYS } from "@/lib/documents/builtin-fonts";
 import { useTranslations } from "next-intl";
 
 import { AssetPicker } from "@/components/documents/asset-picker";
@@ -26,7 +27,7 @@ type Props = {
   brandLocked?: boolean;
 };
 
-const FONT_KEYS = ["inter", "liberation_sans", "liberation_serif", "noto_sans"];
+const FONT_KEYS = BUILTIN_FONT_KEYS;
 
 function Section({ title, children, open = false }: { title: string; children: React.ReactNode; open?: boolean }) {
   return (

@@ -301,8 +301,8 @@
     "unknownType": "Unknown document type.",
     "noTable": "The document contains no table for this format.",
     "assetNotFound": "The selected file does not belong to this tenant or has the wrong type.",
-    "invalidImage": "Only PNG, JPEG or WebP up to 6000 pixels are allowed.",
-    "invalidFont": "Only valid TTF or OTF fonts are allowed.",
+    "invalidImage": "Only PNG, JPEG or WebP up to 6000 pixels are allowed (letterhead also as PDF).",
+    "invalidFont": "Only valid fonts (WOFF2, WOFF, TTF or OTF) are allowed.",
     "invalidKind": "Unknown file kind.",
     "tooLarge": "The file is too large.",
     "quotaExceeded": "The organisation's storage quota has been reached - the file was not saved.",
@@ -346,7 +346,10 @@
     "nonprofitNameChanged": "The organisation's name has changed since the review.",
     "nonprofitNoPending": "There is no open nonprofit application.",
     "nonprofitNotApproved": "The organisation is not approved as a nonprofit.",
-    "nonprofitReasonRequired": "Please give a reason."
+    "nonprofitReasonRequired": "Please give a reason.",
+    "fontTooLarge": "Font files may be at most 8 MB.",
+    "fontLicense": "Please confirm that your organisation may use this font.",
+    "invalidPdf": "The PDF could not be read or the page is missing."
   },
   "metadata": {
     "title": "Document details",

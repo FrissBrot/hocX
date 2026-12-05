@@ -136,7 +136,19 @@ export type BrandTokens = {
     letter_spacing_heading: number;
     heading_transform: "none" | "upper";
   };
-  assets: { logo: string | null; logo_alt: string | null; letterhead: string | null; background: string | null; watermark: string | null; footer_image: string | null; images: { key: string; label: string; asset_id: string }[] };
+  // logo_alt: Logo für dunkle Flächen, logo_mark: quadratisches Signet; letterhead(_follow):
+  // Briefpapier Seite 1 bzw. Folgeseiten (1.13)
+  assets: {
+    logo: string | null;
+    logo_alt: string | null;
+    logo_mark?: string | null;
+    letterhead: string | null;
+    letterhead_follow?: string | null;
+    background: string | null;
+    watermark: string | null;
+    footer_image: string | null;
+    images: { key: string; label: string; asset_id: string }[];
+  };
   layout: {
     page_size: "A4" | "A5" | "Letter";
     orientation: "portrait" | "landscape";
@@ -147,7 +159,8 @@ export type BrandTokens = {
     table_style: "lines" | "grid" | "zebra" | "minimal";
     border_width: number;
     radius: number;
-    header_footer: Record<string, boolean | string>;
+    // footer_contact (A4-Fusszeile) und footer_fields (eingeschaltete Felder) seit 1.13
+    header_footer: Record<string, boolean | string | string[]>;
     title_page: boolean;
     toc: boolean;
     heading_numbering: boolean;
@@ -156,8 +169,10 @@ export type BrandTokens = {
     empty_blocks: "note" | "hide";
     show_metadata: boolean;
     watermark_draft: boolean;
+    // Eigenes Briefpapier (1.13)
+    stationery?: { enabled: boolean; margins: Spacing | null; first_page_offset: number; hide_header: boolean; hide_footer: boolean };
   };
-  organization: { name: string; address: string; contact: string; website: string; place: string };
+  organization: { name: string; address: string; contact: string; website: string; place: string; phone?: string; email?: string; iban?: string; uid?: string };
   verify: { show_url: boolean; show_id: boolean; show_qr: boolean };
 };
 

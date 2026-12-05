@@ -147,7 +147,20 @@
     "todos_open": "Tâches ouvertes (toutes)",
     "todos_open_count": "Nombre de tâches ouvertes",
     "protocol_invitation_elements": "Points de l’invitation",
-    "todos_overdue_count": "Nombre de tâches en retard"
+    "todos_overdue_count": "Nombre de tâches en retard",
+    "organization_phone": "Téléphone",
+    "organization_email": "E-mail",
+    "organization_iban": "Banque / IBAN",
+    "organization_uid": "IDE / registre du commerce",
+    "brand_logo_dark": "Logo sur fond sombre (automatique)",
+    "brand_logo_mark": "Symbole (automatique)",
+    "brand_has_logo_dark": "Logo pour fonds sombres disponible",
+    "brand_has_logo_mark": "Symbole disponible",
+    "brand_letterhead_follow": "Papier à en-tête pages suivantes",
+    "brand_stationery": "Papier à en-tête actif",
+    "brand_footer_contact": "Pied de page A4 activé",
+    "brand_footer_contact_line": "Pied de page : coordonnées",
+    "brand_footer_details_line": "Pied de page : banque et IDE"
   },
   "bindingField": {
     "assignee": "Responsable",
@@ -205,10 +218,12 @@
     "asset": {
       "background": "Arrière-plan",
       "footer_image": "Image du pied de page",
-      "letterhead": "En-tête de lettre",
+      "letterhead": "Papier à en-tête page 1",
       "logo": "Logo",
-      "logo_alt": "Logo clair (pour fonds sombres)",
-      "watermark": "Filigrane"
+      "logo_alt": "Logo pour fonds sombres",
+      "watermark": "Filigrane",
+      "logo_mark": "Symbole (carré)",
+      "letterhead_follow": "Papier à en-tête pages suivantes"
     },
     "assets": "Logos et images",
     "borderWidth": "Épaisseur des lignes",
@@ -373,7 +388,10 @@
     "archiveUnused": "Archiver",
     "unusedArchived": "{count, plural, one {# profil archivé} other {# profils archivés}}",
     "oneProfileHint": "Un deuxième profil n’est nécessaire que pour des groupes autonomes avec leur propre logo.",
-    "affects": "S’applique à {count, plural, =0 {aucun modèle} one {# modèle} other {# modèles}} · Version {revision}"
+    "affects": "S’applique à {count, plural, =0 {aucun modèle} one {# modèle} other {# modèles}} · Version {revision}",
+    "nameFollowsTenant": "Suit le nom de l’organisation. Saisissez et enregistrez un nom propre pour le fixer.",
+    "nameFollowTenant": "Suivre à nouveau le nom de l’organisation",
+    "nameFollowsSaved": "Le nom suit désormais l’organisation."
   },
   "canvas": {
     "approximateHint": "L’espace de travail est une approximation. L’aperçu PDF fait foi.",
@@ -561,7 +579,8 @@
     "footCopy": "Copie le modèle propre sélectionné.",
     "footBlank": "Commence sans design.",
     "brandDesign": "Identité visuelle du design (nouvelle)",
-    "brandDesignHelp": "Le logo, les images, les couleurs et la police du design sont créés comme identité visuelle propre et liés au modèle. Vous pouvez l’adapter, ou plus tard passer le modèle à votre identité visuelle et la supprimer."
+    "brandDesignHelp": "Le logo, les images, les couleurs et la police du design sont créés comme identité visuelle propre et liés au modèle. Vous pouvez l’adapter, ou plus tard passer le modèle à votre identité visuelle et la supprimer.",
+    "brandOrganisation": "{name} (identité de l’organisation)"
   },
   "data": {
     "help": "Insérez des champs de données de hocX. À l’export, ils sont remplis avec les droits de la personne qui exporte."
@@ -1124,7 +1143,17 @@
     "inter": "Inter (sans empattement)",
     "liberation_sans": "Liberation Sans (sans empattement)",
     "liberation_serif": "Liberation Serif (avec empattement)",
-    "noto_sans": "Noto Sans (sans empattement)"
+    "noto_sans": "Noto Sans (sans empattement)",
+    "source_sans_3": "Source Sans 3 (sans empattement)",
+    "source_serif_4": "Source Serif 4 (avec empattement)",
+    "lato": "Lato (sans empattement)",
+    "merriweather": "Merriweather (avec empattement)",
+    "montserrat": "Montserrat (sans empattement)",
+    "open_sans": "Open Sans (sans empattement)",
+    "ibm_plex_sans": "IBM Plex Sans (sans empattement)",
+    "ibm_plex_serif": "IBM Plex Serif (avec empattement)",
+    "roboto_slab": "Roboto Slab (avec empattement)",
+    "work_sans": "Work Sans (sans empattement)"
   },
   "language": {
     "de": "Allemand",
@@ -2408,7 +2437,7 @@
   "catalog": {
     "open": "Parcourir le catalogue",
     "title": "Catalogue",
-    "description": "Les designs montrent leur propre identité visuelle et l’apportent lors de l’ajout ; les modèles apparaissent avec la vôtre. Seul ce que vous ajoutez est repris.",
+    "description": "Tous les designs et modèles apparaissent avec l’identité visuelle de votre organisation. Seul ce que vous ajoutez est repris.",
     "designName": "{type} {design}",
     "fromCatalog": "Du catalogue · {name}",
     "adopted": "« {name} » repris – uniquement ce modèle",
@@ -2417,7 +2446,10 @@
     "addNamed": "Ajouter « {name} »",
     "alreadyAdopted": "Déjà repris",
     "back": "Retour au catalogue",
-    "adoptedWithBrand": "« {name} » repris – avec sa propre identité visuelle, que vous pouvez adapter ou remplacer par la vôtre"
+    "adoptedWithBrand": "« {name} » repris – avec sa propre identité visuelle, que vous pouvez adapter ou remplacer par la vôtre",
+    "ownBrandHint": "Aperçu et reprise avec l’identité visuelle de votre organisation.",
+    "ownBrandHintManage": "Aperçu et reprise avec l’identité visuelle de votre organisation. Logos, polices, pied de page et papier à en-tête se règlent dans le Brand Studio.",
+    "previewNamed": "Aperçu de {name}"
   },
   "cleanup": {
     "bannerTitle": "{count, plural, one {# modèle n’est pas utilisé} other {# modèles ne sont pas utilisés}}",
@@ -2439,5 +2471,108 @@
       "almost": "Presque terminé …"
     },
     "hint": "Veuillez laisser cette fenêtre ouverte. Le PDF s’ouvrira automatiquement."
+  },
+  "identity": {
+    "section": {
+      "logos": "Logos",
+      "fonts": "Polices",
+      "footer": "Pied de page A4",
+      "stationery": "Papier à en-tête"
+    },
+    "uploaded": "« {name} » téléversé.",
+    "uploadFailed": "Le téléversement a échoué.",
+    "uploading": "Téléversement …",
+    "upload": "Téléverser",
+    "replace": "Remplacer",
+    "remove": "Retirer",
+    "removeNamed": "Retirer {name}",
+    "fromLibrary": "Depuis la bibliothèque",
+    "empty": "Vide",
+    "unitMm": "mm",
+    "logosHelp": "Sans logo propre, les documents utilisent le logo de l’organisation. Les modèles choisissent automatiquement : le logo pour fonds sombres sur les surfaces sombres, le symbole dans les petits en-têtes. Sans variante, le logo principal est utilisé.",
+    "slot": {
+      "logo": {
+        "label": "Logo principal",
+        "help": "Pour fonds clairs, PNG, JPEG ou WebP."
+      },
+      "logo_alt": {
+        "label": "Logo pour fonds sombres",
+        "help": "Version claire ou blanche pour les bandeaux colorés."
+      },
+      "logo_mark": {
+        "label": "Symbole (carré)",
+        "help": "Pour les en-têtes et petites surfaces."
+      },
+      "letterhead": {
+        "label": "Papier à en-tête page 1",
+        "help": "PDF ou image A4. Un PDF de deux pages fournit aussi les pages suivantes."
+      },
+      "letterhead_follow": {
+        "label": "Papier à en-tête pages suivantes",
+        "help": "Vide : pages suivantes sans en-tête. Pour un PDF, la page 2 est utilisée, sinon la page 1."
+      }
+    },
+    "font": {
+      "heading": "Police des titres",
+      "body": "Police du texte",
+      "builtin": {
+        "inter": "Inter (moderne)",
+        "liberation_sans": "Liberation Sans (neutre)",
+        "liberation_serif": "Liberation Serif (classique)",
+        "noto_sans": "Noto Sans (nombreuses langues)",
+        "source_sans_3": "Source Sans 3 (claire, Adobe)",
+        "source_serif_4": "Source Serif 4 (à empattements, très lisible)",
+        "lato": "Lato (amicale)",
+        "merriweather": "Merriweather (à empattements, robuste)",
+        "montserrat": "Montserrat (géométrique)",
+        "open_sans": "Open Sans (neutre, ouverte)",
+        "ibm_plex_sans": "IBM Plex Sans (technique)",
+        "ibm_plex_serif": "IBM Plex Serif (à empattements, sobre)",
+        "roboto_slab": "Roboto Slab (égyptienne, droite seulement)",
+        "work_sans": "Work Sans (moderne, large)"
+      },
+      "own": "Propre : {name}",
+      "fallbackHelp": "Toutes les polices sont hébergées par hocX, rien n’est chargé depuis Internet. Les caractères manquants utilisent Noto Sans.",
+      "uploadTitle": "Téléverser une police",
+      "license": "Nous avons le droit d’utiliser cette police dans nos documents (licence).",
+      "target": "Utiliser pour",
+      "targetValue": {
+        "both": "Titres et texte",
+        "heading": "Titres seulement",
+        "body": "Texte seulement"
+      },
+      "upload": "Choisir un fichier de police",
+      "uploadHelp": "WOFF2, WOFF, TTF ou OTF jusqu’à 8 Mo. Le fichier est analysé.",
+      "sample": "{name} : Procès-verbal de l’assemblée générale – aperçu, café"
+    },
+    "footer": {
+      "enabled": "Pied de page A4 avec les coordonnées de l’organisation",
+      "help": "Apparaît dans tous les modèles avec pied de page. Les champs vides ou désactivés sont omis.",
+      "show": "Afficher {field}",
+      "field": {
+        "address": "Adresse",
+        "phone": "Téléphone",
+        "email": "E-mail",
+        "website": "Site web",
+        "iban": "Banque / IBAN",
+        "uid": "IDE / registre du commerce",
+        "text": "Texte libre"
+      }
+    },
+    "stationery": {
+      "enabled": "Utiliser notre papier à en-tête dans tous les modèles",
+      "help": "Le papier à en-tête est placé en pleine page sous le contenu. Un PDF est converti en image au téléversement.",
+      "margins": "Zone de texte",
+      "ownMargins": "Marges propres au papier à en-tête",
+      "margin": {
+        "top": "Haut",
+        "right": "Droite",
+        "bottom": "Bas",
+        "left": "Gauche"
+      },
+      "firstOffset": "Espace supplémentaire en haut de la page 1",
+      "hide_header": "Masquer l’en-tête du modèle sur les pages avec papier à en-tête",
+      "hide_footer": "Masquer le pied de page du modèle sur les pages avec papier à en-tête"
+    }
   }
 }

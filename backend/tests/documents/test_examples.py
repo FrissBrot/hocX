@@ -118,10 +118,11 @@ def _import(db, user, key="alpin", name="Alpin", with_brand=True):
 def test_list_and_thumbnail_for_every_reader(db, world):
     listed = studio.list_design_examples(user=world["reader"])
     assert [item.key for item in listed] == [item.key for item in sorted(EXAMPLES, key=lambda item: item.sort_index)]
-    response = studio.get_design_example_thumbnail("fokus", user=world["reader"])
+    # Mitgeliefertes Bild im Beispiel-CD des Designs (variant=design)
+    response = asyncio.run(studio.get_design_example_thumbnail("fokus", brand_id=None, variant="design", db=db, user=world["reader"]))
     assert response.media_type == "image/png" and response.body.startswith(b"\x89PNG")
     with pytest.raises(HTTPException) as excinfo:
-        studio.get_design_example_thumbnail("../system_templates", user=world["reader"])
+        asyncio.run(studio.get_design_example_thumbnail("../system_templates", brand_id=None, variant="design", db=db, user=world["reader"]))
     assert excinfo.value.status_code == 404
 
 

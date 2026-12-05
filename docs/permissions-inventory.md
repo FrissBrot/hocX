@@ -6,8 +6,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 921 (Plattform-Admin: 243)
-- Mandanten-Routen mit Rechteprüfung: 555
+- Routen gesamt: 922 (Plattform-Admin: 243)
+- Mandanten-Routen mit Rechteprüfung: 556
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 123
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 0
 - Routen, die Dateiinhalt ausliefern: 35
@@ -786,6 +786,7 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `POST /api/tenants/{tenant_id}/domains` | TenantService.require_manageable (settings.manage) |
 | `DELETE /api/tenants/{tenant_id}/domains/{domain_id}` | TenantService.require_manageable (settings.manage) |
 | `POST /api/tenants/{tenant_id}/domains/{domain_id}/verify` | TenantService.require_manageable (settings.manage) |
+| `DELETE /api/tenants/{tenant_id}/profile-image` | settings.manage |
 | `GET /api/tenants/{tenant_id}/profile-image` | Vereinslogo: angemeldet eigener Mandant/vertraute Partner, ohne Anmeldung nur Login-Branding der App-Domain bzw. Prüfseite (tenant_logo_is_public), IP-Rate-Limit, sonst 404 |
 | `GET /api/tenants/{tenant_id}/subscription` | TenantService (settings.manage) |
 | `GET /api/time-markers` | photos.read |

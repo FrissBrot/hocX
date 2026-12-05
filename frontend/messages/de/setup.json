@@ -286,7 +286,15 @@
         }
       },
       "loadFailed": "Das Erscheinungsbild konnte nicht geladen werden. Du kannst es später im Document Studio festlegen.",
-      "moreTitle": "Mehr Optionen"
+      "moreTitle": "Mehr Optionen",
+      "previewLabel": "So sehen eure Dokumente aus",
+      "previewDocument": "Dokument aus dem Katalog",
+      "previewAlt": "Erste Seite des gewählten Dokuments im Erscheinungsbild eurer Organisation",
+      "previewHelp": "Echtes Dokument aus dem Katalog mit Beispielinhalten - so werden alle Vorlagen übernommen.",
+      "previewLoading": "Vorschau wird erstellt …",
+      "previewFailed": "Die Vorschau konnte nicht erstellt werden.",
+      "moreSections": "Weitere Angaben zum Erscheinungsbild",
+      "moreSectionsHelp": "Optional: Logos, Schriften, A4-Fusszeile und Briefpapier. Alles lässt sich später im Brand Studio ändern."
     },
     "avv": {
       "intro": "Der Auftragsbearbeitungsvertrag regelt, wie der Betreiber von hocX eure Daten bearbeitet. Nimm ihn an, bevor Mitglieder und Einladungen dazukommen.",
