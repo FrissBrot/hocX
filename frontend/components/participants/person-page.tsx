@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 
+import { LockedField } from "@/components/ui/locked-field";
 import { HitobitoManagedNotice, hitobitoManaged, isHitobitoManaged } from "@/components/participants/hitobito-managed-notice";
 import { MfaAdminModal } from "@/components/security/mfa-admin-modal";
 import { mfaState, rolesNeedMfa } from "@/components/users/access-helpers";
@@ -418,9 +419,13 @@ export function PersonPage({
   // Datenhoheit hitobito (1.12): übernommene Felder nur lesend, Änderung in hitobito
   const managed = hitobitoManaged(person);
   const locked = (field: Parameters<typeof isHitobitoManaged>[1]) => isHitobitoManaged(person, field);
-  const lockedProps = (field: Parameters<typeof isHitobitoManaged>[1]) => (locked(field)
-    ? { readOnly: true, className: "hitobito-locked-input", "aria-describedby": "person-hitobito-managed" }
-    : {});
+  // Gesperrte Felder (1.13.1) als LockedField statt readOnly-Input: nicht anklickbar/fokussierbar,
+  // der Sperrgrund (hitobito-Hinweis bzw. fehlendes Recht) ist die Beschreibung für Screenreader
+  const MANAGED_REASON = "person-hitobito-managed";
+  const LOGIN_EMAIL_REASON = "person-email-no-permission";
+  const LOGIN_STATUS_REASON = "person-login-no-permission";
+  const emailLocked = locked("email") || loginFieldsLocked;
+  const leftAtLocked = locked("left_at") || loginFieldsLocked;
   const selectedTemplates = draft.template_ids.filter((id) => templates.some((template) => template.id === id)).length;
 
   const status = person.left_at
@@ -486,36 +491,53 @@ export function PersonPage({
             />
           ) : null}
           <div className="two-col">
-            <label className="field-stack">
-              <span className="field-label">{t("editModal.firstName")}</span>
-              <input value={draft.first_name} onChange={(event) => set("first_name", event.target.value)} {...lockedProps("first_name")} />
-            </label>
-            <label className="field-stack">
-              <span className="field-label">{t("editModal.lastName")}</span>
-              <input value={draft.last_name} onChange={(event) => set("last_name", event.target.value)} {...lockedProps("last_name")} />
-            </label>
+            {locked("first_name") ? (
+              <LockedField label={t("editModal.firstName")} value={draft.first_name} reasonId={MANAGED_REASON} testId="person-first-name-locked" />
+            ) : (
+              <label className="field-stack">
+                <span className="field-label">{t("editModal.firstName")}</span>
+                <input value={draft.first_name} onChange={(event) => set("first_name", event.target.value)} />
+              </label>
+            )}
+            {locked("last_name") ? (
+              <LockedField label={t("editModal.lastName")} value={draft.last_name} reasonId={MANAGED_REASON} />
+            ) : (
+              <label className="field-stack">
+                <span className="field-label">{t("editModal.lastName")}</span>
+                <input value={draft.last_name} onChange={(event) => set("last_name", event.target.value)} />
+              </label>
+            )}
           </div>
-          <div className="field-stack">
-            <div className="person-field-head">
-              <label htmlFor="person-display-name" className="field-label">{t("editModal.displayName")}</label>
-              {locked("display_name") ? null : (
+          {locked("display_name") ? (
+            <LockedField label={t("editModal.displayName")} value={draft.display_name} reasonId={MANAGED_REASON} />
+          ) : (
+            <div className="field-stack">
+              <div className="person-field-head">
+                <label htmlFor="person-display-name" className="field-label">{t("editModal.displayName")}</label>
                 <button type="button" className="person-inline-action" disabled={!composedName || composedName === draft.display_name}
                   onClick={() => set("display_name", composedName)}>
                   {t("person.displayNameFromParts")}
                 </button>
-              )}
+              </div>
+              <input id="person-display-name" required value={draft.display_name}
+                onChange={(event) => set("display_name", event.target.value)} />
             </div>
-            <input id="person-display-name" required value={draft.display_name} {...lockedProps("display_name")}
-              onChange={(event) => set("display_name", event.target.value)} />
-          </div>
+          )}
           <div className="field-stack">
-            <div className="person-field-head">
-              <label htmlFor="person-email" className="field-label">{t("editModal.email")}</label>
-              {hasLoginAddress ? <Badge variant="info">{t("person.loginBadge")}</Badge> : null}
-            </div>
-            <input id="person-email" type="email" value={draft.email} onChange={(event) => set("email", event.target.value)} {...lockedProps("email")} readOnly={locked("email") || loginFieldsLocked} />
+            {emailLocked ? (
+              <LockedField label={t("editModal.email")} value={draft.email} reasonId={locked("email") ? MANAGED_REASON : LOGIN_EMAIL_REASON}
+                labelAside={hasLoginAddress ? <Badge variant="info">{t("person.loginBadge")}</Badge> : null} testId="person-email-locked" />
+            ) : (
+              <>
+                <div className="person-field-head">
+                  <label htmlFor="person-email" className="field-label">{t("editModal.email")}</label>
+                  {hasLoginAddress ? <Badge variant="info">{t("person.loginBadge")}</Badge> : null}
+                </div>
+                <input id="person-email" type="email" value={draft.email} onChange={(event) => set("email", event.target.value)} />
+              </>
+            )}
             {locked("email") ? null : loginFieldsLocked ? (
-              <span className="field-help" data-testid="person-email-no-permission">{t("person.emailLoginNoPermission")}</span>
+              <span className="field-help" id={LOGIN_EMAIL_REASON} data-testid="person-email-no-permission">{t("person.emailLoginNoPermission")}</span>
             ) : hasLoginAddress && emailChanged ? (
               <span className="person-email-change" role="status">
                 {draft.email.trim()
@@ -571,20 +593,28 @@ export function PersonPage({
             <span className="profile-toggle-text">
               <span>{t("person.activeMember")}</span>
               <span className="field-help">{t(draft.is_active ? "person.activeMemberOn" : "person.activeMemberOff")}</span>
-              {loginFieldsLocked ? <span className="field-help">{t("person.loginStatusNoPermission")}</span> : null}
+              {loginFieldsLocked ? <span className="field-help" id={LOGIN_STATUS_REASON}>{t("person.loginStatusNoPermission")}</span> : null}
             </span>
             <input type="checkbox" role="switch" checked={draft.is_active} disabled={loginFieldsLocked} onChange={(event) => set("is_active", event.target.checked)} />
             <span className="album-picker-switch-track" aria-hidden="true" />
           </label>
           <div className="two-col">
-            <label className="field-stack">
-              <span className="field-label">{t("editModal.joinedAt")}</span>
-              <DateInput value={draft.joined_at} onChange={(value) => set("joined_at", value)} {...lockedProps("joined_at")} />
-            </label>
-            <label className="field-stack">
-              <span className="field-label">{t("editModal.leftAt")}</span>
-              <DateInput value={draft.left_at} min={draft.joined_at || undefined} onChange={(value) => set("left_at", value)} {...lockedProps("left_at")} readOnly={locked("left_at") || loginFieldsLocked} />
-            </label>
+            {locked("joined_at") ? (
+              <LockedField label={t("editModal.joinedAt")} value={formatDate(draft.joined_at)} reasonId={MANAGED_REASON} />
+            ) : (
+              <label className="field-stack">
+                <span className="field-label">{t("editModal.joinedAt")}</span>
+                <DateInput value={draft.joined_at} onChange={(value) => set("joined_at", value)} />
+              </label>
+            )}
+            {leftAtLocked ? (
+              <LockedField label={t("editModal.leftAt")} value={formatDate(draft.left_at)} reasonId={locked("left_at") ? MANAGED_REASON : LOGIN_STATUS_REASON} />
+            ) : (
+              <label className="field-stack">
+                <span className="field-label">{t("editModal.leftAt")}</span>
+                <DateInput value={draft.left_at} min={draft.joined_at || undefined} onChange={(value) => set("left_at", value)} />
+              </label>
+            )}
           </div>
           <span className="field-help">{locked("joined_at") ? tManaged("membershipHelp", { source: hitobitoSourceName(tManaged, person.external_source, person.external_source_name) }) : t("person.membershipHelp")}</span>
           <div className="field-stack" role="group" aria-labelledby="person-templates-label">

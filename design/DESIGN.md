@@ -84,6 +84,7 @@ Alle in `frontend/components/ui/` (Import: `@/components/ui/<name>`). Erst hier 
 | Paginierung | `Pagination` (`offset`, `limit`, `total`) | |
 | Reihenfolge ändern | `ReorderButtons` (`itemKey`, `name`, `index`, `count`, `onMove`) | Pflicht-Alternative zu Drag-and-Drop; kompakt: Alt+Pfeil via `reorderKeyDown` (`lib/a11y/reorder.ts`) |
 | Kopierbarer Wert | `CopyField` | |
+| Gesperrtes Feld (Wert sichtbar, hier nicht änderbar: Datenhoheit hitobito, fehlendes Recht, verifizierter Name) | `LockedField` (`label`, `value`, `reasonId`, `labelAside?`) | Nie `<input readOnly>` für gesperrte Werte: das wäre anklickbar und sähe bearbeitbar aus. `LockedField` zeigt den Wert als markierbaren Text in gedämpfter Fläche (`--panel`, gestrichelter `--border-strong`-Rand, `--muted`, Schloss), gleiche Höhe wie ein Eingabefeld, ohne Fokus/Hover/Text-Cursor. `reasonId` zeigt auf den sichtbaren Hinweis mit dem Grund (z. B. `HitobitoManagedNotice`, Hilfetext); Datumswerte vorher mit `formatDate` formatieren |
 | Datei ablegen | `file-drop-overlay` | |
 
 ## 5. Dropdowns und Vorschlagslisten

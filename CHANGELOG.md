@@ -11,7 +11,8 @@ Installationen aktualisieren können.
 ## [1.13.1] - 2026-12-05
 
 Patch-Version 1.13.1: Einrichtungs-Assistent auf mittleren und schmalen Bildschirmen, eigenes Favicon
-der Abgabebox, Website-Startseite für Geschäftskunden und überarbeitete Seite «hocX Nonprofit».
+der Abgabebox, Website-Startseite für Geschäftskunden, überarbeitete Seite «hocX Nonprofit» und
+gesperrte Felder ohne Eingabefeld-Optik.
 Keine Migrationen.
 
 ### Geändert
@@ -62,6 +63,13 @@ Keine Migrationen.
   jetzt als eigener Block. Lange Organisationsnamen in der Briefkopf-Vorschau werden gekürzt.
   Bei 390 und 320 px stehen Logo-Knöpfe und Hinweis neben dem Profilbild, und die Schriftprobe im
   Erscheinungsbild drückt die Feldspalte nicht mehr über den Kartenrand.
+- **Gesperrte Felder sind nicht mehr anklickbar.** Felder, die eine verbundene Mitgliederdatenbank
+  (MiData, jubla.db, cevi.db) führt, die Login-Adresse und den Austritt ohne «Benutzer & Rollen
+  verwalten» sowie den verifizierten Namen der Organisation zeigt hocX jetzt als gesperrten Wert
+  mit Schloss statt als schreibgeschütztes Eingabefeld: kein Fokusrahmen, kein Text-Cursor, per
+  Tab übersprungen; der Wert bleibt lesbar und kopierbar. Screenreader lesen Feldname, Wert,
+  «gesperrt» und den Grund. Gilt für die Personenseite, die mobile Personenbearbeitung, die mobile
+  Benutzerverwaltung und das Organisationsprofil (neuer Baustein `LockedField`, DESIGN.md).
 
 ## [1.13.0] - 2026-12-05
 

@@ -149,9 +149,16 @@ for (const width of [1440, 390]) {
     await page.goto(`/participants/${id}`);
     const notice = page.getByRole("note").filter({ hasText: "Verwaltet über jubla.db" });
     await expect(notice).toBeVisible({ timeout: 30_000 });
-    for (const label of ["Vorname", "Nachname", "E-Mail"]) {
-      await expect(page.getByLabel(label, { exact: true }).first()).toHaveAttribute("readonly", "");
+    // Gesperrte Felder (1.13.1): statischer Wert mit Schloss statt Eingabefeld, Sperrgrund als Beschreibung
+    for (const label of ["Vorname", "Nachname", "Anzeigename", "E-Mail", "Eintrittsdatum", "Austrittsdatum"]) {
+      const field = page.getByRole("group", { name: label, exact: true }).first();
+      await expect(field).toHaveAttribute("data-locked-field", "");
+      await expect(field).toHaveAccessibleDescription(/Verwaltet über jubla\.db/);
+      await expect(page.getByRole("textbox", { name: label, exact: true })).toHaveCount(0);
     }
+    const lockedFirstName = page.getByRole("group", { name: "Vorname", exact: true }).first();
+    await expect(lockedFirstName).toContainText("Tim");
+    await expect(lockedFirstName).toContainText("gesperrt");
     const link = notice.getByRole("link", { name: /In jubla.db öffnen/ });
     await expect(link).toHaveAttribute("href", /^https:\/\/db\.jubla\.ch\/people\/\d+$/);
     // Tastatur: Link und Aufheben sind im Tab-Fluss, Fokus sichtbar
@@ -160,13 +167,41 @@ for (const width of [1440, 390]) {
     await page.keyboard.press("Tab");
     const unlink = notice.getByRole("button", { name: "Verknüpfung mit jubla.db aufheben" });
     await expect(unlink).toBeFocused();
+    // Tastatur überspringt die gesperrten Felder: kein Tab-Halt in einem gesperrten Feld
+    for (let step = 0; step < 4; step += 1) {
+      await page.keyboard.press("Tab");
+      expect(await page.evaluate(() => Boolean(document.activeElement?.closest("[data-locked-field]")))).toBe(false);
+    }
     await shoot(page, `10-gesperrt-${width > 640 ? "desktop" : "mobil"}`, width);
 
-    // Eingabe in ein gesperrtes Feld ändert nichts
-    const firstName = page.getByLabel("Vorname", { exact: true }).first();
-    await firstName.focus();
+    // Klick in ein gesperrtes Feld fokussiert nichts, kein Text-Cursor, Tippen ändert nichts
+    const lockedValue = lockedFirstName.locator(".locked-field-value");
+    expect(await lockedValue.evaluate((element) => getComputedStyle(element).cursor)).toBe("default");
+    await lockedValue.click();
+    expect(await page.evaluate(() => {
+      const active = document.activeElement;
+      return Boolean(active && (active.matches("input, textarea, [contenteditable='true']") || active.closest("[data-locked-field]")));
+    })).toBe(false);
     await page.keyboard.type("XYZ");
-    await expect(firstName).toHaveValue("Tim");
+    await expect(lockedFirstName).not.toContainText("XYZ");
+
+    if (width <= 640) {
+      // Mobile Bearbeitung (Blatt aus der Mitgliederliste): dieselben Felder gesperrt
+      await page.goto("/participants");
+      await page.getByRole("button", { name: /Tim Berger/ }).first().click();
+      const sheet = page.getByRole("dialog", { name: "Mitglied bearbeiten" });
+      await expect(sheet).toBeVisible({ timeout: 30_000 });
+      for (const label of ["Vorname", "Nachname", "Anzeigename", "E-Mail", "Eintrittsdatum", "Austrittsdatum"]) {
+        await expect(sheet.getByRole("group", { name: label, exact: true })).toHaveAccessibleDescription(/Verwaltet über jubla\.db/);
+        await expect(sheet.getByRole("textbox", { name: label, exact: true })).toHaveCount(0);
+      }
+      await sheet.getByRole("group", { name: "Vorname", exact: true }).locator(".locked-field-value").click();
+      expect(await page.evaluate(() => Boolean(document.activeElement?.matches("input, textarea")))).toBe(false);
+      await shoot(page, "10b-gesperrt-mobil-blatt", width);
+      await page.keyboard.press("Escape");
+      await page.goto(`/participants/${id}`);
+      await expect(notice).toBeVisible({ timeout: 30_000 });
+    }
 
     // Aufheben mit Rückfrage (Enter), danach wieder bearbeitbar
     await unlink.focus();
@@ -177,7 +212,8 @@ for (const width of [1440, 390]) {
     await confirm.getByRole("button", { name: "Verknüpfung aufheben" }).click();
     await expect(page.getByText("Verknüpfung mit jubla.db aufgehoben", { exact: false })).toBeVisible({ timeout: 30_000 });
     await expect(notice).toHaveCount(0);
-    await expect(page.getByLabel("Vorname", { exact: true }).first()).not.toHaveAttribute("readonly", "");
+    await expect(page.getByRole("textbox", { name: "Vorname", exact: true }).first()).toBeEditable();
+    await expect(page.locator("[data-locked-field]")).toHaveCount(0);
 
     // Verbindungsverwaltung: unter «Nicht übernommen» mit «Wieder verknüpfen»
     await page.goto("/tenant-settings/external-sources");

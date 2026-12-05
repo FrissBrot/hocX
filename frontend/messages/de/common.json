@@ -535,5 +535,9 @@
       "neighbourhood": "Nachbarschaft und Quartier",
       "humanitarian": "Humanitäre Hilfe"
     }
+  },
+  "lockedField": {
+    "locked": "gesperrt",
+    "empty": "Keine Angabe"
   }
 }
