@@ -154,3 +154,35 @@ def test_session_resolution_is_a_known_path_and_not_counted(monitored_engine, jo
         assert current is not None
         assert _hits(job_source) == 0
         session.rollback()
+
+
+def _route_scope_dependency(router, path: str):
+    route = next(route for route in router.routes if getattr(route, "path", None) == path)
+    calls = [dep.dependency for dep in [*router.dependencies, *route.dependencies]]
+    return next(call for call in calls if getattr(call, "__qualname__", "").startswith("system_scope_dependency"))
+
+
+def test_system_status_threat_detection_runs_in_system_context(monitored_engine, job_source):
+    """Prod-Messung M15: GET /system-status/summary las auth_event (threats.detect) ohne Kontext.
+    Die Route erklärt jetzt einen Systemkontext; dieselbe Abfrage zählt damit nicht mehr."""
+    from app.api.routes import system_status
+    from app.auth_security import threats
+
+    with Session(bind=monitored_engine) as session:
+        threats.detect(session)  # Gegenprobe: ohne Kontext gezählt
+        assert _hits(job_source) > 0
+        session.rollback()
+        monitor.take_hits()
+        _route_scope_dependency(system_status.router, "/system-status/summary")(db=session)
+        threats.detect(session)
+        assert _hits(job_source) == 0
+        assert session.info.get("rls_system_reason") == "public:system_status"
+        session.rollback()
+
+
+def test_caldav_routes_declare_a_system_context():
+    """CalDAV ohne Sitzung (Basic Auth): die Verbindungssuche läuft im Systemkontext, danach
+    bindet die Anmeldung den Mandanten der Verbindung."""
+    from app.api.routes import caldav
+
+    assert any(getattr(dep.dependency, "__qualname__", "").startswith("system_scope_dependency") for dep in caldav.router.dependencies)

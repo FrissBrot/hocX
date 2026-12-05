@@ -30,6 +30,7 @@ from sqlalchemy.orm import Session
 from app.core.client_ip import rate_limit_source
 from app.core.db import get_db
 from app.core.rate_limit import enforce_rate_limit
+from app.core.tenant_scope import bind_tenant_scope
 from app.services.cloud_import import connections, oauth, providers
 from app.services.cloud_import.http import ProviderError
 from app.services.cloud_import.providers.base import ProviderContext, ReauthRequired
@@ -77,6 +78,8 @@ def _complete(db: Session, request: Request, provider_key: str, params: dict[str
     state = oauth.consume_state(params.get("state"))
     if provider is None or state is None or state.provider != provider_key or not providers.is_available(provider_key):
         return _redirect(_target(None, error="state_invalid"))
+    # Ohne Sitzung: der einmalige state gehört zu genau einem Mandanten - alle Abfragen danach nur dort
+    bind_tenant_scope(db, state.tenant_id)
     if state.return_host is not None:
         # Rücksprung-Host erneut prüfen (Security-Review F1): eine Vereinsdomain, die seit dem Start
         # nicht mehr gesund ist, bekommt den Abschluss-Token nicht - dann relativ (zentrale Domain).

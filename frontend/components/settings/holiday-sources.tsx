@@ -7,6 +7,7 @@ import { DataTable } from "@/components/ui/data-table";
 import { Modal } from "@/components/ui/modal";
 import { SearchableMultiSelect, SearchableSelect } from "@/components/ui/searchable-select";
 import { StatTile } from "@/components/ui/stat-tile";
+import { LoadState } from "@/components/ui/load-state";
 import { StatusBanner } from "@/components/ui/status-banner";
 import { Switch } from "@/components/ui/switch";
 import { browserApiFetch } from "@/lib/api/client";
@@ -73,6 +74,9 @@ export function useHolidayForm(connection: ExternalConnection | null, { active, 
   const [preview, setPreview] = useState<HolidayPreviewData | null>(null);
   const [previewBusy, setPreviewBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Auswahllisten nicht ladbar (API langsam/weg): eigener Zustand mit «Erneut laden» (1.13.1)
+  const [optionsFailed, setOptionsFailed] = useState<string | null>(null);
+  const [optionsAttempt, setOptionsAttempt] = useState(0);
   const groupsTouched = useRef(Boolean(connection));
 
   // Auswahllisten laden (Land wechseln = neu laden); beim ersten Mal mit Vorschlag
@@ -81,6 +85,7 @@ export function useHolidayForm(connection: ExternalConnection | null, { active, 
     if (!active) return;
     if (country && loadedCountry.current === country) return;
     let cancelled = false;
+    setOptionsFailed(null);
     const query = country ? `?country=${encodeURIComponent(country)}` : "";
     browserApiFetch<HolidayOptions>(`/api/integrations/openholidays/options${query}`, { timeoutMs: SYNC_TIMEOUT_MS })
       .then((loaded) => {
@@ -92,10 +97,14 @@ export function useHolidayForm(connection: ExternalConnection | null, { active, 
           if (!connection && loaded.suggested_regions.length) setCantons(loaded.suggested_regions);
         }
       })
-      .catch((caught) => { if (!cancelled) setError(errorText(caught, t("loadError"))); });
+      .catch(() => { if (!cancelled) setOptionsFailed(t("optionsUnavailable")); });
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [country, active]);
+  }, [country, active, optionsAttempt]);
+  const retryOptions = () => {
+    loadedCountry.current = null;
+    setOptionsAttempt((attempt) => attempt + 1);
+  };
 
   const topRegions = useMemo(() => (options?.subdivisions ?? []).filter((region) => region.level === 1), [options]);
   const localRegions = useMemo(
@@ -174,7 +183,7 @@ export function useHolidayForm(connection: ExternalConnection | null, { active, 
     kinds, setKind: (kind: Kind, checked: boolean) => setKinds((current) => ({ ...current, [kind]: checked })),
     mode, setMode, name, setName: (value: string) => { setNameValue(value); setNameTouched(true); },
     topRegions, localRegions, groupOptions, regionName, config, anyKind, needsRegion, selectionValid, valid,
-    preview, previewBusy, error, setError, save,
+    preview, previewBusy, error, setError, save, optionsFailed, retryOptions,
   };
 }
 
@@ -198,6 +207,7 @@ export function HolidayAccessFields({ form, busy }: { form: HolidayForm; busy: b
         />
         {form.options && !form.connection && form.options.suggested_regions.length ? <span className="field-help">{t("suggested")}</span> : null}
       </label>
+      {form.optionsFailed ? <LoadState failed={form.optionsFailed} onRetry={form.retryOptions} /> : null}
       <div className="field-stack">
         <span className="field-label">{t("access")}</span>
         <p className="external-sources-static">{t("accessValue")}</p>

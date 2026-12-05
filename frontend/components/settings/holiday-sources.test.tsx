@@ -150,6 +150,26 @@ describe("Feiertage & Schulferien", () => {
     expect(table.getByRole("button", { name: "Feiertage Zürich" })).toBeInTheDocument();
   });
 
+  it("zeigt bei nicht erreichbarer API eine freundliche Meldung mit «Erneut laden»", async () => {
+    let calls = 0;
+    apiFetch.mockImplementation((url: string) => {
+      if (url.startsWith("/api/integrations/openholidays/options")) {
+        calls += 1;
+        return calls === 1 ? Promise.reject(new Error("network")) : Promise.resolve(OPTIONS);
+      }
+      return route(url);
+    });
+    render(<ExternalSourcesSettings initialConnections={[]} providers={providers} />);
+    fireEvent.click(screen.getByRole("button", { name: "Feiertage & Schulferien verbinden" }));
+    const form = () => dialog("Feiertage & Schulferien verbinden");
+    expect(await form().findByText("Die Feiertags-Datenbank antwortet gerade nicht. Bitte in einem Moment erneut laden.")).toBeInTheDocument();
+    form().getByRole("button", { name: "Erneut laden" }).focus();
+    fireEvent.click(form().getByRole("button", { name: "Erneut laden" }));
+    await waitFor(() => expect(form().getByText("Vorgeschlagen nach den Fotostandorten der Organisation.")).toBeInTheDocument());
+    expect(form().queryByText("Die Feiertags-Datenbank antwortet gerade nicht. Bitte in einem Moment erneut laden.")).not.toBeInTheDocument();
+    expect(calls).toBe(2);
+  });
+
   it("verlangt für Schulferien einen Kanton und mindestens eine Art", async () => {
     apiFetch.mockImplementation((url: string) => (url.startsWith("/api/integrations/openholidays/options") ? Promise.resolve({ ...OPTIONS, suggested_regions: [] }) : route(url)));
     render(<ExternalSourcesSettings initialConnections={[]} providers={providers} />);

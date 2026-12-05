@@ -142,10 +142,12 @@ export function createGalleryTransferStore(initialHandlers: TransferHandlers = {
           patch({ batch: { current: batchNumber + 1, total: batches.length, indexes: batch }, progress: null }, id);
           setStates(id, batch, "uploading");
           const body = new FormData();
+          // Vorgang vor den Dateien: bricht die Verbindung mitten im Paket ab, kennt der Server den
+          // Vorgang schon und schliesst ihn im Upload-Verlauf ab (backend gallery_upload_route.py)
+          if (uploadJobId) body.append("upload_job_id", uploadJobId);
           batch.forEach((index) => body.append("files", files[index]));
           if (estimate) body.append("estimated_taken_on", estimate);
           if (!includeGps) body.append("include_gps", "false");
-          if (uploadJobId) body.append("upload_job_id", uploadJobId);
           const hints = fileMetadataHints(batch.map((index) => analyses[index]).filter((analysis): analysis is FileAnalysis => Boolean(analysis)), includeGps);
           if (hints) body.append("file_metadata", hints);
           // Kehrt zurück, sobald das Paket gestaged und als gallery_upload_job eingereiht ist.
