@@ -14,7 +14,7 @@ Patch-Version 1.13.1: Einrichtungs-Assistent auf mittleren und schmalen Bildschi
 der Abgabebox, Website-Startseite für Geschäftskunden, überarbeitete Seite «hocX Nonprofit»,
 gesperrte Felder ohne Eingabefeld-Optik und Funde aus dem Fehlerprotokoll (Übersicht, Upload-Abbruch,
 RLS-Kontext, Feiertags-Optionen).
-Keine Migrationen.
+Migration 0790 korrigiert (Deploy-Abbruch bei vorhandenen Tabellenblöcken).
 
 ### Geändert
 
@@ -54,6 +54,16 @@ Keine Migrationen.
 
 ### Behoben
 
+- **Update auf 1.13 brach bei vorhandenen Tabellenblöcken ab (Migration 0790).** Lagen in nicht
+  abgeschlossenen Protokollen Tabellenblöcke mit verknüpfter Liste, scheiterte `alembic upgrade head`
+  mit «cannot ALTER TABLE "protocol_element_block" because it has pending trigger events»: die
+  Migration änderte die Blöcke und schaltete danach in derselben Transaktion den Änderungszähler
+  wieder ein, während der zurückgestellte Revisions-Trigger (0283) noch ausstand. 0790 führt die
+  ausstehenden Trigger-Ereignisse jetzt vor jedem Ein-/Ausschalten aus (`SET CONSTRAINTS … IMMEDIATE`,
+  danach wieder zurückgestellt), im Upgrade wie im Downgrade. 1.13.0/1.13.1 waren noch nirgends
+  produktiv, die Migration ist darum direkt korrigiert. Neuer Test
+  `tests/test_migration_1_13_chain.py` fährt die Kette 0702 → head wie beim Deploy in einer
+  Transaktion mit Daten, zurück bis 0702 und wieder hoch.
 - **Einrichtungs-Assistent auf mittleren und schmalen Bildschirmen:** Im Schritt «Organisation» ragten
   Name, Sprache und Organisations-ID zwischen etwa 900 und 1200 px Fensterbreite über den Rand der
   Karte «Stammdaten». Die Vorschau steht jetzt unter dem Inhalt, sobald die Schritt-Karte schmaler als
