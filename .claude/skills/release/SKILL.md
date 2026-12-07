@@ -40,7 +40,7 @@ zum geprüften Testimage.
    neue Nummer = nächste freie im Bereich, `down_revision` auf den aktuellen Kopf der Kette setzen.
    Revisions-ID höchstens 32 Zeichen. Prüfen: `alembic heads` muss genau **einen** Kopf liefern.
 3. **Lock-IDs** neuer Jobs (Schema 2026000NN): stehen in `BACKGROUND_LOCK_IDS`/`EXTERNAL_LOCK_IDS`
-   (`backend/app/core/job_registry.py`); nächste freie nehmen, keine doppelt (Job-Regeln: CLAUDE.md «Hintergrundjobs»).
+   (`backend/app/core/job_registry.py`); nächste freie nehmen, keine doppelt (Job-Regeln: `docs/rules/backend-errors-jobs.md`).
 4. Security-Review (Agent `security-reviewer`) bei Auth, Mandantenzugriff, öffentlichen Endpunkten,
    Uploads, Migrationen oder Secrets.
 5. Merge in `release/<v>-int`, push, CI des Draft-PRs abwarten.
