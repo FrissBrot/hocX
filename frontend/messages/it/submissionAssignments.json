@@ -460,7 +460,10 @@
   "detailFilter": {
     "all": "Tutti",
     "done": "Consegnati",
-    "pending": "In sospeso"
+    "pending": "In sospeso",
+    "open": "Aperti",
+    "overdue": "In ritardo",
+    "upcoming": "Si apre più tardi"
   },
   "manualNextDeadlineSentence": "La prossima scadenza è il {date}.",
   "manualNoDeadlineSentence": "Senza scadenza un elemento resta aperto finché non viene chiuso manualmente.",
@@ -563,5 +566,17 @@
     "manageLinks": "Gestisci link",
     "assignLink": "Assegna link",
     "editSource": "Modifica origine"
+  },
+  "outstanding": {
+    "open": "{count} aperti",
+    "overdue": "{count} in ritardo",
+    "upcoming": "{count, plural, one {# si apre più tardi} other {# si aprono più tardi}}",
+    "upcomingFrom": "{count, plural, one {# si apre più tardi} other {# si aprono più tardi}} (dal {date})",
+    "openLong": "{count, plural, one {# elemento è aperto e non ancora consegnato} other {# elementi sono aperti e non ancora consegnati}}",
+    "overdueLong": "{count, plural, one {# elemento è in ritardo: finestra scaduta, non consegnato} other {# elementi sono in ritardo: finestra scaduta, non consegnati}}",
+    "upcomingLong": "{count, plural, one {# elemento non è ancora aperto: la finestra inizia più tardi} other {# elementi non sono ancora aperti: la finestra inizia più tardi}}",
+    "upcomingLongFrom": "{count, plural, one {# elemento non è ancora aperto: la finestra inizia il {date}} other {# elementi non sono ancora aperti: la prima finestra inizia il {date}}}",
+    "groupLabel": "Non ancora consegnati",
+    "filterAction": "{label}. Filtra l’elenco degli elementi così."
   }
 }

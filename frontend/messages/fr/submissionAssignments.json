@@ -460,7 +460,10 @@
   "detailFilter": {
     "all": "Tous",
     "done": "Remis",
-    "pending": "En attente"
+    "pending": "En attente",
+    "open": "Ouvert",
+    "overdue": "En retard",
+    "upcoming": "Ouvre plus tard"
   },
   "manualNextDeadlineSentence": "La prochaine échéance est le {date}.",
   "manualNoDeadlineSentence": "Sans échéance, un élément reste ouvert jusqu'à sa fermeture manuelle.",
@@ -563,5 +566,17 @@
     "manageLinks": "Gérer les liens",
     "assignLink": "Attribuer un lien",
     "editSource": "Modifier la source"
+  },
+  "outstanding": {
+    "open": "{count} ouvert(s)",
+    "overdue": "{count} en retard",
+    "upcoming": "{count, plural, one {# ouvre plus tard} other {# ouvrent plus tard}}",
+    "upcomingFrom": "{count, plural, one {# ouvre plus tard} other {# ouvrent plus tard}} (dès le {date})",
+    "openLong": "{count, plural, one {# élément est ouvert et pas encore remis} other {# éléments sont ouverts et pas encore remis}}",
+    "overdueLong": "{count, plural, one {# élément est en retard : période terminée, non remis} other {# éléments sont en retard : période terminée, non remis}}",
+    "upcomingLong": "{count, plural, one {# élément n’est pas encore ouvert : la période commence plus tard} other {# éléments ne sont pas encore ouverts : la période commence plus tard}}",
+    "upcomingLongFrom": "{count, plural, one {# élément n’est pas encore ouvert : la période commence le {date}} other {# éléments ne sont pas encore ouverts : la première période commence le {date}}}",
+    "groupLabel": "Pas encore remis",
+    "filterAction": "{label}. Filtrer la liste des éléments ainsi."
   }
 }

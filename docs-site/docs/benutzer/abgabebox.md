@@ -319,6 +319,20 @@ Die Übersicht unter **Abgaben** zeigt je Abgabe Titel, Quelle und Zeitraum sowi
 - **infiziert (Schadware)**: nur infizierte Dateien – zählt nicht als abgegeben,
 - der Rest ist noch **offen**.
 
+Unter dem Fortschrittsbalken zeigen kleine Zähler, was bei den noch **nicht eingereichten**
+Abgabefeldern los ist (nur, wenn es solche gibt):
+
+- **«3 offen»**: das Zeitfenster läuft (oder es gibt keines), es wurde noch nichts eingereicht,
+- **«2 überfällig»** (Warnfarbe): das Zeitfenster bzw. der Stichtag ist vorbei, ohne Einreichung,
+- **«4 öffnen später (ab 14.12.)»**: das Zeitfenster beginnt erst später; das Datum ist der früheste Beginn.
+
+Abgabefelder ohne Zeitfenster («offen, bis von Hand geschlossen») und Abgaben mit
+[Nach dem Ende offen halten](#offen-halten) sind nie überfällig. Bei Einzelabgaben zählt der
+Zeitraum jedes Elements einzeln. Ein Klick auf einen Zähler (oder Tab und Enter) öffnet die Abgabe
+mit den Abgabefeldern in genau diesem Zustand; über die Filter über der Liste kommst du zu **Alle**
+zurück. Wer nur zugewiesene Abgaben sieht, sieht die Zähler nur für diese. Auf dem Smartphone
+stehen die Zähler in der Zeile der Abgabe.
+
 Ein Klick auf eine Abgabe öffnet die Abgabefelder mit ihrem Status:
 
 | Status | Bedeutung |

@@ -25,6 +25,8 @@ import {
 import { SubmissionLinkManager } from "@/components/submission-assignments/submission-link-manager";
 import { boxHintTarget, boxHintVariant, useBoxHintText } from "@/components/submission-assignments/submission-box-hint";
 import { assignmentLinkState, boxHint, splitOpenAssignments } from "@/lib/submissions/box-availability";
+import { elementOutstanding, swissTodayIso, type OutstandingKind } from "@/lib/submissions/outstanding";
+import { OutstandingChips } from "@/components/submission-assignments/outstanding-chips";
 import { AssignmentLinkField, SubmissionCreatedModal } from "@/components/submission-assignments/submission-share-link";
 import { browserApiFetch } from "@/lib/api/client";
 import { formatDate, formatDateTime } from "@/lib/utils/format";
@@ -319,7 +321,8 @@ export function SubmissionAssignmentManager({ initialAssignments, initialLinks, 
   const [summaries, setSummaries] = useState<Record<string, AssignmentSummary>>({});
   const rescanTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [elementModal, setElementModal] = useState<SubmissionElementStatusEntry | null>(null);
-  const [elementFilter, setElementFilter] = useState<"all" | "done" | "pending">("all");
+  // «open»/«overdue»/«upcoming»: Klick auf einen Chip der Liste (1.14), nur nicht eingereichte Elemente
+  const [elementFilter, setElementFilter] = useState<"all" | "done" | "pending" | OutstandingKind>("all");
   const [logEntries, setLogEntries] = useState<SubmissionUploadLogEntry[]>([]);
   const [logLoading, setLogLoading] = useState(false);
   const [search, setSearch] = useState("");
@@ -444,11 +447,11 @@ export function SubmissionAssignmentManager({ initialAssignments, initialLinks, 
     }, delayMs);
   }
 
-  async function loadElements(assignmentId: string) {
+  async function loadElements(assignmentId: string, filter: "all" | OutstandingKind = "all") {
     clearRescanTimer();
     setSelectedId(assignmentId);
     setElementModal(null);
-    setElementFilter("all");
+    setElementFilter(filter);
     setElementsLoading(true);
     try {
       const data = await refreshElements(assignmentId);
@@ -647,7 +650,25 @@ export function SubmissionAssignmentManager({ initialAssignments, initialLinks, 
   const hasPendingFiles = elements.some((el) => el.files.some((f) => f.scan_status === "pending"));
   const isDoneElement = (el: SubmissionElementStatusEntry) => el.status === "submitted" || el.status === "closed";
   const doneElementCount = elements.filter(isDoneElement).length;
-  const visibleElements = elementFilter === "all" ? elements : elements.filter((el) => (elementFilter === "done") === isDoneElement(el));
+  const todayIso = swissTodayIso();
+  const keepOpen = Boolean(selectedAssignment?.keep_open_after_end);
+  const outstandingOf = (el: SubmissionElementStatusEntry) => elementOutstanding(el, todayIso, keepOpen);
+  const outstandingCounts: Record<OutstandingKind, number> = { open: 0, overdue: 0, upcoming: 0 };
+  for (const el of elements) {
+    const kind = outstandingOf(el);
+    if (kind) outstandingCounts[kind] += 1;
+  }
+  const visibleElements = elementFilter === "all"
+    ? elements
+    : elementFilter === "done" || elementFilter === "pending"
+      ? elements.filter((el) => (elementFilter === "done") === isDoneElement(el))
+      : elements.filter((el) => outstandingOf(el) === elementFilter);
+  // Zustandsfilter nur zeigen, wenn es Elemente in diesem Zustand gibt (oder er gerade gewählt ist)
+  const detailFilters = (["all", "done", "pending", "open", "overdue", "upcoming"] as const).filter(
+    (value) => value === "all" || value === "done" || value === "pending" || outstandingCounts[value] > 0 || elementFilter === value,
+  );
+  const detailFilterCount = (value: (typeof detailFilters)[number]) =>
+    value === "all" ? elements.length : value === "done" ? doneElementCount : value === "pending" ? elements.length - doneElementCount : outstandingCounts[value];
   const sectionLabel = selectedAssignment?.source_type === "manual" ? t("manualElementsLabel") : selectedAssignment?.source_type === "events" ? t("eventElementsLabel") : t("listElementsLabel");
 
   function metaLine(assignment: SubmissionAssignment): string {
@@ -733,6 +754,11 @@ export function SubmissionAssignmentManager({ initialAssignments, initialLinks, 
         </div>
         <div className="subm-card-progress">
           <SummaryBar summary={summaries[assignment.id]} />
+          <OutstandingChips
+            summary={summaries[assignment.id]}
+            completed={Boolean(assignment.completed_at)}
+            onSelect={(kind) => void loadElements(assignment.id, kind)}
+          />
         </div>
         {canManage ? (
           <div className="subm-card-actions">
@@ -1030,7 +1056,7 @@ export function SubmissionAssignmentManager({ initialAssignments, initialLinks, 
             <div className="subm-detail-filter-row">
               {elements.length > 0 ? (
                 <div className="filter-tabs filter-tabs-chips" role="tablist">
-                  {(["all", "done", "pending"] as const).map((value) => (
+                  {detailFilters.map((value) => (
                     <button
                       key={value}
                       type="button"
@@ -1040,7 +1066,7 @@ export function SubmissionAssignmentManager({ initialAssignments, initialLinks, 
                       onClick={() => setElementFilter(value)}
                     >
                       {t(`detailFilter.${value}`)}
-                      <span className="filter-tabs-count">{value === "all" ? elements.length : value === "done" ? doneElementCount : elements.length - doneElementCount}</span>
+                      <span className="filter-tabs-count">{detailFilterCount(value)}</span>
                     </button>
                   ))}
                 </div>

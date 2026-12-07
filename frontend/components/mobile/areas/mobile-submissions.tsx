@@ -34,6 +34,7 @@ import { SubmissionCreatedModal } from "@/components/submission-assignments/subm
 import { boxHintTarget, useBoxHintText } from "@/components/submission-assignments/submission-box-hint";
 import { assignmentLinkState, boxHint, splitOpenAssignments, type BoxHint } from "@/lib/submissions/box-availability";
 import { FilterTabs } from "@/components/ui/filter-tabs";
+import { OutstandingChips } from "@/components/submission-assignments/outstanding-chips";
 import { StatusBanner } from "@/components/ui/status-banner";
 import { Modal } from "@/components/ui/modal";
 import { SearchInput } from "@/components/ui/search-input";
@@ -530,6 +531,7 @@ export function MobileSubmissions({
                 {summary && summary.infected > 0 ? <span className="mobile-overdue-pill">{t("infectedCount", { count: summary.infected })}</span> : null}
               </span>
             ) : null}
+            <OutstandingChips summary={summary} completed={Boolean(assignment.completed_at)} />
           </span>
         }
       />

@@ -817,6 +817,38 @@ class SubmissionService:
                 last_window_end = end
         return {**counts, "next_opens_on": next_opens_on, "last_window_end": last_window_end}
 
+    @staticmethod
+    def outstanding_status(
+        windows: list[tuple[str, date | None, date | None]],
+        states: dict[str, dict],
+        *,
+        keep_open: bool,
+        today: date,
+    ) -> dict:
+        """Noch nicht eingereichte Elemente nach Zeitfenster (Liste «Offen», 1.14): ``open`` =
+        Fenster offen, ``overdue`` = Fenster bzw. Stichtag vorbei, ``upcoming`` = Fenster beginnt
+        später. Erledigt (und nicht gezählt) wie im Fortschritt (summarize_states): geprüfte Datei,
+        Datei im Scan oder von Hand geschlossen; nur infizierte Dateien zählen als nicht eingereicht.
+        Ohne Zeitfenster bzw. mit «nach dem Ende offen halten» ist ein Element nie überfällig."""
+        counts = {"open": 0, "overdue": 0, "upcoming": 0}
+        next_opens_on: date | None = None
+        for ref, start, end in windows:
+            state = states.get(ref)
+            if state is not None and (
+                "clean" in state["scan"] or state["scan"] & {"pending", "error"} or state.get("latest") == "closed"
+            ):
+                continue
+            window_state = element_box_state(window_start=start, window_end=end, today=today, keep_open=keep_open, closed=False)
+            if window_state == "upcoming":
+                counts["upcoming"] += 1
+                if start is not None and (next_opens_on is None or start < next_opens_on):
+                    next_opens_on = start
+            elif window_state == "expired":
+                counts["overdue"] += 1
+            else:
+                counts["open"] += 1
+        return {**counts, "next_opens_on": next_opens_on}
+
     def summaries(self, db: Session, assignments: list[SubmissionAssignment]) -> dict[int, dict]:
         """Fortschritt mehrerer Abgaben: Element-Zustände in einer Runde Abfragen statt je Abgabe,
         dazu die Sichtbarkeit in der Abgabebox (``box``)."""
@@ -830,6 +862,9 @@ class SubmissionService:
             summary["box"] = self.box_availability(
                 windows, assignment_states, keep_open=bool(assignment.keep_open_after_end), today=today,
                 resubmit_only_personal=bool(assignment.owner_resubmit_only_personal),
+            )
+            summary["outstanding"] = self.outstanding_status(
+                windows, assignment_states, keep_open=bool(assignment.keep_open_after_end), today=today,
             )
             result[assignment.id] = summary
         return result
