@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
-from typing import Any, ClassVar, Literal
+from typing import Annotated, Any, ClassVar, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -10,6 +10,9 @@ from app.models.entities import Tenant
 from app.schemas.base import PublicIdModel
 
 ListValueType = Literal["text", "participant", "participants", "event"]
+# sort_index ist INTEGER; ohne Grenze scheiterte 2**31 erst in PostgreSQL (DataError, 400 plus
+# Fehlerprotokoll; Nachtlauf 2026-12-07).
+PgInteger = Annotated[int, Field(ge=-(2**31), le=2**31 - 1)]
 
 
 class ListColumnRead(BaseModel):
@@ -94,7 +97,7 @@ class ListDefinitionRead(PublicIdModel, ListDefinitionBase):
 
 
 class ListEntryBase(BaseModel):
-    sort_index: int = Field(default=0)
+    sort_index: PgInteger = Field(default=0)
     # Spalten-Key -> Wert ({"text_value"}, {"participant_id"}, {"participant_ids"}, {"event_id"})
     values: dict[str, dict[str, Any]] = Field(default_factory=dict)
 
@@ -110,7 +113,7 @@ class ListEntryUpdate(BaseModel):
     # verwerfen - sonst gingen Daten alter Clients unbemerkt verloren (Migration 0186).
     model_config = ConfigDict(extra="forbid")
 
-    sort_index: int | None = None
+    sort_index: PgInteger | None = None
     # Nur die genannten Spalten werden geändert; {} leert eine Spalte
     values: dict[str, dict[str, Any]] | None = None
 
