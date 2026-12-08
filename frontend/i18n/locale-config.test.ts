@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
+import { loadNamespace, namespaceNames } from "./load-messages";
 import { defaultLocale, isLocale, localeConfig, locales } from "./locale-config.generated";
 
 // Alle Tests leiten die zu pruefenden Sprachen dynamisch aus `locales` ab (generiert aus
@@ -46,17 +47,17 @@ describe("zentrale Locale-Konfiguration", () => {
     it.each(locales)("hat ein messages/%s/-Verzeichnis mit mindestens einem Namespace", (code) => {
       const dir = path.join(MESSAGES_ROOT, code);
       expect(fs.existsSync(dir)).toBe(true);
-      const namespaces = fs.readdirSync(dir).filter((name) => name.endsWith(".json"));
+      const namespaces = namespaceNames(dir);
       expect(namespaces.length).toBeGreaterThan(0);
     });
 
     it("jede Locale hat denselben Satz an Namespace-Dateien wie die Default-Locale", () => {
       const defaultNamespaces = new Set(
-        fs.readdirSync(path.join(MESSAGES_ROOT, defaultLocale)).filter((name) => name.endsWith(".json"))
+        namespaceNames(path.join(MESSAGES_ROOT, defaultLocale))
       );
       for (const code of locales) {
         const namespaces = new Set(
-          fs.readdirSync(path.join(MESSAGES_ROOT, code)).filter((name) => name.endsWith(".json"))
+          namespaceNames(path.join(MESSAGES_ROOT, code))
         );
         expect(new Set([...namespaces].sort()), `Namespaces fuer '${code}'`).toEqual(
           new Set([...defaultNamespaces].sort())
@@ -76,17 +77,16 @@ describe("zentrale Locale-Konfiguration", () => {
       }
 
       const defaultDir = path.join(MESSAGES_ROOT, defaultLocale);
-      const namespaceFiles = fs.readdirSync(defaultDir).filter((name) => name.endsWith(".json"));
+      const namespaceFiles = namespaceNames(defaultDir);
 
       for (const namespaceFile of namespaceFiles) {
-        const defaultContent = JSON.parse(fs.readFileSync(path.join(defaultDir, namespaceFile), "utf-8"));
+        const defaultContent = loadNamespace(defaultDir, namespaceFile);
         const defaultKeys = Object.keys(flatten(defaultContent)).sort();
 
         for (const code of locales) {
           if (code === defaultLocale) continue;
-          const filePath = path.join(MESSAGES_ROOT, code, namespaceFile);
-          expect(fs.existsSync(filePath), `${code}/${namespaceFile} sollte existieren`).toBe(true);
-          const content = JSON.parse(fs.readFileSync(filePath, "utf-8"));
+          expect(namespaceNames(path.join(MESSAGES_ROOT, code)), `${code}/${namespaceFile} sollte existieren`).toContain(namespaceFile);
+          const content = loadNamespace(path.join(MESSAGES_ROOT, code), namespaceFile);
           const keys = Object.keys(flatten(content)).sort();
           expect(keys, `Key-Struktur von ${code}/${namespaceFile} vs. ${defaultLocale}/${namespaceFile}`).toEqual(
             defaultKeys

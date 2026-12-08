@@ -1,8 +1,8 @@
-import fs from "node:fs";
 import path from "node:path";
 import { cookies, headers } from "next/headers";
 import { getRequestConfig } from "next-intl/server";
 
+import { loadMessages as loadCatalog } from "@/i18n/load-messages";
 import { defaultLocale, isLocale, localeCookieName, type Locale } from "@/i18n/locale-config.generated";
 
 // Nicht auf einen festen Satz von Sprachen verdrahtet: die Katalog-Namespaces (common, nav,
@@ -13,16 +13,8 @@ import { defaultLocale, isLocale, localeCookieName, type Locale } from "@/i18n/l
 const MESSAGES_ROOT = path.join(process.cwd(), "messages");
 
 function loadMessages(locale: Locale): Record<string, unknown> {
-  const dir = path.join(MESSAGES_ROOT, locale);
-  const messages: Record<string, unknown> = {};
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (!entry.isFile() || !entry.name.endsWith(".json")) {
-      continue;
-    }
-    const namespace = entry.name.slice(0, -".json".length);
-    messages[namespace] = JSON.parse(fs.readFileSync(path.join(dir, entry.name), "utf-8"));
-  }
-  return messages;
+  // Namespace = Datei <namespace>.json oder Ordner <namespace>/<teil>.json (tief zusammengeführt)
+  return loadCatalog(MESSAGES_ROOT, locale);
 }
 
 // Nur die Haupt-Subtag auswerten (z.B. "fr" aus "fr-CH;q=0.9") - Regionen (CH/FR/...) haben

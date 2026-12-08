@@ -1,7 +1,7 @@
 // MFA einrichten/entfernen (Profil und Plattform-Admin): Fehler des Backends kamen als rohe
 // deutsche Meldung in den Toast («Der TOTP-Code ist nicht gültig»), obwohl es für den Code eine
 // Übersetzung in security.apiErrors gibt.
-import fs from "node:fs";
+import { loadMessages as loadCatalog } from "@/i18n/load-messages";
 import path from "node:path";
 
 import { act, renderHook } from "@testing-library/react";
@@ -19,10 +19,7 @@ vi.mock("@/contexts/toast-context", () => ({ useToast: () => toast }));
 vi.mock("@/contexts/confirm-context", () => ({ useConfirm: () => vi.fn().mockResolvedValue(true) }));
 vi.mock("next-intl", async (importOriginal) => {
   const actual = await importOriginal<typeof import("next-intl")>();
-  const dir = path.join(process.cwd(), "messages", "en");
-  const messages = Object.fromEntries(
-    fs.readdirSync(dir).filter((file) => file.endsWith(".json")).map((file) => [file.replace(/\.json$/, ""), JSON.parse(fs.readFileSync(path.join(dir, file), "utf8"))]),
-  );
+  const messages = loadCatalog(path.join(process.cwd(), "messages"), "en");
   return { ...actual, useTranslations: (namespace?: string) => actual.createTranslator({ locale: "en", messages, namespace }), useLocale: () => "en" };
 });
 

@@ -1,0 +1,134 @@
+{
+  "elementEditor": {
+    "advancedShow": "Avancé",
+    "advancedHide": "Masquer les options avancées",
+    "apply": "Appliquer",
+    "cancel": "Annuler",
+    "save": "Enregistrer",
+    "delete": "Supprimer",
+    "remove": "Retirer",
+    "loading": "Chargement …",
+    "copyTitle": "{title} (copie)",
+    "stepperDecrease": "Diminuer {label}",
+    "stepperIncrease": "Augmenter {label}",
+    "page": {
+      "title": "Blocs",
+      "newElement": "+ Bloc",
+      "search": "Rechercher des blocs",
+      "colElement": "Bloc",
+      "colBlocks": "Contenu",
+      "colActions": "Actions",
+      "duplicate": "Dupliquer",
+      "intro": "Points enregistrés avec leur contenu – texte, tâches, tableaux, listes de rendez-vous. Insère-les d’un clic dans l’éditeur de modèles.",
+      "footer": "Les modifications faites ici valent pour tous les modèles qui utilisent le bloc. L’éditeur de modèles demande si une modification vaut partout ou seulement dans ce modèle.",
+      "count": "{count, plural, one {# bloc} other {# blocs}}",
+      "colUsed": "Utilisé",
+      "usedIn": "{count, plural, =0 {—} one {# modèle} other {# modèles}}",
+      "empty": "Aucun bloc trouvé.",
+      "placeholderHint": "Remplacé lors de l’insertion",
+      "actionsFor": "Actions pour « {title} »",
+      "changed": {
+        "today": "Modifié aujourd’hui",
+        "yesterday": "Modifié hier",
+        "daysAgo": "Modifié il y a {count, plural, one {# jour} other {# jours}}",
+        "on": "Modifié le {date}"
+      }
+    },
+    "definition": {
+      "titleNamed": "Modifier l’élément : {name}",
+      "eyebrow": "Modifier le bloc",
+      "titlePlaceholder": "Titre de l’élément",
+      "insertPlaceholder": "Insérer un espace réservé",
+      "placeholderHint": "Remplacé pour chaque année du cycle annuel",
+      "footnote": "Les blocs sont enregistrés immédiatement. « Enregistrer » applique le titre.",
+      "blocksTitle": "Blocs",
+      "blocksCount": "{count, plural, one {# bloc} other {# blocs}} · un clic ouvre, glisser pour trier",
+      "heading": "Titre : {heading}",
+      "deleteBlockQuestion": "Supprimer le bloc ?",
+      "no": "Non",
+      "deleteBlock": "Supprimer le bloc",
+      "addBlock": "+ Ajouter un bloc"
+    },
+    "element": {
+      "title": "Élément",
+      "description": "Titre commun dans le procès-verbal ; les blocs suivent.",
+      "titleLabel": "Titre de l’élément",
+      "titlePlaceholder": "p. ex. Collaboration avec les partenaires"
+    },
+    "blockList": {
+      "edit": "Modifier",
+      "noHeading": "Sans titre propre",
+      "unnamed": "Sans nom",
+      "unknownType": "Type inconnu"
+    },
+    "blockDialog": {
+      "createElementTitle": "Créer l’élément",
+      "createBlockTitle": "Créer le bloc",
+      "editTitle": "Modifier le bloc : {name}",
+      "createDescription": "Choisissez le type et réglez ce que le bloc affiche dans le procès-verbal.",
+      "editDescription": "Tous les réglages du bloc – les mêmes qu’à la création.",
+      "createFooterNote": "Ajoutez d’autres blocs à l’élément après sa création."
+    },
+    "help": {
+      "toggle": "Aide",
+      "title": "Fonctionnement d’un bloc",
+      "text": "Le type définit ce qui est modifié dans le procès-verbal. Le « comportement » à droite donne les valeurs par défaut ; un modèle peut les remplacer par élément."
+    },
+    "hero": {
+      "create": "Nouveau bloc",
+      "edit": "Modifier le bloc",
+      "changeType": "Changer de type"
+    },
+    "basics": {
+      "title": "Bases",
+      "description": "Nom, titre et indication de ce bloc.",
+      "name": "Nom dans l’éditeur",
+      "namePlaceholder": "p. ex. Notes de discussion",
+      "nameHelp": "Affiché dans la liste des blocs. Dans le procès-verbal seulement sans titre propre.",
+      "heading": "Titre dans le procès-verbal",
+      "headingPlaceholder": "p. ex. Points ouverts",
+      "headingHelp": "Vide : le nom est utilisé. Si les deux sont vides, le bloc suit directement le titre de l’élément.",
+      "hint": "Indication pour la personne qui rédige",
+      "hintPlaceholder": "p. ex. Ne saisir que les décisions",
+      "hintHelp": "Affiché sous le titre du bloc dans l’éditeur, pas dans le PDF.",
+      "content": "Texte par défaut",
+      "contentFixed": "Texte fixe",
+      "contentPlaceholder": "Texte prérempli dans chaque nouveau procès-verbal",
+      "contentHelp": "Pour les blocs non modifiables, le texte apparaît tel quel. Espaces réservés du cycle : voir à droite."
+    },
+    "designer": {
+      "addRow": "+ Ligne",
+      "addRowLong": "+ Ajouter une ligne",
+      "dragHint": "Faites glisser pour réordonner",
+      "selectHint": "Sélectionnez une ligne ou une colonne",
+      "countMatrix": "{rows, plural, one {# ligne} other {# lignes}} · {columns, plural, one {# colonne} other {# colonnes}}",
+      "countTable": "{rows, plural, one {# ligne} other {# lignes}}"
+    },
+    "preview": {
+      "title": "Aperçu dans le procès-verbal",
+      "newElement": "Nouvel élément"
+    },
+    "confirm": {
+      "deleteNamed": "Supprimer le bloc « {title} » ? Action irréversible."
+    },
+    "toast": {
+      "elementCreated": "L’élément « {title} » a été créé",
+      "elementCreateFailed": "Impossible de créer l’élément",
+      "elementSaved": "L’élément « {title} » a été enregistré",
+      "elementSaveFailed": "Impossible d’enregistrer l’élément",
+      "elementDuplicated": "L’élément « {title} » a été dupliqué",
+      "elementDuplicateFailed": "Impossible de dupliquer l’élément",
+      "elementDeleted": "L’élément « {title} » a été supprimé",
+      "elementDeleteFailed": "Impossible de supprimer l’élément",
+      "blockAdded": "Le bloc a été ajouté",
+      "blockSaved": "Le bloc a été enregistré",
+      "blockDeleted": "Le bloc a été supprimé",
+      "blockOrderSaved": "L’ordre a été enregistré",
+      "blockSaveFailed": "Impossible d’enregistrer le bloc",
+      "listEntriesFailed": "Impossible de charger les entrées"
+    },
+    "errors": {
+      "fine_list_requires_finance": "Seules les personnes ayant accès aux finances peuvent ajouter ou configurer une liste des amendes."
+    }
+  }
+}

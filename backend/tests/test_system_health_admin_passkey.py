@@ -107,6 +107,8 @@ def test_translations_exist_in_every_locale():
 
         pytest.skip("frontend/messages nicht vorhanden")
     for locale in SUPPORTED_LOCALES:
-        entry = json.loads((messages / locale / "admin.json").read_text(encoding="utf-8"))["system"]["checks"][KEY]
+        # Namespace admin liegt als Ordner admin/<teil>.json (Teildateien, Keys unverändert)
+        parts = [json.loads(path.read_text(encoding="utf-8")) for path in sorted((messages / locale / "admin").glob("*.json"))]
+        entry = next(part["system"]["checks"][KEY] for part in parts if KEY in part.get("system", {}).get("checks", {}))
         assert set(entry) == {"title", "detail", "problem"}
         assert "{count, number}" in entry["detail"] and "{hours, number}" in entry["detail"]

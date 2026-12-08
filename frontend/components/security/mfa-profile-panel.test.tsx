@@ -1,7 +1,7 @@
 // Profil › Sicherheit › MFA: Die Standardmethode kam als fertiger deutscher Text aus dem Backend
 // (`preferred_factor_label`: «Authenticator-App», «2 Authenticator-Apps») und stand so auch in
 // der englischen, französischen und italienischen Oberfläche.
-import fs from "node:fs";
+import { loadMessages as loadCatalog } from "@/i18n/load-messages";
 import path from "node:path";
 
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -13,10 +13,7 @@ vi.mock("@/contexts/toast-context", () => ({ useToast: () => vi.fn() }));
 vi.mock("@/contexts/confirm-context", () => ({ useConfirm: () => vi.fn() }));
 vi.mock("next-intl", async (importOriginal) => {
   const actual = await importOriginal<typeof import("next-intl")>();
-  const dir = path.join(process.cwd(), "messages", "en");
-  const messages = Object.fromEntries(
-    fs.readdirSync(dir).filter((file) => file.endsWith(".json")).map((file) => [file.replace(/\.json$/, ""), JSON.parse(fs.readFileSync(path.join(dir, file), "utf8"))]),
-  );
+  const messages = loadCatalog(path.join(process.cwd(), "messages"), "en");
   return { ...actual, useTranslations: (namespace?: string) => actual.createTranslator({ locale: "en", messages, namespace }), useLocale: () => "en" };
 });
 

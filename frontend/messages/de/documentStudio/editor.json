@@ -1,0 +1,410 @@
+{
+  "canvas": {
+    "approximateHint": "Die Arbeitsfläche ist eine angenäherte Darstellung. Verbindlich ist die PDF-Vorschau.",
+    "background": "Hintergrund",
+    "body": "Inhalt",
+    "componentMissing": "Komponente nicht gefunden",
+    "dataComponent": "Daten aus hocX",
+    "disabledNode": "deaktiviert",
+    "dragHandle": "«{name}» verschieben",
+    "dropBody": "Elemente aus der Bibliothek hierher ziehen oder anklicken.",
+    "dropFooter": "Fusszeile leer",
+    "dropHeader": "Kopfzeile leer",
+    "dropHere": "Element hierher ziehen",
+    "dropTitlePage": "Titelseite gestalten: Elemente hierher ziehen",
+    "emptyItem": "Leerer Eintrag",
+    "emptyRichText": "Formatierten Text eingeben",
+    "emptyText": "Text eingeben",
+    "footer": "Fusszeile (jede Seite)",
+    "header": "Kopfzeile (jede Seite)",
+    "hiddenNode": "ausgeblendet",
+    "noImage": "Kein Bild gewählt",
+    "pageBreak": "Seitenumbruch",
+    "reusable": "Komponente: {name}",
+    "titlePage": "Titelseite",
+    "titlePageConditional": "Titelseite (nach Brand-Standard)",
+    "watermark": "Wasserzeichen"
+  },
+  "designer": {
+    "conflict": "Jemand anderes hat diese Vorlage inzwischen geändert.",
+    "conflictOverwrite": "Meinen Stand speichern",
+    "conflictReload": "Neuen Stand laden",
+    "discardConfirm": "Alle Änderungen seit der letzten Veröffentlichung verwerfen?",
+    "loadFailed": "Die Vorlage konnte nicht geladen werden.",
+    "publishBlocked": "{count, plural, one {Ein Fehler verhindert} other {# Fehler verhindern}} das Veröffentlichen.",
+    "publishConfirm": "Entwurf veröffentlichen? Ab dann verwenden neue Exporte diese Fassung.",
+    "publishFailed": "Veröffentlichen fehlgeschlagen.",
+    "published": "Vorlage veröffentlicht.",
+    "readOnly": "Diese Vorlage kann nur angesehen werden.",
+    "saveFailed": "Speichern fehlgeschlagen.",
+    "systemReadOnly": "Systemvorlagen sind schreibgeschützt. Erstelle eine Kopie, um sie anzupassen.",
+    "workspace": "Arbeitsfläche",
+    "leaveUnsaved": "Die Änderungen konnten nicht gespeichert werden. Trotzdem verlassen? Ungespeicherte Änderungen gehen verloren.",
+    "leaveAnyway": "Trotzdem verlassen"
+  },
+  "left": {
+    "components": "Elemente",
+    "data": "Daten",
+    "reusable": "Eigene",
+    "structure": "Struktur",
+    "title": "Bausteine"
+  },
+  "mode": {
+    "advanced": "Erweitert",
+    "simple": "Einfach"
+  },
+  "origin": {
+    "copy": "Kopie",
+    "system": "Mitgeliefert",
+    "tenant": "Eigene"
+  },
+  "props": {
+    "addColumn": "+ Spalte",
+    "anchor": "Bezug",
+    "anchorFlow": "Im Textfluss",
+    "anchorHelp": "Seite: frei auf der ganzen Seite (z. B. Deckblatt). Fluss: Fläche fester Höhe im Text.",
+    "anchorPage": "Ganze Seite",
+    "angle": "Winkel",
+    "brandImage": "Bild",
+    "breakBefore": "Auf neuer Seite beginnen",
+    "breakable": "Darf über Seiten umbrechen",
+    "caption": "Bildunterschrift",
+    "chooseImage": "Bild wählen",
+    "column": "Spalte {number}",
+    "columnCell": "Zellinhalt",
+    "columnHeader": "Spaltenkopf",
+    "columnWidthHelp": "Breite einer Spalte: Spalte wählen und unter «Grösse» einstellen.",
+    "columns": "Spalten",
+    "customTitle": "Titel",
+    "delete": "Löschen (Entf)",
+    "deleteConfirm": "Element samt Inhalt löschen?",
+    "density": "Abstände",
+    "densityValue": {
+      "compact": "Kompakt",
+      "normal": "Normal",
+      "very_compact": "Sehr kompakt"
+    },
+    "duplicate": "Duplizieren ({shortcut})",
+    "emptyText": "Text, wenn leer",
+    "enabled": "Anzeigen",
+    "enabledHelp": "Ausgeschaltete Elemente bleiben in der Vorlage, erscheinen aber nicht im PDF.",
+    "financeRestricted": "Nur mit Zugriff auf Finanzen sichtbar - für andere bleibt der Export ohne diese Daten.",
+    "fit": "Einpassen",
+    "fitValue": {
+      "contain": "Ganz anzeigen",
+      "cover": "Fläche füllen",
+      "stretch": "Strecken"
+    },
+    "flexible": "Rest der Seite füllen",
+    "flexibleHelp": "Schiebt die folgenden Elemente an das Seitenende (z. B. Fussbereich der Titelseite).",
+    "frame": {
+      "height": "Höhe",
+      "rotate": "Drehung",
+      "width": "Breite",
+      "x": "Abstand links",
+      "y": "Abstand oben"
+    },
+    "gap": "Abstand zwischen Elementen",
+    "gapX": "Abstand waagrecht",
+    "gapY": "Abstand senkrecht",
+    "group": {
+      "align": "Ausrichtung",
+      "background": "Hintergrund",
+      "border": "Rahmen",
+      "component": "Komponente",
+      "container": "Container",
+      "content": "Inhalt",
+      "data": "Daten",
+      "divider": "Linie",
+      "frame": "Position (mm)",
+      "grid": "Raster",
+      "image": "Bild",
+      "layer": "Freie Ebene",
+      "list": "Liste",
+      "metadata": "Angaben",
+      "pagebreak": "Seitenumbruch",
+      "pagenumber": "Seitenzahl",
+      "pagination": "Seitenumbruch-Verhalten",
+      "qr": "QR-Code",
+      "repeat": "Wiederholen",
+      "row": "Spalten",
+      "section": "Abschnitt",
+      "size": "Grösse",
+      "spacer": "Abstand",
+      "spacing": "Abstände",
+      "stack": "Anordnung",
+      "table": "Tabelle",
+      "toc": "Inhaltsverzeichnis",
+      "typography": "Schrift",
+      "verify": "Prüfvermerk",
+      "visibility": "Sichtbarkeit",
+      "watermark": "Wasserzeichen"
+    },
+    "hideIfEmpty": "Ausblenden, wenn keine Daten vorhanden sind",
+    "image": "Bild",
+    "imageFromAssets": "Eigenes Bild",
+    "imageFromBrand": "Aus dem Corporate Design (z. B. Logo)",
+    "imageMissing": "Bild fehlt",
+    "imageSource": "Bildquelle",
+    "keepTogether": "Zusammenhalten",
+    "keepTogetherHelp": "Nicht über zwei Seiten verteilen.",
+    "layerHeight": "Höhe der Fläche",
+    "length": "Länge",
+    "level": "Gliederungsebene",
+    "lineColor": "Farbe",
+    "listItem": "Eintrag",
+    "listItems": "Einträge",
+    "listSource": "Einträge aus Daten",
+    "locked": "Dieses Element ist Teil der Vorlage und kann nicht gelöscht werden.",
+    "marker": "Aufzählungszeichen",
+    "markerValue": {
+      "bullet": "Punkte",
+      "none": "Ohne",
+      "number": "Nummern"
+    },
+    "metadataInline": "In einer Zeile",
+    "metadataLayout": "Darstellung",
+    "metadataList": "Liste",
+    "name": "Name in der Struktur",
+    "namePlaceholder": "Eigener Name (optional)",
+    "nextMaster": "Seitenvorlage danach",
+    "nextMasterHelp": "Zum Beispiel ein Anhang im Querformat.",
+    "oneItemPerLine": "Ein Eintrag pro Zeile.",
+    "outlineLevel": "Gliederungsebene des Titels",
+    "outlined": "Im Inhaltsverzeichnis aufführen",
+    "pageBreakHelp": "Der folgende Inhalt beginnt auf einer neuen Seite.",
+    "pageNumberFormat": "Format",
+    "pageOf": "Seite 1 von 3",
+    "pageOnly": "1",
+    "personalRestricted": "Personendaten: nur für schreibberechtigte Rollen sichtbar.",
+    "qrSize": "Grösse",
+    "qrTarget": "Ziel",
+    "qrTargetValue": {
+      "protocol": "Protokoll online",
+      "url": "Eigene Adresse",
+      "verify": "Echtheitsprüfung des PDFs"
+    },
+    "removeColumn": "Spalte entfernen",
+    "repeatHeader": "Spaltenköpfe auf jeder Seite wiederholen",
+    "repeatHeaderHelp": "Für lange Tabellen über mehrere Seiten.",
+    "repeatHelp": "Innerhalb stehen die Felder des Eintrags als Datenquelle zur Verfügung.",
+    "repeatLimit": "Höchstens so viele Einträge",
+    "repeatSource": "Für jeden Eintrag wiederholen",
+    "reusable": "Wiederverwendbare Komponente",
+    "richText": "Text",
+    "richTextHelp": "**fett**, *kursiv*, Listen mit «- », Überschriften mit «## ».",
+    "role": "Textart",
+    "roleValue": {
+      "caption": "Bildunterschrift",
+      "heading": "Überschrift",
+      "label": "Beschriftung",
+      "paragraph": "Absatz",
+      "small": "Kleingedrucktes",
+      "subtitle": "Untertitel",
+      "title": "Dokumenttitel"
+    },
+    "rowLimit": "Höchstens so viele Zeilen",
+    "sameMaster": "Unverändert",
+    "saveAsComponent": "Als wiederverwendbare Komponente speichern",
+    "sectionTitle": "Abschnittstitel",
+    "showHeader": "Spaltenköpfe anzeigen",
+    "spacerSize": "Höhe",
+    "tableBoundHelp": "Eine Zeile pro Eintrag; die Zellen zeigen die Felder des Eintrags.",
+    "tableRows": "Zeilen",
+    "tableRowsHelp": "Eine Zeile pro Tabellenzeile, Zellen mit «|» trennen.",
+    "tableSource": "Zeilen aus Daten",
+    "tableStaticHelp": "Feste Tabelle: Zeilen unten eintragen.",
+    "text": "Text",
+    "thickness": "Stärke",
+    "title": "Eigenschaften",
+    "titleMode": "Titel",
+    "titleModeValue": {
+      "auto": "Name der Komponente",
+      "custom": "Eigener Titel",
+      "none": "Ohne Titel"
+    },
+    "tocDepth": "Tiefe",
+    "tocTitle": "Überschrift anzeigen",
+    "url": "Adresse",
+    "valign": "Vertikale Ausrichtung",
+    "valignValue": {
+      "bottom": "Unten",
+      "middle": "Mitte",
+      "top": "Oben"
+    },
+    "verifyId": "Dokument-ID anzeigen",
+    "verifyQr": "QR-Code anzeigen",
+    "verifyUrl": "Prüfadresse anzeigen",
+    "watermarkAlways": "Immer",
+    "watermarkColor": "Farbe",
+    "watermarkDraft": "Nur bei Entwürfen",
+    "watermarkSize": "Schriftgrösse",
+    "watermarkText": "Text (leer = «Entwurf»)",
+    "watermarkWhen": "Anzeigen",
+    "zebra": "Zeilen abwechselnd einfärben",
+    "zebraBrand": "Wie im Corporate Design",
+    "zebraOff": "Nein",
+    "zebraOn": "Ja"
+  },
+  "structure": {
+    "conditional": "Nur unter Bedingungen sichtbar",
+    "empty": "Noch leer.",
+    "hasIssues": "Enthält Hinweise",
+    "hide": "Ausblenden",
+    "locked": "Gesperrt",
+    "moveDown": "Nach unten",
+    "moveUp": "Nach oben",
+    "repeated": "Wird für jeden Eintrag wiederholt",
+    "show": "Einblenden",
+    "title": "Dokumentstruktur"
+  },
+  "system": {
+    "agenda_standard": {
+      "description": "Nummerierte Traktanden einer Sitzung.",
+      "name": "Traktandenliste"
+    },
+    "attendance_list": {
+      "description": "Anwesenheit einer Sitzung.",
+      "name": "Anwesenheitsliste"
+    },
+    "attendance_sheet_standard": {
+      "description": "Namensliste zum Unterschreiben.",
+      "name": "Präsenzliste"
+    },
+    "calendar_month": {
+      "description": "Termine im Monatsraster.",
+      "name": "Monatskalender"
+    },
+    "custom_blank": {
+      "description": "Leere Seite mit Kopf- und Fusszeile.",
+      "name": "Leeres Dokument"
+    },
+    "custom_letter": {
+      "description": "Briefvorlage mit Briefkopf und Adressfeld.",
+      "name": "Brief"
+    },
+    "events_agenda": {
+      "description": "Kommende Termine als Liste.",
+      "name": "Terminliste"
+    },
+    "events_table": {
+      "description": "Termine als Tabelle im Querformat.",
+      "name": "Termintabelle"
+    },
+    "finance_report": {
+      "description": "Kontostände, Buchungen und Entwicklung.",
+      "name": "Finanzbericht"
+    },
+    "fines_overview": {
+      "description": "Bussen pro Person mit Status.",
+      "name": "Bussenübersicht"
+    },
+    "form_blank": {
+      "description": "Felder zum Ausfüllen von Hand.",
+      "name": "Formular"
+    },
+    "invitation_letter": {
+      "description": "Briefform mit Adressblock.",
+      "name": "Einladung als Brief"
+    },
+    "invitation_standard": {
+      "description": "Einladung mit Traktanden und Sitzungsangaben.",
+      "name": "Einladung Standard"
+    },
+    "list_standard": {
+      "description": "Eine hocX-Liste als Tabelle.",
+      "name": "Liste"
+    },
+    "members_standard": {
+      "description": "Mitglieder mit Kontaktangaben.",
+      "name": "Mitgliederliste"
+    },
+    "protocol_compact": {
+      "description": "Platzsparend ohne Titelseite.",
+      "name": "Protokoll kompakt"
+    },
+    "protocol_decisions": {
+      "description": "Beschlüsse und Pendenzen ohne Diskussion.",
+      "name": "Beschlussprotokoll"
+    },
+    "protocol_formal": {
+      "description": "Mit Deckblatt, Inhaltsverzeichnis und Unterschriften.",
+      "name": "Protokoll formell"
+    },
+    "protocol_short": {
+      "description": "Nur das Wichtigste auf einer Seite.",
+      "name": "Kurzprotokoll"
+    },
+    "protocol_standard": {
+      "description": "Übersichtliches Protokoll mit Titelseite, Anwesenheit und Inhalt.",
+      "name": "Protokoll Standard"
+    },
+    "signature_sheet": {
+      "description": "Unterschriftsfelder mit Ort und Datum.",
+      "name": "Unterschriftenblatt"
+    },
+    "statistics_charts": {
+      "description": "Statistik als Diagramme.",
+      "name": "Diagrammbericht"
+    },
+    "statistics_report": {
+      "description": "Kennzahlen und Tabellen zum Jahr.",
+      "name": "Jahresbericht"
+    },
+    "todos_by_person": {
+      "description": "Pendenzen gruppiert nach Zuständigen.",
+      "name": "Pendenzen pro Person"
+    },
+    "todos_standard": {
+      "description": "Offene Pendenzen als Tabelle.",
+      "name": "Pendenzenliste"
+    },
+    "transactions_list": {
+      "description": "Buchungen mit Zwischensummen.",
+      "name": "Buchungsliste"
+    }
+  },
+  "toolbar": {
+    "back": "Zur Bibliothek",
+    "discard": "Entwurf verwerfen",
+    "mode": "Bearbeitungsmodus",
+    "name": "Name der Vorlage",
+    "pageSize": "Seitenformat",
+    "publish": "Veröffentlichen",
+    "publishBlocked": "{count, plural, one {# Fehler} other {# Fehler}} beheben, dann veröffentlichen.",
+    "redo": "Wiederholen",
+    "redoShortcut": "Wiederholen ({shortcut})",
+    "save": "Speichern",
+    "saveState": {
+      "conflict": "Konflikt",
+      "dirty": "Ungespeicherte Änderungen",
+      "error": "Nicht gespeichert",
+      "saved": "Gespeichert",
+      "saving": "Speichert …"
+    },
+    "statusDraft": "Entwurf",
+    "statusPublished": "Veröffentlicht",
+    "statusUnpublished": "Noch nie veröffentlicht",
+    "title": "Werkzeugleiste",
+    "toLandscape": "Querformat",
+    "toPortrait": "Hochformat",
+    "undo": "Rückgängig",
+    "undoShortcut": "Rückgängig ({shortcut})",
+    "view": "Ansicht",
+    "viewValue": {
+      "design": "Gestalten",
+      "preview": "PDF-Vorschau",
+      "split": "Geteilt"
+    },
+    "zoomIn": "Vergrössern",
+    "zoomOut": "Verkleinern",
+    "modeHelp": "«Einfach»: Aussehen, Inhalt und Seite in wenigen Schritten. «Erweitert»: freie Gestaltung mit Abständen, Spalten, Bedingungen und eigenen Komponenten. Beide Modi bearbeiten dieselbe Vorlage, beim Wechseln geht nichts verloren."
+  },
+  "usage": {
+    "shared": "Wirkt auf {count, plural, one {# Vorlage} other {# Vorlagen}} ({names}) und deren nächste Dokumente. Bereits erstellte PDFs bleiben unverändert.",
+    "default": "Gilt auch für neue Vorlagen ohne eigene Zuweisung.",
+    "single": "Nur in «{name}» verwendet.",
+    "unused": "Zurzeit in keiner Vorlage verwendet.",
+    "dismiss": "Hinweis ausblenden"
+  }
+}

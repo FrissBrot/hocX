@@ -1,14 +1,14 @@
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { render, screen } from "@testing-library/react";
+import { loadNamespace } from "@/i18n/load-messages";
 import { createTranslator } from "next-intl";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({ locale: "de", list: null as unknown }));
 
 function loadMessages(locale: string) {
-  const read = (name: string) => JSON.parse(readFileSync(join(process.cwd(), "messages", locale, `${name}.json`), "utf-8"));
+  const read = (name: string) => loadNamespace(join(process.cwd(), "messages", locale), name);
   return { legal: read("legal"), website: read("website") };
 }
 

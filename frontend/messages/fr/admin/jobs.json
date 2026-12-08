@@ -1,0 +1,469 @@
+{
+  "uploadPipeline": {
+    "title": "Pipeline de fichiers",
+    "description": "Où en sont les fichiers de toutes les voies de dépôt (image de procès-verbal, galerie, import Word, Abgabebox) - résultat du scan et origine par fichier, actualisé toutes les 15 secondes.",
+    "noUploadsYet": "Aucun dépôt pour le moment.",
+    "tenantLabel": "Organisation",
+    "originLabel": "Origine",
+    "statusLabel": "Statut",
+    "all": "Tous",
+    "columns": {
+      "time": "Horodatage",
+      "tenant": "Organisation",
+      "origin": "Origine",
+      "file": "Fichier",
+      "size": "Taille",
+      "status": "Statut"
+    },
+    "loading": "Chargement…",
+    "emptyFiles": "Aucun fichier trouvé.",
+    "quarantineTitle": "Abgabebox — en cours de vérification",
+    "quarantineDescription": "Fichiers actuellement en quarantaine en attente du scan antivirus, qui n'ont pas encore d'entrée dans l'aperçu des fichiers (cela n'arrive qu'après un scan réussi).",
+    "noQuarantineFiles": "Aucun fichier en cours de vérification.",
+    "quarantineColumns": {
+      "tenant": "Organisation",
+      "submission": "Dépôt",
+      "file": "Fichier",
+      "size": "Taille",
+      "age": "Âge"
+    },
+    "unknown": "Inconnu",
+    "scanStatus": {
+      "clean": "Propre",
+      "pending": "Scan en attente",
+      "error": "Échec du scan",
+      "infected": "Infecté"
+    },
+    "kpis": {
+      "title": "Chiffres des envois",
+      "total": "Fichiers"
+    }
+  },
+  "jobs": {
+    "title": "Tâches",
+    "description": "Toutes les tâches périodiques en arrière-plan : dernière exécution, durée et erreurs éventuelles. Actualisé toutes les 30 secondes.",
+    "empty": "Aucune tâche signalée pour l'instant.",
+    "loading": "Chargement…",
+    "unregistered": "Non enregistrée",
+    "consecutiveFailures": "{count, plural, one {# échec consécutif} other {# échecs consécutifs}}",
+    "columns": {
+      "job": "Tâche",
+      "service": "Service",
+      "interval": "Fréquence",
+      "lastActivity": "Dernière exécution",
+      "duration": "Durée",
+      "state": "Statut"
+    },
+    "state": {
+      "ok": "OK",
+      "running": "En cours",
+      "failing": "Échec",
+      "overdue": "En retard",
+      "never_run": "Jamais exécutée"
+    },
+    "category": {
+      "virus_scan": "Analyse antivirus",
+      "photo_analysis": "Analyse d'images",
+      "uploads": "Téléversements",
+      "backup": "Sauvegarde",
+      "cleanup": "Nettoyage",
+      "maintenance": "Maintenance",
+      "other": "Autres",
+      "storage": "Stockage",
+      "documents": "Documents"
+    },
+    "service": {
+      "backend": "Backend",
+      "abgabebox-backend": "Backend Abgabebox",
+      "photo-analysis-worker": "Worker d'analyse d'images",
+      "host": "Serveur (cron)",
+      "storage-worker": "Worker de stockage",
+      "document-worker": "Worker de documents",
+      "job-worker": "Worker de tâches",
+      "backup-worker": "Worker de sauvegarde",
+      "media-worker": "Worker média"
+    },
+    "interval": {
+      "onDemand": "À la demande",
+      "seconds": "{count, plural, one {chaque seconde} other {toutes les # secondes}}",
+      "minutes": "{count, plural, one {chaque minute} other {toutes les # minutes}}",
+      "hours": "{count, plural, one {toutes les heures} other {toutes les # heures}}",
+      "days": "{count, plural, one {quotidienne} other {tous les # jours}}"
+    },
+    "details": {
+      "state": "Statut",
+      "interval": "Fréquence",
+      "maxSilence": "Alerte après",
+      "lastSuccess": "Dernier succès",
+      "lastFailure": "Dernier échec",
+      "lastHeartbeat": "Dernier signal de vie",
+      "runs": "Exécutions",
+      "runCounts": "{runs, plural, one {# exécution} other {# exécutions}}, dont {failures, plural, one {# en échec} other {# en échec}}",
+      "lastError": "Dernier message d'erreur"
+    },
+    "history": {
+      "title": "Historique",
+      "description": "Les dernières exécutions. Pour les tâches très fréquentes, uniquement les échecs et le premier succès qui suit.",
+      "empty": "Aucune exécution enregistrée pour l'instant.",
+      "columns": {
+        "finished": "Terminée",
+        "duration": "Durée",
+        "result": "Résultat"
+      },
+      "status": {
+        "success": "Réussie",
+        "failure": "Échec"
+      }
+    },
+    "jobNames": {
+      "upload_pipeline_rescan": {
+        "title": "Nouvelle analyse des téléversements internes",
+        "description": "Analyse à nouveau les images de procès-verbaux, les téléversements de galerie et les imports Word qui n'ont pas pu être analysés lors du téléversement."
+      },
+      "abgabebox_rescan": {
+        "title": "Nouvelle analyse Abgabebox",
+        "description": "Analyse à nouveau les fichiers Abgabebox qui n'ont pas pu être analysés lors du téléversement et libère les fichiers sains."
+      },
+      "gallery_upload_ingest": {
+        "title": "Import de galerie",
+        "description": "Traite les images et archives ZIP de « Téléverser des images » : analyse antivirus, miniatures, stockage."
+      },
+      "photo_analysis_auto_queue": {
+        "title": "Planifier l'analyse d'images",
+        "description": "Planifie la détection de visages pour les nouvelles images, uniquement dans la plage horaire configurée et lorsque la charge du serveur est faible."
+      },
+      "photo_quality_backfill": {
+        "title": "Compléter la qualité d'image",
+        "description": "Calcule la netteté et l'exposition des images pour lesquelles elles manquent encore."
+      },
+      "thumbnail_backfill": {
+        "title": "Compléter les miniatures",
+        "description": "Crée les miniatures des images qui n'en ont pas encore, surtout pour les dépôts Abgabebox."
+      },
+      "photo_album_sync": {
+        "title": "Synchroniser les albums",
+        "description": "Ajoute les nouvelles images Abgabebox aux albums automatiques et retire celles supprimées."
+      },
+      "photo_similarity_refresh": {
+        "title": "Regrouper les doublons et photos similaires",
+        "description": "Calcule en arrière-plan les groupes des onglets « Doublons » et « Similaires » dès que les photos d'une organisation changent."
+      },
+      "photo_analysis_worker": {
+        "title": "Worker d'analyse d'images",
+        "description": "Conteneur séparé qui exécute les analyses d'images planifiées. Surveillé via son signal de vie toutes les quelques secondes."
+      },
+      "domain_health_check": {
+        "title": "Vérification des domaines",
+        "description": "Vérifie que les domaines personnalisés des organisations pointent toujours correctement vers hocX."
+      },
+      "cycle_snapshot": {
+        "title": "Instantanés de cycle",
+        "description": "Crée automatiquement un instantané de tableau à la fin d'un cycle."
+      },
+      "export_cleanup": {
+        "title": "Nettoyer les exports",
+        "description": "Supprime les anciens fichiers d'export générés."
+      },
+      "log_cleanup": {
+        "title": "Nettoyer les journaux",
+        "description": "Supprime les anciennes entrées du journal d'audit, du journal des erreurs, des historiques de tâches et d'événements ainsi que les liens de partage expirés."
+      },
+      "abgabebox_quarantine_cleanup": {
+        "title": "Nettoyer la quarantaine",
+        "description": "Supprime les fichiers restés dans la quarantaine Abgabebox, p. ex. après des téléversements interrompus."
+      },
+      "system_monitor": {
+        "title": "Surveillance du système",
+        "description": "Collecte l'état des conteneurs et des services et envoie des notifications en cas de problème."
+      },
+      "backup_db": {
+        "title": "Sauvegarde de la base de données",
+        "description": "Sauvegarde nocturne de la base de données (tâche cron sur le serveur via scripts/run_job.sh)."
+      },
+      "cleanup_storage": {
+        "title": "Nettoyage du stockage",
+        "description": "Nettoyage nocturne des anciens fichiers d'export dans storage/exports (tâche cron sur le serveur via scripts/run_job.sh)."
+      },
+      "task_package_rollover": {
+        "title": "Mettre à jour les paquets de tâches",
+        "description": "Crée chaque jour les tâches du cycle en cours à partir de tous les paquets actifs (celles du nouveau cycle lors d’un changement) et ajoute les nouvelles répétitions."
+      },
+      "maintenance_supervisor": {
+        "title": "Pilotage de la maintenance",
+        "description": "Démarre les maintenances planifiées, signale les dépassements et met à jour les estimations. Ne termine jamais une maintenance de lui-même."
+      },
+      "storage_journal_cleanup": {
+        "title": "Nettoyage du journal de stockage",
+        "description": "Supprime les anciennes entrées du journal des modifications dont aucune migration ouverte n'a plus besoin."
+      },
+      "storage_purge": {
+        "title": "Purge des objets de stockage supprimés",
+        "description": "Supprime physiquement les fichiers supprimés du stockage dès que la suppression est enregistrée."
+      },
+      "storage_migration_worker": {
+        "title": "Worker de migration du stockage",
+        "description": "Copie, vérifie et bascule le stockage des fichiers (signe de vie de la boucle d'interrogation)."
+      },
+      "storage_controller": {
+        "title": "Pilotage du S3 local",
+        "description": "Tâche cron de l'hôte : démarre ou arrête le service S3 local selon les besoins, sans supprimer de données."
+      },
+      "backup_storage": {
+        "title": "Sauvegarde des fichiers",
+        "description": "Sauvegarde de manière incrémentielle les objets de la génération de stockage active après la sauvegarde de la base de données et vérifie le résultat."
+      },
+      "backup_worker": {
+        "title": "Worker de sauvegarde",
+        "description": "Planifie et exécute sauvegardes, vérifications, tests de restauration et restaurations (conteneur backup-worker)."
+      },
+      "backup_run": {
+        "title": "Sauvegarde (Borg)",
+        "description": "Sauvegarde chiffrée de la base et du stockage de fichiers sur la Storage Box, toutes les 6 heures par défaut."
+      },
+      "backup_retention": {
+        "title": "Conservation des sauvegardes",
+        "description": "Supprime les points et contenus devenus inutiles après vérification de toutes les références."
+      },
+      "backup_verify": {
+        "title": "Vérification d'intégrité",
+        "description": "Vérifie le dépôt, les archives, le dump de la base et un échantillon des fichiers."
+      },
+      "backup_restore_test": {
+        "title": "Test de restauration",
+        "description": "Restaure le dernier point dans une base isolée et vérifie références et application."
+      },
+      "erasure_journal_export": {
+        "title": "Copie du journal des suppressions (Borg)",
+        "description": "Écrit le journal des suppressions (type, identifiants et date uniquement) dans le dépôt Borg sous forme d’archive distincte, afin qu’une restauration sans la base de données active puisse réappliquer les suppressions. Vérifié toutes les 15 minutes, écrit en cas de modification et après chaque sauvegarde."
+      },
+      "document_sync": {
+        "title": "Synchroniser les documents",
+        "description": "Crée les documents pour les dépôts de l’Abgabebox et les fichiers existants, et supprime les fichiers de documents orphelins."
+      },
+      "document_worker": {
+        "title": "Worker de documents",
+        "description": "Génère les aperçus PDF et extrait le texte des documents téléversés (signal de vie de la boucle d’interrogation)."
+      },
+      "tenant_data_export": {
+        "title": "Export de l’organisation",
+        "description": "Crée les exports de l’organisation demandés (ZIP AES avec tableaux, PDF des procès-verbaux et fichiers) et les supprime après 7 jours."
+      },
+      "retention_proposals": {
+        "title": "Délais de conservation",
+        "description": "Crée des propositions selon les délais de chaque organisation (dépôts, anciens membres, anciennes images de la galerie) et les applique en mode automatique."
+      },
+      "job_worker": {
+        "title": "Worker de tâches",
+        "description": "Exécute les tâches lourdes en arrière-plan (import de galerie, exports PDF, exports de l’organisation, nouvelles analyses antivirus, nettoyage) - signe de vie chaque minute."
+      },
+      "submission_todo_sync": {
+        "title": "Synchroniser les tâches de dépôt",
+        "description": "Toutes les 15 minutes, aligne les tâches des dépôts sur les événements et les listes : personne, échéance, terminée dès que des fichiers sont déposés, éléments supprimés."
+      },
+      "notification_dispatch": {
+        "title": "Notifications par e-mail",
+        "description": "Envoie les notifications échues par e-mail, regroupées par personne (nouvelles tâches, rappels)."
+      },
+      "todo_reminders": {
+        "title": "Rappels de tâches",
+        "description": "Crée chaque jour dès 07:00 des rappels pour les tâches échues dans 3 jours ou en retard depuis hier."
+      },
+      "file_trash_purge": {
+        "title": "Vider la corbeille (délai)",
+        "description": "Supprime définitivement les fichiers et photos placés dans la corbeille depuis 30 jours - objet stocké, miniature et journal de suppression compris."
+      },
+      "orphaned_file_cleanup": {
+        "title": "Nettoyer les fichiers orphelins",
+        "description": "Supprime définitivement les fichiers de plus de 7 jours auxquels plus rien ne renvoie - au plus tôt 24 heures après que la tâche les a constatés orphelins pour la première fois, objet stocké, miniature et journal de suppression compris. Les fichiers de la corbeille ne sont pas concernés."
+      },
+      "capture_date_file_sync": {
+        "title": "Écrire les dates de prise de vue dans les fichiers",
+        "description": "Écrit les dates de prise de vue corrigées dans les fichiers image et y réécrit la date d’origine lors du rétablissement."
+      },
+      "security_incident_retention": {
+        "title": "Conservation des incidents de sécurité",
+        "description": "Supprime les incidents de la protection de connexion, avec leur chronologie et leurs notes, 365 jours après la dernière activité (quotidien)."
+      },
+      "protocol_change_log_cleanup": {
+        "title": "Conservation de l’historique des procès-verbaux",
+        "description": "Supprime les entrées « modifié en dernier par » (qui, quand, quelle section) des procès-verbaux après 365 jours (quotidien)."
+      },
+      "auth_security_maintenance": {
+        "title": "Nettoyage de la protection des connexions",
+        "description": "Toutes les heures : supprime les événements de sécurité après 90 jours, les sessions terminées et les appareils longtemps inutilisés, et répare les compteurs sans expiration."
+      },
+      "password_breach_recheck": {
+        "title": "Planifier la vérification des fuites de mots de passe",
+        "description": "Chaque jour : marque les comptes dont le mot de passe n'a pas été vérifié contre les fuites de données connues depuis 30 jours. La prochaine connexion vérifie alors sans cache."
+      },
+      "metrics_rollup": {
+        "title": "Agrégation des indicateurs",
+        "description": "Calcule chaque jour des compteurs pour le tableau de bord et les analyses (mandants, utilisateurs actifs, connexions, erreurs, stockage, utilisation par module). La première exécution reprend 90 jours."
+      },
+      "geoip_update": {
+        "title": "Mettre à jour la géolocalisation par pays",
+        "description": "Télécharge chaque mois la base « IP to Country Lite » de DB-IP (CC BY 4.0) pour le signal de connexion « nouveau pays », la vérifie et remplace l’ancienne. Passage quotidien, téléchargement uniquement si une nouvelle édition mensuelle existe."
+      },
+      "cloud_import": {
+        "title": "Import de fichiers",
+        "description": "Traite les imports de fichiers lancés (ZIP, Google Takeout, dossiers) via la chaîne de téléversement et nettoie les imports et rapports expirés."
+      },
+      "camera_serial_backfill": {
+        "title": "Compléter les codes d’appareil",
+        "description": "Lit le numéro de série de l’appareil dans les données des photos antérieures à la 1.6 et n’enregistre qu’un code chiffré par organisation, afin que des modèles identiques apparaissent séparément dans l’historique des téléversements. Par organisation et par lots, reprend après une interruption."
+      },
+      "geo_places_update": {
+        "title": "Mettre à jour les données de lieux",
+        "description": "Charge GeoNames (CC BY 4.0) et swisstopo swissNAMES3D lorsqu’une nouvelle édition est disponible, pour les noms de lieux des photos."
+      },
+      "photo_places_resolve": {
+        "title": "Compléter les lieux des photos",
+        "description": "Ajoute les noms de lieux aux photos avec GPS après une mise à jour des données ou pour les photos plus anciennes, par organisation et par lots."
+      },
+      "connection_sync": {
+        "title": "Synchroniser les sources externes",
+        "description": "Synchronise les connexions eCamp avec mot de passe enregistré à l'intervalle choisi, les suspend si la connexion est refusée et rechiffre les accès après une rotation de clé."
+      },
+      "media_worker": {
+        "title": "Traitement vidéo",
+        "description": "Media worker : lit les vidéos, crée les images fixes, les courts aperçus et les copies MP4 lisibles ainsi que des versions nettoyées sans trace de localisation."
+      },
+      "claude_access_cleanup": {
+        "title": "Nettoyer l’accès Claude",
+        "description": "Toutes les heures : termine les connexions Claude expirées, supprime les jetons expirés, le journal d’accès après 90 jours et les connexions terminées 90 jours après leur fin. Envoie aussi les avis de l’accès Claude (expiration dans 7 jours, révocation pour réutilisation de jeton, limite journalière atteinte à l’administration)."
+      },
+      "holiday_sync": {
+        "title": "Synchroniser jours fériés et vacances",
+        "description": "Récupère les jours fériés et vacances scolaires de l'OpenHolidays API (chaque semaine par connexion, année en cours et deux suivantes) et synchronise les rendez-vous."
+      },
+      "privacy_breach_retention": {
+        "title": "Conservation du registre des violations",
+        "description": "Supprime les entrées clôturées du registre des violations de données 5 ans après la clôture ou la dernière notification (quotidien)."
+      },
+      "auth_mfa_abandoned": {
+        "title": "Enregistrer les connexions interrompues",
+        "description": "Chaque minute : enregistre comme événement de sécurité neutre les tickets de connexion expirés après un mot de passe correct sans deuxième facteur (aucune alerte, aucun e-mail)."
+      },
+      "hitobito_sync": {
+        "title": "Synchroniser les membres depuis la base de données des membres (MiData, jubla.db, cevi.db)",
+        "description": "Synchronise les membres depuis MiData, jubla.db et cevi.db : noms, e-mail, entrées et sorties (toutes les 6 à 24 heures par connexion, chaque jour par défaut)."
+      },
+      "storage_usage_sample": {
+        "title": "Mesure du stockage",
+        "description": "Mesure chaque jour le stockage par organisation et catégorie pour l’historique et la prévision (abonnement & utilisation, aperçu du stockage)."
+      },
+      "inbox_maintenance": {
+        "title": "Nettoyer les notifications dans l’application",
+        "description": "Supprime les notifications dans l’application après 90 jours et marque comme réglées les entrées ouvertes dont la tâche, l’amende ou l’export n’est plus d’actualité (toutes les heures)."
+      },
+      "hitobito_events_sync": {
+        "title": "Événements de la base de données des membres (MiData, jubla.db, cevi.db)",
+        "description": "Récupère les événements et camps de chaque connexion activée, signale les nouveaux et met à jour les dates reliées."
+      },
+      "photo_display_cache_cleanup": {
+        "title": "Nettoyer les aperçus photo",
+        "description": "Toutes les 30 minutes : maintient le cache des aperçus photo (versions réduites pour la visionneuse) sous la limite PHOTO_DISPLAY_CACHE_MAX_MB, supprime les entrées les moins récemment utilisées et les versions de photos supprimées ou remplacées."
+      },
+      "live_pair_check": {
+        "title": "Vérifier les paires Live Photo (unique)",
+        "description": "Tâche unique après la mise à jour 1.12 : vérifie chaque photo existante avec vidéo Live pour détecter une vidéo mal associée (format, durée, similarité d'image) et ne la détache qu'en cas de soupçon clair. Signale ensuite « terminé » chaque jour."
+      },
+      "nonprofit_lifecycle": {
+        "title": "Contrôler les admissions Nonprofit",
+        "description": "Chaque jour : après le retrait d’une admission et la fin de la période payée, met les fonctions de l’abonnement Nonprofit en lecture seule (jusqu’à la réservation d’un autre abonnement), rappelle aux organisations de confirmer 30 jours avant l’expiration de l’admission et signale les admissions expirées aux propriétaires de la plateforme. Ne bloque et ne supprime rien."
+      },
+      "tenant_deletion_purge": {
+        "title": "Supprimer les organisations programmées",
+        "description": "Supprime définitivement les organisations programmées pour suppression à l’expiration du délai (toutes les heures). Les programmations annulées auparavant ne sont pas concernées."
+      },
+      "email_change_apply": {
+        "title": "Adresses de connexion après délai d'attente",
+        "description": "Active les nouvelles adresses de connexion confirmées des comptes sans second facteur après le délai d'attente."
+      }
+    },
+    "kpis": {
+      "title": "Chiffres des tâches",
+      "total": "Tâches",
+      "running": "{count, plural, one {# en cours} other {# en cours}}"
+    },
+    "filter": {
+      "all": "Toutes",
+      "problems": "Problèmes"
+    },
+    "searchPlaceholder": "Rechercher une tâche",
+    "searchClear": "Effacer la recherche",
+    "emptyFiltered": "Aucune tâche pour cette sélection.",
+    "footer": "{shown} tâches sur {total}",
+    "historyButton": "Historique",
+    "historyFor": "Historique de « {name} »",
+    "run": {
+      "button": "Exécuter maintenant",
+      "pending": "Demandé",
+      "confirmTitle": "Exécuter le job maintenant ?",
+      "confirm": "« {name} » s'exécutera dans quelques secondes en plus de sa cadence. Tu confirmes l'action avec ta clé d'accès.",
+      "requested": "Job demandé – il s'exécutera dans les prochaines secondes.",
+      "alreadyRequested": "Le job a déjà été demandé.",
+      "failed": "Le job n'a pas pu être demandé.",
+      "hint": "Uniquement pour les jobs qui ne suppriment rien lors d'une exécution supplémentaire. L'exécution apparaît ensuite dans l'historique."
+    }
+  },
+  "errorLog": {
+    "title": "Journal des erreurs",
+    "description": "Erreurs backend inattendues de toute l'application (hocX + Abgabebox) - les utilisateurs normaux ne voient jamais plus qu'un message générique.",
+    "tenant": "Organisation",
+    "errorType": "Type d'erreur",
+    "source": "Source",
+    "all": "Toutes",
+    "colTime": "Horodatage",
+    "colType": "Type",
+    "colStatus": "Statut",
+    "colRoute": "Route",
+    "colMessage": "Message",
+    "loading": "Chargement…",
+    "noErrorsFound": "Aucune erreur trouvée.",
+    "triggeredBy": "Déclenché par : {email}",
+    "dateFrom": "Du",
+    "dateTo": "Au",
+    "viewEntries": "Entrées",
+    "viewGrouped": "Regroupé",
+    "colCount": "Nombre",
+    "colTenants": "Mandants",
+    "colFirst": "Première fois",
+    "colLast": "Dernière fois",
+    "kpis": {
+      "title": "Chiffres des erreurs",
+      "top": "Erreur la plus fréquente",
+      "topCount": "{count, plural, one {# fois} other {# fois}}",
+      "last24h": "Erreurs (24 h)",
+      "tenants24h": "Mandants concernés (24 h)",
+      "none24h": "aucune erreur en 24 heures",
+      "deltaUp": "+{percent} % par rapport aux 24 h précédentes",
+      "deltaDown": "−{percent} % par rapport aux 24 h précédentes",
+      "deltaFlat": "identique aux 24 h précédentes",
+      "openGroups": "Groupes ouverts",
+      "openGroupsHint": "Groupes d'erreurs que personne n'a encore réglés ou ignorés"
+    },
+    "searchLabel": "Recherche",
+    "searchPlaceholder": "Type, message ou route",
+    "searchClear": "Effacer la recherche",
+    "noErrorsForSearch": "Aucune erreur pour cette recherche.",
+    "groupByType": "Par type",
+    "groupByRoute": "Par route",
+    "groupStatus": {
+      "open": "Ouvert",
+      "resolved": "Réglé",
+      "ignored": "Ignoré",
+      "column": "Traitement",
+      "empty": "Aucun groupe d'erreurs pour cette sélection.",
+      "regressed": "Réapparu",
+      "changedBy": "par {email}",
+      "failed": "Le statut n'a pas pu être modifié.",
+      "changed": {
+        "open": "Groupe rouvert.",
+        "resolved": "Groupe marqué comme réglé.",
+        "ignored": "Groupe ignoré – il ne compte plus dans les indicateurs ni le monitoring."
+      }
+    },
+    "groupsLoadFailed": "Les groupes n’ont pas pu être chargés."
+  }
+}

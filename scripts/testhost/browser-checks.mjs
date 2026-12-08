@@ -95,7 +95,7 @@ for (const file of fs.readdirSync(stylesDir).filter((name) => name.endsWith(".cs
 // Einzige Quelle der Sprachen ist i18n/locales.json (CLAUDE.md, i18n Regel 8).
 const localeConfig = JSON.parse(fs.readFileSync(path.join(REPO, "i18n/locales.json"), "utf8"));
 const locales = Object.keys(localeConfig.locales);
-const namespaces = fs.readdirSync(path.join(REPO, `frontend/messages/${localeConfig.defaultLocale}`)).map((name) => name.replace(/\.json$/, ""));
+const namespaces = [...new Set(fs.readdirSync(path.join(REPO, `frontend/messages/${localeConfig.defaultLocale}`)).map((name) => name.replace(/\.json$/, "")))];
 const rawKeyPattern = new RegExp(`\\b(?:${namespaces.join("|")})\\.[a-zA-Z_]+(?:\\.[a-zA-Z_]+)*\\b`);
 
 const IGNORED_LINK = /^\/(api|_next)\b|logout|abmelden|\/login\b|\.(pdf|zip|csv|xlsx|docx|png|jpe?g)$/i;

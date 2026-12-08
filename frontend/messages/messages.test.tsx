@@ -13,6 +13,7 @@ vi.unmock("next-intl");
 
 import { createTranslator, NextIntlClientProvider } from "next-intl";
 import { defaultLocale, locales, localeConfig, isLocale, type Locale } from "@/i18n/locale-config.generated";
+import { loadMessages as loadCatalog, namespaceNames } from "@/i18n/load-messages";
 import { ToastProvider, useToast } from "@/contexts/toast-context";
 
 // Dieser Test ist bewusst NICHT durch den next-intl-Mock in vitest.setup.ts abgedeckt (der mockt
@@ -29,14 +30,7 @@ import { ToastProvider, useToast } from "@/contexts/toast-context";
 const messagesRoot = path.join(__dirname);
 
 function loadMessages(locale: string): Record<string, unknown> {
-  const dir = path.join(messagesRoot, locale);
-  const out: Record<string, unknown> = {};
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (entry.isFile() && entry.name.endsWith(".json")) {
-      out[entry.name.slice(0, -".json".length)] = JSON.parse(fs.readFileSync(path.join(dir, entry.name), "utf-8"));
-    }
-  }
-  return out;
+  return loadCatalog(messagesRoot, locale);
 }
 
 function flattenKeys(obj: unknown, prefix = ""): { key: string; message: string }[] {
@@ -84,15 +78,15 @@ describe("zentrale Locale-Konfiguration (i18n/locales.json)", () => {
     for (const locale of locales) {
       const dir = path.join(messagesRoot, locale);
       expect(fs.existsSync(dir), `messages/${locale}`).toBe(true);
-      const namespaces = fs.readdirSync(dir).filter((f) => f.endsWith(".json"));
+      const namespaces = namespaceNames(dir);
       expect(namespaces.length, `namespaces in messages/${locale}`).toBeGreaterThan(0);
     }
   });
 
   it("hat denselben Satz an Namespace-Dateien in jeder Locale", () => {
-    const reference = fs.readdirSync(path.join(messagesRoot, defaultLocale)).filter((f) => f.endsWith(".json")).sort();
+    const reference = namespaceNames(path.join(messagesRoot, defaultLocale));
     for (const locale of locales) {
-      const namespaces = fs.readdirSync(path.join(messagesRoot, locale)).filter((f) => f.endsWith(".json")).sort();
+      const namespaces = namespaceNames(path.join(messagesRoot, locale));
       expect(namespaces, `namespaces in messages/${locale}`).toEqual(reference);
     }
   });

@@ -158,7 +158,9 @@ def _markdown_lines(path: Path) -> Iterator[tuple[str, str, str]]:
 def sources(root: Path) -> Iterator[tuple[Path, str]]:
     patterns = (
         "frontend/messages/*/*.json",
+        "frontend/messages/*/*/*.json",
         "abgabebox-frontend/messages/*/*.json",
+        "abgabebox-frontend/messages/*/*/*.json",
         "backend/app/documents/i18n/*.json",
         "website/content/*.json",
         "backend/app/notifications/*.py",
@@ -190,12 +192,14 @@ def check(root: Path, only: set[str] | None = None) -> list[Finding]:
     for path, rel in sources(root):
         if only is not None and rel not in only:
             continue
-        file_rules = {locale: [rule for rule in entries if rule.applies_to(rel)] for locale, entries in rules.items()}
-        file_phrases = _phrases_for(rel, phrases)
-        for locale, where, text in strings_of(path, rel):
-            active = [rule for rule in file_rules.get(locale, []) if not _excepted(rel, where, exceptions, rule)]
+        # Teildatei messages/<locale>/<ns>/<teil>.json zählt für Regeln/Ausnahmen als <ns>.json
+        shown = re.sub(r"(messages/[^/]+/[^/]+)/[^/]+\.json$", r"\1.json", rel)
+        file_rules = {locale: [rule for rule in entries if rule.applies_to(shown)] for locale, entries in rules.items()}
+        file_phrases = _phrases_for(shown, phrases)
+        for locale, where, text in strings_of(path, shown):
+            active = [rule for rule in file_rules.get(locale, []) if not _excepted(shown, where, exceptions, rule)]
             for rule, word in _scan_text(text, active, file_phrases):
-                findings.append(Finding(rel, where, word, rule.replacement))
+                findings.append(Finding(shown, where, word, rule.replacement))
     return findings
 
 

@@ -1,0 +1,555 @@
+{
+  "externalSources": {
+    "hitobito": {
+      "connectedToast": "Mitglieder verbunden – {count, plural, one {# Person} other {# Personen}} übernommen bzw. verknüpft.",
+      "factPeopleValue": "{count, plural, one {# Person} other {# Personen}}",
+      "factPeopleExited": "{count, plural, one {# Person} other {# Personen}}, davon {exited} ausgetreten",
+      "enterToken": "Neuen Schlüssel eintragen",
+      "modeToken": "API-Schlüssel gespeichert",
+      "factInstance": "Datenbank",
+      "factLayer": "Ebene",
+      "factPeople": "Verknüpfte Personen",
+      "factOpen": "Offene Entscheidungen",
+      "factIgnored": "Ignorierte Personen",
+      "openTitle": "Offene Entscheidungen",
+      "openText": "{count, plural, one {# Entscheidung wartet} other {# Entscheidungen warten}} auf dich (Austritte von Verwaltenden, Login-Adressen, unsichere Zuordnungen).",
+      "openNone": "Keine offenen Entscheidungen.",
+      "openButton": "Entscheidungen öffnen",
+      "peopleButton": "Verknüpfungen verwalten",
+      "drawerNote": "hocX liest nur: Namen, E-Mail sowie Ein- und Austritt. Geburtsdatum, Adresse, Telefon und weitere Angaben werden nie übernommen.",
+      "instances": {
+        "midata": {
+          "name": "Pfadi (MiData)"
+        },
+        "jubla": {
+          "name": "Jubla (jubla.db)"
+        },
+        "cevi": {
+          "name": "Cevi (cevi.db)"
+        },
+        "other": {
+          "name": "Weitere Instanz ({host})"
+        }
+      },
+      "loadError": "Die Angaben konnten nicht geladen werden.",
+      "genericError": "Das hat nicht geklappt. Bitte versuche es nochmals.",
+      "disabled": "Die Anbindung an MiData, jubla.db und cevi.db ist auf diesem Server ausgeschaltet.",
+      "form": {
+        "instance": "Datenbank deines Verbands",
+        "token": "API-Schlüssel",
+        "tokenHelp": "Den Schlüssel gibst du nur hier ein. hocX speichert ihn verschlüsselt und zeigt ihn nie wieder an.",
+        "consentLegend": "Zustimmung",
+        "consent": "Ich bin berechtigt, diese Daten für die Organisation in hocX zu nutzen.",
+        "consentHint": "Die Organisation bleibt verantwortlich für die Daten. hocX liest nur und schreibt nie nach {source} zurück.",
+        "interval": "Abgleich",
+        "intervalHours": "alle {hours} h",
+        "intervalHelp": "Zusätzlich jederzeit mit «Jetzt abgleichen».",
+        "name": "Name in hocX",
+        "exitRule": "Austritte übernimmt hocX automatisch. Bei Personen mit Login oder Verwaltungsrecht fragt hocX zuerst nach. Personen werden nie gelöscht."
+      },
+      "guide": {
+        "jubla": {
+          "title": "So legst du den API-Schlüssel in der jubla.db an",
+          "step1": "Melde dich auf {host} an und öffne die Seite deiner Schar (nicht die von Region oder Kanton).",
+          "step2": "Klicke auf den Pfeil neben «Bearbeiten» und wähle «API-Keys».",
+          "step3": "Klicke auf «API-Key hinzufügen».",
+          "step4": "Name: hocX. Berechtigung: «Leserechte auf dieser Ebene».",
+          "step5": "Häkchen nur bei «Personen» und «Gruppen». Alles andere leer lassen, auch «Qualifikationen» und das Feld «Hosts mit API-Zugriff»: hocX ruft die Daten vom Server ab, nicht aus dem Browser. Zeigt {source} eine leere Zeile an, entferne sie; lässt sie sich nicht entfernen, trage die Adresse deines hocX ein (z. B. https://app.hocx.ch).",
+          "step6": "Speichern, den angezeigten Schlüssel kopieren und hier einfügen.",
+          "who": "Den Menüpunkt «API-Keys» sehen nur Scharleitung, Lagerleitung und Adressverwaltung der Schar."
+        },
+        "generic": {
+          "title": "So legst du den API-Schlüssel an",
+          "step1": "Melde dich auf {host} an und öffne die Seite deiner Abteilung bzw. Ortsgruppe.",
+          "step2": "Klicke auf den Pfeil neben «Bearbeiten» und wähle «API-Keys».",
+          "step3": "Klicke auf «API-Key hinzufügen».",
+          "step4": "Name: hocX. Berechtigung: «Leserechte auf dieser Ebene».",
+          "step5": "Häkchen nur bei «Personen» und «Gruppen». Alles andere leer lassen, auch das Feld «Hosts mit API-Zugriff»: hocX ruft die Daten vom Server ab, nicht aus dem Browser. Zeigt {source} eine leere Zeile an, entferne sie; lässt sie sich nicht entfernen, trage die Adresse deines hocX ein (z. B. https://app.hocx.ch).",
+          "step6": "Speichern, den angezeigten Schlüssel kopieren und hier einfügen.",
+          "who": "API-Schlüssel anlegen kann nur, wer in der Ebene volle Schreibrechte hat (z. B. Abteilungsleitung oder Adressverwaltung)."
+        },
+        "validity": "Der Schlüssel gilt, bis ihn jemand in der Datenbank löscht – auch wenn du austrittst. Trennst du die Verbindung, lösch ihn dort ebenfalls.",
+        "events": "Anlässe und Lager übernehmen? Setze zusätzlich die Häkchen bei «Anlässe» und «Teilnehmende von Anlässen». hocX liest davon nur Daten, Ort und Titel sowie die Zahl der Teilnehmenden je Rolle."
+      },
+      "wizard": {
+        "title": "Mitglieder aus MiData, jubla.db oder cevi.db verbinden",
+        "description": "Mitglieder aus MiData, jubla.db oder cevi.db übernehmen und laufend abgleichen.",
+        "loadGroups": "Gruppen laden",
+        "toPreview": "Zur Vorschau",
+        "connect": "Verbinden und übernehmen",
+        "finish": "Fertig",
+        "next": "Weiter",
+        "close": "Schliessen",
+        "cancel": "Abbrechen",
+        "back": "Zurück",
+        "working": "Bitte warten …",
+        "stepCounter": "Schritt {step} von {count}",
+        "stepsLabel": "Schritte",
+        "stepOf": "Schritt {step} von {count}:",
+        "steps": {
+          "access": "Zugang",
+          "selection": "Gruppen",
+          "preview": "Vorschau",
+          "sync": "Abgleich",
+          "result": "Ergebnis"
+        },
+        "heading": {
+          "access": "Datenbank und API-Schlüssel",
+          "selection": "Welche Gruppen und Rollen zählen?",
+          "preview": "Vorschau und Zuordnung",
+          "sync": "Abgleich einstellen",
+          "result": "Verbunden"
+        }
+      },
+      "summary": {
+        "title": "Zusammenfassung",
+        "instance": "Datenbank",
+        "layer": "Ebene",
+        "selection": "Auswahl",
+        "selectionValue": "{groups, plural, one {# Gruppe} other {# Gruppen}}, {roles, plural, one {# Rolle} other {# Rollen}}",
+        "people": "Personen in {source}",
+        "peopleValue": "{count, plural, one {# Person} other {# Personen}}",
+        "decisions": "Entscheidungen",
+        "decisionsValue": "{link} verknüpfen, {create} neu, {later} später, {ignore} ignorieren"
+      },
+      "warnings": {
+        "several_layers": "Dieser Schlüssel sieht mehrere Ebenen. Bitte wähle deine – oder lege den Schlüssel direkt in deiner Schar bzw. Abteilung mit «Leserechte auf dieser Ebene» an.",
+        "not_club_layer": "Dieser Schlüssel gehört nicht zu einer Schar bzw. Abteilung. Kinder und Externe sind dann oft nicht sichtbar – lege ihn besser in deiner Schar an.",
+        "many_roles": "Der Schlüssel sieht sehr viele Rollen. Sieht er vielleicht mehr als deine Schar bzw. Abteilung?"
+      },
+      "selection": {
+        "layer": "Ebene",
+        "layerRoles": "{count, plural, one {# Rolle sichtbar} other {# Rollen sichtbar}}",
+        "groups": "Gruppen",
+        "alumniGroup": "Ehemalige – nicht wählbar",
+        "roles": "Rollen",
+        "rolesHelp": "Nur Personen mit einer gewählten Rolle in einer gewählten Gruppe kommen nach hocX. Hat jemand keine solche Rolle mehr, gilt sie oder er als ausgetreten.",
+        "chosenOf": "{chosen} von {count}",
+        "adjustRoles": "Einzelne Rollen anpassen",
+        "neverTitle": "Wird nie übernommen",
+        "neverText": "Austritte, Ehemalige und Versandadressen zählen nie als Mitglied.",
+        "chooseLayer": "Wähle zuerst die Ebene."
+      },
+      "categories": {
+        "leaders": "Leitungsteam",
+        "children": "Kinder",
+        "members": "Mitglieder",
+        "other": "Weitere",
+        "external": "Extern",
+        "escort": "Begleitung (Coach)",
+        "passive": "Passivmitglieder",
+        "alumni": "Ehemalige",
+        "address": "Versandadressen",
+        "never": "Nicht wählbar"
+      },
+      "preview": {
+        "countsLabel": "Zuordnung",
+        "level": {
+          "sure": "Sicher zugeordnet",
+          "suggestion": "Vorschlag",
+          "ambiguous": "Mehrdeutig",
+          "new": "Neu"
+        },
+        "onlyInHocx": "Nur in hocX",
+        "onlyInHocxHint": "Diese Personen bleiben unverändert.",
+        "columns": {
+          "person": "Person",
+          "roles": "Rollen",
+          "match": "Zuordnung",
+          "decision": "Entscheidung"
+        },
+        "empty": "Mit dieser Auswahl gibt es keine Personen.",
+        "note": "Sicher ist eine Zuordnung nur bei gleicher E-Mail und gleichem Vor- und Nachnamen. Vorschläge prüfst du selbst – Geschwister teilen oft die E-Mail der Eltern.",
+        "sharedEmail": "gemeinsame E-Mail (Familie?)",
+        "decisionFor": "Entscheidung für {name}",
+        "linkWith": "Verknüpfen mit {name}",
+        "linkOther": "Mit anderer Person verknüpfen …",
+        "create": "Neu in hocX anlegen",
+        "later": "Später entscheiden",
+        "ignore": "Ignorieren",
+        "choosePerson": "Person wählen"
+      },
+      "neverImported": {
+        "title": "Wird nie übernommen",
+        "jubla": "Übername, Geburtstag, Geschlecht, Adresse, Telefon, J+S-Nummer, AHV-Nummer, Elternnamen, Versicherung und Bankverbindung.",
+        "generic": "Pfadi- bzw. Übername, Geburtstag, Geschlecht, Adresse, Telefon und alle weiteren Angaben."
+      },
+      "result": {
+        "done": "Die Mitglieder sind verbunden. hocX gleicht sie ab jetzt regelmässig ab.",
+        "label": "Ergebnis",
+        "created": "Neu angelegt",
+        "linked": "Verknüpft",
+        "pending": "Offene Entscheidungen",
+        "pendingHint": "Findest du in der Verbindung unter «Entscheidungen öffnen»."
+      },
+      "errors": {
+        "access_denied": "{source} hat den Zugriff verweigert. Fehlt im Schlüssel der Bereich «Personen» oder «Gruppen»?",
+        "already_linked": "Diese Person ist schon mit jemandem aus {source} verknüpft.",
+        "bad_request": "{source} hat die Anfrage abgelehnt.",
+        "bad_response": "{source} hat unerwartet geantwortet. Der Fehler wurde für den Betrieb protokolliert; bitte versuche es später nochmals.",
+        "consent_required": "Bitte bestätige, dass du die Daten für die Organisation nutzen darfst.",
+        "creator_no_permission": "Die Person, die die Verbindung eingerichtet hat, darf Personen oder externe Quellen nicht mehr verwalten. Bitte trage einen neuen Schlüssel ein.",
+        "creator_removed": "Die Person, die die Verbindung eingerichtet hat, gibt es nicht mehr. Bitte trage einen neuen Schlüssel ein.",
+        "dpa_required": "Zuerst den Auftragsbearbeitungsvertrag annehmen (Einrichtung › Vertrag & Datenschutz). Danach lassen sich Mitglieder aus {source} übernehmen.",
+        "duplicate_link": "Eine hocX-Person kann nur mit einer Person aus {source} verknüpft werden.",
+        "email_login_manual": "Die Login-Adresse änderst du in der Personenverwaltung (mit Bestätigung an die neue Adresse).",
+        "host_not_allowed": "{source} hat auf einen anderen Server verwiesen. Der Abruf wurde zum Schutz deines Schlüssels abgebrochen.",
+        "instance_changed": "Diese Datenbank ist auf dem Server nicht mehr freigegeben. Der Abgleich ist gestoppt.",
+        "instance_not_allowed": "Diese Datenbank ist nicht freigegeben.",
+        "instance_outdated": "{source} bietet die nötige Schnittstelle (Rollentypen) noch nicht an. Bitte versuche es nach dem nächsten Update von {source} nochmals.",
+        "internal": "Interner Fehler beim Abgleich.",
+        "invalid_action": "Diese Aktion passt nicht zu dieser Entscheidung.",
+        "invalid_config": "Die Einstellung der Verbindung ist ungültig. Bitte richte sie neu ein.",
+        "invalid_groups": "Mindestens eine gewählte Gruppe ist nicht erlaubt (z. B. Ehemalige).",
+        "invalid_layer": "Diese Ebene sieht der Schlüssel nicht.",
+        "invalid_role_types": "Mindestens eine gewählte Rolle ist nicht erlaubt (z. B. Austritt oder Ehemalige).",
+        "invalid_selection": "Die Auswahl ist ungültig.",
+        "invalid_token": "Das sieht nicht wie ein API-Schlüssel aus. Bitte kopiere ihn vollständig.",
+        "invalid_value": "Der Wert aus {source} passt nicht (z. B. Austritt vor dem Eintritt).",
+        "name_required": "Bitte gib einen Namen ein.",
+        "network": "{source} ist gerade nicht erreichbar. Bitte versuche es in ein paar Minuten nochmals.",
+        "no_layers": "Der Schlüssel sieht keine Rollen. Prüfe, ob er auf der Ebene deiner Schar bzw. Abteilung angelegt ist («Leserechte auf dieser Ebene») und die Zugriffsbereiche «Personen» und «Gruppen» hat.",
+        "not_found": "{source} kennt eine benötigte Schnittstelle nicht. Ist die richtige Datenbank gewählt?",
+        "nothing_selected": "Bitte wähle mindestens eine Gruppe und eine Rolle.",
+        "participant_required": "Bitte wähle eine Person.",
+        "provider_disabled": "Die Anbindung an MiData, jubla.db und cevi.db ist ausgeschaltet.",
+        "scope_missing": "Dem API-Schlüssel fehlt ein Zugriffsbereich. Aktiviere in {source} beim Schlüssel «Personen» und «Gruppen» und versuche es nochmals.",
+        "scope_missing_groups": "Dem API-Schlüssel fehlt der Zugriffsbereich «Gruppen». Aktiviere ihn in {source} beim Schlüssel und versuche es nochmals.",
+        "secret_storage_unavailable": "Auf diesem Server ist kein Schlüssel zum Verschlüsseln eingerichtet. Bitte wende dich an den Betrieb.",
+        "server_error": "{source} hatte einen Fehler. hocX versucht es später erneut.",
+        "service_unavailable": "hocX ist gerade kurz nicht erreichbar. Bitte versuche es in ein paar Sekunden nochmals.",
+        "sync_running": "Gerade läuft schon ein Abgleich.",
+        "throttled": "{source} bremst gerade. hocX versucht es später erneut.",
+        "timeout": "{source} hat zu lange nicht geantwortet. Bitte versuche es in ein paar Minuten nochmals.",
+        "token_missing": "Es ist kein Schlüssel gespeichert.",
+        "token_rejected": "{source} kennt diesen API-Schlüssel nicht (mehr). Prüfe, ob du ihn vollständig kopiert hast und ob er in {source} unter «API-Keys» noch existiert.",
+        "token_rejected_paused": "{source} hat den Schlüssel abgelehnt. Der Abgleich ist pausiert, bis du einen neuen einträgst.",
+        "token_required": "Bitte trage zuerst einen neuen API-Schlüssel ein.",
+        "too_many_connections": "Diese Organisation hat schon die maximale Zahl an Verbindungen zu MiData, jubla.db und cevi.db.",
+        "too_many_groups": "Diese Ebene hat zu viele Gruppen.",
+        "too_many_people": "Der Schlüssel sieht zu viele Personen (mehr als 2000). Lege ihn in deiner Schar bzw. Abteilung an.",
+        "email_not_configured": "Ohne eingerichteten E-Mail-Versand lässt sich keine Login-Adresse übernehmen."
+      },
+      "conflicts": {
+        "title": "Entscheidungen – {name}",
+        "description": "Was hocX nicht allein entscheiden soll.",
+        "loadError": "Die Entscheidungen konnten nicht geladen werden.",
+        "partly": "{resolved} erledigt, {failed} nicht möglich. {reason}",
+        "reasons": {
+          "access_manage_required": "Austritte von Personen mit Verwaltungsrecht und neue Login-Adressen bestätigt nur, wer Zugänge verwalten darf.",
+          "other": "Bitte lade die Liste neu."
+        },
+        "resolved": "{count, plural, one {# Entscheidung} other {# Entscheidungen}} erledigt.",
+        "resolveError": "Die Entscheidung konnte nicht gespeichert werden.",
+        "empty": "(leer)",
+        "loading": "Wird geladen …",
+        "noneTitle": "Keine offenen Entscheidungen",
+        "noneText": "Hier erscheinen neue Personen ohne eindeutige Zuordnung, Abweichungen bei Name oder E-Mail sowie Austritte, die jemand bestätigen muss. hocX prüft bei jedem Abgleich mit {source} neu.",
+        "matchTitle": "Neue Personen zuordnen ({count})",
+        "columns": {
+          "hitobito": "In {source}",
+          "suggestion": "Vorschlag in hocX",
+          "actions": "Aktionen",
+          "select": "Auswählen",
+          "person": "Person",
+          "field": "Betrifft",
+          "hocx": "In hocX"
+        },
+        "noCandidate": "kein eindeutiger Vorschlag",
+        "linkWith": "Mit {name} verknüpfen",
+        "create": "Neu anlegen",
+        "ignore": "Ignorieren",
+        "fieldTitle": "Abweichungen und Bestätigungen ({count})",
+        "selected": "{count, plural, =0 {Keine ausgewählt} one {# ausgewählt} other {# ausgewählt}}",
+        "take": "{source} übernehmen",
+        "kinds": {
+          "field": "{field}",
+          "exit": "Austritt bestätigen",
+          "return": "Wiedereintritt bestätigen",
+          "email_login": "Neue Login-Adresse vorgeschlagen"
+        },
+        "selectRow": "{name}: {field} auswählen",
+        "login": "Login",
+        "takeKind": {
+          "field": "Übernehmen",
+          "exit": "Austritt bestätigen",
+          "return": "Wiedereintritt bestätigen",
+          "email_login": "Übernehmen (Bestätigungslink)"
+        },
+        "unlink": "Verknüpfung aufheben",
+        "ownershipHint": "{source} führt Name, E-Mail sowie Ein- und Austritt verknüpfter Personen. Eine abweichende Login-Adresse ist nur ein Vorschlag: «Übernehmen» schickt der Person einen Bestätigungslink an die neue Adresse (bis zur Bestätigung gilt die bisherige), «Ignorieren» blendet den Hinweis aus – übernehmen lässt sie sich weiterhin auf der Personenseite.",
+        "ignoreSuggestion": "Ignorieren"
+      },
+      "people": {
+        "title": "Verknüpfte Personen – {name}",
+        "description": "Personen, deren Angaben {source} führt, und Personen, die der Abgleich nicht übernimmt.",
+        "viewLabel": "Ansicht",
+        "viewLinked": "Verknüpft ({count})",
+        "viewIgnored": "Nicht übernommen ({count})",
+        "linkedHelp": "Name, E-Mail sowie Ein- und Austritt dieser Mitglieder sind in hocX gesperrt. Hebst du eine Verknüpfung auf, bleibt das Mitglied mit seinen Angaben bestehen und ist wieder frei bearbeitbar.",
+        "ignoredHelp": "Diese Personen aus {source} legt der Abgleich weder an noch verknüpft er sie. Wieder verknüpfen sperrt die Felder des gewählten Mitglieds erneut; «Neu zuordnen» behandelt die Person beim nächsten Abgleich wie neu.",
+        "loading": "Wird geladen …",
+        "loadError": "Die Personen konnten nicht geladen werden.",
+        "actionError": "Die Aktion konnte nicht ausgeführt werden.",
+        "columns": {
+          "person": "Mitglied in hocX",
+          "hitobito": "In {source}",
+          "actions": "Aktionen"
+        },
+        "emptyLinked": "Noch keine verknüpften Personen.",
+        "emptyIgnored": "Keine nicht übernommenen Personen.",
+        "number": "{source}-Nr. {id}",
+        "noMember": "ohne Mitglied",
+        "login": "Login",
+        "unlink": "Verknüpfung aufheben",
+        "unlinkFor": "Verknüpfung von {name} aufheben",
+        "chooseMember": "Mitglied wählen",
+        "chooseMemberFor": "Mitglied für {name} wählen",
+        "relink": "Wieder verknüpfen",
+        "reevaluate": "Neu zuordnen",
+        "more": "{shown} von {total} angezeigt.",
+        "done": {
+          "unlink": "Verknüpfung von {name} aufgehoben.",
+          "link": "{name} wieder verknüpft – der Abgleich übernimmt die Angaben gleich.",
+          "reevaluate": "{name} wird beim nächsten Abgleich neu zugeordnet."
+        }
+      },
+      "fields": {
+        "first_name": "Vorname",
+        "last_name": "Nachname",
+        "display_name": "Anzeigename",
+        "email": "E-Mail",
+        "joined_at": "Eintritt",
+        "left_at": "Austritt",
+        "match": "Zuordnung"
+      },
+      "edit": {
+        "title": "Einstellungen – {name}",
+        "description": "Name, Abgleich und API-Schlüssel der Verbindung.",
+        "needsToken": "Der Abgleich ist gestoppt, bis du einen neuen API-Schlüssel einträgst.",
+        "paused": "Abgleich pausieren",
+        "pausedHelp": "Der Schlüssel bleibt gespeichert; hocX gleicht nicht ab, bis du fortsetzt.",
+        "newToken": "Neuer API-Schlüssel (optional)",
+        "tokenHelp": "Ein neuer Schlüssel wird sofort geprüft. Den alten löschst du in {source}.",
+        "ignoredTitle": "{count, plural, one {# Person ignoriert} other {# Personen ignoriert}}",
+        "ignoredText": "Ignorierte oder in hocX gelöschte Personen legt der Abgleich nicht neu an. Wieder aufnehmen heisst: beim nächsten Abgleich neu zuordnen.",
+        "ignoredReset": "Wieder aufnehmen",
+        "save": "Speichern",
+        "error": "Die Einstellungen konnten nicht gespeichert werden.",
+        "selectionTitle": "Gruppen und Rollen",
+        "selectionValue": "{groups, plural, one {# Gruppe} other {# Gruppen}}, {roles, plural, one {# Rolle} other {# Rollen}} gewählt",
+        "selectionChange": "Auswahl ändern",
+        "selectionHelp": "Die neue Auswahl gilt ab dem nächsten Abgleich (sofort fällig). Wer danach keine gewählte Rolle mehr hat, gilt als ausgetreten."
+      },
+      "disconnect": {
+        "title": "{name} trennen?",
+        "description": "Der Abgleich endet. In {source} ändert sich nichts.",
+        "keep": "{count, plural, one {# Person bleibt} other {# Personen bleiben}} in hocX als gewöhnliche Personen – mit Protokollen, Bussen und Pendenzen.",
+        "token": "Der gespeicherte API-Schlüssel wird sofort gelöscht. Lösche ihn auch in {source} unter «API-Keys».",
+        "confirm": "Trennen",
+        "error": "Die Verbindung konnte nicht getrennt werden."
+      },
+      "events": {
+        "drawerTitle": "Anlässe und Lager",
+        "drawerText": "Neue Anlässe aus {source} als Termine übernehmen, verknüpfen oder ignorieren.",
+        "drawerButton": "Anlässe öffnen",
+        "title": "Anlässe aus {source} – {name}",
+        "description": "Neue Anlässe und Lager der Ebene erscheinen hier. Du entscheidest je Anlass, ob er neu in hocX entsteht, mit einem bestehenden Termin verknüpft oder ignoriert wird.",
+        "enable": "Anlässe und Lager übernehmen",
+        "enableHelp": "hocX ruft im Takt der Verbindung die Anlässe der Ebene ab. Neue Anlässe meldet die Glocke.",
+        "disabledHint": "Ausgeschaltet. Bereits verknüpfte Termine bleiben, werden aber nicht mehr nachgeführt.",
+        "lastSync": "Zuletzt abgerufen: {time}",
+        "neverSynced": "Noch nie abgerufen",
+        "syncNow": "Jetzt abrufen",
+        "syncing": "Wird abgerufen …",
+        "syncedToast": "Anlässe abgerufen",
+        "loading": "Wird geladen …",
+        "loadError": "Die Anlässe konnten nicht geladen werden.",
+        "actionError": "Das hat nicht geklappt.",
+        "stateLabel": "Zustand",
+        "states": {
+          "pending": "Neu",
+          "linked": "Verknüpft",
+          "ignored": "Ignoriert",
+          "unlinked": "Aufgehoben"
+        },
+        "empty": {
+          "pending": "Keine neuen Anlässe.",
+          "linked": "Noch keine verknüpften Anlässe.",
+          "ignored": "Keine ignorierten Anlässe.",
+          "unlinked": "Keine aufgehobenen Verknüpfungen."
+        },
+        "columns": {
+          "event": "Anlass in {source}",
+          "numbers": "Zahlen",
+          "hocx": "Termin in hocX",
+          "actions": "Aktionen"
+        },
+        "types": {
+          "camp": "Lager",
+          "course": "Kurs",
+          "event": "Anlass"
+        },
+        "remote": {
+          "cancelled": "Abgesagt",
+          "deleted": "In {source} gelöscht",
+          "deletedLong": "Dieser Anlass ist in {source} gelöscht oder nicht mehr sichtbar. Der Termin in hocX bleibt bestehen."
+        },
+        "deletedHint": "{count, plural, one {# verknüpfter Anlass ist in {source} gelöscht oder nicht mehr sichtbar. Der Termin bleibt in hocX.} other {# verknüpfte Anlässe sind in {source} gelöscht oder nicht mehr sichtbar. Die Termine bleiben in hocX.}}",
+        "fromRule": "Vorlage vom Vorjahr",
+        "dateRange": "{start} – {end}",
+        "numbers": {
+          "participants": "{count, plural, one {# Teilnehmende Person} other {# Teilnehmende}}",
+          "leaders": "{count, plural, one {# Leitung} other {# Leitende}}"
+        },
+        "suggestionCount": "{count, plural, one {# passender Termin} other {# passende Termine}}",
+        "decide": "Entscheiden",
+        "editMapping": "Zuordnung ändern",
+        "ignore": "Ignorieren",
+        "reopen": "Wieder aufnehmen",
+        "unlinkedHint": "Im Termin wieder verknüpfen",
+        "ignoredToast": "Anlass ignoriert",
+        "reopenedToast": "Anlass wieder aufgenommen",
+        "createdToast": "Termin erstellt",
+        "linkedToast": "Termin verknüpft",
+        "remappedToast": "Zuordnung gespeichert",
+        "scope": {
+          "title": "So ergänzt du den API-Schlüssel in {source}",
+          "step1": "Öffne in {source} die Seite deiner Ebene und dort «API-Keys».",
+          "step2": "Bearbeite den Schlüssel von hocX und setze die Häkchen bei «Anlässe» und «Teilnehmende von Anlässen».",
+          "step3": "Speichern und hier «Jetzt abrufen» wählen. Der Schlüssel selbst bleibt gleich."
+        },
+        "errors": {
+          "events_scope_missing": "Dem API-Schlüssel fehlt der Bereich «Anlässe». Ergänze ihn in {source} (Anleitung unten).",
+          "participations_scope_missing": "Dem API-Schlüssel fehlt der Bereich «Teilnehmende von Anlässen». Ohne ihn fehlen die Zahlen je Rolle.",
+          "events_disabled": "Schalte «Anlässe und Lager übernehmen» zuerst ein.",
+          "event_required": "Wähle den Termin, mit dem du verknüpfen willst.",
+          "event_deleted": "Der Anlass ist in {source} gelöscht und lässt sich nicht mehr verknüpfen.",
+          "invalid_mapping": "Die Zuordnung ist ungültig (jedes Text- oder Zeitfeld nur einmal).",
+          "connection_inactive": "Die Verbindung ist pausiert oder wartet auf einen neuen Schlüssel.",
+          "too_many_events": "Die Ebene hat zu viele Anlässe für einen Abruf.",
+          "already_linked": "Dieser Termin ist schon mit einem anderen Anlass verknüpft.",
+          "other": "Der letzte Abruf ist fehlgeschlagen. hocX versucht es später erneut.",
+          "event_not_linkable": "Dieser Termin lässt sich nicht verknüpfen (Ferien/Feiertage, Sitzungstermin oder schon aus einer anderen Quelle)."
+        },
+        "mapping": {
+          "title": "Anlass übernehmen: {title}",
+          "back": "Zurück",
+          "save": "Zuordnung speichern",
+          "link": "Verknüpfen",
+          "create": "Termin erstellen",
+          "fromRule": "Voreingestellt nach der Vorlage vom Vorjahr. Prüfe die Angaben und bestätige.",
+          "decision": "Entscheid",
+          "modeCreate": "Neu in hocX erstellen",
+          "modeLink": "Mit bestehendem Termin verknüpfen",
+          "suggestions": "Vorschläge",
+          "sameDay": "Gleiches Datum",
+          "similarTitle": "Ähnlicher Titel",
+          "noSuggestions": "Kein Termin mit ähnlichem Datum gefunden.",
+          "otherEvent": "Termin wählen",
+          "chooseEvent": "Termin suchen",
+          "neverAuto": "hocX verknüpft nie von selbst, auch nicht bei einem eindeutigen Treffer.",
+          "standardFields": "Angaben aus {source}",
+          "standardHelp": "Übernommene Felder verwaltet {source}: in hocX sind sie gesperrt. Nicht übernommene bleiben frei.",
+          "fields": {
+            "title": "Titel",
+            "dates": "Datum und Uhrzeit",
+            "location": "Ort",
+            "description": "Beschreibung",
+            "cancelled": "Abgesagt"
+          },
+          "texts": {
+            "motto": "Motto",
+            "cost": "Kosten"
+          },
+          "times": {
+            "start_time": "Beginn (z. B. Besammlung)",
+            "end_time": "Ende (z. B. Rückkehr)"
+          },
+          "notTaken": "Nicht übernehmen",
+          "asGroup": "Wie die Gruppe",
+          "category": "Kategorie",
+          "categoryDefault": "Standard",
+          "categories": {
+            "1": "Lager",
+            "2": "Gruppenstunde",
+            "3": "Leiteranlass",
+            "4": "Andere"
+          },
+          "tag": "Tag",
+          "roles": "Rollen im Anlass",
+          "rolesHelp": "Personenfelder füllt hocX nur mit Mitgliedern, die mit {source} verknüpft sind. Zahlen zählen alle Teilnehmenden der Rolle.",
+          "roleColumns": {
+            "role": "Rolle",
+            "numbers": "In {source}",
+            "people": "Personen nach",
+            "count": "Anzahl nach"
+          },
+          "roleNumbers": "{total} · {linked} verknüpft",
+          "peopleFor": "Personen der Rolle {role}",
+          "countFor": "Anzahl der Rolle {role}",
+          "kinds": {
+            "leader": "Leitung (alle Leitungsrollen)",
+            "helper": "Helfende (Küche, Kasse …)",
+            "participant": "Teilnehmende",
+            "other": "Weitere (Coach …)"
+          },
+          "roleNames": {
+            "leader": "Hauptleitung",
+            "assistant_leader": "Leitung",
+            "cook": "Küche",
+            "helper": "Helfer/-in",
+            "treasurer": "Kasse",
+            "speaker": "Referent/-in",
+            "participant": "Teilnehmer/-in",
+            "coach": "Coach",
+            "class_leader": "Klassenleitung",
+            "advisor": "Betreuung"
+          },
+          "unlinkedPeople": "{count, plural, one {# Person ist nicht mit hocX verknüpft und erscheint nur in den Zahlen. Verknüpfe sie zuerst im Mitglieder-Abgleich.} other {# Personen sind nicht mit hocX verknüpft und erscheinen nur in den Zahlen. Verknüpfe sie zuerst im Mitglieder-Abgleich.}}",
+          "privacy": "Aus {source} übernimmt hocX keine Namen oder Angaben zu Teilnehmenden, nur die Zahl je Rolle.",
+          "nextYear": "Für das nächste Jahr",
+          "saveRule": "Als Vorlage merken",
+          "saveRuleHelp": "Ein ähnlicher Anlass im Folgejahr übernimmt diese Zuordnung als Voreinstellung.",
+          "autoApply": "Künftig automatisch übernehmen",
+          "autoApplyHelp": "Erstellt den Termin ohne Rückfrage, sofern in hocX kein passender Termin existiert.",
+          "targets": {
+            "leadership_ids": "Leitungsteam",
+            "participant_ids": "Teilnehmer",
+            "organizer_ids": "Organisatoren",
+            "spezial1_ids": "Spezial 1",
+            "spezial2_ids": "Spezial 2",
+            "spezial3_ids": "Spezial 3",
+            "participant_count": "Anzahl Teilnehmende",
+            "spezial_count1": "Spezial Zahl 1",
+            "spezial_count2": "Spezial Zahl 2",
+            "spezial_count3": "Spezial Zahl 3",
+            "spezial_text1": "Spezial Text 1",
+            "spezial_text2": "Spezial Text 2",
+            "spezial_text3": "Spezial Text 3",
+            "spezial_time1": "Spezial Zeit 1",
+            "spezial_time2": "Spezial Zeit 2"
+          }
+        }
+      },
+      "missing": {
+        "title": "Fehlen im letzten Abruf",
+        "text": "{count, plural, one {# Person ist} other {# Personen sind}} in {source} nicht mehr in der gewählten Auswahl. hocX übernimmt den Austritt, sobald das Austrittsdatum feststeht, spätestens beim zweiten Abgleich ohne sie.",
+        "columns": {
+          "person": "Person",
+          "exit": "Austritt übernommen"
+        },
+        "empty": "Niemand fehlt.",
+        "unknown": "Person Nr. {id}",
+        "exitAt": "Abgleich am {date}",
+        "confirmation": "wartet auf Bestätigung",
+        "paused": "Abgleich pausiert",
+        "more": "{count, plural, one {# weitere Person} other {# weitere Personen}} nicht angezeigt.",
+        "note": "Ist jemand nur vorübergehend nicht sichtbar (z. B. Rollenwechsel in {source}), bleibt die Person aktiv, sobald sie wieder im Abruf erscheint.",
+        "lastSeenOn": "zuletzt gesehen am {date}"
+      },
+      "syncResult": "Letzter Abgleich: {created} neu, {updated} geändert, {deleted} ausgetreten{kept, plural, =0 {} one {, # offen} other {, # offen}}.",
+      "syncedToast": "Abgleich fertig: {created} neu, {updated} geändert, {deleted} ausgetreten."
+    }
+  }
+}

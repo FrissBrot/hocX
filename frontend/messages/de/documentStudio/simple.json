@@ -1,0 +1,425 @@
+{
+  "examples": {
+    "items": {
+      "alpin": {
+        "description": "Titelseite mit Farbband in der Hauptfarbe, Kennzahlen und Inhaltsverzeichnis, Fussbild am Seitenende.",
+        "name": "Alpin"
+      },
+      "kreide": {
+        "description": "Weisse Titelseite mit feinen Linien, Kennzahlen und Inhaltsverzeichnis, Fussbild am Seitenende.",
+        "name": "Kreide"
+      },
+      "signal": {
+        "description": "Dunkles Titelband mit Signalstreifen, Eckdaten, Kennzahlen und Verteiler.",
+        "name": "Signal"
+      },
+      "fokus": {
+        "description": "Viel Weissraum, Agenda auf der Titelseite und Teilnehmende als Chips.",
+        "name": "Fokus"
+      },
+      "siegel": {
+        "description": "Serifenschrift, zentrierter Briefkopf, Traktanden mit §-Nummern und Unterschriften.",
+        "name": "Siegel"
+      },
+      "atlas": {
+        "description": "Titelband, Eckdaten, Kennzahlen und nummerierte Traktanden.",
+        "name": "Atlas"
+      }
+    },
+    "styles": {
+      "kreide": "Weiss mit feinen Linien: Logo im Kopf, Kennzahlen in der Zweitfarbe, schlichte Fusszeile.",
+      "signal": "Dunkles Band mit Signalstreifen, Kennzahlen als farbige Kacheln, kräftige Fusslinie.",
+      "fokus": "Viel Weissraum, kleiner Punkt als Marke, Kennzahlen in einem gerahmten Streifen.",
+      "siegel": "Serifenschrift, zentrierter Briefkopf mit Doppellinie, Kennzahlen zwischen feinen Linien.",
+      "atlas": "Band in der Hauptfarbe mit Logo, Kennzahlen auf hellen Flächen."
+    }
+  },
+  "simple": {
+    "title": "Dokument einfach gestalten",
+    "titlePage": "Titelseite",
+    "step": {
+      "look": "Aussehen",
+      "content": "Inhalt",
+      "page": "Seite"
+    },
+    "contentSummary": "{visible} von {total} Bausteinen sichtbar",
+    "contentHelp": "Was im Dokument steht, von oben nach unten. Antippen zum Einstellen; ein Klick in die Vorschau springt hierher.",
+    "hidden": "Ausgeblendet",
+    "visible": "«{name}» anzeigen",
+    "custom": "Diesen Bereich hat jemand frei gestaltet. Ein- und ausblenden und verschieben geht hier, alles Weitere im Modus «Erweitert».",
+    "customShort": "Eigener Bereich",
+    "openAdvanced": "Erweitert öffnen",
+    "openAdvancedHelp": "Freie Gestaltung mit Arbeitsfläche, Datenfeldern und Seitenvorlagen",
+    "remove": "Baustein entfernen",
+    "removeConfirm": "«{name}» aus der Vorlage entfernen?",
+    "add": "+ Baustein hinzufügen",
+    "variantInherit": "Wie Stil ({value})",
+    "textWithFields": "Dieser Text enthält Datenfelder und lässt sich im Modus «Erweitert» bearbeiten.",
+    "signatureLabel": "Unterschrift {number}",
+    "signatureRemove": "Unterschrift {number} entfernen",
+    "signatureAdd": "+ Unterschrift",
+    "imageChoose": "Bild wählen",
+    "conditionCustom": "Dieser Bereich hat eine eigene Bedingung (Modus «Erweitert»).",
+    "condition": {
+      "open_todos": "Nur zeigen, wenn es offene Pendenzen gibt",
+      "protocol_open_todos": "Nur zeigen, wenn es offene Pendenzen gibt",
+      "upcoming_events": "Nur zeigen, wenn es kommende Termine gibt"
+    },
+    "sourceTitle": "Darstellung von «{name}»",
+    "look": {
+      "style": "Stil",
+      "styleHelp": "Gibt allen Elementen eine Darstellung vor. Farben, Logo und Schrift kommen aus eurem Corporate Design.",
+      "fromBrand": "Wie im Profil",
+      "fromBrandHelp": "Stil des Corporate Designs",
+      "color": "Hauptfarbe",
+      "colorBrand": "Hauptfarbe aus dem Profil",
+      "colorCustom": "Eigene Farbe",
+      "font": "Schrift",
+      "fontBrand": "Wie im Profil",
+      "fontSans": "Serifenlos",
+      "fontSerif": "Mit Serifen",
+      "styleFromBrandShort": "Stil aus dem Profil",
+      "fontFromBrandShort": "Schrift aus dem Profil"
+    },
+    "page": {
+      "withTitlePage": "Mit Titelseite",
+      "withoutTitlePage": "Ohne Titelseite",
+      "portrait": "Hochformat",
+      "landscape": "Querformat",
+      "titlePage": "Eigene Titelseite",
+      "titlePageHelp": "Grosser Titel mit Logo, der Inhalt beginnt auf Seite 2",
+      "header": "Kopfzeile auf jeder Seite",
+      "headerLogo": "Logo bzw. Organisation",
+      "headerTitle": "Titel des Dokuments",
+      "headerDate": "Datum",
+      "footer": "Fusszeile auf jeder Seite",
+      "footerPages": "Seitenzahl («Seite 1 von 2»)",
+      "footerNumber": "Dokumentnummer",
+      "footerText": "Text in der Fusszeile",
+      "format": "Format"
+    },
+    "block": {
+      "protocol": {
+        "name": "Traktanden",
+        "help": "Die Traktanden mit ihren Bausteinen"
+      },
+      "todos": {
+        "name": "Pendenzen",
+        "help": "Aufgaben mit Zuständigen und Fälligkeit"
+      },
+      "attendance": {
+        "name": "Teilnehmende",
+        "help": "Wer da war und wer entschuldigt ist"
+      },
+      "session_date": {
+        "name": "Nächste Sitzung",
+        "help": "Datum der nächsten Sitzung"
+      },
+      "signatures": {
+        "name": "Unterschriften",
+        "help": "Linien zum Unterschreiben"
+      },
+      "events": {
+        "name": "Termine",
+        "help": "Die kommenden Termine"
+      },
+      "balance": {
+        "name": "Kontostände",
+        "help": "Saldo der Konten"
+      },
+      "kpis": {
+        "name": "Kennzahlen",
+        "help": "Zahlen auf einen Blick"
+      },
+      "data": {
+        "name": "Daten aus hocX",
+        "help": "Inhalte aus hocX"
+      },
+      "verify": {
+        "name": "Prüfvermerk",
+        "help": "Damit Empfänger die Echtheit prüfen können"
+      },
+      "metadata": {
+        "name": "Angaben zum Dokument",
+        "help": "Nummer, Datum, Status"
+      },
+      "title": {
+        "name": "Titel",
+        "help": "Der Titel des Dokuments"
+      },
+      "subtitle": {
+        "name": "Untertitel",
+        "help": "Zeile unter dem Titel"
+      },
+      "heading": {
+        "name": "Zwischentitel",
+        "help": "Gliedert das Dokument"
+      },
+      "text": {
+        "name": "Text",
+        "help": "Ein fester Absatz"
+      },
+      "rich_text": {
+        "name": "Text",
+        "help": "Formatierter Text"
+      },
+      "image": {
+        "name": "Bild",
+        "help": "Foto oder Grafik"
+      },
+      "toc": {
+        "name": "Inhaltsverzeichnis",
+        "help": "Übersicht der Abschnitte"
+      },
+      "divider": {
+        "name": "Trennlinie",
+        "help": "Waagrechte Linie"
+      },
+      "page_break": {
+        "name": "Neue Seite",
+        "help": "Danach beginnt eine neue Seite"
+      },
+      "spacer": {
+        "name": "Abstand",
+        "help": "Leerer Raum"
+      },
+      "list": {
+        "name": "Liste",
+        "help": "Aufzählung"
+      },
+      "table": {
+        "name": "Tabelle",
+        "help": "Werte in Zeilen und Spalten"
+      },
+      "qr_code": {
+        "name": "QR-Code",
+        "help": "Zum Scannen mit dem Handy"
+      },
+      "page_number": {
+        "name": "Seitenzahl",
+        "help": "Nummer der Seite"
+      },
+      "group": {
+        "name": "Bereich",
+        "help": "Mehrere Elemente zusammen"
+      }
+    },
+    "setting": {
+      "protocol": {
+        "session_todos": {
+          "label": "Pendenzen beim Traktandum zeigen",
+          "help": "Aufgaben mit dem Namen des Traktandums als Tag"
+        },
+        "images": {
+          "label": "Bilder zeigen",
+          "help": "Fotos und Grafiken aus dem Protokoll"
+        },
+        "titles_only": {
+          "label": "Nur die Titel",
+          "help": "Für eine kurze Traktandenliste"
+        }
+      },
+      "todos": {
+        "only_if_any": {
+          "label": "Nur zeigen, wenn es Einträge gibt",
+          "help": "Sonst fällt der Abschnitt weg"
+        },
+        "style": {
+          "label": "Darstellung"
+        }
+      },
+      "attendance": {
+        "style": {
+          "label": "Darstellung"
+        }
+      },
+      "session_date": {
+        "style": {
+          "label": "Darstellung"
+        }
+      },
+      "balance": {
+        "style": {
+          "label": "Darstellung"
+        }
+      },
+      "kpis": {
+        "style": {
+          "label": "Darstellung"
+        }
+      },
+      "signatures": {
+        "names": {
+          "label": "Unterschriften von",
+          "placeholder": "z. B. Präsidentin"
+        },
+        "place_date": {
+          "label": "Feld «Ort, Datum»",
+          "help": "Platz für Ort und Datum neben den Unterschriften"
+        }
+      },
+      "events": {
+        "only_if_any": {
+          "label": "Nur zeigen, wenn es Termine gibt",
+          "help": "Sonst fällt der Abschnitt weg"
+        }
+      },
+      "data": {
+        "only_if_any": {
+          "label": "Nur zeigen, wenn es Einträge gibt",
+          "help": "Sonst fällt der Abschnitt weg"
+        }
+      },
+      "verify": {
+        "qr": {
+          "label": "QR-Code zeigen",
+          "help": "Empfänger können das PDF mit dem Handy prüfen"
+        }
+      },
+      "metadata": {
+        "fields": {
+          "label": "Angaben"
+        }
+      },
+      "title": {
+        "text": {
+          "label": "Titel"
+        }
+      },
+      "subtitle": {
+        "text": {
+          "label": "Untertitel"
+        }
+      },
+      "heading": {
+        "text": {
+          "label": "Zwischentitel"
+        }
+      },
+      "text": {
+        "text": {
+          "label": "Text"
+        }
+      },
+      "rich_text": {
+        "text": {
+          "label": "Text",
+          "help": "**fett**, *kursiv*, Listen mit «- »"
+        }
+      },
+      "image": {
+        "image": {
+          "label": "Bild"
+        }
+      },
+      "group": {
+        "condition": {
+          "label": "Bedingung"
+        }
+      }
+    }
+  },
+  "identity": {
+    "section": {
+      "logos": "Logos",
+      "fonts": "Schriften",
+      "footer": "Fusszeile A4",
+      "stationery": "Briefpapier"
+    },
+    "uploaded": "«{name}» hochgeladen.",
+    "uploadFailed": "Hochladen fehlgeschlagen.",
+    "uploading": "Wird hochgeladen …",
+    "upload": "Hochladen",
+    "replace": "Ersetzen",
+    "remove": "Entfernen",
+    "removeNamed": "{name} entfernen",
+    "fromLibrary": "Aus Bibliothek",
+    "empty": "Leer",
+    "unitMm": "mm",
+    "logosHelp": "Ohne eigenes Logo verwenden die Dokumente das Logo der Organisation. Vorlagen wählen automatisch: auf dunklen Flächen das Logo für dunkle Flächen, in kleinen Kopfzeilen das Signet. Fehlt eine Variante, steht das Hauptlogo.",
+    "slot": {
+      "logo": {
+        "label": "Hauptlogo",
+        "help": "Für helle Flächen, PNG, JPEG oder WebP."
+      },
+      "logo_alt": {
+        "label": "Logo für dunkle Flächen",
+        "help": "Helle oder weisse Fassung für farbige Titelbänder."
+      },
+      "logo_mark": {
+        "label": "Signet (quadratisch)",
+        "help": "Für Kopfzeilen und kleine Flächen."
+      },
+      "letterhead": {
+        "label": "Briefpapier Seite 1",
+        "help": "PDF oder Bild in A4. Ein zweiseitiges PDF liefert die Folgeseiten gleich mit."
+      },
+      "letterhead_follow": {
+        "label": "Briefpapier Folgeseiten",
+        "help": "Leer: Folgeseiten ohne Briefpapier. Bei einem PDF gilt Seite 2, sonst Seite 1."
+      }
+    },
+    "font": {
+      "heading": "Titelschrift",
+      "body": "Textschrift",
+      "builtin": {
+        "inter": "Inter (modern)",
+        "liberation_sans": "Liberation Sans (neutral)",
+        "liberation_serif": "Liberation Serif (klassisch)",
+        "noto_sans": "Noto Sans (viele Sprachen)",
+        "source_sans_3": "Source Sans 3 (klar, Adobe)",
+        "source_serif_4": "Source Serif 4 (Serifen, gut lesbar)",
+        "lato": "Lato (freundlich)",
+        "merriweather": "Merriweather (Serifen, kräftig)",
+        "montserrat": "Montserrat (geometrisch)",
+        "open_sans": "Open Sans (neutral, offen)",
+        "ibm_plex_sans": "IBM Plex Sans (technisch)",
+        "ibm_plex_serif": "IBM Plex Serif (Serifen, sachlich)",
+        "roboto_slab": "Roboto Slab (Serifenbetont, nur gerade)",
+        "work_sans": "Work Sans (modern, breit)"
+      },
+      "own": "Eigene: {name}",
+      "fallbackHelp": "Alle Schriften liegen bei hocX, nichts wird aus dem Internet geladen. Fehlen Zeichen, springt Noto Sans ein.",
+      "uploadTitle": "Eigene Schrift hochladen",
+      "license": "Wir dürfen diese Schrift in unseren Dokumenten verwenden (Lizenz).",
+      "target": "Verwenden für",
+      "targetValue": {
+        "both": "Titel und Text",
+        "heading": "Nur Titel",
+        "body": "Nur Text"
+      },
+      "upload": "Schriftdatei wählen",
+      "uploadHelp": "WOFF2, WOFF, TTF oder OTF bis 8 MB. Die Datei wird auf Viren geprüft.",
+      "sample": "{name}: Protokoll der Generalversammlung – Übersicht, Änderung, café"
+    },
+    "footer": {
+      "enabled": "A4-Fusszeile mit den Angaben der Organisation",
+      "help": "Erscheint in allen Vorlagen mit Fusszeile. Leere oder ausgeschaltete Felder entfallen.",
+      "show": "{field} anzeigen",
+      "field": {
+        "address": "Adresse",
+        "phone": "Telefon",
+        "email": "E-Mail",
+        "website": "Website",
+        "iban": "Bank / IBAN",
+        "uid": "UID / Handelsregister",
+        "text": "Freier Text"
+      }
+    },
+    "stationery": {
+      "enabled": "Eigenes Briefpapier in allen Vorlagen verwenden",
+      "help": "Das Briefpapier liegt ganzseitig unter dem Inhalt. Ein PDF wird beim Hochladen in ein Bild umgewandelt.",
+      "margins": "Satzspiegel",
+      "ownMargins": "Eigene Ränder für Briefpapier",
+      "margin": {
+        "top": "Oben",
+        "right": "Rechts",
+        "bottom": "Unten",
+        "left": "Links"
+      },
+      "firstOffset": "Zusätzlich oben auf Seite 1",
+      "hide_header": "Kopfzeile der Vorlage auf Briefpapier-Seiten ausblenden",
+      "hide_footer": "Fusszeile der Vorlage auf Briefpapier-Seiten ausblenden"
+    }
+  }
+}

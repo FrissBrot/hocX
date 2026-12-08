@@ -1,7 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 
-import fs from "node:fs";
 import path from "node:path";
+import { loadMessages as loadCatalog } from "./i18n/load-messages";
 import { cleanup, configure } from "@testing-library/react";
 import { afterEach, vi } from "vitest";
 
@@ -21,15 +21,7 @@ configure({ asyncUtilTimeout: 5000 });
 // Gesicht erkannt") keep passing unchanged, and newly migrated components "just work" in tests
 // without each one needing a provider wrapper. Dedicated i18n tests (see i18n.test.ts) cover
 // the other locales and the provider wiring itself.
-const messagesDir = path.join(__dirname, "messages", "de");
-const deMessages: Record<string, unknown> = {};
-for (const entry of fs.readdirSync(messagesDir, { withFileTypes: true })) {
-  if (entry.isFile() && entry.name.endsWith(".json")) {
-    deMessages[entry.name.slice(0, -".json".length)] = JSON.parse(
-      fs.readFileSync(path.join(messagesDir, entry.name), "utf-8")
-    );
-  }
-}
+const deMessages: Record<string, unknown> = loadCatalog(path.join(__dirname, "messages"), "de");
 
 vi.mock("next-intl", async (importOriginal) => {
   const actual = await importOriginal<typeof import("next-intl")>();

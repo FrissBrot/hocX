@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import fs from "node:fs/promises";
 
+import { loadNamespace } from "../i18n/load-messages";
 import { authFiles } from "./auth";
 
 // Einstellungen › «Datenschutz» nach dem Design 2026-11-30: vier Bereiche als Übersichtskarten, die
@@ -24,7 +25,7 @@ async function shoot(page: Page, name: string, width: number) {
 
 async function messages(page: Page) {
   const locale = (await page.context().cookies()).find((cookie) => cookie.name === "hocx_locale")?.value ?? "de";
-  return JSON.parse(await fs.readFile(`messages/${locale}/tenantSettings.json`, "utf8"));
+  return loadNamespace(`messages/${locale}`, "tenantSettings") as any; // eslint-disable-line @typescript-eslint/no-explicit-any
 }
 
 for (const width of [1440, 390]) {

@@ -1,6 +1,8 @@
+import path from "node:path";
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import { loadNamespace } from "@/i18n/load-messages";
 import { locales } from "@/i18n/locale-config.generated";
 import { FEATURES } from "@/lib/features.generated";
 import type { PublicFeature, PublicPlan } from "@/types/api";
@@ -52,7 +54,7 @@ describe("WebsitePlanComparison", () => {
   it("has a heading for every product module in every language", async () => {
     const modules = new Set([...FEATURES.map((feature) => feature.module), "other"]);
     for (const locale of locales) {
-      const messages = (await import(`@/messages/${locale}/website.json`)).default as { comparison: { module: Record<string, string> } };
+      const messages = loadNamespace(path.join(process.cwd(), "messages", locale), "website") as unknown as { comparison: { module: Record<string, string> } };
       for (const module of modules) expect(messages.comparison.module[module], `${locale}: ${module}`).toBeTruthy();
     }
   });
