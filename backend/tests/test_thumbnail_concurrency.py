@@ -81,12 +81,15 @@ def test_busy_thumbnail_route_answers_503_without_error_log(monkeypatch):
     assert response.headers["retry-after"]
 
 
-def test_backfill_creates_missing_thumbnails_and_skips_undecodable_images(db):
+def test_backfill_creates_missing_thumbnails_and_skips_undecodable_images(db, monkeypatch):
     from app.core.config import settings
 
     tenant = make_tenant(db)
     good = _image(db, tenant.id, "good.png")
     broken = _image(db, tenant.id, "broken.png", content=b"kein Bild")
+    # Session.rollback() verwirft in der Test-Fixture das ganze Setup (äussere Transaktion, je nach
+    # Stand der SAVEPOINTs); im job-worker trifft er nur das eine Bild - wie im Test unten.
+    monkeypatch.setattr(db, "rollback", lambda: None)
 
     service = FileService()
     created = service.backfill_missing_thumbnails(db, limit=2)
