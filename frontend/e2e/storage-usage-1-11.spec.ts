@@ -1,10 +1,19 @@
-import { test, expect, type Locator, type Page } from "@playwright/test";
+import { test as base, expect, type Locator, type Page } from "@playwright/test";
 import { authFiles } from "./auth";
+import { isolatedTest } from "./isolated-tenant";
 
 // Speicher (1.11): Vereinsseite Abo & Nutzung › Speicher und Adminportal › Speicher-Übersicht.
 // Tastatur: Reiter mit Pfeiltaste wechseln, Filter «Über 80 %» mit Pfeiltaste wählen, Papierkorb per
 // Enter öffnen und mit Escape schliessen. Screenshots hell/dunkel, 1440/390 nach test-results/storage-usage-shots.
 const SHOTS = "test-results/storage-usage-shots";
+
+// Eigener Mandant (isolated-tenant.ts) für die Vereinsseite: Plan, Kontingent und Dateien des
+// Demo-Mandanten ändern andere Specs (storage-quota, storage-packages, Uploads).
+const test = isolatedTest("isolated-storage-usage");
+
+// Wartet auf die Antwort eines Endpunkts (Status 200) statt auf eine feste Zeit
+const apiOk = (page: Page, pathname: string) =>
+  page.waitForResponse((response) => new URL(response.url()).pathname === pathname && response.request().method() === "GET" && response.status() === 200);
 
 async function shot(page: Page, name: string, ready?: Locator, fullPage = true) {
   // Keine seitliche Scrollleiste (390 px): Inhalt darf nicht breiter als das Fenster sein
@@ -18,12 +27,12 @@ async function shot(page: Page, name: string, ready?: Locator, fullPage = true) 
 }
 
 test.describe("Abo & Nutzung › Speicher", () => {
-  test.use({ storageState: authFiles.admin });
 
   test("Reiter per Tastatur, Aufteilung, Verlauf, Abspielkopien und Papierkorb", async ({ page }) => {
     test.setTimeout(120_000);
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto("/tenant-settings/abo");
+    const first = await page.goto("/tenant-settings/abo");
+    expect(first?.status(), "Seite /tenant-settings/abo").toBe(200);
     const overviewTab = page.getByRole("tab", { name: "Abo & Nutzung" });
     await expect(overviewTab).toBeVisible();
     await expect(page.getByRole("button", { name: "Details →" })).toBeVisible();
@@ -58,7 +67,6 @@ test.describe("Abo & Nutzung › Speicher", () => {
 });
 
 test.describe("Abo & Nutzung › Speicher mit Beispieldaten", () => {
-  test.use({ storageState: authFiles.admin });
 
   // Nur Darstellung: der E2E-Verein hat keine Dateien, darum liefern die beiden Lese-Endpunkte hier
   // Beispielwerte (Verlauf mit Sprung im Sommer und dessen Ursache). Backend-Logik: pytest.
@@ -101,7 +109,11 @@ test.describe("Abo & Nutzung › Speicher mit Beispieldaten", () => {
     );
     for (const width of [1440, 390]) {
       await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
-      await page.goto("/tenant-settings/abo?tab=storage");
+      // Erst die (gemockten) Antworten abwarten, dann prüfen: der Server-Render der Seite braucht auf dem Runner länger als 5 s
+      const history = apiOk(page, "/api/storage/history");
+      const navigation = await page.goto("/tenant-settings/abo?tab=storage");
+      expect(navigation?.status(), "Seite /tenant-settings/abo").toBe(200);
+      await history;
       await expect(page.getByText(/kommt vor allem von Fotos zum Termin «Sommerlager»/)).toBeVisible();
       await page.waitForLoadState("networkidle");
       await shot(page, "abo-speicher-daten");
@@ -117,14 +129,16 @@ test.describe("Abo & Nutzung › Speicher mit Beispieldaten", () => {
   });
 });
 
-test.describe("Adminportal › Speicher-Übersicht", () => {
-  test.use({ storageState: authFiles.platformAdmin });
+// Plattform-Admin: eigene Sitzung, kein eigener Mandant nötig
+base.describe("Adminportal › Speicher-Übersicht", () => {
+  base.use({ storageState: authFiles.platformAdmin });
 
-  test("Kennzahlen, Verlauf, Filter per Tastatur", async ({ page }) => {
-    test.setTimeout(120_000);
+  base("Kennzahlen, Verlauf, Filter per Tastatur", async ({ page }) => {
+    base.setTimeout(120_000);
     for (const width of [1440, 390]) {
       await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
-      await page.goto("/admin/storage-usage");
+      const portal = await page.goto("/admin/storage-usage");
+      expect(portal?.status(), "Seite /admin/storage-usage (Server-Render)").toBe(200);
       await expect(page.getByRole("heading", { name: "Speicher-Übersicht", level: 1 })).toBeVisible();
       await expect(page.getByRole("region", { name: "Kennzahlen Speicher" })).toBeVisible();
       await page.waitForLoadState("networkidle");

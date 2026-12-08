@@ -684,7 +684,8 @@
       "saving": "enregistrement …",
       "inputLabel": "Termes de recherche",
       "placeholder": "+ Terme de recherche",
-      "hint": "Uniquement pour la recherche, jamais affiché. Entrée ou virgule pour séparer."
+      "hint": "Uniquement pour la recherche, jamais affiché. Entrée ou virgule pour séparer.",
+      "loadError": "Les termes de recherche n'ont pas pu être chargés."
     }
   },
   "dateMarker": {

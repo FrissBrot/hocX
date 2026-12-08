@@ -3353,6 +3353,28 @@ brauchen feste `ids=`.
 gegen `next dev`. `scripts/e2e.sh` kennt `E2E_SHARD=k/n`, `HOCX_STACK_SLOT=k` (eigenes Projekt
 `hocx-e2e-s<k>`, Ports +10·k) und `E2E_FRONTEND_PREBUILT=1`.
 
+**E2E stabil halten (1.14).**
+- **Eigener Mandant je Spec-Datei.** Specs, die mandantenweite Einstellungen, Plan/Features, Rollen,
+  Einrichtung oder Sitzungen ändern, nutzen den Fixture `frontend/e2e/isolated-tenant.ts`
+  (`const test = isolatedTest("isolated-<spec>", { writer, reader, features })` statt `test` aus
+  `@playwright/test`; Worker-Fixture `tenant`, Option `role` für das Konto von `page`) statt der geteilten Konten und des
+  Demo-Mandanten «hocX Workspace». Der Fixture nutzt nur Produkt-APIs: Mandanten-Import (Plattform-Admin,
+  Passkey-Bestätigung) mit einem Minimal-Archiv liefert Organisation und Admin-Konto mit Zufallspasswort
+  (der E2E-Stack hat keinen Mailempfang, das Adminportal legt Konten ohne Passwort an); Plan und
+  Features werden wie beim Demo-Mandanten gebucht, Writer/Leser legt der Admin über `POST /api/users` an,
+  Admin-TOTP wie in `auth.setup.ts` (`e2e/login.ts`). Jede Spec-Datei braucht einen eigenen Software-
+  Passkey (`platformAdminSpecPasskeys` in `e2e/auth.ts`, Name `isolated-<spec>`). Aufräumen: Organisation
+  zur Löschung vormerken.
+- **Phasen.** `frontend/e2e/run-phases.sh` führt zuerst alles ausser dem Nachlauf aus (`E2E_PHASE=main`),
+  dann je Nachlauf-Projekt (`tenant-sessions`, `tenant-wide`, `tenant-quota`, `tenant-packages`,
+  `tenant-claude`, `tenant-nonprofit`, `security-spraying`) einen eigenen Aufruf. Ein rotes Spec in
+  `chromium` lässt sie so nicht mehr als «did not run» ausfallen. Serielle Projekte (ein Worker):
+  `tenant-integrations` (Datei-Import und externe Quellen), `tenant-setup` (Einrichtung). Ohne
+  `E2E_PHASE` gelten die `dependencies` der Konfiguration wie früher.
+- **Fehlersuche.** Bei jedem CI-Lauf liegen die Logs der Anwendungsdienste als Artefakt
+  `e2e-server-logs-<shard>` vor (Backend, Job-Worker, Frontend, Abgabebox; Zugangsdaten geschwärzt).
+  Erwartungs-Timeout in der CI: 15 s; in Specs auf die Netzantwort warten (`waitForResponse`), nicht auf Zeit.
+
 ## 35. Mitglieder aus hitobito (1.11)
 
 Vereine verbinden MiData (`db.scout.ch`), jubla.db (`db.jubla.ch`) oder cevi.db (`db.cevi.ch`) mit

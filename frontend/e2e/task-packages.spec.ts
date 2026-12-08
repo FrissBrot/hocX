@@ -41,7 +41,8 @@ test("task package with two event tags creates one to-do per event", async ({ re
     }
 
     await page.setViewportSize({ width: 1440, height: 1000 });
-    await page.goto("/task-packages");
+    const opened = await page.goto("/task-packages");
+    expect(opened?.status(), "Seite /task-packages (Server-Render)").toBe(200);
     await expect(page.getByRole("heading", { name: "Aufgabenpakete", level: 1 })).toBeVisible({ timeout: 60_000 });
 
     // Paket anlegen
@@ -105,7 +106,8 @@ test("task package with two event tags creates one to-do per event", async ({ re
     await page.keyboard.press("Escape");
 
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.reload();
+    const reloaded = await page.reload();
+    expect(reloaded?.status(), "Seite /task-packages nach Neuladen").toBe(200);
     await expect(page.getByRole("heading", { name: "Aufgabenpakete", level: 1 })).toBeVisible({ timeout: 60_000 });
     await page.getByRole("tab", { name: new RegExp(packageName) }).click();
     await shoot(page, "detail-390");

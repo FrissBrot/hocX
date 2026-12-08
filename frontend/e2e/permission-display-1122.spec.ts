@@ -1,15 +1,19 @@
 import { randomBytes } from "node:crypto";
-import { expect, test, type APIRequestContext, type Browser, type BrowserContext, type Page } from "@playwright/test";
+import { expect, type APIRequestContext, type Browser, type BrowserContext, type Page } from "@playwright/test";
 
-import { authFiles } from "./auth";
+import { isolatedTest as createTest } from "./isolated-tenant";
 import { openProtocol } from "./protocol-page";
 import { renderPdf } from "./render-pdf";
-import { confirmTenantStepUp } from "./step-up";
 
 // 1.12.2, Berechtigungs-Konsistenz Klasse A: Wer etwas sehen darf, bekommt die nötigen Daten in
 // knapper Form (Namen statt Kontaktdaten) oder einen ehrlichen Hinweis statt eines falschen
 // Leerzustands. Rollen: «nur Sitzungen ansehen» (eigene Rolle), Standardrolle «Kassier», «Writer»
 // und eine eigene Rolle ohne «Sitzungen ansehen». Bildschirmfotos Light/Dark, 1440/390 px.
+
+// Eigener Mandant (isolated-tenant.ts): die Spec legt Rollen, Konten, Protokolle und Pendenzen an und
+// braucht das Feature custom_roles - im geteilten Demo-Mandanten stellte eine frühere Spec Plan und
+// Features um («Feature custom_roles nicht gebucht»).
+const test = createTest("isolated-permission-display", { writer: true, features: ["custom_roles"] });
 
 const PREFIX = process.env.DESIGN_SHOT_PREFIX ?? "perm-1122";
 type Role = { id: string; system_key: string | null };
@@ -47,11 +51,10 @@ async function loginAs(browser: Browser, email: string, password: string): Promi
   return context;
 }
 
-test("Leser, Kassier und Writer sehen Namen und ehrliche Hinweise statt falscher Leerzustände", async ({ browser }) => {
+test("Leser, Kassier und Writer sehen Namen und ehrliche Hinweise statt falscher Leerzustände", async ({ browser, tenant }) => {
   test.setTimeout(300_000);
-  const adminContext = await browser.newContext({ storageState: authFiles.admin });
+  const adminContext = await tenant.newContext(browser, "admin");
   const admin = adminContext.request;
-  await confirmTenantStepUp(admin, process.env.E2E_USER_EMAIL ?? "admin@hocx.local");
   const suffix = Date.now();
   const cleanup: Array<() => Promise<unknown>> = [];
 
@@ -178,7 +181,7 @@ test("Leser, Kassier und Writer sehen Namen und ehrliche Hinweise statt falscher
     const protocolTask = `E2E Protokoll-Pendenz ${suffix}`;
     const protocolTodo = await post(admin, `/api/protocol-element-blocks/${todoBlock.id}/todos`, { task: protocolTask });
     await post(admin, `/api/protocol-todos/${protocolTodo.id}`, { assigned_participant_id: accounts.cash.id }, "patch");
-    const writerTodoContext = await browser.newContext({ storageState: authFiles.writer, viewport: { width: 1440, height: 1000 } });
+    const writerTodoContext = await tenant.newContext(browser, "writer", { viewport: { width: 1440, height: 1000 } });
     const writerTodoPage = await writerTodoContext.newPage();
     await writerTodoPage.goto(`/todos?todo=${protocolTodo.id}`);
     const warning = writerTodoPage.getByRole("dialog").getByTestId("assignment-visibility-warning");
@@ -205,7 +208,7 @@ test("Leser, Kassier und Writer sehen Namen und ehrliche Hinweise statt falscher
     await writerTodoContext.close();
 
     // A-8: Writer (ohne «Benutzer & Rollen verwalten») - Login-Adresse schreibgeschützt mit Hinweis
-    const writerContext = await browser.newContext({ storageState: authFiles.writer, viewport: { width: 1440, height: 1000 } });
+    const writerContext = await tenant.newContext(browser, "writer", { viewport: { width: 1440, height: 1000 } });
     const writerPage = await writerContext.newPage();
     await writerPage.goto(`/participants/${accounts.kassier.id}`);
     // 1.13.1: gesperrt als statischer Wert (kein Eingabefeld, nicht fokussierbar), Hinweis als Beschreibung
