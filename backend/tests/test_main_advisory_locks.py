@@ -17,7 +17,7 @@ sure neither of those literal ids collides with a periodic loop's either."""
 import re
 from pathlib import Path
 
-from app.core.background_loops import BACKGROUND_LOCK_IDS, EXTERNAL_LOCK_IDS
+from app.core.lock_ids import BACKGROUND_LOCK_IDS, EXTERNAL_LOCK_IDS, RESERVED_LOCK_IDS
 from app.core.job_registry import JOBS_BY_NAME
 
 MAIN_PY = Path(__file__).resolve().parents[1] / "app" / "main.py"
@@ -34,13 +34,17 @@ def test_background_lock_ids_are_unique():
 
 
 def test_one_shot_startup_locks_in_main_do_not_collide_with_a_periodic_loop_or_each_other():
+    # Seit 1.14 stehen die IDs im Register (app/core/lock_ids.py); main.py referenziert sie über
+    # RESERVED_LOCK_IDS["..."] statt Literalen (scripts/check-lock-ids.py verbietet Literale).
     source = MAIN_PY.read_text(encoding="utf-8")
-    literal_ids = [int(match) for match in re.findall(r"pg_(?:try_)?advisory_(?:xact_)?lock\((\d+)\)", source)]
-    assert literal_ids, "expected to find main.py's one-shot startup advisory locks"
+    keys = re.findall(r'RESERVED_LOCK_IDS\["([^"]+)"\]', source)
+    assert keys, "expected to find main.py's one-shot startup advisory locks"
+    assert not set(keys) - set(RESERVED_LOCK_IDS), f"main.py references unknown RESERVED_LOCK_IDS key(s): {sorted(set(keys) - set(RESERVED_LOCK_IDS))}"
 
-    duplicates = {lock_id for lock_id in literal_ids if literal_ids.count(lock_id) > 1}
-    assert not duplicates, f"one-shot startup lock id(s) used more than once in main.py: {sorted(duplicates)}"
+    duplicates = {key for key in keys if keys.count(key) > 1}
+    assert not duplicates, f"one-shot startup lock key(s) used more than once in main.py: {sorted(duplicates)}"
 
+    literal_ids = [RESERVED_LOCK_IDS[key] for key in keys]
     overlap = set(literal_ids) & {*BACKGROUND_LOCK_IDS.values(), *EXTERNAL_LOCK_IDS.values()}
     assert not overlap, f"main.py's one-shot startup lock id(s) collide with a periodic loop's: {sorted(overlap)}"
 

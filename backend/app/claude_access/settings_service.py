@@ -15,6 +15,7 @@ from app.claude_access.constants import ALL_AREAS, AREA_PERMISSION, AVAILABLE_AR
 from app.core.features_generated import F
 from app.core.security import CurrentUser
 from app.models import ClaudeAccessPlatform, ClaudeAccessTenant, ClaudeAccessUser
+from app.core.lock_ids import CAPS_LOCK_NAMESPACE
 
 
 def platform_enabled(db: Session) -> bool:
@@ -50,7 +51,6 @@ class TenantCaps:
 # gegen Verbindungen anlegen/ändern (geteilt). Ohne die Sperre liest eine Anlage die alte
 # Obergrenze, während der Verein sie senkt und die offenen Verbindungen kürzt - die noch nicht
 # festgeschriebene Verbindung entgeht dem Kürzen und behält ihren zu langen Ablauf.
-CAPS_LOCK_NAMESPACE = 909100031
 
 
 def lock_tenant_caps(db: Session, tenant_id: int, *, exclusive: bool) -> None:

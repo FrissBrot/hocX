@@ -43,6 +43,7 @@ from app.services import photo_album_share_service
 from app.services.capture_date import effective_capture_date
 from app.services.photo_quality import composite_quality_score
 from app.services.submission_service import SubmissionService, _element_ref, raw_element_key, raw_element_ref
+from app.core.lock_ids import AUTO_ALBUM_LOCK_NAMESPACE
 
 # Best-of selection ("beste Bilder vorschlagen", see file_service.py's Phase 1/3 scoring
 # docstrings): at most this fraction of an album's images get starred.
@@ -403,7 +404,6 @@ def drop_items_for_files(db: Session, file_ids: list[uuid.UUID]) -> set[uuid.UUI
 # Namensraum für pg_advisory_xact_lock(ns, tenant_id): Anlegen eines Auto-Albums. Upload-Ingest,
 # Datumskorrektur und die Sammelaktion «Zuordnen» (1.12) können dasselbe Album gleichzeitig
 # anlegen wollen; ohne Sperre scheitert der zweite an uq_photo_album_* (500).
-AUTO_ALBUM_LOCK_NAMESPACE = 909100040
 
 
 def _find_or_lock(db: Session, tenant_id: int, statement) -> PhotoAlbum | None:

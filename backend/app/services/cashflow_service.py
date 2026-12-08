@@ -51,10 +51,11 @@ from app.schemas.cashflow import (
     TenantPortalCharges,
 )
 from app.core.sql_like import LIKE_ESCAPE, contains_pattern
+from app.core.lock_ids import RESERVED_LOCK_IDS
 
 _TZ = ZoneInfo("Europe/Zurich")
 # Advisory-Lock der Forderungserzeugung (Namensraum 2026000xx, siehe background_loops.py).
-SYNC_LOCK_ID = 202600040
+SYNC_LOCK_ID = RESERVED_LOCK_IDS["cashflow_sync"]
 # Obergrenze je Mandant und Lauf (50 Jahre monatlich) - schützt vor einem Tippfehler im Abo-Start.
 _MAX_PERIODS_PER_SYNC = 600
 CHARGE_STATUSES = ("open", "paid", "waived")

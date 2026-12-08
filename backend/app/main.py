@@ -114,7 +114,7 @@ def ensure_local_storage_profile() -> None:
     if not settings.local_s3_access_key:
         return
     with engine.begin() as conn:
-        conn.execute(text("SELECT pg_advisory_xact_lock(202600021)"))
+        conn.execute(text("SELECT pg_advisory_xact_lock(:id)"), {"id": RESERVED_LOCK_IDS["startup_local_storage_profile"]})
         with system_session("startup:local_storage_profile") as db:
             storage_profile_service.ensure_local_profile(db)
 
@@ -125,7 +125,7 @@ def ensure_startup_seed_data() -> None:
     can't race on the same check-then-insert (e.g. two workers both seeing an empty
     platform_admin table and both trying to insert the bootstrap admin)."""
     with engine.begin() as conn:
-        conn.execute(text("SELECT pg_advisory_xact_lock(202600004)"))
+        conn.execute(text("SELECT pg_advisory_xact_lock(:id)"), {"id": RESERVED_LOCK_IDS["startup_seed_data"]})
         ensure_platform_admin_bootstrap()
         ensure_lookup_values()
 
@@ -182,7 +182,7 @@ def ensure_document_studio() -> None:
     from app.documents.system_templates import sync_system_templates
 
     with engine.begin() as conn:
-        conn.execute(text("SELECT pg_advisory_xact_lock(202600002)"))
+        conn.execute(text("SELECT pg_advisory_xact_lock(:id)"), {"id": RESERVED_LOCK_IDS["startup_system_templates"]})
         with system_session("startup:system_templates") as db:
             result = sync_system_templates(db)
             for tenant in db.scalars(select(Tenant).order_by(Tenant.id.asc())):
@@ -634,6 +634,7 @@ app.include_router(cloud_import_oauth.router, prefix="/api", tags=["cloud-import
 # Google Drive (Picker-Token) und Google Fotos (Picker-Sitzung)
 app.include_router(cloud_import_google.router, prefix="/api", tags=["cloud-import"])
 from app.services.cloud_import import providers as _cloud_import_providers  # noqa: E402
+from app.core.lock_ids import RESERVED_LOCK_IDS
 
 if _cloud_import_providers.fake_mode():
     # Nur Test-Stacks (CLOUD_IMPORT_FAKE_PROVIDERS mit HOCX_ENVIRONMENT=development)

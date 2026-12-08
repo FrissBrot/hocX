@@ -47,6 +47,8 @@ jobs:
           python3 -m unittest discover -s scripts/tests -p "test_release_notes.py"
           python3 -m unittest discover -s scripts/tests -p "test_changelog_assemble.py"
           python3 -m unittest discover -s scripts/tests -p "test_i18n_catalog.py"
+          python3 -m unittest discover -s scripts/tests -p "test_migration_tools.py"
+          python3 -m unittest discover -s scripts/tests -p "test_check_lock_ids.py"
           python3 -m unittest discover -s scripts/tests -p "test_legal_placeholders.py"
           python3 -m unittest discover -s scripts/tests -p "test_website_content.py"
           python3 -m unittest discover -s scripts/tests -p "test_security_claims.py"
@@ -88,6 +90,11 @@ jobs:
             git --no-pager diff --stat
             exit 1
           fi
+
+      # Advisory-Lock-IDs: zentrales Register backend/app/core/lock_ids.py, keine doppelten Werte,
+      # keine Literal-IDs im Code (Konstante importieren)
+      - name: Lock-IDs - Register eindeutig, keine Literale
+        run: python3 scripts/check-lock-ids.py
 
       # Changelog-Fragmente (changelog.d/): gueltige Rubrik, nicht leer (Format: changelog.d/README.md)
       - name: Changelog-Fragmente gueltig
@@ -158,6 +165,11 @@ jobs:
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.14"
+
+      # Kette ohne Datenbank: genau ein Head, linear, Dateiname = revision (neue Migration immer per
+      # scripts/new-migration.py anlegen, das auch das Deploy-Testgeruest erzeugt)
+      - name: Migrationskette - ein Head, linear, Dateiname = revision
+        run: python3 scripts/check-migration-chain.py
 
       - name: Install backend dependencies
         run: pip install -r backend/requirements.txt
