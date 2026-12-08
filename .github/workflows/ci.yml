@@ -2,7 +2,7 @@ name: CI
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, "release/**", "integrate/**"]
   # Integrations- und Release-Zweige laufen schon vor dem PR auf main durch (früher erst im PR).
   push:
     branches: [main, "release/**", "integrate/**"]
@@ -45,6 +45,8 @@ jobs:
           bash scripts/tests/test_sbom_attestation.sh
           python3 scripts/ci/trivy-ignorefile.py --check
           python3 -m unittest discover -s scripts/tests -p "test_release_notes.py"
+          python3 -m unittest discover -s scripts/tests -p "test_changelog_assemble.py"
+          python3 -m unittest discover -s scripts/tests -p "test_i18n_catalog.py"
           python3 -m unittest discover -s scripts/tests -p "test_legal_placeholders.py"
           python3 -m unittest discover -s scripts/tests -p "test_website_content.py"
           python3 -m unittest discover -s scripts/tests -p "test_security_claims.py"
@@ -62,17 +64,10 @@ jobs:
           bash scripts/tests/test_pg_upgrade.sh
           bash scripts/tests/test_storage_gate.sh
           bash scripts/tests/test_testhost_abnahme.sh
-          bash scripts/sync-design-tokens.sh --check
           python3 scripts/check-design-rules.py
           # Tastatur-Barrierefreiheit (design/KEYBOARD_ACCESSIBILITY.md): neue Verstösse blockieren,
           # Altbestand ist in scripts/keyboard-a11y-baseline.json eingefroren.
           python3 scripts/check-keyboard-a11y.py
-
-      # Elementtypen (id, Code, Render-Typ, Fähigkeiten) kommen ausschliesslich aus
-      # element-types/registry.json - die generierten Dateien in frontend/ und backend/ müssen
-      # dazu passen.
-      - name: Elementtyp-Registry ist aktuell generiert
-        run: python3 scripts/sync-element-types.py --check
 
       # Berechtigungen (RBAC) kommen ausschliesslich aus permissions/catalog.json - die generierten
       # Dateien in frontend/ und backend/ müssen dazu passen.
@@ -80,31 +75,32 @@ jobs:
       - name: Berechtigungskatalog ist aktuell generiert
         run: python3 scripts/sync-permission-catalog.py --check
 
-      # Notfallmappe: Erwartungsliste (backend/app/core/recovery_kit_generated.py) muss zur Allowlist
-      # in scripts/lib/env.sh und zu den Secret-Dateien in scripts/deploy.sh passen.
-      - name: Notfallmappe-Katalog ist aktuell generiert
-        run: python3 scripts/sync-recovery-kit-catalog.py --check
+      # Generierte Dateien (Design-Tokens, Elementtypen, Berechtigungs-/Feature-/Dashboard-/Notfallmappe-
+      # Kataloge, Rechte-Uebersicht, Locale-Konfiguration, Typst-Tokens, PDF-Texte, Laendernamen,
+      # Website-Inhalte, Sicherheitsseite) werden nie von Hand gepflegt oder gemerged: regen-all.sh
+      # erzeugt alle neu, danach darf sich nichts geaendert haben (.gitattributes: merge=regen).
+      - name: Generierte Dateien aktuell (regen-all.sh)
+        run: |
+          ./scripts/regen-all.sh
+          if [ -n "$(git status --porcelain)" ]; then
+            echo "::error title=Generierte Dateien veraltet::Diese Dateien weichen vom Generator ab. Lokal ./scripts/regen-all.sh ausfuehren und das Ergebnis committen (nie von Hand oder per Merge pflegen)."
+            git status --short
+            git --no-pager diff --stat
+            exit 1
+          fi
+
+      # Changelog-Fragmente (changelog.d/): gueltige Rubrik, nicht leer (Format: changelog.d/README.md)
+      - name: Changelog-Fragmente gueltig
+        run: python3 scripts/changelog-assemble.py --check
 
       # Buchbare Features (Abo-Entitlements) kommen ausschliesslich aus permissions/features.json.
       - name: Feature-Katalog ist aktuell generiert
         run: python3 scripts/sync-feature-catalog.py --check
 
-      # Übersicht (1.12): Widgets, Schwerpunkte und Schnellaktionen nur aus permissions/dashboard-widgets.json
-      - name: Dashboard-Katalog ist aktuell generiert
-        run: python3 scripts/sync-dashboard-catalog.py --check
-
-      # Rechte-Übersicht der API (Route -> geprüfte Berechtigung): jede Änderung an einer
-      # Rechteprüfung erscheint als Diff in permissions/route-map.json und wird im PR bewusst geprüft.
-      - name: Rechte-Übersicht ist aktuell
-        run: python3 scripts/sync-route-permissions.py --check
-
       # i18n (siehe CLAUDE.md, Abschnitt "Internationalisierung / i18n"): alle drei Checks
       # beziehen die unterstuetzten Sprachen ausschliesslich aus i18n/locales.json - eine neu
       # registrierte Sprache wird hier automatisch erkannt, ohne dass dieser Workflow angepasst
-      # werden muss.
-      - name: i18n - zentrale Locale-Konfiguration ist aktuell generiert
-        run: python3 scripts/sync-i18n-config.py --check
-
+      # werden muss. Namespaces duerfen als Ordner <namespace>/<teil>.json vorliegen.
       - name: i18n - Translation Catalogs vollstaendig
         run: python3 scripts/check-i18n-completeness.py
 
@@ -138,15 +134,6 @@ jobs:
       # die erzeugte frontend/lib/website/security-claims.generated.json ist aktuell.
       - name: Sicherheitsseite - Aussagen belegt und generiert
         run: python3 scripts/check-security-claims.py --check
-
-      # Dokument-Engine: Typst-Tokens kommen aus design/tokens.css, die festen PDF-Texte aus
-      # frontend/messages/*/documentPdf.json - beide Kopien im Backend werden nie von Hand
-      # bearbeitet.
-      - name: Dokument-Engine - Typst-Tokens aktuell generiert
-        run: python3 scripts/sync-document-tokens.py --check
-
-      - name: Dokument-Engine - PDF-Texte aktuell kopiert
-        run: python3 scripts/sync-document-i18n.py --check
 
   migration-check:
     runs-on: ubuntu-latest

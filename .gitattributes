@@ -1,0 +1,35 @@
+# Generierte Dateien: nie mergen, nur neu erzeugen (./scripts/regen-all.sh).
+#  - linguist-generated: GitHub klappt sie im PR-Diff ein.
+#  - merge=regen: bei Konflikt gilt «ours»; der Treiber (scripts/hooks/merge-regen.sh) weist darauf hin,
+#    danach regen-all.sh laufen zu lassen. Einmalig pro Klon registrieren:
+#      ./scripts/hooks/setup-merge-driver.sh      (= git config merge.regen.driver ...)
+#    Ohne Registrierung greift der normale Merge (Konflikt von Hand, dann regen-all.sh).
+
+# Von scripts/regen-all.sh erzeugt
+abgabebox-frontend/i18n/locale-config.generated.ts linguist-generated=true merge=regen
+frontend/i18n/locale-config.generated.ts linguist-generated=true merge=regen
+backend/app/core/locale_config_generated.py linguist-generated=true merge=regen
+backend/app/core/country_names_generated.json linguist-generated=true merge=regen
+backend/app/core/dashboard_catalog_generated.py linguist-generated=true merge=regen
+backend/app/core/element_types_generated.py linguist-generated=true merge=regen
+backend/app/core/features_generated.py linguist-generated=true merge=regen
+backend/app/core/permissions_generated.py linguist-generated=true merge=regen
+backend/app/core/recovery_kit_generated.py linguist-generated=true merge=regen
+frontend/lib/dashboard-catalog.generated.ts linguist-generated=true merge=regen
+frontend/lib/element-types/registry.generated.ts linguist-generated=true merge=regen
+frontend/lib/features.generated.ts linguist-generated=true merge=regen
+frontend/lib/permissions.generated.ts linguist-generated=true merge=regen
+frontend/lib/website/*.generated.json linguist-generated=true merge=regen
+permissions/route-map.json linguist-generated=true merge=regen
+permissions/permission-matrix.json linguist-generated=true merge=regen
+backend/tests/fixtures/permission-matrix.json linguist-generated=true merge=regen
+docs/permissions-inventory.md linguist-generated=true merge=regen
+backend/app/documents/i18n/*.json linguist-generated=true merge=regen
+frontend/app/tokens.css linguist-generated=true merge=regen
+abgabebox-frontend/app/tokens.css linguist-generated=true merge=regen
+infra/maintenance/tokens.css linguist-generated=true merge=regen
+
+# Generiert, aber nicht von regen-all.sh (eigener Aufruf): nur eingeklappt, normaler Merge
+frontend/lib/documents/test/studio-catalog.generated.json linguist-generated=true
+abgabebox-backend/app/objstore_client.py linguist-generated=true
+photo-analysis-worker/app/objstore_client.py linguist-generated=true
