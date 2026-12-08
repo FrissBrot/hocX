@@ -586,8 +586,8 @@ function Participants({ detail }: { detail: SecurityIncidentDetail }) {
             {group.rows.map((row) => (
               <tr key={row.key}>
                 <td>{row.label}</td>
-                <td className="num">{row.failures.toLocaleString(locale)}</td>
-                <td className="num">{row.events.toLocaleString(locale)}</td>
+                <td className="num num-end">{row.failures.toLocaleString(locale)}</td>
+                <td className="num num-end">{row.events.toLocaleString(locale)}</td>
               </tr>
             ))}
           </DataTable>

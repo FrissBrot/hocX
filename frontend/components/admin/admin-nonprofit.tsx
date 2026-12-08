@@ -535,7 +535,7 @@ export function AdminTenantNonprofitPanel({ tenantId, tenantName, canDecide }: {
           {state.approved_at ? <button type="button" className="button-secondary" onClick={() => open("extend")}>{t("actions.extend")}</button> : null}
         </div>
       ) : null}
-      <DataTable density="compact" columns={[{ key: "requested", label: t("columns.requested"), numeric: true }, t("columns.purpose"), t("columns.status")]} emptyMessage={t("tenant.noApplications")}>
+      <DataTable density="compact" columns={[{ key: "requested", label: t("columns.requested") }, t("columns.purpose"), t("columns.status")]} emptyMessage={t("tenant.noApplications")}>
         {state.applications.map((row) => (
           <tr key={row.id}>
             <td className="muted num">{formatDateTime(row.requested_at, locale)}</td>
@@ -548,7 +548,7 @@ export function AdminTenantNonprofitPanel({ tenantId, tenantName, canDecide }: {
         ))}
       </DataTable>
       {state.confirmations && state.confirmations.length > 0 ? (
-        <DataTable density="compact" columns={[{ key: "date", label: t("followup.columns.date"), numeric: true }, t("followup.columns.kind"), t("columns.status")]} emptyMessage={t("followup.empty")}>
+        <DataTable density="compact" columns={[{ key: "date", label: t("followup.columns.date") }, t("followup.columns.kind"), t("columns.status")]} emptyMessage={t("followup.empty")}>
           {state.confirmations.map((row) => (
             <tr key={row.id}>
               <td className="muted num">{formatDateTime(row.confirmed_at, locale)}</td>

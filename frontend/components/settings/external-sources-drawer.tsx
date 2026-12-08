@@ -335,7 +335,7 @@ export function ConnectionDrawer({ connection, provider, busy, anyBusy, toggling
           <section className="external-sources-block" aria-labelledby={`es-history-${connection.id}`}>
             <h3 className="external-sources-block-title" id={`es-history-${connection.id}`}>{t("drawer.history")}</h3>
             {runs.items === null ? <ListPending failed={runs.failed} /> : (
-              <DataTable columns={[{ key: "time", label: t("drawer.columns.time"), numeric: true }, t("drawer.columns.trigger"), t("drawer.columns.result")]} emptyMessage={t("drawer.historyEmpty")} className="external-sources-mini-table">
+              <DataTable columns={[{ key: "time", label: t("drawer.columns.time") }, t("drawer.columns.trigger"), t("drawer.columns.result")]} emptyMessage={t("drawer.historyEmpty")} className="external-sources-mini-table">
                 {runs.items.map((run) => (
                   <tr key={run.id}>
                     <td className="muted external-sources-nowrap num">{formatDateTime(run.finished_at, locale)}</td>

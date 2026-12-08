@@ -51,7 +51,7 @@ export function FilesTable({
   return (
     <DataTable
       className={`files-data-table${selection ? " files-data-table-selectable" : ""}`}
-      columns={[...selectColumn, t("table.columnName"), t("table.columnSource"), t("table.columnReference"), { key: "uploaded", label: t("table.columnUploaded"), numeric: true }, { key: "size", label: t("table.columnSize"), numeric: true }, ""]}
+      columns={[...selectColumn, t("table.columnName"), t("table.columnSource"), t("table.columnReference"), { key: "uploaded", label: t("table.columnUploaded") }, { key: "size", label: t("table.columnSize"), numeric: true }, ""]}
       emptyMessage={t("table.empty")}
     >
       {items.map((item) => {
@@ -110,7 +110,7 @@ export function FilesTable({
               {item.ref_date ? <span className="muted"> · {formatDate(item.ref_date)}</span> : null}
             </td>
             <td className="num">{formatDate(item.created_at)}</td>
-            <td className="num">{item.file_size_bytes ? formatFileSize(item.file_size_bytes) : <span className="muted">–</span>}</td>
+            <td className="num num-end">{item.file_size_bytes ? formatFileSize(item.file_size_bytes) : <span className="muted">–</span>}</td>
             <td className="files-table-actions" onClick={(event) => event.stopPropagation()}>
               <div className="files-table-actions-inner">
                 {/* Bevorzugt die PDF-Darstellung; Originale gibt es in den Dokumentdetails. */}

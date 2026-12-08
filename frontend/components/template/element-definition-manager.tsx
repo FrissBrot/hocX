@@ -381,7 +381,7 @@ export function ElementDefinitionManager({
                 ))}
               </div>
             </td>
-            <td className={definition.template_count ? "num" : "num muted"}>
+            <td className={definition.template_count ? "num num-end" : "num muted"}>
               {t("page.usedIn", { count: definition.template_count ?? 0 })}
             </td>
             <td className="element-library-actions">

@@ -307,7 +307,7 @@ function BlockHistory({ history }: { history: AuthBlockHistory }) {
       {history.sources.length === 0 ? (
         <p className="muted">{t("empty")}</p>
       ) : asTable ? (
-        <DataTable density="compact" columns={[t("columns.source"), t("columns.kind"), { key: "start", label: t("columns.start"), numeric: true }, { key: "end", label: t("columns.end"), numeric: true }, { key: "minutes", label: t("columns.minutes"), numeric: true }, t("columns.status")]}>
+        <DataTable density="compact" columns={[t("columns.source"), t("columns.kind"), { key: "start", label: t("columns.start") }, { key: "end", label: t("columns.end") }, { key: "minutes", label: t("columns.minutes"), numeric: true }, t("columns.status")]}>
           {history.sources.flatMap((source) =>
             source.bars.map((bar) => (
               <tr key={`${source.subject}-${bar.start}`}>
@@ -315,7 +315,7 @@ function BlockHistory({ history }: { history: AuthBlockHistory }) {
                 <td>{bar.manual ? tBlocks("manual") : tBlocks("automatic")}</td>
                 <td className="num">{formatDateTime(bar.start, locale)}</td>
                 <td className="num">{formatDateTime(bar.end, locale)}</td>
-                <td className="num">{bar.minutes.toLocaleString()}</td>
+                <td className="num num-end">{bar.minutes.toLocaleString()}</td>
                 <td>{bar.cleared ? t("status.cleared") : bar.replaced ? t("status.extended") : new Date(bar.end).getTime() > Date.now() ? t("status.active") : t("status.expired")}</td>
               </tr>
             ))

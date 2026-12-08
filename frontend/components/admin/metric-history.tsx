@@ -84,7 +84,7 @@ export function MetricHistory({ points, defs, bucketLabel }: { points: MetricPoi
             <tr key={point.bucket}>
               <td>{formatBucket(point.bucket)}</td>
               {defs.map((def) => (
-                <td key={def.key} className="num">{formatValue(def.format, point.values[def.key])}</td>
+                <td key={def.key} className="num num-end">{formatValue(def.format, point.values[def.key])}</td>
               ))}
             </tr>
           ))}

@@ -401,7 +401,7 @@ export function AdminTenantManagement({ initialPage, initialPlans, initialPlanFi
           cols.isVisible("participants") ? { key: "participants", label: t("colParticipants"), numeric: true } : null,
           cols.isVisible("users") ? { ...sortColumn("users", t("colUsers")), numeric: true } : null,
           cols.isVisible("storage") ? sortColumn("storage", t("colStorage")) : null,
-          cols.isVisible("created") ? { ...sortColumn("created", t("colCreatedAt")), numeric: true } : null,
+          cols.isVisible("created") ? { ...sortColumn("created", t("colCreatedAt")) } : null,
           "",
         ].filter((column) => column !== null)}
         emptyMessage={loading ? t("loading") : t("noTenantsFound")}
@@ -442,8 +442,8 @@ export function AdminTenantManagement({ initialPage, initialPlans, initialPlanFi
                   </div>
                 ) : null}
               </td> : null}
-              {cols.isVisible("participants") ? <td className="num admin-cell-number">{tenant.participant_count}</td> : null}
-              {cols.isVisible("users") ? <td className="num admin-cell-number"><TenantUserCount tenant={tenant} /></td> : null}
+              {cols.isVisible("participants") ? <td className="num num-end admin-cell-number">{tenant.participant_count}</td> : null}
+              {cols.isVisible("users") ? <td className="num num-end admin-cell-number"><TenantUserCount tenant={tenant} /></td> : null}
               {cols.isVisible("storage") ? <td>
                 {tenant.storage_quota_bytes ? (
                   <div className={`admin-storage-cell admin-storage-${storageState}`}>

@@ -234,7 +234,7 @@ export function RevokeDevicePane({ detail, onBack, onChanged }: { detail: Securi
     return (
       <>
         {active <= 1 ? <StatusBanner tone="warning" message={t("lastPasskeyWarning")} /> : null}
-        <DataTable density="compact" columns={[t("columns.passkey"), { key: "created", label: t("columns.created"), numeric: true }, { key: "lastUsed", label: t("columns.lastUsed"), numeric: true }, t("columns.action")]} emptyMessage={t("noDevices")}>
+        <DataTable density="compact" columns={[t("columns.passkey"), { key: "created", label: t("columns.created") }, { key: "lastUsed", label: t("columns.lastUsed") }, t("columns.action")]} emptyMessage={t("noDevices")}>
           {items.map((item) => (
             <tr key={item.id}>
               <td>{item.label?.trim() || (item.number ? t("passkeyNumber", { number: item.number }) : tMfa("webauthn"))}</td>
@@ -265,7 +265,7 @@ export function RevokeDevicePane({ detail, onBack, onChanged }: { detail: Securi
       {!devices && !failed ? <p className="muted">{t("loading")}</p> : null}
       {devices && devices.kind === null ? <StatusBanner tone="info" message={t("noAccount")} /> : null}
       {devices?.kind === "device" ? (
-        <DataTable density="compact" columns={[t("columns.device"), t("columns.country"), { key: "lastSeen", label: t("columns.lastSeen"), numeric: true }, t("columns.incident"), t("columns.action")]} emptyMessage={t("noDevices")}>
+        <DataTable density="compact" columns={[t("columns.device"), t("columns.country"), { key: "lastSeen", label: t("columns.lastSeen") }, t("columns.incident"), t("columns.action")]} emptyMessage={t("noDevices")}>
           {devices.items.map((item) => (
             <tr key={item.id}>
               <td>{item.browser ?? t("unknownBrowser")}</td>

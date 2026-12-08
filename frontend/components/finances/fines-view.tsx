@@ -604,7 +604,7 @@ export function FinesView({
               <td>{renderSource(row)}</td>
               <td>{renderReason(row)}</td>
               <td>{accountOf(row)?.name ?? (row.kind === "attendance" ? t("unknownAccount") : "—")}</td>
-              <td className="num">{renderAmount(row)}</td>
+              <td className="num num-end">{renderAmount(row)}</td>
               <td>{renderStatus(row)}</td>
               {canWrite ? <td>{renderAction(row)}</td> : null}
             </tr>

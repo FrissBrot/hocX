@@ -196,7 +196,7 @@ export function AdminSubprocessors({
           const isChanged = pending && list.notified_at !== null && changedSinceNotice(item, list.notified_at);
           return (
             <tr key={item.id} className={isChanged ? "admin-legal-row-changed" : undefined}>
-              <td className="num"><code className="admin-legal-mono">{item.sort_order}</code></td>
+              <td className="num num-end"><code className="admin-legal-mono">{item.sort_order}</code></td>
               <td>
                 <button type="button" className="table-row-link" onClick={() => edit(item)}>{item.name}</button>
                 {isChanged ? <div><Badge variant="warning">{t("changedBadge", { date: formatDate(item.updated_at) })}</Badge></div> : null}

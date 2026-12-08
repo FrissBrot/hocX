@@ -135,13 +135,13 @@ export function AdminStorageUsage({ initial, isOwner }: { initial: PlatformStora
             {Object.entries(overview.namespaces).map(([namespace, bytes]) => (
               <tr key={namespace}>
                 <td>{t("namespace", { name: namespace })}</td>
-                <td className="num">{size(bytes)}</td>
+                <td className="num num-end">{size(bytes)}</td>
               </tr>
             ))}
             {overview.database_bytes !== null ? (
               <tr>
                 <td>{t("database")}</td>
-                <td className="num">{size(overview.database_bytes)}</td>
+                <td className="num num-end">{size(overview.database_bytes)}</td>
               </tr>
             ) : null}
           </DataTable>
@@ -169,9 +169,9 @@ export function AdminStorageUsage({ initial, isOwner }: { initial: PlatformStora
                 <Link href={`/admin/tenants/${row.tenant_id}/storage` as Route}>{row.name}</Link>
               </td>
               <td>{row.quota_bytes !== null ? size(row.quota_bytes) : t("noQuota")}</td>
-              <td className="num">{size(row.used_bytes)}</td>
-              <td className="num">{row.share !== null ? t("share", { value: Math.round(row.share * 100) }) : "–"}</td>
-              <td className="num">{row.trend_30d_bytes !== null ? t("trend", { size: size(Math.abs(row.trend_30d_bytes)), sign: row.trend_30d_bytes < 0 ? "minus" : "plus" }) : "–"}</td>
+              <td className="num num-end">{size(row.used_bytes)}</td>
+              <td className="num num-end">{row.share !== null ? t("share", { value: Math.round(row.share * 100) }) : "–"}</td>
+              <td className="num num-end">{row.trend_30d_bytes !== null ? t("trend", { size: size(Math.abs(row.trend_30d_bytes)), sign: row.trend_30d_bytes < 0 ? "minus" : "plus" }) : "–"}</td>
             </tr>
           ))}
         </DataTable>

@@ -193,7 +193,7 @@ export function AdminJobStatus({ initialOverview, canRun = false }: Props) {
       </div>
 
       <DataTable density="compact"
-        columns={[t("columns.job"), t("columns.service"), t("columns.interval"), { key: "lastActivity", label: t("columns.lastActivity"), numeric: true }, { key: "duration", label: t("columns.duration"), numeric: true }, t("columns.state"), ""]}
+        columns={[t("columns.job"), t("columns.service"), t("columns.interval"), { key: "lastActivity", label: t("columns.lastActivity") }, { key: "duration", label: t("columns.duration"), numeric: true }, t("columns.state"), ""]}
         emptyMessage={overview.items.length === 0 ? t("empty") : t("emptyFiltered")}
         footer={overview.items.length > 0 ? <span className="muted">{t("footer", { shown: visibleJobs.length, total: overview.items.length })}</span> : undefined}
       >
@@ -241,7 +241,7 @@ function JobRow({ job, onSelect }: { job: JobStatusEntry; onSelect: () => void }
       <td className="muted">{job.service ? t(`service.${job.service}`) : "—"}</td>
       <td className="muted">{job.registered ? formatInterval(job.interval_seconds, t) : "—"}</td>
       <td className="muted num">{activity ? formatDateTime(activity, locale) : "—"}</td>
-      <td className="muted admin-cell-number num">{formatDuration(job.last_duration_ms)}</td>
+      <td className="muted admin-cell-number num num-end">{formatDuration(job.last_duration_ms)}</td>
       <td>
         <Badge variant={STATE_VARIANTS[job.state]} dot>{t(`state.${job.state}`)}</Badge>
         {job.consecutive_failures > 1 && (
@@ -346,7 +346,7 @@ function JobDetailModal({ job, canRun, onClose, onRequested }: { job: JobStatusE
 
         <DataToolbar title={t("history.title")} description={t("history.description")} />
         <DataTable density="compact"
-          columns={[{ key: "finished", label: t("history.columns.finished"), numeric: true }, { key: "duration", label: t("history.columns.duration"), numeric: true }, t("history.columns.result")]}
+          columns={[{ key: "finished", label: t("history.columns.finished") }, { key: "duration", label: t("history.columns.duration"), numeric: true }, t("history.columns.result")]}
           emptyMessage={runs === null ? t("loading") : t("history.empty")}
         >
           {(runs?.items ?? []).map((run) => (
@@ -381,7 +381,7 @@ function RunRows({ run, expanded, onToggle }: { run: JobRunPage["items"][number]
             formatDateTime(run.finished_at, locale)
           )}
         </td>
-        <td className="muted num">{formatDuration(run.duration_ms)}</td>
+        <td className="muted num num-end">{formatDuration(run.duration_ms)}</td>
         <td>
           <Badge variant={run.status === "success" ? "success" : "danger"}>{t(`history.status.${run.status}`)}</Badge>
         </td>

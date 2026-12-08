@@ -2614,15 +2614,16 @@ input[type="color"]::-moz-color-swatch {
 }
 
 /* hocX 2.0: Zahlen (Betraege, Zaehler, Daten) mit gleich breiten Ziffern; in Tabellen rechtsbuendig samt Kopf.
-   An Zellen und Kopf die Klasse `num` setzen (DataTable-Spalte `numeric`). */
+   `num` = nur Ziffernbreite; `num-end` richtet Zahlenspalten rechts aus (DataTable-Spalte `numeric` setzt beides am Kopf, an den Zellen `num num-end` setzen). */
 .num {
   font-variant-numeric: tabular-nums;
 }
-.data-table th.num,
-.data-table td.num {
+/* Rechtsbuendig nur Zahlen und Betraege (`num-end`, Spalte `numeric`); Datums-/Zeitspalten bleiben linksbuendig, nur `num`. */
+.data-table th.num-end,
+.data-table td.num-end {
   text-align: right;
 }
-.data-table th.num .table-sort-button {
+.data-table th.num-end .table-sort-button {
   justify-content: flex-end;
 }
 

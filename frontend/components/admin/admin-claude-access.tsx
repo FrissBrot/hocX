@@ -116,7 +116,7 @@ export function AdminClaudeAccess({ initialOverview, plans }: { initialOverview:
                   {included ? t("plans.included") : t("plans.notIncluded")}
                 </Badge>
               </td>
-              <td className="num">{n(plan.tenant_count)}</td>
+              <td className="num num-end">{n(plan.tenant_count)}</td>
             </tr>
           );
         })}

@@ -116,7 +116,7 @@ export function AccessLogModal({
         {entries ? (
           <DataTable
             columns={[
-              { key: "at", label: t("columns.at"), numeric: true },
+              { key: "at", label: t("columns.at") },
               { key: "tool", label: t("columns.tool") },
               { key: "area", label: t("columns.area") },
               { key: "outcome", label: t("columns.outcome") },
@@ -132,7 +132,7 @@ export function AccessLogModal({
                 <td>
                   <Badge variant={OUTCOME_VARIANT[entry.outcome]}>{outcomeLabel(entry)}</Badge>
                 </td>
-                <td className="num">{formatInteger(entry.object_count, locale)}</td>
+                <td className="num num-end">{formatInteger(entry.object_count, locale)}</td>
               </tr>
             ))}
           </DataTable>

@@ -497,7 +497,7 @@ export function TemplateBuilder({ initialTemplates, availableCycleConfigs, canMa
               <div className="muted">{template.status === "archived" ? t("archived") : t("active")}</div>
             </td>
             <td className="table-cell-wrap">{template.description ?? t("noDescription")}</td>
-            <td className="num">{template.version}</td>
+            <td className="num num-end">{template.version}</td>
             {canManage ? (
             <td onClick={(event) => event.stopPropagation()}>
               {/* Drei Aktionen: als Menü (DESIGN.md Abschnitt 8) - passt auch neben der Einstellungs-Navigation */}

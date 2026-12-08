@@ -151,7 +151,6 @@ export function ActivityLog({ initialPage }: { initialPage: ActivityPage }) {
     {
       key: "time",
       label: t("colTime"),
-      numeric: true,
       header: (
         <ColumnFilter label={t("colTime")} active={dateActive}>
           {(close) => (

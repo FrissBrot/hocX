@@ -174,7 +174,7 @@ export function ImportReport({ job, onJob }: { job: ImportJob; onJob: (job: Impo
                 {item.estimated_date ? formatDate(item.estimated_date) : ""}
                 {item.estimated_date && item.date_source === "takeout" ? <span className="muted"> ({t("preview.fromTakeout")})</span> : null}
               </td>
-              <td className="num">{formatFileSize(item.size, locale)}</td>
+              <td className="num num-end">{formatFileSize(item.size, locale)}</td>
             </tr>
           ))}
         </DataTable>

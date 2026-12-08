@@ -70,7 +70,7 @@ export function SecurityActivity({ initial, canRevoke, ownUserId }: { initial: T
 
       <section className="section-stack">
         <DataToolbar title={t("warningsTitle")} />
-        <DataTable columns={[t("columns.warning"), { key: "when", label: t("columns.when"), numeric: true }]} emptyMessage={t("warningsEmpty")}>
+        <DataTable columns={[t("columns.warning"), { key: "when", label: t("columns.when") }]} emptyMessage={t("warningsEmpty")}>
           {data.warnings.map((warning) => (
             <tr key={`${warning.kind}-${warning.user_id}`}>
               <td>
@@ -94,8 +94,8 @@ export function SecurityActivity({ initial, canRevoke, ownUserId }: { initial: T
             <tr key={account.user_id}>
               <td>{account.display_name}</td>
               <td>{account.last_login ? formatDateTime(account.last_login, locale) : t("never")}</td>
-              <td className="num">{account.failures_7d > 0 ? <Badge variant="warning">{account.failures_7d}</Badge> : 0}</td>
-              <td className="num">{account.active_sessions}</td>
+              <td className="num num-end">{account.failures_7d > 0 ? <Badge variant="warning">{account.failures_7d}</Badge> : 0}</td>
+              <td className="num num-end">{account.active_sessions}</td>
               {canRevoke ? (
                 <td>
                   {account.user_id === ownUserId ? null : (
@@ -113,7 +113,7 @@ export function SecurityActivity({ initial, canRevoke, ownUserId }: { initial: T
       <section className="section-stack">
         <DataToolbar title={t("eventsTitle")} />
         <DataTable
-          columns={[{ key: "time", label: t("columns.time"), numeric: true }, t("columns.event"), t("columns.outcome"), t("columns.account"), t("columns.device"), t("columns.risk")]}
+          columns={[{ key: "time", label: t("columns.time") }, t("columns.event"), t("columns.outcome"), t("columns.account"), t("columns.device"), t("columns.risk")]}
           emptyMessage={t("eventsEmpty")}
         >
           {data.events.map((event, index) => (

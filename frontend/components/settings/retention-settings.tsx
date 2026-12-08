@@ -311,7 +311,7 @@ export function RetentionSettings({ initialPolicy, initialProposals, onPolicyCha
             { key: "select", label: t("columns.select"), header: <span className="visually-hidden">{t("columns.select")}</span> },
             t("columns.entry"),
             t("columns.kind"),
-            { key: "referenceDate", label: t("columns.referenceDate"), numeric: true },
+            { key: "referenceDate", label: t("columns.referenceDate") },
           ]}
           emptyMessage={t("empty")}
         >

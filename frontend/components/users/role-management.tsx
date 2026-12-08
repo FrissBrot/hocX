@@ -272,7 +272,7 @@ export function RoleManagement({ initialRoles, actorPermissions, actorAssignedOn
               <span className="field-help">{role.description ?? (role.system_key ? tUsers(`roleDescriptions.${role.system_key}`) : "")}</span>
             </td>
             <td>{t("permissionCount", { count: role.permissions.length })}</td>
-            <td className="num">{role.user_count}</td>
+            <td className="num num-end">{role.user_count}</td>
             <td onClick={(event) => event.stopPropagation()}>
               <ActionMenu
                 items={[

@@ -146,7 +146,7 @@ export function TenantUsersPanel({
               <td>
                 <Badge variant={EFFECTIVE_VARIANT[effective]} dot>{t(`users.effective.${effective}`)}</Badge>
               </td>
-              <td className="num">{user.active_connection_count}</td>
+              <td className="num num-end">{user.active_connection_count}</td>
               <td>
                 <div className="claude-user-state" role="group" aria-label={t("users.stateLabel", { name: user.display_name })}>
                   {USER_STATES.map((state) => {
@@ -239,7 +239,7 @@ export function TenantConnectionsPanel({
         columns={[
           { key: "connection", label: t("connections.columns.connection") },
           { key: "scope", label: t("connections.columns.scope") },
-          { key: "expires", label: t("connections.columns.expires"), numeric: true },
+          { key: "expires", label: t("connections.columns.expires") },
           { key: "lastUsed", label: t("connections.columns.lastUsed") },
           { key: "status", label: t("connections.columns.status") },
           { key: "actions", label: t("connections.columns.actions") },

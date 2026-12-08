@@ -430,9 +430,9 @@ export function PreviewDialog({
           </dl>
           <DataTable
             columns={[
-              { key: "date", label: t("colDate"), numeric: true },
+              { key: "date", label: t("colDate") },
               { key: "task", label: t("colTask") },
-              { key: "due", label: t("colDue"), numeric: true },
+              { key: "due", label: t("colDue") },
               { key: "status", label: t("colStatus") },
             ]}
             emptyMessage={preview ? t("previewEmpty") : <LoadState failed={previewFailed} onRetry={() => setReloadKey((value) => value + 1)} loadingLabel={t("previewLoading")} />}

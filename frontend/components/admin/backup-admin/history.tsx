@@ -149,7 +149,7 @@ export function History({ t, locale, isOwner, status, params, navigate, actions,
                 </div>
                 {problem ? <div className={job.state === "partial" ? "backup-small backup-text-warning" : "backup-small backup-text-danger"}>{problem}</div> : null}
               </td>
-              <td className="backup-num num">{durationText(t, job.duration_seconds)}</td>
+              <td className="backup-num num num-end">{durationText(t, job.duration_seconds)}</td>
               <td className="backup-num"><div>{content.main}</div>{content.sub ? <div className="muted backup-small">{content.sub}</div> : null}</td>
               <td className="backup-num">
                 {set && job.kind === "backup" ? (
@@ -234,7 +234,7 @@ export function JobDrawer({ t, locale, jobId, onClose, isOwner = false, onChange
               <h3 className="backup-subtitle">{t("detail.tenants")}</h3>
               <DataTable density="compact" columns={[t("columns.tenant"), { key: "users", label: t("columns.users"), numeric: true }, { key: "objects", label: t("columns.objects"), numeric: true }, { key: "size", label: t("columns.size"), numeric: true }]} emptyMessage={t("restore.noTenants")}>
                 {detail.tenants.map((tenant) => (
-                  <tr key={tenant.id}><td>{tenant.name}</td><td className="num">{tenant.users.toLocaleString(locale)}</td><td className="num">{tenant.objects.toLocaleString(locale)}</td><td className="num">{formatFileSize(tenant.bytes, locale)}</td></tr>
+                  <tr key={tenant.id}><td>{tenant.name}</td><td className="num num-end">{tenant.users.toLocaleString(locale)}</td><td className="num">{tenant.objects.toLocaleString(locale)}</td><td className="num">{formatFileSize(tenant.bytes, locale)}</td></tr>
                 ))}
               </DataTable>
             </div>

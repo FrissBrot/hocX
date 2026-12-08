@@ -284,7 +284,7 @@ function StorageTrendCard({ history, failed, usedBytes, quotaBytes }: { history:
               {points.map((point) => (
                 <tr key={point.month}>
                   <td>{monthLabel(point.month, locale, true)}</td>
-                  <td className="num">{size(point.bytes)}</td>
+                  <td className="num num-end">{size(point.bytes)}</td>
                 </tr>
               ))}
             </DataTable>

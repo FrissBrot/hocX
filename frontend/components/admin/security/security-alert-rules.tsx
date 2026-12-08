@@ -241,11 +241,11 @@ function RuleSeries({ rule, unit }: { rule: AlertRuleRow; unit: string }) {
       </div>
       <details className="admin-analytics-table">
         <summary>{t("overview.showTable")}</summary>
-        <DataTable density="compact" columns={[{ key: "time", label: t("events.columns.time"), numeric: true }, { key: "now", label: t("rules.facts.now"), numeric: true }]}>
+        <DataTable density="compact" columns={[{ key: "time", label: t("events.columns.time") }, { key: "now", label: t("rules.facts.now"), numeric: true }]}>
           {points.map((point) => (
             <tr key={point.start}>
               <td className="num">{formatDateTime(point.start, locale)}</td>
-              <td className="num">{formatValue(point.value, locale)}</td>
+              <td className="num num-end">{formatValue(point.value, locale)}</td>
             </tr>
           ))}
         </DataTable>

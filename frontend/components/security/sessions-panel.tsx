@@ -174,7 +174,7 @@ export function SessionsPanel({
       >
         <DataTable
           emptyMessage={data ? t("empty") : <LoadState failed={loadError} onRetry={() => void load()} loadingLabel={t("loading")} />}
-          columns={[t("columns.device"), { key: "lastSeen", label: t("columns.lastSeen"), numeric: true }, { key: "since", label: t("columns.since"), numeric: true }, t("columns.actions")]}
+          columns={[t("columns.device"), { key: "lastSeen", label: t("columns.lastSeen") }, { key: "since", label: t("columns.since") }, t("columns.actions")]}
         >
           {(data?.sessions ?? []).map((session) => (
             <tr key={session.id} className={session.current ? "sessions-row-current" : undefined}>
@@ -201,7 +201,7 @@ export function SessionsPanel({
       <ProfileCard title={t("knownTitle")} description={t("knownDescription")}>
         <DataTable
           emptyMessage={devices ? t("knownEmpty") : <LoadState failed={loadError} onRetry={() => void load()} loadingLabel={t("loading")} />}
-          columns={[t("columns.device"), { key: "lastSeen", label: t("columns.lastSeen"), numeric: true }, { key: "knownSince", label: t("columns.knownSince"), numeric: true }, t("columns.actions")]}
+          columns={[t("columns.device"), { key: "lastSeen", label: t("columns.lastSeen") }, { key: "knownSince", label: t("columns.knownSince") }, t("columns.actions")]}
         >
           {(devices ?? []).map((device) => (
             <tr key={device.id}>

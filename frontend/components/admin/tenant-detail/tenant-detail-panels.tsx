@@ -95,7 +95,7 @@ export function TenantDomainsPanel({ tenantId, initialPage }: { tenantId: string
         <Link href={"/admin/domains" as Route}>{t("allDomains")}</Link>
       </div>
       <DataTable density="compact"
-        columns={[tDomains("domain"), tDomains("purpose"), tDomains("status"), { key: "lastChecked", label: tDomains("lastChecked"), numeric: true }]}
+        columns={[tDomains("domain"), tDomains("purpose"), tDomains("status"), { key: "lastChecked", label: tDomains("lastChecked") }]}
         emptyMessage={loading ? tDomains("loading") : t("empty")}
       >
         {page.items.map((domain) => (
@@ -148,7 +148,7 @@ export function TenantActivityPanel({ tenantId, initialPage }: { tenantId: strin
           }}
         />
       </div>
-      <DataTable density="compact" columns={[{ key: "time", label: t("time"), numeric: true }, t("action"), t("outcome"), t("actor")]} emptyMessage={loading ? t("loading") : outcome === "failure" ? t("emptyFailures") : t("empty")}>
+      <DataTable density="compact" columns={[{ key: "time", label: t("time") }, t("action"), t("outcome"), t("actor")]} emptyMessage={loading ? t("loading") : outcome === "failure" ? t("emptyFailures") : t("empty")}>
         {page.items.map((entry) => (
           <tr key={entry.id}>
             <td className="muted num">{formatDateTime(entry.created_at, locale)}</td>
@@ -180,7 +180,7 @@ export function TenantErrorsPanel({ tenantId, initialPage }: { tenantId: string;
         </div>
         <Link href={"/admin/error-logs" as Route}>{t("allErrors")}</Link>
       </div>
-      <DataTable density="compact" columns={[{ key: "time", label: t("time"), numeric: true }, t("type"), t("request"), { key: "status", label: t("status"), numeric: true }]} emptyMessage={loading ? t("loading") : t("errorsEmpty")}>
+      <DataTable density="compact" columns={[{ key: "time", label: t("time") }, t("type"), t("request"), { key: "status", label: t("status"), numeric: true }]} emptyMessage={loading ? t("loading") : t("errorsEmpty")}>
         {page.items.map((entry) => (
           <tr key={entry.id}>
             <td className="muted num">{formatDateTime(entry.created_at, locale)}</td>
@@ -189,7 +189,7 @@ export function TenantErrorsPanel({ tenantId, initialPage }: { tenantId: string;
               <div className="muted admin-cell-sub">{entry.error_message}</div>
             </td>
             <td className="muted">{entry.request_method && entry.request_path ? `${entry.request_method} ${entry.request_path}` : "—"}</td>
-            <td className="admin-cell-number num">{entry.status_code ?? "—"}</td>
+            <td className="admin-cell-number num num-end">{entry.status_code ?? "—"}</td>
           </tr>
         ))}
       </DataTable>
@@ -211,13 +211,13 @@ export function TenantChargesPanel({ tenantId, initialPage }: { tenantId: string
         </div>
         <Link href={"/admin/cashflow" as Route}>{t("allCharges")}</Link>
       </div>
-      <DataTable density="compact" columns={[t("period"), { key: "amount", label: t("amount"), numeric: true }, t("status"), { key: "due", label: t("due"), numeric: true }]} emptyMessage={loading ? t("loading") : t("empty")}>
+      <DataTable density="compact" columns={[t("period"), { key: "amount", label: t("amount"), numeric: true }, t("status"), { key: "due", label: t("due") }]} emptyMessage={loading ? t("loading") : t("empty")}>
         {page.items.map((charge) => (
           <tr key={charge.id}>
             <td>
               {formatDate(charge.period_start)} – {formatDate(charge.period_end)}
             </td>
-            <td className="num admin-cell-number">{formatRappen(charge.amount_rp, locale)}</td>
+            <td className="num num-end admin-cell-number">{formatRappen(charge.amount_rp, locale)}</td>
             <td>
               {charge.is_overdue ? (
                 <Badge variant="danger" dot>{t("overdue")}</Badge>

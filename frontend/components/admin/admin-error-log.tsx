@@ -285,7 +285,7 @@ export function AdminErrorLog({ initialPage, initialFilterOptions, canWrite = fa
       {view === "grouped" ? (
         <DataTable density="compact"
           columns={[
-            t("colType"), { key: "count", label: t("colCount"), numeric: true }, { key: "tenants", label: t("colTenants"), numeric: true }, { key: "first", label: t("colFirst"), numeric: true }, { key: "last", label: t("colLast"), numeric: true },
+            t("colType"), { key: "count", label: t("colCount"), numeric: true }, { key: "tenants", label: t("colTenants"), numeric: true }, { key: "first", label: t("colFirst") }, { key: "last", label: t("colLast") },
             ...(groupBy === "route" ? [t("groupStatus.column")] : []),
           ]}
           emptyMessage={
@@ -308,8 +308,8 @@ export function AdminErrorLog({ initialPage, initialFilterOptions, canWrite = fa
                 </button>
                 {group.route ? <div className="muted admin-cell-sub">{group.route}</div> : null}
               </td>
-              <td className="num admin-cell-number">{formatInteger(group.count, locale)}</td>
-              <td className="muted num admin-cell-number">{group.tenants}</td>
+              <td className="num num-end admin-cell-number">{formatInteger(group.count, locale)}</td>
+              <td className="muted num num-end admin-cell-number">{group.tenants}</td>
               <td className="muted num">{new Date(group.first_at).toLocaleString(locale)}</td>
               <td className="num">{new Date(group.last_at).toLocaleString(locale)}</td>
               {groupBy === "route" ? (
@@ -339,7 +339,7 @@ export function AdminErrorLog({ initialPage, initialFilterOptions, canWrite = fa
       {view === "entries" ? (
       <>
       <DataTable density="compact"
-        columns={[{ key: "time", label: t("colTime"), numeric: true }, t("tenant"), t("source"), t("colType"), t("colStatus"), t("colRoute"), t("colMessage")]}
+        columns={[{ key: "time", label: t("colTime") }, t("tenant"), t("source"), t("colType"), t("colStatus"), t("colRoute"), t("colMessage")]}
         emptyMessage={loading ? t("loading") : query ? t("noErrorsForSearch") : t("noErrorsFound")}
       >
         {page.items.map((entry) => (

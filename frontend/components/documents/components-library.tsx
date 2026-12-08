@@ -45,7 +45,7 @@ export function ComponentsLibrary({ capabilities }: { capabilities: Capabilities
         columns={[
           { key: "name", label: t("components.name") },
           { key: "type", label: t("components.type") },
-          { key: "updated", label: t("components.updated"), numeric: true },
+          { key: "updated", label: t("components.updated") },
           { key: "actions", label: t("components.actions") },
         ]}
         emptyMessage={items === null ? <LoadState failed={loadError} onRetry={load} loadingLabel={t("common.loading")} /> : t("components.empty")}

@@ -164,7 +164,7 @@ export function DpaSection({ initialState, autoOpen = false, onChange }: { initi
       {subprocessors}
 
       <PrivacyCard title={t("historyTitle")} count={state.history.length}>
-        <DataTable columns={[t("columns.version"), { key: "acceptedAt", label: t("columns.acceptedAt"), numeric: true }, t("columns.account"), t("columns.role"), t("columns.document")]} emptyMessage={t("historyEmpty")}>
+        <DataTable columns={[t("columns.version"), { key: "acceptedAt", label: t("columns.acceptedAt") }, t("columns.account"), t("columns.role"), t("columns.document")]} emptyMessage={t("historyEmpty")}>
           {state.history.map((item) => (
             <tr key={item.version_id}>
               <td className="privacy-mono">{item.version}</td>

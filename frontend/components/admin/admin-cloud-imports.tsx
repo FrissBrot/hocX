@@ -121,7 +121,7 @@ export function AdminCloudImports({ initialOverview }: { initialOverview: AdminI
 
       <DataToolbar title={t("active.title")} />
       <DataTable density="compact"
-        columns={[t("columns.tenant"), t("columns.source"), t("columns.status"), t("columns.progress"), { key: "lastProgress", label: t("columns.lastProgress"), numeric: true }, ""]}
+        columns={[t("columns.tenant"), t("columns.source"), t("columns.status"), t("columns.progress"), { key: "lastProgress", label: t("columns.lastProgress") }, ""]}
         emptyMessage={t("active.empty")}
       >
         {overview.active.map((job) => {
@@ -148,7 +148,7 @@ export function AdminCloudImports({ initialOverview }: { initialOverview: AdminI
 
       <DataToolbar title={t("metrics.title", { days: overview.days })} />
       <DataTable density="compact"
-        columns={[{ key: "day", label: t("columns.day"), numeric: true }, t("columns.source"), t("columns.jobs"), { key: "imported", label: t("columns.imported"), numeric: true }, { key: "volume", label: t("columns.volume"), numeric: true }, { key: "failedItems", label: t("columns.failedItems"), numeric: true }]}
+        columns={[{ key: "day", label: t("columns.day") }, t("columns.source"), t("columns.jobs"), { key: "imported", label: t("columns.imported"), numeric: true }, { key: "volume", label: t("columns.volume"), numeric: true }, { key: "failedItems", label: t("columns.failedItems"), numeric: true }]}
         emptyMessage={t("metrics.empty")}
       >
         {overview.metrics.map((row) => (
@@ -156,9 +156,9 @@ export function AdminCloudImports({ initialOverview }: { initialOverview: AdminI
             <td className="num">{formatDate(row.day)}</td>
             <td>{sourceLabel(row.source)}</td>
             <td>{t("jobsCell", { jobs: row.jobs, failed: row.failed_jobs })}</td>
-            <td className="num">{formatInteger(row.imported, locale)}</td>
-            <td className="num">{formatFileSize(row.bytes, locale)}</td>
-            <td className="num">{formatInteger(row.failed_items, locale)}</td>
+            <td className="num num-end">{formatInteger(row.imported, locale)}</td>
+            <td className="num num-end">{formatFileSize(row.bytes, locale)}</td>
+            <td className="num num-end">{formatInteger(row.failed_items, locale)}</td>
           </tr>
         ))}
       </DataTable>

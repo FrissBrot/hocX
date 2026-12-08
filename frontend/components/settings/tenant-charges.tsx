@@ -285,7 +285,7 @@ export function TenantInvoiceList({
                 {charge.billing_cycle === "monthly" ? periodText(charge) : t("billingYearly")}
               </span>
             </td>
-            <td className="tenant-charges-amount num">
+            <td className="tenant-charges-amount num num-end">
               {formatRappen(charge.amount_rp, locale)}
               <ChargeDiscountHint charge={charge} />
             </td>

@@ -616,7 +616,7 @@ export function AdminPlanPricing({ initialPlans, initialFeatures, initialStorage
                       <span className="admin-status-dot admin-status-dot-on">{t("bookable")}</span>
                     )}
                   </td>
-                  <td className="admin-cell-number num">{feature.tenant_count ?? "–"}</td>
+                  <td className="admin-cell-number num num-end">{feature.tenant_count ?? "–"}</td>
                   <td className="admin-cell-end">
                     <button type="button" className="button-ghost" onClick={() => setFeatureForm(featureToForm(feature))}>
                       {t("edit")}
@@ -644,9 +644,9 @@ export function AdminPlanPricing({ initialPlans, initialFeatures, initialStorage
                   <strong>{pkg.name}</strong>
                   <div className="muted admin-cell-sub">{t("tenantCount", { count: pkg.tenant_count })}</div>
                 </td>
-                <td className="num">{formatFileSize(pkg.bytes)}</td>
-                <td className="num">{formatRappen(pkg.price_yearly_rp, locale)}</td>
-                <td className="num">{formatRappen(pkg.price_monthly_rp, locale)}</td>
+                <td className="num num-end">{formatFileSize(pkg.bytes)}</td>
+                <td className="num num-end">{formatRappen(pkg.price_yearly_rp, locale)}</td>
+                <td className="num num-end">{formatRappen(pkg.price_monthly_rp, locale)}</td>
                 <td>
                   <Badge variant={pkg.is_bookable ? "success" : "neutral"}>{pkg.is_bookable ? t("bookable") : t("notBookable")}</Badge>
                 </td>

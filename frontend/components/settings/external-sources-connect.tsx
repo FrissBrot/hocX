@@ -362,7 +362,7 @@ export function ConnectWizard({ providers, initialProvider, errorText, holidayEr
         {ecamp.markers && ecamp.markers.length ? (
           <div className="external-sources-block">
             <h4 className="external-sources-block-title">{t("wizard.firstEntries")}</h4>
-            <DataTable columns={[{ key: "time", label: t("drawer.columns.time"), numeric: true }, t("drawer.columns.activity")]} className="external-sources-mini-table">
+            <DataTable columns={[{ key: "time", label: t("drawer.columns.time") }, t("drawer.columns.activity")]} className="external-sources-mini-table">
               {ecamp.markers.map((marker) => (
                 <tr key={marker.id}>
                   <td className="muted external-sources-nowrap num">{formatDateTime(marker.starts_at, locale)}</td>

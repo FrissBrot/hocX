@@ -208,7 +208,7 @@ function SeriesPanel({ t, data }: { t: TFunc; data: AnalyticsSeries }) {
                 <tr key={point.bucket}>
                   <td>{formatBucket(point.bucket)}</td>
                   {defs.map((def) => (
-                    <td key={def.key} className="num">{formatValue(def.format, point.values[def.key])}</td>
+                    <td key={def.key} className="num num-end">{formatValue(def.format, point.values[def.key])}</td>
                   ))}
                 </tr>
               ))}
@@ -233,7 +233,7 @@ function TopTenants({ t, items }: { t: TFunc; items: NonNullable<AnalyticsSeries
             <td>
               <Link href={`/admin/tenants/${item.tenant_id}` as Route}>{item.name}</Link>
             </td>
-            <td className="num">{formatValue("bytes", item.bytes)}</td>
+            <td className="num num-end">{formatValue("bytes", item.bytes)}</td>
           </tr>
         ))}
       </DataTable>
@@ -262,7 +262,7 @@ function FeaturesPanel({ t, data }: { t: TFunc; data: AnalyticsFeatures }) {
           {data.items.map((item) => (
             <tr key={item.code}>
               <td>{tCommon.has(`features.${item.code}`) ? tCommon(`features.${item.code}`) : item.code}</td>
-              <td className="num">{formatValue("count", item.tenants)}</td>
+              <td className="num num-end">{formatValue("count", item.tenants)}</td>
               <td>
                 <div className="admin-analytics-share">
                   <meter className="admin-analytics-meter" min={0} max={1} value={item.share ?? 0} aria-label={t("features.share")} />

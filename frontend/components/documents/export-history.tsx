@@ -67,7 +67,7 @@ export function ExportHistory() {
       {error && <StatusBanner tone="error" message={error} />}
       <DataTable
         columns={[
-          { key: "created", label: t("exports.created"), numeric: true },
+          { key: "created", label: t("exports.created") },
           { key: "title", label: t("exports.document") },
           { key: "template", label: t("exports.template") },
           { key: "id", label: t("exports.documentId") },

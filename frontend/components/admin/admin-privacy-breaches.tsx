@@ -146,7 +146,7 @@ export function AdminPrivacyBreaches() {
           }}
         />
         <DataTable density="compact"
-          columns={[t("columns.reference"), t("columns.title"), { key: "discovered", label: t("columns.discovered"), numeric: true }, t("columns.status"), t("columns.tenants"), t("columns.deadline")]}
+          columns={[t("columns.reference"), t("columns.title"), { key: "discovered", label: t("columns.discovered") }, t("columns.status"), t("columns.tenants"), t("columns.deadline")]}
           emptyMessage={list.loading ? tCommon("loading") : status === "all" ? t("empty") : t("emptyFiltered")}
         >
           {items.map((item) => (

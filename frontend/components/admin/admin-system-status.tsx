@@ -302,7 +302,7 @@ export function AdminSystemStatus({ initialStatus }: Props) {
           </div>
         </div>
         <DataTable density="compact"
-          columns={[t("overload.columns.tenant"), t("overload.columns.plan"), { key: "rejected", label: t("overload.columns.rejected"), numeric: true }, { key: "users", label: t("overload.columns.users"), numeric: true }, { key: "last", label: t("overload.columns.last"), numeric: true }]}
+          columns={[t("overload.columns.tenant"), t("overload.columns.plan"), { key: "rejected", label: t("overload.columns.rejected"), numeric: true }, { key: "users", label: t("overload.columns.users"), numeric: true }, { key: "last", label: t("overload.columns.last") }]}
           emptyMessage={t("overload.empty")}
         >
           {(status.overload ?? []).map((entry) => (
@@ -312,8 +312,8 @@ export function AdminSystemStatus({ initialStatus }: Props) {
                 {entry.plan_name ?? t("overload.noPlan")}
                 <span className="muted"> · {t(`overload.priority.${entry.load_priority}`)}</span>
               </td>
-              <td className="num">{entry.rejected}</td>
-              <td className="num">{entry.users}</td>
+              <td className="num num-end">{entry.rejected}</td>
+              <td className="num num-end">{entry.users}</td>
               <td className="num">
                 <time dateTime={entry.last_at}>{formatDateTime(entry.last_at, locale)}</time>
               </td>
@@ -451,7 +451,7 @@ function ContainerRow({ container, now }: { container: ContainerStatusEntry; now
         {container.status !== "ok" && container.health_output && <pre className="admin-job-error">{container.health_output}</pre>}
       </td>
       <td className="muted">{container.state === "running" ? formatUptime(container.started_at, now, t) : "—"}</td>
-      <td className="muted num">{container.cpu_percent !== null ? `${container.cpu_percent.toLocaleString()} %` : "—"}</td>
+      <td className="muted num num-end">{container.cpu_percent !== null ? `${container.cpu_percent.toLocaleString()} %` : "—"}</td>
       <td>
         {container.memory_bytes !== null ? (
           <div className="admin-status-memory">

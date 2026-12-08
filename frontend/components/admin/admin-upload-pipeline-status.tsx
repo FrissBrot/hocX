@@ -183,7 +183,7 @@ export function AdminUploadPipelineStatus({ initialOverview }: Props) {
       </article>
 
       <DataTable density="compact"
-        columns={[{ key: "time", label: t("columns.time"), numeric: true }, t("columns.tenant"), t("columns.origin"), t("columns.file"), { key: "size", label: t("columns.size"), numeric: true }, t("columns.status")]}
+        columns={[{ key: "time", label: t("columns.time") }, t("columns.tenant"), t("columns.origin"), t("columns.file"), { key: "size", label: t("columns.size"), numeric: true }, t("columns.status")]}
         emptyMessage={loading ? t("loading") : t("emptyFiles")}
       >
         {overview.files.items.map((item) => (
@@ -207,7 +207,7 @@ export function AdminUploadPipelineStatus({ initialOverview }: Props) {
                 <td>{entry.tenant_name ?? <span className="muted">{t("unknown")}</span>}</td>
                 <td className="muted">{entry.assignment_id ?? "—"}</td>
                 <td>{entry.file_name}</td>
-                <td className="muted num">{formatFileSize(entry.file_size_bytes)}</td>
+                <td className="muted num num-end">{formatFileSize(entry.file_size_bytes)}</td>
                 <td>
                   <Badge variant="warning">{formatAge(entry.age_seconds)}</Badge>
                 </td>
@@ -227,7 +227,7 @@ function FileRow({ item, scanStatusLabel }: { item: UploadPipelineFileEntry; sca
       <td>{item.tenant_name}</td>
       <td>{item.origin_tag}</td>
       <td>{item.original_name}</td>
-      <td className="muted num">{formatFileSize(item.file_size_bytes)}</td>
+      <td className="muted num num-end">{formatFileSize(item.file_size_bytes)}</td>
       <td>
         <Badge variant={scanStatusVariant(item.scan_status)}>{scanStatusLabel(item.scan_status)}</Badge>
       </td>

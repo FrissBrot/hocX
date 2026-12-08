@@ -111,7 +111,7 @@ export function AdminStorageOccupancy() {
                 <td>
                   <Link href={`/admin/tenants/${item.tenant_id}/storage` as Route}>{item.name}</Link>
                 </td>
-                <td className="num">{formatValue("bytes", item.bytes)}</td>
+                <td className="num num-end">{formatValue("bytes", item.bytes)}</td>
               </tr>
             ))}
           </DataTable>

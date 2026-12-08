@@ -393,14 +393,14 @@ function TrafficChart({ situation, onSelect }: { situation: SecuritySituation; o
         </button>
       </div>
       {asTable ? (
-        <DataTable density="compact" columns={[{ key: "bucket", label: t("columns.bucket"), numeric: true }, { key: "failures", label: t("series.failures"), numeric: true }, { key: "blocked", label: t("series.blocked"), numeric: true }, { key: "challenged", label: t("series.challenged"), numeric: true }, { key: "successes", label: t("series.successes"), numeric: true }]}>
+        <DataTable density="compact" columns={[{ key: "bucket", label: t("columns.bucket") }, { key: "failures", label: t("series.failures"), numeric: true }, { key: "blocked", label: t("series.blocked"), numeric: true }, { key: "challenged", label: t("series.challenged"), numeric: true }, { key: "successes", label: t("series.successes"), numeric: true }]}>
           {situation.points.map((point) => (
             <tr key={point.start}>
               <td className="num">{formatDateTime(point.start, locale)}</td>
-              <td className="num">{point.failures}</td>
-              <td className="num">{point.blocked}</td>
-              <td className="num">{point.challenged}</td>
-              <td className="num">{point.successes}</td>
+              <td className="num num-end">{point.failures}</td>
+              <td className="num num-end">{point.blocked}</td>
+              <td className="num num-end">{point.challenged}</td>
+              <td className="num num-end">{point.successes}</td>
             </tr>
           ))}
         </DataTable>
@@ -592,7 +592,7 @@ function Countries({ situation }: { situation: SecuritySituation }) {
                   <span className={country.code === "CH" ? "admin-situation-share-home" : "admin-situation-share-fill"} style={{ width: `${Math.max(4, (country.failures / max) * 100)}%` }} />
                 </span>
               </td>
-              <td className="num">{country.failures.toLocaleString(locale)}</td>
+              <td className="num num-end">{country.failures.toLocaleString(locale)}</td>
             </tr>
           ))}
         </DataTable>
@@ -615,7 +615,7 @@ function Networks({ situation }: { situation: SecuritySituation }) {
               <td>
                 <Link href={`/admin/security/events?range=7d&net=${net.net}` as Route} className="admin-security-inline-link"><code>{net.net}</code></Link>
               </td>
-              <td className="num">{net.failures.toLocaleString(locale)}</td>
+              <td className="num num-end">{net.failures.toLocaleString(locale)}</td>
               <td>
                 {t("metaText", { accounts: net.accounts, tenants: net.tenants })}
                 {net.country ? ` · ${countryName(net.country, locale) ?? net.country}` : null}
@@ -642,8 +642,8 @@ function Accounts({ situation }: { situation: SecuritySituation }) {
               <td>
                 <Link href={`/admin/security/events?range=7d&subject=${account.subject}` as Route} className="admin-security-inline-link"><code>{account.subject}</code></Link>
               </td>
-              <td className="num">{account.failures.toLocaleString(locale)}</td>
-              <td className="num">{account.networks.toLocaleString(locale)}</td>
+              <td className="num num-end">{account.failures.toLocaleString(locale)}</td>
+              <td className="num num-end">{account.networks.toLocaleString(locale)}</td>
             </tr>
           ))}
         </DataTable>

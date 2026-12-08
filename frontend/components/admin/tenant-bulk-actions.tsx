@@ -130,7 +130,7 @@ export function BulkPlanModal({ open, tenantIds, plans, onClose, onDone }: Modal
                         <span>{t("change", { from: item.current_plan_name ?? t("noPlan"), to: preview.plan_name })}</span>
                       )}
                     </td>
-                    <td className="admin-cell-number num">
+                    <td className="admin-cell-number num num-end">
                       {item.found && item.new_price_rp !== null ? (
                         <>
                           {formatRappen(item.new_price_rp, locale)}

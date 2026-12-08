@@ -153,7 +153,7 @@ export function AdminNotificationCenter({
                       options={LOG_FILTERS.map((value) => ({ value, label: t(`log.filter.${value}`), count: events.filter((event) => matchesLog(event, value)).length }))}
                     />
                     <DataTable density="compact"
-                      columns={[{ key: "time", label: t("log.columns.time"), numeric: true }, t("log.columns.kind"), t("log.columns.message"), t("log.columns.channel"), t("log.columns.delivery")]}
+                      columns={[{ key: "time", label: t("log.columns.time") }, t("log.columns.kind"), t("log.columns.message"), t("log.columns.channel"), t("log.columns.delivery")]}
                       emptyMessage={logFilter === "all" ? t("log.empty") : t("log.emptyFiltered")}
                     >
                       {visibleEvents.map((event) => (

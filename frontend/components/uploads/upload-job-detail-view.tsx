@@ -217,7 +217,7 @@ export function UploadJobDetailView({ area, job, canManagePhotos, canShare, canM
                     <span className="upload-camera-hint">{t("cameras.gpsHint", { offset: offsetText(camera.suggested_shift_minutes, t), samples: camera.suggestion_samples })}</span>
                   ) : null}
                 </td>
-                <td className="num">{camera.count}</td>
+                <td className="num num-end">{camera.count}</td>
                 <td>{camera.earliest ? `${formatDateTime(camera.earliest, locale)} – ${formatDateTime(camera.latest, locale)}` : "–"}</td>
                 <td>{t("cameras.withTimeValue", { count: camera.with_time, gps: camera.with_gps_time })}</td>
                 <td className="upload-camera-actions">
@@ -371,7 +371,7 @@ function UploadJobItems({ jobId, selectable, onSetDate }: { jobId: string; selec
                 <span className="muted upload-history-note">{t("items.fromArchive", { archive: item.reason_params.archive })}</span>
               ) : null}
             </td>
-            <td className="num">{item.size_bytes !== null ? formatFileSize(item.size_bytes) : "–"}</td>
+            <td className="num num-end">{item.size_bytes !== null ? formatFileSize(item.size_bytes) : "–"}</td>
             <td>
               {item.status === "duplicate" || item.status === "metadata_updated" ? (
                 <FileState file={item.existing_file} />
@@ -437,7 +437,7 @@ function CaptureCorrections({ jobId, onUndone }: { jobId: string; onUndone: () =
 
   return (
     <DataTable
-      columns={[{ key: "when", label: t("corrections.when"), numeric: true }, t("corrections.what"), t("corrections.who"), t("corrections.count"), t("corrections.action")]}
+      columns={[{ key: "when", label: t("corrections.when") }, t("corrections.what"), t("corrections.who"), t("corrections.count"), t("corrections.action")]}
       emptyMessage={batches === null ? t("loading") : t("corrections.empty")}
     >
       {(batches ?? []).map((batch) => (

@@ -357,21 +357,21 @@ function OverviewTab({ t, overview, year, onYearChange }: { t: TFunc; overview: 
                   {month.is_future ? <Badge variant="neutral">{t("table.forecast")}</Badge> : null}
                 </span>
               </td>
-              <td className="num">{formatRappen(month.income_rp, locale)}</td>
-              <td className="num">{fixed ? `– ${formatRappen(fixed, locale)}` : "–"}</td>
-              <td className="num">{percent ? `– ${formatRappen(percent, locale)}` : "–"}</td>
-              <td className={`${signedClass(net)} num`}>{formatRappen(net, locale)}</td>
-              <td className="muted num">{month.open_rp ? formatRappen(month.open_rp, locale) : "–"}</td>
+              <td className="num num-end">{formatRappen(month.income_rp, locale)}</td>
+              <td className="num num-end">{fixed ? `– ${formatRappen(fixed, locale)}` : "–"}</td>
+              <td className="num num-end">{percent ? `– ${formatRappen(percent, locale)}` : "–"}</td>
+              <td className={`${signedClass(net)} num num-end`}>{formatRappen(net, locale)}</td>
+              <td className="muted num num-end">{month.open_rp ? formatRappen(month.open_rp, locale) : "–"}</td>
             </tr>
           );
         })}
         <tr className="cashflow-total-row">
           <td>{hasForecast ? t("table.totalToDate") : t("table.total", { year })}</td>
-          <td className="num">{formatRappen(totals.income, locale)}</td>
-          <td className="num">– {formatRappen(totals.fixed, locale)}</td>
-          <td className="num">– {formatRappen(totals.percent, locale)}</td>
-          <td className={`${signedClass(totals.income - totals.fixed - totals.percent)} num`}>{formatRappen(totals.income - totals.fixed - totals.percent, locale)}</td>
-          <td className="num">{formatRappen(totals.open, locale)}</td>
+          <td className="num num-end">{formatRappen(totals.income, locale)}</td>
+          <td className="num num-end">– {formatRappen(totals.fixed, locale)}</td>
+          <td className="num num-end">– {formatRappen(totals.percent, locale)}</td>
+          <td className={`${signedClass(totals.income - totals.fixed - totals.percent)} num num-end`}>{formatRappen(totals.income - totals.fixed - totals.percent, locale)}</td>
+          <td className="num num-end">{formatRappen(totals.open, locale)}</td>
         </tr>
       </DataTable>
     </div>
@@ -542,9 +542,9 @@ function ChargesTab({ t, onChanged }: { t: TFunc; onChanged: () => Promise<void>
           { key: "tenant", label: t("charges.columns.tenant") },
           { key: "period", label: t("charges.columns.period") },
           { key: "amount", label: t("charges.columns.amount"), numeric: true },
-          { key: "due", label: t("charges.columns.dueOn"), numeric: true },
+          { key: "due", label: t("charges.columns.dueOn") },
           { key: "status", label: t("charges.columns.status") },
-          { key: "paid", label: t("charges.columns.paidOn"), numeric: true },
+          { key: "paid", label: t("charges.columns.paidOn") },
           { key: "actions", label: "" },
         ]}
         emptyMessage={page ? t("charges.empty") : <LoadState failed={pageFailed && t("toast.loadFailed")} onRetry={() => void load()} loadingLabel={t("loading")} />}
@@ -573,7 +573,7 @@ function ChargesTab({ t, onChanged }: { t: TFunc; onChanged: () => Promise<void>
                   <span className="muted">{t(`cycle.${charge.billing_cycle}`)}</span>
                 </span>
               </td>
-              <td className="cashflow-amount num">
+              <td className="cashflow-amount num num-end">
                 {formatRappen(charge.amount_rp, locale)}
                 {discountOf(charge) > 0 ? (
                   <span className="tenant-charges-discount">{t("charge.discount", { percent: formatPercentNumber(discountOf(charge), locale) })}</span>
@@ -782,9 +782,9 @@ function CostsTab({ t, costs, failed, onRetry, onEdit, onChanged }: {
             <td>
               <Badge variant={cost.kind === "fixed" ? "neutral" : "violet"}>{t(`costKind.${cost.kind}`)}</Badge>
             </td>
-            <td className="cashflow-amount num">{costAmountText(t, cost, locale)}</td>
+            <td className="cashflow-amount num num-end">{costAmountText(t, cost, locale)}</td>
             {/* Auf einen Monat umgerechnet (Jahresbeträge / 12); prozentuale und einmalige Kosten haben keinen Monatswert */}
-            <td className="cashflow-amount num">
+            <td className="cashflow-amount num num-end">
               {hasMonthlyEquivalent(cost) ? formatRappen(cost.monthly_equivalent_rp, locale) : <span className="muted">–</span>}
             </td>
             <td>

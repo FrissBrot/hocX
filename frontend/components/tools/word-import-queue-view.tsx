@@ -303,7 +303,7 @@ export function WordImportQueueView({ templates, initialDocuments, initialTempla
           },
           t("queueView.colName"),
           t("templateLabel"),
-          { key: "uploadedAt", label: t("queueView.colUploadedAt"), numeric: true },
+          { key: "uploadedAt", label: t("queueView.colUploadedAt") },
           t("queueView.colStatus"),
           t("queueView.colActions"),
         ]}

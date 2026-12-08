@@ -406,7 +406,7 @@ export function AdminAuditLog({ initialPage }: { initialPage: AuditLogPage }) {
             </div>
           ) : (
             <DataTable density="compact"
-              columns={compact ? [{ key: "time", label: t("colTime"), numeric: true }, t("colAction"), t("colActor"), t("colOutcome")] : [{ key: "time", label: t("colTime"), numeric: true }, t("colAction"), t("colActor"), t("tenant"), t("colSource"), t("colOutcome")]}
+              columns={compact ? [{ key: "time", label: t("colTime") }, t("colAction"), t("colActor"), t("colOutcome")] : [{ key: "time", label: t("colTime") }, t("colAction"), t("colActor"), t("tenant"), t("colSource"), t("colOutcome")]}
               emptyMessage={loading ? t("loading") : t("empty")}
             >
               {groups.map((group) => (
@@ -574,7 +574,7 @@ function AuditTimeline({ timeline }: { timeline: Timeline }) {
       </div>
       <details className="admin-analytics-table">
         <summary>{t("showTable")}</summary>
-        <DataTable density="compact" columns={[{ key: "time", label: t("colTime"), numeric: true }, { key: "success", label: t("outcome.success"), numeric: true }, { key: "failure", label: t("outcome.failure"), numeric: true }]}>
+        <DataTable density="compact" columns={[{ key: "time", label: t("colTime") }, { key: "success", label: t("outcome.success"), numeric: true }, { key: "failure", label: t("outcome.failure"), numeric: true }]}>
           {timeline.buckets.map((bucket) => (
             <tr key={bucket.start}>
               <td className="num">{formatDateTime(bucket.start, locale)}</td>

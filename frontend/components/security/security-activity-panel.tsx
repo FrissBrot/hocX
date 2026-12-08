@@ -48,7 +48,7 @@ export function SecurityActivityPanel({ open }: { open: boolean }) {
     <ProfileCard title={t("title")} description={t("description")}>
       <DataTable
         emptyMessage={failed ? t("loadFailed") : items ? t("empty") : tSessions("loading")}
-        columns={[{ key: "time", label: t("columns.time"), numeric: true }, t("columns.event"), t("columns.device")]}
+        columns={[{ key: "time", label: t("columns.time") }, t("columns.event"), t("columns.device")]}
       >
         {(items ?? []).map((item, index) => (
           <tr key={`${item.at}-${index}`}>

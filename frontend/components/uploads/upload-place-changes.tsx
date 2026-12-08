@@ -47,7 +47,7 @@ export function UploadPlaceChanges({ jobId, onUndone }: { jobId: string; onUndon
   return (
     <section aria-label={t("changesTitle")}>
       <h2 className="section-title">{t("changesTitle")}</h2>
-      <DataTable columns={[{ key: "when", label: tUploads("corrections.when"), numeric: true }, tUploads("corrections.what"), tUploads("corrections.who"), tUploads("corrections.count"), tUploads("corrections.action")]}>
+      <DataTable columns={[{ key: "when", label: tUploads("corrections.when") }, tUploads("corrections.what"), tUploads("corrections.who"), tUploads("corrections.count"), tUploads("corrections.action")]}>
         {batches.map((batch) => (
           <tr key={batch.id}>
             <td className="num">{formatDateTime(batch.created_at, locale)}</td>

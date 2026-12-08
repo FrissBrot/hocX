@@ -467,7 +467,7 @@ function YearReport({
           {incomeRows.map((row) => (
             <tr key={row.account_id}>
               <td>{row.number ? <span className="finance-category-number num">{row.number}</span> : null}{categoryLabel(row, t)}</td>
-              <td className="finance-tx-cell-right num">{money(row.balance_rappen)}</td>
+              <td className="finance-tx-cell-right num num-end">{money(row.balance_rappen)}</td>
             </tr>
           ))}
         </DataTable>
@@ -475,7 +475,7 @@ function YearReport({
           {expenseRows.map((row) => (
             <tr key={row.account_id}>
               <td>{row.number ? <span className="finance-category-number num">{row.number}</span> : null}{categoryLabel(row, t)}</td>
-              <td className="finance-tx-cell-right num">{money(row.balance_rappen)}</td>
+              <td className="finance-tx-cell-right num num-end">{money(row.balance_rappen)}</td>
             </tr>
           ))}
         </DataTable>
@@ -484,8 +484,8 @@ function YearReport({
         {moneyRows.map((row) => (
           <tr key={row.account_id}>
             <td>{row.finance_account_name ?? ""}</td>
-            <td className="finance-tx-cell-right num">{money(row.opening_rappen)}</td>
-            <td className="finance-tx-cell-right num">{money(row.opening_rappen + row.balance_rappen)}</td>
+            <td className="finance-tx-cell-right num num-end">{money(row.opening_rappen)}</td>
+            <td className="finance-tx-cell-right num num-end">{money(row.opening_rappen + row.balance_rappen)}</td>
           </tr>
         ))}
       </DataTable>
