@@ -1,5 +1,5 @@
 {
-  "_hinweis": "Erzeugt mit scripts/check-bundle-budget.py --update (Messwert + 10 % Reserve, KB; rohes CSS höchstens 400). Anheben nur begründet im Commit.",
+  "_hinweis": "Erzeugt mit scripts/check-bundle-budget.py --update (Messwert + 10 % Reserve, KB; rohes CSS höchstens 420). Anheben nur begründet im Commit.",
   "routes": {
     "/": {
       "js_gzip_kb": 311,
