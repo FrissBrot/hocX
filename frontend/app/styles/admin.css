@@ -1017,6 +1017,11 @@
 }
 
 /* Viele Reiter (Analysen, Mandanten-Detail) scrollen quer statt die Seite zu verbreitern */
+/* Adminportal: dichter Zeilenabstand (kompakte Dichte, hocX 2.0), Fliesstext im Portal bleibt snug statt normal */
+.admin-frame {
+  line-height: var(--leading-snug);
+}
+
 .admin-frame .tabs-list {
   overflow-x: auto;
   scrollbar-width: thin;
