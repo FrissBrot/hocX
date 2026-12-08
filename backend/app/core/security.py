@@ -20,7 +20,7 @@ from app.core.mfa_policy import account_requires_mfa, mfa_grace_until
 from app.core.permissions import CATALOG, P, assigned_only_permissions, effective_permissions
 from app.core.features_generated import FEATURES
 from app.core.tenant_mfa import tenant_requires_mfa
-from app.core.tenant_scope import auth_lookup, bind_tenant_scope
+from app.core.tenant_scope import bind_account_tenant, bind_tenant_scope, bound_tenant_id
 from app.models import AppUser, Tenant, TenantFeature, TenantRole, TenantRolePermission, UserMfaFactor, UserRole
 
 
@@ -425,6 +425,10 @@ def validate_session_token(db: Session, token: str | None, *, touch: bool = True
             session_id = uuid.UUID(str(session_data["sid"]))
         except (TypeError, ValueError):
             return None
+    # RLS fail-closed (1.14, 0900): erst den Mandanten des Kontos binden (schmale DEFINER-Funktion,
+    # liefert nur die Mandanten-ID), dann Konto, Sitzung, MFA-Faktor und Features unter dessen RLS lesen
+    if bind_account_tenant(db, user_id) is None:
+        return None
     row = _load_session_rows(db, user_id, session_id)
     user = row[0] if row is not None else None
     if user is None or not user.is_active or not user.login_enabled or user.has_left:
@@ -569,15 +573,18 @@ def get_optional_current_user_passive(
 
 
 def _optional_current_user(request: Request, db: Session, session_cookie: str | None, *, touch: bool) -> CurrentUser | None:
-    # Konto, Sitzung, Rollen und Features werden vor der Mandantenbindung gelesen - als bekannter
-    # Pfad markiert (tenant_scope.auth_lookup), damit die Messphase M15 (rls_unscoped_monitor) nicht
-    # jede angemeldete Anfrage als «ohne Kontext» zählt. Danach gilt der Mandant des Kontos.
-    with auth_lookup(db):
-        current_user = _resolve_session_user(request, db, session_cookie, touch=touch)
+    # Konto, Sitzung, Rollen und Features liest validate_session_token bereits unter dem Mandanten
+    # des Kontos (bind_account_tenant, RLS fail-closed seit 1.14). Ungültige Sitzung: vorherige
+    # Bindung wiederherstellen (z. B. Systemkontext der Anmelde-Routen), nichts bleibt gebunden.
+    previous_tenant = bound_tenant_id(db)
+    current_user = _resolve_session_user(request, db, session_cookie, touch=touch)
     if current_user is None:
+        if bound_tenant_id(db) != previous_tenant:
+            bind_tenant_scope(db, previous_tenant)
         return None
     # Ab hier sieht die Session per Row-Level-Security nur noch Daten dieses Mandanten.
-    bind_tenant_scope(db, current_user.current_tenant_id)
+    if bound_tenant_id(db) != current_user.current_tenant_id:
+        bind_tenant_scope(db, current_user.current_tenant_id)
     # Erkennung nach der Anmeldung (1.9.1, D-01): abgelehnte Zugriffe dieses Kontos zählen
     from app.auth_security.access_watch import remember_actor
 

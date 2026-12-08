@@ -422,6 +422,8 @@ jobs:
   # Mandantentrennung, Rechte, geteilte Alben/Links, Mandanten-Scoping einzelner Module; wenige
   # Minuten). Die ganze Suite im RLS-Testmodus läuft weiter wöchentlich (rbac-audit.yml,
   # backend-rls-full). Bewusst kein Required Check (setzt der Repo-Owner, falls gewünscht).
+  # Seit 1.14 (0900_rls_fail_closed) mit RLS-Schalter «enforce» wie in Produktion: kein Kontext =
+  # keine Zeilen; dazu Anmeldung, WebSocket, öffentliche Links und Foto-Worker unter enforce.
   backend-rls:
     name: backend-rls (RLS-Testmodus, Teilmenge)
     runs-on: ubuntu-latest
@@ -512,6 +514,14 @@ jobs:
         tests/test_passkey_policy.py
         tests/test_tenant_deletion.py
         tests/test_list_block_display.py
+        tests/test_rls_fail_closed.py
+        tests/test_auth_request_query_count.py
+        tests/test_collaboration_ws.py
+        tests/test_calendar_feeds.py
+        tests/test_caldav.py
+        tests/test_public_share_zip_cache.py
+        tests/test_rls_unscoped_monitor.py
+        tests/test_photo_worker_privileges.py
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

@@ -17,7 +17,8 @@ from app.core.tenant_scope import bound_tenant_id
 from app.models import AuthSession, TenantRole, UserMfaFactor
 from tests.factories import make_app_user, make_tenant
 
-# Konto+Mandant+Session+Faktor+Features, Rollen, set_config (RLS)
+# set_config mit Mandant des Kontos (RLS fail-closed, hocx_auth_account_tenant), Konto+Mandant+Session+
+# Faktor+Features, Rollen - gleich viele wie vor 1.14 (die Bindung kommt nur früher)
 MAX_STATEMENTS = 3
 
 
@@ -59,7 +60,8 @@ def test_session_lookup_needs_three_statements(db):
     assert current.role_requires_mfa is False
     assert bound_tenant_id(db) == tenant.id
     assert len(statements) <= MAX_STATEMENTS, statements
-    assert "set_config" in statements[-1]
+    assert "hocx_auth_account_tenant" in statements[0] and "set_config" in statements[0]
+    assert not any("set_config" in statement for statement in statements[1:])
 
 
 def test_checks_still_apply_on_every_request(db):

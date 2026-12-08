@@ -267,7 +267,7 @@
       },
       "rls_unscoped": {
         "title": "Queries without tenant context (measurement)",
-        "detail": "{state, select, off {Measurement switched off} other {{hits, number} queries from {sources, number} sources in 24 hours without tenant or system context – nothing blocked. {top}}}",
+        "detail": "{mode, select, open {Fallback «open» active: without context everything is visible again (RUNBOOK 37).} other {Enforced: no context, no rows.}} {state, select, off {Measurement switched off} other {{hits, number} queries from {sources, number} sources in 24 hours without tenant or system context. {top}}}",
         "problem": "Measurement of queries without tenant context failed"
       }
     },

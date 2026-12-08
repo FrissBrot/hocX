@@ -171,6 +171,11 @@ def _record_request_error_sync(request: Request, exc: Exception, status_code: in
         logger.exception("Fehlerprotokoll-Verbindung nicht verfügbar (original error: %s: %s)", type(exc).__name__, redact(str(exc)))
         return
     try:
+        # Eigene Session ohne Anfrage-Kontext: Akteur (Konto/Admin aus dem signierten Token) und
+        # Fehlerprotokoll sind ein Systempfad - ohne Kontext sähe sie seit 1.14 nichts (RLS fail-closed)
+        from app.core.tenant_scope import bind_system_scope
+
+        bind_system_scope(db, "error_log:request")
         tenant_id, actor_user_id, actor_admin_id = best_effort_actor_from_request(db, request)
         record_system_error(db, exc=exc, request=request, tenant_id=tenant_id, actor_user_id=actor_user_id, actor_admin_id=actor_admin_id, status_code=status_code)
     finally:

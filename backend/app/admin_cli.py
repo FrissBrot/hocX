@@ -35,6 +35,18 @@ exakt angegeben werden. Beides löst den Admin-Alarm aus (alle aktiven Owner).
     docker compose -p <projekt> exec backend python -m app.admin_cli delete-tenant \
         --tenant <public_id> --confirm-name "Mein Verein" --immediately
 
+rls-mode (1.14, Security-Audit A-03/M15): Schalter der Row-Level-Security anzeigen bzw. umschalten.
+«enforce» (Standard): eine Session ohne Mandanten- und Systemkontext sieht keine Zeilen und kann nicht
+schreiben. «open»: Notfall-Rückfall auf das Verhalten bis 1.13 (ohne Kontext alles sichtbar). Nur die
+Eigentümerrolle darf umschalten - deshalb über den Einmal-Dienst migrate (Owner-URL), nie im Backend
+(hocx_app liest nur). Jede Änderung schreibt einen Audit-Eintrag (actor «cli») mit Grund.
+
+    $DC run --rm --no-deps migrate python -m app.admin_cli rls-mode                       # Stand
+    $DC run --rm --no-deps migrate python -m app.admin_cli rls-mode --set open --reason "…"
+    $DC run --rm --no-deps migrate python -m app.admin_cli rls-mode --set enforce --reason "…"
+
+($DC wie in RUNBOOK Abschnitt 37: Release-Compose-Dateien mit --env-file .env.)
+
 reset-passkeys/reset-password beenden alle Sessions und offenen Login-Vorgänge (session_revoke_at), löschen die Sperrzähler
 des Kontos und schreiben den Audit-Eintrag (actor «cli») in derselben Transaktion.
 """
@@ -294,6 +306,64 @@ def delete_tenant(tenant_public_id: str, confirm_name: str, *, immediately: bool
         return 0
 
 
+RLS_MODES = ("open", "enforce")
+
+
+def rls_mode(mode: str | None, reason: str | None) -> int:
+    """Schalter rls_enforcement (Migration 0900) anzeigen bzw. setzen. Schreiben kann nur die
+    Eigentümerrolle (Dienst migrate); hocx_app bekommt eine verständliche Ablehnung."""
+    from sqlalchemy import text
+    from sqlalchemy.exc import DBAPIError
+
+    with SessionLocal() as db:
+        bind_system_scope(db, "cli:rls_mode")
+        row = db.execute(text("SELECT mode, changed_at, changed_by FROM rls_enforcement")).first()
+        current = row.mode if row is not None else None
+        if mode is None:
+            if row is None:
+                print("RLS-Schalter: keine Zeile - es gilt enforce (kein Kontext = keine Zeilen).")
+            else:
+                print(f"RLS-Schalter: {row.mode} (seit {row.changed_at.isoformat()}, {row.changed_by})")
+            return 0
+        if mode not in RLS_MODES:
+            print(f"Modus muss {' oder '.join(RLS_MODES)} sein.", file=sys.stderr)
+            return 2
+        reason = (reason or "").strip()
+        if not reason:
+            print("--reason fehlt: kurz begründen, warum umgeschaltet wird (landet im Audit-Log).", file=sys.stderr)
+            return 2
+        if current == mode:
+            print(f"RLS-Schalter steht bereits auf {mode} - nichts geändert.")
+            return 0
+        try:
+            db.execute(
+                text(
+                    "INSERT INTO rls_enforcement (id, mode, changed_at, changed_by) VALUES (true, :mode, now(), :by) "
+                    "ON CONFLICT (id) DO UPDATE SET mode = EXCLUDED.mode, changed_at = EXCLUDED.changed_at, changed_by = EXCLUDED.changed_by"
+                ),
+                {"mode": mode, "by": f"{CLI_ACTOR}: {reason}"[:300]},
+            )
+        except DBAPIError:
+            db.rollback()
+            print(
+                "Keine Berechtigung: nur die Eigentümerrolle darf den RLS-Schalter ändern. Über den Dienst "
+                "migrate ausführen (RUNBOOK Abschnitt 37), nicht im Backend-Container.",
+                file=sys.stderr,
+            )
+            return 1
+        AuditService().log(
+            db, action="platform.rls_mode_changed", actor_email=CLI_ACTOR, entity_type="rls_enforcement",
+            details={"from": current or "enforce", "to": mode, "reason": reason[:300]}, commit=False,
+        )
+        db.commit()
+        if mode == "open":
+            print("RLS-Schalter: open - Notfall-Rückfall aktiv, Sessions ohne Kontext sehen wieder alles. "
+                  "Ursache beheben und danach zurück auf enforce.")
+        else:
+            print("RLS-Schalter: enforce - kein Kontext = keine Zeilen.")
+        return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m app.admin_cli", description="Notausgang Plattform-Admin")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -318,7 +388,12 @@ def main(argv: list[str] | None = None) -> int:
     delete.add_argument("--tenant", required=True, help="ID (public_id) der Organisation")
     delete.add_argument("--confirm-name", required=True, help="Name der Organisation zur Bestätigung (exakt)")
     delete.add_argument("--immediately", action="store_true", help="Sofort und endgültig löschen statt vormerken")
+    rls = commands.add_parser("rls-mode", help="RLS-Schalter anzeigen bzw. setzen (nur Eigentümerrolle, Dienst migrate)")
+    rls.add_argument("--set", dest="mode", choices=list(RLS_MODES), help="open (Notfall-Rückfall) oder enforce")
+    rls.add_argument("--reason", help="Begründung (Pflicht beim Umschalten, landet im Audit-Log)")
     args = parser.parse_args(argv)
+    if args.command == "rls-mode":
+        return rls_mode(args.mode, args.reason)
     if args.command == "delete-tenant":
         return delete_tenant(args.tenant, args.confirm_name, immediately=args.immediately)
     if args.command == "create-user":

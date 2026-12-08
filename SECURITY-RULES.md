@@ -44,8 +44,14 @@ derselben Zeile **begründet** markiert; eine Markierung ohne echten Grund ist e
    `bind_system_scope(db, …)` bzw. Router-Abhängigkeit `system_scope_dependency(…)`
    (`app/core/db.py`, `app/core/tenant_scope.py`). Ein Job, der je Mandant arbeitet, bindet diesen
    Abschnitt mit `tenant_scope(db, tenant_id)`. Eine neue `SessionLocal()` ohne Bindung meldet der
-   Checker (`unbound-session`). Heute gilt «kein Kontext» noch als unbeschränkt; die Umstellung auf
-   «kein Kontext = keine Zeilen» folgt (M15).
+   Checker (`unbound-session`). **Kein Kontext = keine Zeilen** (seit 1.14, M15, Migration
+   `0900_rls_fail_closed`): ohne Mandant und ohne Systemkontext liefert die Datenbank nichts, Schreiben
+   scheitert (42501). Den Systemkontext erkennt die Datenbank nur für die Rollen `hocx_app` und
+   `hocx_connector` an; Foto-Worker und Abgabebox arbeiten mit eigenen, engen Policies bzw. ihrem
+   Link-Kontext. **Öffentliche Links** suchen nur das Token im Systemkontext und binden danach den
+   Mandanten des Links (`bind_tenant_scope`); bewusst mandantenübergreifend bleiben nur Anmeldung,
+   Plattform-Admin, Jobs/Worker und die öffentliche Website (`public_catalog`). Rückfall nur über den
+   Schalter `rls_enforcement` durch die Eigentümerrolle (RUNBOOK 37), nie im Code.
 6. **Antwort ohne Existenz-Orakel:** fremde und nicht existierende IDs ergeben dieselbe Antwort
    (meist 404).
    Das gilt auch für Login-Adressen (plattformweit eindeutig): Vereins-Pfade prüfen nie direkt, ob

@@ -143,6 +143,14 @@ def db():
         if transaction.nested and not transaction._parent.nested:
             sess.begin_nested()
 
+    # Setup und Prüfungen der Tests arbeiten bewusst mandantenübergreifend: ausdrücklicher
+    # Systemkontext wie ein Job (seit 1.14 sähe eine Session ohne Kontext unter RLS nichts). Routen
+    # binden darin wie in Produktion ihren Mandanten (Wrapper unten); Anfragen über TestClient
+    # bekommen die Session ohne diesen Kontext (_RequestScopedOverrides).
+    from app.core.tenant_scope import bind_system_scope
+
+    bind_system_scope(session, "test:setup")
+
     if os.environ.get("HOCX_TEST_RLS") == "1":
         from app.core.tenant_scope import SYSTEM_SCOPE_KEY, TENANT_SCOPE_KEY, _apply, _apply_system
 
@@ -304,3 +312,112 @@ if os.environ.get("HOCX_TEST_RLS") == "1":
         for _name, _value in list(vars(_module).items()):
             if inspect.isfunction(_value) and _value.__module__ == _module.__name__ and not _name.startswith("__"):
                 setattr(_module, _name, _wrap(_value))
+
+
+    # --- Anfragen über TestClient (dependency_overrides) --------------------------------------
+    # Tests reichen die Fixture-Session per ``app.dependency_overrides[get_db] = lambda: db`` an die
+    # App. Deren Systemkontext «test:setup» darf die Anfrage nicht erben - sonst fiele nie auf, dass
+    # ein Pfad seinen eigenen Kontext nicht setzt (RLS fail-closed, 1.14). Darum, ohne jede Testdatei
+    # anzufassen: ein get_db-Override gibt die Session für die Dauer der Anfrage ohne Mandanten- und
+    # Systemkontext heraus; überschriebene Konto-Abhängigkeiten (get_current_user, …) binden wie
+    # get_optional_current_user den Mandanten des Kontos, get_current_admin den Systemkontext
+    # «platform_admin» wie admin_security. Danach gilt wieder der Kontext der Fixture.
+    from collections.abc import Generator
+
+    from fastapi import Depends
+
+    from app.core import admin_security as _admin_security
+    from app.core import security as _security
+    from app.core.db import get_db as _get_db
+    from app.core.tenant_scope import _restore, bind_system_scope, system_scope_reason
+
+    _USER_DEPENDENCIES = {
+        _security.get_current_user, _security.get_optional_current_user,
+        _security.get_current_user_passive, _security.get_optional_current_user_passive,
+    }
+    _ADMIN_DEPENDENCIES = {
+        getattr(_admin_security, name) for name in ("get_current_admin", "get_optional_current_admin", "require_admin_write", "require_admin_owner")
+        if hasattr(_admin_security, name)
+    }
+
+    def _request_db(original):
+        def request_db():
+            produced = original()
+            generator = produced if isinstance(produced, Generator) else None
+            session = next(generator) if generator is not None else produced
+            tenant, reason = bound_tenant_id(session), system_scope_reason(session)
+            bind_tenant_scope(session, None)
+            bind_system_scope(session, None)
+            try:
+                yield session
+            finally:
+                _restore(session, tenant, reason)
+                if generator is not None:
+                    generator.close()
+
+        request_db._rls_wrapped = True
+        return request_db
+
+    def _bound_user(original):
+        def bound_user(db: Session = Depends(_get_db)):
+            user = original()
+            if user is not None and getattr(user, "current_tenant_id", None) is not None:
+                bind_tenant_scope(db, user.current_tenant_id)
+            return user
+
+        bound_user._rls_wrapped = True
+        return bound_user
+
+    def _bound_admin(original):
+        def bound_admin(db: Session = Depends(_get_db)):
+            admin = original()
+            if admin is not None:
+                bind_system_scope(db, "platform_admin")
+            return admin
+
+        bound_admin._rls_wrapped = True
+        return bound_admin
+
+    def _wrap_override(key, value):
+        if getattr(value, "_rls_wrapped", False) or not callable(value):
+            return value
+        try:
+            takes_args = bool(inspect.signature(value).parameters)
+        except (TypeError, ValueError):
+            return value
+        if takes_args:
+            return value  # eigene Abhängigkeiten: der Test bestimmt den Kontext selbst
+        if key is _get_db:
+            return _request_db(value)
+        if key in _USER_DEPENDENCIES:
+            return _bound_user(value)
+        if key in _ADMIN_DEPENDENCIES:
+            return _bound_admin(value)
+        return value
+
+    class _RequestScopedOverrides(dict):
+        def __setitem__(self, key, value):
+            super().__setitem__(key, _wrap_override(key, value))
+
+        def update(self, *args, **kwargs):
+            for key, value in dict(*args, **kwargs).items():
+                self[key] = value
+
+        def setdefault(self, key, default=None):
+            if key not in self:
+                self[key] = default
+            return self[key]
+
+    def _install_overrides(fastapi_app) -> None:
+        if not isinstance(fastapi_app.dependency_overrides, _RequestScopedOverrides):
+            fastapi_app.dependency_overrides = _RequestScopedOverrides(fastapi_app.dependency_overrides)
+
+    from app.main import app as _main_app
+
+    _install_overrides(_main_app)
+    try:
+        from app.claude_access.connector_app import api as _connector_api
+
+        _install_overrides(_connector_api)
+    except Exception:  # noqa: BLE001 - Connector-App nicht importierbar: ihre Tests laufen dann ohnehin nicht
+        pass

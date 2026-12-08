@@ -1,0 +1,4 @@
+---
+rubrik: Wichtig beim Update
+---
+- **Datenbankschutz «ohne Organisation keine Daten» (Migration 0900).** Vor dem Update unter `/admin/system` die Prüfung «Abfragen ohne Mandantenkontext (Messung)» bzw. die Auswertung in RUNBOOK Abschnitt 37 ansehen: Quellen, die dort regelmässig erscheinen, sehen nach dem Update keine Daten mehr. Nach dem Update ist der Schutz sofort aktiv (Schalter `enforce`). Fällt danach eine Funktion aus (Fehlerprotokoll: `42501` «row-level security policy», leere Listen), Notfall-Rückfall nur durch die Eigentümerrolle über den Dienst `migrate`: `$DC run --rm --no-deps migrate python -m app.admin_cli rls-mode --set open --reason "<Grund>"` (`$DC` wie in RUNBOOK 37, nie nacktes `docker compose`), nach der Behebung `--set enforce`. Jede Umschaltung steht im Audit-Log; der Stand erscheint auf `/admin/system`.

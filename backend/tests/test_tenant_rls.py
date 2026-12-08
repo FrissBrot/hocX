@@ -350,7 +350,8 @@ def test_system_scope_is_explicit_and_nests_with_tenant_scope(db):
             raise RuntimeError("Abbruch im Mandantenabschnitt")
         assert bound_tenant_id(db) is None and _setting(db, "app.tenant_id") == ""
         assert _setting(db, "app.rls_system") == "job:test"
-    assert system_scope_reason(db) is None and _setting(db, "app.rls_system") == ""
+    # danach wieder der Systemkontext der Test-Fixture (conftest: «test:setup»)
+    assert system_scope_reason(db) == "test:setup" and _setting(db, "app.rls_system") == "test:setup"
 
 
 def test_system_scope_suspends_a_bound_tenant_and_restores_it(db):
@@ -359,7 +360,7 @@ def test_system_scope_suspends_a_bound_tenant_and_restores_it(db):
     try:
         with tenant_scope_suspended(db):
             assert _setting(db, "app.rls_system") == "tenant_scope_suspended"
-        assert _setting(db, "app.tenant_id") == str(tenant.id) and _setting(db, "app.rls_system") == ""
+        assert _setting(db, "app.tenant_id") == str(tenant.id) and _setting(db, "app.rls_system") == "test:setup"
     finally:
         bind_tenant_scope(db, None)
 
