@@ -76,6 +76,7 @@ _CHECK_TITLES_DE = {
     "geoip": "Länder-Geolocation",
     "rls_unscoped": "Abfragen ohne Mandantenkontext (Messung)",
     "parser_network": "Netz der Parser-Worker",
+    "parser_service": "Parser-Dienst (Bilder und Dokumente)",
     "traefik_files": "Traefik-Konfigurationsdateien",
     "traefik_routing": "Routing-Datei der Mandanten-Domains",
     "photo_queue": "Bildanalyse-Warteschlange",
@@ -122,6 +123,7 @@ _CHECK_PROBLEM_TITLES_DE = {
     "geoip": "Länder-Geolocation gestört",
     "rls_unscoped": "Mandantentrennung: Rückfall «open» aktiv bzw. Messung gestört",
     "parser_network": "Parser-Worker erreichen das externe S3 nicht",
+    "parser_service": "Parser-Dienst ohne volle Sandbox oder im Inline-Modus",
     "traefik_files": "Unbekannte Datei im Traefik-Dateiprovider",
     "traefik_routing": "Routing-Datei veraltet",
     "photo_queue": "Bildanalyse-Warteschlange staut sich",
@@ -249,6 +251,13 @@ def _check_message(check) -> str:
             return (
                 "Ein externes S3-Speicherprofil ist aktiv, aber Dokument-, Foto- und Video-Worker haben kein Internet - "
                 "PARSER_NETWORK_INTERNAL=false in .env setzen und deploy.sh ausführen (RUNBOOK «Netze»)."
+            )
+        case "parser_service":
+            if params.get("state") == "inline":
+                return "Das Backend dekodiert Uploads im eigenen Prozess (PARSER_MODE=inline) - nur für Test-Suiten; Konfiguration prüfen und deploy.sh ausführen."
+            return (
+                f"Parser-Dienst läuft ohne volle Sandbox (Landlock {params.get('landlock')}, seccomp {params.get('seccomp')}) - "
+                "Kernel/Docker-Profil des Hosts prüfen (RUNBOOK «Parser-Dienst»)."
             )
         case "traefik_files":
             return (

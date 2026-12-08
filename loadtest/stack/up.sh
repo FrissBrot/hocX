@@ -120,7 +120,7 @@ done
 
 # infra/ als Kopie (Backend schreibt Traefik-Konfiguration), Laufzeitverzeichnisse für uid 5000/gid 5001
 rm -rf infra && cp -r "$REPO_DIR/infra" infra
-mkdir -p storage/abgabebox-uploads storage-local/thumbnails storage-local/work backups/storage backups/borg-work results
+mkdir -p storage/abgabebox-uploads storage-local/thumbnails storage-local/work storage-local/parser backups/storage backups/borg-work results
 chgrp -R 5001 storage storage-local infra/traefik/dynamic backups
 chmod -R g+rwX,o-rwx storage storage-local infra/traefik/dynamic backups
 find storage storage-local infra/traefik/dynamic backups -type d -exec chmod g+s {} +

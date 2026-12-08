@@ -276,6 +276,7 @@
     "partSkipped": "{count} skipped",
     "partMetadataUpdated": "{count} skipped with metadata added",
     "partFailed": "{count} failed",
+    "partPreviewPending": "{count, plural, one {# preview follows} other {# previews follow}} later",
     "detailsAction": "Details",
     "appliedDetail": "Added: {fields}",
     "status": {
@@ -300,7 +301,11 @@
       "infected": "Detected as infected by the virus scan, not saved.",
       "quota_exceeded": "Storage quota reached, not saved.",
       "heic_unreadable": "HEIC file could not be read.",
-      "videos_disabled": "Video uploads are currently switched off, not saved."
+      "videos_disabled": "Video uploads are currently switched off, not saved.",
+      "processing_unavailable": "Image processing is temporarily unavailable, not saved – please upload again later."
+    },
+    "notices": {
+      "preview_pending": "Saved, the preview will follow shortly."
     }
   },
   "menu": {

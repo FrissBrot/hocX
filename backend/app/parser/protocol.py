@@ -279,10 +279,15 @@ def validate_params(params: Any) -> dict[str, Any]:
 # ── Rahmen ──────────────────────────────────────────────────────────────────────────────────────
 
 
-def encode_frame(header: dict[str, Any], blobs: list[bytes] | tuple[bytes, ...] = ()) -> bytes:
-    header = dict(header, blobs=[len(blob) for blob in blobs])
+def encode_head(header: dict[str, Any], blob_sizes: list[int]) -> bytes:
+    """Kennung und Kopf eines Rahmens; die Blöcke folgen unverändert (ohne Kopie anhängbar)."""
+    header = dict(header, blobs=list(blob_sizes))
     raw = json.dumps(header, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode("utf-8")
-    return b"".join([MAGIC, struct.pack(">I", len(raw)), raw, *blobs])
+    return MAGIC + struct.pack(">I", len(raw)) + raw
+
+
+def encode_frame(header: dict[str, Any], blobs: list[bytes] | tuple[bytes, ...] = ()) -> bytes:
+    return b"".join([encode_head(header, [len(blob) for blob in blobs]), *blobs])
 
 
 def _parse_header(raw: bytes, *, max_blob_total: int) -> tuple[dict[str, Any], list[int]]:
@@ -300,15 +305,19 @@ def _parse_header(raw: bytes, *, max_blob_total: int) -> tuple[dict[str, Any], l
     return header, sizes
 
 
-def read_exactly(reader, size: int) -> bytes:
-    """``reader(n)`` liefert bis zu n Bytes (b"" am Ende)."""
-    chunks = bytearray()
-    while len(chunks) < size:
-        chunk = reader(min(size - len(chunks), 1024 * 1024))
+def read_exactly(reader, size: int) -> bytearray:
+    """``reader(n)`` liefert bis zu n Bytes (b"" am Ende). Liest in einen vorab angelegten Puffer
+    (keine Kopie beim Zusammensetzen - grosse Bilder liegen nur einmal im Speicher)."""
+    buffer = bytearray(size)
+    view = memoryview(buffer)
+    position = 0
+    while position < size:
+        chunk = reader(min(size - position, 1024 * 1024))
         if not chunk:
             raise ProtocolError("Verbindung vorzeitig beendet")
-        chunks += chunk
-    return bytes(chunks)
+        view[position: position + len(chunk)] = chunk
+        position += len(chunk)
+    return buffer
 
 
 def read_header(reader, *, max_header: int, max_blob_total: int) -> tuple[dict[str, Any], list[int]]:
@@ -372,7 +381,7 @@ def call_socket(op: str, data: bytes, params: dict[str, Any] | None = None, *, p
     if len(data) > MAX_INPUT_BYTES:
         raise ParserRejected("too_large", "Datei zu gross für die Verarbeitung")
     params = validate_params(dict(params or {}))
-    frame = encode_frame({"version": PROTOCOL_VERSION, "op": op, "params": params}, [bytes(data)])
+    head = encode_head({"version": PROTOCOL_VERSION, "op": op, "params": params}, [len(data)])
     deadline_seconds = timeout if timeout is not None else OP_TIMEOUTS[op] + QUEUE_WAIT_SECONDS + 10
     target = path or socket_path()
     started = time.monotonic()
@@ -381,7 +390,8 @@ def call_socket(op: str, data: bytes, params: dict[str, Any] | None = None, *, p
             connection.settimeout(min(deadline_seconds, 10.0))
             connection.connect(target)
             connection.settimeout(deadline_seconds)
-            connection.sendall(frame)
+            connection.sendall(head)
+            connection.sendall(data)
             connection.shutdown(socket.SHUT_WR)
 
             def reader(size: int) -> bytes:
@@ -391,7 +401,9 @@ def call_socket(op: str, data: bytes, params: dict[str, Any] | None = None, *, p
                 connection.settimeout(remaining)
                 return connection.recv(size)
 
-            header, blobs = read_frame(reader, max_header=MAX_RESPONSE_HEADER_BYTES, max_blob_total=MAX_OUTPUT_BYTES)
+            header, raw_blobs = read_frame(reader, max_header=MAX_RESPONSE_HEADER_BYTES, max_blob_total=MAX_OUTPUT_BYTES)
+            blobs = [bytes(blob) for blob in raw_blobs]
+            del raw_blobs
     except (FileNotFoundError, ConnectionRefusedError, ConnectionResetError, BrokenPipeError, PermissionError) as exc:
         raise ParserUnavailable("unavailable", f"Parser-Dienst nicht erreichbar: {type(exc).__name__}") from exc
     except (TimeoutError, socket.timeout) as exc:

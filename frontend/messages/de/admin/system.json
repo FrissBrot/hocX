@@ -245,6 +245,11 @@
         "detail": "PARSER_NETWORK_INTERNAL={internal} · {state, select, blocked {Externes S3-Profil aktiv, aber Dokument-, Foto- und Video-Worker haben kein Internet – PARSER_NETWORK_INTERNAL=false setzen} open {Route ins Internet offen (externes S3-Profil)} open_unneeded {Route ins Internet offen, obwohl das lokale S3 aktiv ist – PARSER_NETWORK_INTERNAL entfernen} other {Ohne Internet (lokales S3)}}",
         "problem": "Parser-Worker erreichen das externe S3 nicht"
       },
+      "parser_service": {
+        "title": "Parser-Dienst (Bilder und Dokumente)",
+        "detail": "{state, select, inline {Inline-Modus: Uploads werden im Backend selbst dekodiert (nur Test-Suiten)} degraded {Erreichbar, aber ohne volle Sandbox (Landlock {landlock}, seccomp {seccomp})} other {Erreichbar, Sandbox aktiv (Landlock und seccomp), {latencyMs, number} ms}}",
+        "problem": "Parser-Dienst ohne volle Sandbox oder im Inline-Modus"
+      },
       "traefik_files": {
         "title": "Traefik-Konfigurationsdateien",
         "detail": "{state, select, unexpected {{unexpected, number} unbekannte Dateien: {names}} not_configured {Nicht eingerichtet} other {Nur bekannte Dateien}}",

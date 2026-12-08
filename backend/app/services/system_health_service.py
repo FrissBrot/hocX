@@ -757,6 +757,31 @@ def _check_parser_network(db: Session) -> HealthCheckRead:
     )
 
 
+def _check_parser_service() -> HealthCheckRead:
+    """Parser-Dienst (1.14, Security-Register C-06): ``ping`` über den Unix-Socket startet einen
+    Kindprozess und meldet, ob Landlock und seccomp greifen. Nicht erreichbar = kritisch (ntfy):
+    Uploads werden dann ohne Vorschau gespeichert, HEIC-Uploads, Profilbilder und Word-Import
+    scheitern. Läuft das Backend im Inline-Modus (nur Test-Suiten), ist das in Produktion kritisch."""
+    from app.parser import client as parser_client
+
+    if settings.parser_mode == "inline":
+        return HealthCheckRead(
+            key="parser_service", status="critical" if settings.is_production else "ok", params={"state": "inline", "landlock": "false", "seccomp": "false"},
+        )
+    started = time.monotonic()
+    reply = parser_client.call("ping", b"\x00")
+    latency_ms = round((time.monotonic() - started) * 1000)
+    landlock, seccomp = bool(reply.result["landlock"]), bool(reply.result["seccomp"])
+    return HealthCheckRead(
+        key="parser_service",
+        status="ok" if landlock and seccomp else "warning",
+        params={
+            "state": "sandboxed" if landlock and seccomp else "degraded", "landlock": str(landlock).lower(),
+            "seccomp": str(seccomp).lower(), "latencyMs": latency_ms,
+        },
+    )
+
+
 def _check_traefik_routing() -> HealthCheckRead:
     """Routing-Datei der Mandanten-Domains (tenant-domains.yml, 1.10.2): kritisch, wenn sie nicht dem
     Backend gehört (dann kann es sie nicht ersetzen und ein fremder Prozess hat sie geschrieben), ein
@@ -1388,6 +1413,8 @@ def collect_checks(db: Session, now: datetime) -> list[HealthCheckRead]:
     checks += _run_check("geoip", _check_geoip, failure_status="unknown", db=db)
     checks += _run_check("rls_unscoped", lambda: _check_rls_unscoped(db), failure_status="unknown", db=db)
     checks += _run_check("parser_network", lambda: _check_parser_network(db), failure_status="unknown", db=db)
+    # Nicht erreichbar ist ein Ausfall (kritisch, ntfy), kein Bug - nicht ins Fehlerprotokoll
+    checks += _run_check("parser_service", _check_parser_service, db=db, report_errors=False)
     checks += _run_check("traefik_files", _check_traefik_files, failure_status="unknown", db=db)
     checks += _run_check("traefik_routing", _check_traefik_routing, failure_status="unknown", db=db)
     checks += _run_check("photo_queue", lambda: _check_photo_queue(db, now), failure_status="unknown", db=db)

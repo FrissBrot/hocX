@@ -276,6 +276,7 @@
     "partSkipped": "{count} ignoré(s)",
     "partMetadataUpdated": "{count} ignoré(s) avec métadonnées complétées",
     "partFailed": "{count} en échec",
+    "partPreviewPending": "{count, plural, one {# aperçu suivra} other {# aperçus suivront}} plus tard",
     "detailsAction": "Détails",
     "appliedDetail": "Complété : {fields}",
     "status": {
@@ -300,7 +301,11 @@
       "infected": "Détecté comme infecté par l'antivirus, non enregistré.",
       "quota_exceeded": "Quota de stockage atteint, non enregistré.",
       "heic_unreadable": "Le fichier HEIC n'a pas pu être lu.",
-      "videos_disabled": "L’envoi de vidéos est actuellement désactivé, non enregistré."
+      "videos_disabled": "L’envoi de vidéos est actuellement désactivé, non enregistré.",
+      "processing_unavailable": "Le traitement des images est momentanément indisponible, non enregistré – veuillez réessayer plus tard."
+    },
+    "notices": {
+      "preview_pending": "Enregistré, l'aperçu suivra sous peu."
     }
   },
   "menu": {

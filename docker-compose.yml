@@ -1118,9 +1118,10 @@ services:
     security_opt:
       - no-new-privileges:true
     restart: unless-stopped
-    # 1.10.2: zwei Bildplätze (IMAGE_SLOTS) mit je bis ~450 MB beim Neukodieren eines 40-MP-Originals
-    # (gemessen) plus ~150 MB Grundbedarf - 768m reichte nur für einen Platz im ungünstigsten Fall.
-    mem_limit: 1280m
+    # 1.14 (C-06): Bilder dekodiert der parser-worker - hier liegen je Bildplatz (IMAGE_SLOTS=2) nur
+    # noch Original (bis 25 MB) und Ergebnis im Speicher, plus ~150 MB Grundbedarf. Bis 1.13: 1280m
+    # (je Platz bis ~450 MB beim Neukodieren eines 40-MP-Originals im Connector selbst).
+    mem_limit: 768m
     cpus: 1.0
     pids_limit: 256
     env_file:

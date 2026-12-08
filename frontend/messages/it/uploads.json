@@ -78,7 +78,8 @@
     "zip_invalid": "File ZIP non valido (danneggiato, cifrato o troppo grande)",
     "zip_no_images": "Lo ZIP non contiene immagini",
     "videos_disabled": "Caricamento video disattivato",
-    "live_video_added": "Video Live aggiunto alla foto esistente"
+    "live_video_added": "Video Live aggiunto alla foto esistente",
+    "processing_unavailable": "Elaborazione immagini momentaneamente non disponibile"
   },
   "ref": {
     "event": "Evento",

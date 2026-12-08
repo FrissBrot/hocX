@@ -43,15 +43,21 @@ CHILD_SCRIPT = Path(__file__).with_name("child.py")
 APP_PACKAGE_DIR = Path(__file__).resolve().parents[1]
 MAX_JOBS_PER_CHILD = int(os.environ.get("PARSER_MAX_JOBS_PER_CHILD", "50"))
 CONCURRENCY = max(1, int(os.environ.get("PARSER_CONCURRENCY", "2")))
-# Höchstens so viele Verbindungen gleichzeitig (wartend + aktiv) und höchstens so viele Bytes an
-# Eingaben im Speicher; der Rest bekommt sofort «busy» (der Aufrufer versucht es später erneut).
+# Höchstens so viele Verbindungen gleichzeitig (wartend + aktiv); der Rest bekommt sofort «busy»
+# (der Aufrufer versucht es später erneut).
 MAX_CONNECTIONS = max(CONCURRENCY, int(os.environ.get("PARSER_MAX_CONNECTIONS", "8")))
-INFLIGHT_BYTES = int(os.environ.get("PARSER_INFLIGHT_MB", "256")) * 1024 * 1024
+# Speicherbudget der Eingaben, die gerade gelesen oder dekodiert werden: grosse Dateien (die beim
+# Dekodieren viel Speicher brauchen) laufen nacheinander statt parallel; eine einzelne Datei über dem
+# Budget läuft allein. Gemessen (1.14): 48-MP-JPEG ~300 MB je Kindprozess, Dienst im Leerlauf ~90 MB.
+INFLIGHT_BYTES = int(os.environ.get("PARSER_INFLIGHT_MB", "48")) * 1024 * 1024
 # Adressraum je Kindprozess (RLIMIT_AS, virtuell): ein 80-MP-Bild belegt dekodiert ~240 MB, beim
 # Drehen kurz doppelt; numpy/scipy/libheif reservieren zusätzlich Adressraum.
 CHILD_MEMORY_BYTES = int(os.environ.get("PARSER_CHILD_MEMORY_MB", "1536")) * 1024 * 1024
 CHILD_CPU_SECONDS = 600
 READ_TIMEOUT_SECONDS = 60.0
+# Kindprozesse ohne Auftrag so lange behalten, danach beenden (kleiner Leerlauf-Speicher: der Dienst
+# allein ~90 MB, ein Kind nach einem grossen Foto bis ~200 MB, weil glibc Speicher nicht zurückgibt).
+CHILD_IDLE_SECONDS = float(os.environ.get("PARSER_CHILD_IDLE_SECONDS", "120"))
 CHILD_START_TIMEOUT = 60.0
 
 
@@ -79,6 +85,7 @@ class Child:
 
         self.work_dir = Path(tempfile.mkdtemp(prefix="child-", dir=work_root))
         self.jobs = 0
+        self.last_used = time.monotonic()
         landlock_fd = None
         self.landlock = False
         if _landlock_wanted() and landlock.available():
@@ -122,12 +129,14 @@ class Child:
         os.set_blocking(self.process.stdout.fileno(), False)
         os.set_blocking(self.process.stdin.fileno(), False)
 
-    def exchange(self, frame: bytes, timeout: float) -> tuple[dict[str, Any], list[bytes]]:
-        """Rahmen senden und Antwort lesen; TimeoutError bzw. ChildDied."""
+    def exchange(self, parts: list, timeout: float) -> tuple[dict[str, Any], list[bytes]]:
+        """Rahmen (Kopf und Blöcke, ohne sie zusammenzukopieren) senden und Antwort lesen;
+        TimeoutError bzw. ChildDied."""
         deadline = time.monotonic() + timeout
         out_fd = self.process.stdin.fileno()
         in_fd = self.process.stdout.fileno()
-        pending = memoryview(frame)
+        pending_parts = [memoryview(part) for part in parts if len(part)]
+        pending = pending_parts.pop(0)
         received = bytearray()
         needed: int | None = None
         selector = selectors.DefaultSelector()
@@ -146,7 +155,10 @@ class Child:
                             raise ChildDied from exc
                         pending = pending[written:]
                         if not pending:
-                            selector.unregister(out_fd)
+                            if pending_parts:
+                                pending = pending_parts.pop(0)
+                            else:
+                                selector.unregister(out_fd)
                     else:
                         chunk = os.read(in_fd, 1024 * 1024)
                         if not chunk:
@@ -157,7 +169,7 @@ class Child:
                         if needed is not None and len(received) >= needed:
                             if len(received) > needed:
                                 raise ChildDied  # mehr als eine Antwort: Kind verhält sich falsch
-                            view = memoryview(bytes(received))
+                            view = memoryview(received)
                             position = 0
 
                             def reader(size: int) -> bytes:
@@ -220,7 +232,7 @@ class Pool:
         with self._lock:
             self.stats[name] += 1
 
-    def handle(self, op: str, frame: bytes) -> bytes:
+    def handle(self, op: str, parts: list) -> bytes:
         try:
             child = self.idle.get(timeout=protocol.QUEUE_WAIT_SECONDS)
         except queue.Empty:
@@ -231,7 +243,7 @@ class Pool:
             if child is None:
                 child = Child(self.work_root)
             try:
-                header, blobs = child.exchange(frame, protocol.OP_TIMEOUTS[op])
+                header, blobs = child.exchange(parts, protocol.OP_TIMEOUTS[op])
             except TimeoutError:
                 self._count("timeouts")
                 child.kill()
@@ -259,6 +271,7 @@ class Pool:
             elif child.jobs >= MAX_JOBS_PER_CHILD:
                 child.kill()
             else:
+                child.last_used = time.monotonic()
                 keep = child
             return response
         except Exception:
@@ -267,6 +280,19 @@ class Pool:
             raise
         finally:
             self.idle.put(keep)
+
+    def reap_idle(self) -> None:
+        """Kinder beenden, die länger als CHILD_IDLE_SECONDS keinen Auftrag hatten."""
+        now = time.monotonic()
+        for _ in range(self.size):
+            try:
+                child = self.idle.get_nowait()
+            except queue.Empty:
+                return
+            if child is not None and now - child.last_used > CHILD_IDLE_SECONDS:
+                child.kill()
+                child = None
+            self.idle.put(child)
 
     def close(self) -> None:
         while True:
@@ -304,10 +330,10 @@ class _Handler(socketserver.BaseRequestHandler):
                 except (protocol.ProtocolError, OSError) as exc:
                     self._send(connection, protocol.encode_frame({"ok": False, "error": "bad_request", "message": str(exc)[:200]}))
                     return
-                frame = protocol.encode_frame({"version": protocol.PROTOCOL_VERSION, "op": op, "params": params}, [data])
-                del data, blobs
-                response = self.server.pool.handle(op, frame)
-                del frame
+                head = protocol.encode_head({"version": protocol.PROTOCOL_VERSION, "op": op, "params": params}, [len(data)])
+                del blobs
+                response = self.server.pool.handle(op, [head, data])
+                del data
             finally:
                 self.server.release(size)
             self._send(connection, response)
@@ -334,7 +360,7 @@ class ParserServer(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
         self.pool = pool
         self.connections = threading.BoundedSemaphore(MAX_CONNECTIONS)
         self._inflight = 0
-        self._inflight_lock = threading.Lock()
+        self._inflight_lock = threading.Condition()
         target = Path(path)
         target.parent.mkdir(parents=True, exist_ok=True)
         if target.is_socket() or target.exists():
@@ -344,15 +370,21 @@ class ParserServer(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
 
 
     def reserve(self, size: int) -> bool:
+        """Wartet höchstens QUEUE_WAIT_SECONDS auf Platz im Speicherbudget."""
+        deadline = time.monotonic() + protocol.QUEUE_WAIT_SECONDS
         with self._inflight_lock:
-            if self._inflight and self._inflight + size > INFLIGHT_BYTES:
-                return False
+            while self._inflight and self._inflight + size > INFLIGHT_BYTES:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    return False
+                self._inflight_lock.wait(remaining)
             self._inflight += size
             return True
 
     def release(self, size: int) -> None:
         with self._inflight_lock:
             self._inflight -= size
+            self._inflight_lock.notify_all()
 
 
 def serve(path: str | None = None, *, ready: threading.Event | None = None, stop: threading.Event | None = None) -> None:
@@ -371,8 +403,8 @@ def serve(path: str | None = None, *, ready: threading.Event | None = None, stop
         signal.signal(signal.SIGTERM, lambda *_: finished.set())
         signal.signal(signal.SIGINT, lambda *_: finished.set())
     try:
-        while not finished.wait(1.0):
-            pass
+        while not finished.wait(min(30.0, max(1.0, CHILD_IDLE_SECONDS / 4))):
+            pool.reap_idle()
     finally:
         server.shutdown()
         server.server_close()

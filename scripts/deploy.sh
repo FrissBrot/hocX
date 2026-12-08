@@ -1031,7 +1031,9 @@ prepare_thumbnail_dir() {
 
   echo "==> [$ENVIRONMENT] Lokale Arbeitsverzeichnisse vorbereiten"
   prepare_traefik_dynamic_dir || return 1
-  for dir in "$base/thumbnails" "$base/video-cache" "$base/photo-display" "$base/work" "$PROJECT_DIR/backups/storage" "$PROJECT_DIR/backups/borg-work"; do
+  # storage-local/parser (1.14): Unix-Socket des parser-worker; Gruppe 5001, damit Backend, Worker,
+  # Abgabebox und Foto-Worker (group_add 5001) ihn erreichen.
+  for dir in "$base/thumbnails" "$base/video-cache" "$base/photo-display" "$base/work" "$base/parser" "$PROJECT_DIR/backups/storage" "$PROJECT_DIR/backups/borg-work"; do
     if [ -L "$base" ] || [ -L "$dir" ]; then
       echo "Runtime-Pfad darf kein Symlink sein: $dir" >&2
       return 1
@@ -1103,7 +1105,7 @@ prepare_acme_dir() {
 # Release-Manifest merkt sich, welche davon das Release hatte - ein Rollback auf ein älteres
 # Release (z. B. 1.1.x ohne Objektspeicher/Backup/Dokumentverarbeitung) stoppt die übrigen,
 # statt sie mit dem neuen Image neben dem alten Backend weiterlaufen zu lassen.
-BACKEND_IMAGE_WORKERS=(storage-worker backup-worker document-worker job-worker media-worker claude-connector)
+BACKEND_IMAGE_WORKERS=(storage-worker backup-worker document-worker job-worker media-worker claude-connector parser-worker)
 
 backend_workers_in_compose() {
   local worker found=()
@@ -1663,6 +1665,10 @@ run_smoke_checks() {
     wait_for_exec media-worker "Media-Worker" \
       "python3 -c \"import shutil, sys, app.workers.media_worker; sys.exit(0 if shutil.which('ffmpeg') and shutil.which('ffprobe') else 1)\"" \
       || return 1
+  fi
+  # Parser-Dienst (1.14, C-06): ping über den Socket startet einen Kindprozess unter Landlock/seccomp.
+  if service_exists parser-worker && [ -n "$("${DC[@]}" ps -q --status running parser-worker 2> /dev/null || true)" ]; then
+    wait_for_exec parser-worker "Parser-Worker" "python3 -m app.parser.health" || return 1
   fi
   if service_exists storage-worker && [ -n "$("${DC[@]}" ps -q --status running storage-worker 2> /dev/null || true)" ]; then
     wait_for_exec storage-worker "Storage-Worker" "python3 -c \"import app.workers.storage_worker\"" || return 1

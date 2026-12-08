@@ -153,13 +153,28 @@ def metadata(data: bytes, params: dict[str, Any]) -> Result:
 # ── Vorschaubild, pHash, Qualität (Upload-Pipeline) ────────────────────────────────────────────
 
 
+def _upright_size(image: Image.Image) -> tuple[int, int]:
+    """Abmessungen nach der EXIF-Drehung, ohne zu dekodieren."""
+    try:
+        orientation = image.getexif().get(_EXIF_ORIENTATION, 1)
+    except Exception:  # noqa: BLE001 - kaputtes EXIF: wie ungedreht
+        orientation = 1
+    width, height = image.size
+    return (height, width) if orientation in (5, 6, 7, 8) else (width, height)
+
+
 def thumbnail(data: bytes, params: dict[str, Any]) -> Result:
-    """JPEG-Vorschau (upload_pipeline.generate_thumbnail_bytes) plus Abmessungen nach Drehung."""
+    """JPEG-Vorschau (Galerie-Raster) plus Abmessungen des Originals nach Drehung. JPEG wird per
+    draft() direkt verkleinert dekodiert (DCT-Skalierung, ein 48-MP-Foto belegt so wenige MB statt
+    ~150 MB)."""
     max_dimension = _int(params, "max_dimension", 480, 16, 4096)
     quality = _int(params, "quality", 80, 1, 100)
     with _open(data) as image:
-        image = ImageOps.exif_transpose(ensure_decodable(image))  # respect camera rotation metadata
-        width, height = image.size
+        ensure_decodable(image)
+        width, height = _upright_size(image)
+        if image.format in ("JPEG", "MPO"):
+            image.draft("RGB", (max_dimension, max_dimension))
+        image = ImageOps.exif_transpose(image)  # respect camera rotation metadata
         image.thumbnail((max_dimension, max_dimension))
         if image.mode not in ("RGB", "L"):
             image = image.convert("RGB")
@@ -178,8 +193,12 @@ def phash(data: bytes, params: dict[str, Any]) -> Result:
         raise OpError("bad_request", "variant ungültig")
     with _open(data) as image:
         ensure_decodable(image)
-        value = perceptual_hash_of_image(image) if variant == "upright" else imagehash.phash(image)
-        return {"hash": str(value)}, []
+        if variant == "plain":
+            return {"hash": str(imagehash.phash(image))}, []
+        image.load()
+        # Drehen ohne zusätzliche volle Kopie (das Bild gehört nur dieser Operation)
+        ImageOps.exif_transpose(image, in_place=True)
+        return {"hash": str(perceptual_hash_of_image(image))}, []
 
 
 _ANALYSIS_MAX_DIMENSION = 512
@@ -194,10 +213,16 @@ def quality(data: bytes, params: dict[str, Any]) -> Result:
     from scipy import ndimage
 
     with _open(data) as image:
-        image = ImageOps.exif_transpose(ensure_decodable(image))  # respect camera rotation metadata
-        image = image.convert("L")
-        image.thumbnail((_ANALYSIS_MAX_DIMENSION, _ANALYSIS_MAX_DIMENSION))
-        gray = np.asarray(image, dtype=np.float64)
+        ensure_decodable(image)
+        # Erst in Graustufen, dann drehen (pixelgleich wie umgekehrt, aber ohne volle RGB-Kopie)
+        gray_image = image.convert("L")
+        try:
+            gray_image.getexif()[_EXIF_ORIENTATION] = image.getexif().get(_EXIF_ORIENTATION, 1)
+        except Exception:  # noqa: BLE001 - kaputtes EXIF: ungedreht
+            pass
+    gray_image = ImageOps.exif_transpose(gray_image)  # respect camera rotation metadata
+    gray_image.thumbnail((_ANALYSIS_MAX_DIMENSION, _ANALYSIS_MAX_DIMENSION))
+    gray = np.asarray(gray_image, dtype=np.float64)
     laplacian = ndimage.laplace(gray)
     rows, cols = laplacian.shape
     tile = _SHARPNESS_TILE_SIZE
@@ -223,7 +248,8 @@ def heic_to_jpeg(data: bytes, params: dict[str, Any]) -> Result:
     with _open(data) as image:
         if exceeds_pixel_limit(image.width, image.height, limit=IMAGE_PIXEL_LIMIT):
             raise OpError("too_large", "Bild zu gross")
-        image = ImageOps.exif_transpose(image)
+        image.load()
+        ImageOps.exif_transpose(image, in_place=True)
         exif = image.getexif()
         icc_profile = image.info.get("icc_profile")
         if image.mode not in ("RGB", "L"):
@@ -440,7 +466,9 @@ def duplicate_signature(data: bytes, params: dict[str, Any]) -> Result:
     """Normalisierter Bildinhalt für den Duplikatvergleich (photo_similarity.duplicate_signature):
     Seitenverhältnis und 128x128 RGB nach Gauss-Blur (Radius 2), als uint8-Bytes."""
     with _open(data) as original:
-        image = ImageOps.exif_transpose(ensure_decodable(original)).convert("RGB")
+        ensure_decodable(original).load()
+        ImageOps.exif_transpose(original, in_place=True)
+        image = original if original.mode == "RGB" else original.convert("RGB")
         ratio = image.width / image.height
         image = image.resize((128, 128), Image.Resampling.LANCZOS)
         image = image.filter(ImageFilter.GaussianBlur(radius=2))

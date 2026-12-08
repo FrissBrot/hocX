@@ -78,7 +78,8 @@
     "zip_invalid": "Invalid ZIP file (damaged, encrypted or too large)",
     "zip_no_images": "ZIP contains no images",
     "videos_disabled": "Video uploads switched off",
-    "live_video_added": "Live video added to the existing photo"
+    "live_video_added": "Live video added to the existing photo",
+    "processing_unavailable": "Image processing temporarily unavailable"
   },
   "ref": {
     "event": "Event",

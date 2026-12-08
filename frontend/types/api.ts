@@ -1032,6 +1032,8 @@ export type UploadFileResult = {
   // Grund eines Fehlschlags (siehe backend UploadFailureCode) - übersetzt statt Servertext.
   code?: UploadFailureCode | null;
   params?: Record<string, string | number>;
+  // Hinweis zu einer gespeicherten Datei (1.14): Vorschau folgt, weil die Bildverarbeitung ausfiel
+  notice?: "preview_pending" | null;
 };
 
 export type UploadFailureCode =
@@ -1042,6 +1044,8 @@ export type UploadFailureCode =
   | "quota_exceeded"
   | "heic_unreadable"
   | "rule_violation"
+  // Bildverarbeitung (Parser-Dienst, 1.14) nicht erreichbar: HEIC nicht umgewandelt, nicht gespeichert
+  | "processing_unavailable"
   // Betrieb hat Video-Uploads abgeschaltet (VIDEO_UPLOADS_ENABLED=false, 1.8)
   | "videos_disabled";
 

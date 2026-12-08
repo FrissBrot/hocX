@@ -188,6 +188,38 @@ services:
     command: ["scripts/pytest-parallel.sh", "tests/", "-q"]
     profiles: [tests]
 
+  # Parser-Dienst (1.14, C-06) für die Abgabebox- und Foto-Worker-Tests: dieselbe Härtung wie im
+  # Release-Stack (kein Netz, read_only, ohne Capabilities). Die Backend-Suite selbst dekodiert im
+  # eigenen Prozess (PARSER_MODE=inline) und startet den Dienst in tests/test_parser_service.py.
+  parser-worker-test:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.test
+    user: "0:0"
+    network_mode: none
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=256m,mode=1777
+    environment:
+      HOCX_PROCESS_KIND: parser-worker
+      HOCX_ENVIRONMENT: development
+      PYTHONPATH: /app
+      PARSER_SOCKET_PATH: /run/hocx-parser/parser.sock
+    command: ["python", "-m", "app.workers.parser_worker"]
+    volumes:
+      - ./backend:/app:ro
+      - parser-test-socket:/run/hocx-parser
+    healthcheck:
+      test: ["CMD", "python3", "-m", "app.parser.health"]
+      interval: 5s
+      timeout: 60s
+      retries: 20
+    profiles: [tests]
+
   abgabebox-backend-test:
     build:
       context: ./abgabebox-backend
@@ -204,13 +236,17 @@ services:
       # Nur noch S3: die Abgabebox entschlüsselt ihre eingeschränkten Zugangsdaten aus dem aktiven
       # Profil (0168_s3_only legt es auf test-s3 an).
       STORAGE_CREDENTIALS_KEY: test-storage-credentials-key-0123456789abcdef
+      PARSER_SOCKET_PATH: /run/hocx-parser/parser.sock
     depends_on:
       test-migrations:
         condition: service_completed_successfully
       test-s3-init:
         condition: service_completed_successfully
+      parser-worker-test:
+        condition: service_healthy
     volumes:
       - ./abgabebox-backend:/app
+      - parser-test-socket:/run/hocx-parser:ro
       # Repository-wide contract/config tests in abgabebox-backend need these
       # sibling files at the absolute paths derived from /app/tests/*.py.
       - ./backend/tests/fixtures:/backend/tests/fixtures:ro
@@ -224,10 +260,14 @@ services:
       dockerfile: Dockerfile.test
     environment:
       PHOTO_WORKER_DATABASE_URL: postgresql+psycopg://hocx_photo_worker:hocx_photo_worker_test@test-db:5432/hocx_test
+      PARSER_SOCKET_PATH: /run/hocx-parser/parser.sock
     depends_on:
       test-migrations:
         condition: service_completed_successfully
+      parser-worker-test:
+        condition: service_healthy
     volumes:
+      - parser-test-socket:/run/hocx-parser:ro
       - ./photo-analysis-worker/app:/app/app
       - ./photo-analysis-worker/tests:/app/tests
     profiles: [tests]
@@ -269,5 +309,6 @@ services:
     profiles: [tests]
 
 volumes:
+  parser-test-socket:
   frontend-test-node-modules:
   abgabebox-frontend-test-node-modules:

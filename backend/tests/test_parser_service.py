@@ -195,3 +195,19 @@ def test_minimal_environment_has_no_secrets(monkeypatch, tmp_path):
     env = sandbox.minimal_env(tmp_path)
     assert not any("DATABASE" in key or "SECRET" in key for key in env)
     assert os.environ["APP_DATABASE_URL"]
+
+
+def test_idle_children_are_reaped(tmp_path, monkeypatch):
+    pool = server.Pool(1, tmp_path)
+    head = protocol.encode_head({"version": protocol.PROTOCOL_VERSION, "op": "ping", "params": {}}, [1])
+    try:
+        response = pool.handle("ping", [head, b"\x00"])
+        assert b'"ok":true' in response
+        child = pool.idle.queue[0]
+        assert child is not None and child.process.poll() is None
+        monkeypatch.setattr(server, "CHILD_IDLE_SECONDS", 0.0)
+        pool.reap_idle()
+        assert pool.idle.queue[0] is None
+        assert child.process.poll() is not None
+    finally:
+        pool.close()
