@@ -347,6 +347,9 @@ class ProtocolTodoService:
             if tenant_id is None or assigned_user_id is None or not self.repository.user_allowed_for_tenant(db, tenant_id, assigned_user_id):
                 raise ValueError("Assigned user is not available for this tenant")
         values = self._normalize_due_fields(payload.model_dump())
+        # Blockzeile sperren: sort_index = max + 1 ist sonst nicht atomar, zwei gleichzeitige
+        # Pendenzen im selben Block scheitern an UNIQUE (block, sort_index) (400, Pendenz verloren).
+        db.execute(select(ProtocolElementBlock.id).where(ProtocolElementBlock.id == protocol_element_block_id).with_for_update())
         todo = ProtocolTodo(
             protocol_element_block_id=protocol_element_block_id,
             sort_index=self.repository.next_sort_index(db, protocol_element_block_id),
