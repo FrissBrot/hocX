@@ -95,7 +95,7 @@ export function AdminSystemDocumentTemplates({ initialTemplates, canWrite }: { i
         value={filter}
         onChange={setFilter}
       />
-      <DataTable
+      <DataTable density="compact"
         columns={[t("columns.template"), t("columns.documentType"), t("columns.revision"), t("columns.usage"), t("columns.status"), t("columns.actions")]}
         emptyMessage={t("empty")}
       >

@@ -167,7 +167,7 @@ export async function LegalPage({ kind }: Readonly<{ kind: LegalKind }>) {
             </ol>
           </nav>
 
-          <article className="ws-legal-body">
+          <article className="ws-legal-body prose">
             {Object.entries(sections).map(([id, section]) => (
               <section key={id} id={id} className="ws-legal-section" aria-labelledby={`${id}-title`}>
                 <h2 id={`${id}-title`} className="ws-legal-h2">

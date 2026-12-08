@@ -40,7 +40,7 @@ export function AdminCatalogRebooking({ tenants, plans, storagePackages, onTenan
 
   return (
     <>
-      <DataTable
+      <DataTable density="compact"
         columns={[t("colTenant"), t("colPlan"), t("colPackages"), ""]}
         emptyMessage={tenants === null ? t("loading") : t("empty")}
       >

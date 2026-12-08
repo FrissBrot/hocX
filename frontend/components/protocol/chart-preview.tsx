@@ -8,18 +8,17 @@ import {
   XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
 } from "recharts";
 import { StatisticsOverview } from "@/types/api";
-import { CHART_COLORS, CHART_PIE_PALETTE } from "@/lib/constants/chart-colors";
+import { CHART_COLORS, chartCategoryColor } from "@/lib/constants/chart-colors";
 import { fineCountsByType, fineTotalsByCurrency } from "@/lib/utils/fine-stats";
 
 const C = CHART_COLORS;
-const PIE = CHART_PIE_PALETTE;
 
 function fmtMonth(m: string, locale: string) {
   const [y, mo] = m.split("-");
   return new Date(Number(y), Number(mo) - 1, 1).toLocaleDateString(`${locale}-CH`, { month: "short", year: "2-digit" });
 }
 
-export function ChartPreview({ chartType, cycleKey, data, t, locale }: { chartType: string; cycleKey: string; data: StatisticsOverview; t: ReturnType<typeof useTranslations>; locale: string }) {
+function ChartPreviewBody({ chartType, cycleKey, data, t, locale }: { chartType: string; cycleKey: string; data: StatisticsOverview; t: ReturnType<typeof useTranslations>; locale: string }) {
   const h = 220;
 
   if (chartType === "attendance_over_time") {
@@ -107,7 +106,7 @@ export function ChartPreview({ chartType, cycleKey, data, t, locale }: { chartTy
   }
 
   if (chartType === "fines_by_type") {
-    const d = fineCountsByType(data.fines_by_type).map((f, i) => ({ name: f.label, value: f.count, color: PIE[i % PIE.length] }));
+    const d = fineCountsByType(data.fines_by_type).map((f, i) => ({ name: f.label, value: f.count, color: chartCategoryColor(i) }));
     if (!d.length) return <NoData t={t} />;
     return (
       <ResponsiveContainer width="100%" height={h}>
@@ -189,6 +188,39 @@ export function ChartPreview({ chartType, cycleKey, data, t, locale }: { chartTy
   }
 
   return <NoData t={t} />;
+}
+
+/** Textalternative (hocX 2.0, Chart-Regeln): die dargestellten Reihen bzw. bei kleinen Diagrammen die Werte selbst. */
+function chartSummary(chartType: string, data: StatisticsOverview, t: ReturnType<typeof useTranslations>): string {
+  const series = (...keys: string[]) => keys.map((key) => t(`series.${key}`)).join(", ");
+  switch (chartType) {
+    case "attendance_over_time":
+    case "attendance_by_participant":
+      return series("present", "excused", "absent");
+    case "finance_by_month":
+      return series("income", "expenses");
+    case "fines_by_participant":
+      return series("amount");
+    case "fines_by_type":
+      return fineCountsByType(data.fines_by_type).map((f) => `${f.label}: ${f.count}`).join("; ");
+    case "todos":
+      return `${t("series.done")}: ${data.todos.done}; ${t("series.open")}: ${data.todos.open}`;
+    case "groups_sessions":
+      return series("allSessions", "withParticipants");
+    case "groups_avg":
+      return series("avgParticipants");
+    default:
+      return "";
+  }
+}
+
+export function ChartPreview(props: { chartType: string; cycleKey: string; data: StatisticsOverview; t: ReturnType<typeof useTranslations>; locale: string }) {
+  const label = chartSummary(props.chartType, props.data, props.t);
+  return (
+    <div role={label ? "img" : undefined} aria-label={label || undefined}>
+      <ChartPreviewBody {...props} />
+    </div>
+  );
 }
 
 function NoData({ t }: { t: ReturnType<typeof useTranslations> }) {

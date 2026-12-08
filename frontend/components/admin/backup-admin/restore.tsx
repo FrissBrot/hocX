@@ -345,7 +345,7 @@ export function Restore({ t, locale, isOwner, status, onChanged }: { t: TFunc; l
 
       <section className="card" aria-labelledby="backup-restore-history">
         <h2 id="backup-restore-history" className="backup-section-title">{t("restore.historyTitle")}</h2>
-        <DataTable columns={[t("columns.time"), t("columns.kind"), t("columns.state"), t("columns.result"), t("columns.actor"), t("columns.actions")]} emptyMessage={t("restore.historyEmpty")}>
+        <DataTable density="compact" columns={[t("columns.time"), t("columns.kind"), t("columns.state"), t("columns.result"), t("columns.actor"), t("columns.actions")]} emptyMessage={t("restore.historyEmpty")}>
           {restoreRows.map((row) => (
             <tr key={row.id}>
               <td><div className="backup-strong backup-nowrap">{formatDateTime(row.at, locale)}</div><div className="backup-mono-ellipsis muted" title={row.archive}>{row.archive}</div></td>

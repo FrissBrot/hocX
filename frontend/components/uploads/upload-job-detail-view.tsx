@@ -185,7 +185,7 @@ export function UploadJobDetailView({ area, job, canManagePhotos, canShare, canM
           <UploadStatusBadge status={job.status} />
         </div>
       </div>
-      {job.reconstructed ? <StatusBanner tone="neutral" message={t("reconstructedHint")} /> : null}
+      {job.reconstructed ? <StatusBanner tone="info" message={t("reconstructedHint")} /> : null}
       <section className="panel upload-job-facts" aria-label={t("factsLabel")}>
         <dl className="upload-job-facts-list">
           <div><dt>{t("column.person")}</dt><dd>{actorLabel(job, t)}</dd></div>

@@ -159,7 +159,7 @@ export function AdminEmailLog() {
           </Select>
         </label>
       </article>
-      <DataTable
+      <DataTable density="compact"
         columns={[t("colTime"), t("colTenant"), t("colRecipient"), t("colKind"), t("colStatus"), { key: "actions", label: t("colActions") }]}
         emptyMessage={loading ? t("loading") : status !== "all" || kind || query ? t("emptyFiltered") : t("empty")}
       >

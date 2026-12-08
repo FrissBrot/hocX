@@ -145,7 +145,7 @@ export function AdminPrivacyBreaches() {
             navigate({ status: value });
           }}
         />
-        <DataTable
+        <DataTable density="compact"
           columns={[t("columns.reference"), t("columns.title"), t("columns.discovered"), t("columns.status"), t("columns.tenants"), t("columns.deadline")]}
           emptyMessage={list.loading ? tCommon("loading") : status === "all" ? t("empty") : t("emptyFiltered")}
         >

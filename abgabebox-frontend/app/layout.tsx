@@ -15,7 +15,7 @@ import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 // Serifenschrift nur fuer Ueberschriften (Abgabebox-Redesign), Fliesstext bleibt Inter wie in der Haupt-App.
-const serif = Source_Serif_4({ subsets: ["latin"], weight: ["600"], variable: "--font-serif", display: "swap" });
+const serif = Source_Serif_4({ subsets: ["latin"], weight: ["600"], variable: "--hx-font-serif", display: "swap" });
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("abgabebox.meta");

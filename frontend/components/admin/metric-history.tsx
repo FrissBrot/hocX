@@ -79,7 +79,7 @@ export function MetricHistory({ points, defs, bucketLabel }: { points: MetricPoi
       <AnalyticsChart rows={rows} series={series} formatValue={formatByKey} formatAxis={(value) => formatValue(defs[0]?.format ?? "count", value)} describedBy={summaryId} />
       <details className="admin-analytics-table">
         <summary>{t("showTable")}</summary>
-        <DataTable columns={[{ key: "bucket", label: bucketLabel }, ...defs.map((def) => ({ key: def.key, label: def.label }))]}>
+        <DataTable density="compact" columns={[{ key: "bucket", label: bucketLabel }, ...defs.map((def) => ({ key: def.key, label: def.label }))]}>
           {points.map((point) => (
             <tr key={point.bucket}>
               <td>{formatBucket(point.bucket)}</td>

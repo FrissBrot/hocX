@@ -680,7 +680,7 @@ export function PhotoViewer({
                 onMouseLeave={item.live_video_url ? () => setLiveHover(false) : undefined}
               >
                 <span className="photo-viewer-stage-top">
-                  <span className="photo-viewer-position">{t("position", { index: index + 1, total: items.length })}</span>
+                  <span className="photo-viewer-position num">{t("position", { index: index + 1, total: items.length })}</span>
                 </span>
                 {groups.length > 0 && canManage ? (
                   <button type="button" className="photo-viewer-stage-hint" onClick={() => openCompare(groups[0].key)}>

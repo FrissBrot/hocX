@@ -157,7 +157,7 @@
   font-weight: 700;
   color: var(--text);
   font-variant-numeric: tabular-nums;
-  line-height: 1.15;
+  line-height: var(--leading-tight);
 }
 
 /* Transaktionsformular: Einnahme/Ausgabe mit positiv eingegebenem Betrag. */
@@ -330,7 +330,7 @@
 .finance-account-modal .modal-header .muted {
   margin: var(--space-2) 0 0;
   font-size: var(--text-sm);
-  line-height: 1.5;
+  line-height: var(--leading-normal);
 }
 
 .finance-account-modal textarea {

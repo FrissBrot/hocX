@@ -582,7 +582,7 @@ function Participants({ detail }: { detail: SecurityIncidentDetail }) {
       {visible.map((group) => (
         <div key={group.key} className="admin-incident-participant-group">
           <h4 className="field-label">{group.title}</h4>
-          <DataTable columns={columns}>
+          <DataTable density="compact" columns={columns}>
             {group.rows.map((row) => (
               <tr key={row.key}>
                 <td>{row.label}</td>

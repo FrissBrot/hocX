@@ -567,7 +567,7 @@ function MigrationPanel({ migration, t, locale, busy, run, parserNetworkInternal
       </div>
       <details className="storage-events">
         <summary>{t("events.title", { count: migration.events.length })}</summary>
-        <DataTable columns={[t("columns.time"), t("columns.event"), t("columns.actor")]} emptyMessage={t("events.empty")}>
+        <DataTable density="compact" columns={[t("columns.time"), t("columns.event"), t("columns.actor")]} emptyMessage={t("events.empty")}>
           {migration.events.map((event) => (
             <tr key={event.id}>
               <td>{formatDateTime(event.created_at, locale)}</td>

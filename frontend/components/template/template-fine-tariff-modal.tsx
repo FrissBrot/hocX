@@ -147,7 +147,7 @@ export function TemplateFineTariffModal({ open, templateId, accounts, onClose, o
             </div>
           </>
         ) : null}
-        <StatusBanner tone="neutral" message={t("liveHint")} />
+        <StatusBanner tone="info" message={t("liveHint")} />
         <DocsLink page="vorlagen" anchor="bussentarif">{t("docsLink")}</DocsLink>
         <div className="modal-actions">
           <button type="button" className="button-ghost" onClick={onClose}>{tCommon("cancel")}</button>

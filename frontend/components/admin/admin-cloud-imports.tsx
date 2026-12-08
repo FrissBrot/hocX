@@ -120,7 +120,7 @@ export function AdminCloudImports({ initialOverview }: { initialOverview: AdminI
       </section>
 
       <DataToolbar title={t("active.title")} />
-      <DataTable
+      <DataTable density="compact"
         columns={[t("columns.tenant"), t("columns.source"), t("columns.status"), t("columns.progress"), t("columns.lastProgress"), ""]}
         emptyMessage={t("active.empty")}
       >
@@ -147,7 +147,7 @@ export function AdminCloudImports({ initialOverview }: { initialOverview: AdminI
       </DataTable>
 
       <DataToolbar title={t("metrics.title", { days: overview.days })} />
-      <DataTable
+      <DataTable density="compact"
         columns={[t("columns.day"), t("columns.source"), t("columns.jobs"), t("columns.imported"), t("columns.volume"), t("columns.failedItems")]}
         emptyMessage={t("metrics.empty")}
       >

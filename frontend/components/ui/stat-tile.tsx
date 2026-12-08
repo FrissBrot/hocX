@@ -48,7 +48,7 @@ export function StatTile({
       {unavailable ? (
         <span className="stat-tile-unavailable">{unavailable}</span>
       ) : (
-        <span className="stat-tile-value">{value}</span>
+        <span className="stat-tile-value num">{value}</span>
       )}
       {status ? <HealthBadge state={status} label={statusLabel} /> : null}
       {delta && !unavailable ? (

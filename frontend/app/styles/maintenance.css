@@ -52,10 +52,10 @@
 .maint-body { display: grid; gap: var(--space-2); }
 .maint-title {
   margin: 0;
-  font-family: "Canela", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  font-family: var(--font-serif);
   font-size: var(--text-2xl);
   font-weight: 700;
-  line-height: 1.2;
+  line-height: var(--leading-tight);
 }
 .maint-text { margin: 0; color: var(--muted); font-size: var(--text-base); }
 
@@ -90,10 +90,10 @@
 .maint-eta-label { color: var(--muted); font-size: var(--text-xs); }
 .maint-eta-time { display: inline-flex; align-items: baseline; gap: var(--space-1); }
 .maint-eta-clock {
-  font-family: "Canela", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  font-family: var(--font-serif);
   font-size: var(--text-2xl);
   font-weight: 700;
-  line-height: 1.1;
+  line-height: var(--leading-tight);
   font-variant-numeric: tabular-nums;
 }
 .maint-eta-unit { color: var(--muted); font-size: var(--text-sm); }

@@ -393,7 +393,7 @@ function TrafficChart({ situation, onSelect }: { situation: SecuritySituation; o
         </button>
       </div>
       {asTable ? (
-        <DataTable columns={[t("columns.bucket"), t("series.failures"), t("series.blocked"), t("series.challenged"), t("series.successes")]}>
+        <DataTable density="compact" columns={[t("columns.bucket"), t("series.failures"), t("series.blocked"), t("series.challenged"), t("series.successes")]}>
           {situation.points.map((point) => (
             <tr key={point.start}>
               <td>{formatDateTime(point.start, locale)}</td>
@@ -481,7 +481,7 @@ function Heatmap({ situation }: { situation: SecuritySituation }) {
         </button>
       </div>
       {asTable ? (
-        <DataTable columns={[t("columns.day"), ...Array.from({ length: 24 }, (_, hour) => String(hour).padStart(2, "0"))]}>
+        <DataTable density="compact" columns={[t("columns.day"), ...Array.from({ length: 24 }, (_, hour) => String(hour).padStart(2, "0"))]}>
           {rows.map((row) => (
             <tr key={row[0].dow}>
               <th scope="row">{t(`days.${row[0].dow}`)}</th>
@@ -582,7 +582,7 @@ function Countries({ situation }: { situation: SecuritySituation }) {
         <p className="muted">{t("hint", { range: tRange(situation.range) })}</p>
       </div>
       {situation.countries.length === 0 ? <p className="muted">{t("empty")}</p> : (
-        <DataTable columns={[t("country"), t("share"), t("failures")]}>
+        <DataTable density="compact" columns={[t("country"), t("share"), t("failures")]}>
           {situation.countries.map((country) => (
             <tr key={country.code ?? "unknown"}>
               <td>{country.code ? `${countryName(country.code, locale) ?? country.code} (${country.code})` : t("unknown")}</td>
@@ -609,7 +609,7 @@ function Networks({ situation }: { situation: SecuritySituation }) {
     <section className="card section-stack" aria-labelledby="situation-networks">
       <h2 id="situation-networks" className="section-title">{t("title", { range: tRange(situation.range) })}</h2>
       {situation.networks.length === 0 ? <p className="muted">{t("empty")}</p> : (
-        <DataTable columns={[t("net"), t("failures"), t("meta")]}>
+        <DataTable density="compact" columns={[t("net"), t("failures"), t("meta")]}>
           {situation.networks.map((net) => (
             <tr key={net.net}>
               <td>
@@ -636,7 +636,7 @@ function Accounts({ situation }: { situation: SecuritySituation }) {
     <section className="card section-stack" aria-labelledby="situation-accounts">
       <h2 id="situation-accounts" className="section-title">{t("title", { range: tRange(situation.range) })}</h2>
       {situation.accounts.length === 0 ? <p className="muted">{t("empty")}</p> : (
-        <DataTable columns={[t("account"), t("failures"), t("networks")]}>
+        <DataTable density="compact" columns={[t("account"), t("failures"), t("networks")]}>
           {situation.accounts.map((account) => (
             <tr key={account.subject}>
               <td>

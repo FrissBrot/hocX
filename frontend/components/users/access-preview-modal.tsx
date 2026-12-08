@@ -81,7 +81,7 @@ export function AccessPreviewModal({ open, onClose, userId, name }: Props) {
       {!preview && !error ? <p className="muted">{t("preview.loading")}</p> : null}
       {preview ? (
         <div className="access-preview">
-          <StatusBanner tone="neutral" message={t("preview.readOnlyHint")} />
+          <StatusBanner tone="info" message={t("preview.readOnlyHint")} />
           {!preview.login_enabled || !preview.is_active ? <StatusBanner tone="warning" message={t("preview.noLogin")} /> : null}
 
           <div className="two-col">

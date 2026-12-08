@@ -182,7 +182,7 @@ export function AdminUploadPipelineStatus({ initialOverview }: Props) {
         </div>
       </article>
 
-      <DataTable
+      <DataTable density="compact"
         columns={[t("columns.time"), t("columns.tenant"), t("columns.origin"), t("columns.file"), t("columns.size"), t("columns.status")]}
         emptyMessage={loading ? t("loading") : t("emptyFiles")}
       >
@@ -201,7 +201,7 @@ export function AdminUploadPipelineStatus({ initialOverview }: Props) {
         {overview.abgabebox_quarantine.length === 0 ? (
           <p className="muted">{t("noQuarantineFiles")}</p>
         ) : (
-          <DataTable columns={[t("quarantineColumns.tenant"), t("quarantineColumns.submission"), t("quarantineColumns.file"), t("quarantineColumns.size"), t("quarantineColumns.age")]}>
+          <DataTable density="compact" columns={[t("quarantineColumns.tenant"), t("quarantineColumns.submission"), t("quarantineColumns.file"), t("quarantineColumns.size"), t("quarantineColumns.age")]}>
             {overview.abgabebox_quarantine.map((entry, index) => (
               <tr key={`${entry.tenant_id ?? "?"}-${entry.assignment_id ?? "?"}-${entry.file_name}-${index}`}>
                 <td>{entry.tenant_name ?? <span className="muted">{t("unknown")}</span>}</td>

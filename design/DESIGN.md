@@ -19,13 +19,15 @@ Quelle ist `design/tokens.css`. Nach jeder Änderung: `./scripts/sync-design-tok
 
 | Bereich | Tokens | Regel |
 |---|---|---|
-| Fläche/Text | `--bg` `--panel` `--panel-solid` `--text` `--muted` `--border` `--border-strong` | Seite = `--bg`, Karten/Panels = `--panel`, Eingabefelder/Dropdowns = `--panel-solid` |
+| Fläche/Text | `--bg` `--panel` `--panel-solid` `--text` `--muted` `--border` `--border-strong` `--control-border` | Seite = `--bg`, Karten/Panels = `--panel`, Eingabefelder/Dropdowns = `--panel-solid` |
 | Akzent | `--accent` `--accent-strong` `--accent-soft` | Auswahl, Links, Fokus. `--accent-soft` für aktive/gewählte Hintergründe |
-| Status | `--success` `--warning` `--danger` (Vollton), `-bg`/`-fg` (Fläche/Text darauf), `--info-*`, `--neutral-*` | Bedeutung immer über diese Tokens, nie über Tailwind-Hex |
-| Auf Vollfarbe | `--on-solid` | Textfarbe auf `--accent`/`--success`/Scrims. Statt `#fff` |
+| Status | `--success` `--warning` `--danger` `--info` (Vollton), `-bg`/`-fg` (Fläche/Text darauf), `--neutral-*` | Bedeutung immer über diese Tokens, nie über Tailwind-Hex |
+| Auf Vollfarbe | `--on-solid`, `--on-scrim` | `--on-solid`: Text auf `--accent`/`--success`/`--warning`/`--danger` (Light weiss, Dark tiefes Navy). `--on-scrim`: immer weiss, für Lightbox, Foto-Overlays, Avatare mit Laufzeitfarbe. Nie `#fff` |
 | Primärbutton | `--primary` `--primary-strong` `--primary-contrast` | Nur für `.button-primary` |
 | Diagramme | `--chart-1..5`, Bedeutungsfarben via Status-Tokens, `--violet` | Gemeinsame Zuordnung: `lib/constants/chart-colors.ts`. `--violet` (Light/Dark) markiert automatische Sperren im Sicherheitsbereich |
 | Radius | `--radius-xs` 4 · `-sm` 8 · `-md` 12 · `-lg` 16 · `-xl` 24 · `-pill` | Eingabefelder/Buttons `sm`, Karten `md`–`lg`, Modals `xl`, Chips/Badges `pill`. Kreise: `50%` |
+| Zeilenhöhe | `--leading-none` 1 · `-tight` 1.15 · `-snug` 1.3 · `-normal` 1.5 (Standard, `body`) · `-relaxed` 1.65 | `line-height` nur über diese Tokens (Checker `zeilenhoehe`; Ausnahme `0`/`inherit` bzw. `design-ok`). none: einzeilige Steuerelemente; tight: Titel, grosse Zahlen; snug: Überschriften, Labels, Felder; relaxed: lange Lesetexte |
+| Schriftfamilie | `--font-serif` (Source Serif 4, selbst gehostet über `next/font`, OFL) | Nur für `.page-title` (und bestehende Titel-Stellen, z. B. Einrichtungs-Assistent); Fliesstext Inter |
 | Schrift | `--text-xs` 12 · `-sm` 13 · `-base` 14 · `-md` 15 · `-lg` 16 · `-xl` 20 · `-2xl` 24 · `-3xl` 32 | Fließtext/Felder `base`, Hilfetexte `sm`/`xs`, Überschriften `xl`+ |
 | Gewicht | 400 Text · 500 Betonung · 600 Buttons/Labels · 700 Überschriften | Kein 650/800 |
 | Abstand | `--space-1` 4 · `-2` 8 · `-3` 12 · `-4` 16 · `-5` 24 · `-6` 32 | `gap`, `padding`, `margin` in diesen Stufen. 1–3 px Feinabstände und Werte >36 px sind frei |
@@ -34,8 +36,20 @@ Quelle ist `design/tokens.css`. Nach jeder Änderung: `./scripts/sync-design-tok
 | Bewegung | `--dur-fast` 120 · `-base` 160 · `-slow` 240 ms, `--ease-out` | Kein `0.15s` |
 | Ebenen | `--z-dropdown` < `--z-sticky` < `--z-flyout` < `--z-popover` < `--z-overlay` < `--z-modal` < `--z-confirm` < `--z-portal` < `--z-fullscreen` < `--z-menu` < `--z-toast` | Lokales Stapeln (0–5) darf literal bleiben, alles darüber ist ein Token |
 | Tabellenbreite | `--table-max-width` 1200 px | Gemeinsame Maximalbreite für `.table-shell`, in beiden Themes gleich |
+| Dichte / Lesetext | `--control-height-compact` 32 px · `--measure` 68ch | Siehe Abschnitt 2a |
 | Touch-Ziel | `--touch-target` 44 px | Mindesthöhe/-breite von Fingerzielen unter 640 px (Abschnitt 9) |
 | Breakpoints | `max-width: 640px` (Smartphone) · `900px`/`901px` (Tablet/Desktop) | Keine weiteren Werte. Media Queries können keine Variablen, daher hier festgelegt |
+
+## 2a. hocX 2.0: Felder, Banner, Zahlen, Dichte, Lesetext, Diagramme
+
+- **Ein Feldstil:** alle Eingabefelder (`input`, `select`, `textarea`, `.input`, `SearchableSelect`-Trigger, `DateInput`, `TimeInput`, `ColorInput`, `TagInput`, `SearchInput`) sind `--button-height` hoch, Rahmen 1 px `--control-border` (mind. 3:1), `--radius-sm`, Fläche `--panel-solid`, Schrift `text-base` (Smartphone `text-lg`, gegen den iOS-Zoom). Hover: Rahmen `--muted`; Fokus: Rahmen `--accent` + `--focus-ring`; Fehler: `aria-invalid="true"` (Rahmen `--danger`) und darunter `.field-error`, per `aria-describedby` verknüpft. Mehrzeilig mind. 96 px.
+- **StatusBanner:** fünf Töne `neutral`, `info`, `success`, `warning`, `error`, immer mit Icon und Text; `warning`/`error` mit `role="alert"`. Kurzlebiges: `Toast`.
+- **Zahlen:** Klasse `.num` (`tabular-nums`); in Tabellen rechtsbündig samt Kopf (`DataTable`-Spalte `numeric: true` plus `className="num"` an den Zellen). StatTile-Werte sind `.num`.
+- **Dichte:** `DataTable density="compact"` (`data-density="compact"`): Zellen `space-2 space-3`, `text-sm`, `--button-height` = `--control-height-compact`, nur ab 641 px. Standard in Mitglieder-Ansichten, compact in den Admin-Tabellen.
+- **Lesetext:** Klasse `.prose` (`max-width: var(--measure)`, `leading-relaxed`) für Rechtstexte, Datenschutz, Hilfe.
+- **Diagramme:** `chart-1..5` in fester Reihenfolge (`chartCategoryColor` in `lib/constants/chart-colors.ts`), ab der 6. Kategorie `--muted` («Sonstiges»); Status nie mit Diagrammfarben. Ab zwei Reihen eine Legende (`.chart-legend`), jede Grafik mit Textalternative (`role="img"` + `aria-label` oder Tabelle).
+- **Kontrast:** `python3 scripts/check-design-contrast.py` (CI) prüft Text ≥ 4.5:1, Rahmen/Icons/Diagrammfarben ≥ 3:1 in Hell und Dunkel.
+- **Export ins Designsystem:** `python3 scripts/export-design-tokens.py <ziel.json>` erzeugt `tokens.json` aus `design/tokens.css` plus `design/tokens-meta.json` (Gruppen, Verwendungstexte); `--diff <soll.json>` zeigt Abweichungen, `--check` prüft Vollständigkeit. Neues Token: in `tokens.css` und `tokens-meta.json`.
 
 **Neues Token** nur, wenn keine Stufe passt und der Wert an mehreren Stellen gebraucht wird: in `design/tokens.css` (Light **und** Dark), Sync ausführen, hier dokumentieren.
 

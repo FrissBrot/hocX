@@ -21,14 +21,16 @@
   --panel: #ffffff;
   --panel-solid: #ffffff;
   --text: #101828;
-  --muted: #667085;
+  --muted: #5f6b7d; /* 2.0: 4.8:1 auf bg und neutral-bg (vorher #667085) */
   --border: #e4e7ec;
   --border-strong: #d0d5dd;
+  /* 2.0: Rahmen von Feldern, Auswahlen und Switches (mind. 3:1 auf panel, WCAG 1.4.11) */
+  --control-border: #8a94a6;
 
   /* --- Akzent ---------------------------------------------------------------------
      --accent-strong ist der "betonte" Ton fuer Text/Hover auf hellem bzw. dunklem
      Grund: in Light dunkler, in Dark heller als --accent (Kontrast, nicht Intensitaet). */
-  --accent: #2f6df6;
+  --accent: #2563eb; /* 2.0: 4.8:1 auf bg (vorher #2f6df6) */
   --accent-strong: #1d54cf;
   --accent-soft: #e8f0fe;
 
@@ -45,13 +47,14 @@
   --warning-fg: #92400e;
   --danger-bg: #fee2e2;
   --danger-fg: #b42318;
+  --info: var(--accent);
   --info-bg: var(--accent-soft);
   --info-fg: var(--accent-strong);
   --neutral-bg: #f1f2f4;
   --neutral-fg: #596273; /* 1.5.1: WCAG AA auf --neutral-bg (axe color-contrast), vorher #667085 */
 
   /* Sekundaerer Akzent fuer "bald verfuegbar"-Hinweise */
-  --violet: #a78bfa;
+  --violet: #8b5cf6; /* 2.0: 4.2:1 (vorher #a78bfa) */
 
   /* Primaerbutton */
   --primary: #16223d;
@@ -60,13 +63,15 @@
 
   /* Kategoriale Diagrammfarben (ohne feste Bedeutung); Bedeutungsfarben nutzen success/warning/danger */
   --chart-1: #6366f1;
-  --chart-2: #06b6d4;
+  --chart-2: #0891b2;
   --chart-3: #a855f7;
-  --chart-4: #ec4899;
-  --chart-5: #84cc16;
+  --chart-4: #db2777;
+  --chart-5: #65a30d;
 
-  /* Text/Icon auf Vollfarben (Accent, Success) und auf dunklen Scrims (Lightbox) */
+  /* Text/Icon auf Vollfarben (Accent, Success, Warning, Danger). Dark: tiefes Navy, weil die Volltoene dort hell sind. */
   --on-solid: #ffffff;
+  /* Text/Icon auf Abdunkelungen (Lightbox, Foto-Overlays), in beiden Themes weiss */
+  --on-scrim: #ffffff;
 
   /* --- Schatten ------------------------------------------------------------------- */
   --shadow: 0 4px 12px rgba(16, 24, 40, 0.08);
@@ -87,6 +92,7 @@
   --radius-pill: 999px;
 
   /* --- Schrift --------------------------------------------------------------------- */
+  --font-serif: var(--hx-font-serif, "Source Serif 4"), "Iowan Old Style", "Palatino Linotype", serif; /* nur .page-title */
   --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   --text-xs: 0.75rem;
   --text-sm: 0.8125rem;
@@ -96,6 +102,13 @@
   --text-xl: 1.25rem;
   --text-2xl: 1.5rem;
   --text-3xl: 2rem;
+
+  /* --- Zeilenhoehen (2.0): fuenf Stufen statt 15 Literale ------------------------------ */
+  --leading-none: 1; /* einzeilige Steuerelemente: Buttons, Badges, Zaehler */
+  --leading-tight: 1.15; /* Seitentitel und grosse Zahlen */
+  --leading-snug: 1.3; /* Ueberschriften, Labels, Felder */
+  --leading-normal: 1.5; /* Text (Standard) */
+  --leading-relaxed: 1.65; /* lange Lesetexte (.prose) */
 
   /* --- Abstaende (gap, padding, margin) -------------------------------------------------------------- */
   --space-1: 4px;
@@ -113,6 +126,10 @@
   /* Mindestgrösse eines Fingerziels auf dem Smartphone (unter 640 px): FilterTabs, Icon-Knöpfe,
      Segmente, Chips, Textknöpfe der Mobile-Ansicht. Gilt in beiden Themes (DESIGN.md Abschnitt 9). */
   --touch-target: 44px;
+  /* Kompakte Dichte (data-density="compact", nur ab 641 px): Buttons und Felder */
+  --control-height-compact: 32px;
+  /* Maximale Zeilenlaenge fuer Lesetext (.prose) */
+  --measure: 68ch;
 
   /* --- Bewegung -------------------------------------------------------------------- */
   --dur-fast: 120ms;
@@ -145,9 +162,10 @@
   --panel: #161d2c;
   --panel-solid: #161d2c;
   --text: #e7eaf0;
-  --muted: #8b94a7;
+  --muted: #929bae; /* 2.0: 4.8:1 auf neutral-bg (dunkel), vorher #8b94a7 mit 4.39:1 */
   --border: #262e40;
   --border-strong: #333d54;
+  --control-border: #5d6b85;
   --accent: #5b8def;
   --accent-strong: #8ab0ff;
   --accent-soft: rgba(91, 141, 239, 0.16);
@@ -164,6 +182,12 @@
   --danger-fg: #f87171;
   --neutral-bg: rgba(148, 158, 180, 0.14);
   --neutral-fg: #9aa4bc;
+  --chart-1: #6f78f0;
+  --chart-2: #0ea5c6;
+  --chart-3: #a35cf0;
+  --chart-4: #e0569a;
+  --chart-5: #6fae1c;
+  --on-solid: #0b1626;
 
   /* Dark-mode primary deliberately uses the accent blue rather than a dark navy:
      a near-black button on an already-dark surface would read as low-contrast. */
@@ -187,9 +211,10 @@
     --panel: #161d2c;
     --panel-solid: #161d2c;
     --text: #e7eaf0;
-    --muted: #8b94a7;
+    --muted: #929bae; /* 2.0: 4.8:1 auf neutral-bg (dunkel), vorher #8b94a7 mit 4.39:1 */
     --border: #262e40;
     --border-strong: #333d54;
+    --control-border: #5d6b85;
     --accent: #5b8def;
     --accent-strong: #8ab0ff;
     --accent-soft: rgba(91, 141, 239, 0.16);
@@ -206,6 +231,18 @@
     --danger-fg: #f87171;
     --neutral-bg: rgba(148, 158, 180, 0.14);
     --neutral-fg: #9aa4bc;
+    --chart-1: #6f78f0;
+    --chart-2: #0ea5c6;
+    --chart-3: #a35cf0;
+    --chart-4: #e0569a;
+    --chart-5: #6fae1c;
+    --on-solid: #0b1626;
+  --chart-1: #6f78f0;
+  --chart-2: #0ea5c6;
+  --chart-3: #a35cf0;
+  --chart-4: #e0569a;
+  --chart-5: #6fae1c;
+  --on-solid: #0b1626;
     --primary: #5b8def;
     --primary-strong: #3d6fd4;
     --primary-contrast: #0b1626;

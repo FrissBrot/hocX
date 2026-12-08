@@ -21,7 +21,7 @@ export function SecurityPolicyView() {
       {GROUPS.filter((group) => policy.data?.[group]).map((group) => (
         <section className="card section-stack" key={group}>
           <DataToolbar title={t(`policy.groups.${group}`)} />
-          <DataTable columns={[t("policy.setting"), t("policy.value")]}>
+          <DataTable density="compact" columns={[t("policy.setting"), t("policy.value")]}>
             {Object.entries(policy.data?.[group] ?? {}).map(([name, value]) => (
               <tr key={name}>
                 <td><code>{name.toUpperCase()}</code></td>

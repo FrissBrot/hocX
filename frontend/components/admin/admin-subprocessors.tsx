@@ -188,7 +188,7 @@ export function AdminSubprocessors({
           </>
         }
       />
-      <DataTable
+      <DataTable density="compact"
         columns={[t("columns.order"), t("columns.name"), t("columns.purpose"), t("columns.country"), t("columns.dataCategories"), t("columns.actions")]}
         emptyMessage={t("empty")}
       >
@@ -294,7 +294,7 @@ export function AdminSubprocessors({
             <textarea value={message} maxLength={500} rows={3} onChange={(event) => setMessage(event.target.value)} />
             <span className="field-help">{t("notice.messageHelp")}</span>
           </label>
-          {preview?.changes_basis === "timestamps" ? <StatusBanner tone="neutral" message={t("notice.removedUnknown")} /> : null}
+          {preview?.changes_basis === "timestamps" ? <StatusBanner tone="info" message={t("notice.removedUnknown")} /> : null}
           {preview ? (
             // Vorschau des Popups, wie es die Admins der Organisationen beim nächsten Öffnen sehen
             <section className="grid" aria-labelledby={`${previewId}-label`}>

@@ -283,9 +283,9 @@ export function AdminErrorLog({ initialPage, initialFilterOptions, canWrite = fa
       ) : null}
 
       {view === "grouped" ? (
-        <DataTable
+        <DataTable density="compact"
           columns={[
-            t("colType"), t("colCount"), t("colTenants"), t("colFirst"), t("colLast"),
+            t("colType"), { key: "count", label: t("colCount"), numeric: true }, { key: "tenants", label: t("colTenants"), numeric: true }, t("colFirst"), t("colLast"),
             ...(groupBy === "route" ? [t("groupStatus.column")] : []),
           ]}
           emptyMessage={
@@ -308,8 +308,8 @@ export function AdminErrorLog({ initialPage, initialFilterOptions, canWrite = fa
                 </button>
                 {group.route ? <div className="muted admin-cell-sub">{group.route}</div> : null}
               </td>
-              <td className="admin-cell-number">{formatInteger(group.count, locale)}</td>
-              <td className="muted admin-cell-number">{group.tenants}</td>
+              <td className="num admin-cell-number">{formatInteger(group.count, locale)}</td>
+              <td className="muted num admin-cell-number">{group.tenants}</td>
               <td className="muted">{new Date(group.first_at).toLocaleString(locale)}</td>
               <td>{new Date(group.last_at).toLocaleString(locale)}</td>
               {groupBy === "route" ? (
@@ -338,7 +338,7 @@ export function AdminErrorLog({ initialPage, initialFilterOptions, canWrite = fa
 
       {view === "entries" ? (
       <>
-      <DataTable
+      <DataTable density="compact"
         columns={[t("colTime"), t("tenant"), t("source"), t("colType"), t("colStatus"), t("colRoute"), t("colMessage")]}
         emptyMessage={loading ? t("loading") : query ? t("noErrorsForSearch") : t("noErrorsFound")}
       >

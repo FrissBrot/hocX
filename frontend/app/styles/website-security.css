@@ -510,7 +510,7 @@
   border:1px dashed;
   font-size:var(--text-xs);
   font-weight:600;
-  line-height:1.4;
+  line-height:var(--leading-normal);
 }
 
 .ws-sec-gbr .ws-icon {
@@ -1416,7 +1416,7 @@
 
 .ws-sec-cont-copy p {
   margin:0;
-  line-height:1.6;
+  line-height:var(--leading-relaxed);
 }
 
 .ws-sec-cont-loop {

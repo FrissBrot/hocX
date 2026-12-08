@@ -230,7 +230,7 @@ export function RestorePanel({ t, locale, restoreId, isOwner, onChanged }: { t: 
         </div>
         <Badge variant={RESTORE_VARIANTS[job.state]} dot>{t(`restoreState.${job.state}`)}</Badge>
       </div>
-      {job.state === "cutover" ? <StatusBanner tone="neutral" message={t("restore.cutoverHint")} /> : null}
+      {job.state === "cutover" ? <StatusBanner tone="info" message={t("restore.cutoverHint")} /> : null}
       {phaseText(t, progress.phase) ? <p className="muted">{t("job.phase", { phase: phaseText(t, progress.phase) ?? "" })}</p> : null}
       {progress.waiting_for ? <StatusBanner tone="neutral" message={t.has(`waiting.${progress.waiting_for}`) ? t(`waiting.${progress.waiting_for}`) : String(progress.waiting_for)} /> : null}
       {num(progress.objects_total) > 0 ? (

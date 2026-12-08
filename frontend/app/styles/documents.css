@@ -430,7 +430,7 @@
 .studio-gap-plus {
   color: var(--accent);
   font-size: var(--text-2xl);
-  line-height: 1;
+  line-height: var(--leading-none);
 }
 
 .studio-gap-title {

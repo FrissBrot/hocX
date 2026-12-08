@@ -124,11 +124,11 @@ export function AgendaItemModal({ item, templates, preferredTemplateId, canEdit,
           return save();
         }}
       >
-        {item && !item.can_edit && <StatusBanner tone="neutral" message={t("frozenHint")} />}
+        {item && !item.can_edit && <StatusBanner tone="info" message={t("frozenHint")} />}
         {item && item.can_edit && item.is_bound && (
           <div className="agenda-bound-hint">
             <StatusBanner
-              tone="neutral"
+              tone="info"
               message={item.protocol ? t("boundHint", { number: item.protocol.protocol_number }) : t("boundHintNoProtocol")}
             />
             {editable && onPostpone ? (

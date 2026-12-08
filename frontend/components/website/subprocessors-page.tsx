@@ -44,7 +44,7 @@ export async function SubprocessorsPage() {
           {locale !== defaultLocale ? <p className="ws-legal-authoritative">{t("subprocessors.languageNote")}</p> : null}
         </div>
 
-        <article className="ws-legal-body">
+        <article className="ws-legal-body prose">
           {list === null ? (
             <p className="ws-legal-empty" role="status">{t("subprocessors.unavailable")}</p>
           ) : list.items.length === 0 ? (

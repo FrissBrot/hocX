@@ -203,7 +203,7 @@ function SeriesPanel({ t, data }: { t: TFunc; data: AnalyticsSeries }) {
           <AnalyticsChart rows={rows} series={chartSeries} formatValue={formatByKey} formatAxis={(value) => formatValue(axisFormat, value)} describedBy={summaryId} />
           <details className="admin-analytics-table">
             <summary>{t("showTable")}</summary>
-            <DataTable columns={[{ key: "bucket", label: t(data.bucket === "month" ? "columns.month" : "columns.day") }, ...defs.map((def) => ({ key: def.key, label: t(`metrics.${metricId(def.key)}`) }))]}>
+            <DataTable density="compact" columns={[{ key: "bucket", label: t(data.bucket === "month" ? "columns.month" : "columns.day") }, ...defs.map((def) => ({ key: def.key, label: t(`metrics.${metricId(def.key)}`) }))]}>
               {data.points.map((point) => (
                 <tr key={point.bucket}>
                   <td>{formatBucket(point.bucket)}</td>
@@ -227,7 +227,7 @@ function TopTenants({ t, items }: { t: TFunc; items: NonNullable<AnalyticsSeries
   return (
     <section className="panel admin-analytics-panel">
       <h2 className="admin-analytics-heading">{t("topTenants.title")}</h2>
-      <DataTable columns={[{ key: "name", label: t("topTenants.tenant") }, { key: "bytes", label: t("topTenants.storage") }]} emptyMessage={t("noData")}>
+      <DataTable density="compact" columns={[{ key: "name", label: t("topTenants.tenant") }, { key: "bytes", label: t("topTenants.storage") }]} emptyMessage={t("noData")}>
         {items.map((item) => (
           <tr key={item.tenant_id}>
             <td>
@@ -251,7 +251,7 @@ function FeaturesPanel({ t, data }: { t: TFunc; data: AnalyticsFeatures }) {
         <h2 className="admin-analytics-heading">
           {data.as_of ? t("features.title", { date: formatDate(data.as_of), total: data.tenants_total }) : t("features.titleNoDate")}
         </h2>
-        <DataTable
+        <DataTable density="compact"
           columns={[
             { key: "feature", label: t("features.feature") },
             { key: "tenants", label: t("features.tenants") },

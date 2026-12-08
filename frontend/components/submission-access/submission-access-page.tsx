@@ -200,7 +200,7 @@ export function SubmissionAccessPage() {
           )}
         </div>
 
-        {view.status === "closed" ? <StatusBanner tone="neutral" message={t("closedHint")} /> : null}
+        {view.status === "closed" ? <StatusBanner tone="info" message={t("closedHint")} /> : null}
         {!view.can_upload && !view.can_withdraw && view.status !== "closed" ? <p className="muted">{t("viewOnlyHint")}</p> : null}
 
         {view.can_upload || view.can_withdraw ? (

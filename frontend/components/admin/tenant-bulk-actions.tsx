@@ -117,7 +117,7 @@ export function BulkPlanModal({ open, tenantIds, plans, onClose, onDone }: Modal
           {preview ? (
             <>
               {warnings > 0 ? <StatusBanner tone="warning" message={t("warnings", { count: warnings })} /> : null}
-              <DataTable columns={[t("colTenant"), t("colChange"), t("colPrice"), t("colEffects")]} emptyMessage={t("emptyPreview")}>
+              <DataTable density="compact" columns={[t("colTenant"), t("colChange"), t("colPrice"), t("colEffects")]} emptyMessage={t("emptyPreview")}>
                 {preview.items.map((item) => (
                   <tr key={item.id}>
                     <td>{item.name ?? tCommon("unknownEntry")}</td>

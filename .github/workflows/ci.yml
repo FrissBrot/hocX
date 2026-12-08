@@ -67,6 +67,9 @@ jobs:
           bash scripts/tests/test_storage_gate.sh
           bash scripts/tests/test_testhost_abnahme.sh
           python3 scripts/check-design-rules.py
+          python3 scripts/check-design-contrast.py
+          python3 scripts/export-design-tokens.py --check
+          python3 -m unittest discover -s scripts/tests -p "test_design_tokens.py"
           # Tastatur-Barrierefreiheit (design/KEYBOARD_ACCESSIBILITY.md): neue Verstösse blockieren,
           # Altbestand ist in scripts/keyboard-a11y-baseline.json eingefroren.
           python3 scripts/check-keyboard-a11y.py

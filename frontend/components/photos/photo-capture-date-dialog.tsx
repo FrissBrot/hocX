@@ -593,7 +593,7 @@ export function PhotoCaptureDateDialog({
             <p className="field-help">{t("timezoneNote")}</p>
           </>
         ) : null}
-        {mode === "reset" ? <StatusBanner tone="neutral" message={t("resetHelp")} /> : null}
+        {mode === "reset" ? <StatusBanner tone="info" message={t("resetHelp")} /> : null}
         {currentPreview ? <CapturePreview preview={currentPreview} /> : null}
         {!currentPreview && showPreviewLoading ? <p className="muted capture-preview-loading" role="status">{t("previewLoading")}</p> : null}
         {progress ? (

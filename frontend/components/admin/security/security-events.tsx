@@ -410,7 +410,7 @@ function EventHistogramChart({ histogram }: { histogram: AuthEventHistogram }) {
       </div>
       <details className="admin-analytics-table">
         <summary>{t("overview.showTable")}</summary>
-        <DataTable columns={[t("events.columns.time"), t("outcomes.failure"), t("events.histogramOther"), t("outcomes.success")]}>
+        <DataTable density="compact" columns={[t("events.columns.time"), t("outcomes.failure"), t("events.histogramOther"), t("outcomes.success")]}>
           {histogram.buckets.map((bucket) => (
             <tr key={bucket.start}>
               <td>{formatDateTime(bucket.start, locale)}</td>
@@ -453,7 +453,7 @@ function EventTable({
   const t = useTranslations("adminSecurity");
   const locale = useLocale();
   return (
-    <DataTable
+    <DataTable density="compact"
       columns={[
         t("events.columns.time"), t("events.columns.type"), t("events.columns.outcome"), t("events.columns.tenant"),
         t("events.columns.subject"), t("events.columns.network"), t("events.columns.country"), t("events.columns.risk"), t("events.columns.client"),
@@ -545,7 +545,7 @@ function EventGroupTable({
   const locale = useLocale();
   const max = Math.max(1, ...groups.map((group) => group.events));
   return (
-    <DataTable
+    <DataTable density="compact"
       columns={[
         by === "net" ? t("events.groupColumns.net") : t("events.groupColumns.subject"), t("events.groupColumns.distribution"),
         t("events.groupColumns.events"), by === "net" ? t("events.groupColumns.accounts") : t("events.groupColumns.networks"),

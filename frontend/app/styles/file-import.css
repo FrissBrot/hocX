@@ -205,10 +205,10 @@
 
 .file-import-card-title {
   margin: 0;
-  font-family: "Canela", "Iowan Old Style", "Palatino Linotype", serif;
+  font-family: var(--font-serif);
   font-size: var(--text-xl);
   font-weight: 600;
-  line-height: 1.25;
+  line-height: var(--leading-snug);
 }
 
 .file-import-card .muted {
@@ -261,7 +261,7 @@
   border-radius: var(--radius-md);
   background: var(--neutral-bg);
   font-size: var(--text-sm);
-  line-height: 1.5;
+  line-height: var(--leading-normal);
 }
 
 .file-import-callout p {
@@ -426,7 +426,7 @@
 .file-import-tile-text {
   color: var(--muted);
   font-size: var(--text-sm);
-  line-height: 1.45;
+  line-height: var(--leading-normal);
 }
 
 .file-import-tile-icon {
@@ -577,15 +577,15 @@
 
 .file-import-connect-hero .muted {
   max-width: 560px;
-  line-height: 1.55;
+  line-height: var(--leading-normal);
 }
 
 .file-import-connect-title {
   margin: 0;
-  font-family: "Canela", "Iowan Old Style", "Palatino Linotype", serif;
+  font-family: var(--font-serif);
   font-size: var(--text-2xl);
   font-weight: 600;
-  line-height: 1.25;
+  line-height: var(--leading-snug);
 }
 
 .file-import-connect-marks {
@@ -1052,7 +1052,7 @@ label.file-import-tree-name {
 }
 
 .file-import-tile-stat-lg strong {
-  font-family: "Canela", "Iowan Old Style", "Palatino Linotype", serif;
+  font-family: var(--font-serif);
   font-size: var(--text-2xl);
 }
 
@@ -1255,7 +1255,7 @@ label.file-import-tree-name {
 
 .file-import-ring-inner strong {
   color: var(--text);
-  font-family: "Canela", "Iowan Old Style", "Palatino Linotype", serif;
+  font-family: var(--font-serif);
   font-size: var(--text-xl);
   font-weight: 600;
 }
@@ -1269,7 +1269,7 @@ label.file-import-tree-name {
 }
 
 .file-import-run-text .muted {
-  line-height: 1.5;
+  line-height: var(--leading-normal);
 }
 
 .file-import-reauth {
@@ -1288,7 +1288,7 @@ label.file-import-tree-name {
   margin: 0;
   color: var(--danger-fg);
   font-size: var(--text-sm);
-  line-height: 1.5;
+  line-height: var(--leading-normal);
 }
 
 .file-import-flow {
@@ -1397,7 +1397,7 @@ label.file-import-tree-name {
 }
 
 .file-import-report-tiles strong {
-  font-family: "Canela", "Iowan Old Style", "Palatino Linotype", serif;
+  font-family: var(--font-serif);
   font-size: var(--text-2xl);
   font-variant-numeric: tabular-nums;
   font-weight: 600;
@@ -1549,7 +1549,7 @@ label.file-import-tree-name {
   margin: 0;
   padding-left: var(--space-4);
   font-size: var(--text-sm);
-  line-height: 1.45;
+  line-height: var(--leading-normal);
 }
 
 .file-import-history-list {

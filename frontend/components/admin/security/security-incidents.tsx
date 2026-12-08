@@ -260,7 +260,7 @@ function IncidentTable({
   const columns = [t("columns.id"), t("columns.incident"), t("columns.affected"), t("columns.status"), t("columns.trend"),
     t("columns.assignee"), t("columns.start"), t("columns.duration")];
   return (
-    <DataTable columns={columns} emptyMessage={loading ? undefined : t("empty")}>
+    <DataTable density="compact" columns={columns} emptyMessage={loading ? undefined : t("empty")}>
       {items.map((item) => (
         <tr
           key={item.id}

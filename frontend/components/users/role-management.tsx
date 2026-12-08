@@ -247,7 +247,7 @@ export function RoleManagement({ initialRoles, actorPermissions, actorAssignedOn
 
       {readerRole && readerListHint ? (
         <div className="roles-reader-hint">
-          <StatusBanner tone="neutral" message={t(`readerHint.${readerListHint}`, { role: roleName(readerRole, tNav) })} />
+          <StatusBanner tone="info" message={t(`readerHint.${readerListHint}`, { role: roleName(readerRole, tNav) })} />
           {canCustomize ? (
             <button type="button" className="button-secondary" onClick={() => openRole(readerRole)}>
               {t("readerHint.adjust")}
@@ -311,10 +311,10 @@ export function RoleManagement({ initialRoles, actorPermissions, actorAssignedOn
       >
         {form ? (
           <ModalSaveForm className="grid" onSubmit={save}>
-            {form.locked ? <StatusBanner tone="neutral" message={t("lockedHint")} /> : null}
+            {form.locked ? <StatusBanner tone="info" message={t("lockedHint")} /> : null}
             {!form.locked && exceedsOwn ? <StatusBanner tone="error" message={t("exceedsOwn")} /> : null}
-            {readerFormHint ? <StatusBanner tone="neutral" message={t(`readerHint.form.${readerFormHint}`)} /> : null}
-            {form.template ? <StatusBanner tone="neutral" message={t("templateApplied", { name: t(`templates.${form.template.key}.name`) })} /> : null}
+            {readerFormHint ? <StatusBanner tone="info" message={t(`readerHint.form.${readerFormHint}`)} /> : null}
+            {form.template ? <StatusBanner tone="info" message={t("templateApplied", { name: t(`templates.${form.template.key}.name`) })} /> : null}
             {form.template && form.template.omitted.length > 0 ? (
               <StatusBanner
                 tone="warning"

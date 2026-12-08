@@ -29,8 +29,8 @@
   text-transform: uppercase;
 }
 
-.admin-legal-band-title { margin: 0; font-size: var(--text-2xl); font-weight: 600; line-height: 1.2; }
-.admin-legal-band-text { margin: 0; font-size: var(--text-sm); line-height: 1.5; }
+.admin-legal-band-title { margin: 0; font-size: var(--text-2xl); font-weight: 600; line-height: var(--leading-tight); }
+.admin-legal-band-text { margin: 0; font-size: var(--text-sm); line-height: var(--leading-normal); }
 .admin-legal-band-as-of { font-size: var(--text-xs); }
 
 .admin-legal-band-items {
@@ -88,7 +88,7 @@
 .admin-legal-meter { position: relative; display: block; height: 6px; overflow: hidden; border-radius: var(--radius-pill); background: var(--neutral-bg); }
 .admin-legal-meter-fill { position: absolute; inset: 0 auto 0 0; border-radius: var(--radius-pill); background: var(--success); }
 
-.admin-legal-meter-value { font-size: var(--text-3xl); font-weight: 700; line-height: 1.1; }
+.admin-legal-meter-value { font-size: var(--text-3xl); font-weight: 700; line-height: var(--leading-tight); }
 .admin-legal-meter-sub { margin: 0; font-size: var(--text-sm); }
 .admin-legal-stack { display: flex; height: 10px; overflow: hidden; border-radius: var(--radius-pill); background: var(--neutral-bg); }
 .admin-legal-stack-part { height: 100%; }
@@ -113,7 +113,7 @@
   border-radius: var(--radius-sm);
   background: var(--bg);
   font-size: var(--text-sm);
-  line-height: 1.5;
+  line-height: var(--leading-normal);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }

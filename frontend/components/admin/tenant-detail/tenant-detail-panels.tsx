@@ -94,7 +94,7 @@ export function TenantDomainsPanel({ tenantId, initialPage }: { tenantId: string
         </div>
         <Link href={"/admin/domains" as Route}>{t("allDomains")}</Link>
       </div>
-      <DataTable
+      <DataTable density="compact"
         columns={[tDomains("domain"), tDomains("purpose"), tDomains("status"), tDomains("lastChecked")]}
         emptyMessage={loading ? tDomains("loading") : t("empty")}
       >
@@ -148,7 +148,7 @@ export function TenantActivityPanel({ tenantId, initialPage }: { tenantId: strin
           }}
         />
       </div>
-      <DataTable columns={[t("time"), t("action"), t("outcome"), t("actor")]} emptyMessage={loading ? t("loading") : outcome === "failure" ? t("emptyFailures") : t("empty")}>
+      <DataTable density="compact" columns={[t("time"), t("action"), t("outcome"), t("actor")]} emptyMessage={loading ? t("loading") : outcome === "failure" ? t("emptyFailures") : t("empty")}>
         {page.items.map((entry) => (
           <tr key={entry.id}>
             <td className="muted">{formatDateTime(entry.created_at, locale)}</td>
@@ -180,7 +180,7 @@ export function TenantErrorsPanel({ tenantId, initialPage }: { tenantId: string;
         </div>
         <Link href={"/admin/error-logs" as Route}>{t("allErrors")}</Link>
       </div>
-      <DataTable columns={[t("time"), t("type"), t("request"), t("status")]} emptyMessage={loading ? t("loading") : t("errorsEmpty")}>
+      <DataTable density="compact" columns={[t("time"), t("type"), t("request"), t("status")]} emptyMessage={loading ? t("loading") : t("errorsEmpty")}>
         {page.items.map((entry) => (
           <tr key={entry.id}>
             <td className="muted">{formatDateTime(entry.created_at, locale)}</td>
@@ -211,13 +211,13 @@ export function TenantChargesPanel({ tenantId, initialPage }: { tenantId: string
         </div>
         <Link href={"/admin/cashflow" as Route}>{t("allCharges")}</Link>
       </div>
-      <DataTable columns={[t("period"), t("amount"), t("status"), t("due")]} emptyMessage={loading ? t("loading") : t("empty")}>
+      <DataTable density="compact" columns={[t("period"), { key: "amount", label: t("amount"), numeric: true }, t("status"), t("due")]} emptyMessage={loading ? t("loading") : t("empty")}>
         {page.items.map((charge) => (
           <tr key={charge.id}>
             <td>
               {formatDate(charge.period_start)} – {formatDate(charge.period_end)}
             </td>
-            <td className="admin-cell-number">{formatRappen(charge.amount_rp, locale)}</td>
+            <td className="num admin-cell-number">{formatRappen(charge.amount_rp, locale)}</td>
             <td>
               {charge.is_overdue ? (
                 <Badge variant="danger" dot>{t("overdue")}</Badge>

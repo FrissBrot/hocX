@@ -192,7 +192,7 @@ export function AdminJobStatus({ initialOverview, canRun = false }: Props) {
         </div>
       </div>
 
-      <DataTable
+      <DataTable density="compact"
         columns={[t("columns.job"), t("columns.service"), t("columns.interval"), t("columns.lastActivity"), t("columns.duration"), t("columns.state"), ""]}
         emptyMessage={overview.items.length === 0 ? t("empty") : t("emptyFiltered")}
         footer={overview.items.length > 0 ? <span className="muted">{t("footer", { shown: visibleJobs.length, total: overview.items.length })}</span> : undefined}
@@ -345,7 +345,7 @@ function JobDetailModal({ job, canRun, onClose, onRequested }: { job: JobStatusE
         )}
 
         <DataToolbar title={t("history.title")} description={t("history.description")} />
-        <DataTable
+        <DataTable density="compact"
           columns={[t("history.columns.finished"), t("history.columns.duration"), t("history.columns.result")]}
           emptyMessage={runs === null ? t("loading") : t("history.empty")}
         >

@@ -213,7 +213,7 @@ export function AdminMaintenance({ initialOverview }: Props) {
 
       <section className="card maintenance-history">
         <h2 className="maintenance-section-title">{t("history.title")}</h2>
-        <DataTable columns={[t("columns.reason"), t("columns.state"), t("columns.period"), t("columns.durationEstimate")]} emptyMessage={t("history.empty")}>
+        <DataTable density="compact" columns={[t("columns.reason"), t("columns.state"), t("columns.period"), t("columns.durationEstimate")]} emptyMessage={t("history.empty")}>
           {overview.history.map((window) => {
             const actual = seconds(window.started_at, window.ended_at);
             const planned = seconds(window.started_at, window.original_estimated_end_at);
