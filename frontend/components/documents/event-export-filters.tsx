@@ -130,7 +130,7 @@ export function EventExportFilters({ data, today, periods, value, onChange }: Pr
         <h3 id="export-step-events" className="export-step-title">
           {t("title")}
         </h3>
-        <span className="export-step-meta" aria-live="polite" data-testid="event-export-count">
+        <span className="export-step-meta num" aria-live="polite" data-testid="event-export-count">
           {data === null ? t("loading") : t("selection", { selected: selectedCount, total: candidates.length })}
         </span>
       </div>

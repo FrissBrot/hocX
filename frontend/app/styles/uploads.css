@@ -267,7 +267,6 @@
 .person-counter {
   color: var(--muted);
   font-size: var(--text-sm);
-  font-variant-numeric: tabular-nums;
 }
 
 /* Checkliste (Anwesenheitslisten, Tarife ab 5) */

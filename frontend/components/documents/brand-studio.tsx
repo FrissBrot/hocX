@@ -339,7 +339,7 @@ export function BrandStudio({ capabilities }: Props) {
           <p className="muted">{t("brand.description")}</p>
         </div>
       </div>
-      {!canEdit && <StatusBanner tone="neutral" message={t("brand.readOnly")} />}
+      {!canEdit && <StatusBanner tone="info" message={t("brand.readOnly")} />}
 
       <div className="studio-brand-layout">
         <aside className="studio-brand-list" aria-label={t("brand.profiles")}>

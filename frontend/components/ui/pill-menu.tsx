@@ -23,7 +23,7 @@ export function PillMenu<T extends string>({ value, options, onChange }: Props<T
   const current = options.find((option) => option.value === value) ?? options[0];
 
   return (
-    <div className="mini-menu mini-menu-compact" style={{ minWidth: 0 }}>
+    <div className="mini-menu mini-menu-compact u-minw-0">
       <button
         ref={triggerRef}
         type="button"

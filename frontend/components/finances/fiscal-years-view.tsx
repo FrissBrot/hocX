@@ -228,7 +228,7 @@ export function FiscalYearsView({ initialYears, initialCategories, currency, can
   return (
     <div className="grid kasse">
       <KasseHeader active="/finances/years" showAccountsTab openCount={openFineCount} lead={t("kasse.leadYears")} />
-      {readOnly ? <StatusBanner tone="neutral" message={t("readOnlyBanner")} /> : null}
+      {readOnly ? <StatusBanner tone="info" message={t("readOnlyBanner")} /> : null}
 
       <section className="section-card finance-years" aria-label={t("fiscalYears.title")}>
         <DataToolbar
@@ -357,7 +357,7 @@ export function FiscalYearsView({ initialYears, initialCategories, currency, can
             return (
               <tr key={category.id} className={category.is_archived ? "finance-category-archived" : undefined}>
                 <td>
-                  {category.number ? <span className="finance-category-number">{category.number}</span> : null}
+                  {category.number ? <span className="finance-category-number num">{category.number}</span> : null}
                   {label}{" "}
                   {category.is_archived ? <Badge variant="neutral">{t("categories.archivedBadge")}</Badge> : null}
                 </td>
@@ -463,29 +463,29 @@ function YearReport({
         </div>
       </dl>
       <div className="finance-year-report-grid">
-        <DataTable columns={[t("fiscalYears.colIncomeCategory"), t("colAmount")]} emptyMessage={t("fiscalYears.noIncome")}>
+        <DataTable columns={[t("fiscalYears.colIncomeCategory"), { key: "amount", label: t("colAmount"), numeric: true }]} emptyMessage={t("fiscalYears.noIncome")}>
           {incomeRows.map((row) => (
             <tr key={row.account_id}>
-              <td>{row.number ? <span className="finance-category-number">{row.number}</span> : null}{categoryLabel(row, t)}</td>
-              <td className="finance-tx-cell-right">{money(row.balance_rappen)}</td>
+              <td>{row.number ? <span className="finance-category-number num">{row.number}</span> : null}{categoryLabel(row, t)}</td>
+              <td className="finance-tx-cell-right num num-end">{money(row.balance_rappen)}</td>
             </tr>
           ))}
         </DataTable>
-        <DataTable columns={[t("fiscalYears.colExpenseCategory"), t("colAmount")]} emptyMessage={t("fiscalYears.noExpense")}>
+        <DataTable columns={[t("fiscalYears.colExpenseCategory"), { key: "amount", label: t("colAmount"), numeric: true }]} emptyMessage={t("fiscalYears.noExpense")}>
           {expenseRows.map((row) => (
             <tr key={row.account_id}>
-              <td>{row.number ? <span className="finance-category-number">{row.number}</span> : null}{categoryLabel(row, t)}</td>
-              <td className="finance-tx-cell-right">{money(row.balance_rappen)}</td>
+              <td>{row.number ? <span className="finance-category-number num">{row.number}</span> : null}{categoryLabel(row, t)}</td>
+              <td className="finance-tx-cell-right num num-end">{money(row.balance_rappen)}</td>
             </tr>
           ))}
         </DataTable>
       </div>
-      <DataTable columns={[t("fiscalYears.colAccount"), t("fiscalYears.colOpening"), t("fiscalYears.colClosing")]}>
+      <DataTable columns={[t("fiscalYears.colAccount"), { key: "opening", label: t("fiscalYears.colOpening"), numeric: true }, { key: "closing", label: t("fiscalYears.colClosing"), numeric: true }]}>
         {moneyRows.map((row) => (
           <tr key={row.account_id}>
             <td>{row.finance_account_name ?? ""}</td>
-            <td className="finance-tx-cell-right">{money(row.opening_rappen)}</td>
-            <td className="finance-tx-cell-right">{money(row.opening_rappen + row.balance_rappen)}</td>
+            <td className="finance-tx-cell-right num num-end">{money(row.opening_rappen)}</td>
+            <td className="finance-tx-cell-right num num-end">{money(row.opening_rappen + row.balance_rappen)}</td>
           </tr>
         ))}
       </DataTable>

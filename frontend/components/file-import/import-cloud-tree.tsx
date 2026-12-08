@@ -226,7 +226,7 @@ function TreeRow({ node, name, root, open, inherited, checked, onToggleOpen, onT
           )}
           {note ? <span className="file-import-tree-note">{note}</span> : null}
         </span>
-        {meta ? <span className="file-import-tree-meta">{meta}</span> : null}
+        {meta ? <span className="file-import-tree-meta num">{meta}</span> : null}
         {locked && node.requires_tier ? (
           <button type="button" className="button-secondary button-ghost" onClick={() => onRequestTier(node.requires_tier!)}>
             <ImportIcon name="lock" />

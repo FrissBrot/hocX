@@ -180,8 +180,8 @@ export function SubmissionLinkManager({ links, onLinksChange, onLinkRemoved }: P
       {links.length === 0 ? <p className="muted">{t("noLinksYet")}</p> : null}
 
       {links.map((link) => (
-        <div key={link.id} className="field-stack" style={{ borderTop: "1px solid var(--border)", paddingTop: "var(--space-3)" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: "var(--space-2)", flexWrap: "wrap" }}>
+        <div key={link.id} className="field-stack submission-link-section">
+          <div className="u-flex u-center u-gap-2 u-wrap">
             {editingId === link.id ? (
               <>
                 <input
@@ -199,7 +199,7 @@ export function SubmissionLinkManager({ links, onLinksChange, onLinkRemoved }: P
                       setEditingId(null);
                     }
                   }}
-                  style={{ flex: 1, minWidth: 160 }}
+                  className="submission-link-input"
                 />
                 <button type="button" className="button-secondary" onClick={() => void saveName(link)} disabled={!editName.trim()}>
                   {tCommon("save")}
@@ -219,7 +219,7 @@ export function SubmissionLinkManager({ links, onLinksChange, onLinkRemoved }: P
                 ) : (
                   <Badge variant="warning">{t("linkUnlimitedBadge")}</Badge>
                 )}
-                <span className="muted" style={{ flex: 1 }}>
+                <span className="muted u-flex-1">
                   {t("assignmentCountSuffix", { count: link.assignment_count })}
                 </span>
                 <button
@@ -249,7 +249,7 @@ export function SubmissionLinkManager({ links, onLinksChange, onLinkRemoved }: P
           <CopyField label={t("linkFieldLabel")} value={link.url} />
           {/* key: nach dem Speichern mit dem neuen Stand neu aufbauen */}
           <LinkExpiryField key={`${link.id}:${link.expires_at ?? ""}`} link={link} onSave={saveExpiry} />
-          <div style={{ display: "flex", gap: "var(--space-2)", flexWrap: "wrap" }}>
+          <div className="u-flex u-gap-2 u-wrap">
             {!link.is_default ? (
               <button type="button" className="button-ghost" onClick={() => void makeDefault(link)}>
                 {t("makeDefaultButton")}
@@ -262,16 +262,15 @@ export function SubmissionLinkManager({ links, onLinksChange, onLinkRemoved }: P
         </div>
       ))}
 
-      <form className="field-stack" onSubmit={createLink} style={{ borderTop: "1px solid var(--border)", paddingTop: "var(--space-3)" }}>
+      <form className="field-stack submission-link-section" onSubmit={createLink}>
         <span className="field-label">{t("newLinkLabel")}</span>
-        <div style={{ display: "flex", gap: "var(--space-2)" }}>
-          <input
+        <div className="u-flex u-gap-2">
+          <input className="u-flex-1"
             value={newName}
             maxLength={80}
             onChange={(e) => setNewName(e.target.value)}
             placeholder={t("newLinkNamePlaceholder")}
             required
-            style={{ flex: 1 }}
           />
           <button type="submit" className="button-secondary" disabled={!newName.trim()}>
             {t("createLinkButton")}

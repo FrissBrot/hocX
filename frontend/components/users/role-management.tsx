@@ -258,7 +258,7 @@ export function RoleManagement({ initialRoles, actorPermissions, actorAssignedOn
 
       <DataTable
         className="data-table-lg"
-        columns={[t("columns.name"), t("columns.permissions"), t("columns.users"), t("columns.actions")]}
+        columns={[t("columns.name"), t("columns.permissions"), { key: "users", label: t("columns.users"), numeric: true }, t("columns.actions")]}
         emptyMessage={t("empty")}
       >
         {roles.map((role) => (
@@ -272,7 +272,7 @@ export function RoleManagement({ initialRoles, actorPermissions, actorAssignedOn
               <span className="field-help">{role.description ?? (role.system_key ? tUsers(`roleDescriptions.${role.system_key}`) : "")}</span>
             </td>
             <td>{t("permissionCount", { count: role.permissions.length })}</td>
-            <td>{role.user_count}</td>
+            <td className="num num-end">{role.user_count}</td>
             <td onClick={(event) => event.stopPropagation()}>
               <ActionMenu
                 items={[

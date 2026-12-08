@@ -153,7 +153,7 @@ export function ImportReport({ job, onJob }: { job: ImportJob; onJob: (job: Impo
           ]}
         />
         <DataTable
-          columns={[t("preview.columns.path"), t("report.columns.status"), t("report.columns.reason"), t("preview.columns.tags"), t("preview.columns.date"), t("report.columns.size")]}
+          columns={[t("preview.columns.path"), t("report.columns.status"), t("report.columns.reason"), t("preview.columns.tags"), t("preview.columns.date"), { key: "size", label: t("report.columns.size"), numeric: true }]}
           emptyMessage={loading ? t("preview.loading") : t("report.empty")}
         >
           {items.map((item) => (
@@ -174,7 +174,7 @@ export function ImportReport({ job, onJob }: { job: ImportJob; onJob: (job: Impo
                 {item.estimated_date ? formatDate(item.estimated_date) : ""}
                 {item.estimated_date && item.date_source === "takeout" ? <span className="muted"> ({t("preview.fromTakeout")})</span> : null}
               </td>
-              <td>{formatFileSize(item.size, locale)}</td>
+              <td className="num num-end">{formatFileSize(item.size, locale)}</td>
             </tr>
           ))}
         </DataTable>

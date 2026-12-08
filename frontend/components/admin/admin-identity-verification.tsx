@@ -236,9 +236,9 @@ export function AdminTenantVerificationPanel({ tenantId, tenantName }: { tenantI
         </div>
         {state.note && <p className="muted">{t("tenant.note", { note: state.note })}</p>}
         {state.revoked_reason && !state.verified_at && (
-          <StatusBanner tone="neutral" message={t(`tenant.revoked.${state.revoked_reason === "name_changed" ? "name_changed" : "admin"}`, { date: formatDateTime(state.revoked_at, locale) })} />
+          <StatusBanner tone="warning" message={t(`tenant.revoked.${state.revoked_reason === "name_changed" ? "name_changed" : "admin"}`, { date: formatDateTime(state.revoked_at, locale) })} />
         )}
-        {state.verified_at && !state.show_identity && <StatusBanner tone="neutral" message={t("tenant.hidden")} />}
+        {state.verified_at && !state.show_identity && <StatusBanner tone="info" message={t("tenant.hidden")} />}
         <div className="docverify-actions-row">
           {pending && <button type="button" className="button-danger" onClick={() => open("reject")}>{t("actions.reject")}</button>}
           {state.verified_at ? (

@@ -117,7 +117,7 @@ export function BulkPlanModal({ open, tenantIds, plans, onClose, onDone }: Modal
           {preview ? (
             <>
               {warnings > 0 ? <StatusBanner tone="warning" message={t("warnings", { count: warnings })} /> : null}
-              <DataTable density="compact" columns={[t("colTenant"), t("colChange"), t("colPrice"), t("colEffects")]} emptyMessage={t("emptyPreview")}>
+              <DataTable density="compact" columns={[t("colTenant"), t("colChange"), { key: "price", label: t("colPrice"), numeric: true }, t("colEffects")]} emptyMessage={t("emptyPreview")}>
                 {preview.items.map((item) => (
                   <tr key={item.id}>
                     <td>{item.name ?? tCommon("unknownEntry")}</td>
@@ -130,7 +130,7 @@ export function BulkPlanModal({ open, tenantIds, plans, onClose, onDone }: Modal
                         <span>{t("change", { from: item.current_plan_name ?? t("noPlan"), to: preview.plan_name })}</span>
                       )}
                     </td>
-                    <td className="admin-cell-number">
+                    <td className="admin-cell-number num num-end">
                       {item.found && item.new_price_rp !== null ? (
                         <>
                           {formatRappen(item.new_price_rp, locale)}
@@ -277,7 +277,7 @@ export function BulkAnnouncementModal({ open, tenantIds, onClose, onDone }: Moda
           {preview ? (
             <div className="grid">
               <StatusBanner
-                tone={tooMany ? "error" : "neutral"}
+                tone={tooMany ? "error" : "info"}
                 message={tooMany ? t("tooManyPreview", { count: preview.total_recipients, max: preview.max_recipients }) : t("recipients", { count: preview.total_recipients, tenants: preview.items.filter((item) => item.recipients > 0).length })}
               />
               {preview.items.some((item) => item.found && item.recipients === 0) ? (

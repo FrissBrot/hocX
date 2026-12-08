@@ -224,5 +224,5 @@ export function ChartPreview(props: { chartType: string; cycleKey: string; data:
 }
 
 function NoData({ t }: { t: ReturnType<typeof useTranslations> }) {
-  return <p className="muted" style={{ padding: "var(--space-2) 0" }}>{t("noDataGeneric")}</p>;
+  return <p className="muted chart-preview-state">{t("noDataGeneric")}</p>;
 }

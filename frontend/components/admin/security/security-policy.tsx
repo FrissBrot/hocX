@@ -14,7 +14,7 @@ const GROUPS = ["sessions", "limits", "blocks", "risk", "step_up", "alerts", "re
 export function SecurityPolicyView() {
   const t = useTranslations("adminSecurity");
   const policy = useAdminResource<AuthPolicy>("/api/admin/auth-security/policy");
-  if (policy.forbidden) return <StatusBanner tone="neutral" message={t("ownerOnly")} />;
+  if (policy.forbidden) return <StatusBanner tone="info" message={t("ownerOnly")} />;
   if (policy.failed) return <StatusBanner tone="error" message={t("loadFailed")} />;
   return (
     <div className="section-stack">

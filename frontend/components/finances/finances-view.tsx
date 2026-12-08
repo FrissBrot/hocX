@@ -410,7 +410,7 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
     return (
       <div className="grid kasse">
         {header}
-        {readOnly ? <StatusBanner tone="neutral" message={t("readOnlyBanner")} /> : null}
+        {readOnly ? <StatusBanner tone="info" message={t("readOnlyBanner")} /> : null}
         <EmptyState
           title={t("emptyTitle")}
           description={t("emptyDescription")}
@@ -431,7 +431,7 @@ export function FinancesView({ initialAccounts, currency: tenantCurrency, canWri
   return (
     <div className="grid kasse">
     {header}
-    {readOnly ? <StatusBanner tone="neutral" message={t("readOnlyBanner")} /> : null}
+    {readOnly ? <StatusBanner tone="info" message={t("readOnlyBanner")} /> : null}
     <div className="finance-layout">
       {/* ── Account sidebar ── */}
       <aside className="finance-sidebar">

@@ -157,7 +157,7 @@ export function AccessWidgetBody({ widget }: { widget: DashboardWidget }) {
   if (data.logins === 0) return <WidgetEmpty id="access" />;
   return (
     <div className="dash-kpi">
-      <span className="dash-kpi-value">{data.logins}</span>
+      <span className="dash-kpi-value num">{data.logins}</span>
       <span className="dash-kpi-hint">{t("access.logins", { count: data.logins })}</span>
       <div className="dash-kpi-stats">
         <span>{t("access.withMfa", { count: data.with_mfa })}</span>
@@ -175,7 +175,7 @@ export function SecurityWidgetBody({ widget }: { widget: DashboardWidget }) {
   if (data.warnings === 0 && data.failures_24h === 0) return <WidgetEmpty id="security" />;
   return (
     <div className="dash-kpi">
-      <span className="dash-kpi-value">{data.warnings}</span>
+      <span className="dash-kpi-value num">{data.warnings}</span>
       <span className="dash-kpi-hint">{t("security.warnings", { count: data.warnings })}</span>
       <div className="dash-kpi-stats">
         <span>{t("security.failures", { count: data.failures_24h })}</span>

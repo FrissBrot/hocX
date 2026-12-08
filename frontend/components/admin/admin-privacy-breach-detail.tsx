@@ -184,7 +184,7 @@ export function AdminPrivacyBreachDetail({ breachId, onBack }: { breachId: strin
     };
   }, [row, locale, placeholder, t]);
 
-  if (resource.forbidden) return <StatusBanner tone="neutral" message={t("ownerOnly")} />;
+  if (resource.forbidden) return <StatusBanner tone="info" message={t("ownerOnly")} />;
   if (resource.failed) {
     return (
       <div className="grid">
@@ -300,7 +300,7 @@ export function AdminPrivacyBreachDetail({ breachId, onBack }: { breachId: strin
 
       {row.overdue ? <StatusBanner tone="error" message={t("overdueBanner")} /> : null}
       {!row.overdue && !isClosed(row.status) && row.operator_role !== "controller" && row.tenants > row.tenants_notified ? (
-        <StatusBanner tone="neutral" message={t("deadlineBanner", { date: formatDateTime(row.deadline_at, locale) })} />
+        <StatusBanner tone="warning" message={t("deadlineBanner", { date: formatDateTime(row.deadline_at, locale) })} />
       ) : null}
 
       <form className="grid" onSubmit={save}>
@@ -522,7 +522,7 @@ export function AdminPrivacyBreachDetail({ breachId, onBack }: { breachId: strin
         {notifying ? (
           <ModalSaveForm className="grid" onSubmit={sendNotify}>
             <AdminCallout tone="warning" title={t("notify.calloutTitle")}>
-              <p>{t("notify.calloutText")}</p>
+              <p className="prose">{t("notify.calloutText")}</p>
             </AdminCallout>
             <fieldset className="admin-breach-choices">
               <legend className="field-label">{t("notify.tenants")}</legend>
@@ -561,7 +561,7 @@ export function AdminPrivacyBreachDetail({ breachId, onBack }: { breachId: strin
 
       <Modal open={template !== null} onClose={() => setTemplate(null)} title={template === "subjects" ? t("templates.subjectsButton") : t("templates.tenantButton")} size="wide">
         <div className="grid">
-          <p className="field-help">{t("templates.legalHint")}</p>
+          <p className="field-help prose">{t("templates.legalHint")}</p>
           <textarea className="admin-breach-template" rows={18} readOnly value={templateText} aria-label={t("templates.textLabel")} />
           <div className="modal-actions">
             <button type="button" className="button-ghost" onClick={() => setTemplate(null)}>{tCommon("close")}</button>

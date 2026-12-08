@@ -157,8 +157,8 @@ export function PropertiesPanel() {
           <>
             <p className="studio-prop-lead">{t(`component.${node.component as string}`)}</p>
             <p className="field-help">{t(`componentHelp.${node.component as string}`)}</p>
-            {component?.access === "finance" && !capabilities.finance_data && <StatusBanner tone="neutral" message={t("props.financeRestricted")} />}
-            {component?.access === "writer" && !capabilities.personal_data && <StatusBanner tone="neutral" message={t("props.personalRestricted")} />}
+            {component?.access === "finance" && !capabilities.finance_data && <StatusBanner tone="info" message={t("props.financeRestricted")} />}
+            {component?.access === "writer" && !capabilities.personal_data && <StatusBanner tone="info" message={t("props.personalRestricted")} />}
             <Field label={t("props.titleMode")}>
               <Select value={(node.title_mode as string) ?? "none"} onChange={(event) => change({ title_mode: event.target.value, title: event.target.value === "custom" ? node.title ?? { default: [{ t: "text", v: "" }] } : node.title })}>
                 {["none", "auto", "custom"].map((value) => (
@@ -539,9 +539,9 @@ export function PropertiesPanel() {
           </div>
         )}
       </div>
-      {node.locked && <StatusBanner tone="neutral" message={t("props.locked")} />}
+      {node.locked && <StatusBanner tone="info" message={t("props.locked")} />}
       {issues.map((issue, index) => (
-        <StatusBanner key={index} tone={issue.severity === "error" ? "error" : "neutral"} message={`${t(`diagnosticCode.${issue.code}`)}${issue.detail ? ` (${issue.detail})` : ""}`} />
+        <StatusBanner key={index} tone={issue.severity === "error" ? "error" : "warning"} message={`${t(`diagnosticCode.${issue.code}`)}${issue.detail ? ` (${issue.detail})` : ""}`} />
       ))}
       <fieldset className="studio-prop-fieldset" disabled={disabled}>
         {frameEditor}

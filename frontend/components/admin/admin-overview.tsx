@@ -155,7 +155,7 @@ function FeedRow({ item }: { item: OverviewFeedItem }) {
   const meta = [item.tenant, item.actor].filter(Boolean).join(" · ");
   return (
     <li className="admin-overview-feed-item">
-      <time className="admin-overview-feed-time" dateTime={item.at}>
+      <time className="admin-overview-feed-time num" dateTime={item.at}>
         {formatDateTime(item.at, locale)}
       </time>
       <Link href={item.href as Route} className="admin-overview-feed-link">

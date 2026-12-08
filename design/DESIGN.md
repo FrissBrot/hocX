@@ -11,7 +11,7 @@ Vor dem Commit: `python3 scripts/check-design-rules.py` muss `Design-Regeln: ok`
 2. **Nur Tokens, keine Literale.** Farben, Radien, Schriftgrößen, Abstände, Schatten, z-index und Dauern kommen aus `design/tokens.css`.
 3. **Beide Themes.** Jede Änderung muss in Light **und** Dark stimmen. Keine festen Farben, die nur in einem Theme funktionieren.
 4. **Tastatur first.** Alles Klickbare ist per Tab erreichbar, per Tastatur auslösbar und zeigt Fokus (Abschnitt 9, Details und Bausteinverträge: `design/KEYBOARD_ACCESSIBILITY.md`).
-5. **Klasse vor Inline-Style.** `style={{ ... }}` ist nur für dynamische Werte erlaubt (Breite in %, berechnete Position, Laufzeitfarbe), nie für wiederkehrende Optik.
+5. **Klasse vor Inline-Style.** `style={{ ... }}` ist nur für dynamische Werte erlaubt (Breite in %, berechnete Position, Laufzeitfarbe, CSS-Variable `style={{ "--x": wert }}`), nie für konstante Werte oder wiederkehrende Optik. Der Checker `inline-style` meldet jedes Objekt, das nur aus Konstanten besteht (Ausnahme: `design-ok` in der Zeile). Reines Layout (Flex/Grid, Abstände) über die Helfer `.u-flex`, `.u-grid`, `.u-col`, `.u-wrap`, `.u-center`, `.u-between`, `.u-gap-1…5`, `.u-mt-1…4` aus `globals.css`; alles andere als benannte Klasse.
 
 ## 2. Tokens
 
@@ -43,9 +43,10 @@ Quelle ist `design/tokens.css`. Nach jeder Änderung: `./scripts/sync-design-tok
 ## 2a. hocX 2.0: Felder, Banner, Zahlen, Dichte, Lesetext, Diagramme
 
 - **Ein Feldstil:** alle Eingabefelder (`input`, `select`, `textarea`, `.input`, `SearchableSelect`-Trigger, `DateInput`, `TimeInput`, `ColorInput`, `TagInput`, `SearchInput`) sind `--button-height` hoch, Rahmen 1 px `--control-border` (mind. 3:1), `--radius-sm`, Fläche `--panel-solid`, Schrift `text-base` (Smartphone `text-lg`, gegen den iOS-Zoom). Hover: Rahmen `--muted`; Fokus: Rahmen `--accent` + `--focus-ring`; Fehler: `aria-invalid="true"` (Rahmen `--danger`) und darunter `.field-error`, per `aria-describedby` verknüpft. Mehrzeilig mind. 96 px.
-- **StatusBanner:** fünf Töne `neutral`, `info`, `success`, `warning`, `error`, immer mit Icon und Text; `warning`/`error` mit `role="alert"`. Kurzlebiges: `Toast`.
-- **Zahlen:** Klasse `.num` (`tabular-nums`); in Tabellen rechtsbündig samt Kopf (`DataTable`-Spalte `numeric: true` plus `className="num"` an den Zellen). StatTile-Werte sind `.num`.
+- **StatusBanner:** fünf Töne `neutral`, `info`, `success`, `warning`, `error`, immer mit Icon und Text; `neutral` nur für leere/folgenlose Zustände, Rechte-/Schreibschutz-Hinweise sind `info`, Handlungsbedarf `warning`; `warning`/`error` mit `role="alert"`. Kurzlebiges: `Toast`.
+- **Zahlen:** Klasse `.num` setzt nur `tabular-nums` (gleich breite Ziffern, auch für Daten und Zeiten). Rechtsbündig sind nur Zahlen, Beträge und Zähler samt Kopf: `DataTable`-Spalte `numeric: true` plus `className="num num-end"` an den Zellen. Datums-/Zeitspalten sind nicht `numeric`, ihre Zellen haben nur `num` und bleiben linksbündig. StatTile-Werte sind `.num`.
 - **Dichte:** `DataTable density="compact"` (`data-density="compact"`): Zellen `space-2 space-3`, `text-sm`, `--button-height` = `--control-height-compact`, nur ab 641 px. Standard in Mitglieder-Ansichten, compact in den Admin-Tabellen.
+- **Felder und Zellen:** Feldhöhe nie als Literal (24–36 px) im Bereichs-CSS: `--button-height`, im kompakten Kontext `--control-height-compact`, in Inline-Zelleneditoren die benannte Höhe `--field-height-inline` (globals.css, = compact).
 - **Lesetext:** Klasse `.prose` (`max-width: var(--measure)`, `leading-relaxed`) für Rechtstexte, Datenschutz, Hilfe.
 - **Diagramme:** `chart-1..5` in fester Reihenfolge (`chartCategoryColor` in `lib/constants/chart-colors.ts`), ab der 6. Kategorie `--muted` («Sonstiges»); Status nie mit Diagrammfarben. Ab zwei Reihen eine Legende (`.chart-legend`), jede Grafik mit Textalternative (`role="img"` + `aria-label` oder Tabelle).
 - **Kontrast:** `python3 scripts/check-design-contrast.py` (CI) prüft Text ≥ 4.5:1, Rahmen/Icons/Diagrammfarben ≥ 3:1 in Hell und Dunkel.
@@ -113,7 +114,7 @@ Entscheidungsbaum, von oben nach unten:
 6. **Autocomplete unter einem Textfeld** (Vorschläge erscheinen beim Tippen) oder eine Liste, die keiner der Bausteine abdeckt → CSS-Klassen `.dropdown-*` aus `globals.css`:
 
 ```tsx
-<div style={{ position: "relative" }}>            {/* einziger erlaubter Inline-Style */}
+<div className="u-relative">
   <input className="dropdown-search-input" value={q} onChange={…} />
   {open && (
     <div className="dropdown-panel dropdown-panel-down">

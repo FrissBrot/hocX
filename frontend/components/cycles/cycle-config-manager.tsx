@@ -92,7 +92,7 @@ function CycleForm({
           <span className="field-help">{t("nameHelp")}</span>
         </label>
 
-        <div className="two-col" style={{ gridTemplateColumns: "1fr 1fr" }}>
+        <div className="two-col two-col-even">
           <label className="field-stack">
             <span className="field-label">{t("resetMonthLabel")}</span>
             <input
@@ -116,7 +116,7 @@ function CycleForm({
             />
           </label>
         </div>
-        <p className="field-help" style={{ marginTop: "calc(-1 * var(--space-2))" }}>
+        <p className="field-help cycle-reset-help">
           {t("resetHelp")}{" "}
           <HelpPopover topic={t("resetLabelHelpTopic")} docs={{ page: "zyklen", anchor: "stichtag" }}>
             {t("resetReassignHelp")}
@@ -131,23 +131,15 @@ function CycleForm({
             placeholder={t("patternPlaceholder")}
           />
           <span className="field-help">
-            <code style={{ fontSize: "0.82em" }}>[cy]</code> {t("patternHelpCy")}{" "}{/* i18n-ok: literales Muster-Platzhaltersyntax, keine Prosa */}
-            <code style={{ fontSize: "0.82em" }}>[cy_end]</code> {t("patternHelpCyEnd")}{/* i18n-ok: literales Muster-Platzhaltersyntax, keine Prosa */}
+            <code className="cycle-pattern-code">[cy]</code> {t("patternHelpCy")}{" "}{/* i18n-ok: literales Muster-Platzhaltersyntax, keine Prosa */}
+            <code className="cycle-pattern-code">[cy_end]</code> {t("patternHelpCyEnd")}{/* i18n-ok: literales Muster-Platzhaltersyntax, keine Prosa */}
             &nbsp;{t("patternHelpPreviewLabel")} <strong>{cyclePreview(form)}</strong>
           </span>
         </label>
 
         {error && <div className="form-error-banner">{error}</div>}
 
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "flex-end",
-            gap: "var(--space-3)",
-            paddingTop: "var(--space-1)",
-          }}
-        >
+        <div className="cycle-form-actions">
           {onCancel && (
             <button type="button" className="button-ghost" onClick={onCancel}>
               {tCommon("cancel")}
@@ -447,15 +439,7 @@ export function CycleConfigManager({ initialConfigs }: { initialConfigs: CycleCo
 
       {/* Config list */}
       {configs.length === 0 && !showCreate ? (
-        <div
-          style={{
-            padding: "var(--space-6) var(--space-5)",
-            borderRadius: "var(--radius-xl)",
-            border: "1px dashed var(--border)",
-            color: "var(--muted)",
-            textAlign: "center",
-          }}
-        >
+        <div className="cycle-empty">
           {t("noCycles")}
         </div>
       ) : (
@@ -477,26 +461,17 @@ export function CycleConfigManager({ initialConfigs }: { initialConfigs: CycleCo
                 </>
               ) : (
                 <div className="responsibility-card-head">
-                  <div style={{ display: "grid", gap: "var(--space-1)" }}>
+                  <div className="u-grid u-gap-1">
                     <div className="cycle-card-title">
                       <strong>{cfg.name}</strong>
                       {cfg.is_primary ? <Badge variant="info">{t("primary.badge")}</Badge> : null}
                     </div>
-                    <div
-                      style={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: "var(--space-2)",
-                        flexWrap: "wrap",
-                        fontSize: "var(--text-sm)",
-                        color: "var(--muted)",
-                      }}
-                    >
+                    <div className="cycle-meta">
                       <span>{t("resetLabel", { date: resetLabel(String(cfg.reset_day), String(cfg.reset_month), locale) })}</span>
-                      <span style={{ opacity: 0.4 }}>·</span>
+                      <span className="cycle-meta-sep">·</span>
                       <span>
                         {t("currentLabel")}{" "}
-                        <strong style={{ color: "var(--text)", fontWeight: 600 }}>
+                        <strong className="cycle-meta-current">
                           {/* Was hardcoded getFullYear() - 1 regardless of reset_month/day
                               (audit finding, 2026-08-25) - showed the wrong, previous cycle
                               year for the whole second half of the year under the default
@@ -507,16 +482,8 @@ export function CycleConfigManager({ initialConfigs }: { initialConfigs: CycleCo
                       </span>
                       {cfg.name_pattern && (
                         <>
-                          <span style={{ opacity: 0.4 }}>·</span>
-                          <code
-                            style={{
-                              fontSize: "0.78em",
-                              padding: "1px var(--space-2)",
-                              borderRadius: "var(--radius-sm)",
-                              background: "color-mix(in srgb, var(--muted) 12%, transparent 88%)",
-                              border: "1px solid color-mix(in srgb, var(--muted) 18%, transparent 82%)",
-                            }}
-                          >
+                          <span className="cycle-meta-sep">·</span>
+                          <code className="cycle-pattern-chip">
                             {cfg.name_pattern}
                           </code>
                         </>

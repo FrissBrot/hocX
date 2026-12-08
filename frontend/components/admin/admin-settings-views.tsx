@@ -51,7 +51,7 @@ const DOMAIN_KEYS = ["app", "admin", "abgabebox", "docs", "website"] as const;
 
 function Loading({ failed, forbidden }: { failed: boolean; forbidden: boolean }) {
   const t = useTranslations("admin.settingsPages");
-  if (forbidden) return <StatusBanner tone="neutral" message={t("ownerOnly")} />;
+  if (forbidden) return <StatusBanner tone="info" message={t("ownerOnly")} />;
   if (failed) return <StatusBanner tone="error" message={t("loadFailed")} />;
   return null;
 }

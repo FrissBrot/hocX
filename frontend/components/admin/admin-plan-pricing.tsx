@@ -580,7 +580,7 @@ export function AdminPlanPricing({ initialPlans, initialFeatures, initialStorage
 
       {view === "modules" ? (
         <>
-          <DataTable density="compact" columns={[t("colModule"), t("colAddonPrice"), t("colIncludedIn"), t("colAsAddon"), t("colTenants"), ""]} emptyMessage={t("noModulesInCatalog")}>
+          <DataTable density="compact" columns={[t("colModule"), t("colAddonPrice"), t("colIncludedIn"), t("colAsAddon"), { key: "tenants", label: t("colTenants"), numeric: true }, ""]} emptyMessage={t("noModulesInCatalog")}>
             {features.map((feature) => {
               const includedIn = plans.filter((plan) => plan.feature_codes.includes(feature.code));
               return (
@@ -616,7 +616,7 @@ export function AdminPlanPricing({ initialPlans, initialFeatures, initialStorage
                       <span className="admin-status-dot admin-status-dot-on">{t("bookable")}</span>
                     )}
                   </td>
-                  <td className="admin-cell-number">{feature.tenant_count ?? "–"}</td>
+                  <td className="admin-cell-number num num-end">{feature.tenant_count ?? "–"}</td>
                   <td className="admin-cell-end">
                     <button type="button" className="button-ghost" onClick={() => setFeatureForm(featureToForm(feature))}>
                       {t("edit")}
@@ -635,7 +635,7 @@ export function AdminPlanPricing({ initialPlans, initialFeatures, initialStorage
       {view === "packages" ? (
         <>
           <DataTable density="compact"
-            columns={[t("colPackage"), t("colSize"), t("colPricePerYear"), t("colPricePerMonth"), t("colAvailability"), ""]}
+            columns={[t("colPackage"), { key: "size", label: t("colSize"), numeric: true }, { key: "pricePerYear", label: t("colPricePerYear"), numeric: true }, { key: "pricePerMonth", label: t("colPricePerMonth"), numeric: true }, t("colAvailability"), ""]}
             emptyMessage={t("noPackagesYet")}
           >
             {storagePackages.map((pkg) => (
@@ -644,9 +644,9 @@ export function AdminPlanPricing({ initialPlans, initialFeatures, initialStorage
                   <strong>{pkg.name}</strong>
                   <div className="muted admin-cell-sub">{t("tenantCount", { count: pkg.tenant_count })}</div>
                 </td>
-                <td>{formatFileSize(pkg.bytes)}</td>
-                <td>{formatRappen(pkg.price_yearly_rp, locale)}</td>
-                <td>{formatRappen(pkg.price_monthly_rp, locale)}</td>
+                <td className="num num-end">{formatFileSize(pkg.bytes)}</td>
+                <td className="num num-end">{formatRappen(pkg.price_yearly_rp, locale)}</td>
+                <td className="num num-end">{formatRappen(pkg.price_monthly_rp, locale)}</td>
                 <td>
                   <Badge variant={pkg.is_bookable ? "success" : "neutral"}>{pkg.is_bookable ? t("bookable") : t("notBookable")}</Badge>
                 </td>

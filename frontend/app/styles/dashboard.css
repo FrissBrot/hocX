@@ -457,7 +457,6 @@
   font-size: var(--text-3xl);
   font-weight: 700;
   line-height: var(--leading-tight);
-  font-variant-numeric: tabular-nums;
 }
 
 .dash-total-value {
@@ -520,7 +519,6 @@
   padding-top: var(--space-1);
   font-size: var(--text-2xl);
   font-weight: 700;
-  font-variant-numeric: tabular-nums;
 }
 
 .dash-session-date-weekday {
@@ -929,7 +927,6 @@
   padding-top: 2px;
   font-size: var(--text-lg);
   font-weight: 700;
-  font-variant-numeric: tabular-nums;
 }
 
 .dash-date-tile-weekday {

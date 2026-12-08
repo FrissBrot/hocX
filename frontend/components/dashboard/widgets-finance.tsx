@@ -83,7 +83,7 @@ export const CashWidgetBody = forwardRef<HTMLInputElement, { widget: DashboardWi
   return (
     <div className="dash-cash">
       <div className="dash-total">
-        <span className="dash-total-value">{totalLabel(totals, locale)}</span>
+        <span className="dash-total-value num">{totalLabel(totals, locale)}</span>
         <span className="muted">{t("onAccounts", { count: data.accounts.length })}</span>
       </div>
       <ul className="dash-list">
@@ -206,7 +206,7 @@ export function FinesWidgetBody({ widget, onChanged }: { widget: DashboardWidget
   return (
     <div className="dash-fines">
       <div className="dash-total">
-        <span className="dash-total-value">{totalLabel(totals, locale)}</span>
+        <span className="dash-total-value num">{totalLabel(totals, locale)}</span>
         <span className="muted">{t("finePeople", { count: data.summary.people })}</span>
       </div>
       <ul className="dash-list">
@@ -255,7 +255,7 @@ export function MyFinesWidgetBody({ widget }: { widget: DashboardWidget }) {
   return (
     <div>
       <div className="dash-total">
-        <span className="dash-total-value">{totalLabel(data.totals, locale)}</span>
+        <span className="dash-total-value num">{totalLabel(data.totals, locale)}</span>
         <span className="muted">{t("myFinesHint", { count: data.count })}</span>
       </div>
       <ul className="dash-list">

@@ -70,7 +70,7 @@ export function SecurityActivity({ initial, canRevoke, ownUserId }: { initial: T
 
       <section className="section-stack">
         <DataToolbar title={t("warningsTitle")} />
-        <DataTable columns={[t("columns.warning"), t("columns.when")]} emptyMessage={t("warningsEmpty")}>
+        <DataTable columns={[t("columns.warning"), { key: "when", label: t("columns.when") }]} emptyMessage={t("warningsEmpty")}>
           {data.warnings.map((warning) => (
             <tr key={`${warning.kind}-${warning.user_id}`}>
               <td>
@@ -78,7 +78,7 @@ export function SecurityActivity({ initial, canRevoke, ownUserId }: { initial: T
                   {t(`warnings.${warning.kind}`, { name: warning.display_name, count: Number(warning.count) })}
                 </Badge>
               </td>
-              <td>{formatDateTime(warning.last_at, locale)}</td>
+              <td className="num">{formatDateTime(warning.last_at, locale)}</td>
             </tr>
           ))}
         </DataTable>
@@ -87,15 +87,15 @@ export function SecurityActivity({ initial, canRevoke, ownUserId }: { initial: T
       <section className="section-stack">
         <DataToolbar title={t("accountsTitle")} />
         <DataTable
-          columns={[t("columns.account"), t("columns.lastLogin"), t("columns.failures"), t("columns.sessions"), ...(canRevoke ? [t("columns.actions")] : [])]}
+          columns={[t("columns.account"), t("columns.lastLogin"), { key: "failures", label: t("columns.failures"), numeric: true }, { key: "sessions", label: t("columns.sessions"), numeric: true }, ...(canRevoke ? [t("columns.actions")] : [])]}
           emptyMessage={t("accountsEmpty")}
         >
           {data.accounts.map((account) => (
             <tr key={account.user_id}>
               <td>{account.display_name}</td>
               <td>{account.last_login ? formatDateTime(account.last_login, locale) : t("never")}</td>
-              <td>{account.failures_7d > 0 ? <Badge variant="warning">{account.failures_7d}</Badge> : 0}</td>
-              <td>{account.active_sessions}</td>
+              <td className="num num-end">{account.failures_7d > 0 ? <Badge variant="warning">{account.failures_7d}</Badge> : 0}</td>
+              <td className="num num-end">{account.active_sessions}</td>
               {canRevoke ? (
                 <td>
                   {account.user_id === ownUserId ? null : (
@@ -113,12 +113,12 @@ export function SecurityActivity({ initial, canRevoke, ownUserId }: { initial: T
       <section className="section-stack">
         <DataToolbar title={t("eventsTitle")} />
         <DataTable
-          columns={[t("columns.time"), t("columns.event"), t("columns.outcome"), t("columns.account"), t("columns.device"), t("columns.risk")]}
+          columns={[{ key: "time", label: t("columns.time") }, t("columns.event"), t("columns.outcome"), t("columns.account"), t("columns.device"), t("columns.risk")]}
           emptyMessage={t("eventsEmpty")}
         >
           {data.events.map((event, index) => (
             <tr key={`${event.ts}-${index}`}>
-              <td>{formatDateTime(event.ts, locale)}</td>
+              <td className="num">{formatDateTime(event.ts, locale)}</td>
               <td>{KNOWN_EVENTS.has(event.event_type) ? t(`events.${event.event_type.replaceAll(".", "_")}`) : event.event_type}</td>
               <td>
                 {KNOWN_OUTCOMES.has(event.outcome) ? <Badge variant={OUTCOME_TONE[event.outcome]} dot>{t(`outcomes.${event.outcome}`)}</Badge> : null}

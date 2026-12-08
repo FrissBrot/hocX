@@ -338,11 +338,11 @@ function OverviewTab({ t, overview, year, onYearChange }: { t: TFunc; overview: 
         className="cashflow-month-table"
         columns={[
           { key: "month", label: t("table.month") },
-          { key: "income", label: t("table.income") },
-          { key: "fixed", label: t("table.fixed") },
-          { key: "percent", label: t("table.percent") },
-          { key: "net", label: t("table.net") },
-          { key: "open", label: t("table.open") },
+          { key: "income", label: t("table.income"), numeric: true },
+          { key: "fixed", label: t("table.fixed"), numeric: true },
+          { key: "percent", label: t("table.percent"), numeric: true },
+          { key: "net", label: t("table.net"), numeric: true },
+          { key: "open", label: t("table.open"), numeric: true },
         ]}
       >
         {overview.months.map((month) => {
@@ -357,21 +357,21 @@ function OverviewTab({ t, overview, year, onYearChange }: { t: TFunc; overview: 
                   {month.is_future ? <Badge variant="neutral">{t("table.forecast")}</Badge> : null}
                 </span>
               </td>
-              <td>{formatRappen(month.income_rp, locale)}</td>
-              <td>{fixed ? `– ${formatRappen(fixed, locale)}` : "–"}</td>
-              <td>{percent ? `– ${formatRappen(percent, locale)}` : "–"}</td>
-              <td className={signedClass(net)}>{formatRappen(net, locale)}</td>
-              <td className="muted">{month.open_rp ? formatRappen(month.open_rp, locale) : "–"}</td>
+              <td className="num num-end">{formatRappen(month.income_rp, locale)}</td>
+              <td className="num num-end">{fixed ? `– ${formatRappen(fixed, locale)}` : "–"}</td>
+              <td className="num num-end">{percent ? `– ${formatRappen(percent, locale)}` : "–"}</td>
+              <td className={`${signedClass(net)} num num-end`}>{formatRappen(net, locale)}</td>
+              <td className="muted num num-end">{month.open_rp ? formatRappen(month.open_rp, locale) : "–"}</td>
             </tr>
           );
         })}
         <tr className="cashflow-total-row">
           <td>{hasForecast ? t("table.totalToDate") : t("table.total", { year })}</td>
-          <td>{formatRappen(totals.income, locale)}</td>
-          <td>– {formatRappen(totals.fixed, locale)}</td>
-          <td>– {formatRappen(totals.percent, locale)}</td>
-          <td className={signedClass(totals.income - totals.fixed - totals.percent)}>{formatRappen(totals.income - totals.fixed - totals.percent, locale)}</td>
-          <td>{formatRappen(totals.open, locale)}</td>
+          <td className="num num-end">{formatRappen(totals.income, locale)}</td>
+          <td className="num num-end">– {formatRappen(totals.fixed, locale)}</td>
+          <td className="num num-end">– {formatRappen(totals.percent, locale)}</td>
+          <td className={`${signedClass(totals.income - totals.fixed - totals.percent)} num num-end`}>{formatRappen(totals.income - totals.fixed - totals.percent, locale)}</td>
+          <td className="num num-end">{formatRappen(totals.open, locale)}</td>
         </tr>
       </DataTable>
     </div>
@@ -541,7 +541,7 @@ function ChargesTab({ t, onChanged }: { t: TFunc; onChanged: () => Promise<void>
           { key: "select", label: tBulk("selectPage"), header: <SelectPageCheckbox pageIds={(page?.items ?? []).map((charge) => charge.id)} selection={selection} /> },
           { key: "tenant", label: t("charges.columns.tenant") },
           { key: "period", label: t("charges.columns.period") },
-          { key: "amount", label: t("charges.columns.amount") },
+          { key: "amount", label: t("charges.columns.amount"), numeric: true },
           { key: "due", label: t("charges.columns.dueOn") },
           { key: "status", label: t("charges.columns.status") },
           { key: "paid", label: t("charges.columns.paidOn") },
@@ -573,13 +573,13 @@ function ChargesTab({ t, onChanged }: { t: TFunc; onChanged: () => Promise<void>
                   <span className="muted">{t(`cycle.${charge.billing_cycle}`)}</span>
                 </span>
               </td>
-              <td className="cashflow-amount">
+              <td className="cashflow-amount num num-end">
                 {formatRappen(charge.amount_rp, locale)}
                 {discountOf(charge) > 0 ? (
                   <span className="tenant-charges-discount">{t("charge.discount", { percent: formatPercentNumber(discountOf(charge), locale) })}</span>
                 ) : null}
               </td>
-              <td className={charge.is_overdue ? "cashflow-overdue" : undefined}>{formatDate(charge.due_on)}</td>
+              <td className={charge.is_overdue ? "cashflow-overdue num" : "num"}>{formatDate(charge.due_on)}</td>
               <td>
                 <span className="cashflow-status-cell">
                   <PillMenu value={charge.status} options={statusOptions} onChange={(status) => void update(charge, { status })} />
@@ -587,7 +587,7 @@ function ChargesTab({ t, onChanged }: { t: TFunc; onChanged: () => Promise<void>
                   {charge.reminder_level ? <Badge variant="warning">{t("charges.reminder.badge", { level: charge.reminder_level })}</Badge> : null}
                 </span>
               </td>
-              <td>{charge.paid_on ? formatDate(charge.paid_on) : <span className="muted">–</span>}</td>
+              <td className="num">{charge.paid_on ? formatDate(charge.paid_on) : <span className="muted">–</span>}</td>
               <td className="cashflow-actions-cell">
                 <ActionMenu items={items} />
               </td>
@@ -762,8 +762,8 @@ function CostsTab({ t, costs, failed, onRetry, onEdit, onChanged }: {
         columns={[
           { key: "name", label: t("costs.columns.name") },
           { key: "kind", label: t("costs.columns.kind") },
-          { key: "amount", label: t("costs.columns.amount") },
-          { key: "perMonth", label: t("costs.columns.perMonth") },
+          { key: "amount", label: t("costs.columns.amount"), numeric: true },
+          { key: "perMonth", label: t("costs.columns.perMonth"), numeric: true },
           { key: "start", label: t("costs.columns.start") },
           { key: "next", label: t("costs.columns.next") },
           { key: "status", label: t("costs.columns.status") },
@@ -782,9 +782,9 @@ function CostsTab({ t, costs, failed, onRetry, onEdit, onChanged }: {
             <td>
               <Badge variant={cost.kind === "fixed" ? "neutral" : "violet"}>{t(`costKind.${cost.kind}`)}</Badge>
             </td>
-            <td className="cashflow-amount">{costAmountText(t, cost, locale)}</td>
+            <td className="cashflow-amount num num-end">{costAmountText(t, cost, locale)}</td>
             {/* Auf einen Monat umgerechnet (Jahresbeträge / 12); prozentuale und einmalige Kosten haben keinen Monatswert */}
-            <td className="cashflow-amount">
+            <td className="cashflow-amount num num-end">
               {hasMonthlyEquivalent(cost) ? formatRappen(cost.monthly_equivalent_rp, locale) : <span className="muted">–</span>}
             </td>
             <td>

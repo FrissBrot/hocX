@@ -371,7 +371,7 @@ export function TodoListView({ allTodos, myTodos, session, canEdit = true, todoB
       {/* Ohne «Sitzungen ansehen»: eigene Pendenzen ohne Protokoll, Protokoll-Pendenzen brauchen
           das Recht (Nutzerentscheid 1.12.2) */}
       {!can(session, "meetings.read") ? (
-        <div data-testid="todos-protocol-permission-hint"><StatusBanner tone="neutral" message={t("noPermissionDescription")} /></div>
+        <div data-testid="todos-protocol-permission-hint"><StatusBanner tone="info" message={t("noPermissionDescription")} /></div>
       ) : null}
       {showEmptyState ? (
         <EmptyState

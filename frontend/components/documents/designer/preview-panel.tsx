@@ -107,7 +107,7 @@ export function PreviewPanel({ brandId, onDiagnostics, picking }: Props) {
           {dataMode === "data" && (
             <SearchableSelect options={protocols} getId={(item) => item.id} getLabel={(item) => (item.detail ? `${item.label} · ${item.detail}` : item.label)} value={protocolId} onChange={(item) => setProtocolId(item?.id ?? null)} placeholder={t("preview.chooseProtocol")} nullLabel={sessionTemplateId ? t("preview.latestSession") : t("preview.noProtocol")} />
           )}
-          <span className="studio-zoom">
+          <span className="studio-zoom num">
             <button type="button" className="button-icon-soft button-icon-soft-sm" aria-label={t("toolbar.zoomOut")} onClick={() => setZoom((value) => Math.max(0.5, value - 0.25))}>
               −
             </button>

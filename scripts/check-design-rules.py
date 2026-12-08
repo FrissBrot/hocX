@@ -421,6 +421,45 @@ def check_touch_targets() -> None:
                     report(path, 1, "touch-ziel", f"«.{name}» braucht unter 640 px eine Trefferfläche ::before mit width/height: var(--touch-target) (DESIGN.md Abschnitt 9)")
 
 
+def _inline_style_objects(text: str):
+    """Liefert (Startindex, Objektinhalt) jedes ``style={{ ... }}`` (Klammern ausgeglichen)."""
+    for m in re.finditer(r"style=\{\{", text):
+        start = m.start() + len("style=")
+        depth, i = 0, start
+        while i < len(text):
+            if text[i] == "{":
+                depth += 1
+            elif text[i] == "}":
+                depth -= 1
+                if depth == 0:
+                    break
+            i += 1
+        yield m.start(), text[start + 2:i - 1]
+
+
+def _inline_style_is_static(body: str) -> bool:
+    """Heuristik: nur Schluessel, Zahlen und Zeichenketten ohne ``${...}`` = konstanter Wert."""
+    if "${" in body:
+        return False
+    rest = re.sub(r'"[^"]*"|\'[^\']*\'|`[^`$]*`', "S", body)
+    rest = re.sub(r"[A-Za-z_]+\s*:", "", rest)
+    rest = re.sub(r"-?[\d.]+", "N", rest)
+    return re.sub(r"[\sNS,]", "", rest) == ""
+
+
+def check_inline_styles(path: Path) -> None:
+    """[inline-style] ``style={{ ... }}`` nur fuer dynamische Werte (berechnete Breite/Position, Farbe aus Daten,
+    CSS-Variable ``"--x": wert``). Ein Objekt nur aus Konstanten gehoert als Klasse nach globals.css bzw.
+    app/styles/<bereich>.css (DESIGN.md Abschnitt 1, Grundsatz 5). Ausnahme: ``design-ok`` in der Zeile."""
+    text = path.read_text()
+    for start, body in _inline_style_objects(text):
+        line_no = text.count("\n", 0, start) + 1
+        line = text.splitlines()[line_no - 1]
+        if "design-ok" in line or not _inline_style_is_static(body):
+            continue
+        report(path, line_no, "inline-style", "style={{...}} nur mit konstanten Werten - als Klasse (globals.css oder app/styles/<bereich>.css) statt Inline-Style")
+
+
 def main() -> int:
     defined = defined_vars()
     targets = [Path(a).resolve() for a in sys.argv[1:]]
@@ -433,6 +472,8 @@ def main() -> int:
             continue
         for no, line in enumerate(path.read_text().splitlines(), 1):
             check_line(path, no, line, defined, is_css)
+        if not is_css:
+            check_inline_styles(path)
 
     check_shared_copies()
     if not targets or any(path.suffix == ".css" for path in targets):

@@ -609,7 +609,7 @@
 
 .table-block-row-lead { display: inline-flex; align-items: center; justify-content: center; }
 
-.table-block-row-number { width: 22px; height: 22px; border-radius: var(--radius-xs); background: color-mix(in srgb, var(--text) 7%, transparent 93%); font-size: var(--text-xs); font-weight: 700; font-variant-numeric: tabular-nums; color: var(--muted); }
+.table-block-row-number { width: 22px; height: 22px; border-radius: var(--radius-xs); background: color-mix(in srgb, var(--text) 7%, transparent 93%); font-size: var(--text-xs); font-weight: 700; color: var(--muted); }
 
 .table-block-row-text { display: grid; gap: 1px; min-width: 0; }
 
@@ -669,7 +669,7 @@
 
 .table-block-event-chip-active { border-color: color-mix(in srgb, var(--accent) 55%, transparent 45%); color: var(--text); box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 25%, transparent 75%) inset; }
 
-.table-block-event-chip-date { font-size: var(--text-xs); font-variant-numeric: tabular-nums; color: var(--muted); }
+.table-block-event-chip-date { font-size: var(--text-xs); color: var(--muted); }
 
 .table-block-event-chip-title { font-size: var(--text-sm); font-weight: 600; }
 
@@ -1056,7 +1056,6 @@
 .element-definition-number {
   color: var(--muted);
   font-size: var(--text-sm);
-  font-variant-numeric: tabular-nums;
 }
 
 .element-definition-block-main {

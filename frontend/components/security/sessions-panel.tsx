@@ -174,7 +174,7 @@ export function SessionsPanel({
       >
         <DataTable
           emptyMessage={data ? t("empty") : <LoadState failed={loadError} onRetry={() => void load()} loadingLabel={t("loading")} />}
-          columns={[t("columns.device"), t("columns.lastSeen"), t("columns.since"), t("columns.actions")]}
+          columns={[t("columns.device"), { key: "lastSeen", label: t("columns.lastSeen") }, { key: "since", label: t("columns.since") }, t("columns.actions")]}
         >
           {(data?.sessions ?? []).map((session) => (
             <tr key={session.id} className={session.current ? "sessions-row-current" : undefined}>
@@ -184,8 +184,8 @@ export function SessionsPanel({
                 {session.via_bridge ? <span className="field-help"> {t("viaBridge", { host: session.host ?? "" })}</span> : null}
                 {session.country ? <span className="field-help sessions-country">{t("country", { country: countryName(session.country, locale) ?? session.country })}</span> : null}
               </td>
-              <td>{formatDateTime(session.last_seen_at, locale)}</td>
-              <td>{formatDateTime(session.created_at, locale)}</td>
+              <td className="num">{formatDateTime(session.last_seen_at, locale)}</td>
+              <td className="num">{formatDateTime(session.created_at, locale)}</td>
               <td>
                 {session.current ? null : (
                   <button type="button" className="button-secondary" onClick={() => void revoke(session.id)} disabled={busy}>
@@ -201,7 +201,7 @@ export function SessionsPanel({
       <ProfileCard title={t("knownTitle")} description={t("knownDescription")}>
         <DataTable
           emptyMessage={devices ? t("knownEmpty") : <LoadState failed={loadError} onRetry={() => void load()} loadingLabel={t("loading")} />}
-          columns={[t("columns.device"), t("columns.lastSeen"), t("columns.knownSince"), t("columns.actions")]}
+          columns={[t("columns.device"), { key: "lastSeen", label: t("columns.lastSeen") }, { key: "knownSince", label: t("columns.knownSince") }, t("columns.actions")]}
         >
           {(devices ?? []).map((device) => (
             <tr key={device.id}>
@@ -210,8 +210,8 @@ export function SessionsPanel({
                 {device.current ? <Badge variant="info">{t("current")}</Badge> : null}
                 {device.country ? <span className="field-help sessions-country">{t("country", { country: countryName(device.country, locale) ?? device.country })}</span> : null}
               </td>
-              <td>{formatDateTime(device.last_seen_at, locale)}</td>
-              <td>{formatDateTime(device.created_at, locale)}</td>
+              <td className="num">{formatDateTime(device.last_seen_at, locale)}</td>
+              <td className="num">{formatDateTime(device.created_at, locale)}</td>
               <td>
                 <button type="button" className="button-secondary" onClick={() => void forgetDevice(device.id)} disabled={busy}>
                   {t("forget")}

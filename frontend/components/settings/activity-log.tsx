@@ -279,7 +279,7 @@ export function ActivityLog({ initialPage }: { initialPage: ActivityPage }) {
       <DataTable columns={columns} emptyMessage={loading ? t("loading") : anyActive ? t("emptyFiltered") : t("empty")}>
         {page.items.map((entry, index) => (
           <tr key={`${entry.created_at}-${index}`} className={fresh.has(entryKey(entry)) ? "activity-row-fresh" : undefined}>
-            <td className="muted">{formatDateTime(entry.created_at, locale)}</td>
+            <td className="muted num">{formatDateTime(entry.created_at, locale)}</td>
             <td>{describeAuditAction(entry.action, tActions)}</td>
             <td>{actorLabel(entry)}</td>
             <td>

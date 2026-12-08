@@ -297,7 +297,7 @@ body {
   appearance: none;
   -webkit-appearance: none;
   -moz-appearance: none;
-  height: 36px;
+  height: var(--button-height);
   padding: 0 var(--space-5) 0 var(--space-3);
   border-radius: var(--radius-sm);
   border: 1px solid var(--brand-line);
@@ -951,7 +951,6 @@ input[type="file"] {
 
 .upload-progress-value {
   color: var(--muted);
-  font-variant-numeric: tabular-nums;
 }
 
 .upload-progress-track {
@@ -1309,7 +1308,7 @@ input[type="file"] {
 }
 .verify-facts dt { color: var(--muted); }
 .verify-facts dd { margin: 0; font-weight: 600; text-align: right; overflow-wrap: anywhere; }
-.verify-id { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.verify-id { font-family: var(--font-mono); }
 .verify-again { margin-top: var(--space-4); }
 
 /* Seitenweites Ablegen - gleiches Muster wie file-drop-overlay der Haupt-App */
@@ -1438,7 +1437,7 @@ input[type="file"] {
   textarea:not([class])
 ) {
   max-width: 100%;
-  min-height: 36px;
+  min-height: var(--button-height);
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
@@ -1464,7 +1463,7 @@ input[type="file"] {
 
 :where(select) {
   max-width: 100%;
-  min-height: 36px;
+  min-height: var(--button-height);
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
@@ -1523,3 +1522,6 @@ input[type="file"] {
     scroll-behavior: auto !important;
   }
 }
+
+/* Teil B: statt Inline-Style */
+.file-input-hidden { display: none; }

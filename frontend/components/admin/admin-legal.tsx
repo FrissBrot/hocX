@@ -66,7 +66,7 @@ export function AdminLegal({
       <div className="page-header">
         <div>
           <h1 className="page-title">{t("title")}</h1>
-          <p className="muted">{t("description")}</p>
+          <p className="muted prose">{t("description")}</p>
         </div>
       </div>
       <Tabs

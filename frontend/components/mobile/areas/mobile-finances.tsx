@@ -196,7 +196,7 @@ export function MobileFinances({ initialAccounts, currency, canWrite, readOnly =
       />
       {readOnly ? (
         <div className="mobile-section">
-          <StatusBanner tone="neutral" message={t("readOnlyBanner")} />
+          <StatusBanner tone="info" message={t("readOnlyBanner")} />
         </div>
       ) : null}
       {accounts.length === 0 ? (

@@ -345,7 +345,7 @@ export function AdminDpa({
         actions={<button type="button" className={publishIsPrimary ? "button-secondary" : "button-primary"} onClick={() => setForm(EMPTY)}>{t("newDraft")}</button>}
       />
       <DataTable density="compact"
-        columns={[t("columns.version"), t("columns.title"), t("columns.validFrom"), t("columns.status"), t("columns.acceptances"), t("columns.checksum"), t("columns.actions")]}
+        columns={[t("columns.version"), t("columns.title"), { key: "validFrom", label: t("columns.validFrom") }, t("columns.status"), t("columns.acceptances"), t("columns.checksum"), t("columns.actions")]}
         emptyMessage={t("empty")}
         className="admin-legal-versions"
       >
@@ -360,7 +360,7 @@ export function AdminDpa({
                 </div>
               </td>
               <td>{item.title}</td>
-              <td>{formatDate(item.valid_from)}</td>
+              <td className="num">{formatDate(item.valid_from)}</td>
               <td>{badge(state, item)}</td>
               <td>
                 {state === "draft" ? <span className="muted">–</span> : (
@@ -422,14 +422,14 @@ export function AdminDpa({
               options={DPA_ACCEPTANCE_STATUSES.map((value) => ({ value, label: t(`acceptances.filter.${value}`), count: counts[value] }))}
             />
             <DataTable density="compact"
-              columns={[t("acceptances.columns.tenant"), t("acceptances.columns.version"), t("acceptances.columns.acceptedAt"), t("acceptances.columns.role"), t("acceptances.columns.state")]}
+              columns={[t("acceptances.columns.tenant"), t("acceptances.columns.version"), { key: "acceptedAt", label: t("acceptances.columns.acceptedAt") }, t("acceptances.columns.role"), t("acceptances.columns.state")]}
               emptyMessage={status === "all" ? t("acceptances.empty") : t("acceptances.emptyFiltered")}
             >
               {acceptances.items.map((item) => (
                 <tr key={item.tenant_id}>
                   <td><Link className="table-row-link" href={`/admin/tenants/${item.tenant_id}` as Route}>{item.tenant_name}</Link></td>
                   <td><code className="admin-legal-mono">{item.version ?? "–"}</code></td>
-                  <td>{item.accepted_at ? formatDateTime(item.accepted_at, locale) : "–"}</td>
+                  <td className="num">{item.accepted_at ? formatDateTime(item.accepted_at, locale) : "–"}</td>
                   <td>{item.accepted_role ?? "–"}</td>
                   <td>
                     {item.version === null ? <Badge variant="neutral">{t("acceptances.state.none")}</Badge>
@@ -537,12 +537,12 @@ export function AdminDpa({
               <p>{publishing.valid_from > today
                 ? t("publishDialog.textFuture", { date: formatDate(publishing.valid_from), tenants })
                 : t("publishDialog.textNow", { tenants })}</p>
-              <p>{t("publishDialog.legalCheck")}</p>
+              <p className="prose">{t("publishDialog.legalCheck")}</p>
             </AdminCallout>
             <div className="grid">
               <span className="field-label">{t("form.changeSummary")}</span>
               {publishing.change_summary
-                ? <p className="legal-notice-message">{publishing.change_summary}</p>
+                ? <p className="legal-notice-message prose">{publishing.change_summary}</p>
                 : <p className="muted">{t("publishDialog.noChangeSummary")}</p>}
             </div>
             <Switch

@@ -23,7 +23,7 @@ export function SimilarityState({
 }) {
   const t = useTranslations("photos.similarity");
   if (error) return <p className="form-error-banner">{error}</p>;
-  if (status === "too_many") return <StatusBanner tone="neutral" message={t("tooMany", { max: MAX_BACKGROUND_GROUPING_IMAGES })} />;
+  if (status === "too_many") return <StatusBanner tone="warning" message={t("tooMany", { max: MAX_BACKGROUND_GROUPING_IMAGES })} />;
   if (status === "pending") return <p className="muted">{t("pending")}</p>;
   if (status === null) return <p className="muted">{loading}</p>;
   return null;

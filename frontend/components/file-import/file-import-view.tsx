@@ -202,7 +202,7 @@ export function FileImportView({
       <div className="file-import-layout">
         <div className="file-import-main">
           {readOnly && current ? (
-            <StatusBanner tone="neutral" message={t("othersImport", { name: current.requested_by_name ?? t("someone") })} />
+            <StatusBanner tone="info" message={t("othersImport", { name: current.requested_by_name ?? t("someone") })} />
           ) : null}
 
           {cloudStep && current ? (

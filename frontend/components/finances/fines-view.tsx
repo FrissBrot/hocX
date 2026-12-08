@@ -546,7 +546,7 @@ export function FinesView({
                   <span className="kasse-sub">{summary}</span>
                 </div>
                 <div className="kasse-person-total">
-                  {group.openCount ? <span className="kasse-person-sum">{money(group.openAmount, sumCurrency)}</span> : null}
+                  {group.openCount ? <span className="kasse-person-sum num">{money(group.openAmount, sumCurrency)}</span> : null}
                   {collectible.length > 0 ? (
                     <button
                       type="button"
@@ -590,7 +590,7 @@ export function FinesView({
           { key: "source", label: t("colSource"), sortable: true, sortDirection: sd("source"), onSort: () => toggleSort("source") },
           { key: "reason", label: t("colReason"), sortable: true, sortDirection: sd("reason"), onSort: () => toggleSort("reason") },
           t("colAccount"),
-          { key: "amount", label: t("colAmount"), sortable: true, sortDirection: sd("amount"), onSort: () => toggleSort("amount") },
+          { key: "amount", label: t("colAmount"), numeric: true, sortable: true, sortDirection: sd("amount"), onSort: () => toggleSort("amount") },
           { key: "status", label: t("colStatus"), sortable: true, sortDirection: sd("status"), onSort: () => toggleSort("status") },
           ...(canWrite ? [tCommon("actions")] : []),
         ]}
@@ -604,7 +604,7 @@ export function FinesView({
               <td>{renderSource(row)}</td>
               <td>{renderReason(row)}</td>
               <td>{accountOf(row)?.name ?? (row.kind === "attendance" ? t("unknownAccount") : "—")}</td>
-              <td>{renderAmount(row)}</td>
+              <td className="num num-end">{renderAmount(row)}</td>
               <td>{renderStatus(row)}</td>
               {canWrite ? <td>{renderAction(row)}</td> : null}
             </tr>
@@ -626,7 +626,7 @@ export function FinesView({
           <button type="button" className="button-secondary" onClick={() => setCreateOpen(true)}>{t("addFine")}</button>
         ) : null}
       />
-      {readOnly ? <StatusBanner tone="neutral" message={t("readOnlyBanner")} /> : null}
+      {readOnly ? <StatusBanner tone="info" message={t("readOnlyBanner")} /> : null}
       {initialTodoFines !== null && !todoFinesWritable ? <StatusBanner tone="info" message={t("todoFines.readOnlyNotice")} /> : null}
 
       {hasNoFines ? (
@@ -647,17 +647,17 @@ export function FinesView({
           <dl className="kasse-kpis">
             <div className="kasse-kpi">
               <dt>{t("kasse.kpi.open")}</dt>
-              <dd className="kasse-kpi-value">{money(kpis.openAmount, sumCurrency)}</dd>
+              <dd className="kasse-kpi-value num">{money(kpis.openAmount, sumCurrency)}</dd>
               <dd className="kasse-sub">{t("kasse.kpi.fines", { count: kpis.openCount })}</dd>
             </div>
             <div className="kasse-kpi">
               <dt>{t("kasse.kpi.collected", { year: String(currentYear) })}</dt>
-              <dd className="kasse-kpi-value kasse-kpi-success">{money(kpis.collectedAmount, sumCurrency)}</dd>
+              <dd className="kasse-kpi-value kasse-kpi-success num">{money(kpis.collectedAmount, sumCurrency)}</dd>
               <dd className="kasse-sub">{t("kasse.kpi.fines", { count: kpis.collectedCount })}</dd>
             </div>
             <div className="kasse-kpi">
               <dt>{t("kasse.kpi.people")}</dt>
-              <dd className="kasse-kpi-value">{kpis.peopleOpen}</dd>
+              <dd className="kasse-kpi-value num">{kpis.peopleOpen}</dd>
               <dd className="kasse-sub">{t("kasse.kpi.ofTotal", { count: kpis.peopleTotal })}</dd>
             </div>
           </dl>

@@ -139,7 +139,7 @@ export function MaintenanceScreen({ status, view, now, nextCheckAt, runningVersi
                 <span className="maint-eta-time">
                   {t.rich("screen.etaTime", {
                     time: formatTime(eta.endAt, locale),
-                    clock: (chunks) => <span className="maint-eta-clock">{chunks}</span>,
+                    clock: (chunks) => <span className="maint-eta-clock num">{chunks}</span>,
                     unit: (chunks) => <span className="maint-eta-unit">{chunks}</span>,
                   })}
                 </span>
@@ -167,7 +167,7 @@ export function MaintenanceScreen({ status, view, now, nextCheckAt, runningVersi
           <ReloadIcon />
           <span className="maint-card-footer-text">{t("screen.autoCheck")}</span>
           {seconds !== null ? (
-            <span className="maint-countdown">{seconds > 0 ? t("screen.countdown", { seconds }) : t("screen.countdownNow")}</span>
+            <span className="maint-countdown num">{seconds > 0 ? t("screen.countdown", { seconds }) : t("screen.countdownNow")}</span>
           ) : null}
         </div>
       </main>

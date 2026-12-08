@@ -57,7 +57,7 @@ export function ComponentsLibrary({ capabilities }: { capabilities: Capabilities
               {item.description && <div className="field-help">{item.description}</div>}
             </td>
             <td>{t(`nodeType.${item.node.type}`)}</td>
-            <td>{formatDateTime(item.updated_at, locale)}</td>
+            <td className="num">{formatDateTime(item.updated_at, locale)}</td>
             <td className="studio-row-actions">
               {capabilities.edit_templates && (
                 <>

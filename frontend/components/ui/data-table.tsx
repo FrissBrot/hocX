@@ -11,7 +11,7 @@ export type DataTableColumn =
       sortDirection?: "asc" | "desc" | null;
       onSort?: () => void;
       header?: ReactNode;
-      /** Zahlen, Beträge, Zähler, Daten: gleich breite Ziffern, Kopf und Zellen rechtsbündig (Klasse `num` auch an den Zellen setzen) */
+      /** Zahlen, Beträge, Zähler: Kopf rechtsbündig mit gleich breiten Ziffern (an den Zellen `num num-end` setzen). Daten/Zeiten nicht `numeric`: Zellen nur `num` (linksbündig) */
       numeric?: boolean;
     };
 
@@ -56,7 +56,7 @@ export function DataTable({ columns, children, emptyMessage, className, footer, 
             {columns.map((column) => (
               <th
                 key={typeof column === "string" ? column : column.key}
-                className={typeof column !== "string" && column.numeric ? "num" : undefined}
+                className={typeof column !== "string" && column.numeric ? "num num-end" : undefined}
                 aria-sort={
                   typeof column !== "string" && column.sortable && column.sortDirection
                     ? column.sortDirection === "asc"

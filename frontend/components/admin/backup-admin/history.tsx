@@ -119,7 +119,7 @@ export function History({ t, locale, isOwner, status, params, navigate, actions,
       </div>
       {failed ? <StatusBanner tone="error" message={t("history.loadFailed")} /> : null}
       <DataTable density="compact"
-        columns={[t("columns.time"), t("columns.job"), t("columns.state"), t("columns.duration"), t("columns.content"), t("columns.newData"), t("columns.verification"), t("columns.actions")]}
+        columns={[t("columns.time"), t("columns.job"), t("columns.state"), { key: "duration", label: t("columns.duration"), numeric: true }, t("columns.content"), t("columns.newData"), t("columns.verification"), t("columns.actions")]}
         emptyMessage={page ? t("history.emptyFilter") : t("timeline.loading")}
       >
         {(page?.items ?? []).map((job) => {
@@ -149,7 +149,7 @@ export function History({ t, locale, isOwner, status, params, navigate, actions,
                 </div>
                 {problem ? <div className={job.state === "partial" ? "backup-small backup-text-warning" : "backup-small backup-text-danger"}>{problem}</div> : null}
               </td>
-              <td className="backup-num">{durationText(t, job.duration_seconds)}</td>
+              <td className="backup-num num num-end">{durationText(t, job.duration_seconds)}</td>
               <td className="backup-num"><div>{content.main}</div>{content.sub ? <div className="muted backup-small">{content.sub}</div> : null}</td>
               <td className="backup-num">
                 {set && job.kind === "backup" ? (
@@ -209,7 +209,7 @@ export function JobDrawer({ t, locale, jobId, onClose, isOwner = false, onChange
           </div>
           {["failed", "interrupted"].includes(detail.state) ? <StatusBanner tone="error" message={errorText(t, detail.error_code, detail.error_message)} /> : null}
           {set?.warnings.map((warning) => (
-            <StatusBanner key={warning.code} tone="neutral" message={t.has(`warning.${warning.code}`) ? t(`warning.${warning.code}`, { count: Number(warning.count ?? 0) }) : warning.code} />
+            <StatusBanner key={warning.code} tone="warning" message={t.has(`warning.${warning.code}`) ? t(`warning.${warning.code}`, { count: Number(warning.count ?? 0) }) : warning.code} />
           ))}
           <dl className="storage-facts">
             <dt>{t("detail.created")}</dt><dd>{formatDateTime(detail.created_at, locale)}{detail.requested_by_email ? ` · ${detail.requested_by_email}` : ""}</dd>
@@ -232,9 +232,9 @@ export function JobDrawer({ t, locale, jobId, onClose, isOwner = false, onChange
           {detail.tenants.length ? (
             <div className="backup-stack">
               <h3 className="backup-subtitle">{t("detail.tenants")}</h3>
-              <DataTable density="compact" columns={[t("columns.tenant"), t("columns.users"), t("columns.objects"), t("columns.size")]} emptyMessage={t("restore.noTenants")}>
+              <DataTable density="compact" columns={[t("columns.tenant"), { key: "users", label: t("columns.users"), numeric: true }, { key: "objects", label: t("columns.objects"), numeric: true }, { key: "size", label: t("columns.size"), numeric: true }]} emptyMessage={t("restore.noTenants")}>
                 {detail.tenants.map((tenant) => (
-                  <tr key={tenant.id}><td>{tenant.name}</td><td>{tenant.users.toLocaleString(locale)}</td><td>{tenant.objects.toLocaleString(locale)}</td><td>{formatFileSize(tenant.bytes, locale)}</td></tr>
+                  <tr key={tenant.id}><td>{tenant.name}</td><td className="num num-end">{tenant.users.toLocaleString(locale)}</td><td className="num">{tenant.objects.toLocaleString(locale)}</td><td className="num">{formatFileSize(tenant.bytes, locale)}</td></tr>
                 ))}
               </DataTable>
             </div>

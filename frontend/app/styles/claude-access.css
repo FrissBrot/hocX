@@ -1057,7 +1057,6 @@
 .claude-review-count {
   color: var(--muted);
   font-size: var(--text-sm);
-  font-variant-numeric: tabular-nums;
 }
 
 .claude-filter-body {
@@ -1296,7 +1295,6 @@
 
 .claude-connect-countdown {
   font-weight: 700;
-  font-variant-numeric: tabular-nums;
 }
 
 .claude-pulse {
@@ -1440,7 +1438,6 @@
 
 .claude-preview-number {
   font-weight: 700;
-  font-variant-numeric: tabular-nums;
 }
 
 .claude-preview-hint {

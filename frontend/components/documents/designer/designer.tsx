@@ -554,7 +554,7 @@ function DesignerWorkspace({ initial, sessionTemplateId, onDetach }: { initial: 
           {isSessionDocument && editable && <DesignUsageBanner template={template} embedded={!!sessionTemplateId} onDetach={onDetach} />}
           {!editable && (
             <div className="studio-readonly">
-              <StatusBanner tone="neutral" message={template.origin === "system" ? t("designer.systemReadOnly") : t("designer.readOnly")} />
+              <StatusBanner tone="info" message={template.origin === "system" ? t("designer.systemReadOnly") : t("designer.readOnly")} />
               {initial.capabilities.edit_templates && (
                 <button type="button" className="button-primary" onClick={() => void duplicateSystem()}>
                   {t("library.customize")}

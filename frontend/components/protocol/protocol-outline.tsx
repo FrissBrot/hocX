@@ -119,7 +119,7 @@ export const ProtocolOutline = memo(function ProtocolOutline({ items, selectedId
                     },
                   }) : undefined}
               >
-                <span className="protocol-outline-number">{index + 1}</span>
+                <span className="protocol-outline-number num">{index + 1}</span>
                 {item.people ? <span className="protocol-outline-people" title={t("peopleHere", { people: item.people })}>{item.people}</span> : null}
                 <span className="protocol-outline-text">
                   <span className="protocol-outline-title">{item.title}</span>

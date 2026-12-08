@@ -236,7 +236,7 @@ export function ClaudeConnectionsSection({
           </button>
         ) : null}
       </div>
-      {!me.available ? <StatusBanner tone="neutral" message={t(`unavailable.${me.reason ?? "tenant_disabled"}`)} /> : null}
+      {!me.available ? <StatusBanner tone="warning" message={t(`unavailable.${me.reason ?? "tenant_disabled"}`)} /> : null}
       {me.available && !canAdd ? <p className="field-help" role="status">{t("limitReached", { max: me.max_connections })}</p> : null}
       {open.length > 0 ? <ul className="claude-connection-list">{open.map(card)}</ul> : null}
       {open.length === 0 && me.available ? <p className="muted">{t("empty")}</p> : null}

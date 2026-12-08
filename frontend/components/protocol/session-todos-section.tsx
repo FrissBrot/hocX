@@ -182,7 +182,7 @@ export function SessionTodosSection({
                     />
                   </>
                 ) : (
-                  <div style={{ display: "flex", alignItems: "center", gap: "var(--space-2)" }}>
+                  <div className="u-flex u-center u-gap-2">
                     <span className="todo-task-text">
                       <TrackedTaskText
                         todo={todo}

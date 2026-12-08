@@ -120,19 +120,19 @@ export function AccessLogModal({
               { key: "tool", label: t("columns.tool") },
               { key: "area", label: t("columns.area") },
               { key: "outcome", label: t("columns.outcome") },
-              { key: "count", label: t("columns.count") },
+              { key: "count", label: t("columns.count"), numeric: true },
             ]}
             emptyMessage={t("empty")}
           >
             {entries.map((entry, index) => (
               <tr key={`${entry.at}:${entry.tool}:${index}`}>
-                <td>{formatDateTime(entry.at, locale)}</td>
+                <td className="num">{formatDateTime(entry.at, locale)}</td>
                 <td>{toolLabel(entry.tool)}</td>
                 <td>{entry.area ? tAccess(`areas.${entry.area}`) : "—"}</td>
                 <td>
                   <Badge variant={OUTCOME_VARIANT[entry.outcome]}>{outcomeLabel(entry)}</Badge>
                 </td>
-                <td>{formatInteger(entry.object_count, locale)}</td>
+                <td className="num num-end">{formatInteger(entry.object_count, locale)}</td>
               </tr>
             ))}
           </DataTable>

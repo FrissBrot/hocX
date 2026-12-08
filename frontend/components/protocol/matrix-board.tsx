@@ -161,7 +161,7 @@ export function MatrixEventValue({
   const content = (
     <>
       <span className="matrix-board-event-title">{title}</span>
-      <span className="matrix-board-event-date">{date}</span>
+      <span className="matrix-board-event-date num">{date}</span>
     </>
   );
   return renderPicker ? (

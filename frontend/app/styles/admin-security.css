@@ -158,7 +158,6 @@
 
 .admin-security-stage-count {
   font-size: var(--text-xl);
-  font-variant-numeric: tabular-nums;
 }
 
 .admin-security-stage-title {
@@ -290,7 +289,6 @@
   gap: var(--space-2);
   color: var(--muted);
   font-size: var(--text-xs);
-  font-variant-numeric: tabular-nums;
 }
 
 .admin-security-block-facts {
@@ -547,7 +545,6 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  font-variant-numeric: tabular-nums;
 }
 
 .admin-security-risk-meter {
@@ -1089,7 +1086,6 @@
 .admin-incident-timeline-time {
   color: var(--muted);
   font-size: var(--text-xs);
-  font-variant-numeric: tabular-nums;
 }
 
 .admin-incident-timeline-dot {
@@ -1220,8 +1216,8 @@
   min-width: 0;
   grid-template-columns: minmax(0, auto) minmax(0, 1fr) minmax(0, 300px);
   align-items: center;
-  gap: var(--space-3) var(--space-5);
-  padding-block: var(--space-3);
+  gap: var(--space-2) var(--space-5);
+  padding-block: var(--space-2);
   border-left: 4px solid var(--success);
 }
 
@@ -1239,7 +1235,7 @@
 
 .admin-situation-posture-badge {
   align-self: flex-start;
-  padding: var(--space-1) var(--space-3);
+  padding: 0 var(--space-3);
   font-size: var(--text-xl);
   font-weight: 700;
 }
@@ -1279,9 +1275,9 @@
 
 /* Vier grosse Kacheln in einer Reihe (wie die Übersicht vor 1.7), ab 900 px zwei je Reihe */
 .admin-kpi-row.admin-situation-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.admin-situation-kpis .stat-tile { gap: var(--space-1); padding: var(--space-3) var(--space-5); }
+.admin-situation-kpis .stat-tile { gap: 0; padding: var(--space-2) var(--space-5); }
 .admin-situation-kpis .stat-tile-label { font-size: var(--text-sm); }
-.admin-situation-kpis .stat-tile-value { font-size: var(--text-3xl); }
+.admin-situation-kpis .stat-tile-value { font-size: var(--text-2xl); }
 
 /* Desktop: Verlauf rechts neben der Zahl statt darunter (Kacheln niedriger, Diagramm im ersten Blick) */
 @media (min-width: 901px) {

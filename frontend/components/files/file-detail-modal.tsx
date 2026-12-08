@@ -257,7 +257,7 @@ export function FileDetailModal({
   const navigation = onStep && position && position.total > 1 ? (
     <div className="file-detail-nav">
       <button type="button" className="button-icon-soft" aria-label={t("detail.previousFile")} title={t("detail.previousFile")} disabled={!hasPrev} onClick={() => void step(-1)}>‹</button>
-      <span className="file-detail-nav-count">{t("detail.position", { index: position.index + 1, total: position.total })}</span>
+      <span className="file-detail-nav-count num">{t("detail.position", { index: position.index + 1, total: position.total })}</span>
       <button type="button" className="button-icon-soft" aria-label={t("detail.nextFile")} title={t("detail.nextFile")} disabled={!hasNext} onClick={() => void step(1)}>›</button>
     </div>
   ) : undefined;

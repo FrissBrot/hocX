@@ -311,7 +311,7 @@ export function RetentionSettings({ initialPolicy, initialProposals, onPolicyCha
             { key: "select", label: t("columns.select"), header: <span className="visually-hidden">{t("columns.select")}</span> },
             t("columns.entry"),
             t("columns.kind"),
-            t("columns.referenceDate"),
+            { key: "referenceDate", label: t("columns.referenceDate") },
           ]}
           emptyMessage={t("empty")}
         >
@@ -329,7 +329,7 @@ export function RetentionSettings({ initialPolicy, initialProposals, onPolicyCha
                 </td>
                 <td>{label}</td>
                 <td><Badge variant={item.kind === "submission_upload" ? "warning" : "neutral"}>{t(`kindLabel.${item.kind}`)}</Badge></td>
-                <td className="muted">{item.reference_date ? formatDate(item.reference_date) : "–"}</td>
+                <td className="muted num">{item.reference_date ? formatDate(item.reference_date) : "–"}</td>
               </tr>
             );
           })}

@@ -105,13 +105,13 @@ export function AdminStorageOccupancy() {
         <>
           <MetricHistory points={data.points} defs={defs} bucketLabel={t("day")} />
           <h3 className="admin-analytics-heading">{t("topTitle")}</h3>
-          <DataTable density="compact" columns={[t("tenant"), t("storage")]} emptyMessage={t("empty")}>
+          <DataTable density="compact" columns={[t("tenant"), { key: "storage", label: t("storage"), numeric: true }]} emptyMessage={t("empty")}>
             {(data.top_tenants ?? []).map((item) => (
               <tr key={item.tenant_id}>
                 <td>
                   <Link href={`/admin/tenants/${item.tenant_id}/storage` as Route}>{item.name}</Link>
                 </td>
-                <td>{formatValue("bytes", item.bytes)}</td>
+                <td className="num num-end">{formatValue("bytes", item.bytes)}</td>
               </tr>
             ))}
           </DataTable>

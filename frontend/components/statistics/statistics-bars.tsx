@@ -57,7 +57,7 @@ export function AttendanceMonthChart({
   return (
     <div className={`stats-columns${compact ? " stats-columns-compact" : ""}`}>
       {compact ? null : (
-        <div className="stats-axis" aria-hidden="true">
+        <div className="stats-axis num" aria-hidden="true">
           <span>{percentLabel(1, locale)}</span>
           <span>{percentLabel(0.5, locale)}</span>
           <span>0</span>
@@ -154,7 +154,7 @@ export function DivergingMonthChart({
   return (
     <div className={`stats-columns stats-columns-diverging${compact ? " stats-columns-compact" : ""}`}>
       {axis && !compact ? (
-        <div className="stats-axis stats-axis-wide" aria-hidden="true">
+        <div className="stats-axis stats-axis-wide num" aria-hidden="true">
           <span>{axis.top}</span>
           <span>0</span>
           <span>{axis.bottom}</span>

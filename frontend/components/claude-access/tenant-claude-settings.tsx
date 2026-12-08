@@ -255,7 +255,7 @@ export function TenantClaudeSettings({
       <div className="section-stack claude-tenant">
         {hero}
         <div className="claude-banner-row">
-          <StatusBanner tone="neutral" message={t("featureMissing")} />
+          <StatusBanner tone="info" message={t("featureMissing")} />
           <Link href="/tenant-settings/abo" className="claude-banner-link">{t("aboLink")}</Link>
         </div>
         <CapabilityList />

@@ -490,3 +490,14 @@
     padding: var(--space-4);
   }
 }
+
+/* Teil B: statt Inline-Styles (Word-Import) */
+.word-import-queue-heading { margin: 0 0 var(--space-1); }
+.word-import-queue-intro { margin: 0 0 var(--space-3); }
+.word-import-queue-field-fixed { flex: 0 0 auto; min-width: 220px; }
+.word-import-queue-field-grow { flex: 1 1 auto; }
+.grid.word-import-two-col { gap: var(--space-1); grid-template-columns: 1fr 1fr; }
+.word-import-bullets { margin: var(--space-2) 0 0; padding-left: var(--space-4); }
+.word-import-bullets.word-import-bullets-flush { margin: 0; }
+.word-import-small { font-size: 0.8em; }
+.word-import-created-title { margin: 0 0 var(--space-2); }

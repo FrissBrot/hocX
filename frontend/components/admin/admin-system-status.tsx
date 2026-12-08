@@ -278,14 +278,14 @@ export function AdminSystemStatus({ initialStatus }: Props) {
             </span>
           )}
         </div>
-        {snapshot && !snapshot.docker_configured && <StatusBanner tone="neutral" message={t("dockerNotConfigured")} />}
+        {snapshot && !snapshot.docker_configured && <StatusBanner tone="warning" message={t("dockerNotConfigured")} />}
         {snapshot && snapshot.docker_configured && !snapshot.docker_available && (
           <StatusBanner tone="error" message={t("dockerUnavailable", { error: snapshot.docker_error ?? "" })} />
         )}
         {containers.length > 0 && (
           <DataTable density="compact"
             className="admin-status-containers"
-            columns={[t("containerColumns.service"), t("containerColumns.status"), t("containerColumns.uptime"), t("containerColumns.cpu"), t("containerColumns.memory"), t("containerColumns.version")]}
+            columns={[t("containerColumns.service"), t("containerColumns.status"), t("containerColumns.uptime"), { key: "cpu", label: t("containerColumns.cpu"), numeric: true }, t("containerColumns.memory"), t("containerColumns.version")]}
           >
             {containers.map((container) => (
               <ContainerRow key={container.container_id} container={container} now={now} />
@@ -302,7 +302,7 @@ export function AdminSystemStatus({ initialStatus }: Props) {
           </div>
         </div>
         <DataTable density="compact"
-          columns={[t("overload.columns.tenant"), t("overload.columns.plan"), t("overload.columns.rejected"), t("overload.columns.users"), t("overload.columns.last")]}
+          columns={[t("overload.columns.tenant"), t("overload.columns.plan"), { key: "rejected", label: t("overload.columns.rejected"), numeric: true }, { key: "users", label: t("overload.columns.users"), numeric: true }, { key: "last", label: t("overload.columns.last") }]}
           emptyMessage={t("overload.empty")}
         >
           {(status.overload ?? []).map((entry) => (
@@ -312,9 +312,9 @@ export function AdminSystemStatus({ initialStatus }: Props) {
                 {entry.plan_name ?? t("overload.noPlan")}
                 <span className="muted"> · {t(`overload.priority.${entry.load_priority}`)}</span>
               </td>
-              <td>{entry.rejected}</td>
-              <td>{entry.users}</td>
-              <td>
+              <td className="num num-end">{entry.rejected}</td>
+              <td className="num num-end">{entry.users}</td>
+              <td className="num">
                 <time dateTime={entry.last_at}>{formatDateTime(entry.last_at, locale)}</time>
               </td>
             </tr>
@@ -451,7 +451,7 @@ function ContainerRow({ container, now }: { container: ContainerStatusEntry; now
         {container.status !== "ok" && container.health_output && <pre className="admin-job-error">{container.health_output}</pre>}
       </td>
       <td className="muted">{container.state === "running" ? formatUptime(container.started_at, now, t) : "—"}</td>
-      <td className="muted num">{container.cpu_percent !== null ? `${container.cpu_percent.toLocaleString()} %` : "—"}</td>
+      <td className="muted num num-end">{container.cpu_percent !== null ? `${container.cpu_percent.toLocaleString()} %` : "—"}</td>
       <td>
         {container.memory_bytes !== null ? (
           <div className="admin-status-memory">

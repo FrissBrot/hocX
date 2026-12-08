@@ -118,7 +118,7 @@ export function MobileStatistics({ data: initialData, year: initialYear, today }
           </span>
           <MobileSwitch checked={compare} />
         </button>
-        {ownScope ? <StatusBanner tone="neutral" message={t("perPersonOwnShort")} /> : null}
+        {ownScope ? <StatusBanner tone="info" message={t("perPersonOwnShort")} /> : null}
         {failed ? <StatusBanner tone="error" message={t("loadFailed")} /> : null}
 
         <div className="mobile-stat-grid">
@@ -212,7 +212,7 @@ export function MobileStatistics({ data: initialData, year: initialYear, today }
                 <div key={row.fineType} className="stats-type">
                   <div className="stats-type-head">
                     <span>{row.fineType === "absent" || row.fineType === "late" ? t(`fineType.${row.fineType}`) : row.fineType}</span>
-                    <span className="stats-type-figures">
+                    <span className="stats-type-figures num">
                       {t("fineTypeCount", { count: row.count })} · <strong>{fmt.fineTotals(row.totals)}</strong>
                     </span>
                   </div>
@@ -224,7 +224,7 @@ export function MobileStatistics({ data: initialData, year: initialYear, today }
               <div key={row.key} className="stats-mobile-row">
                 <span className="stats-mobile-row-name">{row.name}</span>
                 <span className="mobile-muted-sm">{t("fineTypeCount", { count: row.count })}</span>
-                <span className="stats-mobile-row-amount">{fmt.fineTotals(row.totals)}</span>
+                <span className="stats-mobile-row-amount num">{fmt.fineTotals(row.totals)}</span>
               </div>
             ))}
           </MobileCard>
@@ -273,7 +273,7 @@ export function MobileStatistics({ data: initialData, year: initialYear, today }
             <div key={row.name} className="stats-mobile-row">
               <span className="stats-mobile-row-name">{row.name}</span>
               <span className="mobile-muted-sm">{t("groupSessionsCount", { count: row.sessions })}</span>
-              <span className="stats-mobile-row-amount">{t("groupAvgValue", { value: fmt.number(row.avgParticipants, 1) })}</span>
+              <span className="stats-mobile-row-amount num">{t("groupAvgValue", { value: fmt.number(row.avgParticipants, 1) })}</span>
             </div>
           ))}
         </MobileCard>

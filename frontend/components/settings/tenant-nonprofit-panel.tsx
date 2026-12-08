@@ -350,7 +350,7 @@ export function TenantNonprofitPanel() {
         ) : null}
         {state.status === "approved" && state.expired && !renewalPending ? <StatusBanner tone="warning" message={t("expiredInfo")} /> : null}
         {renewalPending && state.renewal_requested_at ? (
-          <StatusBanner tone="neutral" message={t("renew.pending", { date: formatDateTime(state.renewal_requested_at, locale) })} />
+          <StatusBanner tone="info" message={t("renew.pending", { date: formatDateTime(state.renewal_requested_at, locale) })} />
         ) : null}
         {state.status === "approved" && state.confirm_due && !state.expired && state.expires_at ? (
           <StatusBanner tone="warning" message={t("confirm.due", { date: formatDateTime(state.expires_at, locale) })} />
