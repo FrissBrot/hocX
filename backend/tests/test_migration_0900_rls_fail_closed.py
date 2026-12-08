@@ -63,8 +63,19 @@ def _assert_upgraded(engine, ids: dict) -> None:
         policies = set(conn.execute(text(
             "SELECT tablename || ':' || policyname FROM pg_policies WHERE policyname LIKE 'photo_worker_%'"
         )).scalars())
-        assert {"photo_analysis_job:photo_worker_select", "photo_analysis_job:photo_worker_update",
-                "stored_file:photo_worker_select", "stored_file:photo_worker_update"} <= policies
+        assert {"photo_analysis_job:photo_worker_select", "photo_analysis_job:photo_worker_update"} <= policies
+        assert not {"stored_file:photo_worker_select", "stored_file:photo_worker_update"} & policies
+        # Security-Review 1.14: Mandantenzeile nicht mehr für alle lesbar, audit_log nur eigener/kein Mandant,
+        # Schalter auditiert
+        definitions = dict(conn.execute(text(
+            "SELECT policyname, coalesce(qual, '') || ' ' || coalesce(with_check, '') FROM pg_policies "
+            "WHERE (tablename, policyname) IN (('tenant', 'tenant_read'), ('audit_log', 'audit_insert'))"
+        )).all())
+        assert "hocx_rls_related_tenants" in definitions["tenant_read"]
+        assert "hocx_rls_tenant" in definitions["audit_insert"]
+        conn.execute(text("UPDATE rls_enforcement SET mode = 'open', changed_by = 'migrationstest'"))
+        assert conn.execute(text("SELECT count(*) FROM audit_log WHERE action = 'platform.rls_mode_changed' AND details_json->>'to' = 'open'")).scalar() >= 1
+        conn.execute(text("UPDATE rls_enforcement SET mode = 'enforce', changed_by = 'migrationstest'"))
         touch = conn.execute(text("SELECT pg_get_functiondef('public.hocx_photo_location_touch_stored_file()'::regprocedure)")).scalar()
         assert "hocx_photo_location_refresh_rows(" in touch
         assert conn.execute(
@@ -82,6 +93,9 @@ def _assert_downgraded(engine, ids: dict) -> None:
         touch = conn.execute(text("SELECT pg_get_functiondef('public.hocx_photo_location_touch_stored_file()'::regprocedure)")).scalar()
         assert "hocx_photo_location_refresh_rows(" not in touch and "hocx_photo_location_refresh(" in touch
         assert not conn.execute(text("SELECT count(*) FROM pg_policies WHERE policyname LIKE 'photo_worker_s%' OR policyname = 'photo_worker_update'")).scalar()
+        assert conn.execute(text("SELECT qual FROM pg_policies WHERE tablename = 'tenant' AND policyname = 'tenant_read'")).scalar() == "true"
+        assert conn.execute(text("SELECT with_check FROM pg_policies WHERE tablename = 'audit_log' AND policyname = 'audit_insert'")).scalar() == "true"
+        assert conn.execute(text("SELECT to_regprocedure('public.hocx_tenant_card(uuid)')")).scalar() is None
         assert _as_app_without_context(conn, "SELECT count(*) FROM app_user") == ids["counts"]["app_user"]
 
 

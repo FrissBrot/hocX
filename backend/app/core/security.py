@@ -411,10 +411,23 @@ def validate_session_token(db: Session, token: str | None, *, touch: bool = True
     """Siehe _validate_session_token. Gültig: die Session bleibt an den Mandanten des Kontos gebunden
     (RLS fail-closed, 1.14). Ungültig: die vorherige Bindung gilt wieder - nichts bleibt hängen."""
     previous = bound_tenant_id(db)
-    validated = _validate_session_token(db, token, touch=touch)
-    if validated is None and bound_tenant_id(db) != previous:
-        bind_tenant_scope(db, previous)
-    return validated
+    validated = None
+    try:
+        validated = _validate_session_token(db, token, touch=touch)
+        return validated
+    finally:
+        # auch nach einer Ausnahme (Security-Review 1.14): nie mit dem Mandanten eines ungültigen
+        # Kontos weiterarbeiten
+        if validated is None and bound_tenant_id(db) != previous:
+            try:
+                bind_tenant_scope(db, previous)
+            except Exception:  # noqa: BLE001 - abgebrochene Transaktion: db.info ist zurückgesetzt, after_begin setzt neu
+                from app.core.tenant_scope import TENANT_SCOPE_KEY
+
+                if previous is None:
+                    db.info.pop(TENANT_SCOPE_KEY, None)
+                else:
+                    db.info[TENANT_SCOPE_KEY] = previous
 
 
 def _validate_session_token(db: Session, token: str | None, *, touch: bool = True) -> ValidatedSession | None:
@@ -587,10 +600,21 @@ def _optional_current_user(request: Request, db: Session, session_cookie: str | 
     # des Kontos (bind_account_tenant, RLS fail-closed seit 1.14). Ungültige Sitzung: vorherige
     # Bindung wiederherstellen (z. B. Systemkontext der Anmelde-Routen), nichts bleibt gebunden.
     previous_tenant = bound_tenant_id(db)
-    current_user = _resolve_session_user(request, db, session_cookie, touch=touch)
+    current_user = None
+    try:
+        current_user = _resolve_session_user(request, db, session_cookie, touch=touch)
+    finally:
+        if current_user is None and bound_tenant_id(db) != previous_tenant:
+            try:
+                bind_tenant_scope(db, previous_tenant)
+            except Exception:  # noqa: BLE001 - abgebrochene Transaktion: Bindung nur in db.info zurücksetzen
+                from app.core.tenant_scope import TENANT_SCOPE_KEY
+
+                if previous_tenant is None:
+                    db.info.pop(TENANT_SCOPE_KEY, None)
+                else:
+                    db.info[TENANT_SCOPE_KEY] = previous_tenant
     if current_user is None:
-        if bound_tenant_id(db) != previous_tenant:
-            bind_tenant_scope(db, previous_tenant)
         return None
     # Ab hier sieht die Session per Row-Level-Security nur noch Daten dieses Mandanten.
     if bound_tenant_id(db) != current_user.current_tenant_id:

@@ -268,7 +268,7 @@
       "rls_unscoped": {
         "title": "Query senza contesto dell’organizzazione (misurazione)",
         "detail": "{mode, select, open {Ripiego «open» attivo: senza contesto tutto è di nuovo visibile (RUNBOOK 37).} other {Applicato: senza contesto nessuna riga.}} {state, select, off {Misurazione disattivata} other {{hits, number} query da {sources, number} fonti in 24 ore senza contesto dell’organizzazione o di sistema. {top}}}",
-        "problem": "Misurazione delle query senza contesto dell’organizzazione non riuscita"
+        "problem": "Separazione delle organizzazioni: ripiego «open» attivo o misurazione non riuscita"
       }
     },
     "problems": {

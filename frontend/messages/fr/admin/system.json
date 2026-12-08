@@ -268,7 +268,7 @@
       "rls_unscoped": {
         "title": "Requêtes sans contexte d’organisation (mesure)",
         "detail": "{mode, select, open {Repli « open » actif : sans contexte, tout est de nouveau visible (RUNBOOK 37).} other {Appliqué : sans contexte, aucune ligne.}} {state, select, off {Mesure désactivée} other {{hits, number} requêtes de {sources, number} sources en 24 heures sans contexte d’organisation ou système. {top}}}",
-        "problem": "Mesure des requêtes sans contexte d’organisation en panne"
+        "problem": "Séparation des organisations : repli « open » actif ou mesure en panne"
       }
     },
     "problems": {

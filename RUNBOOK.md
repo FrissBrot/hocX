@@ -3450,9 +3450,12 @@ sehen. Mit dem Entwickler klären, bevor ausgerollt wird.
   Update eine Funktion ausfällt, weil ein Pfad seinen Kontext nicht setzt (Fehlerprotokoll: `42501`
   «row-level security policy», leere Listen ohne Grund). Danach Ursache beheben und zurück auf `enforce`.
 - Nur die **Eigentümerrolle** darf umschalten (die Laufzeitrollen lesen nur). Deshalb über den
-  Einmal-Dienst `migrate` des Release-Stacks (Owner-URL), mit Begründung; jede Änderung steht im
-  Audit-Log (`platform.rls_mode_changed`, Akteur `cli`). Kein Env-Schalter, kein Neustart nötig - der
-  Wert gilt ab der nächsten Abfrage für alle Dienste.
+  Einmal-Dienst `migrate` des Release-Stacks (Owner-URL), mit Begründung. Ein Trigger auf
+  `rls_enforcement` schreibt **jede** Änderung ins Audit-Log (`platform.rls_mode_changed`, mit
+  vorher/nachher, Grund und Datenbankrolle) - auch wenn jemand direkt per SQL umschaltet. Kein
+  Env-Schalter, kein Neustart nötig - der Wert gilt ab der nächsten Abfrage für alle Dienste.
+- Solange `open` gilt, meldet `/admin/system` die Prüfung «Abfragen ohne Mandantenkontext» als
+  **Warnung** (inkl. ntfy-Alarm), bis wieder `enforce` gesetzt ist.
 
 ```bash
 DC="docker compose -p hocx --env-file .env -f docker-compose.release.yml -f docker-compose.clamav.yml -f docker-compose.traefik.yml"
@@ -3463,8 +3466,18 @@ $DC run --rm --no-deps migrate python -m app.admin_cli rls-mode --set enforce --
 
 (Dieselben Compose-Dateien wie `scripts/deploy.sh`, Abschnitt 3 «Von Hand»; nie nacktes `docker compose`
 ohne Release-Datei.) Im Backend-Container lehnt der Befehl ab (Rolle `hocx_app`). Der Stand erscheint
-auch auf `/admin/system` in derselben Prüfung. Ein Downgrade der Migration stellt ebenfalls das alte
-Verhalten her, ist aber nicht nötig - der Schalter genügt.
+auch auf `/admin/system` in derselben Prüfung.
+
+**Achtung Downgrade:** Ein Rückbau der Migration `0900_rls_fail_closed` (z. B. `alembic downgrade`
+beim Zurückgehen auf ein Release vor 1.14) stellt **fail-open** wieder her - ohne Schalter, ohne
+Warnung, ohne Audit-Trigger, und die Mandantenzeilen sind dann wieder für alle Laufzeitrollen
+lesbar. Für einen Rückfall deshalb immer den Schalter verwenden, nicht den Downgrade.
+
+Weitere Regeln seit 1.14: `app.tenant_id` gilt nur für `hocx_app`, `hocx_connector` und
+`hocx_photo_worker` (bindet je Auftrag den Mandanten des Auftrags); die Mandantenzeile (`tenant`) ist
+nur im eigenen Mandanten, im Systemkontext und für Organisationen mit Beziehung (Album-Freigabe,
+Vertrauen) lesbar - Einladungs-Vorschau und Logo laufen über `hocx_tenant_card`; `audit_log` nimmt
+ohne passenden Kontext nur Einträge ohne Mandanten an.
 
 ### Messung ohne Kontext (Monitor)
 

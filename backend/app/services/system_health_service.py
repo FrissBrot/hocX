@@ -709,17 +709,21 @@ def _rls_mode(db: Session) -> str:
 def _check_rls_unscoped(db: Session) -> HealthCheckRead:
     """Messung M15 (app/core/rls_unscoped_monitor.py): Abfragen ohne Mandanten-/Systemkontext in
     24 h, dazu der RLS-Schalter. Seit 1.14 (enforce) sind das abgelehnte bzw. leere Abfragen - eine
-    Frühwarnung für Pfade, die ihren Kontext nicht setzen. Nie ein Alarm (Status ok bzw. unknown,
-    wenn abgeschaltet); der Rückfall «open» steht im Text (RUNBOOK 37)."""
+    Frühwarnung für Pfade, die ihren Kontext nicht setzen. Der Rückfall «open» ist eine Warnung
+    (Alarm), solange er gilt (RUNBOOK 37); sonst ok bzw. unknown, wenn die Messung abgeschaltet ist."""
     from app.core import rls_unscoped_monitor
 
     mode = _rls_mode(db)
+    warn = mode == "open"
     if not settings.rls_unscoped_monitor:
-        return HealthCheckRead(key="rls_unscoped", status="unknown", params={"state": "off", "mode": mode, "hits": 0, "sources": 0, "top": ""})
+        return HealthCheckRead(
+            key="rls_unscoped", status="warning" if warn else "unknown",
+            params={"state": "off", "mode": mode, "hits": 0, "sources": 0, "top": ""},
+        )
     info = rls_unscoped_monitor.summary(db, days=1, limit=3)
     top = ", ".join(f"{source} ({hits})" for source, hits in info["top"])[:300]
     return HealthCheckRead(
-        key="rls_unscoped", status="ok",
+        key="rls_unscoped", status="warning" if warn else "ok",
         params={"state": "on", "mode": mode, "hits": info["hits"], "sources": info["sources"], "top": top},
     )
 

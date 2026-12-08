@@ -39,7 +39,7 @@ rls-mode (1.14, Security-Audit A-03/M15): Schalter der Row-Level-Security anzeig
 «enforce» (Standard): eine Session ohne Mandanten- und Systemkontext sieht keine Zeilen und kann nicht
 schreiben. «open»: Notfall-Rückfall auf das Verhalten bis 1.13 (ohne Kontext alles sichtbar). Nur die
 Eigentümerrolle darf umschalten - deshalb über den Einmal-Dienst migrate (Owner-URL), nie im Backend
-(hocx_app liest nur). Jede Änderung schreibt einen Audit-Eintrag (actor «cli») mit Grund.
+(hocx_app liest nur). Jede Änderung schreibt per Trigger einen Audit-Eintrag mit Grund (auch direkt per SQL).
 
     $DC run --rm --no-deps migrate python -m app.admin_cli rls-mode                       # Stand
     $DC run --rm --no-deps migrate python -m app.admin_cli rls-mode --set open --reason "…"
@@ -351,10 +351,8 @@ def rls_mode(mode: str | None, reason: str | None) -> int:
                 file=sys.stderr,
             )
             return 1
-        AuditService().log(
-            db, action="platform.rls_mode_changed", actor_email=CLI_ACTOR, entity_type="rls_enforcement",
-            details={"from": current or "enforce", "to": mode, "reason": reason[:300]}, commit=False,
-        )
+        # Audit-Eintrag (platform.rls_mode_changed, mit Grund in changed_by) schreibt der Trigger auf
+        # rls_enforcement (Migration 0900) - auch bei einer Änderung direkt per SQL.
         db.commit()
         if mode == "open":
             print("RLS-Schalter: open - Notfall-Rückfall aktiv, Sessions ohne Kontext sehen wieder alles. "

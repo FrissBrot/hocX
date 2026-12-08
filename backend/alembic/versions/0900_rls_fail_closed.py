@@ -31,9 +31,19 @@ Schalter ``rls_enforcement`` (eine Zeile): nur die Eigentümerrolle schreibt
 (``python -m app.admin_cli rls-mode`` über den Dienst ``migrate``, RUNBOOK 37); ``hocx_app`` liest
 ihn für /admin/system. Fehlt die Zeile, gilt ``enforce``. Standard nach dieser Migration: ``enforce``.
 
-Foto-Worker (hocx_photo_worker): bekommt keinen Systemzweig, sondern eigene Policies nur auf seinen
-Tabellen (photo_analysis_job lesen/ändern, stored_file lesen/ändern; submission_upload_file liest
-er seit 0142). Die Spaltenrechte begrenzen ihn wie bisher.
+Foto-Worker (hocx_photo_worker): bekommt keinen Systemzweig. Die Auftragsliste (photo_analysis_job)
+liest und ändert er über eigene Policies mandantenübergreifend; Dateien (stored_file) nur nach
+Bindung an den Mandanten des Auftrags (app.tenant_id, photo-analysis-worker/app/db.py) über die
+normalen Policies. Die Spaltenrechte begrenzen ihn wie bisher.
+
+Security-Review 1.14 (vor dem Release, darum hier statt in einer neuen Revision):
+- ``app.tenant_id`` glaubt die Funktion nur hocx_app, hocx_connector und hocx_photo_worker.
+- Mandantenzeile ``tenant``: lesbar nur im eigenen Mandanten, im Systemkontext und für Organisationen
+  mit Beziehung (``hocx_rls_related_tenants``: Album-Freigaben, Vertrauen); bisher für alle offen
+  (0700). Einladungs-Vorschau per ID und Logo ohne Anmeldung über ``hocx_tenant_card`` (nur ID,
+  Name, Logo, Freigabe der Identität). Die Abgabebox liest nur die Organisation ihres Links.
+- ``audit_log`` anhängen: nur ohne Mandant oder im passenden Kontext (bisher WITH CHECK true).
+- Jede Änderung an ``rls_enforcement`` schreibt ein Trigger ins Audit-Log.
 
 Sitzungsauflösung: ``hocx_auth_account_tenant(user_id)`` (SECURITY DEFINER, nur hocx_app) liefert
 für das Konto aus dem signierten Sitzungs-Token nur dessen Mandanten. Die Anwendung bindet ihn,
@@ -67,15 +77,27 @@ depends_on = None
 
 # Rollen, die sich «System» geben dürfen (Entscheid 8.12.2026). Feste Namen, nur aus dem Code.
 SYSTEM_ROLES = ("hocx_app", "hocx_connector")
+# Rollen, deren app.tenant_id die Datenbank glaubt (Security-Review 1.14, Punkt 3): App, Connector und
+# der Foto-Worker (bindet je Auftrag dessen Mandanten). hocx_abgabebox/hocx_geo setzen nie einen
+# Mandanten; täten sie es, bekämen sie nichts (Abgabebox: eigener Link-Kontext, 0133/0183).
+TENANT_ROLES = ("hocx_app", "hocx_connector", "hocx_photo_worker")
 RUNTIME_ROLES = ("hocx_app", "hocx_abgabebox", "hocx_photo_worker", "hocx_connector", "hocx_geo")
 PHOTO_WORKER = "hocx_photo_worker"
-# Tabelle -> Befehle, die der Foto-Worker braucht (photo-analysis-worker/app/db.py)
+# Auftragsliste des Foto-Workers: mandantenübergreifend (er holt den ältesten wartenden Auftrag), aber
+# nur photo_analysis_job (Status, Datei-IDs, keine Inhalte; Spaltenrechte aus 0197). Dateien
+# (stored_file) liest und ändert er nur im Mandanten des Auftrags über die normalen Policies.
 PHOTO_WORKER_TABLES = {
     "photo_analysis_job": ("SELECT", "UPDATE"),
-    "stored_file": ("SELECT", "UPDATE"),
 }
 # Kein Mandant hat diese ID (tenant.id: Identity ab 1)
 NO_TENANT = -1
+
+_SUPERUSER = "COALESCE((SELECT r.rolsuper FROM pg_catalog.pg_roles r WHERE r.rolname = session_user), false)"
+
+
+def _role_list(roles: tuple[str, ...]) -> str:
+    return ", ".join(f"'{role}'" for role in roles)
+
 
 FAIL_CLOSED_FUNCTION = f"""
 CREATE OR REPLACE FUNCTION public.hocx_rls_tenant() RETURNS bigint
@@ -83,10 +105,10 @@ LANGUAGE sql STABLE PARALLEL SAFE SECURITY DEFINER SET search_path = pg_catalog,
 AS $$
     SELECT CASE
         WHEN NULLIF(current_setting('app.tenant_id', true), '') IS NOT NULL
+             AND (session_user::text IN ({_role_list(TENANT_ROLES)}) OR {_SUPERUSER})
             THEN current_setting('app.tenant_id', true)::bigint
         WHEN NULLIF(current_setting('app.rls_system', true), '') IS NOT NULL
-             AND (session_user::text IN ({", ".join(f"'{role}'" for role in SYSTEM_ROLES)})
-                  OR COALESCE((SELECT r.rolsuper FROM pg_catalog.pg_roles r WHERE r.rolname = session_user), false))
+             AND (session_user::text IN ({_role_list(SYSTEM_ROLES)}) OR {_SUPERUSER})
             THEN NULL
         WHEN (SELECT e.mode FROM public.rls_enforcement e) = 'open'
             THEN NULL
@@ -109,6 +131,100 @@ AS $$
     SELECT u.tenant_id FROM public.app_user u
      WHERE u.id = p_user_id AND u.is_active AND u.login_enabled
 $$
+"""
+
+
+SCOPE = "(SELECT public.hocx_rls_tenant())"
+
+# Mandanten, mit denen der gebundene Mandant eine ausdrückliche Beziehung hat: Besitzer von Alben, die
+# ihm freigegeben wurden (auch offene Einladungen), Eingeladene seiner Alben, Partner gemeinsamer Alben
+# und Vertrauenspartner (tenant_trust). Nur diese Mandantenzeilen sind neben der eigenen lesbar
+# (Security-Review 1.14, Punkt 1). DEFINER: keine gegenseitige RLS-Auswertung der Policies.
+RELATED_FUNCTION = """
+CREATE OR REPLACE FUNCTION public.hocx_rls_related_tenants() RETURNS bigint[]
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp
+AS $$
+    SELECT COALESCE(array_agg(DISTINCT related), '{}'::bigint[]) FROM (
+        SELECT a.tenant_id FROM public.photo_album_tenant_share s JOIN public.photo_album a ON a.id = s.album_id
+         WHERE s.tenant_id = public.hocx_rls_tenant()
+        UNION
+        SELECT s.tenant_id FROM public.photo_album_tenant_share s JOIN public.photo_album a ON a.id = s.album_id
+         WHERE a.tenant_id = public.hocx_rls_tenant()
+        UNION
+        SELECT unnest(public.hocx_rls_partner_tenants())
+        UNION
+        SELECT CASE WHEN t.tenant_low_id = public.hocx_rls_tenant() THEN t.tenant_high_id ELSE t.tenant_low_id END
+          FROM public.tenant_trust t
+         WHERE public.hocx_rls_tenant() IN (t.tenant_low_id, t.tenant_high_id)
+    ) x(related)
+$$
+"""
+
+TENANT_READ = f"""
+CREATE POLICY tenant_read ON public.tenant FOR SELECT TO hocx_app, hocx_connector
+USING ({SCOPE} IS NULL OR id = {SCOPE} OR id = ANY ((SELECT public.hocx_rls_related_tenants())::bigint[]))
+"""
+# Abgabebox: nur die Organisation des gesetzten Upload-Links (wie ihre übrigen Policies, 0133)
+TENANT_READ_ABGABEBOX = """
+CREATE POLICY tenant_read_abgabebox ON public.tenant FOR SELECT TO hocx_abgabebox
+USING (id = (SELECT public.hocx_rls_abgabebox_tenant()))
+"""
+
+# Schmale Karte einer Organisation (Security-Review 1.14, Punkt 1): für die Einladungs-Vorschau per
+# ID und das Logo ohne Anmeldung - nur ID, Name, Logo-Pfad und die Freigabe der Identität für die
+# Prüfseite, nie Vertrags-, Abrechnungs- oder Prüfnotizen.
+CARD_FUNCTION = """
+CREATE OR REPLACE FUNCTION public.hocx_tenant_card(p_public_id uuid)
+RETURNS TABLE (id bigint, public_id uuid, name text, profile_image_path text, verify_show_identity boolean)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp
+AS $$
+    SELECT t.id, t.public_id, t.name::text, t.profile_image_path::text, t.verify_show_identity
+      FROM public.tenant t WHERE t.public_id = p_public_id
+$$
+"""
+
+# Jede Änderung des Schalters landet im Audit-Log - auch direkt per SQL (Security-Review 1.14, Punkt 2)
+SWITCH_AUDIT_FUNCTION = """
+CREATE OR REPLACE FUNCTION public.hocx_rls_enforcement_audit() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp
+AS $$
+BEGIN
+    INSERT INTO public.audit_log (actor_email, action, entity_type, details_json)
+    VALUES (
+        'db:' || session_user::text,
+        'platform.rls_mode_changed',
+        'rls_enforcement',
+        jsonb_build_object(
+            'operation', TG_OP,
+            'from', CASE WHEN TG_OP IN ('UPDATE', 'DELETE') THEN OLD.mode END,
+            'to', CASE WHEN TG_OP IN ('INSERT', 'UPDATE') THEN NEW.mode END,
+            'changed_by', CASE WHEN TG_OP IN ('INSERT', 'UPDATE') THEN NEW.changed_by END,
+            'session_user', session_user::text,
+            'current_user', current_user::text
+        )
+    );
+    RETURN NULL;
+END
+$$
+"""
+SWITCH_TRUNCATE_FUNCTION = """
+CREATE OR REPLACE FUNCTION public.hocx_rls_enforcement_truncate_audit() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp
+AS $$
+BEGIN
+    INSERT INTO public.audit_log (actor_email, action, entity_type, details_json)
+    VALUES ('db:' || session_user::text, 'platform.rls_mode_changed', 'rls_enforcement',
+            jsonb_build_object('operation', 'TRUNCATE', 'session_user', session_user::text));
+    RETURN NULL;
+END
+$$
+"""
+
+# audit_log anhängen: ohne Kontext weiterhin möglich (Fehlerpfade), aber nur für den eigenen
+# Mandanten bzw. ohne Mandant (Security-Review 1.14, Punkt 5)
+AUDIT_INSERT = f"""
+CREATE POLICY audit_insert ON public.audit_log FOR INSERT
+WITH CHECK (tenant_id IS NULL OR {SCOPE} IS NULL OR tenant_id = {SCOPE})
 """
 
 
@@ -190,8 +306,45 @@ def upgrade() -> None:
 
     _photo_location_rows_upgrade()
 
+    op.execute(SWITCH_AUDIT_FUNCTION)
+    op.execute(SWITCH_TRUNCATE_FUNCTION)
+    for function in ("hocx_rls_enforcement_audit()", "hocx_rls_enforcement_truncate_audit()"):
+        op.execute(f"REVOKE ALL ON FUNCTION public.{function} FROM PUBLIC")  # sql-ok: feste Signaturen
+    op.execute(
+        "CREATE TRIGGER trg_rls_enforcement_audit AFTER INSERT OR UPDATE OR DELETE ON public.rls_enforcement "
+        "FOR EACH ROW EXECUTE FUNCTION public.hocx_rls_enforcement_audit()"
+    )
+    op.execute(
+        "CREATE TRIGGER trg_rls_enforcement_truncate_audit AFTER TRUNCATE ON public.rls_enforcement "
+        "FOR EACH STATEMENT EXECUTE FUNCTION public.hocx_rls_enforcement_truncate_audit()"
+    )
+
+    for statement in (RELATED_FUNCTION, CARD_FUNCTION):
+        op.execute(statement)
+    for function in ("hocx_rls_related_tenants()", "hocx_tenant_card(uuid)"):
+        op.execute(f"REVOKE ALL ON FUNCTION public.{function} FROM PUBLIC")  # sql-ok: feste Signaturen
+        for role in SYSTEM_ROLES:
+            op.execute(_if_role(role, f"GRANT EXECUTE ON FUNCTION public.{function} TO {role}"))
+    op.execute("DROP POLICY IF EXISTS tenant_read ON public.tenant")
+    op.execute(TENANT_READ)
+    op.execute(_if_role("hocx_abgabebox", TENANT_READ_ABGABEBOX.strip()))
+
+    op.execute("DROP POLICY IF EXISTS audit_insert ON public.audit_log")
+    op.execute(AUDIT_INSERT)
+
 
 def downgrade() -> None:
+    op.execute("DROP POLICY IF EXISTS audit_insert ON public.audit_log")
+    op.execute("CREATE POLICY audit_insert ON public.audit_log FOR INSERT WITH CHECK (true)")
+    op.execute("DROP POLICY IF EXISTS tenant_read_abgabebox ON public.tenant")
+    op.execute("DROP POLICY IF EXISTS tenant_read ON public.tenant")
+    op.execute("CREATE POLICY tenant_read ON public.tenant FOR SELECT USING (true)")
+    op.execute("DROP FUNCTION IF EXISTS public.hocx_tenant_card(uuid)")
+    op.execute("DROP FUNCTION IF EXISTS public.hocx_rls_related_tenants()")
+    op.execute("DROP TRIGGER IF EXISTS trg_rls_enforcement_truncate_audit ON public.rls_enforcement")
+    op.execute("DROP TRIGGER IF EXISTS trg_rls_enforcement_audit ON public.rls_enforcement")
+    op.execute("DROP FUNCTION IF EXISTS public.hocx_rls_enforcement_truncate_audit()")
+    op.execute("DROP FUNCTION IF EXISTS public.hocx_rls_enforcement_audit()")
     _photo_location_rows_downgrade()
     for table, commands in PHOTO_WORKER_TABLES.items():
         for command in commands:

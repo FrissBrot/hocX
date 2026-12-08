@@ -23,6 +23,7 @@ from app.services.tenant_service import (
     _domain_error,
     build_tenant_profile_image_url,
     can_view_tenant_logo,
+    tenant_card,
     tenant_logo_is_public,
     tenant_profile_image_media_type,
     tenant_profile_image_response,
@@ -92,7 +93,8 @@ def lookup_tenant(public_id: uuid.UUID, db: Session = Depends(get_db), user: Cur
     require_permission(user, P.PHOTOS_MANAGE)
     if user.current_tenant_id is None:
         raise HTTPException(status_code=400, detail="No active tenant")
-    tenant = public_id_service.get_by_public_id(db, Tenant, public_id)
+    # Fremde Mandantenzeile ist per RLS unsichtbar (1.14): nur die schmale Karte (ID, Name, Logo)
+    tenant = tenant_card(db, public_id)
     if tenant is None:
         raise HTTPException(status_code=404, detail="Kein Mandant mit dieser ID gefunden")
     return _lookup_read(db, tenant, trusted=tenant_trust_service.is_trusted(db, user.current_tenant_id, tenant.id))
@@ -217,11 +219,9 @@ def tenant_profile_image(
         public_id = uuid.UUID(tenant_id)
     except ValueError:
         public_id = None
-    tenant = (
-        public_id_service.get_by_public_id(db, Tenant, public_id)  # nosemgrep: public-id-lookup-without-tenant -- mandantenübergreifend gewollt, Zugriff prüft can_view_tenant_logo
-        if public_id is not None
-        else None
-    )
+    # Schmale Karte (ID, Logo-Pfad, Freigabe der Identität) statt der Mandantenzeile (RLS 1.14);
+    # Zugriff prüft can_view_tenant_logo
+    tenant = tenant_card(db, public_id) if public_id is not None else None
     key = tenant.profile_image_path if tenant is not None else None
     if (
         tenant is None

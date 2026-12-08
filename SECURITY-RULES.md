@@ -47,7 +47,7 @@ derselben Zeile **begründet** markiert; eine Markierung ohne echten Grund ist e
    Checker (`unbound-session`). **Kein Kontext = keine Zeilen** (seit 1.14, M15, Migration
    `0900_rls_fail_closed`): ohne Mandant und ohne Systemkontext liefert die Datenbank nichts, Schreiben
    scheitert (42501). Den Systemkontext erkennt die Datenbank nur für die Rollen `hocx_app` und
-   `hocx_connector` an; Foto-Worker und Abgabebox arbeiten mit eigenen, engen Policies bzw. ihrem
+   `hocx_connector` an, einen gesetzten Mandanten zusätzlich für `hocx_photo_worker`; Foto-Worker und Abgabebox arbeiten mit eigenen, engen Policies bzw. ihrem
    Link-Kontext. **Öffentliche Links** suchen nur das Token im Systemkontext und binden danach den
    Mandanten des Links (`bind_tenant_scope`); bewusst mandantenübergreifend bleiben nur Anmeldung,
    Plattform-Admin, Jobs/Worker und die öffentliche Website (`public_catalog`). Rückfall nur über den

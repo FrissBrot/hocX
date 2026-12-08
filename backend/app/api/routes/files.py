@@ -2583,7 +2583,10 @@ def create_album_share(
         raise HTTPException(status_code=404, detail="Album nicht gefunden")
     # Einladungen gehen an beliebige Mandanten-IDs - begrenzen gegen Spam (Security-Audit SEC-014).
     enforce_rate_limit(f"album-share-invite:{user.current_tenant_id}", limit=ALBUM_INVITES_PER_HOUR, period_seconds=3600)
-    target_tenant = public_id_service.get_by_public_id(db, Tenant, payload.target_tenant_public_id)
+    # Zielmandant ist (noch) ohne Beziehung und per RLS unsichtbar (1.14): schmale Karte, nur die ID wird gebraucht
+    from app.services.tenant_service import tenant_card
+
+    target_tenant = tenant_card(db, payload.target_tenant_public_id)
     if target_tenant is None:
         raise HTTPException(status_code=404, detail="Kein Mandant mit dieser ID gefunden")
     try:

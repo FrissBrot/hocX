@@ -32,9 +32,12 @@ from app.models.entities import ShareLink, StoredFile
 from tests.factories import make_app_user, make_protocol, make_template, make_tenant
 
 NO_TENANT = -1
-# Ohne Kontext bewusst weiter lesbar (Migrationen 0132/0134/0700): Mandantenzeile selbst (Album-
-# Einladungen, Logos) und Revisionen der Systemvorlagen (tenant_id NULL der Elternzeile).
-OPEN_WITHOUT_CONTEXT = {"tenant", "document_template_revision"}
+# Ohne Kontext bewusst weiter lesbar (0132/0134): Systemvorlagen (tenant_id NULL) und deren
+# Revisionen - globale Vorlagen, keine Mandantendaten. Alles andere: keine einzige Zeile.
+SYSTEM_TEMPLATE_ROWS = {
+    "document_template": "tenant_id IS NOT NULL",
+    "document_template_revision": "template_id NOT IN (SELECT id FROM document_template WHERE tenant_id IS NULL)",
+}
 
 
 def _session_user(db) -> str:
@@ -131,10 +134,9 @@ def test_without_context_the_runtime_role_sees_no_tenant_rows(db):
     errors: dict[str, str] = {}
     with as_login(db, "hocx_app"), no_context(db):
         assert db.scalar(text("SELECT public.hocx_rls_tenant()")) == NO_TENANT
-        for table, has_tenant_id in tables:
-            if table in OPEN_WITHOUT_CONTEXT:
-                continue
-            where = " WHERE tenant_id IS NOT NULL" if has_tenant_id else ""
+        for table, _has_tenant_id in tables:
+            condition = SYSTEM_TEMPLATE_ROWS.get(table)
+            where = f" WHERE {condition}" if condition else ""
             try:
                 with savepoint(db):
                     count = db.scalar(text(f'SELECT count(*) FROM public."{table}"{where}'))  # sql-ok: Name aus pg_class
@@ -241,7 +243,7 @@ def test_admin_cli_switch_is_audited(db, monkeypatch, capsys):
     assert admin_cli.main(["rls-mode", "--set", "open", "--reason", "Test Rückfall"]) == 0
     assert db.scalar(text("SELECT mode FROM rls_enforcement")) == "open"
     details = db.scalar(text("SELECT details_json FROM audit_log WHERE action = 'platform.rls_mode_changed' ORDER BY id DESC LIMIT 1"))
-    assert details["from"] == "enforce" and details["to"] == "open" and details["reason"] == "Test Rückfall"
+    assert details["from"] == "enforce" and details["to"] == "open" and "Test Rückfall" in details["changed_by"]
     assert admin_cli.main(["rls-mode"]) == 0
     assert "open" in capsys.readouterr().out
 
@@ -260,8 +262,8 @@ def test_admin_cli_switch_is_refused_for_the_runtime_role(db, monkeypatch, capsy
 
 
 def test_photo_worker_works_without_any_context(db):
-    """Die Anweisungen aus photo-analysis-worker/app/db.py unter der echten Rolle, ohne Kontext:
-    eigene Policies (0900) statt Systemzweig."""
+    """Die Anweisungen aus photo-analysis-worker/app/db.py unter der echten Rolle: Auftragsliste ohne
+    Kontext (eigene Policies, 0900), Dateien nur nach Bindung an den Mandanten des Auftrags."""
     tenant = make_tenant(db, "RLS Foto-Worker")
     tenant_id = tenant.id
     stored_file = StoredFile(tenant_id=tenant_id, original_name="foto.jpg", mime_type="image/jpeg", storage_path="uploads/rls-closed-foto.jpg")
@@ -275,6 +277,8 @@ def test_photo_worker_works_without_any_context(db):
     with as_login(db, "hocx_photo_worker"), no_context(db):
         assert db.execute(text("SELECT id FROM photo_analysis_job WHERE id = :id FOR UPDATE SKIP LOCKED"), {"id": job_id}).scalar() == job_id
         assert db.execute(text("UPDATE photo_analysis_job SET status = 'running', started_at = NOW() WHERE id = :id"), {"id": job_id}).rowcount == 1
+        # Dateien nur im Mandanten des Auftrags (app.tenant_id, photo-analysis-worker/app/db.py)
+        db.execute(text("SELECT set_config('app.tenant_id', :t, true)"), {"t": str(tenant_id)})
         rows = db.execute(
             text("SELECT f.id, f.storage_path FROM stored_file f WHERE f.id = ANY(:ids) AND f.tenant_id = :t"),
             {"ids": [file_id], "t": tenant_id},
@@ -397,3 +401,107 @@ def test_gps_place_is_set_immediately_even_without_context(db):
         ), role
     definition = db.scalar(text("SELECT pg_get_functiondef('public.hocx_photo_location_refresh_rows(bigint[])'::regprocedure)"))
     assert "SECURITY DEFINER" in definition and "search_path" in definition and "hocx_rls_tenant" not in definition
+
+
+
+# --- Security-Review 1.14 ------------------------------------------------------------------
+
+
+def _trust(db, a_id: int, b_id: int) -> None:
+    low, high = sorted((a_id, b_id))
+    db.execute(text("INSERT INTO tenant_trust (tenant_low_id, tenant_high_id) VALUES (:l, :h)"), {"l": low, "h": high})
+
+
+def test_foreign_tenant_rows_and_their_notes_stay_invisible(db):
+    """Punkt 1: die Mandantenzeile (Vertrags-, Abrechnungs-, Prüfnotizen) ist nur für den eigenen
+    Mandanten, Systempfade und Organisationen mit Beziehung lesbar - nicht für beliebige andere."""
+    own, foreign, partner = make_tenant(db, "Eigen"), make_tenant(db, "Fremd"), make_tenant(db, "Partner")
+    own_id, foreign_id, partner_id = own.id, foreign.id, partner.id
+    db.execute(text("UPDATE tenant SET billing_note = 'Rabatt intern', identity_verification_note = 'geprüft' WHERE id = :t"), {"t": foreign_id})
+    _trust(db, own_id, partner_id)
+    with as_login(db, "hocx_app"), no_context(db):
+        bind_tenant_scope(db, own_id)
+        try:
+            visible = set(db.scalars(text("SELECT id FROM tenant WHERE id IN (:a, :b, :c)"), {"a": own_id, "b": foreign_id, "c": partner_id}))
+            notes = db.scalar(text("SELECT count(*) FROM tenant WHERE billing_note = 'Rabatt intern' OR identity_verification_note = 'geprüft'"))
+            card = db.execute(text("SELECT * FROM public.hocx_tenant_card((SELECT public_id FROM tenant WHERE id = :t))"), {"t": own_id}).one()
+        finally:
+            bind_tenant_scope(db, None)
+    assert visible == {own_id, partner_id}
+    assert notes == 0
+    assert set(card._mapping) == {"id", "public_id", "name", "profile_image_path", "verify_show_identity"}
+
+
+def test_tenant_card_serves_invitation_lookup_and_logo_for_any_tenant(db):
+    from app.services.tenant_service import tenant_card
+
+    own, foreign = make_tenant(db, "Eigen Karte"), make_tenant(db, "Fremd Karte")
+    own_id, foreign_id, foreign_public = own.id, foreign.id, foreign.public_id
+    with as_login(db, "hocx_app"), no_context(db):
+        bind_tenant_scope(db, own_id)
+        try:
+            card = tenant_card(db, foreign_public)
+        finally:
+            bind_tenant_scope(db, None)
+        anonymous = tenant_card(db, foreign_public)  # Logo ohne Anmeldung: ohne jeden Kontext
+    assert card.id == foreign_id and card.name == "Fremd Karte"
+    assert anonymous is not None and anonymous.id == foreign_id
+    for role, allowed in (("hocx_app", True), ("hocx_connector", True), ("hocx_photo_worker", False), ("hocx_abgabebox", False)):
+        for function in ("public.hocx_tenant_card(uuid)", "public.hocx_rls_related_tenants()"):
+            assert db.scalar(text("SELECT has_function_privilege(:r, :f, 'EXECUTE')"), {"r": role, "f": function}) is allowed, (role, function)
+
+
+@pytest.mark.parametrize("role", ["hocx_abgabebox", "hocx_geo"])
+def test_tenant_id_of_other_roles_is_not_believed(db, role):
+    """Punkt 3: app.tenant_id gilt nur für hocx_app, hocx_connector und hocx_photo_worker."""
+    tenant = make_tenant(db, "Gesetzt")
+    tenant_id = tenant.id
+    if not db.scalar(text("SELECT has_function_privilege(:r, 'public.hocx_rls_tenant()', 'EXECUTE')"), {"r": role}):
+        pytest.skip(f"{role} ruft hocx_rls_tenant() nicht auf")
+    with as_login(db, role), no_context(db):
+        db.execute(text("SELECT set_config('app.tenant_id', :t, true)"), {"t": str(tenant_id)})
+        assert db.scalar(text("SELECT public.hocx_rls_tenant()")) == NO_TENANT
+        if role == "hocx_abgabebox":
+            assert db.scalar(text("SELECT count(*) FROM event")) == 0
+            assert db.scalar(text("SELECT count(*) FROM tenant")) == 0
+
+
+def test_photo_worker_sees_files_only_in_the_tenant_of_its_job(db):
+    """Punkt 4: Dateien nur im gebundenen Mandanten des Auftrags; ohne Bindung keine."""
+    own, other = make_tenant(db, "Foto eigen"), make_tenant(db, "Foto fremd")
+    own_id, other_id = own.id, other.id
+    files = []
+    for tenant_id in (own_id, other_id):
+        stored_file = StoredFile(tenant_id=tenant_id, original_name="f.jpg", mime_type="image/jpeg", storage_path=f"uploads/rls-pw-{tenant_id}.jpg")
+        db.add(stored_file)
+        db.flush()
+        files.append(stored_file.id)
+    with as_login(db, "hocx_photo_worker"), no_context(db):
+        ids = {"ids": files}
+        assert db.scalar(text("SELECT count(id) FROM stored_file WHERE id = ANY(:ids)"), ids) == 0
+        db.execute(text("SELECT set_config('app.tenant_id', :t, true)"), {"t": str(own_id)})
+        assert db.scalar(text("SELECT public.hocx_rls_tenant()")) == own_id
+        assert list(db.scalars(text("SELECT id FROM stored_file WHERE id = ANY(:ids)"), ids)) == [files[0]]
+        assert db.execute(text("UPDATE stored_file SET face_quality_score = 1 WHERE id = ANY(:ids)"), ids).rowcount == 1
+
+
+def test_switch_changes_are_audited_even_directly_in_sql(db):
+    """Punkt 2: Trigger auf rls_enforcement - jede Änderung im Audit-Log, auch ohne admin_cli."""
+    _set_mode(db, "open")
+    _set_mode(db, "enforce")
+    rows = db.execute(text(
+        "SELECT details_json FROM audit_log WHERE action = 'platform.rls_mode_changed' ORDER BY id DESC LIMIT 2"
+    )).scalars().all()
+    assert [(row["from"], row["to"]) for row in rows] == [("open", "enforce"), ("enforce", "open")]
+    assert all(row["session_user"] for row in rows)
+
+
+def test_open_mode_is_a_warning_on_the_system_page(db, monkeypatch):
+    from app.core.config import settings
+    from app.services import system_health_service
+
+    monkeypatch.setattr(settings, "rls_unscoped_monitor", True)
+    assert system_health_service._check_rls_unscoped(db).status == "ok"
+    _set_mode(db, "open")
+    check = system_health_service._check_rls_unscoped(db)
+    assert check.status == "warning" and check.params["mode"] == "open"
