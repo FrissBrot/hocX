@@ -63,7 +63,8 @@ PRODUCTION_ENVIRONMENT_NAMES = frozenset({"production", "prod"})
 # job-worker, backup-worker (1.9.1, M5/F-03): secret_crypto nutzt DATA_ENCRYPTION_KEY statt
 # ADMIN_AUTH_SECRET, die Kamera-Kürzel CAMERA_SERIAL_KEY - ADMIN_AUTH_SECRET signiert nur noch
 # Admin-Sitzungen und gehört allein ins Backend.
-SECRETLESS_PROCESS_KINDS = frozenset({"document-worker", "storage-worker", "media-worker", "claude-connector", "migrate", "job-worker", "backup-worker"})
+# parser-worker (1.14, C-06): dekodiert nicht vertrauenswürdige Dateien, ohne Netz, DB und Secrets.
+SECRETLESS_PROCESS_KINDS = frozenset({"document-worker", "storage-worker", "media-worker", "claude-connector", "migrate", "job-worker", "backup-worker", "parser-worker"})
 # Prozesse ohne Anmeldesitzungen, die aber ADMIN_AUTH_SECRET bräuchten: seit 1.9.1 keine mehr
 # (job-worker und backup-worker sind jetzt SECRETLESS, siehe oben). Mechanismus bleibt für Neues.
 SESSIONLESS_PROCESS_KINDS: frozenset[str] = frozenset()
@@ -228,6 +229,11 @@ class Settings(BaseSettings):
     photo_quality_backfill_interval_minutes: int = 15
     # Vorschaubilder für Abgabebox-Uploads nachziehen (job-worker, CONC-014)
     thumbnail_backfill_interval_minutes: int = 5
+    # Parser-Dienst (1.14, C-06, app/parser/): Unix-Socket des parser-worker. Nicht vertrauenswürdige
+    # Bilder und Dokumente werden nur dort dekodiert. «inline» (im eigenen Prozess, ohne Sandbox) nur
+    # für Test-Suiten - der Release-Stack setzt PARSER_MODE nie (scripts/tests/test_release_config.sh).
+    parser_mode: str = Field(default="socket", validation_alias="PARSER_MODE")
+    parser_socket_path: str = Field(default="/run/hocx-parser/parser.sock", validation_alias="PARSER_SOCKET_PATH")
     # Kamera-Kürzel für Altfotos nachtragen (services/camera_serial_backfill.py, Migration 0253):
     # Takt und höchstens so viele Dateien je Tick (alle Mandanten zusammen, reihum).
     camera_serial_backfill_interval_minutes: int = 2

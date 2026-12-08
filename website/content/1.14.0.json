@@ -35,6 +35,20 @@
         "fr": "Un exercice peut être clôturé ; ses écritures sont alors verrouillées. Vous corrigez les erreurs par une contre-écriture avec motif, l'écriture d'origine reste visible. Rouvrir un exercice clôturé n'est possible qu'avec la nouvelle autorisation « Modifier les données clôturées » et un motif. Les amendes encaissées peuvent aussi être remboursées avec un motif.",
         "it": "Un esercizio può essere chiuso; le sue registrazioni sono poi bloccate. Gli errori si correggono con uno storno con motivazione, la registrazione originale resta visibile. Riaprire un esercizio chiuso è possibile solo con il nuovo permesso «Modificare dati chiusi» e una motivazione. Anche le multe incassate possono essere rimborsate con una motivazione."
       }
+    },
+    {
+      "title": {
+        "de": "Fotos und Dokumente sicherer verarbeitet",
+        "en": "Photos and documents processed more securely",
+        "fr": "Photos et documents traités de manière plus sûre",
+        "it": "Foto e documenti elaborati in modo più sicuro"
+      },
+      "text": {
+        "de": "Hochgeladene Bilder und Word- oder PDF-Dateien öffnet hocX jetzt in einem eigenen, abgeschotteten Dienst ohne Internet, ohne Datenbank und ohne Zugangsdaten. Für Sie ändert sich nichts – fehlt bei einer Störung einmal eine Vorschau, wird die Datei trotzdem gespeichert und die Vorschau folgt automatisch.",
+        "en": "hocX now opens uploaded images and Word or PDF files in a separate, isolated service without internet, database or credentials. Nothing changes for you – if a preview is ever missing during a disruption, the file is still saved and the preview follows automatically.",
+        "fr": "hocX ouvre désormais les images et fichiers Word ou PDF téléversés dans un service séparé et isolé, sans internet, sans base de données et sans identifiants. Rien ne change pour vous – si un aperçu manque lors d’une perturbation, le fichier est tout de même enregistré et l’aperçu suit automatiquement.",
+        "it": "hocX apre ora le immagini e i file Word o PDF caricati in un servizio separato e isolato, senza internet, senza banca dati e senza credenziali. Per voi non cambia nulla – se durante un disturbo manca un’anteprima, il file viene comunque salvato e l’anteprima segue automaticamente."
+      }
     }
   ]
 }

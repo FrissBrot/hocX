@@ -117,11 +117,13 @@ def _upload(db, user, files):
 
 
 def test_reads_the_content_identifier_from_the_apple_makernote():
+    from app.parser.ops.images import _makernote_content_identifier
+
     assert apple_media.image_content_identifier(_photo(ID_A)) == ID_A
     assert apple_media.image_content_identifier(_photo(None)) is None
     # Kaputte oder fremde MakerNotes ergeben None statt eines Fehlers
-    assert apple_media._makernote_content_identifier(b"Apple iOS\x00\x00\x01MM\xff\xff") is None
-    assert apple_media._makernote_content_identifier(b"Nikon\x00" + b"\x00" * 40) is None
+    assert _makernote_content_identifier(b"Apple iOS\x00\x00\x01MM\xff\xff") is None
+    assert _makernote_content_identifier(b"Nikon\x00" + b"\x00" * 40) is None
     assert apple_media.image_content_identifier(b"kein bild") is None
     # PNG wird nicht ausgewertet (getexif() würde dort alle Pixel dekodieren)
     png = io.BytesIO()

@@ -245,6 +245,11 @@
         "detail": "PARSER_NETWORK_INTERNAL={internal} · {state, select, blocked {External S3 profile active, but the document, photo and video workers have no internet access – set PARSER_NETWORK_INTERNAL=false} open {Internet route open (external S3 profile)} open_unneeded {Internet route open although local S3 is active – remove PARSER_NETWORK_INTERNAL} other {No internet access (local S3)}}",
         "problem": "Parser workers cannot reach the external S3"
       },
+      "parser_service": {
+        "title": "Parser service (images and documents)",
+        "detail": "{state, select, inline {Inline mode: uploads are decoded inside the backend itself (test suites only)} degraded {Reachable, but without full sandbox (Landlock {landlock}, seccomp {seccomp})} other {Reachable, sandbox active (Landlock and seccomp), {latencyMs, number} ms}}",
+        "problem": "Parser service without full sandbox or in inline mode"
+      },
       "traefik_files": {
         "title": "Traefik configuration files",
         "detail": "{state, select, unexpected {{unexpected, number} unknown files: {names}} not_configured {Not configured} other {Known files only}}",

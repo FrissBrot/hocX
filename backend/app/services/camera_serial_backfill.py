@@ -143,7 +143,7 @@ def process_batch(db: Session, state: CameraSerialBackfill) -> int:
             if metadata.status == "missing_file":
                 state.missing += 1
                 continue
-            if metadata.status == "unreadable":
+            if metadata.status in ("unreadable", "source_unavailable"):
                 state.failed += 1
                 continue
             key = serial_key(

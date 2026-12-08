@@ -4,12 +4,10 @@ import hashlib
 import secrets
 import uuid
 from datetime import datetime, timezone
-from io import BytesIO
 from pathlib import Path
 from uuid import uuid4
 
 from fastapi import HTTPException, Request, Response, UploadFile, status
-from PIL import Image
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -54,8 +52,7 @@ def build_tenant_profile_image_url(tenant_public_id: uuid.UUID, profile_image_pa
 
 TENANT_PROFILE_IMAGE_MAX_BYTES = 5 * 1024 * 1024
 _TENANT_PROFILE_IMAGE_MAX_PIXELS = 40_000_000
-_TENANT_PROFILE_IMAGE_MAX_DIMENSION = 1024
-_TENANT_PROFILE_IMAGE_FORMATS = {"JPEG", "PNG", "GIF", "WEBP"}
+# Formate und Kantenlänge prüft der Parser-Dienst (app/parser/ops/images.py, profile_image)
 
 # Auslieferung: Content-Type nur aus dieser Whitelist, alles andere als Download
 # (Altbestände/Importe können noch beliebige Endungen haben).
@@ -144,7 +141,7 @@ def tenant_profile_image_response(request: Request | None, key: str, *, extra_he
 
 
 def _normalize_tenant_profile_image(content: bytes) -> bytes:
-    """Prüft das Bild per Pillow (nur JPEG/PNG/GIF/WebP) und kodiert es neu als PNG.
+    """Prüft das Bild (nur JPEG/PNG/GIF/WebP) und kodiert es neu als PNG - im Parser-Dienst.
 
     Das Neukodieren entfernt eingebettete Fremdinhalte (Polyglot-Dateien, Metadaten);
     die Dateiendung kommt damit nie mehr aus dem Client-Dateinamen (Audit MAIN-SEC-002).
@@ -163,23 +160,22 @@ def _normalize_tenant_profile_image(content: bytes) -> bytes:
             "params": {"max_megapixels": _TENANT_PROFILE_IMAGE_MAX_PIXELS // 1_000_000},
         },
     )
+    from app.parser import client as parser_client
+
+    # Prüfen und neu kodieren im Parser-Dienst (C-06): nur JPEG/PNG/GIF/WebP, höchstens 40 MP,
+    # höchstens 1024 px, PNG ohne Metadaten (app/parser/ops/images.py, profile_image).
     try:
-        with Image.open(BytesIO(content)) as image:
-            if image.format not in _TENANT_PROFILE_IMAGE_FORMATS:
-                raise invalid
-            if image.width * image.height > _TENANT_PROFILE_IMAGE_MAX_PIXELS:
-                raise too_many_pixels
-            image.seek(0)
-            image.load()
-            converted = image.convert("RGBA")
-    except HTTPException:
-        raise
-    except (OSError, ValueError, SyntaxError, Image.DecompressionBombError) as exc:
+        return parser_client.call("profile_image", content).blobs[0]
+    except parser_client.ParserRejected as exc:
+        raise (too_many_pixels if exc.code == "too_large" else invalid) from exc
+    except parser_client.ParserUnavailable as exc:
+        parser_client.report_unavailable(exc, tenant_id=None)
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail={"code": "profile_image_processing_unavailable", "message": "Bildverarbeitung vorübergehend nicht verfügbar - bitte später erneut versuchen"},
+        ) from exc
+    except parser_client.ParserFailed as exc:
         raise invalid from exc
-    converted.thumbnail((_TENANT_PROFILE_IMAGE_MAX_DIMENSION, _TENANT_PROFILE_IMAGE_MAX_DIMENSION))
-    output = BytesIO()
-    converted.save(output, format="PNG", optimize=True)
-    return output.getvalue()
 
 
 async def apply_tenant_profile_image(db: Session, tenant: Tenant, profile_image: UploadFile) -> None:  # loop-ok: nur im Worker-Thread (core/offload.run_coroutine_in_thread bzw. Galerie-Ingest)

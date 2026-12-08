@@ -7,7 +7,9 @@ face_analyzed_at) on stored_file (see backend's migrations 0067/0069) - it can't
 row to set a test up with at all.
 """
 
+import importlib.util
 import os
+from pathlib import Path
 
 import pytest
 from sqlalchemy import create_engine, event, text
@@ -118,3 +120,25 @@ def fetch_analysis_job(admin_engine):
             return conn.execute(text("SELECT * FROM photo_analysis_job WHERE id = :id"), {"id": job_id}).mappings().one()
 
     return _fetch
+
+
+# Parser-Dienst (1.14, C-06): Fotos dekodiert nur der parser-worker (app/face_quality.py). Die Tests
+# sprechen den echten Dienst an - PARSER_SOCKET_PATH (docker-compose.tests.yml, parser-worker-test)
+# oder ein aus ../backend gestarteter Unterprozess (CI).
+_BACKEND = Path(__file__).resolve().parents[2] / "backend"
+
+
+@pytest.fixture(scope="session", autouse=True)
+def parser_service():
+    path = _BACKEND / "tests" / "parser_service_fixture.py"
+    if not path.is_file():
+        yield None
+        return
+    spec = importlib.util.spec_from_file_location("hocx_parser_service_fixture", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    process, _socket = module.start_parser_service(_BACKEND)
+    try:
+        yield process
+    finally:
+        module.stop_parser_service(process)

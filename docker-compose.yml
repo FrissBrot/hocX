@@ -274,6 +274,8 @@ services:
       - path: .env
         required: false
     environment:
+      # Parser-Dienst (1.14, C-06): Bilder/Dokumente dekodiert nur der parser-worker
+      PARSER_SOCKET_PATH: /run/hocx-parser/parser.sock
       # Steuerbar fuer eine Instanz mit Echtdaten aus diesem Stack (Audit MAIN-OPS-009): dort
       # HOCX_ENVIRONMENT=production in .env setzen, sonst sind /docs und /openapi.json offen und
       # die Produktionssperren aus. docker-compose.dev.yml pinnt development.
@@ -373,6 +375,7 @@ services:
       migrate:
         condition: service_completed_successfully
     volumes:
+      - parser_socket:/run/hocx-parser:ro
       - ./backend:/app
       # HOCX_STORAGE_PATH (.env) zeigt lokal auf ./storage; sobald ein Cloud Volume gemountet
       # ist, dort umbiegen - kein Compose-/Code-Aendern noetig.
@@ -558,6 +561,8 @@ services:
       - path: .env
         required: false
     environment:
+      # Parser-Dienst (1.14, C-06): Bilder/Dokumente dekodiert nur der parser-worker
+      PARSER_SOCKET_PATH: /run/hocx-parser/parser.sock
       # SEC-AUTH-001: nur das Backend kennt das Admin-Gate-Secret (env_file lädt sonst die ganze .env)
       ADMIN_GATE_SECRET: ""
       PHOTO_WORKER_DATABASE_URL: ${PHOTO_WORKER_DATABASE_URL}
@@ -574,6 +579,7 @@ services:
       backend:
         condition: service_healthy
     volumes:
+      - parser_socket:/run/hocx-parser:ro
       # Only the code subdirectory, not all of /app - mounting the whole thing would shadow
       # /app/models/face_detection_yunet.onnx, which only exists baked into the built image
       # (see the Dockerfile), not in the source tree.
@@ -697,6 +703,8 @@ services:
       - path: .env
         required: false
     environment:
+      # Parser-Dienst (1.14, C-06): Bilder/Dokumente dekodiert nur der parser-worker
+      PARSER_SOCKET_PATH: /run/hocx-parser/parser.sock
       ABGABEBOX_DATABASE_URL: ${ABGABEBOX_DATABASE_URL}
       ABGABEBOX_STORAGE_ROOT: /app/storage
       ABGABEBOX_CORS_ORIGIN: https://${TRAEFIK_ABGABEBOX_DOMAIN}
@@ -717,6 +725,7 @@ services:
       backend:
         condition: service_started
     volumes:
+      - parser_socket:/run/hocx-parser:ro
       - ./abgabebox-backend:/app
       - ${HOCX_STORAGE_PATH:-./storage}/abgabebox-uploads:/app/storage
     command: sh -c "uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 2 --no-access-log"
@@ -1001,6 +1010,50 @@ services:
         max-size: "10m"
         max-file: "3"
 
+  # Parser-Dienst (1.14, Security-Register C-06, app/parser/): der einzige Dienst, der nicht
+  # vertrauenswürdige Bilder und Dokumente dekodiert (Vorschaubilder, pHash, EXIF, HEIC, Logos,
+  # Document Studio, Word-/PDF-Import, Foto-Worker). Kein Netz (network_mode: none), keine
+  # Datenbank, keine Secrets, read_only; erreichbar nur über den Unix-Socket im Volume parser_socket
+  # (Aufrufer binden es nur lesend ein). Jede Dekodierung zusätzlich in einem Kindprozess mit
+  # Landlock, seccomp und rlimits.
+  parser-worker:
+    build:
+      context: ./backend
+    # Root nur wegen des Bind-Mounts des Quellcodes im Dev-Checkout; ohne Capabilities und Netz.
+    user: "0:0"
+    network_mode: none
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+    mem_limit: 768m
+    cpus: 1.0
+    pids_limit: 128
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=256m,mode=1777
+    environment:
+      HOCX_ENVIRONMENT: development
+      HOCX_PROCESS_KIND: parser-worker
+      PYTHONPATH: /app
+      PARSER_SOCKET_PATH: /run/hocx-parser/parser.sock
+    command: ["python", "-m", "app.workers.parser_worker"]
+    volumes:
+      - ./backend:/app:ro
+      - parser_socket:/run/hocx-parser
+    healthcheck:
+      test: ["CMD", "python3", "-m", "app.parser.health"]
+      interval: 60s
+      timeout: 70s
+      retries: 3
+      start_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
   # Galerie-Videos (app/workers/media_worker.py, 1.8.0): ffprobe/ffmpeg auf nicht vertrauenswürdigen
   # Videos, nur hier und nur in der Sandbox (services/documents/sandbox.py). Keine Anmelde-/Admin-
   # Secrets, keine Ports, kein Internet: nur das interne Netz database (Datenbank) und storage (S3).
@@ -1065,15 +1118,18 @@ services:
     security_opt:
       - no-new-privileges:true
     restart: unless-stopped
-    # 1.10.2: zwei Bildplätze (IMAGE_SLOTS) mit je bis ~450 MB beim Neukodieren eines 40-MP-Originals
-    # (gemessen) plus ~150 MB Grundbedarf - 768m reichte nur für einen Platz im ungünstigsten Fall.
-    mem_limit: 1280m
+    # 1.14 (C-06): Bilder dekodiert der parser-worker - hier liegen je Bildplatz (IMAGE_SLOTS=2) nur
+    # noch Original (bis 25 MB) und Ergebnis im Speicher, plus ~150 MB Grundbedarf. Bis 1.13: 1280m
+    # (je Platz bis ~450 MB beim Neukodieren eines 40-MP-Originals im Connector selbst).
+    mem_limit: 768m
     cpus: 1.0
     pids_limit: 256
     env_file:
       - path: .env
         required: false
     environment:
+      # Parser-Dienst (1.14, C-06): Bilder/Dokumente dekodiert nur der parser-worker
+      PARSER_SOCKET_PATH: /run/hocx-parser/parser.sock
       HOCX_ENVIRONMENT: development
       # Eigene Rolle hocx_connector (0371); ältere .env ohne CONNECTOR_DATABASE_URL: wie bisher hocx_app
       APP_DATABASE_URL: ${CONNECTOR_DATABASE_URL:-${APP_DATABASE_URL}}
@@ -1092,6 +1148,7 @@ services:
       CLAUDE_CONNECTOR_DOMAIN: ${CLAUDE_CONNECTOR_DOMAIN:-}
     command: ["uvicorn", "app.claude_access.connector_app:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1", "--no-access-log"]
     volumes:
+      - parser_socket:/run/hocx-parser:ro
       - ./backend:/app
       - ${HOCX_STORAGE_PATH:-./storage}:/app/storage:ro
       - ./storage-local/work:/app/storage-local/work
@@ -1134,6 +1191,8 @@ services:
       - path: .env
         required: false
     environment:
+      # Parser-Dienst (1.14, C-06): Bilder/Dokumente dekodiert nur der parser-worker
+      PARSER_SOCKET_PATH: /run/hocx-parser/parser.sock
       HOCX_ENVIRONMENT: development
       APP_DATABASE_URL: ${APP_DATABASE_URL}
       # Nur für den Import der Ortsdaten (Rolle hocx_geo, Migration 0260), sonst hocx_app
@@ -1185,6 +1244,7 @@ services:
       CLOUD_IMPORT_WEBDAV_ENABLED: ${CLOUD_IMPORT_WEBDAV_ENABLED:-true}
     command: ["python", "-m", "app.workers.job_worker"]
     volumes:
+      - parser_socket:/run/hocx-parser:ro
       - ./backend:/app
       - ${HOCX_STORAGE_PATH:-./storage}:/app/storage
       - ./storage-local/thumbnails:/app/storage-local/thumbnails
@@ -1342,6 +1402,8 @@ networks:
 volumes:
   # DB-IP-Länderdatenbank (app/core/geoip.py): job-worker schreibt, Backend liest
   geoip_data:
+  # Unix-Socket des parser-worker (1.14, C-06); Aufrufer binden ihn nur lesend ein
+  parser_socket:
   postgres18_data:
   clamav_db:
   local_s3_data:

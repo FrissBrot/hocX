@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
-import io
 import logging
 import re
 import shutil
@@ -15,13 +14,11 @@ from pathlib import Path
 
 import imagehash
 from fastapi import APIRouter, Depends, File, Form, Header, Request, UploadFile
-from PIL import Image
 from sqlalchemy.orm import Session
 
-from app import client_source, element_resolver, gps_strip, image_metadata, repository, scanner, video_container
+from app import client_source, element_resolver, gps_strip, image_metadata, parser_client, repository, scanner, video_container
 from app.captcha import mint_captcha_session_token, verify_captcha, verify_captcha_session_token
 from app.config import settings
-from app.image_limits import ensure_decodable
 from app.db import SessionLocal, UploadLockBusy, get_db, serialized_upload, tenant_upload_lock
 from app.offload import run_coroutine_in_thread
 from app.public_errors import PublicError
@@ -150,16 +147,15 @@ PERCEPTUAL_DUPLICATE_THRESHOLD = 5
 
 def _compute_perceptual_hash(content: bytes | Path, mime_type: str) -> str | None:
     """DCT-based perceptual hash (pHash) for the tenant-wide image-similarity warning.
-    Returns None for non-image mime types or content PIL can't decode. Nimmt Bytes oder den Pfad
-    der gestagten Datei (PIL dekodiert dann direkt von der Platte)."""
+    Returns None for non-image mime types or content that can't be decoded. Nimmt Bytes oder den
+    Pfad der gestagten Datei. Dekodiert wird nur im Parser-Dienst (C-06, Variante «plain» wie
+    bisher: ohne Drehung und Randschnitt, Pixel-Limit dort); ist er nicht erreichbar, wird ohne
+    pHash gespeichert (protokolliert)."""
     if mime_type not in _IMAGE_MIME_TYPES:
         return None
-    try:
-        with Image.open(content if isinstance(content, Path) else io.BytesIO(content)) as image:
-            # Pixel-Limit vor dem Dekodieren (Security-Audit M3/C-02): darüber ohne pHash speichern
-            return str(imagehash.phash(ensure_decodable(image)))
-    except Exception:
-        return None
+    data = content.read_bytes() if isinstance(content, Path) else content
+    reply = parser_client.try_call("phash", data, {"variant": "plain"})
+    return reply.result["hash"] if reply is not None else None
 
 
 def _has_close_perceptual_match(perceptual_hash: str, candidates: list[str]) -> bool:
@@ -686,7 +682,8 @@ async def _stage_all(  # loop-ok: nur über run_coroutine_in_thread (upload)
         metadata: dict = {}
         if mime_type in _IMAGE_MIME_TYPES:
             content = await asyncio.to_thread(target.read_bytes)
-            metadata = _without_gps(image_metadata.extract(content), include_gps)
+            # Über den Parser-Dienst (Socket, blockierend) - nicht im Event-Loop
+            metadata = _without_gps(await asyncio.to_thread(image_metadata.extract, content), include_gps)
             del content
         staged.append(_StagedFile(
             path=target, client_name=client_name, suffix=suffix, mime_type=mime_type, size=size,

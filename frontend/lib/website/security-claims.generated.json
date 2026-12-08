@@ -6,8 +6,8 @@
   "report_url": "https://github.com/FrissBrot/hocX/security/advisories/new",
   "register": {
     "umgesetzt": 47,
-    "teilweise": 13,
-    "geplant": 13,
+    "teilweise": 14,
+    "geplant": 12,
     "akzeptiert": 5,
     "offen": 21,
     "total": 99
@@ -2874,6 +2874,52 @@
       ]
     },
     {
+      "id": "DAT-U5",
+      "section": "daten",
+      "slot": "step",
+      "status": "vorhanden",
+      "group": "upload",
+      "title": {
+        "de": "Abgeschottet",
+        "en": "Isolated",
+        "fr": "Isolé",
+        "it": "Isolato"
+      },
+      "text": {
+        "de": "hochgeladene Bilder und Dokumente werden in einem eigenen Dienst ohne Netzwerk, Datenbank und Zugangsdaten geöffnet",
+        "en": "uploaded images and documents are opened in a separate service without network, database or credentials",
+        "fr": "les images et documents téléversés sont ouverts dans un service séparé, sans réseau, base de données ni identifiants",
+        "it": "le immagini e i documenti caricati vengono aperti in un servizio separato, senza rete, banca dati né credenziali"
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "docker-compose.release.yml",
+          "label": "HOCX_PROCESS_KIND: parser-worker"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_parser_service.py",
+          "label": "test_child_cannot_read_outside_its_sandbox"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_parser_service.py",
+          "label": "test_seccomp_blocks_sockets_and_exec"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_parser_boundary.py",
+          "label": "test_no_decoder_outside_the_parser_service"
+        },
+        {
+          "type": "register",
+          "path": "security-audit/REGISTER.md",
+          "label": "C-06"
+        }
+      ]
+    },
+    {
       "id": "DAT-B1",
       "section": "daten",
       "slot": "step",
@@ -3280,6 +3326,25 @@
           "type": "register",
           "path": "security-audit/REGISTER.md",
           "label": "C-11"
+        }
+      ]
+    },
+    {
+      "id": "DAT-LIM-PARSER",
+      "section": "daten",
+      "slot": "limit",
+      "status": "grenze",
+      "text": {
+        "de": "Einige wenige Dateiarten und das Lesen bzw. Entfernen von Metadaten verarbeitet hocX noch im Hauptdienst; dabei werden keine Bilddaten dekodiert.",
+        "en": "A few file types, and reading or removing metadata, are still handled in the main service; no image data is decoded there.",
+        "fr": "Quelques types de fichiers ainsi que la lecture ou la suppression de métadonnées sont encore traités dans le service principal ; aucune donnée d’image n’y est décodée.",
+        "it": "Alcuni tipi di file e la lettura o rimozione dei metadati sono ancora gestiti nel servizio principale; lì non vengono decodificati dati d’immagine."
+      },
+      "evidence": [
+        {
+          "type": "register",
+          "path": "security-audit/REGISTER.md",
+          "label": "C-06"
         }
       ]
     },

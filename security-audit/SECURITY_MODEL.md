@@ -99,7 +99,7 @@ Interne Netze ohne Internet: `cache` (Redis), `docker-api`, `storage` (Garage), 
 | I5 | Öffentliche Links registriert und widerrufbar | `public_links/providers.py`, `test_public_link_registry.py` | – |
 | I6 | Fremde und fehlende IDs gleich beantwortet | Konvention + Tests; ab 1.9.1 Alarm bei 403/404-Häufung (`authz_probe`) | ID-Enumeration über öffentliche Tokens nicht erkannt (D-01) |
 | I7 | Uploads nur `clean` ausgeliefert | Magic-Bytes, ClamAV, `scan_status`, Rescan | drei Pfade ohne Scan-Status (C-03–C-05) |
-| I8 | Parser isoliert | document-worker (Sandbox), media-worker (Landlock, ohne Netz) | Bild-/Word-Parser im Backend (C-06), document-worker mit Internet (C-01) |
+| I8 | Parser isoliert | Bilder und Word/PDF-Import nur im parser-worker (1.14: ohne Netz, DB und Secrets, Kindprozesse mit Landlock, seccomp, rlimits; Inventar `check-parser-boundary.py`), document-worker (Sandbox), media-worker (Landlock); document-, media- und photo-analysis-worker ohne Internet (`parser-egress` intern, seit 1.9.1) | Schriftdateien (fontTools) und reine Python-Metadatenleser noch im Backend/in der Abgabebox (C-06 Rest); mit externem S3-Profil öffnet `PARSER_NETWORK_INTERNAL=false` den Weg nach draussen für document-, media- und photo-analysis-worker |
 | I9 | Exporte mit Personendaten nur verschlüsselt | `export_crypto.py` | Ausnahmen SECURITY-RULES 4.4 |
 | I10 | Secrets nur als Dateien, je Dienst nur die nötigen | `docker-compose.release.yml`, `test_release_config.sh` | Backend mit Owner-URL (F-01), Rest F-02 |
 | I11 | Nur signierte Images aus `main` | Cosign-Prüfung in `deploy.sh`, Branch-Schutz | keine SBOM/Provenance (G-06) |

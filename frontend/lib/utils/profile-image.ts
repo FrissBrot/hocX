@@ -22,6 +22,8 @@ const PROFILE_IMAGE_ERROR_KEYS: Record<string, string> = {
   profile_image_invalid: "invalidType",
   profile_image_too_large: "tooLarge",
   profile_image_too_many_pixels: "tooManyPixels",
+  // Bildverarbeitung (Parser-Dienst, 1.14) vorübergehend nicht erreichbar
+  profile_image_processing_unavailable: "processingUnavailable",
 };
 
 /** Übersetzte Meldung zu einem abgelehnten Profilbild (`tCommon` = useTranslations("common")), sonst null. */

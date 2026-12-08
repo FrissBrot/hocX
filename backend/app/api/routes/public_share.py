@@ -40,7 +40,7 @@ from app.services.file_service import FileService
 from app.services.stored_file_location import abgabebox_stored_file_ids, namespace_for_stored_file
 from app.services import image_export_service
 from app.services.capture_date import effective_capture_moment
-from app.services.photo_metadata_privacy import SANITIZABLE_MIME_TYPES, ImageSanitizeError, MetadataPolicy, sanitize_image
+from app.services.photo_metadata_privacy import SANITIZABLE_MIME_TYPES, ImageSanitizeError, ImageSanitizeUnavailable, MetadataPolicy, sanitize_image
 
 # Der Token in der URL ist die Zugangsberechtigung: nie in einen Suchindex (ein anderswo geposteter
 # Link würde sonst trotz robots.txt als URL indexiert) und nie als Referer an Dritte
@@ -228,6 +228,9 @@ def _public_file_response(
         # Beschädigtes Bild, das sich nicht ohne die ausgeschlossenen Metadaten schreiben lässt:
         # nie ungefiltert ausliefern; erwarteter Datenfehler, kein Fehlerprotokoll
         raise HTTPException(status_code=422, detail="Diese Datei ist beschädigt und kann nicht angezeigt werden") from None
+    except ImageSanitizeUnavailable as exc:
+        # Parser-Dienst nicht erreichbar (C-06): sichtbar scheitern statt ungefiltert ausliefern
+        raise HTTPException(status_code=503, detail="Fotos können gerade nicht ohne die ausgeschlossenen Metadaten vorbereitet werden - bitte in einigen Minuten erneut versuchen", headers={"Retry-After": "120"}) from exc
     clean_path.write_bytes(clean_bytes)
     return FileResponse(
         path=clean_path,
@@ -718,6 +721,11 @@ def _cached_share_zip(
                             # Albums abzubrechen (Nachtlauf 2026-11-25); nie ungefiltert
                             used_names.discard(name)
                             continue
+                        except ImageSanitizeUnavailable as exc:
+                            # Parser-Dienst nicht erreichbar (C-06): nie ein unvollständiges ZIP ohne
+                            # Hinweis und nie ungefiltert - der Download scheitert sichtbar (503, Fehler-
+                            # protokoll über «from exc»), nichts wird zwischengespeichert.
+                            raise HTTPException(status_code=503, detail="Fotos können gerade nicht ohne die ausgeschlossenen Metadaten vorbereitet werden - bitte in einigen Minuten erneut versuchen", headers={"Retry-After": "120"}) from exc
                         archive.writestr(name, clean_bytes)
                     else:
                         write_object_to_zip(archive, namespace, stored_file.storage_path, name)

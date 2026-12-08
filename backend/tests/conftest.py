@@ -12,6 +12,14 @@ isolate_worker()
 # Messphase M15 (app/core/rls_unscoped_monitor.py): in der Suite aus - Setup und Prüfungen laufen
 # bewusst ohne Mandantenkontext. tests/test_rls_unscoped_monitor.py schaltet ihn selbst ein.
 os.environ.setdefault("RLS_UNSCOPED_MONITOR", "false")
+# Parser-Dienst (app/parser/): die Suite dekodiert im eigenen Prozess; den echten Dienst mit
+# Socket, Kindprozessen, Landlock und seccomp prüfen tests/test_parser_service.py.
+os.environ.setdefault("PARSER_MODE", "inline")
+# Tests erzeugen HEIC-Beispieldateien selbst; die App registriert pillow-heif nur noch im
+# Parser-Dienst (app/parser/ops/images.py).
+import pillow_heif  # noqa: E402
+
+pillow_heif.register_heif_opener()
 
 from app.core.db import engine  # noqa: E402 - erst nach isolate_worker()
 

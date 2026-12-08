@@ -99,6 +99,10 @@ jobs:
       - name: Lock-IDs - Register eindeutig, keine Literale
         run: python3 scripts/check-lock-ids.py
 
+      # Parser-Grenze (1.14, C-06): Bilder/Dokumente dekodiert nur der Parser-Dienst (backend/app/parser)
+      - name: Parser-Grenze - kein Dekodieren ausserhalb des Parser-Dienstes
+        run: python3 scripts/check-parser-boundary.py
+
       # Changelog-Fragmente (changelog.d/): gueltige Rubrik, nicht leer (Format: changelog.d/README.md)
       - name: Changelog-Fragmente gueltig
         run: python3 scripts/changelog-assemble.py --check

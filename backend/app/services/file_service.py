@@ -11,7 +11,6 @@ from collections import OrderedDict
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
-from io import BytesIO
 from pathlib import Path, PurePosixPath
 from typing import Callable, Iterator, Literal
 
@@ -71,6 +70,8 @@ from app.services import gps_strip, image_metadata_service, photo_event_link_ser
 from app.services.capture_date import effective_capture
 from app.services.media_kind import gallery_media_sql, is_gallery_media_mime, is_gallery_video_name, is_video_mime, media_kind_for
 from app.services.photo_quality import compute_quality_scores
+from app.parser.client import ParserError, ParserUnavailable
+from app.parser.client import report_unavailable as report_parser_unavailable
 from app.services.photo_similarity import (
     MAX_BACKGROUND_GROUPING_IMAGES,
     MAX_GROUPING_IMAGES,
@@ -171,7 +172,7 @@ def _extract_image_metadata(content: bytes) -> tuple[int | None, int | None, dat
     image_metadata_service.extract_image_metadata, das zusaetzlich GPS, Zeitzonen-Offset und
     Ausrichtung liefert. All-None for non-images or content PIL can't decode."""
     metadata = image_metadata_service.extract_image_metadata(content)
-    if metadata.status == "unreadable":
+    if metadata.status in ("unreadable", "source_unavailable"):
         return None, None, None, None
     return metadata.width, metadata.height, metadata.taken_at, metadata.camera_label
 
@@ -396,7 +397,12 @@ def _cached_duplicate_signature(stored_file_id: int, checksum: str | None, names
     if content is None:
         # Original (vorübergehend) nicht lesbar: weder Signatur noch Gruppenergebnis cachen.
         raise _SignatureUnavailable
-    signature = duplicate_signature(BytesIO(content))
+    try:
+        signature = duplicate_signature(content)
+    except ParserUnavailable as exc:
+        # Parser-Dienst nicht erreichbar: weder Signatur noch Gruppenergebnis cachen (wie fehlendes Original)
+        report_parser_unavailable(exc)
+        raise _SignatureUnavailable from exc
     del content
     if checksum:
         # uint8 statt float32: das Bild ist ganzzahlig (PIL RGB), es geht nichts verloren.
@@ -513,13 +519,15 @@ class FileService:
         return f"/api/stored-files/{stored_file_public_id}/metadata"
 
     def ensure_thumbnail(
-        self, db: Session, stored_file: StoredFile, storage_root: str, thumbnail_root: str | None = None
+        self, db: Session, stored_file: StoredFile, storage_root: str, thumbnail_root: str | None = None, *, strict: bool = False
     ) -> Path | None:
         """Returns the path to a small JPEG preview of stored_file's content, generating and
         persisting it on first request if none exists yet (covers files uploaded before this
         feature existed, and submission uploads written by abgabebox-backend's restricted DB
         role, which never sets thumbnail_path itself). None for non-images or files whose
-        content PIL can't decode - callers fall back to the original in that case.
+        content that can't be decoded - callers fall back to the original in that case. Erzeugt
+        im Parser-Dienst (C-06); ``strict`` (Backfill) wirft ParserUnavailable/ParserFailed weiter,
+        statt None zu liefern.
 
         Thumbnails live under thumbnail_root (a local-only, regenerable cache) - the original
         itself comes from the object store (app.core.storage), never from a local path. Named by stored_file.id
@@ -553,7 +561,7 @@ class FileService:
                 original = _read_object(namespace_for_root(storage_root), storage_path)
                 if original is None:
                     return None
-                generated = generate_thumbnail_bytes(original)
+                generated = generate_thumbnail_bytes(original, strict=strict, tenant_id=stored_file.tenant_id)
                 del original
                 if generated is None:
                     return None
@@ -1158,7 +1166,13 @@ class FileService:
         for position, stored_file in enumerate(pending, start=1):
             content = _read_object(ABGABEBOX if stored_file.id in abgabebox_ids else MAIN, stored_file.storage_path)
             if content is not None:
-                stored_file.sharpness_score, stored_file.exposure_score = compute_quality_scores(content)
+                try:
+                    stored_file.sharpness_score, stored_file.exposure_score = compute_quality_scores(content, strict=True)
+                except ParserUnavailable as exc:
+                    # Parser-Dienst nicht erreichbar: nichts als «analysiert» markieren, nächster Lauf
+                    report_parser_unavailable(exc)
+                    db.commit()
+                    return updated
                 # Re-hash files that already carry a perceptual_hash (migration 0077 requeues
                 # them after the hash definition changed to EXIF-rotated + border-cropped) -
                 # never adds a hash to a file that had none (e.g. abgabebox submissions).
@@ -1199,9 +1213,20 @@ class FileService:
             root = settings.abgabebox_storage_root if stored_file_id in abgabebox_ids else settings.storage_root
             tenant_id = stored_file.tenant_id
             try:
-                path = self.ensure_thumbnail(db, stored_file, root)
+                path = self.ensure_thumbnail(db, stored_file, root, strict=True)
             except ThumbnailBusy:
                 break  # Requests erzeugen gerade selbst Vorschauen - nächster Lauf
+            except ParserUnavailable as exc:
+                # Parser-Dienst aus/ausgelastet: die Datei ist nicht schuld - nicht als «fehlgeschlagen»
+                # merken, nächster Lauf versucht sie wieder (/admin/system meldet den Ausfall).
+                db.rollback()
+                report_parser_unavailable(exc, tenant_id=tenant_id)
+                break
+            except ParserError as exc:
+                # Zeitlimit/Absturz bei genau dieser Datei: wie unlesbar merken und protokollieren
+                db.rollback()
+                report_parser_unavailable(exc, tenant_id=tenant_id)
+                path = None
             except Exception as exc:  # noqa: BLE001 - ein Bild darf den Backfill nicht dauerhaft anhalten
                 from app.core.error_log import record_system_error
 
@@ -1841,14 +1866,25 @@ class FileService:
                 content = await asyncio.to_thread(gps_strip.strip_gps, content)
             original_content = content
             converted_from_heic = False
+            heic_kept = False
             if scan_status not in ("infected", "error") and is_heic(content):
-                converted = await asyncio.to_thread(convert_heic_to_jpeg, content)
+                try:
+                    converted = await asyncio.to_thread(convert_heic_to_jpeg, content)
+                except ParserUnavailable as exc:
+                    # Parser-Dienst nicht erreichbar (C-06): nie den Upload verlieren - das HEIC-Original
+                    # wird unverändert gespeichert (wie HEIC aus der Abgabebox). Vorschau, Ansichtsstufe,
+                    # Metadaten und Analyse lesen HEIC im Parser-Dienst; thumbnail_backfill und die
+                    # Metadaten-/Qualitäts-Backfills holen sie nach, sobald er wieder läuft.
+                    report_parser_unavailable(exc, tenant_id=tenant_id)
+                    converted = content
+                    heic_kept = True
                 if converted is None:
                     errors.append(f"{label}: HEIC-Datei konnte nicht gelesen werden")
                     results.append({"name": label, "status": "failed", "message": "HEIC-Datei konnte nicht gelesen werden", "code": "heic_unreadable"})
                     continue
-                content, filename = converted, jpeg_filename(filename)
-                converted_from_heic = True
+                if not heic_kept:
+                    content, filename = converted, jpeg_filename(filename)
+                    converted_from_heic = True
             try:
                 result = ingest_file(
                     db,
@@ -1945,7 +1981,10 @@ class FileService:
 
             if result.duplicate_warning is not None:
                 errors.append(f"{label}: Hinweis - ähnelt einem bereits im Mandanten hochgeladenen Bild")
-            results.append({"name": label, "status": "uploaded", "file_id": str(stored_file.public_id), "applied": applied})
+            uploaded = {"name": label, "status": "uploaded", "file_id": str(stored_file.public_id), "applied": applied}
+            if result.preview_pending or heic_kept:
+                uploaded["notice"] = "preview_pending"
+            results.append(uploaded)
             effective_day, date_source = effective_capture(stored_file)
 
             items.append(

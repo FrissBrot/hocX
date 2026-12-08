@@ -19,11 +19,9 @@ from pathlib import Path
 from typing import Callable
 
 import numpy as np
-from PIL import Image, ImageFilter, ImageOps, UnidentifiedImageError
 
 import imagehash
 
-from app.core.image_limits import ImageTooLarge, ensure_decodable
 from app.services.photo_quality import composite_quality_score
 from app.services.upload_pipeline import PERCEPTUAL_DUPLICATE_THRESHOLD
 
@@ -177,23 +175,39 @@ def group_similar_images(
     return [sorted(group, key=_quality_rank, reverse=True) for group in groups.values()]
 
 
-def duplicate_signature(path: "Path | BinaryIO") -> tuple[float, np.ndarray] | None:
+def duplicate_signature(path: "Path | bytes") -> tuple[float, np.ndarray] | None:
     """Bildinhalt normalisieren; Auflösung, JPEG-Qualität, EXIF-Rotation und - wie der
     pHash-Kandidatenfilter selbst (siehe group_similar_images) - auch Schärfe/Blur
     tolerieren: ein unscharfes Serienbild derselben Aufnahme ist kein anderes Foto. Der
     Blur-Radius 2 glättet nur Kompressions- und Skalierungsrauschen. Ein Serienbild mit
     anderer Pose oder Schärfe ist kein Duplikat, sondern gehört unter «Ähnliche» (der
-    frühere Radius 6 liess genau solche Serienbilder als Duplikate durch)."""
+    frühere Radius 6 liess genau solche Serienbilder als Duplikate durch).
+
+    Dekodiert im Parser-Dienst (C-06, Operation «duplicate_signature»: 128x128 RGB nach
+    Gauss-Blur). Unlesbare bzw. zu grosse Originale: None (kein Beleg für ein Duplikat). Ist der
+    Dienst nicht erreichbar, wirft das ParserUnavailable (der Aufrufer cacht dann nichts)."""
+    from app.parser import client as parser_client
+
+    if isinstance(path, (bytes, bytearray)):
+        data = bytes(path)
+    elif hasattr(path, "read"):
+        data = path.read()
+    else:
+        try:
+            data = Path(path).read_bytes()
+        except OSError:
+            return None  # fehlendes Original ist kein Beleg für ein Duplikat
     try:
-        with Image.open(path) as original:
-            image = ImageOps.exif_transpose(ensure_decodable(original)).convert("RGB")
-            ratio = image.width / image.height
-            image = image.resize((128, 128), Image.Resampling.LANCZOS)
-            image = image.filter(ImageFilter.GaussianBlur(radius=2))
-            return ratio, np.asarray(image, dtype=np.float32)
-    except (OSError, UnidentifiedImageError, Image.DecompressionBombError, ImageTooLarge):
-        # Fehlende/unlesbare bzw. zu grosse (Pixel-Limit) Originale sind kein Beleg für ein Duplikat.
+        reply = parser_client.call("duplicate_signature", data)
+    except parser_client.ParserRejected:
         return None
+    except parser_client.ParserUnavailable:
+        raise
+    except parser_client.ParserError as exc:
+        parser_client.report_unavailable(exc)
+        return None
+    pixels = np.frombuffer(reply.blobs[0], dtype=np.uint8).reshape(128, 128, 3).astype(np.float32)
+    return float(reply.result["ratio"]), pixels
 
 
 def same_photo(a: tuple[float, np.ndarray] | None, b: tuple[float, np.ndarray] | None) -> bool:

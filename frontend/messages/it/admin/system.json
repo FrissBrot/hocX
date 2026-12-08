@@ -245,6 +245,11 @@
         "detail": "PARSER_NETWORK_INTERNAL={internal} · {state, select, blocked {Profilo S3 esterno attivo, ma i worker di documenti, foto e video non hanno accesso a Internet – impostare PARSER_NETWORK_INTERNAL=false} open {Accesso a Internet aperto (profilo S3 esterno)} open_unneeded {Accesso a Internet aperto anche se è attivo l’S3 locale – rimuovere PARSER_NETWORK_INTERNAL} other {Senza accesso a Internet (S3 locale)}}",
         "problem": "I worker di analisi non raggiungono l’S3 esterno"
       },
+      "parser_service": {
+        "title": "Servizio di analisi (immagini e documenti)",
+        "detail": "{state, select, inline {Modalità integrata: i file caricati vengono decodificati nel backend stesso (solo suite di test)} degraded {Raggiungibile, ma senza sandbox completa (Landlock {landlock}, seccomp {seccomp})} other {Raggiungibile, sandbox attiva (Landlock e seccomp), {latencyMs, number} ms}}",
+        "problem": "Servizio di analisi senza sandbox completa o in modalità integrata"
+      },
       "traefik_files": {
         "title": "File di configurazione Traefik",
         "detail": "{state, select, unexpected {{unexpected, number} file sconosciuti: {names}} not_configured {Non configurato} other {Solo file noti}}",

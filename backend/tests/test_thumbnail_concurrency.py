@@ -81,12 +81,15 @@ def test_busy_thumbnail_route_answers_503_without_error_log(monkeypatch):
     assert response.headers["retry-after"]
 
 
-def test_backfill_creates_missing_thumbnails_and_skips_undecodable_images(db):
+def test_backfill_creates_missing_thumbnails_and_skips_undecodable_images(db, monkeypatch):
     from app.core.config import settings
 
     tenant = make_tenant(db)
     good = _image(db, tenant.id, "good.png")
     broken = _image(db, tenant.id, "broken.png", content=b"kein Bild")
+    # Session.rollback() verwirft in der Test-Fixture das ganze Setup (äussere Transaktion, je nach
+    # Stand der SAVEPOINTs); im job-worker trifft er nur das eine Bild - wie im Test unten.
+    monkeypatch.setattr(db, "rollback", lambda: None)
 
     service = FileService()
     created = service.backfill_missing_thumbnails(db, limit=2)
@@ -100,9 +103,9 @@ def test_backfill_creates_missing_thumbnails_and_skips_undecodable_images(db):
     calls = []
     original = service.ensure_thumbnail
 
-    def tracking(db_, stored_file, root, *args):
+    def tracking(db_, stored_file, root, *args, **kwargs):
         calls.append(stored_file.id)
-        return original(db_, stored_file, root, *args)
+        return original(db_, stored_file, root, *args, **kwargs)
 
     service.ensure_thumbnail = tracking
     service.backfill_missing_thumbnails(db, limit=2)
@@ -122,10 +125,10 @@ def test_backfill_survives_an_image_that_raises(db, monkeypatch):
     errors = []
     monkeypatch.setattr("app.core.error_log.record_system_error", lambda db_, exc, tenant_id=None, **kw: errors.append(tenant_id))
 
-    def flaky(db_, stored_file, root, *args):
+    def flaky(db_, stored_file, root, *args, **kwargs):
         if stored_file.id == newer.id:
             raise OSError("Objektspeicher weg")
-        return original(db_, stored_file, root, *args)
+        return original(db_, stored_file, root, *args, **kwargs)
 
     service.ensure_thumbnail = flaky
     assert service.backfill_missing_thumbnails(db, limit=2) == 1

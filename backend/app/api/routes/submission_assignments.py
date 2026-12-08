@@ -801,7 +801,7 @@ def download_all_files_zip(
     from app.models.video_entities import VideoAsset
     from app.services import video_service
     from app.services.media_kind import is_photo_mime
-    from app.services.photo_metadata_privacy import ImageSanitizeError, sanitize_image
+    from app.services.photo_metadata_privacy import ImageSanitizeError, ImageSanitizeUnavailable, sanitize_image
 
     assets = {
         asset.stored_file_id: asset
@@ -837,6 +837,9 @@ def download_all_files_zip(
                         except ImageSanitizeError:
                             skipped_photos.append(name)
                             continue
+                        except ImageSanitizeUnavailable as exc:
+                            # Parser-Dienst nicht erreichbar (C-06): kein ZIP mit stillen Lücken
+                            raise HTTPException(status_code=503, detail="Fotos können gerade nicht ohne die ausgeschlossenen Metadaten vorbereitet werden - bitte in einigen Minuten erneut versuchen", headers={"Retry-After": "120"}) from exc
                         zf.writestr(_unique_arcname(f"{folder}/{name}" if folder else name, used_names), content)
                         continue
                     arcname = _unique_arcname(f"{folder}/{name}" if folder else name, used_names)

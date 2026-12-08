@@ -4,13 +4,17 @@ Scope: `backend/app/api/routes/files.py`, `word_import.py`, `gallery_upload_rout
 `scanner.py`, `frontend/components/ui/rich-text-editor.tsx`, gezielte Injection/SSRF-Greps.
 Methodik: Abschnitte 12, 13, 14, 28 des Audit-Auftrags. Keine Codeänderungen.
 
+Nummerierung: Die Punkte dieses Entwurfs heissen `FC-01` bis `FC-06` (bis 1.14 `C-01` bis `C-06`).
+Sie sind nicht die Feststellungen gleichen Namens in `security-audit/REGISTER.md` (dort z. B. C-06
+«Bild-/Video-/Word-Parser ausserhalb der Sandbox», umgesetzt mit dem Parser-Dienst in 1.14).
+
 ## Ergebnis vorab: keine neuen CONFIRMED/NEEDS_VERIFICATION-Findings in diesem Scope
 
 Alle als "Auffälligkeit für Vertiefung" markierten Punkte aus Phase 1 wurden geprüft und
 widerlegt (False-Positive-Check bestanden) oder als bereits bestehende, bewusste
 Risikoakzeptanz identifiziert. Details unten, mit Evidence.
 
-## [C-01] [INFO] gallery_upload_route.py — Registrierung geklärt, kein Bug
+## [FC-01] [INFO] gallery_upload_route.py — Registrierung geklärt, kein Bug
 
 Status: FALSE_POSITIVE (Verdacht aus Phase 1 widerlegt)
 Betroffene Dateien: `backend/app/gallery_upload_route.py`, `backend/app/api/routes/files.py:58-60`
@@ -28,7 +32,7 @@ Dateibyte per `require_writer(...)`, bevor überhaupt geparst wird — Defense-i
 Denial-of-Service durch unauthentifizierte grosse Uploads (die normalen FastAPI-Dependencies
 prüfen am Ende nochmal).
 
-## [C-02] [INFO] scanner.py — kein blockierender Event-Loop-Call gefunden
+## [FC-02] [INFO] scanner.py — kein blockierender Event-Loop-Call gefunden
 
 Status: FALSE_POSITIVE (Verdacht aus Phase 1 widerlegt)
 Betroffene Dateien: `backend/app/scanner.py`, `backend/app/services/file_service.py:743-746,
@@ -52,7 +56,7 @@ Jeder Aufrufer von `scanner.scan_bytes`/`scan_file` (synchron, blockierend) wurd
 Kein Analogon zum in `abgabebox-backend` bereits gefundenen "Critical audit finding
 2026-08-27"-Muster (blockierender `scan_bytes()` auf dem Request-Pfad) im Hauptbackend.
 
-## [C-03] [INFO] files.py — Tenant-/Ownership-Scoping bei StoredFile/ProtocolImage konsistent
+## [FC-03] [INFO] files.py — Tenant-/Ownership-Scoping bei StoredFile/ProtocolImage konsistent
 
 Status: FALSE_POSITIVE (Verdacht aus Phase 1 — Cross-Reference zu Fork A — widerlegt für
 DIESE Datei; Fork A prüft die übrigen Routendateien)
@@ -74,12 +78,12 @@ Code hat den Fix, keine Rückkehr des alten Verhaltens gefunden.
 über `service.list_tenant_files(db, user.current_tenant_id, file_ids=ids, ...)` auf den
 eigenen Tenant ein (Kommentar zeigt sogar ein bewusst mitbedachtes Album-Leck-Szenario).
 
-## [C-04] [INFO] word_import.py / ZIP-Handling — Decompression-Bomb-Schutz vorhanden
+## [FC-04] [INFO] word_import.py / ZIP-Handling — Decompression-Bomb-Schutz vorhanden
 
 Status: FALSE_POSITIVE (Verdacht aus Phase 1 widerlegt) + eine dokumentierte, bewusste
 Risikoakzeptanz (kein neuer Fund, nur vermerkt)
 Betroffene Dateien: `backend/app/services/upload_pipeline.py:180-233` (Word-Import-ZIP),
-`:245-294` (Galerie-ZIP), `backend/app/services/isolated_parse.py`
+`:245-294` (Galerie-ZIP), `backend/app/services/isolated_parse.py` (seit 1.14 ersetzt durch den Parser-Dienst `backend/app/parser/`)
 
 - Word-Import-ZIP (`_extract_matching_files_from_zip`): `MAX_ZIP_ENTRIES`-Cap,
   `MAX_ZIP_TOTAL_BYTES`-Cap auf Basis der DEKLARIERTEN Grösse pro Eintrag (nicht der
@@ -102,7 +106,7 @@ Betroffene Dateien: `backend/app/services/upload_pipeline.py:180-233` (Word-Impo
   `multiprocessing`) — selbst ein Parser-Exploit (python-docx/lxml) wäre auf diesen Worker-
   Prozess beschränkt, kein direkter Zugriff auf den Haupt-Event-Loop/andere Tenants' Requests.
 
-## [C-05] [INFO] Injection/SSRF-Grep — keine neuen Funde
+## [FC-05] [INFO] Injection/SSRF-Grep — keine neuen Funde
 
 Status: FALSE_POSITIVE / geprüft, kein Fund
 Betroffene Dateien: `backend/app/services/apple_media.py:111-141`,
@@ -122,7 +126,7 @@ Betroffene Dateien: `backend/app/services/apple_media.py:111-141`,
   `preexec_fn=_limit_compile_resources` (Ressourcenlimits), 120s-Timeout. Sehr bewusst
   dokumentierter, bereits gehärteter Bereich — kein neuer Fund.
   **Cross-Reference/Empfehlung für spätere Phase (nicht Teil dieses Forks):** ob die Markdown→
-  LaTeX-Übersetzung des Rich-Text-Editor-Inhalts (siehe C-06) LaTeX-Sonderzeichen (`\`, `%`,
+  LaTeX-Übersetzung des Rich-Text-Editor-Inhalts (siehe FC-06) LaTeX-Sonderzeichen (`\`, `%`,
   `$`, `_`, `{`, `}`) korrekt escaped, wurde hier NICHT geprüft (das ist die Template-
   Rendering-Logik in `export_service.py`, nicht Teil des vorgegebenen Scopes dieses Forks) -
   potenzieller Kandidat für einen späteren Fokus-Pass auf den PDF-Export, falls noch nicht
@@ -139,7 +143,7 @@ Betroffene Dateien: `backend/app/services/apple_media.py:111-141`,
   zurückgespiegelt würde). Kein weiterer Code gefunden, der eine tenant-/nutzerkontrollierte
   URL per HTTP abruft (kein Webhook-Feature identifiziert).
 
-## [C-06] [INFO] rich-text-editor.tsx — kein Stored-XSS-Vektor gefunden
+## [FC-06] [INFO] rich-text-editor.tsx — kein Stored-XSS-Vektor gefunden
 
 Status: FALSE_POSITIVE (Verdacht aus Phase 1 widerlegt)
 Betroffene Dateien: `frontend/components/ui/rich-text-editor.tsx:35-69`
@@ -161,7 +165,7 @@ Nachtrag, aber kein Hinweis auf ein Problem wurde gefunden.
 
 ## Verbleibende, nicht in diesem Fork abgedeckte Punkte (Weitergabe an andere Phasen)
 
-- LaTeX-Escaping des exportierten Rich-Text/Markdown-Inhalts im PDF-Export (siehe C-05) —
+- LaTeX-Escaping des exportierten Rich-Text/Markdown-Inhalts im PDF-Export (siehe FC-05) —
   Kandidat für einen gezielten Nachfolge-Check (Business-Logic/Export-Phase).
 - ZIP-Bomb-Restrisiko bei deklarierter-statt-tatsächlicher Grösse im Word-Import-Batch
   (siehe C-04) — Kandidat für `TEST_RECOMMENDATIONS.md`, kein Findings-Eintrag.

@@ -127,7 +127,8 @@
   "profileImage": {
     "invalidType": "Bitte ein PNG-, JPG-, GIF- oder WebP-Bild wählen (SVG wird nicht unterstützt).",
     "tooLarge": "Das Bild ist zu gross (maximal 5 MB).",
-    "tooManyPixels": "Das Bild hat zu viele Bildpunkte (höchstens {max, number} Megapixel). Bitte verkleinern."
+    "tooManyPixels": "Das Bild hat zu viele Bildpunkte (höchstens {max, number} Megapixel). Bitte verkleinern.",
+    "processingUnavailable": "Die Bildverarbeitung ist vorübergehend nicht verfügbar. Bitte versuche es in Kürze erneut."
   },
   "deleteWithFiles": {
     "selectedCount": "{selected, number} von {total, number} zum Löschen ausgewählt",
