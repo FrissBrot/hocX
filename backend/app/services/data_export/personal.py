@@ -21,6 +21,7 @@ from sqlalchemy.orm import Session
 
 from app.documents.strings import normalize_language, text
 from app.models import AppUser, Tenant
+from app.services.todo_fine_service import today  # Schweizer «heute», nie date.today() in UTC
 from app.services.data_export import workbook
 from app.services.data_export.archive import EncryptedZip, safe_name
 from app.core.sql_like import contains_pattern
@@ -429,13 +430,13 @@ def build_archive(db: Session, person: AppUser, *, password: str, language: str 
         archive.add_bytes(f"{_t(lang, 'file.workbook')}.xlsx", workbook.build(sheets))
         archive.add_bytes("daten.json", json.dumps({"tenant": tenant_name, "generated_at": datetime.now().isoformat(timespec="seconds"), **data},
                                                    ensure_ascii=False, indent=2, default=_json_default).encode("utf-8"))
-        readme = _t(lang, "personalReadme", name=person.display_name or "", tenant=tenant_name, date=date.today().strftime("%d.%m.%Y"))
+        readme = _t(lang, "personalReadme", name=person.display_name or "", tenant=tenant_name, date=today().strftime("%d.%m.%Y"))
         archive.add_bytes(f"{_t(lang, 'file.readme')}.txt", readme.replace("\\n", "\n").encode("utf-8"))
         archive.close()
     except Exception:
         archive.discard()
         raise
-    filename = f"{_t(lang, 'file.personalPrefix')}-{safe_name(person.display_name, 'Person')}-{date.today():%Y%m%d}.zip"
+    filename = f"{_t(lang, 'file.personalPrefix')}-{safe_name(person.display_name, 'Person')}-{today():%Y%m%d}.zip"
     return archive, filename
 
 

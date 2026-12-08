@@ -27,6 +27,7 @@ from app.core.storage import ABGABEBOX, MAIN, InvalidObjectKey, ObjectNotFound, 
 from app.documents.strings import normalize_language, text
 from app.models import TenantDataExport
 from app.services.data_export import workbook
+from app.services.todo_fine_service import today  # Schweizer «heute», nie date.today() in UTC
 from app.services.data_export.archive import EncryptedZip, safe_name, validate_password
 from app.notifications.exports import on_export_finished as notify_export_finished
 
@@ -168,7 +169,7 @@ def _build(db: Session, job: TenantDataExport) -> None:
         now = datetime.now(UTC)
         job.status, job.finished_at, job.expires_at = "done", now, now + EXPORT_TTL
         job.object_key, job.size_bytes, job.password_encrypted = key, info.size, None
-        job.filename = f"{_t(lang, 'tenant.prefix')}-{safe_name(tenant_name, 'Organisation')}-{date.today():%Y%m%d}.zip"
+        job.filename = f"{_t(lang, 'tenant.prefix')}-{safe_name(tenant_name, 'Organisation')}-{today():%Y%m%d}.zip"
         job.error = f"missing:{missing}" if missing else None
         notify_export_finished(db, job)
         db.commit()
@@ -227,7 +228,7 @@ def _write_contents(db: Session, archive: EncryptedZip, job: TenantDataExport, l
             missing += 1
 
     readme = _t(
-        lang, "tenantReadme", tenant=tenant_name, date=_fmt_date(date.today()),
+        lang, "tenantReadme", tenant=tenant_name, date=_fmt_date(today()),
         files=_t(lang, "tenant.withFiles" if include_files else "tenant.withoutFiles"),
     ).replace("\\n", "\n")
     if protocols_without_pdf:
