@@ -184,20 +184,19 @@ def font_family_of(content: bytes) -> str:
 
 
 def _validated_image(content: bytes) -> tuple[str, str, int, int]:
-    from PIL import Image
+    """Bild-Asset im Parser-Dienst prüfen (C-06: Image.verify() und Kopf); hier nur Format und
+    Grösse gegen die Liste. Ist der Dienst nicht erreichbar, wirft das ParserUnavailable (503-artig
+    im Fehlerprotokoll) statt ein ungeprüftes Bild anzunehmen."""
+    from app.parser import client as parser_client
 
     try:
-        with Image.open(io.BytesIO(content)) as image:
-            image.verify()
-        with Image.open(io.BytesIO(content)) as image:
-            if image.format not in IMAGE_TYPES or max(image.size) > MAX_IMAGE_PIXELS:
-                raise AssetValidationError("apiError.invalidImage")
-            mime, suffix = IMAGE_TYPES[image.format]
-            return mime, suffix, image.width, image.height
-    except AssetValidationError:
-        raise
-    except Exception as exc:  # noqa: BLE001 - jede Pillow-Ausnahme heisst «kein gültiges Bild»
+        result = parser_client.call("asset_image", content).result
+    except (parser_client.ParserRejected, parser_client.ParserFailed) as exc:
         raise AssetValidationError("apiError.invalidImage") from exc
+    if result["format"] not in IMAGE_TYPES or max(result["width"], result["height"]) > MAX_IMAGE_PIXELS:
+        raise AssetValidationError("apiError.invalidImage")
+    mime, suffix = IMAGE_TYPES[result["format"]]
+    return mime, suffix, result["width"], result["height"]
 
 
 async def create_asset(  # loop-ok: nur im Worker-Thread (core/offload.run_coroutine_in_thread bzw. Galerie-Ingest)

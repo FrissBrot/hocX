@@ -45,13 +45,17 @@ def test_upload_pipeline_skips_phash_and_thumbnail(no_decode):
     assert len(content) < 1_000_000
     assert upload_pipeline._compute_perceptual_hash(content, "image/png") is None
     assert upload_pipeline.generate_thumbnail_bytes(content) is None
-    assert photo_quality._load_grayscale_array(content) is None
+    assert photo_quality.compute_quality_scores(content) == (None, None)
     assert no_decode == []
 
 
 def test_document_image_over_the_limit_is_not_decoded(no_decode):
-    with pytest.raises(image_limits.ImageTooLarge):
+    from app.parser.client import ParserRejected
+
+    # Dekodiert wird im Parser-Dienst (C-06): über dem Limit lehnt er ab, ohne zu dekodieren
+    with pytest.raises(ParserRejected) as excinfo:
         document_context._normalize_image(BOMB)
+    assert excinfo.value.code == "too_large"
     assert no_decode == []
 
 

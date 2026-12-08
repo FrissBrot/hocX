@@ -20,18 +20,12 @@ Grundregeln (siehe backend/UPLOAD_DUPLICATES.md):
 
 from __future__ import annotations
 
-import io
 import math
 import re
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, time, timedelta
 from typing import Any, Literal
 
-from PIL import Image
-
-# Registriert den HEIC/HEIF-Opener für PIL (Seiteneffekt des Imports), damit HEIC-Originale
-# vor der JPEG-Konvertierung direkt analysiert werden können.
-from app.services import apple_media  # noqa: F401
 
 MetadataSource = Literal["server", "client", "backfill"]
 ScanStatus = Literal["ok", "no_metadata", "unreadable", "missing_file", "source_unavailable"]
@@ -341,60 +335,61 @@ def _parse_xmp_datetime(raw: str | None) -> tuple[datetime | None, str | None]:
     return taken_at, offset
 
 
-def _xmp_text(image: Image.Image) -> str | None:
-    raw = image.info.get("xmp") or image.info.get("XML:com.adobe.xmp")
-    if raw is None:
-        return None
-    if isinstance(raw, bytes):
-        return raw.decode("utf-8", "ignore")
-    return str(raw)
-
-
 def extract_image_metadata(content: bytes) -> ImageMetadata:
     """Serverseitige Analyse (EXIF, GPS-IFD, XMP-Fallback) für JPEG, PNG, WebP, TIFF, GIF,
-    BMP und HEIC/HEIF. status "unreadable", wenn PIL die Datei nicht öffnen kann,
-    "no_metadata", wenn sie lesbar ist, aber weder Datum, GPS noch Kamera trägt."""
+    BMP und HEIC/HEIF. Die Datei öffnet nur der Parser-Dienst (Operation «metadata», C-06); hier
+    werden nur dessen Rohwerte ausgewertet. status "unreadable", wenn die Datei nicht lesbar ist,
+    "no_metadata", wenn sie lesbar ist, aber weder Datum, GPS noch Kamera trägt,
+    "source_unavailable", wenn der Parser-Dienst nicht erreichbar war (später erneut versuchen)."""
+    from app.parser import client as parser_client
+
     try:
-        with Image.open(io.BytesIO(content)) as image:
-            metadata = ImageMetadata(width=valid_dimension(image.width), height=valid_dimension(image.height))
-            try:
-                exif = image.getexif()
-            except Exception:
-                exif = None
-            if exif is not None and len(exif):
-                metadata.camera_make = valid_text(exif.get(_TAG_MAKE))
-                metadata.camera_model = valid_text(exif.get(_TAG_MODEL))
-                metadata.orientation = valid_orientation(exif.get(_TAG_ORIENTATION))
-                try:
-                    exif_ifd = exif.get_ifd(_EXIF_IFD)
-                except Exception:
-                    exif_ifd = {}
-                metadata.camera_serial = _serial_text(exif_ifd.get(_TAG_BODY_SERIAL) or exif.get(_TAG_CAMERA_SERIAL))
-                for tag, offset_tag in (
-                    (_TAG_DATETIME_ORIGINAL, _TAG_OFFSET_TIME_ORIGINAL),
-                    (_TAG_DATETIME_DIGITIZED, _TAG_OFFSET_TIME_DIGITIZED),
-                ):
-                    taken_at = parse_exif_datetime(exif_ifd.get(tag))
-                    if taken_at is not None:
-                        metadata.taken_at = taken_at
-                        metadata.taken_offset = valid_offset(exif_ifd.get(offset_tag) or exif_ifd.get(_TAG_OFFSET_TIME))
-                        break
-                if metadata.taken_at is None:
-                    # IFD0 DateTime ist streng genommen "zuletzt geändert", in der Praxis bei
-                    # Kamera-JPEGs aber die Aufnahmezeit - bisheriges Verhalten beibehalten.
-                    metadata.taken_at = parse_exif_datetime(exif.get(_TAG_DATETIME))
-                    if metadata.taken_at is not None:
-                        metadata.taken_offset = valid_offset(exif_ifd.get(_TAG_OFFSET_TIME))
-                try:
-                    gps = exif.get_ifd(_GPS_IFD)
-                except Exception:
-                    gps = {}
-                for key, value in gps_from_exif_ifd(dict(gps)).items():
-                    setattr(metadata, key, value)
-            xmp = _xmp_text(image)
-            if xmp:
-                _apply_xmp(metadata, xmp)
-    except Exception:
+        reply = parser_client.call("metadata", content)
+    except parser_client.ParserRejected:
+        return ImageMetadata(status="unreadable")
+    except parser_client.ParserFailed as exc:
+        parser_client.report_unavailable(exc)
+        return ImageMetadata(status="unreadable")
+    except parser_client.ParserError as exc:
+        parser_client.report_unavailable(exc)
+        return ImageMetadata(status="source_unavailable")
+    return metadata_from_parser_result(reply.result)
+
+
+def metadata_from_parser_result(result: dict[str, Any]) -> ImageMetadata:
+    """Rohwerte des Parser-Dienstes (EXIF-Verzeichnisse, XMP) in ImageMetadata - reine Auswertung."""
+    from app.parser.client import raw_exif_from_result
+
+    try:
+        metadata = ImageMetadata(width=valid_dimension(result.get("width")), height=valid_dimension(result.get("height")))
+        exif = raw_exif_from_result(result)
+        if len(exif) or exif.get_ifd(_EXIF_IFD) or exif.get_ifd(_GPS_IFD):
+            metadata.camera_make = valid_text(exif.get(_TAG_MAKE))
+            metadata.camera_model = valid_text(exif.get(_TAG_MODEL))
+            metadata.orientation = valid_orientation(exif.get(_TAG_ORIENTATION))
+            exif_ifd = exif.get_ifd(_EXIF_IFD)
+            metadata.camera_serial = _serial_text(exif_ifd.get(_TAG_BODY_SERIAL) or exif.get(_TAG_CAMERA_SERIAL))
+            for tag, offset_tag in (
+                (_TAG_DATETIME_ORIGINAL, _TAG_OFFSET_TIME_ORIGINAL),
+                (_TAG_DATETIME_DIGITIZED, _TAG_OFFSET_TIME_DIGITIZED),
+            ):
+                taken_at = parse_exif_datetime(exif_ifd.get(tag))
+                if taken_at is not None:
+                    metadata.taken_at = taken_at
+                    metadata.taken_offset = valid_offset(exif_ifd.get(offset_tag) or exif_ifd.get(_TAG_OFFSET_TIME))
+                    break
+            if metadata.taken_at is None:
+                # IFD0 DateTime ist streng genommen "zuletzt geändert", in der Praxis bei
+                # Kamera-JPEGs aber die Aufnahmezeit - bisheriges Verhalten beibehalten.
+                metadata.taken_at = parse_exif_datetime(exif.get(_TAG_DATETIME))
+                if metadata.taken_at is not None:
+                    metadata.taken_offset = valid_offset(exif_ifd.get(_TAG_OFFSET_TIME))
+            for key, value in gps_from_exif_ifd(exif.get_ifd(_GPS_IFD)).items():
+                setattr(metadata, key, value)
+        xmp = result.get("xmp")
+        if isinstance(xmp, str) and xmp:
+            _apply_xmp(metadata, xmp)
+    except Exception:  # noqa: BLE001 - unplausible Rohwerte: wie eine unlesbare Datei
         return ImageMetadata(status="unreadable")
     if not metadata.has_capture_metadata:
         metadata.status = "no_metadata"
@@ -736,7 +731,10 @@ def set_capture_correction(
 
 def apply_server_analysis(stored_file: Any, metadata: ImageMetadata, *, source: MetadataSource = "server") -> MergeOutcome:
     """Ergebnis einer serverseitigen Analyse übernehmen (nur fehlende Werte) und als
-    analysiert markieren. Ein hocX-Schätzdatum aus XMP wird ohne Benutzer übernommen."""
+    analysiert markieren. Ein hocX-Schätzdatum aus XMP wird ohne Benutzer übernommen. War der
+    Parser-Dienst nicht erreichbar, bleibt die Datei unanalysiert (der Backfill versucht es erneut)."""
+    if metadata.status == "source_unavailable":
+        return MergeOutcome()
     outcome = merge_missing_metadata(stored_file, metadata, source=source)
     if metadata.estimated_taken_on is not None:
         outcome.extend(apply_estimated_date(stored_file, metadata.estimated_taken_on, user_id=None))

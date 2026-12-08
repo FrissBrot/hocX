@@ -17,7 +17,7 @@ JPEG/PNG/WebP werden verlustfrei auf Segment-/Chunk-Ebene umgeschrieben (kein Re
 JPEG fallen dabei auch angehaengte Zusatzbilder (MPF: Tiefenkarten, HDR-Gain-Maps) weg, weil die
 eigene Metadaten tragen koennen. TIFF wird ueber PIL neu geschrieben (verlustfrei, aber nur die
 erste Seite), HEIC/HEIF ueber pillow-heif neu kodiert (verlustbehaftet, ohne Tiefenkarten und
-Zusatzbilder). GIF/BMP tragen praktisch keine Metadaten und gehen unveraendert raus. Schlaegt das
+Zusatzbilder) - beides im Parser-Dienst (app/parser/ops/privacy.py, C-06). GIF/BMP tragen praktisch keine Metadaten und gehen unveraendert raus. Schlaegt das
 Umschreiben fehl, wird das Bild ohne jegliche Metadaten neu kodiert - im Zweifel lieber
 Qualitaet als Privatsphaere opfern."""
 
@@ -28,12 +28,7 @@ import struct
 import zlib
 from dataclasses import dataclass
 
-import pillow_heif
-from PIL import Image, ImageOps
-
-from app.core.image_limits import ensure_decodable
-
-pillow_heif.register_heif_opener()
+from PIL import Image
 
 
 @dataclass(frozen=True)
@@ -305,43 +300,7 @@ def _sanitize_webp(data: bytes, policy: MetadataPolicy) -> bytes:
     return b"RIFF" + struct.pack("<I", len(body)) + bytes(body)
 
 
-# --- TIFF / Fallback ----------------------------------------------------------------------
-
-
-def _reencode_without_metadata(data: bytes, mime_type: str, policy: MetadataPolicy) -> bytes:
-    """Neu schreiben ueber PIL. Image.copy() verliert tag_v2/info, damit nimmt PIL keine
-    XMP-/IPTC-Bloecke des Originals mit; EXIF kommt nur gefiltert zurueck."""
-    with Image.open(io.BytesIO(data)) as image:
-        ensure_decodable(image)  # einheitliches Pixel-Limit vor load() (Security-Audit M3)
-        exif_bytes = image.info.get("exif")
-        if exif_bytes is None and hasattr(image, "getexif"):
-            raw = image.getexif()
-            exif_bytes = raw.tobytes() if len(raw) else None
-        filtered = _filter_exif_or_orientation(exif_bytes, policy) if exif_bytes else None
-        image.load()
-        clean = image.copy()
-    # copy() übernimmt image.info - darunter einen JPEG-Kommentar (COM), den Pillow beim Speichern
-    # wieder schreibt (Security-Review 2026-11-25). Nur das Farbprofil behalten.
-    icc_profile = clean.info.get("icc_profile")
-    clean.info = {"icc_profile": icc_profile} if icc_profile else {}
-    buffer = io.BytesIO()
-    if mime_type in HEIF_MIME_TYPES:
-        # copy() uebernimmt image.info, und pillow-heif liest XMP/EXIF beim Speichern von dort.
-        clean.info = {}
-        if clean.mode not in ("RGB", "RGBA", "L"):
-            clean = clean.convert("RGB")
-        clean.save(buffer, format="HEIF", quality=95, exif=filtered, xmp=None)
-    elif mime_type == "image/tiff":
-        clean.save(buffer, format="TIFF", exif=filtered or b"")  # ohne libtiff-Kompression: die verwirft sonst Tags wie DateTime
-    elif mime_type == "image/png":
-        clean.save(buffer, format="PNG", exif=filtered or b"")
-    elif mime_type == "image/webp":
-        clean.save(buffer, format="WEBP", lossless=False, quality=95, exif=filtered or b"")
-    else:
-        if clean.mode not in ("RGB", "L"):
-            clean = clean.convert("RGB")
-        clean.save(buffer, format="JPEG", quality=95, exif=filtered or b"")
-    return buffer.getvalue()
+# --- TIFF / HEIC / Fallback ---------------------------------------------------------------
 
 
 class ImageSanitizeError(ValueError):
@@ -353,7 +312,11 @@ class ImageSanitizeError(ValueError):
 def sanitize_image(data: bytes, mime_type: str | None, policy: MetadataPolicy) -> bytes:
     """`data` ohne die per `policy` ausgeschlossenen Metadaten. Unveraendert, wenn alles geteilt
     werden darf oder der Typ keine relevanten Metadaten traegt. ImageSanitizeError, wenn keine
-    Stufe ein sauberes Bild liefert."""
+    Stufe ein sauberes Bild liefert.
+
+    Die verlustfreien Stufen (JPEG/PNG/WebP auf Segment-Ebene) dekodieren keine Pixel und laufen
+    hier; das Neukodieren (HEIC, TIFF, beschädigte Dateien) nur im Parser-Dienst (C-06). Ist der
+    Dienst nicht erreichbar, geht das Bild nicht raus (protokolliert) - nie ungefiltert."""
     if policy.keeps_everything or mime_type not in SANITIZABLE_MIME_TYPES:
         return data
     try:
@@ -364,29 +327,14 @@ def sanitize_image(data: bytes, mime_type: str | None, policy: MetadataPolicy) -
         if mime_type == "image/webp":
             return _sanitize_webp(data, policy)
     except Exception:
-        pass  # Bewusst kein Fehler-Log: der verlustbehaftete Fallback unten liefert trotzdem ein sauberes Bild
+        pass  # Bewusst kein Fehler-Log: das Neukodieren im Parser-Dienst liefert trotzdem ein sauberes Bild
+    from app.parser import client as parser_client
+
+    params = {"mime": mime_type, "location": policy.location, "capture_date": policy.capture_date, "camera": policy.camera}
     try:
-        return _reencode_without_metadata(data, mime_type, policy)
-    except Exception:
-        pass  # letzte Stufe unten; schlaegt auch die fehl, folgt ImageSanitizeError
-    try:
-        return _pixels_without_metadata(data, mime_type)
-    except (OSError, ValueError, SyntaxError, EOFError, Image.DecompressionBombError) as exc:
-        # Nur erwartete Lese-/Dekodierfehler beschädigter Bilder (UnidentifiedImageError ist ein
-        # OSError); Programmierfehler laufen weiter zum globalen Handler und ins Fehlerprotokoll
+        return parser_client.call("sanitize", data, params).blobs[0]
+    except parser_client.ParserRejected as exc:
         raise ImageSanitizeError("Bild lässt sich nicht ohne Metadaten schreiben") from exc
-
-
-def _pixels_without_metadata(data: bytes, mime_type: str) -> bytes:
-    # Pixel ohne jegliche Metadaten, Ausrichtung vorher angewendet.
-    with Image.open(io.BytesIO(data)) as image:
-        upright = ImageOps.exif_transpose(ensure_decodable(image))
-        upright.info = {}
-        target = {
-            "image/jpeg": "JPEG", "image/png": "PNG", "image/webp": "WEBP", "image/tiff": "TIFF", "image/heic": "HEIF", "image/heif": "HEIF",
-        }[mime_type]
-        if target == "JPEG" and upright.mode not in ("RGB", "L"):
-            upright = upright.convert("RGB")
-        buffer = io.BytesIO()
-        upright.save(buffer, format=target, **({"quality": 95} if target in ("JPEG", "WEBP", "HEIF") else {}))
-        return buffer.getvalue()
+    except parser_client.ParserError as exc:
+        parser_client.report_unavailable(exc)
+        raise ImageSanitizeError("Bild konnte nicht ohne Metadaten geschrieben werden (Parser-Dienst)") from exc

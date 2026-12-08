@@ -299,6 +299,8 @@ services:
         max-size: "10m"
         max-file: "3"
     environment:
+      # Parser-Dienst (1.14, C-06): Bilder/Dokumente dekodiert nur der parser-worker
+      PARSER_SOCKET_PATH: /run/hocx-parser/parser.sock
       HOCX_ENVIRONMENT: ${HOCX_ENVIRONMENT:-production}
       # Nur die eingeschränkte Rolle hocx_app. Owner-URL und Rollenpasswörter hat ab 1.9.1 allein
       # der Einmal-Dienst migrate (Security-Audit 2026-11-28, M1; scripts/tests/test_release_config.sh).
@@ -553,6 +555,7 @@ services:
       redis:
         condition: service_healthy
     volumes:
+      - ./storage-local/parser:/run/hocx-parser:ro
       # Multipart-Parser puffert grosse Dateien hier auf Platte, niemals im RAM.
       - backend_upload_tmp:/tmp
       # HOCX_STORAGE_PATH (.env) zeigt lokal auf ./storage; sobald ein Cloud Volume gemountet
@@ -726,11 +729,15 @@ services:
         max-size: "10m"
         max-file: "3"
     environment:
+      # Parser-Dienst (1.14, C-06): Bilder/Dokumente dekodiert nur der parser-worker
+      PARSER_SOCKET_PATH: /run/hocx-parser/parser.sock
       PHOTO_WORKER_DATABASE_URL_FILE: /run/secrets/photo_worker_database_url
       STORAGE_CREDENTIALS_KEY_FILE: /run/secrets/storage_credentials_key
     secrets:
       - photo_worker_database_url
       - storage_credentials_key
+    volumes:
+      - ./storage-local/parser:/run/hocx-parser:ro
     networks:
       - database
       - storage
@@ -1199,6 +1206,53 @@ services:
         max-size: "10m"
         max-file: "3"
 
+  # Parser-Dienst (1.14, Security-Register C-06, app/parser/): der einzige Dienst, der nicht
+  # vertrauenswürdige Bilder und Dokumente dekodiert (Vorschaubilder, pHash, EXIF, HEIC, Logos,
+  # Document Studio, Word-/PDF-Import, Bilder für den Foto-Worker und den Claude-Connector).
+  # Kein Netz (network_mode: none), keine Datenbank, keine Secrets, read_only, ohne Capabilities;
+  # erreichbar nur über den Unix-Socket in storage-local/parser (deploy.sh legt den Ordner für
+  # Gruppe 5001 an; Aufrufer binden ihn nur lesend ein). Jede Dekodierung läuft zusätzlich in einem
+  # Kindprozess mit Landlock, seccomp-Filter und rlimits, der nach höchstens 50 Aufträgen oder nach
+  # einem Fehler ersetzt wird. Speicher: im Leerlauf ~60 MB (Kinder starten bei Bedarf), je
+  # Kindprozess bis ~350 MB bei einem 48-MP-Foto; zwei Plätze (PARSER_CONCURRENCY).
+  parser-worker:
+    image: ${HOCX_BACKEND_IMAGE:-ghcr.io/${GHCR_NAMESPACE}/hocx-backend:${HOCX_VERSION}}
+    restart: unless-stopped
+    network_mode: none
+    mem_limit: 768m
+    cpus: 1.0
+    pids_limit: 128
+    init: true
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    entrypoint: ["python", "-m", "app.workers.parser_worker"]
+    command: []
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=256m,mode=1777
+    environment:
+      HOCX_ENVIRONMENT: ${HOCX_ENVIRONMENT:-production}
+      # Keine Anmelde-/Admin-Secrets und keine Datenbank-URL (SECRETLESS_PROCESS_KINDS).
+      HOCX_PROCESS_KIND: parser-worker
+      PYTHONPATH: /app
+      PARSER_SOCKET_PATH: /run/hocx-parser/parser.sock
+    volumes:
+      - ./storage-local/parser:/run/hocx-parser
+    healthcheck:
+      # ping über den Socket startet einen Kindprozess (prüft auch Landlock/seccomp/Bibliotheken)
+      test: ["CMD", "python3", "-m", "app.parser.health"]
+      interval: 60s
+      timeout: 70s
+      retries: 3
+      start_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
   # Galerie-Videos (app/workers/media_worker.py, 1.8.0): ffprobe/ffmpeg auf nicht vertrauenswürdigen
   # Videos nur hier und nur in der Sandbox (services/documents/sandbox.py). Nur app_database_url und
   # storage_credentials_key, read_only, ohne Capabilities, ohne Internet (Netze database und storage,
@@ -1279,6 +1333,8 @@ services:
       # (Typst, ffmpeg, Parser starten Programme aus /usr).
       - /tmp:rw,noexec,nosuid,nodev,size=1g,mode=1777
     environment:
+      # Parser-Dienst (1.14, C-06): Bilder/Dokumente dekodiert nur der parser-worker
+      PARSER_SOCKET_PATH: /run/hocx-parser/parser.sock
       HOCX_ENVIRONMENT: ${HOCX_ENVIRONMENT:-production}
       HOCX_PROCESS_KIND: job-worker
       # Tägliche Speichermessung (storage_usage_sample) hält die Kapazität im Verlauf fest
@@ -1378,6 +1434,7 @@ services:
       - cloud_import_google_client_secret
       - cloud_import_dropbox_app_secret
     volumes:
+      - ./storage-local/parser:/run/hocx-parser:ro
       - ${HOCX_STORAGE_PATH:-./storage}:/app/storage
       - ./storage-local/thumbnails:/app/storage-local/thumbnails
       # Papierkorb-Purge und Löschen entfernen auch die Video-Caches (Standbilder, bereinigte Fassung)
@@ -1426,6 +1483,8 @@ services:
     tmpfs:
       - /tmp:rw,noexec,nosuid,nodev,size=64m,mode=1777
     environment:
+      # Parser-Dienst (1.14, C-06): Bilder/Dokumente dekodiert nur der parser-worker
+      PARSER_SOCKET_PATH: /run/hocx-parser/parser.sock
       HOCX_ENVIRONMENT: ${HOCX_ENVIRONMENT:-production}
       # Keine Anmelde-/Admin-Secrets (SECRETLESS_PROCESS_KINDS): signiert keine Sessions.
       HOCX_PROCESS_KIND: claude-connector
@@ -1460,6 +1519,7 @@ services:
       - storage_credentials_key
       - redis_password
     volumes:
+      - ./storage-local/parser:/run/hocx-parser:ro
       - ${HOCX_STORAGE_PATH:-./storage}:/app/storage:ro
       - ./storage-local/work:/app/storage-local/work
     networks:
@@ -1517,6 +1577,8 @@ services:
         max-size: "10m"
         max-file: "3"
     environment:
+      # Parser-Dienst (1.14, C-06): Bilder/Dokumente dekodiert nur der parser-worker
+      PARSER_SOCKET_PATH: /run/hocx-parser/parser.sock
       ABGABEBOX_DATABASE_URL_FILE: /run/secrets/abgabebox_database_url
       ABGABEBOX_STORAGE_ROOT: /app/storage
       ABGABEBOX_CORS_ORIGIN: https://${TRAEFIK_ABGABEBOX_DOMAIN}
@@ -1572,6 +1634,7 @@ services:
       backend:
         condition: service_started
     volumes:
+      - ./storage-local/parser:/run/hocx-parser:ro
       # Multipart-Parser puffert grosse Dateien hier auf Platte, niemals im RAM.
       - abgabebox_upload_tmp:/tmp
       - ${HOCX_STORAGE_PATH:-./storage}/abgabebox-uploads:/app/storage

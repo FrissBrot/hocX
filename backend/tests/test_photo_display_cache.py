@@ -244,10 +244,10 @@ def test_parallel_requests_for_the_same_photo_generate_it_once(db, monkeypatch):
     calls = []
     real_render = cache.render_display
 
-    def slow_render(content, width):
+    def slow_render(content, width, **kwargs):
         calls.append(width)
         time.sleep(0.3)
-        return real_render(content, width)
+        return real_render(content, width, **kwargs)
 
     monkeypatch.setattr(cache, "render_display", slow_render)
     results: list[bytes | None] = []
@@ -383,7 +383,9 @@ def test_undecodable_images_are_negatively_cached_for_an_hour(db, monkeypatch):
 
 
 def test_non_jpeg_above_the_display_pixel_limit_is_refused_but_jpeg_is_not(monkeypatch):
-    monkeypatch.setattr(cache, "NON_JPEG_PIXEL_LIMIT", 1_000_000)
+    from app.parser.ops import images as parser_images  # Grenze gilt im Parser-Dienst (C-06)
+
+    monkeypatch.setattr(parser_images, "NON_JPEG_PIXEL_LIMIT", 1_000_000)
     buffer = io.BytesIO()
     Image.new("RGB", (1500, 1000), (1, 2, 3)).save(buffer, format="PNG")
     assert cache.render_display(buffer.getvalue(), 1280) is None

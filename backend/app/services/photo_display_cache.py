@@ -25,7 +25,6 @@ from __future__ import annotations
 import errno
 import fcntl
 import hashlib
-import io
 import logging
 import os
 import re
@@ -37,19 +36,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterator
 
-from PIL import Image, ImageCms, ImageOps, UnidentifiedImageError, features
+from PIL import features
 
 from app.core.config import settings
-from app.core.image_limits import ImageTooLarge, ensure_decodable
 
 _logger = logging.getLogger(__name__)
-
-try:  # HEIC/HEIF (iPhone) wie im übrigen Backend
-    import pillow_heif
-
-    pillow_heif.register_heif_opener()
-except Exception:  # pragma: no cover - pillow_heif ist Teil der Abhängigkeiten  # noqa: BLE001
-    pass
 
 DISPLAY_WIDTHS = (1280, 2048)
 DISPLAY_QUALITY = 80
@@ -60,14 +51,6 @@ USE_WEBP = bool(features.check("webp"))
 DISPLAY_FORMAT = "WEBP" if USE_WEBP else "JPEG"
 DISPLAY_MEDIA_TYPE = "image/webp" if USE_WEBP else "image/jpeg"
 DISPLAY_EXTENSION = "webp" if USE_WEBP else "jpg"
-# Nur Fotoformate dekodieren (Pillow erkennt das Format am Inhalt, nicht am MIME-Typ).
-_INPUT_FORMATS = ("JPEG", "PNG", "WEBP", "HEIF", "TIFF", "GIF")
-
-
-def _input_formats() -> list[str]:
-    Image.init()
-    return [name for name in _INPUT_FORMATS if name in Image.OPEN]
-
 GENERATION_CONCURRENCY = 2
 # Höchstens so viele Anfragen je Prozess warten auf eine Erzeugung (Datei-Lock oder Platz) - jede
 # belegt einen Threadpool-Platz; der Rest bekommt sofort 503 (Security-Review 1.12).
@@ -89,10 +72,9 @@ _STALE_SECONDS = 3600
 # Negativ-Cache: ein nicht dekodierbares (oder zu grosses) Bild wird eine Stunde lang nicht erneut
 # geladen. Marker ".<eintrag>.bad" - der Aufräumer entfernt ihn wie andere Punkt-Dateien nach 1 h.
 NEGATIVE_CACHE_SECONDS = _STALE_SECONDS
-# Ohne DCT-Skalierung (alles ausser JPEG) wird das Bild voll dekodiert: für die Ansicht höchstens
-# 50 MP (~150-200 MB dekodiert) statt der allgemeinen 80 MP. Grössere bekommen 404, der Viewer
-# fällt aufs Original zurück. JPEG bis zum allgemeinen Limit (draft() dekodiert verkleinert).
-NON_JPEG_PIXEL_LIMIT = 50_000_000
+# Ohne DCT-Skalierung (alles ausser JPEG) dekodiert der Parser-Dienst höchstens 50 MP
+# (app/parser/ops/images.py, NON_JPEG_PIXEL_LIMIT); grössere bekommen 404, der Viewer fällt aufs
+# Original zurück.
 
 _NAME_RE = re.compile(r"^(\d+)-([0-9a-f]{20})-(\d+)\.(webp|jpg)$")
 _prune_state_lock = threading.Lock()
@@ -153,59 +135,25 @@ def unlink_entries(stored_file_id: int, storage_path: str | None) -> None:
 # ── Erzeugung ────────────────────────────────────────────────────────────────────────────────
 
 
-def _to_srgb(image: Image.Image) -> Image.Image:
-    """Eingebettetes Farbprofil (z. B. Display P3 vom iPhone) nach sRGB umrechnen, damit die Farben
-    ohne Profil stimmen. Best effort: ein kaputtes Profil ändert nur die Farbtreue."""
-    icc = image.info.get("icc_profile")
-    if not icc:
-        return image
-    try:
-        source = ImageCms.ImageCmsProfile(io.BytesIO(icc))
-        target = ImageCms.createProfile("sRGB")
-        mode = "RGBA" if image.mode in ("RGBA", "LA", "PA") else "RGB"
-        converted = ImageCms.profileToProfile(image, source, target, outputMode=mode)
-        return converted if converted is not None else image
-    except Exception:  # noqa: BLE001 - optional, Farbprofil ist keine Pflicht
-        return image
-
-
-def render_display(content: bytes, width: int) -> bytes | None:
-    """Verkleinerte Fassung ohne Metadaten oder None, wenn Pillow das Bild nicht dekodieren kann.
-    JPEG wird per draft() direkt verkleinert dekodiert (DCT-Skalierung), andere Formate über
-    reduce() in thumbnail() - der Speicherbedarf bleibt weit unter dem des vollen Bildes."""
+def render_display(content: bytes, width: int, *, strict: bool = False) -> bytes | None:
+    """Verkleinerte Fassung ohne Metadaten oder None, wenn das Bild nicht dekodierbar ist. Erzeugt
+    im Parser-Dienst (Operation «display», C-06): JPEG per draft() verkleinert dekodiert, Drehung
+    angewendet, Farben nach sRGB, höchstens doppelt so hoch wie breit, nie vergrössert. Ist der
+    Dienst nicht erreichbar, ebenfalls None (protokolliert) - der Viewer fällt aufs Original zurück."""
     if width not in DISPLAY_WIDTHS:
         raise ValueError("Ungültige Breite")
+    from app.parser import client as parser_client
+
+    params = {"width": width, "format": "webp" if USE_WEBP else "jpeg"}
+    if not strict:
+        reply = parser_client.try_call("display", content, params)
+        return reply.blobs[0] if reply is not None else None
     try:
-        with Image.open(io.BytesIO(content), formats=_input_formats()) as opened:
-            ensure_decodable(opened)
-            if opened.format not in ("JPEG", "MPO"):
-                ensure_decodable(opened, limit=NON_JPEG_PIXEL_LIMIT)
-            image = opened
-            if getattr(image, "is_animated", False):
-                image.seek(0)
-            if image.format in ("JPEG", "MPO"):
-                # DCT-Skalierung beim Dekodieren: beide Seiten bleiben >= Zielbreite, unabhängig
-                # von einer späteren Drehung.
-                image.draft(image.mode, (width, width))
-            image = ImageOps.exif_transpose(image) or image
-            # Höchstens Zielbreite, sehr hohe Bilder höchstens doppelt so hoch; nie vergrössern.
-            image.thumbnail((width, width * _MAX_HEIGHT_FACTOR), Image.Resampling.LANCZOS, reducing_gap=3.0)
-            image = _to_srgb(image)
-            if image.mode not in ("RGB", "RGBA", "L"):
-                image = image.convert("RGBA" if "A" in image.mode or "transparency" in image.info else "RGB")
-            if DISPLAY_FORMAT == "JPEG" and image.mode == "RGBA":
-                image = image.convert("RGB")
-            # Keine Metadaten übernehmen: Pillow schreibt nur, was in info/encoderinfo steht.
-            image.info = {}
-            buffer = io.BytesIO()
-            if DISPLAY_FORMAT == "WEBP":
-                image.save(buffer, format="WEBP", quality=DISPLAY_QUALITY, method=4)
-            else:
-                image.save(buffer, format="JPEG", quality=DISPLAY_QUALITY, optimize=True, progressive=True)
-            return buffer.getvalue()
-    except (ImageTooLarge, UnidentifiedImageError, Image.DecompressionBombError, OSError, SyntaxError, EOFError):
-        # Erwartet (zu gross, kein/kaputtes Bild): 404, der Viewer fällt aufs Original zurück.
-        # Alles andere läuft weiter in den globalen Handler (system_error_log).
+        return parser_client.call("display", content, params).blobs[0]
+    except parser_client.ParserRejected:
+        return None
+    except parser_client.ParserFailed as exc:
+        parser_client.report_unavailable(exc)
         return None
 
 
@@ -349,12 +297,19 @@ _UNDECODABLE = object()
 
 
 def _render_from_original(source: DisplaySource, width: int):
-    """Bytes, None (Original fehlt - kann vorübergehend sein) oder _UNDECODABLE."""
+    """Bytes, None (Original fehlt oder Parser-Dienst nicht erreichbar - kann vorübergehend sein)
+    oder _UNDECODABLE."""
+    from app.parser import client as parser_client
+
     with _generation_slot():
         original = _load_original(source)
         if original is None:
             return None
-        rendered = render_display(original, width)
+        try:
+            rendered = render_display(original, width, strict=True)
+        except parser_client.ParserUnavailable as exc:
+            parser_client.report_unavailable(exc)
+            return None
         return _UNDECODABLE if rendered is None else rendered
 
 

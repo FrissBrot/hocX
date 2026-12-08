@@ -19,17 +19,10 @@ die Galerie beim Hovern ueber dem Bild abspielt."""
 
 from __future__ import annotations
 
-import io
 import os
-import struct
-from pathlib import PurePosixPath
+from pathlib import Path, PurePosixPath
 
-import pillow_heif
-from PIL import Image, ImageOps
-
-from app.core.image_limits import IMAGE_PIXEL_LIMIT, exceeds_pixel_limit
-
-pillow_heif.register_heif_opener()
+from app.core.image_limits import IMAGE_PIXEL_LIMIT
 
 # ftyp-Hauptmarken (Bytes 8-12) von HEIC/HEIF-Dateien; "mif1"/"msf1" sind die generischen
 # HEIF-Marken, die iPhones und einige Android-Kameras verwenden.
@@ -64,22 +57,18 @@ def is_live_clip(content: bytes) -> bool:
 
 
 def convert_heic_to_jpeg(content: bytes) -> bytes | None:
-    """HEIC/HEIF -> JPEG (Bildausrichtung eingerechnet, EXIF und ICC-Profil uebernommen).
-    None, wenn die Datei nicht dekodierbar ist (abgeschnitten, unbekannter Codec) oder
-    unverhaeltnismaessig gross waere."""
+    """HEIC/HEIF -> JPEG (Bildausrichtung eingerechnet, EXIF und ICC-Profil uebernommen), im
+    Parser-Dienst (C-06). None, wenn die Datei nicht dekodierbar ist (abgeschnitten, unbekannter
+    Codec) oder unverhaeltnismaessig gross waere. Ist der Dienst nicht erreichbar, wirft das
+    ParserUnavailable (der Aufrufer meldet «später erneut versuchen»)."""
+    from app.parser import client as parser_client
+
     try:
-        with Image.open(io.BytesIO(content)) as image:
-            if exceeds_pixel_limit(image.width, image.height, limit=HEIC_MAX_PIXELS):
-                return None
-            image = ImageOps.exif_transpose(image)
-            exif = image.getexif()
-            icc_profile = image.info.get("icc_profile")
-            if image.mode not in ("RGB", "L"):
-                image = image.convert("RGB")
-            buffer = io.BytesIO()
-            image.save(buffer, format="JPEG", quality=HEIC_JPEG_QUALITY, exif=exif, icc_profile=icc_profile)
-            return buffer.getvalue()
-    except Exception:
+        return parser_client.call("heic_to_jpeg", content).blobs[0]
+    except parser_client.ParserRejected:
+        return None
+    except parser_client.ParserFailed as exc:
+        parser_client.report_unavailable(exc)
         return None
 
 
@@ -158,62 +147,15 @@ def live_pair_candidates(names: list[str]) -> set[int]:
     return {index for index, name in enumerate(names) if _pair_key(name) in shared}
 
 
-_APPLE_MAKERNOTE_PREFIX = b"Apple iOS\x00"
-_APPLE_CONTENT_IDENTIFIER_TAG = 0x0011
-_EXIF_IFD = 0x8769
-_MAKERNOTE_TAG = 0x927C
-_MAX_IDENTIFIER_LENGTH = 128
-_IDENTIFIER_FORMATS = frozenset({"JPEG", "MPO", "HEIF"})
-
-
-def _makernote_content_identifier(note: bytes) -> str | None:
-    """ContentIdentifier aus einer Apple-MakerNote ("Apple iOS\\0", Version, "MM", IFD ab Byte 14;
-    Offsets relativ zum Anfang der MakerNote). Begrenzt und defensiv: kaputte Werte → None."""
-    if not note.startswith(_APPLE_MAKERNOTE_PREFIX) or len(note) < 16:
-        return None
-    order = note[12:14]
-    if order == b"MM":
-        endian = ">"
-    elif order == b"II":
-        endian = "<"
-    else:
-        return None
-    count = struct.unpack_from(endian + "H", note, 14)[0]
-    for entry in range(min(count, 256)):
-        offset = 16 + entry * 12
-        if offset + 12 > len(note):
-            return None
-        tag, kind, length, value = struct.unpack_from(endian + "HHII", note, offset)
-        if tag != _APPLE_CONTENT_IDENTIFIER_TAG:
-            continue
-        if kind != 2 or not 0 < length <= _MAX_IDENTIFIER_LENGTH:
-            return None
-        raw = note[offset + 8:offset + 8 + length] if length <= 4 else note[value:value + length]
-        if len(raw) != length:
-            return None
-        text = raw.split(b"\x00", 1)[0].decode("ascii", "ignore").strip()
-        return text or None
-    return None
-
-
 def image_content_identifier(source: bytes | str | os.PathLike) -> str | None:
-    """Apple-Kennung (ContentIdentifier) eines JPEG/HEIC (Bytes oder Pfad), sonst None. Liest nur
-    die Metadaten (Pillow oeffnet lazy; andere Formate werden gar nicht erst ausgewertet)."""
-    try:
-        with Image.open(io.BytesIO(source) if isinstance(source, bytes) else source) as image:
-            # Nur Formate, deren getexif() ohne Dekodieren auskommt (PNG lädt sonst alle Pixel,
-            # Security-Review 1.12); Apple schreibt die Kennung nur in JPEG/HEIC
-            if image.format not in _IDENTIFIER_FORMATS:
-                return None
-            note = image.getexif().get_ifd(_EXIF_IFD).get(_MAKERNOTE_TAG)
-    except (OSError, ValueError, SyntaxError, EOFError, struct.error, Image.DecompressionBombError):
-        return None  # optionale Metadaten: ohne Kennung entscheidet der Name
-    if not isinstance(note, bytes):
-        return None
-    try:
-        return _makernote_content_identifier(note)
-    except (struct.error, ValueError):
-        return None
+    """Apple-Kennung (ContentIdentifier) eines JPEG/HEIC (Bytes oder Pfad), sonst None. Liest im
+    Parser-Dienst nur die Metadaten (MakerNote, Tag 0x11). Optional: ohne Kennung (auch wenn der
+    Dienst nicht erreichbar ist) entscheidet der Name."""
+    from app.parser import client as parser_client
+
+    data = source if isinstance(source, bytes) else Path(source).read_bytes()
+    reply = parser_client.try_call("metadata", data)
+    return reply.result.get("content_identifier") if reply is not None else None
 
 
 def live_clip_transcode_args(name: str, out: str) -> list[str]:

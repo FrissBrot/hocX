@@ -7,7 +7,6 @@ Sie enthalten kein Layout. Jede Referenz aus Parametern oder aus
 """
 from __future__ import annotations
 
-import io
 import logging
 import uuid
 from dataclasses import dataclass, field
@@ -123,67 +122,50 @@ class AssetCollector:
     files: dict[str, bytes] = field(default_factory=dict)
     prefix: str = "img"
     _by_key: dict[str, str] = field(default_factory=dict)
+    _widths: dict[str, int] = field(default_factory=dict)
 
     def add_image(self, source: Path | bytes | Callable[[], bytes], *, key: str | None = None, caption: str | None = None) -> ImageRef:
         """``source`` darf ein Lader sein (z. B. Objektspeicher): er läuft nur, wenn das Bild mit
         diesem ``key`` noch nicht gesammelt ist."""
         if key and key in self._by_key:
             path = self._by_key[key]
-            return ImageRef(path=path, caption=caption, width_pt=self._width_pt(self.files[path]))
+            return ImageRef(path=path, caption=caption, width_pt=self._width_pt(path))
         try:
             data = source.read_bytes() if isinstance(source, Path) else source() if callable(source) else source
-            normalized, extension = _normalize_image(data)
-        except Exception:  # noqa: BLE001 - kaputtes/unbekanntes Bild wird als «fehlt» gezeigt
+            normalized, extension, width = _normalize_image_with_width(data)
+        except Exception as exc:  # noqa: BLE001 - kaputtes/unbekanntes Bild wird als «fehlt» gezeigt
+            from app.parser import client as parser_client
+
+            if isinstance(exc, parser_client.ParserError) and not isinstance(exc, parser_client.ParserRejected):
+                parser_client.report_unavailable(exc, tenant_id=None)
             logger.info("Bild für Dokument nicht lesbar: %s", key or "bytes")
             return ImageRef(path="assets/missing.png", caption=caption, missing=True)
         path = f"assets/{self.prefix}-{len(self.files) + 1}.{extension}"
         self.files[path] = normalized
+        self._widths[path] = width
         if key:
             self._by_key[key] = path
-        return ImageRef(path=path, caption=caption, width_pt=self._width_pt(normalized))
+        return ImageRef(path=path, caption=caption, width_pt=self._width_pt(path))
 
-    @staticmethod
-    def _width_pt(data: bytes) -> float | None:
-        from PIL import Image
+    def _width_pt(self, path: str) -> float | None:
+        width = self._widths.get(path)
+        return round(width * 72 / IMAGE_NATURAL_DPI, 2) if width else None
 
-        try:
-            with Image.open(io.BytesIO(data)) as image:
-                return round(image.width * 72 / IMAGE_NATURAL_DPI, 2)
-        except Exception:  # noqa: BLE001
-            return None
+
+def _normalize_image_with_width(data: bytes) -> tuple[bytes, str, int]:
+    """Jedes Bild (auch HEIC/WebP) wird im Parser-Dienst (C-06) als PNG oder JPEG neu kodiert:
+    Typst bekommt nur Formate, die es sicher kann, und Metadaten (EXIF/GPS) gelangen nicht ins
+    PDF. JPEG wird verkleinert dekodiert, höchstens IMAGE_MAX_PIXELS je Kante, Pixel-Limit wie
+    überall (darüber erscheint das Bild als «fehlt»). Liefert zusätzlich die Breite in Pixeln."""
+    from app.parser import client as parser_client
+
+    reply = parser_client.call("document_image", data)
+    return reply.blobs[0], reply.result["extension"], reply.result["width"]
 
 
 def _normalize_image(data: bytes) -> tuple[bytes, str]:
-    """Jedes Bild (auch HEIC/WebP) wird als PNG oder JPEG neu kodiert: Typst bekommt nur
-    Formate, die es sicher kann, und Metadaten (EXIF/GPS) gelangen nicht ins PDF."""
-    from PIL import Image, ImageOps
-
-    try:
-        import pillow_heif
-
-        pillow_heif.register_heif_opener()
-    except Exception:  # noqa: BLE001 - HEIC optional
-        pass
-    from app.core.image_limits import ensure_decodable
-
-    with Image.open(io.BytesIO(data)) as source:
-        # JPEG direkt verkleinert dekodieren (DCT-Skalierung); danach das einheitliche Pixel-Limit
-        # (Security-Audit M3) - darüber erscheint das Bild als «fehlt»
-        source.draft(None, (IMAGE_MAX_PIXELS, IMAGE_MAX_PIXELS))
-        image = ImageOps.exif_transpose(ensure_decodable(source))
-        image.thumbnail((IMAGE_MAX_PIXELS, IMAGE_MAX_PIXELS))
-        buffer = io.BytesIO()
-        as_png = image.mode in ("RGBA", "LA", "P")
-        clean = image.convert("RGBA" if as_png else "RGB")
-        # Pillow schreibt einzelne Felder aus ``info`` von selbst mit (JPEG: Kommentar, je nach
-        # Version auch das XMP-Paket mit Standort/Urheber). Nur das Farbprofil bleibt.
-        icc_profile = clean.info.get("icc_profile")
-        clean.info = {"icc_profile": icc_profile} if icc_profile else {}
-        if as_png:
-            clean.save(buffer, format="PNG", optimize=True)
-            return buffer.getvalue(), "png"
-        clean.save(buffer, format="JPEG", quality=88)
-        return buffer.getvalue(), "jpg"
+    normalized, extension, _width = _normalize_image_with_width(data)
+    return normalized, extension
 
 
 # ── Kontext ──────────────────────────────────────────────────────────────────

@@ -44,8 +44,6 @@ from app.models import AppUser, ElementType, PlatformAdmin, Tenant
 from app.services import traefik_config_service
 from app.services.file_service import FileService, ThumbnailBusy
 from app.services.upload_lock import UploadLockBusy
-from app.services.isolated_parse import shutdown_pool as shutdown_word_import_parse_pool
-from app.services.isolated_parse import warm_up_pool as warm_up_word_import_parse_pool
 from app.services import storage_profile_service
 
 
@@ -249,7 +247,6 @@ async def lifespan(_: FastAPI):
     from app.documents.renderer import shutdown_renderer
 
     FileService().ensure_storage()
-    warm_up_word_import_parse_pool()
     try:
         # Vor allem anderen: nie als Superuser/BYPASSRLS-Rolle arbeiten (A-02)
         db_role_guard.validate_startup()
@@ -293,7 +290,6 @@ async def lifespan(_: FastAPI):
         await get_collaboration_fanout().close()
         await close_redis_pool()
     finally:
-        shutdown_word_import_parse_pool()
         shutdown_renderer()
 
 

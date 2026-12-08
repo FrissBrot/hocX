@@ -120,3 +120,19 @@ def test_images_over_the_pixel_limit_are_not_decoded():
     env = {key: value for key, value in os.environ.items() if key != "OPENCV_IO_MAX_IMAGE_PIXELS"}
     result = subprocess.run([sys.executable, "-c", script], cwd=Path(__file__).parent.parent, env=env, capture_output=True, text=True, timeout=120)
     assert result.returncode == 0, result.stderr[-2000:]
+
+
+def test_decode_goes_through_parser_service_with_upright_bgr_pixels():
+    """1.14 (C-06): der Worker dekodiert nicht selbst - der Parser-Dienst liefert aufrecht gedrehte
+    RGB-Bytes mit geprüften Abmessungen, hier nur noch als BGR-Array übernommen."""
+    from app.face_quality import decode_upright_bgr
+
+    image = np.zeros((40, 3000, 3), dtype=np.uint8)
+    image[:, :, 2] = 255  # rot in BGR
+    ok, buffer = cv2.imencode(".png", image)
+    assert ok
+    decoded = decode_upright_bgr(buffer.tobytes())
+    assert decoded is not None
+    assert decoded.shape[1] == 1600 and decoded.shape[2] == 3
+    assert decoded[..., 2].mean() > 250 and decoded[..., 0].mean() < 5
+    assert decode_upright_bgr(b"kein Bild") is None

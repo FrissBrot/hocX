@@ -16,9 +16,10 @@ import io
 import struct
 from typing import Any
 
-from PIL import Image, ImageChops, ImageCms, ImageFilter, ImageOps, UnidentifiedImageError, features
+from PIL import Image, ImageCms, ImageFilter, ImageOps, UnidentifiedImageError, features
 
 from app.core.image_limits import IMAGE_PIXEL_LIMIT, ImageTooLarge, ensure_decodable, exceeds_pixel_limit
+from app.services.perceptual_hash import perceptual_hash_of_image
 
 try:  # HEIC/HEIF (iPhone)
     import pillow_heif
@@ -165,53 +166,6 @@ def thumbnail(data: bytes, params: dict[str, Any]) -> Result:
         buffer = io.BytesIO()
         image.save(buffer, format="JPEG", quality=quality)
         return {"width": width, "height": height}, [buffer.getvalue()]
-
-
-_BORDER_COLOR_TOLERANCE = 24
-_BORDER_MIN_CONTENT_FRACTION = 0.4
-_BORDER_EDGE_MIN_CONTENT_FRACTION = 0.5
-
-
-def _crop_uniform_border(image: Image.Image) -> Image.Image:
-    """Schneidet einen einfarbigen schwarzen/weissen Rand ab (Screenshots, Story-/Letterbox-
-    Exporte); siehe upload_pipeline.perceptual_hash_of_image für die Begründung."""
-    rgb = image.convert("RGB")
-    width, height = rgb.size
-    corners = [rgb.getpixel(xy) for xy in ((0, 0), (width - 1, 0), (0, height - 1), (width - 1, height - 1))]
-    background = corners[0]
-    if any(max(abs(a - b) for a, b in zip(corner, background)) > _BORDER_COLOR_TOLERANCE for corner in corners):
-        return rgb
-    if not (max(background) <= _BORDER_COLOR_TOLERANCE or min(background) >= 255 - _BORDER_COLOR_TOLERANCE):
-        return rgb
-    diff = ImageChops.difference(rgb, Image.new("RGB", rgb.size, background)).convert("L")
-    mask = diff.point(lambda value: 255 if value > _BORDER_COLOR_TOLERANCE else 0)
-    box = mask.getbbox()
-    if box is None:
-        return rgb
-    if (box[2] - box[0]) * (box[3] - box[1]) < _BORDER_MIN_CONTENT_FRACTION * width * height:
-        return rgb
-    if not _box_edges_are_content(mask, box):
-        return rgb
-    return rgb.crop(box)
-
-
-def _box_edges_are_content(mask: Image.Image, box: tuple[int, int, int, int]) -> bool:
-    left, top, right, bottom = box
-    edges = ((left, top, right, top + 1), (left, bottom - 1, right, bottom), (left, top, left + 1, bottom), (right - 1, top, right, bottom))
-    for edge in edges:
-        strip = mask.crop(edge)
-        length = strip.width * strip.height
-        if strip.histogram()[255] < _BORDER_EDGE_MIN_CONTENT_FRACTION * length:
-            return False
-    return True
-
-
-def perceptual_hash_of_image(image: Image.Image):
-    """pHash dessen, was die Person sieht: EXIF-Drehung angewendet, einfarbiger Rand abgeschnitten
-    (eine Definition für Duplikatwarnung, «Ähnliche» und Live-Photo-Prüfung)."""
-    import imagehash
-
-    return imagehash.phash(_crop_uniform_border(ImageOps.exif_transpose(image)))
 
 
 def phash(data: bytes, params: dict[str, Any]) -> Result:
@@ -527,4 +481,4 @@ IMAGE_OPS = {
     "decode_rgb": decode_rgb,
 }
 
-__all__ = ["IMAGE_OPS", "DECODE_ERRORS", "ImageTooLarge", "OpError", "UnidentifiedImageError", "perceptual_hash_of_image"]
+__all__ = ["IMAGE_OPS", "DECODE_ERRORS", "ImageTooLarge", "OpError", "UnidentifiedImageError"]

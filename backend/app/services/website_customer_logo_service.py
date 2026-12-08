@@ -22,9 +22,7 @@ import threading
 import time
 from collections import OrderedDict
 from dataclasses import dataclass
-from io import BytesIO
 
-from PIL import Image
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -38,10 +36,8 @@ _logger = logging.getLogger(__name__)
 # Doppelte Anzeigegrösse (32 px hoch auf der Website) für hochauflösende Bildschirme
 LOGO_MAX_WIDTH = 320
 LOGO_MAX_HEIGHT = 64
-# Neue Logos sind beim Upload auf höchstens 1024×1024 normalisiert; die Grenze lässt Reserve für
-# ältere Bestände, hält das Dekodieren aber klein (RGBA ≈ 16 MB statt Hunderte MB).
-_SOURCE_MAX_PIXELS = 4_000_000
-_SOURCE_FORMATS = {"PNG", "JPEG", "GIF", "WEBP"}
+# Neue Logos sind beim Upload auf höchstens 1024×1024 normalisiert; der Parser-Dienst dekodiert
+# Quellen bis 4 MP (Reserve für ältere Bestände, RGBA ≈ 16 MB statt Hunderte MB).
 _CACHE_MAX_ENTRIES = 1024
 # Fehlende/unlesbare Logos werden so lange nicht erneut geladen (die Kundenliste ist öffentlich)
 _FAILURE_TTL_SECONDS = 600
@@ -146,21 +142,19 @@ def logo_url(key: str) -> str:
 
 
 def _render(source: bytes) -> RenderedLogo:
-    """Dekodiert das gespeicherte Logo und rendert es neu als PNG (wirft ValueError/OSError)."""
-    with Image.open(BytesIO(source)) as image:
-        if image.format not in _SOURCE_FORMATS:
-            raise ValueError("Logo ist kein erlaubtes Rasterbild")
-        if image.width * image.height > _SOURCE_MAX_PIXELS:
-            raise ValueError("Logo ist zu gross")
-        image.seek(0)
-        if image.format == "JPEG":
-            image.draft("RGB", (LOGO_MAX_WIDTH * 2, LOGO_MAX_HEIGHT * 2))
-        image.load()
-        converted = image.convert("RGBA")
-    converted.thumbnail((LOGO_MAX_WIDTH, LOGO_MAX_HEIGHT), Image.Resampling.LANCZOS)
-    buffer = BytesIO()
-    converted.save(buffer, format="PNG", optimize=True)
-    return RenderedLogo(buffer.getvalue(), converted.width, converted.height)
+    """Rendert das gespeicherte Logo im Parser-Dienst neu als PNG (C-06; nur PNG/JPEG/GIF/WebP bis
+    4 MP, höchstens LOGO_MAX_WIDTH x LOGO_MAX_HEIGHT). Wirft ValueError (unlesbar/zu gross) bzw.
+    OSError (Dienst nicht erreichbar) - beides behandelt rendered_logo als «ohne Logo»."""
+    from app.parser import client as parser_client
+
+    try:
+        reply = parser_client.call("website_logo", source)
+    except parser_client.ParserRejected as exc:
+        raise ValueError("Logo ist kein erlaubtes Rasterbild") from exc
+    except parser_client.ParserError as exc:
+        parser_client.report_unavailable(exc)
+        raise OSError("Parser-Dienst nicht erreichbar") from exc
+    return RenderedLogo(reply.blobs[0], reply.result["width"], reply.result["height"])
 
 
 def rendered_logo(tenant: Tenant) -> tuple[str, RenderedLogo] | None:
@@ -187,7 +181,7 @@ def rendered_logo(tenant: Tenant) -> tuple[str, RenderedLogo] | None:
         try:
             source = get_object_store().get_bytes(MAIN, tenant.profile_image_path, max_bytes=TENANT_PROFILE_IMAGE_MAX_BYTES)
             logo = _render(source)
-        except (ObjectNotFound, InvalidObjectKey, ObjectTooLarge, OSError, ValueError, SyntaxError, Image.DecompressionBombError) as exc:
+        except (ObjectNotFound, InvalidObjectKey, ObjectTooLarge, OSError, ValueError) as exc:
             _logger.warning("Website-Logo fehlt oder ist nicht lesbar (Mandant %s): %s", tenant.id, type(exc).__name__)
             _cache.put(key, time.monotonic() + _FAILURE_TTL_SECONDS)
             return None

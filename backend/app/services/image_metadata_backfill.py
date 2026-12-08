@@ -166,6 +166,10 @@ def _process(db: Session, stored_file: StoredFile, report: BackfillReport, *, ta
         report.missing_files += 1
         image_metadata_service.mark_scan_status(target, "missing_file")
         return
+    if metadata.status == "source_unavailable":
+        # Parser-Dienst nicht erreichbar (C-06): nicht markieren, ein späterer Lauf versucht es erneut
+        report.failed += 1
+        return
     if metadata.status == "unreadable":
         report.failed += 1
         image_metadata_service.mark_scan_status(target, "unreadable")
