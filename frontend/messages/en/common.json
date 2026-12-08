@@ -539,5 +539,9 @@
   "lockedField": {
     "locked": "locked",
     "empty": "Not provided"
+  },
+  "reasonDialog": {
+    "label": "Reason",
+    "help": "Required. Stored with your name in the organisation's log."
   }
 }

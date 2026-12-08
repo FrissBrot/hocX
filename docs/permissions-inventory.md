@@ -6,8 +6,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 926 (Plattform-Admin: 244)
-- Mandanten-Routen mit Rechteprüfung: 557
+- Routen gesamt: 939 (Plattform-Admin: 244)
+- Mandanten-Routen mit Rechteprüfung: 570
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 125
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 0
 - Routen, die Dateiinhalt ausliefern: 35
@@ -471,8 +471,19 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `GET /api/finance/accounts/{account_id}/summary` | finances.read |
 | `GET /api/finance/accounts/{account_id}/transactions` | finances.read |
 | `POST /api/finance/accounts/{account_id}/transactions` | finances.manage |
+| `GET /api/finance/categories` | finances.read |
+| `POST /api/finance/categories` | finances.manage |
+| `POST /api/finance/categories/apply-template` | finances.manage |
+| `DELETE /api/finance/categories/{category_id}` | finances.manage |
+| `PATCH /api/finance/categories/{category_id}` | finances.manage |
+| `GET /api/finance/fiscal-years` | finances.read |
+| `PATCH /api/finance/fiscal-years/{fiscal_year_id}` | finances.manage |
+| `POST /api/finance/fiscal-years/{fiscal_year_id}/close` | finances.manage |
+| `POST /api/finance/fiscal-years/{fiscal_year_id}/reopen` | finances.manage, history.edit |
+| `GET /api/finance/ledger/balances` | finances.read |
 | `DELETE /api/finance/transactions/{tx_id}` | finances.manage |
 | `PATCH /api/finance/transactions/{tx_id}` | finances.manage |
+| `POST /api/finance/transactions/{tx_id}/reverse` | finances.manage |
 | `GET /api/fines` | eigene Bussen; alle nur mit reports.personal (im Rumpf) · Feature finance (lesen) |
 | `POST /api/fines` | fines.manage |
 | `GET /api/fines/open-summary` | Summe der eigenen Bussen; alle nur mit reports.personal (im Rumpf, wie list_fines) · Feature finance (lesen) |
@@ -480,6 +491,7 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `PUT /api/fines/tariff` | fines.manage · Feature finance |
 | `DELETE /api/fines/{fine_id}` | fines.manage |
 | `POST /api/fines/{fine_id}/collect` | fines.manage |
+| `POST /api/fines/{fine_id}/refund` | finances.manage, fines.manage · Feature finance |
 | `POST /api/fines/{fine_id}/reopen` | fines.manage |
 | `POST /api/fines/{fine_id}/restore` | fines.manage |
 | `GET /api/inbox` | eigene Benachrichtigungen in der App |
@@ -612,7 +624,7 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `GET /api/protocols/upcoming-sessions` | meetings.read |
 | `DELETE /api/protocols/{protocol_id}` | meetings.edit |
 | `GET /api/protocols/{protocol_id}` | meetings.read |
-| `PATCH /api/protocols/{protocol_id}` | meetings.edit · je nach Fall: meetings.approve |
+| `PATCH /api/protocols/{protocol_id}` | meetings.edit · je nach Fall: history.edit, meetings.approve |
 | `GET /api/protocols/{protocol_id}/agenda-items` | meetings.read |
 | `POST /api/protocols/{protocol_id}/agenda-items` | meetings.edit |
 | `GET /api/protocols/{protocol_id}/attendance-roster` | meetings.read |
@@ -633,7 +645,7 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `GET /api/protocols/{protocol_id}/pending-todos` | meetings.read |
 | `GET /api/protocols/{protocol_id}/period` | meetings.read |
 | `POST /api/protocols/{protocol_id}/quick-todos` | meetings.edit |
-| `POST /api/protocols/{protocol_id}/revert-status` | meetings.edit · je nach Fall: meetings.approve |
+| `POST /api/protocols/{protocol_id}/revert-status` | meetings.edit · je nach Fall: history.edit, meetings.approve |
 | `GET /api/protocols/{protocol_id}/scroll-position` | meetings.read |
 | `PUT /api/protocols/{protocol_id}/scroll-position` | meetings.read |
 | `POST /api/protocols/{protocol_id}/sync-template` | meetings.edit |
@@ -740,8 +752,8 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `POST /api/table-snapshots/{cycle_config_id}/{cycle_year}/lists/{list_public_id}/reconstruct` | meetings.edit |
 | `GET /api/table-snapshots/{cycle_config_id}/{cycle_year}/lists/{list_public_id}/reconstruct-draft` | meetings.edit |
 | `GET /api/table-snapshots/{cycle_config_id}/{cycle_year}/{table_name}` | meetings.edit |
-| `DELETE /api/table-snapshots/{cycle_config_id}/{cycle_year}/{table_name}/rows/{row_public_id}` | templates.manage |
-| `PUT /api/table-snapshots/{cycle_config_id}/{cycle_year}/{table_name}/rows/{row_public_id}` | templates.manage |
+| `DELETE /api/table-snapshots/{cycle_config_id}/{cycle_year}/{table_name}/rows/{row_public_id}` | history.edit, templates.manage |
+| `PUT /api/table-snapshots/{cycle_config_id}/{cycle_year}/{table_name}/rows/{row_public_id}` | history.edit, templates.manage |
 | `GET /api/tag-config` | meetings.read |
 | `PATCH /api/tag-config` | templates.manage |
 | `GET /api/task-packages` | templates.manage · Feature task_packages (lesen) |
@@ -817,6 +829,7 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `DELETE /api/todo-fines/tariffs/{tariff_id}` | fines.manage · Feature finance |
 | `PUT /api/todo-fines/tariffs/{tariff_id}` | fines.manage · Feature finance |
 | `POST /api/todo-fines/{fine_id}/collect` | fines.manage · Feature finance, todo_fines |
+| `POST /api/todo-fines/{fine_id}/refund` | finances.manage, fines.manage · Feature finance, todo_fines |
 | `POST /api/todo-fines/{fine_id}/reopen` | fines.manage · Feature todo_fines |
 | `POST /api/todo-fines/{fine_id}/restore` | fines.manage · Feature todo_fines |
 | `POST /api/todo-fines/{fine_id}/waive` | fines.manage · Feature todo_fines |

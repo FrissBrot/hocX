@@ -11,7 +11,7 @@ from sqlalchemy import text
 
 from app.api.routes import collaboration_ws, protocol_elements, protocols as protocols_route
 from app.core.permissions import P
-from app.schemas.protocol import ProtocolElementUpdate, ProtocolUpdate
+from app.schemas.protocol import ProtocolElementUpdate, ProtocolRevertRequest, ProtocolUpdate
 from app.services import protocol_period_service, todo_fine_service
 from app.services.protocol_service import lock_protocol_numbering
 from tests.factories import make_current_user, make_protocol, make_protocol_element, make_template, make_tenant
@@ -49,13 +49,22 @@ def test_patch_rejects_content_changes_on_closed_protocol(db, payload):
     assert protocol.title == "Eingefroren"
 
 
-def test_patch_still_allows_reverting_status_of_closed_protocol(db):
+def test_patch_cannot_reopen_closed_protocol(db):
+    """1.13: Wiedereröffnen nur noch über revert-status mit Begründung (history.edit). PATCH ohne
+    das Recht 403, mit dem Recht 409 (Hinweis auf revert-status) - der Status bleibt."""
     tenant, protocol = _closed_protocol(db)
-    user = make_current_user(tenant.id)
 
-    result = protocols_route.patch_protocol(protocol.public_id, ProtocolUpdate(status="durchgeführt"), db=db, user=user)
-
-    assert result.status == "durchgeführt"
+    with pytest.raises(HTTPException) as denied:
+        protocols_route.patch_protocol(protocol.public_id, ProtocolUpdate(status="durchgeführt"), db=db, user=make_current_user(tenant.id))
+    assert denied.value.status_code == 403
+    with pytest.raises(HTTPException) as conflict:
+        protocols_route.patch_protocol(
+            protocol.public_id, ProtocolUpdate(status="durchgeführt"), db=db, user=make_current_user(tenant.id, role="admin")
+        )
+    assert conflict.value.status_code == 409
+    assert conflict.value.detail["code"] == "reopen_requires_reason"
+    db.refresh(protocol)
+    assert protocol.status == "abgeschlossen"
 
 
 def test_patch_open_protocol_still_changes_title(db):
@@ -71,9 +80,11 @@ def test_patch_open_protocol_still_changes_title(db):
 
 def test_revert_status_audit_log_records_real_previous_status(db):
     tenant, protocol = _closed_protocol(db)
-    user = make_current_user(tenant.id)
+    user = make_current_user(tenant.id, role="admin")
 
-    result = protocols_route.revert_protocol_status(protocol.public_id, db=db, user=user)
+    result = protocols_route.revert_protocol_status(
+        protocol.public_id, ProtocolRevertRequest(reason="Tippfehler im Beschluss"), db=db, user=user
+    )
 
     assert result.status == "durchgeführt"
     row = db.execute(
@@ -83,7 +94,7 @@ def test_revert_status_audit_log_records_real_previous_status(db):
         ),
         {"id": protocol.id},
     ).one()
-    assert row.details_json == {"from": "abgeschlossen", "to": "durchgeführt"}
+    assert row.details_json == {"from": "abgeschlossen", "to": "durchgeführt", "reason": "Tippfehler im Beschluss"}
 
 
 def test_second_close_does_not_rerun_transition_hooks(db, monkeypatch):

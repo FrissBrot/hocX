@@ -1605,6 +1605,78 @@
         "kassier"
       ]
     },
+    "GET /api/finance/categories": {
+      "handler": "finance_ledger.list_categories",
+      "allowed": [
+        "admin",
+        "writer",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/categories": {
+      "handler": "finance_ledger.create_category",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/categories/apply-template": {
+      "handler": "finance_ledger.apply_category_template",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "DELETE /api/finance/categories/{category_id}": {
+      "handler": "finance_ledger.delete_category",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "PATCH /api/finance/categories/{category_id}": {
+      "handler": "finance_ledger.update_category",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "GET /api/finance/fiscal-years": {
+      "handler": "finance_ledger.list_fiscal_years",
+      "allowed": [
+        "admin",
+        "writer",
+        "kassier"
+      ]
+    },
+    "PATCH /api/finance/fiscal-years/{fiscal_year_id}": {
+      "handler": "finance_ledger.update_fiscal_year_range",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/fiscal-years/{fiscal_year_id}/close": {
+      "handler": "finance_ledger.close_fiscal_year",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/fiscal-years/{fiscal_year_id}/reopen": {
+      "handler": "finance_ledger.reopen_fiscal_year",
+      "allowed": [
+        "admin"
+      ]
+    },
+    "GET /api/finance/ledger/balances": {
+      "handler": "finance_ledger.ledger_balances",
+      "allowed": [
+        "admin",
+        "writer",
+        "kassier"
+      ]
+    },
     "DELETE /api/finance/transactions/{tx_id}": {
       "handler": "finance.delete_transaction",
       "allowed": [
@@ -1614,6 +1686,13 @@
     },
     "PATCH /api/finance/transactions/{tx_id}": {
       "handler": "finance.update_transaction",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "POST /api/finance/transactions/{tx_id}/reverse": {
+      "handler": "finance.reverse_transaction",
       "allowed": [
         "admin",
         "kassier"
@@ -1651,6 +1730,13 @@
     },
     "POST /api/fines/{fine_id}/collect": {
       "handler": "fines.collect_fine",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "POST /api/fines/{fine_id}/refund": {
+      "handler": "fines.refund_fine",
       "allowed": [
         "admin",
         "kassier"
@@ -3697,6 +3783,13 @@
     },
     "POST /api/todo-fines/{fine_id}/collect": {
       "handler": "todo_fines.collect_todo_fine",
+      "allowed": [
+        "admin",
+        "kassier"
+      ]
+    },
+    "POST /api/todo-fines/{fine_id}/refund": {
+      "handler": "todo_fines.refund_todo_fine",
       "allowed": [
         "admin",
         "kassier"

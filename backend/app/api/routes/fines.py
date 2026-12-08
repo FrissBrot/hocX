@@ -7,6 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
+from app.repositories.finance_repository import FinanceConflictError
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 
 from app.schemas.base import MAX_QUERY_OFFSET
@@ -26,7 +27,9 @@ from app.schemas.fines import (
     FineTariffUpdate,
     OpenFinesSummary,
 )
-from app.services import fine_tariff_service, public_id_service
+from app.schemas.finance import FineRefund
+from app.services import fine_account_guard, fine_refund_service, fine_tariff_service, public_id_service
+from app.services.event_service import swiss_today
 from app.services.access_service import AccessService
 from app.services.audit_service import AuditService
 
@@ -143,6 +146,9 @@ def update_fine_tariff(
     require_feature(user, "finance")
     try:
         result = fine_tariff_service.update_tariff(db, user.current_tenant_id, payload)
+    except fine_account_guard.ForeignCurrencyAccountError as exc:
+        # Vor jeder Änderung geprüft: nichts zurückzurollen
+        raise HTTPException(status_code=422, detail={"code": exc.code, "message": str(exc)}) from exc
     except ValueError as exc:
         db.rollback()
         raise HTTPException(status_code=404, detail=str(exc)) from exc
@@ -210,6 +216,9 @@ def create_fine(
         payload = payload.model_copy(update={"amount": amount})
     try:
         result = repo.create_fine(db, payload, user.current_tenant_id)
+    except fine_account_guard.ForeignCurrencyAccountError as exc:
+        # Vor jeder Änderung geprüft: nichts zurückzurollen
+        raise HTTPException(status_code=422, detail={"code": exc.code, "message": str(exc)}) from exc
     except DuplicateFineError as exc:
         db.rollback()
         # Code mitsenden: das Frontend zeigt eine übersetzte Meldung statt des deutschen Texts
@@ -248,7 +257,7 @@ def delete_fine(
             actor_user_id=user.user_id, reason=payload.reason, protocol_context_id=protocol_context_id,
         )
     except FineDeleteError as exc:
-        db.rollback()
+        # Kuratiert; ein evtl. schon angelegtes Geschäftsjahr verwirft die Session ohne Commit
         status_code = 422 if exc.code == "reason_required" else 409
         # Code mitsenden: das Frontend übersetzt ihn (finance-errors.ts), statt den deutschen Text zu zeigen
         raise HTTPException(status_code=status_code, detail={"code": exc.code, "message": str(exc)}) from exc
@@ -301,6 +310,9 @@ def collect_fine(
         collecting_protocol_internal_id = _resolve_protocol_id(db, payload.collecting_protocol_id, user)
     try:
         result = repo.collect_fine(db, internal_id, user.current_tenant_id, user.user_id, collecting_protocol_internal_id)
+    except fine_account_guard.ForeignCurrencyAccountError as exc:
+        db.rollback()
+        raise HTTPException(status_code=409, detail={"code": exc.code, "message": str(exc)}) from exc
     except SQLAlchemyError as exc:
         db.rollback()
         raise HTTPException(status_code=400, detail="Fine could not be collected") from exc
@@ -322,6 +334,8 @@ def reopen_fine(
     internal_id = _resolve_fine_id(db, fine_id, user)
     try:
         result = repo.reopen_fine(db, internal_id, user.current_tenant_id)
+    except FinanceConflictError as exc:
+        raise HTTPException(status_code=409, detail={"code": exc.code, "message": str(exc)}) from exc
     except SQLAlchemyError as exc:
         db.rollback()
         raise HTTPException(status_code=400, detail="Fine could not be reopened") from exc
@@ -332,3 +346,40 @@ def reopen_fine(
         )
     audit.log(db, action="fine.reopened", actor=user, entity_type="attendance_fine", entity_id=internal_id)
     return result
+
+
+@router.post("/fines/{fine_id}/refund", response_model=AttendanceFineRead)
+def refund_fine(
+    fine_id: uuid.UUID,
+    payload: FineRefund,
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    """Busse zurückerstatten (1.13): Gegenbuchung im offenen Jahr auf «Bussen» mit Verweis auf die
+    Bussen-Buchung und Pflicht-Begründung, auch wenn diese in einem abgeschlossenen Jahr liegt.
+    Bussen-Recht und Finanz-Recht (fines.manage + finances.manage)."""
+    require_permission(user, P.FINES_MANAGE)
+    require_permission(user, P.FINANCES_MANAGE)
+    require_feature(user, "finance")
+    internal_id = _resolve_fine_id(db, fine_id, user)
+    try:
+        fine = fine_refund_service.refund(
+            db, AttendanceFine, internal_id, user.current_tenant_id, actor_user_id=user.user_id, reason=payload.reason, today=swiss_today()
+        )
+        if fine is None:
+            db.rollback()
+            raise HTTPException(status_code=404, detail="Fine not found")
+        inbox_notifications.resolve_subject(db, tenant_id=user.current_tenant_id, subject_type="fine", subject_ref=fine_id, actor_user_id=user.user_id)
+        db.commit()
+    except fine_refund_service.FineRefundError as exc:
+        # Kuratiert; ein evtl. schon angelegtes Geschäftsjahr verwirft die Session ohne Commit
+        status_code = 422 if exc.code == "reason_required" else 409
+        raise HTTPException(status_code=status_code, detail={"code": exc.code, "message": str(exc)}) from exc
+    except SQLAlchemyError as exc:
+        db.rollback()
+        raise HTTPException(status_code=400, detail="Fine could not be refunded") from exc
+    audit.log(
+        db, action="fine.refunded", actor=user, entity_type="attendance_fine", entity_id=internal_id,
+        details={"reason": payload.reason, "amount": float(fine.amount), "refund_transaction_id": fine.refund_transaction_id},
+    )
+    return repo._get_read(db, internal_id)

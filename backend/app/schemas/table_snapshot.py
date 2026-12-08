@@ -2,9 +2,9 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
-from typing import Any
+from typing import Annotated, Any
 
-from pydantic import BaseModel
+from pydantic import BaseModel, StringConstraints
 
 
 class TableSnapshotTableSummary(BaseModel):
@@ -39,10 +39,13 @@ class TableSnapshotRowUpdate(BaseModel):
     # Must be explicitly true - never defaulted to true - so a client can't
     # accidentally edit frozen historical data by omission. See TableSnapshotRowDelete.
     confirm_historical_edit: bool = False
+    # 1.13 («Abgeschlossene Daten ändern», history.edit): Begründung ist Pflicht und landet im Audit
+    reason: Annotated[str, StringConstraints(strip_whitespace=True, max_length=1000)] | None = None
 
 
 class TableSnapshotRowDelete(BaseModel):
     confirm_historical_edit: bool = False
+    reason: Annotated[str, StringConstraints(strip_whitespace=True, max_length=1000)] | None = None
 
 
 class TableSnapshotListReconstructDraft(BaseModel):

@@ -45,7 +45,8 @@
     "collected": "Kassiert",
     "collectedLater": "Später beglichen",
     "collectedHere": "Kassiert (aus {origin})",
-    "earlierProtocol": "früherem Protokoll"
+    "earlierProtocol": "früherem Protokoll",
+    "refunded": "Zurückerstattet"
   },
   "fineType": {
     "late": "Verspätet",
@@ -53,6 +54,7 @@
   },
   "fineTransaction": "Busse {type}: {name}",
   "todoFineTransaction": "Busse Pendenz: {name} - {task}",
+  "fineRefundTransaction": "Rückerstattung: {text}",
   "group": {
     "unassigned": "Ohne Zuweisung",
     "noValue": "Ohne Wert",

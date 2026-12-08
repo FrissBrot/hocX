@@ -86,7 +86,8 @@ export type HistoricalListState = {
   reconstructSource: { kind: "live" | "snapshot"; cycleYear: number | null } | null;
   switchToHistorical: (cycleConfigId: string, cycleYear: number, hasSnapshot: boolean) => void;
   switchToLive: () => void;
-  unlockEditing: () => void;
+  /** Freischalten mit Begründung (1.13, «Abgeschlossene Daten ändern»); sie geht mit jeder Änderung ins Audit. */
+  unlockEditing: (reason: string) => void;
   saveHistoricalEntry: (
     entryPublicId: string,
     values: Partial<{ sort_index: number; values: ListValues }>
@@ -120,6 +121,7 @@ export function useHistoricalList(selectedListId: string | null): HistoricalList
   const [isEdited, setIsEdited] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [editUnlocked, setEditUnlocked] = useState(false);
+  const [editReason, setEditReason] = useState("");
   const [reconstructSource, setReconstructSource] = useState<{ kind: "live" | "snapshot"; cycleYear: number | null } | null>(null);
   // Guards loadForList/loadDraftForList against a stale response landing after a newer
   // one (e.g. clicking list A then quickly list C) - without this, whichever request
@@ -206,6 +208,7 @@ export function useHistoricalList(selectedListId: string | null): HistoricalList
       const cycleConfigName = cycles.find((c) => c.cycle_config_id === cycleConfigId)?.cycle_config_name ?? "";
       setSelected({ cycleConfigId, cycleYear, cycleConfigName });
       setEditUnlocked(false);
+      setEditReason("");
       if (!hasSnapshot) {
         setMode("reconstructing");
         if (selectedListId) loadDraftForList(cycleConfigId, cycleYear, selectedListId);
@@ -226,6 +229,7 @@ export function useHistoricalList(selectedListId: string | null): HistoricalList
     setEntries([]);
     setIsEdited(false);
     setEditUnlocked(false);
+    setEditReason("");
     setReconstructSource(null);
   }, []);
 
@@ -237,6 +241,7 @@ export function useHistoricalList(selectedListId: string | null): HistoricalList
   useEffect(() => {
     if (!selected) return;
     setEditUnlocked(false);
+    setEditReason("");
     if (mode === "reconstructing") {
       if (selectedListId) loadDraftForList(selected.cycleConfigId, selected.cycleYear, selectedListId);
     } else {
@@ -245,7 +250,10 @@ export function useHistoricalList(selectedListId: string | null): HistoricalList
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedListId]);
 
-  const unlockEditing = useCallback(() => setEditUnlocked(true), []);
+  const unlockEditing = useCallback((reason: string) => {
+    setEditReason(reason);
+    setEditUnlocked(true);
+  }, []);
 
   const saveHistoricalEntry = useCallback(
     async (
@@ -262,14 +270,14 @@ export function useHistoricalList(selectedListId: string | null): HistoricalList
       }
       const updated = await browserApiFetch<Record<string, unknown>>(
         `/api/table-snapshots/${selected.cycleConfigId}/${selected.cycleYear}/list_entry/rows/${entryPublicId}`,
-        { method: "PUT", body: JSON.stringify({ values: backendValues, confirm_historical_edit: true }) }
+        { method: "PUT", body: JSON.stringify({ values: backendValues, confirm_historical_edit: true, reason: editReason }) }
       );
       setIsEdited(true);
       setEntries((current) =>
         current.map((entry) => (entry.id === entryPublicId ? mapEntryRow(updated, selectedListId) : entry))
       );
     },
-    [selected, selectedListId, entries, tCommon]
+    [selected, selectedListId, entries, tCommon, editReason]
   );
 
   const deleteHistoricalEntry = useCallback(
@@ -277,12 +285,12 @@ export function useHistoricalList(selectedListId: string | null): HistoricalList
       if (!selected) throw new Error(tCommon("clientErrors.noHistoricalCycleSelected"));
       await browserApiFetch(
         `/api/table-snapshots/${selected.cycleConfigId}/${selected.cycleYear}/list_entry/rows/${entryPublicId}`,
-        { method: "DELETE", body: JSON.stringify({ confirm_historical_edit: true }) }
+        { method: "DELETE", body: JSON.stringify({ confirm_historical_edit: true, reason: editReason }) }
       );
       setIsEdited(true);
       setEntries((current) => current.filter((entry) => entry.id !== entryPublicId));
     },
-    [selected, tCommon]
+    [selected, tCommon, editReason]
   );
 
   const updateDraftEntry = useCallback(

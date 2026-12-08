@@ -265,6 +265,13 @@
       "feature": null,
       "requires_mfa": true,
       "implies": []
+    },
+    {
+      "key": "history.edit",
+      "area": "administration",
+      "feature": null,
+      "requires_mfa": true,
+      "implies": []
     }
   ],
   "system_roles": [

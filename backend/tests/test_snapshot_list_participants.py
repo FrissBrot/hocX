@@ -82,7 +82,7 @@ def test_reference_resolution_cannot_read_other_tenant_names(db):
 def test_historical_edit_round_trips_public_id_without_losing_name(db):
     tenant, cycle, old_person, entry = _snapshot(db)
     new_person = make_participant(db, tenant.id, "Neue Verknüpfung")
-    payload = TableSnapshotRowUpdate(confirm_historical_edit=True, values={
+    payload = TableSnapshotRowUpdate(confirm_historical_edit=True, reason="Nachtrag Test", values={
         "values_json": {"k2": {"participant_id": str(new_person.public_id)}},
     })
     result = update_snapshot_row(cycle.public_id, 2025, "list_entry", entry.public_id,

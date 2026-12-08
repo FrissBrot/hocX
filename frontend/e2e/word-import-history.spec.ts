@@ -43,7 +43,7 @@ test.describe("Historical list import testbook", () => {
     const valueKey = [...seed.list.columns].sort((a: any, b: any) => a.sort_index - b.sort_index)[1].id;
     const data = { values: { values_json: { ...rows[0].values_json, [valueKey]: { text_value: "MANUELL GEPRÜFT" } } } };
     expect((await request.put(url, { data })).status()).toBe(400);
-    await api(request, "put", url, { ...data, confirm_historical_edit: true });
+    await api(request, "put", url, { ...data, confirm_historical_edit: true, reason: "Manuell geprüft (E2E)" });
     await importFile(request, seed, "cycle-end.docx");
     await expectHistoricalRows(request, seed, 2023, [["Feuer", "MANUELL GEPRÜFT"], ["Küche", "Menü – Schalttag 2024"]]);
   });

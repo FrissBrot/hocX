@@ -113,7 +113,8 @@
     "currencyHelp": "Gilt für alle Konten und Bussen, z. B. CHF, EUR oder Fr.",
     "currencyHelpPopover": "hocX rechnet nicht um: eine Änderung ändert nur die Bezeichnung bei allen Konten, Bussen und Exporten. Die Beträge bleiben gleich.",
     "saved": "Währung gespeichert: {currency}",
-    "saveFailed": "Die Währung konnte nicht gespeichert werden."
+    "saveFailed": "Die Währung konnte nicht gespeichert werden.",
+    "currencyInUse": "Ein Fremdwährungskonto verwendet diese Währung schon. Wähle eine andere Bezeichnung oder ändere zuerst das Konto."
   },
   "financeSettingsPage": {
     "description": "Einstellungen für Konten und Bussen der Organisation."

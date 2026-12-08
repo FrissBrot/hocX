@@ -607,6 +607,11 @@ def collect(db: Session, fine_id: int, tenant_id: int, actor_user_id: int) -> To
     account = db.get(FinanceAccount, account_id) if account_id else None
     if account is None or account.tenant_id != tenant_id:
         raise TodoFineError("no_account", "Kein Konto für diese Busse festgelegt")
+    from app.services import fine_account_guard
+
+    if fine_account_guard.is_foreign(db, tenant_id, account.id):
+        # Bussen nur in der Organisationswährung (1.13)
+        raise TodoFineError(fine_account_guard.CODE, "Bussen laufen nur über Konten in der Organisationswährung")
     now = datetime.now(timezone.utc)
     tx = FinanceTransaction(
         account_id=account.id, amount=fine.amount, description=_todo_fine_transaction_text(db, tenant_id, fine)[:500],
@@ -630,6 +635,11 @@ def reopen(db: Session, fine_id: int, tenant_id: int) -> TodoFine | None:
     if fine.collected_transaction_id:
         tx = db.get(FinanceTransaction, fine.collected_transaction_id)
         if tx is not None:
+            # Buchung in einem abgeschlossenen Geschäftsjahr (1.13): bleibt, Wiedereröffnen geht nicht
+            from app.services import fiscal_year_service
+
+            if fiscal_year_service.closed_year_for(db, tenant_id, tx.transaction_date) is not None:
+                raise TodoFineError("fiscal_year_closed", "Die Buchung liegt in einem abgeschlossenen Geschäftsjahr")
             db.delete(tx)
     fine.status = "pending"
     fine.collected_at = None

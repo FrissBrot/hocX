@@ -113,7 +113,8 @@
     "currencyHelp": "Applies to all accounts and fines, e.g. CHF, EUR or Fr.",
     "currencyHelpPopover": "hocX does not convert: a change only updates the label on all accounts, fines and exports. The amounts stay the same.",
     "saved": "Currency saved: {currency}",
-    "saveFailed": "The currency could not be saved."
+    "saveFailed": "The currency could not be saved.",
+    "currencyInUse": "A foreign currency account already uses this currency. Choose another label or change that account first."
   },
   "financeSettingsPage": {
     "description": "Settings for the organisation's accounts and fines."

@@ -3722,3 +3722,74 @@ mitmachen (E2E: `frontend/e2e/step-up.ts::confirmedRequest`).
 - Claude-Verbindung erweitern und erneut verbinden (`prepare`) verlangen ebenfalls die Bestätigung im
   Vorgang.
 
+
+## 43. Finanzen: Hauptbuch und Geschäftsjahre (1.13)
+
+Ab 1.13 spiegelt die Datenbank jede einfache Buchung (`finance_transaction`) ins Hauptbuch
+(`ledger_entry`/`ledger_line`, Beträge in Rappen, Soll = Haben). Kategorien sind Konten in
+`ledger_account`; Geschäftsjahre stehen in `fiscal_year` (Migration `0860_finance_ledger`). Es gibt
+dafür **keine Knöpfe** in der Oberfläche – Prüfen und Nachholen nur über den Einmal-Job.
+
+**Übernahme prüfen** (nach dem Update, ohne Schreiben):
+
+```bash
+docker compose -f docker-compose.release.yml run --rm --no-deps backend python -m app.finance_cli ledger-backfill --dry-run
+```
+
+Je Organisation eine Zeile mit Buchungen, Hauptbuch-Einträgen, fehlenden, unausgeglichenen und
+Konten mit abweichendem Saldo; Exit-Code 1 bei einer Abweichung. Ohne `--dry-run` werden fehlende
+Einträge nachgebucht (idempotent) und je Organisation ein Audit-Eintrag `finance.ledger_backfill`
+geschrieben. Auf Prod/Test-Host den Befehl über `scripts/deploy.sh`-Umgebung bzw. die Release-Compose
+ausführen, nie mit der Dev-Compose.
+
+**Fehlercodes der Datenbank** (landen als 409/400 bzw. im Fehlerprotokoll, wenn ein Codepfad die
+App-Prüfung umgeht):
+
+| Code | Bedeutung |
+|---|---|
+| `HX001 fiscal_year_closed` | Buchung/Hauptbuchzeile in einem abgeschlossenen Geschäftsjahr geändert |
+| `HX002 ledger_category_invalid` | Kategorie gehört nicht zur Organisation oder ist kein Ertrag/Aufwand |
+| `HX003 ledger_line_tenant_mismatch` | Hauptbuchzeile verweist auf eine andere Organisation |
+| `HX004 ledger_entry_unbalanced` | Soll ≠ Haben (verzögert geprüft beim Commit) |
+
+**Abgeschlossenes Jahr korrigieren**: in der App mit «Abgeschlossene Daten ändern» (`history.edit`,
+Standard Admin) unter *Kasse › Jahre* wiedereröffnen (Begründung im Audit `fiscal_year.reopened`),
+korrigieren, wieder abschliessen. Kein direktes SQL: die Trigger lassen Änderungen in
+abgeschlossenen Jahren nicht zu. Eine Organisation zu löschen bleibt möglich (Kaskade).
+
+**Stichtag/Hauptzyklus**: Vor einer Stichtag- oder Hauptzyklus-Änderung legt hocX das laufende
+Geschäftsjahr mit dem alten Stichtag fest an; danach folgt ein Übergangsjahr bis zum neuen Stichtag.
+Ein Jahreszyklus mit Geschäftsjahren lässt sich nicht löschen (409 `fiscal_years`).
+
+**Vorzeitiger Abschluss** (1.13, `0880`): Ein Jahr lässt sich schon vor seinem letzten Tag abschliessen;
+die Sperre gilt dann bis zum Jahresende (Regel «alles bis zum Ende des zuletzt abgeschlossenen Jahres»).
+Storno und Bussen-Rückerstattung buchen dann auf den ersten Tag des nächsten Jahres (wird angelegt).
+Audit `fiscal_year.closed` mit `early: true`.
+
+**Eingefrorene Kontennamen**: Beim Abschluss schreibt `hocx_fiscal_year_snapshot(id)` Nummer/Name aller
+verwendeten Konten nach `fiscal_year.account_snapshot` (jsonb); die Auswertung abgeschlossener Jahre
+nimmt diese Werte. Wiedereröffnen setzt die Spalte auf NULL (CHECK `ck_fiscal_year_snapshot`).
+Nachprüfen: `SELECT label, jsonb_array_length(account_snapshot) FROM fiscal_year WHERE status = 'closed';`
+
+**Angenommene Jahre** (`fiscal_year.assumed`): rückwirkend mit dem heutigen Stichtag angelegt. In der App
+*Kasse › Jahre › Zeitraum anpassen* (finances.manage, Audit `fiscal_year.range_updated`); Nachbarjahre
+ziehen mit, abgeschlossene Jahre nie.
+
+**Bussen zurückerstatten**: `POST /api/fines/{id}/refund` bzw. `/api/todo-fines/{id}/refund` (fines.manage
++ finances.manage, Begründung). Gegenbuchung im offenen Jahr auf «Bussen» mit `reversal_of_id` auf die
+Bussen-Buchung, Busse `status = 'refunded'`, Audit `fine.refunded` / `todo_fine.refunded`. Doppelt
+verhindert der Status und der eindeutige Index `uq_finance_transaction_reversal`. Die
+Rückerstattungsbuchung ist wie eine Bussen-Buchung gesperrt (nicht löschbar).
+
+**Währungen**: `ledger_line.currency` = Währung des Geldkontos. Soll = Haben gilt je Währung (`HX004`).
+Ändert sich `finance_account.currency_label` (Organisationswährung umbenannt), zieht der Trigger
+`trg_finance_account_currency` die Zeilen nach – das ist die einzige Änderung, die der Guard in
+abgeschlossenen Jahren zulässt. Eine Kontowährung lässt sich in der App nur ohne Buchungen ändern
+(409 `currency_locked`). Fremdwährungskonten erscheinen in `GET /api/finance/ledger/balances` unter
+`foreign` (keine Umrechnung). Bussen nur in der Organisationswährung (`fine_account_guard`): Tarif,
+Vorlagen-Tarif, Pendenzen-Regel, neue Busse und Einziehen lehnen ein Fremdwährungskonto ab (422/409
+`foreign_currency_account`); ein Bussen-Konto lässt sich nicht zur Fremdwährung machen. Migration
+`0890_fine_account_currency` setzt alte Verweise zurück (Audit `finance.fine_account_reset`).
+Offene Bussen, die schon auf einem Fremdwährungskonto stehen, lassen sich nicht einziehen (409): das
+Konto auf die Organisationswährung zurückstellen (geht, solange es keine Buchungen hat) oder die Busse
+löschen/erlassen und neu erfassen.

@@ -301,3 +301,12 @@ describe("settings hub cards", () => {
     }
   });
 });
+
+describe("navCrumbLabelKey (Brotkrumen Unterseiten)", () => {
+  it("zeigt «Jahre» unter /finances/years, sonst «Konten»", async () => {
+    const { navCrumbLabelKey } = await import("./app-shell-nav");
+    const link = { href: "/finances", labelKey: "financeAccounts", icon: "finances" as const, crumbs: { "/finances/years": "financeYears" } };
+    expect(navCrumbLabelKey(link, "/finances/years")).toBe("financeYears");
+    expect(navCrumbLabelKey(link, "/finances")).toBe("financeAccounts");
+  });
+});

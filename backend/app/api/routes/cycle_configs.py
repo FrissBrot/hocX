@@ -13,7 +13,7 @@ from app.core.security import CurrentUser, get_current_user, require_permission
 from app.models.entities import CycleConfig, PhotoAlbum, PhotoAlbumItem, Protocol, SubmissionAssignment, TableSnapshot, TaskPackageCycle, Template
 from app.schemas.cycle_config import CycleConfigCreate, CycleConfigRead, CycleConfigUpdate, CycleInfo
 from app.schemas.event import EVENT_DATE_MAX, EVENT_DATE_MIN
-from app.services import public_id_service
+from app.services import fiscal_year_service, public_id_service
 from app.services.access_service import AccessService
 from app.services.event_cycle_service import lock_cycle_assignments
 from app.services.event_service import EventService, swiss_today
@@ -86,6 +86,9 @@ def create_cycle_config(
     )
     try:
         if make_primary:
+            # Geschäftsjahre (1.13): das laufende Jahr mit dem bisherigen Stichtag festschreiben,
+            # der neue Hauptzyklus gilt ab dem nächsten Geschäftsjahr.
+            fiscal_year_service.freeze_current_year(db, user.current_tenant_id, swiss_today())
             _clear_primary(db, user.current_tenant_id)
         db.add(obj)
         db.flush()
@@ -93,6 +96,9 @@ def create_cycle_config(
         event_service.apply_cycle_config_to_events(db, obj)
         db.commit()
         db.refresh(obj)
+    except fiscal_year_service.FiscalYearError as exc:
+        db.rollback()
+        raise HTTPException(status_code=409, detail={"code": exc.code, "message": str(exc)}) from exc
     except SQLAlchemyError as exc:
         db.rollback()
         raise HTTPException(status_code=400, detail="Could not create cycle config") from exc
@@ -123,6 +129,16 @@ def update_cycle_config(
         lock_cycle_assignments(db, user.current_tenant_id, exclusive=True)
         db.refresh(obj)  # Stand nach dem Warten auf laufende Termin-Anlagen
     previous_reset = (obj.reset_month, obj.reset_day)
+    if obj.is_primary and (
+        ("reset_month" in values and values["reset_month"] != obj.reset_month)
+        or ("reset_day" in values and values["reset_day"] != obj.reset_day)
+    ):
+        # Stichtag des Hauptzyklus geändert: wirkt für die Geschäftsjahre erst ab dem nächsten Jahr
+        try:
+            fiscal_year_service.freeze_current_year(db, user.current_tenant_id, swiss_today())
+        except fiscal_year_service.FiscalYearError as exc:
+            db.rollback()
+            raise HTTPException(status_code=409, detail={"code": exc.code, "message": str(exc)}) from exc
     for k, v in values.items():
         setattr(obj, k, v)
     try:
@@ -151,10 +167,14 @@ def set_primary_cycle_config(
     obj = _reload_owned(db, obj, user.current_tenant_id)
     if not obj.is_primary:
         try:
+            fiscal_year_service.freeze_current_year(db, user.current_tenant_id, swiss_today())
             _clear_primary(db, user.current_tenant_id)
             obj.is_primary = True
             db.commit()
             db.refresh(obj)
+        except fiscal_year_service.FiscalYearError as exc:
+            db.rollback()
+            raise HTTPException(status_code=409, detail={"code": exc.code, "message": str(exc)}) from exc
         except SQLAlchemyError as exc:
             db.rollback()
             raise HTTPException(status_code=400, detail="Could not update cycle config") from exc
@@ -166,6 +186,8 @@ class CycleDeleteImpact(BaseModel):
     task_package_count: int
     album_count: int
     album_photo_count: int
+    # Geschäftsjahre am Zyklus (1.13): solange es welche gibt, ist der Zyklus nicht löschbar
+    fiscal_year_count: int = 0
 
 
 @router.get("/cycle-configs/{cycle_config_id}/delete-impact", response_model=CycleDeleteImpact)
@@ -185,6 +207,7 @@ def cycle_config_delete_impact(
         task_package_count=db.scalar(select(func.count()).select_from(TaskPackageCycle).where(TaskPackageCycle.cycle_config_id == obj.id)) or 0,
         album_count=db.scalar(select(func.count()).select_from(album_ids.subquery())) or 0,
         album_photo_count=db.scalar(select(func.count()).select_from(PhotoAlbumItem).where(PhotoAlbumItem.album_id.in_(album_ids))) or 0,
+        fiscal_year_count=fiscal_year_service.count_for_cycle(db, obj.id),
     )
 
 
@@ -213,6 +236,11 @@ def delete_cycle_config(
         raise HTTPException(status_code=409, detail="Cycle config is still assigned to one or more templates")
     if db.scalar(select(SubmissionAssignment.id).where(SubmissionAssignment.cycle_config_id == obj.id).limit(1)):
         raise HTTPException(status_code=409, detail="Cycle config is still used by one or more submission assignments")
+    if fiscal_year_service.count_for_cycle(db, obj.id):
+        # Geschäftsjahre sind feste Einträge am Zyklus (1.13): der Zyklus bleibt
+        raise HTTPException(
+            status_code=409, detail={"code": "fiscal_years", "message": "Cycle config has fiscal years and cannot be deleted"}
+        )
     try:
         db.delete(obj)
         db.commit()

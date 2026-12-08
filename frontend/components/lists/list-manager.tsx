@@ -42,6 +42,8 @@ type ListManagerProps = {
   availableEvents: EventSummary[];
   /** Liste, die beim Öffnen gewählt wird (?open=<id>, z. B. aus der globalen Suche) */
   autoOpenId?: string | null;
+  /** «Abgeschlossene Daten ändern» (history.edit, 1.13): historische Ansichten freischalten. */
+  canEditHistory?: boolean;
 };
 
 type ListDefinitionFormState = {
@@ -110,6 +112,7 @@ export function ListManager({
   availableParticipants,
   availableEvents,
   autoOpenId = null,
+  canEditHistory = false,
 }: ListManagerProps) {
   const isParticipantSelectable = useParticipantSelectable();
   const t = useTranslations("lists");
@@ -497,6 +500,7 @@ export function ListManager({
                   cycleYear={historical.cycleYear}
                   isEdited={historical.isEdited}
                   editUnlocked={historical.editUnlocked}
+                  canUnlock={canEditHistory}
                   onRequestUnlock={() => setShowUnlockConfirm(true)}
                 />
               )}
@@ -776,8 +780,8 @@ export function ListManager({
       <HistoricalEditConfirmModal
         open={showUnlockConfirm}
         onCancel={() => setShowUnlockConfirm(false)}
-        onConfirm={() => {
-          historical.unlockEditing();
+        onConfirm={(reason) => {
+          historical.unlockEditing(reason);
           setShowUnlockConfirm(false);
         }}
       />

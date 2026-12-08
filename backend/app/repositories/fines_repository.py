@@ -282,6 +282,9 @@ class FinesRepository:
         account_internal_id = public_id_service.resolve_internal_id(db, FinanceAccount, payload.account_id, tenant_id=tenant_id)
         if account_internal_id is None:
             return None
+        from app.services import fine_account_guard
+
+        fine_account_guard.ensure_org_currency(db, tenant_id, account_internal_id)
         participant_internal_id: int | None = None
         if payload.participant_id is not None:
             participant_internal_id = public_id_service.resolve_internal_id(db, Participant, payload.participant_id, tenant_id=tenant_id)
@@ -458,6 +461,10 @@ class FinesRepository:
             if effective_protocol_id is None or effective_protocol_id == fine.protocol_id:
                 return None
 
+        # Bussen nur in der Organisationswährung (1.13)
+        from app.services import fine_account_guard
+
+        fine_account_guard.ensure_org_currency(db, tenant_id, fine.account_id)
         now = datetime.now(timezone.utc)
         tx = FinanceTransaction(
             account_id=fine.account_id,
@@ -513,6 +520,12 @@ class FinesRepository:
         if fine.collected_transaction_id:
             tx = db.get(FinanceTransaction, fine.collected_transaction_id)
             if tx is not None:
+                # Buchung in einem abgeschlossenen Geschäftsjahr (1.13): bleibt unveränderlich
+                from app.repositories.finance_repository import LOCK_FISCAL_YEAR, FinanceConflictError
+                from app.services import fiscal_year_service
+
+                if fiscal_year_service.closed_year_for(db, tenant_id, tx.transaction_date) is not None:
+                    raise FinanceConflictError("Die Buchung liegt in einem abgeschlossenen Geschäftsjahr.", code=LOCK_FISCAL_YEAR)
                 db.delete(tx)
 
         fine.status = "pending"
@@ -554,6 +567,9 @@ class FinesRepository:
             deleted_by_display_name=row.deleted_by_display_name,
             delete_requires_reason=fine.status == "pending" and row.origin_protocol_status == "abgeschlossen",
             can_restore=fine.status == "deleted" and row.tracking_protocol_status != "abgeschlossen",
+            refunded_at=fine.refunded_at,
+            refund_reason=fine.refund_reason if fine.status == "refunded" else None,
+            can_refund=fine.status == "collected" and fine.collected_transaction_id is not None,
             created_at=fine.created_at,
         )
 

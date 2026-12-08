@@ -991,12 +991,14 @@
     "tag": "Tag",
     "title": "Titel"
   },
+  "fineRefundTransaction": "Rückerstattung: {text}",
   "fineStatus": {
     "collected": "Kassiert",
     "collectedHere": "Kassiert (aus {origin})",
     "collectedLater": "Später beglichen",
     "earlierProtocol": "früherem Protokoll",
-    "open": "Offen"
+    "open": "Offen",
+    "refunded": "Zurückerstattet"
   },
   "fineTransaction": "Busse {type}: {name}",
   "fineType": {

@@ -539,5 +539,9 @@
   "lockedField": {
     "locked": "verrouillé",
     "empty": "Non renseigné"
+  },
+  "reasonDialog": {
+    "label": "Justification",
+    "help": "Obligatoire. Enregistrée avec ton nom dans le journal de l'organisation."
   }
 }

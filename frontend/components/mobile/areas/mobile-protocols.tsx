@@ -16,6 +16,7 @@ import { DateInput } from "@/components/ui/date-input";
 import { Modal } from "@/components/ui/modal";
 import { SearchInput } from "@/components/ui/search-input";
 import { useConfirm } from "@/contexts/confirm-context";
+import { useReasonDialog } from "@/components/ui/reason-dialog";
 import { useDeleteWithFiles } from "@/components/ui/delete-with-files-modal";
 import { useToast } from "@/contexts/toast-context";
 import { ApiError, browserApiFetch } from "@/lib/api/client";
@@ -27,7 +28,7 @@ import { Select } from "@/components/ui/select";
 const STATUSES = ["geplant", "vorbereitet", "durchgeführt", "abgeschlossen"] as const;
 const PREVIOUS_STATUS: Record<string, string> = { vorbereitet: "geplant", durchgeführt: "vorbereitet", abgeschlossen: "durchgeführt" };
 
-export function MobileProtocols({ initialProtocols, templates, readOnly, canApprove = true, preferredTemplateId }: { initialProtocols: ProtocolSummary[]; templates: TemplateSummary[]; readOnly: boolean; canApprove?: boolean; preferredTemplateId?: string | null }) {
+export function MobileProtocols({ initialProtocols, templates, readOnly, canReopen = false, preferredTemplateId }: { initialProtocols: ProtocolSummary[]; templates: TemplateSummary[]; readOnly: boolean; canReopen?: boolean; preferredTemplateId?: string | null }) {
   const t = useTranslations("protocols.builder");
   const tRoot = useTranslations("protocols");
   const tMobile = useTranslations("mobile");
@@ -35,6 +36,7 @@ export function MobileProtocols({ initialProtocols, templates, readOnly, canAppr
   const router = useRouter();
   const openMore = useOpenMore();
   const confirm = useConfirm();
+  const { requestReason, dialog: reasonDialog } = useReasonDialog();
   const { requestDelete, modal: deleteModal } = useDeleteWithFiles();
   const showToast = useToast();
   const { openOrGeneratePdf } = usePdfExport();
@@ -88,18 +90,23 @@ export function MobileProtocols({ initialProtocols, templates, readOnly, canAppr
   }
 
   async function revert(protocol: ProtocolSummary) {
-    // Zurücksetzen eines abgeschlossenen Protokolls verwirft die Todo-Momentaufnahme.
-    if (
-      protocol.status === "abgeschlossen" &&
-      !(await confirm({
+    // Zurücksetzen eines abgeschlossenen Protokolls verwirft die Todo-Momentaufnahme; Wiedereröffnen
+    // nur mit Begründung (1.13, «Abgeschlossene Daten ändern», Audit).
+    let reopenReason: string | null = null;
+    if (protocol.status === "abgeschlossen") {
+      reopenReason = await requestReason({
         title: t("revertClosedConfirmTitle"),
-        message: t("revertClosedConfirmMessage"),
+        description: t("revertClosedConfirmMessage"),
         tone: "danger",
         confirmLabel: t("revertClosedConfirmLabel"),
-      }))
-    ) return;
+      });
+      if (!reopenReason) return;
+    }
     try {
-      const updated = await browserApiFetch<ProtocolSummary>(`/api/protocols/${protocol.id}/revert-status`, { method: "POST" });
+      const updated = await browserApiFetch<ProtocolSummary>(`/api/protocols/${protocol.id}/revert-status`, {
+        method: "POST",
+        ...(reopenReason ? { body: JSON.stringify({ reason: reopenReason }) } : {}),
+      });
       setProtocols((list) => list.map((item) => (item.id === protocol.id ? { ...updated, cycle: item.cycle } : item)));
       showToast(t("statusChanged", { status: protocolStatusLabel(updated.status, tRoot) }), "success");
     } catch (error) {
@@ -110,6 +117,7 @@ export function MobileProtocols({ initialProtocols, templates, readOnly, canAppr
   return (
     <div className="mobile-page mobile-page-list">
       {deleteModal}
+      {reasonDialog}
       <MobileSubHeader title={t("title")} subtitle={t("description")} backLabel={tMobile("tabs.more")} onBack={openMore} />
       <div className="mobile-section">
         <SearchInput value={search} onChange={setSearch} placeholder={t("searchPlaceholder")} />
@@ -177,7 +185,7 @@ export function MobileProtocols({ initialProtocols, templates, readOnly, canAppr
           onClose={() => setActionsFor(null)}
           actions={[
             { label: t("openPdf"), onClick: () => void openOrGeneratePdf(actionsFor) },
-            ...(!readOnly && PREVIOUS_STATUS[actionsFor.status] && (actionsFor.status !== "abgeschlossen" || canApprove)
+            ...(!readOnly && PREVIOUS_STATUS[actionsFor.status] && (actionsFor.status !== "abgeschlossen" || canReopen)
               ? [{ label: t("revertTo", { status: protocolStatusLabel(PREVIOUS_STATUS[actionsFor.status], tRoot) }), onClick: () => void revert(actionsFor) }]
               : []),
             ...(!readOnly ? [{ label: t("deleteProtocol"), danger: true, onClick: () => void remove(actionsFor) }] : []),

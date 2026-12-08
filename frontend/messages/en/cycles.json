@@ -66,5 +66,6 @@
     "changed": "“{name}” is now the primary cycle.",
     "deleteBlocked": "The primary cycle cannot be deleted while other annual cycles exist. Make another one the primary cycle first."
   },
-  "presetsLegend": "When does your year start?"
+  "presetsLegend": "When does your year start?",
+  "deleteFiscalYears": "This annual cycle holds the financial years of the finances and cannot be deleted."
 }

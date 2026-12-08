@@ -236,6 +236,8 @@ export type CycleDeleteImpact = {
   task_package_count: number;
   album_count: number;
   album_photo_count: number;
+  /** Geschäftsjahre der Finanzen am Zyklus (1.13): dann nicht löschbar. */
+  fiscal_year_count?: number;
 };
 
 type CycleTFunc = (key: string, values?: Record<string, string | number | Date>) => string;
@@ -365,6 +367,11 @@ export function CycleConfigManager({ initialConfigs }: { initialConfigs: CycleCo
     } catch {
       impact = null;
     }
+    // Geschäftsjahre der Finanzen hängen fest am Zyklus (1.13): gar nicht erst nachfragen
+    if (impact && (impact.fiscal_year_count ?? 0) > 0) {
+      setDeleteError(t("deleteFiscalYears"));
+      return;
+    }
     if (
       !(await confirm({
         message: cycleDeleteMessage(t, impact),
@@ -382,6 +389,8 @@ export function CycleConfigManager({ initialConfigs }: { initialConfigs: CycleCo
       setDeleteError(
         apiErrorCode(err) === "primary_cycle"
           ? t("primary.deleteBlocked")
+          : apiErrorCode(err) === "fiscal_years"
+          ? t("deleteFiscalYears")
           : err instanceof ApiError && err.status === 409
           ? t("deleteInUse")
           : err instanceof Error

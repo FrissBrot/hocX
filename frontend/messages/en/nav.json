@@ -102,5 +102,6 @@
     "setup": "Setup"
   },
   "setup": "Setup",
-  "setupOpenBadge": "{count, plural, one {# step open} other {# steps open}}"
+  "setupOpenBadge": "{count, plural, one {# step open} other {# steps open}}",
+  "financeYears": "Years"
 }

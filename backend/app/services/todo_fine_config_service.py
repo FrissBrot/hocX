@@ -10,6 +10,7 @@ import uuid
 from sqlalchemy import delete, func, select, text, update
 from sqlalchemy.orm import Session
 
+from app.services import fine_account_guard
 from app.models import (
     ProtocolTodo,
     FinanceAccount,
@@ -270,6 +271,7 @@ def _apply_rule(db: Session, tenant_id: int, rule: TodoFineRule, payload: TodoFi
         account_id = public_id_service.resolve_internal_id(db, FinanceAccount, payload.account_id, tenant_id=tenant_id)
         if account_id is None:
             raise ValueError("Unknown account")
+        fine_account_guard.ensure_org_currency(db, tenant_id, account_id)
     packages = _resolve_all(db, TaskPackage, payload.filter.task_package_ids, tenant_id, "task package")
     participants = _resolve_all(db, Participant, payload.filter.participant_ids, tenant_id, "participant")
     roles = _resolve_all(db, TenantRole, payload.filter.role_ids, tenant_id, "role")

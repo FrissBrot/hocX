@@ -12,7 +12,7 @@ import pytest
 from fastapi import HTTPException
 
 from app.api.routes import protocols as protocol_routes
-from app.schemas.protocol import ProtocolUpdate
+from app.schemas.protocol import ProtocolRevertRequest, ProtocolUpdate
 from tests.factories import make_current_user, make_protocol, make_template, make_tenant
 
 
@@ -32,8 +32,21 @@ def test_revert_of_closed_protocol_requires_approve(db):
     db.refresh(protocol)
     assert protocol.status == "abgeschlossen"
 
+    # 1.13: meetings.approve allein genügt nicht mehr - dazu «Abgeschlossene Daten ändern»
     approver = make_current_user(tenant.id, role="writer")
-    reverted = protocol_routes.revert_protocol_status(protocol.public_id, db=db, user=approver)
+    with pytest.raises(HTTPException) as without_history:
+        protocol_routes.revert_protocol_status(protocol.public_id, ProtocolRevertRequest(reason="Korrektur"), db=db, user=approver)
+    assert without_history.value.status_code == 403
+
+    admin = make_current_user(tenant.id, role="admin")
+    with pytest.raises(HTTPException) as without_reason:
+        protocol_routes.revert_protocol_status(protocol.public_id, ProtocolRevertRequest(reason=" "), db=db, user=admin)
+    assert without_reason.value.status_code == 422
+    with pytest.raises(HTTPException) as no_body:
+        protocol_routes.revert_protocol_status(protocol.public_id, None, db=db, user=admin)
+    assert no_body.value.status_code == 422
+
+    reverted = protocol_routes.revert_protocol_status(protocol.public_id, ProtocolRevertRequest(reason="Korrektur Beschluss"), db=db, user=admin)
     assert reverted.status == "durchgeführt"
 
 

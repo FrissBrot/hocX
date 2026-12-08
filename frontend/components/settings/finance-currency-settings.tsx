@@ -42,7 +42,10 @@ export function FinanceCurrencySettings({ initialCurrency, readOnly = false }: {
       showToast(t("saved", { currency: result.currency }), "success");
       router.refresh();
     } catch (error) {
-      showToast(error instanceof Error ? error.message : t("saveFailed"), "error");
+      // Fremdwährungskonto trägt die Währung schon (1.13): eigene Meldung statt Backend-Text
+      const detail = (error as { detail?: unknown } | null)?.detail;
+      const code = detail && typeof detail === "object" && "code" in detail ? String((detail as { code: unknown }).code) : "";
+      showToast(code === "currency_in_use" ? t("currencyInUse") : error instanceof Error ? error.message : t("saveFailed"), "error");
     } finally {
       setSaving(false);
     }

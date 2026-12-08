@@ -1,0 +1,40 @@
+{
+  "version": "1.14.0",
+  "draft": true,
+  "title": {
+    "de": "Finanzen mit Geschäftsjahren, Kategorien und Storno",
+    "en": "Finances with fiscal years, categories and reversals",
+    "fr": "Finances avec exercices, catégories et contre-écritures",
+    "it": "Finanze con esercizi, categorie e storni"
+  },
+  "items": [
+    {
+      "title": {
+        "de": "Kategorien und Geschäftsjahre in der Kasse",
+        "en": "Categories and fiscal years in the cash book",
+        "fr": "Catégories et exercices dans la caisse",
+        "it": "Categorie ed esercizi nella cassa"
+      },
+      "text": {
+        "de": "Jede Buchung bekommt eine Kategorie (zum Beispiel Mitgliederbeiträge, Material oder Bussen); Vorlagen für Organisationen und Jugendorganisationen sind dabei. Die Kasse folgt neu den Geschäftsjahren Ihrer Organisation: Sie sehen je Jahr Einnahmen und Ausgaben pro Kategorie sowie Anfangs- und Endbestand jedes Kontos. Bussen werden automatisch der Kategorie «Bussen» zugeordnet.",
+        "en": "Every entry gets a category (for example membership fees, material or fines); templates for organisations and youth organisations are included. The cash book now follows your organisation's fiscal years: for each year you see income and expenses per category as well as the opening and closing balance of each account. Fines are assigned to the category \"Fines\" automatically.",
+        "fr": "Chaque écriture reçoit une catégorie (cotisations, matériel, amendes…) ; des modèles sont inclus. La caisse suit désormais les exercices de votre organisation : par année, recettes et dépenses par catégorie ainsi que le solde initial et final de chaque compte. Les amendes vont automatiquement dans la catégorie « Amendes ».",
+        "it": "Ogni registrazione riceve una categoria (ad esempio quote sociali, materiale o multe); sono inclusi modelli per organizzazioni e organizzazioni giovanili. La cassa segue ora gli esercizi della vostra organizzazione: per ogni anno vedete entrate e uscite per categoria e il saldo iniziale e finale di ogni conto. Le multe vengono assegnate automaticamente alla categoria «Multe»."
+      }
+    },
+    {
+      "title": {
+        "de": "Jahresabschluss und Storno statt Löschen",
+        "en": "Year-end closing and reversal instead of deleting",
+        "fr": "Clôture annuelle et contre-écriture au lieu de supprimer",
+        "it": "Chiusura annuale e storno invece di eliminare"
+      },
+      "text": {
+        "de": "Ein Geschäftsjahr lässt sich abschliessen; danach sind seine Buchungen gesperrt. Fehler korrigieren Sie mit einer Gegenbuchung samt Begründung, die Originalbuchung bleibt sichtbar. Ein abgeschlossenes Jahr wieder zu öffnen ist nur mit dem neuen Recht «Abgeschlossene Daten ändern» und einer Begründung möglich. Auch einkassierte Bussen lassen sich mit Begründung zurückerstatten.",
+        "en": "A fiscal year can be closed; its entries are then locked. You correct mistakes with a reversing entry including a reason, and the original entry stays visible. Reopening a closed year is only possible with the new permission \"Change closed data\" and a reason. Collected fines can also be refunded with a reason.",
+        "fr": "Un exercice peut être clôturé ; ses écritures sont alors verrouillées. Vous corrigez les erreurs par une contre-écriture avec motif, l'écriture d'origine reste visible. Rouvrir un exercice clôturé n'est possible qu'avec la nouvelle autorisation « Modifier les données clôturées » et un motif. Les amendes encaissées peuvent aussi être remboursées avec un motif.",
+        "it": "Un esercizio può essere chiuso; le sue registrazioni sono poi bloccate. Gli errori si correggono con uno storno con motivazione, la registrazione originale resta visibile. Riaprire un esercizio chiuso è possibile solo con il nuovo permesso «Modificare dati chiusi» e una motivazione. Anche le multe incassate possono essere rimborsate con una motivazione."
+      }
+    }
+  ]
+}

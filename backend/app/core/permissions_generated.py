@@ -38,6 +38,7 @@ class P(StrEnum):
     SECURITY_READ = "security.read"
     ACCESS_MANAGE = "access.manage"
     DATA_EXPORT = "data.export"
+    HISTORY_EDIT = "history.edit"
 
 
 @dataclass(frozen=True)
@@ -84,6 +85,7 @@ CATALOG: dict[P, PermissionDef] = {
     P.SECURITY_READ: PermissionDef(area="administration", feature=None, requires_mfa=True, implies=()),
     P.ACCESS_MANAGE: PermissionDef(area="administration", feature=None, requires_mfa=True, implies=()),
     P.DATA_EXPORT: PermissionDef(area="administration", feature=None, requires_mfa=True, implies=()),
+    P.HISTORY_EDIT: PermissionDef(area="administration", feature=None, requires_mfa=True, implies=()),
 }
 
 # Rechte mit Reichweite (alle | zugewiesene), siehe docs/permissions-plan.md, Phase 4.

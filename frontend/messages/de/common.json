@@ -539,5 +539,9 @@
   "lockedField": {
     "locked": "gesperrt",
     "empty": "Keine Angabe"
+  },
+  "reasonDialog": {
+    "label": "Begründung",
+    "help": "Pflicht. Wird mit deinem Namen im Protokoll der Organisation gespeichert."
   }
 }

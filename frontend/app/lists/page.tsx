@@ -47,6 +47,7 @@ export default async function ListsPage({ searchParams }: { searchParams: Promis
               availableParticipants={participants ?? []}
               availableEvents={events ?? []}
               autoOpenId={open ?? null}
+              canEditHistory={can(session, "history.edit")}
             />
           </section>
           </>

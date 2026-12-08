@@ -2541,6 +2541,8 @@ export type ProtocolFinanceView = {
 };
 
 export type FinanceAccount = {
+  /** Fremdwährungskonto (1.13): andere Währung als die Organisation, nicht für Bussen wählbar. */
+  is_foreign_currency?: boolean;
   id: string;
   name: string;
   currency_label: string;
@@ -2559,7 +2561,7 @@ export type AttendanceFine = {
   fine_type: "late" | "absent";
   amount: number;
   account_id: string;
-  status: "pending" | "collected" | "deleted";
+  status: "pending" | "collected" | "deleted" | "refunded";
   collected_at: string | null;
   collected_transaction_id: string | null;
   closed_in_protocol_id: string | null;
@@ -2572,6 +2574,10 @@ export type AttendanceFine = {
   deleted_by_display_name?: string | null;
   delete_requires_reason?: boolean;
   can_restore?: boolean;
+  /** Zurückerstattet (1.13): Begründung, Zeitpunkt; can_refund = einkassiert, Rückerstattung möglich. */
+  refunded_at?: string | null;
+  refund_reason?: string | null;
+  can_refund?: boolean;
   created_at: string;
 };
 
@@ -2593,10 +2599,93 @@ export type FinanceTransaction = {
   protocol_id: string | null;
   created_at: string;
   running_balance: number | null;
-  /** Gesperrt (nicht direkt änderbar): Busse, Pendenzen-Busse oder abgeschlossenes Protokoll. */
-  locked_reason?: "fine_transaction" | "todo_fine_transaction" | "protocol_finalized" | null;
-  /** Person der Busse bzw. Protokollnummer. */
+  /** Gesperrt (nicht direkt änderbar): Busse, Pendenzen-Busse, abgeschlossenes Protokoll,
+   * abgeschlossenes Geschäftsjahr (1.13, nur noch Storno), storniert bzw. selbst ein Storno. */
+  locked_reason?: "fine_transaction" | "todo_fine_transaction" | "protocol_finalized" | "fiscal_year_closed" | "reversed" | "reversal" | null;
+  /** Person der Busse, Protokollnummer bzw. Geschäftsjahr. */
   locked_detail?: string | null;
+  /** 1.13: Betrag in Rappen (ganzzahlig). */
+  amount_rappen?: number;
+  category_id?: string | null;
+  reversal_of_id?: string | null;
+  reversed_by_id?: string | null;
+  reversal_reason?: string | null;
+  fiscal_year_closed?: boolean;
+};
+
+/** Kategorie = Ertrags-/Aufwandkonto des Hauptbuchs (GET /api/finance/categories, 1.13). Ohne
+ * `name` zeigt die Oberfläche die Übersetzung `finances.categories.templates.<template_key>`. */
+export type LedgerCategory = {
+  id: string;
+  kind: "income" | "expense" | "clearing";
+  number: string | null;
+  name: string | null;
+  template_key: string | null;
+  is_system: boolean;
+  is_archived: boolean;
+  usage_count: number;
+};
+
+/** Geschäftsjahr am Hauptzyklus (GET /api/finance/fiscal-years, 1.13). */
+export type FiscalYear = {
+  id: string;
+  label: string;
+  start_date: string;
+  end_date: string;
+  status: "open" | "closed";
+  closed_at: string | null;
+  reopened_at: string | null;
+  reopen_reason: string | null;
+  is_current: boolean;
+  can_close: boolean;
+  /** Rückwirkend mit heutigem Stichtag angelegt («angenommen»); offen = Beginn/Ende korrigierbar. */
+  assumed?: boolean;
+  can_edit_range?: boolean;
+  /** Vor dem letzten Tag abgeschlossen. */
+  closed_early?: boolean;
+};
+
+export type LedgerBalanceRow = {
+  account_id: string;
+  kind: "asset" | "liability" | "equity" | "income" | "expense" | "clearing";
+  number: string | null;
+  name: string | null;
+  template_key: string | null;
+  finance_account_name: string | null;
+  debit_rappen: number;
+  credit_rappen: number;
+  balance_rappen: number;
+  opening_rappen: number;
+  currency?: string;
+};
+
+/** Konten in einer anderen Währung als der Organisationswährung (eigene Summen, keine Umrechnung). */
+export type LedgerCurrencySection = {
+  currency: string;
+  rows: LedgerBalanceRow[];
+  total_debit_rappen: number;
+  total_credit_rappen: number;
+  income_rappen: number;
+  expense_rappen: number;
+  result_rappen: number;
+};
+
+/** Salden je Konto in Rappen (GET /api/finance/ledger/balances). */
+export type LedgerBalances = {
+  fiscal_year_id: string | null;
+  start_date: string | null;
+  end_date: string | null;
+  /** Organisationswährung: rows und Summen gelten nur für sie. */
+  currency?: string;
+  rows: LedgerBalanceRow[];
+  total_debit_rappen: number;
+  total_credit_rappen: number;
+  income_rappen: number;
+  expense_rappen: number;
+  result_rappen: number;
+  foreign?: LedgerCurrencySection[];
+  /** Abgeschlossenes Jahr: Namen/Nummern wie beim Abschluss. */
+  names_frozen?: boolean;
 };
 
 /** Jahressicht eines Kontos (GET /api/finance/accounts/{id}/summary). */
@@ -2609,6 +2698,8 @@ export type FinancePeriodSummary = {
   closing_balance: number;
   transaction_count: number;
   years: number[];
+  /** 1.13: Geschäftsjahre mit Buchungen dieses Kontos (neueste zuerst). */
+  fiscal_years?: { id: string; label: string; start_date: string; end_date: string; status: "open" | "closed" }[];
 };
 
 /** Offene Bussen je Währung über alle Bussen (GET /api/fines/open-summary). */
@@ -3506,7 +3597,7 @@ export type TodoFineRule = {
 
 export type TodoFineRuleRef = { id: string; name: string };
 
-export type TodoFineStatus = "running" | "conflict" | "pending" | "collected" | "deleted";
+export type TodoFineStatus = "running" | "conflict" | "pending" | "collected" | "deleted" | "refunded";
 
 export type TodoFineListItem = {
   id: string | null;
@@ -3530,6 +3621,9 @@ export type TodoFineListItem = {
   deleted_at: string | null;
   deleted_by_display_name: string | null;
   can_reopen: boolean;
+  refunded_at?: string | null;
+  refund_reason?: string | null;
+  can_refund?: boolean;
 };
 
 export type TodoFineEvaluationState =

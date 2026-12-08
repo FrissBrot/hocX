@@ -22,6 +22,8 @@ export default async function FinesPage() {
   const fines = await backendFetchWithSession<AttendanceFineListItem[]>(`/api/fines?limit=${FINES_PAGE_SIZE}`) ?? [];
   const accounts = hasFinance ? (await backendFetchWithSession<FinanceAccount[]>("/api/finance/accounts") ?? []) : [];
   const canWrite = can(session, "fines.manage");
+  // Busse zurückerstatten (1.13): Bussen- und Finanz-Recht, Feature «finance» voll
+  const canRefund = canWrite && can(session, "finances.manage") && featureAccess(session, "finance") === "full";
   // Pendenzen-Bussen (Feature todo_fines) stehen in derselben Liste; abgeschaltet nur lesbar.
   const todoFinesAccess = featureAccess(session, "todo_fines");
   const todoFines = todoFinesAccess !== "none" ? (await backendFetchWithSession<TodoFineListItem[]>("/api/todo-fines") ?? []) : null;
@@ -31,7 +33,17 @@ export default async function FinesPage() {
       {/* Link aus einer Benachrichtigung oder Mail (?fine=<id>): Busse angesehen */}
       <InboxSubjectSeen type="fine" fromQuery="fine" />
       <ResponsiveView
-        mobile={<MobileFines initialFines={fines} initialTodoFines={todoFines} todoFinesWritable={todoFinesAccess === "full"} accounts={accounts} canWrite={canWrite} ownOnly={!can(session, "reports.personal")} />}
+        mobile={
+          <MobileFines
+            initialFines={fines}
+            initialTodoFines={todoFines}
+            todoFinesWritable={todoFinesAccess === "full"}
+            accounts={accounts}
+            canWrite={canWrite}
+            canRefund={canRefund}
+            ownOnly={!can(session, "reports.personal")}
+          />
+        }
         desktop={
           <FinesView
             initialFines={fines}
@@ -39,6 +51,7 @@ export default async function FinesPage() {
             todoFinesWritable={todoFinesAccess === "full"}
             accounts={accounts}
             canWrite={canWrite}
+            canRefund={canRefund}
             ownOnly={!can(session, "reports.personal")}
             readOnly={featureAccess(session, "finance") === "read_only"}
             showAccountsTab={hasFinance}
