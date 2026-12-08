@@ -570,19 +570,20 @@ def _with_setup_context(function):
     import functools
 
     @functools.wraps(function)
-    def wrapper(db, *args, **kwargs):
+    def wrapper(*args, **kwargs):
         from sqlalchemy.orm import Session
 
+        db = args[0] if args else kwargs.get("db")
         if not isinstance(db, Session):
-            return function(db, *args, **kwargs)
+            return function(*args, **kwargs)
         from app.core.tenant_scope import bind_system_scope, bound_tenant_id, system_scope, system_scope_reason
 
         if bound_tenant_id(db) is None:
             if system_scope_reason(db) is None:
                 bind_system_scope(db, "test:setup")
-            return function(db, *args, **kwargs)
+            return function(*args, **kwargs)
         with system_scope(db, "test:setup"):
-            return function(db, *args, **kwargs)
+            return function(*args, **kwargs)
 
     return wrapper
 

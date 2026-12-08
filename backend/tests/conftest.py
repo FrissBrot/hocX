@@ -421,3 +421,42 @@ if os.environ.get("HOCX_TEST_RLS") == "1":
         _install_overrides(_connector_api)
     except Exception:  # noqa: BLE001 - Connector-App nicht importierbar: ihre Tests laufen dann ohnehin nicht
         pass
+
+
+    # --- Eigene Sessions der Tests ------------------------------------------------------------
+    # Parallelitäts-, Backup- und Storage-Tests öffnen eigene Sessions (SessionLocal(),
+    # Session(bind=engine)), um zwei Anfragen bzw. einen Job nachzustellen, und rufen damit Services
+    # direkt auf. Sie prüfen Sperren und Abläufe, nicht die Mandantenbindung; bis 1.13 liefen sie
+    # ohne Kontext unbeschränkt. Seit 1.14 (RLS fail-closed) bekommt eine Session, die direkt aus
+    # einer Testdatei auf der App-Engine entsteht, deshalb den Systemkontext «test:session».
+    # Sessions, die der App-Code selbst öffnet (SessionLocal() in app/), bleiben ohne Kontext - dort
+    # soll ein fehlender Kontext weiterhin auffallen. Eine Bindung im Test (bind_tenant_scope …)
+    # geht wie immer vor.
+    import sys as _sys
+    from pathlib import Path as _Path
+
+    from app.core.db import engine as _app_engine
+
+    _TESTS_DIR = str(_Path(__file__).resolve().parent)
+    _original_session_init = Session.__init__
+
+    def _created_by_test_code() -> bool:
+        frame = _sys._getframe(2)
+        while frame is not None:
+            filename = frame.f_code.co_filename
+            if "sqlalchemy" in filename or filename == __file__:
+                frame = frame.f_back
+                continue
+            return filename.startswith(_TESTS_DIR)
+        return False
+
+    def _session_init(self, *args, **kwargs):
+        _original_session_init(self, *args, **kwargs)
+        bind = kwargs.get("bind", args[0] if args else None)
+        bound_engine = getattr(bind, "engine", bind)
+        if bound_engine is _app_engine and _created_by_test_code():
+            from app.core.tenant_scope import SYSTEM_SCOPE_KEY as _SYSTEM_KEY
+
+            self.info.setdefault(_SYSTEM_KEY, "test:session")
+
+    Session.__init__ = _session_init
