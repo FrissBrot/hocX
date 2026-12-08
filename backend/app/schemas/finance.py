@@ -5,7 +5,7 @@ from datetime import date, datetime
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, PlainSerializer, StringConstraints
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, PlainSerializer, StringConstraints
 
 _CENTS = Decimal("0.01")
 
@@ -29,7 +29,18 @@ AccountName = Annotated[str, StringConstraints(strip_whitespace=True, min_length
 CurrencyLabel = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=20)]
 AccountDescription = Annotated[str, StringConstraints(max_length=2000)]
 TransactionDescription = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
-AmountInput = Annotated[Decimal, Field(ge=-MAX_AMOUNT, le=MAX_AMOUNT)]
+
+
+def _round_to_cents_non_zero(value: Decimal) -> Decimal:
+    """Auf Rappen runden wie die Datenbank (Numeric(15,2), halbe Beträge weg von 0) und Beträge
+    ablehnen, die dabei 0 ergeben (0, 0.004): sonst entstünde eine wertlose 0.00-Buchung."""
+    rounded = value.quantize(_CENTS, rounding=ROUND_HALF_UP)
+    if rounded == 0:
+        raise ValueError("Der Betrag darf nicht 0 sein.")
+    return rounded
+
+
+AmountInput = Annotated[Decimal, Field(ge=-MAX_AMOUNT, le=MAX_AMOUNT), AfterValidator(_round_to_cents_non_zero)]
 # Buchungsdatum wie Termine (1900-2999): sonst entstünden beim Anlegen der Geschäftsjahre (1.13)
 # beliebig viele Jahre bzw. ein dauerhaftes «range_too_large».
 TransactionDate = Annotated[date, Field(ge=date(1900, 1, 1), le=date(2999, 12, 31))]
