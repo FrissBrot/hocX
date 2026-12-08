@@ -28,8 +28,14 @@ backend/app/documents/i18n/*.json linguist-generated=true merge=regen
 frontend/app/tokens.css linguist-generated=true merge=regen
 abgabebox-frontend/app/tokens.css linguist-generated=true merge=regen
 infra/maintenance/tokens.css linguist-generated=true merge=regen
+# Kopien gemeinsamen Backend-Codes (scripts/sync-objstore-client.sh)
+abgabebox-backend/app/objstore_client.py linguist-generated=true merge=regen
+abgabebox-backend/app/gps_strip.py linguist-generated=true merge=regen
+abgabebox-backend/app/runtime_metrics.py linguist-generated=true merge=regen
+abgabebox-backend/app/scanner.py linguist-generated=true merge=regen
+abgabebox-backend/app/video_container.py linguist-generated=true merge=regen
+photo-analysis-worker/app/objstore_client.py linguist-generated=true merge=regen
+photo-analysis-worker/app/runtime_metrics.py linguist-generated=true merge=regen
 
 # Generiert, aber nicht von regen-all.sh (eigener Aufruf): nur eingeklappt, normaler Merge
 frontend/lib/documents/test/studio-catalog.generated.json linguist-generated=true
-abgabebox-backend/app/objstore_client.py linguist-generated=true
-photo-analysis-worker/app/objstore_client.py linguist-generated=true

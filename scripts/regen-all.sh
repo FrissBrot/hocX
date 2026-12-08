@@ -9,7 +9,6 @@
 # und verlangt danach einen sauberen Arbeitsbaum (Schritt «Generierte Dateien aktuell»).
 #
 # Nicht enthalten (brauchen die Backend-Abhaengigkeiten bzw. eine laufende Umgebung):
-#   scripts/sync-objstore-client.sh             (Kopie in abgabebox-backend weicht ab, siehe unten)
 #   scripts/update-document-studio-fixtures.sh  (frontend/lib/documents/test/studio-catalog.generated.json)
 set -euo pipefail
 
@@ -40,9 +39,8 @@ if command -v node >/dev/null 2>&1; then
 else
   echo "==> node fehlt: sync-country-names.mjs uebersprungen" >&2
 fi
-# 5. (bewusst nicht enthalten) scripts/sync-objstore-client.sh: die Kopie in abgabebox-backend ist
-#    bereits abgewichen (video_container.py) und wird weder in der CI geprueft noch hier angefasst -
-#    das waere eine inhaltliche Aenderung. Einzeln mit --check pruefen.
+# 5. Gemeinsamer Backend-Code fuer Abgabebox und Foto-Worker (Objektspeicher, Scanner, Video, ...)
+run bash scripts/sync-objstore-client.sh
 # 6. Website: Release-Zusammenfassungen und Sicherheitsseite (lesen CHANGELOG.md/changelog.d)
 run python3 scripts/sync-website-content.py
 run python3 scripts/check-security-claims.py
