@@ -1,5 +1,5 @@
-import { test, expect, APIRequestContext, Page, TestInfo } from "@playwright/test";
-import { createIsolatedTenant, isolatedAuthFile, type IsolatedTenant } from "./isolated-tenant";
+import { expect, APIRequestContext, Page, TestInfo } from "@playwright/test";
+import { isolatedTest } from "./isolated-tenant";
 
 // Seite «Kasse» nach Design «Kasse und Bussen v2» (1.4.1): Reiter «Bussen» mit Personen-Karten,
 // Kassieren mit Rückgängig im Toast, Reiterwechsel zu «Konten» und Buchung inline erfassen.
@@ -7,9 +7,7 @@ import { createIsolatedTenant, isolatedAuthFile, type IsolatedTenant } from "./i
 // Eigener Mandant (isolated-tenant.ts): die Vorlage legt die Spec selbst an, statt eine geteilte
 // Nicht-E2E-Vorlage zu duplizieren (das schlug mit «Fine could not be created» fehl, wenn die Vorlage
 // nicht zum Bussen-Anlegen passte).
-const SPEC = "isolated-kasse";
-let tenant: IsolatedTenant;
-test.use({ storageState: isolatedAuthFile(SPEC, "admin") });
+const test = isolatedTest("isolated-kasse");
 
 const suffix = `${Date.now()}`;
 const person = `E2E Kasse Person ${suffix}`;
@@ -41,9 +39,7 @@ test.describe("Kasse", () => {
   let templateId = "";
   let protocolId = "";
 
-  test.beforeAll(async () => {
-    test.setTimeout(180_000);
-    tenant = await createIsolatedTenant(SPEC);
+  test.beforeAll(async ({ tenant }) => {
     api = await tenant.api("admin");
     accountId = (await json(api, "post", "/api/finance/accounts", { name: accountName, description: null })).id;
     participantId = (await json(api, "post", "/api/participants", { display_name: person, email: `e2e-kasse-${suffix}@example.invalid` })).id;
@@ -62,10 +58,7 @@ test.describe("Kasse", () => {
   });
 
   test.afterAll(async () => {
-    if (!api) {
-      await tenant?.dispose();
-      return;
-    }
+    if (!api) return;
     // Buchungen und Bussen weg, damit sich das Konto löschen lässt
     const txs = await (await api.get(`/api/finance/accounts/${accountId}/transactions?limit=50`)).json().catch(() => []);
     for (const tx of Array.isArray(txs) ? txs : []) await api.delete(`/api/finance/transactions/${tx.id}`).catch(() => {});
@@ -79,7 +72,6 @@ test.describe("Kasse", () => {
     if (templateId) await api.delete(`/api/templates/${templateId}`).catch(() => {});
     if (participantId) await api.delete(`/api/participants/${participantId}`).catch(() => {});
     if (accountId) await api.delete(`/api/finance/accounts/${accountId}`).catch(() => {});
-    await tenant?.dispose();
   });
 
   test("Bussen kassieren mit Rückgängig, Reiterwechsel und Buchung hinzufügen", async ({ page }, testInfo) => {

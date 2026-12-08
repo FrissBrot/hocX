@@ -1,5 +1,5 @@
-import { test, expect, type APIRequestContext } from "@playwright/test";
-import { createIsolatedTenant, isolatedAuthFile, type IsolatedTenant } from "./isolated-tenant";
+import { expect, type APIRequestContext } from "@playwright/test";
+import { isolatedTest as createTest } from "./isolated-tenant";
 import { fill, noPermissionKeys, openHome, resetLayout, shot, SHOTS, texts, titles } from "./dashboard-page";
 
 // Übersicht mit Widgets (Dashboard-System 1.12): je Rolle Schwerpunkt und Widgets, Anpassen nur
@@ -11,18 +11,10 @@ import { fill, noPermissionKeys, openHome, resetLayout, shot, SHOTS, texts, titl
 // Eigener Mandant (isolated-tenant.ts): Writer-Layout und Live-Aktualisierungen gehörten sonst dem
 // gemeinsamen Demo-Konto, das security-devices, known-device-relogin und session-switch-history
 // parallel ab- und anmelden (Anpassen-Modus brach ab).
-const SPEC = "isolated-dashboard-widgets";
-let tenant: IsolatedTenant;
-test.beforeAll(async () => {
-  test.setTimeout(180_000);
-  tenant = await createIsolatedTenant(SPEC, { writer: true, reader: true });
-});
-test.afterAll(async () => {
-  await tenant?.dispose();
-});
+const test = createTest("isolated-dashboard-widgets", { writer: true, reader: true });
 
 test.describe("Übersicht · Mitglied", () => {
-  test.use({ storageState: isolatedAuthFile(SPEC, "reader") });
+  test.use({ role: "reader" });
 
   test("Schwerpunkt Mitglied ohne fremde Widgets", async ({ page }) => {
     test.setTimeout(120_000);
@@ -43,7 +35,7 @@ test.describe("Übersicht · Mitglied", () => {
 });
 
 test.describe("Übersicht · Leitung", () => {
-  test.use({ storageState: isolatedAuthFile(SPEC, "writer") });
+  test.use({ role: "writer" });
 
   test("Anpassen nur mit der Tastatur und Schnellaktionen unten auf dem Smartphone", async ({ page }) => {
     test.setTimeout(180_000);
@@ -116,11 +108,11 @@ test.describe("Übersicht · Leitung", () => {
 // Fälligkeit bzw. Woche, Datumskachel, Abhaken mit «Rückgängig» nur per Tastatur. Testdaten legt
 // der Admin an (eine überfällige Pendenz für die Leitung, ein Termin übermorgen) und räumt sie weg.
 test.describe("Übersicht · Pendenzen und Termine (1.13)", () => {
-  test.use({ storageState: isolatedAuthFile(SPEC, "writer") });
+  test.use({ role: "writer" });
   let admin: APIRequestContext;
   const isoDay = (offset: number) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
 
-  test.beforeAll(async () => {
+  test.beforeAll(async ({ tenant }) => {
     admin = await tenant.api("admin");
   });
 

@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
-import { expect, test, type APIRequestContext, type Browser, type BrowserContext, type Page } from "@playwright/test";
+import { expect, type APIRequestContext, type Browser, type BrowserContext, type Page } from "@playwright/test";
 
-import { createIsolatedTenant, type IsolatedTenant } from "./isolated-tenant";
+import { isolatedTest as createTest } from "./isolated-tenant";
 import { openProtocol } from "./protocol-page";
 import { renderPdf } from "./render-pdf";
 
@@ -13,14 +13,7 @@ import { renderPdf } from "./render-pdf";
 // Eigener Mandant (isolated-tenant.ts): die Spec legt Rollen, Konten, Protokolle und Pendenzen an und
 // braucht das Feature custom_roles - im geteilten Demo-Mandanten stellte eine frühere Spec Plan und
 // Features um («Feature custom_roles nicht gebucht»).
-let tenant: IsolatedTenant;
-test.beforeAll(async () => {
-  test.setTimeout(180_000);
-  tenant = await createIsolatedTenant("isolated-permission-display", { writer: true, features: ["custom_roles"] });
-});
-test.afterAll(async () => {
-  await tenant?.dispose();
-});
+const test = createTest("isolated-permission-display", { writer: true, features: ["custom_roles"] });
 
 const PREFIX = process.env.DESIGN_SHOT_PREFIX ?? "perm-1122";
 type Role = { id: string; system_key: string | null };
@@ -58,7 +51,7 @@ async function loginAs(browser: Browser, email: string, password: string): Promi
   return context;
 }
 
-test("Leser, Kassier und Writer sehen Namen und ehrliche Hinweise statt falscher Leerzustände", async ({ browser }) => {
+test("Leser, Kassier und Writer sehen Namen und ehrliche Hinweise statt falscher Leerzustände", async ({ browser, tenant }) => {
   test.setTimeout(300_000);
   const adminContext = await tenant.newContext(browser, "admin");
   const admin = adminContext.request;

@@ -1,4 +1,4 @@
-import { expect, request as playwrightRequest, type APIRequestContext, type Browser, type BrowserContext } from "@playwright/test";
+import { test as base, expect, request as playwrightRequest, type APIRequestContext, type Browser, type BrowserContext } from "@playwright/test";
 import crypto, { randomBytes } from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
@@ -15,10 +15,13 @@ import { zipStore } from "./zip-store";
 // (oder deren Ergebnis davon abhängt, was andere Specs gleichzeitig am Demo-Mandanten «hocX
 // Workspace» tun), nutzen diesen Fixture statt der geteilten Konten aus auth.setup.ts:
 //
-//   let tenant: IsolatedTenant;
-//   test.beforeAll(async () => { tenant = await createIsolatedTenant("kasse", { writer: true }); });
-//   test.afterAll(async () => { await tenant?.dispose(); });
-//   test.use({ storageState: isolatedAuthFile("kasse", "admin") });   // oder tenant.newContext(browser, "writer")
+//   const test = isolatedTest("isolated-kasse", { writer: true });     // statt `test` aus @playwright/test
+//   test.use({ role: "writer" });                                       // Konto der `page` (Standard: admin)
+//   test("…", async ({ page, browser, tenant }) => { … tenant.newContext(browser, "reader") … });
+//
+// `tenant` ist ein Worker-Fixture: der Mandant entsteht beim ersten Test der Datei im Worker und wird
+// beim Ende des Workers aufgeräumt; `page`/`context` nutzen die Sitzung des Kontos `role`. Hooks
+// (`beforeAll`) bekommen `tenant` ebenfalls als Argument.
 //
 // Ablauf (nur bestehende Produkt-APIs, keine Test-Hintertür, kein docker exec):
 //  1. Plattform-Admin (Sitzung aus auth.setup.ts) lädt über «Organisation importieren»
@@ -83,9 +86,10 @@ function passwordHash(password: string): string {
   return `${PASSWORD_SCHEME}$${PASSWORD_ITERATIONS}$${salt.toString("base64")}$${key.toString("base64")}`;
 }
 
-// Gleiche Form wie die Testkonten in permission-display-1122 (erfüllt die Passwortregeln des Backends)
+// Zufallswert wie in scripts/e2e.sh (seed_tenant_two_reader): erfüllt die Passwortregeln des Backends
 function randomPassword(): string {
-  return `Iso-${randomBytes(12).toString("base64url")}-7q`;
+  // Ohne Namens-/Wortteile («Iso», «Test» …): die Passwortregel lehnt sie ab (password_weak)
+  return `Zq${randomBytes(15).toString("base64url")}-9a`;
 }
 
 function manifestArchive(name: string, admin: IsolatedAccount): Buffer {
@@ -229,4 +233,30 @@ export async function createIsolatedTenant(spec: IsolatedSpec, options: Isolated
     },
     dispose,
   };
+}
+
+/**
+ * `test` mit eigenem Mandanten für diese Spec-Datei: Worker-Fixture `tenant`, Option `role` (Konto, mit dem
+ * `page`/`context` angemeldet sind). Jede Spec-Datei braucht einen eigenen `spec`-Namen (eigener Passkey).
+ */
+export function isolatedTest(spec: IsolatedSpec, options: IsolatedOptions = {}) {
+  return base.extend<{ role: IsolatedRole }, { tenant: IsolatedTenant }>({
+    tenant: [
+      async ({}, use) => { // eslint-disable-line no-empty-pattern
+        const tenant = await createIsolatedTenant(spec, options);
+        try {
+          await use(tenant);
+        } finally {
+          await tenant.dispose();
+        }
+      },
+      { scope: "worker", timeout: 180_000 },
+    ],
+    role: ["admin", { option: true }],
+    storageState: async ({ tenant, role }, use) => {
+      const account = tenant.accounts[role];
+      if (!account) throw new Error(`Isolierte Organisation hat kein Konto «${role}» (Option writer/reader setzen)`);
+      await use(account.authFile);
+    },
+  });
 }

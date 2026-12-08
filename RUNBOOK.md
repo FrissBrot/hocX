@@ -3356,8 +3356,8 @@ gegen `next dev`. `scripts/e2e.sh` kennt `E2E_SHARD=k/n`, `HOCX_STACK_SLOT=k` (e
 **E2E stabil halten (1.14).**
 - **Eigener Mandant je Spec-Datei.** Specs, die mandantenweite Einstellungen, Plan/Features, Rollen,
   Einrichtung oder Sitzungen ändern, nutzen den Fixture `frontend/e2e/isolated-tenant.ts`
-  (`createIsolatedTenant(spec, { writer, reader, features })` in `beforeAll`, `dispose()` in `afterAll`,
-  `isolatedAuthFile(spec, rolle)` für `test.use({ storageState })`) statt der geteilten Konten und des
+  (`const test = isolatedTest("isolated-<spec>", { writer, reader, features })` statt `test` aus
+  `@playwright/test`; Worker-Fixture `tenant`, Option `role` für das Konto von `page`) statt der geteilten Konten und des
   Demo-Mandanten «hocX Workspace». Der Fixture nutzt nur Produkt-APIs: Mandanten-Import (Plattform-Admin,
   Passkey-Bestätigung) mit einem Minimal-Archiv liefert Organisation und Admin-Konto mit Zufallspasswort
   (der E2E-Stack hat keinen Mailempfang, das Adminportal legt Konten ohne Passwort an); Plan und
