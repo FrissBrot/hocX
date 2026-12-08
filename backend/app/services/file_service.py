@@ -1866,22 +1866,25 @@ class FileService:
                 content = await asyncio.to_thread(gps_strip.strip_gps, content)
             original_content = content
             converted_from_heic = False
+            heic_kept = False
             if scan_status not in ("infected", "error") and is_heic(content):
                 try:
                     converted = await asyncio.to_thread(convert_heic_to_jpeg, content)
                 except ParserUnavailable as exc:
-                    # Umwandeln braucht den Parser-Dienst (C-06); ohne ihn wäre nur das HEIC-Original
-                    # da, das ausserhalb von Safari niemand anzeigen kann - «später erneut versuchen».
+                    # Parser-Dienst nicht erreichbar (C-06): nie den Upload verlieren - das HEIC-Original
+                    # wird unverändert gespeichert (wie HEIC aus der Abgabebox). Vorschau, Ansichtsstufe,
+                    # Metadaten und Analyse lesen HEIC im Parser-Dienst; thumbnail_backfill und die
+                    # Metadaten-/Qualitäts-Backfills holen sie nach, sobald er wieder läuft.
                     report_parser_unavailable(exc, tenant_id=tenant_id)
-                    errors.append(f"{label}: Bildverarbeitung vorübergehend nicht verfügbar")
-                    results.append({"name": label, "status": "failed", "message": "Bildverarbeitung vorübergehend nicht verfügbar", "code": "processing_unavailable"})
-                    continue
+                    converted = content
+                    heic_kept = True
                 if converted is None:
                     errors.append(f"{label}: HEIC-Datei konnte nicht gelesen werden")
                     results.append({"name": label, "status": "failed", "message": "HEIC-Datei konnte nicht gelesen werden", "code": "heic_unreadable"})
                     continue
-                content, filename = converted, jpeg_filename(filename)
-                converted_from_heic = True
+                if not heic_kept:
+                    content, filename = converted, jpeg_filename(filename)
+                    converted_from_heic = True
             try:
                 result = ingest_file(
                     db,
@@ -1979,7 +1982,7 @@ class FileService:
             if result.duplicate_warning is not None:
                 errors.append(f"{label}: Hinweis - ähnelt einem bereits im Mandanten hochgeladenen Bild")
             uploaded = {"name": label, "status": "uploaded", "file_id": str(stored_file.public_id), "applied": applied}
-            if result.preview_pending:
+            if result.preview_pending or heic_kept:
                 uploaded["notice"] = "preview_pending"
             results.append(uploaded)
             effective_day, date_source = effective_capture(stored_file)

@@ -3875,9 +3875,15 @@ Unix-Socket `storage-local/parser/parser.sock` an (nur lesend eingebunden, Grupp
   < 5.13 bzw. Docker-Profil prüfen). `deploy.sh` prüft den Dienst bei jedem Update.
 - **Ausfall:** Uploads werden trotzdem gespeichert, nur ohne Vorschau (Hinweis «Vorschau folgt» in der
   Upload-Liste); `thumbnail_backfill` (alle 5 Minuten), der Qualitäts- und der Metadaten-Backfill
-  holen das Fehlende nach, sobald der Dienst wieder läuft. Ohne Dienst scheitern mit Hinweis «später
-  erneut versuchen»: HEIC-Uploads (Umwandlung nötig), Profilbilder, Word-/PDF-Import, Bild-Assets des
-  Document Studio. Die Foto-Ansicht fällt aufs Original zurück. Ausfälle stehen gedrosselt (einmal je
+  holen das Fehlende nach, sobald der Dienst wieder läuft. HEIC-Uploads werden dann als HEIC
+  gespeichert (keine JPEG-Umwandlung, wie HEIC aus der Abgabebox; Vorschau, Ansicht und Analyse lesen
+  HEIC im Parser-Dienst). Freigaben, Album- und Abgabe-ZIPs, die Fotos ohne Standort/Metadaten
+  ausliefern müssen und dafür neu kodieren (HEIC, TIFF, defekte Segmente), scheitern sichtbar mit 503
+  «bitte in einigen Minuten erneut versuchen» und Eintrag im Fehlerprotokoll - nie unvollständig ohne
+  Hinweis, nie ungefiltert. Ohne Dienst scheitern ausserdem mit «später erneut versuchen»: Profilbilder,
+  Word-/PDF-Import, Bild-Assets des Document Studio. Die Foto-Ansicht fällt aufs Original zurück.
+  Grenze: der pHash (Hinweis «ähnelt einem vorhandenen Bild», «Ähnliche») von Uploads während eines
+  Ausfalls wird nicht nachgeholt. Ausfälle stehen gedrosselt (einmal je
   Minute und Prozess) im Fehlerprotokoll. Der Dienst startet nach einem Absturz selbst neu
   (`restart: unless-stopped`); sonst `scripts/deploy.sh` erneut ausführen.
 - **Last:** zwei Plätze (`PARSER_CONCURRENCY`), Speicherbudget für gleichzeitig verarbeitete Eingaben

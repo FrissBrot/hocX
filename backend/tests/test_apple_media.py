@@ -529,3 +529,37 @@ def test_download_is_refused_for_other_tenants(db, monkeypatch):
         files_routes.download_stored_file(photo_id, part="video", db=db, user=make_current_user(other.id, role="writer"))
     # 404 unter Row-Level-Security (Migration 0132): die fremde Zeile ist dann gar nicht sichtbar.
     assert exc_info.value.status_code in (403, 404)
+
+
+def test_heic_upload_during_parser_outage_is_kept_as_heic_and_previewed_later(db, monkeypatch):
+    """1.14 (C-06): ist der Parser-Dienst nicht erreichbar, geht kein Upload verloren - das HEIC wird
+    unverändert gespeichert (ohne Vorschau, Hinweis «Vorschau folgt»), thumbnail_backfill erzeugt die
+    Vorschau, sobald der Dienst wieder läuft."""
+    from app.parser import client as parser_client
+
+    tenant = make_tenant(db)
+    real_call = parser_client.call
+
+    def down(op, data, params=None):
+        raise parser_client.ParserUnavailable("unavailable", "Parser-Dienst nicht erreichbar")
+
+    monkeypatch.setattr(parser_client, "call", down)
+    monkeypatch.setattr(parser_client, "report_unavailable", lambda exc, **kwargs: None)
+    monkeypatch.setattr(file_service_module, "report_parser_unavailable", lambda exc, **kwargs: None)
+    heic = _heic_bytes(size=(80, 60))
+    items, errors = asyncio.run(
+        service.save_gallery_uploads(db, tenant_id=tenant.id, files=[("IMG_0002.HEIC", heic)], tags=[], created_by=None)
+    )
+    assert [item.original_name for item in items] == ["IMG_0002.HEIC"]
+    assert not [error for error in errors if "IMG_0002" in error and "Hinweis" not in error]
+    stored = public_id_service.get_by_public_id(db, StoredFile, items[0].id)
+    assert stored.mime_type == "image/heic"
+    assert stored.thumbnail_path is None
+    assert get_object_store().get_bytes(MAIN, stored.storage_path) == heic
+
+    monkeypatch.setattr(parser_client, "call", real_call)
+    monkeypatch.setattr(db, "rollback", lambda: None)  # Fixture: Rollback verwirft sonst das Setup
+    assert service.backfill_missing_thumbnails(db, limit=50) >= 1
+    db.refresh(stored)
+    assert stored.thumbnail_path == f"{stored.id}.jpg"
+    assert (stored.width, stored.height) == (80, 60)

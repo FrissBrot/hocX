@@ -309,6 +309,13 @@ class ImageSanitizeError(ValueError):
     nicht aus (nie ungefiltert) bzw. lassen sie im Album-ZIP aus, ohne Fehlerprotokoll."""
 
 
+class ImageSanitizeUnavailable(Exception):
+    """Der Parser-Dienst ist nicht erreichbar bzw. brach ab (1.14, C-06): das Bild ist nicht schuld,
+    lässt sich aber gerade nicht ohne die ausgeschlossenen Metadaten schreiben. Bewusst KEINE
+    Unterklasse von ImageSanitizeError: Aufrufer dürfen das Bild nicht still auslassen (Album-ZIP),
+    sondern melden den Ausfall sichtbar (503, später erneut versuchen) - nie ungefiltert ausliefern."""
+
+
 def sanitize_image(data: bytes, mime_type: str | None, policy: MetadataPolicy) -> bytes:
     """`data` ohne die per `policy` ausgeschlossenen Metadaten. Unveraendert, wenn alles geteilt
     werden darf oder der Typ keine relevanten Metadaten traegt. ImageSanitizeError, wenn keine
@@ -316,7 +323,7 @@ def sanitize_image(data: bytes, mime_type: str | None, policy: MetadataPolicy) -
 
     Die verlustfreien Stufen (JPEG/PNG/WebP auf Segment-Ebene) dekodieren keine Pixel und laufen
     hier; das Neukodieren (HEIC, TIFF, beschädigte Dateien) nur im Parser-Dienst (C-06). Ist der
-    Dienst nicht erreichbar, geht das Bild nicht raus (protokolliert) - nie ungefiltert."""
+    Dienst nicht erreichbar, wirft das ImageSanitizeUnavailable (protokolliert) - nie ungefiltert."""
     if policy.keeps_everything or mime_type not in SANITIZABLE_MIME_TYPES:
         return data
     try:
@@ -337,4 +344,4 @@ def sanitize_image(data: bytes, mime_type: str | None, policy: MetadataPolicy) -
         raise ImageSanitizeError("Bild lässt sich nicht ohne Metadaten schreiben") from exc
     except parser_client.ParserError as exc:
         parser_client.report_unavailable(exc)
-        raise ImageSanitizeError("Bild konnte nicht ohne Metadaten geschrieben werden (Parser-Dienst)") from exc
+        raise ImageSanitizeUnavailable("Bild konnte gerade nicht ohne Metadaten geschrieben werden (Parser-Dienst)") from exc

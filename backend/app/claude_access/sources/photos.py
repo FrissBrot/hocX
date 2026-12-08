@@ -277,7 +277,7 @@ def original_bytes(data: bytes, mime: str) -> tuple[bytes, str, bool]:
     (Bytes, MIME, verkleinert?). Kleine JPEG/PNG/WebP gehen verlustfrei ohne die Metadaten raus;
     sonst bzw. über ORIGINAL_OUTPUT_MAX_BYTES kodiert der Parser-Dienst als JPEG neu und verkleinert
     nötigenfalls."""
-    from app.services.photo_metadata_privacy import ImageSanitizeError, MetadataPolicy, sanitize_image
+    from app.services.photo_metadata_privacy import ImageSanitizeError, ImageSanitizeUnavailable, MetadataPolicy, sanitize_image
 
     probe = _parser_call("probe", data).result
     width, height = probe["width"], probe["height"]
@@ -288,6 +288,8 @@ def original_bytes(data: bytes, mime: str) -> tuple[bytes, str, bool]:
             cleaned = sanitize_image(data, mime, MetadataPolicy(location=False, capture_date=True, camera=False))
         except ImageSanitizeError:
             cleaned = b""
+        except ImageSanitizeUnavailable as exc:
+            raise Busy() from exc
         if cleaned and len(cleaned) <= ORIGINAL_OUTPUT_MAX_BYTES:
             return cleaned, mime, False
     reply = _parser_call("connector_original", data, {"max_edge": ORIGINAL_MAX_EDGE, "output_max_bytes": ORIGINAL_OUTPUT_MAX_BYTES})
