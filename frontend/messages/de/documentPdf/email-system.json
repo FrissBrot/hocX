@@ -1,0 +1,266 @@
+{
+  "email": {
+    "security": {
+      "subject": "{tenant}: Sicherheitshinweis zu deinem Konto",
+      "intro": "An deinem Konto bei {tenant} wurde Folgendes geändert:",
+      "passwordChanged": "Passwort geändert ({at})",
+      "passwordChangedByAdmin": "Passwort durch die Verwaltung deiner Organisation neu gesetzt ({at})",
+      "mfaAdded": "Zweiter Faktor hinzugefügt ({at})",
+      "mfaRemoved": "Zweiter Faktor entfernt ({at})",
+      "mfaRemovedByAdmin": "Zweiter Faktor durch die Verwaltung deiner Organisation entfernt ({at})",
+      "hint": "Warst du das nicht? Melde dich sofort bei {tenant}.",
+      "mandatory": "Sicherheitshinweise bekommst du immer, sie lassen sich nicht abschalten.",
+      "emailChanged": "Login-E-Mail geändert ({at})",
+      "emailChangedByAdmin": "Login-E-Mail durch die Verwaltung deiner Organisation geändert ({at})",
+      "emailChangedSubject": "{tenant}: Deine Login-E-Mail wurde geändert",
+      "emailChangedIntro": "Die Login-E-Mail deines Kontos bei {tenant} wurde geändert. Diese Adresse gilt ab jetzt nicht mehr für die Anmeldung, du bekommst diese Nachricht deshalb ein letztes Mal hierhin:",
+      "label": {
+        "passwordChanged": "Passwort geändert",
+        "passwordChangedByAdmin": "Passwort durch die Verwaltung deiner Organisation neu gesetzt",
+        "mfaAdded": "Zweiter Faktor hinzugefügt",
+        "mfaRemoved": "Zweiter Faktor entfernt",
+        "mfaRemovedByAdmin": "Zweiter Faktor durch die Verwaltung deiner Organisation entfernt",
+        "emailChanged": "Login-E-Mail geändert",
+        "emailChangedByAdmin": "Login-E-Mail durch die Verwaltung deiner Organisation geändert",
+        "emailChangeRequested": "Neue Login-E-Mail beantragt, gilt erst nach Bestätigung",
+        "emailChangeRequestedByAdmin": "Neue Login-E-Mail durch die Verwaltung deiner Organisation beantragt, gilt erst nach Bestätigung",
+        "emailChangeRequestedHitobito": "Deine Login-Adresse wird geändert: In {source} wurde eine neue E-Mail eingetragen. Sie gilt erst nach der Bestätigung per Link an die neue Adresse. Warst du das nicht, informiere sofort die Verwaltung deiner Organisation. Abbrechen kannst du sie in hocX unter «Mein Konto»."
+      },
+      "sourceFallback": "deiner Mitgliederdatenbank",
+      "vetoAction": "Das war ich nicht – Änderung abbrechen",
+      "vetoHint": "Hast du keine neue Login-E-Mail beantragt? Dann brich die Änderung hier ab. Damit werden auch alle Sitzungen deines Kontos beendet.",
+      "vetoFactorAction": "Das war ich nicht – Faktor entfernen",
+      "vetoFactorHint": "Hast du diesen zweiten Faktor nicht selbst hinzugefügt? Dann entferne ihn hier. Dabei werden alle Sitzungen deines Kontos beendet; ändere danach dein Passwort."
+    },
+    "incidentNotice": {
+      "subject": "{tenant}: Sicherheitshinweis von hocX",
+      "intro": {
+        "net": "Aus einem Netz gab es viele fehlgeschlagene Anmeldeversuche, auch auf Konten von {tenant}.",
+        "account": "Ein Konto von {tenant} war das Ziel vieler fehlgeschlagener Anmeldeversuche.",
+        "tenant": "Viele Konten von {tenant} hatten fehlgeschlagene Anmeldeversuche.",
+        "other": "Der Anmeldeschutz von hocX hat Anmeldeversuche bemerkt, die auch {tenant} betreffen."
+      },
+      "period": "Zeitraum: {start} bis {end}",
+      "hint": "Der Anmeldeschutz hat die Versuche abgewehrt. Bitte erinnere die Mitglieder an sichere Passwörter und einen zweiten Faktor. Bei Fragen hilft der hocX-Support (Vorfall {incident}).",
+      "mandatory": "Sicherheitshinweise an die Verwaltung bekommst du immer, sie lassen sich nicht abschalten.",
+      "failuresOne": "{count} fehlgeschlagener Versuch bei {tenant}",
+      "failuresOther": "{count} fehlgeschlagene Versuche bei {tenant}",
+      "accountsOne": "{count} betroffenes Konto",
+      "accountsOther": "{count} betroffene Konten"
+    },
+    "platform": {
+      "subprocessorsSubject": "hocX: Änderung bei den beigezogenen Dienstleistern",
+      "subprocessorsBody": "Der Betreiber von hocX informiert über eine Änderung der Liste der beigezogenen Dienstleister. Das sind die Dienstleister, die an der Bearbeitung der Daten von {tenant} beteiligt sind.",
+      "subprocessorsHint": "Du erhältst diese Mitteilung, weil du die Einstellungen der Organisation verwaltest. Bitte sieh dir die Liste an; bei Einwänden wende dich an den Betreiber.",
+      "subprocessorsButton": "Liste ansehen",
+      "subprocessorsEffective": "Die Änderung gilt ab {date}.",
+      "subprocessorsMessageLabel": "Mitteilung des Betreibers:",
+      "announcementSubject": "hocX: {subject}",
+      "announcementFallbackSubject": "Mitteilung des Betreibers",
+      "announcementHint": "Du erhältst diese Mitteilung des hocX-Betreibers, weil du die Einstellungen von {tenant} verwaltest.",
+      "dpaSubject": "hocX: Auftragsbearbeitungsvertrag Version {version}",
+      "dpaBody": "Der Betreiber von hocX hat die Version {version} des Auftragsbearbeitungsvertrags für {tenant} veröffentlicht.",
+      "dpaValidFrom": "Gültig ab {date}.",
+      "dpaPrevious": "Bis zur Annahme gilt weiterhin die angenommene Version {version}.",
+      "dpaNoPrevious": "Deine Organisation hat noch keine Version angenommen.",
+      "dpaHint": "Du erhältst diese Mitteilung, weil du die Einstellungen der Organisation verwaltest. Ansehen und annehmen unter Einstellungen › Datenschutz.",
+      "dpaButton": "Ansehen und annehmen",
+      "mandatory": "Pflichtmitteilung an die Verwaltung der Organisation, nicht abschaltbar.",
+      "breachSubject": "hocX: Meldung einer Verletzung der Datensicherheit – {tenant} ({reference})",
+      "breachIntro": "Der Betreiber von hocX meldet als Auftragsbearbeiter von {tenant} eine Verletzung der Datensicherheit (Eintrag {reference}):",
+      "breachHint": "Du erhältst diese Mitteilung, weil du die Einstellungen der Organisation verwaltest. Deine Organisation ist für die Daten verantwortlich und entscheidet über Meldungen an die Behörde und an Betroffene.",
+      "dpaChanges": "Was ist neu?",
+      "subprocessorsChangesHeading": "Was sich ändert · {counts}",
+      "subprocessorsCount": {
+        "newOne": "{count} neu",
+        "newOther": "{count} neu",
+        "changedOne": "{count} geändert",
+        "changedOther": "{count} geändert",
+        "removedOne": "{count} entfällt",
+        "removedOther": "{count} entfallen"
+      },
+      "subprocessorsStatus": {
+        "new": "Neu",
+        "changed": "Geändert",
+        "removed": "Entfällt"
+      },
+      "subprocessorsPreviousName": "bisher: {name}"
+    },
+    "claude": {
+      "area": {
+        "protocols": "Protokolle",
+        "photos": "Fotos",
+        "todos": "Pendenzen",
+        "events": "Termine",
+        "files": "Dateien",
+        "submissions": "Abgaben"
+      },
+      "row": {
+        "created": "Neue Verbindung «{name}»",
+        "widened": "Verbindung «{name}» erweitert",
+        "revoked": "Verbindung «{name}» durch die Verwaltung widerrufen",
+        "expiring": "Verbindung «{name}» läuft bald ab",
+        "revokedReuse": "Verbindung «{name}» aus Sicherheitsgründen widerrufen"
+      },
+      "rowMeta": "Bereiche: {areas} · gültig bis {date}",
+      "intro": {
+        "created": "In deinem Konto bei {tenant} wurde eine Verbindung zu Claude eingerichtet. Claude kann damit die freigegebenen Daten lesen, sobald du die Verbindung in Claude bestätigst.",
+        "widened": "Eine Verbindung deines Kontos bei {tenant} zu Claude wurde erweitert. Claude kann damit mehr Daten lesen als bisher.",
+        "revoked": "Eine Verbindung deines Kontos bei {tenant} zu Claude wurde beendet. Claude kann darüber keine Daten mehr lesen.",
+        "expiring": "Eine Verbindung deines Kontos bei {tenant} zu Claude läuft in 7 Tagen ab. Danach kann Claude darüber keine Daten mehr lesen."
+      },
+      "title": {
+        "created": "Neue Verbindung zu Claude",
+        "widened": "Verbindung zu Claude erweitert",
+        "revoked": "Verbindung zu Claude widerrufen",
+        "expiring": "Verbindung zu Claude läuft ab",
+        "dailyLimit": "Claude-Tageslimit erreicht"
+      },
+      "subject": {
+        "created": "{tenant}: Neue Verbindung zu Claude",
+        "widened": "{tenant}: Verbindung zu Claude erweitert",
+        "revoked": "{tenant}: Verbindung zu Claude widerrufen",
+        "expiring": "{tenant}: Verbindung zu Claude läuft ab",
+        "dailyLimit": "{tenant}: Claude-Tageslimit erreicht"
+      },
+      "hint": "Warst du das nicht? Widerrufe die Verbindung sofort unter Verknüpfungen und ändere dein Passwort.",
+      "hintRevoked": "Du kannst unter Verknüpfungen eine neue Verbindung einrichten, falls du sie weiterhin brauchst.",
+      "openButton": "Verknüpfungen öffnen",
+      "mandatory": "Diese Mitteilung zur Sicherheit deines Kontos bekommst du immer.",
+      "limit": {
+        "calls_per_day": "Abrufe pro Tag",
+        "images_per_day": "Bilder pro Tag",
+        "originals_per_day": "Originale pro Tag",
+        "text_chars_per_day": "Textmenge pro Tag"
+      },
+      "limitRow": "«{name}» von {person}",
+      "limitIntro": "Eine Verbindung zu Claude bei {tenant} hat heute ein Tageslimit erreicht. Weitere Abrufe dieser Art sind bis morgen gesperrt.",
+      "limitHint": "Das ist oft harmlos (grössere Auswertung). Ungewöhnlich viele Abrufe können aber auf Missbrauch hinweisen: prüfe das Zugriffsprotokoll und widerrufe die Verbindung im Zweifel.",
+      "limitButton": "Claude-Zugriff öffnen"
+    },
+    "integration": {
+      "pausedSubject": "{tenant}: eCamp-Verbindung pausiert",
+      "pausedBody": "Die Verbindung «{name}», die du für {tenant} eingerichtet hast, ist pausiert. Termine werden nicht mehr abgeglichen, bis du sie fortsetzt.",
+      "openButton": "Externe Quellen öffnen",
+      "reason": {
+        "generic": "In den Einstellungen unter «Externe Quellen» siehst du den Grund und kannst die Verbindung fortsetzen.",
+        "auth_failed": "eCamp hat die Anmeldung abgelehnt, vermutlich wurde das Passwort geändert. Das gespeicherte Passwort ist gelöscht; gib es neu ein, um fortzufahren.",
+        "secret_unreadable": "Das gespeicherte Passwort liess sich nicht mehr lesen und wurde gelöscht. Gib es neu ein, um fortzufahren.",
+        "creator_no_permission": "Du darfst externe Quellen nicht mehr verwalten; das gespeicherte Passwort wurde gelöscht. Eine Person mit diesem Recht kann die Verbindung übernehmen."
+      }
+    },
+    "mfaNotice": {
+      "subject": "{tenant}: Anmeldung nicht abgeschlossen",
+      "title": "Anmeldung nicht abgeschlossen",
+      "intro": "Für dein Konto bei {tenant} wurde auf einem Gerät, das wir noch nicht kennen, das richtige Passwort eingegeben. Beim zweiten Faktor wurde die Anmeldung aber nicht abgeschlossen:",
+      "row": "Erfolglose Versuche beim zweiten Faktor: {count}",
+      "calm": "Das passiert schnell, zum Beispiel bei einem vertippten Code oder wenn das Handy gerade nicht zur Hand ist. Warst du das, ist nichts zu tun. Dein zweiter Faktor hat die Anmeldung zurückgehalten.",
+      "hint": "Warst du das nicht? Dann ändere dein Passwort und melde unter «Angemeldete Geräte» die Sitzungen ab, die du nicht kennst.",
+      "action": "Passwort ändern oder Sitzungen beenden"
+    },
+    "setup": {
+      "reminderSubject": "{tenant}: Bitte schliesse deine Einrichtung in hocX ab",
+      "reminderBodyOne": "{tenant} bittet dich, deine Einrichtung in hocX abzuschliessen. Es ist noch {count} Schritt offen, das dauert nur wenige Minuten.",
+      "reminderBodyOther": "{tenant} bittet dich, deine Einrichtung in hocX abzuschliessen. Es sind noch {count} Schritte offen, das dauert nur wenige Minuten.",
+      "reminderButton": "Einrichtung fortsetzen",
+      "desktopSubject": "{tenant}: Einrichtung am Computer fortsetzen",
+      "desktopBody": "Du hast auf dem Handy einen Link angefordert, um die Einrichtung von hocX für {tenant} am Computer fortzusetzen.",
+      "desktopButton": "Am Computer öffnen",
+      "desktopHint": "Du hast diesen Link nicht angefordert? Dann kannst du diese Mail ignorieren; der Link funktioniert nur mit deiner Anmeldung."
+    },
+    "incidentClosed": {
+      "subject": "{incident}: «{status}» gesetzt von {actor}",
+      "intro": "{actor} hat den Vorfall {incident} am {at} auf «{status}» gesetzt.",
+      "by": "von {actor}",
+      "hint": "Status und Notizen lassen sich ohne erneuten Passkey ändern. Warst du nicht informiert oder kommt dir das seltsam vor? Prüfe den Vorfall und das Audit-Log und öffne ihn bei Bedarf wieder.",
+      "action": "Vorfall öffnen",
+      "mandatory": "Sicherheitsmeldungen an Plattform-Owner lassen sich nicht abschalten.",
+      "status": {
+        "resolved": "Erledigt",
+        "false_positive": "Fehlalarm"
+      }
+    },
+    "adminActionAlert": {
+      "subject": "Sicherheitsalarm: {action} – {actor}",
+      "intro": "{actor} hat am {at} im Adminportal eine sensible Aktion ausgeführt: {action}.",
+      "cliActor": "Server-Konsole (admin_cli)",
+      "hint": "Warst du nicht informiert oder kommt dir das seltsam vor? Kläre die Aktion sofort mit der handelnden Person und prüfe das Audit-Log. Bei Verdacht auf eine übernommene Sitzung: Sitzungen des Admins beenden und das Konto deaktivieren (RUNBOOK Abschnitt 39).",
+      "action": "Im Adminportal öffnen",
+      "mandatory": "Alarme zu sensiblen Plattform-Aktionen gehen an alle anderen Owner und lassen sich nicht abschalten.",
+      "fact": {
+        "organisation": "Organisation: {name} ({id})",
+        "newName": "Neue Organisation: {name}",
+        "admin": "Admin-Konto: {name}",
+        "role": "Neue Rolle: {role}",
+        "active": "Neuer Status: {status}",
+        "area": "Bereich: {area}",
+        "credentials": "Enthält die Passwort-Hashes aller Konten der Organisation",
+        "deletionDue": "Endgültige Löschung frühestens: {at}"
+      },
+      "status": {
+        "active": "aktiv",
+        "inactive": "deaktiviert"
+      },
+      "actions": {
+        "tenant_deleted": "Organisation gelöscht",
+        "tenant_data_cleanup": "Daten einer Organisation endgültig aufgeräumt",
+        "tenant_exported": "Organisation exportiert",
+        "tenant_exported_credentials": "Organisation mit Passwort-Hashes exportiert",
+        "tenant_cloned": "Organisation geklont",
+        "restore_full": "Vollständige Wiederherstellung gestartet",
+        "restore_tenant": "Wiederherstellung einer Organisation gestartet",
+        "admin_created": "Plattform-Admin angelegt",
+        "admin_role_changed": "Rolle eines Plattform-Admins geändert",
+        "admin_status_changed": "Plattform-Admin aktiviert oder deaktiviert",
+        "admin_password_reset": "Passwort eines Plattform-Admins zurückgesetzt",
+        "admin_mfa_reset": "Passkeys eines Plattform-Admins zurückgesetzt",
+        "admin_passkey_setup_allowed": "Passkey-Ersteinrichtung eines Plattform-Admins freigegeben",
+        "user_password_reset": "Passwort-Zurücksetzung für ein Konto ausgelöst",
+        "user_mfa_reset": "Zweiten Faktor eines Kontos entfernt (MFA-Reset)",
+        "security_settings_changed": "Sicherheitseinstellung geändert",
+        "user_access_changed": "Login-Adresse, Login oder Rolle eines Kontos geändert",
+        "admin_passkey_added": "Passkey für ein Plattform-Admin-Konto hinzugefügt",
+        "admin_passkey_removed": "Passkey eines Plattform-Admin-Kontos entfernt",
+        "admin_sessions_ended": "Sitzungen eines Plattform-Admins beendet",
+        "security_events_exported": "Sicherheitsereignisse bzw. Audit-Log exportiert",
+        "tenant_import_authorized": "Import einer Organisation freigegeben",
+        "recovery_kit_script": "Skript der Notfallmappe abgerufen",
+        "tenant_deletion_scheduled": "Organisation zur Löschung vorgemerkt",
+        "tenant_deletion_cancelled": "Löschung einer Organisation abgebrochen"
+      },
+      "areas": {
+        "ntfy": "Alarmkanal (ntfy)",
+        "email": "Plattform-E-Mail (SMTP)",
+        "status_token": "Zugangsschlüssel der externen Überwachung",
+        "backup_settings": "Sicherungseinstellungen",
+        "backup_protection": "Schutz eines Sicherungspunkts reduziert",
+        "claude_access": "Claude-Zugriff der Plattform"
+      },
+      "adminFallback": "Plattform-Admin #{id}",
+      "jobActor": "Hintergrundjob (Löschfrist abgelaufen)"
+    },
+    "nonprofit": {
+      "lapsedSubject": "{tenant}: Nonprofit-Abo nur noch lesbar",
+      "lapsedTitle": "Nonprofit-Abo ist abgelaufen",
+      "lapsedBody": "Die Nonprofit-Zulassung von {tenant} wurde entzogen und die bezahlte Periode ist zu Ende. Die Funktionen des Nonprofit-Abos sind ab jetzt nur noch lesbar – es wurden keine Daten gelöscht.",
+      "lapsedHint": "Sobald ein anderes Abo gebucht ist, ist wieder alles voll nutzbar. Die Umstellung macht hocX: Melde dich dafür beim Betreiber.",
+      "lapsedButton": "Abo und Nutzung ansehen",
+      "expiringSubject": "{tenant}: Nonprofit-Zulassung bestätigen",
+      "expiringTitle": "Nonprofit-Zulassung bestätigen",
+      "expiringBody": "Die Nonprofit-Zulassung von {tenant} gilt bis am {date}. Bitte bestätigt bis dahin kurz, dass eure Angaben noch stimmen, und aktualisiert sie bei Bedarf.",
+      "expiringHint": "Die Bestätigung dauert eine Minute und verlängert die Zulassung um zwei Jahre. Ohne Bestätigung wird nichts gesperrt – hocX meldet sich dann bei euch.",
+      "expiringButton": "Jetzt bestätigen",
+      "mandatory": "Mitteilungen zur Nonprofit-Zulassung an die Verwaltung bekommst du immer, sie lassen sich nicht abschalten."
+    },
+    "nonprofitOwner": {
+      "subject": "hocX Nonprofit: Entscheid nötig ({count})",
+      "title": "Nonprofit: Entscheid nötig",
+      "intro": "Der tägliche Nonprofit-Lauf hat Folgendes festgestellt:",
+      "lapsed": "Nach Entzug und Ende der bezahlten Periode nur noch lesbar – neues Abo buchen",
+      "expired": "Zulassung ohne Bestätigung abgelaufen – verlängern oder entziehen",
+      "hint": "Es wurde nichts gelöscht und keine Zulassung automatisch entzogen. Entscheide im Adminportal unter Nonprofit.",
+      "action": "Im Adminportal öffnen",
+      "ntfy": "Nur lesen: {lapsed}, abgelaufen: {expired} – {names}"
+    }
+  }
+}

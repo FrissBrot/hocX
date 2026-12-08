@@ -5,13 +5,17 @@
 
 `--version` liest die Version aus dem Changelog selbst: der oberste Versionsabschnitt ist das
 Release. Ein `[Unreleased]`/`[Unveröffentlicht]`-Abschnitt davor muss leer sein, sonst ist der
-Stand kein Release-Kandidat. So bestimmen Build und Promotion die Version aus demselben Commit,
+Stand kein Release-Kandidat; ebenso Fragmente in `changelog.d/` neben dem Changelog (noch nicht mit
+`scripts/changelog-assemble.py --release` zusammengesetzt). So bestimmen Build und Promotion die Version aus demselben Commit,
 und beim Auslösen auf GitHub kann keine andere Version entstehen als im Image steht.
 """
 
 import re
 import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from changelog_fragments import fragment_paths  # noqa: E402
 
 _UNRELEASED = re.compile(r"\[(?:Unreleased|Unveröffentlicht)\](?:\s|$)", re.I)
 _VERSION = re.compile(r"\[(\d+\.\d+\.\d+)\](?:\s|$)")
@@ -22,7 +26,8 @@ def _sections(changelog: str) -> list[str]:
 
 
 def _body(section: str) -> str:
-    return section.split("\n", 1)[1].strip() if "\n" in section else ""
+    text = section.split("\n", 1)[1] if "\n" in section else ""
+    return re.sub(r"(?s)<!--.*?-->", "", text).strip()  # Hinweiskommentare zählen nicht als Inhalt
 
 
 def release_notes(changelog: str, tag: str) -> str:
@@ -39,8 +44,12 @@ def release_notes(changelog: str, tag: str) -> str:
     return f"## {section}\n"
 
 
-def release_version(changelog: str) -> str:
-    """Release-Tag `vX.Y.Z` aus dem obersten Versionsabschnitt."""
+def release_version(changelog: str, fragment_root: Path | None = None) -> str:
+    """Release-Tag `vX.Y.Z` aus dem obersten Versionsabschnitt (`fragment_root`: Repo mit changelog.d/)."""
+    if fragment_root is not None and fragment_paths(fragment_root):
+        raise ValueError(
+            "In changelog.d/ liegen noch Fragmente - erst mit scripts/changelog-assemble.py --release einer Version zuordnen."
+        )
     for section in _sections(changelog):
         if _UNRELEASED.match(section):
             if _body(section):
@@ -60,7 +69,8 @@ def release_version(changelog: str) -> str:
 if __name__ == "__main__":
     try:
         if len(sys.argv) == 3 and sys.argv[1] == "--version":
-            print(release_version(Path(sys.argv[2]).read_text(encoding="utf-8")))
+            changelog_file = Path(sys.argv[2])
+            print(release_version(changelog_file.read_text(encoding="utf-8"), changelog_file.resolve().parent))
         elif len(sys.argv) == 3:
             print(release_notes(Path(sys.argv[2]).read_text(encoding="utf-8"), sys.argv[1]), end="")
         else:

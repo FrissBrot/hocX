@@ -250,14 +250,12 @@
         {
           "type": "code",
           "path": ".github/workflows/ci.yml",
-          "label": "security-lint:",
-          "line": 1043
+          "label": "security-lint:"
         },
         {
           "type": "code",
           "path": ".semgrep/tenant-scope.yml",
-          "label": "rules:",
-          "line": 7
+          "label": "rules:"
         },
         {
           "type": "register",
@@ -281,8 +279,7 @@
         {
           "type": "runbook",
           "path": "SECURITY.md",
-          "label": "github.com/FrissBrot/hocX",
-          "line": 10
+          "label": "github.com/FrissBrot/hocX"
         }
       ]
     },
@@ -301,14 +298,12 @@
         {
           "type": "config",
           "path": "frontend/messages/de/legal.json",
-          "label": "Rechenzentrum Helsinki (Finnland)",
-          "line": 157
+          "label": "Rechenzentrum Helsinki (Finnland)"
         },
         {
           "type": "runbook",
           "path": "docs/legal/avv-entwurf.md",
-          "label": "Finnland (Helsinki)",
-          "line": 211
+          "label": "Finnland (Helsinki)"
         }
       ]
     },
@@ -327,8 +322,7 @@
         {
           "type": "code",
           "path": ".github/workflows/build-test-images.yml",
-          "label": "cosign sign --yes",
-          "line": 131
+          "label": "cosign sign --yes"
         },
         {
           "type": "test",
@@ -364,14 +358,12 @@
         {
           "type": "runbook",
           "path": "SECURITY.md",
-          "label": "github.com/FrissBrot/hocX",
-          "line": 10
+          "label": "github.com/FrissBrot/hocX"
         },
         {
           "type": "runbook",
           "path": "CHANGELOG.md",
-          "label": "## [1.12.0]",
-          "line": 528
+          "label": "## [1.12.0]"
         }
       ]
     },
@@ -402,14 +394,12 @@
         {
           "type": "config",
           "path": "frontend/messages/de/legal.json",
-          "label": "Rechenzentrum Helsinki (Finnland)",
-          "line": 157
+          "label": "Rechenzentrum Helsinki (Finnland)"
         },
         {
           "type": "code",
           "path": "docker-compose.release.yml",
-          "label": "internal: true",
-          "line": 1751
+          "label": "internal: true"
         }
       ]
     },
@@ -440,20 +430,17 @@
         {
           "type": "runbook",
           "path": "RUNBOOK.md",
-          "label": "## 15. Offsite-Backup (BorgBackup, Hetzner Storage Box)",
-          "line": 1010
+          "label": "## 15. Offsite-Backup (BorgBackup, Hetzner Storage Box)"
         },
         {
           "type": "config",
           "path": "frontend/messages/de/legal.json",
-          "label": "BorgBackup, AES-256",
-          "line": 159
+          "label": "BorgBackup, AES-256"
         },
         {
           "type": "code",
           "path": "backend/app/backup/borg.py",
-          "label": "encryption: str = \"repokey-blake2\"",
-          "line": 480
+          "label": "encryption: str = \"repokey-blake2\""
         }
       ]
     },
@@ -484,8 +471,7 @@
         {
           "type": "code",
           "path": "scripts/deploy.sh",
-          "label": "verify_release_images()",
-          "line": 1116
+          "label": "verify_release_images()"
         },
         {
           "type": "test",
@@ -509,14 +495,12 @@
         {
           "type": "runbook",
           "path": "SECURITY.md",
-          "label": "github.com/FrissBrot/hocX",
-          "line": 10
+          "label": "github.com/FrissBrot/hocX"
         },
         {
           "type": "runbook",
           "path": "SECURITY-RULES.md",
-          "label": "## 1. Mandantentrennung",
-          "line": 13
+          "label": "## 1. Mandantentrennung"
         }
       ]
     },
@@ -535,8 +519,7 @@
         {
           "type": "runbook",
           "path": "SECURITY-RULES.md",
-          "label": "ausschliesslich mit Testdaten",
-          "line": 152
+          "label": "ausschliesslich mit Testdaten"
         }
       ]
     },
@@ -555,14 +538,12 @@
         {
           "type": "code",
           "path": ".github/workflows/ci.yml",
-          "label": "secret-scan:",
-          "line": 1087
+          "label": "secret-scan:"
         },
         {
           "type": "code",
           "path": ".github/workflows/secret-scan.yml",
-          "label": "gitleaks",
-          "line": 14
+          "label": "gitleaks"
         }
       ]
     },
@@ -600,8 +581,7 @@
         {
           "type": "config",
           "path": "LICENSE",
-          "label": "No permission is granted to use, copy",
-          "line": 5
+          "label": "No permission is granted to use, copy"
         }
       ]
     },
@@ -620,14 +600,12 @@
         {
           "type": "runbook",
           "path": "CLAUDE.md",
-          "label": "Security-Review des Diffs",
-          "line": 23
+          "label": "Security-Review des Diffs"
         },
         {
           "type": "runbook",
           "path": ".claude/agents/security-reviewer.md",
-          "label": "name: security-reviewer",
-          "line": 2
+          "label": "name: security-reviewer"
         }
       ]
     },
@@ -652,14 +630,12 @@
         {
           "type": "runbook",
           "path": "SECURITY-RULES.md",
-          "label": "Security-Review des Diffs",
-          "line": 138
+          "label": "Security-Review des Diffs"
         },
         {
           "type": "runbook",
           "path": ".claude/agents/security-reviewer.md",
-          "label": "name: security-reviewer",
-          "line": 2
+          "label": "name: security-reviewer"
         }
       ]
     },
@@ -684,8 +660,7 @@
         {
           "type": "runbook",
           "path": ".claude/agents/security-reviewer.md",
-          "label": "name: security-reviewer",
-          "line": 2
+          "label": "name: security-reviewer"
         }
       ]
     },
@@ -710,8 +685,7 @@
         {
           "type": "runbook",
           "path": "security-audit/FINAL_REPORT.md",
-          "label": "# hocX Security Audit",
-          "line": 1
+          "label": "# hocX Security Audit"
         },
         {
           "type": "register",
@@ -741,8 +715,7 @@
         {
           "type": "runbook",
           "path": "security-audit/REGISTER.md",
-          "label": "**Pflegeregel:**",
-          "line": 7
+          "label": "**Pflegeregel:**"
         }
       ]
     },
@@ -761,8 +734,7 @@
         {
           "type": "runbook",
           "path": "security-audit/REGISTER.md",
-          "label": "## Register (Security-Audit 2026-11-28)",
-          "line": 37
+          "label": "## Register (Security-Audit 2026-11-28)"
         }
       ]
     },
@@ -781,8 +753,7 @@
         {
           "type": "runbook",
           "path": "security-audit/REGISTER.md",
-          "label": "**Pflegeregel:**",
-          "line": 7
+          "label": "**Pflegeregel:**"
         }
       ]
     },
@@ -807,8 +778,7 @@
         {
           "type": "runbook",
           "path": "SECURITY-RULES.md",
-          "label": "Security-Review des Diffs",
-          "line": 138
+          "label": "Security-Review des Diffs"
         }
       ]
     },
@@ -833,8 +803,7 @@
         {
           "type": "code",
           "path": "scripts/deploy.sh",
-          "label": "verify_release_images()",
-          "line": 1116
+          "label": "verify_release_images()"
         }
       ]
     },
@@ -859,14 +828,12 @@
         {
           "type": "code",
           "path": ".github/workflows/ci.yml",
-          "label": "backend-tests:",
-          "line": 555
+          "label": "backend-tests:"
         },
         {
           "type": "code",
           "path": ".github/workflows/image-scan.yml",
-          "label": "cron:",
-          "line": 13
+          "label": "cron:"
         },
         {
           "type": "register",
@@ -896,8 +863,7 @@
         {
           "type": "code",
           "path": "backend/app/core/tenant_scope.py",
-          "label": "def bind_tenant_scope",
-          "line": 95
+          "label": "def bind_tenant_scope"
         },
         {
           "type": "test",
@@ -927,8 +893,7 @@
         {
           "type": "runbook",
           "path": "CLAUDE.md",
-          "label": "Security-Review des Diffs",
-          "line": 23
+          "label": "Security-Review des Diffs"
         },
         {
           "type": "register",
@@ -958,14 +923,12 @@
         {
           "type": "runbook",
           "path": "SECURITY-RULES.md",
-          "label": "ausschliesslich mit Testdaten",
-          "line": 152
+          "label": "ausschliesslich mit Testdaten"
         },
         {
           "type": "config",
           "path": "frontend/messages/de/legal.json",
-          "label": "das Training von KI-Modellen",
-          "line": 54
+          "label": "das Training von KI-Modellen"
         }
       ]
     },
@@ -989,8 +952,7 @@
         {
           "type": "runbook",
           "path": "SECURITY-RULES.md",
-          "label": "## 7. KI-gestützte Entwicklung",
-          "line": 148
+          "label": "## 7. KI-gestützte Entwicklung"
         }
       ]
     },
@@ -1028,8 +990,7 @@
         {
           "type": "code",
           "path": ".github/workflows/ci.yml",
-          "label": "backend-tests:",
-          "line": 555
+          "label": "backend-tests:"
         },
         {
           "type": "register",
@@ -1091,14 +1052,12 @@
         {
           "type": "code",
           "path": ".github/workflows/ci.yml",
-          "label": "dependency-audit:",
-          "line": 998
+          "label": "dependency-audit:"
         },
         {
           "type": "code",
           "path": ".github/workflows/ci.yml",
-          "label": "secret-scan:",
-          "line": 1087
+          "label": "secret-scan:"
         },
         {
           "type": "register",
@@ -1135,14 +1094,12 @@
         {
           "type": "code",
           "path": ".github/workflows/release.yml",
-          "label": "--ignore-unfixed --severity HIGH,CRITICAL",
-          "line": 359
+          "label": "--ignore-unfixed --severity HIGH,CRITICAL"
         },
         {
           "type": "code",
           "path": ".github/workflows/build-test-images.yml",
-          "label": "cosign attest --yes --type cyclonedx",
-          "line": 153
+          "label": "cosign attest --yes --type cyclonedx"
         }
       ]
     },
@@ -1174,8 +1131,7 @@
         {
           "type": "code",
           "path": "scripts/deploy.sh",
-          "label": "verify_release_images()",
-          "line": 1116
+          "label": "verify_release_images()"
         },
         {
           "type": "test",
@@ -1212,20 +1168,17 @@
         {
           "type": "code",
           "path": ".github/workflows/image-scan.yml",
-          "label": "cron:",
-          "line": 13
+          "label": "cron:"
         },
         {
           "type": "code",
           "path": ".github/workflows/rbac-audit.yml",
-          "label": "cron:",
-          "line": 11
+          "label": "cron:"
         },
         {
           "type": "runbook",
           "path": "SECURITY.md",
-          "label": "Patch-Release",
-          "line": 33
+          "label": "Patch-Release"
         }
       ]
     },
@@ -1244,26 +1197,22 @@
         {
           "type": "code",
           "path": ".github/workflows/ci.yml",
-          "label": "e2e-tests:",
-          "line": 966
+          "label": "e2e-tests:"
         },
         {
           "type": "code",
           "path": ".github/workflows/ci.yml",
-          "label": "migration-check:",
-          "line": 151
+          "label": "migration-check:"
         },
         {
           "type": "code",
           "path": ".github/workflows/ci.yml",
-          "label": "dependency-audit:",
-          "line": 998
+          "label": "dependency-audit:"
         },
         {
           "type": "code",
           "path": ".github/workflows/ci.yml",
-          "label": "security-lint:",
-          "line": 1043
+          "label": "security-lint:"
         },
         {
           "type": "register",
@@ -1287,14 +1236,12 @@
         {
           "type": "code",
           "path": ".github/workflows/ci.yml",
-          "label": "Rechte-Übersicht ist aktuell",
-          "line": 98
+          "label": "Generierte Dateien aktuell"
         },
         {
           "type": "code",
           "path": "permissions/route-map.json",
-          "label": "\"routes\"",
-          "line": 3
+          "label": "\"routes\""
         }
       ]
     },
@@ -1313,8 +1260,7 @@
         {
           "type": "code",
           "path": ".github/workflows/semgrep.yml",
-          "label": "OWASP Top 10",
-          "line": 4
+          "label": "OWASP Top 10"
         },
         {
           "type": "register",
@@ -1338,8 +1284,7 @@
         {
           "type": "code",
           "path": ".github/workflows/build-test-images.yml",
-          "label": "cosign attest --yes --type cyclonedx",
-          "line": 153
+          "label": "cosign attest --yes --type cyclonedx"
         },
         {
           "type": "test",
@@ -1363,8 +1308,7 @@
         {
           "type": "code",
           "path": "scripts/lock-python-deps.sh",
-          "label": "hash",
-          "line": 2
+          "label": "hash"
         },
         {
           "type": "register",
@@ -1388,8 +1332,7 @@
         {
           "type": "code",
           "path": ".github/workflows/semgrep.yml",
-          "label": "continue-on-error: true",
-          "line": 29
+          "label": "continue-on-error: true"
         },
         {
           "type": "register",
@@ -1432,8 +1375,7 @@
         {
           "type": "runbook",
           "path": "security-audit/REGISTER.md",
-          "label": "## Register (Security-Audit 2026-11-28)",
-          "line": 37
+          "label": "## Register (Security-Audit 2026-11-28)"
         }
       ]
     },
@@ -1452,20 +1394,17 @@
         {
           "type": "code",
           "path": "backend/app/core/webauthn.py",
-          "label": "def verify_assertion",
-          "line": 189
+          "label": "def verify_assertion"
         },
         {
           "type": "code",
           "path": "backend/app/auth_security/risk.py",
-          "label": "def assess",
-          "line": 85
+          "label": "def assess"
         },
         {
           "type": "code",
           "path": "backend/app/auth_security/step_up.py",
-          "label": "def require_recent_auth",
-          "line": 46
+          "label": "def require_recent_auth"
         }
       ]
     },
@@ -1490,8 +1429,7 @@
         {
           "type": "code",
           "path": "backend/app/core/webauthn.py",
-          "label": "def verify_assertion",
-          "line": 189
+          "label": "def verify_assertion"
         }
       ]
     },
@@ -1523,8 +1461,7 @@
         {
           "type": "code",
           "path": "backend/app/auth_security/risk.py",
-          "label": "def assess",
-          "line": 85
+          "label": "def assess"
         },
         {
           "type": "test",
@@ -1554,14 +1491,12 @@
         {
           "type": "code",
           "path": "backend/app/core/config.py",
-          "label": "auth_session_idle_minutes: int = 8 * 60",
-          "line": 266
+          "label": "auth_session_idle_minutes: int = 8 * 60"
         },
         {
           "type": "code",
           "path": "backend/app/core/config.py",
-          "label": "auth_session_absolute_hours: int = 14 * 24",
-          "line": 267
+          "label": "auth_session_absolute_hours: int = 14 * 24"
         },
         {
           "type": "test",
@@ -1598,8 +1533,7 @@
         {
           "type": "code",
           "path": "backend/app/auth_security/step_up.py",
-          "label": "def require_recent_auth",
-          "line": 46
+          "label": "def require_recent_auth"
         },
         {
           "type": "test",
@@ -1633,14 +1567,12 @@
         {
           "type": "code",
           "path": "backend/app/core/config.py",
-          "label": "auth_session_idle_minutes: int = 8 * 60",
-          "line": 266
+          "label": "auth_session_idle_minutes: int = 8 * 60"
         },
         {
           "type": "code",
           "path": "backend/app/core/config.py",
-          "label": "auth_session_absolute_hours: int = 14 * 24",
-          "line": 267
+          "label": "auth_session_absolute_hours: int = 14 * 24"
         }
       ]
     },
@@ -1665,8 +1597,7 @@
         {
           "type": "code",
           "path": "backend/app/auth_security/action_confirm.py",
-          "label": "ACTIONS = frozenset",
-          "line": 50
+          "label": "ACTIONS = frozenset"
         },
         {
           "type": "test",
@@ -1711,14 +1642,12 @@
         {
           "type": "code",
           "path": "backend/app/core/passkey_policy.py",
-          "label": "def passkey_only",
-          "line": 64
+          "label": "def passkey_only"
         },
         {
           "type": "code",
           "path": "backend/app/core/passkey_policy.py",
-          "label": "def passkey_grace_until",
-          "line": 69
+          "label": "def passkey_grace_until"
         },
         {
           "type": "test",
@@ -1783,8 +1712,7 @@
         {
           "type": "code",
           "path": "backend/app/core/config.py",
-          "label": "auth_email_change_hold_hours",
-          "line": 321
+          "label": "auth_email_change_hold_hours"
         },
         {
           "type": "test",
@@ -1819,8 +1747,7 @@
         {
           "type": "code",
           "path": "backend/app/core/config.py",
-          "label": "auth_new_factor_cooldown_hours",
-          "line": 328
+          "label": "auth_new_factor_cooldown_hours"
         },
         {
           "type": "test",
@@ -1855,14 +1782,12 @@
         {
           "type": "code",
           "path": "backend/app/core/config.py",
-          "label": "auth_session_location_check: Literal[\"off\", \"monitor\", \"step_up\"] = \"step_up\"",
-          "line": 388
+          "label": "auth_session_location_check: Literal[\"off\", \"monitor\", \"step_up\"] = \"step_up\""
         },
         {
           "type": "code",
           "path": "backend/app/auth_security/session_location.py",
-          "label": "def check",
-          "line": 66
+          "label": "def check"
         },
         {
           "type": "test",
@@ -1886,14 +1811,12 @@
         {
           "type": "code",
           "path": "backend/app/core/security.py",
-          "label": "samesite=\"lax\"",
-          "line": 266
+          "label": "samesite=\"lax\""
         },
         {
           "type": "code",
           "path": "backend/app/core/security.py",
-          "label": "__Host-",
-          "line": 185
+          "label": "__Host-"
         },
         {
           "type": "test",
@@ -1922,8 +1845,7 @@
         {
           "type": "config",
           "path": "frontend/messages/de/security.json",
-          "label": "Alle anderen Geräte abmelden",
-          "line": 254
+          "label": "Alle anderen Geräte abmelden"
         }
       ]
     },
@@ -1942,8 +1864,7 @@
         {
           "type": "code",
           "path": "backend/app/auth_security/step_up.py",
-          "label": "def require_recent_auth",
-          "line": 46
+          "label": "def require_recent_auth"
         },
         {
           "type": "test",
@@ -1967,8 +1888,7 @@
         {
           "type": "code",
           "path": "backend/app/auth_security/breach.py",
-          "label": "def check_on_login",
-          "line": 52
+          "label": "def check_on_login"
         },
         {
           "type": "test",
@@ -1992,8 +1912,7 @@
         {
           "type": "code",
           "path": "backend/app/auth_security/blocks.py",
-          "label": "def is_blocked",
-          "line": 105
+          "label": "def is_blocked"
         },
         {
           "type": "test",
@@ -2041,8 +1960,7 @@
         {
           "type": "code",
           "path": "backend/app/core/client_ip.py",
-          "label": "def sign_client_ip",
-          "line": 170
+          "label": "def sign_client_ip"
         },
         {
           "type": "test",
@@ -2066,8 +1984,7 @@
         {
           "type": "code",
           "path": "backend/app/core/passkey_policy.py",
-          "label": "phishing-resistente",
-          "line": 4
+          "label": "phishing-resistente"
         }
       ]
     },
@@ -2086,8 +2003,7 @@
         {
           "type": "code",
           "path": "backend/app/auth_security/session_location.py",
-          "label": "gestohlenes Cookie",
-          "line": 5
+          "label": "gestohlenes Cookie"
         }
       ]
     },
@@ -2132,8 +2048,7 @@
         {
           "type": "code",
           "path": "backend/app/core/tenant_scope.py",
-          "label": "def bind_tenant_scope",
-          "line": 95
+          "label": "def bind_tenant_scope"
         },
         {
           "type": "test",
@@ -2163,8 +2078,7 @@
         {
           "type": "code",
           "path": "backend/app/core/tenant_scope.py",
-          "label": "def bind_tenant_scope",
-          "line": 95
+          "label": "def bind_tenant_scope"
         }
       ]
     },
@@ -2189,8 +2103,7 @@
         {
           "type": "code",
           "path": "permissions/route-map.json",
-          "label": "\"routes\"",
-          "line": 3
+          "label": "\"routes\""
         },
         {
           "type": "test",
@@ -2220,14 +2133,12 @@
         {
           "type": "code",
           "path": ".semgrep/tenant-scope.yml",
-          "label": "rules:",
-          "line": 7
+          "label": "rules:"
         },
         {
           "type": "code",
           "path": ".github/workflows/ci.yml",
-          "label": "--baseline-commit",
-          "line": 1074
+          "label": "--baseline-commit"
         }
       ]
     },
@@ -2276,8 +2187,7 @@
         {
           "type": "code",
           "path": "backend/app/core/tenant_scope.py",
-          "label": "def bind_tenant_scope",
-          "line": 95
+          "label": "def bind_tenant_scope"
         },
         {
           "type": "test",
@@ -2325,14 +2235,12 @@
         {
           "type": "code",
           "path": ".github/workflows/ci.yml",
-          "label": "backend-rls:",
-          "line": 426
+          "label": "backend-rls:"
         },
         {
           "type": "code",
           "path": ".github/workflows/rbac-audit.yml",
-          "label": "cron:",
-          "line": 11
+          "label": "cron:"
         }
       ]
     },
@@ -2351,14 +2259,12 @@
         {
           "type": "code",
           "path": ".github/workflows/ci.yml",
-          "label": "--baseline-commit",
-          "line": 1074
+          "label": "--baseline-commit"
         },
         {
           "type": "code",
           "path": ".semgrep/tenant-scope.yml",
-          "label": "rules:",
-          "line": 7
+          "label": "rules:"
         }
       ]
     },
@@ -2382,8 +2288,7 @@
         {
           "type": "runbook",
           "path": "SECURITY-RULES.md",
-          "label": "## 1. Mandantentrennung",
-          "line": 13
+          "label": "## 1. Mandantentrennung"
         }
       ]
     },
@@ -2414,14 +2319,12 @@
         {
           "type": "code",
           "path": "backend/app/core/rls_unscoped_monitor.py",
-          "label": "def note",
-          "line": 127
+          "label": "def note"
         },
         {
           "type": "runbook",
           "path": "RUNBOOK.md",
-          "label": "## 37. Abfragen ohne Mandantenkontext",
-          "line": 3401
+          "label": "## 37. Abfragen ohne Mandantenkontext"
         }
       ]
     },
@@ -2478,14 +2381,12 @@
         {
           "type": "code",
           "path": "backend/app/core/admin_gate.py",
-          "label": "def is_admin_api_path",
-          "line": 66
+          "label": "def is_admin_api_path"
         },
         {
           "type": "code",
           "path": "backend/app/core/admin_step_up.py",
-          "label": "def step_up_binding",
-          "line": 79
+          "label": "def step_up_binding"
         }
       ]
     },
@@ -2510,8 +2411,7 @@
         {
           "type": "code",
           "path": "backend/app/core/admin_gate.py",
-          "label": "def is_admin_api_path",
-          "line": 66
+          "label": "def is_admin_api_path"
         },
         {
           "type": "test",
@@ -2546,8 +2446,7 @@
         {
           "type": "code",
           "path": "backend/app/core/admin_step_up.py",
-          "label": "def step_up_binding",
-          "line": 79
+          "label": "def step_up_binding"
         },
         {
           "type": "test",
@@ -2587,8 +2486,7 @@
         {
           "type": "code",
           "path": "backend/app/auth_security/admin_action_alert.py",
-          "label": "class ActionSpec",
-          "line": 55
+          "label": "class ActionSpec"
         },
         {
           "type": "test",
@@ -2598,8 +2496,7 @@
         {
           "type": "code",
           "path": "backend/alembic/versions/0370_security_log_append_only.py",
-          "label": "def upgrade",
-          "line": 216
+          "label": "def upgrade"
         }
       ]
     },
@@ -2624,8 +2521,7 @@
         {
           "type": "code",
           "path": "backend/app/core/config.py",
-          "label": "tenant_deletion_grace_days: int = Field(default=7, ge=1)",
-          "line": 394
+          "label": "tenant_deletion_grace_days: int = Field(default=7, ge=1)"
         },
         {
           "type": "test",
@@ -2673,8 +2569,7 @@
         {
           "type": "code",
           "path": "backend/app/core/admin_gate.py",
-          "label": "def is_admin_api_path",
-          "line": 66
+          "label": "def is_admin_api_path"
         },
         {
           "type": "test",
@@ -2698,8 +2593,7 @@
         {
           "type": "code",
           "path": "backend/app/core/admin_step_up.py",
-          "label": "def step_up_binding",
-          "line": 79
+          "label": "def step_up_binding"
         },
         {
           "type": "test",
@@ -2723,8 +2617,7 @@
         {
           "type": "code",
           "path": "docker-compose.release.yml",
-          "label": "internal: true",
-          "line": 1751
+          "label": "internal: true"
         },
         {
           "type": "register",
@@ -2748,14 +2641,12 @@
         {
           "type": "code",
           "path": "infra/traefik/dynamic/security.yml",
-          "label": "minVersion: VersionTLS12",
-          "line": 18
+          "label": "minVersion: VersionTLS12"
         },
         {
           "type": "code",
           "path": "infra/traefik/traefik.yml",
-          "label": "redirections:",
-          "line": 22
+          "label": "redirections:"
         }
       ]
     },
@@ -2774,14 +2665,12 @@
         {
           "type": "config",
           "path": "frontend/messages/de/legal.json",
-          "label": "Rechenzentrum Helsinki (Finnland)",
-          "line": 157
+          "label": "Rechenzentrum Helsinki (Finnland)"
         },
         {
           "type": "runbook",
           "path": "docs/legal/avv-entwurf.md",
-          "label": "Finnland (Helsinki)",
-          "line": 211
+          "label": "Finnland (Helsinki)"
         }
       ]
     },
@@ -2800,20 +2689,17 @@
         {
           "type": "code",
           "path": "infra/traefik/dynamic/security.yml",
-          "label": "minVersion: VersionTLS12",
-          "line": 18
+          "label": "minVersion: VersionTLS12"
         },
         {
           "type": "runbook",
           "path": "RUNBOOK.md",
-          "label": "## 15. Offsite-Backup (BorgBackup, Hetzner Storage Box)",
-          "line": 1010
+          "label": "## 15. Offsite-Backup (BorgBackup, Hetzner Storage Box)"
         },
         {
           "type": "config",
           "path": "frontend/messages/de/legal.json",
-          "label": "BorgBackup, AES-256",
-          "line": 159
+          "label": "BorgBackup, AES-256"
         }
       ]
     },
@@ -2839,8 +2725,7 @@
         {
           "type": "code",
           "path": "infra/traefik/dynamic/security.yml",
-          "label": "minVersion: VersionTLS12",
-          "line": 18
+          "label": "minVersion: VersionTLS12"
         }
       ]
     },
@@ -2873,8 +2758,7 @@
         {
           "type": "code",
           "path": "backend/app/core/image_limits.py",
-          "label": "def exceeds_pixel_limit",
-          "line": 33
+          "label": "def exceeds_pixel_limit"
         },
         {
           "type": "test",
@@ -2974,8 +2858,7 @@
         {
           "type": "code",
           "path": "backend/app/models/backup_entities.py",
-          "label": "interval_hours: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text(\"6\"))",
-          "line": 30
+          "label": "interval_hours: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text(\"6\"))"
         }
       ]
     },
@@ -3001,8 +2884,7 @@
         {
           "type": "code",
           "path": "backend/app/backup/borg.py",
-          "label": "encryption: str = \"repokey-blake2\"",
-          "line": 480
+          "label": "encryption: str = \"repokey-blake2\""
         },
         {
           "type": "test",
@@ -3033,8 +2915,7 @@
         {
           "type": "code",
           "path": "backend/app/backup/borg.py",
-          "label": "Nur authentifizierte repokey-Verschlüsselung ist zulässig",
-          "line": 482
+          "label": "Nur authentifizierte repokey-Verschlüsselung ist zulässig"
         },
         {
           "type": "test",
@@ -3072,14 +2953,12 @@
         {
           "type": "config",
           "path": "frontend/messages/de/legal.json",
-          "label": "BorgBackup, AES-256",
-          "line": 159
+          "label": "BorgBackup, AES-256"
         },
         {
           "type": "runbook",
           "path": "RUNBOOK.md",
-          "label": "## 15. Offsite-Backup (BorgBackup, Hetzner Storage Box)",
-          "line": 1010
+          "label": "## 15. Offsite-Backup (BorgBackup, Hetzner Storage Box)"
         }
       ]
     },
@@ -3104,8 +2983,7 @@
         {
           "type": "code",
           "path": "backend/app/models/backup_entities.py",
-          "label": "interval_hours: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text(\"6\"))",
-          "line": 30
+          "label": "interval_hours: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text(\"6\"))"
         }
       ]
     },
@@ -3130,8 +3008,7 @@
         {
           "type": "code",
           "path": "backend/app/backup/retention.py",
-          "label": "keep_within_days: int = 14",
-          "line": 63
+          "label": "keep_within_days: int = 14"
         }
       ]
     },
@@ -3156,14 +3033,12 @@
         {
           "type": "code",
           "path": "backend/app/backup/retention.py",
-          "label": "keep_monthly: int = 12",
-          "line": 66
+          "label": "keep_monthly: int = 12"
         },
         {
           "type": "code",
           "path": "backend/app/backup/retention.py",
-          "label": "keep_weekly: int = 8",
-          "line": 65
+          "label": "keep_weekly: int = 8"
         }
       ]
     },
@@ -3188,14 +3063,12 @@
         {
           "type": "code",
           "path": "backend/app/models/backup_entities.py",
-          "label": "restore_test_interval_days: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text(\"30\"))",
-          "line": 39
+          "label": "restore_test_interval_days: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text(\"30\"))"
         },
         {
           "type": "runbook",
           "path": "docs-site/docs/technik/backup/betrieb.md",
-          "label": "Restore-Test monatlich",
-          "line": 15
+          "label": "Restore-Test monatlich"
         }
       ]
     },
@@ -3214,8 +3087,7 @@
         {
           "type": "code",
           "path": "backend/app/core/secret_crypto.py",
-          "label": "MultiFernet",
-          "line": 8
+          "label": "MultiFernet"
         },
         {
           "type": "test",
@@ -3239,8 +3111,7 @@
         {
           "type": "runbook",
           "path": "RUNBOOK.md",
-          "label": "--append-only",
-          "line": 1020
+          "label": "--append-only"
         },
         {
           "type": "test",
@@ -3333,8 +3204,7 @@
         {
           "type": "runbook",
           "path": "RUNBOOK.md",
-          "label": "## 15. Offsite-Backup (BorgBackup, Hetzner Storage Box)",
-          "line": 1010
+          "label": "## 15. Offsite-Backup (BorgBackup, Hetzner Storage Box)"
         }
       ]
     },
@@ -3391,8 +3261,7 @@
         {
           "type": "runbook",
           "path": "security-audit/REGISTER.md",
-          "label": "## Register (Security-Audit 2026-11-28)",
-          "line": 37
+          "label": "## Register (Security-Audit 2026-11-28)"
         }
       ]
     },
@@ -3411,8 +3280,7 @@
         {
           "type": "runbook",
           "path": "security-audit/REGISTER.md",
-          "label": "**Pflegeregel:**",
-          "line": 7
+          "label": "**Pflegeregel:**"
         }
       ]
     },
@@ -3438,8 +3306,7 @@
         {
           "type": "runbook",
           "path": "security-audit/REGISTER.md",
-          "label": "**Pflegeregel:**",
-          "line": 7
+          "label": "**Pflegeregel:**"
         }
       ]
     },
@@ -3465,8 +3332,7 @@
         {
           "type": "runbook",
           "path": "security-audit/REGISTER.md",
-          "label": "**Pflegeregel:**",
-          "line": 7
+          "label": "**Pflegeregel:**"
         }
       ]
     },
@@ -3492,8 +3358,7 @@
         {
           "type": "runbook",
           "path": "security-audit/REGISTER.md",
-          "label": "**Pflegeregel:**",
-          "line": 7
+          "label": "**Pflegeregel:**"
         }
       ]
     },
@@ -3519,8 +3384,7 @@
         {
           "type": "runbook",
           "path": "security-audit/REGISTER.md",
-          "label": "**Pflegeregel:**",
-          "line": 7
+          "label": "**Pflegeregel:**"
         }
       ]
     },
@@ -3546,8 +3410,7 @@
         {
           "type": "runbook",
           "path": "security-audit/REGISTER.md",
-          "label": "**Pflegeregel:**",
-          "line": 7
+          "label": "**Pflegeregel:**"
         }
       ]
     },
@@ -3573,8 +3436,7 @@
         {
           "type": "runbook",
           "path": "SECURITY.md",
-          "label": "Private vulnerability reporting",
-          "line": 8
+          "label": "Private vulnerability reporting"
         },
         {
           "type": "register",
@@ -3605,8 +3467,7 @@
         {
           "type": "runbook",
           "path": "SECURITY.md",
-          "label": "Das ist eine Absicht, keine zugesicherte Frist",
-          "line": 63
+          "label": "Das ist eine Absicht, keine zugesicherte Frist"
         }
       ]
     },
@@ -3632,8 +3493,7 @@
         {
           "type": "runbook",
           "path": "SECURITY.md",
-          "label": "## Ablauf",
-          "line": 59
+          "label": "## Ablauf"
         }
       ]
     },
@@ -3659,8 +3519,7 @@
         {
           "type": "runbook",
           "path": "SECURITY.md",
-          "label": "jeweils neuesten Minor-Version",
-          "line": 33
+          "label": "jeweils neuesten Minor-Version"
         }
       ]
     },
@@ -3686,8 +3545,7 @@
         {
           "type": "runbook",
           "path": "SECURITY.md",
-          "label": "GitHub Security Advisory",
-          "line": 64
+          "label": "GitHub Security Advisory"
         }
       ]
     },
@@ -3712,8 +3570,7 @@
         {
           "type": "runbook",
           "path": "SECURITY.md",
-          "label": "Private vulnerability reporting",
-          "line": 8
+          "label": "Private vulnerability reporting"
         },
         {
           "type": "register",
@@ -3737,14 +3594,12 @@
         {
           "type": "code",
           "path": ".github/workflows/ci.yml",
-          "label": "security-lint:",
-          "line": 1043
+          "label": "security-lint:"
         },
         {
           "type": "runbook",
           "path": "security-audit/REGISTER.md",
-          "label": "## Register (Security-Audit 2026-11-28)",
-          "line": 37
+          "label": "## Register (Security-Audit 2026-11-28)"
         }
       ]
     },
@@ -3763,8 +3618,7 @@
         {
           "type": "runbook",
           "path": "SECURITY.md",
-          "label": "## Ablauf",
-          "line": 59
+          "label": "## Ablauf"
         }
       ]
     },
@@ -3794,8 +3648,7 @@
         {
           "type": "code",
           "path": ".semgrep/tenant-scope.yml",
-          "label": "rules:",
-          "line": 7
+          "label": "rules:"
         }
       ]
     },
@@ -3820,8 +3673,7 @@
         {
           "type": "code",
           "path": "backend/app/core/passkey_policy.py",
-          "label": "RP-ID-Bindung",
-          "line": 4
+          "label": "RP-ID-Bindung"
         },
         {
           "type": "test",
@@ -3881,8 +3733,7 @@
         {
           "type": "code",
           "path": "backend/app/core/admin_gate.py",
-          "label": "def is_admin_api_path",
-          "line": 66
+          "label": "def is_admin_api_path"
         },
         {
           "type": "test",
@@ -3912,8 +3763,7 @@
         {
           "type": "code",
           "path": "backend/app/services/tenant_deletion_service.py",
-          "label": "--immediately",
-          "line": 17
+          "label": "--immediately"
         },
         {
           "type": "test",
@@ -3943,14 +3793,12 @@
         {
           "type": "code",
           "path": ".github/workflows/ci.yml",
-          "label": "backend-tests:",
-          "line": 555
+          "label": "backend-tests:"
         },
         {
           "type": "code",
           "path": "scripts/deploy.sh",
-          "label": "verify_release_images()",
-          "line": 1116
+          "label": "verify_release_images()"
         },
         {
           "type": "register",
@@ -3980,14 +3828,12 @@
         {
           "type": "code",
           "path": "backend/app/backup/retention.py",
-          "label": "keep_monthly: int = 12",
-          "line": 66
+          "label": "keep_monthly: int = 12"
         },
         {
           "type": "runbook",
           "path": "RUNBOOK.md",
-          "label": "## 15. Offsite-Backup (BorgBackup, Hetzner Storage Box)",
-          "line": 1010
+          "label": "## 15. Offsite-Backup (BorgBackup, Hetzner Storage Box)"
         }
       ]
     },
@@ -4037,14 +3883,12 @@
         {
           "type": "runbook",
           "path": "SECURITY-RULES.md",
-          "label": "ausschliesslich mit Testdaten",
-          "line": 152
+          "label": "ausschliesslich mit Testdaten"
         },
         {
           "type": "config",
           "path": "frontend/messages/de/legal.json",
-          "label": "das Training von KI-Modellen",
-          "line": 54
+          "label": "das Training von KI-Modellen"
         }
       ]
     },
@@ -4069,14 +3913,12 @@
         {
           "type": "code",
           "path": "backend/app/models/claude_access_entities.py",
-          "label": "enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text(\"false\"), default=False)",
-          "line": 26
+          "label": "enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text(\"false\"), default=False)"
         },
         {
           "type": "config",
           "path": "frontend/messages/de/legal.json",
-          "label": "standardmässig ausgeschaltet",
-          "line": 129
+          "label": "standardmässig ausgeschaltet"
         }
       ]
     },
@@ -4101,8 +3943,7 @@
         {
           "type": "runbook",
           "path": "SECURITY.md",
-          "label": "Private vulnerability reporting",
-          "line": 8
+          "label": "Private vulnerability reporting"
         },
         {
           "type": "register",

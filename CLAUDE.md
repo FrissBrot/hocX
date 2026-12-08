@@ -73,6 +73,24 @@ Rechte nur über den Katalog `permissions/catalog.json` (`require_permission`, n
 - **Jede Feature-Version (x.y.0) braucht `website/content/<x.y.0>.json`** (kundenverständliche Zusammenfassung in allen Locales, optional Feature-Codes), angelegt als Entwurf (`"draft": true`) sobald `changelog.d/` Fragmente der Rubrik «Neu» enthält, beim Release ohne `draft`. Danach `python3 scripts/sync-website-content.py`; `--check` läuft in CI, Pre-Commit und Release-Workflow (RUNBOOK Abschnitt 3, «Website-Inhalte»).
 - **Sicherheitsseite `/security`:** alle Aussagen kommen aus `website/content/security-claims.json` (Text je Locale, Status `vorhanden`/`geplant`/`betrieb`/`grenze`, Belege mit Pfad und Symbol bzw. Testname), nie fest in `page.tsx` oder `website.json`. `python3 scripts/check-security-claims.py` prüft die Belege und erzeugt `frontend/lib/website/security-claims.generated.json`; jede neue Feature-Version erzwingt eine erneute Prüfung (`version`).
 
+## Parallele Arbeit ohne Konflikte (verbindlich, seit 1.14)
+
+- **Changelog:** nie `CHANGELOG.md` bearbeiten. Je Änderung eine Datei `changelog.d/<slug>.md` (Rubrik + Eintrag, Format
+  `changelog.d/README.md`); `python3 scripts/changelog-assemble.py --preview` zeigt das Ergebnis, `--release X.Y.Z` setzt es
+  beim Release zusammen (RUNBOOK Abschnitt 3). Der Text steht nur dort; Website, Release-Notes und Sicherheitsseite lesen daraus.
+- **Generierte Dateien** (`*.generated.*`, `permissions/route-map.json`, `docs/permissions-inventory.md`, Kopien wie
+  `frontend/app/tokens.css`) nie mergen oder von Hand ändern: `./scripts/regen-all.sh` erzeugt alle neu (CI-Schritt
+  «Generierte Dateien aktuell»). Einmalig pro Klon `./scripts/hooks/setup-merge-driver.sh` (Merge-Treiber `regen` nimmt «ours»,
+  danach `regen-all.sh`). Verweise auf fremde Dateien nie mit Zeilennummern (nur Datei/Überschrift).
+- **Migrationen:** immer `python3 scripts/new-migration.py <slug>` (nächste Nummer in 10er-Schritten, korrektes
+  `down_revision`, Deploy-Testgerüst). CI `scripts/check-migration-chain.py`: genau ein Head, linear, Dateiname = revision.
+  **Deploy-naher Test als Standard:** das Deploy fährt alle ausstehenden Migrationen in EINER Transaktion; jede Migration mit
+  Datenänderung bekommt einen Test nach `backend/tests/migration_deploy.py` (Stand des letzten Release-Tags -> head, mit
+  Daten in allen berührten Tabellen, danach Rückbau und erneut Upgrade; Vorbild `test_migration_1_13_chain.py`).
+  Einzeltests, die nur die Migrationsfunktion aufrufen, ersetzen ihn nicht.
+- **Advisory-Lock-IDs:** nur im Register `backend/app/core/lock_ids.py` (Werte nie ändern, neue dort eintragen und importieren);
+  `python3 scripts/check-lock-ids.py` (CI) verbietet doppelte Werte und Literale im Code.
+
 ## Prüfen
 
 Projektabhängigkeiten und Projektbefehle laufen in Containern. Auf dem Host installiertes Node/Python dient auch Dev-Tools und ist kein Grund, Frontend- oder Backend-Abhängigkeiten auf dem Host zu installieren oder Projektbefehle dorthin zu verlagern.

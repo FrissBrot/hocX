@@ -14054,6 +14054,33 @@ a.export-step-meta {
   }
 }
 
+/* Abgaben: offene, überfällige und noch nicht eröffnete Elemente unter dem Fortschritt (1.14).
+   Liste am Desktop (Bereich submissions) und mobil, daher global. */
+.subm-outstanding {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
+}
+
+.subm-outstanding-chip {
+  display: inline-flex;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.subm-outstanding-chip:hover .badge {
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+}
+
+.subm-outstanding-chip-static {
+  display: inline-flex;
+}
+
 /* Nur für Screenreader (Live-Meldungen, zusätzliche Beschriftungen) */
 .visually-hidden {
   position: absolute;

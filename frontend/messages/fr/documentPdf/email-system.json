@@ -1,0 +1,266 @@
+{
+  "email": {
+    "security": {
+      "subject": "{tenant} : avis de sécurité concernant ton compte",
+      "intro": "Les éléments suivants ont été modifiés sur ton compte chez {tenant} :",
+      "passwordChanged": "Mot de passe modifié ({at})",
+      "passwordChangedByAdmin": "Mot de passe redéfini par l’administration de ton organisation ({at})",
+      "mfaAdded": "Deuxième facteur ajouté ({at})",
+      "mfaRemoved": "Deuxième facteur supprimé ({at})",
+      "mfaRemovedByAdmin": "Deuxième facteur supprimé par l’administration de ton organisation ({at})",
+      "hint": "Ce n’était pas toi ? Contacte immédiatement {tenant}.",
+      "mandatory": "Les avis de sécurité sont toujours envoyés et ne peuvent pas être désactivés.",
+      "emailChanged": "E-mail de connexion modifié ({at})",
+      "emailChangedByAdmin": "E-mail de connexion modifié par l’administration de ton organisation ({at})",
+      "emailChangedSubject": "{tenant} : ton e-mail de connexion a été modifié",
+      "emailChangedIntro": "L’e-mail de connexion de ton compte chez {tenant} a été modifié. Cette adresse n’est plus utilisée pour la connexion, ce message est donc le dernier envoyé ici :",
+      "label": {
+        "passwordChanged": "Mot de passe modifié",
+        "passwordChangedByAdmin": "Mot de passe redéfini par l'administration de ton organisation",
+        "mfaAdded": "Deuxième facteur ajouté",
+        "mfaRemoved": "Deuxième facteur supprimé",
+        "mfaRemovedByAdmin": "Deuxième facteur supprimé par l'administration de ton organisation",
+        "emailChanged": "E-mail de connexion modifié",
+        "emailChangedByAdmin": "E-mail de connexion modifié par l'administration de ton organisation",
+        "emailChangeRequested": "Nouvel e-mail de connexion demandé, valable seulement après confirmation",
+        "emailChangeRequestedByAdmin": "Nouvel e-mail de connexion demandé par l’administration de ton organisation, valable seulement après confirmation",
+        "emailChangeRequestedHitobito": "Ton e-mail de connexion va être modifié : un nouvel e-mail a été saisi dans {source}. Il ne s’applique qu’après confirmation via le lien envoyé à la nouvelle adresse. Si ce n’était pas toi, informe immédiatement l’administration de ton organisation. Tu peux l’annuler dans hocX sous « Mon compte »."
+      },
+      "sourceFallback": "ta base de données des membres",
+      "vetoAction": "Ce n'était pas moi – annuler la modification",
+      "vetoHint": "Tu n'as pas demandé de nouvelle adresse e-mail de connexion ? Annule la modification ici. Toutes les sessions de ton compte seront également fermées.",
+      "vetoFactorAction": "Ce n'était pas moi – supprimer le facteur",
+      "vetoFactorHint": "Tu n'as pas ajouté toi-même ce second facteur ? Supprime-le ici. Toutes les sessions de ton compte seront fermées ; change ensuite ton mot de passe."
+    },
+    "incidentNotice": {
+      "subject": "{tenant} : avis de sécurité de hocX",
+      "intro": {
+        "net": "De nombreuses tentatives de connexion ont échoué depuis un même réseau, y compris sur des comptes de {tenant}.",
+        "account": "Un compte de {tenant} a été la cible de nombreuses tentatives de connexion échouées.",
+        "tenant": "De nombreux comptes de {tenant} ont eu des tentatives de connexion échouées.",
+        "other": "La protection de connexion de hocX a remarqué des tentatives qui concernent aussi {tenant}."
+      },
+      "period": "Période : du {start} au {end}",
+      "hint": "La protection de connexion a bloqué les tentatives. Rappelle aux membres d'utiliser des mots de passe sûrs et un second facteur. Le support hocX répond aux questions (incident {incident}).",
+      "mandatory": "Tu reçois toujours les avis de sécurité destinés à l'administration ; ils ne peuvent pas être désactivés.",
+      "failuresOne": "{count} tentative échouée chez {tenant}",
+      "failuresOther": "{count} tentatives échouées chez {tenant}",
+      "accountsOne": "{count} compte concerné",
+      "accountsOther": "{count} comptes concernés"
+    },
+    "platform": {
+      "subprocessorsSubject": "hocX : modification des prestataires mandatés",
+      "subprocessorsBody": "L'exploitant de hocX vous informe d'une modification de la liste des prestataires mandatés. Il s'agit des prestataires qui participent au traitement des données de {tenant}.",
+      "subprocessorsHint": "Vous recevez cette communication parce que vous gérez les paramètres de l'organisation. Veuillez consulter la liste ; en cas d'objection, adressez-vous à l'exploitant.",
+      "subprocessorsButton": "Voir la liste",
+      "subprocessorsEffective": "La modification s'applique dès le {date}.",
+      "subprocessorsMessageLabel": "Message de l'exploitant :",
+      "announcementSubject": "hocX : {subject}",
+      "announcementFallbackSubject": "Message de l'exploitant",
+      "announcementHint": "Tu reçois ce message de l'exploitant de hocX parce que tu gères les paramètres de {tenant}.",
+      "dpaSubject": "hocX : contrat de sous-traitance version {version}",
+      "dpaBody": "L’exploitant de hocX a publié la version {version} du contrat de sous-traitance pour {tenant}.",
+      "dpaValidFrom": "Valable dès le {date}.",
+      "dpaPrevious": "Jusqu’à l’acceptation, la version acceptée {version} reste en vigueur.",
+      "dpaNoPrevious": "Ton organisation n’a encore accepté aucune version.",
+      "dpaHint": "Tu reçois cette communication parce que tu gères les paramètres de l’organisation. Consulter et accepter sous Paramètres › Protection des données.",
+      "dpaButton": "Consulter et accepter",
+      "mandatory": "Communication obligatoire à l’administration de l’organisation, ne peut pas être désactivée.",
+      "breachSubject": "hocX : notification d’une violation de la sécurité des données – {tenant} ({reference})",
+      "breachIntro": "En tant que sous-traitant de {tenant}, l’exploitant de hocX notifie une violation de la sécurité des données (entrée {reference}) :",
+      "breachHint": "Tu reçois cette communication parce que tu gères les paramètres de l’organisation. Ton organisation est responsable des données et décide des annonces à l’autorité et aux personnes concernées.",
+      "dpaChanges": "Quoi de neuf ?",
+      "subprocessorsChangesHeading": "Ce qui change · {counts}",
+      "subprocessorsCount": {
+        "newOne": "{count} nouveau",
+        "newOther": "{count} nouveaux",
+        "changedOne": "{count} modifié",
+        "changedOther": "{count} modifiés",
+        "removedOne": "{count} supprimé",
+        "removedOther": "{count} supprimés"
+      },
+      "subprocessorsStatus": {
+        "new": "Nouveau",
+        "changed": "Modifié",
+        "removed": "Supprimé"
+      },
+      "subprocessorsPreviousName": "auparavant : {name}"
+    },
+    "claude": {
+      "area": {
+        "protocols": "Procès-verbaux",
+        "photos": "Photos",
+        "todos": "Tâches",
+        "events": "Rendez-vous",
+        "files": "Fichiers",
+        "submissions": "Remises"
+      },
+      "row": {
+        "created": "Nouvelle connexion « {name} »",
+        "widened": "Connexion « {name} » étendue",
+        "revoked": "Connexion « {name} » révoquée par l’administration",
+        "expiring": "La connexion « {name} » expire bientôt",
+        "revokedReuse": "Connexion « {name} » révoquée pour des raisons de sécurité"
+      },
+      "rowMeta": "Domaines : {areas} · valable jusqu’au {date}",
+      "intro": {
+        "created": "Une connexion à Claude a été configurée dans ton compte chez {tenant}. Claude pourra lire les données partagées dès que tu confirmes la connexion dans Claude.",
+        "widened": "Une connexion de ton compte chez {tenant} à Claude a été étendue. Claude peut désormais lire plus de données qu’avant.",
+        "revoked": "Une connexion de ton compte chez {tenant} à Claude a été terminée. Claude ne peut plus lire de données par ce biais.",
+        "expiring": "Une connexion de ton compte chez {tenant} à Claude expire dans 7 jours. Ensuite, Claude ne pourra plus lire de données par ce biais."
+      },
+      "title": {
+        "created": "Nouvelle connexion à Claude",
+        "widened": "Connexion à Claude étendue",
+        "revoked": "Connexion à Claude révoquée",
+        "expiring": "La connexion à Claude expire",
+        "dailyLimit": "Limite journalière de Claude atteinte"
+      },
+      "subject": {
+        "created": "{tenant} : nouvelle connexion à Claude",
+        "widened": "{tenant} : connexion à Claude étendue",
+        "revoked": "{tenant} : connexion à Claude révoquée",
+        "expiring": "{tenant} : la connexion à Claude expire",
+        "dailyLimit": "{tenant} : limite journalière de Claude atteinte"
+      },
+      "hint": "Ce n’était pas toi ? Révoque immédiatement la connexion sous Connexions et change ton mot de passe.",
+      "hintRevoked": "Tu peux configurer une nouvelle connexion sous Connexions si tu en as encore besoin.",
+      "openButton": "Ouvrir les connexions",
+      "mandatory": "Tu reçois toujours cette communication relative à la sécurité de ton compte.",
+      "limit": {
+        "calls_per_day": "Requêtes par jour",
+        "images_per_day": "Images par jour",
+        "originals_per_day": "Originaux par jour",
+        "text_chars_per_day": "Quantité de texte par jour"
+      },
+      "limitRow": "« {name} » de {person}",
+      "limitIntro": "Une connexion à Claude chez {tenant} a atteint aujourd’hui une limite journalière. Les autres requêtes de ce type sont bloquées jusqu’à demain.",
+      "limitHint": "C’est souvent sans gravité (analyse plus importante). Un nombre inhabituel de requêtes peut toutefois indiquer un abus : vérifie le journal d’accès et révoque la connexion en cas de doute.",
+      "limitButton": "Ouvrir l’accès Claude"
+    },
+    "integration": {
+      "pausedSubject": "{tenant} : connexion eCamp en pause",
+      "pausedBody": "La connexion « {name} » que tu as configurée pour {tenant} est en pause. Les événements ne sont plus synchronisés jusqu’à ce que tu la reprennes.",
+      "openButton": "Ouvrir les sources externes",
+      "reason": {
+        "generic": "Dans les paramètres, sous « Sources externes », tu vois la raison et peux reprendre la connexion.",
+        "auth_failed": "eCamp a refusé la connexion, probablement parce que le mot de passe a été modifié. Le mot de passe enregistré a été supprimé ; saisis-le à nouveau pour continuer.",
+        "secret_unreadable": "Le mot de passe enregistré n’était plus lisible et a été supprimé. Saisis-le à nouveau pour continuer.",
+        "creator_no_permission": "Tu ne peux plus gérer les sources externes ; le mot de passe enregistré a été supprimé. Une personne disposant de ce droit peut reprendre la connexion."
+      }
+    },
+    "mfaNotice": {
+      "subject": "{tenant} : connexion non terminée",
+      "title": "Connexion non terminée",
+      "intro": "Le bon mot de passe de ton compte chez {tenant} a été saisi sur un appareil que nous ne connaissons pas encore. La connexion n'a cependant pas été terminée au deuxième facteur :",
+      "row": "Tentatives infructueuses au deuxième facteur : {count}",
+      "calm": "Cela arrive vite, par exemple avec un code mal saisi ou quand le téléphone n'est pas à portée de main. Si c'était toi, il n'y a rien à faire. Ton deuxième facteur a retenu la connexion.",
+      "hint": "Ce n'était pas toi ? Alors change ton mot de passe et déconnecte sous « Appareils connectés » les sessions que tu ne reconnais pas.",
+      "action": "Changer le mot de passe ou terminer les sessions"
+    },
+    "setup": {
+      "reminderSubject": "{tenant} : merci de terminer ta configuration dans hocX",
+      "reminderBodyOne": "{tenant} te demande de terminer ta configuration dans hocX. Il reste {count} étape, cela ne prend que quelques minutes.",
+      "reminderBodyOther": "{tenant} te demande de terminer ta configuration dans hocX. Il reste {count} étapes, cela ne prend que quelques minutes.",
+      "reminderButton": "Continuer la configuration",
+      "desktopSubject": "{tenant} : poursuivre la configuration sur l'ordinateur",
+      "desktopBody": "Tu as demandé sur ton téléphone un lien pour poursuivre la configuration de hocX pour {tenant} sur l'ordinateur.",
+      "desktopButton": "Ouvrir sur l'ordinateur",
+      "desktopHint": "Tu n'as pas demandé ce lien ? Tu peux ignorer cet e-mail ; le lien ne fonctionne qu'avec ta connexion."
+    },
+    "incidentClosed": {
+      "subject": "{incident} : « {status} » défini par {actor}",
+      "intro": "{actor} a défini l’incident {incident} sur « {status} » le {at}.",
+      "by": "par {actor}",
+      "hint": "Le statut et les notes se modifient sans nouvelle confirmation par passkey. Tu n’étais pas au courant ou cela te paraît étrange ? Vérifie l’incident et le journal d’audit et rouvre-le si nécessaire.",
+      "action": "Ouvrir l’incident",
+      "mandatory": "Les alertes de sécurité adressées aux propriétaires de la plateforme ne peuvent pas être désactivées.",
+      "status": {
+        "resolved": "Résolu",
+        "false_positive": "Fausse alerte"
+      }
+    },
+    "adminActionAlert": {
+      "subject": "Alerte de sécurité : {action} – {actor}",
+      "intro": "{actor} a effectué une action sensible dans le portail d’administration le {at} : {action}.",
+      "cliActor": "Console du serveur (admin_cli)",
+      "hint": "Tu n’étais pas au courant ou cela te paraît étrange ? Clarifie immédiatement l’action avec la personne concernée et vérifie le journal d’audit. En cas de soupçon de session détournée : termine les sessions de l’admin et désactive le compte (RUNBOOK section 39).",
+      "action": "Ouvrir dans le portail d’administration",
+      "mandatory": "Les alertes sur les actions sensibles de la plateforme sont envoyées à tous les autres propriétaires et ne peuvent pas être désactivées.",
+      "fact": {
+        "organisation": "Organisation : {name} ({id})",
+        "newName": "Nouvelle organisation : {name}",
+        "admin": "Compte admin : {name}",
+        "role": "Nouveau rôle : {role}",
+        "active": "Nouveau statut : {status}",
+        "area": "Domaine : {area}",
+        "credentials": "Contient les hachages des mots de passe de tous les comptes de l’organisation",
+        "deletionDue": "Suppression définitive au plus tôt : {at}"
+      },
+      "status": {
+        "active": "actif",
+        "inactive": "désactivé"
+      },
+      "actions": {
+        "tenant_deleted": "Organisation supprimée",
+        "tenant_data_cleanup": "Données d’une organisation nettoyées définitivement",
+        "tenant_exported": "Organisation exportée",
+        "tenant_exported_credentials": "Organisation exportée avec les hachages des mots de passe",
+        "tenant_cloned": "Organisation clonée",
+        "restore_full": "Restauration complète lancée",
+        "restore_tenant": "Restauration d’une organisation lancée",
+        "admin_created": "Admin de la plateforme créé",
+        "admin_role_changed": "Rôle d’un admin de la plateforme modifié",
+        "admin_status_changed": "Admin de la plateforme activé ou désactivé",
+        "admin_password_reset": "Mot de passe d’un admin de la plateforme réinitialisé",
+        "admin_mfa_reset": "Passkeys d’un admin de la plateforme réinitialisées",
+        "admin_passkey_setup_allowed": "Configuration de la passkey d’un admin de la plateforme autorisée à nouveau",
+        "user_password_reset": "Réinitialisation du mot de passe déclenchée pour un compte",
+        "user_mfa_reset": "Deuxième facteur d’un compte supprimé (réinitialisation MFA)",
+        "security_settings_changed": "Paramètre de sécurité modifié",
+        "user_access_changed": "Adresse de connexion, connexion ou rôle d’un compte modifié",
+        "admin_passkey_added": "Passkey ajoutée à un compte admin de la plateforme",
+        "admin_passkey_removed": "Passkey d’un compte admin de la plateforme supprimée",
+        "admin_sessions_ended": "Sessions d’un admin de la plateforme terminées",
+        "security_events_exported": "Événements de sécurité ou journal d’audit exportés",
+        "tenant_import_authorized": "Importation d’une organisation autorisée",
+        "recovery_kit_script": "Script du kit de secours récupéré",
+        "tenant_deletion_scheduled": "Organisation programmée pour suppression",
+        "tenant_deletion_cancelled": "Suppression d'une organisation annulée"
+      },
+      "areas": {
+        "ntfy": "Canal d’alerte (ntfy)",
+        "email": "E-mail de la plateforme (SMTP)",
+        "status_token": "Clé d’accès de la surveillance externe",
+        "backup_settings": "Paramètres de sauvegarde",
+        "backup_protection": "Protection d’un point de restauration réduite",
+        "claude_access": "Accès Claude de la plateforme"
+      },
+      "adminFallback": "Admin de la plateforme n° {id}",
+      "jobActor": "Tâche de fond (délai de suppression écoulé)"
+    },
+    "nonprofit": {
+      "lapsedSubject": "{tenant} : abonnement Nonprofit en lecture seule",
+      "lapsedTitle": "L’abonnement Nonprofit a pris fin",
+      "lapsedBody": "L’admission Nonprofit de {tenant} a été retirée et la période payée est terminée. Les fonctions de l’abonnement Nonprofit sont désormais en lecture seule – aucune donnée n’a été supprimée.",
+      "lapsedHint": "Dès qu’un autre abonnement est réservé, tout est à nouveau pleinement utilisable. hocX effectue le changement : contacte l’exploitant.",
+      "lapsedButton": "Voir l’abonnement et l’utilisation",
+      "expiringSubject": "{tenant} : confirmer l’admission Nonprofit",
+      "expiringTitle": "Confirmer l’admission Nonprofit",
+      "expiringBody": "L’admission Nonprofit de {tenant} est valable jusqu’au {date}. Confirmez d’ici là que vos indications sont toujours correctes et mettez-les à jour si nécessaire.",
+      "expiringHint": "La confirmation prend une minute et prolonge l’admission de deux ans. Sans confirmation, rien n’est bloqué – hocX prendra alors contact avec vous.",
+      "expiringButton": "Confirmer maintenant",
+      "mandatory": "Les messages sur l’admission Nonprofit à l’administration te parviennent toujours, ils ne peuvent pas être désactivés."
+    },
+    "nonprofitOwner": {
+      "subject": "hocX Nonprofit : décision requise ({count})",
+      "title": "Nonprofit : décision requise",
+      "intro": "Le contrôle quotidien Nonprofit a constaté ce qui suit :",
+      "lapsed": "En lecture seule après retrait et fin de la période payée – réserver un nouvel abonnement",
+      "expired": "Admission expirée sans confirmation – prolonger ou retirer",
+      "hint": "Rien n’a été supprimé et aucune admission n’a été retirée automatiquement. Décide dans le portail d’administration sous Nonprofit.",
+      "action": "Ouvrir dans le portail d’administration",
+      "ntfy": "Lecture seule : {lapsed}, expirées : {expired} – {names}"
+    }
+  }
+}

@@ -300,6 +300,20 @@ class SubmissionBoxAvailabilityRead(BaseModel):
     last_window_end: date | None = None
 
 
+class SubmissionOutstandingRead(BaseModel):
+    """Noch nicht eingereichte Elemente nach Zeitfenster (SubmissionService.outstanding_status):
+    jedes nicht erledigte Element zählt genau einmal."""
+
+    # Zeitfenster offen (oder keines), noch nicht eingereicht
+    open: int = 0
+    # Zeitfenster bzw. Stichtag vorbei, noch nicht eingereicht
+    overdue: int = 0
+    # Zeitfenster beginnt später
+    upcoming: int = 0
+    # frühester Beginn eines noch nicht offenen Fensters
+    next_opens_on: date | None = None
+
+
 class SubmissionSummaryRead(BaseModel):
     """Fortschritt einer Abgabe; jedes Element zählt höchstens einmal (siehe
     SubmissionRepository.summarize_states)."""
@@ -310,6 +324,7 @@ class SubmissionSummaryRead(BaseModel):
     closed: int
     total: int
     box: SubmissionBoxAvailabilityRead = Field(default_factory=SubmissionBoxAvailabilityRead)
+    outstanding: SubmissionOutstandingRead = Field(default_factory=SubmissionOutstandingRead)
 
 
 class SubmissionElementRead(BaseModel):

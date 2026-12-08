@@ -460,7 +460,10 @@
   "detailFilter": {
     "all": "Alle",
     "done": "Abgegeben",
-    "pending": "Ausstehend"
+    "pending": "Ausstehend",
+    "open": "Offen",
+    "overdue": "Überfällig",
+    "upcoming": "Öffnet später"
   },
   "manualNextDeadlineSentence": "Der nächste Stichtag ist am {date}.",
   "manualNoDeadlineSentence": "Ohne Stichtag bleibt ein Element offen, bis es von Hand geschlossen wird.",
@@ -563,5 +566,17 @@
     "manageLinks": "Links verwalten",
     "assignLink": "Link zuordnen",
     "editSource": "Quelle bearbeiten"
+  },
+  "outstanding": {
+    "open": "{count} offen",
+    "overdue": "{count} überfällig",
+    "upcoming": "{count, plural, one {# öffnet später} other {# öffnen später}}",
+    "upcomingFrom": "{count, plural, one {# öffnet später} other {# öffnen später}} (ab {date})",
+    "openLong": "{count, plural, one {# Element ist offen und noch nicht eingereicht} other {# Elemente sind offen und noch nicht eingereicht}}",
+    "overdueLong": "{count, plural, one {# Element ist überfällig: Zeitfenster abgelaufen, nicht eingereicht} other {# Elemente sind überfällig: Zeitfenster abgelaufen, nicht eingereicht}}",
+    "upcomingLong": "{count, plural, one {# Element ist noch nicht eröffnet: das Zeitfenster beginnt später} other {# Elemente sind noch nicht eröffnet: das Zeitfenster beginnt später}}",
+    "upcomingLongFrom": "{count, plural, one {# Element ist noch nicht eröffnet: das Zeitfenster beginnt am {date}} other {# Elemente sind noch nicht eröffnet: das erste Zeitfenster beginnt am {date}}}",
+    "groupLabel": "Noch nicht eingereicht",
+    "filterAction": "{label}. Elementliste danach filtern."
   }
 }

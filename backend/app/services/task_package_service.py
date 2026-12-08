@@ -65,6 +65,7 @@ from app.models import (
 )
 from app.services.responsible_label_service import _resolve_ids_for_assignments
 from app.services.event_categories import HOLIDAY_CATEGORY_ID
+from app.core.lock_ids import TASK_PACKAGE_SYNC_LOCK_NAMESPACE
 
 _logger = logging.getLogger(__name__)
 
@@ -81,7 +82,6 @@ _OPEN_STATUS_CODES = ("open", "in_progress")
 
 # Transaktions-Lock je Paket für den Abgleich. Andere Namensräume: upload_lock (909100001),
 # submission_service (909100002), protocol_service (909100011).
-TASK_PACKAGE_SYNC_LOCK_NAMESPACE = 909100012
 
 
 @dataclass(frozen=True)

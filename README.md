@@ -106,6 +106,9 @@ Regeln in `.gitleaks.toml`). Einmalig pro Klon aktivieren:
 git config core.hooksPath .githooks
 ```
 
+Ebenfalls einmalig pro Klon: `./scripts/hooks/setup-merge-driver.sh` registriert den Merge-Treiber `regen`
+für generierte Dateien (`.gitattributes`); nach einem Merge dann `./scripts/regen-all.sh`.
+
 Für vollen Schutz zusätzlich `gitleaks` installieren (z. B. `apt-get install gitleaks`);
 ohne gitleaks greift ein eingeschränkter Fallback-Check. Der gleiche Scan läuft
 zusätzlich als GitHub-Actions-Workflow (`.github/workflows/secret-scan.yml`) auf jeden

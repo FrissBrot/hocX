@@ -25,7 +25,7 @@ jobs:
       # Die Release-Version steht im CHANGELOG dieses Commits (oberster Versionsabschnitt) und wird
       # als OCI-Label org.opencontainers.image.version in jedes Image geschrieben. Die Promotion liest
       # sie von dort - beim Auslösen kann keine andere Version entstehen. Hat [Unreleased] noch
-      # Einträge, ist der Kandidat ein reiner Testbuild (Label "unreleased") und nicht promotebar.
+      # Einträge oder liegen Fragmente in changelog.d/, ist der Kandidat ein reiner Testbuild (Label "unreleased") und nicht promotebar.
       - name: Read release version from CHANGELOG
         id: version
         run: |

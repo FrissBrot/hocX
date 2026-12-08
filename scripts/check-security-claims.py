@@ -194,9 +194,26 @@ def _check_evidence(root: Path, evidence: object, where: str, register_rows: dic
         if symbol not in content:
             errors.append(f"{ewhere}: «{symbol}» steht nicht (mehr) in {item['path']} - Aussage prüfen")
             continue
-        line = content[: content.index(symbol)].count("\n") + 1
-        checked.append({"type": kind, "path": item["path"], "label": symbol, "line": line})
+        # Bewusst keine Zeilennummer: sie änderte sich mit jeder Bearbeitung der fremden Datei und
+        # liess die generierte Datei in jedem parallelen Branch kollidieren. Markdown-Belege
+        # verlinken stattdessen die Überschrift (Anker), alle anderen die Datei.
+        entry = {"type": kind, "path": item["path"], "label": symbol}
+        anchor = _heading_anchor(content, symbol) if path.suffix == ".md" else None
+        if anchor:
+            entry["anchor"] = anchor
+        checked.append(entry)
     return checked
+
+
+def _heading_anchor(content: str, symbol: str) -> str | None:
+    """GitHub-Anker der ersten Markdown-Überschrift, die `symbol` enthält (None, wenn keine)."""
+    for line in content.splitlines():
+        match = re.match(r"#{1,6}\s+(.*?)\s*#*\s*$", line)
+        if match and symbol in match.group(1):
+            text = re.sub(r"[`*_\[\]]", "", match.group(1)).lower()
+            text = re.sub(r"[^\w\- ]", "", text, flags=re.UNICODE).strip().replace(" ", "-")
+            return text or None
+    return None
 
 
 def build(root: Path) -> tuple[dict, list[str]]:

@@ -460,7 +460,10 @@
   "detailFilter": {
     "all": "All",
     "done": "Submitted",
-    "pending": "Outstanding"
+    "pending": "Outstanding",
+    "open": "Open",
+    "overdue": "Overdue",
+    "upcoming": "Opens later"
   },
   "manualNextDeadlineSentence": "The next deadline is {date}.",
   "manualNoDeadlineSentence": "Without a deadline, an item stays open until it is closed manually.",
@@ -563,5 +566,17 @@
     "manageLinks": "Manage links",
     "assignLink": "Assign link",
     "editSource": "Edit source"
+  },
+  "outstanding": {
+    "open": "{count} open",
+    "overdue": "{count} overdue",
+    "upcoming": "{count, plural, one {# opens later} other {# open later}}",
+    "upcomingFrom": "{count, plural, one {# opens later} other {# open later}} (from {date})",
+    "openLong": "{count, plural, one {# item is open and not yet submitted} other {# items are open and not yet submitted}}",
+    "overdueLong": "{count, plural, one {# item is overdue: window has ended, not submitted} other {# items are overdue: window has ended, not submitted}}",
+    "upcomingLong": "{count, plural, one {# item has not opened yet: its window starts later} other {# items have not opened yet: their window starts later}}",
+    "upcomingLongFrom": "{count, plural, one {# item has not opened yet: its window starts on {date}} other {# items have not opened yet: the first window starts on {date}}}",
+    "groupLabel": "Not yet submitted",
+    "filterAction": "{label}. Filter the item list by this."
   }
 }

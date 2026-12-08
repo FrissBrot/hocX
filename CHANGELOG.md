@@ -8,6 +8,8 @@ Installationen aktualisieren können.
 
 ## [Unveröffentlicht]
 
+<!-- Einträge liegen als Fragmente in changelog.d/ (Format: changelog.d/README.md), nicht hier. Vorschau: python3 scripts/changelog-assemble.py --preview -->
+
 ## [1.13.1] - 2026-12-05
 
 Patch-Version 1.13.1: Einrichtungs-Assistent auf mittleren und schmalen Bildschirmen, eigenes Favicon

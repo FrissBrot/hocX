@@ -1,0 +1,134 @@
+{
+  "elementEditor": {
+    "advancedShow": "Avanzate",
+    "advancedHide": "Nascondi avanzate",
+    "apply": "Applica",
+    "cancel": "Annulla",
+    "save": "Salva",
+    "delete": "Elimina",
+    "remove": "Rimuovi",
+    "loading": "Caricamento …",
+    "copyTitle": "{title} (copia)",
+    "stepperDecrease": "Diminuisci {label}",
+    "stepperIncrease": "Aumenta {label}",
+    "page": {
+      "title": "Blocchi",
+      "newElement": "+ Blocco",
+      "search": "Cerca blocchi",
+      "colElement": "Blocco",
+      "colBlocks": "Contenuto",
+      "colActions": "Azioni",
+      "duplicate": "Duplica",
+      "intro": "Punti salvati con contenuto – testo, attività, tabelle, elenchi di appuntamenti. Inseriscili con un clic nell’editor dei modelli.",
+      "footer": "Le modifiche fatte qui valgono per tutti i modelli che usano il blocco. L’editor dei modelli chiede se una modifica deve valere ovunque o solo in quel modello.",
+      "count": "{count, plural, one {# blocco} other {# blocchi}}",
+      "colUsed": "Usato",
+      "usedIn": "{count, plural, =0 {—} one {# modello} other {# modelli}}",
+      "empty": "Nessun blocco trovato.",
+      "placeholderHint": "Sostituito all’inserimento",
+      "actionsFor": "Azioni per «{title}»",
+      "changed": {
+        "today": "Modificato oggi",
+        "yesterday": "Modificato ieri",
+        "daysAgo": "Modificato {count, plural, one {# giorno} other {# giorni}} fa",
+        "on": "Modificato il {date}"
+      }
+    },
+    "definition": {
+      "titleNamed": "Modifica elemento: {name}",
+      "eyebrow": "Modifica blocco",
+      "titlePlaceholder": "Titolo dell’elemento",
+      "insertPlaceholder": "Inserisci segnaposto",
+      "placeholderHint": "Sostituito per ogni anno del ciclo annuale",
+      "footnote": "I blocchi vengono salvati subito. «Salva» applica il titolo.",
+      "blocksTitle": "Blocchi",
+      "blocksCount": "{count, plural, one {# blocco} other {# blocchi}} · clic apre, trascina per ordinare",
+      "heading": "Intestazione: {heading}",
+      "deleteBlockQuestion": "Eliminare il blocco?",
+      "no": "No",
+      "deleteBlock": "Elimina blocco",
+      "addBlock": "+ Aggiungi blocco"
+    },
+    "element": {
+      "title": "Elemento",
+      "description": "Titolo comune nel verbale; i blocchi seguono sotto.",
+      "titleLabel": "Titolo dell’elemento",
+      "titlePlaceholder": "p. es. Collaborazione con i partner"
+    },
+    "blockList": {
+      "edit": "Modifica",
+      "noHeading": "Senza intestazione propria",
+      "unnamed": "Senza nome",
+      "unknownType": "Tipo sconosciuto"
+    },
+    "blockDialog": {
+      "createElementTitle": "Crea elemento",
+      "createBlockTitle": "Crea blocco",
+      "editTitle": "Modifica blocco: {name}",
+      "createDescription": "Scegli il tipo e imposta cosa mostra il blocco nel verbale.",
+      "editDescription": "Tutte le impostazioni del blocco – le stesse della creazione.",
+      "createFooterNote": "Aggiungi altri blocchi all’elemento dopo averlo creato."
+    },
+    "help": {
+      "toggle": "Aiuto",
+      "title": "Come funziona un blocco",
+      "text": "Il tipo definisce cosa si modifica nel verbale. Il «comportamento» a destra sono i valori predefiniti; un modello può sovrascriverli per elemento."
+    },
+    "hero": {
+      "create": "Nuovo blocco",
+      "edit": "Modifica blocco",
+      "changeType": "Cambia tipo"
+    },
+    "basics": {
+      "title": "Base",
+      "description": "Nome, titolo e nota di questo blocco.",
+      "name": "Nome nell’editor",
+      "namePlaceholder": "p. es. Note di discussione",
+      "nameHelp": "Mostrato nell’elenco dei blocchi. Nel verbale solo se non c’è un titolo proprio.",
+      "heading": "Titolo nel verbale",
+      "headingPlaceholder": "p. es. Punti aperti",
+      "headingHelp": "Vuoto: si usa il nome. Se entrambi sono vuoti, il blocco segue direttamente il titolo dell’elemento.",
+      "hint": "Nota per chi redige il verbale",
+      "hintPlaceholder": "p. es. Inserire solo le decisioni",
+      "hintHelp": "Mostrato sotto il titolo del blocco nell’editor, non nel PDF.",
+      "content": "Testo predefinito",
+      "contentFixed": "Testo fisso",
+      "contentPlaceholder": "Testo precompilato in ogni nuovo verbale",
+      "contentHelp": "Per i blocchi non modificabili il testo appare fisso. Segnaposto del ciclo: vedi a destra."
+    },
+    "designer": {
+      "addRow": "+ Riga",
+      "addRowLong": "+ Aggiungi riga",
+      "dragHint": "Trascina per riordinare",
+      "selectHint": "Seleziona una riga o colonna",
+      "countMatrix": "{rows, plural, one {# riga} other {# righe}} · {columns, plural, one {# colonna} other {# colonne}}",
+      "countTable": "{rows, plural, one {# riga} other {# righe}}"
+    },
+    "preview": {
+      "title": "Anteprima nel verbale",
+      "newElement": "Nuovo elemento"
+    },
+    "confirm": {
+      "deleteNamed": "Eliminare il blocco «{title}»? Non si può annullare."
+    },
+    "toast": {
+      "elementCreated": "Elemento «{title}» creato",
+      "elementCreateFailed": "Impossibile creare l’elemento",
+      "elementSaved": "Elemento «{title}» salvato",
+      "elementSaveFailed": "Impossibile salvare l’elemento",
+      "elementDuplicated": "Elemento «{title}» duplicato",
+      "elementDuplicateFailed": "Impossibile duplicare l’elemento",
+      "elementDeleted": "Elemento «{title}» eliminato",
+      "elementDeleteFailed": "Impossibile eliminare l’elemento",
+      "blockAdded": "Blocco aggiunto",
+      "blockSaved": "Blocco salvato",
+      "blockDeleted": "Blocco eliminato",
+      "blockOrderSaved": "Ordine salvato",
+      "blockSaveFailed": "Impossibile salvare il blocco",
+      "listEntriesFailed": "Impossibile caricare le voci"
+    },
+    "errors": {
+      "fine_list_requires_finance": "Solo chi ha accesso alle finanze può aggiungere o configurare un elenco delle multe."
+    }
+  }
+}

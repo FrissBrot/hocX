@@ -1,0 +1,296 @@
+{
+  "login": {
+    "title": "Admin sign-in",
+    "email": "Email",
+    "password": "Password",
+    "submit": "Log in",
+    "mandatorySetupEyebrow": "Required setup",
+    "backToLogin": "Back to login",
+    "checking": "Checking…",
+    "status": {
+      "loggingIn": "Signing in…",
+      "loginIncomplete": "Login could not be completed.",
+      "loginFailed": "Login failed",
+      "passkeyChecking": "Checking passkey…",
+      "passkeyFailed": "Passkey check failed",
+      "passkeySetupPreparing": "Preparing passkey…",
+      "passkeySetupFailed": "Passkey could not be set up"
+    },
+    "passkeyRequiredTitle": "Platform admin accounts require a passkey",
+    "passkeyRequiredDescription": "{user} has no passkey yet. Set one up now (Face ID, Touch ID, Windows Hello or a security key) - sign-in completes only afterwards.",
+    "passkeyLabel": "Name",
+    "passkeyLabelPlaceholder": "e.g. YubiKey / MacBook Pro",
+    "setupPasskeyAndLogin": "Set up passkey and sign in",
+    "passkeyUnsupported": "This browser does not support passkeys. Admin sign-in is only possible with a passkey.",
+    "passkeyVerifyHint": "Confirm the sign-in with your passkey.",
+    "verifyWithPasskey": "Confirm with passkey"
+  },
+  "roleOptions": {
+    "reader": "Reader",
+    "kassier": "Treasurer",
+    "writer": "Writer",
+    "admin": "Admin"
+  },
+  "mfa": {
+    "eyebrow": "Passkeys",
+    "intro": "Platform admin accounts have system-wide access to every organization and therefore sign in only with password and passkey. At least one passkey must always remain - ideally two on different devices.",
+    "securityStatus": "Security status",
+    "mfaActive": "MFA is active",
+    "noFactorYet": "No factor set up yet",
+    "mandatoryNote": "A passkey is mandatory for platform admin accounts.",
+    "mandatoryPill": "Required",
+    "factorCount": "{count, plural, one {# passkey} other {# passkeys}}",
+    "passkeysAvailable": "Passkeys available",
+    "passkeysUnavailable": "No passkey support in this browser",
+    "passkey": "Passkey",
+    "passkeyDescription": "Unlock via Face ID, Touch ID, Windows Hello or a security key - fast and without typing a code.",
+    "designationLabel": "Label",
+    "passkeyLabelPlaceholder": "e.g. YubiKey / MacBook Pro",
+    "preparingPasskey": "Preparing passkey…",
+    "addPasskey": "Add passkey",
+    "passkeyUnsupportedBrowser": "This browser doesn't support passkeys.",
+    "activeFactors": "Passkeys",
+    "noFactorsYet": "No passkeys set up yet.",
+    "setUpAt": "Set up: {date}",
+    "lastUsedAt": "Last used: {date}",
+    "lastFactorNote": "The last passkey cannot be removed.",
+    "lastFactorTitle": "Platform administrators must keep at least one passkey",
+    "remove": "Remove"
+  },
+  "verification": {
+    "title": "Verification of organisations",
+    "description": "Confirmed organisations receive the “Verified organisation” badge on the public verification page (if they show their name and logo). The name at the time of the request is confirmed. Afterwards the organisation can no longer change its name itself; only support can rename it in the tenant under “Master data” (stays verified, is logged).",
+    "loading": "Loading …",
+    "empty": "No requests.",
+    "requestedAs": "Requested as “{name}”",
+    "filter": {
+      "pending": "Open",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "withdrawn": "Withdrawn",
+      "all": "All"
+    },
+    "columns": {
+      "organisation": "Organisation",
+      "message": "Message",
+      "requested": "Requested",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "status": {
+      "pending": "Open",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "withdrawn": "Withdrawn"
+    },
+    "actions": {
+      "approve": "Approve",
+      "reject": "Reject",
+      "revoke": "Revoke verification"
+    },
+    "modal": {
+      "approveTitle": "Verify “{name}”",
+      "rejectTitle": "Reject request from “{name}”",
+      "revokeTitle": "Revoke verification of “{name}”",
+      "approveHint": "Only approve once the identity has been checked (e.g. commercial register, articles of association, call back to a known number).",
+      "rejectHint": "The tenant admin sees the reason in the settings.",
+      "revokeHint": "The badge disappears from the verification page immediately.",
+      "note": "Note (how it was checked)",
+      "reasonRequired": "Reason (required)",
+      "approvePlaceholder": "e.g. commercial register CHE-123.456.789 checked",
+      "rejectPlaceholder": "e.g. no proof of authority to represent",
+      "revokePlaceholder": "e.g. report of misuse",
+      "cancel": "Cancel"
+    },
+    "done": {
+      "approve": "“{name}” is verified.",
+      "reject": "Request from “{name}” rejected.",
+      "revoke": "Verification of “{name}” revoked."
+    },
+    "tenant": {
+      "title": "Verification by hocX",
+      "verified": "Verified since {date}",
+      "notVerified": "Not verified",
+      "by": "by {email}",
+      "note": "Note: {note}",
+      "hidden": "The tenant does not show name and logo on the verification page - so the badge is not visible.",
+      "history": "Requests",
+      "noRequests": "No requests yet.",
+      "withdrawnByRename": "Withdrawn by renaming",
+      "revoked": {
+        "name_changed": "Revoked on {date}: name changed.",
+        "admin": "Revoked on {date}."
+      }
+    },
+    "errors": {
+      "generic": "The action failed.",
+      "verificationAlreadyVerified": "The organisation is already verified.",
+      "verificationAlreadyPending": "There is already an open request.",
+      "verificationNoPending": "There is no open request.",
+      "verificationNameChanged": "The name has changed since the request.",
+      "verificationReasonRequired": "Please give a reason.",
+      "verificationNotVerified": "The organisation is not verified."
+    }
+  },
+  "cloudImports": {
+    "title": "File imports",
+    "intro": "Running imports of all organisations (numbers only, no file names) and figures of the last days. An emergency stop keeps files already imported and deletes the cloud access.",
+    "loadFailed": "The overview could not be loaded.",
+    "kpis": {
+      "title": "Figures of the last {days} days",
+      "active": "Running imports",
+      "jobs": "Imports ({days} days)",
+      "failedJobs": "{count, plural, one {# interrupted} other {# interrupted}}",
+      "files": "Imported files",
+      "errorRate": "Error rate",
+      "percent": "{value} %",
+      "failedItems": "{count, plural, one {# file with an error} other {# files with errors}}"
+    },
+    "active": {
+      "title": "Running imports",
+      "empty": "No import is running at the moment."
+    },
+    "metrics": {
+      "title": "By day and source ({days} days)",
+      "empty": "No finished imports in this period."
+    },
+    "columns": {
+      "tenant": "Organisation",
+      "source": "Source",
+      "status": "Status",
+      "progress": "Progress",
+      "lastProgress": "Last progress",
+      "day": "Day",
+      "jobs": "Imports",
+      "imported": "Imported",
+      "volume": "Volume",
+      "failedItems": "Errors"
+    },
+    "progress": "{done} of {total} ({size})",
+    "jobsCell": "{jobs, number} ({failed, number} interrupted)",
+    "throttled": "throttled",
+    "cancel": "Cancel",
+    "cancelImport": "Cancel import",
+    "cancelFor": "Cancel import of “{tenant}”",
+    "cancelConfirm": "Cancel the import of “{tenant}”? Files already imported stay, the cloud access is deleted.",
+    "cancelled": "The import is being cancelled.",
+    "cancelFailed": "The import could not be cancelled."
+  },
+  "claudeAccess": {
+    "intro": "Figures of the MCP connector across all organisations, without content, object IDs or people. The kill switch blocks every request immediately.",
+    "loadFailed": "The overview could not be loaded.",
+    "kpis": {
+      "title": "Key figures",
+      "tenants": "Organisations with sharing",
+      "connections": "Active connections",
+      "calls24h": "Requests 24 h",
+      "calls30d": "{count, plural, one {{formatted} request in 30 days} other {{formatted} requests in 30 days}}",
+      "denied24h": "Denials 24 h",
+      "limited24h": "Limit reached 24 h",
+      "withFeature": "{count, plural, one {{formatted} with the feature} other {{formatted} with the feature}}",
+      "pending": "{count, plural, one {{formatted} waiting to connect} other {{formatted} waiting to connect}}",
+      "errors24h": "Errors 24 h",
+      "tokenReuse30d": "Token reused 30 d"
+    },
+    "plans": {
+      "title": "Plan assignment",
+      "description": "Which plans include the “Claude access” feature. Change it in the plan editor.",
+      "edit": "Edit plans",
+      "empty": "No plans.",
+      "included": "Included",
+      "notIncluded": "Not included",
+      "columns": {
+        "plan": "Plan",
+        "tenants": "Organisations"
+      }
+    },
+    "switch": {
+      "enable": "Switch on Claude access",
+      "disable": "Kill switch: block everything",
+      "enableTitle": "Switch Claude access back on?",
+      "disableTitle": "Block Claude access for everyone?",
+      "enableMessage": "Organisations with sharing can read via Claude again.",
+      "disableMessage": "Every request via the connector is denied immediately, for all organisations. Connections and settings are kept.",
+      "enabled": "Claude access switched on",
+      "disabled": "Claude access blocked for everyone",
+      "failed": "The switch could not be set.",
+      "offBanner": "The kill switch is active: Claude currently cannot read from any organisation."
+    },
+    "systemHint": "The state of the connector service is shown under <link>System status</link>.",
+    "notConfigured": "The connector service is not set up (domain missing). Switching on is only possible afterwards.",
+    "daily": {
+      "title": "Requests in the last 30 days",
+      "bucket": "Day",
+      "calls": "Requests",
+      "denied": "Denials",
+      "limited": "Limit reached"
+    }
+  },
+  "bulk": {
+    "selectPage": "Select all on this page",
+    "selectRow": "Select {name}",
+    "limitReached": "At most {max} at once",
+    "barLabel": "Bulk actions",
+    "selected": "{count, plural, one {# selected} other {# selected}}",
+    "clear": "Clear selection",
+    "unknownEntry": "Unknown entry",
+    "close": "Close",
+    "cancel": "Cancel",
+    "preview": "Preview",
+    "rateLimited": "Too many bulk actions – please try again later.",
+    "outcome": {
+      "ok": "done",
+      "unchanged": "unchanged",
+      "not_found": "not found",
+      "error": "error"
+    },
+    "plan": {
+      "action": "Change plan",
+      "title": "Change plan for several tenants",
+      "description": "{count, plural, one {# tenant selected} other {# tenants selected}}. Only the plan changes; cycle, discount, limits and contract dates stay.",
+      "planLabel": "New plan",
+      "planPlaceholder": "Choose plan",
+      "planHelp": "The preview shows price and effects per tenant before anything changes.",
+      "previewFailed": "The preview could not be loaded.",
+      "warnings": "{count, plural, one {The change has effects for # tenant (limit or read-only) – please check.} other {The change has effects for # tenants (limit or read-only) – please check.}}",
+      "colTenant": "Tenant",
+      "colChange": "Change",
+      "colPrice": "New price",
+      "colEffects": "Effects",
+      "emptyPreview": "No tenants selected.",
+      "unchanged": "Already on this plan",
+      "change": "{from} → {to}",
+      "noPlan": "No plan",
+      "perYear": "per year, before discount",
+      "perMonth": "per month, before discount",
+      "discount": "Discount {percent} %",
+      "usersOver": "{count} users, limit {limit}",
+      "storageOver": "{used} used, new {quota}",
+      "readOnly": "Read-only from now: {features}",
+      "removed": "Removed: {features}",
+      "apply": "{count, plural, one {Change for # tenant} other {Change for # tenants}}",
+      "done": "{count, plural, one {Plan changed for # tenant.} other {Plan changed for # tenants.}}",
+      "failed": "The bulk action failed.",
+      "resultSummary": "{ok, plural, one {# changed} other {# changed}}, {failed, plural, one {# failed} other {# failed}}."
+    },
+    "announcement": {
+      "action": "Email admins",
+      "title": "Message to the organisation admins",
+      "description": "{count, plural, one {# tenant selected} other {# tenants selected}}. Recipients are the accounts that manage the organisation's settings; they can turn off messages from the operator.",
+      "subject": "Subject",
+      "message": "Text",
+      "messageHelp": "Plain text, at most 4000 characters. Line breaks are kept.",
+      "previewFailed": "The preview could not be loaded.",
+      "recipients": "{count, plural, one {Goes to # person} other {Goes to # people}} in {tenants, plural, one {# organisation} other {# organisations}}.",
+      "tooManyPreview": "{count} recipients are too many – at most {max} per message. Please select fewer tenants.",
+      "withoutRecipients": "Without recipients (no admins with email): {names}",
+      "sampleLabel": "This is how the email looks",
+      "send": "{count, plural, one {Send to # person} other {Send to # people}}",
+      "done": "{count, plural, one {Message queued for # person.} other {Message queued for # people.}}",
+      "tooMany": "Too many recipients for one message.",
+      "rateLimited": "Enough messages have been sent today. Please try again tomorrow.",
+      "failed": "The message could not be sent.",
+      "resultSummary": "{recipients, plural, one {# recipient} other {# recipients}}, {failed, plural, one {# tenant failed} other {# tenants failed}}."
+    }
+  }
+}

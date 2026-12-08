@@ -215,7 +215,7 @@ def check_shortcut_texts() -> None:
             violations.append(f"{rel(file)}: [kuerzel] «{path}» schreibt die Steuerungstaste fest - {{shortcut}} mit useShortcutLabel nutzen")
 
     for app in ("frontend", "abgabebox-frontend"):
-        for file in sorted((ROOT / app / "messages").glob("*/*.json")):
+        for file in sorted([*(ROOT / app / "messages").glob("*/*.json"), *(ROOT / app / "messages").glob("*/*/*.json")]):
             walk(json.loads(file.read_text()), "", file)
 
 

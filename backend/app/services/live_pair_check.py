@@ -48,12 +48,13 @@ from app.core.storage import MAIN, get_object_store, storage_work_dir
 from app.core.tenant_scope import bind_tenant_scope
 from app.models import GalleryImage, StoredFile
 from app.models.video_entities import LiveClipJob, LivePairCheck
+from app.core.lock_ids import RESERVED_LOCK_IDS
 
 _logger = logging.getLogger(__name__)
 
 JOB_NAME = "live_pair_check"
 # Nur ein media-worker schreibt die Zähler (Abschluss je Mandant); eindeutig, siehe background_loops.
-REPORT_LOCK_ID = 202600670
+REPORT_LOCK_ID = RESERVED_LOCK_IDS["live_pair_check_report"]
 
 ASPECT_RATIO_LIMIT = 1.2
 DURATION_LIMIT_MS = 4500

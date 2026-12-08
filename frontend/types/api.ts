@@ -409,6 +409,20 @@ export type AssignmentSummary = {
   total: number;
   /** Sichtbarkeit in der öffentlichen Abgabebox (fehlt in älteren Antworten) */
   box?: SubmissionBoxAvailability;
+  /** Noch nicht eingereichte Elemente nach Zeitfenster (1.14, fehlt in älteren Antworten) */
+  outstanding?: SubmissionOutstanding;
+};
+
+/** Je nicht erledigtem Element genau ein Zustand (Backend outstanding_status). */
+export type SubmissionOutstanding = {
+  /** Zeitfenster offen oder keines */
+  open: number;
+  /** Zeitfenster bzw. Stichtag vorbei */
+  overdue: number;
+  /** Zeitfenster beginnt später */
+  upcoming: number;
+  /** frühester Beginn eines noch nicht offenen Fensters (ISO) */
+  next_opens_on: string | null;
 };
 
 /** Je Element genau ein Zustand; nur «open» erscheint in der Abgabebox (Backend box_availability). */

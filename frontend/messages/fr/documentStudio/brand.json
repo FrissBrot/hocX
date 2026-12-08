@@ -1,0 +1,414 @@
+{
+  "brand": {
+    "actionsFor": "Actions pour {name}",
+    "addColor": "+ Couleur",
+    "addImage": "+ Image",
+    "advanced": "Options avancées",
+    "advancedAssets": "Images et arrière-plans",
+    "allColors": "Toutes les couleurs",
+    "allColorsHelp": "Modifier ici une couleur dérivée désactive la dérivation automatique.",
+    "archive": "Archiver",
+    "archived": "Archivé",
+    "archivedDone": "Profil archivé.",
+    "asset": {
+      "background": "Arrière-plan",
+      "footer_image": "Image du pied de page",
+      "letterhead": "Papier à en-tête page 1",
+      "logo": "Logo",
+      "logo_alt": "Logo pour fonds sombres",
+      "watermark": "Filigrane",
+      "logo_mark": "Symbole (carré)",
+      "letterhead_follow": "Papier à en-tête pages suivantes"
+    },
+    "assets": "Logos et images",
+    "borderWidth": "Épaisseur des lignes",
+    "colors": "Couleurs",
+    "conflict": "Le profil a été modifié entre-temps. Veuillez recharger.",
+    "copyName": "{name} (copie)",
+    "create": "Autre profil",
+    "createTitle": "Nouveau profil de marque",
+    "created": "Profil créé.",
+    "customColorKey": "Clé",
+    "customColorLabel": "Libellé",
+    "customColorValue": "Couleur",
+    "customColors": "Couleurs personnalisées",
+    "customFont": "Police personnalisée …",
+    "default": "Par défaut",
+    "defaultFlag": {
+      "heading_numbering": "Numéroter les titres",
+      "show_metadata": "Informations du document",
+      "title_page": "Page de titre",
+      "toc": "Table des matières",
+      "watermark_draft": "Filigrane sur les brouillons"
+    },
+    "defaultSet": "Profil par défaut modifié.",
+    "delete": "Supprimer",
+    "deleteConfirm": "Supprimer le profil « {name} » ? Les modèles utiliseront ensuite le profil par défaut.",
+    "deleted": "Profil supprimé.",
+    "deriveColors": "Dériver automatiquement les autres couleurs",
+    "deriveColorsHelp": "Les titres, tableaux, lignes et surfaces suivent la couleur principale et la couleur secondaire.",
+    "description": "Qui vous êtes : couleurs, logo, police et informations sur l’organisation. Chaque modèle utilise ce profil – la mise en page est déterminée par le design du modèle.",
+    "discardChanges": "Abandonner les modifications non enregistrées ?",
+    "documentDefaults": "Valeurs par défaut des documents",
+    "documentDefaultsHelp": "S’applique sauf si un modèle en décide autrement.",
+    "documentLanguage": "Langue des documents de l’organisation",
+    "documentLanguageHelp": "Valeur par défaut pour tous les exports, modifiable par document dans la boîte d’export.",
+    "documentLanguageSaved": "Langue des documents enregistrée.",
+    "duplicate": "Dupliquer",
+    "editor": "Modifier le profil",
+    "fallbacks": "Polices de secours",
+    "font": {
+      "body": "Texte courant",
+      "both": "Police",
+      "heading": "Titres"
+    },
+    "footerText": "Texte du pied de page",
+    "headerFooter": "En-tête et pied de page",
+    "headerFooterHelp": "Pour les modèles avec en-tête et pied de page standard.",
+    "headingTransform": "Casse des titres",
+    "headingWeight": "Graisse des titres",
+    "hf": {
+      "footer_line": "Ligne au-dessus du pied de page",
+      "footer_show_number": "Numéro du document dans le pied de page",
+      "footer_show_pages": "Numéro de page dans le pied de page",
+      "header_line": "Ligne sous l’en-tête",
+      "header_show_date": "Date dans l’en-tête",
+      "header_show_logo": "Logo dans l’en-tête",
+      "header_show_title": "Titre dans l’en-tête"
+    },
+    "imageKey": "Clé",
+    "imageLabel": "Libellé",
+    "layout": "Mise en page",
+    "letterSpacing": "Espacement des titres",
+    "lineHeight": "Interligne",
+    "makeDefault": "Utiliser par défaut",
+    "margin": {
+      "bottom": "Marge basse",
+      "left": "Marge gauche",
+      "right": "Marge droite",
+      "top": "Marge haute"
+    },
+    "name": "Nom",
+    "noImage": "Aucune image choisie",
+    "org": {
+      "address": "Adresse",
+      "contact": "Contact",
+      "name": "Nom",
+      "place": "Lieu (pour « lieu, date »)",
+      "website": "Site web"
+    },
+    "orgNameHelp": "Vide = nom du mandant.",
+    "organization": "Organisation",
+    "ownImages": "Autres images",
+    "pageSize": "Format par défaut",
+    "paragraphGap": "Espace entre paragraphes",
+    "preset": "Point de départ",
+    "presetHelp": {
+      "bordeaux": "Bordeaux avec police à empattement, formel.",
+      "classic_blue": "Bleu calme, police sans empattement, tableaux à lignes.",
+      "compact": "Petite police et espacements serrés pour les longues listes.",
+      "forest": "Vert foncé avec barres de couleur aux titres.",
+      "graphite": "Gris neutre, sobre et moderne."
+    },
+    "presetName": {
+      "bordeaux": "Bordeaux",
+      "classic_blue": "Bleu classique",
+      "compact": "Compact",
+      "forest": "Forêt",
+      "graphite": "Graphite"
+    },
+    "previewTemplate": "Modèle pour l’aperçu",
+    "profiles": "Profils",
+    "radius": "Rayon des coins",
+    "readOnly": "Seuls les administrateurs peuvent modifier l’identité visuelle.",
+    "remove": "Retirer",
+    "removeColor": "Retirer la couleur",
+    "reset": "Annuler les modifications",
+    "restored": "Version restaurée.",
+    "revisions": "Versions",
+    "revisionsTitle": "Versions de « {name} »",
+    "save": "Enregistrer",
+    "saveFailed": "Échec de l’enregistrement.",
+    "saved": "Enregistré comme version {revision}.",
+    "sectionGap": "Espace avant les sections",
+    "showArchived": "Afficher les archivés",
+    "size": {
+      "base_size": "Taille de base",
+      "size_h1": "Titre 1",
+      "size_h2": "Titre 2",
+      "size_h3": "Titre 3",
+      "size_small": "Petit",
+      "size_subtitle": "Sous-titre",
+      "size_title": "Titre"
+    },
+    "switch": "Changer",
+    "title": "Identité visuelle",
+    "typography": "Typographie",
+    "typographyAdvanced": "Polices et espacements",
+    "unarchive": "Restaurer",
+    "unarchived": "Profil restauré.",
+    "unitMm": "mm",
+    "unitPt": "pt",
+    "verify": "Vérification",
+    "verifyFlag": {
+      "show_id": "Afficher l’ID du document",
+      "show_qr": "Afficher le code QR",
+      "show_url": "Afficher l’adresse de vérification"
+    },
+    "verifyHelp": "Informations de la mention de vérification en fin de document.",
+    "choice": {
+      "heading_number_style": {
+        "label": "Numéro de section",
+        "help": "S’applique lorsque le modèle numérote les titres.",
+        "plain": "Comme le texte",
+        "accent": "Chiffre en couleur",
+        "badge": "Chiffre sur fond coloré",
+        "paragraph": "Avec signe de paragraphe (§)"
+      },
+      "responsible_display": {
+        "label": "Responsables des points",
+        "help": "Emplacement des responsables d’un point de l’ordre du jour.",
+        "title": "Entre parenthèses dans le titre",
+        "right": "À droite du titre",
+        "below": "Sur une ligne en dessous"
+      },
+      "empty_blocks": {
+        "label": "Blocs vides",
+        "help": "Blocs et points sans contenu.",
+        "note": "Afficher une remarque",
+        "hide": "Omettre"
+      }
+    },
+    "unused": "Non utilisé",
+    "archiveUnused": "Archiver",
+    "unusedArchived": "{count, plural, one {# profil archivé} other {# profils archivés}}",
+    "oneProfileHint": "Un deuxième profil n’est nécessaire que pour des groupes autonomes avec leur propre logo.",
+    "affects": "S’applique à {count, plural, =0 {aucun modèle} one {# modèle} other {# modèles}} · Version {revision}",
+    "nameFollowsTenant": "Suit le nom de l’organisation. Saisissez et enregistrez un nom propre pour le fixer.",
+    "nameFollowTenant": "Suivre à nouveau le nom de l’organisation",
+    "nameFollowsSaved": "Le nom suit désormais l’organisation."
+  },
+  "colorRef": {
+    "accent": "Accent",
+    "accent_2": "Accent 2",
+    "background": "Arrière-plan",
+    "border": "Lignes",
+    "danger": "Danger",
+    "heading": "Titres",
+    "info": "Information",
+    "muted": "Texte atténué",
+    "primary": "Couleur principale",
+    "secondary": "Couleur secondaire",
+    "success": "Succès",
+    "surface": "Surface",
+    "table_header_background": "Fond d’en-tête de tableau",
+    "table_header_text": "Texte d’en-tête de tableau",
+    "table_zebra": "Lignes alternées du tableau",
+    "text": "Texte",
+    "warning": "Avertissement",
+    "watermark": "Filigrane"
+  },
+  "font": {
+    "inter": "Inter (sans empattement)",
+    "liberation_sans": "Liberation Sans (sans empattement)",
+    "liberation_serif": "Liberation Serif (avec empattement)",
+    "noto_sans": "Noto Sans (sans empattement)",
+    "source_sans_3": "Source Sans 3 (sans empattement)",
+    "source_serif_4": "Source Serif 4 (avec empattement)",
+    "lato": "Lato (sans empattement)",
+    "merriweather": "Merriweather (avec empattement)",
+    "montserrat": "Montserrat (sans empattement)",
+    "open_sans": "Open Sans (sans empattement)",
+    "ibm_plex_sans": "IBM Plex Sans (sans empattement)",
+    "ibm_plex_serif": "IBM Plex Serif (avec empattement)",
+    "roboto_slab": "Roboto Slab (avec empattement)",
+    "work_sans": "Work Sans (sans empattement)"
+  },
+  "palette": {
+    "insert": "Insérer « {name} »",
+    "noResults": "Aucun élément trouvé.",
+    "search": "Rechercher un élément"
+  },
+  "appearance": {
+    "baseTitle": "Style de base",
+    "baseHelp": "Donne une apparence à tous les éléments. Les types d’éléments se règlent sous « Options avancées », les blocs individuels dans le designer.",
+    "base": {
+      "classic": {
+        "name": "Classique",
+        "help": "Lignes fines et coins discrets."
+      },
+      "alpin": {
+        "name": "Alpin",
+        "help": "Aplats de couleur, cartes à en-tête coloré, tâches avec cases à cocher."
+      },
+      "kreide": {
+        "name": "Kreide",
+        "help": "Blanc aux lignes fines, couleur d'accent seulement pour les numéros et les cases."
+      },
+      "signal": {
+        "name": "Signal",
+        "help": "Contrasté et anguleux : aplats de couleur, tableaux quadrillés, pastilles de statut."
+      },
+      "fokus": {
+        "name": "Fokus",
+        "help": "Beaucoup d'espace blanc, coins arrondis, participants sous forme de pastilles."
+      },
+      "siegel": {
+        "name": "Siegel",
+        "help": "Formel : lignes fines, numéros §, responsables sous le titre."
+      },
+      "atlas": {
+        "name": "Atlas",
+        "help": "Barres de couleur, numéros sur fond coloré, tâches avec pastilles de statut."
+      },
+      "rounded": {
+        "name": "Arrondi",
+        "help": "Surfaces douces aux coins arrondis, encadrés mis en évidence."
+      },
+      "bold": {
+        "name": "Marqué",
+        "help": "Barres de couleur, en-têtes de tableau colorés, surfaces carrées."
+      },
+      "minimal": {
+        "name": "Sobre",
+        "help": "Sans surfaces ni barres, beaucoup d’espace blanc."
+      }
+    },
+    "elementsTitle": "Apparence des éléments",
+    "elementsHelp": "S’écarte du style de base. Dans le designer, chaque bloc peut en plus être adapté.",
+    "inheritBase": "Style de base ({value})",
+    "inheritBrand": "Comme le profil ({value})",
+    "cornersInherit": "Coins par défaut",
+    "cornersFor": "Coins : {kind}",
+    "corners": {
+      "square": "Carrés",
+      "rounded": "Arrondis"
+    },
+    "kind": {
+      "heading": "Titres",
+      "table": "Tableaux",
+      "attendance": "Présences",
+      "session_date": "Prochaine séance",
+      "finance_balance": "Solde",
+      "kpi_tiles": "Chiffres clés",
+      "form": "Formulaire",
+      "matrix": "Matrice",
+      "todo": "Tâches",
+      "toc": "Table des matières",
+      "quote": "Citations et décisions",
+      "text": "Texte",
+      "static_text": "Textes fixes et affichages",
+      "bullet_list": "Listes à puces",
+      "image": "Images",
+      "chart": "Graphiques",
+      "entry_exit": "Entrées et sorties"
+    },
+    "variant": {
+      "attendance": {
+        "list": "Liste",
+        "compact": "Compact par statut",
+        "table": "Tableau",
+        "grid": "Grille avec résumé",
+        "chips": "Pastilles de noms"
+      },
+      "session_date": {
+        "line": "Ligne",
+        "box": "Encadré mis en évidence"
+      },
+      "finance_balance": {
+        "list": "Liste",
+        "tiles": "Tuiles"
+      },
+      "kpi_tiles": {
+        "outlined": "Contour",
+        "filled": "Surface colorée",
+        "plain": "Sobre",
+        "divided": "Une ligne avec séparateurs"
+      },
+      "form": {
+        "grid": "Deux colonnes",
+        "table": "Tableau"
+      },
+      "heading": {
+        "bar": "Barre de couleur",
+        "boxed": "Encadré coloré",
+        "plain": "Simple",
+        "underline": "Souligné"
+      },
+      "table": {
+        "grid": "Grille",
+        "lines": "Lignes",
+        "minimal": "Minimal",
+        "zebra": "Lignes alternées"
+      },
+      "matrix": {
+        "table": "Tableau",
+        "cards": "Cartes",
+        "cards_filled": "Cartes avec en-tête coloré"
+      },
+      "todo": {
+        "table": "Tableau",
+        "checklist": "Encadré avec cases à cocher",
+        "status": "Tableau avec pastilles de statut"
+      },
+      "toc": {
+        "indented": "En retrait",
+        "leaders": "Avec points de conduite",
+        "badges": "Numéros sur fond coloré"
+      },
+      "quote": {
+        "line": "Ligne à gauche",
+        "box": "Encadré mis en évidence",
+        "framed": "Entre deux lignes"
+      },
+      "text": {
+        "plain": "Texte courant",
+        "note": "Encadré",
+        "accent": "Avec ligne d'accent"
+      },
+      "static_text": {
+        "plain": "Texte courant",
+        "note": "Encadré",
+        "accent": "Avec ligne d'accent"
+      },
+      "bullet_list": {
+        "bullets": "Puces",
+        "numbers": "Numéros",
+        "dashes": "Tirets",
+        "checks": "Cases"
+      },
+      "image": {
+        "plain": "Sans cadre",
+        "framed": "Avec cadre",
+        "card": "Carte"
+      },
+      "chart": {
+        "plain": "Sans cadre",
+        "card": "Avec cadre"
+      },
+      "entry_exit": {
+        "list": "L'un sous l'autre",
+        "columns": "Côte à côte"
+      }
+    },
+    "designerTitle": "Apparence",
+    "designerHelp": "S’applique uniquement à ce bloc. Vide = comme dans le profil.",
+    "legacyBase": "Ancien style de base"
+  },
+  "blockAppearance": {
+    "title": "Bloc",
+    "listTitle": "Mettre en forme les blocs individuellement",
+    "listHelp": "Un bloc reprend la présentation de cet élément. Choisis un bloc pour le présenter autrement.",
+    "listLabel": "Blocs du modèle de séance",
+    "notOwned": "Les éléments peuvent être mis en forme individuellement dès que la mise en page n’est utilisée que par un seul modèle de séance (dans l’éditeur de modèle sous « PDF » → « Adapter seulement ici »).",
+    "empty": "Le modèle de séance n'a pas encore de blocs qui apparaissent dans le PDF.",
+    "overridden": "Présentation propre",
+    "inElement": "Point de l'ordre du jour : {element}",
+    "help": "S'applique uniquement à ce bloc. Vide = comme le contenu du procès-verbal.",
+    "inherit": "Comme le contenu du procès-verbal ({value})",
+    "noOptions": "Ce bloc n'a pas d'options de présentation.",
+    "missing": "Ce bloc n'existe plus dans le modèle de séance.",
+    "back": "Retour au contenu du procès-verbal",
+    "reset": "Réinitialiser"
+  }
+}

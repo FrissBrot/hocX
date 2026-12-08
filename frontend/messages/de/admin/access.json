@@ -1,0 +1,296 @@
+{
+  "login": {
+    "title": "Admin-Anmeldung",
+    "email": "E-Mail",
+    "password": "Passwort",
+    "submit": "Einloggen",
+    "mandatorySetupEyebrow": "Pflicht-Setup",
+    "backToLogin": "Zurück zum Login",
+    "checking": "Prüft…",
+    "status": {
+      "loggingIn": "Anmeldung läuft…",
+      "loginIncomplete": "Login konnte nicht abgeschlossen werden.",
+      "loginFailed": "Login fehlgeschlagen",
+      "passkeyChecking": "Passkey wird geprüft…",
+      "passkeyFailed": "Passkey-Prüfung fehlgeschlagen",
+      "passkeySetupPreparing": "Passkey wird vorbereitet…",
+      "passkeySetupFailed": "Passkey konnte nicht eingerichtet werden"
+    },
+    "passkeyRequiredTitle": "Für Platform-Admin-Konten ist ein Passkey Pflicht",
+    "passkeyRequiredDescription": "{user} hat noch keinen Passkey. Richte jetzt einen ein (Face ID, Touch ID, Windows Hello oder Sicherheitsschlüssel) - erst danach ist die Anmeldung abgeschlossen.",
+    "passkeyLabel": "Bezeichnung",
+    "passkeyLabelPlaceholder": "z.B. YubiKey / MacBook Pro",
+    "setupPasskeyAndLogin": "Passkey einrichten und anmelden",
+    "passkeyUnsupported": "Dieser Browser unterstützt keine Passkeys. Die Admin-Anmeldung ist nur mit Passkey möglich.",
+    "passkeyVerifyHint": "Bestätige die Anmeldung mit deinem Passkey.",
+    "verifyWithPasskey": "Mit Passkey bestätigen"
+  },
+  "roleOptions": {
+    "reader": "Reader",
+    "kassier": "Kassier",
+    "writer": "Writer",
+    "admin": "Admin"
+  },
+  "mfa": {
+    "eyebrow": "Passkeys",
+    "intro": "Platform-Admin-Konten haben systemweiten Zugriff auf alle Mandanten und melden sich deshalb nur mit Passwort und Passkey an. Mindestens ein Passkey muss immer erhalten bleiben - am besten zwei auf verschiedenen Geräten.",
+    "securityStatus": "Sicherheitsstatus",
+    "mfaActive": "MFA ist aktiv",
+    "noFactorYet": "Noch kein Faktor eingerichtet",
+    "mandatoryNote": "Für Platform-Admin-Konten ist ein Passkey verpflichtend.",
+    "mandatoryPill": "Pflicht",
+    "factorCount": "{count, plural, one {# Passkey} other {# Passkeys}}",
+    "passkeysAvailable": "Passkeys verfügbar",
+    "passkeysUnavailable": "Kein Passkey-Support im Browser",
+    "passkey": "Passkey",
+    "passkeyDescription": "Entsperrung über Face ID, Touch ID, Windows Hello oder einen Sicherheitsschlüssel - schnell und ohne Code abtippen.",
+    "designationLabel": "Bezeichnung",
+    "passkeyLabelPlaceholder": "z.B. YubiKey / MacBook Pro",
+    "preparingPasskey": "Passkey wird vorbereitet…",
+    "addPasskey": "Passkey hinzufügen",
+    "passkeyUnsupportedBrowser": "Dieser Browser unterstützt keine Passkeys.",
+    "activeFactors": "Passkeys",
+    "noFactorsYet": "Noch keine Passkeys eingerichtet.",
+    "setUpAt": "Eingerichtet: {date}",
+    "lastUsedAt": "Zuletzt verwendet: {date}",
+    "lastFactorNote": "Der letzte Passkey kann nicht entfernt werden.",
+    "lastFactorTitle": "Platform-Administratoren müssen mindestens einen Passkey behalten",
+    "remove": "Entfernen"
+  },
+  "verification": {
+    "title": "Verifizierung von Organisationen",
+    "description": "Bestätigte Organisationen erhalten auf der öffentlichen Prüfseite das Abzeichen «Verifizierte Organisation» (sofern sie Name und Logo anzeigen). Bestätigt wird der Name zum Zeitpunkt des Antrags. Danach kann die Organisation ihren Namen nicht mehr selbst ändern; eine Namensänderung macht nur der Support im Mandanten unter «Stammdaten» (bleibt verifiziert, wird protokolliert).",
+    "loading": "Wird geladen …",
+    "empty": "Keine Anträge.",
+    "requestedAs": "Beantragt als «{name}»",
+    "filter": {
+      "pending": "Offen",
+      "approved": "Bestätigt",
+      "rejected": "Abgelehnt",
+      "withdrawn": "Zurückgezogen",
+      "all": "Alle"
+    },
+    "columns": {
+      "organisation": "Organisation",
+      "message": "Nachricht",
+      "requested": "Beantragt",
+      "status": "Status",
+      "actions": "Aktionen"
+    },
+    "status": {
+      "pending": "Offen",
+      "approved": "Bestätigt",
+      "rejected": "Abgelehnt",
+      "withdrawn": "Zurückgezogen"
+    },
+    "actions": {
+      "approve": "Bestätigen",
+      "reject": "Ablehnen",
+      "revoke": "Verifizierung entziehen"
+    },
+    "modal": {
+      "approveTitle": "«{name}» verifizieren",
+      "rejectTitle": "Antrag von «{name}» ablehnen",
+      "revokeTitle": "Verifizierung von «{name}» entziehen",
+      "approveHint": "Nur bestätigen, wenn die Identität geprüft ist (z. B. Handelsregister, Statuten, Rückruf an bekannte Nummer).",
+      "rejectHint": "Die Begründung sieht der Mandanten-Admin in den Einstellungen.",
+      "revokeHint": "Das Abzeichen verschwindet sofort von der Prüfseite.",
+      "note": "Notiz (wie geprüft)",
+      "reasonRequired": "Begründung (Pflicht)",
+      "approvePlaceholder": "z. B. Handelsregister CHE-123.456.789 geprüft",
+      "rejectPlaceholder": "z. B. Kein Nachweis der Vertretungsberechtigung",
+      "revokePlaceholder": "z. B. Hinweis auf Missbrauch",
+      "cancel": "Abbrechen"
+    },
+    "done": {
+      "approve": "«{name}» ist verifiziert.",
+      "reject": "Antrag von «{name}» abgelehnt.",
+      "revoke": "Verifizierung von «{name}» entzogen."
+    },
+    "tenant": {
+      "title": "Verifizierung durch hocX",
+      "verified": "Verifiziert seit {date}",
+      "notVerified": "Nicht verifiziert",
+      "by": "von {email}",
+      "note": "Notiz: {note}",
+      "hidden": "Der Mandant zeigt Name und Logo auf der Prüfseite nicht an - das Abzeichen ist deshalb nicht sichtbar.",
+      "history": "Anträge",
+      "noRequests": "Noch keine Anträge.",
+      "withdrawnByRename": "Durch Namensänderung zurückgezogen",
+      "revoked": {
+        "name_changed": "Aufgehoben am {date}: Name geändert.",
+        "admin": "Entzogen am {date}."
+      }
+    },
+    "errors": {
+      "generic": "Die Aktion ist fehlgeschlagen.",
+      "verificationAlreadyVerified": "Die Organisation ist bereits verifiziert.",
+      "verificationAlreadyPending": "Es gibt bereits einen offenen Antrag.",
+      "verificationNoPending": "Es gibt keinen offenen Antrag.",
+      "verificationNameChanged": "Der Name hat sich seit dem Antrag geändert.",
+      "verificationReasonRequired": "Bitte eine Begründung angeben.",
+      "verificationNotVerified": "Die Organisation ist nicht verifiziert."
+    }
+  },
+  "cloudImports": {
+    "title": "Datei-Importe",
+    "intro": "Laufende Importe aller Organisationen (nur Zahlen, keine Dateinamen) und Kennzahlen der letzten Tage. Ein Notfall-Abbruch behält bereits importierte Dateien und löscht den Cloud-Zugang.",
+    "loadFailed": "Die Übersicht konnte nicht geladen werden.",
+    "kpis": {
+      "title": "Kennzahlen der letzten {days} Tage",
+      "active": "Laufende Importe",
+      "jobs": "Importe ({days} Tage)",
+      "failedJobs": "{count, plural, one {# unterbrochen} other {# unterbrochen}}",
+      "files": "Importierte Dateien",
+      "errorRate": "Fehlerquote",
+      "percent": "{value} %",
+      "failedItems": "{count, plural, one {# Datei mit Fehler} other {# Dateien mit Fehler}}"
+    },
+    "active": {
+      "title": "Laufende Importe",
+      "empty": "Zurzeit läuft kein Import."
+    },
+    "metrics": {
+      "title": "Nach Tag und Quelle ({days} Tage)",
+      "empty": "Keine abgeschlossenen Importe in diesem Zeitraum."
+    },
+    "columns": {
+      "tenant": "Organisation",
+      "source": "Quelle",
+      "status": "Status",
+      "progress": "Fortschritt",
+      "lastProgress": "Letzter Fortschritt",
+      "day": "Tag",
+      "jobs": "Importe",
+      "imported": "Importiert",
+      "volume": "Volumen",
+      "failedItems": "Fehler"
+    },
+    "progress": "{done} von {total} ({size})",
+    "jobsCell": "{jobs, number} ({failed, number} unterbrochen)",
+    "throttled": "gedrosselt",
+    "cancel": "Abbrechen",
+    "cancelImport": "Import abbrechen",
+    "cancelFor": "Import von «{tenant}» abbrechen",
+    "cancelConfirm": "Import von «{tenant}» abbrechen? Bereits importierte Dateien bleiben, der Cloud-Zugang wird gelöscht.",
+    "cancelled": "Der Import wird abgebrochen.",
+    "cancelFailed": "Der Import konnte nicht abgebrochen werden."
+  },
+  "claudeAccess": {
+    "intro": "Kennzahlen des MCP-Connectors über alle Organisationen, ohne Inhalte, Objekt-IDs oder Personen. Der Notschalter sperrt jeden Abruf sofort.",
+    "loadFailed": "Die Übersicht konnte nicht geladen werden.",
+    "kpis": {
+      "title": "Kennzahlen",
+      "tenants": "Organisationen mit Freigabe",
+      "connections": "Aktive Verbindungen",
+      "calls24h": "Abrufe 24 h",
+      "calls30d": "{count, plural, one {{formatted} Abruf in 30 Tagen} other {{formatted} Abrufe in 30 Tagen}}",
+      "denied24h": "Ablehnungen 24 h",
+      "limited24h": "Limit erreicht 24 h",
+      "withFeature": "{count, plural, one {{formatted} mit Feature} other {{formatted} mit Feature}}",
+      "pending": "{count, plural, one {{formatted} wartet auf Verbinden} other {{formatted} warten auf Verbinden}}",
+      "errors24h": "Fehler 24 h",
+      "tokenReuse30d": "Token doppelt verwendet 30 T"
+    },
+    "plans": {
+      "title": "Plan-Zuordnung",
+      "description": "In welchen Plänen das Feature «Claude-Zugriff» enthalten ist. Ändern im Plan-Editor.",
+      "edit": "Pläne bearbeiten",
+      "empty": "Keine Pläne.",
+      "included": "Enthalten",
+      "notIncluded": "Nicht enthalten",
+      "columns": {
+        "plan": "Plan",
+        "tenants": "Organisationen"
+      }
+    },
+    "switch": {
+      "enable": "Claude-Zugriff einschalten",
+      "disable": "Notschalter: alles sperren",
+      "enableTitle": "Claude-Zugriff wieder einschalten?",
+      "disableTitle": "Claude-Zugriff für alle sperren?",
+      "enableMessage": "Organisationen mit Freigabe können wieder über Claude lesen.",
+      "disableMessage": "Jeder Abruf über den Connector wird sofort abgelehnt, für alle Organisationen. Verbindungen und Einstellungen bleiben erhalten.",
+      "enabled": "Claude-Zugriff eingeschaltet",
+      "disabled": "Claude-Zugriff für alle gesperrt",
+      "failed": "Der Schalter konnte nicht gesetzt werden.",
+      "offBanner": "Der Notschalter ist aktiv: Claude kann zurzeit bei keiner Organisation lesen."
+    },
+    "systemHint": "Den Zustand des Connector-Dienstes zeigt der <link>Systemstatus</link>.",
+    "notConfigured": "Der Connector-Dienst ist nicht eingerichtet (Domain fehlt). Einschalten ist erst danach möglich.",
+    "daily": {
+      "title": "Abrufe der letzten 30 Tage",
+      "bucket": "Tag",
+      "calls": "Abrufe",
+      "denied": "Ablehnungen",
+      "limited": "Limit erreicht"
+    }
+  },
+  "bulk": {
+    "selectPage": "Alle auf dieser Seite auswählen",
+    "selectRow": "{name} auswählen",
+    "limitReached": "Höchstens {max} auf einmal",
+    "barLabel": "Sammelaktionen",
+    "selected": "{count, plural, one {# ausgewählt} other {# ausgewählt}}",
+    "clear": "Auswahl aufheben",
+    "unknownEntry": "Unbekannter Eintrag",
+    "close": "Schliessen",
+    "cancel": "Abbrechen",
+    "preview": "Vorschau",
+    "rateLimited": "Zu viele Sammelaktionen – bitte später erneut versuchen.",
+    "outcome": {
+      "ok": "erledigt",
+      "unchanged": "unverändert",
+      "not_found": "nicht gefunden",
+      "error": "Fehler"
+    },
+    "plan": {
+      "action": "Plan ändern",
+      "title": "Plan für mehrere Mandanten ändern",
+      "description": "{count, plural, one {# Mandant ausgewählt} other {# Mandanten ausgewählt}}. Nur der Plan wechselt; Zyklus, Rabatt, Limits und Vertragsdaten bleiben.",
+      "planLabel": "Neuer Plan",
+      "planPlaceholder": "Plan wählen",
+      "planHelp": "Die Vorschau zeigt Preis und Folgen je Mandant, bevor etwas geändert wird.",
+      "previewFailed": "Die Vorschau konnte nicht geladen werden.",
+      "warnings": "{count, plural, one {Bei # Mandanten hat der Wechsel Folgen (Limit oder Nur-Lesen) – bitte prüfen.} other {Bei # Mandanten hat der Wechsel Folgen (Limit oder Nur-Lesen) – bitte prüfen.}}",
+      "colTenant": "Mandant",
+      "colChange": "Wechsel",
+      "colPrice": "Neuer Preis",
+      "colEffects": "Folgen",
+      "emptyPreview": "Keine Mandanten ausgewählt.",
+      "unchanged": "Hat diesen Plan bereits",
+      "change": "{from} → {to}",
+      "noPlan": "Ohne Plan",
+      "perYear": "pro Jahr, vor Rabatt",
+      "perMonth": "pro Monat, vor Rabatt",
+      "discount": "Rabatt {percent} %",
+      "usersOver": "{count} Benutzer, Limit {limit}",
+      "storageOver": "{used} belegt, neu {quota}",
+      "readOnly": "Nur noch lesbar: {features}",
+      "removed": "Fällt weg: {features}",
+      "apply": "{count, plural, one {Für # Mandanten ändern} other {Für # Mandanten ändern}}",
+      "done": "{count, plural, one {Plan bei # Mandanten geändert.} other {Plan bei # Mandanten geändert.}}",
+      "failed": "Die Sammelaktion ist fehlgeschlagen.",
+      "resultSummary": "{ok, plural, one {# geändert} other {# geändert}}, {failed, plural, one {# fehlgeschlagen} other {# fehlgeschlagen}}."
+    },
+    "announcement": {
+      "action": "E-Mail an Admins",
+      "title": "Mitteilung an die Admins der Organisationen",
+      "description": "{count, plural, one {# Mandant ausgewählt} other {# Mandanten ausgewählt}}. Empfänger sind die Konten, die die Einstellungen der Organisation verwalten; sie können Mitteilungen des Betreibers abschalten.",
+      "subject": "Betreff",
+      "message": "Text",
+      "messageHelp": "Reiner Text, höchstens 4000 Zeichen. Zeilenumbrüche bleiben erhalten.",
+      "previewFailed": "Die Vorschau konnte nicht geladen werden.",
+      "recipients": "{count, plural, one {Geht an # Person} other {Geht an # Personen}} in {tenants, plural, one {# Organisation} other {# Organisationen}}.",
+      "tooManyPreview": "{count} Empfänger sind zu viele – höchstens {max} je Mitteilung. Bitte weniger Mandanten wählen.",
+      "withoutRecipients": "Ohne Empfänger (keine Admins mit E-Mail): {names}",
+      "sampleLabel": "So sieht die E-Mail aus",
+      "send": "{count, plural, one {An # Person senden} other {An # Personen senden}}",
+      "done": "{count, plural, one {Mitteilung an # Person vorgemerkt.} other {Mitteilung an # Personen vorgemerkt.}}",
+      "tooMany": "Zu viele Empfänger für eine Mitteilung.",
+      "rateLimited": "Heute wurden schon genug Mitteilungen versendet. Bitte morgen erneut versuchen.",
+      "failed": "Die Mitteilung konnte nicht versendet werden.",
+      "resultSummary": "{recipients, plural, one {# Empfänger} other {# Empfänger}}, {failed, plural, one {# Mandant fehlgeschlagen} other {# Mandanten fehlgeschlagen}}."
+    }
+  }
+}

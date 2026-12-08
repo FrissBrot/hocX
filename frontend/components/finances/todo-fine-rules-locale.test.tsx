@@ -1,4 +1,4 @@
-import fs from "node:fs";
+import { loadMessages as loadCatalog } from "@/i18n/load-messages";
 import path from "node:path";
 
 import { fireEvent, render, screen, within } from "@testing-library/react";
@@ -9,11 +9,7 @@ import type { FinanceAccount, FineTariffGroup } from "@/types/api";
 // Vorschau «nach x Tagen» im Regel-Dialog in der UI-Sprache (fr-CH «12,50», nicht «12.50»)
 vi.mock("next-intl", async (importOriginal) => {
   const actual = await importOriginal<typeof import("next-intl")>();
-  const dir = path.join(process.cwd(), "messages", "fr");
-  const messages = Object.fromEntries(
-    fs.readdirSync(dir).filter((name) => name.endsWith(".json"))
-      .map((name) => [name.slice(0, -".json".length), JSON.parse(fs.readFileSync(path.join(dir, name), "utf-8"))])
-  );
+  const messages = loadCatalog(path.join(process.cwd(), "messages"), "fr");
   const cache = new Map<string, ReturnType<typeof actual.createTranslator>>();
   return {
     ...actual,

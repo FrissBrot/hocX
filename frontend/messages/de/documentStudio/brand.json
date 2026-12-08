@@ -1,0 +1,414 @@
+{
+  "brand": {
+    "actionsFor": "Aktionen für {name}",
+    "addColor": "+ Farbe",
+    "addImage": "+ Bild",
+    "advanced": "Erweiterte Optionen",
+    "advancedAssets": "Bilder und Hintergründe",
+    "allColors": "Alle Farben",
+    "allColorsHelp": "Wer hier eine abgeleitete Farbe ändert, schaltet die automatische Ableitung aus.",
+    "archive": "Archivieren",
+    "archived": "Archiviert",
+    "archivedDone": "Profil archiviert.",
+    "asset": {
+      "background": "Hintergrund",
+      "footer_image": "Bild in der Fusszeile",
+      "letterhead": "Briefpapier Seite 1",
+      "logo": "Logo",
+      "logo_alt": "Logo für dunkle Flächen",
+      "watermark": "Wasserzeichen",
+      "logo_mark": "Signet (quadratisch)",
+      "letterhead_follow": "Briefpapier Folgeseiten"
+    },
+    "assets": "Logos und Bilder",
+    "borderWidth": "Linienstärke",
+    "colors": "Farben",
+    "conflict": "Das Profil wurde inzwischen geändert. Bitte neu laden.",
+    "copyName": "{name} (Kopie)",
+    "create": "Weiteres Profil",
+    "createTitle": "Neues Brand-Profil",
+    "created": "Profil erstellt.",
+    "customColorKey": "Schlüssel",
+    "customColorLabel": "Bezeichnung",
+    "customColorValue": "Farbe",
+    "customColors": "Eigene Farben",
+    "customFont": "Eigene Schrift …",
+    "default": "Standard",
+    "defaultFlag": {
+      "heading_numbering": "Überschriften nummerieren",
+      "show_metadata": "Angaben zum Dokument",
+      "title_page": "Titelseite",
+      "toc": "Inhaltsverzeichnis",
+      "watermark_draft": "Wasserzeichen bei Entwürfen"
+    },
+    "defaultSet": "Standard-Profil geändert.",
+    "delete": "Löschen",
+    "deleteConfirm": "Profil «{name}» löschen? Vorlagen verwenden danach das Standard-Profil.",
+    "deleted": "Profil gelöscht.",
+    "deriveColors": "Übrige Farben automatisch ableiten",
+    "deriveColorsHelp": "Überschriften, Tabellen, Linien und Flächen passen sich Haupt- und Zweitfarbe an.",
+    "description": "Wer ihr seid: Farben, Logo, Schrift und Angaben zur Organisation. Jede Vorlage nutzt dieses Profil – das Layout selbst bestimmt das Design der Vorlage.",
+    "discardChanges": "Ungespeicherte Änderungen verwerfen?",
+    "documentDefaults": "Standard für neue Dokumente",
+    "documentDefaultsHelp": "Gilt, solange eine Vorlage nichts anderes festlegt.",
+    "documentLanguage": "Dokumentsprache der Organisation",
+    "documentLanguageHelp": "Standard für alle Exporte, im Export-Dialog pro Dokument änderbar.",
+    "documentLanguageSaved": "Dokumentsprache gespeichert.",
+    "duplicate": "Duplizieren",
+    "editor": "Profil bearbeiten",
+    "fallbacks": "Ersatzschriften",
+    "font": {
+      "body": "Fliesstext",
+      "both": "Schriftart",
+      "heading": "Überschriften"
+    },
+    "footerText": "Text in der Fusszeile",
+    "headerFooter": "Kopf- und Fusszeile",
+    "headerFooterHelp": "Für Vorlagen mit Standard-Kopf- und Fusszeile.",
+    "headingTransform": "Schreibweise Überschriften",
+    "headingWeight": "Stärke der Überschriften",
+    "hf": {
+      "footer_line": "Linie über der Fusszeile",
+      "footer_show_number": "Dokumentnummer in der Fusszeile",
+      "footer_show_pages": "Seitenzahl in der Fusszeile",
+      "header_line": "Linie unter der Kopfzeile",
+      "header_show_date": "Datum in der Kopfzeile",
+      "header_show_logo": "Logo in der Kopfzeile",
+      "header_show_title": "Titel in der Kopfzeile"
+    },
+    "imageKey": "Schlüssel",
+    "imageLabel": "Bezeichnung",
+    "layout": "Seitenaufbau",
+    "letterSpacing": "Zeichenabstand Überschriften",
+    "lineHeight": "Zeilenabstand",
+    "makeDefault": "Als Standard verwenden",
+    "margin": {
+      "bottom": "Rand unten",
+      "left": "Rand links",
+      "right": "Rand rechts",
+      "top": "Rand oben"
+    },
+    "name": "Name",
+    "noImage": "Kein Bild gewählt",
+    "org": {
+      "address": "Adresse",
+      "contact": "Kontakt",
+      "name": "Name",
+      "place": "Ort (für «Ort, Datum»)",
+      "website": "Website"
+    },
+    "orgNameHelp": "Leer = Name des Mandanten.",
+    "organization": "Organisation",
+    "ownImages": "Weitere Bilder",
+    "pageSize": "Standardformat",
+    "paragraphGap": "Absatzabstand",
+    "preset": "Ausgangspunkt",
+    "presetHelp": {
+      "bordeaux": "Weinrot mit Serifenschrift, formell.",
+      "classic_blue": "Ruhiges Blau, serifenlose Schrift, Linien-Tabellen.",
+      "compact": "Kleine Schrift und enge Abstände für lange Listen.",
+      "forest": "Dunkelgrün mit Farbbalken bei Überschriften.",
+      "graphite": "Neutrales Grau, sachlich und modern."
+    },
+    "presetName": {
+      "bordeaux": "Bordeaux",
+      "classic_blue": "Klassisch Blau",
+      "compact": "Kompakt",
+      "forest": "Wald",
+      "graphite": "Graphit"
+    },
+    "previewTemplate": "Vorlage für die Vorschau",
+    "profiles": "Profile",
+    "radius": "Eckenradius",
+    "readOnly": "Nur Administratoren können das Corporate Design ändern.",
+    "remove": "Entfernen",
+    "removeColor": "Farbe entfernen",
+    "reset": "Änderungen verwerfen",
+    "restored": "Version wiederhergestellt.",
+    "revisions": "Versionen",
+    "revisionsTitle": "Versionen von «{name}»",
+    "save": "Speichern",
+    "saveFailed": "Speichern fehlgeschlagen.",
+    "saved": "Gespeichert als Version {revision}.",
+    "sectionGap": "Abstand vor Abschnitten",
+    "showArchived": "Archivierte anzeigen",
+    "size": {
+      "base_size": "Grundgrösse",
+      "size_h1": "Überschrift 1",
+      "size_h2": "Überschrift 2",
+      "size_h3": "Überschrift 3",
+      "size_small": "Klein",
+      "size_subtitle": "Untertitel",
+      "size_title": "Titel"
+    },
+    "switch": "Wechseln",
+    "title": "Erscheinungsbild",
+    "typography": "Schrift",
+    "typographyAdvanced": "Schriften und Abstände",
+    "unarchive": "Wiederherstellen",
+    "unarchived": "Profil wiederhergestellt.",
+    "unitMm": "mm",
+    "unitPt": "pt",
+    "verify": "Echtheitsprüfung",
+    "verifyFlag": {
+      "show_id": "Dokument-ID anzeigen",
+      "show_qr": "QR-Code anzeigen",
+      "show_url": "Prüfadresse anzeigen"
+    },
+    "verifyHelp": "Angaben im Prüfvermerk am Ende des Dokuments.",
+    "choice": {
+      "heading_number_style": {
+        "label": "Abschnittsnummer",
+        "help": "Gilt, wenn die Vorlage Überschriften nummeriert.",
+        "plain": "Wie Text",
+        "accent": "Farbige Zahl",
+        "badge": "Zahl auf Farbfläche",
+        "paragraph": "Mit Paragrafzeichen (§)"
+      },
+      "responsible_display": {
+        "label": "Verantwortliche bei Traktanden",
+        "help": "Wo die Verantwortlichen eines Traktandums stehen.",
+        "title": "In Klammern im Titel",
+        "right": "Rechts neben dem Titel",
+        "below": "In einer Zeile darunter"
+      },
+      "empty_blocks": {
+        "label": "Leere Bausteine",
+        "help": "Bausteine und Traktanden ohne Inhalt.",
+        "note": "Hinweis anzeigen",
+        "hide": "Weglassen"
+      }
+    },
+    "unused": "Nicht verwendet",
+    "archiveUnused": "Archivieren",
+    "unusedArchived": "{count, plural, one {# Profil archiviert} other {# Profile archiviert}}",
+    "oneProfileHint": "Ein zweites Profil braucht es nur für eigenständige Gruppen mit eigenem Logo.",
+    "affects": "Wirkt auf {count, plural, =0 {keine Vorlage} one {# Vorlage} other {# Vorlagen}} · Version {revision}",
+    "nameFollowsTenant": "Folgt dem Namen der Organisation. Eigenen Namen eintippen und speichern, um ihn festzulegen.",
+    "nameFollowTenant": "Wieder dem Namen der Organisation folgen",
+    "nameFollowsSaved": "Der Name folgt jetzt der Organisation."
+  },
+  "colorRef": {
+    "accent": "Akzent",
+    "accent_2": "Akzent 2",
+    "background": "Hintergrund",
+    "border": "Linien",
+    "danger": "Gefahr",
+    "heading": "Überschriften",
+    "info": "Information",
+    "muted": "Text gedämpft",
+    "primary": "Hauptfarbe",
+    "secondary": "Zweitfarbe",
+    "success": "Erfolg",
+    "surface": "Fläche",
+    "table_header_background": "Tabellenkopf Hintergrund",
+    "table_header_text": "Tabellenkopf Text",
+    "table_zebra": "Tabelle abwechselnd",
+    "text": "Text",
+    "warning": "Warnung",
+    "watermark": "Wasserzeichen"
+  },
+  "font": {
+    "inter": "Inter (serifenlos)",
+    "liberation_sans": "Liberation Sans (serifenlos)",
+    "liberation_serif": "Liberation Serif (mit Serifen)",
+    "noto_sans": "Noto Sans (serifenlos)",
+    "source_sans_3": "Source Sans 3 (serifenlos)",
+    "source_serif_4": "Source Serif 4 (mit Serifen)",
+    "lato": "Lato (serifenlos)",
+    "merriweather": "Merriweather (mit Serifen)",
+    "montserrat": "Montserrat (serifenlos)",
+    "open_sans": "Open Sans (serifenlos)",
+    "ibm_plex_sans": "IBM Plex Sans (serifenlos)",
+    "ibm_plex_serif": "IBM Plex Serif (mit Serifen)",
+    "roboto_slab": "Roboto Slab (mit Serifen)",
+    "work_sans": "Work Sans (serifenlos)"
+  },
+  "palette": {
+    "insert": "«{name}» einfügen",
+    "noResults": "Keine Elemente gefunden.",
+    "search": "Element suchen"
+  },
+  "appearance": {
+    "baseTitle": "Grundstil",
+    "baseHelp": "Gibt allen Elementen eine Darstellung vor. Einzelne Elementarten lassen sich unter «Erweiterte Optionen» anpassen, einzelne Blöcke im Designer.",
+    "base": {
+      "classic": {
+        "name": "Klassisch",
+        "help": "Feine Linien und dezente Ecken."
+      },
+      "alpin": {
+        "name": "Alpin",
+        "help": "Vollflächige Farbflächen, Karten mit Farbkopf, Pendenzen mit Kästchen."
+      },
+      "kreide": {
+        "name": "Kreide",
+        "help": "Weiss mit feinen Linien, Akzentfarbe nur in Nummern und Kästchen."
+      },
+      "signal": {
+        "name": "Signal",
+        "help": "Kontrastreich und eckig: Farbflächen, Gitter-Tabellen, Status-Pills."
+      },
+      "fokus": {
+        "name": "Fokus",
+        "help": "Viel Weissraum, runde Ecken, Teilnehmende als Chips."
+      },
+      "siegel": {
+        "name": "Siegel",
+        "help": "Formell: feine Linien, §-Nummern, Verantwortliche unter dem Titel."
+      },
+      "atlas": {
+        "name": "Atlas",
+        "help": "Farbbalken, Nummern auf Farbfläche, Pendenzen mit Status-Pills."
+      },
+      "rounded": {
+        "name": "Abgerundet",
+        "help": "Weiche Flächen mit runden Ecken, hervorgehobene Kästen."
+      },
+      "bold": {
+        "name": "Kräftig",
+        "help": "Farbbalken, farbige Tabellenköpfe, eckige Flächen."
+      },
+      "minimal": {
+        "name": "Schlicht",
+        "help": "Ohne Flächen und Balken, viel Weissraum."
+      }
+    },
+    "elementsTitle": "Darstellung der Elemente",
+    "elementsHelp": "Weicht vom Grundstil ab. Im Designer lässt sich zusätzlich jeder einzelne Block anpassen.",
+    "inheritBase": "Grundstil ({value})",
+    "inheritBrand": "Wie Profil ({value})",
+    "cornersInherit": "Ecken wie vorgegeben",
+    "cornersFor": "Ecken: {kind}",
+    "corners": {
+      "square": "Eckig",
+      "rounded": "Abgerundet"
+    },
+    "kind": {
+      "heading": "Überschriften",
+      "table": "Tabellen",
+      "attendance": "Anwesenheit",
+      "session_date": "Nächste Sitzung",
+      "finance_balance": "Kontostand",
+      "kpi_tiles": "Kennzahlen",
+      "form": "Formular",
+      "matrix": "Matrix",
+      "todo": "Pendenzen",
+      "toc": "Inhaltsverzeichnis",
+      "quote": "Zitate und Beschlüsse",
+      "text": "Text",
+      "static_text": "Feste Texte und Anzeigen",
+      "bullet_list": "Aufzählungen",
+      "image": "Bilder",
+      "chart": "Diagramme",
+      "entry_exit": "Ein- und Austritte"
+    },
+    "variant": {
+      "attendance": {
+        "list": "Liste",
+        "compact": "Kompakt nach Status",
+        "table": "Tabelle",
+        "grid": "Raster mit Zusammenfassung",
+        "chips": "Namens-Chips"
+      },
+      "session_date": {
+        "line": "Zeile",
+        "box": "Hervorgehobener Kasten"
+      },
+      "finance_balance": {
+        "list": "Liste",
+        "tiles": "Kacheln"
+      },
+      "kpi_tiles": {
+        "outlined": "Umrandet",
+        "filled": "Farbfläche",
+        "plain": "Schlicht",
+        "divided": "Eine Zeile mit Trennlinien"
+      },
+      "form": {
+        "grid": "Zweispaltig",
+        "table": "Tabelle"
+      },
+      "heading": {
+        "bar": "Farbbalken",
+        "boxed": "Farbfläche",
+        "plain": "Schlicht",
+        "underline": "Unterstrichen"
+      },
+      "table": {
+        "grid": "Gitter",
+        "lines": "Linien",
+        "minimal": "Minimal",
+        "zebra": "Abwechselnd eingefärbt"
+      },
+      "matrix": {
+        "table": "Tabelle",
+        "cards": "Karten",
+        "cards_filled": "Karten mit Farbkopf"
+      },
+      "todo": {
+        "table": "Tabelle",
+        "checklist": "Kasten mit Kästchen",
+        "status": "Tabelle mit Status-Pills"
+      },
+      "toc": {
+        "indented": "Eingerückt",
+        "leaders": "Mit Punktlinie",
+        "badges": "Nummern auf Farbfläche"
+      },
+      "quote": {
+        "line": "Linie links",
+        "box": "Hervorgehobener Kasten",
+        "framed": "Zwischen zwei Linien"
+      },
+      "text": {
+        "plain": "Fliesstext",
+        "note": "Hinweis-Kasten",
+        "accent": "Mit Akzentlinie"
+      },
+      "static_text": {
+        "plain": "Fliesstext",
+        "note": "Hinweis-Kasten",
+        "accent": "Mit Akzentlinie"
+      },
+      "bullet_list": {
+        "bullets": "Punkte",
+        "numbers": "Nummern",
+        "dashes": "Striche",
+        "checks": "Kästchen"
+      },
+      "image": {
+        "plain": "Ohne Rahmen",
+        "framed": "Mit Rahmen",
+        "card": "Karte"
+      },
+      "chart": {
+        "plain": "Ohne Rahmen",
+        "card": "Mit Rahmen"
+      },
+      "entry_exit": {
+        "list": "Untereinander",
+        "columns": "Nebeneinander"
+      }
+    },
+    "designerTitle": "Darstellung",
+    "designerHelp": "Gilt nur für diesen Block. Leer = wie im Brand-Profil.",
+    "legacyBase": "Früherer Grundstil"
+  },
+  "blockAppearance": {
+    "title": "Baustein",
+    "listTitle": "Bausteine einzeln gestalten",
+    "listHelp": "Ein Baustein übernimmt die Darstellung dieses Blocks. Wähle einen Baustein, um ihn anders darzustellen.",
+    "listLabel": "Bausteine der Sitzungsvorlage",
+    "notOwned": "Bausteine lassen sich einzeln gestalten, sobald die Gestaltung nur von einer Sitzungsvorlage verwendet wird (im Vorlagen-Editor unter «PDF» → «Nur hier anpassen»).",
+    "empty": "Die Sitzungsvorlage hat noch keine Bausteine, die im PDF erscheinen.",
+    "overridden": "Eigene Darstellung",
+    "inElement": "Traktandum: {element}",
+    "help": "Gilt nur für diesen Baustein. Leer = wie der Protokollinhalt.",
+    "inherit": "Wie Protokollinhalt ({value})",
+    "noOptions": "Für diesen Baustein gibt es keine Darstellungsoptionen.",
+    "missing": "Diesen Baustein gibt es in der Sitzungsvorlage nicht mehr.",
+    "back": "Zum Protokollinhalt",
+    "reset": "Zurücksetzen"
+  }
+}

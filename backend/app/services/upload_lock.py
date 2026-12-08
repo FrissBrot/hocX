@@ -12,8 +12,8 @@ upload_lock_busy_handler); Hintergrundjobs warten länger.
 from sqlalchemy import text
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
+from app.core.lock_ids import UPLOAD_LOCK_NAMESPACE
 
-UPLOAD_LOCK_NAMESPACE = 909100001
 INTERACTIVE_TIMEOUT_SECONDS = 30
 BACKGROUND_TIMEOUT_SECONDS = 600
 
