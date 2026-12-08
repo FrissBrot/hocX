@@ -190,6 +190,9 @@ def fines_table(ctx: BuildContext, own: list[AttendanceFine], collected_here: li
         elif fine.status == "deleted":
             # Später mit Begründung gelöscht (MAIN-BE-002, aus main übernommen).
             status = Cell(k="status", status="fineStatus.deletedLater", v=fine.delete_comment or "")
+        elif fine.status == "refunded":
+            # Später zurückerstattet (1.13): Begründung als Zusatz
+            status = Cell(k="status", status="fineStatus.refunded", v=fine.refund_reason or "")
         else:
             status = status_cell("fineStatus.open")
         items.append((fine.participant_name_snapshot, row(fine, status), fine))
@@ -224,7 +227,7 @@ def protocol_fines(ctx: BuildContext, protocol: Protocol, config: dict | None = 
 
     config = config or {}
     own = list(ctx.db.scalars(
-        select(AttendanceFine).where(AttendanceFine.protocol_id == protocol.id, AttendanceFine.status.in_(["pending", "collected", "deleted"])).order_by(AttendanceFine.created_at.asc())
+        select(AttendanceFine).where(AttendanceFine.protocol_id == protocol.id, AttendanceFine.status.in_(["pending", "collected", "deleted", "refunded"])).order_by(AttendanceFine.created_at.asc())
     ))
     collected_here = list(ctx.db.scalars(
         select(AttendanceFine)

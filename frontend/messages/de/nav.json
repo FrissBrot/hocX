@@ -102,5 +102,6 @@
     "setup": "Einrichtung"
   },
   "setup": "Einrichtung",
-  "setupOpenBadge": "{count, plural, one {# Schritt offen} other {# Schritte offen}}"
+  "setupOpenBadge": "{count, plural, one {# Schritt offen} other {# Schritte offen}}",
+  "financeYears": "Jahre"
 }

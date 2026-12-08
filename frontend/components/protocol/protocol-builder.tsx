@@ -18,6 +18,7 @@ import { HelpPopover } from "@/components/ui/help-popover";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { browserApiFetch } from "@/lib/api/client";
 import { useConfirm } from "@/contexts/confirm-context";
+import { useReasonDialog } from "@/components/ui/reason-dialog";
 import { useDeleteWithFiles } from "@/components/ui/delete-with-files-modal";
 import { useToast } from "@/contexts/toast-context";
 import { useInfiniteScroll } from "@/lib/hooks/use-infinite-scroll";
@@ -74,7 +75,7 @@ type ProtocolBuilderProps = {
   templates: TemplateSummary[];
   readOnly?: boolean;
   /** meetings.approve: abgeschlossen = freigegeben, Zurückstufen hebt die Freigabe auf. */
-  canApprove?: boolean;
+  canReopen?: boolean;
   preferredTemplateId?: string | null;
 };
 
@@ -85,7 +86,7 @@ type ProtocolFormState = {
   title: string;
 };
 
-export function ProtocolBuilder({ initialProtocols, templates, readOnly = false, canApprove = true, preferredTemplateId }: ProtocolBuilderProps) {
+export function ProtocolBuilder({ initialProtocols, templates, readOnly = false, canReopen = false, preferredTemplateId }: ProtocolBuilderProps) {
   const t = useTranslations("protocols.builder");
   const tRoot = useTranslations("protocols");
   const locale = useLocale();
@@ -107,6 +108,7 @@ export function ProtocolBuilder({ initialProtocols, templates, readOnly = false,
   }, [initialProtocols]);
   const showToast = useToast();
   const confirm = useConfirm();
+  const { requestReason, dialog: reasonDialog } = useReasonDialog();
   const { requestDelete, modal: deleteModal } = useDeleteWithFiles();
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [availableTemplates, setAvailableTemplates] = useState(templates);
@@ -309,18 +311,23 @@ export function ProtocolBuilder({ initialProtocols, templates, readOnly = false,
   });
 
   async function revertStatus(protocolId: string) {
-    // Zurücksetzen eines abgeschlossenen Protokolls verwirft die Todo-Momentaufnahme.
+    // Zurücksetzen eines abgeschlossenen Protokolls verwirft die Todo-Momentaufnahme; Wiedereröffnen
+    // nur mit Begründung (1.13, «Abgeschlossene Daten ändern», Audit).
+    let reopenReason: string | null = null;
     if (protocols.find((p) => p.id === protocolId)?.status === "abgeschlossen") {
-      const ok = await confirm({
+      reopenReason = await requestReason({
         title: t("revertClosedConfirmTitle"),
-        message: t("revertClosedConfirmMessage"),
+        description: t("revertClosedConfirmMessage"),
         tone: "danger",
         confirmLabel: t("revertClosedConfirmLabel"),
       });
-      if (!ok) return;
+      if (!reopenReason) return;
     }
     try {
-      const updated = await browserApiFetch<ProtocolSummary>(`/api/protocols/${protocolId}/revert-status`, { method: "POST" });
+      const updated = await browserApiFetch<ProtocolSummary>(`/api/protocols/${protocolId}/revert-status`, {
+        method: "POST",
+        ...(reopenReason ? { body: JSON.stringify({ reason: reopenReason }) } : {}),
+      });
       // Der Einzel-Endpunkt liefert keinen Listen-Zyklus - den bisherigen behalten.
       setProtocols((current) => current.map((p) => (p.id === protocolId ? { ...updated, cycle: p.cycle } : p)));
       showToast(t("statusChanged", { status: protocolStatusLabel(updated.status, tRoot) }), "success");
@@ -358,7 +365,7 @@ export function ProtocolBuilder({ initialProtocols, templates, readOnly = false,
         onClick: () => void syncWithTemplate(protocol.id),
       });
     }
-    if (previousStatus && (!isFinal || canApprove)) {
+    if (previousStatus && (!isFinal || canReopen)) {
       actions.push({
         label: t("revertTo", { status: protocolStatusLabel(previousStatus, tRoot) }),
         onClick: () => void revertStatus(protocol.id),
@@ -428,6 +435,7 @@ export function ProtocolBuilder({ initialProtocols, templates, readOnly = false,
   return (
     <div className="grid">
       {deleteModal}
+      {reasonDialog}
       <div className="page-header">
         <div>
           <h1 className="page-title">{t("title")}</h1>

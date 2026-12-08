@@ -305,7 +305,7 @@ def fetch_fines_by_participant(
             JOIN finance_account fa ON fa.id = af.account_id
             LEFT JOIN app_user p2 ON p2.id = af.participant_id
             WHERE p.tenant_id = :tenant_id
-              AND af.status <> 'deleted'
+              AND af.status NOT IN ('deleted', 'refunded')
               AND (CAST(:date_start AS date) IS NULL OR p.protocol_date >= :date_start)
               AND (CAST(:date_end AS date) IS NULL OR p.protocol_date <= :date_end)
               {template_filter}{scope_filter}
@@ -335,7 +335,7 @@ def fetch_fines_by_type(
             JOIN protocol p ON p.id = af.protocol_id
             JOIN finance_account fa ON fa.id = af.account_id
             WHERE p.tenant_id = :tenant_id
-              AND af.status <> 'deleted'
+              AND af.status NOT IN ('deleted', 'refunded')
               AND (CAST(:date_start AS date) IS NULL OR p.protocol_date >= :date_start)
               AND (CAST(:date_end AS date) IS NULL OR p.protocol_date <= :date_end)
               {template_filter}{scope_filter}
@@ -355,7 +355,7 @@ def fetch_fines_status(
 ) -> list[Row]:
     """Bezahlte (eingezogene) und offene Bussen je Währung (Dashboard v2, «Bezahlt / offen").
     ``participant_id`` schränkt auf die Bussen einer Person ein (Sicht ohne reports.personal,
-    PRIV-001). Gelöschte Bussen zählen nicht."""
+    PRIV-001). Gelöschte und zurückerstattete Bussen zählen nicht."""
     template_filter, template_params = _template_sql(template_ids)
     scope_filter, scope_params = _protocol_scope_sql(protocol_scope)
     person_filter = "" if participant_id is None else " AND af.participant_id = :participant_id"
@@ -372,7 +372,7 @@ def fetch_fines_status(
             JOIN protocol p ON p.id = af.protocol_id
             JOIN finance_account fa ON fa.id = af.account_id
             WHERE p.tenant_id = :tenant_id
-              AND af.status <> 'deleted'
+              AND af.status NOT IN ('deleted', 'refunded')
               AND (CAST(:date_start AS date) IS NULL OR p.protocol_date >= :date_start)
               AND (CAST(:date_end AS date) IS NULL OR p.protocol_date <= :date_end)
               {template_filter}{scope_filter}{person_filter}

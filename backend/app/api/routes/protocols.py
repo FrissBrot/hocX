@@ -16,7 +16,7 @@ from app.core.security import CurrentUser, get_current_user, require_permission
 from app.core.db import get_db
 from app.core.rate_limit import enforce_rate_limit
 from app.schemas.base import MAX_QUERY_OFFSET
-from app.schemas.protocol import AttendanceExcusePayload, NextSessionRead, NextSessionSlot, ProtocolCreateFromTemplate, ProtocolCycleEventsRead, ProtocolListCycle, ProtocolRead, ProtocolTemplateChangesApply, ProtocolTemplateChangesApplyRead, ProtocolTemplateChangesRead, ProtocolTemplateSyncRead, ProtocolTodoRead, ProtocolUpdate, QuickTodoCreate, TodoListItem
+from app.schemas.protocol import AttendanceExcusePayload, NextSessionRead, NextSessionSlot, ProtocolCreateFromTemplate, ProtocolCycleEventsRead, ProtocolListCycle, ProtocolRead, ProtocolRevertRequest, ProtocolTemplateChangesApply, ProtocolTemplateChangesApplyRead, ProtocolTemplateChangesRead, ProtocolTemplateSyncRead, ProtocolTodoRead, ProtocolUpdate, QuickTodoCreate, TodoListItem
 from app.schemas.deletion import DeletionPreview, DeletionRequest, DeletionResultRead
 from app.services import deletion_service, document_render_jobs, protocol_period_service, public_id_service, todo_fine_service
 from app.services.access_service import AccessService
@@ -495,8 +495,15 @@ def patch_protocol(
     if payload.status == "abgeschlossen" and previous_status != "abgeschlossen":
         _ensure_can_approve(db, user, existing)
     if previous_status == "abgeschlossen" and payload.status is not None and payload.status != "abgeschlossen":
-        # Rückwärts aus «abgeschlossen» hebt die Freigabe auf - wie revert-status nur mit meetings.approve.
+        # Rückwärts aus «abgeschlossen» hebt die Freigabe auf - wie revert-status nur mit meetings.approve
+        # und (1.13) «Abgeschlossene Daten ändern» samt Begründung. Die Begründung kennt nur
+        # revert-status; hier gibt es deshalb keinen Weg zurück.
         require_permission(user, P.MEETINGS_APPROVE)
+        require_permission(user, P.HISTORY_EDIT)
+        raise HTTPException(
+            status_code=409,
+            detail={"code": "reopen_requires_reason", "message": "Reopen a finalized protocol via revert-status with a reason"},
+        )
     if previous_status == "abgeschlossen" and _FROZEN_CONTENT_FIELDS & payload.model_fields_set:
         # Abgeschlossen = eingefrorener Stand, zu dem das signierte PDF passt. Ändern nur nach
         # dem Zurückstufen (Audit 2026-11, vorher liefen Titel/Datum/Notizen hier durch).
@@ -542,6 +549,7 @@ _PREVIOUS_STATUS: dict[str, str] = {
 @router.post("/protocols/{protocol_id}/revert-status", response_model=ProtocolRead)
 def revert_protocol_status(
     protocol_id: uuid.UUID,
+    payload: ProtocolRevertRequest | None = None,
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
 ):
@@ -562,6 +570,12 @@ def revert_protocol_status(
         # sonst stuft ein Konto ohne meetings.approve (z. B. «Aktuar» mit Vier-Augen) ein
         # freigegebenes Protokoll zurück, ändert es und verbirgt es vor Lesern ohne Entwurfsrecht.
         require_permission(user, P.MEETINGS_APPROVE)
+        # 1.13: Wiedereröffnen eingefrorener Daten verlangt «Abgeschlossene Daten ändern» und eine
+        # Begründung (Audit) - verschärft, nie gelockert.
+        require_permission(user, P.HISTORY_EDIT)
+        reopen_reason = (payload.reason or "").strip() if payload is not None else ""
+        if len(reopen_reason) < 3:
+            raise HTTPException(status_code=422, detail={"code": "reason_required", "message": "Reason required to reopen a finalized protocol"})
     _note_protocol_update(db, existing.id, {"status"}, user)
     try:
         protocol = service.update_protocol(db, existing.id, ProtocolUpdate(status=prev))
@@ -570,8 +584,11 @@ def revert_protocol_status(
         raise HTTPException(status_code=400, detail="Status could not be reverted") from exc
     if protocol is None:
         raise HTTPException(status_code=404, detail="Protocol not found")
+    revert_details: dict = {"from": current_status, "to": prev}
+    if current_status == "abgeschlossen":
+        revert_details["reason"] = (payload.reason or "").strip() if payload is not None else ""
     audit.log(db, action="protocol.status_reverted", actor=user, entity_type="protocol", entity_id=existing.id,
-              details={"from": current_status, "to": prev})
+              details=revert_details)
     _broadcast_protocol_update(db, protocol, {"status"}, current_status, user)
     return protocol
 

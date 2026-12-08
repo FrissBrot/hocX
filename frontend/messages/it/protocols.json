@@ -425,7 +425,8 @@
     "title": "Vista storica — {name} {year}",
     "unlockEdit": "Sblocca modifica",
     "helpTopic": "Vista storica",
-    "help": "I verbali dei cicli passati mostrano lo stato di elenchi e dati finanziari congelato allora, non i dati attuali. «Sblocca modifica» consente correzioni allo stato storico; ogni modifica viene registrata."
+    "help": "I verbali dei cicli passati mostrano lo stato di elenchi e dati finanziari congelato allora, non i dati attuali. «Sblocca modifica» consente correzioni allo stato storico; ogni modifica viene registrata.",
+    "editReasonHelp": "Obbligatoria. Vale per tutte le modifiche in questa vista e viene registrata con il tuo nome."
   },
   "joinsLabel": "Entrate",
   "leavesLabel": "Uscite",
@@ -778,5 +779,6 @@
   "financeHiddenNoPermission": "I dati del conto sono visibili solo con il permesso «Vedere il libro cassa».",
   "finesHiddenNoPermission": "Le multe sono visibili solo con il permesso «Dati personali di tutti».",
   "listHiddenNoPermission": "Non esiste ancora uno stato registrato di questa lista. La lista attuale è visibile solo con il permesso «Modificare le sedute».",
-  "linkedListEntryHiddenNoPermission": "Voce della lista visibile solo con il permesso «Modificare le sedute»"
+  "linkedListEntryHiddenNoPermission": "Voce della lista visibile solo con il permesso «Modificare le sedute»",
+  "fineRefundedLater": "Rimborsata in seguito"
 }

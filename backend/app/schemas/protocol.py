@@ -4,7 +4,7 @@ import uuid
 from datetime import date, datetime, time
 from typing import Annotated, Any, ClassVar, Literal
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, StringConstraints, field_validator
 
 from app.models.entities import AppUser, Event, Template, Tenant
 from app.schemas.base import PublicIdModel, reject_null
@@ -623,3 +623,10 @@ class MarkdownExportRead(BaseModel):
 
 
 TodoSubmissionCreated.model_rebuild()
+
+
+class ProtocolRevertRequest(BaseModel):
+    """Body von POST /protocols/{id}/revert-status (1.13). Beim Wiedereröffnen eines abgeschlossenen
+    (eingefrorenen) Protokolls Pflicht: Begründung für das Audit (Recht history.edit)."""
+
+    reason: Annotated[str, StringConstraints(strip_whitespace=True, max_length=1000)] | None = None

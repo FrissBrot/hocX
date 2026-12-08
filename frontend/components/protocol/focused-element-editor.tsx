@@ -4195,7 +4195,9 @@ function FocusedElementEditorImpl({
                       const account = fineAccount(fine.account_id);
                       const cur = account?.currency_label ?? "";
                       const isCollected = fine.status === "collected";
-                      const isDeleted = fine.status === "deleted";
+                      // Zurückerstattet (1.13): erledigt, keine Aktionen mehr - wie gelöscht behandelt
+                      const isRefunded = fine.status === "refunded";
+                      const isDeleted = fine.status === "deleted" || isRefunded;
                       const isCollectedElsewhere = isCollected && !!fine.closed_in_protocol_id;
                       return (
                         <div key={fine.id} id={`fine-row-${fine.id}`} className={`fine-list-row${isCollected || isDeleted ? " fine-collected" : ""}`}>
@@ -4203,14 +4205,16 @@ function FocusedElementEditorImpl({
                           <span className="fine-type-label">{fine.fine_type === "late" ? t("fineTypeLate") : t("fineTypeAbsent")}</span>
                           <span className="fine-amount">{fine.amount.toFixed(2)} {cur}</span>
                           <span className="fine-status">
-                            {isDeleted ? (
+                            {isRefunded ? (
+                              <span className="todo-closed-elsewhere-badge">{t("fineRefundedLater")}</span>
+                            ) : isDeleted ? (
                               <span className="todo-closed-elsewhere-badge">{t("fineDeletedLater")}</span>
                             ) : isCollectedElsewhere ? (
                               <span className="todo-closed-elsewhere-badge">{t("settledLater")}</span>
                             ) : isCollected ? t("collectedCheckmark") : t("pendingLabel")}
                             {isDeleted && (
                               <span className="fine-collected-note" style={{ display: "block" }}>
-                                {t("fineDeletedReason", { reason: fine.delete_comment ?? "" })}
+                                {t("fineDeletedReason", { reason: (isRefunded ? fine.refund_reason : fine.delete_comment) ?? "" })}
                               </span>
                             )}
                             {isCollected && fine.collected_at && (

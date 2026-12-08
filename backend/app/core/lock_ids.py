@@ -36,6 +36,9 @@ FINE_TARIFF_LOCK_NAMESPACE = 909100024  # Bussentarife je Mandant (fine_tariff_s
 REGENERATE_LOCK_NAMESPACE = 909100030  # Traefik-Konfiguration neu erzeugen (traefik_config_service)
 CAPS_LOCK_NAMESPACE = 909100031  # Obergrenzen Claude-Zugriff (claude_access/settings_service)
 AUTO_ALBUM_LOCK_NAMESPACE = 909100040  # Auto-Alben je Mandant (photo_album_service)
+# Geschäftsjahre je Mandant anlegen/abschliessen (fiscal_year_service); die SQL-Funktion
+# hocx_fiscal_year_closed (Migration 0860) nimmt dieselbe Sperre geteilt, der Wert steht dort als Literal.
+FISCAL_YEAR_LOCK_NAMESPACE = 909100074
 
 LOCK_NAMESPACES: dict[str, int] = {
     "upload": UPLOAD_LOCK_NAMESPACE,
@@ -51,6 +54,7 @@ LOCK_NAMESPACES: dict[str, int] = {
     "regenerate": REGENERATE_LOCK_NAMESPACE,
     "caps": CAPS_LOCK_NAMESPACE,
     "auto_album": AUTO_ALBUM_LOCK_NAMESPACE,
+    "fiscal_year": FISCAL_YEAR_LOCK_NAMESPACE,
 }
 
 # --- Ein-Schlüssel-Locks ---

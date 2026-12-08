@@ -12,7 +12,7 @@ from app.api.routes import protocols as protocols_route
 from app.api.routes import todos as todos_route
 from app.models.entities import Protocol, ProtocolTodo, TodoStatus
 from app.documents import repository as document_repository
-from app.schemas.protocol import ProtocolTodoCreate, ProtocolTodoUpdate, ProtocolUpdate
+from app.schemas.protocol import ProtocolTodoCreate, ProtocolTodoUpdate, ProtocolUpdate, ProtocolRevertRequest
 from app.services.protocol_service import ProtocolService
 
 from tests.factories import (
@@ -95,7 +95,9 @@ def test_revert_discards_snapshot_and_shows_live_todos(db):
     _close(db, protocol)
     todos_route.patch_todo(todo.public_id, ProtocolTodoUpdate(task="Live"), db=db, user=user)
 
-    protocols_route.revert_protocol_status(protocol.public_id, db=db, user=user)
+    protocols_route.revert_protocol_status(
+        protocol.public_id, ProtocolRevertRequest(reason="Nachtrag"), db=db, user=make_current_user(tenant.id, role="admin")
+    )
 
     db.refresh(protocol)
     assert protocol.status == "durchgeführt"

@@ -21,6 +21,8 @@ export function financeTabs(t: TFunc): RouteTab[] {
   return [
     { href: "/finances", label: t("financeAccounts") },
     { href: "/fines", label: t("fines") },
+    // Geschäftsjahre und Kategorien (1.13)
+    { href: "/finances/years", label: t("financeYears") },
   ];
 }
 

@@ -70,5 +70,47 @@ describe("MobileFinances", () => {
     expect(screen.queryByText("Noch keine Buchungen. Füge die erste Buchung hinzu.")).not.toBeInTheDocument();
     expect(screen.getByText("Keine Buchungen für diesen Filter.")).toBeInTheDocument();
   });
-});
 
+  it("Busse zurückerstatten mobil: nur mit Finanz-Recht, mit Begründung", async () => {
+    const fine = {
+      id: "f-9", protocol_id: "p-1", participant_id: "pa-1", participant_name_snapshot: "Rita Rück", fine_type: "late", amount: 10,
+      account_id: "a", status: "collected", collected_at: "2026-11-07T10:00:00+00:00", can_reopen: false, can_refund: true,
+      protocol_number: "2026.1", protocol_date: "2026-11-01", currency_label: "CHF", delete_requires_reason: false,
+    } as unknown as AttendanceFineListItem;
+    apiFetch.mockReset();
+    apiFetch.mockImplementation((path: string) =>
+      Promise.resolve(path.endsWith("/refund") ? { ...fine, status: "refunded", can_refund: false } : path.startsWith("/api/fines") ? [fine] : [])
+    );
+    render(<MobileFines initialFines={[fine]} accounts={[]} canWrite canRefund ownOnly={false} />);
+    await act(async () => {});
+    fireEvent.click(screen.getByRole("button", { name: /Kassiert/ }));
+    fireEvent.click(screen.getByText("Rita Rück"));
+    fireEvent.click(screen.getByRole("button", { name: "Zurückerstatten" }));
+    const field = await screen.findByRole("textbox", { name: /^Begründung/ });
+    fireEvent.change(field, { target: { value: "Irrtum" } });
+    const buttons = screen.getAllByRole("button", { name: "Zurückerstatten" });
+    await act(async () => { fireEvent.click(buttons[buttons.length - 1]); });
+    expect(apiFetch).toHaveBeenCalledWith("/api/fines/f-9/refund", { method: "POST", body: JSON.stringify({ reason: "Irrtum" }) });
+  });
+
+  it("«Dieses Jahr» folgt dem laufenden Geschäftsjahr", async () => {
+    apiFetch.mockReset();
+    apiFetch.mockImplementation((path: string) => {
+      if (path === "/api/finance/fiscal-years") {
+        return Promise.resolve([{ id: "fy", label: "2026/2027", start_date: "2026-08-01", end_date: "2027-07-31", status: "open", is_current: true }]);
+      }
+      if (path.includes("/transactions")) {
+        return Promise.resolve([
+          { id: "t1", description: "Im Geschäftsjahr", amount: 5, transaction_date: "2026-09-01" },
+          { id: "t2", description: "Vor dem Stichtag", amount: 5, transaction_date: "2026-07-15" },
+        ]);
+      }
+      return Promise.resolve([]);
+    });
+    render(<MobileFinances initialAccounts={[account("a", "Kasse A")]} canWrite={false} />);
+    await act(async () => {});
+    fireEvent.click(screen.getByRole("button", { name: "Dieses Jahr" }));
+    expect(screen.getByText("Im Geschäftsjahr")).toBeInTheDocument();
+    expect(screen.queryByText("Vor dem Stichtag")).not.toBeInTheDocument();
+  });
+});

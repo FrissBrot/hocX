@@ -1,7 +1,8 @@
 """Finanz-Einstellungen eines Mandanten (Einstellungen › Finanzen, seit 1.12 eigene Seite).
 
-- currency: eine Währung für alle Konten und Bussen des Vereins (tenant.finance_currency,
-  Migration 0180). Eine Änderung setzt sie bei allen Konten gleich mit (finance_account.currency_label
+- currency: Organisationswährung für Konten und Bussen (tenant.finance_currency, Migration 0180).
+  Eine Änderung setzt sie bei allen Konten in der bisherigen Organisationswährung gleich mit
+  (Fremdwährungskonten, 1.13, behalten ihre Währung; die Hauptbuchzeilen zieht ein Trigger nach) (finance_account.currency_label
   ist die abgeleitete Kopie, die Lesepfade, Exporte und Statistiken verwenden). Es ist nur eine
   Bezeichnung: Beträge werden nicht umgerechnet.
 
@@ -68,11 +69,23 @@ def update_finance_settings(body: FinanceSettingsWrite, db: Session = Depends(ge
     if tenant is None:
         raise HTTPException(status_code=404, detail="Tenant not found")
     previous = tenant.finance_currency
+    if body.currency != previous and db.scalar(
+        select(FinanceAccount.id).where(
+            FinanceAccount.tenant_id == tenant.id, FinanceAccount.currency_label == body.currency
+        ).limit(1)
+    ) is not None:
+        # Ein Fremdwährungskonto trägt diese Währung schon (1.13): umbenennen würde Organisations- und
+        # Fremdwährung (auch in abgeschlossenen Jahren) in eine Summe zusammenlegen
+        raise HTTPException(
+            status_code=409,
+            detail={"code": "currency_in_use", "message": "Ein Fremdwährungskonto verwendet diese Währung schon."},
+        )
     if body.currency != previous:
         tenant.finance_currency = body.currency
         db.execute(
             update(FinanceAccount)
-            .where(FinanceAccount.tenant_id == tenant.id)
+            # Nur Konten in der bisherigen Organisationswährung; Fremdwährungskonten (1.13) behalten ihre
+            .where(FinanceAccount.tenant_id == tenant.id, FinanceAccount.currency_label == previous)
             .values(currency_label=body.currency)
             .execution_options(synchronize_session=False)
         )

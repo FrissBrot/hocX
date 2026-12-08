@@ -128,6 +128,8 @@ def restore(
             "collected_transaction_id": _mapped(finance_transaction_map, row.get("collected_transaction_id")),
             "collected_by_user_id": user_map(row.get("collected_by_user_id")),
             "deleted_by_user_id": user_map(row.get("deleted_by_user_id")),
+            "refund_transaction_id": _mapped(finance_transaction_map, row.get("refund_transaction_id")),
+            "refunded_by_user_id": user_map(row.get("refunded_by_user_id")),
         }))
     db.commit()
 

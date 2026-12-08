@@ -9,7 +9,19 @@ import { NavIconKey } from "@/components/ui/nav-icons";
 // match:   weitere Routen, die den Eintrag aktiv halten (Geschwister-Tabs, siehe RouteTabs)
 // exact:   nur genau diese Route (z. B. /tenant-settings, dessen Unterseiten eigene Einträge sind)
 // exclude: Unterrouten, die zu einem anderen Eintrag gehören (z. B. /documents/brand)
-export type NavLink = { href: string; labelKey: string; icon: NavIconKey; match?: string[]; exact?: boolean; exclude?: string[] };
+// crumbs: Unterseiten mit eigener Beschriftung in der Kopfzeile («Kasse / Jahre» statt «Kasse / Konten»);
+// Schlüssel = Pfad-Präfix, Wert = labelKey im "nav"-Namespace. Die Seitenleiste markiert weiter `href`.
+export type NavLink = {
+  href: string; labelKey: string; icon: NavIconKey; match?: string[]; exact?: boolean; exclude?: string[]; crumbs?: Record<string, string>;
+};
+
+/** Beschriftung der Kopfzeile für einen aktiven Link: Unterseite aus `crumbs`, sonst der Link. */
+export function navCrumbLabelKey(link: NavLink, pathname: string): string {
+  for (const [prefix, labelKey] of Object.entries(link.crumbs ?? {})) {
+    if (matchesPrefix(prefix, pathname)) return labelKey;
+  }
+  return link.labelKey;
+}
 // `titleKey: null` renders the links flat, without a group heading (Übersicht, Meine Aufgaben).
 export type NavGroup = { titleKey: string | null; links: NavLink[] };
 
@@ -92,7 +104,7 @@ export function buildNav(session: NavSession | null): NavGroup[] {
       titleKey: "groups.cash",
       links: readsFinances
         ? [
-            { href: "/finances", labelKey: "financeAccounts", icon: "finances" },
+            { href: "/finances", labelKey: "financeAccounts", icon: "finances", crumbs: { "/finances/years": "financeYears" } },
             { href: "/fines", labelKey: "fines", icon: "fines" },
           ]
         : [],

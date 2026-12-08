@@ -12,6 +12,7 @@ import { financeErrorMessage } from "@/components/finances/finance-errors";
 import { MAX_FINE_TARIFF_AMOUNT, parseTariffAmount, tariffAmountValid } from "@/components/finances/fines-model";
 import { formatMoney } from "@/lib/utils/format";
 import { FinanceAccount, FineTariff } from "@/types/api";
+import { fineAccounts } from "@/components/finances/fine-accounts";
 
 type Props = {
   open: boolean;
@@ -72,7 +73,7 @@ export function FineTariffModal({ open, tariff, accounts, onClose, onSaved }: Pr
         <label className="field-stack">
           <span className="field-label">{t("tariffAccountLabel")}</span>
           <SearchableSelect
-            options={accounts}
+            options={fineAccounts(accounts)}
             getId={(account) => account.id}
             getLabel={(account) => `${account.name} (${account.currency_label})`}
             value={accountId}
