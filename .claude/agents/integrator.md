@@ -10,11 +10,13 @@ Integrationsbranch und Worktree.
 Vorgehen:
 1. Quell-Branch auf den aktuellen Integrationsbranch rebasen. Konflikte fachlich lösen; ist die richtige
    Lösung unklar, stoppen und fragen statt raten.
-2. Migrationen: Kette linear halten, `down_revision` auf den aktuellen Kopf, Nummer im Bereich der
-   Version, Revisions-ID ≤ 32 Zeichen. `alembic heads` muss genau einen Kopf liefern.
-3. Lock-IDs neuer Jobs eindeutig in `BACKGROUND_LOCK_IDS`/`EXTERNAL_LOCK_IDS` (`backend/app/core/job_registry.py`).
-4. CHANGELOG-Einträge unter `[Unveröffentlicht]` zusammenführen, keine Duplikate.
-5. Generierte Dateien nie von Hand mergen, sondern mit den `scripts/sync-*.py`-Skripten neu erzeugen.
+2. Migrationen: Kette linear halten. Zweiter Head (CI `scripts/check-migration-chain.py`) → die spätere
+   Migration mit `python3 scripts/new-migration.py <slug>` neu nummerieren/umhängen, nie von Hand raten.
+3. Lock-IDs nur im Register `backend/app/core/lock_ids.py`; `python3 scripts/check-lock-ids.py` muss ok sein.
+4. Changelog: Fragmente in `changelog.d/` bleiben getrennt (je Paket eine Datei, kein Zusammenführen);
+   `CHANGELOG.md` nicht bearbeiten. `python3 scripts/changelog-assemble.py --check`.
+5. Generierte Dateien nie von Hand mergen: `./scripts/regen-all.sh` und Ergebnis committen
+   (Merge-Treiber einmal je Klon: `./scripts/hooks/setup-merge-driver.sh`).
 6. Nur gezielte Tests der berührten Bereiche lokal (Backend-Tests über `scripts/test.sh backend <pfad>`);
    die volle Suite läuft in der CI. Nie Build, volle pytest-Suite und Playwright gleichzeitig (RAM).
 7. Committen, pushen, CI des PRs prüfen (Logs über den MCP context-compress).

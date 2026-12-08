@@ -22,8 +22,8 @@ Beim Schreiben oder Ändern von Backend-Code (Routen, Services) gilt deshalb:
 
 Jeder periodische Job erscheint unter `/admin/jobs` und braucht dafür drei Dinge im selben Change:
 
-1. Einen Eintrag in `backend/app/core/job_registry.py` (`JOB_DEFINITIONS`: Takt, Kategorie, `max_silence_seconds`). Backend-Loops zusätzlich mit eindeutiger Lock-ID in `BACKGROUND_LOCK_IDS` und Aufruf `run_advisory_locked_loop(name="<job>", ...)` – das meldet jeden Lauf automatisch. Lock-IDs anderer Dienste auf derselben DB (abgabebox) gehören in `EXTERNAL_LOCK_IDS`.
-2. Übersetzungen `admin.jobs.jobNames.<job>.title/description` in allen Locales (`frontend/messages/<locale>/admin.json`).
+1. Einen Eintrag in `backend/app/core/job_registry.py` (`JOB_DEFINITIONS`: Takt, Kategorie, `max_silence_seconds`). Backend-Loops zusätzlich mit eindeutiger Lock-ID in `BACKGROUND_LOCK_IDS` (Register `backend/app/core/lock_ids.py`, ab 1.14) und Aufruf `run_advisory_locked_loop(name="<job>", ...)` – das meldet jeden Lauf automatisch. Lock-IDs anderer Dienste auf derselben DB (abgabebox) gehören in `EXTERNAL_LOCK_IDS`.
+2. Übersetzungen `admin.jobs.jobNames.<job>.title/description` in allen Locales (`frontend/messages/<locale>/admin/`).
 3. Dienste ausserhalb des Backends (abgabebox, Worker, künftige Host-Cronjobs) melden über die SQL-Funktionen `record_job_run`/`record_job_start`/`record_job_heartbeat` (Migration `0105_system_job_status.py`), nie per direktem `INSERT`. Ein Job, der meldet, aber nicht registriert ist, erscheint als „Nicht registriert“.
 
 Meldungen erst schreiben, nachdem Lock-Verbindung und Session des Ticks freigegeben sind (siehe Kommentar in `run_advisory_locked_loop`), sonst erschöpft der gleichzeitige Start aller Loops den Connection-Pool.

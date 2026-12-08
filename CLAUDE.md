@@ -64,13 +64,13 @@ Rechte nur über den Katalog `permissions/catalog.json` (`require_permission`, n
 
 `raise HTTPException(...) from exc` in jedem `except`-Block; ausserhalb von Requests (Loops, WebSocket, Tasks) selbst
 `record_system_error`/`insert_error_log` aufrufen, `source` nie selbst setzen. Neuer periodischer Job: Eintrag in
-`job_registry.py` (Lock-ID in `BACKGROUND_LOCK_IDS`) + Übersetzungen. **Details: `docs/rules/backend-errors-jobs.md`**
+`job_registry.py` (Lock-ID in `BACKGROUND_LOCK_IDS`, Register `backend/app/core/lock_ids.py`) + Übersetzungen. **Details: `docs/rules/backend-errors-jobs.md`**
 (vor Arbeit an Routen, Services, Jobs oder Monitoring lesen).
 
 ## Öffentliche Website (verbindlich)
 
 - Preise, Abos, Pakete, Funktionsvergleich und Kundenliste kommen live aus der DB (`routes/public_catalog.py`); nie Zahlen, Preise oder Paketlisten fest in `website.json` oder Komponenten schreiben. Vereine erscheinen nur mit dem Adminportal-Schalter `show_on_website`, sonst nur in der gerundeten Anzahl.
-- **Jede Feature-Version (x.y.0) braucht `website/content/<x.y.0>.json`** (kundenverständliche Zusammenfassung in allen Locales, optional Feature-Codes), angelegt als Entwurf (`"draft": true`) sobald `[Unveröffentlicht]` neue Funktionen hat, beim Release ohne `draft`. Danach `python3 scripts/sync-website-content.py`; `--check` läuft in CI, Pre-Commit und Release-Workflow (RUNBOOK Abschnitt 3, «Website-Inhalte»).
+- **Jede Feature-Version (x.y.0) braucht `website/content/<x.y.0>.json`** (kundenverständliche Zusammenfassung in allen Locales, optional Feature-Codes), angelegt als Entwurf (`"draft": true`) sobald `changelog.d/` Fragmente der Rubrik «Neu» enthält, beim Release ohne `draft`. Danach `python3 scripts/sync-website-content.py`; `--check` läuft in CI, Pre-Commit und Release-Workflow (RUNBOOK Abschnitt 3, «Website-Inhalte»).
 - **Sicherheitsseite `/security`:** alle Aussagen kommen aus `website/content/security-claims.json` (Text je Locale, Status `vorhanden`/`geplant`/`betrieb`/`grenze`, Belege mit Pfad und Symbol bzw. Testname), nie fest in `page.tsx` oder `website.json`. `python3 scripts/check-security-claims.py` prüft die Belege und erzeugt `frontend/lib/website/security-claims.generated.json`; jede neue Feature-Version erzwingt eine erneute Prüfung (`version`).
 
 ## Prüfen
