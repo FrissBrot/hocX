@@ -463,7 +463,7 @@ def test_tenant_id_of_other_roles_is_not_believed(db, role):
         assert db.scalar(text("SELECT public.hocx_rls_tenant()")) == NO_TENANT
         if role == "hocx_abgabebox":
             assert db.scalar(text("SELECT count(*) FROM event")) == 0
-            assert db.scalar(text("SELECT count(*) FROM tenant")) == 0
+            assert db.scalar(text("SELECT count(id) FROM tenant")) == 0
 
 
 def test_photo_worker_sees_files_only_in_the_tenant_of_its_job(db):

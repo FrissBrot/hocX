@@ -478,3 +478,31 @@ if os.environ.get("HOCX_TEST_RLS") == "1":
         return connection
 
     _app_engine.connect = _engine_connect
+
+
+# Nachladen abgelaufener Tenant-Objekte der Tests (tenant_b.id nach expire_all, während die Session an
+# Mandant A gebunden ist oder ohne Kontext unter hocx_app läuft): seit 1.14 ist eine fremde
+# Mandantenzeile per RLS unsichtbar, das Nachladen scheiterte mit ObjectDeletedError. Nur dieses
+# Nachladen bereits geladener Tenant-Objekte läuft im Systemkontext - Abfragen der Tests und des
+# App-Codes nicht. Gilt in beiden Modi (Tests wechseln auch als Eigentümerin per SET ROLE).
+@event.listens_for(Session, "do_orm_execute")
+def _refresh_tenant_objects_in_system(state):
+    if not state.is_column_load:
+        return None
+    from app.core.tenant_scope import _apply, _apply_system, bound_tenant_id, system_scope_reason
+    from app.models import Tenant
+
+    if not any(mapper.class_ is Tenant for mapper in state.all_mappers):
+        return None
+    session = state.session
+    tenant_id, reason = bound_tenant_id(session), system_scope_reason(session)
+    if tenant_id is None and reason is not None:
+        return None  # Systemkontext: sieht ohnehin alles
+    connection = session.connection()
+    _apply(connection, None)
+    _apply_system(connection, "test:refresh")
+    try:
+        return state.invoke_statement().freeze()()
+    finally:
+        _apply(connection, tenant_id)
+        _apply_system(connection, reason)
