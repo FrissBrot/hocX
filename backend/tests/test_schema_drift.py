@@ -32,6 +32,8 @@ _KNOWN_UNMAPPED_TABLES = {
     "erasure_journal",
     # Messphase M15 (0701, 1.12.1): nur per SQL (core/rls_unscoped_monitor.py)
     "rls_unscoped_query",
+    # RLS-Schalter (0900, 1.14): eine Zeile, nur per SQL (admin_cli rls-mode, hocx_rls_tenant())
+    "rls_enforcement",
     # Archiv der Migration 0118 (STUDIO-008), nur für den Downgrade
     "document_style_legacy",
     "document_recipe_legacy",

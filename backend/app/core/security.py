@@ -408,6 +408,16 @@ def _load_session_rows(db: Session, user_id: int, session_id: uuid.UUID | None):
 
 
 def validate_session_token(db: Session, token: str | None, *, touch: bool = True) -> ValidatedSession | None:
+    """Siehe _validate_session_token. Gültig: die Session bleibt an den Mandanten des Kontos gebunden
+    (RLS fail-closed, 1.14). Ungültig: die vorherige Bindung gilt wieder - nichts bleibt hängen."""
+    previous = bound_tenant_id(db)
+    validated = _validate_session_token(db, token, touch=touch)
+    if validated is None and bound_tenant_id(db) != previous:
+        bind_tenant_scope(db, previous)
+    return validated
+
+
+def _validate_session_token(db: Session, token: str | None, *, touch: bool = True) -> ValidatedSession | None:
     """Gemeinsame Kontoprüfung für REST und WebSocket (SEC-AUTH-014): Signatur und Ablauf, Konto
     aktiv, Login erlaubt, nicht ausgetreten, kein Widerruf seit Ausstellung, Session im Register
     aktiv (Inaktivität, absolute Dauer, Einzel-Widerruf). Die MFA-Regeln prüfen die Aufrufer.

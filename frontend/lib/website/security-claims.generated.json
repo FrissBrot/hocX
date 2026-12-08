@@ -2375,6 +2375,35 @@
       ]
     },
     {
+      "id": "MT-LIM-NOCONTEXT",
+      "section": "mandanten",
+      "slot": "limit",
+      "status": "grenze",
+      "text": {
+        "de": "Ohne zugeordnete Organisation bleibt bewusst möglich: die Organisationen selbst lesen (Name und Logo für Album-Einladungen und Anmeldeseiten), eine Organisation anlegen (Registrierung), Einträge an das Audit-Protokoll anhängen (darf nie scheitern) und die allgemeinen Systemvorlagen lesen.",
+        "en": "Without an assigned organisation the following deliberately remains possible: reading the organisations themselves (name and logo for album invitations and sign-in pages), creating an organisation (registration), appending entries to the audit log (must never fail) and reading the general system templates.",
+        "fr": "Sans organisation attribuée, il reste volontairement possible de lire les organisations elles-mêmes (nom et logo pour les invitations d’album et les pages de connexion), de créer une organisation (inscription), d’ajouter des entrées au journal d’audit (ne doit jamais échouer) et de lire les modèles système généraux.",
+        "it": "Senza organizzazione assegnata resta volutamente possibile: leggere le organizzazioni stesse (nome e logo per inviti agli album e pagine di accesso), creare un’organizzazione (registrazione), aggiungere voci al registro di audit (non deve mai fallire) e leggere i modelli di sistema generali."
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/alembic/versions/0700_rls_inventory_gaps.py",
+          "label": "tenant_read"
+        },
+        {
+          "type": "code",
+          "path": "backend/alembic/versions/0700_rls_inventory_gaps.py",
+          "label": "audit_insert"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_rls_fail_closed.py",
+          "label": "test_without_context_the_runtime_role_sees_no_tenant_rows"
+        }
+      ]
+    },
+    {
       "id": "INF-LEAD",
       "section": "infrastruktur",
       "slot": "lead",

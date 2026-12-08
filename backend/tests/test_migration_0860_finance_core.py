@@ -243,7 +243,8 @@ def _add_state_for_downgrade(engine, ids) -> None:
 def test_deploy_upgrade_from_1_13_1_with_finance_data_downgrade_and_upgrade_again():
     with deploy_db("fin114") as (url, engine):
         head = version(engine)
-        assert head == REVISION
+        # Spätere Migrationen derselben Version (z. B. 0900_rls_fail_closed) laufen im selben Deploy mit
+        assert head >= REVISION, head
         ids = deploy_upgrade(url, engine, BASE_REVISION, _seed)
         _assert_upgraded(engine, ids)
         _add_state_for_downgrade(engine, ids)

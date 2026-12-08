@@ -65,6 +65,8 @@ def _assert_upgraded(engine, ids: dict) -> None:
         )).scalars())
         assert {"photo_analysis_job:photo_worker_select", "photo_analysis_job:photo_worker_update",
                 "stored_file:photo_worker_select", "stored_file:photo_worker_update"} <= policies
+        touch = conn.execute(text("SELECT pg_get_functiondef('public.hocx_photo_location_touch_stored_file()'::regprocedure)")).scalar()
+        assert "hocx_photo_location_refresh_rows(" in touch
         assert conn.execute(
             text("SELECT public.hocx_auth_account_tenant((SELECT id FROM app_user WHERE tenant_id = :t AND is_active AND login_enabled LIMIT 1))"),
             {"t": ids["tenant_id"]},
@@ -76,6 +78,9 @@ def _assert_downgraded(engine, ids: dict) -> None:
     with engine.begin() as conn:
         assert conn.execute(text("SELECT to_regclass('public.rls_enforcement')")).scalar() is None
         assert conn.execute(text("SELECT to_regprocedure('public.hocx_auth_account_tenant(bigint)')")).scalar() is None
+        assert conn.execute(text("SELECT to_regprocedure('public.hocx_photo_location_refresh_rows(bigint[])')")).scalar() is None
+        touch = conn.execute(text("SELECT pg_get_functiondef('public.hocx_photo_location_touch_stored_file()'::regprocedure)")).scalar()
+        assert "hocx_photo_location_refresh_rows(" not in touch and "hocx_photo_location_refresh(" in touch
         assert not conn.execute(text("SELECT count(*) FROM pg_policies WHERE policyname LIKE 'photo_worker_s%' OR policyname = 'photo_worker_update'")).scalar()
         assert _as_app_without_context(conn, "SELECT count(*) FROM app_user") == ids["counts"]["app_user"]
 

@@ -40,6 +40,16 @@ für das Konto aus dem signierten Sitzungs-Token nur dessen Mandanten. Die Anwen
 bevor sie Konto, Sitzung, Rollen und Features liest - alles Weitere läuft unter der RLS dieses
 Mandanten (app/core/security.py).
 
+Foto-Standorte (0260): Der Trigger auf stored_file setzte den Ort über
+``hocx_photo_location_refresh``, die nur Dateien des gebundenen Mandanten (bzw. ohne Bindung alle)
+bearbeitet. Unter fail-closed bekäme eine Session ohne Kontext (Abgabebox: Upload mit GPS) dort -1
+und der Ort entstünde erst im Job photo_places_resolve. Der Trigger ruft deshalb die neue, enge
+``hocx_photo_location_refresh_rows`` (SECURITY DEFINER, fester search_path, von niemandem direkt
+ausführbar - REVOKE FROM PUBLIC): gleiche Arbeit, aber nur für die IDs der Übergangstabelle - also
+genau die Zeilen, die die schreibende Rolle unter ihrer RLS gerade schreiben durfte; der Ort landet
+im Mandanten der Datei (photo_location.tenant_id kommt aus stored_file). Die direkt aufrufbare
+``hocx_photo_location_refresh`` (hocx_app, Job) behält den Mandantenfilter.
+
 Downgrade stellt die Funktion aus 0132 wieder her (fail-open) und entfernt Schalter, Policies und
 Funktion.
 
@@ -109,6 +119,41 @@ def _if_role(role: str, statement: str) -> str:
     )
 
 
+REFRESH = "public.hocx_photo_location_refresh("
+REFRESH_ROWS = "public.hocx_photo_location_refresh_rows("
+_TENANT_FILTERS = tuple(
+    f"(public.hocx_rls_tenant() IS NULL OR {alias}.tenant_id = public.hocx_rls_tenant())" for alias in ("sf", "m", "pl")
+)
+
+
+def _functiondef(signature: str) -> str:
+    return op.get_bind().exec_driver_sql(
+        f"SELECT pg_get_functiondef('public.{signature}'::regprocedure)"  # sql-ok: feste Signaturen aus diesem Modul
+    ).scalar()
+
+
+def _photo_location_rows_upgrade() -> None:
+    """Trigger-Variante ohne Mandantenfilter für genau die gerade geschriebenen Zeilen (siehe oben)."""
+    body = _functiondef("hocx_photo_location_refresh(bigint[])")
+    assert "SECURITY DEFINER" in body and "search_path" in body
+    rows = body.replace("FUNCTION public.hocx_photo_location_refresh(", "FUNCTION public.hocx_photo_location_refresh_rows(", 1)
+    for condition in _TENANT_FILTERS:
+        assert condition in rows, condition
+        rows = rows.replace(condition, "true")
+    assert "hocx_rls_tenant" not in rows
+    op.execute(rows)
+    op.execute("REVOKE ALL ON FUNCTION public.hocx_photo_location_refresh_rows(bigint[]) FROM PUBLIC")
+    trigger = _functiondef("hocx_photo_location_touch_stored_file()")
+    assert trigger.count(REFRESH) == 2, "Trigger-Funktion aus 0260 unerwartet"
+    op.execute(trigger.replace(REFRESH, REFRESH_ROWS))
+
+
+def _photo_location_rows_downgrade() -> None:
+    trigger = _functiondef("hocx_photo_location_touch_stored_file()")
+    op.execute(trigger.replace(REFRESH_ROWS, REFRESH))
+    op.execute("DROP FUNCTION IF EXISTS public.hocx_photo_location_refresh_rows(bigint[])")
+
+
 def upgrade() -> None:
     op.execute(
         """
@@ -143,8 +188,11 @@ def upgrade() -> None:
                 f"CREATE POLICY {name} ON public.{table} FOR {command} TO {PHOTO_WORKER} USING (true){check}",
             ))
 
+    _photo_location_rows_upgrade()
+
 
 def downgrade() -> None:
+    _photo_location_rows_downgrade()
     for table, commands in PHOTO_WORKER_TABLES.items():
         for command in commands:
             op.execute(f"DROP POLICY IF EXISTS photo_worker_{command.lower()} ON public.{table}")  # sql-ok: feste Bezeichner

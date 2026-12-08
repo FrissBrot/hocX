@@ -263,7 +263,8 @@ def test_photo_worker_works_without_any_context(db):
     """Die Anweisungen aus photo-analysis-worker/app/db.py unter der echten Rolle, ohne Kontext:
     eigene Policies (0900) statt Systemzweig."""
     tenant = make_tenant(db, "RLS Foto-Worker")
-    stored_file = StoredFile(tenant_id=tenant.id, original_name="foto.jpg", mime_type="image/jpeg", storage_path="uploads/rls-closed-foto.jpg")
+    tenant_id = tenant.id
+    stored_file = StoredFile(tenant_id=tenant_id, original_name="foto.jpg", mime_type="image/jpeg", storage_path="uploads/rls-closed-foto.jpg")
     db.add(stored_file)
     db.flush()
     file_id = stored_file.id
@@ -276,7 +277,7 @@ def test_photo_worker_works_without_any_context(db):
         assert db.execute(text("UPDATE photo_analysis_job SET status = 'running', started_at = NOW() WHERE id = :id"), {"id": job_id}).rowcount == 1
         rows = db.execute(
             text("SELECT f.id, f.storage_path FROM stored_file f WHERE f.id = ANY(:ids) AND f.tenant_id = :t"),
-            {"ids": [file_id], "t": tenant.id},
+            {"ids": [file_id], "t": tenant_id},
         ).all()
         assert [row.id for row in rows] == [file_id]
         assert db.execute(
@@ -307,13 +308,13 @@ def test_rls_function_is_a_definer_with_fixed_search_path(db):
 
 def test_login_session_resolves_under_enforce_without_prior_context(db):
     user = make_app_user(db, email="login-closed@rls-closed.test", role_code="reader")
-    token = create_session_token(user.id)
+    token, user_id, tenant_id = create_session_token(user.id), user.id, user.tenant_id
     with as_login(db, "hocx_app"), no_context(db):
         current = get_optional_current_user(SimpleNamespace(cookies={}), db, token)
         try:
-            assert current is not None and current.user_id == user.id
-            assert bound_tenant_id(db) == user.tenant_id
-            assert db.scalar(text("SELECT current_setting('app.tenant_id', true)")) == str(user.tenant_id)
+            assert current is not None and current.user_id == user_id
+            assert bound_tenant_id(db) == tenant_id
+            assert db.scalar(text("SELECT current_setting('app.tenant_id', true)")) == str(tenant_id)
         finally:
             bind_tenant_scope(db, None)
 
@@ -321,8 +322,9 @@ def test_login_session_resolves_under_enforce_without_prior_context(db):
 def test_invalid_session_leaves_no_binding(db):
     user = make_app_user(db, email="login-invalid@rls-closed.test", role_code="reader")
     db.execute(text("UPDATE app_user SET login_enabled = false WHERE id = :u"), {"u": user.id})
+    token = create_session_token(user.id)
     with as_login(db, "hocx_app"), no_context(db):
-        assert get_optional_current_user(SimpleNamespace(cookies={}), db, create_session_token(user.id)) is None
+        assert get_optional_current_user(SimpleNamespace(cookies={}), db, token) is None
         assert bound_tenant_id(db) is None
         assert db.scalar(text("SELECT current_setting('app.tenant_id', true)")) in (None, "")
 
@@ -331,10 +333,11 @@ def test_websocket_authentication_works_under_enforce(db):
     from app.api.routes import collaboration_ws
 
     user = make_app_user(db, email="ws-closed@rls-closed.test", role_code="reader")
+    token, tenant_id = create_session_token(user.id), user.tenant_id
     with as_login(db, "hocx_app"), no_context(db):
         try:
-            current = collaboration_ws._authenticate_in(db, create_session_token(user.id))
-            assert current is not None and current.current_tenant_id == user.tenant_id
+            current = collaboration_ws._authenticate_in(db, token)
+            assert current is not None and current.current_tenant_id == tenant_id
         finally:
             bind_tenant_scope(db, None)
 
@@ -367,3 +370,30 @@ def test_scope_suspension_works_for_anonymous_requests(db):
             assert system_scope_reason(db) == "tenant_scope_suspended"
             assert db.scalar(text("SELECT count(DISTINCT tenant_id) FROM protocol")) >= 2
         assert system_scope_reason(db) is None and bound_tenant_id(db) is None
+
+
+def test_gps_place_is_set_immediately_even_without_context(db):
+    """Upload mit GPS aus einer Session ohne Mandanten-/Systemkontext (Abgabebox): der Trigger setzt
+    den Ort sofort im Mandanten der Datei (hocx_photo_location_refresh_rows, 0900), nicht erst der
+    Job photo_places_resolve. Die enge Funktion ist von keiner Laufzeitrolle direkt aufrufbar."""
+    if not _is_superuser(db):
+        pytest.skip("Anlegen ohne Kontext nur als Eigentümerin (die Abgabebox schreibt über ihren Link-Kontext)")
+    tenant = make_tenant(db, "RLS Foto-Ort")
+    with no_context(db):
+        assert db.scalar(text("SELECT public.hocx_rls_tenant()")) == NO_TENANT
+        stored_file = StoredFile(
+            tenant_id=tenant.id, original_name="ort.jpg", mime_type="image/jpeg", storage_path="uploads/rls-closed-ort.jpg",
+            gps_latitude=46.948, gps_longitude=7.4474,
+        )
+        db.add(stored_file)
+        db.flush()
+        row = db.execute(
+            text("SELECT tenant_id, source FROM photo_location WHERE stored_file_id = :id"), {"id": stored_file.id}
+        ).one_or_none()
+    assert row is not None and row.tenant_id == tenant.id and row.source == "gps"
+    for role in ("hocx_app", "hocx_connector", "hocx_photo_worker", "hocx_abgabebox"):
+        assert not db.scalar(
+            text("SELECT has_function_privilege(:r, 'public.hocx_photo_location_refresh_rows(bigint[])', 'EXECUTE')"), {"r": role}
+        ), role
+    definition = db.scalar(text("SELECT pg_get_functiondef('public.hocx_photo_location_refresh_rows(bigint[])'::regprocedure)"))
+    assert "SECURITY DEFINER" in definition and "search_path" in definition and "hocx_rls_tenant" not in definition
