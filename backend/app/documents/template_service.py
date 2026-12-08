@@ -43,19 +43,18 @@ from app.models import (
     DocumentTemplateRevision,
     Template,
 )
+from app.core.lock_ids import ASSIGNMENT_LOCK_NAMESPACE, TEMPLATE_ASSIGNMENT_LOCK_NAMESPACE
 
 _NODE_ADAPTER = TypeAdapter(Node)
 
 # Namensraum für pg_advisory_xact_lock(ns, tenant_id) in set_assignment (erste Zuweisung je
 # Mandant, #99) - eine andere Ressource als TEMPLATE_ASSIGNMENT_LOCK_NAMESPACE unten (je Vorlage).
-ASSIGNMENT_LOCK_NAMESPACE = 909100016
 
 
 # Namensraum für pg_advisory_xact_lock(ns, document_template.id): Archivieren (exklusiv) gegen
 # Standard-Zuweisung (geteilt). Andere Namensräume: upload_lock (909100001), submission_service
 # (909100002), protocol_service (909100011), task_package_service (909100012),
 # event_cycle_service (909100013), data_export/tenant (909100014), Zuweisung je Mandant (909100016).
-TEMPLATE_ASSIGNMENT_LOCK_NAMESPACE = 909100015
 
 
 def _lock_template_assignments(db: Session, template_id: int, *, exclusive: bool) -> None:

@@ -92,7 +92,7 @@ class SecurityClaimsTests(unittest.TestCase):
         self.assertEqual(code, 0)
         generated = json.loads((self.root / module.OUTPUT).read_text(encoding="utf-8"))
         self.assertEqual(generated["register"], {"umgesetzt": 1, "teilweise": 0, "geplant": 1, "akzeptiert": 0, "offen": 1, "total": 3})
-        self.assertEqual(generated["claims"][0]["evidence"][0]["line"], 1)
+        self.assertNotIn("line", generated["claims"][0]["evidence"][0])
         self.assertEqual(self.run_main("--check")[0], 0)
 
     def test_claim_without_evidence_fails(self):

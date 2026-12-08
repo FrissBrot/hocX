@@ -11,8 +11,10 @@ dass dieses Skript angepasst werden muss.
 Geprueft wird pro App (APP_ROOTS - das sind Verzeichnisse, keine Sprachen, daher bewusst fest):
   1. Jede registrierte Locale hat ein messages/<locale>/-Verzeichnis.
   2. Kein messages/<locale>/-Verzeichnis existiert fuer eine nicht (mehr) registrierte Locale.
-  3. Jede Locale hat denselben Satz an Namespace-Dateien (messages/<locale>/<namespace>.json)
-     wie die Default-Locale.
+  3. Jede Locale hat denselben Satz an Namespaces wie die Default-Locale. Ein Namespace ist eine
+     Datei messages/<locale>/<namespace>.json oder ein Ordner messages/<locale>/<namespace>/<teil>.json
+     (Teildateien werden tief zusammengefuehrt; doppelte Keys ueber Teildateien sind ein Fehler).
+     Die Dateistruktur (auch die Aufteilung in Teildateien) ist in allen Locales identisch.
   4. Jede Namespace-Datei ist gueltiges JSON mit identischer, vollstaendig verschachtelter
      Key-Struktur ueber alle Locales hinweg (fehlende UND zusaetzliche/verwaiste Keys).
   5. Kein Leaf-Wert ist ein leerer String (das waere eine de-facto fehlende Uebersetzung).
@@ -26,6 +28,9 @@ import json
 import sys
 from pathlib import Path
 from typing import Any
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from i18n_catalog import CatalogError, load_namespace, namespace_names, relative_structure  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 LOCALES_SOURCE = ROOT / "i18n/locales.json"
@@ -79,31 +84,43 @@ def check_app(app: str, default_locale: str, locales: list[str]) -> list[str]:
         return problems
 
     default_dir = messages_dir / default_locale
-    default_namespaces = sorted(p.name for p in default_dir.glob("*.json"))
+    default_namespaces = namespace_names(default_dir)
+    default_structure = relative_structure(default_dir)
 
     # Pro Namespace: geparste Inhalte aller Locales sammeln, dann Keys vergleichen.
     catalogs: dict[str, dict[str, dict[str, Any]]] = {}  # namespace -> locale -> flattened
     for locale in active_locales:
         locale_dir = messages_dir / locale
-        locale_namespaces = sorted(p.name for p in locale_dir.glob("*.json"))
+        locale_namespaces = namespace_names(locale_dir)
 
         missing_ns = sorted(set(default_namespaces) - set(locale_namespaces))
         extra_ns = sorted(set(locale_namespaces) - set(default_namespaces))
         for ns in missing_ns:
-            problems.append(f"{app}/{locale}: Namespace-Datei fehlt: messages/{locale}/{ns}")
+            problems.append(f"{app}/{locale}: Namespace fehlt: messages/{locale}/{ns}(.json)")
         for ns in extra_ns:
-            problems.append(f"{app}/{locale}: verwaiste Namespace-Datei ohne Entsprechung in {default_locale}: messages/{locale}/{ns}")
+            problems.append(f"{app}/{locale}: verwaister Namespace ohne Entsprechung in {default_locale}: messages/{locale}/{ns}(.json)")
 
-        for ns_file in locale_dir.glob("*.json"):
+        # Gleiche Dateistruktur (auch die Aufteilung in Teildateien) in jeder Sprache
+        if locale != default_locale:
+            structure = relative_structure(locale_dir)
+            for path in sorted(set(default_structure) - set(structure)):
+                problems.append(f"{app}/{locale}: Datei fehlt gegenueber {default_locale}: messages/{locale}/{path}")
+            for path in sorted(set(structure) - set(default_structure)):
+                problems.append(f"{app}/{locale}: Datei ohne Entsprechung in {default_locale}: messages/{locale}/{path}")
+
+        for ns in locale_namespaces:
             try:
-                content = json.loads(ns_file.read_text(encoding="utf-8"))
+                content = load_namespace(locale_dir, ns)
+            except CatalogError as exc:
+                problems.append(f"{app}/{locale}: {exc}")
+                continue
             except json.JSONDecodeError as exc:
-                problems.append(f"{rel(ns_file)}: ungueltiges JSON ({exc})")
+                problems.append(f"{app}/{locale}/{ns}: ungueltiges JSON ({exc})")
                 continue
             if not isinstance(content, dict):
-                problems.append(f"{rel(ns_file)}: oberste Ebene muss ein Objekt sein")
+                problems.append(f"{app}/{locale}/{ns}: oberste Ebene muss ein Objekt sein")
                 continue
-            catalogs.setdefault(ns_file.name, {})[locale] = flatten(content)
+            catalogs.setdefault(ns, {})[locale] = flatten(content)
 
     for ns, by_locale in catalogs.items():
         if default_locale not in by_locale:
@@ -138,6 +155,10 @@ def main() -> int:
     all_problems: list[str] = []
     for app in APP_ROOTS:
         all_problems.extend(check_app(app, default_locale, locales))
+    # Der Katalog-Lader existiert je App (eigene Docker-Build-Kontexte) und muss gleich bleiben
+    loaders = [ROOT / app / "i18n/load-messages.ts" for app in APP_ROOTS]
+    if len({p.read_text(encoding="utf-8") for p in loaders if p.exists()}) > 1:
+        all_problems.append("i18n/load-messages.ts weicht zwischen " + " und ".join(rel(p) for p in loaders) + " ab (identisch halten)")
 
     if all_problems:
         print(f"i18n-Completeness-Check: {len(all_problems)} Problem(e) gefunden\n", file=sys.stderr)

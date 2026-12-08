@@ -34,6 +34,9 @@ import re
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from changelog_fragments import load_fragments  # noqa: E402
+
 CONTENT_DIR = "website/content"
 CONFIG_FILE = f"{CONTENT_DIR}/config.json"
 OUTPUT = "frontend/lib/website/releases.generated.json"
@@ -58,7 +61,10 @@ def released_versions(changelog: str) -> dict[Version, str | None]:
     return {(int(a), int(b), int(c)): date for a, b, c, date in _VERSION_HEADING.findall(changelog)}
 
 
-def unreleased_has_features(changelog: str) -> bool:
+def unreleased_has_features(changelog: str, root: Path | None = None) -> bool:
+    """Neue Funktionen im Unveröffentlichten: Fragmente in changelog.d/ (Rubrik Neu), sonst alter Abschnitt."""
+    if root is not None and any(f.rubrik == "Neu" and re.search(r"(?m)^\s*- ", f.body) for f in load_fragments(root)):
+        return True
     match = _UNRELEASED.search(changelog)
     return bool(match and re.search(r"(?m)^### Neu", match.group(1)) and re.search(r"(?m)^- ", match.group(1)))
 
@@ -141,7 +147,7 @@ def build(root: Path) -> tuple[dict, list[str], list[str]]:
         if not date:
             errors.append(f"{label}: Datum im CHANGELOG fehlt («## [{label}] - JJJJ-MM-TT»)")
 
-    if released and unreleased_has_features(changelog):
+    if released and unreleased_has_features(changelog, root):
         latest = max(released)
         upcoming = (latest[0], latest[1] + 1, 0)
         if upcoming not in entries:

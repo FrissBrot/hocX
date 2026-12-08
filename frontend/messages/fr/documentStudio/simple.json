@@ -1,0 +1,425 @@
+{
+  "examples": {
+    "items": {
+      "alpin": {
+        "description": "Page de titre avec un bandeau dans la couleur principale, chiffres clés et table des matières, image de pied de page.",
+        "name": "Alpin"
+      },
+      "kreide": {
+        "description": "Page de titre blanche aux lignes fines, chiffres clés et table des matières, image de pied de page.",
+        "name": "Kreide"
+      },
+      "signal": {
+        "description": "Bandeau de titre sombre avec bande de signalisation, données clés, chiffres clés et liste de diffusion.",
+        "name": "Signal"
+      },
+      "fokus": {
+        "description": "Beaucoup d'espace blanc, ordre du jour sur la page de titre et participants sous forme de pastilles.",
+        "name": "Fokus"
+      },
+      "siegel": {
+        "description": "Police à empattements, en-tête centré, points numérotés avec § et signatures.",
+        "name": "Siegel"
+      },
+      "atlas": {
+        "description": "Bandeau de titre, données clés, chiffres clés et points de l'ordre du jour numérotés.",
+        "name": "Atlas"
+      }
+    },
+    "styles": {
+      "kreide": "Blanc avec de fines lignes : logo dans l’en-tête, chiffres clés dans la couleur secondaire, pied de page sobre.",
+      "signal": "Bandeau sombre avec bande de signalisation, chiffres clés en tuiles colorées, ligne de pied marquée.",
+      "fokus": "Beaucoup d’espace blanc, un petit point comme marque, chiffres clés dans un bandeau encadré.",
+      "siegel": "Police à empattements, en-tête centré avec double filet, chiffres clés entre de fines lignes.",
+      "atlas": "Bandeau dans la couleur principale avec le logo, chiffres clés sur des surfaces claires."
+    }
+  },
+  "simple": {
+    "title": "Mettre en page le document",
+    "titlePage": "Page de titre",
+    "step": {
+      "look": "Apparence",
+      "content": "Contenu",
+      "page": "Page"
+    },
+    "contentSummary": "{visible} blocs visibles sur {total}",
+    "contentHelp": "Ce que contient le document, de haut en bas. Touche un bloc pour le régler ; un clic dans l'aperçu mène ici.",
+    "hidden": "Masqué",
+    "visible": "Afficher «{name}»",
+    "custom": "Cette zone a été mise en page librement. Tu peux l'afficher, la masquer et la déplacer ici ; le reste se fait en mode «Avancé».",
+    "customShort": "Zone personnalisée",
+    "openAdvanced": "Ouvrir le mode avancé",
+    "openAdvancedHelp": "Mise en page libre avec surface de travail, champs de données et modèles de page",
+    "remove": "Supprimer le bloc",
+    "removeConfirm": "Supprimer «{name}» du modèle ?",
+    "add": "+ Ajouter un bloc",
+    "variantInherit": "Comme le style ({value})",
+    "textWithFields": "Ce texte contient des champs de données et se modifie en mode «Avancé».",
+    "signatureLabel": "Signature {number}",
+    "signatureRemove": "Supprimer la signature {number}",
+    "signatureAdd": "+ Signature",
+    "imageChoose": "Choisir une image",
+    "conditionCustom": "Cette zone a sa propre condition (mode «Avancé»).",
+    "condition": {
+      "open_todos": "Afficher seulement s'il y a des tâches ouvertes",
+      "protocol_open_todos": "Afficher seulement s'il y a des tâches ouvertes",
+      "upcoming_events": "Afficher seulement s'il y a des rendez-vous à venir"
+    },
+    "sourceTitle": "Présentation de «{name}»",
+    "look": {
+      "style": "Style",
+      "styleHelp": "Donne une présentation à tous les éléments. Couleurs, logo et police viennent de votre identité visuelle.",
+      "fromBrand": "Comme le profil",
+      "fromBrandHelp": "Style de l'identité visuelle",
+      "color": "Couleur principale",
+      "colorBrand": "Couleur principale du profil",
+      "colorCustom": "Couleur personnalisée",
+      "font": "Police",
+      "fontBrand": "Comme le profil",
+      "fontSans": "Sans empattements",
+      "fontSerif": "Avec empattements",
+      "styleFromBrandShort": "Style du profil",
+      "fontFromBrandShort": "Police du profil"
+    },
+    "page": {
+      "withTitlePage": "Avec page de titre",
+      "withoutTitlePage": "Sans page de titre",
+      "portrait": "Portrait",
+      "landscape": "Paysage",
+      "titlePage": "Page de titre propre",
+      "titlePageHelp": "Grand titre avec logo, le contenu commence à la page 2",
+      "header": "En-tête sur chaque page",
+      "headerLogo": "Logo ou organisation",
+      "headerTitle": "Titre du document",
+      "headerDate": "Date",
+      "footer": "Pied de page sur chaque page",
+      "footerPages": "Numéro de page («Page 1 sur 2»)",
+      "footerNumber": "Numéro du document",
+      "footerText": "Texte du pied de page",
+      "format": "Format"
+    },
+    "block": {
+      "protocol": {
+        "name": "Points de l'ordre du jour",
+        "help": "Les points avec leurs blocs"
+      },
+      "todos": {
+        "name": "Tâches",
+        "help": "Tâches avec responsables et échéances"
+      },
+      "attendance": {
+        "name": "Participants",
+        "help": "Qui était présent et qui était excusé"
+      },
+      "session_date": {
+        "name": "Prochaine séance",
+        "help": "Date de la prochaine séance"
+      },
+      "signatures": {
+        "name": "Signatures",
+        "help": "Lignes pour signer"
+      },
+      "events": {
+        "name": "Rendez-vous",
+        "help": "Les prochains rendez-vous"
+      },
+      "balance": {
+        "name": "Soldes des comptes",
+        "help": "Solde des comptes"
+      },
+      "kpis": {
+        "name": "Chiffres clés",
+        "help": "Les chiffres en un coup d'œil"
+      },
+      "data": {
+        "name": "Données de hocX",
+        "help": "Contenus de hocX"
+      },
+      "verify": {
+        "name": "Mention de vérification",
+        "help": "Pour que les destinataires vérifient l'authenticité"
+      },
+      "metadata": {
+        "name": "Informations sur le document",
+        "help": "Numéro, date, statut"
+      },
+      "title": {
+        "name": "Titre",
+        "help": "Le titre du document"
+      },
+      "subtitle": {
+        "name": "Sous-titre",
+        "help": "Ligne sous le titre"
+      },
+      "heading": {
+        "name": "Intertitre",
+        "help": "Structure le document"
+      },
+      "text": {
+        "name": "Texte",
+        "help": "Un paragraphe fixe"
+      },
+      "rich_text": {
+        "name": "Texte",
+        "help": "Texte formaté"
+      },
+      "image": {
+        "name": "Image",
+        "help": "Photo ou graphique"
+      },
+      "toc": {
+        "name": "Table des matières",
+        "help": "Aperçu des sections"
+      },
+      "divider": {
+        "name": "Ligne de séparation",
+        "help": "Ligne horizontale"
+      },
+      "page_break": {
+        "name": "Nouvelle page",
+        "help": "Une nouvelle page commence ensuite"
+      },
+      "spacer": {
+        "name": "Espace",
+        "help": "Espace vide"
+      },
+      "list": {
+        "name": "Liste",
+        "help": "Énumération"
+      },
+      "table": {
+        "name": "Tableau",
+        "help": "Valeurs en lignes et colonnes"
+      },
+      "qr_code": {
+        "name": "Code QR",
+        "help": "À scanner avec le téléphone"
+      },
+      "page_number": {
+        "name": "Numéro de page",
+        "help": "Numéro de la page"
+      },
+      "group": {
+        "name": "Zone",
+        "help": "Plusieurs éléments ensemble"
+      }
+    },
+    "setting": {
+      "protocol": {
+        "session_todos": {
+          "label": "Afficher les tâches avec le point",
+          "help": "Tâches avec le nom du point comme tag"
+        },
+        "images": {
+          "label": "Afficher les images",
+          "help": "Photos et graphiques du procès-verbal"
+        },
+        "titles_only": {
+          "label": "Seulement les titres",
+          "help": "Pour un ordre du jour court"
+        }
+      },
+      "todos": {
+        "only_if_any": {
+          "label": "Afficher seulement s'il y a des entrées",
+          "help": "Sinon la section est omise"
+        },
+        "style": {
+          "label": "Présentation"
+        }
+      },
+      "attendance": {
+        "style": {
+          "label": "Présentation"
+        }
+      },
+      "session_date": {
+        "style": {
+          "label": "Présentation"
+        }
+      },
+      "balance": {
+        "style": {
+          "label": "Présentation"
+        }
+      },
+      "kpis": {
+        "style": {
+          "label": "Présentation"
+        }
+      },
+      "signatures": {
+        "names": {
+          "label": "Signatures de",
+          "placeholder": "p. ex. Présidente"
+        },
+        "place_date": {
+          "label": "Champ «Lieu, date»",
+          "help": "Place pour le lieu et la date à côté des signatures"
+        }
+      },
+      "events": {
+        "only_if_any": {
+          "label": "Afficher seulement s'il y a des rendez-vous",
+          "help": "Sinon la section est omise"
+        }
+      },
+      "data": {
+        "only_if_any": {
+          "label": "Afficher seulement s'il y a des entrées",
+          "help": "Sinon la section est omise"
+        }
+      },
+      "verify": {
+        "qr": {
+          "label": "Afficher le code QR",
+          "help": "Les destinataires peuvent vérifier le PDF avec leur téléphone"
+        }
+      },
+      "metadata": {
+        "fields": {
+          "label": "Informations"
+        }
+      },
+      "title": {
+        "text": {
+          "label": "Titre"
+        }
+      },
+      "subtitle": {
+        "text": {
+          "label": "Sous-titre"
+        }
+      },
+      "heading": {
+        "text": {
+          "label": "Intertitre"
+        }
+      },
+      "text": {
+        "text": {
+          "label": "Texte"
+        }
+      },
+      "rich_text": {
+        "text": {
+          "label": "Texte",
+          "help": "**gras**, *italique*, listes avec «- »"
+        }
+      },
+      "image": {
+        "image": {
+          "label": "Image"
+        }
+      },
+      "group": {
+        "condition": {
+          "label": "Condition"
+        }
+      }
+    }
+  },
+  "identity": {
+    "section": {
+      "logos": "Logos",
+      "fonts": "Polices",
+      "footer": "Pied de page A4",
+      "stationery": "Papier à en-tête"
+    },
+    "uploaded": "« {name} » téléversé.",
+    "uploadFailed": "Le téléversement a échoué.",
+    "uploading": "Téléversement …",
+    "upload": "Téléverser",
+    "replace": "Remplacer",
+    "remove": "Retirer",
+    "removeNamed": "Retirer {name}",
+    "fromLibrary": "Depuis la bibliothèque",
+    "empty": "Vide",
+    "unitMm": "mm",
+    "logosHelp": "Sans logo propre, les documents utilisent le logo de l’organisation. Les modèles choisissent automatiquement : le logo pour fonds sombres sur les surfaces sombres, le symbole dans les petits en-têtes. Sans variante, le logo principal est utilisé.",
+    "slot": {
+      "logo": {
+        "label": "Logo principal",
+        "help": "Pour fonds clairs, PNG, JPEG ou WebP."
+      },
+      "logo_alt": {
+        "label": "Logo pour fonds sombres",
+        "help": "Version claire ou blanche pour les bandeaux colorés."
+      },
+      "logo_mark": {
+        "label": "Symbole (carré)",
+        "help": "Pour les en-têtes et petites surfaces."
+      },
+      "letterhead": {
+        "label": "Papier à en-tête page 1",
+        "help": "PDF ou image A4. Un PDF de deux pages fournit aussi les pages suivantes."
+      },
+      "letterhead_follow": {
+        "label": "Papier à en-tête pages suivantes",
+        "help": "Vide : pages suivantes sans en-tête. Pour un PDF, la page 2 est utilisée, sinon la page 1."
+      }
+    },
+    "font": {
+      "heading": "Police des titres",
+      "body": "Police du texte",
+      "builtin": {
+        "inter": "Inter (moderne)",
+        "liberation_sans": "Liberation Sans (neutre)",
+        "liberation_serif": "Liberation Serif (classique)",
+        "noto_sans": "Noto Sans (nombreuses langues)",
+        "source_sans_3": "Source Sans 3 (claire, Adobe)",
+        "source_serif_4": "Source Serif 4 (à empattements, très lisible)",
+        "lato": "Lato (amicale)",
+        "merriweather": "Merriweather (à empattements, robuste)",
+        "montserrat": "Montserrat (géométrique)",
+        "open_sans": "Open Sans (neutre, ouverte)",
+        "ibm_plex_sans": "IBM Plex Sans (technique)",
+        "ibm_plex_serif": "IBM Plex Serif (à empattements, sobre)",
+        "roboto_slab": "Roboto Slab (égyptienne, droite seulement)",
+        "work_sans": "Work Sans (moderne, large)"
+      },
+      "own": "Propre : {name}",
+      "fallbackHelp": "Toutes les polices sont hébergées par hocX, rien n’est chargé depuis Internet. Les caractères manquants utilisent Noto Sans.",
+      "uploadTitle": "Téléverser une police",
+      "license": "Nous avons le droit d’utiliser cette police dans nos documents (licence).",
+      "target": "Utiliser pour",
+      "targetValue": {
+        "both": "Titres et texte",
+        "heading": "Titres seulement",
+        "body": "Texte seulement"
+      },
+      "upload": "Choisir un fichier de police",
+      "uploadHelp": "WOFF2, WOFF, TTF ou OTF jusqu’à 8 Mo. Le fichier est analysé.",
+      "sample": "{name} : Procès-verbal de l’assemblée générale – aperçu, café"
+    },
+    "footer": {
+      "enabled": "Pied de page A4 avec les coordonnées de l’organisation",
+      "help": "Apparaît dans tous les modèles avec pied de page. Les champs vides ou désactivés sont omis.",
+      "show": "Afficher {field}",
+      "field": {
+        "address": "Adresse",
+        "phone": "Téléphone",
+        "email": "E-mail",
+        "website": "Site web",
+        "iban": "Banque / IBAN",
+        "uid": "IDE / registre du commerce",
+        "text": "Texte libre"
+      }
+    },
+    "stationery": {
+      "enabled": "Utiliser notre papier à en-tête dans tous les modèles",
+      "help": "Le papier à en-tête est placé en pleine page sous le contenu. Un PDF est converti en image au téléversement.",
+      "margins": "Zone de texte",
+      "ownMargins": "Marges propres au papier à en-tête",
+      "margin": {
+        "top": "Haut",
+        "right": "Droite",
+        "bottom": "Bas",
+        "left": "Gauche"
+      },
+      "firstOffset": "Espace supplémentaire en haut de la page 1",
+      "hide_header": "Masquer l’en-tête du modèle sur les pages avec papier à en-tête",
+      "hide_footer": "Masquer le pied de page du modèle sur les pages avec papier à en-tête"
+    }
+  }
+}

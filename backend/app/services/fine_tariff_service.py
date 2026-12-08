@@ -17,10 +17,10 @@ from sqlalchemy.orm import Session
 from app.models import FinanceAccount, FineTariff, FineTariffGroup, Participant, Template
 from app.schemas.fines import FineTariffRead, FineTariffUpdate, TemplateFineTariffRead, TemplateFineTariffUpdate
 from app.services import public_id_service
+from app.core.lock_ids import FINE_TARIFF_LOCK_NAMESPACE
 
 
 # Namensraum für pg_advisory_xact_lock(ns, tenant_id): Bussentarife eines Mandanten
-FINE_TARIFF_LOCK_NAMESPACE = 909100024
 
 
 def lock_tariffs(db: Session, tenant_id: int) -> None:

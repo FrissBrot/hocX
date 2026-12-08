@@ -71,9 +71,8 @@ const REGISTER_CLASS: Record<(typeof REGISTER_KEYS)[number], string> = { umgeset
 type T = (key: string, values?: Record<string, string | number>) => string;
 
 function evidenceHref(data: SecurityClaims, item: ClaimEvidence): string {
-  if (item.type === "register" || !item.line) return repositoryHref(data, item.path);
-  // Markdown rendert GitHub ohne Zeilenanker, darum die Textansicht
-  return item.path.endsWith(".md") ? `${repositoryHref(data, item.path)}?plain=1#L${item.line}` : repositoryHref(data, item.path, { line: item.line });
+  // Keine Zeilennummern (ändern sich mit jeder Bearbeitung): Markdown-Belege verlinken die Überschrift
+  return repositoryHref(data, item.path, { anchor: item.type === "register" ? undefined : item.anchor });
 }
 
 function Evidence({ data, section, t }: Readonly<{ data: SecurityClaims; section: string; t: T }>) {

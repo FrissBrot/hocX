@@ -1,0 +1,307 @@
+{
+  "elementEditor": {
+    "repeat": {
+      "title": "Repetition",
+      "description": "The block appears once or once per matching event or todo.",
+      "option": {
+        "none": "Once",
+        "event": "Per event",
+        "todo": "Per todo"
+      },
+      "optionHelp": {
+        "none": "The block appears exactly once in the element.",
+        "event": "A separate block is created for every matching event.",
+        "todo": "A separate block is created for every matching todo."
+      },
+      "unsupported": "This type is not meant for repetition. The existing setting stays until you choose “Once”.",
+      "includeUnlistedPast": "Also add past matching events that did not appear in the last 3 protocols",
+      "eventTokens": "Placeholders: {tokens}",
+      "todoTokens": "Placeholders: {tokens}",
+      "todoBlockTitle": "Todo block title contains",
+      "todoText": "Todo text contains",
+      "todoOpenOnly": "Open todos only",
+      "syncLabel": {
+        "event": "Save to event field (optional)",
+        "todo": "Save to todo field (optional)"
+      },
+      "syncNone": "Do not save",
+      "syncHelp": {
+        "event": "The block content is also written to this event field (always overwritten). In the Word import, a differing value is decided during review.",
+        "todo": "The block content is also written to this todo field (always overwritten)."
+      },
+      "whichEvents": "Which events?",
+      "matchSummary": "Currently {count, plural, one {# event → # block} other {# events → # blocks}}",
+      "matchNone": "Currently no event matches",
+      "eventTokensLabel": "Placeholders for name, heading and prefill:"
+    },
+    "syncField": {
+      "description": "Description",
+      "location": "Location",
+      "spezial_text1": "Special text 1",
+      "spezial_text2": "Special text 2",
+      "spezial_text3": "Special text 3",
+      "task": "Task text",
+      "reference_link": "Reference link",
+      "due_marker": "Due marker",
+      "program": "Programme"
+    },
+    "filter": {
+      "tags": "Tag",
+      "tagsPlaceholder": "All tags",
+      "tagsHelp": "An event matches if its tag contains one of the values.",
+      "title": "Title contains",
+      "description": "Description contains",
+      "containsPlaceholder": "contains …",
+      "range": "Which events?",
+      "rangeMode": {
+        "future": "Upcoming (from protocol date)",
+        "past": "Past (before protocol date)",
+        "all": "All",
+        "window": "Window around the protocol date"
+      },
+      "windowFrom": "From",
+      "windowDaysBefore": "days before to",
+      "windowDaysAfter": "days after",
+      "daysBefore": "Days before the protocol date",
+      "daysAfter": "Days after the protocol date",
+      "windowHelp": "Counted from the protocol date.",
+      "cycle": "Cycle",
+      "cycleHelp": "Relative to the cycle containing the protocol date.",
+      "cycleConfig": "Annual cycle",
+      "useColumnFilter": "Apply column tag filter (otherwise column title)",
+      "sort": "Order",
+      "sortAsc": "Oldest first",
+      "sortDesc": "Newest first",
+      "limit": "At most",
+      "limitPlaceholder": "all",
+      "includeHolidays": "Include holidays & school holidays",
+      "includeHolidaysHelp": "Imported public and school holidays (Settings › External sources) are listed too."
+    },
+    "cycle": {
+      "none": "No cycle filter",
+      "current": "Current cycle",
+      "previous": "Previous cycle",
+      "next": "Next cycle",
+      "relative": "Cycle {offset}",
+      "template": "Template cycle"
+    },
+    "sessionDate": {
+      "title": "Session date",
+      "description": "Sets the next session date directly in the protocol.",
+      "tagLabel": "Events in the calendar"
+    },
+    "eventList": {
+      "title": "Event list",
+      "description": "Which events the list shows and in which columns.",
+      "grayPast": "Grey out past events",
+      "allowEndDate": "Allow multi-day events",
+      "columns": "Columns",
+      "columnsHelp": "Applies in the protocol and the PDF."
+    },
+    "display": {
+      "event_show_date": "Date",
+      "event_show_end_date": "End date",
+      "event_show_tag": "Tag",
+      "event_show_tag_colors": "Rows in tag colour",
+      "event_show_title": "Title",
+      "event_show_description": "Description",
+      "event_show_location": "Location",
+      "event_show_organizers": "Organisers",
+      "event_show_participant_count": "Participants",
+      "event_show_cancelled": "Cancelled"
+    },
+    "entryExit": {
+      "title": "Joins/leaves",
+      "description": "Lists joins and leaves since the last protocol.",
+      "firstUse": "On first use",
+      "all": "Show all so far",
+      "sinceDate": "Only from a date",
+      "startDate": "From"
+    },
+    "sessionNotes": {
+      "note": "Shows the notes from the session panel in the protocol and the PDF."
+    },
+    "behavior": {
+      "title": "Behaviour",
+      "templateHint": "Element defaults. A template can override them per element.",
+      "is_editable": {
+        "label": "Editable in the protocol",
+        "help": "Off: content stays fixed as in the template.",
+        "on": "Editable in the protocol",
+        "off": "Fixed in the protocol"
+      },
+      "export_visible": {
+        "label": "Include in the PDF",
+        "help": "Empty blocks are left out of the export anyway."
+      },
+      "is_visible": {
+        "label": "Visible in the editor",
+        "help": "Off: the block is hidden in the protocol editor."
+      },
+      "copy_from_last_protocol": {
+        "label": "Carry over from the last protocol",
+        "help": "A new protocol starts with this block’s content from the previous one."
+      },
+      "title_as_subtitle": {
+        "label": "Heading as subtitle in the PDF",
+        "help": "Off: heading in bold instead of a subtitle."
+      }
+    },
+    "cycleTokens": {
+      "title": "Cycle placeholders",
+      "help": "Usable in titles and texts – replaced by the template’s cycle when the protocol is created.",
+      "inline": "Cycle placeholders: {tokens}"
+    },
+    "typePicker": {
+      "title": "Choose block type",
+      "description": "The type defines what is edited in the protocol. It can be changed later.",
+      "categories": {
+        "basics": {
+          "title": "Basics",
+          "description": "Freely written content."
+        },
+        "finance": {
+          "title": "Finances",
+          "description": "Blocks from finance accounts and fines."
+        },
+        "organisation": {
+          "title": "Organisation",
+          "description": "Automatically filled content about events, attendance and statistics."
+        }
+      }
+    },
+    "tabs": {
+      "navLabel": "Block pages",
+      "blockType": "Block type",
+      "change": "Change",
+      "content": {
+        "label": "Content",
+        "description": "What appears in the minutes – for a table, its rows."
+      },
+      "repeat": {
+        "label": "Repetition",
+        "description": "Once, or once per matching event or to-do."
+      },
+      "basics": {
+        "label": "Basics",
+        "description": "Name in the block list, heading in the minutes and hint."
+      },
+      "behavior": {
+        "label": "Behaviour",
+        "description": "Where the block appears and whether it can be edited."
+      },
+      "summary": {
+        "list": "List “{name}”",
+        "rows": "{count, plural, one {# row} other {# rows}}",
+        "matches": "{count, plural, =0 {no match} one {# match} other {# matches}}",
+        "blocks": "currently {count, plural, =0 {no match} one {# match → # block} other {# matches → # blocks}}",
+        "unnamed": "Unnamed",
+        "behaviorDefault": "Editable, in PDF, visible",
+        "off": {
+          "is_editable": "fixed",
+          "export_visible": "not in PDF",
+          "is_visible": "hidden in editor"
+        }
+      }
+    },
+    "wizard": {
+      "restart": "Restart assistant",
+      "step": {
+        "repeat": "How often?",
+        "filter_event": "Which events?",
+        "filter_todo": "Which to-dos?",
+        "source": "Where do rows come from?",
+        "preset": "Starting point"
+      },
+      "title": {
+        "repeat": "How often does the block appear?",
+        "filter_event": "For which events?",
+        "filter_todo": "For which to-dos?",
+        "source": "Where do the rows come from?",
+        "preset": "How do you want to start?"
+      },
+      "description": {
+        "repeat": "Once in the element – or automatically once per event or to-do.",
+        "filter_event": "Each matching event gets its own block in the minutes. Counted from the minutes date.",
+        "filter_todo": "Each matching to-do gets its own block in the minutes.",
+        "source": "You define your own rows here. A global list shows its content from Records › Lists.",
+        "preset": "A starting point pre-fills the rows. Everything stays editable afterwards."
+      },
+      "example": {
+        "none": "e.g. treasurer’s report, annual plan",
+        "event": "e.g. one block per activity with meeting point and programme",
+        "todo": "e.g. status of every open task"
+      },
+      "whichTag": "Which tag?",
+      "tagHelp": "An event matches if its tag contains one of the values. None selected = all.",
+      "whichRange": "Which period?",
+      "range": {
+        "window": "Around the meeting",
+        "future": "All upcoming",
+        "past": "Past",
+        "all": "All"
+      },
+      "rangeHelp": {
+        "window": "{start} days before to {end} days after",
+        "future": "From the minutes date",
+        "past": "Before the minutes date",
+        "all": "No time limit"
+      },
+      "refineLater": "Details like title or cycle filters later under “Repetition”.",
+      "todoOpen": "Open to-dos only",
+      "todoOpenHelp": "Completed ones no longer appear.",
+      "todoAll": "All to-dos",
+      "todoAllHelp": "Completed ones get a block too.",
+      "sourceManualHelp": "Rows with a label and value – text, person, event or list entry.",
+      "sourceManualHelpWith": {
+        "event": "Rows with a label and value, plus fields from the event.",
+        "todo": "Rows with a label and value, plus fields from the to-do."
+      },
+      "sourceListHelp": "Shows a list from Records › Lists, e.g. duties or equipment managers.",
+      "whichList": "Which list?",
+      "preset": {
+        "event_overview": {
+          "title": "Activity overview",
+          "help": "When, where, who organises – plus who goes and the programme."
+        },
+        "event_costs": {
+          "title": "Activity with costs",
+          "help": "For activities with registration: date and special texts from the event, registration deadline and person in charge."
+        },
+        "todo_status": {
+          "title": "To-do status",
+          "help": "Who, by when, which status – plus progress and next step."
+        },
+        "responsibilities": {
+          "title": "Responsibilities",
+          "help": "Who is in charge, who deputises, remark."
+        },
+        "empty": {
+          "title": "Start empty",
+          "help": "One empty row – build everything yourself."
+        }
+      },
+      "presetRow": {
+        "whoGoes": "Who goes",
+        "meetingPoint": "Meeting point",
+        "program": "Programme",
+        "registrationUntil": "Register by",
+        "responsible": "Responsible",
+        "status": "Progress",
+        "nextStep": "Next step",
+        "deputy": "Deputy",
+        "remark": "Remark"
+      },
+      "presetField": {
+        "when": "When",
+        "where": "Where",
+        "date": "Date"
+      },
+      "skip": "Skip – set everything up yourself",
+      "stepOf": "Step {step} of {count}",
+      "back": "Back",
+      "next": "Next",
+      "finish": "Done – set the details"
+    }
+  }
+}

@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.models import TenantDomain, TenantFeature
+from app.core.lock_ids import REGENERATE_LOCK_NAMESPACE
 
 logger = logging.getLogger(__name__)
 
@@ -341,7 +342,6 @@ def _with_maintenance(routers: dict, *, domain: str, purpose: str, base: str) ->
 
 # Namensraum für pg_advisory_xact_lock(ns, 0) in regenerate: ein Lauf nach dem anderen, über alle
 # Backend-Prozesse hinweg (Namensräume der übrigen Sperren: upload_lock.py, protocol_service.py ...).
-REGENERATE_LOCK_NAMESPACE = 909100030
 
 
 # Letzter Schreibfehler dieses Prozesses (1.10.2): Systemstatus «Routing-Datei» (system_health_service)

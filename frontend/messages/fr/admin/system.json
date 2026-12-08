@@ -1,0 +1,501 @@
+{
+  "system": {
+    "title": "État du système",
+    "description": "État de tous les conteneurs et des services dont hocX dépend.",
+    "notificationsLink": "Notifications",
+    "staleSince": "L'état du système n'est plus à jour (dernière actualisation {time}). La surveillance du backend ne fonctionne pas.",
+    "noData": "Pas encore de données - la surveillance les collecte au prochain passage.",
+    "since": "depuis {time}",
+    "checksTitle": "Services",
+    "containersTitle": "Conteneurs",
+    "dockerNotConfigured": "La vue des conteneurs n'est pas configurée (DOCKER_API_URL manquant, voir RUNBOOK).",
+    "dockerUnavailable": "État des conteneurs indisponible : {error}",
+    "containerColumns": {
+      "service": "Service",
+      "status": "Statut",
+      "uptime": "Actif depuis",
+      "cpu": "CPU",
+      "memory": "Mémoire",
+      "version": "Version"
+    },
+    "eventsTitle": "Événements",
+    "eventsDescription": "Les 50 derniers changements d'état - les mêmes que ceux envoyés via ntfy.",
+    "noEvents": "Aucun événement pour l'instant.",
+    "eventKinds": {
+      "problem": "Problème",
+      "resolved": "Résolu",
+      "container_restart": "Redémarrage"
+    },
+    "severity": {
+      "warning": "Avertissement",
+      "critical": "Critique"
+    },
+    "status": {
+      "ok": "OK",
+      "warning": "Avertissement",
+      "critical": "Critique",
+      "unknown": "Inconnu"
+    },
+    "checkError": "Injoignable : {error}",
+    "noDetails": "Aucun détail.",
+    "memoryOfLimit": "{used} sur {limit}",
+    "memoryCache": "dont cache {cache}",
+    "uptime": {
+      "minutes": "{count, plural, one {# minute} other {# minutes}}",
+      "hours": "{count, plural, one {# heure} other {# heures}}",
+      "days": "{count, plural, one {# jour} other {# jours}}"
+    },
+    "containerReasons": {
+      "not_running": "Arrêté",
+      "unhealthy": "Le contrôle de santé échoue",
+      "oom_killed": "Arrêté (mémoire insuffisante)",
+      "starting": "Démarrage en cours",
+      "memory_high": "Mémoire presque pleine",
+      "memory_critical": "Mémoire à la limite",
+      "not_needed": "Arrêté, inutile (les fichiers sont chez un autre fournisseur)"
+    },
+    "checks": {
+      "postgres": {
+        "title": "Base de données",
+        "detail": "{latencyMs, number} ms · {connections, number}/{maxConnections, number} connexions · {sizeMb, number} Mo",
+        "problem": "Base de données lente ou surchargée"
+      },
+      "redis": {
+        "title": "Redis",
+        "detail": "{latencyMs, number} ms · {usedMb, number} Mo utilisés",
+        "problem": "Mémoire Redis presque pleine"
+      },
+      "clamav": {
+        "title": "Antivirus",
+        "detail": "{version} · {latencyMs, number} ms",
+        "problem": "Antivirus perturbé"
+      },
+      "clamav_signatures": {
+        "title": "Signatures antivirus",
+        "detail": "Version {signatureVersion} · {ageHours, number} h",
+        "problem": "Signatures antivirus obsolètes"
+      },
+      "storage": {
+        "title": "Espace disque",
+        "detail": "{freePercent, number} % libre · {freeGb, number} sur {totalGb, number} Go",
+        "problem": "Espace disque insuffisant"
+      },
+      "error_rate": {
+        "title": "Journal des erreurs",
+        "detail": "{lastHour, number} dans la dernière heure · {lastDay, number} en 24 h",
+        "problem": "Nombreuses entrées dans le journal des erreurs"
+      },
+      "scan_backlog": {
+        "title": "Analyse antivirus",
+        "detail": "{count, number} fichiers en attente depuis plus d'1 h",
+        "problem": "Retard de l'analyse antivirus"
+      },
+      "photo_queue": {
+        "title": "Analyse d'images",
+        "detail": "{queued, number} en file d'attente · le plus ancien {oldestMinutes, number} min",
+        "problem": "La file d'analyse d'images s'engorge"
+      },
+      "document_queue": {
+        "title": "Traitement des documents",
+        "detail": "{queued, number} en attente · le plus ancien {oldestMinutes, number} min · {failed, number} en échec (24 h)",
+        "problem": "Le traitement des documents est en retard ou échoue"
+      },
+      "render_queue": {
+        "title": "Tâches PDF",
+        "detail": "{queued, number} en attente · la plus ancienne {oldestMinutes, number} min · {failed, number} échouées (24 h)",
+        "problem": "Les tâches PDF s’accumulent ou échouent"
+      },
+      "runtime": {
+        "title": "Charge des processus de service",
+        "detail": "{instances, plural, =0 {Aucun processus n’a transmis de mesures durant la dernière minute.} other {{instances, number} processus · boucle d’événements max. {maxLagMs, number} ms · pool BD {poolPeakPercent, number} % · pool de threads {threadPeakPercent, number} % · {poolTimeouts, number} dépassements de délai du pool}}",
+        "problem": "Processus de service bloqués ou saturés"
+      },
+      "collaboration": {
+        "title": "Collaboration en direct",
+        "detail": "{instances, plural, =0 {Aucun processus backend n’a transmis de mesures durant la dernière minute.} other {{open, number} éditeurs ouverts · {connects, number} connexions · {publishFailed, number} événements non envoyés · {reconnects, number} reconnexions pub/sub · {rateLimited, number} limités (dernière minute)}}",
+        "problem": "Des événements en direct sont perdus"
+      },
+      "document_verification": {
+        "title": "Page publique de vérification",
+        "detail": "Réponse en {latencyMs, number} ms",
+        "problem": "Page publique de vérification lente"
+      },
+      "object_storage": {
+        "title": "Stockage des fichiers",
+        "detail": "Génération {generation, number} · temps de réponse {latencyMs, number} ms",
+        "problem": "Stockage des fichiers inaccessible"
+      },
+      "storage_migration": {
+        "title": "Migration du stockage",
+        "detail": "{verified, number} objets vérifiés sur {total, number} · {dead, number} en échec définitif",
+        "problem": "La migration du stockage requiert de l'attention"
+      },
+      "deploy_maintenance": {
+        "title": "Mode maintenance de la mise à jour",
+        "detail": "{state, select, active {Actif depuis {minutes, number} minutes} other {Aucune mise à jour en cours}}",
+        "problem": "Le mode maintenance d'une mise à jour est toujours actif"
+      },
+      "backup": {
+        "title": "Sauvegarde",
+        "detail": "{state, select, disabled {Non configurée} never {Aucune sauvegarde réussie} other {Dernière sauvegarde réussie il y a {hours, number} h}} · {points, number} points de restauration",
+        "problem": "Sauvegarde en retard ou non configurée"
+      },
+      "backup_repository": {
+        "title": "Dépôt de sauvegarde",
+        "detail": "{reachable, select, yes {Storage Box accessible} other {Storage Box inaccessible}} · {quota, select, yes {{usedPercent, number} % occupé} other {capacité inconnue}}",
+        "problem": "Dépôt de sauvegarde en panne ou plein"
+      },
+      "backup_verification": {
+        "title": "Contrôles de sauvegarde",
+        "detail": "{verified, select, yes {Vérifiée il y a {verifyDays, number} jours} other {Jamais vérifiée}} · {tested, select, yes {Test de restauration il y a {testDays, number} jours} other {Aucun test de restauration}}",
+        "problem": "Vérification ou test de restauration en retard"
+      },
+      "local_s3": {
+        "title": "S3 local (Garage)",
+        "detail": "{reason, select, initial_target {Cible de la migration initiale} active {Stockage actif} migration {Partie d'une migration en cours} fallback_period {Délai de retour après une migration} pending_operation {Nettoyage en attente} requested {Demandé manuellement} unverified_objects {Objets pas encore vérifiés} not_needed {Inutile, arrêté} other {Statut inconnu}} · {objects, number} objets · {gb, number} Go",
+        "problem": "S3 local (Garage) non évaluable"
+      },
+      "orphaned_files": {
+        "title": "Fichiers orphelins",
+        "detail": "{count, number} fichiers sans référence",
+        "problem": "Fichiers orphelins dans le stockage"
+      },
+      "security": {
+        "title": "Événements de sécurité",
+        "detail": "{failedLogins, number} échecs de connexion (15 min) · {exports, number} exports (1 h) · {restores, number} restaurations (24 h)",
+        "problem": "Événements de sécurité inhabituels"
+      },
+      "tenant_offboarding": {
+        "title": "Offboarding",
+        "detail": "{count, number} mandants après la fin du contrat (+{days, number} jours)",
+        "problem": "Mandants après la fin du contrat pas encore supprimés"
+      },
+      "captcha_endpoint": {
+        "title": "Point de terminaison captcha",
+        "detail": "{region, select, eu {Point de terminaison UE (traitement dans l’UE)} other {Point de terminaison global – pour un traitement dans l’UE, régler FRIENDLY_CAPTCHA_PUZZLE_URL et _VERIFY_URL sur le point UE}}",
+        "problem": "Point de terminaison captcha injoignable"
+      },
+      "overload": {
+        "title": "Protection contre la surcharge",
+        "detail": "{rejected, number} refus · {users, number} nouveaux utilisateurs · {tenants, number} organisations · charge jusqu’à {pressurePercent, number} % ({minutes, number} dernières min)",
+        "problem": "Surcharge : de nouveaux utilisateurs sont refusés"
+      },
+      "admin_passkeys": {
+        "title": "Clés d’accès admin",
+        "detail": "{count, number} clés d’accès admin bloquées",
+        "problem": "Clé d’accès admin bloquée (compteur en recul, clone possible)"
+      },
+      "admin_without_passkey": {
+        "title": "Comptes admin sans clé d’accès",
+        "detail": "{count, number} comptes admin actifs sans passkey depuis plus de {hours, number} heures · délai de configuration expiré pour {expired, number}",
+        "problem": "Compte admin actif sans clé d’accès"
+      },
+      "auth_protection": {
+        "title": "Protection des connexions",
+        "detail": "{limiterErrors, number} pannes du limiteur (5 min) · Redis {redisMemoryPercent, number} % · {activeBlocks, number} blocages · {privateSourcePercent, number} % sources privées",
+        "problem": "Protection des connexions perturbée ou Redis presque plein"
+      },
+      "email": {
+        "title": "Envoi d’e-mails",
+        "detail": "{state, select, disabled {Non configuré – hocX n’envoie aucun e-mail} never {Configuré, aucun e-mail envoyé pour l’instant} ok {{lastSuccessAt, select, none {Aucun e-mail envoyé avec succès pour l’instant} other {Dernier envoi {lastSuccessAt}}}} other {Perturbé depuis {failingSince} : {failures, number} erreurs consécutives ({reason, select, connection {serveur SMTP injoignable} timeout {le serveur SMTP ne répond pas} tls {la connexion TLS échoue} auth {connexion au serveur SMTP refusée} sender_rejected {adresse d’expéditeur refusée} recipient_rejected {adresses de destinataires refusées} message_rejected {e-mails refusés} rejected {le serveur SMTP refuse les e-mails} other {autre erreur}}) · dernière erreur {lastFailureAt} · {lastSuccessAt, select, none {jamais réussi} other {dernier succès {lastSuccessAt}}}}}",
+        "problem": "Envoi d’e-mails perturbé"
+      },
+      "password_leak": {
+        "title": "Contrôle des mots de passe divulgués",
+        "detail": "{state, select, hibp {API Range HIBP (k-anonymat) active} fallback {HIBP récemment injoignable – liste locale active} local {Liste locale uniquement} missing {Ni HIBP ni liste locale disponible} off {Désactivé} other {{unchecked, number} nouveaux mots de passe acceptés sans contrôle en 24 h}}",
+        "problem": "Nouveaux mots de passe acceptés sans contrôle de fuite"
+      },
+      "geoip": {
+        "title": "Géolocalisation par pays",
+        "detail": "{state, select, ok {DB-IP « IP to Country Lite », version du {buildDate} ({ageDays, number} jours)} other {Non configurée – signal « nouveau pays » inactif}}",
+        "problem": "Géolocalisation par pays perturbée"
+      },
+      "cloud_import": {
+        "title": "Import cloud",
+        "detail": "{active, number} actifs · {stalled, number} sans progression · {needsReauth, number} en attente de connexion{secretKnown, select, 1 { · secret client encore {secretDays, number} jours} other {}}",
+        "problem": "Import cloud : le secret client expire ou des imports sont bloqués"
+      },
+      "subprocessors": {
+        "title": "Prestataires mandatés",
+        "detail": "{count, number} entrées dans la liste publique",
+        "problem": "La liste des prestataires mandatés est vide"
+      },
+      "subprocessor_notice": {
+        "title": "Prestataires mandatés : information",
+        "detail": "Organisations informées de l'état actuel de la liste",
+        "problem": "Liste des prestataires mandatés modifiée, organisations pas encore informées"
+      },
+      "video_queue": {
+        "title": "Traitement vidéo",
+        "detail": "{queued, number} vidéos en attente · tâche la plus ancienne {oldestMinutes, number} min · {failed, number} échouées (24 h)",
+        "problem": "Le traitement vidéo s’accumule ou échoue"
+      },
+      "claude_connector": {
+        "title": "Connecteur Claude",
+        "detail": "{configured, select, 0 {Non configuré} other {Réponse en {latencyMs, number} ms · dernière heure : {denied, number} refus, {limited, number} dépassements de limite, {errors, number} erreurs · {tokenReuse, number} réutilisations de jeton (24 h) · {dailyLimit, number} connexions à la limite journalière aujourd’hui}}",
+        "problem": "Accès Claude : requêtes inhabituelles"
+      },
+      "domain_certs": {
+        "title": "Certificats des domaines propres",
+        "detail": "{expired, number} expiré(s), {expiring, number} expirent dans moins de {days, number} jours",
+        "problem": "Le certificat d'un domaine propre expire"
+      },
+      "parser_network": {
+        "title": "Réseau des workers d’analyse",
+        "detail": "PARSER_NETWORK_INTERNAL={internal} · {state, select, blocked {Profil S3 externe actif, mais les workers de documents, photos et vidéos n’ont pas accès à Internet – définir PARSER_NETWORK_INTERNAL=false} open {Accès Internet ouvert (profil S3 externe)} open_unneeded {Accès Internet ouvert alors que le S3 local est actif – supprimer PARSER_NETWORK_INTERNAL} other {Sans accès Internet (S3 local)}}",
+        "problem": "Les workers d’analyse n’atteignent pas le S3 externe"
+      },
+      "traefik_files": {
+        "title": "Fichiers de configuration Traefik",
+        "detail": "{state, select, unexpected {{unexpected, number} fichiers inconnus : {names}} not_configured {Non configuré} other {Fichiers connus uniquement}}",
+        "problem": "Fichier inconnu dans le fournisseur de fichiers Traefik"
+      },
+      "traefik_routing": {
+        "title": "Fichier de routage des domaines des clients",
+        "detail": "{state, select, foreign_owner {N’appartient pas au backend (uid {owner}), modifié il y a {ageMinutes, number} minutes – Traefik utilise une version obsolète} write_failed {Écriture impossible – Traefik utilise une version obsolète} not_configured {Non configuré} other {À jour}}",
+        "problem": "Fichier de routage obsolète"
+      },
+      "alert_channel": {
+        "title": "Canal d’alerte",
+        "detail": "{state, select, disabled {ntfy non configuré – alertes uniquement dans l’état du système} undelivered {{undelivered, number} messages non distribués depuis {oldestMinutes, number} minutes} failing {Dernier envoi à ntfy échoué} other {ntfy distribue}} · {monitor, select, stale {Point de statut non interrogé depuis {pollMinutes, number} minutes} ok {Surveillance externe active} other {Pas de surveillance externe}}",
+        "problem": "Les alertes n’arrivent pas"
+      },
+      "photo_display_cache": {
+        "title": "Cache des aperçus photo",
+        "detail": "{usedMb, number} sur {maxMb, number} Mo utilisés · {files, number} fichiers",
+        "problem": "Cache des aperçus photo au-dessus de la limite"
+      },
+      "rls_unscoped": {
+        "title": "Requêtes sans contexte d’organisation (mesure)",
+        "detail": "{state, select, off {Mesure désactivée} other {{hits, number} requêtes de {sources, number} sources en 24 heures sans contexte d’organisation ou système – rien n’est bloqué. {top}}}",
+        "problem": "Mesure des requêtes sans contexte d’organisation en panne"
+      }
+    },
+    "problems": {
+      "monitor": {
+        "stale": "La surveillance du système ne fournit pas de données",
+        "unavailable": "État des conteneurs indisponible"
+      },
+      "container": {
+        "not_running": "Le conteneur {subject} est arrêté",
+        "unhealthy": "Le conteneur {subject} est en mauvaise santé",
+        "oom_killed": "Le conteneur {subject} a été arrêté (mémoire insuffisante)",
+        "starting": "Le conteneur {subject} reste bloqué au démarrage",
+        "memory_high": "Le conteneur {subject} manque presque de mémoire",
+        "memory_critical": "Le conteneur {subject} est sur le point d’atteindre sa limite de mémoire",
+        "restart_loop": "Le conteneur {subject} redémarre sans cesse"
+      },
+      "check": {
+        "unreachable": "{subject} injoignable",
+        "checkFailed": "La vérification «{subject}» échoue (voir le journal des erreurs)"
+      },
+      "job": {
+        "failing": "La tâche {subject} a échoué",
+        "overdue": "La tâche {subject} est en retard",
+        "never_run": "La tâche {subject} n'a jamais été exécutée"
+      },
+      "auth": {
+        "stuffing": "Credential stuffing : nombreux échecs depuis de nombreux réseaux",
+        "spraying": "Password spraying depuis un réseau",
+        "account_attack": "Compte attaqué",
+        "admin_mfa": "MFA admin échouée",
+        "admin_new_device": "Connexion plateforme depuis un nouvel appareil",
+        "blocks": "Nombreux blocages d'IP",
+        "network": "Nombreux échecs depuis un réseau",
+        "cross_tenant": "Attaque sur plusieurs mandants",
+        "tenant": "Nombreux comptes d'un mandant avec des échecs",
+        "limiter": "Protection des connexions (Redis) perturbée",
+        "stepup_failures": "Confirmations échouées répétées (step-up)",
+        "authz_probe": "Compte qui sonde des données ou fonctions étrangères",
+        "rls_violation": "La base de données refuse l’accès (RLS/droits)",
+        "privileged_new_country": "Compte d’administration depuis un nouveau pays et un nouvel appareil",
+        "session_location": "Session soudain utilisée depuis un autre pays ou réseau"
+      },
+      "email": {
+        "connection": "Envoi d’e-mails perturbé : serveur SMTP injoignable",
+        "timeout": "Envoi d’e-mails perturbé : le serveur SMTP ne répond pas",
+        "tls": "Envoi d’e-mails perturbé : la connexion TLS échoue",
+        "auth": "Envoi d’e-mails perturbé : connexion au serveur SMTP refusée",
+        "sender_rejected": "Envoi d’e-mails perturbé : adresse d’expéditeur refusée",
+        "recipient_rejected": "Envoi d’e-mails perturbé : adresses de destinataires refusées",
+        "message_rejected": "Envoi d’e-mails : le serveur SMTP refuse certains e-mails",
+        "rejected": "Envoi d’e-mails perturbé : le serveur SMTP refuse les e-mails",
+        "other": "Envoi d’e-mails perturbé"
+      }
+    },
+    "events": {
+      "containerRestart": "Le conteneur {subject} a redémarré"
+    },
+    "hero": {
+      "label": "État général",
+      "stale": "État obsolète",
+      "critical": "{critical, plural, one {# problème critique} other {# problèmes critiques}}{warnings, plural, =0 {} one {, # avertissement} other {, # avertissements}}",
+      "warnings": "{count, plural, one {# avertissement} other {# avertissements}}, rien de critique",
+      "allGood": "Tout est en ordre"
+    },
+    "liveBadge": "En direct · état au {time}",
+    "staleBadge": "Obsolète · état au {time}",
+    "tally": {
+      "critical": "critique",
+      "warning": "{count, plural, one {avertissement} other {avertissements}}",
+      "ok": "OK",
+      "unknown": "inconnu"
+    },
+    "noProblems": "Aucun problème ouvert.",
+    "filters": {
+      "all": "Tous",
+      "problems": "Anomalies seulement"
+    },
+    "noIssues": "Aucune anomalie.",
+    "groups": {
+      "infrastructure": "Infrastructure",
+      "security": "Sécurité",
+      "processing": "Traitement",
+      "backup": "Sauvegarde",
+      "other": "Autres"
+    },
+    "groupSummary": "{ok, number}/{total, number} OK",
+    "composeProjectRich": "Projet Compose <mono>{project}</mono>",
+    "containerSummary": "{count, plural, one {# conteneur} other {# conteneurs}} · {restarts, plural, one {# redémarrage} other {# redémarrages}}",
+    "problemLinks": {
+      "jobs": "Jobs →",
+      "storage": "Stockage →",
+      "backups": "Sauvegardes →",
+      "containers": "Conteneurs →",
+      "notifications": "Notifications →"
+    },
+    "containerStates": {
+      "exitedOk": "terminé (init)"
+    },
+    "restartCount": "{count, plural, one {# redémarrage} other {# redémarrages}}",
+    "overload": {
+      "title": "Surcharge",
+      "description": "Nouveaux utilisateurs ayant vu la page de surcharge, par organisation (7 derniers jours). La priorité par abonnement se règle dans le catalogue de prix.",
+      "columns": {
+        "tenant": "Organisation",
+        "plan": "Abonnement",
+        "rejected": "Refus",
+        "users": "Utilisateurs",
+        "last": "Dernier"
+      },
+      "empty": "Personne n’a été refusé pour cause de surcharge au cours des 7 derniers jours.",
+      "unknownTenant": "Organisation inconnue",
+      "noPlan": "Aucun abonnement",
+      "priority": {
+        "0": "basse",
+        "1": "normale",
+        "2": "haute"
+      }
+    }
+  },
+  "metricHistory": {
+    "empty": "Pas encore de valeurs pour cette période.",
+    "summary": "État au {time} : {values}",
+    "showTable": "Données sous forme de tableau"
+  },
+  "systemHistory": {
+    "title": "Historique base de données et Redis",
+    "description": "Échantillons environ toutes les 5 minutes, conservés 14 jours (depuis le {date}).",
+    "descriptionEmpty": "Échantillons environ toutes les 5 minutes, conservés 14 jours. Pas encore de valeurs.",
+    "range": {
+      "24h": "24 heures",
+      "7d": "7 jours",
+      "14d": "14 jours"
+    },
+    "loadFailed": "L'historique n'a pas pu être chargé.",
+    "loading": "Chargement …",
+    "postgresTitle": "Base de données : temps de réponse et connexions",
+    "redisTitle": "Redis : temps de réponse",
+    "sizeTitle": "Taille de la base de données et de Redis",
+    "bucket": "Moment",
+    "metrics": {
+      "postgresLatencyAvg": "Temps de réponse moy.",
+      "postgresLatencyMax": "Temps de réponse max.",
+      "postgresConnections": "Connexions max.",
+      "postgresSize": "Taille de la base",
+      "redisUsed": "Mémoire Redis",
+      "redisLatencyAvg": "Temps de réponse moy.",
+      "redisLatencyMax": "Temps de réponse max."
+    }
+  },
+  "storageOccupancy": {
+    "title": "Occupation",
+    "description": "Stockage utilisé par tous les mandants selon l'instantané quotidien (depuis le {date}), pas de somme en direct.",
+    "descriptionEmpty": "Stockage utilisé par tous les mandants selon l'instantané quotidien. Pas encore de valeurs.",
+    "loadFailed": "L'occupation n'a pas pu être chargée.",
+    "total": "Stockage total",
+    "day": "Jour",
+    "topTitle": "Plus grands mandants (dernier instantané)",
+    "tenant": "Mandant",
+    "storage": "Stockage",
+    "empty": "Pas encore de valeurs."
+  },
+  "storageUsage": {
+    "title": "Aperçu du stockage",
+    "description": "Utilisé, disponible et vendu aux organisations. Dernière mesure : {date}.",
+    "descriptionNoSample": "Utilisé, disponible et vendu aux organisations. La mesure quotidienne n’a pas encore eu lieu ; historique et autonomie suivront.",
+    "loadFailed": "L’aperçu du stockage n’a pas pu être chargé.",
+    "kpiLabel": "Chiffres du stockage",
+    "kpiUsed": "Utilisé",
+    "kpiUsedHint": "Fichiers de toutes les organisations · base de données {size}",
+    "kpiCapacity": "Capacité",
+    "capacityUsageBased": "selon l’utilisation",
+    "capacityExternalHint": "Le stockage S3 externe est facturé à l’utilisation.",
+    "capacityNotConfigured": "Non configurée",
+    "kpiFree": "Libre : {size}",
+    "kpiSold": "Vendu",
+    "kpiOversell": "{ratio}× la capacité",
+    "kpiSoldValue": "soit {amount} par mois",
+    "kpiCost": "Coût par mois",
+    "priceNotSet": "Prix manquant",
+    "kpiCostHint": "Utilisation × prix saisi",
+    "kpiRunway": "Autonomie",
+    "days": "{count, plural, one {# jour} other {# jours}}",
+    "runwayUnknown": "Pas encore de prévision",
+    "kpiRate": "{sign, select, minus {−{size}} other {+{size}}} par mois",
+    "historyTitle": "Historique · 12 mois",
+    "month": "Mois",
+    "seriesUsed": "Utilisé",
+    "seriesSold": "Vendu",
+    "seriesCapacity": "Capacité",
+    "partsTitle": "Stockage objet et base de données",
+    "partsDescription": "État de la dernière mesure, par zone du stockage objet.",
+    "partsColumnName": "Zone",
+    "partsColumnSize": "Taille",
+    "namespace": "Stockage objet « {name} »",
+    "database": "Base de données",
+    "tenantsTitle": "Organisations",
+    "filterAll": "Toutes",
+    "filterOver80": "Plus de 80 %",
+    "tenantsLoadFailed": "Les organisations n’ont pas pu être chargées.",
+    "columnTenant": "Organisation",
+    "columnQuota": "Quota",
+    "columnUsed": "Utilisation",
+    "columnShare": "Part",
+    "columnTrend": "Tendance 30 jours",
+    "empty": "Aucune organisation active.",
+    "emptyOver80": "Aucune organisation n’utilise plus de 80 % de son quota.",
+    "noQuota": "sans quota",
+    "share": "{value} %",
+    "trend": "{sign, select, minus {−{size}} other {+{size}}}",
+    "settingsTitle": "Valeurs pour indications et coûts",
+    "settingsDescription": "Volontairement hors du code. S’appliquent immédiatement à cet aperçu.",
+    "priceLabel": "Prix en CHF par To et par mois",
+    "priceHelpExternal": "Prix du fournisseur S3 (p. ex. Hetzner Object Storage). Vide = pas d’affichage des coûts.",
+    "priceHelpLocal": "Uniquement pour un stockage S3 externe. Le S3 local est actuellement utilisé.",
+    "factorLabel": "Indication dès vendu × capacité",
+    "factorHelp": "Indication lorsque plus que capacité × facteur a été vendu aux organisations (0.5 à 20).",
+    "runwayLabel": "Indication si autonomie inférieure à (jours)",
+    "runwayHelp": "7 à 730 jours.",
+    "settingsSave": "Enregistrer",
+    "settingsSaved": "Valeurs enregistrées.",
+    "settingsFailed": "Les valeurs n’ont pas pu être enregistrées.",
+    "settingsOwnerOnly": "Seul un compte owner peut les modifier.",
+    "hints": {
+      "capacity_unknown": "Capacité non configurée : Garage ne communique la taille de son disque qu’en interne. Saisis la valeur dans STORAGE_CAPACITY_BYTES pour voir l’autonomie et la survente.",
+      "runway_short": "À ce rythme, le stockage suffit encore environ {days} jours (indication sous {threshold} jours). Planifier une extension.",
+      "oversold": "{ratio}× la capacité a été vendu aux organisations (indication dès {factor}×). Cela ne pose problème que si les organisations utilisent réellement leur quota.",
+      "price_missing": "Stockage S3 externe : saisis ci-dessous le prix par To pour afficher les coûts."
+    }
+  }
+}

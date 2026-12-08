@@ -1,0 +1,296 @@
+{
+  "login": {
+    "title": "Connexion administrateur",
+    "email": "E-mail",
+    "password": "Mot de passe",
+    "submit": "Se connecter",
+    "mandatorySetupEyebrow": "Configuration obligatoire",
+    "backToLogin": "Retour à la connexion",
+    "checking": "Vérification…",
+    "status": {
+      "loggingIn": "Connexion en cours…",
+      "loginIncomplete": "La connexion n'a pas pu être finalisée.",
+      "loginFailed": "Échec de la connexion",
+      "passkeyChecking": "Vérification de la clé d’accès…",
+      "passkeyFailed": "Échec de la vérification de la clé d’accès",
+      "passkeySetupPreparing": "Préparation de la clé d’accès…",
+      "passkeySetupFailed": "La clé d’accès n’a pas pu être configurée"
+    },
+    "passkeyRequiredTitle": "Une clé d’accès est obligatoire pour les comptes administrateurs de la plateforme",
+    "passkeyRequiredDescription": "{user} n’a pas encore de clé d’accès. Configurez-en une maintenant (Face ID, Touch ID, Windows Hello ou clé de sécurité) - la connexion ne se termine qu’ensuite.",
+    "passkeyLabel": "Désignation",
+    "passkeyLabelPlaceholder": "p. ex. YubiKey / MacBook Pro",
+    "setupPasskeyAndLogin": "Configurer la clé d’accès et se connecter",
+    "passkeyUnsupported": "Ce navigateur ne prend pas en charge les clés d’accès. La connexion administrateur n’est possible qu’avec une clé d’accès.",
+    "passkeyVerifyHint": "Confirmez la connexion avec votre clé d’accès.",
+    "verifyWithPasskey": "Confirmer avec la clé d’accès"
+  },
+  "roleOptions": {
+    "reader": "Lecteur",
+    "kassier": "Trésorier",
+    "writer": "Rédacteur",
+    "admin": "Admin"
+  },
+  "mfa": {
+    "eyebrow": "Clés d’accès",
+    "intro": "Les comptes administrateurs de la plateforme ont un accès global à toutes les organisations et se connectent donc uniquement avec mot de passe et clé d’accès. Au moins une clé d’accès doit toujours être conservée - idéalement deux sur des appareils différents.",
+    "securityStatus": "État de sécurité",
+    "mfaActive": "La MFA est active",
+    "noFactorYet": "Aucun facteur configuré pour le moment",
+    "mandatoryNote": "Une clé d’accès est obligatoire pour les comptes administrateurs de la plateforme.",
+    "mandatoryPill": "Obligatoire",
+    "factorCount": "{count, plural, one {# clé d’accès} other {# clés d’accès}}",
+    "passkeysAvailable": "Clés d'accès disponibles",
+    "passkeysUnavailable": "Aucun support des clés d'accès dans ce navigateur",
+    "passkey": "Clé d'accès",
+    "passkeyDescription": "Déverrouillage via Face ID, Touch ID, Windows Hello ou une clé de sécurité - rapide et sans saisir de code.",
+    "designationLabel": "Nom",
+    "passkeyLabelPlaceholder": "p. ex. YubiKey / MacBook Pro",
+    "preparingPasskey": "Préparation de la clé d'accès…",
+    "addPasskey": "Ajouter une clé d'accès",
+    "passkeyUnsupportedBrowser": "Ce navigateur ne prend pas en charge les clés d'accès.",
+    "activeFactors": "Clés d’accès",
+    "noFactorsYet": "Aucune clé d’accès configurée.",
+    "setUpAt": "Configuré : {date}",
+    "lastUsedAt": "Dernière utilisation : {date}",
+    "lastFactorNote": "La dernière clé d’accès ne peut pas être supprimée.",
+    "lastFactorTitle": "Les administrateurs de la plateforme doivent conserver au moins une clé d’accès",
+    "remove": "Retirer"
+  },
+  "verification": {
+    "title": "Vérification des organisations",
+    "description": "Les organisations confirmées reçoivent le badge « Organisation vérifiée » sur la page de vérification publique (si elles affichent leur nom et leur logo). C'est le nom au moment de la demande qui est confirmé. Ensuite, l'organisation ne peut plus modifier son nom elle-même ; seul le support peut le changer dans le mandant sous « Données de base » (reste vérifiée, est journalisé).",
+    "loading": "Chargement …",
+    "empty": "Aucune demande.",
+    "requestedAs": "Demandé sous « {name} »",
+    "filter": {
+      "pending": "Ouvertes",
+      "approved": "Confirmées",
+      "rejected": "Refusées",
+      "withdrawn": "Retirées",
+      "all": "Toutes"
+    },
+    "columns": {
+      "organisation": "Organisation",
+      "message": "Message",
+      "requested": "Demandé",
+      "status": "Statut",
+      "actions": "Actions"
+    },
+    "status": {
+      "pending": "Ouverte",
+      "approved": "Confirmée",
+      "rejected": "Refusée",
+      "withdrawn": "Retirée"
+    },
+    "actions": {
+      "approve": "Confirmer",
+      "reject": "Refuser",
+      "revoke": "Révoquer la vérification"
+    },
+    "modal": {
+      "approveTitle": "Vérifier « {name} »",
+      "rejectTitle": "Refuser la demande de « {name} »",
+      "revokeTitle": "Révoquer la vérification de « {name} »",
+      "approveHint": "Ne confirmer qu’après avoir vérifié l’identité (p. ex. registre du commerce, statuts, rappel à un numéro connu).",
+      "rejectHint": "L’administrateur du mandant voit le motif dans les paramètres.",
+      "revokeHint": "Le badge disparaît immédiatement de la page de vérification.",
+      "note": "Note (comment c’est vérifié)",
+      "reasonRequired": "Motif (obligatoire)",
+      "approvePlaceholder": "p. ex. registre du commerce CHE-123.456.789 vérifié",
+      "rejectPlaceholder": "p. ex. aucune preuve du pouvoir de représentation",
+      "revokePlaceholder": "p. ex. signalement d’abus",
+      "cancel": "Annuler"
+    },
+    "done": {
+      "approve": "« {name} » est vérifiée.",
+      "reject": "Demande de « {name} » refusée.",
+      "revoke": "Vérification de « {name} » révoquée."
+    },
+    "tenant": {
+      "title": "Vérification par hocX",
+      "verified": "Vérifiée depuis le {date}",
+      "notVerified": "Non vérifiée",
+      "by": "par {email}",
+      "note": "Note : {note}",
+      "hidden": "Le mandant n’affiche pas son nom et son logo sur la page de vérification - le badge n’est donc pas visible.",
+      "history": "Demandes",
+      "noRequests": "Aucune demande pour l’instant.",
+      "withdrawnByRename": "Retirée par un changement de nom",
+      "revoked": {
+        "name_changed": "Révoquée le {date} : nom modifié.",
+        "admin": "Révoquée le {date}."
+      }
+    },
+    "errors": {
+      "generic": "L’action a échoué.",
+      "verificationAlreadyVerified": "L’organisation est déjà vérifiée.",
+      "verificationAlreadyPending": "Une demande est déjà en cours.",
+      "verificationNoPending": "Aucune demande n’est en cours.",
+      "verificationNameChanged": "Le nom a changé depuis la demande.",
+      "verificationReasonRequired": "Veuillez indiquer un motif.",
+      "verificationNotVerified": "L’organisation n’est pas vérifiée."
+    }
+  },
+  "cloudImports": {
+    "title": "Imports de fichiers",
+    "intro": "Imports en cours de toutes les organisations (chiffres uniquement, aucun nom de fichier) et indicateurs des derniers jours. Un arrêt d’urgence conserve les fichiers déjà importés et supprime l’accès cloud.",
+    "loadFailed": "La vue d’ensemble n’a pas pu être chargée.",
+    "kpis": {
+      "title": "Indicateurs des {days} derniers jours",
+      "active": "Imports en cours",
+      "jobs": "Imports ({days} jours)",
+      "failedJobs": "{count, plural, one {# interrompu} other {# interrompus}}",
+      "files": "Fichiers importés",
+      "errorRate": "Taux d’erreur",
+      "percent": "{value} %",
+      "failedItems": "{count, plural, one {# fichier en erreur} other {# fichiers en erreur}}"
+    },
+    "active": {
+      "title": "Imports en cours",
+      "empty": "Aucun import en cours pour le moment."
+    },
+    "metrics": {
+      "title": "Par jour et par source ({days} jours)",
+      "empty": "Aucun import terminé dans cette période."
+    },
+    "columns": {
+      "tenant": "Organisation",
+      "source": "Source",
+      "status": "Statut",
+      "progress": "Progression",
+      "lastProgress": "Dernière progression",
+      "day": "Jour",
+      "jobs": "Imports",
+      "imported": "Importés",
+      "volume": "Volume",
+      "failedItems": "Erreurs"
+    },
+    "progress": "{done} sur {total} ({size})",
+    "jobsCell": "{jobs, number} ({failed, number} interrompus)",
+    "throttled": "ralenti",
+    "cancel": "Annuler",
+    "cancelImport": "Interrompre l’importation",
+    "cancelFor": "Annuler l’import de « {tenant} »",
+    "cancelConfirm": "Annuler l’import de « {tenant} » ? Les fichiers déjà importés restent, l’accès cloud est supprimé.",
+    "cancelled": "L’import est en cours d’annulation.",
+    "cancelFailed": "L’import n’a pas pu être annulé."
+  },
+  "claudeAccess": {
+    "intro": "Chiffres du connecteur MCP pour toutes les organisations, sans contenu, ID d'objets ni personnes. L'arrêt d'urgence bloque immédiatement chaque requête.",
+    "loadFailed": "L'aperçu n'a pas pu être chargé.",
+    "kpis": {
+      "title": "Chiffres clés",
+      "tenants": "Organisations avec autorisation",
+      "connections": "Connexions actives",
+      "calls24h": "Requêtes 24 h",
+      "calls30d": "{count, plural, one {{formatted} requête en 30 jours} other {{formatted} requêtes en 30 jours}}",
+      "denied24h": "Refus 24 h",
+      "limited24h": "Limite atteinte 24 h",
+      "withFeature": "{count, plural, one {{formatted} avec la fonction} other {{formatted} avec la fonction}}",
+      "pending": "{count, plural, one {{formatted} en attente de connexion} other {{formatted} en attente de connexion}}",
+      "errors24h": "Erreurs 24 h",
+      "tokenReuse30d": "Jeton réutilisé 30 j"
+    },
+    "plans": {
+      "title": "Attribution aux plans",
+      "description": "Quels plans incluent la fonction « Accès Claude ». À modifier dans l'éditeur de plans.",
+      "edit": "Modifier les plans",
+      "empty": "Aucun plan.",
+      "included": "Inclus",
+      "notIncluded": "Non inclus",
+      "columns": {
+        "plan": "Plan",
+        "tenants": "Organisations"
+      }
+    },
+    "switch": {
+      "enable": "Activer l'accès Claude",
+      "disable": "Arrêt d'urgence : tout bloquer",
+      "enableTitle": "Réactiver l'accès Claude ?",
+      "disableTitle": "Bloquer l'accès Claude pour tous ?",
+      "enableMessage": "Les organisations avec autorisation peuvent à nouveau lire via Claude.",
+      "disableMessage": "Chaque requête via le connecteur est refusée immédiatement, pour toutes les organisations. Les connexions et paramètres sont conservés.",
+      "enabled": "Accès Claude activé",
+      "disabled": "Accès Claude bloqué pour tous",
+      "failed": "Le réglage n'a pas pu être appliqué.",
+      "offBanner": "L'arrêt d'urgence est actif : Claude ne peut actuellement lire dans aucune organisation."
+    },
+    "systemHint": "L'état du service du connecteur est affiché sous <link>État du système</link>.",
+    "notConfigured": "Le service du connecteur n'est pas configuré (domaine manquant). L'activation n'est possible qu'ensuite.",
+    "daily": {
+      "title": "Requêtes des 30 derniers jours",
+      "bucket": "Jour",
+      "calls": "Requêtes",
+      "denied": "Refus",
+      "limited": "Limite atteinte"
+    }
+  },
+  "bulk": {
+    "selectPage": "Tout sélectionner sur cette page",
+    "selectRow": "Sélectionner {name}",
+    "limitReached": "Au maximum {max} à la fois",
+    "barLabel": "Actions groupées",
+    "selected": "{count, plural, one {# sélectionné} other {# sélectionnés}}",
+    "clear": "Annuler la sélection",
+    "unknownEntry": "Entrée inconnue",
+    "close": "Fermer",
+    "cancel": "Annuler",
+    "preview": "Aperçu",
+    "rateLimited": "Trop d'actions groupées – merci de réessayer plus tard.",
+    "outcome": {
+      "ok": "fait",
+      "unchanged": "inchangé",
+      "not_found": "introuvable",
+      "error": "erreur"
+    },
+    "plan": {
+      "action": "Changer de plan",
+      "title": "Changer le plan de plusieurs mandants",
+      "description": "{count, plural, one {# mandant sélectionné} other {# mandants sélectionnés}}. Seul le plan change ; cycle, rabais, limites et dates du contrat restent.",
+      "planLabel": "Nouveau plan",
+      "planPlaceholder": "Choisir un plan",
+      "planHelp": "L'aperçu montre le prix et les conséquences par mandant avant toute modification.",
+      "previewFailed": "L'aperçu n'a pas pu être chargé.",
+      "warnings": "{count, plural, one {Le changement a des conséquences pour # mandant (limite ou lecture seule) – merci de vérifier.} other {Le changement a des conséquences pour # mandants (limite ou lecture seule) – merci de vérifier.}}",
+      "colTenant": "Mandant",
+      "colChange": "Changement",
+      "colPrice": "Nouveau prix",
+      "colEffects": "Conséquences",
+      "emptyPreview": "Aucun mandant sélectionné.",
+      "unchanged": "A déjà ce plan",
+      "change": "{from} → {to}",
+      "noPlan": "Sans plan",
+      "perYear": "par an, avant rabais",
+      "perMonth": "par mois, avant rabais",
+      "discount": "Rabais {percent} %",
+      "usersOver": "{count} utilisateurs, limite {limit}",
+      "storageOver": "{used} utilisés, nouveau {quota}",
+      "readOnly": "Désormais en lecture seule : {features}",
+      "removed": "Supprimé : {features}",
+      "apply": "{count, plural, one {Modifier pour # mandant} other {Modifier pour # mandants}}",
+      "done": "{count, plural, one {Plan modifié pour # mandant.} other {Plan modifié pour # mandants.}}",
+      "failed": "L'action groupée a échoué.",
+      "resultSummary": "{ok, plural, one {# modifié} other {# modifiés}}, {failed, plural, one {# en échec} other {# en échec}}."
+    },
+    "announcement": {
+      "action": "E-mail aux admins",
+      "title": "Message aux admins des organisations",
+      "description": "{count, plural, one {# mandant sélectionné} other {# mandants sélectionnés}}. Les destinataires sont les comptes qui gèrent les paramètres de l'organisation ; ils peuvent désactiver les messages de l'exploitant.",
+      "subject": "Objet",
+      "message": "Texte",
+      "messageHelp": "Texte brut, 4000 caractères au maximum. Les sauts de ligne sont conservés.",
+      "previewFailed": "L'aperçu n'a pas pu être chargé.",
+      "recipients": "{count, plural, one {Envoyé à # personne} other {Envoyé à # personnes}} dans {tenants, plural, one {# organisation} other {# organisations}}.",
+      "tooManyPreview": "{count} destinataires, c'est trop – au maximum {max} par message. Merci de sélectionner moins de mandants.",
+      "withoutRecipients": "Sans destinataire (aucun admin avec e-mail) : {names}",
+      "sampleLabel": "Voici à quoi ressemble l'e-mail",
+      "send": "{count, plural, one {Envoyer à # personne} other {Envoyer à # personnes}}",
+      "done": "{count, plural, one {Message planifié pour # personne.} other {Message planifié pour # personnes.}}",
+      "tooMany": "Trop de destinataires pour un message.",
+      "rateLimited": "Assez de messages ont été envoyés aujourd'hui. Merci de réessayer demain.",
+      "failed": "Le message n'a pas pu être envoyé.",
+      "resultSummary": "{recipients, plural, one {# destinataire} other {# destinataires}}, {failed, plural, one {# mandant en échec} other {# mandants en échec}}."
+    }
+  }
+}

@@ -31,6 +31,7 @@ from app.notifications import todos as todo_notifications
 from app.services import list_columns, public_id_service, submission_link_service, todo_fine_service
 from app.services.task_package_service import set_todo_assignees, todo_assignee_ids
 from app.core.storage import ABGABEBOX, ObjectNotFound, get_object_store, storage_work_dir, validate_key
+from app.core.lock_ids import SUBMISSION_ELEMENT_LOCK_NAMESPACE
 
 
 def quarantine_target_key(quarantine_rel_path: str) -> str:
@@ -65,7 +66,6 @@ def _move_from_quarantine(db: Session, quarantine_rel_path: str) -> str:
 # Gemeinsam mit abgabebox-backend/app/repository.py (SUBMISSION_ELEMENT_LOCK_NAMESPACE): Schliessen
 # von Hand und das Speichern einer Einreichung laufen je Abgabe nacheinander, damit ein Upload, der
 # gerade läuft, ein eben geschlossenes Element nicht wieder öffnet.
-SUBMISSION_ELEMENT_LOCK_NAMESPACE = 909100002
 # Nachscan (abgabebox_rescan, Knopf «Erneut prüfen»): so lange auf den plattformweiten Slot für grosse
 # Scans warten (Videos > 100 MB), danach bleibt die Datei pending bis zum nächsten Lauf.
 RESCAN_LARGE_SLOT_WAIT_SECONDS = 30

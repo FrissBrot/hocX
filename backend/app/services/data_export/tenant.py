@@ -29,6 +29,7 @@ from app.models import TenantDataExport
 from app.services.data_export import workbook
 from app.services.data_export.archive import EncryptedZip, safe_name, validate_password
 from app.notifications.exports import on_export_finished as notify_export_finished
+from app.core.lock_ids import EXPORT_REQUEST_LOCK_NAMESPACE
 
 _logger = logging.getLogger(__name__)
 
@@ -38,7 +39,6 @@ STALE_RUNNING = timedelta(hours=6)
 ACTIVE_STATUSES = ("queued", "running")
 # Namensraum für pg_advisory_xact_lock(ns, tenant_id) in request_export (documents/template_service:
 # 909100015 und 909100016, weitere siehe dort)
-EXPORT_REQUEST_LOCK_NAMESPACE = 909100014
 
 
 class ExportInProgress(Exception):

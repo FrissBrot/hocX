@@ -76,7 +76,12 @@ Verbindliche Regeln:
 1. Kein neuer benutzersichtbarer UI-Text wird direkt in React-/TSX-Komponenten geschrieben.
    Jeder neue Text braucht einen semantischen Translation Key (`participants.delete.confirmTitle`,
    nicht `text1`) in `frontend/messages/<locale>/<namespace>.json` bzw.
-   `abgabebox-frontend/messages/<locale>/<namespace>.json`.
+   `abgabebox-frontend/messages/<locale>/<namespace>.json`. Grosse Namespaces (`admin`, `tenantSettings`,
+   `documentStudio`, `documentPdf`, `templates`, `website`) liegen als Ordner `messages/<locale>/<namespace>/<teil>.json`
+   (Ziel unter ca. 500 Zeilen je Teil, nach Funktion geschnitten); die Teile werden tief zu einem Namespace
+   zusammengeführt, die Keys bleiben `<namespace>.<key>`, ein doppelter Key ist ein Fehler. Neuer Key: in den
+   passenden Teil, in allen Sprachen **dieselbe Datei**. Lader: `frontend/i18n/load-messages.ts` (Tests,
+   `request.ts`), `scripts/i18n_catalog.py` (Skripte); nie `messages/<locale>/<ns>.json` direkt lesen.
 2. Bei jeder neuen Funktion/UI-Änderung müssen im selben Change Übersetzungen für **alle** aktuell
    registrierten Sprachen ergänzt werden (`python3 scripts/check-i18n-completeness.py` muss „ok"
    melden) — auch wenn der Auftrag Mehrsprachigkeit nicht ausdrücklich erwähnt. Eine UI-Aufgabe gilt
@@ -214,6 +219,24 @@ Host-Cronjobs immer über `scripts/run_job.sh <job> <befehl>` starten (meldet L�
 - Preise, Abos, Pakete, Funktionsvergleich und Kundenliste kommen live aus der DB (`routes/public_catalog.py`); nie Zahlen, Preise oder Paketlisten fest in `website.json` oder Komponenten schreiben. Vereine erscheinen nur mit dem Adminportal-Schalter `show_on_website`, sonst nur in der gerundeten Anzahl.
 - **Jede Feature-Version (x.y.0) braucht `website/content/<x.y.0>.json`** (kundenverständliche Zusammenfassung in allen Locales, optional Feature-Codes), angelegt als Entwurf (`"draft": true`) sobald `[Unveröffentlicht]` neue Funktionen hat, beim Release ohne `draft`. Danach `python3 scripts/sync-website-content.py`; `--check` läuft in CI, Pre-Commit und Release-Workflow (RUNBOOK Abschnitt 3, «Website-Inhalte»).
 - **Sicherheitsseite `/security`:** alle Aussagen kommen aus `website/content/security-claims.json` (Text je Locale, Status `vorhanden`/`geplant`/`betrieb`/`grenze`, Belege mit Pfad und Symbol bzw. Testname), nie fest in `page.tsx` oder `website.json`. `python3 scripts/check-security-claims.py` prüft die Belege und erzeugt `frontend/lib/website/security-claims.generated.json`; jede neue Feature-Version erzwingt eine erneute Prüfung (`version`).
+
+## Parallele Arbeit ohne Konflikte (verbindlich, seit 1.14)
+
+- **Changelog:** nie `CHANGELOG.md` bearbeiten. Je Änderung eine Datei `changelog.d/<slug>.md` (Rubrik + Eintrag, Format
+  `changelog.d/README.md`); `python3 scripts/changelog-assemble.py --preview` zeigt das Ergebnis, `--release X.Y.Z` setzt es
+  beim Release zusammen (RUNBOOK Abschnitt 3). Der Text steht nur dort; Website, Release-Notes und Sicherheitsseite lesen daraus.
+- **Generierte Dateien** (`*.generated.*`, `permissions/route-map.json`, `docs/permissions-inventory.md`, Kopien wie
+  `frontend/app/tokens.css`) nie mergen oder von Hand ändern: `./scripts/regen-all.sh` erzeugt alle neu (CI-Schritt
+  «Generierte Dateien aktuell»). Einmalig pro Klon `./scripts/hooks/setup-merge-driver.sh` (Merge-Treiber `regen` nimmt «ours»,
+  danach `regen-all.sh`). Verweise auf fremde Dateien nie mit Zeilennummern (nur Datei/Überschrift).
+- **Migrationen:** immer `python3 scripts/new-migration.py <slug>` (nächste Nummer in 10er-Schritten, korrektes
+  `down_revision`, Deploy-Testgerüst). CI `scripts/check-migration-chain.py`: genau ein Head, linear, Dateiname = revision.
+  **Deploy-naher Test als Standard:** das Deploy fährt alle ausstehenden Migrationen in EINER Transaktion; jede Migration mit
+  Datenänderung bekommt einen Test nach `backend/tests/migration_deploy.py` (Stand des letzten Release-Tags -> head, mit
+  Daten in allen berührten Tabellen, danach Rückbau und erneut Upgrade; Vorbild `test_migration_1_13_chain.py`).
+  Einzeltests, die nur die Migrationsfunktion aufrufen, ersetzen ihn nicht.
+- **Advisory-Lock-IDs:** nur im Register `backend/app/core/lock_ids.py` (Werte nie ändern, neue dort eintragen und importieren);
+  `python3 scripts/check-lock-ids.py` (CI) verbietet doppelte Werte und Literale im Code.
 
 ## Prüfen
 

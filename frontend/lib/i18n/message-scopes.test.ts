@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
+import { namespaceNames } from "@/i18n/load-messages";
 import { defaultLocale } from "@/i18n/locale-config.generated";
 import {
   AREA_NAMESPACES,
@@ -124,10 +125,7 @@ const pages = findPages(APP_DIR).sort();
 describe("message-scopes", () => {
   it("kennt nur Namespaces, die als Katalogdatei existieren", () => {
     const catalog = new Set(
-      fs
-        .readdirSync(path.join(FRONTEND_ROOT, "messages", defaultLocale))
-        .filter((name) => name.endsWith(".json"))
-        .map((name) => name.slice(0, -".json".length))
+      namespaceNames(path.join(FRONTEND_ROOT, "messages", defaultLocale))
     );
     const all = [...GLOBAL_NAMESPACES, ...Object.values(AREA_NAMESPACES).flat()];
     expect(all.filter((namespace) => !catalog.has(namespace))).toEqual([]);

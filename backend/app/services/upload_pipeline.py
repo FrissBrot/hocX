@@ -51,6 +51,7 @@ from app.services.apple_media import (
 )
 from app.services.video_container import clip_content_identifier
 from app.services.photo_quality import compute_quality_scores
+from app.core.lock_ids import UPLOAD_LOCK_NAMESPACE
 
 _logger = logging.getLogger(__name__)
 
@@ -612,7 +613,6 @@ def generate_thumbnail_bytes(content: bytes) -> tuple[bytes, int, int] | None:
 
 
 # Gemeinsamer Upload-Lock mit Galerie, Dokumenten und öffentlicher Abgabebox.
-_TENANT_STORAGE_QUOTA_LOCK_NAMESPACE = 909100001
 
 
 class UploadRejected(HTTPException):
@@ -661,7 +661,7 @@ def _enforce_tenant_storage_quota(db: Session, *, tenant_id: int, repo: StoredFi
         return
     db.execute(
         text("SELECT pg_advisory_xact_lock(:ns, :tenant_id)"),
-        {"ns": _TENANT_STORAGE_QUOTA_LOCK_NAMESPACE, "tenant_id": tenant_id},
+        {"ns": UPLOAD_LOCK_NAMESPACE, "tenant_id": tenant_id},
     )
     db.flush()
     reservations = select(func.coalesce(func.sum(GalleryUploadJob.reserved_bytes), 0)).where(

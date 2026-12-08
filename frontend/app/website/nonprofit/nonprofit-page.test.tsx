@@ -1,4 +1,4 @@
-import fs from "node:fs";
+import { loadMessages as loadCatalog } from "@/i18n/load-messages";
 import path from "node:path";
 
 import { render, screen, within } from "@testing-library/react";
@@ -19,12 +19,7 @@ const state = vi.hoisted(() => ({
 }));
 
 function loadMessages(locale: string): Record<string, unknown> {
-  const dir = path.join(__dirname, "..", "..", "..", "messages", locale);
-  const messages: Record<string, unknown> = {};
-  for (const name of fs.readdirSync(dir)) {
-    if (name.endsWith(".json")) messages[name.slice(0, -5)] = JSON.parse(fs.readFileSync(path.join(dir, name), "utf-8"));
-  }
-  return messages;
+  return loadCatalog(path.join(__dirname, "..", "..", "..", "messages"), locale);
 }
 
 vi.mock("next-intl/server", async (importOriginal) => {

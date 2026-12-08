@@ -1,6 +1,6 @@
 // Dateiauswahl des Word-Imports (Warteschlange und Assistent): per Tastatur erreichbar und in der
 // UI-Sprache beschriftet. Gerendert mit den englischen Texten, damit fest deutsche Texte auffallen.
-import fs from "node:fs";
+import { loadMessages as loadCatalog } from "@/i18n/load-messages";
 import path from "node:path";
 
 import { fireEvent, render, screen } from "@testing-library/react";
@@ -11,13 +11,7 @@ import { WordImportWizard } from "./word-import-wizard";
 
 vi.mock("next-intl", async (importOriginal) => {
   const actual = await importOriginal<typeof import("next-intl")>();
-  const dir = path.join(process.cwd(), "messages", "en");
-  const messages = Object.fromEntries(
-    fs
-      .readdirSync(dir)
-      .filter((name) => name.endsWith(".json"))
-      .map((name) => [name.slice(0, -".json".length), JSON.parse(fs.readFileSync(path.join(dir, name), "utf-8"))])
-  );
+  const messages = loadCatalog(path.join(process.cwd(), "messages"), "en");
   return {
     ...actual,
     useTranslations: (namespace?: string) => actual.createTranslator({ locale: "en", messages, namespace }),

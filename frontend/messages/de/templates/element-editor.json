@@ -1,0 +1,134 @@
+{
+  "elementEditor": {
+    "advancedShow": "Erweitert",
+    "advancedHide": "Erweitert ausblenden",
+    "apply": "Übernehmen",
+    "cancel": "Abbrechen",
+    "save": "Speichern",
+    "delete": "Löschen",
+    "remove": "Entfernen",
+    "loading": "Lädt …",
+    "copyTitle": "{title} (Kopie)",
+    "stepperDecrease": "{label} verringern",
+    "stepperIncrease": "{label} erhöhen",
+    "page": {
+      "title": "Bausteine",
+      "newElement": "+ Baustein",
+      "search": "Bausteine durchsuchen",
+      "colElement": "Baustein",
+      "colBlocks": "Inhalt",
+      "colActions": "Aktionen",
+      "duplicate": "Duplizieren",
+      "intro": "Gespeicherte Traktanden mit Inhalt – Text, Aufgaben, Tabellen, Terminlisten. Im Vorlagen-Editor mit einem Klick einfügen.",
+      "footer": "Änderungen hier gelten in allen Vorlagen, die den Baustein verwenden. Im Vorlagen-Editor wird gefragt, ob eine Änderung überall oder nur in dieser Vorlage gelten soll.",
+      "count": "{count, plural, one {# Baustein} other {# Bausteine}}",
+      "colUsed": "Verwendet",
+      "usedIn": "{count, plural, =0 {—} one {# Vorlage} other {# Vorlagen}}",
+      "empty": "Keine Bausteine gefunden.",
+      "placeholderHint": "Wird beim Einfügen ersetzt",
+      "actionsFor": "Aktionen für «{title}»",
+      "changed": {
+        "today": "Heute geändert",
+        "yesterday": "Gestern geändert",
+        "daysAgo": "Geändert vor {count, plural, one {# Tag} other {# Tagen}}",
+        "on": "Geändert am {date}"
+      }
+    },
+    "definition": {
+      "titleNamed": "Element bearbeiten: {name}",
+      "eyebrow": "Baustein bearbeiten",
+      "titlePlaceholder": "Titel des Elements",
+      "insertPlaceholder": "Platzhalter einfügen",
+      "placeholderHint": "Wird pro Jahr des Jahreszyklus ersetzt",
+      "footnote": "Blöcke werden sofort gespeichert. «Speichern» übernimmt den Titel.",
+      "blocksTitle": "Blöcke",
+      "blocksCount": "{count, plural, one {# Block} other {# Blöcke}} · Klick öffnet, Ziehen sortiert",
+      "heading": "Überschrift: {heading}",
+      "deleteBlockQuestion": "Block löschen?",
+      "no": "Nein",
+      "deleteBlock": "Block löschen",
+      "addBlock": "+ Block hinzufügen"
+    },
+    "element": {
+      "title": "Element",
+      "description": "Gemeinsame Überschrift im Protokoll; die Blöcke stehen darunter.",
+      "titleLabel": "Elementtitel",
+      "titlePlaceholder": "z. B. Zusammenarbeit mit Blauring"
+    },
+    "blockList": {
+      "edit": "Bearbeiten",
+      "noHeading": "Ohne eigene Überschrift",
+      "unnamed": "Ohne Namen",
+      "unknownType": "Unbekannter Typ"
+    },
+    "blockDialog": {
+      "createElementTitle": "Element anlegen",
+      "createBlockTitle": "Block anlegen",
+      "editTitle": "Block bearbeiten: {name}",
+      "createDescription": "Wähle den Typ und stelle ein, was der Block im Protokoll zeigt.",
+      "editDescription": "Alle Einstellungen des Blocks – dieselben wie beim Anlegen.",
+      "createFooterNote": "Weitere Blöcke fügst du nach dem Anlegen im Element hinzu."
+    },
+    "help": {
+      "toggle": "Hilfe",
+      "title": "So funktioniert ein Block",
+      "text": "Der Typ bestimmt, was im Protokoll bearbeitet wird. «Verhalten» rechts sind die Vorgaben; in einer Vorlage kannst du sie pro Element überschreiben."
+    },
+    "hero": {
+      "create": "Neuer Block",
+      "edit": "Block bearbeiten",
+      "changeType": "Typ wechseln"
+    },
+    "basics": {
+      "title": "Grundlagen",
+      "description": "Name, Überschrift und Hinweis dieses Blocks.",
+      "name": "Name im Editor",
+      "namePlaceholder": "z. B. Besprechungstext",
+      "nameHelp": "Erscheint in der Blockliste. Im Protokoll nur, wenn keine eigene Überschrift gesetzt ist.",
+      "heading": "Überschrift im Protokoll",
+      "headingPlaceholder": "z. B. Offene Punkte",
+      "headingHelp": "Leer: der Name wird verwendet. Sind beide leer, steht der Block direkt unter dem Elementtitel.",
+      "hint": "Hinweis für Protokollführer",
+      "hintPlaceholder": "z. B. Nur Beschlüsse eintragen",
+      "hintHelp": "Erscheint im Protokoll-Editor unter der Überschrift des Blocks, nicht im PDF.",
+      "content": "Vorgabetext",
+      "contentFixed": "Fester Text",
+      "contentPlaceholder": "Text, der in jedem neuen Protokoll vorausgefüllt ist",
+      "contentHelp": "Bei nicht bearbeitbaren Blöcken erscheint der Text fix im Protokoll. Zyklus-Platzhalter siehe rechts."
+    },
+    "designer": {
+      "addRow": "+ Zeile",
+      "addRowLong": "+ Zeile hinzufügen",
+      "dragHint": "Zeilen und Spalten per Ziehen sortieren",
+      "selectHint": "Zeile oder Spalte auswählen",
+      "countMatrix": "{rows, plural, one {# Zeile} other {# Zeilen}} · {columns, plural, one {# Spalte} other {# Spalten}}",
+      "countTable": "{rows, plural, one {# Zeile} other {# Zeilen}}"
+    },
+    "preview": {
+      "title": "Vorschau im Protokoll",
+      "newElement": "Neues Element"
+    },
+    "confirm": {
+      "deleteNamed": "Baustein «{title}» löschen? Das lässt sich nicht rückgängig machen."
+    },
+    "toast": {
+      "elementCreated": "Element «{title}» wurde angelegt",
+      "elementCreateFailed": "Element konnte nicht angelegt werden",
+      "elementSaved": "Element «{title}» wurde gespeichert",
+      "elementSaveFailed": "Element konnte nicht gespeichert werden",
+      "elementDuplicated": "Element «{title}» wurde dupliziert",
+      "elementDuplicateFailed": "Element konnte nicht dupliziert werden",
+      "elementDeleted": "Element «{title}» wurde gelöscht",
+      "elementDeleteFailed": "Element konnte nicht gelöscht werden",
+      "blockAdded": "Block wurde hinzugefügt",
+      "blockSaved": "Block wurde gespeichert",
+      "blockDeleted": "Block wurde gelöscht",
+      "blockOrderSaved": "Reihenfolge wurde gespeichert",
+      "blockSaveFailed": "Block konnte nicht gespeichert werden",
+      "listEntriesFailed": "Listeneinträge konnten nicht geladen werden"
+    },
+    "errors": {
+      "fine_list_requires_finance": "Eine Bussenliste anlegen oder einstellen darf nur, wer Zugriff auf die Finanzen hat."
+    }
+  }
+}

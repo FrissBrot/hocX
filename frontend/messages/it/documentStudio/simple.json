@@ -1,0 +1,425 @@
+{
+  "examples": {
+    "items": {
+      "alpin": {
+        "description": "Pagina del titolo con fascia nel colore principale, cifre chiave e indice, immagine a piè di pagina.",
+        "name": "Alpin"
+      },
+      "kreide": {
+        "description": "Pagina del titolo bianca con linee sottili, cifre chiave e indice, immagine a piè di pagina.",
+        "name": "Kreide"
+      },
+      "signal": {
+        "description": "Fascia del titolo scura con striscia di segnalazione, dati principali, cifre chiave e lista di distribuzione.",
+        "name": "Signal"
+      },
+      "fokus": {
+        "description": "Molto spazio bianco, ordine del giorno nella pagina del titolo e partecipanti come etichette.",
+        "name": "Fokus"
+      },
+      "siegel": {
+        "description": "Carattere con grazie, intestazione centrata, trattande con numeri § e firme.",
+        "name": "Siegel"
+      },
+      "atlas": {
+        "description": "Fascia del titolo, dati principali, cifre chiave e trattande numerate.",
+        "name": "Atlas"
+      }
+    },
+    "styles": {
+      "kreide": "Bianco con linee sottili: logo nell’intestazione, cifre chiave nel colore secondario, piè di pagina sobrio.",
+      "signal": "Fascia scura con striscia segnaletica, cifre chiave in riquadri colorati, linea di piè marcata.",
+      "fokus": "Molto spazio bianco, un piccolo punto come marchio, cifre chiave in una striscia incorniciata.",
+      "siegel": "Carattere con grazie, intestazione centrata con doppia linea, cifre chiave tra linee sottili.",
+      "atlas": "Fascia nel colore principale con il logo, cifre chiave su superfici chiare."
+    }
+  },
+  "simple": {
+    "title": "Impaginare il documento",
+    "titlePage": "Pagina del titolo",
+    "step": {
+      "look": "Aspetto",
+      "content": "Contenuto",
+      "page": "Pagina"
+    },
+    "contentSummary": "{visible} di {total} blocchi visibili",
+    "contentHelp": "Il contenuto del documento, dall'alto in basso. Tocca un blocco per regolarlo; un clic nell'anteprima porta qui.",
+    "hidden": "Nascosto",
+    "visible": "Mostra «{name}»",
+    "custom": "Questa area è stata impaginata liberamente. Qui puoi mostrarla, nasconderla e spostarla; il resto si fa in modalità «Avanzata».",
+    "customShort": "Area personalizzata",
+    "openAdvanced": "Apri modalità avanzata",
+    "openAdvancedHelp": "Impaginazione libera con area di lavoro, campi dati e modelli di pagina",
+    "remove": "Rimuovi blocco",
+    "removeConfirm": "Rimuovere «{name}» dal modello?",
+    "add": "+ Aggiungi blocco",
+    "variantInherit": "Come lo stile ({value})",
+    "textWithFields": "Questo testo contiene campi dati e si modifica in modalità «Avanzata».",
+    "signatureLabel": "Firma {number}",
+    "signatureRemove": "Rimuovi firma {number}",
+    "signatureAdd": "+ Firma",
+    "imageChoose": "Scegli immagine",
+    "conditionCustom": "Questa area ha una propria condizione (modalità «Avanzata»).",
+    "condition": {
+      "open_todos": "Mostra solo se ci sono pendenze aperte",
+      "protocol_open_todos": "Mostra solo se ci sono pendenze aperte",
+      "upcoming_events": "Mostra solo se ci sono appuntamenti in arrivo"
+    },
+    "sourceTitle": "Presentazione di «{name}»",
+    "look": {
+      "style": "Stile",
+      "styleHelp": "Dà una presentazione a tutti gli elementi. Colori, logo e carattere vengono dalla vostra identità visiva.",
+      "fromBrand": "Come nel profilo",
+      "fromBrandHelp": "Stile dell'identità visiva",
+      "color": "Colore principale",
+      "colorBrand": "Colore principale del profilo",
+      "colorCustom": "Colore personalizzato",
+      "font": "Carattere",
+      "fontBrand": "Come nel profilo",
+      "fontSans": "Senza grazie",
+      "fontSerif": "Con grazie",
+      "styleFromBrandShort": "Stile del profilo",
+      "fontFromBrandShort": "Carattere del profilo"
+    },
+    "page": {
+      "withTitlePage": "Con pagina del titolo",
+      "withoutTitlePage": "Senza pagina del titolo",
+      "portrait": "Verticale",
+      "landscape": "Orizzontale",
+      "titlePage": "Pagina del titolo propria",
+      "titlePageHelp": "Titolo grande con logo, il contenuto inizia a pagina 2",
+      "header": "Intestazione su ogni pagina",
+      "headerLogo": "Logo o organizzazione",
+      "headerTitle": "Titolo del documento",
+      "headerDate": "Data",
+      "footer": "Piè di pagina su ogni pagina",
+      "footerPages": "Numero di pagina («Pagina 1 di 2»)",
+      "footerNumber": "Numero del documento",
+      "footerText": "Testo del piè di pagina",
+      "format": "Formato"
+    },
+    "block": {
+      "protocol": {
+        "name": "Trattande",
+        "help": "Le trattande con i loro blocchi"
+      },
+      "todos": {
+        "name": "Pendenze",
+        "help": "Compiti con responsabili e scadenze"
+      },
+      "attendance": {
+        "name": "Partecipanti",
+        "help": "Chi era presente e chi era scusato"
+      },
+      "session_date": {
+        "name": "Prossima seduta",
+        "help": "Data della prossima seduta"
+      },
+      "signatures": {
+        "name": "Firme",
+        "help": "Linee per firmare"
+      },
+      "events": {
+        "name": "Appuntamenti",
+        "help": "I prossimi appuntamenti"
+      },
+      "balance": {
+        "name": "Saldi dei conti",
+        "help": "Saldo dei conti"
+      },
+      "kpis": {
+        "name": "Cifre chiave",
+        "help": "Le cifre in sintesi"
+      },
+      "data": {
+        "name": "Dati da hocX",
+        "help": "Contenuti da hocX"
+      },
+      "verify": {
+        "name": "Nota di verifica",
+        "help": "Per verificare l'autenticità"
+      },
+      "metadata": {
+        "name": "Dati del documento",
+        "help": "Numero, data, stato"
+      },
+      "title": {
+        "name": "Titolo",
+        "help": "Il titolo del documento"
+      },
+      "subtitle": {
+        "name": "Sottotitolo",
+        "help": "Riga sotto il titolo"
+      },
+      "heading": {
+        "name": "Sottotitolo intermedio",
+        "help": "Struttura il documento"
+      },
+      "text": {
+        "name": "Testo",
+        "help": "Un paragrafo fisso"
+      },
+      "rich_text": {
+        "name": "Testo",
+        "help": "Testo formattato"
+      },
+      "image": {
+        "name": "Immagine",
+        "help": "Foto o grafica"
+      },
+      "toc": {
+        "name": "Indice",
+        "help": "Panoramica delle sezioni"
+      },
+      "divider": {
+        "name": "Linea di separazione",
+        "help": "Linea orizzontale"
+      },
+      "page_break": {
+        "name": "Nuova pagina",
+        "help": "Dopo inizia una nuova pagina"
+      },
+      "spacer": {
+        "name": "Spazio",
+        "help": "Spazio vuoto"
+      },
+      "list": {
+        "name": "Elenco",
+        "help": "Elenco puntato"
+      },
+      "table": {
+        "name": "Tabella",
+        "help": "Valori in righe e colonne"
+      },
+      "qr_code": {
+        "name": "Codice QR",
+        "help": "Da scansionare con il telefono"
+      },
+      "page_number": {
+        "name": "Numero di pagina",
+        "help": "Numero della pagina"
+      },
+      "group": {
+        "name": "Area",
+        "help": "Più elementi insieme"
+      }
+    },
+    "setting": {
+      "protocol": {
+        "session_todos": {
+          "label": "Mostra le pendenze con la trattanda",
+          "help": "Compiti con il nome della trattanda come tag"
+        },
+        "images": {
+          "label": "Mostra immagini",
+          "help": "Foto e grafiche del verbale"
+        },
+        "titles_only": {
+          "label": "Solo i titoli",
+          "help": "Per un ordine del giorno breve"
+        }
+      },
+      "todos": {
+        "only_if_any": {
+          "label": "Mostra solo se ci sono voci",
+          "help": "Altrimenti la sezione viene omessa"
+        },
+        "style": {
+          "label": "Presentazione"
+        }
+      },
+      "attendance": {
+        "style": {
+          "label": "Presentazione"
+        }
+      },
+      "session_date": {
+        "style": {
+          "label": "Presentazione"
+        }
+      },
+      "balance": {
+        "style": {
+          "label": "Presentazione"
+        }
+      },
+      "kpis": {
+        "style": {
+          "label": "Presentazione"
+        }
+      },
+      "signatures": {
+        "names": {
+          "label": "Firme di",
+          "placeholder": "ad es. Presidente"
+        },
+        "place_date": {
+          "label": "Campo «Luogo, data»",
+          "help": "Spazio per luogo e data accanto alle firme"
+        }
+      },
+      "events": {
+        "only_if_any": {
+          "label": "Mostra solo se ci sono appuntamenti",
+          "help": "Altrimenti la sezione viene omessa"
+        }
+      },
+      "data": {
+        "only_if_any": {
+          "label": "Mostra solo se ci sono voci",
+          "help": "Altrimenti la sezione viene omessa"
+        }
+      },
+      "verify": {
+        "qr": {
+          "label": "Mostra codice QR",
+          "help": "I destinatari possono verificare il PDF con il telefono"
+        }
+      },
+      "metadata": {
+        "fields": {
+          "label": "Dati"
+        }
+      },
+      "title": {
+        "text": {
+          "label": "Titolo"
+        }
+      },
+      "subtitle": {
+        "text": {
+          "label": "Sottotitolo"
+        }
+      },
+      "heading": {
+        "text": {
+          "label": "Sottotitolo intermedio"
+        }
+      },
+      "text": {
+        "text": {
+          "label": "Testo"
+        }
+      },
+      "rich_text": {
+        "text": {
+          "label": "Testo",
+          "help": "**grassetto**, *corsivo*, elenchi con «- »"
+        }
+      },
+      "image": {
+        "image": {
+          "label": "Immagine"
+        }
+      },
+      "group": {
+        "condition": {
+          "label": "Condizione"
+        }
+      }
+    }
+  },
+  "identity": {
+    "section": {
+      "logos": "Loghi",
+      "fonts": "Caratteri",
+      "footer": "Piè di pagina A4",
+      "stationery": "Carta intestata"
+    },
+    "uploaded": "«{name}» caricato.",
+    "uploadFailed": "Caricamento non riuscito.",
+    "uploading": "Caricamento …",
+    "upload": "Carica",
+    "replace": "Sostituisci",
+    "remove": "Rimuovi",
+    "removeNamed": "Rimuovi {name}",
+    "fromLibrary": "Dalla libreria",
+    "empty": "Vuoto",
+    "unitMm": "mm",
+    "logosHelp": "Senza un logo proprio, i documenti usano il logo dell’organizzazione. I modelli scelgono automaticamente: il logo per sfondi scuri sulle superfici scure, il simbolo nelle intestazioni piccole. Se manca una variante, si usa il logo principale.",
+    "slot": {
+      "logo": {
+        "label": "Logo principale",
+        "help": "Per sfondi chiari, PNG, JPEG o WebP."
+      },
+      "logo_alt": {
+        "label": "Logo per sfondi scuri",
+        "help": "Versione chiara o bianca per le fasce colorate."
+      },
+      "logo_mark": {
+        "label": "Simbolo (quadrato)",
+        "help": "Per intestazioni e piccole superfici."
+      },
+      "letterhead": {
+        "label": "Carta intestata pagina 1",
+        "help": "PDF o immagine A4. Un PDF di due pagine fornisce anche le pagine successive."
+      },
+      "letterhead_follow": {
+        "label": "Carta intestata pagine successive",
+        "help": "Vuoto: pagine successive senza carta intestata. Per un PDF vale la pagina 2, altrimenti la 1."
+      }
+    },
+    "font": {
+      "heading": "Carattere dei titoli",
+      "body": "Carattere del testo",
+      "builtin": {
+        "inter": "Inter (moderno)",
+        "liberation_sans": "Liberation Sans (neutro)",
+        "liberation_serif": "Liberation Serif (classico)",
+        "noto_sans": "Noto Sans (molte lingue)",
+        "source_sans_3": "Source Sans 3 (chiaro, Adobe)",
+        "source_serif_4": "Source Serif 4 (con grazie, leggibile)",
+        "lato": "Lato (amichevole)",
+        "merriweather": "Merriweather (con grazie, robusto)",
+        "montserrat": "Montserrat (geometrico)",
+        "open_sans": "Open Sans (neutro, aperto)",
+        "ibm_plex_sans": "IBM Plex Sans (tecnico)",
+        "ibm_plex_serif": "IBM Plex Serif (con grazie, sobrio)",
+        "roboto_slab": "Roboto Slab (egiziano, solo tondo)",
+        "work_sans": "Work Sans (moderno, largo)"
+      },
+      "own": "Propria: {name}",
+      "fallbackHelp": "Tutti i caratteri sono ospitati da hocX, nulla viene caricato da Internet. I caratteri mancanti usano Noto Sans.",
+      "uploadTitle": "Carica un carattere proprio",
+      "license": "Possiamo usare questo carattere nei nostri documenti (licenza).",
+      "target": "Usa per",
+      "targetValue": {
+        "both": "Titoli e testo",
+        "heading": "Solo titoli",
+        "body": "Solo testo"
+      },
+      "upload": "Scegli file del carattere",
+      "uploadHelp": "WOFF2, WOFF, TTF o OTF fino a 8 MB. Il file viene controllato.",
+      "sample": "{name}: Verbale dell’assemblea generale – panoramica, caffè"
+    },
+    "footer": {
+      "enabled": "Piè di pagina A4 con i dati dell’organizzazione",
+      "help": "Compare in tutti i modelli con piè di pagina. I campi vuoti o disattivati vengono omessi.",
+      "show": "Mostra {field}",
+      "field": {
+        "address": "Indirizzo",
+        "phone": "Telefono",
+        "email": "E-mail",
+        "website": "Sito web",
+        "iban": "Banca / IBAN",
+        "uid": "IDI / registro di commercio",
+        "text": "Testo libero"
+      }
+    },
+    "stationery": {
+      "enabled": "Usa la propria carta intestata in tutti i modelli",
+      "help": "La carta intestata è posta a tutta pagina sotto il contenuto. Un PDF viene convertito in immagine al caricamento.",
+      "margins": "Gabbia del testo",
+      "ownMargins": "Margini propri per la carta intestata",
+      "margin": {
+        "top": "Sopra",
+        "right": "Destra",
+        "bottom": "Sotto",
+        "left": "Sinistra"
+      },
+      "firstOffset": "Spazio extra in alto a pagina 1",
+      "hide_header": "Nascondi l’intestazione del modello sulle pagine con carta intestata",
+      "hide_footer": "Nascondi il piè di pagina del modello sulle pagine con carta intestata"
+    }
+  }
+}

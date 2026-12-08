@@ -1,0 +1,458 @@
+{
+  "notifications": {
+    "ntfyTitle": "ntfy",
+    "ntfyDescription": "Benachrichtigt, wenn ein Problem auftritt (nach 90 Sekunden, damit Deploys keinen Alarm auslösen), sich verschärft, weiter besteht oder behoben ist.",
+    "enabledLabel": "Benachrichtigungen aktiv",
+    "serverUrl": "ntfy-Server",
+    "topic": "Topic",
+    "topicHelp": "Buchstaben, Ziffern, - und _ (max. 64 Zeichen).",
+    "token": "Zugangstoken",
+    "tokenPlaceholder": "Optional",
+    "tokenSetPlaceholder": "Gespeichert - leer lassen, um es beizubehalten",
+    "tokenHelp": "Access Token (tk_…) oder benutzer:passwort. Wird verschlüsselt gespeichert und nie wieder angezeigt.",
+    "adminUrl": "Adresse des Admin-Portals",
+    "adminUrlHelp": "Optional. Dann öffnet ein Tipp auf die Benachrichtigung direkt die passende Seite.",
+    "reminderHours": "Erinnerung nach (Stunden)",
+    "reminderHelp": "Weiterhin offene Probleme erneut melden. 0 = keine Erinnerung.",
+    "lastSent": "Letzte Benachrichtigung erfolgreich verschickt: {time}",
+    "removeToken": "Token entfernen",
+    "removeTokenConfirm": "Ohne Token kann hocX nur an öffentliche Topics senden. Ein geschützter Server lehnt die Nachrichten danach ab.",
+    "sendTest": "Testnachricht senden",
+    "save": "Speichern",
+    "saveBeforeTest": "Erst speichern - die Testnachricht nutzt die gespeicherten Einstellungen.",
+    "saved": "Einstellungen gespeichert.",
+    "saveFailed": "Speichern fehlgeschlagen.",
+    "testSent": "Testnachricht verschickt.",
+    "testFailed": "Testnachricht fehlgeschlagen: {error}",
+    "statusTitle": "Statusendpunkt",
+    "statusDescription": "Antwortet mit HTTP 200, solange kein kritisches Problem offen ist, sonst mit 503 - auch dann, wenn das Monitoring selbst hängt oder ntfy nicht erreichbar ist.",
+    "createToken": "Token erzeugen",
+    "rotate": "Neues Token erzeugen",
+    "rotateConfirm": "Die bisherige URL funktioniert danach nicht mehr – trage die neue in Uptime Kuma ein, sonst meldet der Monitor einen Ausfall.",
+    "rotated": "Neues Token erzeugt.",
+    "statusUrl": "URL für den HTTP-Monitor",
+    "noStatusToken": "Noch kein Token erzeugt.",
+    "email": {
+      "title": "E-Mail (SMTP)",
+      "description": "Versand der Benachrichtigungen an Mitglieder (neue Aufgaben, Erinnerungen). Absender ist eine hocX-Adresse, der Name der Organisation steht im Betreff.",
+      "enabledLabel": "E-Mail-Versand aktiv",
+      "host": "SMTP-Server",
+      "port": "Port",
+      "security": "Verschlüsselung",
+      "securityStarttls": "STARTTLS (587)",
+      "securitySsl": "SSL/TLS (465)",
+      "securityNone": "Keine (nur intern)",
+      "username": "Benutzername",
+      "password": "Passwort",
+      "passwordKeep": "Gespeichert – leer lassen, um es zu behalten",
+      "removePassword": "Passwort entfernen",
+      "removePasswordConfirm": "Verlangt der Server eine Anmeldung, schlägt der Versand danach fehl, bis ein neues Passwort gespeichert ist.",
+      "fromAddress": "Absenderadresse",
+      "fromName": "Absendername",
+      "linkBase": "Basis-URL für Links",
+      "linkBaseHelp": "Ohne Angabe wird die Plattform-Domain verwendet.",
+      "save": "Speichern",
+      "saved": "E-Mail-Einstellungen gespeichert.",
+      "saveFailed": "Speichern fehlgeschlagen.",
+      "testTo": "An",
+      "sendTest": "Senden",
+      "saveBeforeTest": "Zuerst speichern.",
+      "testSent": "Test-E-Mail versendet.",
+      "testFailed": "Test-E-Mail fehlgeschlagen: {error}",
+      "neverSent": "Noch nichts versendet",
+      "queue": "Wartend: {pending} · Fehlgeschlagen: {failed}",
+      "enabledHelp": "Benachrichtigungen an Mitglieder: neue Aufgaben, Erinnerungen, Sicherheitshinweise.",
+      "sections": {
+        "server": "Server",
+        "sender": "Absender"
+      },
+      "securityNoneHelp": "Nur für einen internen Server: E-Mails gingen sonst unverschlüsselt über das Netz.",
+      "removePasswordTitle": "SMTP-Passwort entfernen?",
+      "stepUpNote": "Speichern verlangt eine Bestätigung mit deinem Passkey.",
+      "testTitle": "Test-E-Mail",
+      "loadFailed": "Die E-Mail-Einstellungen konnten nicht geladen werden.",
+      "state": {
+        "title": "Zustand",
+        "lastSent": "Zuletzt versendet",
+        "queue": "Warteschlange",
+        "lastError": "Letzter Fehler",
+        "lastErrorValue": "{date} · {error}",
+        "noError": "Keiner",
+        "delivery": "Zustellung ansehen"
+      },
+      "preview": {
+        "title": "So kommt eine E-Mail an",
+        "fromLabel": "Von",
+        "from": "{name} · {address}",
+        "subjectLabel": "Betreff (Beispiel)",
+        "subject": "[Name der Organisation] 2 neue Aufgaben"
+      }
+    },
+    "reminderPopover": "Bleibt ein Problem offen, kommt nach dieser Anzahl Stunden die Erinnerung «Weiterhin: …». 0 schaltet Erinnerungen aus. Konnte ntfy eine Nachricht nicht zustellen, sendet hocX sie bis zu 24 Stunden lang erneut.",
+    "statusTokenOnce": "Diese URL mit dem Status-Token wird nur jetzt angezeigt. Kopiere sie in Uptime Kuma; nach dem Neuladen ist sie nicht mehr sichtbar.",
+    "statusTokenMasked": "Gesetzt, endet auf «{hint}». Es wird nur direkt nach dem Erzeugen vollständig angezeigt – bei Verlust ein neues erzeugen.",
+    "pageTitle": "Benachrichtigungen & E-Mail",
+    "pageDescription": "Wie hocX dich bei Problemen erreicht, wie es von aussen überwacht wird und über welchen Server E-Mails an Mitglieder gehen.",
+    "enabledHelp": "Meldet Probleme aus Systemstatus und Jobs an dein Handy.",
+    "sections": {
+      "connection": "Verbindung",
+      "reminder": "Erinnerung"
+    },
+    "failing": {
+      "title": "Letzter Versand fehlgeschlagen ({time})",
+      "text": "{error}. hocX versucht nicht zugestellte Meldungen bis zu 24 Stunden lang erneut.",
+      "replaceToken": "Token ersetzen"
+    },
+    "removeTokenTitle": "Zugangstoken für ntfy entfernen?",
+    "stepUpNote": "Speichern verlangt eine Bestätigung mit deinem Passkey.",
+    "when": {
+      "title": "Wann eine Meldung kommt",
+      "opened": {
+        "title": "Problem tritt auf",
+        "text": "Nach 90 Sekunden – damit ein Deploy keinen Alarm auslöst."
+      },
+      "escalated": {
+        "title": "Problem verschärft sich",
+        "text": "Aus einer Warnung wird ein kritisches Problem."
+      },
+      "reminder": {
+        "title": "Weiterhin offen",
+        "off": "Erinnerung ausgeschaltet.",
+        "every": "Erinnerung alle {hours, plural, one {# Stunde} other {# Stunden}}."
+      },
+      "resolved": {
+        "title": "Behoben",
+        "text": "Sobald die Prüfung wieder grün ist."
+      }
+    },
+    "phone": {
+      "title": "So sieht es auf dem Handy aus",
+      "warning": {
+        "title": "hocX · Warnung: ClamAV antwortet langsam",
+        "text": "Tippen öffnet den Systemstatus."
+      },
+      "resolved": {
+        "title": "hocX · Behoben: ClamAV antwortet langsam",
+        "text": "Wieder in Ordnung."
+      },
+      "hint": "Beispiel. Ohne Adresse des Admin-Portals öffnet ein Tipp keine Seite."
+    },
+    "rotateTitle": "Neues Status-Token erzeugen?",
+    "statusUrlMasked": "…/api/system-status/summary?token=••••{hint}",
+    "statusToken": "Token",
+    "kuma": {
+      "title": "In Uptime Kuma einrichten",
+      "type": "Monitor-Typ «HTTP(s)»",
+      "url": "URL von links einfügen",
+      "codes": "Akzeptierte Statuscodes: 200–299",
+      "interval": "Intervall z. B. 60 Sekunden"
+    },
+    "response": {
+      "title": "Aktuelle Antwort",
+      "description": "Nur Zähler, keine Details – die URL darf in einem externen Dienst liegen."
+    },
+    "kpis": {
+      "title": "Zustand der Kanäle",
+      "ntfy": "Alarme (ntfy)",
+      "status": "Überwachung von aussen",
+      "email": "E-Mail (SMTP)",
+      "active": "Aktiv",
+      "off": "Aus",
+      "error": "Fehler",
+      "noToken": "Kein Token",
+      "http": "HTTP {code}",
+      "ntfyFailed": "Letzter Versand fehlgeschlagen · {time}",
+      "ntfySent": "Zuletzt zugestellt {time}",
+      "ntfyNever": "Noch nichts verschickt",
+      "statusHint": "Token endet auf «{hint}» · {warnings, plural, one {# Warnung} other {# Warnungen}}, {critical, number} kritisch",
+      "ntfyState": {
+        "ok": "In Ordnung",
+        "failing": "Fehler",
+        "off": "Ausgeschaltet"
+      },
+      "statusState": {
+        "ok": "Kein kritisches Problem",
+        "failing": "Meldet Ausfall",
+        "unknown": "Nicht eingerichtet"
+      },
+      "emailState": {
+        "ok": "In Ordnung",
+        "problems": "Mit Fehlern",
+        "off": "Ausgeschaltet"
+      }
+    },
+    "tabs": {
+      "ntfy": "Alarme (ntfy)",
+      "status": "Überwachung von aussen",
+      "email": "E-Mail (SMTP)",
+      "log": "Verlauf"
+    },
+    "log": {
+      "title": "Verschickte Alarme",
+      "description": "Die letzten 50 Ereignisse des Systemmonitorings und ob ntfy sie angenommen hat. Testnachrichten und Erinnerungen («Weiterhin») erscheinen hier nicht.",
+      "filter": {
+        "all": "Alle",
+        "problem": "Probleme",
+        "resolved": "Behoben",
+        "undelivered": "Nicht zugestellt"
+      },
+      "columns": {
+        "time": "Zeit",
+        "kind": "Art",
+        "message": "Meldung",
+        "channel": "Kanal",
+        "delivery": "Zustellung"
+      },
+      "kind": {
+        "problem": "Problem",
+        "critical": "Kritisch",
+        "resolved": "Behoben",
+        "container_restart": "Neustart"
+      },
+      "ntfy": "ntfy",
+      "delivered": "Zugestellt {time}",
+      "undelivered": "Nicht zugestellt",
+      "empty": "Noch keine Ereignisse.",
+      "emptyFiltered": "Keine Ereignisse für diese Auswahl.",
+      "loadFailed": "Der Verlauf konnte nicht geladen werden."
+    }
+  },
+  "auditLog": {
+    "title": "Audit-Log",
+    "description": "Sicherheits- und Änderungsereignisse aller Mandanten. Die Quelle ist ein gehashter Netzwerk-Fingerprint, nie die IP-Adresse.",
+    "filterAll": "Alle",
+    "filterFailures": "Fehlgeschlagen",
+    "tenant": "Mandant",
+    "allTenants": "Alle Mandanten",
+    "actionPlaceholder": "Aktion, z. B. user.login",
+    "colTime": "Zeitpunkt",
+    "colAction": "Vorgang",
+    "colActor": "Von",
+    "colSource": "Quelle",
+    "colOutcome": "Ergebnis",
+    "loading": "Wird geladen …",
+    "empty": "Keine Einträge",
+    "outcome": {
+      "success": "Erfolgreich",
+      "failure": "Fehlgeschlagen"
+    },
+    "loadFailed": "Audit-Log konnte nicht geladen werden.",
+    "from": "Von",
+    "to": "Bis",
+    "actorKind": "Akteur",
+    "actorKinds": {
+      "all": "Alle",
+      "admin": "Plattform-Admin",
+      "user": "Benutzerkonto",
+      "system": "System"
+    },
+    "actorAdmin": "Plattform-Admin",
+    "actorAdminAll": "Alle Plattform-Admins",
+    "entityType": "Entität",
+    "entityTypeAll": "Alle Entitäten",
+    "entityId": "Entitäts-ID",
+    "actorUserFilter": "Gefiltert auf ein Benutzerkonto (aus einem Link).",
+    "colEntity": "Entität",
+    "detailEntity": "Entität",
+    "facts": {
+      "appendOnly": "Unveränderlich: die Anwendung kann Einträge nur anfügen, nicht ändern oder löschen. Werden eine Person oder ein Mandant gelöscht, entfernt hocX E-Mail und Quelle aus ihren Einträgen; der Vorgang selbst bleibt.",
+      "retention": "Aufbewahrung {days, number} Tage, danach automatisch gelöscht",
+      "viewLogged": "Das Ansehen dieser Seite wird protokolliert"
+    },
+    "live": {
+      "on": "Live",
+      "off": "Live aus"
+    },
+    "filtersLabel": "Filter",
+    "ranges": {
+      "24h": "24 h",
+      "7d": "7 Tage",
+      "30d": "30 Tage",
+      "90d": "90 Tage"
+    },
+    "areaLabel": "Bereich",
+    "areas": {
+      "auth": "Anmeldung",
+      "content": "Inhalte",
+      "finance": "Finanzen",
+      "admin": "Verwaltung",
+      "privacy": "Datenschutz",
+      "other": "Sonstiges"
+    },
+    "reset": "Filter zurücksetzen",
+    "emptyTitle": "Keine Ereignisse für diese Filter",
+    "emptyHint": "Zeitraum erweitern oder Filter zurücksetzen.",
+    "days": {
+      "today": "Heute · {date}",
+      "yesterday": "Gestern · {date}"
+    },
+    "dayMeta": "{count, plural, one {# Ereignis} other {# Ereignisse}}{failures, plural, =0 {} other { · # fehlgeschlagen}}",
+    "openEntry": "Eintrag {time}, {action} anzeigen",
+    "platform": "Plattform",
+    "shown": "{shown, number} von {total, number} angezeigt",
+    "none": "0 Einträge",
+    "navigateHint": "navigieren",
+    "loadMore": "Weitere laden",
+    "active": {
+      "actorSelected": "Gleiche Person",
+      "source": "Quelle {source}",
+      "entity": "Objekt {entity}",
+      "remove": "Filter «{filter}» entfernen",
+      "verb": "Vorgang: {verb}"
+    },
+    "stats": {
+      "events": "Ereignisse",
+      "failures": "Fehlgeschlagen · {share, number} %",
+      "persons": "Personen",
+      "sources": "Quellen"
+    },
+    "timelineSummary": "{events, number} Ereignisse im Zeitraum, davon {failures, number} fehlgeschlagen.",
+    "timelineLabel": "Zeitleiste der Ereignisse",
+    "barTitle": "{time}: {count, number} Ereignisse, {failures, number} fehlgeschlagen",
+    "now": "jetzt",
+    "showTable": "Daten als Tabelle",
+    "detail": {
+      "previous": "Vorheriger Eintrag",
+      "next": "Nächster Eintrag",
+      "close": "Detail schliessen",
+      "time": "Zeit",
+      "email": "E-Mail",
+      "change": "Änderung",
+      "before": "Vorher:",
+      "after": "Nachher:",
+      "context": "Im Zusammenhang · gleiche Person",
+      "raw": "Rohdaten",
+      "copyJson": "JSON kopieren",
+      "jsonCopied": "JSON kopiert",
+      "copyLink": "Link zum Eintrag kopieren",
+      "linkCopied": "Link kopiert"
+    },
+    "pivot": {
+      "person": "Alle dieser Person",
+      "source": "Gleiche Quelle",
+      "action": "Gleiche Aktion"
+    },
+    "views": {
+      "label": "Gespeicherte Ansichten",
+      "all": "Alle Ereignisse",
+      "failures": "Fehlgeschlagen",
+      "auth": "Anmeldungen",
+      "deletions": "Löschungen",
+      "admin": "Plattform-Admin",
+      "privacy": "Datenschutz"
+    },
+    "tokens": {
+      "placeholder": "Suchen oder filtern, z. B. quelle:26ca aktion:protocol vorgang:gelöscht",
+      "label": "Suchen oder filtern",
+      "keysLabel": "Filter-Schlüssel:",
+      "invalid": "Nicht verstanden: {tokens}. Filter-Schlüssel:",
+      "keys": {
+        "person": "person",
+        "tenant": "mandant",
+        "source": "quelle",
+        "action": "aktion",
+        "verb": "vorgang"
+      }
+    },
+    "person": {
+      "all": "Alle Personen",
+      "placeholder": "Person wählen",
+      "searchPlaceholder": "Name oder E-Mail (mind. 3 Zeichen)",
+      "adminLabel": "{name} (Plattform-Admin)",
+      "selected": "Person gewählt"
+    }
+  },
+  "emailLog": {
+    "title": "Versandprotokoll",
+    "description": "Alle E-Mails der letzten 90 Tage: an wen, welche Art, wann und mit welchem Ergebnis. Der Inhalt der Mails wird nicht gespeichert. Jeder Abruf wird im Audit-Log festgehalten.",
+    "searchPlaceholder": "Organisation, Name oder E-Mail",
+    "colTime": "Zeit",
+    "colTenant": "Organisation",
+    "colRecipient": "Empfänger",
+    "colKind": "Art",
+    "colStatus": "Ergebnis",
+    "loading": "Wird geladen …",
+    "empty": "Keine E-Mails gefunden.",
+    "plannedHint": "geplant",
+    "attempts": "{count} Versuche",
+    "status": {
+      "all": "Alle",
+      "sent": "Gesendet",
+      "pending": "Wartend",
+      "failed": "Fehlgeschlagen",
+      "skipped": "Übersprungen"
+    },
+    "kinds": {
+      "todo_assigned": "Neue Aufgaben",
+      "todo_due_soon": "Erinnerung: bald fällig",
+      "todo_overdue": "Erinnerung: überfällig",
+      "todo_submission_done": "Abgabe eingegangen",
+      "account_password_reset": "Passwort zurücksetzen",
+      "account_invite": "Einladung",
+      "security_password_changed": "Sicherheit: Passwort geändert",
+      "security_mfa_added": "Sicherheit: zweiter Faktor hinzugefügt",
+      "security_mfa_removed": "Sicherheit: zweiter Faktor entfernt",
+      "security_email_changed": "Sicherheit: Login-E-Mail geändert",
+      "fine_upcoming": "Busse droht",
+      "fine_issued": "Busse erhalten",
+      "submission_withdrawn": "Abgabe zurückgezogen",
+      "export_ready": "Datenexport fertig",
+      "export_failed": "Datenexport fehlgeschlagen",
+      "security_incident_notice": "Sicherheit: Hinweis zu einem Vorfall",
+      "account_email_change": "Login-E-Mail bestätigen",
+      "account_login_confirm": "Login bestätigen",
+      "security_email_change_requested": "Sicherheit: neue Login-E-Mail beantragt",
+      "platform_announcement": "Mitteilung des Betreibers",
+      "platform_charge_reminder": "Zahlungserinnerung",
+      "security_login_new_device": "Sicherheit: Anmeldung von neuem Gerät",
+      "security_mfa_not_completed": "Sicherheit: zweiter Faktor nicht abgeschlossen",
+      "security_login_suspicious": "Sicherheit: verdächtige Anmeldung",
+      "security_failed_attempts": "Sicherheit: viele Fehlversuche",
+      "security_login_after_lockout": "Sicherheit: Anmeldung nach Sperre",
+      "security_password_breached": "Sicherheit: Passwort in Datenleck gefunden",
+      "cloud_import_needs_reauth": "Datei-Import: neue Anmeldung nötig",
+      "cloud_import_done": "Datei-Import abgeschlossen",
+      "cloud_import_failed": "Datei-Import unterbrochen",
+      "integration_paused": "Externe Quelle pausiert",
+      "platform_subprocessors_changed": "Beigezogene Dienstleister geändert",
+      "platform_dpa_published": "Neue Version des Auftragsbearbeitungsvertrags",
+      "platform_privacy_breach": "Meldung einer Datenschutzverletzung",
+      "claude_connection_created": "Claude-Zugriff: neue Verbindung",
+      "claude_connection_widened": "Claude-Zugriff: Verbindung erweitert",
+      "claude_connection_revoked": "Claude-Zugriff: Verbindung widerrufen",
+      "claude_connection_expiring": "Claude-Zugriff: Verbindung läuft ab",
+      "claude_daily_limit": "Claude-Zugriff: Tageslimit erreicht",
+      "setup_reminder": "Einrichtung: Erinnerung",
+      "setup_desktop_link": "Einrichtung: Link für den Computer",
+      "platform_nonprofit_lapsed": "Nonprofit: nur lesen",
+      "platform_nonprofit_expiring": "Nonprofit: bestätigen"
+    },
+    "reasons": {
+      "recipient_missing": "Empfänger gelöscht",
+      "recipient_inactive": "Person inaktiv",
+      "recipient_left": "Person ausgetreten",
+      "no_email": "keine E-Mail-Adresse",
+      "no_login": "ohne Login, Mails nicht erlaubt",
+      "preference_off": "von der Person abgeschaltet",
+      "permission_missing": "Berechtigung beim Versand nicht mehr vorhanden",
+      "obsolete": "überholt (erledigt, geändert oder Text nicht mehr gültig)",
+      "email_disabled": "Versand war ausgeschaltet"
+    },
+    "searchLabel": "Suche",
+    "emptyFiltered": "Keine E-Mails für diese Auswahl.",
+    "kpis": {
+      "title": "Kennzahlen des Versands",
+      "skippedHint": "meist von der Person abgeschaltet oder überholt"
+    },
+    "colActions": "Aktionen",
+    "retry": {
+      "title": "E-Mail erneut senden?",
+      "confirm": "Die fehlgeschlagene E-Mail an {name} geht beim nächsten Versandlauf erneut raus. Einstellungen und Rechte werden dabei wie immer geprüft.",
+      "button": "Erneut senden",
+      "buttonFor": "E-Mail an {name} erneut senden",
+      "done": "E-Mail ist wieder in der Warteschlange.",
+      "notFailed": "Nur fehlgeschlagene E-Mails können erneut gesendet werden.",
+      "failed": "Die E-Mail konnte nicht erneut eingeplant werden."
+    }
+  }
+}

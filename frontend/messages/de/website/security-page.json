@@ -1,0 +1,244 @@
+{
+  "securityPage": {
+    "meta": {
+      "title": "Sicherheit – hocX",
+      "description": "Wie hocX Konten, Organisationen und Daten schützt – jede Sicherheitsaussage mit Beleg im öffentlichen Repository."
+    },
+    "hero": {
+      "eyebrow": "Sicherheit & Vertrauen",
+      "titleLead": "Sicherheit, die Sie",
+      "titleEmphasis": "nachvollziehen können.",
+      "ctaSource": "Quellcode ansehen",
+      "ctaIt": "Unterlagen für Ihre IT",
+      "bulletsLabel": "Auf einen Blick"
+    },
+    "mock": {
+      "path": "/profil/sicherheit",
+      "title": "Sicherheit",
+      "subtitle": "Wie Sie sich anmelden und wo Sie angemeldet sind",
+      "signIn": "Anmeldung",
+      "passkeys": "Passkeys",
+      "passkeysDevices": "MacBook, iPhone",
+      "passkeysCount": "2 aktiv",
+      "codeApp": "Code-App",
+      "codeAppText": "Zweiter Faktor für Anmeldungen mit Passwort",
+      "configured": "Eingerichtet",
+      "password": "Passwort",
+      "passwordText": "Zuletzt geändert vor 3 Monaten",
+      "change": "Ändern",
+      "devices": "Angemeldete Geräte",
+      "device1": "Chrome auf macOS",
+      "thisDevice": "Dieses Gerät",
+      "current": "Aktuell",
+      "device2": "Safari auf iPhone",
+      "device2Text": "Zuletzt aktiv vor 2 Stunden",
+      "device3": "Firefox auf Windows",
+      "device3Text": "Zuletzt aktiv vor 3 Tagen",
+      "signOut": "Abmelden",
+      "signOutOthers": "Alle anderen Geräte abmelden"
+    },
+    "facts": {
+      "label": "Eckdaten",
+      "stand": "Stand der inhaltlichen Prüfung: {date} · hocX {version}",
+      "standNote": "Jede Sicherheitsaussage dieser Seite ist mit einer Fundstelle im öffentlichen Code, in Tests, im Betriebshandbuch oder im Sicherheitsregister belegt. Angaben zum Betrieb (Standorte, Abläufe) stützen sich auf das Betriebshandbuch."
+    },
+    "sectionNav": {
+      "label": "Abschnitte dieser Seite",
+      "transparenz": "Transparenz",
+      "ki": "KI-gestützte Sicherheit",
+      "releases": "Vom Code zum Release",
+      "konten": "Konten",
+      "mandanten": "Mandantentrennung",
+      "infrastruktur": "Infrastruktur",
+      "daten": "Daten & Backups",
+      "meldungen": "Prüfungen & Meldungen",
+      "ressourcen": "Für Ihre IT",
+      "fragen": "Fragen"
+    },
+    "sections": {
+      "transparenz": {
+        "eyebrow": "Transparenz",
+        "title": "Vertrauen muss nicht blind sein."
+      },
+      "ki": {
+        "eyebrow": "KI-gestützte Sicherheit",
+        "title": "Sicherheit ist kein einmaliger Test."
+      },
+      "releases": {
+        "eyebrow": "Vom Code zum Release",
+        "title": "Jedes Update durchläuft feste Prüfungen."
+      },
+      "konten": {
+        "eyebrow": "Konten und Sitzungen",
+        "title": "Schutz bei der Anmeldung und danach."
+      },
+      "mandanten": {
+        "eyebrow": "Mandantentrennung",
+        "title": "Ihre Organisation hat ihren eigenen geschützten Bereich."
+      },
+      "infrastruktur": {
+        "eyebrow": "Infrastruktur und Adminzugang",
+        "title": "Ein eigener, geschützter Weg für die Verwaltung."
+      },
+      "daten": {
+        "eyebrow": "Daten, Dateien und Backups",
+        "title": "Gesichert, geprüft, verschlüsselt."
+      },
+      "meldungen": {
+        "eyebrow": "Prüfungen und Meldungen",
+        "title": "Risiken erkennen, beheben, erneut prüfen."
+      },
+      "ressourcen": {
+        "eyebrow": "Für Ihre IT",
+        "title": "Alles für Ihre Sicherheitsprüfung an einem Ort."
+      },
+      "fragen": {
+        "eyebrow": "Fragen",
+        "title": "Was oft gefragt wird."
+      }
+    },
+    "common": {
+      "limitsTitle": "Geltungsbereich und Grenzen",
+      "detailsTitle": "Technische Details",
+      "evidenceTitle": "Belege zu diesem Abschnitt ({count})",
+      "evidenceLead": "Fundstellen im öffentlichen Repository. Eine automatische Prüfung stellt bei jeder Änderung sicher, dass es sie gibt.",
+      "evidenceTypes": {
+        "code": "Code",
+        "test": "Test",
+        "runbook": "Handbuch",
+        "config": "Konfiguration",
+        "register": "Register"
+      },
+      "planned": "Geplant · hocX {version}",
+      "fictional": "Beispiel mit fiktiven Daten."
+    },
+    "transparenz": {
+      "public": "öffentlich",
+      "caption": "Öffentlich: Quellcode von App, Abgabebox und Admin-Portal, Tests, Sicherheitsregeln und das Sicherheitsregister. Hier fangen Fachleute am besten an.",
+      "vaultTitle": "Nicht öffentlich"
+    },
+    "ki": {
+      "contEyebrow": "Kontinuierliche Sicherheitsanalyse",
+      "contTitle": "Mehr Prüfung. Nicht weniger Verantwortung.",
+      "loopLabel": "Ablauf der kontinuierlichen Sicherheitsanalyse",
+      "loop": {
+        "analyze": {
+          "title": "Analysieren",
+          "text": "neuer und bestehender Code"
+        },
+        "assess": {
+          "title": "Bewerten",
+          "text": "Priorität nach Auswirkung"
+        },
+        "document": {
+          "title": "Dokumentieren",
+          "text": "Sicherheitsregister"
+        },
+        "secure": {
+          "title": "Absichern",
+          "text": "Korrektur und Test"
+        }
+      },
+      "zones": {
+        "dev": "Entwicklung",
+        "devItems": {
+          "source": "Quellcode",
+          "test": "Testumgebungen mit Testdaten",
+          "ai": "KI-Unterstützung und KI-Review"
+        },
+        "wall": "nach Regel getrennt",
+        "ops": "Betrieb",
+        "opsItems": {
+          "data": "Daten Ihrer Organisation",
+          "files": "Dateien und Fotos",
+          "backups": "Backups"
+        }
+      }
+    },
+    "releases": {
+      "flowLabel": "Weg einer Änderung bis zum Betrieb",
+      "detailsTitle": "Werkzeuge und Pflicht-Checks"
+    },
+    "konten": {
+      "flowLabel": "Ablauf von der Anmeldung bis zur heiklen Aktion",
+      "idle": "Ohne Aktivität",
+      "max": "Höchstens",
+      "idleValue": "{hours} Stunden",
+      "maxValue": "{days} Tage",
+      "dialog": {
+        "title": "Bitte erneut bestätigen",
+        "action": "Zweiten Faktor hinzufügen",
+        "text": "Sie fügen Ihrem Konto eine neue Code-App hinzu. Bestätigen Sie genau diese Änderung mit Ihrem Passkey.",
+        "cancel": "Abbrechen",
+        "confirm": "Mit Passkey bestätigen"
+      }
+    },
+    "mandanten": {
+      "orgA": "Organisation A",
+      "orgB": "Organisation B",
+      "blocked": "Zugriff auf fremde Daten gestoppt",
+      "detailsTitle": "Wie die Trennung geprüft wird"
+    },
+    "infrastruktur": {
+      "colOrgs": "Für Organisationen",
+      "internet": "Internet",
+      "https": "HTTPS",
+      "app": "Öffentliche Anwendung",
+      "appSub": "Anmeldung, Rechte, Abfragen",
+      "internal": "intern",
+      "services": "Interne Dienste",
+      "servicesSub": "Datenbank, Dateispeicher, Virenprüfung",
+      "colAdmin": "Plattform-Verwaltung",
+      "admin": "Plattform-Admin",
+      "tunnel": "privater Tunnel",
+      "portal": "Admin-Portal",
+      "portalSub": "nicht aus dem Internet erreichbar",
+      "confirm": "Passkey für heikle Aktionen",
+      "management": "Verwaltung",
+      "managementSub": "mit Audit-Log",
+      "caption": "Die Anwendung für Organisationen ist öffentlich erreichbar, die Datenbank nicht. Die Plattform-Verwaltung hat einen eigenen, privaten Zugang."
+    },
+    "daten": {
+      "uploadsTitle": "Hochgeladene Dateien",
+      "uploadsLabel": "Weg einer hochgeladenen Datei",
+      "backupsTitle": "Sicherungen",
+      "backupsLabel": "Weg einer Sicherung",
+      "keepLabel": "Aufbewahrung der Sicherungen"
+    },
+    "meldungen": {
+      "processLabel": "Wie hocX mit Sicherheitsrisiken umgeht",
+      "registerButton": "Sicherheitsregister ansehen",
+      "registerTitle": "Aktueller Stand des Registers",
+      "registerText": "Das Register enthält Schwachstellen ebenso wie zusätzliche Härtungen und Verbesserungen. Ein offener Eintrag ist nicht automatisch eine Lücke.",
+      "registerAria": "Sicherheitsregister, {total} Einträge: {done} umgesetzt, {partial} teilweise, {planned} geplant, {open} offen, {accepted} bewusst akzeptiert",
+      "registerStatus": {
+        "umgesetzt": "umgesetzt",
+        "teilweise": "teilweise",
+        "geplant": "geplant",
+        "offen": "offen",
+        "akzeptiert": "bewusst akzeptiert"
+      },
+      "registerNote": "{total} Einträge, Stand hocX {version}. Kein Live-Wert; massgebend ist das Register auf GitHub.",
+      "reportTitle": "Wenn Sie eine Lücke melden",
+      "reportLabel": "Ablauf einer vertraulichen Meldung",
+      "reportButton": "Vertraulich melden"
+    },
+    "ressourcen": {
+      "lead": "Prüft Ihre IT, Ihr IT-Dienstleister oder Ihre Datenschutzverantwortliche hocX? Hier finden sie die Unterlagen für die interne Prüfung.",
+      "shareTitle": "Seite weiterleiten",
+      "shareText": "Schicken Sie den Link dieser Seite an die Person, die IT-Entscheide für Sie prüft.",
+      "copy": "Link kopieren",
+      "copied": "Link kopiert.",
+      "copyFailed": "Kopieren nicht möglich – bitte die Adresse aus der Adresszeile kopieren."
+    },
+    "fragen": {
+      "lead": "Ihre IT hat weitere Fragen? Schreiben Sie uns."
+    },
+    "final": {
+      "title": "Selbst ausprobieren.",
+      "text": "{days} Tage kostenlos, ohne Kreditkarte.",
+      "start": "Kostenlos testen",
+      "back": "Zurück zur Produktseite"
+    }
+  }
+}

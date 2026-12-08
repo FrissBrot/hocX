@@ -5,11 +5,11 @@ from sqlalchemy.orm import Session
 
 from app.core.cycle_utils import get_cycle_year
 from app.models import CycleConfig, EventCycle, Protocol, Template
+from app.core.lock_ids import CYCLE_ASSIGNMENT_LOCK_NAMESPACE
 
 # Namensraum für pg_advisory_xact_lock(ns, tenant_id): Standard-Zyklus-Zuordnungen der Termine
 # eines Mandanten. Andere Namensräume: upload_lock (909100001), submission_service (909100002),
 # protocol_service (909100011), task_package_service (909100012).
-CYCLE_ASSIGNMENT_LOCK_NAMESPACE = 909100013
 
 
 def lock_cycle_assignments(db: Session, tenant_id: int, *, exclusive: bool) -> None:

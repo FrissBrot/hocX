@@ -1,0 +1,216 @@
+{
+  "nonprofit": {
+    "meta": {
+      "title": "hocX Nonprofit – de bons outils pour les organisations qui font bouger les choses",
+      "description": "Abonnements Nonprofit sans marge pour les organisations sans but lucratif : séances, procès-verbaux, tâches, rendez-vous et photos au même endroit. Nous examinons chaque demande personnellement."
+    },
+    "nav": {
+      "cta": "Abonnements Nonprofit"
+    },
+    "startMailSubject": "hocX Nonprofit : ouvrir un compte",
+    "includedIn": "Inclus dans {plan}",
+    "hero": {
+      "eyebrow": "hocX Nonprofit · Notre engagement pour la collectivité",
+      "titleLead": "Qui s’engage pour la collectivité",
+      "titleEmphasis": "mérite de bons outils.",
+      "lead1": "L’engagement bénévole relie les gens, crée de la communauté et maintient la cohésion de notre collectivité.",
+      "lead2": "C’est pourquoi nous voulons permettre aux organisations sans but lucratif d’accéder à un logiciel professionnel sans marge bénéficiaire, quels que soient leur taille et leur domaine d’activité.",
+      "areasLabel": "Domaines d’activité",
+      "areas": {
+        "youth": "Travail de jeunesse",
+        "social": "Engagement social",
+        "sport": "Sport et mouvement",
+        "culture": "Culture et musique",
+        "nature": "Nature et environnement",
+        "neighbourhood": "Voisinage et quartier"
+      },
+      "ctaStartFree": "Commencer gratuitement",
+      "ctaStart": "Essayer {days} jours",
+      "ctaApply": "Demander le statut Nonprofit",
+      "note": "Comment faire : ouvrir l’organisation normalement, puis demander le statut dans les paramètres sous Abonnement et utilisation › Nonprofit. Une exonération fiscale n’est pas requise – nous vérifions personnellement que votre organisation n’a pas de but lucratif et contribue à la collectivité.",
+      "origin": "hocX est né du travail de jeunesse bénévole et de l’envie de rédiger plus simplement les procès-verbaux. Aujourd’hui, nous développons des logiciels pour les entreprises et les organisations – et voulons soutenir l’engagement bénévole dans toute la collectivité."
+    },
+    "criteria": {
+      "eyebrow": "Qui peut participer",
+      "title": "Pour les organisations qui font bouger les choses – pas pour le profit.",
+      "lead": "hocX Nonprofit s’adresse aux organisations sans but lucratif, portées principalement par des bénévoles et qui contribuent à la collectivité. Une exonération fiscale n’est pas requise.",
+      "nonprofit": {
+        "title": "Sans but lucratif",
+        "items": {
+          "purpose": "But idéal avec ses propres statuts, aussi comme fondation ou coopérative – ou comme groupe avec une personne responsable",
+          "noDistribution": "Pas de distribution de bénéfices : les excédents restent dans l’organisation",
+          "volunteers": "Comité et direction principalement bénévoles ; défraiements et quelques employés sont acceptés",
+          "income": "Recettes de fêtes, cours ou ventes uniquement pour son propre but"
+        }
+      },
+      "benefit": {
+        "title": "Utilité pour la collectivité",
+        "lead": "Dans au moins un de ces domaines, ouvert aux nouveaux membres ou au public :",
+        "items": {
+          "youth": "Enfance et jeunesse",
+          "sport": "Sport et mouvement",
+          "culture": "Culture, musique et traditions",
+          "social": "Social et intégration",
+          "health": "Santé",
+          "nature": "Nature, environnement et protection des animaux",
+          "education": "Formation",
+          "neighbourhood": "Voisinage et quartier",
+          "humanitarian": "Aide humanitaire"
+        }
+      },
+      "excluded": {
+        "title": "Non éligibles",
+        "items": {
+          "companies": "Entreprises et entreprises individuelles",
+          "associations": "Associations économiques, professionnelles et patronales",
+          "public": "Collectivités publiques comme les communes et les écoles",
+          "paidManagement": "Organisations à direction principalement rémunérée",
+          "politics": "Partis politiques et campagnes"
+        },
+        "regular": "Les abonnements standard sont là pour eux.",
+        "regularLink": "Vers les abonnements"
+      }
+    },
+    "steps": {
+      "title": "Comment se déroule la demande",
+      "items": {
+        "start": {
+          "title": "Ouvrir l’organisation",
+          "text": "Commencez normalement avec hocX. Votre abonnement reste le même jusqu’à ce que nous le changions ensemble après l’admission."
+        },
+        "apply": {
+          "title": "Demande dans les paramètres",
+          "text": "Sous Abonnement et utilisation › Nonprofit : but, contribution à la collectivité et une personne de contact du comité ou de la direction. Avec des camps J+S, l’indication de votre organisation J+S suffit comme justificatif."
+        },
+        "review": {
+          "title": "Examen personnel",
+          "text": "Nous examinons chaque demande nous-mêmes. En cas d’admission, votre organisation est vérifiée en même temps et nous vous contactons pour passer au tarif Nonprofit adapté. En cas de refus, nous en expliquons la raison et vous pouvez compléter les indications."
+        }
+      }
+    },
+    "plans": {
+      "eyebrow": "Abonnements Nonprofit",
+      "title": "Des abonnements sans marge.",
+      "note": "En CHF, hors TVA. Les prix et le contenu proviennent de notre catalogue de prix, comme pour tous les abonnements.",
+      "empty": "Les abonnements Nonprofit ne sont pas disponibles pour le moment. Écrivez-nous, nous vous répondrons personnellement.",
+      "orMonthly": "ou {price} par mois",
+      "cta": "Demander le statut Nonprofit",
+      "foot": "Les abonnements Nonprofit sont disponibles après l’examen, pas dès le début. hocX effectue le changement après l’admission ; le même lien vous mène à votre statut Nonprofit.",
+      "compareLink": "Toutes les fonctions comparées sur la page d’accueil →"
+    },
+    "uses": {
+      "title": "Ce que les organisations font avec hocX",
+      "items": {
+        "meetings": {
+          "title": "Séances et procès-verbaux",
+          "text": "Préparer les séances du comité et les assemblées, rédiger ensemble, finaliser en PDF."
+        },
+        "members": {
+          "title": "Membres et listes",
+          "text": "Saisir des membres sans connexion sans limite, gérer responsabilités et matériel dans des listes."
+        },
+        "events": {
+          "title": "Rendez-vous et présences",
+          "text": "Rendez-vous dans le calendrier du téléphone, présences par événement avec aperçu annuel."
+        },
+        "todos": {
+          "title": "Tâches",
+          "text": "Qui fait quoi et pour quand – avec un rappel par e-mail avant l’échéance."
+        },
+        "abgabebox": {
+          "title": "Boîte de dépôt",
+          "text": "Collecter inscriptions, photos et documents sans que personne n’ait besoin d’un compte."
+        },
+        "cash": {
+          "title": "Caisse",
+          "text": "Comptes et écritures au même endroit, le solde apparaît automatiquement dans le procès-verbal."
+        }
+      }
+    },
+    "examples": {
+      "title": "Aussi varié que l’engagement",
+      "items": {
+        "sport": {
+          "title": "Groupes de gymnastique et de sport",
+          "text": "Entraînements comme rendez-vous récurrents, présences par entraînement et séances de l’équipe dirigeante au même endroit."
+        },
+        "culture": {
+          "title": "Chœur, théâtre et culture",
+          "text": "Répétitions et représentations dans le calendrier, documents comme fichiers, tâches autour du prochain événement."
+        },
+        "projects": {
+          "title": "Projets sociaux et écologiques",
+          "text": "Planifier les interventions des bénévoles, consigner les décisions et suivre ce qui reste ouvert."
+        }
+      }
+    },
+    "youth": {
+      "eyebrow": "Pour les organisations de jeunesse",
+      "title": "Séances de responsables, camps et photos.",
+      "lead": "Là où hocX est né : pour les groupes Jubla, scouts et Cevi et les autres organisations de jeunesse – avec tout ce dont ils ont besoin en plus.",
+      "items": {
+        "meetings": {
+          "title": "Séances de responsables",
+          "text": "Rédiger ensemble, saisir les présences, répartir les tâches avec un délai."
+        },
+        "camps": {
+          "title": "Camps avec eCamp",
+          "text": "Reprendre le programme du camp depuis eCamp ; les photos se rangent à l’activité correspondante."
+        },
+        "photos": {
+          "title": "Photos de camp",
+          "text": "Des centaines de photos et de vidéos, triées par événement et activité."
+        },
+        "fines": {
+          "title": "Amendes",
+          "text": "Amendes pour absences et tâches en retard, selon votre tarif. Les amendes encaissées vont directement dans la caisse.",
+          "textAttendance": "Amendes pour absences, selon votre tarif. Les amendes encaissées vont directement dans la caisse."
+        },
+        "photosShare": "Partager des albums par lien et les révoquer à tout moment."
+      },
+      "disclaimer": "Les noms des associations sont cités à titre d’exemple. hocX n’est pas une offre de ces associations."
+    },
+    "privacy": {
+      "eyebrow": "Protection des données",
+      "title": "Photos d’enfants protégées.",
+      "text": "Seules les personnes autorisées dans votre organisation voient les photos. Les photos remises via la boîte de remise arrivent sans localisation, sauf si la personne l’envoie expressément. Si vous partagez un album par lien, vous choisissez si la localisation, la date et l’appareil sont retirés des fichiers, et vous pouvez révoquer le lien à tout moment. Ce que vous montrez, votre organisation le décide – hocX n’utilise jamais vos photos à ses propres fins."
+    },
+    "faq": {
+      "eyebrow": "Questions",
+      "title": "Ce que demandent les organisations.",
+      "lead": "Il manque quelque chose ? Écrivez-nous, nous répondons personnellement.",
+      "items": {
+        "taxExempt": {
+          "q": "Avons-nous besoin d’une exonération fiscale ?",
+          "a": "Non. Une décision d’exonération fiscale accélère l’examen, mais n’est pas une condition. Ce qui compte : un but idéal, aucune distribution de bénéfices et l’engagement bénévole."
+        },
+        "js": {
+          "q": "Nous organisons des camps J+S. Est-ce suffisant comme justificatif ?",
+          "a": "Oui. J+S n’admet les camps en sport de camp/trekking que pour les organisations de jeunesse sans but lucratif. Indiquez-nous votre organisation J+S, et l’examen est vite fait. Pour les autres sports J+S, ce n’est pas automatique, car des écoles de sport et des entreprises y sont aussi admises."
+        },
+        "group": {
+          "q": "Nous sommes un groupe informel sans statuts. Est-ce possible ?",
+          "a": "Oui, si une personne en assume la responsabilité. Décrivez en quelques phrases ce que fait votre groupe et pour qui."
+        },
+        "statusChange": {
+          "q": "Que se passe-t-il si notre statut change ?",
+          "a": "Si votre organisation ne remplit plus les critères ou si sa vérification est retirée, l’admission prend fin. Votre abonnement Nonprofit court jusqu’à la fin de la période payée et n’est pas renouvelé ; ensuite ses fonctions sont en lecture seule jusqu’à la réservation d’un autre abonnement. Nous discutons avec vous d’un abonnement standard. Rien n’est changé automatiquement, et vos données restent entièrement conservées."
+        },
+        "children": {
+          "q": "Qu’en est-il des groupes de jeunes avec des photos d’enfants ?",
+          "a": "Seules les personnes autorisées de votre organisation voient les photos. Les albums partagés peuvent être révoqués à tout moment, et vous pouvez retirer la localisation et les données de l’appareil lors du partage."
+        },
+        "booking": {
+          "q": "L’abonnement est-il changé automatiquement après l’admission ?",
+          "a": "Non. L’admission ne réserve rien : après l’admission, nous vous contactons et passons à l’abonnement Nonprofit d’entente avec vous – vous pouvez aussi nous contacter vous-même. Avec l’admission, votre organisation est en outre vérifiée par hocX."
+        },
+        "renewal": {
+          "q": "L’admission doit-elle être renouvelée ?",
+          "a": "Oui, brièvement tous les deux ans : 30 jours avant l’expiration, nous vous le rappelons et vous confirmez vos indications dans les paramètres sous Abonnement et utilisation › Nonprofit. Sans confirmation, rien n’est bloqué – nous vous contactons."
+        }
+      }
+    },
+    "back": "← Retour à l’accueil",
+    "addon": "Disponible en option"
+  }
+}

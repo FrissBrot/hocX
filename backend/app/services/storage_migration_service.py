@@ -36,6 +36,7 @@ from app.models import (
     Tenant,
 )
 from app.services import storage_profile_service
+from app.core.lock_ids import RESERVED_LOCK_IDS
 
 _logger = logging.getLogger(__name__)
 
@@ -208,7 +209,7 @@ def create_migration(db: Session, *, target_profile_id: int, options: dict[str, 
     weder Quelle noch Ziel (hocX unterstützt nur noch S3)."""
     # Serialisiert gleichzeitige Anlage-Versuche (zwei Admins, Doppelklick); der Unique-Index
     # uq_storage_migration_open ist die zweite, harte Sicherung.
-    db.execute(text("SELECT pg_advisory_xact_lock(202600023)"))
+    db.execute(text("SELECT pg_advisory_xact_lock(:id)"), {"id": RESERVED_LOCK_IDS["storage_migration_create"]})
     state = db.get(StorageState, 1)
     if state is None:
         raise MigrationError("Speicherzustand fehlt")
