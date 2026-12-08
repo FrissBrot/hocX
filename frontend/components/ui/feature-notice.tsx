@@ -10,5 +10,5 @@ export async function FeatureNotice({ feature, access }: { feature: FeatureCode;
   if (access === "full") return null;
   const t = await getTranslations("common");
   const name = t(`features.${feature}`);
-  return <StatusBanner tone="neutral" message={access === "read_only" ? t("featureNotice.readOnly", { name }) : t("featureNotice.notBooked", { name })} />;
+  return <StatusBanner tone="info" message={access === "read_only" ? t("featureNotice.readOnly", { name }) : t("featureNotice.notBooked", { name })} />;
 }

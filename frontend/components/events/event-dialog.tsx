@@ -872,7 +872,7 @@ export function EventSourceNotice({ source }: { source: EventSummary["integratio
   if (!source || source.provider !== "openholidays") return null;
   return (
     <StatusBanner
-      tone="neutral"
+      tone="info"
       message={source.managed ? t("holidays.managedNotice") : t("holidays.modifiedNotice")}
     />
   );

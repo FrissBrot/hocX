@@ -146,7 +146,7 @@ export function TenantUsersPanel({
               <td>
                 <Badge variant={EFFECTIVE_VARIANT[effective]} dot>{t(`users.effective.${effective}`)}</Badge>
               </td>
-              <td className="claude-number-cell">{user.active_connection_count}</td>
+              <td className="num">{user.active_connection_count}</td>
               <td>
                 <div className="claude-user-state" role="group" aria-label={t("users.stateLabel", { name: user.display_name })}>
                   {USER_STATES.map((state) => {

@@ -152,7 +152,7 @@ export function AdminNotificationCenter({
                       onChange={(value) => navigate({ log: value })}
                       options={LOG_FILTERS.map((value) => ({ value, label: t(`log.filter.${value}`), count: events.filter((event) => matchesLog(event, value)).length }))}
                     />
-                    <DataTable
+                    <DataTable density="compact"
                       columns={[t("log.columns.time"), t("log.columns.kind"), t("log.columns.message"), t("log.columns.channel"), t("log.columns.delivery")]}
                       emptyMessage={logFilter === "all" ? t("log.empty") : t("log.emptyFiltered")}
                     >

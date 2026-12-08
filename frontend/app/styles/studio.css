@@ -32,7 +32,7 @@
   position: absolute;
   width: 16px;
   height: 16px;
-  border: 2px solid var(--on-solid);
+  border: 2px solid var(--on-scrim);
   border-radius: 50%;
   box-shadow: var(--shadow-soft);
   transform: translate(-50%, -50%);
@@ -142,7 +142,7 @@
   position: absolute;
   width: 14px;
   height: 14px;
-  border: 2px solid var(--on-solid);
+  border: 2px solid var(--on-scrim);
   border-radius: 50%;
   box-shadow: var(--shadow-soft), inset 0 0 0 1px var(--text);
   transform: translate(-50%, -50%);
@@ -688,7 +688,7 @@
 .studio-simple-font-sample {
   font-size: var(--text-2xl);
   font-weight: 600;
-  line-height: 1;
+  line-height: var(--leading-none);
 }
 
 .studio-simple-font-serif {
@@ -794,7 +794,7 @@
   width: 17px;
   height: 17px;
   border-radius: 50%;
-  background: var(--on-solid);
+  background: var(--on-scrim);
   box-shadow: var(--shadow-soft);
 }
 
@@ -1366,7 +1366,7 @@
   font-size: var(--text-xs);
   font-style: normal;
   font-weight: 600;
-  line-height: 1.5;
+  line-height: var(--leading-normal);
   letter-spacing: normal;
   text-transform: none;
   white-space: nowrap;
@@ -1392,7 +1392,7 @@
   background: var(--accent);
   color: var(--on-solid);
   font-size: var(--text-sm);
-  line-height: 1;
+  line-height: var(--leading-none);
   cursor: grab;
   touch-action: none;
   user-select: none;
@@ -1634,7 +1634,7 @@
 
 .studio-heading {
   font-weight: 700;
-  line-height: 1.2;
+  line-height: var(--leading-tight);
 }
 
 .studio-placeholder {

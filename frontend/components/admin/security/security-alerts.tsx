@@ -23,7 +23,7 @@ export function SecurityAlertList({ alerts, loading }: { alerts: AuthAlert[]; lo
   const locale = useLocale();
   const columns = [t("alerts.columns.severity"), t("alerts.columns.rule"), t("alerts.columns.subject"), t("alerts.columns.incident"), t("alerts.columns.key")];
   return (
-    <DataTable columns={columns} emptyMessage={loading ? undefined : t("alerts.empty")}>
+    <DataTable density="compact" columns={columns} emptyMessage={loading ? undefined : t("alerts.empty")}>
       {alerts.map((alert) => (
         <tr key={alert.key}>
           <td>

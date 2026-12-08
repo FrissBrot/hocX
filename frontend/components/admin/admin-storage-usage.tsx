@@ -131,7 +131,7 @@ export function AdminStorageUsage({ initial, isOwner }: { initial: PlatformStora
         <section className="card section-stack" aria-labelledby="admin-storage-usage-parts">
           <h2 id="admin-storage-usage-parts" className="section-title">{t("partsTitle")}</h2>
           <p className="muted">{t("partsDescription")}</p>
-          <DataTable columns={[t("partsColumnName"), t("partsColumnSize")]}>
+          <DataTable density="compact" columns={[t("partsColumnName"), t("partsColumnSize")]}>
             {Object.entries(overview.namespaces).map(([namespace, bytes]) => (
               <tr key={namespace}>
                 <td>{t("namespace", { name: namespace })}</td>
@@ -159,7 +159,7 @@ export function AdminStorageUsage({ initial, isOwner }: { initial: PlatformStora
           onChange={setFilter}
         />
         {tenantsFailed ? <StatusBanner tone="error" message={t("tenantsLoadFailed")} /> : null}
-        <DataTable
+        <DataTable density="compact"
           columns={[t("columnTenant"), t("columnQuota"), t("columnUsed"), t("columnShare"), t("columnTrend")]}
           emptyMessage={filter === "over80" ? t("emptyOver80") : t("empty")}
         >

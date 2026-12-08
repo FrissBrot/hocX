@@ -236,7 +236,7 @@ export function SetupOverview({ initialState = null, personal = false, showTeam 
     <>
       {mode === "off" && state.can_manage && !personal ? (
         <div className="setup-overview-callout">
-          <StatusBanner tone="neutral" message={t("hiddenNotice")} />
+          <StatusBanner tone="info" message={t("hiddenNotice")} />
           <button type="button" className="button-secondary" onClick={() => void changeMode("card")}>
             {t("showArea")}
           </button>

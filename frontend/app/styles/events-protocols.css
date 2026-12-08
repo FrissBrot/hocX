@@ -51,10 +51,10 @@
 
 .event-calendar-modal .event-cal-title {
   margin: 0;
-  font-family: "Canela", "Iowan Old Style", "Palatino Linotype", serif;
+  font-family: var(--font-serif);
   font-size: var(--text-2xl);
   font-weight: 700;
-  line-height: 1.2;
+  line-height: var(--leading-tight);
 }
 
 .event-cal-subtitle {
@@ -114,7 +114,7 @@
 
 .event-cal-side-title {
   margin: var(--space-1) 0 0;
-  font-family: "Canela", "Iowan Old Style", "Palatino Linotype", serif;
+  font-family: var(--font-serif);
   font-size: var(--text-xl);
   font-weight: 700;
 }
@@ -300,7 +300,7 @@
 .event-cal-day-number {
   align-self: flex-start;
   padding: 1px var(--space-1);
-  line-height: 20px;
+  line-height: var(--leading-relaxed);
   border-radius: var(--radius-pill);
   font-size: var(--text-sm);
   font-weight: 600;
@@ -438,7 +438,7 @@
 }
 
 .event-cal-mini-title {
-  font-family: "Canela", "Iowan Old Style", "Palatino Linotype", serif;
+  font-family: var(--font-serif);
   font-size: var(--text-lg);
   font-weight: 700;
 }

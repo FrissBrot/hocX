@@ -370,7 +370,7 @@ export function TaskPackageItemModal({
                         />
                       </div>
                       {eventTagsMissing ? (
-                        <span className="task-package-field-error" role="alert">{t("eventTagsRequired")}</span>
+                        <span className="field-error" role="alert">{t("eventTagsRequired")}</span>
                       ) : (
                         <span className="field-help">
                           {t("eventTagsMatch", { count: matchingEvents, tags: selectedEventTags.length })}

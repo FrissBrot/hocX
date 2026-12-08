@@ -157,7 +157,7 @@ export function TrashContent({ area, onRestored, onCount }: ContentProps) {
   return (
       <div className="grid trash-modal">
         <StatusBanner
-          tone="neutral"
+          tone="info"
           message={t("quotaHint", { days: data?.retention_days ?? 30, size: formatFileSize(data?.total_bytes ?? 0, locale) })}
         />
         <DataTable

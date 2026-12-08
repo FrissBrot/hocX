@@ -307,7 +307,7 @@ function BlockHistory({ history }: { history: AuthBlockHistory }) {
       {history.sources.length === 0 ? (
         <p className="muted">{t("empty")}</p>
       ) : asTable ? (
-        <DataTable columns={[t("columns.source"), t("columns.kind"), t("columns.start"), t("columns.end"), t("columns.minutes"), t("columns.status")]}>
+        <DataTable density="compact" columns={[t("columns.source"), t("columns.kind"), t("columns.start"), t("columns.end"), t("columns.minutes"), t("columns.status")]}>
           {history.sources.flatMap((source) =>
             source.bars.map((bar) => (
               <tr key={`${source.subject}-${bar.start}`}>

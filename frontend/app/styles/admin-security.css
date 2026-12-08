@@ -22,7 +22,7 @@
 .admin-security-tile-value {
   font-size: var(--text-3xl);
   font-weight: 700;
-  line-height: 1.1;
+  line-height: var(--leading-tight);
 }
 
 .admin-security-tile-hint {
@@ -169,7 +169,7 @@
 .admin-security-stage-unit {
   color: var(--muted);
   font-size: var(--text-xs);
-  line-height: 1.45;
+  line-height: var(--leading-normal);
 }
 
 .admin-security-rules {
@@ -792,7 +792,7 @@
 
 .admin-security-rule-condition {
   margin: 0;
-  line-height: 1.6;
+  line-height: var(--leading-relaxed);
 }
 
 .admin-security-series {
@@ -1628,7 +1628,7 @@
 .admin-incident-popup-title {
   margin: 0;
   font-size: var(--text-xl);
-  line-height: 1.25;
+  line-height: var(--leading-snug);
 }
 
 .admin-incident-popup-sub {

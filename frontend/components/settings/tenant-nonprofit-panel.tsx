@@ -361,7 +361,7 @@ export function TenantNonprofitPanel() {
         {state.status === "approved" && !state.verified_at ? <StatusBanner tone="warning" message={t("verificationMissing")} /> : null}
         {pending ? (
           <>
-            <StatusBanner tone="neutral" message={t("pendingInfo", { date: formatDateTime(pending.requested_at, locale) })} />
+            <StatusBanner tone="info" message={t("pendingInfo", { date: formatDateTime(pending.requested_at, locale) })} />
             <div className="tenant-nonprofit-actions">
               <button type="button" className="button-secondary" disabled={busy} onClick={() => void withdraw()}>{t("withdraw")}</button>
             </div>
@@ -371,7 +371,7 @@ export function TenantNonprofitPanel() {
           <StatusBanner tone="warning" message={t("rejectedInfo", { reason: latestRejected.decision_note ?? "" })} />
         ) : null}
         {state.revoked_at && state.status === "none" ? (
-          <StatusBanner tone="neutral" message={state.revoked_reason === "verification_revoked" ? t("revokedWithVerificationInfo") : t("revokedInfo")} />
+          <StatusBanner tone="info" message={state.revoked_reason === "verification_revoked" ? t("revokedWithVerificationInfo") : t("revokedInfo")} />
         ) : null}
         <p className="field-help">{state.status === "approved" ? t("nextSteps") : t("noAutoBooking")}</p>
       </section>

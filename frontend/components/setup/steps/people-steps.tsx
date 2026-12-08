@@ -126,7 +126,7 @@ export function MembersStep({ ctx }: SetupStepProps) {
           </button>
         </div>
       ) : null}
-      {way === "later" ? <StatusBanner tone="neutral" message={t("laterHint")} /> : null}
+      {way === "later" ? <StatusBanner tone="info" message={t("laterHint")} /> : null}
       {hitobito ? (
         // Derselbe Dialog wie unter Einstellungen › Externe Quellen (?connect=hitobito); Stile aus
         // tenant-settings.css und Texte aus «tenantSettings» lädt das Layout des Assistenten mit.

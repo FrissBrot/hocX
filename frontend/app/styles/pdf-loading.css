@@ -212,7 +212,7 @@
   font-family: Georgia, "Times New Roman", serif;
   font-size: var(--text-xl);
   font-weight: 600;
-  line-height: 1.25;
+  line-height: var(--leading-snug);
   letter-spacing: -0.01em;
 }
 
@@ -257,7 +257,7 @@
 .pdf-wait-hint {
   margin: var(--space-2) 0 0;
   font-size: var(--text-xs);
-  line-height: 1.5;
+  line-height: var(--leading-normal);
   color: var(--muted);
   text-wrap: pretty;
 }

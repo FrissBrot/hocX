@@ -405,7 +405,7 @@ export function AdminAuditLog({ initialPage }: { initialPage: AuditLogPage }) {
               ) : null}
             </div>
           ) : (
-            <DataTable
+            <DataTable density="compact"
               columns={compact ? [t("colTime"), t("colAction"), t("colActor"), t("colOutcome")] : [t("colTime"), t("colAction"), t("colActor"), t("tenant"), t("colSource"), t("colOutcome")]}
               emptyMessage={loading ? t("loading") : t("empty")}
             >
@@ -574,7 +574,7 @@ function AuditTimeline({ timeline }: { timeline: Timeline }) {
       </div>
       <details className="admin-analytics-table">
         <summary>{t("showTable")}</summary>
-        <DataTable columns={[t("colTime"), t("outcome.success"), t("outcome.failure")]}>
+        <DataTable density="compact" columns={[t("colTime"), t("outcome.success"), t("outcome.failure")]}>
           {timeline.buckets.map((bucket) => (
             <tr key={bucket.start}>
               <td>{formatDateTime(bucket.start, locale)}</td>

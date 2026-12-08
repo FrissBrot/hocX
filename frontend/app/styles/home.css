@@ -56,7 +56,7 @@
   text-align: left;
   font-size: var(--text-sm);
   font-weight: 500;
-  line-height: 1.1;
+  line-height: var(--leading-tight);
   transition: background var(--dur-fast) ease, border-color var(--dur-fast) ease;
 }
 

@@ -473,7 +473,7 @@ export function AdminPrivacyBreachDetail({ breachId, onBack }: { breachId: strin
           </button>
         </div>
         <p className="field-help">{t("tenants.help")}</p>
-        <DataTable columns={[t("tenants.columns.name"), t("tenants.columns.persons"), t("tenants.columns.notified"), t("tenants.columns.actions")]} emptyMessage={t("tenants.empty")}>
+        <DataTable density="compact" columns={[t("tenants.columns.name"), t("tenants.columns.persons"), t("tenants.columns.notified"), t("tenants.columns.actions")]} emptyMessage={t("tenants.empty")}>
           {row.affected_tenants.map((entry) => (
             <tr key={entry.id}>
               <td>{entry.tenant_name}{entry.tenant_id === null ? <span className="muted"> {t("tenants.deleted")}</span> : null}</td>

@@ -580,7 +580,7 @@ export function AdminPlanPricing({ initialPlans, initialFeatures, initialStorage
 
       {view === "modules" ? (
         <>
-          <DataTable columns={[t("colModule"), t("colAddonPrice"), t("colIncludedIn"), t("colAsAddon"), t("colTenants"), ""]} emptyMessage={t("noModulesInCatalog")}>
+          <DataTable density="compact" columns={[t("colModule"), t("colAddonPrice"), t("colIncludedIn"), t("colAsAddon"), t("colTenants"), ""]} emptyMessage={t("noModulesInCatalog")}>
             {features.map((feature) => {
               const includedIn = plans.filter((plan) => plan.feature_codes.includes(feature.code));
               return (
@@ -634,7 +634,7 @@ export function AdminPlanPricing({ initialPlans, initialFeatures, initialStorage
 
       {view === "packages" ? (
         <>
-          <DataTable
+          <DataTable density="compact"
             columns={[t("colPackage"), t("colSize"), t("colPricePerYear"), t("colPricePerMonth"), t("colAvailability"), ""]}
             emptyMessage={t("noPackagesYet")}
           >

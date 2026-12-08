@@ -124,7 +124,7 @@
 
 .invite-step-heading p {
   margin: 0;
-  line-height: 1.5;
+  line-height: var(--leading-normal);
 }
 
 .invite-inline-toggle { /* design-ok: Text-Umschalter (Passwort anzeigen, Schlüssel), kein Aktionsbutton */
@@ -331,7 +331,7 @@
 .invite-totp-text p {
   margin: 0;
   font-size: var(--text-sm);
-  line-height: 1.5;
+  line-height: var(--leading-normal);
 }
 
 /* Desktop: QR-Code scannen; Handy: App direkt über den otpauth-Link öffnen */

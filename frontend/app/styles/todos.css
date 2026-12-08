@@ -170,11 +170,11 @@
 
 .todo-edit-number { color: var(--primary); text-transform: none; letter-spacing: 0; }
 
-.todo-edit-modal .todo-edit-title { width: 100%; min-height: 0; margin-top: var(--space-2); padding: 0; border: 0; border-radius: 0; background: transparent !important; color: var(--text); font: 600 var(--text-2xl)/1.25 Georgia, serif; box-shadow: none; }
+.todo-edit-modal .todo-edit-title { width: 100%; min-height: 0; margin-top: var(--space-2); padding: 0; border: 0; border-radius: 0; background: transparent !important; color: var(--text); font: 600 var(--text-2xl)/var(--leading-snug) Georgia, serif; box-shadow: none; }
 
 .todo-edit-title:disabled { opacity: 1; }
 
-.todo-edit-close { width: 28px; min-height: 28px; --button-bg: transparent; --button-hover-bg: var(--neutral-bg); position: absolute; top: 22px; right: 26px; border: 0; background: transparent; color: var(--muted); font-size: var(--text-2xl); line-height: 1; padding: var(--space-1); }
+.todo-edit-close { width: 28px; min-height: 28px; --button-bg: transparent; --button-hover-bg: var(--neutral-bg); position: absolute; top: 22px; right: 26px; border: 0; background: transparent; color: var(--muted); font-size: var(--text-2xl); line-height: var(--leading-none); padding: var(--space-1); }
 
 .todo-edit-body { display: grid; grid-template-columns: minmax(0, 1fr) 294px; }
 
@@ -265,7 +265,7 @@
 
 .todo-drop-overlay-icon { display: grid; place-items: center; width: 52px; height: 52px; margin-bottom: var(--space-2); border-radius: var(--radius-md); background: var(--primary); color: var(--primary-contrast); box-shadow: var(--shadow-soft); }
 
-.todo-drop-overlay-title { margin: 0; color: var(--text); font: 600 var(--text-xl)/1.25 Georgia, serif; }
+.todo-drop-overlay-title { margin: 0; color: var(--text); font: 600 var(--text-xl)/var(--leading-snug) Georgia, serif; }
 
 .todo-drop-overlay-text { margin: 0; max-width: 360px; color: var(--muted); font-size: var(--text-sm); }
 
@@ -531,7 +531,7 @@ span.todo-board-card-title { cursor: inherit; }
 
 .todo-calendar-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-6); }
 
-.todo-calendar-modal .modal-header h2.todo-calendar-month { min-width: 9ch; margin: 0; font-family: "Canela", "Iowan Old Style", "Palatino Linotype", Georgia, serif; font-size: var(--text-3xl); font-weight: 700; line-height: 1.1; letter-spacing: -0.01em; }
+.todo-calendar-modal .modal-header h2.todo-calendar-month { min-width: 9ch; margin: 0; font-family: var(--font-serif); font-size: var(--text-3xl); font-weight: 700; line-height: var(--leading-tight); letter-spacing: -0.01em; }
 
 .todo-calendar-nav { display: inline-flex; align-items: center; gap: var(--space-2); }
 
@@ -623,7 +623,7 @@ span.todo-board-card-title { cursor: inherit; }
   font-size: var(--text-sm);
   font-weight: 600;
   text-align: left;
-  line-height: 1.45;
+  line-height: var(--leading-normal);
 }
 
 button.todo-calendar-entry { cursor: pointer; }
@@ -671,7 +671,7 @@ button.todo-calendar-side-card { cursor: pointer; }
 
 button.todo-calendar-side-card:hover { border-color: var(--border-strong); }
 
-.todo-calendar-side-card-title { font-size: var(--text-md); font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+.todo-calendar-side-card-title { font-size: var(--text-md); font-weight: 600; line-height: var(--leading-snug); overflow-wrap: anywhere; }
 
 .todo-calendar-side-card-sub { font-size: var(--text-sm); color: var(--muted); }
 
@@ -714,7 +714,7 @@ button.todo-calendar-side-card:hover { border-color: var(--border-strong); }
   .todo-calendar-grid { overflow: hidden; }
   .todo-calendar-day { gap: 2px; padding: 2px; }
   .todo-calendar-day-number { align-self: center; min-width: 24px; height: 24px; font-size: var(--text-xs); }
-  .todo-calendar-entry { gap: 0; padding: 1px 3px; border-left-width: 2px; font-size: var(--text-xs); line-height: 1.35; }
+  .todo-calendar-entry { gap: 0; padding: 1px 3px; border-left-width: 2px; font-size: var(--text-xs); line-height: var(--leading-snug); }
   .todo-calendar-entry .todo-calendar-box, .todo-calendar-entry .todo-calendar-dot, .todo-calendar-entry-time { display: none; }
   .todo-calendar-more { padding: 0 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .todo-calendar-side { padding: var(--space-4); }

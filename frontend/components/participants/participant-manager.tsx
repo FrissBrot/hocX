@@ -628,7 +628,7 @@ export function ParticipantManager({ initialParticipants, templates, tenantId, r
             {importResult.duplicates.length > 0 && (
               <div>
                 <div className="field-label">{t("importResult.skippedExisting")}</div>
-                <div className="muted" style={{ fontSize: "var(--text-base)", lineHeight: 1.7 }}>
+                <div className="muted" style={{ fontSize: "var(--text-base)", lineHeight: "var(--leading-relaxed)" }}>
                   {importResult.duplicates.join(", ")}
                 </div>
               </div>
@@ -636,7 +636,7 @@ export function ParticipantManager({ initialParticipants, templates, tenantId, r
             {importResult.errors.length > 0 && (
               <div>
                 <div className="field-label">{t("importResult.errorsLabel")}</div>
-                <div className="muted" style={{ fontSize: "var(--text-base)", lineHeight: 1.7 }}>
+                <div className="muted" style={{ fontSize: "var(--text-base)", lineHeight: "var(--leading-relaxed)" }}>
                   {importResult.errors.map((row, i) => <div key={i}>{/^\d+$/.test(row) ? t("importResult.errorRow", { row }) : row}</div>)}
                 </div>
               </div>

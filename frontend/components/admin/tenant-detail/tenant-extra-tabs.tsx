@@ -56,7 +56,7 @@ export function TenantFeaturesTab({ tenantId, readOnly }: { tenantId: string; re
         ) : null}
       </div>
       {failed ? <StatusBanner tone="error" message={t("loadFailed")} /> : null}
-      <DataTable columns={[t("columns.feature"), t("columns.access"), t("columns.source"), t("columns.since")]} emptyMessage={data ? t("empty") : undefined}>
+      <DataTable density="compact" columns={[t("columns.feature"), t("columns.access"), t("columns.source"), t("columns.since")]} emptyMessage={data ? t("empty") : undefined}>
         {(data ?? []).map((row) => (
           <tr key={row.code}>
             <td>
@@ -154,18 +154,18 @@ export function TenantSecurityTab({ tenantId }: { tenantId: string }) {
             <StatTile label={t("tiles.newDevices")} value={data.summary.new_device_logins_7d} />
           </div>
           <h3 className="admin-analytics-heading">{t("warningsTitle")}</h3>
-          <DataTable columns={[t("columns.warning"), t("columns.account"), t("columns.count"), t("columns.last")]} emptyMessage={t("noWarnings")}>
+          <DataTable density="compact" columns={[t("columns.warning"), t("columns.account"), { key: "count", label: t("columns.count"), numeric: true }, t("columns.last")]} emptyMessage={t("noWarnings")}>
             {data.warnings.map((warning) => (
               <tr key={`${warning.kind}-${warning.user_id}`}>
                 <td><Badge variant="warning" dot>{WARNING_KINDS.has(warning.kind) ? t(`warnings.${warning.kind}`) : warning.kind}</Badge></td>
                 <td>{warning.display_name}</td>
-                <td className="admin-cell-number">{warning.count}</td>
+                <td className="num admin-cell-number">{warning.count}</td>
                 <td>{formatDateTime(warning.last_at, locale)}</td>
               </tr>
             ))}
           </DataTable>
           <h3 className="admin-analytics-heading">{t("eventsTitle")}</h3>
-          <DataTable columns={[t("columns.time"), t("columns.type"), t("columns.outcome"), t("columns.account"), t("columns.client")]} emptyMessage={t("noEvents")}>
+          <DataTable density="compact" columns={[t("columns.time"), t("columns.type"), t("columns.outcome"), t("columns.account"), t("columns.client")]} emptyMessage={t("noEvents")}>
             {data.events.map((event, index) => (
               <tr key={`${event.ts}-${index}`}>
                 <td>{formatDateTime(event.ts, locale)}</td>

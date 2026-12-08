@@ -185,7 +185,7 @@ export function AdminCatalogImportModal({ open, onClose, onImported }: Props) {
                   ))}
                   <Badge variant="neutral">{t("summary.unchanged", { count: preview.unchanged_count })}</Badge>
                 </div>
-                <DataTable columns={[t("colEntry"), t("colAction"), t("colChanges")]} emptyMessage={t("noChanges")}>
+                <DataTable density="compact" columns={[t("colEntry"), t("colAction"), t("colChanges")]} emptyMessage={t("noChanges")}>
                   {preview.changes.map((change) => (
                     <PreviewRow key={`${change.entity}:${change.code}`} change={change} />
                   ))}

@@ -334,7 +334,7 @@ function OverviewTab({ t, overview, year, onYearChange }: { t: TFunc; overview: 
         />
       </section>
 
-      <DataTable
+      <DataTable density="compact"
         className="cashflow-month-table"
         columns={[
           { key: "month", label: t("table.month") },
@@ -536,7 +536,7 @@ function ChargesTab({ t, onChanged }: { t: TFunc; onChanged: () => Promise<void>
       {totals && filter !== "all" ? (
         <p className="muted cashflow-sum-line">{t("charges.sum", { amount: formatRappen(totals[filter].amount_rp, locale), count: totals[filter].count })}</p>
       ) : null}
-      <DataTable
+      <DataTable density="compact"
         columns={[
           { key: "select", label: tBulk("selectPage"), header: <SelectPageCheckbox pageIds={(page?.items ?? []).map((charge) => charge.id)} selection={selection} /> },
           { key: "tenant", label: t("charges.columns.tenant") },
@@ -758,7 +758,7 @@ function CostsTab({ t, costs, failed, onRetry, onEdit, onChanged }: {
           {t("costs.monthlySum", { active: formatRappen(monthly("active"), locale), planned: formatRappen(monthly("active") + monthly("planned"), locale) })}
         </p>
       </div>
-      <DataTable
+      <DataTable density="compact"
         columns={[
           { key: "name", label: t("costs.columns.name") },
           { key: "kind", label: t("costs.columns.kind") },

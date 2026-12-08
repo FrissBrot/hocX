@@ -112,7 +112,7 @@ export function AdminAccountManagement({ initialAdmins, currentAdminId }: Props)
         }
       />
 
-      <DataTable columns={[t("columns.name"), t("columns.role"), t("columns.passkeys"), t("columns.lastLogin"), t("columns.status"), t("columns.actions")]} emptyMessage={t("emptyAdmins")}>
+      <DataTable density="compact" columns={[t("columns.name"), t("columns.role"), t("columns.passkeys"), t("columns.lastLogin"), t("columns.status"), t("columns.actions")]} emptyMessage={t("emptyAdmins")}>
         {admins.map((admin) => (
           <tr key={admin.id}>
             <td>

@@ -342,7 +342,7 @@ export function GalleryUploadModal({
             {t("helpLabel")}{" "}
             <HelpPopover topic={t("helpTopic")} docs={{ page: "fotos", anchor: "hochladen" }}>{t("help")}</HelpPopover>
           </p>
-          {running && <StatusBanner tone="neutral" message={tBg("keepTabHint")} />}
+          {running && <StatusBanner tone="info" message={tBg("keepTabHint")} />}
 
           <div
             className={`gallery-upload-dropzone${isDragging ? " gallery-upload-dropzone-active" : ""}`}
@@ -486,9 +486,9 @@ export function GalleryUploadModal({
             </div>
           )}
 
-          {hasLargeZip(files) && <StatusBanner tone="neutral" message={t("largeZipHint")} />}
-          {showVideoHints && hasLargeVideo(files, clipIndexes) && <StatusBanner tone="neutral" message={t("largeVideoHint")} />}
-          {showVideoHints && <StatusBanner tone="neutral" message={t("videoAudioHint")} />}
+          {hasLargeZip(files) && <StatusBanner tone="info" message={t("largeZipHint")} />}
+          {showVideoHints && hasLargeVideo(files, clipIndexes) && <StatusBanner tone="info" message={t("largeVideoHint")} />}
+          {showVideoHints && <StatusBanner tone="info" message={t("videoAudioHint")} />}
           {ruleProblems.length > 0 && <p className="form-error-banner">{ruleProblems.join(" · ")}</p>}
           {error && <p className="form-error-banner">{error}</p>}
         </div>

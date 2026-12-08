@@ -283,7 +283,7 @@ export function AdminSystemStatus({ initialStatus }: Props) {
           <StatusBanner tone="error" message={t("dockerUnavailable", { error: snapshot.docker_error ?? "" })} />
         )}
         {containers.length > 0 && (
-          <DataTable
+          <DataTable density="compact"
             className="admin-status-containers"
             columns={[t("containerColumns.service"), t("containerColumns.status"), t("containerColumns.uptime"), t("containerColumns.cpu"), t("containerColumns.memory"), t("containerColumns.version")]}
           >
@@ -301,7 +301,7 @@ export function AdminSystemStatus({ initialStatus }: Props) {
             <p className="muted admin-status-card-meta">{t("overload.description")}</p>
           </div>
         </div>
-        <DataTable
+        <DataTable density="compact"
           columns={[t("overload.columns.tenant"), t("overload.columns.plan"), t("overload.columns.rejected"), t("overload.columns.users"), t("overload.columns.last")]}
           emptyMessage={t("overload.empty")}
         >
@@ -451,11 +451,11 @@ function ContainerRow({ container, now }: { container: ContainerStatusEntry; now
         {container.status !== "ok" && container.health_output && <pre className="admin-job-error">{container.health_output}</pre>}
       </td>
       <td className="muted">{container.state === "running" ? formatUptime(container.started_at, now, t) : "—"}</td>
-      <td className="muted admin-status-numeric">{container.cpu_percent !== null ? `${container.cpu_percent.toLocaleString()} %` : "—"}</td>
+      <td className="muted num">{container.cpu_percent !== null ? `${container.cpu_percent.toLocaleString()} %` : "—"}</td>
       <td>
         {container.memory_bytes !== null ? (
           <div className="admin-status-memory">
-            <span className="admin-status-numeric">
+            <span className="num">
               {container.memory_limit_bytes
                 ? t("memoryOfLimit", { used: formatFileSize(container.memory_bytes), limit: formatFileSize(container.memory_limit_bytes) })
                 : formatFileSize(container.memory_bytes)}

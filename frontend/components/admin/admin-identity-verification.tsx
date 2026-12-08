@@ -162,7 +162,7 @@ export function AdminVerificationRequests({ initialRequests, initialCounts = nul
         value={filter}
         onChange={changeFilter}
       />
-      <DataTable columns={[t("columns.organisation"), t("columns.message"), t("columns.requested"), t("columns.status"), t("columns.actions")]} emptyMessage={t("empty")}>
+      <DataTable density="compact" columns={[t("columns.organisation"), t("columns.message"), t("columns.requested"), t("columns.status"), t("columns.actions")]} emptyMessage={t("empty")}>
         {requests.map((row) => (
           <tr key={row.id}>
             <td>
@@ -250,7 +250,7 @@ export function AdminTenantVerificationPanel({ tenantId, tenantName }: { tenantI
       </section>
       <section className="admin-form-section">
         <div className="admin-section-title">{t("tenant.history")}</div>
-        <DataTable columns={[t("columns.requested"), t("columns.message"), t("columns.status")]} emptyMessage={t("tenant.noRequests")}>
+        <DataTable density="compact" columns={[t("columns.requested"), t("columns.message"), t("columns.status")]} emptyMessage={t("tenant.noRequests")}>
           {state.requests.map((row) => (
             <tr key={row.id}>
               <td className="muted">

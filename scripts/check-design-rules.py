@@ -31,7 +31,6 @@ TOKEN_FILE = ROOT / "design/tokens.css"
 ALLOWED_HEX_FILES = {
     "frontend/components/settings/document-template-manager.tsx",  # Mockup des PDF-Papiers
     "frontend/components/ui/tag-input.tsx",  # vom Nutzer waehlbare Tag-Farben
-    "frontend/components/storage/storage-usage-view.tsx",  # Kategorienfarben (getestet)
     "frontend/components/protocol/collaboration-presence.tsx",  # Avatar-Farben pro Person
 }
 
@@ -127,6 +126,15 @@ def check_line(path: Path, no: int, line: str, defined: set[str], is_css: bool) 
         v = m.group(1).strip().strip("\"'")
         if re.fullmatch(r"\d+(\.\d+)?(px|rem)?", v):
             report(path, no, "schrift", f"Schrift-Literal {v} - var(--text-xs|sm|base|md|lg|xl|2xl|3xl)")
+
+    # --- Zeilenhoehe (2.0): nur ueber leading-* ----------------------------------------------------
+    for m in re.finditer(r"(?:line-height|lineHeight)\s*[:=]\s*\{?\s*([^;,}]+)", code):
+        v = m.group(1).strip().strip("\"'")
+        if not re.fullmatch(r"[0-9.]+(?:px|rem|em)?", v) or v == "0":
+            continue  # var(--leading-*), inherit, dynamische Werte (Dokument-Designer)
+        report(path, no, "zeilenhoehe", f"Zeilenhoehen-Literal {v} - var(--leading-none|tight|snug|normal|relaxed)")
+    for m in re.finditer(r"font\s*:[^;{}]*?/\s*([0-9.]+(?:px|rem)?)\b", code):
+        report(path, no, "zeilenhoehe", f"Zeilenhoehe {m.group(1)} im font-Kurzform - var(--leading-*)")
 
     # --- z-index --------------------------------------------------------------------------
     for m in re.finditer(r"(?:z-index|zIndex)\s*[:=]\s*\{?\s*(\d+)", code):

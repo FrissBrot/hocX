@@ -118,7 +118,7 @@ export function History({ t, locale, isOwner, status, params, navigate, actions,
         </label>
       </div>
       {failed ? <StatusBanner tone="error" message={t("history.loadFailed")} /> : null}
-      <DataTable
+      <DataTable density="compact"
         columns={[t("columns.time"), t("columns.job"), t("columns.state"), t("columns.duration"), t("columns.content"), t("columns.newData"), t("columns.verification"), t("columns.actions")]}
         emptyMessage={page ? t("history.emptyFilter") : t("timeline.loading")}
       >
@@ -232,7 +232,7 @@ export function JobDrawer({ t, locale, jobId, onClose, isOwner = false, onChange
           {detail.tenants.length ? (
             <div className="backup-stack">
               <h3 className="backup-subtitle">{t("detail.tenants")}</h3>
-              <DataTable columns={[t("columns.tenant"), t("columns.users"), t("columns.objects"), t("columns.size")]} emptyMessage={t("restore.noTenants")}>
+              <DataTable density="compact" columns={[t("columns.tenant"), t("columns.users"), t("columns.objects"), t("columns.size")]} emptyMessage={t("restore.noTenants")}>
                 {detail.tenants.map((tenant) => (
                   <tr key={tenant.id}><td>{tenant.name}</td><td>{tenant.users.toLocaleString(locale)}</td><td>{tenant.objects.toLocaleString(locale)}</td><td>{formatFileSize(tenant.bytes, locale)}</td></tr>
                 ))}

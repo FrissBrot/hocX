@@ -872,7 +872,7 @@ export function AdminTenantSettingsModal({ open, onClose, tenant, onSaved, embed
                   </div>
                 ) : null}
                 <div className="admin-user-table">
-                  <DataTable
+                  <DataTable density="compact"
                     columns={[
                       t("tenantModal.table.name"),
                       t("tenantModal.table.role"),

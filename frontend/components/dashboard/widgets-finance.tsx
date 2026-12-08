@@ -120,6 +120,7 @@ export const CashWidgetBody = forwardRef<HTMLInputElement, { widget: DashboardWi
                 inputMode="decimal"
                 value={amount}
                 aria-invalid={invalid && parseAmountInput(amount) === null}
+                aria-describedby={invalid ? `${formId}-error` : undefined}
                 onChange={(event) => {
                   setAmount(event.target.value);
                   setInvalid(false);
@@ -132,6 +133,7 @@ export const CashWidgetBody = forwardRef<HTMLInputElement, { widget: DashboardWi
                 value={description}
                 maxLength={500}
                 aria-invalid={invalid && !description.trim()}
+                aria-describedby={invalid ? `${formId}-error` : undefined}
                 onChange={(event) => {
                   setDescription(event.target.value);
                   setInvalid(false);
@@ -154,7 +156,7 @@ export const CashWidgetBody = forwardRef<HTMLInputElement, { widget: DashboardWi
             </label>
           </div>
           {invalid ? (
-            <p className="dash-form-error" role="alert">
+            <p id={`${formId}-error`} className="field-error" role="alert">
               {t("cashForm.invalid")}
             </p>
           ) : null}

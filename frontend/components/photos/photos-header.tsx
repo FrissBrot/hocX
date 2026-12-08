@@ -258,7 +258,7 @@ export function PhotosToolbar({
       </div>
       {filtersActive ? (
         <div className="photos-toolbar-status" role="status">
-          <span className="photos-toolbar-count">
+          <span className="num">
             {resultCount === null
               ? t("toolbar.searching")
               : total !== null

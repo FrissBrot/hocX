@@ -22,7 +22,7 @@
 
 .participant-name-text {
   display: grid;
-  line-height: 1.3;
+  line-height: var(--leading-snug);
 }
 
 .participant-name-sub {
@@ -145,10 +145,10 @@
 
 .person-hero-title {
   margin: 0;
-  font-family: "Canela", "Iowan Old Style", "Palatino Linotype", serif;
+  font-family: var(--font-serif);
   font-size: var(--text-3xl);
   font-weight: 600;
-  line-height: 1.15;
+  line-height: var(--leading-tight);
   overflow-wrap: anywhere;
 }
 
@@ -189,7 +189,7 @@
   margin: 0;
   color: var(--muted);
   font-size: var(--text-sm);
-  line-height: 1.5;
+  line-height: var(--leading-normal);
 }
 
 .person-card-body {
@@ -939,7 +939,7 @@
   color: var(--text);
   font-family: inherit;
   font-size: var(--text-sm);
-  line-height: 1.6;
+  line-height: var(--leading-relaxed);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }

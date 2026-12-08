@@ -150,7 +150,7 @@ export function EventDetailSheet({
           <div className="mobile-muted-sm">{relativeDay(event.event_date, t)}</div>
         </div>
         {event.is_cancelled ? <StatusBanner tone="error" message={t("events.cancelledHint")} /> : null}
-        {managed ? <StatusBanner tone="neutral" message={tEvents("hitobito.managedNotice", sourceNoticeParams(sourceName, event.integration_source?.connection_name))} /> : null}
+        {managed ? <StatusBanner tone="info" message={tEvents("hitobito.managedNotice", sourceNoticeParams(sourceName, event.integration_source?.connection_name))} /> : null}
         <div className="mobile-card mobile-group-card">
           <MobileListRow
             leading={<MobileIcon name="location" size={18} className="mobile-list-row-icon" />}

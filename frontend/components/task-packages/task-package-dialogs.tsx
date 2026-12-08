@@ -1,7 +1,7 @@
 "use client";
 
 import { showsCycleChoice } from "@/lib/cycles/primary";
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useId, useState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 
@@ -93,6 +93,7 @@ export function PackageDialog({
 }) {
   const t = useTranslations("taskPackages");
   const tCommon = useTranslations("common");
+  const nameErrorId = useId();
   return (
     <Modal open={open} title={editing ? t("editTitle") : t("createTitle")} onClose={onClose}>
       <ModalSaveForm className="grid" onSubmit={onSubmit}>
@@ -104,10 +105,11 @@ export function PackageDialog({
             onChange={(event) => onChange({ ...form, name: event.target.value })}
             placeholder={t("namePlaceholder")}
             aria-invalid={nameTaken || undefined}
+            aria-describedby={nameTaken ? nameErrorId : undefined}
             required
             autoFocus
           />
-          {nameTaken ? <span className="task-package-field-error">{t("nameTakenHelp")}</span> : null}
+          {nameTaken ? <span id={nameErrorId} className="field-error">{t("nameTakenHelp")}</span> : null}
         </label>
         <label className="field-stack">
           <span className="field-label">{t("descriptionLabel")}</span>

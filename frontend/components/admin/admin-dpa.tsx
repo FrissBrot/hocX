@@ -344,7 +344,7 @@ export function AdminDpa({
         description={t("versions.description")}
         actions={<button type="button" className={publishIsPrimary ? "button-secondary" : "button-primary"} onClick={() => setForm(EMPTY)}>{t("newDraft")}</button>}
       />
-      <DataTable
+      <DataTable density="compact"
         columns={[t("columns.version"), t("columns.title"), t("columns.validFrom"), t("columns.status"), t("columns.acceptances"), t("columns.checksum"), t("columns.actions")]}
         emptyMessage={t("empty")}
         className="admin-legal-versions"
@@ -421,7 +421,7 @@ export function AdminDpa({
               onChange={changeStatus}
               options={DPA_ACCEPTANCE_STATUSES.map((value) => ({ value, label: t(`acceptances.filter.${value}`), count: counts[value] }))}
             />
-            <DataTable
+            <DataTable density="compact"
               columns={[t("acceptances.columns.tenant"), t("acceptances.columns.version"), t("acceptances.columns.acceptedAt"), t("acceptances.columns.role"), t("acceptances.columns.state")]}
               emptyMessage={status === "all" ? t("acceptances.empty") : t("acceptances.emptyFiltered")}
             >

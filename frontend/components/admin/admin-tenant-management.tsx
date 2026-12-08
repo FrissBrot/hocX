@@ -392,16 +392,16 @@ export function AdminTenantManagement({ initialPage, initialPlans, initialPlanFi
         </BulkActionBar>
       ) : null}
 
-      <DataTable
+      <DataTable density="compact"
         columns={[
           canBulk ? { key: "select", label: tBulk("selectPage"), header: <SelectPageCheckbox pageIds={visibleTenants.map((tenant) => tenant.id)} selection={selection} /> } : null,
           cols.isVisible("image") ? t("colImage") : null,
           sortColumn("name", t("colTenant")),
           cols.isVisible("plan") ? sortColumn("plan", t("colPlan")) : null,
-          cols.isVisible("participants") ? t("colParticipants") : null,
-          cols.isVisible("users") ? sortColumn("users", t("colUsers")) : null,
+          cols.isVisible("participants") ? { key: "participants", label: t("colParticipants"), numeric: true } : null,
+          cols.isVisible("users") ? { ...sortColumn("users", t("colUsers")), numeric: true } : null,
           cols.isVisible("storage") ? sortColumn("storage", t("colStorage")) : null,
-          cols.isVisible("created") ? sortColumn("created", t("colCreatedAt")) : null,
+          cols.isVisible("created") ? { ...sortColumn("created", t("colCreatedAt")), numeric: true } : null,
           "",
         ].filter((column) => column !== null)}
         emptyMessage={loading ? t("loading") : t("noTenantsFound")}
@@ -442,8 +442,8 @@ export function AdminTenantManagement({ initialPage, initialPlans, initialPlanFi
                   </div>
                 ) : null}
               </td> : null}
-              {cols.isVisible("participants") ? <td className="admin-cell-number">{tenant.participant_count}</td> : null}
-              {cols.isVisible("users") ? <td className="admin-cell-number"><TenantUserCount tenant={tenant} /></td> : null}
+              {cols.isVisible("participants") ? <td className="num admin-cell-number">{tenant.participant_count}</td> : null}
+              {cols.isVisible("users") ? <td className="num admin-cell-number"><TenantUserCount tenant={tenant} /></td> : null}
               {cols.isVisible("storage") ? <td>
                 {tenant.storage_quota_bytes ? (
                   <div className={`admin-storage-cell admin-storage-${storageState}`}>
@@ -461,7 +461,7 @@ export function AdminTenantManagement({ initialPage, initialPlans, initialPlanFi
                   </div>
                 )}
               </td> : null}
-              {cols.isVisible("created") ? <td className="admin-cell-number">{new Date(tenant.created_at).toLocaleDateString(locale)}</td> : null}
+              {cols.isVisible("created") ? <td className="num admin-cell-number">{new Date(tenant.created_at).toLocaleDateString(locale)}</td> : null}
               <td onClick={(event) => event.stopPropagation()}>
                 <ActionMenu
                   items={[

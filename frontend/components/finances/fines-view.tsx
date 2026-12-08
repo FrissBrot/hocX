@@ -583,7 +583,7 @@ export function FinesView({
         ) : null}
       />
       {readOnly ? <StatusBanner tone="neutral" message={t("readOnlyBanner")} /> : null}
-      {initialTodoFines !== null && !todoFinesWritable ? <StatusBanner tone="neutral" message={t("todoFines.readOnlyNotice")} /> : null}
+      {initialTodoFines !== null && !todoFinesWritable ? <StatusBanner tone="info" message={t("todoFines.readOnlyNotice")} /> : null}
 
       {hasNoFines ? (
         <EmptyState

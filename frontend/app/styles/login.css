@@ -18,7 +18,7 @@
   text-align: center;
   font-size: clamp(1.1rem, 5vw, 1.5rem);
   font-weight: 700;
-  line-height: 1;
+  line-height: var(--leading-none);
   caret-color: var(--primary);
   transition:
     border-color var(--dur-base) ease,
@@ -112,7 +112,7 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
-  line-height: 1.25;
+  line-height: var(--leading-snug);
 }
 
 .signin-brand-text strong {
@@ -213,10 +213,10 @@
 .signin-heading h1 {
   margin: 0;
   /* Seitentitel in der Serifenschrift wie .page-title (Design «Anmeldung») */
-  font-family: "Canela", "Iowan Old Style", "Palatino Linotype", serif;
+  font-family: var(--font-serif);
   font-size: var(--text-3xl);
   font-weight: 700;
-  line-height: 1.15;
+  line-height: var(--leading-tight);
   letter-spacing: -0.015em;
 }
 
@@ -228,14 +228,14 @@
 .signin-heading p {
   margin: 0;
   font-size: var(--text-md);
-  line-height: 1.55;
+  line-height: var(--leading-normal);
   color: var(--muted);
 }
 
 .signin-note {
   margin: 0;
   font-size: var(--text-base);
-  line-height: 1.5;
+  line-height: var(--leading-normal);
   color: var(--muted);
 }
 
@@ -247,7 +247,7 @@
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-md);
   font-size: var(--text-base);
-  line-height: 1.45;
+  line-height: var(--leading-normal);
 }
 
 .signin-alert svg { flex: none; margin-top: 1px; }
@@ -276,7 +276,7 @@
   border: 0;
   background: none;
   font-size: var(--text-base);
-  line-height: 1.45;
+  line-height: var(--leading-normal);
 }
 
 .signin-maintenance .maintenance-notice-title {
@@ -503,7 +503,7 @@
 
 .signin-choice-copy > span:last-child {
   font-size: var(--text-base);
-  line-height: 1.4;
+  line-height: var(--leading-normal);
   color: var(--muted);
 }
 
@@ -555,7 +555,7 @@
 
 .signin-connect-text {
   font-size: var(--text-base);
-  line-height: 1.5;
+  line-height: var(--leading-normal);
   color: var(--muted);
 }
 
@@ -595,7 +595,7 @@
   padding-top: var(--space-4);
   border-top: 1px solid var(--border);
   font-size: var(--text-sm);
-  line-height: 1.5;
+  line-height: var(--leading-normal);
   color: var(--muted);
 }
 

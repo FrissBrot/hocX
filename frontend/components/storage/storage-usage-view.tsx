@@ -5,14 +5,16 @@ import { useTranslations } from "next-intl";
 import { formatFileSize } from "@/lib/utils/format";
 import { StorageCategoryKey, StorageUsageRead } from "@/types/api";
 
+// Diagrammfarben in fester Reihenfolge (chart-1..5, hocX 2.0); Papierkorb ist Löschen (danger),
+// «Sonstiges» gedämpft. Die Legende nennt jede Kategorie mit Namen, Farbe allein trägt keine Bedeutung.
 export const CATEGORY_COLORS: Record<StorageCategoryKey, string> = {
-  photos: "#db2777",
+  photos: "var(--chart-1)",
   videos: "var(--chart-2)",
+  files: "var(--chart-3)",
+  protocols: "var(--chart-4)",
   video_copies: "var(--chart-5)",
-  files: "#6366f1",
-  protocols: "#0d9488",
-  trash: "var(--chart-4)",
-  other: "#9ca3af",
+  trash: "var(--danger)",
+  other: "var(--muted)",
 };
 
 // Kategorienamen in der UI-Sprache. Das Backend liefert `label` fest deutsch

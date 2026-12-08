@@ -241,7 +241,7 @@ function RuleSeries({ rule, unit }: { rule: AlertRuleRow; unit: string }) {
       </div>
       <details className="admin-analytics-table">
         <summary>{t("overview.showTable")}</summary>
-        <DataTable columns={[t("events.columns.time"), t("rules.facts.now")]}>
+        <DataTable density="compact" columns={[t("events.columns.time"), t("rules.facts.now")]}>
           {points.map((point) => (
             <tr key={point.start}>
               <td>{formatDateTime(point.start, locale)}</td>

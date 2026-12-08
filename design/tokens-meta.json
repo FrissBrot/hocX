@@ -1,0 +1,495 @@
+{
+ "name": "hocX",
+ "version": 2,
+ "meta": {
+  "source": "github",
+  "repo": "FrissBrot/hocX",
+  "package": "frontend",
+  "paths": {
+   "tokens": [
+    "design/tokens.css"
+   ],
+   "fonts": [],
+   "assets": [
+    "frontend/public/icons",
+    "frontend/components/ui/nav-icons.tsx"
+   ],
+   "docs": [
+    "design/DESIGN.md"
+   ]
+  },
+  "components": {
+   "Button": "frontend/app/globals.css",
+   "Badge": "frontend/components/ui/badge.tsx",
+   "StatusBanner": "frontend/components/ui/status-banner.tsx",
+   "Switch": "frontend/components/ui/switch.tsx",
+   "SearchInput": "frontend/components/ui/search-input.tsx",
+   "Tabs": "frontend/components/ui/tabs.tsx",
+   "FilterTabs": "frontend/components/ui/filter-tabs.tsx",
+   "DataTable": "frontend/components/ui/data-table.tsx",
+   "Modal": "frontend/components/ui/modal.tsx",
+   "EmptyState": "frontend/components/ui/empty-state.tsx",
+   "StatTile": "frontend/components/ui/stat-tile.tsx",
+   "Toast": "frontend/contexts/toast-context.tsx"
+  },
+  "proposal": {
+   "name": "hocX 2.0",
+   "date": "2026-12-01",
+   "note": "Weiterentwicklung des Code-Stands; seit 1.14 (Paket Designsystem 2.0, Teil A) ist der Code auf diesem Stand."
+  }
+ },
+ "color": {
+  "themes": [
+   {
+    "id": "light",
+    "name": "Hell"
+   },
+   {
+    "id": "dark",
+    "name": "Dunkel"
+   }
+  ],
+  "tokens": [
+   {
+    "name": "bg",
+    "usage": "Seitenhintergrund."
+   },
+   {
+    "name": "panel",
+    "usage": "Karten, Panels, Dialoge."
+   },
+   {
+    "name": "panel-solid",
+    "usage": "Eingabefelder und Dropdowns (immer deckend)."
+   },
+   {
+    "name": "text",
+    "usage": "Haupttext auf bg und panel."
+   },
+   {
+    "name": "muted",
+    "usage": "Nebentext, Hilfetexte, Beschriftungen. 4.8:1 auf bg und neutral-bg (2.0: etwas dunkler, vorher #667085 mit 4.4:1 auf neutral-bg)."
+   },
+   {
+    "name": "border",
+    "usage": "Standard-Trennlinien und Kartenrahmen."
+   },
+   {
+    "name": "border-strong",
+    "usage": "Rahmen von Eingabefeldern und betonte Trenner."
+   },
+   {
+    "name": "control-border",
+    "usage": "Neu in 2.0: Rahmen aller Eingabefelder, Auswahlen und des Switch im Aus-Zustand. Mindestens 3:1 auf panel (WCAG 1.4.11)."
+   },
+   {
+    "name": "accent",
+    "usage": "Auswahl, Links, Fokus, aktive Zustände. 4.8:1 auf bg (2.0: vorher #2f6df6 mit 4.2:1 auf bg, zu schwach für Linktext)."
+   },
+   {
+    "name": "accent-strong",
+    "usage": "Betonter Akzent für Text und Hover: in Light dunkler, in Dark heller als accent."
+   },
+   {
+    "name": "accent-soft",
+    "usage": "Hintergrund für aktive oder gewählte Elemente."
+   },
+   {
+    "name": "success",
+    "usage": "Vollton Erfolg: Icons, Punkte, Rahmen."
+   },
+   {
+    "name": "warning",
+    "usage": "Vollton Warnung: Icons, Punkte, Rahmen."
+   },
+   {
+    "name": "danger",
+    "usage": "Vollton Gefahr/Fehler: Icons, Punkte, Rahmen, Löschen."
+   },
+   {
+    "name": "info",
+    "usage": "Neu in 2.0: Vollton Info (= accent) für Icons und Rahmen von Info-Bannern."
+   },
+   {
+    "name": "success-bg",
+    "usage": "Fläche für Erfolgs-Badges und -Banner."
+   },
+   {
+    "name": "success-fg",
+    "usage": "Text auf success-bg."
+   },
+   {
+    "name": "warning-bg",
+    "usage": "Fläche für Warn-Badges und -Banner."
+   },
+   {
+    "name": "warning-fg",
+    "usage": "Text auf warning-bg."
+   },
+   {
+    "name": "danger-bg",
+    "usage": "Fläche für Fehler-Badges und -Banner."
+   },
+   {
+    "name": "danger-fg",
+    "usage": "Text auf danger-bg."
+   },
+   {
+    "name": "info-bg",
+    "usage": "Fläche für Info-Badges (= accent-soft)."
+   },
+   {
+    "name": "info-fg",
+    "usage": "Text auf info-bg (= accent-strong)."
+   },
+   {
+    "name": "neutral-bg",
+    "usage": "Fläche für neutrale Badges."
+   },
+   {
+    "name": "neutral-fg",
+    "usage": "Text auf neutral-bg (WCAG AA)."
+   },
+   {
+    "name": "violet",
+    "usage": "Sekundärer Akzent: «bald verfügbar», automatische Sperren. Nur Icons, Punkte, Rahmen (2.0: vorher #a78bfa mit 2.7:1, jetzt 4.2:1)."
+   },
+   {
+    "name": "primary",
+    "usage": "Nur für button-primary. In Dark bewusst Akzentblau statt Navy (Kontrast auf dunklem Grund)."
+   },
+   {
+    "name": "primary-strong",
+    "usage": "Hover/Pressed von button-primary."
+   },
+   {
+    "name": "primary-contrast",
+    "usage": "Text auf primary."
+   },
+   {
+    "name": "chart-1",
+    "usage": "Diagrammfarbe 1. In fester Reihenfolge vergeben, mindestens 3:1 auf panel in beiden Themes, farbfehlsicht-geprüft."
+   },
+   {
+    "name": "chart-2",
+    "usage": "Diagrammfarbe 2. In fester Reihenfolge vergeben, mindestens 3:1 auf panel in beiden Themes, farbfehlsicht-geprüft."
+   },
+   {
+    "name": "chart-3",
+    "usage": "Diagrammfarbe 3. In fester Reihenfolge vergeben, mindestens 3:1 auf panel in beiden Themes, farbfehlsicht-geprüft."
+   },
+   {
+    "name": "chart-4",
+    "usage": "Diagrammfarbe 4. In fester Reihenfolge vergeben, mindestens 3:1 auf panel in beiden Themes, farbfehlsicht-geprüft."
+   },
+   {
+    "name": "chart-5",
+    "usage": "Diagrammfarbe 5. In fester Reihenfolge vergeben, mindestens 3:1 auf panel in beiden Themes, farbfehlsicht-geprüft."
+   },
+   {
+    "name": "on-solid",
+    "usage": "Text und Icons auf Vollfarben (accent, success, danger, warning). Im Dunkeln dunkle Schrift, weil die Volltöne dort hell sind (2.0: vorher Weiss mit 2.0–3.2:1)."
+   },
+   {
+    "name": "on-scrim",
+    "usage": "Neu in 2.0: Text und Icons auf dunklen Abdunkelungen (Lightbox, Foto-Overlay). Immer Weiss."
+   },
+   {
+    "name": "focus-ring-color",
+    "usage": "Farbe der Fokus-Outline (= accent)."
+   }
+  ]
+ },
+ "type": {
+  "fonts": [],
+  "families": {
+   "inter": "Inter, \"Segoe UI\", \"Avenir Next\", sans-serif",
+   "serif": "\"Source Serif 4\", \"Iowan Old Style\", \"Palatino Linotype\", serif",
+   "mono": "ui-monospace, \"SFMono-Regular\", Menlo, Consolas, monospace"
+  },
+  "groups": [
+   {
+    "name": "Überschriften",
+    "family": "serif",
+    "styles": [
+     {
+      "name": "page-title",
+      "fontSize": "2.4rem",
+      "lineHeight": 1.15,
+      "fontWeight": 700,
+      "letterSpacing": "-0.02em",
+      "sample": "Abo & Nutzung",
+      "usage": ".page-title – Seitentitel (clamp 1.8–2.4rem). Source Serif 4 statt Canela (frei, auf allen Geräten gleich)."
+     }
+    ]
+   },
+   {
+    "name": "Text",
+    "family": "inter",
+    "styles": [
+     {
+      "name": "text-3xl",
+      "fontSize": "2rem",
+      "fontWeight": 700,
+      "usage": "Grosse Kennzahlen.",
+      "lineHeight": 1.15,
+      "letterSpacing": "-0.02em"
+     },
+     {
+      "name": "text-2xl",
+      "fontSize": "1.5rem",
+      "fontWeight": 700,
+      "usage": "Abschnitts- und Dialogtitel.",
+      "lineHeight": 1.15,
+      "letterSpacing": "-0.01em"
+     },
+     {
+      "name": "text-xl",
+      "fontSize": "1.25rem",
+      "fontWeight": 700,
+      "usage": "Kartenüberschriften.",
+      "lineHeight": 1.3,
+      "letterSpacing": "-0.01em"
+     },
+     {
+      "name": "text-lg",
+      "fontSize": "1rem",
+      "fontWeight": 500,
+      "usage": "Hervorgehobener Text; Eingaben auf Touch-Geräten (gegen iOS-Zoom).",
+      "lineHeight": 1.3
+     },
+     {
+      "name": "text-md",
+      "fontSize": "0.9375rem",
+      "fontWeight": 400,
+      "usage": "Etwas grösserer Fliesstext.",
+      "lineHeight": 1.5
+     },
+     {
+      "name": "text-base",
+      "fontSize": "0.875rem",
+      "fontWeight": 400,
+      "usage": "Fliesstext und Formularfelder.",
+      "lineHeight": 1.5
+     },
+     {
+      "name": "text-sm",
+      "fontSize": "0.8125rem",
+      "fontWeight": 400,
+      "usage": "Hilfetexte, Tabellen-Nebeninfos.",
+      "lineHeight": 1.5
+     },
+     {
+      "name": "text-xs",
+      "fontSize": "0.75rem",
+      "fontWeight": 600,
+      "usage": "Labels (field-label), Badges, Zähler.",
+      "lineHeight": 1.3
+     },
+     {
+      "name": "overline",
+      "fontSize": "0.75rem",
+      "lineHeight": 1.3,
+      "fontWeight": 600,
+      "letterSpacing": "0.06em",
+      "sample": "BETRAG",
+      "usage": "Tabellenköpfe und Feldlabels in Grossbuchstaben (.data-table th, .field-label)."
+     },
+     {
+      "name": "number",
+      "fontSize": "0.875rem",
+      "lineHeight": 1.5,
+      "fontWeight": 500,
+      "sample": "CHF 1'250.00",
+      "usage": "Neu in 2.0: Beträge, Zähler, Datumsspalten. Immer mit tabular-nums (Klasse .num), in Tabellen rechtsbündig."
+     }
+    ]
+   },
+   {
+    "name": "Code",
+    "family": "mono",
+    "styles": [
+     {
+      "name": "mono",
+      "fontSize": "0.8125rem",
+      "fontWeight": 400,
+      "usage": "IDs, Hashes, kopierbare Werte (CopyField).",
+      "lineHeight": 1.5
+     }
+    ]
+   }
+  ]
+ },
+ "leading": {
+  "note": "Neu in 2.0: fünf Zeilenhöhen statt bisher 15 verschiedener Werte im CSS.",
+  "tokens": [
+   {
+    "name": "leading-none",
+    "usage": "Einzeilige Steuerelemente: Buttons, Badges, Zähler."
+   },
+   {
+    "name": "leading-tight",
+    "usage": "Seitentitel und grosse Zahlen (ab text-2xl)."
+   },
+   {
+    "name": "leading-snug",
+    "usage": "Kartenüberschriften, Labels, Felder, Tabellenköpfe."
+   },
+   {
+    "name": "leading-normal",
+    "usage": "Fliesstext, Tabellenzellen, Hilfetexte (Standard)."
+   },
+   {
+    "name": "leading-relaxed",
+    "usage": "Lange Lesetexte: Datenschutz, AVV, Hilfeseiten."
+   }
+  ]
+ },
+ "spacing": {
+  "tokens": [
+   {
+    "name": "space-1",
+    "usage": "Feinster Abstand: Icon zu Text, Badge-Innenabstand."
+   },
+   {
+    "name": "space-2",
+    "usage": "Abstand in Zeilen und Button-Gruppen."
+   },
+   {
+    "name": "space-3",
+    "usage": "Abstand zwischen Feldern, kleine Karten."
+   },
+   {
+    "name": "space-4",
+    "usage": "Karten-Innenabstand auf dem Smartphone, Standard-gap."
+   },
+   {
+    "name": "space-5",
+    "usage": "Karten-Innenabstand Desktop, Abstand zwischen Abschnitten."
+   },
+   {
+    "name": "space-6",
+    "usage": "Grosse Abschnittsabstände."
+   }
+  ]
+ },
+ "radius": {
+  "tokens": [
+   {
+    "name": "radius-xs",
+    "usage": "Kleinste Rundung: Checkboxen, Tasten-Hinweise."
+   },
+   {
+    "name": "radius-sm",
+    "usage": "Eingabefelder und Buttons."
+   },
+   {
+    "name": "radius-md",
+    "usage": "Karten (klein)."
+   },
+   {
+    "name": "radius-lg",
+    "usage": "Karten und Panels."
+   },
+   {
+    "name": "radius-xl",
+    "usage": "Modals."
+   },
+   {
+    "name": "radius-pill",
+    "usage": "Chips, Badges, Pillen."
+   }
+  ]
+ },
+ "shadow": {
+  "tokens": [
+   {
+    "name": "shadow-soft",
+    "usage": "Karten."
+   },
+   {
+    "name": "shadow",
+    "usage": "Angehobene Flächen."
+   },
+   {
+    "name": "shadow-popover",
+    "usage": "Dropdowns, Popover, Menüs."
+   },
+   {
+    "name": "shadow-overlay",
+    "usage": "Modals und Overlays."
+   }
+  ]
+ },
+ "size": {
+  "note": "Layout-Masse aus design/tokens.css.",
+  "tokens": [
+   {
+    "name": "button-height",
+    "usage": "Einheitliche Höhe aller Buttons UND Eingabefelder (2.0: Felder vorher 36–48 px). Smartphone ≤640px: 44px."
+   },
+   {
+    "name": "control-height-compact",
+    "usage": "Neu in 2.0: Buttons und Felder in der kompakten Dichte (data-density=\"compact\"), nur ab 641px."
+   },
+   {
+    "name": "table-max-width",
+    "usage": "Gemeinsame Maximalbreite aller .table-shell."
+   },
+   {
+    "name": "measure",
+    "usage": "Neu in 2.0: maximale Zeilenlänge für Lesetext."
+   }
+  ]
+ },
+ "zIndex": {
+  "note": "Nur für Ebenen über dem normalen Inhalt; lokales Stapeln (0–5) bleibt literal.",
+  "tokens": [
+   {
+    "name": "z-sidebar-overlay"
+   },
+   {
+    "name": "z-sidebar"
+   },
+   {
+    "name": "z-dropdown"
+   },
+   {
+    "name": "z-sticky"
+   },
+   {
+    "name": "z-flyout"
+   },
+   {
+    "name": "z-popover"
+   },
+   {
+    "name": "z-lightbox"
+   },
+   {
+    "name": "z-overlay"
+   },
+   {
+    "name": "z-modal"
+   },
+   {
+    "name": "z-confirm"
+   },
+   {
+    "name": "z-portal"
+   },
+   {
+    "name": "z-fullscreen"
+   },
+   {
+    "name": "z-menu"
+   },
+   {
+    "name": "z-toast"
+   },
+   {
+    "name": "z-connectivity"
+   }
+  ]
+ }
+}

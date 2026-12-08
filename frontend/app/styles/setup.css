@@ -236,11 +236,11 @@
 .setup-title {
   margin: 0;
   /* Seitentitel in der Serifenschrift wie .page-title (Design «Einrichtung») */
-  font-family: "Canela", "Iowan Old Style", "Palatino Linotype", serif;
+  font-family: var(--font-serif);
   font-size: var(--text-2xl);
   font-weight: 700;
   letter-spacing: -0.02em;
-  line-height: 1.25;
+  line-height: var(--leading-snug);
 }
 
 .setup-title:focus-visible {
@@ -760,13 +760,13 @@
 
 .setup-pv-letter-modern .setup-pv-letter-head {
   padding: var(--space-2);
-  color: var(--on-solid);
+  color: var(--on-scrim);
 }
 
 .setup-pv-letter-modern .setup-pv-letter-head .muted,
 .setup-pv-letter-modern .setup-pv-letter-org strong {
   position: relative;
-  color: var(--on-solid);
+  color: var(--on-scrim);
 }
 
 .setup-pv-letter-band {

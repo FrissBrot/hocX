@@ -7,6 +7,7 @@ import { HelpPopover } from "@/components/ui/help-popover";
 import { initials } from "@/components/protocol/collaboration-presence";
 import { Badge, BadgeVariant } from "@/components/ui/badge";
 import { Modal, ModalSaveForm } from "@/components/ui/modal";
+import { StatusBanner } from "@/components/ui/status-banner";
 import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch } from "@/lib/api/client";
@@ -265,7 +266,7 @@ export function AlbumShareModal({
             <span className="album-share-found-mark">{t("foundMark")}</span>
           </div>
         ) : lookupError ? (
-          <p className="status-banner status-error" role="alert">{lookupError}</p>
+          <StatusBanner tone="error" message={lookupError} />
         ) : suggestions === null ? null : suggestions.length === 0 ? (
           <p className="album-share-field-hint">
             {t("noSuggestionsHint")}

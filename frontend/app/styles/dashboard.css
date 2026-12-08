@@ -177,7 +177,7 @@
   margin: 0;
   font-size: var(--text-md);
   font-weight: 700;
-  line-height: 1.3;
+  line-height: var(--leading-snug);
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -367,7 +367,7 @@
   flex-direction: column;
   align-items: center;
   width: 40px;
-  line-height: 1.1;
+  line-height: var(--leading-tight);
 }
 
 .dash-row-date-day {
@@ -456,7 +456,7 @@
 .dash-kpi-value {
   font-size: var(--text-3xl);
   font-weight: 700;
-  line-height: 1.15;
+  line-height: var(--leading-tight);
   font-variant-numeric: tabular-nums;
 }
 
@@ -502,7 +502,7 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   background: var(--panel-solid);
-  line-height: 1.1;
+  line-height: var(--leading-tight);
 }
 
 .dash-session-date-month {
@@ -539,7 +539,7 @@
 
 .dash-session-title {
   font-size: var(--text-xl);
-  line-height: 1.3;
+  line-height: var(--leading-snug);
   overflow-wrap: anywhere;
 }
 
@@ -596,12 +596,6 @@
 }
 
 .dash-page-mobile .dash-cash-fields { grid-template-columns: minmax(0, 1fr); }
-
-.dash-form-error {
-  margin: 0;
-  font-size: var(--text-sm);
-  color: var(--danger-fg);
-}
 
 .dash-form-actions {
   display: flex;
@@ -814,7 +808,7 @@
 .dash-todo-title,
 .dash-event-title {
   font-weight: 600;
-  line-height: 1.35;
+  line-height: var(--leading-snug);
   overflow-wrap: anywhere;
 }
 
@@ -854,7 +848,7 @@
   font-size: var(--text-sm);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  line-height: 1.25;
+  line-height: var(--leading-snug);
   text-align: right;
   white-space: nowrap;
 }
@@ -916,7 +910,7 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   background: var(--panel-solid);
-  line-height: 1.1;
+  line-height: var(--leading-tight);
 }
 
 .dash-date-tile-month {

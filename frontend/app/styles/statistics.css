@@ -95,11 +95,11 @@
 
 .stats-kpi-value,
 .stats-figure-value {
-  font-family: "Canela", "Iowan Old Style", "Palatino Linotype", serif;
+  font-family: var(--font-serif);
   font-size: var(--text-3xl);
   font-weight: 700;
   letter-spacing: -0.01em;
-  line-height: 1.1;
+  line-height: var(--leading-tight);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -523,11 +523,11 @@
   height: 84px;
   border-radius: 50%;
   background: var(--panel-solid);
-  line-height: 1.1;
+  line-height: var(--leading-tight);
 }
 
 .stats-ring-value {
-  font-family: "Canela", "Iowan Old Style", "Palatino Linotype", serif;
+  font-family: var(--font-serif);
   font-size: var(--text-2xl);
   font-weight: 700;
 }
@@ -615,7 +615,7 @@
 }
 
 .stats-finance-value {
-  font-family: "Canela", "Iowan Old Style", "Palatino Linotype", serif;
+  font-family: var(--font-serif);
   font-size: var(--text-2xl);
   font-weight: 700;
   font-variant-numeric: tabular-nums;

@@ -982,7 +982,7 @@ export function SubmissionAssignmentManager({ initialAssignments, initialLinks, 
                 </div>
 
                 {elementModal.withdrawn_count ? (
-                  <StatusBanner tone="neutral" message={t("withdrawnInfo", { count: elementModal.withdrawn_count })} />
+                  <StatusBanner tone="info" message={t("withdrawnInfo", { count: elementModal.withdrawn_count })} />
                 ) : null}
 
                 <div className="table-toolbar-actions">

@@ -428,7 +428,7 @@ export function DocumentExportDialog({ open, onClose, context, onExported }: Pro
           <span>{t("export.encrypt")}</span>
         </label>
       )}
-      {offersEncryption && !encrypt && <StatusBanner tone="neutral" message={t("export.encryptOffHint")} />}
+      {offersEncryption && !encrypt && <StatusBanner tone="info" message={t("export.encryptOffHint")} />}
       {needsPassword && (
         <div className="export-password" role="group" aria-label={t("export.passwordGroup")}>
           <label className="field-stack export-password-method">

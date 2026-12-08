@@ -261,7 +261,7 @@ export function ImportRulesStep({ job, readOnly, onJob, onCancelled }: Props) {
         {albumsEnabled && preview?.existing_albums.length ? (
           <StatusBanner tone="neutral" message={t("preview.existingAlbums", { names: preview.existing_albums.join(", ") })} />
         ) : null}
-        {summary?.conflicts ? <StatusBanner tone="neutral" message={t("preview.conflictHint")} /> : null}
+        {summary?.conflicts ? <StatusBanner tone="info" message={t("preview.conflictHint")} /> : null}
 
         <div className="list-filter-row">
           <FilterTabs<View>

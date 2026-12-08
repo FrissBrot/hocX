@@ -20,10 +20,10 @@
   align-items: center;
   gap: var(--space-2);
   margin: 0;
-  font-family: "Canela", "Iowan Old Style", "Palatino Linotype", serif;
+  font-family: var(--font-serif);
   font-size: var(--text-xl);
   font-weight: 600;
-  line-height: 1.25;
+  line-height: var(--leading-snug);
 }
 
 .backup-subtitle { margin: 0; font-size: var(--text-base); font-weight: 600; }
@@ -108,10 +108,10 @@
 .backup-hero-text .muted { margin: 0; }
 .backup-hero-title {
   margin: 0;
-  font-family: "Canela", "Iowan Old Style", "Palatino Linotype", serif;
+  font-family: var(--font-serif);
   font-size: var(--text-2xl);
   font-weight: 600;
-  line-height: 1.2;
+  line-height: var(--leading-tight);
 }
 .backup-hero-facts {
   display: grid;
@@ -182,10 +182,10 @@
   font-size: var(--text-xs);
 }
 .backup-level-age {
-  font-family: "Canela", "Iowan Old Style", "Palatino Linotype", serif;
+  font-family: var(--font-serif);
   font-size: var(--text-2xl);
   font-weight: 600;
-  line-height: 1.15;
+  line-height: var(--leading-tight);
 }
 .backup-level-meter-block { display: grid; gap: var(--space-1); }
 .backup-level-due { display: flex; justify-content: space-between; gap: var(--space-2); flex-wrap: wrap; font-size: var(--text-xs); color: var(--muted); }
@@ -488,7 +488,7 @@
   color: var(--text);
   font-family: var(--font-mono);
   font-size: var(--text-xs);
-  line-height: 1.5;
+  line-height: var(--leading-normal);
   white-space: pre;
 }
 .backup-kit-script:focus-visible { outline: 2px solid var(--focus-ring-color); outline-offset: 2px; }

@@ -105,7 +105,7 @@ export function AdminStorageOccupancy() {
         <>
           <MetricHistory points={data.points} defs={defs} bucketLabel={t("day")} />
           <h3 className="admin-analytics-heading">{t("topTitle")}</h3>
-          <DataTable columns={[t("tenant"), t("storage")]} emptyMessage={t("empty")}>
+          <DataTable density="compact" columns={[t("tenant"), t("storage")]} emptyMessage={t("empty")}>
             {(data.top_tenants ?? []).map((item) => (
               <tr key={item.tenant_id}>
                 <td>

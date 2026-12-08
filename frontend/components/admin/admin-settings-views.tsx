@@ -97,7 +97,7 @@ export function AdminSettingsSecurityView() {
       <section className="card section-stack">
         <h2 className="section-title">{t("stepUpTitle")}</h2>
         <p className="muted">{t("stepUpDescription")}</p>
-        <DataTable columns={[t("columns.purpose"), t("columns.actions")]} emptyMessage={t("empty")}>
+        <DataTable density="compact" columns={[t("columns.purpose"), t("columns.actions")]} emptyMessage={t("empty")}>
           {[...byPurpose.entries()].map(([purpose, actions]) => (
             <tr key={purpose}>
               <td>
@@ -150,7 +150,7 @@ export function AdminSettingsIntegrationsView() {
       <p className="muted">
         {data.data.collected_at ? t("collectedAt", { time: formatDateTime(data.data.collected_at, locale) }) : t("noSnapshot")}
       </p>
-      <DataTable columns={[t("columns.service"), t("columns.configured"), t("columns.status"), t("columns.details"), ""]} emptyMessage={t("empty")}>
+      <DataTable density="compact" columns={[t("columns.service"), t("columns.configured"), t("columns.status"), t("columns.details"), ""]} emptyMessage={t("empty")}>
         {data.data.items.map((item) => (
           <tr key={item.key}>
             <td><strong>{INTEGRATION_KEYS.has(item.key) ? t(`services.${item.key}`) : item.key}</strong></td>

@@ -207,7 +207,7 @@ export const ProtocolHeader = memo(function ProtocolHeader({
                 className={`protocol-workflow-step${isCurrent ? " protocol-workflow-step-current" : ""}${isDone ? " protocol-workflow-step-done" : ""}`}
                 aria-current={isCurrent ? "step" : undefined}
               >
-                <span className="protocol-workflow-step-marker" aria-hidden="true">{isDone ? "✓" : index + 1}</span>
+                <span className="num" aria-hidden="true">{isDone ? "✓" : index + 1}</span>
                 <span className="protocol-workflow-step-label">{t(STEP_LABEL_KEYS[step])}</span>
                 {isDone ? <span className="visually-hidden">{t("header.stepDoneHint")}</span> : null}
               </li>
