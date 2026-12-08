@@ -824,7 +824,11 @@ fehlende Galerie-Vorschaubilder).
   `768MB`), `DB_EFFECTIVE_CACHE_SIZE` (~70 %, Standard `2GB`), `DB_WORK_MEM` (Standard `16MB`) – immer
   gemeinsam ändern, danach `scripts/deploy.sh`. `work_mem` gilt je Sortier-/Hash-Knoten und Verbindung;
   das Verbindungsbudget aller Pools (≈95 bei `max_connections=150`) prüft `scripts/tests/test_release_config.sh`.
-- **Claude-Connector:** 1280m für zwei Bildplätze (je bis ~450 MB beim Neukodieren eines 40-MP-Originals).
+- **Claude-Connector:** 768m (1.14; bis 1.13 1280m) - Bilder dekodiert der parser-worker, im Connector liegen je
+  Bildplatz nur Original und Ergebnis.
+- **Parser-Dienst** (`parser-worker`, 1.14): 768m; im Leerlauf ~90 MB, Kindprozesse starten bei Bedarf und enden
+  nach 2 Minuten ohne Auftrag. Gemessen: je 48-MP-Foto ~300 MB im Kindprozess, zwei parallele Worst-Case-Fotos
+  (38-MB-JPEG) ~650 MB Spitze. Abschnitt 44.
 - **Host-RAM:** Die Limits sind bewusst überbucht (Summe aller Dienste rund 25 GB); im Normalbetrieb
   belegt der Stack deutlich weniger (Prod 2.12.2026: rund 4–5 GB). Empfohlen sind 16 GB Host-RAM; die DB
   braucht seit 1.10.2 bis zu 3 GB. Ohne Swap darf die tatsächliche Belegung den freien Host-RAM nie
@@ -2987,10 +2991,11 @@ Standardnetz mehr; jeder Dienst hängt nur in den Netzen, die er braucht
 | `egress` | nein, ohne Verbindungen untereinander | job-worker, backup-worker, storage-worker | nur Weg nach draussen (SMTP, Datei-Import, GeoIP, eCamp/OpenHolidays, Storage Box, externes S3) |
 | `clamav-egress` | nein | clamav | freshclam (Signaturen) |
 | `parser-egress` | ja (Standard) | document-worker, media-worker, photo-analysis-worker | Route zu einem externen S3-Profil, nur mit `PARSER_NETWORK_INTERNAL=false` |
+| – (`network_mode: none`) | – | parser-worker (1.14) | kein Netz; erreichbar nur über den Unix-Socket in `storage-local/parser` (Abschnitt 44) |
 | `storage`, `cache`, `docker-api`, `traefik-docker-api`, `maintenance` | ja | unverändert | |
 
 **Kein Internet** haben: db, redis, die Socket-Proxys, local-s3, maintenance-page und die
-Parser-Worker (document-, media-, photo-analysis-worker). Die Kindprozesse des document-worker
+Parser-Worker (document-, media-, photo-analysis-worker); der parser-worker (1.14) hat gar kein Netz. Die Kindprozesse des document-worker
 (LibreOffice, Poppler, Tesseract, Parser) laufen zusätzlich unter Landlock wie ffmpeg im
 media-worker (kein Zugriff auf `/run/secrets` und Speicherpfade, kein TCP). Fehlt Landlock im
 Kernel, verarbeitet der document-worker weiter ohne diese Eingrenzung und meldet das einmal im
@@ -3845,3 +3850,41 @@ Vorlagen-Tarif, Pendenzen-Regel, neue Busse und Einziehen lehnen ein Fremdwähru
 Offene Bussen, die schon auf einem Fremdwährungskonto stehen, lassen sich nicht einziehen (409): das
 Konto auf die Organisationswährung zurückstellen (geht, solange es keine Buchungen hat) oder die Busse
 löschen/erlassen und neu erfassen.
+
+## 44. Parser-Dienst (parser-worker, 1.14, Security-Register C-06)
+
+Hochgeladene Bilder und Word-/PDF-Dateien dekodiert nur der Dienst `parser-worker` (Backend-Image,
+`app/parser/`): Vorschaubilder, Ansichtsstufe, pHash, Qualitäts- und Duplikatwerte, EXIF, HEIC→JPEG,
+Neukodieren beim Entfernen von Metadaten, Profilbilder, Website-Logos, Bilder im Document Studio,
+Bilder für den Claude-Connector, Word-/PDF-Import und die Pixel für den Foto-Worker. Backend,
+job-worker, claude-connector, abgabebox-backend und photo-analysis-worker sprechen ihn über den
+Unix-Socket `storage-local/parser/parser.sock` an (nur lesend eingebunden, Gruppe 5001).
+
+- **Isolation:** `network_mode: none`, keine Datenbank, keine Secrets, `read_only`, `cap_drop: ALL`,
+  `no-new-privileges`, `pids_limit`, `mem_limit 768m`. Jede Dekodierung in einem Kindprozess mit
+  bereinigter Umgebung, rlimits (Adressraum 1,5 GB, CPU, Dateigrösse), Landlock (nur Systempfade und
+  Code lesen, eigener Arbeitsordner, kein TCP, keine Signale nach aussen) und seccomp-Filter (keine
+  Sockets, kein `execve`, kein ptrace/mount/unshare/bpf/io_uring …; Sperrliste, Rest begrenzt Dockers
+  Standardprofil). Kinder werden nach 50 Aufträgen, nach jedem Fehler, Zeitlimit oder Absturz und nach
+  2 Minuten ohne Auftrag ersetzt bzw. beendet.
+- **Protokoll:** Bytes rein, Ergebnis raus (nie Pfade); Längen begrenzt (Eingabe 128 MB, Kopf
+  16 KB), Antworten gegen ein Schema geprüft (`app/parser/protocol.py`).
+- **Prüfen:** `$DC exec parser-worker python3 -m app.parser.health` (`$DC` wie in Abschnitt 37) →
+  `parser-worker: ok (landlock=True, seccomp=True)`. `/admin/system` → «Parser-Dienst (Bilder und
+  Dokumente)»: nicht erreichbar = kritisch (ntfy), Landlock oder seccomp fehlt = Warnung (Kernel
+  < 5.13 bzw. Docker-Profil prüfen). `deploy.sh` prüft den Dienst bei jedem Update.
+- **Ausfall:** Uploads werden trotzdem gespeichert, nur ohne Vorschau (Hinweis «Vorschau folgt» in der
+  Upload-Liste); `thumbnail_backfill` (alle 5 Minuten), der Qualitäts- und der Metadaten-Backfill
+  holen das Fehlende nach, sobald der Dienst wieder läuft. Ohne Dienst scheitern mit Hinweis «später
+  erneut versuchen»: HEIC-Uploads (Umwandlung nötig), Profilbilder, Word-/PDF-Import, Bild-Assets des
+  Document Studio. Die Foto-Ansicht fällt aufs Original zurück. Ausfälle stehen gedrosselt (einmal je
+  Minute und Prozess) im Fehlerprotokoll. Der Dienst startet nach einem Absturz selbst neu
+  (`restart: unless-stopped`); sonst `scripts/deploy.sh` erneut ausführen.
+- **Last:** zwei Plätze (`PARSER_CONCURRENCY`), Speicherbudget für gleichzeitig verarbeitete Eingaben
+  48 MB (`PARSER_INFLIGHT_MB`): grosse Fotos laufen nacheinander. Wartet eine Anfrage länger als 30 s,
+  gilt der Dienst als ausgelastet (wie nicht erreichbar).
+- **Grenzen:** Schriftdateien des Document Studio (fontTools) und reine Python-Leser für Metadaten
+  (JPEG/PNG/WebP-Segmente beim verlustfreien Entfernen von Metadaten, Video-Container, GPS-Entfernen)
+  laufen weiter in Backend bzw. Abgabebox (Register C-06, Rest). Die Grenze hält
+  `scripts/check-parser-boundary.py` (CI): `Image.open`, `cv2.imdecode`, pillow-heif, python-docx und
+  pdfplumber nur im Parser-Dienst und in den bereits eingegrenzten document-/media-workern.
