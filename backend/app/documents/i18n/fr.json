@@ -991,12 +991,14 @@
     "tag": "Tag",
     "title": "Titre"
   },
+  "fineRefundTransaction": "Remboursement : {text}",
   "fineStatus": {
     "collected": "Encaissé",
     "collectedHere": "Encaissé (de {origin})",
     "collectedLater": "Réglé plus tard",
     "earlierProtocol": "un procès-verbal précédent",
-    "open": "Ouvert"
+    "open": "Ouvert",
+    "refunded": "Remboursée"
   },
   "fineTransaction": "Amende {type} : {name}",
   "fineType": {

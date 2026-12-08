@@ -991,12 +991,14 @@
     "tag": "Tag",
     "title": "Title"
   },
+  "fineRefundTransaction": "Refund: {text}",
   "fineStatus": {
     "collected": "Collected",
     "collectedHere": "Collected (from {origin})",
     "collectedLater": "Settled later",
     "earlierProtocol": "an earlier protocol",
-    "open": "Open"
+    "open": "Open",
+    "refunded": "Refunded"
   },
   "fineTransaction": "Fine {type}: {name}",
   "fineType": {

@@ -45,7 +45,8 @@
     "collected": "Incassata",
     "collectedLater": "Saldata in seguito",
     "collectedHere": "Incassata (da {origin})",
-    "earlierProtocol": "un verbale precedente"
+    "earlierProtocol": "un verbale precedente",
+    "refunded": "Rimborsata"
   },
   "fineType": {
     "late": "In ritardo",
@@ -53,6 +54,7 @@
   },
   "fineTransaction": "Multa {type}: {name}",
   "todoFineTransaction": "Multa compito: {name} - {task}",
+  "fineRefundTransaction": "Rimborso: {text}",
   "group": {
     "unassigned": "Non assegnato",
     "noValue": "Senza valore",

@@ -45,7 +45,8 @@
     "collected": "Encaissé",
     "collectedLater": "Réglé plus tard",
     "collectedHere": "Encaissé (de {origin})",
-    "earlierProtocol": "un procès-verbal précédent"
+    "earlierProtocol": "un procès-verbal précédent",
+    "refunded": "Remboursée"
   },
   "fineType": {
     "late": "En retard",
@@ -53,6 +54,7 @@
   },
   "fineTransaction": "Amende {type} : {name}",
   "todoFineTransaction": "Amende tâche : {name} - {task}",
+  "fineRefundTransaction": "Remboursement : {text}",
   "group": {
     "unassigned": "Non attribué",
     "noValue": "Sans valeur",

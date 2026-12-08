@@ -45,7 +45,8 @@
     "collected": "Collected",
     "collectedLater": "Settled later",
     "collectedHere": "Collected (from {origin})",
-    "earlierProtocol": "an earlier protocol"
+    "earlierProtocol": "an earlier protocol",
+    "refunded": "Refunded"
   },
   "fineType": {
     "late": "Late",
@@ -53,6 +54,7 @@
   },
   "fineTransaction": "Fine {type}: {name}",
   "todoFineTransaction": "Task fine: {name} - {task}",
+  "fineRefundTransaction": "Refund: {text}",
   "group": {
     "unassigned": "Unassigned",
     "noValue": "No value",
