@@ -3246,6 +3246,8 @@ class ProtocolService:
         session_element = self._get_or_create_session_element(db, protocol_id=protocol_id)
         session_block = self._get_or_create_session_block(db, session_element=session_element, tag=tag)
         tag_lower = tag.strip().lower()
+        # Gleiche Blocksperre wie ProtocolTodoService.create_todo (sort_index-Vergabe)
+        db.execute(select(ProtocolElementBlock.id).where(ProtocolElementBlock.id == session_block.id).with_for_update())
         sort_index = int(
             db.scalar(
                 select(func.count(ProtocolTodo.id))
