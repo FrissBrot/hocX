@@ -129,18 +129,26 @@ die Ergebnisse selbst aus: Traefik-Komprimierung, Migrationen, Bereichs-CSS inkl
 
 ## 3. Getesteten Candidate zum Release promoten
 
+**Changelog vor dem Release (Fragmente):** Einträge liegen als `changelog.d/<slug>.md` (Format:
+`changelog.d/README.md`), nie direkt in `CHANGELOG.md`. Im Release-Commit zuerst
+`python3 scripts/changelog-assemble.py --preview` lesen, dann
+`python3 scripts/changelog-assemble.py --release X.Y.Z [--date JJJJ-MM-TT]` (schreibt den Abschnitt
+`## [X.Y.Z] - Datum` oben in `CHANGELOG.md` und löscht die Fragmente), danach
+`./scripts/regen-all.sh`. Ein Stand mit Fragmenten in `changelog.d/` ist kein Release-Kandidat
+(`scripts/release_notes.py --version` meldet es).
+
 Wenn Test erfolgreich war:
 
 1. In GitHub → Actions den Workflow `Promote tested release images` starten.
 2. Eingaben:
    - `source_tag`: genau der getestete Candidate-Tag, z.B. `test-20260825-abc1234-r42`
    - **Keine Versionseingabe:** Der Release-Tag kommt aus `CHANGELOG.md` des getesteten Commits
-     (oberster Versionsabschnitt, z.B. `## [1.3.0] - 2026-11-16`; `[Unreleased]` muss leer sein).
+     (oberster Versionsabschnitt, z.B. `## [1.3.0] - 2026-11-16`; `[Unveröffentlicht]` leer und `changelog.d/` ohne Fragmente).
      `Build test candidate images` schreibt dieselbe Version als Label
      `org.opencontainers.image.version` in jedes Image (Zusammenfassung des Builds: «release
      version»); die Promotion bricht ab, wenn ein Image eine andere oder keine Version trägt oder
-     die Version unter der zuletzt veröffentlichten liegt. Ein Kandidat mit «unreleased» ist nur
-     ein Testbuild: erst den Versionsabschnitt im Changelog anlegen, dann neu bauen.
+     die Version unter der zuletzt veröffentlichten liegt. Ein Kandidat mit «unreleased» (Fragmente in `changelog.d/`) ist nur
+     ein Testbuild: erst mit `changelog-assemble.py --release` den Versionsabschnitt anlegen, dann neu bauen.
    - `update_latest`: in der Regel `true`
    - `confirm_production`: zur Fehlklick-Sicherung exakt `DEPLOY`
    - `allow_vulnerabilities` / `vulnerability_override_reason`: nur im Notfall. Der Scan sperrt
@@ -161,7 +169,7 @@ Wenn Test erfolgreich war:
    den GitHub-Release mit Git-Tag auf dem getesteten Commit. Die Release Notes enthalten
    den passenden Versionsabschnitt aus `CHANGELOG.md` dieses Commits sowie die Image-Tags.
    Der Abschnitt (z.B. `## [1.2.0]`) muss bereits im Testkandidaten vorhanden und gefuellt
-   sein; sonst stoppt der Workflow vor der Promotion. `[Unreleased]` wird nicht verwendet.
+   sein; sonst stoppt der Workflow vor der Promotion. `[Unreleased]` wird nicht verwendet; offene Einträge liegen in `changelog.d/`.
    `update_latest` steuert auch
    die GitHub-Markierung als neuester Release. Bereits veroeffentlichte Releases werden
    bei Wiederholungen beibehalten; ein Tag auf einem anderen Commit fuehrt zum Abbruch.
@@ -173,9 +181,9 @@ nicht aus dem rohen CHANGELOG (zu technisch, teils interne Betriebs- und Sicherh
 aus einer kundenverständlichen Zusammenfassung je Feature-Version: `website/content/<x.y.0>.json`.
 Preise, Abos, Funktionsvergleich und Kundenliste kommen weiterhin live aus der Datenbank.
 
-1. Während der Entwicklung: Entwurf anlegen, sobald `[Unveröffentlicht]` neue Funktionen hat
+1. Während der Entwicklung: Entwurf anlegen, sobald `changelog.d/` Fragmente der Rubrik «Neu» hat
    (`"draft": true`; der Check gibt sonst einen Hinweis). Ein Entwurf erscheint nirgends.
-2. Beim Release (Abschnitt `## [x.y.0] - JJJJ-MM-TT` im CHANGELOG anlegen): im selben Commit
+2. Beim Release (Abschnitt `## [x.y.0] - JJJJ-MM-TT` per `changelog-assemble.py --release` anlegen): im selben Commit
    `"draft"` entfernen, Titel und 3–6 kurze Punkte in **allen** Sprachen aus `i18n/locales.json`
    prüfen (keine Migrationsnummern, Variablen, internen Begriffe oder Sicherheitsdetails), optional
    `"feature": "<code>"` aus `permissions/features.json`, dann `python3 scripts/sync-website-content.py`

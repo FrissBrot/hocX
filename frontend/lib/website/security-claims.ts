@@ -6,7 +6,7 @@ import generated from "./security-claims.generated.json";
 
 export type ClaimStatus = "vorhanden" | "geplant" | "betrieb" | "grenze";
 export type Localized = Record<string, string>;
-export type ClaimEvidence = { type: "code" | "test" | "runbook" | "config" | "register"; path: string; label: string; line?: number };
+export type ClaimEvidence = { type: "code" | "test" | "runbook" | "config" | "register"; path: string; label: string; anchor?: string };
 export type SecurityClaim = {
   id: string;
   section: string;
@@ -47,9 +47,9 @@ export function claimsFor(data: SecurityClaims, section: string, slot: string, g
 }
 
 /** Link auf eine Datei im öffentlichen Repository (Hauptzweig; der Checker hält die Pfade aktuell). */
-export function repositoryHref(data: SecurityClaims, path: string, options: { dir?: boolean; line?: number } = {}): string {
+export function repositoryHref(data: SecurityClaims, path: string, options: { dir?: boolean; anchor?: string } = {}): string {
   if (!path) return data.repository_url;
-  const anchor = options.line ? `#L${options.line}` : "";
+  const anchor = options.anchor ? `#${options.anchor}` : "";
   return `${data.repository_url}/${options.dir ? "tree" : "blob"}/main/${path}${anchor}`;
 }
 
