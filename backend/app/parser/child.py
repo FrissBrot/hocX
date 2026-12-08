@@ -46,6 +46,11 @@ def _preload() -> None:
 
 
 def main() -> int:
+    # Antworten gehen über einen eigenen Deskriptor; fd 1 zeigt auf stderr. So kann keine Bibliothek
+    # (oder ein print) mit zufälliger Ausgabe den Antwortstrom verderben.
+    protocol_out = os.fdopen(os.dup(1), "wb", buffering=0)
+    os.dup2(2, 1)
+    sys.stdout = sys.stderr
     _load_app_package()
     _preload()
     from app.parser import protocol, seccomp
@@ -58,7 +63,9 @@ def main() -> int:
     landlock_active = os.environ.get("HOCX_PARSER_LANDLOCK") == "1"
 
     stdin = sys.stdin.buffer
-    stdout = sys.stdout.buffer
+    stdout = protocol_out
+    # Bereit: Bibliotheken geladen, Sandbox aktiv (erst danach läuft die Zeitgrenze eines Auftrags)
+    stdout.write(protocol.encode_frame({"ok": True, "result": {"ready": True}}))
     while True:
         try:
             header, blobs = protocol.read_frame(stdin.read, max_header=protocol.MAX_REQUEST_HEADER_BYTES, max_blob_total=protocol.MAX_INPUT_BYTES)
@@ -75,7 +82,10 @@ def main() -> int:
                 if sum(len(blob) for blob in out_blobs) > protocol.MAX_OUTPUT_BYTES:
                     raise OpError("too_large", "Ergebnis zu gross")
                 protocol.validate_result(op, result, out_blobs)
-                response = protocol.encode_frame({"ok": True, "result": result}, out_blobs)
+                head = protocol.encode_head({"ok": True, "result": result}, [len(blob) for blob in out_blobs])
+                if len(head) > protocol.MAX_RESPONSE_HEADER_BYTES:
+                    raise OpError("too_large", "Ergebnis zu umfangreich")
+                response = b"".join([head, *out_blobs])
         except OpError as exc:
             response = protocol.encode_frame({"ok": False, "error": exc.code if exc.code in protocol.ERROR_CODES else "internal", "message": str(exc)[:200]})
         except protocol.ProtocolError as exc:
@@ -83,8 +93,10 @@ def main() -> int:
         except Exception as exc:  # noqa: BLE001 - nur Fehlertyp, nie Dateiinhalt
             print(f"parser-child: {type(exc).__name__}", file=sys.stderr, flush=True)
             response = protocol.encode_frame({"ok": False, "error": "internal", "message": type(exc).__name__})
-        stdout.write(response)
-        stdout.flush()
+        view = memoryview(response)
+        while view:
+            written = stdout.write(view)
+            view = view[written:]
 
 
 if __name__ == "__main__":

@@ -347,12 +347,13 @@ def extract_image_metadata(content: bytes) -> ImageMetadata:
         reply = parser_client.call("metadata", content)
     except parser_client.ParserRejected:
         return ImageMetadata(status="unreadable")
-    except parser_client.ParserFailed as exc:
-        parser_client.report_unavailable(exc)
-        return ImageMetadata(status="unreadable")
-    except parser_client.ParserError as exc:
+    except parser_client.ParserUnavailable as exc:
         parser_client.report_unavailable(exc)
         return ImageMetadata(status="source_unavailable")
+    except parser_client.ParserError as exc:
+        # Abbruch/interner Fehler bei genau dieser Datei: nicht bei jedem Backfill erneut versuchen
+        parser_client.report_unavailable(exc)
+        return ImageMetadata(status="unreadable")
     return metadata_from_parser_result(reply.result)
 
 

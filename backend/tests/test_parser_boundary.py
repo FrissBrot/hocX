@@ -8,7 +8,12 @@ from __future__ import annotations
 import importlib.util
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[2]
+pytestmark = pytest.mark.skipif(
+    not (ROOT / "scripts" / "check-parser-boundary.py").is_file(), reason="nur mit ganzem Repository (CI), nicht im Test-Container"
+)
 
 
 def _checker():
@@ -19,10 +24,7 @@ def _checker():
 
 
 def test_no_decoder_outside_the_parser_service():
-    checker = _checker()
-    if not (ROOT / "abgabebox-backend").is_dir():  # Test-Container ohne Repo-Wurzel
-        return
-    assert checker.main() == 0
+    assert _checker().main() == 0
 
 
 def test_checker_finds_forbidden_decoders(tmp_path):

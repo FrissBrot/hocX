@@ -152,7 +152,9 @@ def render_display(content: bytes, width: int, *, strict: bool = False) -> bytes
         return parser_client.call("display", content, params).blobs[0]
     except parser_client.ParserRejected:
         return None
-    except parser_client.ParserFailed as exc:
+    except parser_client.ParserUnavailable:
+        raise
+    except parser_client.ParserError as exc:
         parser_client.report_unavailable(exc)
         return None
 

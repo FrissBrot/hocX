@@ -7,12 +7,13 @@ Bibliotheksaufruf sauber scheitert):
 
 - Sockets jeder Art (socket, socketpair, connect, bind, listen, accept) - zusätzlich zu Landlock
   (nur TCP) und ``network_mode: none`` des Dienstes,
-- Programme starten (execve, execveat) und klassisches fork/vfork,
-- Eingriffe in andere Prozesse und den Kernel (ptrace, process_vm_*, mount, unshare, setns, bpf,
-  keyctl, userfaultfd, perf_event_open, io_uring, Module, kexec, chroot, pivot_root, personality,
-  open_by_handle_at).
-
-Threads (clone/clone3) bleiben erlaubt (libheif dekodiert mit Threads). Ein Denylist-Filter statt
+- Programme starten (execve, execveat); fork/vfork sind gesperrt, clone/clone3 bleiben aber für
+  Threads erlaubt (libheif dekodiert mit Threads) - ohne exec bringt ein geklonter Prozess nichts Neues,
+- Signale an andere Prozesse (kill, tkill, pidfd_send_signal; tgkill bleibt für abort/raise im
+  eigenen Prozess, Signale nach aussen sperrt zusätzlich Landlock ab ABI 6),
+- Eingriffe in andere Prozesse und den Kernel (ptrace, process_vm_*, pidfd_getfd, process_madvise,
+  kcmp, mount samt neuer Mount-API, unshare, setns, bpf, keyctl, userfaultfd, perf_event_open,
+  io_uring, Module, kexec, chroot, pivot_root, personality, open_by_handle_at). Ein Denylist-Filter statt
 einer Allowlist: Pillow, libheif, numpy/scipy und pdfminer brauchen je nach Version andere
 Systemaufrufe, eine Allowlist würde bei jedem Update still Dekodierungen brechen. Den Rest begrenzt
 Docker mit seinem Standard-seccomp-Profil (der Dienst läuft nie ``unconfined``).
@@ -30,6 +31,9 @@ import platform
 _PR_SET_NO_NEW_PRIVS = 38
 _PR_SET_SECCOMP = 22
 _SECCOMP_MODE_FILTER = 2
+_SECCOMP_SET_MODE_FILTER = 1
+_SECCOMP_FILTER_FLAG_TSYNC = 1
+_SYS_SECCOMP = {"x86_64": 317, "aarch64": 277, "arm64": 277}
 
 _BPF_LD_W_ABS = 0x20
 _BPF_JEQ_K = 0x15
@@ -53,6 +57,8 @@ DENIED_X86_64 = {
     "userfaultfd": 323, "perf_event_open": 298, "io_uring_setup": 425, "io_uring_enter": 426,
     "io_uring_register": 427, "kexec_load": 246, "kexec_file_load": 320, "init_module": 175,
     "finit_module": 313, "open_by_handle_at": 304,
+    "kill": 62, "tkill": 200, "pidfd_send_signal": 424, "pidfd_getfd": 438, "process_madvise": 440, "kcmp": 312,
+    "open_tree": 428, "move_mount": 429, "fsopen": 430, "fsconfig": 431, "fsmount": 432, "fspick": 433,
 }
 DENIED_AARCH64 = {
     "socket": 198, "socketpair": 199, "bind": 200, "listen": 201, "accept": 202, "connect": 203, "accept4": 242,
@@ -63,6 +69,8 @@ DENIED_AARCH64 = {
     "userfaultfd": 282, "perf_event_open": 241, "io_uring_setup": 425, "io_uring_enter": 426,
     "io_uring_register": 427, "kexec_load": 104, "kexec_file_load": 294, "init_module": 105,
     "finit_module": 273, "open_by_handle_at": 265,
+    "kill": 129, "tkill": 130, "pidfd_send_signal": 424, "pidfd_getfd": 438, "process_madvise": 440, "kcmp": 272,
+    "open_tree": 428, "move_mount": 429, "fsopen": 430, "fsconfig": 431, "fsmount": 432, "fspick": 433,
 }
 
 
@@ -119,8 +127,11 @@ def install() -> bool:
     libc = ctypes.CDLL(None, use_errno=True)
     if libc.prctl(_PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0) != 0:
         raise OSError(ctypes.get_errno(), "PR_SET_NO_NEW_PRIVS")
-    # Flag TSYNC wäre nur über den seccomp()-Aufruf möglich; der Kindprozess hat hier noch keine
-    # eigenen Threads gestartet (Bibliotheken starten Threads erst beim Dekodieren).
-    if libc.prctl(_PR_SET_SECCOMP, _SECCOMP_MODE_FILTER, ctypes.byref(fprog), 0, 0) != 0:
-        raise OSError(ctypes.get_errno(), "PR_SET_SECCOMP")
+    # TSYNC: auch Threads, die eine Bibliothek beim Laden schon gestartet hat, bekommen den Filter.
+    result = libc.syscall(
+        ctypes.c_long(_SYS_SECCOMP[_machine()]), ctypes.c_uint(_SECCOMP_SET_MODE_FILTER),
+        ctypes.c_uint(_SECCOMP_FILTER_FLAG_TSYNC), ctypes.byref(fprog),
+    )
+    if result != 0:
+        raise OSError(ctypes.get_errno(), "seccomp(SECCOMP_SET_MODE_FILTER, TSYNC)")
     return True

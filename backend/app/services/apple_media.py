@@ -67,7 +67,9 @@ def convert_heic_to_jpeg(content: bytes) -> bytes | None:
         return parser_client.call("heic_to_jpeg", content).blobs[0]
     except parser_client.ParserRejected:
         return None
-    except parser_client.ParserFailed as exc:
+    except parser_client.ParserUnavailable:
+        raise
+    except parser_client.ParserError as exc:
         parser_client.report_unavailable(exc)
         return None
 

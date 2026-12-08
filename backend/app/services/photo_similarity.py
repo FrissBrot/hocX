@@ -201,7 +201,9 @@ def duplicate_signature(path: "Path | bytes") -> tuple[float, np.ndarray] | None
         reply = parser_client.call("duplicate_signature", data)
     except parser_client.ParserRejected:
         return None
-    except parser_client.ParserFailed as exc:
+    except parser_client.ParserUnavailable:
+        raise
+    except parser_client.ParserError as exc:
         parser_client.report_unavailable(exc)
         return None
     pixels = np.frombuffer(reply.blobs[0], dtype=np.uint8).reshape(128, 128, 3).astype(np.float32)

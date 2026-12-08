@@ -69,6 +69,11 @@ class ChildDied(Exception):
     pass
 
 
+class ChildStartFailed(Exception):
+    """Kindprozess startete nicht oder meldete sich nicht bereit - ein Problem des Dienstes (Kernel,
+    Bibliotheken, Speicher), nie der Datei: der Aufrufer bekommt «busy» (= nicht verfügbar)."""
+
+
 def child_ruleset(work_dir: Path) -> int:
     """Landlock-Regelsatz eines Kindes: Systempfade und Python lesen/ausführen, den Code-Ordner
     (/app/app) lesen, den eigenen Arbeitsordner lesen/schreiben - sonst nichts, kein TCP."""
@@ -123,11 +128,29 @@ class Child:
                 close_fds=True,
                 pass_fds=(landlock_fd,) if landlock_fd is not None else (),
             )
+        except (OSError, subprocess.SubprocessError) as exc:
+            shutil.rmtree(self.work_dir, ignore_errors=True)
+            raise ChildStartFailed(type(exc).__name__) from exc
         finally:
             if landlock_fd is not None:
                 os.close(landlock_fd)
         os.set_blocking(self.process.stdout.fileno(), False)
         os.set_blocking(self.process.stdin.fileno(), False)
+        # Erst nach dem Laden der Bibliotheken und dem seccomp-Filter meldet das Kind «bereit»; die
+        # Zeitgrenze einer Operation beginnt erst danach (ein langsamer Start ist nie Schuld der Datei).
+        try:
+            header, _blobs = self.exchange([], CHILD_START_TIMEOUT)
+        except (TimeoutError, ChildDied, OSError, protocol.ProtocolError) as exc:
+            self.kill()
+            raise ChildStartFailed("Kindprozess meldete sich nicht bereit") from exc
+        if header.get("ok") is not True or not (header.get("result") or {}).get("ready"):
+            self.kill()
+            raise ChildStartFailed("Kindprozess meldete sich nicht bereit")
+
+    def died_from_sigkill(self) -> bool:
+        """SIGKILL, den nicht der Dienst geschickt hat: cgroup-OOM des Containers - ein Problem des
+        Dienstes, nicht der Datei (RLIMIT_AS liefert im Kind MemoryError statt SIGKILL)."""
+        return self.process.poll() == -signal.SIGKILL
 
     def exchange(self, parts: list, timeout: float) -> tuple[dict[str, Any], list[bytes]]:
         """Rahmen (Kopf und Blöcke, ohne sie zusammenzukopieren) senden und Antwort lesen;
@@ -136,11 +159,12 @@ class Child:
         out_fd = self.process.stdin.fileno()
         in_fd = self.process.stdout.fileno()
         pending_parts = [memoryview(part) for part in parts if len(part)]
-        pending = pending_parts.pop(0)
+        pending = pending_parts.pop(0) if pending_parts else None
         received = bytearray()
         needed: int | None = None
         selector = selectors.DefaultSelector()
-        selector.register(out_fd, selectors.EVENT_WRITE)
+        if pending is not None:
+            selector.register(out_fd, selectors.EVENT_WRITE)
         selector.register(in_fd, selectors.EVENT_READ)
         try:
             while True:
@@ -225,7 +249,7 @@ class Pool:
         self.idle: queue.Queue[Child | None] = queue.Queue()
         for _ in range(size):
             self.idle.put(None)  # Platz; Kind entsteht bei Bedarf (kleiner Leerlauf-Speicher)
-        self.stats = {"jobs": 0, "errors": 0, "timeouts": 0, "crashes": 0, "busy": 0}
+        self.stats = {"jobs": 0, "errors": 0, "timeouts": 0, "crashes": 0, "busy": 0, "start_failures": 0, "oom": 0}
         self._lock = threading.Lock()
 
     def _count(self, name: str) -> None:
@@ -241,7 +265,12 @@ class Pool:
         keep: Child | None = None
         try:
             if child is None:
-                child = Child(self.work_root)
+                try:
+                    child = Child(self.work_root)
+                except ChildStartFailed:
+                    self._count("start_failures")
+                    _logger.error("Parser-Kindprozess startet nicht")
+                    return protocol.encode_frame({"ok": False, "error": "busy", "message": "Kindprozess startet nicht"})
             try:
                 header, blobs = child.exchange(parts, protocol.OP_TIMEOUTS[op])
             except TimeoutError:
@@ -249,8 +278,13 @@ class Pool:
                 child.kill()
                 return protocol.encode_frame({"ok": False, "error": "timeout", "message": "Zeitlimit überschritten"})
             except (ChildDied, OSError, protocol.ProtocolError):
-                self._count("crashes")
+                oom = child.died_from_sigkill()
                 child.kill()
+                if oom:
+                    self._count("oom")
+                    _logger.warning("Parser-Kindprozess vom Kernel beendet (Speicher des Containers)")
+                    return protocol.encode_frame({"ok": False, "error": "busy", "message": "Speicher des Dienstes erschöpft"})
+                self._count("crashes")
                 return protocol.encode_frame({"ok": False, "error": "crashed", "message": "Verarbeitung abgebrochen"})
             child.jobs += 1
             self._count("jobs")
@@ -313,9 +347,18 @@ class _Handler(socketserver.BaseRequestHandler):
             self._send(connection, protocol.encode_frame({"ok": False, "error": "busy", "message": "zu viele Verbindungen"}))
             return
         try:
-            connection.settimeout(READ_TIMEOUT_SECONDS)
+            deadline = time.monotonic() + READ_TIMEOUT_SECONDS
+
+            def receive(size: int) -> bytes:
+                # Eine Frist für die ganze Anfrage (nicht je recv): ein langsamer Absender hält keinen Platz
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    raise TimeoutError("Anfrage zu langsam")
+                connection.settimeout(remaining)
+                return connection.recv(size)
+
             try:
-                header, sizes = protocol.read_header(connection.recv, max_header=protocol.MAX_REQUEST_HEADER_BYTES, max_blob_total=protocol.MAX_INPUT_BYTES)
+                header, sizes = protocol.read_header(receive, max_header=protocol.MAX_REQUEST_HEADER_BYTES, max_blob_total=protocol.MAX_INPUT_BYTES)
             except (protocol.ProtocolError, OSError) as exc:
                 self._send(connection, protocol.encode_frame({"ok": False, "error": "bad_request", "message": str(exc)[:200]}))
                 return
@@ -325,7 +368,7 @@ class _Handler(socketserver.BaseRequestHandler):
                 return
             try:
                 try:
-                    blobs = [protocol.read_exactly(connection.recv, blob_size) for blob_size in sizes]
+                    blobs = [protocol.read_exactly(receive, blob_size) for blob_size in sizes]
                     op, params, data = protocol.check_request(header, blobs)
                 except (protocol.ProtocolError, OSError) as exc:
                     self._send(connection, protocol.encode_frame({"ok": False, "error": "bad_request", "message": str(exc)[:200]}))
