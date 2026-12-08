@@ -153,7 +153,7 @@ export function AttendanceBoard({ participants, statusById, editable, fineAmount
                 <span className="attendance-board-dot" aria-hidden="true" />
                 {filterLabel(value)}
               </span>
-              <span className="attendance-board-filter-count">{count}</span>
+              <span className="attendance-board-filter-count num">{count}</span>
             </button>
           );
         })}

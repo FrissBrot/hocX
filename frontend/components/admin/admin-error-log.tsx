@@ -285,7 +285,7 @@ export function AdminErrorLog({ initialPage, initialFilterOptions, canWrite = fa
       {view === "grouped" ? (
         <DataTable density="compact"
           columns={[
-            t("colType"), { key: "count", label: t("colCount"), numeric: true }, { key: "tenants", label: t("colTenants"), numeric: true }, t("colFirst"), t("colLast"),
+            t("colType"), { key: "count", label: t("colCount"), numeric: true }, { key: "tenants", label: t("colTenants"), numeric: true }, { key: "first", label: t("colFirst"), numeric: true }, { key: "last", label: t("colLast"), numeric: true },
             ...(groupBy === "route" ? [t("groupStatus.column")] : []),
           ]}
           emptyMessage={
@@ -310,8 +310,8 @@ export function AdminErrorLog({ initialPage, initialFilterOptions, canWrite = fa
               </td>
               <td className="num admin-cell-number">{formatInteger(group.count, locale)}</td>
               <td className="muted num admin-cell-number">{group.tenants}</td>
-              <td className="muted">{new Date(group.first_at).toLocaleString(locale)}</td>
-              <td>{new Date(group.last_at).toLocaleString(locale)}</td>
+              <td className="muted num">{new Date(group.first_at).toLocaleString(locale)}</td>
+              <td className="num">{new Date(group.last_at).toLocaleString(locale)}</td>
               {groupBy === "route" ? (
                 <td>
                   {group.status ? (
@@ -339,7 +339,7 @@ export function AdminErrorLog({ initialPage, initialFilterOptions, canWrite = fa
       {view === "entries" ? (
       <>
       <DataTable density="compact"
-        columns={[t("colTime"), t("tenant"), t("source"), t("colType"), t("colStatus"), t("colRoute"), t("colMessage")]}
+        columns={[{ key: "time", label: t("colTime"), numeric: true }, t("tenant"), t("source"), t("colType"), t("colStatus"), t("colRoute"), t("colMessage")]}
         emptyMessage={loading ? t("loading") : query ? t("noErrorsForSearch") : t("noErrorsFound")}
       >
         {page.items.map((entry) => (
@@ -360,7 +360,7 @@ function ErrorRow({ entry, expanded, onToggle }: { entry: SystemErrorLogEntry; e
   return (
     <>
       <tr className="table-row-clickable" onClick={onToggle} /* a11y-ok: Maus-Abkürzung, Tastatur über table-row-link (Zeitstempel) */>
-        <td className="muted">
+        <td className="muted num">
           {/* Tastatur: Aufklappen über den Zeitstempel-Knopf (aria-expanded), Zeile bleibt klickbar */}
           <button type="button" className="table-row-link table-row-toggle" aria-expanded={expanded} onClick={(event) => { event.stopPropagation(); onToggle(); }}>
             {new Date(entry.created_at).toLocaleString(locale)}

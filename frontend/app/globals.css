@@ -2159,8 +2159,8 @@ input[type="color"] {
   flex-shrink: 0;
   width: 44px;
   min-width: 44px;
-  height: 36px;
-  min-height: 36px;
+  height: var(--button-height);
+  min-height: var(--button-height);
   padding: 3px;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
@@ -4047,7 +4047,7 @@ button.table-row-link.table-row-toggle {
 .event-table-compact select {
   width: auto;
   min-width: 0;
-  min-height: 36px;
+  min-height: var(--control-height-compact);
   padding: var(--space-2) var(--space-2);
   border-radius: var(--radius-md);
 }
@@ -6332,7 +6332,6 @@ body:has(.mobile-shell) .bg-upload-indicator-icon { width: 28px; height: 28px; }
 .stats-tooltip-val {
   margin-left: auto;
   font-weight: 600;
-  font-variant-numeric: tabular-nums;
   padding-left: var(--space-3);
 }
 
@@ -7402,7 +7401,7 @@ body:has(.mobile-shell) .bg-upload-indicator-icon { width: 28px; height: 28px; }
   display: inline-flex;
   flex: none;
   align-items: stretch;
-  height: 36px;
+  height: var(--button-height);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   background: var(--panel-solid);
@@ -11627,7 +11626,7 @@ a.mobile-list-row { color: var(--text); }
 .studio-designer :where(input:not([class]):not([type="checkbox"]):not([type="radio"]):not([type="color"]), select:not([class]), textarea:not([class])) {
   width: 100%;
   min-width: 0;
-  min-height: 36px;
+  min-height: var(--button-height);
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
@@ -11639,7 +11638,7 @@ a.mobile-list-row { color: var(--text); }
 .studio-modal :where(input:not([class]):not([type="checkbox"]):not([type="radio"]):not([type="color"]), select:not([class]), textarea:not([class])) {
   width: 100%;
   min-width: 0;
-  min-height: 36px;
+  min-height: var(--button-height);
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
@@ -11651,7 +11650,7 @@ a.mobile-list-row { color: var(--text); }
 .studio-brand-layout :where(input:not([class]):not([type="checkbox"]):not([type="radio"]):not([type="color"]), select:not([class]), textarea:not([class])) {
   width: 100%;
   min-width: 0;
-  min-height: 36px;
+  min-height: var(--button-height);
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
@@ -11663,7 +11662,7 @@ a.mobile-list-row { color: var(--text); }
 .studio-preview-bar :where(select:not([class])) {
   width: 100%;
   min-width: 0;
-  min-height: 36px;
+  min-height: var(--button-height);
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
@@ -11675,7 +11674,7 @@ a.mobile-list-row { color: var(--text); }
 .studio-toolbar :where(select:not([class])) {
   width: 100%;
   min-width: 0;
-  min-height: 36px;
+  min-height: var(--button-height);
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
@@ -12132,7 +12131,6 @@ a.mobile-list-row { color: var(--text); }
   margin-left: auto;
   color: var(--muted);
   font-size: var(--text-sm);
-  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 a.export-step-meta {
@@ -12372,7 +12370,6 @@ a.export-step-meta {
 .export-sheet-table {
   border-collapse: collapse;
   font-size: var(--text-sm);
-  font-variant-numeric: tabular-nums;
 }
 .export-sheet-table th,
 .export-sheet-table td {
@@ -12931,7 +12928,7 @@ a.export-step-meta {
   max-width: 100%;
   text-align: right;
   text-align-last: right;
-  min-height: 30px;
+  min-height: var(--field-height-inline);
   border: none;
   background: none;
   color: var(--accent);
@@ -13571,7 +13568,6 @@ a.export-step-meta {
 .todo-fine-preview-amount {
   font-size: var(--text-xl);
   font-weight: 700;
-  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
@@ -14039,7 +14035,6 @@ a.export-step-meta {
   font-size: var(--text-sm);
   color: var(--muted);
   white-space: nowrap;
-  font-variant-numeric: tabular-nums;
 }
 
 /* ── Tastatur: Sprunglink, Hauptinhalt, Shortcut-Hilfe (design/KEYBOARD_ACCESSIBILITY.md) ── */
@@ -15192,3 +15187,98 @@ del.legal-notice-change-name {
   display: block;
   height: 100%;
 }
+
+/* Benannte Feldhoehe fuer Inline-Zelleneditoren (kleiner als --button-height, bewusst: Eingabe sitzt in Chip/Zeile) */
+:root {
+  --field-height-inline: var(--control-height-compact);
+}
+
+/* hocX 2.0 Teil B: Layout-Helfer statt Inline-Styles (DESIGN.md Abschnitt 2a, Regel «inline-style nur dynamisch»).
+   `html` vorangestellt: gleiche Vorrangstufe wie vorher der Inline-Style gegenueber einer einzelnen Klasse. */
+html .u-flex { display: flex; }
+html .u-grid { display: grid; }
+html .u-block { display: block; }
+html .u-col { flex-direction: column; }
+html .u-wrap { flex-wrap: wrap; }
+html .u-center { align-items: center; }
+html .u-start { align-items: flex-start; }
+html .u-end { align-items: flex-end; }
+html .u-between { justify-content: space-between; }
+html .u-justify-end { justify-content: flex-end; }
+html .u-flex-1 { flex: 1; }
+html .u-m0 { margin: 0; }
+html .u-gap-1 { gap: var(--space-1); }
+html .u-gap-2 { gap: var(--space-2); }
+html .u-gap-3 { gap: var(--space-3); }
+html .u-gap-4 { gap: var(--space-4); }
+html .u-gap-5 { gap: var(--space-5); }
+html .u-mt-1 { margin-top: var(--space-1); }
+html .u-mt-2 { margin-top: var(--space-2); }
+html .u-mt-3 { margin-top: var(--space-3); }
+html .u-mt-4 { margin-top: var(--space-4); }
+html .u-w-full { width: 100%; }
+html .u-minw-0 { min-width: 0; }
+html .u-maxw-60ch { max-width: 60ch; }
+html .u-justify-self-start { justify-self: start; }
+html .u-ml-2 { margin-left: var(--space-2); }
+html .u-pointer { cursor: pointer; }
+html .u-fw-400 { font-weight: 400; }
+html .u-relative { position: relative; }
+html .u-text-xs { font-size: var(--text-xs); }
+html .u-bg-transparent { background: transparent; }
+
+/* Zyklen (components/cycles/cycle-config-manager.tsx) */
+.two-col.two-col-even { grid-template-columns: 1fr 1fr; }
+.cycle-reset-help { margin-top: calc(-1 * var(--space-2)); }
+.cycle-pattern-code { font-size: 0.82em; }
+.cycle-form-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  padding-top: var(--space-1);
+}
+.cycle-empty {
+  padding: var(--space-6) var(--space-5);
+  border-radius: var(--radius-xl);
+  border: 1px dashed var(--border);
+  color: var(--muted);
+  text-align: center;
+}
+.cycle-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+.cycle-meta-sep { opacity: 0.4; }
+.cycle-meta-current { color: var(--text); font-weight: 600; }
+.cycle-pattern-chip {
+  font-size: 0.78em;
+  padding: 1px var(--space-2);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--muted) 12%, transparent 88%);
+  border: 1px solid color-mix(in srgb, var(--muted) 18%, transparent 82%);
+}
+
+/* Teilnehmer-Import-Ergebnis, Diagrammbaustein, Tag-Eingabe, Einreichlinks */
+.import-result-text {
+  font-size: var(--text-base);
+  line-height: var(--leading-relaxed);
+}
+.chart-state { padding: var(--space-3) 0; }
+.chart-preview-state { padding: var(--space-2) 0; }
+html .chart-type-select { min-width: 220px; }
+.tag-input-error {
+  color: var(--danger);
+  font-size: var(--text-xs);
+  padding: 2px var(--space-1);
+}
+.submission-link-section {
+  border-top: 1px solid var(--border);
+  padding-top: var(--space-3);
+}
+html .submission-link-input { flex: 1; min-width: 160px; }
+.tag-color-dot { border-radius: 50%; display: inline-block; flex-shrink: 0; }

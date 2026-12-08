@@ -121,7 +121,7 @@ export function AdminCloudImports({ initialOverview }: { initialOverview: AdminI
 
       <DataToolbar title={t("active.title")} />
       <DataTable density="compact"
-        columns={[t("columns.tenant"), t("columns.source"), t("columns.status"), t("columns.progress"), t("columns.lastProgress"), ""]}
+        columns={[t("columns.tenant"), t("columns.source"), t("columns.status"), t("columns.progress"), { key: "lastProgress", label: t("columns.lastProgress"), numeric: true }, ""]}
         emptyMessage={t("active.empty")}
       >
         {overview.active.map((job) => {
@@ -135,7 +135,7 @@ export function AdminCloudImports({ initialOverview }: { initialOverview: AdminI
                 {isThrottled(job) ? <span className="muted"> {t("throttled")}</span> : null}
               </td>
               <td>{t("progress", { done: formatInteger(done, locale), total: formatInteger(job.total_items, locale), size: formatFileSize(job.total_bytes, locale) })}</td>
-              <td>{job.last_progress_at ? formatDateTime(job.last_progress_at, locale) : "–"}</td>
+              <td className="num">{job.last_progress_at ? formatDateTime(job.last_progress_at, locale) : "–"}</td>
               <td>
                 {job.status !== "cancel_requested" ? (
                   <button type="button" className="button-danger" aria-label={t("cancelFor", { tenant: job.tenant_name })} onClick={() => void cancel(job)}>{t("cancel")}</button>
@@ -148,17 +148,17 @@ export function AdminCloudImports({ initialOverview }: { initialOverview: AdminI
 
       <DataToolbar title={t("metrics.title", { days: overview.days })} />
       <DataTable density="compact"
-        columns={[t("columns.day"), t("columns.source"), t("columns.jobs"), t("columns.imported"), t("columns.volume"), t("columns.failedItems")]}
+        columns={[{ key: "day", label: t("columns.day"), numeric: true }, t("columns.source"), t("columns.jobs"), { key: "imported", label: t("columns.imported"), numeric: true }, { key: "volume", label: t("columns.volume"), numeric: true }, { key: "failedItems", label: t("columns.failedItems"), numeric: true }]}
         emptyMessage={t("metrics.empty")}
       >
         {overview.metrics.map((row) => (
           <tr key={`${row.day}-${row.source}`}>
-            <td>{formatDate(row.day)}</td>
+            <td className="num">{formatDate(row.day)}</td>
             <td>{sourceLabel(row.source)}</td>
             <td>{t("jobsCell", { jobs: row.jobs, failed: row.failed_jobs })}</td>
-            <td>{formatInteger(row.imported, locale)}</td>
-            <td>{formatFileSize(row.bytes, locale)}</td>
-            <td>{formatInteger(row.failed_items, locale)}</td>
+            <td className="num">{formatInteger(row.imported, locale)}</td>
+            <td className="num">{formatFileSize(row.bytes, locale)}</td>
+            <td className="num">{formatInteger(row.failed_items, locale)}</td>
           </tr>
         ))}
       </DataTable>

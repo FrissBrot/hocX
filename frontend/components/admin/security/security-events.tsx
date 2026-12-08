@@ -172,7 +172,7 @@ export function SecurityEvents({ canWrite = true }: { canWrite?: boolean }) {
     return (
       <>
         {header}
-        <StatusBanner tone="neutral" message={t("ownerOnly")} />
+        <StatusBanner tone="info" message={t("ownerOnly")} />
       </>
     );
   }
@@ -403,20 +403,20 @@ function EventHistogramChart({ histogram }: { histogram: AuthEventHistogram }) {
           );
         })}
       </div>
-      <div className="audit-axis">
+      <div className="audit-axis num">
         <span>{formatDateTime(histogram.start, locale)}</span>
         <span>{middle ? formatDateTime(middle, locale) : null}</span>
         <span>{t("events.now")}</span>
       </div>
       <details className="admin-analytics-table">
         <summary>{t("overview.showTable")}</summary>
-        <DataTable density="compact" columns={[t("events.columns.time"), t("outcomes.failure"), t("events.histogramOther"), t("outcomes.success")]}>
+        <DataTable density="compact" columns={[{ key: "time", label: t("events.columns.time"), numeric: true }, { key: "failure", label: t("outcomes.failure"), numeric: true }, { key: "other", label: t("events.histogramOther"), numeric: true }, { key: "success", label: t("outcomes.success"), numeric: true }]}>
           {histogram.buckets.map((bucket) => (
             <tr key={bucket.start}>
-              <td>{formatDateTime(bucket.start, locale)}</td>
-              <td>{bucket.failure}</td>
-              <td>{bucket.blocked + bucket.challenged + bucket.info}</td>
-              <td>{bucket.success}</td>
+              <td className="num">{formatDateTime(bucket.start, locale)}</td>
+              <td className="num">{bucket.failure}</td>
+              <td className="num">{bucket.blocked + bucket.challenged + bucket.info}</td>
+              <td className="num">{bucket.success}</td>
             </tr>
           ))}
         </DataTable>
@@ -430,7 +430,7 @@ function RiskCell({ score }: { score: number | null }) {
   const level = riskLevel(score);
   if (score === null || !level) return <span className="muted">—</span>;
   return (
-    <span className="admin-security-risk">
+    <span className="admin-security-risk num">
       <span className={`admin-security-risk-meter admin-security-risk-${level}`} aria-hidden="true">
         {/* Breite = Laufzeitwert (Score in %) */}
         <span style={{ width: `${Math.min(100, score)}%` }} />
@@ -455,7 +455,7 @@ function EventTable({
   return (
     <DataTable density="compact"
       columns={[
-        t("events.columns.time"), t("events.columns.type"), t("events.columns.outcome"), t("events.columns.tenant"),
+        { key: "time", label: t("events.columns.time"), numeric: true }, t("events.columns.type"), t("events.columns.outcome"), t("events.columns.tenant"),
         t("events.columns.subject"), t("events.columns.network"), t("events.columns.country"), t("events.columns.risk"), t("events.columns.client"),
       ]}
       emptyMessage={loading ? undefined : t("events.empty")}
@@ -468,7 +468,7 @@ function EventTable({
             className={`table-row-clickable${isSelected ? " audit-row-selected" : ""}`}
             onClick={() => onSelect(isSelected ? null : row.event_id)} /* a11y-ok: Maus-Abkürzung, Tastatur über table-row-link (Zeit) */
           >
-            <td className="admin-security-nowrap">
+            <td className="admin-security-nowrap num">
               <button
                 type="button"
                 className="table-row-link"
@@ -548,8 +548,9 @@ function EventGroupTable({
     <DataTable density="compact"
       columns={[
         by === "net" ? t("events.groupColumns.net") : t("events.groupColumns.subject"), t("events.groupColumns.distribution"),
-        t("events.groupColumns.events"), by === "net" ? t("events.groupColumns.accounts") : t("events.groupColumns.networks"),
-        t("events.groupColumns.maxRisk"), t("events.groupColumns.last"),
+        { key: "events", label: t("events.groupColumns.events"), numeric: true },
+        { key: "related", label: by === "net" ? t("events.groupColumns.accounts") : t("events.groupColumns.networks"), numeric: true },
+        t("events.groupColumns.maxRisk"), { key: "last", label: t("events.groupColumns.last"), numeric: true },
       ]}
       emptyMessage={loading ? undefined : t("events.empty")}
     >
@@ -576,10 +577,10 @@ function EventGroupTable({
                 {t("events.distribution", { failure: group.failure, other: group.blocked + group.challenged, success: group.success })}
               </span>
             </td>
-            <td>{group.events.toLocaleString()}</td>
-            <td>{group.distinct_other.toLocaleString()}</td>
+            <td className="num">{group.events.toLocaleString()}</td>
+            <td className="num">{group.distinct_other.toLocaleString()}</td>
             <td><RiskCell score={group.max_risk} /></td>
-            <td>{formatDateTime(group.last_at, locale)}</td>
+            <td className="num">{formatDateTime(group.last_at, locale)}</td>
           </tr>
         );
       })}

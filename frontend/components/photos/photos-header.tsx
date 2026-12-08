@@ -51,7 +51,7 @@ export function PhotosPageHeader({ total, pills, trashHref, onUpload, historyHre
         <div className="photos-title-row">
           <h1 className="page-title">{t("pageTitle")}</h1>
           {total !== null ? (
-            <span className="photos-count-pill" aria-label={t("header.countLabel", { count: total })}>
+            <span className="photos-count-pill num" aria-label={t("header.countLabel", { count: total })}>
               {formatInteger(total, locale)}
             </span>
           ) : null}

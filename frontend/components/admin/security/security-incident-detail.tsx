@@ -244,7 +244,7 @@ export function SecurityIncidentPopup({
 
   let body: ReactNode;
   if (resource.failed || resource.forbidden) {
-    body = <StatusBanner tone={resource.forbidden ? "neutral" : "error"} message={resource.forbidden ? tRoot("ownerOnly") : tRoot("loadFailed")} />;
+    body = <StatusBanner tone={resource.forbidden ? "info" : "error"} message={resource.forbidden ? tRoot("ownerOnly") : tRoot("loadFailed")} />;
   } else if (!detail) {
     body = <p className="muted">{resource.loading ? t("detail.loading") : null}</p>;
   } else {
@@ -539,7 +539,7 @@ function IncidentTimeline({ detail }: { detail: SecurityIncidentDetail }) {
             : item.admin ? "person" : "rule";
           return (
             <li key={item.kind === "event" ? item.event_id : `a${item.id}`} className={`admin-incident-timeline-item admin-incident-kind-${kind}`}>
-              <span className="admin-incident-timeline-time">{formatDateTime(item.at, locale)}</span>
+              <span className="admin-incident-timeline-time num">{formatDateTime(item.at, locale)}</span>
               <span className="admin-incident-timeline-dot" aria-hidden="true" />
               <span className="admin-incident-timeline-body">
                 <span className="admin-incident-timeline-kind">{t(`kinds.${kind}`)}</span>
@@ -563,7 +563,7 @@ function IncidentTimeline({ detail }: { detail: SecurityIncidentDetail }) {
 function Participants({ detail }: { detail: SecurityIncidentDetail }) {
   const t = useTranslations("adminSecurity.incidents.participants");
   const locale = useLocale();
-  const columns = [t("value"), t("failures"), t("events")];
+  const columns = [t("value"), { key: "failures", label: t("failures"), numeric: true }, { key: "events", label: t("events"), numeric: true }];
   const groups: { key: string; title: string; rows: { key: string; label: ReactNode; failures: number; events: number }[] }[] = [
     { key: "networks", title: t("networks"), rows: detail.participants.networks.map((row) => ({ key: row.key, label: <code>{row.key}</code>, failures: row.failures, events: row.events })) },
     { key: "accounts", title: t("accounts"), rows: detail.participants.accounts.map((row) => ({ key: row.key, label: <code>{row.key}</code>, failures: row.failures, events: row.events })) },
@@ -586,8 +586,8 @@ function Participants({ detail }: { detail: SecurityIncidentDetail }) {
             {group.rows.map((row) => (
               <tr key={row.key}>
                 <td>{row.label}</td>
-                <td>{row.failures.toLocaleString(locale)}</td>
-                <td>{row.events.toLocaleString(locale)}</td>
+                <td className="num">{row.failures.toLocaleString(locale)}</td>
+                <td className="num">{row.events.toLocaleString(locale)}</td>
               </tr>
             ))}
           </DataTable>

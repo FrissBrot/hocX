@@ -159,10 +159,10 @@ export function TenantDataExportPanel({ initialExports, onExportsChange }: { ini
       </div>
 
       <PrivacyCard title={t("historyTitle")} count={exports.length}>
-        <DataTable columns={[t("columns.created"), t("columns.status"), t("columns.content"), t("columns.action")]} emptyMessage={t("empty")}>
+        <DataTable columns={[{ key: "created", label: t("columns.created"), numeric: true }, t("columns.status"), t("columns.content"), t("columns.action")]} emptyMessage={t("empty")}>
           {exports.map((item) => (
             <tr key={item.id}>
-              <td>{formatDateTime(item.created_at, locale)}</td>
+              <td className="num">{formatDateTime(item.created_at, locale)}</td>
               <td><Badge variant={STATUS_VARIANT[item.status]} dot>{t(`status.${item.status}`)}</Badge></td>
               <td>
                 <span className={item.status === "done" ? undefined : "muted"}>{contentText(item)}</span>

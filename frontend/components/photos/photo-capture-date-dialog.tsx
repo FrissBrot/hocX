@@ -589,7 +589,7 @@ export function PhotoCaptureDateDialog({
                 ) : null}
               </>
             )}
-            {shiftValid && noTimeNote ? <StatusBanner tone="neutral" message={noTimeNote} /> : null}
+            {shiftValid && noTimeNote ? <StatusBanner tone="info" message={noTimeNote} /> : null}
             <p className="field-help">{t("timezoneNote")}</p>
           </>
         ) : null}
@@ -649,7 +649,7 @@ function CapturePreview({ preview }: { preview: FileBulkCaptureDatePreview }) {
             <li key={sample.id} className="capture-preview-sample">
               <RetryImage src={`${browserApiBaseUrl}${sample.thumbnail_url}`} alt="" loading="lazy" />
               <span className="capture-preview-name">{sample.name}</span>
-              <span className="capture-preview-change">
+              <span className="capture-preview-change num">
                 <span>{formatMoment(sample.before, sample.before_has_time)}</span>
                 <span className="capture-preview-arrow" aria-hidden="true">→</span>
                 <span className="visually-hidden">{t("previewTo")}</span>

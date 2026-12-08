@@ -530,7 +530,7 @@ export function DocumentExportDialog({ open, onClose, context, onExported }: Pro
                 {t("export.appearance")}
               </h3>
               {capabilities?.edit_templates && selected && (
-                <a className="studio-link export-step-meta" href={selected.editable ? `/documents/templates/${selected.id}` : "/documents"}>
+                <a className="studio-link export-step-meta num" href={selected.editable ? `/documents/templates/${selected.id}` : "/documents"}>
                   {t("export.openInStudio")}
                 </a>
               )}
@@ -652,7 +652,7 @@ export function DocumentExportDialog({ open, onClose, context, onExported }: Pro
                   <div key={index} className="export-sheet">
                     {dataPreview.tables.length > 1 && <p className="field-label">{table.title}</p>}
                     <div className="export-sheet-scroll">
-                      <table className="export-sheet-table">
+                      <table className="export-sheet-table num">
                         <thead>
                           <tr>
                             <th scope="col" aria-hidden="true" />

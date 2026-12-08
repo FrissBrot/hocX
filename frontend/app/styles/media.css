@@ -291,7 +291,6 @@
 .photo-tile-badge-duration {
   left: auto;
   right: 8px;
-  font-variant-numeric: tabular-nums;
   pointer-events: none;
 }
 
@@ -974,7 +973,6 @@
   transform: translateY(-50%);
   font-size: var(--text-xs);
   font-weight: 700;
-  font-variant-numeric: tabular-nums;
   color: color-mix(in srgb, var(--text) 70%, var(--muted));
   pointer-events: none;
 }
@@ -1061,7 +1059,6 @@
 
 .photo-timeline-pill-year {
   font-weight: 600;
-  font-variant-numeric: tabular-nums;
 }
 
 .photo-timeline-pill-sep {
@@ -1233,7 +1230,6 @@
   color: var(--muted);
   font-size: var(--text-sm);
   font-weight: 600;
-  font-variant-numeric: tabular-nums;
 }
 .photos-lead { max-width: 620px; margin-top: var(--space-1); }
 .photos-header-actions .photos-header-button,
@@ -1748,7 +1744,6 @@ button.photo-viewer-place:hover { color: var(--accent-strong); text-decoration: 
 
 .photo-viewer-badge-duration {
   letter-spacing: 0;
-  font-variant-numeric: tabular-nums;
 }
 
 .photo-viewer-thumb-video {
@@ -3098,7 +3093,6 @@ div.photo-viewer-card-image {
   flex: none;
   color: var(--muted);
   font-size: var(--text-sm);
-  font-variant-numeric: tabular-nums;
 }
 
 .capture-combo-empty {
@@ -3364,7 +3358,6 @@ div.photo-viewer-card-image {
   align-items: baseline;
   gap: var(--space-2);
   white-space: nowrap;
-  font-variant-numeric: tabular-nums;
 }
 
 .capture-preview-arrow {

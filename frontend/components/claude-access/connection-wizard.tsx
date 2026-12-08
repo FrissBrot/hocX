@@ -668,7 +668,7 @@ function ReviewStep({ name, validity, areas, lines, countText, onEdit, consent, 
             <span className="claude-review-text">
               <span className="claude-review-title">
                 <strong>{tAccess(`areas.${area}`)}</strong>
-                {countText(area) ? <span className="claude-review-count">{countText(area)}</span> : null}
+                {countText(area) ? <span className="claude-review-count num">{countText(area)}</span> : null}
               </span>
               <span className="claude-tags">
                 {(lines[area] ?? []).map((line) => <span key={line} className="claude-tag">{line}</span>)}
@@ -753,7 +753,7 @@ function ConnectStep({ connectorUrl, status, busy, onPrepare }: {
           <div className="claude-connect-waiting">
             <span className="claude-pulse" aria-hidden="true" />
             <span className="claude-connect-waiting-text"><strong>{t("waitingTitle")}</strong> {t("waitingText")}</span>
-            {remaining ? <span className="claude-connect-countdown">{t("remaining", { time: remaining })}</span> : null}
+            {remaining ? <span className="claude-connect-countdown num">{t("remaining", { time: remaining })}</span> : null}
           </div>
         )}
       </div>
@@ -813,7 +813,7 @@ function PreviewAside({ areas, preview, countText, lines }: {
             <li key={area}>
               <span className="claude-preview-row">
                 <span>{tAccess(`areas.${area}`)}</span>
-                <span className="claude-preview-number" aria-label={countText(area) ?? undefined}>
+                <span className="claude-preview-number num" aria-label={countText(area) ?? undefined}>
                   {typeof value === "number" ? formatInteger(value, locale) : "…"}
                 </span>
               </span>

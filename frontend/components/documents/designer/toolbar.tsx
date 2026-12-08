@@ -107,7 +107,7 @@ export function Toolbar(props: Props) {
         <button type="button" className="button-ghost button-icon" disabled={!editable} aria-label={props.page.orientation === "portrait" ? t("toolbar.toLandscape") : t("toolbar.toPortrait")} title={props.page.orientation === "portrait" ? t("toolbar.toLandscape") : t("toolbar.toPortrait")} onClick={() => props.onOrientation(props.page.orientation === "portrait" ? "landscape" : "portrait")}>
           {props.page.orientation === "portrait" ? "▯" : "▭"}
         </button>
-        <span className="studio-zoom">
+        <span className="studio-zoom num">
           <button type="button" className="button-icon-soft button-icon-soft-sm" aria-label={t("toolbar.zoomOut")} onClick={() => props.onZoom(Math.max(0.4, Math.round((props.zoom - 0.1) * 10) / 10))}>
             −
           </button>

@@ -303,7 +303,7 @@ export function AdminAuditLog({ initialPage }: { initialPage: AuditLogPage }) {
             onClick={() => setFilters(applyAuditView(filters, view, AUDIT_URL_CONFIG.defaults))}
           >
             {t(`views.${view}`)}
-            {viewCounts ? <span className="audit-view-count">{viewCounts[view].toLocaleString(locale)}</span> : null}
+            {viewCounts ? <span className="audit-view-count num">{viewCounts[view].toLocaleString(locale)}</span> : null}
           </button>
         ))}
       </div>
@@ -375,7 +375,7 @@ export function AdminAuditLog({ initialPage }: { initialPage: AuditLogPage }) {
             >
               <span className="audit-area-dot" aria-hidden="true" />
               {t(`areas.${area}`)}
-              {areaCounts ? <span className="audit-area-count">{areaCounts[area]}</span> : null}
+              {areaCounts ? <span className="audit-area-count num">{areaCounts[area]}</span> : null}
             </button>
           ))}
           {activeFilter ? (
@@ -406,7 +406,7 @@ export function AdminAuditLog({ initialPage }: { initialPage: AuditLogPage }) {
             </div>
           ) : (
             <DataTable density="compact"
-              columns={compact ? [t("colTime"), t("colAction"), t("colActor"), t("colOutcome")] : [t("colTime"), t("colAction"), t("colActor"), t("tenant"), t("colSource"), t("colOutcome")]}
+              columns={compact ? [{ key: "time", label: t("colTime"), numeric: true }, t("colAction"), t("colActor"), t("colOutcome")] : [{ key: "time", label: t("colTime"), numeric: true }, t("colAction"), t("colActor"), t("tenant"), t("colSource"), t("colOutcome")]}
               emptyMessage={loading ? t("loading") : t("empty")}
             >
               {groups.map((group) => (
@@ -426,7 +426,7 @@ export function AdminAuditLog({ initialPage }: { initialPage: AuditLogPage }) {
                         className={`table-row-clickable audit-row${selected ? " audit-row-selected" : ""}${fresh.has(entry.id) ? " audit-row-fresh" : ""}`}
                         onClick={() => setEntry(selected ? null : entry.id)} /* a11y-ok: Maus-Abkürzung, Tastatur über table-row-link (Zeit) */
                       >
-                        <td className="audit-time">
+                        <td className="audit-time num">
                           <button
                             type="button"
                             className="table-row-link"
@@ -567,19 +567,19 @@ function AuditTimeline({ timeline }: { timeline: Timeline }) {
           );
         })}
       </div>
-      <div className="audit-axis">
+      <div className="audit-axis num">
         <span>{first ? formatDateTime(first, locale) : null}</span>
         <span>{middle ? formatDateTime(middle, locale) : null}</span>
         <span>{t("now")}</span>
       </div>
       <details className="admin-analytics-table">
         <summary>{t("showTable")}</summary>
-        <DataTable density="compact" columns={[t("colTime"), t("outcome.success"), t("outcome.failure")]}>
+        <DataTable density="compact" columns={[{ key: "time", label: t("colTime"), numeric: true }, { key: "success", label: t("outcome.success"), numeric: true }, { key: "failure", label: t("outcome.failure"), numeric: true }]}>
           {timeline.buckets.map((bucket) => (
             <tr key={bucket.start}>
-              <td>{formatDateTime(bucket.start, locale)}</td>
-              <td>{bucket.success}</td>
-              <td>{bucket.failure}</td>
+              <td className="num">{formatDateTime(bucket.start, locale)}</td>
+              <td className="num">{bucket.success}</td>
+              <td className="num">{bucket.failure}</td>
             </tr>
           ))}
         </DataTable>

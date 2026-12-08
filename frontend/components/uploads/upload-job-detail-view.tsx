@@ -208,7 +208,7 @@ export function UploadJobDetailView({ area, job, canManagePhotos, canShare, canM
       {job.cameras.length > 0 && canManagePhotos ? (
         <section className="upload-job-cameras" aria-label={t("cameras.title")}>
           <h2 className="section-title">{t("cameras.title")}</h2>
-          <DataTable columns={[t("cameras.camera"), t("cameras.count"), t("cameras.period"), t("cameras.withTime"), t("cameras.actions")]}>
+          <DataTable columns={[t("cameras.camera"), { key: "count", label: t("cameras.count"), numeric: true }, t("cameras.period"), t("cameras.withTime"), t("cameras.actions")]}>
             {job.cameras.map((camera) => (
               <tr key={camera.key}>
                 <td>
@@ -217,7 +217,7 @@ export function UploadJobDetailView({ area, job, canManagePhotos, canShare, canM
                     <span className="upload-camera-hint">{t("cameras.gpsHint", { offset: offsetText(camera.suggested_shift_minutes, t), samples: camera.suggestion_samples })}</span>
                   ) : null}
                 </td>
-                <td>{camera.count}</td>
+                <td className="num">{camera.count}</td>
                 <td>{camera.earliest ? `${formatDateTime(camera.earliest, locale)} – ${formatDateTime(camera.latest, locale)}` : "–"}</td>
                 <td>{t("cameras.withTimeValue", { count: camera.with_time, gps: camera.with_gps_time })}</td>
                 <td className="upload-camera-actions">
@@ -308,7 +308,7 @@ function UploadJobItems({ jobId, selectable, onSetDate }: { jobId: string; selec
     });
   }
 
-  const columns = [t("items.name"), t("items.status"), t("items.reason"), t("items.size"), t("items.file")];
+  const columns = [t("items.name"), t("items.status"), t("items.reason"), { key: "size", label: t("items.size"), numeric: true }, t("items.file")];
   return (
     <>
       {selected.size > 0 ? (
@@ -371,7 +371,7 @@ function UploadJobItems({ jobId, selectable, onSetDate }: { jobId: string; selec
                 <span className="muted upload-history-note">{t("items.fromArchive", { archive: item.reason_params.archive })}</span>
               ) : null}
             </td>
-            <td>{item.size_bytes !== null ? formatFileSize(item.size_bytes) : "–"}</td>
+            <td className="num">{item.size_bytes !== null ? formatFileSize(item.size_bytes) : "–"}</td>
             <td>
               {item.status === "duplicate" || item.status === "metadata_updated" ? (
                 <FileState file={item.existing_file} />
@@ -437,12 +437,12 @@ function CaptureCorrections({ jobId, onUndone }: { jobId: string; onUndone: () =
 
   return (
     <DataTable
-      columns={[t("corrections.when"), t("corrections.what"), t("corrections.who"), t("corrections.count"), t("corrections.action")]}
+      columns={[{ key: "when", label: t("corrections.when"), numeric: true }, t("corrections.what"), t("corrections.who"), t("corrections.count"), t("corrections.action")]}
       emptyMessage={batches === null ? t("loading") : t("corrections.empty")}
     >
       {(batches ?? []).map((batch) => (
         <tr key={batch.id}>
-          <td>{formatDateTime(batch.created_at, locale)}</td>
+          <td className="num">{formatDateTime(batch.created_at, locale)}</td>
           <td>{describe(batch)}</td>
           <td>{batch.created_by_name ?? "–"}</td>
           <td>{t("corrections.countValue", { count: batch.updated_count, remaining: batch.remaining })}</td>

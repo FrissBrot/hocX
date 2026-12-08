@@ -128,7 +128,7 @@ export function TodoExportFilters({ todos, dates, value, onChange }: Props) {
         <h3 id="export-step-todos" className="export-step-title">
           {t("title")}
         </h3>
-        <span className="export-step-meta">{t("selection", { selected: selectedCount, total: candidates.length })}</span>
+        <span className="export-step-meta num">{t("selection", { selected: selectedCount, total: candidates.length })}</span>
       </div>
 
       <div className="export-filter" role="group" aria-labelledby="export-filter-status">

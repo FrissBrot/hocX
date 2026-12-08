@@ -20,7 +20,7 @@ export function Pagination({ offset, limit, total, onOffsetChange }: Props) {
   const to = Math.min(offset + limit, total);
 
   return (
-    <div className="table-actions" style={{ justifyContent: "space-between" }}>
+    <div className="table-actions u-between">
       <span className="muted">{t("pagination.range", { from, to, total })}</span>
       <div className="table-actions-start">
         <button

@@ -404,7 +404,7 @@ export function BlockEditor({
 
           {code === "fine_list" ? (
             <SettingsSection title={t("fineList.title")} description={t("fineList.description")}>
-              {data.canConfigureFines === false ? <StatusBanner tone="neutral" message={t("fineList.financeRequired")} /> : null}
+              {data.canConfigureFines === false ? <StatusBanner tone="warning" message={t("fineList.financeRequired")} /> : null}
               <fieldset className="fieldset-plain grid" disabled={data.canConfigureFines === false}>
               <div className="two-col">
                 <label className="field-stack">

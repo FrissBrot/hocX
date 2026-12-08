@@ -87,7 +87,7 @@ export function EventActivitiesTab({ items, canManage }: { items: EventActivity[
               <div className="event-activities-list">
                 {list.map((item) => (
                   <div key={item.id} className="event-activity">
-                    <span className="event-activity-time">
+                    <span className="event-activity-time num">
                       {item.all_day ? t("allDay") : `${item.starts_at.slice(11, 16)}–${item.ends_at.slice(11, 16)}`}
                     </span>
                     <span className="event-activity-title">

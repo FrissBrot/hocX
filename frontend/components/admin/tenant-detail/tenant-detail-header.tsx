@@ -70,7 +70,7 @@ export function TenantDetailHeader({ tenant, isOwner }: { tenant: AdminTenantSum
             <h1 className="page-title">{tenant.name}</h1>
             <div className="admin-tenant-detail-meta">
               <TenantStatusBadges tenant={tenant} />
-              {tenant.plan_code ? <PlanBadge name={tenant.plan_name ?? tenant.plan_code} tone="neutral" /> : null}
+              {tenant.plan_code ? <PlanBadge name={tenant.plan_name ?? tenant.plan_code} tone="info" /> : null}
               <span className="muted">{t("header.created", { date: formatTimestampDate(tenant.created_at) })}</span>
             </div>
           </div>

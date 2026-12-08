@@ -167,7 +167,7 @@ export function AssignCycleDialog({
     <Modal open={pkg !== null} title={t("assignTitle", { name: pkg?.name ?? "" })} onClose={onClose}>
       {available.length === 0 ? (
         <div className="grid">
-          <StatusBanner tone="neutral" message={t("noCycleConfigs")} />
+          <StatusBanner tone="warning" message={t("noCycleConfigs")} />
           <div className="modal-actions">
             <button type="button" className="button-ghost" onClick={onClose}>
               {tCommon("cancel")}
@@ -430,21 +430,21 @@ export function PreviewDialog({
           </dl>
           <DataTable
             columns={[
-              { key: "date", label: t("colDate") },
+              { key: "date", label: t("colDate"), numeric: true },
               { key: "task", label: t("colTask") },
-              { key: "due", label: t("colDue") },
+              { key: "due", label: t("colDue"), numeric: true },
               { key: "status", label: t("colStatus") },
             ]}
             emptyMessage={preview ? t("previewEmpty") : <LoadState failed={previewFailed} onRetry={() => setReloadKey((value) => value + 1)} loadingLabel={t("previewLoading")} />}
           >
             {entries.map((entry) => (
               <tr key={`${entry.item_id}-${entry.occurrence_key}`}>
-                <td className="muted">{previewDate(entry.occurrence_date)}</td>
+                <td className="muted num">{previewDate(entry.occurrence_date)}</td>
                 <td>
                   <span className="task-package-cell-main">{entry.task}</span>
                   <span className="task-package-cell-sub">{entry.assignee_names.length ? entry.assignee_names.join(", ") : t("responsibleNone")}</span>
                 </td>
-                <td className={entry.due_date ? undefined : "muted"}>{previewDate(entry.due_date)}</td>
+                <td className={entry.due_date ? "num" : "num muted"}>{previewDate(entry.due_date)}</td>
                 <td>
                   {entry.exists ? (
                     <Badge variant="success">{t("statusExists")}</Badge>

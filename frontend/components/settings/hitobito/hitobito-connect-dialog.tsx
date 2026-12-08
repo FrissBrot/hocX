@@ -211,7 +211,7 @@ export function HitobitoConnectDialog({ onClose, onConnected, initialHost, onDpa
   if (key === "access") {
     body = (
       <>
-        {meta && !meta.enabled ? <StatusBanner tone="neutral" message={t("disabled")} /> : null}
+        {meta && !meta.enabled ? <StatusBanner tone="warning" message={t("disabled")} /> : null}
         {meta && meta.enabled && !meta.token_storage_available ? <StatusBanner tone="warning" message={t("errors.secret_storage_unavailable", { source })} /> : null}
         <fieldset className="external-sources-fieldset" disabled={busy}>
           <legend className="field-label">{t("form.instance")}</legend>
@@ -306,7 +306,7 @@ export function HitobitoConnectDialog({ onClose, onConnected, initialHost, onDpa
           <span className="field-label">{t("form.name")}</span>
           <input type="text" value={name} onChange={(event) => setName(event.target.value)} maxLength={200} disabled={busy} />
         </label>
-        <StatusBanner tone="neutral" message={t("form.exitRule")} />
+        <StatusBanner tone="info" message={t("form.exitRule")} />
         <div className="external-sources-callout">
           <strong>{t("neverImported.title")}</strong>
           <span>{t(`neverImported.${instanceKey === "jubla" ? "jubla" : "generic"}`)}</span>
@@ -473,7 +473,7 @@ export function SelectionFields({ options, groupIds, roleTypes, busy, layerName,
             <span>{t("selection.neverText")}</span>
           </div>
         </>
-      ) : <StatusBanner tone="neutral" message={t("selection.chooseLayer")} />}
+      ) : <StatusBanner tone="info" message={t("selection.chooseLayer")} />}
     </>
   );
 }

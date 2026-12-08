@@ -54,7 +54,7 @@ export function TodoFinePreviewCard({ preview, currency }: { preview: TodoFinePr
       </div>
       <div className="todo-fine-preview-main">
         <span className="todo-fine-preview-label">{headLabel}</span>
-        <strong className="todo-fine-preview-amount">{money(preview.amount)}</strong>
+        <strong className="todo-fine-preview-amount num">{money(preview.amount)}</strong>
         <span className="todo-fine-preview-label">{sub}</span>
       </div>
       {preview.state !== "frozen" && preview.steps.length > 0 ? (

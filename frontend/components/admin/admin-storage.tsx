@@ -177,7 +177,7 @@ export function AdminStorage({ initialOverview }: { initialOverview: StorageOver
       {!overview.credentials_key_configured ? <StatusBanner tone="error" message={t("banner.noCredentialsKey")} /> : null}
       {overview.write_fenced ? <StatusBanner tone="error" message={t("banner.fenced")} /> : null}
       <StatusBanner
-        tone={overview.parser_network_internal && needsParserRoute(active.provider) ? "error" : "neutral"}
+        tone={overview.parser_network_internal && needsParserRoute(active.provider) ? "error" : "info"}
         message={overview.parser_network_internal
           ? (needsParserRoute(active.provider) ? t("parserNetwork.activeExternal") : t("parserNetwork.internal"))
           : t("parserNetwork.open")}
@@ -508,7 +508,7 @@ function MigrationPanel({ migration, t, locale, busy, run, parserNetworkInternal
         actions={<Badge variant={MIGRATION_VARIANTS[migration.state]} dot>{t(`state.${migration.state}`)}</Badge>}
       />
       {migration.state === "awaiting_confirmation" ? (
-        <StatusBanner tone="neutral" message={t("migration.confirmLive", {
+        <StatusBanner tone="warning" message={t("migration.confirmLive", {
           range: rangeText(t, full?.remaining_low_seconds, full?.remaining_high_seconds),
           cutover: rangeText(t, cutover?.remaining_low_seconds, cutover?.remaining_high_seconds),
         })} />
@@ -535,7 +535,7 @@ function MigrationPanel({ migration, t, locale, busy, run, parserNetworkInternal
         <dt>{t("facts.generation")}</dt><dd>g{migration.source_generation} → g{migration.target_generation}</dd>
         {migration.reference_check ? (<><dt>{t("facts.references")}</dt><dd>{t("facts.referenceCounts", { missing: migration.reference_check.missing_count, unreferenced: migration.reference_check.unreferenced_count })}</dd></>) : null}
       </dl>
-      {migration.needs_cutover_confirmation ? <StatusBanner tone="neutral" message={migration.reference_check?.missing_count ? t("migration.cutoverWithMissing", { count: migration.reference_check.missing_count }) : t("migration.cutoverReady")} /> : null}
+      {migration.needs_cutover_confirmation ? <StatusBanner tone="warning" message={migration.reference_check?.missing_count ? t("migration.cutoverWithMissing", { count: migration.reference_check.missing_count }) : t("migration.cutoverReady")} /> : null}
       {migration.state === "rollback_required" ? <StatusBanner tone="error" message={t("migration.rollbackRequired")} /> : null}
       {parserBlocked && ["awaiting_confirmation", "paused"].includes(migration.state) ? <StatusBanner tone="warning" message={t("parserNetwork.blocked")} /> : null}
       <div className="table-actions">
@@ -567,10 +567,10 @@ function MigrationPanel({ migration, t, locale, busy, run, parserNetworkInternal
       </div>
       <details className="storage-events">
         <summary>{t("events.title", { count: migration.events.length })}</summary>
-        <DataTable density="compact" columns={[t("columns.time"), t("columns.event"), t("columns.actor")]} emptyMessage={t("events.empty")}>
+        <DataTable density="compact" columns={[{ key: "time", label: t("columns.time"), numeric: true }, t("columns.event"), t("columns.actor")]} emptyMessage={t("events.empty")}>
           {migration.events.map((event) => (
             <tr key={event.id}>
-              <td>{formatDateTime(event.created_at, locale)}</td>
+              <td className="num">{formatDateTime(event.created_at, locale)}</td>
               <td>
                 <Badge variant={event.level === "error" ? "danger" : event.level === "warning" ? "warning" : "neutral"}>{event.to_state ? t(`state.${event.to_state as StorageMigrationState}`) : event.kind}</Badge>{" "}
                 {event.message ?? ""}
@@ -646,7 +646,7 @@ function ProfileModal({ t, profile, onClose, onSaved }: { t: TFunc; profile: Sto
   return (
     <Modal open title={profile ? t("profileForm.editTitle") : t("profileForm.newTitle")} onClose={onClose} size="wide">
       <ModalSaveForm className="grid" onSubmit={submit}>
-        {locked ? <StatusBanner tone="neutral" message={t("profileForm.locationLocked")} /> : null}
+        {locked ? <StatusBanner tone="info" message={t("profileForm.locationLocked")} /> : null}
         <div className="two-col">
           <label className="field-stack"><span className="field-label">{t("profileForm.name")}</span>
             <input className="input" value={form.name} maxLength={120} required onChange={(e) => update("name", e.target.value)} /></label>

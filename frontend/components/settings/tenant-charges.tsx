@@ -269,7 +269,7 @@ export function TenantInvoiceList({
         className="tenant-charges-table"
         columns={[
           { key: "period", label: t("charges.columns.period") },
-          { key: "amount", label: t("charges.columns.amount") },
+          { key: "amount", label: t("charges.columns.amount"), numeric: true },
           { key: "due", label: t("charges.columns.dueOn") },
           { key: "status", label: t("charges.columns.status") },
         ]}
@@ -278,19 +278,19 @@ export function TenantInvoiceList({
         {rows.map((charge) => (
           <tr key={charge.id} className={`table-row-clickable tenant-charges-row-${charge.status}`} onClick={() => onOpen(charge)}>
             <td>
-              <button type="button" className="table-row-link tenant-charges-period" onClick={(event) => { event.stopPropagation(); onOpen(charge); }}>
+              <button type="button" className="table-row-link tenant-charges-period num" onClick={(event) => { event.stopPropagation(); onOpen(charge); }}>
                 {chargeTitle(charge, locale)}
               </button>
               <span className="muted tenant-charges-meta">
                 {charge.billing_cycle === "monthly" ? periodText(charge) : t("billingYearly")}
               </span>
             </td>
-            <td className="tenant-charges-amount">
+            <td className="tenant-charges-amount num">
               {formatRappen(charge.amount_rp, locale)}
               <ChargeDiscountHint charge={charge} />
             </td>
             <td>
-              <span className="tenant-charges-date">{formatDate(charge.due_on)}</span>
+              <span className="tenant-charges-date num">{formatDate(charge.due_on)}</span>
               <DueHint charge={charge} />
             </td>
             <td>
@@ -357,12 +357,12 @@ export function TenantInvoicePanel({ charge, onClose }: { charge: TenantPortalCh
         {charge.lines.map((line, index) => (
           <li key={`${line.kind}-${index}`} className={`tenant-invoice-line${line.kind === "discount" ? " tenant-invoice-line-discount" : ""}`}>
             <span>{lineLabel(line, t, locale)}</span>
-            <span className="tenant-invoice-amount">{formatSignedRappen(line.amount_rp, locale)}</span>
+            <span className="tenant-invoice-amount num">{formatSignedRappen(line.amount_rp, locale)}</span>
           </li>
         ))}
         <li className="tenant-invoice-line tenant-invoice-total">
           <span>{t("charges.total")}</span>
-          <span className="tenant-invoice-amount">{formatRappen(charge.amount_rp, locale)}</span>
+          <span className="tenant-invoice-amount num">{formatRappen(charge.amount_rp, locale)}</span>
         </li>
       </ul>
       {charge.status === "waived" ? <p className="muted tenant-invoice-note">{t("charges.waivedNote")}</p> : null}

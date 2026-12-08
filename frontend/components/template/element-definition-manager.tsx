@@ -345,7 +345,7 @@ export function ElementDefinitionManager({
         columns={[
           t("page.colElement"),
           t("page.colBlocks"),
-          t("page.colUsed"),
+          { key: "used", label: t("page.colUsed"), numeric: true },
           { key: "actions", label: t("page.colActions"), header: <span className="element-library-sr-only">{t("page.colActions")}</span> },
         ]}
         emptyMessage={t("page.empty")}
@@ -381,7 +381,7 @@ export function ElementDefinitionManager({
                 ))}
               </div>
             </td>
-            <td className={definition.template_count ? undefined : "muted"}>
+            <td className={definition.template_count ? "num" : "num muted"}>
               {t("page.usedIn", { count: definition.template_count ?? 0 })}
             </td>
             <td className="element-library-actions">

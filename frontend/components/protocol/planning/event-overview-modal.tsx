@@ -173,11 +173,11 @@ export function EventOverviewModal({
           <div className="event-table-wrap event-table-wrap-scrollable event-overview-table-wrap">
             <table className="data-table event-table event-table-compact">
               <colgroup>
-                <col style={{ width: "16%" }} />
-                <col style={{ width: "14%" }} />
-                <col style={{ width: "22%" }} />
-                <col style={{ width: "auto" }} />
-                <col style={{ width: "40px" }} />
+                <col className="event-overview-col-1" />
+                <col className="event-overview-col-2" />
+                <col className="event-overview-col-3" />
+                <col className="event-overview-col-4" />
+                <col className="event-overview-col-5" />
               </colgroup>
               <thead>
                 <tr>
@@ -236,7 +236,7 @@ export function EventOverviewModal({
           </div>
         ) : (
           <div className="event-overview-add-panel">
-            <div className="editor-planning-toolbar" style={{ justifyContent: "space-between" }}>
+            <div className="editor-planning-toolbar u-between">
               <div className="list-block-config-bar">
                 <button
                   type="button"
@@ -292,7 +292,7 @@ export function EventOverviewModal({
             )}
 
             {showCreateForm ? (
-              <div className="event-row-new grid" style={{ gap: "var(--space-2)", marginTop: "var(--space-3)" }}>
+              <div className="event-row-new grid u-gap-2 u-mt-3">
                 <div className={`event-date-fields${allowEndDate ? " event-date-fields-range" : ""}`}>
                   <DateInput
                     className="event-field-date"

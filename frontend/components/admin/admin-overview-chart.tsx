@@ -22,7 +22,7 @@ function ChartTooltip({ active, payload, label }: {
         <div key={entry.name} className="stats-tooltip-row">
           <span className="stats-tooltip-dot" style={{ background: entry.color }} />
           <span className="stats-tooltip-name">{entry.name}:</span>
-          <span className="stats-tooltip-val">{entry.value}</span>
+          <span className="stats-tooltip-val num">{entry.value}</span>
         </div>
       ))}
     </div>

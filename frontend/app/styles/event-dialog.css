@@ -707,7 +707,6 @@ a.event-special-field-tag:hover { background: var(--accent-soft); color: var(--a
 .event-activity-time {
   color: var(--muted);
   font-size: var(--text-sm);
-  font-variant-numeric: tabular-nums;
 }
 
 .event-activity-title small {

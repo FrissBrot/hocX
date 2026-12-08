@@ -58,7 +58,7 @@ export function ProtocolSectionTitle({ elementId, number, title, templateTitle, 
 
   return (
     <header className="protocol-doc-section-head">
-      <span className="protocol-doc-section-number" aria-hidden="true">{String(number).padStart(2, "0")}</span>
+      <span className="protocol-doc-section-number num" aria-hidden="true">{String(number).padStart(2, "0")}</span>
       {editing ? (
         <input
           ref={inputRef}

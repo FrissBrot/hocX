@@ -162,7 +162,7 @@ export function ConnectionDrawer({ connection, provider, busy, anyBusy, toggling
       }
     >
       <div className="external-sources-drawer-body">
-        {off ? <StatusBanner tone="neutral" message={t("providerDisabledCard", { provider: connection.provider === HITOBITO_PROVIDER ? sourceName : providerName(connection.provider) })} /> : null}
+        {off ? <StatusBanner tone="warning" message={t("providerDisabledCard", { provider: connection.provider === HITOBITO_PROVIDER ? sourceName : providerName(connection.provider) })} /> : null}
         {problem ? <StatusBanner tone="warning" message={errorFor(connection.provider, connection.last_error_code, sourceName)} /> : null}
         {/* Fortschritt und Ergebnis von «Jetzt abgleichen» für Screenreader und Sehende (1.13) */}
         <p className={busy || lastResult ? "external-sources-sync-status muted" : "visually-hidden"} role="status" aria-live="polite">
@@ -335,10 +335,10 @@ export function ConnectionDrawer({ connection, provider, busy, anyBusy, toggling
           <section className="external-sources-block" aria-labelledby={`es-history-${connection.id}`}>
             <h3 className="external-sources-block-title" id={`es-history-${connection.id}`}>{t("drawer.history")}</h3>
             {runs.items === null ? <ListPending failed={runs.failed} /> : (
-              <DataTable columns={[t("drawer.columns.time"), t("drawer.columns.trigger"), t("drawer.columns.result")]} emptyMessage={t("drawer.historyEmpty")} className="external-sources-mini-table">
+              <DataTable columns={[{ key: "time", label: t("drawer.columns.time"), numeric: true }, t("drawer.columns.trigger"), t("drawer.columns.result")]} emptyMessage={t("drawer.historyEmpty")} className="external-sources-mini-table">
                 {runs.items.map((run) => (
                   <tr key={run.id}>
-                    <td className="muted external-sources-nowrap">{formatDateTime(run.finished_at, locale)}</td>
+                    <td className="muted external-sources-nowrap num">{formatDateTime(run.finished_at, locale)}</td>
                     <td>{t(`run.trigger.${run.trigger}`)}</td>
                     <td>{runResult(run)}</td>
                   </tr>

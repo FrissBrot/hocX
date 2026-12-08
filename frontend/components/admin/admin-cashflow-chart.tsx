@@ -26,7 +26,7 @@ function ChartTooltip({ active, payload, label, locale }: {
         <div key={entry.name} className="stats-tooltip-row">
           <span className="stats-tooltip-dot" style={{ background: entry.color }} />
           <span className="stats-tooltip-name">{entry.name}:</span>
-          <span className="stats-tooltip-val">{formatRappen(Math.round(entry.value * 100), locale)}</span>
+          <span className="stats-tooltip-val num">{formatRappen(Math.round(entry.value * 100), locale)}</span>
         </div>
       ))}
     </div>

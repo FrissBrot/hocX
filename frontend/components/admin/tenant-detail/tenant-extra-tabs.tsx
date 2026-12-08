@@ -56,7 +56,7 @@ export function TenantFeaturesTab({ tenantId, readOnly }: { tenantId: string; re
         ) : null}
       </div>
       {failed ? <StatusBanner tone="error" message={t("loadFailed")} /> : null}
-      <DataTable density="compact" columns={[t("columns.feature"), t("columns.access"), t("columns.source"), t("columns.since")]} emptyMessage={data ? t("empty") : undefined}>
+      <DataTable density="compact" columns={[t("columns.feature"), t("columns.access"), t("columns.source"), { key: "since", label: t("columns.since"), numeric: true }]} emptyMessage={data ? t("empty") : undefined}>
         {(data ?? []).map((row) => (
           <tr key={row.code}>
             <td>
@@ -65,7 +65,7 @@ export function TenantFeaturesTab({ tenantId, readOnly }: { tenantId: string; re
             </td>
             <td><Badge variant={ACCESS_VARIANT[row.access] ?? "neutral"} dot>{t(`access.${row.access}`)}</Badge></td>
             <td>{row.source ? t(`source.${row.source === "plan" ? "plan" : "addon"}`) : <span className="muted">—</span>}</td>
-            <td>{row.enabled_at ? formatTimestampDate(row.enabled_at) : <span className="muted">—</span>}</td>
+            <td className="num">{row.enabled_at ? formatTimestampDate(row.enabled_at) : <span className="muted">—</span>}</td>
           </tr>
         ))}
       </DataTable>
@@ -154,21 +154,21 @@ export function TenantSecurityTab({ tenantId }: { tenantId: string }) {
             <StatTile label={t("tiles.newDevices")} value={data.summary.new_device_logins_7d} />
           </div>
           <h3 className="admin-analytics-heading">{t("warningsTitle")}</h3>
-          <DataTable density="compact" columns={[t("columns.warning"), t("columns.account"), { key: "count", label: t("columns.count"), numeric: true }, t("columns.last")]} emptyMessage={t("noWarnings")}>
+          <DataTable density="compact" columns={[t("columns.warning"), t("columns.account"), { key: "count", label: t("columns.count"), numeric: true }, { key: "last", label: t("columns.last"), numeric: true }]} emptyMessage={t("noWarnings")}>
             {data.warnings.map((warning) => (
               <tr key={`${warning.kind}-${warning.user_id}`}>
                 <td><Badge variant="warning" dot>{WARNING_KINDS.has(warning.kind) ? t(`warnings.${warning.kind}`) : warning.kind}</Badge></td>
                 <td>{warning.display_name}</td>
                 <td className="num admin-cell-number">{warning.count}</td>
-                <td>{formatDateTime(warning.last_at, locale)}</td>
+                <td className="num">{formatDateTime(warning.last_at, locale)}</td>
               </tr>
             ))}
           </DataTable>
           <h3 className="admin-analytics-heading">{t("eventsTitle")}</h3>
-          <DataTable density="compact" columns={[t("columns.time"), t("columns.type"), t("columns.outcome"), t("columns.account"), t("columns.client")]} emptyMessage={t("noEvents")}>
+          <DataTable density="compact" columns={[{ key: "time", label: t("columns.time"), numeric: true }, t("columns.type"), t("columns.outcome"), t("columns.account"), t("columns.client")]} emptyMessage={t("noEvents")}>
             {data.events.map((event, index) => (
               <tr key={`${event.ts}-${index}`}>
-                <td>{formatDateTime(event.ts, locale)}</td>
+                <td className="num">{formatDateTime(event.ts, locale)}</td>
                 <td><code>{event.event_type}</code></td>
                 <td><Badge variant={OUTCOME_VARIANT[event.outcome] ?? "neutral"} dot>{tSec.has(`outcomes.${event.outcome}`) ? tSec(`outcomes.${event.outcome}`) : event.outcome}</Badge></td>
                 <td>{event.display_name ?? <span className="muted">—</span>}</td>

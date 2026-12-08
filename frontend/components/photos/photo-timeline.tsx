@@ -506,7 +506,7 @@ export function TimelineScrubber({
           // über «2026») - der Cursor nennt das Jahr ohnehin.
           .filter((mark) => !current || Math.abs(mark.y - cursorTop) > YEAR_LABEL_CLEARANCE)
           .map((mark) => (
-            <span key={mark.key} className="photo-timeline-year" style={{ top: markTop(mark.y) }} aria-hidden="true">{mark.label}</span>
+            <span key={mark.key} className="photo-timeline-year num" style={{ top: markTop(mark.y) }} aria-hidden="true">{mark.label}</span>
           ))}
         <span className="photo-timeline-cursor" style={{ transform: `translateY(${cursorTop - 1}px)` }} aria-hidden="true">
           {current ? (
@@ -532,7 +532,7 @@ export function TimelinePill({ date, event, locale, dayOfLabel }: { date: string
   return (
     <div className="photo-timeline-pill">
       <span className="photo-timeline-pill-row">
-        <span className="photo-timeline-pill-year">{date.slice(0, 4)}</span>
+        <span className="photo-timeline-pill-year num">{date.slice(0, 4)}</span>
         {event ? (
           <>
             <span className="photo-timeline-pill-sep">·</span>

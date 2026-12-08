@@ -486,7 +486,7 @@ export function TemplateBuilder({ initialTemplates, availableCycleConfigs, canMa
         </div>
       </div>
 
-      <DataTable className="data-table-lg" columns={canManage ? [t("colTemplate"), t("colDescription"), t("colVersion"), t("colActions")] : [t("colTemplate"), t("colDescription"), t("colVersion")]}>
+      <DataTable className="data-table-lg" columns={canManage ? [t("colTemplate"), t("colDescription"), { key: "version", label: t("colVersion"), numeric: true }, t("colActions")] : [t("colTemplate"), t("colDescription"), { key: "version", label: t("colVersion"), numeric: true }]}>
         {filteredTemplates.map((template) => (
           <tr key={template.id} className="table-row-clickable" onClick={() => router.push(`/templates/${template.id}`)}>
             <td>
@@ -497,7 +497,7 @@ export function TemplateBuilder({ initialTemplates, availableCycleConfigs, canMa
               <div className="muted">{template.status === "archived" ? t("archived") : t("active")}</div>
             </td>
             <td className="table-cell-wrap">{template.description ?? t("noDescription")}</td>
-            <td>{template.version}</td>
+            <td className="num">{template.version}</td>
             {canManage ? (
             <td onClick={(event) => event.stopPropagation()}>
               {/* Drei Aktionen: als Menü (DESIGN.md Abschnitt 8) - passt auch neben der Einstellungs-Navigation */}

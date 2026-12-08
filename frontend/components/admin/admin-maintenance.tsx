@@ -285,7 +285,7 @@ function RunningCard({ window, t, locale, now, busy, onRelease, onStart, onEdit 
           <span className="maintenance-running-dot" aria-hidden="true" />
           <span>{t("running.kicker", { state: window.state, kind: t(`kindLabel.${kindKey(window)}`) })}</span>
         </div>
-        <div className="maintenance-running-clock" aria-label={t("facts.runtime")}>{runtime !== null ? formatClock(runtime) : "—"}</div>
+        <div className="maintenance-running-clock num" aria-label={t("facts.runtime")}>{runtime !== null ? formatClock(runtime) : "—"}</div>
         <div className="maintenance-running-meta">
           {window.started_at ? t("running.started", { time: formatTime(window.started_at, locale) }) : t("running.notStarted")}
           {" · "}
@@ -365,7 +365,7 @@ function ScheduledCard({ window, t, locale, now, busy, onStart, onEdit, onCancel
       ) : null}
       <div className="maintenance-scheduled-body">
         <div className="maintenance-scheduled-line">
-          <span className="maintenance-scheduled-time">
+          <span className="maintenance-scheduled-time num">
             {start ? formatTime(start, locale) : "—"}
             {window.scheduled_end_at ? ` – ${sameDay(start ?? window.scheduled_end_at, window.scheduled_end_at) ? formatTime(window.scheduled_end_at, locale) : formatDateTime(window.scheduled_end_at, locale)}` : ""}
           </span>

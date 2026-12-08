@@ -250,7 +250,6 @@
   color: var(--muted);
   font-size: var(--text-sm);
   font-weight: 500;
-  font-variant-numeric: tabular-nums;
 }
 
 .event-tag-sidebar-item-active .event-tag-sidebar-count {
@@ -418,7 +417,6 @@
   color: var(--text);
   font-size: var(--text-xl);
   font-weight: 700;
-  font-variant-numeric: tabular-nums;
 }
 
 .event-list-row-body {
@@ -469,7 +467,6 @@
   color: var(--muted);
   font-size: var(--text-base);
   font-weight: 600;
-  font-variant-numeric: tabular-nums;
 }
 
 .event-list-row-past .event-date-tile,

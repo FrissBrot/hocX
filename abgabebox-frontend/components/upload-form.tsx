@@ -363,7 +363,7 @@ export function UploadForm({ linkToken, assignmentSlug, elementRef, assignmentTi
           multiple={remaining === null || remaining > 1}
           accept={accept}
           onChange={handleFileChange}
-          style={{ display: "none" }}
+          className="file-input-hidden"
         />
         <span className="drop-zone-icon" aria-hidden="true">
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9">

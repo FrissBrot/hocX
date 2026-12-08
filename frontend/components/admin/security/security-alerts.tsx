@@ -70,7 +70,7 @@ export function SecurityAlertList({ alerts, loading }: { alerts: AuthAlert[]; lo
 export function SecurityAlertsView() {
   const t = useTranslations("adminSecurity");
   const alerts = useAdminResource<AuthAlert[]>("/api/admin/auth-security/alerts");
-  if (alerts.forbidden) return <StatusBanner tone="neutral" message={t("ownerOnly")} />;
+  if (alerts.forbidden) return <StatusBanner tone="info" message={t("ownerOnly")} />;
   return (
     <section className="card section-stack" aria-labelledby="security-open-alerts">
       <h2 id="security-open-alerts" className="section-title">{t("alerts.openTitle")}</h2>

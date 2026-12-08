@@ -2570,7 +2570,6 @@
 .ws-cash-value {
   font-size: var(--text-xl);
   white-space: nowrap;
-  font-variant-numeric: tabular-nums;
 }
 
 .ws-cash-stat-delta .ws-cash-value {
@@ -2588,7 +2587,6 @@
   align-items: center;
   padding: var(--space-3) var(--space-4);
   border-top: 1px solid var(--border);
-  font-variant-numeric: tabular-nums;
 }
 
 /* Claude */

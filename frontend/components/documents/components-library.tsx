@@ -45,7 +45,7 @@ export function ComponentsLibrary({ capabilities }: { capabilities: Capabilities
         columns={[
           { key: "name", label: t("components.name") },
           { key: "type", label: t("components.type") },
-          { key: "updated", label: t("components.updated") },
+          { key: "updated", label: t("components.updated"), numeric: true },
           { key: "actions", label: t("components.actions") },
         ]}
         emptyMessage={items === null ? <LoadState failed={loadError} onRetry={load} loadingLabel={t("common.loading")} /> : t("components.empty")}
@@ -57,7 +57,7 @@ export function ComponentsLibrary({ capabilities }: { capabilities: Capabilities
               {item.description && <div className="field-help">{item.description}</div>}
             </td>
             <td>{t(`nodeType.${item.node.type}`)}</td>
-            <td>{formatDateTime(item.updated_at, locale)}</td>
+            <td className="num">{formatDateTime(item.updated_at, locale)}</td>
             <td className="studio-row-actions">
               {capabilities.edit_templates && (
                 <>

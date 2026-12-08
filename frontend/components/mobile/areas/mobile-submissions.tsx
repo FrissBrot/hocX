@@ -337,7 +337,7 @@ export function MobileSubmissions({
         {selectedHint ? (
           <div className="mobile-section mobile-box-hint" data-testid="submission-box-hint" data-kind={selectedHint.kind}>
             <StatusBanner
-              tone={selectedHint.kind === "personalOnly" || selectedHint.kind === "upcoming" ? "neutral" : "warning"}
+              tone={selectedHint.kind === "personalOnly" || selectedHint.kind === "upcoming" ? "info" : "warning"}
               message={
                 selectedHint.kind === "personalOnly"
                   ? boxHintTexts.text(selectedHint, selected)

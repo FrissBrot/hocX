@@ -47,10 +47,10 @@ export function UploadPlaceChanges({ jobId, onUndone }: { jobId: string; onUndon
   return (
     <section aria-label={t("changesTitle")}>
       <h2 className="section-title">{t("changesTitle")}</h2>
-      <DataTable columns={[tUploads("corrections.when"), tUploads("corrections.what"), tUploads("corrections.who"), tUploads("corrections.count"), tUploads("corrections.action")]}>
+      <DataTable columns={[{ key: "when", label: tUploads("corrections.when"), numeric: true }, tUploads("corrections.what"), tUploads("corrections.who"), tUploads("corrections.count"), tUploads("corrections.action")]}>
         {batches.map((batch) => (
           <tr key={batch.id}>
-            <td>{formatDateTime(batch.created_at, locale)}</td>
+            <td className="num">{formatDateTime(batch.created_at, locale)}</td>
             <td>{batch.mode === "set" ? t("changeSet", { place: batch.params.place_name ?? batch.params.place_key ?? "" }) : t("changeClear")}</td>
             <td>{batch.created_by_name ?? "–"}</td>
             <td>{tUploads("corrections.countValue", { count: batch.updated_count, remaining: batch.remaining })}</td>

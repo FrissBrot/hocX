@@ -89,7 +89,7 @@ export function AdminStorageUsage({ initial, isOwner }: { initial: PlatformStora
       </div>
 
       {overview.hints.map((hint) => (
-        <StatusBanner key={hint.code} tone={hint.code === "capacity_unknown" || hint.code === "price_missing" ? "neutral" : "warning"} message={hintMessage(t, hint)} />
+        <StatusBanner key={hint.code} tone={hint.code === "capacity_unknown" || hint.code === "price_missing" ? "info" : "warning"} message={hintMessage(t, hint)} />
       ))}
 
       <section className="admin-kpi-row" aria-label={t("kpiLabel")}>
@@ -131,17 +131,17 @@ export function AdminStorageUsage({ initial, isOwner }: { initial: PlatformStora
         <section className="card section-stack" aria-labelledby="admin-storage-usage-parts">
           <h2 id="admin-storage-usage-parts" className="section-title">{t("partsTitle")}</h2>
           <p className="muted">{t("partsDescription")}</p>
-          <DataTable density="compact" columns={[t("partsColumnName"), t("partsColumnSize")]}>
+          <DataTable density="compact" columns={[t("partsColumnName"), { key: "size", label: t("partsColumnSize"), numeric: true }]}>
             {Object.entries(overview.namespaces).map(([namespace, bytes]) => (
               <tr key={namespace}>
                 <td>{t("namespace", { name: namespace })}</td>
-                <td>{size(bytes)}</td>
+                <td className="num">{size(bytes)}</td>
               </tr>
             ))}
             {overview.database_bytes !== null ? (
               <tr>
                 <td>{t("database")}</td>
-                <td>{size(overview.database_bytes)}</td>
+                <td className="num">{size(overview.database_bytes)}</td>
               </tr>
             ) : null}
           </DataTable>
@@ -160,7 +160,7 @@ export function AdminStorageUsage({ initial, isOwner }: { initial: PlatformStora
         />
         {tenantsFailed ? <StatusBanner tone="error" message={t("tenantsLoadFailed")} /> : null}
         <DataTable density="compact"
-          columns={[t("columnTenant"), t("columnQuota"), t("columnUsed"), t("columnShare"), t("columnTrend")]}
+          columns={[t("columnTenant"), t("columnQuota"), { key: "used", label: t("columnUsed"), numeric: true }, { key: "share", label: t("columnShare"), numeric: true }, { key: "trend", label: t("columnTrend"), numeric: true }]}
           emptyMessage={filter === "over80" ? t("emptyOver80") : t("empty")}
         >
           {(tenants?.items ?? []).map((row) => (
@@ -169,9 +169,9 @@ export function AdminStorageUsage({ initial, isOwner }: { initial: PlatformStora
                 <Link href={`/admin/tenants/${row.tenant_id}/storage` as Route}>{row.name}</Link>
               </td>
               <td>{row.quota_bytes !== null ? size(row.quota_bytes) : t("noQuota")}</td>
-              <td>{size(row.used_bytes)}</td>
-              <td>{row.share !== null ? t("share", { value: Math.round(row.share * 100) }) : "–"}</td>
-              <td>{row.trend_30d_bytes !== null ? t("trend", { size: size(Math.abs(row.trend_30d_bytes)), sign: row.trend_30d_bytes < 0 ? "minus" : "plus" }) : "–"}</td>
+              <td className="num">{size(row.used_bytes)}</td>
+              <td className="num">{row.share !== null ? t("share", { value: Math.round(row.share * 100) }) : "–"}</td>
+              <td className="num">{row.trend_30d_bytes !== null ? t("trend", { size: size(Math.abs(row.trend_30d_bytes)), sign: row.trend_30d_bytes < 0 ? "minus" : "plus" }) : "–"}</td>
             </tr>
           ))}
         </DataTable>

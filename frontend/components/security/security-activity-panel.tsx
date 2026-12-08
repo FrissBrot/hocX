@@ -48,11 +48,11 @@ export function SecurityActivityPanel({ open }: { open: boolean }) {
     <ProfileCard title={t("title")} description={t("description")}>
       <DataTable
         emptyMessage={failed ? t("loadFailed") : items ? t("empty") : tSessions("loading")}
-        columns={[t("columns.time"), t("columns.event"), t("columns.device")]}
+        columns={[{ key: "time", label: t("columns.time"), numeric: true }, t("columns.event"), t("columns.device")]}
       >
         {(items ?? []).map((item, index) => (
           <tr key={`${item.at}-${index}`}>
-            <td>{formatDateTime(item.at, locale)}</td>
+            <td className="num">{formatDateTime(item.at, locale)}</td>
             <td>
               {t(`kinds.${securityActivityKey(item.kind)}`)}
               {item.reason ? <span className="field-help security-activity-reason">{t(`reasons.${item.reason}`)}</span> : null}

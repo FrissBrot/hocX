@@ -341,7 +341,7 @@ export function Restore({ t, locale, isOwner, status, onChanged }: { t: TFunc; l
             ) : null}
           </form>
         </section>
-      ) : <StatusBanner tone="neutral" message={t("restore.ownerOnly")} />}
+      ) : <StatusBanner tone="info" message={t("restore.ownerOnly")} />}
 
       <section className="card" aria-labelledby="backup-restore-history">
         <h2 id="backup-restore-history" className="backup-section-title">{t("restore.historyTitle")}</h2>

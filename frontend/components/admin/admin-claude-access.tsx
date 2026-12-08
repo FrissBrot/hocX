@@ -105,7 +105,7 @@ export function AdminClaudeAccess({ initialOverview, plans }: { initialOverview:
           </Link>
         }
       />
-      <DataTable density="compact" columns={[t("plans.columns.plan"), tCommon("features.claude_access"), t("plans.columns.tenants")]} emptyMessage={t("plans.empty")}>
+      <DataTable density="compact" columns={[t("plans.columns.plan"), tCommon("features.claude_access"), { key: "tenants", label: t("plans.columns.tenants"), numeric: true }]} emptyMessage={t("plans.empty")}>
         {plans.map((plan) => {
           const included = plan.feature_codes.includes(CLAUDE_FEATURE_CODE);
           return (
@@ -116,7 +116,7 @@ export function AdminClaudeAccess({ initialOverview, plans }: { initialOverview:
                   {included ? t("plans.included") : t("plans.notIncluded")}
                 </Badge>
               </td>
-              <td>{n(plan.tenant_count)}</td>
+              <td className="num">{n(plan.tenant_count)}</td>
             </tr>
           );
         })}

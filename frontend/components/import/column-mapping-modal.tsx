@@ -210,7 +210,7 @@ export function ColumnMappingModal<F extends string, P extends MappingPreview>({
               {renderSummary(preview)}
               {loading ? <span className="muted">{t("updatingPreview")}</span> : null}
             </div>
-            {missingRequired ? <StatusBanner tone="neutral" message={t("requiredMissing")} /> : null}
+            {missingRequired ? <StatusBanner tone="warning" message={t("requiredMissing")} /> : null}
 
             <DataTable columns={previewColumns} emptyMessage={t("noRows")}>
               {renderRows(preview)}

@@ -621,7 +621,7 @@ export function PersonPage({
             <div className="person-field-head">
               <span id="person-templates-label" className="field-label">{t("person.attendanceLists")}</span>
               {templates.length ? (
-                <span className="person-counter">{t("person.attendanceCount", { selected: selectedTemplates, total: templates.length })}</span>
+                <span className="person-counter num">{t("person.attendanceCount", { selected: selectedTemplates, total: templates.length })}</span>
               ) : null}
             </div>
             {templates.length ? (

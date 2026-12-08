@@ -242,7 +242,7 @@ export function ImportProgress({ job, provider, onJob, folderFiles, onFiles }: P
         </ol>
       </div>
       {needsUpload && uploading ? (
-        <StatusBanner tone="neutral" message={t("progress.uploading", { size: formatFileSize(uploadedBytes, locale) })} />
+        <StatusBanner tone="info" message={t("progress.uploading", { size: formatFileSize(uploadedBytes, locale) })} />
       ) : null}
       {lostFiles ? (
         <div className="file-import-reselect">
@@ -268,7 +268,7 @@ export function ImportProgress({ job, provider, onJob, folderFiles, onFiles }: P
         </div>
       ) : null}
       {!needsUpload && job.source === "folder" && (counts.queued ?? 0) > 0 ? (
-        <StatusBanner tone="neutral" message={t("progress.waitingForOwner")} />
+        <StatusBanner tone="info" message={t("progress.waitingForOwner")} />
       ) : null}
       <div className="file-import-card-foot">
         <span className="field-help">{t(job.status === "cancel_requested" ? "progress.cancelling" : "progress.hint")}</span>

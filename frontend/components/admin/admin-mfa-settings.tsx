@@ -69,7 +69,7 @@ export function AdminMfaSettings({ initialOverview }: Props) {
     <div className="grid">
       <div>
         <div className="eyebrow">{t("eyebrow")}</div>
-        <p className="muted" style={{ marginTop: "var(--space-2)", maxWidth: "60ch" }}>
+        <p className="muted u-mt-2 u-maxw-60ch">
           {t("intro")}
         </p>
       </div>
@@ -95,7 +95,7 @@ export function AdminMfaSettings({ initialOverview }: Props) {
       <div className="grid">
         <article className="security-method-card">
           <div className="security-method-header">
-            <div style={{ display: "flex", gap: "var(--space-4)", alignItems: "flex-start" }}>
+            <div className="u-flex u-gap-4 u-start">
               <div className="security-method-icon">
                 <FingerprintIcon />
               </div>

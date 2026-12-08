@@ -182,7 +182,7 @@ export function ExternalSourcesSettings({ initialConnections, providers }: { ini
       </div>
 
       {disabledProviders.map((entry) => (
-        <StatusBanner key={entry.key} tone="neutral" message={t("providerDisabledLong", { provider: providerName(entry.key) })} />
+        <StatusBanner key={entry.key} tone="warning" message={t("providerDisabledLong", { provider: providerName(entry.key) })} />
       ))}
 
       {connections.length === 0 ? (

@@ -130,7 +130,7 @@ export function TenantUsersPanel({
         columns={[
           { key: "name", label: t("users.columns.name") },
           { key: "effective", label: t("users.columns.effective") },
-          { key: "connections", label: t("users.columns.connections") },
+          { key: "connections", label: t("users.columns.connections"), numeric: true },
           { key: "state", label: t("users.columns.state") },
         ]}
         emptyMessage={users.length === 0 ? t("users.empty") : t("users.emptyFilter")}
@@ -239,7 +239,7 @@ export function TenantConnectionsPanel({
         columns={[
           { key: "connection", label: t("connections.columns.connection") },
           { key: "scope", label: t("connections.columns.scope") },
-          { key: "expires", label: t("connections.columns.expires") },
+          { key: "expires", label: t("connections.columns.expires"), numeric: true },
           { key: "lastUsed", label: t("connections.columns.lastUsed") },
           { key: "status", label: t("connections.columns.status") },
           { key: "actions", label: t("connections.columns.actions") },
@@ -259,7 +259,7 @@ export function TenantConnectionsPanel({
               <td>
                 <AreaList areas={connection.summary.areas} />
               </td>
-              <td className={open ? undefined : "muted"}>{connection.expires_at ? formatTimestampDate(connection.expires_at) : "—"}</td>
+              <td className={open ? "num" : "num muted"}>{connection.expires_at ? formatTimestampDate(connection.expires_at) : "—"}</td>
               <td className={connection.last_used_at ? undefined : "muted"}>
                 {connection.last_used_at ? formatDateTime(connection.last_used_at, locale) : t("connections.neverUsed")}
               </td>

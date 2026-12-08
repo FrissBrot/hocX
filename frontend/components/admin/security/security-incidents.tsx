@@ -110,7 +110,7 @@ export function SecurityIncidents() {
     return (
       <>
         {header}
-        <StatusBanner tone="neutral" message={tRoot("ownerOnly")} />
+        <StatusBanner tone="info" message={tRoot("ownerOnly")} />
       </>
     );
   }
@@ -258,7 +258,8 @@ function IncidentTable({
   const durationText = useDurationText();
   const now = useMemo(() => Date.now(), [items]); // eslint-disable-line react-hooks/exhaustive-deps -- Dauer je Abruf
   const columns = [t("columns.id"), t("columns.incident"), t("columns.affected"), t("columns.status"), t("columns.trend"),
-    t("columns.assignee"), t("columns.start"), t("columns.duration")];
+    t("columns.assignee"),
+    { key: "start", label: t("columns.start"), numeric: true }, { key: "duration", label: t("columns.duration"), numeric: true }];
   return (
     <DataTable density="compact" columns={columns} emptyMessage={loading ? undefined : t("empty")}>
       {items.map((item) => (
@@ -294,8 +295,8 @@ function IncidentTable({
           <td><Badge variant={statusVariant(item.status)} dot>{tRoot(`statuses.${item.status}`)}</Badge></td>
           <td>{item.spark ? <Spark values={item.spark} label={t("sparkLabel", { values: item.spark.join(", ") })} /> : null}</td>
           <td>{item.assignee?.name ?? <span className="muted">{t("nobody")}</span>}</td>
-          <td>{formatDateTime(item.first_seen_at, locale)}</td>
-          <td>{durationText(incidentDurationSeconds(item.first_seen_at, item.closed_at, now))}</td>
+          <td className="num">{formatDateTime(item.first_seen_at, locale)}</td>
+          <td className="num">{durationText(incidentDurationSeconds(item.first_seen_at, item.closed_at, now))}</td>
         </tr>
       ))}
     </DataTable>

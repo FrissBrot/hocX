@@ -503,7 +503,6 @@
 .kasse-kpi-value {
   font-size: var(--text-2xl);
   font-weight: 700;
-  font-variant-numeric: tabular-nums;
   color: var(--text);
 }
 
@@ -610,7 +609,6 @@
 .kasse-person-sum {
   font-size: var(--text-lg);
   font-weight: 700;
-  font-variant-numeric: tabular-nums;
 }
 
 .kasse-collect-button { display: inline-flex; align-items: center; gap: var(--space-2); }
@@ -731,7 +729,7 @@
 .finance-year-totals { margin-bottom: var(--space-4); }
 .finance-year-report { display: grid; gap: var(--space-4); }
 .finance-year-report-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
-.finance-category-number { display: inline-block; min-width: 3.5em; color: var(--muted); font-variant-numeric: tabular-nums; }
+.finance-category-number { display: inline-block; min-width: 3.5em; color: var(--muted); }
 .finance-category-archived td { color: var(--muted); }
 .finance-year-frozen { margin: 0; font-size: var(--text-sm); }
 .finance-year-foreign { display: grid; gap: var(--space-3); padding-top: var(--space-4); border-top: 1px solid var(--border); }

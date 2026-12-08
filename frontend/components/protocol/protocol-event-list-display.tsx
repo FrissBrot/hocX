@@ -72,7 +72,7 @@ export function EventDateTile({
     <div className="protocol-event-date">
       <span className="protocol-event-tile" style={style} aria-hidden="true">
         <span className="protocol-event-tile-month">{parts.month}</span>
-        <span className="protocol-event-tile-day">{parts.day ? String(Number(parts.day)) : ""}</span>
+        <span className="protocol-event-tile-day num">{parts.day ? String(Number(parts.day)) : ""}</span>
       </span>
       {/* Wochentag rechts neben der Kachel (Entwurf), darunter ggf. das Enddatum */}
       <span className="protocol-event-date-side" aria-hidden="true">

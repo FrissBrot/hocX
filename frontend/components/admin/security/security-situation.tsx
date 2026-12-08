@@ -147,7 +147,7 @@ export function SecuritySituationView() {
     return (
       <>
         {header}
-        <StatusBanner tone="neutral" message={tRoot("ownerOnly")} />
+        <StatusBanner tone="info" message={tRoot("ownerOnly")} />
       </>
     );
   }
@@ -393,14 +393,14 @@ function TrafficChart({ situation, onSelect }: { situation: SecuritySituation; o
         </button>
       </div>
       {asTable ? (
-        <DataTable density="compact" columns={[t("columns.bucket"), t("series.failures"), t("series.blocked"), t("series.challenged"), t("series.successes")]}>
+        <DataTable density="compact" columns={[{ key: "bucket", label: t("columns.bucket"), numeric: true }, { key: "failures", label: t("series.failures"), numeric: true }, { key: "blocked", label: t("series.blocked"), numeric: true }, { key: "challenged", label: t("series.challenged"), numeric: true }, { key: "successes", label: t("series.successes"), numeric: true }]}>
           {situation.points.map((point) => (
             <tr key={point.start}>
-              <td>{formatDateTime(point.start, locale)}</td>
-              <td>{point.failures}</td>
-              <td>{point.blocked}</td>
-              <td>{point.challenged}</td>
-              <td>{point.successes}</td>
+              <td className="num">{formatDateTime(point.start, locale)}</td>
+              <td className="num">{point.failures}</td>
+              <td className="num">{point.blocked}</td>
+              <td className="num">{point.challenged}</td>
+              <td className="num">{point.successes}</td>
             </tr>
           ))}
         </DataTable>
@@ -582,7 +582,7 @@ function Countries({ situation }: { situation: SecuritySituation }) {
         <p className="muted">{t("hint", { range: tRange(situation.range) })}</p>
       </div>
       {situation.countries.length === 0 ? <p className="muted">{t("empty")}</p> : (
-        <DataTable density="compact" columns={[t("country"), t("share"), t("failures")]}>
+        <DataTable density="compact" columns={[t("country"), t("share"), { key: "failures", label: t("failures"), numeric: true }]}>
           {situation.countries.map((country) => (
             <tr key={country.code ?? "unknown"}>
               <td>{country.code ? `${countryName(country.code, locale) ?? country.code} (${country.code})` : t("unknown")}</td>
@@ -592,7 +592,7 @@ function Countries({ situation }: { situation: SecuritySituation }) {
                   <span className={country.code === "CH" ? "admin-situation-share-home" : "admin-situation-share-fill"} style={{ width: `${Math.max(4, (country.failures / max) * 100)}%` }} />
                 </span>
               </td>
-              <td>{country.failures.toLocaleString(locale)}</td>
+              <td className="num">{country.failures.toLocaleString(locale)}</td>
             </tr>
           ))}
         </DataTable>
@@ -609,13 +609,13 @@ function Networks({ situation }: { situation: SecuritySituation }) {
     <section className="card section-stack" aria-labelledby="situation-networks">
       <h2 id="situation-networks" className="section-title">{t("title", { range: tRange(situation.range) })}</h2>
       {situation.networks.length === 0 ? <p className="muted">{t("empty")}</p> : (
-        <DataTable density="compact" columns={[t("net"), t("failures"), t("meta")]}>
+        <DataTable density="compact" columns={[t("net"), { key: "failures", label: t("failures"), numeric: true }, t("meta")]}>
           {situation.networks.map((net) => (
             <tr key={net.net}>
               <td>
                 <Link href={`/admin/security/events?range=7d&net=${net.net}` as Route} className="admin-security-inline-link"><code>{net.net}</code></Link>
               </td>
-              <td>{net.failures.toLocaleString(locale)}</td>
+              <td className="num">{net.failures.toLocaleString(locale)}</td>
               <td>
                 {t("metaText", { accounts: net.accounts, tenants: net.tenants })}
                 {net.country ? ` · ${countryName(net.country, locale) ?? net.country}` : null}
@@ -636,14 +636,14 @@ function Accounts({ situation }: { situation: SecuritySituation }) {
     <section className="card section-stack" aria-labelledby="situation-accounts">
       <h2 id="situation-accounts" className="section-title">{t("title", { range: tRange(situation.range) })}</h2>
       {situation.accounts.length === 0 ? <p className="muted">{t("empty")}</p> : (
-        <DataTable density="compact" columns={[t("account"), t("failures"), t("networks")]}>
+        <DataTable density="compact" columns={[t("account"), { key: "failures", label: t("failures"), numeric: true }, { key: "networks", label: t("networks"), numeric: true }]}>
           {situation.accounts.map((account) => (
             <tr key={account.subject}>
               <td>
                 <Link href={`/admin/security/events?range=7d&subject=${account.subject}` as Route} className="admin-security-inline-link"><code>{account.subject}</code></Link>
               </td>
-              <td>{account.failures.toLocaleString(locale)}</td>
-              <td>{account.networks.toLocaleString(locale)}</td>
+              <td className="num">{account.failures.toLocaleString(locale)}</td>
+              <td className="num">{account.networks.toLocaleString(locale)}</td>
             </tr>
           ))}
         </DataTable>

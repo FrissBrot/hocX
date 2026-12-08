@@ -280,11 +280,11 @@ function StorageTrendCard({ history, failed, usedBytes, quotaBytes }: { history:
           <StorageTrendChart history={history} usedBytes={usedBytes} quotaBytes={quotaBytes} describedBy={summaryId} locale={locale} quotaLabel={quotaBytes !== null ? t("quotaLine", { size: size(quotaBytes) }) : ""} />
           <details className="tenant-storage-trend-table">
             <summary>{t("showTable")}</summary>
-            <DataTable columns={[t("columnMonth"), t("columnUsed")]}>
+            <DataTable columns={[t("columnMonth"), { key: "used", label: t("columnUsed"), numeric: true }]}>
               {points.map((point) => (
                 <tr key={point.month}>
                   <td>{monthLabel(point.month, locale, true)}</td>
-                  <td>{size(point.bytes)}</td>
+                  <td className="num">{size(point.bytes)}</td>
                 </tr>
               ))}
             </DataTable>

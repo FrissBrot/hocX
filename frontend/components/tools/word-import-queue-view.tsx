@@ -181,12 +181,12 @@ export function WordImportQueueView({ templates, initialDocuments, initialTempla
   return (
     <div className="grid">
       <article className="card">
-        <h2 style={{ margin: "0 0 0.35rem" }}>{t("queueView.heading")}</h2>
-        <p className="muted" style={{ margin: "0 0 0.75rem" }}>
+        <h2 className="word-import-queue-heading">{t("queueView.heading")}</h2>
+        <p className="muted word-import-queue-intro">
           {t("queueView.intro")}
         </p>
-        <div className="word-import-narrow" style={{ display: "flex", gap: "0.75rem", alignItems: "flex-end", flexWrap: "wrap" }}>
-          <label className="field-stack" style={{ flex: "0 0 auto", minWidth: "220px" }}>
+        <div className="word-import-narrow u-flex u-gap-3 u-end u-wrap">
+          <label className="field-stack word-import-queue-field-fixed">
             <span className="field-label">{t("templateLabel")}</span>
             <SearchableSelect
               options={templates}
@@ -200,7 +200,7 @@ export function WordImportQueueView({ templates, initialDocuments, initialTempla
               }}
             />
           </label>
-          <label className="field-stack" style={{ flex: "1 1 auto" }}>
+          <label className="field-stack word-import-queue-field-grow">
             <span className="field-label">{t("queueView.fileFieldLabel")}</span>
             <label
               className={`word-import-dropzone word-import-dropzone-compact${isDragOver ? " is-dragover" : ""}`}
@@ -245,7 +245,7 @@ export function WordImportQueueView({ templates, initialDocuments, initialTempla
           {uploading && <span className="muted">{tCommon("loading")}</span>}
         </div>
         {uploadErrors.length > 0 && (
-          <div className="form-error-banner" style={{ marginTop: "0.75rem" }}>
+          <div className="form-error-banner u-mt-3">
             {uploadErrors.map((message, index) => (
               <div key={index}>{message}</div>
             ))}
@@ -303,7 +303,7 @@ export function WordImportQueueView({ templates, initialDocuments, initialTempla
           },
           t("queueView.colName"),
           t("templateLabel"),
-          t("queueView.colUploadedAt"),
+          { key: "uploadedAt", label: t("queueView.colUploadedAt"), numeric: true },
           t("queueView.colStatus"),
           t("queueView.colActions"),
         ]}
@@ -317,7 +317,7 @@ export function WordImportQueueView({ templates, initialDocuments, initialTempla
                 <strong>{pending.name}</strong>
               </td>
               <td>{templates.find((template) => template.id === uploadTemplateId)?.name ?? ""}</td>
-              <td>&mdash;</td> {/* i18n-ok: Platzhalter-Gedankenstrich, kein UI-Text */}
+              <td className="num">&mdash;</td> {/* i18n-ok: Platzhalter-Gedankenstrich, kein UI-Text */}
               <td>
                 <span className="word-import-cell-with-spinner">
                   <SpinnerIcon size={12} /> {t("queueView.analyzingEllipsis")}
@@ -376,7 +376,7 @@ export function WordImportQueueView({ templates, initialDocuments, initialTempla
               )}
             </td>
             <td>{document.template_name}</td>
-            <td>{formatDateTime(document.created_at)}</td>
+            <td className="num">{formatDateTime(document.created_at)}</td>
             <td>
               <Badge variant={document.status === "importiert" ? "success" : "info"}>
                 {document.status === "importiert" ? t("queueView.statusImported") : t("queueView.statusRead")}

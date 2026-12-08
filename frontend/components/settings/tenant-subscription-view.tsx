@@ -341,7 +341,7 @@ function PlanBreakdown({ subscription }: { subscription: TenantSubscription }) {
           <strong>{subscription.plan_name ? t("abo.basePlan", { name: subscription.plan_name }) : t("noPlanAssigned")}</strong>
           <span className="muted">{t("abo.basePlanHint")}</span>
         </div>
-        <span className="tenant-plan-price">{formatRappen(planRp, locale)}</span>
+        <span className="tenant-plan-price num">{formatRappen(planRp, locale)}</span>
         {included.length > 0 ? (
           <ul className="tenant-plan-chips" aria-label={t("abo.includedLabel")}>
             {included.map((feature) => (
@@ -359,13 +359,13 @@ function PlanBreakdown({ subscription }: { subscription: TenantSubscription }) {
         {addons.length === 0 ? (
           <div className="tenant-plan-row tenant-plan-row-flush">
             <span className="muted">{t("abo.noAddons")}</span>
-            <span className="tenant-plan-price muted">{formatRappen(0, locale)}</span>
+            <span className="tenant-plan-price muted num">{formatRappen(0, locale)}</span>
           </div>
         ) : null}
       </div>
       {groupAddons(addons).map((group) => (
         <div key={group.module} className="tenant-plan-group">
-          <div className="tenant-plan-group-head">
+          <div className="tenant-plan-group-head num">
             <span>{t(`abo.modules.${group.module}`)}</span>
             <span>{formatGroupSum(group.items.reduce((sum, feature) => sum + addonRp(feature), 0), locale)}</span>
           </div>
@@ -378,9 +378,9 @@ function PlanBreakdown({ subscription }: { subscription: TenantSubscription }) {
               {feature.read_only ? (
                 <Badge variant="warning" dot>{t("moduleReadOnly")}</Badge>
               ) : addonRp(feature) ? (
-                <span className="tenant-plan-price">{t("abo.addonPrice", { price: formatRappen(addonRp(feature), locale) })}</span>
+                <span className="tenant-plan-price num">{t("abo.addonPrice", { price: formatRappen(addonRp(feature), locale) })}</span>
               ) : (
-                <span className="tenant-plan-price muted">{t("abo.priceIncluded")}</span>
+                <span className="tenant-plan-price muted num">{t("abo.priceIncluded")}</span>
               )}
             </div>
           ))}
@@ -390,13 +390,13 @@ function PlanBreakdown({ subscription }: { subscription: TenantSubscription }) {
       {discount ? (
         <div className="tenant-plan-row tenant-plan-discount">
           <span>{t("abo.discountLine", { percent: formatPercentNumber(discount.percent, locale) })}</span>
-          <span className="tenant-plan-price">{formatSignedRappen(-discount.savedRp, locale)}</span>
+          <span className="tenant-plan-price num">{formatSignedRappen(-discount.savedRp, locale)}</span>
         </div>
       ) : null}
 
       <div className="tenant-plan-row tenant-plan-total">
         <span>{yearly ? t("abo.totalPerYear") : t("abo.totalPerMonth")}</span>
-        <span className="tenant-plan-price">{cost === null ? t("costNotSet") : formatRappen(cost, locale)}</span>
+        <span className="tenant-plan-price num">{cost === null ? t("costNotSet") : formatRappen(cost, locale)}</span>
       </div>
       <p className="field-help tenant-plan-foot">
         {t("changePlanHint")} <DocsLink page="einstellungen" anchor="abo">{t("docsLink")}</DocsLink>
