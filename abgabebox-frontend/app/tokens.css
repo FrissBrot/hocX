@@ -162,7 +162,7 @@
   --panel: #161d2c;
   --panel-solid: #161d2c;
   --text: #e7eaf0;
-  --muted: #8b94a7;
+  --muted: #929bae; /* 2.0: 4.8:1 auf neutral-bg (dunkel), vorher #8b94a7 mit 4.39:1 */
   --border: #262e40;
   --border-strong: #333d54;
   --control-border: #5d6b85;
@@ -211,7 +211,7 @@
     --panel: #161d2c;
     --panel-solid: #161d2c;
     --text: #e7eaf0;
-    --muted: #8b94a7;
+    --muted: #929bae; /* 2.0: 4.8:1 auf neutral-bg (dunkel), vorher #8b94a7 mit 4.39:1 */
     --border: #262e40;
     --border-strong: #333d54;
     --control-border: #5d6b85;

@@ -20,6 +20,7 @@ spec.loader.exec_module(exp)
 # (Vordergrund, Hintergrund, Mindestkontrast, Art)
 TEXT, UI = 4.5, 3.0
 PAIRS = [
+    ("muted", "neutral-bg", TEXT),
     ("text", "bg", TEXT), ("text", "panel", TEXT), ("muted", "bg", TEXT), ("muted", "panel", TEXT),     ("accent", "bg", TEXT), ("accent", "panel", TEXT), ("accent-strong", "accent-soft", TEXT),
     ("success-fg", "success-bg", TEXT), ("warning-fg", "warning-bg", TEXT), ("danger-fg", "danger-bg", TEXT),
     ("info-fg", "info-bg", TEXT), ("neutral-fg", "neutral-bg", TEXT), ("danger-fg", "panel", TEXT),
@@ -30,8 +31,8 @@ PAIRS = [
     *[(f"chart-{i}", "panel", UI) for i in range(1, 6)],
 ]
 
-# Nur Hell geprueft (Soll-Wert des Designsystems; Dunkel liegt bei 4.4:1, offen fuer Teil B)
-LIGHT_ONLY = [("muted", "neutral-bg", TEXT)]
+# Nebentext auf neutralen Flaechen (Badges, Banner) - in Hell und Dunkel
+LIGHT_ONLY: list = []
 
 
 def parse_color(value: str, light: dict, theme: dict, under: tuple[float, float, float] | None = None):
