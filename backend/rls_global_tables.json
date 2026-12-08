@@ -34,6 +34,7 @@
     "platform_storage_settings": "Plattform: Speicher-Einstellungen.",
     "privacy_breach": "Plattform: Datenschutzvorfälle (Plattform-Admin).",
     "render_type": "Globale Referenzdaten: Darstellungsarten.",
+    "rls_enforcement": "Plattform: Schalter der Row-Level-Security (0900, eine Zeile); nur die Eigentümerrolle schreibt, hocx_app liest.",
     "rls_unscoped_query": "Plattform: Zähler der Messphase M15 (Quelle = Route-Vorlage/Job, keine Werte), nur Systemstatus.",
     "storage_change_outbox": "Plattform: Speicherschicht (Objekt-Index-Änderungen), keine Inhalte.",
     "storage_generation": "Plattform: Speicher-Generationen.",

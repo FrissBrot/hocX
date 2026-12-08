@@ -72,6 +72,17 @@ TENANT_PROFILE_IMAGE_SECURITY_HEADERS = {
 }
 
 
+def tenant_card(db: Session, public_id):
+    """Schmale Karte einer beliebigen Organisation (ID, Name, Logo-Pfad, Freigabe der Identität) über
+    die DEFINER-Funktion hocx_tenant_card (Migration 0900). Für die Einladungs-Vorschau per ID und das
+    Logo ohne Anmeldung: die Mandantenzeile selbst ist per RLS nur für den eigenen Mandanten,
+    Systempfade und Organisationen mit Beziehung (Album-Freigabe, Vertrauen) lesbar - Vertrags-,
+    Abrechnungs- und Prüfnotizen fremder Organisationen bleiben unsichtbar."""
+    from sqlalchemy import text as _text
+
+    return db.execute(_text("SELECT * FROM public.hocx_tenant_card(:public_id)"), {"public_id": public_id}).first()
+
+
 def tenant_logo_is_public(db: Session, tenant: Tenant) -> bool:
     """Ob das Vereinslogo ohne Anmeldung abrufbar sein muss - nur dort, wo hocX es ohnehin
     öffentlich zeigt:

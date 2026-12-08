@@ -17,7 +17,7 @@ def test_write_face_quality_score_sets_both_the_score_and_face_analyzed_at(make_
     stored_file_id = make_stored_file(tenant_id)
     engine = build_engine()
 
-    write_face_quality_score(engine, stored_file_id, 7.5)
+    write_face_quality_score(engine, stored_file_id, 7.5, tenant_id=tenant_id)
 
     row = fetch_stored_file(stored_file_id)
     assert row["face_quality_score"] == 7.5
@@ -33,7 +33,7 @@ def test_write_face_quality_score_with_no_detected_face_still_marks_it_analyzed(
     stored_file_id = make_stored_file(tenant_id)
     engine = build_engine()
 
-    write_face_quality_score(engine, stored_file_id, None)
+    write_face_quality_score(engine, stored_file_id, None, tenant_id=tenant_id)
 
     row = fetch_stored_file(stored_file_id)
     assert row["face_quality_score"] is None
@@ -50,7 +50,7 @@ def test_write_face_quality_scores_batch_writes_every_row_in_one_call(make_tenan
     no_face_id = make_stored_file(tenant_id)
     engine = build_engine()
 
-    write_face_quality_scores_batch(engine, [(scored_id, 6.5), (no_face_id, None)])
+    write_face_quality_scores_batch(engine, [(scored_id, 6.5), (no_face_id, None)], tenant_id=tenant_id)
 
     scored_row = fetch_stored_file(scored_id)
     assert scored_row["face_quality_score"] == 6.5
@@ -66,7 +66,7 @@ def test_write_face_quality_scores_batch_with_empty_results_is_a_noop(make_tenan
     stored_file_id = make_stored_file(tenant_id)
     engine = build_engine()
 
-    write_face_quality_scores_batch(engine, [])
+    write_face_quality_scores_batch(engine, [], tenant_id=tenant_id)
 
     row = fetch_stored_file(stored_file_id)
     assert row["face_analyzed_at"] is None
@@ -77,7 +77,7 @@ def test_fetch_files_returns_only_the_requested_ids_with_the_narrow_column_set(m
     id_a = make_stored_file(tenant_id, original_name="a.png", storage_path="uploads/a.png", mime_type="image/png")
     make_stored_file(tenant_id, original_name="b.png")
 
-    rows = fetch_files(build_engine(), [id_a])
+    rows = fetch_files(build_engine(), [id_a], tenant_id=tenant_id)
 
     assert [row["id"] for row in rows] == [id_a]
     assert rows[0]["storage_path"] == "uploads/a.png"
@@ -88,7 +88,7 @@ def test_fetch_files_with_no_ids_returns_nothing_without_querying(make_tenant, m
     tenant_id = make_tenant()
     make_stored_file(tenant_id)
 
-    assert fetch_files(build_engine(), []) == []
+    assert fetch_files(build_engine(), [], tenant_id=tenant_id) == []
 
 
 def test_claim_next_job_picks_the_oldest_queued_job_and_marks_it_running(make_tenant, make_stored_file, make_analysis_job, fetch_analysis_job):
@@ -158,3 +158,15 @@ def test_record_job_run_counts_failures_and_resets_on_success(admin_engine):
     assert succeeded["last_status"] == "success"
     assert succeeded["consecutive_failures"] == 0
     assert succeeded["run_count"] == failed["run_count"] + 1
+
+
+def test_files_of_another_tenant_stay_invisible_and_unchanged(make_tenant, make_stored_file, fetch_stored_file):
+    """RLS fail-closed (Migration 0900): der Worker arbeitet nur im Mandanten des Auftrags - Dateien
+    eines anderen Mandanten sieht und ändert er auch mit deren ID nicht."""
+    own, other = make_tenant("Eigen"), make_tenant("Fremd")
+    foreign_id = make_stored_file(other)
+    engine = build_engine()
+
+    assert fetch_files(engine, [foreign_id], tenant_id=own) == []
+    write_face_quality_score(engine, foreign_id, 9.0, tenant_id=own)
+    assert fetch_stored_file(foreign_id)["face_analyzed_at"] is None

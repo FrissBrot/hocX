@@ -267,8 +267,8 @@
       },
       "rls_unscoped": {
         "title": "Abfragen ohne Mandantenkontext (Messung)",
-        "detail": "{state, select, off {Messung abgeschaltet} other {{hits, number} Abfragen aus {sources, number} Quellen in 24 Stunden ohne Mandanten- oder Systemkontext – nichts gesperrt. {top}}}",
-        "problem": "Messung der Abfragen ohne Mandantenkontext gestört"
+        "detail": "{mode, select, open {Rückfall «open» aktiv: ohne Kontext ist wieder alles sichtbar (RUNBOOK 37).} other {Erzwungen: ohne Kontext keine Zeilen.}} {state, select, off {Messung abgeschaltet} other {{hits, number} Abfragen aus {sources, number} Quellen in 24 Stunden ohne Mandanten- oder Systemkontext. {top}}}",
+        "problem": "Mandantentrennung: Rückfall «open» aktiv bzw. Messung gestört"
       }
     },
     "problems": {

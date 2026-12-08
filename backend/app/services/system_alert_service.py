@@ -120,7 +120,7 @@ _CHECK_PROBLEM_TITLES_DE = {
     "auth_protection": "Anmeldeschutz gestört oder Redis fast voll",
     "password_leak": "Neue Passwörter ohne Leak-Prüfung angenommen",
     "geoip": "Länder-Geolocation gestört",
-    "rls_unscoped": "Messung der Abfragen ohne Mandantenkontext gestört",
+    "rls_unscoped": "Mandantentrennung: Rückfall «open» aktiv bzw. Messung gestört",
     "parser_network": "Parser-Worker erreichen das externe S3 nicht",
     "traefik_files": "Unbekannte Datei im Traefik-Dateiprovider",
     "traefik_routing": "Routing-Datei veraltet",
@@ -239,7 +239,12 @@ def _check_message(check) -> str:
         case "geoip":
             return "GeoIP-Datenbank nicht lesbar - Job geoip_update prüfen."
         case "rls_unscoped":
-            return "Zähler der Messphase M15 nicht lesbar - Tabelle rls_unscoped_query prüfen (RUNBOOK «Abfragen ohne Mandantenkontext»)."
+            if params.get("mode") == "open":
+                return (
+                    "RLS-Schalter steht auf «open» (Notfall-Rückfall): Sessions ohne Kontext sehen alle Organisationen. "
+                    "Ursache beheben und mit admin_cli rls-mode --set enforce zurückstellen (RUNBOOK «RLS fail-closed»)."
+                )
+            return "Zähler der Messung ohne Mandantenkontext nicht lesbar - Tabelle rls_unscoped_query prüfen (RUNBOOK «RLS fail-closed»)."
         case "parser_network":
             return (
                 "Ein externes S3-Speicherprofil ist aktiv, aber Dokument-, Foto- und Video-Worker haben kein Internet - "

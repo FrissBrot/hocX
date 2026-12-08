@@ -56,7 +56,7 @@ def _process_job(engine, detector, job: dict, store: ObjectStore | None = None) 
     store = store or build_store(engine)
     stored_file_ids = job["stored_file_ids"]
     logger.info("job %s: processing %d files (tenant %s)", job["id"], len(stored_file_ids), job["tenant_id"])
-    files = fetch_files(engine, stored_file_ids, tenant_id=job.get("tenant_id"))
+    files = fetch_files(engine, stored_file_ids, tenant_id=job["tenant_id"])
     scored = 0
     # Accumulated and written in one batched UPDATE after the loop instead of one
     # transaction per file (audit fix, 2026-09-17 - see write_face_quality_scores_batch).
@@ -77,7 +77,7 @@ def _process_job(engine, detector, job: dict, store: ObjectStore | None = None) 
         score = score_face_quality(detector, image_bytes)
         results.append((file_row["id"], score))
         scored += 1
-    write_face_quality_scores_batch(engine, results)
+    write_face_quality_scores_batch(engine, results, tenant_id=job["tenant_id"])
     logger.info("job %s: scored %d/%d files", job["id"], scored, len(files))
     finish_job(engine, job["id"], status="done")
 

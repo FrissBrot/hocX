@@ -3428,12 +3428,63 @@ Ist der Ordner nicht beschreibbar, liefert das Backend die Ansicht trotzdem (ohn
 schreibt eine Warnung ins Log. Löschen des Ordnerinhalts ist jederzeit gefahrlos (regenerierbar,
 nicht im Backup, kein Kontingent).
 
-## 37. Abfragen ohne Mandantenkontext (Messphase M15, 1.12.1)
+## 37. RLS fail-closed: Schalter und Messung ohne Mandantenkontext (M15, ab 1.14)
 
-Vorbereitung für «kein Kontext = keine Zeilen» (Security-Audit A-03/M15, geplant 1.13). Heute ist eine
-Datenbank-Session ohne gebundenen Mandanten und ohne Systemkontext für die Row-Level-Security noch
-unbeschränkt. Der Monitor (`backend/app/core/rls_unscoped_monitor.py`) zählt in Produktion jede Abfrage
-einer solchen Session auf eine Tabelle mit RLS - **er sperrt nichts**.
+Seit 1.14 (Migration `0900_rls_fail_closed`, Security-Audit A-03/M15) gilt **kein Kontext = keine
+Zeilen**: eine Datenbank-Session ohne gebundenen Mandanten und ohne Systemkontext sieht unter den
+Laufzeitrollen keine Mandantenzeilen, und Schreiben scheitert an der Policy (SQLSTATE `42501`). Den
+Systemkontext (`app.rls_system`) dürfen sich nur die Rollen `hocx_app` und `hocx_connector` geben;
+Foto-Worker (`hocx_photo_worker`) hat eigene Policies nur auf seinen Tabellen, die Abgabebox
+(`hocx_abgabebox`) ihren Link-Kontext. Verborgene Zeilen werden nie geändert oder gelöscht.
+
+### Vor dem Update auf 1.14
+
+`/admin/system` → «Abfragen ohne Mandantenkontext (Messung)» bzw. die Auswertung unten: Quellen der
+letzten Tage, die nicht nur aus Tests/Einzelfällen stammen, sind Pfade, die nach dem Update nichts mehr
+sehen. Mit dem Entwickler klären, bevor ausgerollt wird.
+
+### Schalter `rls_enforcement` (Notfall-Rückfall)
+
+- `enforce` (Standard nach der Migration): fail-closed wie oben.
+- `open`: Verhalten bis 1.13 - ohne Kontext ist wieder alles sichtbar. Nur als Rückfall, wenn nach dem
+  Update eine Funktion ausfällt, weil ein Pfad seinen Kontext nicht setzt (Fehlerprotokoll: `42501`
+  «row-level security policy», leere Listen ohne Grund). Danach Ursache beheben und zurück auf `enforce`.
+- Nur die **Eigentümerrolle** darf umschalten (die Laufzeitrollen lesen nur). Deshalb über den
+  Einmal-Dienst `migrate` des Release-Stacks (Owner-URL), mit Begründung. Ein Trigger auf
+  `rls_enforcement` schreibt **jede** Änderung ins Audit-Log (`platform.rls_mode_changed`, mit
+  vorher/nachher, Grund und Datenbankrolle) - auch wenn jemand direkt per SQL umschaltet. Kein
+  Env-Schalter, kein Neustart nötig - der Wert gilt ab der nächsten Abfrage für alle Dienste.
+- Solange `open` gilt, meldet `/admin/system` die Prüfung «Abfragen ohne Mandantenkontext» als
+  **Warnung** (inkl. ntfy-Alarm), bis wieder `enforce` gesetzt ist.
+
+```bash
+DC="docker compose -p hocx --env-file .env -f docker-compose.release.yml -f docker-compose.clamav.yml -f docker-compose.traefik.yml"
+$DC run --rm --no-deps migrate python -m app.admin_cli rls-mode                                   # Stand anzeigen
+$DC run --rm --no-deps migrate python -m app.admin_cli rls-mode --set open --reason "Rückfall: <Grund>"
+$DC run --rm --no-deps migrate python -m app.admin_cli rls-mode --set enforce --reason "behoben: <Grund>"
+```
+
+(Dieselben Compose-Dateien wie `scripts/deploy.sh`, Abschnitt 3 «Von Hand»; nie nacktes `docker compose`
+ohne Release-Datei.) Im Backend-Container lehnt der Befehl ab (Rolle `hocx_app`). Der Stand erscheint
+auch auf `/admin/system` in derselben Prüfung.
+
+**Achtung Downgrade:** Ein Rückbau der Migration `0900_rls_fail_closed` (z. B. `alembic downgrade`
+beim Zurückgehen auf ein Release vor 1.14) stellt **fail-open** wieder her - ohne Schalter, ohne
+Warnung, ohne Audit-Trigger, und die Mandantenzeilen sind dann wieder für alle Laufzeitrollen
+lesbar. Für einen Rückfall deshalb immer den Schalter verwenden, nicht den Downgrade.
+
+Weitere Regeln seit 1.14: `app.tenant_id` gilt nur für `hocx_app`, `hocx_connector` und
+`hocx_photo_worker` (bindet je Auftrag den Mandanten des Auftrags); die Mandantenzeile (`tenant`) ist
+nur im eigenen Mandanten, im Systemkontext und für Organisationen mit Beziehung (Album-Freigabe,
+Vertrauen) lesbar - Einladungs-Vorschau und Logo laufen über `hocx_tenant_card`; `audit_log` nimmt
+ohne passenden Kontext nur Einträge ohne Mandanten an.
+
+### Messung ohne Kontext (Monitor)
+
+Der Monitor (`backend/app/core/rls_unscoped_monitor.py`) zählt weiter jede Abfrage einer Session ohne
+Mandanten- und Systemkontext auf eine Tabelle mit RLS. Unter `enforce` sind das **abgelehnte bzw. leere
+Abfragen** - eine Frühwarnung für einen Pfad, der seinen Kontext vergisst; unter `open` wie bis 1.13.
+Er selbst sperrt nichts.
 
 - **Was gezählt wird:** Quelle = Route-Vorlage (`GET /api/protocols/{protocol_id}`, nie der konkrete Pfad),
   Job (`job:<name>`) bzw. Prozess (`process:<art>`), dazu die erste Code-Stelle in `app/` (Modul:Funktion)
@@ -3443,16 +3494,17 @@ einer solchen Session auf eine Tabelle mit RLS - **er sperrt nichts**.
   Quelle entsteht am ersten Tag ihres Auftretens genau eine Stichprobe im Fehlerprotokoll
   (`/admin/errors`, Typ `RlsUnscopedQuery`).
 - **Anzeige:** `/admin/system` → Prüfung «Abfragen ohne Mandantenkontext (Messung)», Gruppe Sicherheit:
-  Treffer und Quellen der letzten 24 h, die drei häufigsten Quellen. Status immer «ok» (kein Alarm).
+  Schalterstand, Treffer und Quellen der letzten 24 h, die drei häufigsten Quellen. Status immer «ok»
+  (kein Alarm).
 - **Auswerten:** `SELECT source, caller, tables, sum(count) FROM rls_unscoped_query GROUP BY 1,2,3 ORDER BY 4 DESC;`
-  Jede Quelle bekommt vor M15 ihren Kontext: Anfragen binden den Mandanten (`get_optional_current_user`),
-  Systempfade `system_session("…")`/`bind_system_scope(db, "…")` (SECURITY-RULES 1.5). Erst wenn die
-  Liste über mehrere Wochen leer bleibt (bzw. nur begründete Reste), wird M15 umgestellt.
-- **Bekannte Pfade:** Die Sitzungsauflösung vor der Mandantenbindung (`get_optional_current_user`) ist als
-  bekannter Pfad markiert (`tenant_scope.auth_lookup`, ohne zusätzliche Abfrage) und erscheint nicht in der
-  Messung; sie bekommt vor M15 einen echten Systemkontext.
-- **Abschalten:** `RLS_UNSCOPED_MONITOR=false` (Prüfung zeigt dann «Messung abgeschaltet»). In der
-  Testsuite ist der Monitor aus (`backend/tests/conftest.py`).
+  Jede Quelle bekommt ihren Kontext: Anfragen binden den Mandanten (`get_optional_current_user`),
+  öffentliche Links nach der Token-Prüfung den Mandanten des Links, Systempfade
+  `system_session("…")`/`bind_system_scope(db, "…")` (SECURITY-RULES 1.5).
+- **Sitzungsauflösung:** `validate_session_token` bindet vor dem Lesen von Konto, Sitzung, Rollen und
+  Features den Mandanten des Kontos (DEFINER-Funktion `hocx_auth_account_tenant`, nur `hocx_app`) - kein
+  Pfad ohne Kontext mehr.
+- **Abschalten der Messung:** `RLS_UNSCOPED_MONITOR=false` (Prüfung zeigt dann «Messung abgeschaltet»).
+  In der Testsuite ist der Monitor aus (`backend/tests/conftest.py`).
 
 ## 38. Sitzungsnutzung überwachen (1.12.1)
 

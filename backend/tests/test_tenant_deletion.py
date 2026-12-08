@@ -125,17 +125,28 @@ def test_unknown_tenant_is_404(db, alerts):
 # ── Sperre ─────────────────────────────────────────────────────────────────────────────
 
 
+def _valid(db, token) -> bool:
+    """Sitzung gültig? validate_session_token bindet bei Erfolg den Mandanten des Kontos (RLS
+    fail-closed, 1.14) - wie eine Anfrage; für die nächste Prüfung wieder lösen."""
+    from app.core.tenant_scope import bind_tenant_scope
+
+    try:
+        return validate_session_token(db, token) is not None
+    finally:
+        bind_tenant_scope(db, None)
+
+
 def test_scheduled_tenant_blocks_sessions_and_login_but_not_other_tenants(db, alerts):
     tenant, user = _tenant_with_data(db)
     other, other_user = _tenant_with_data(db, "Andere Organisation")
     token, other_token = create_session_token(user.id), create_session_token(other_user.id)
-    assert validate_session_token(db, token) is not None
+    assert _valid(db, token)
 
     tenant_deletion_service.schedule(db, tenant.id, admin_id=None)
     db.expire_all()
 
-    assert validate_session_token(db, token) is None
-    assert validate_session_token(db, other_token) is not None
+    assert not _valid(db, token)
+    assert _valid(db, other_token)
     with pytest.raises(HTTPException) as exc_info:
         _login(db, user.email, PASSWORD)
     assert exc_info.value.status_code == 403 and exc_info.value.detail["code"] == "tenant_locked"
@@ -145,7 +156,7 @@ def test_scheduled_tenant_blocks_sessions_and_login_but_not_other_tenants(db, al
     # Nach dem Abbruch gilt die alte Sitzung wieder (Daten und Konten unverändert)
     tenant_deletion_service.cancel(db, tenant.id)
     db.expire_all()
-    assert validate_session_token(db, token) is not None
+    assert _valid(db, token)
 
 
 def test_scheduled_tenant_hides_share_links(db, alerts):

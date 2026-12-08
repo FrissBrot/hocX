@@ -24,8 +24,8 @@ Massnahmen. Sie sind mit 1.9.1 umgesetzt (Zweige `fix/sec-1.9.1-*`, zusammengef�
 
 | Status | Anzahl |
 |---|---|
-| umgesetzt | 46 |
-| teilweise | 14 |
+| umgesetzt | 47 |
+| teilweise | 13 |
 | geplant | 13 |
 | akzeptiert | 5 |
 | offen | 21 |
@@ -41,7 +41,7 @@ prüft die Zahlen in der CI (die Sicherheitsseite der Website zeigt sie).
 | G-01 | P1 | Kein erzwungenes Gate zwischen Commit und Produktion | Q1 | umgesetzt (GitHub-Einstellung, vor 1.8.0) | – | `gh api repos/…/branches/main/protection` am 2026-11-30: 10 Pflicht-Checks (u. a. `backend-tests`, `e2e-tests`, `security-lint`, `secret-scan`, `dependency-audit`), `enforce_admins`, kein Force-Push |
 | A-01 | P2 | Owner-DB-Zugang im Backend-Container | M1 | umgesetzt (1.9.1) | Versionsplan 1.8.1; Arbeit aus `fix/sec-1.8.1-migrations` (34ce62d9, 20d1e789, nicht auf `main`) | CHANGELOG [1.9.1] «Migrationen in einem eigenen Einmal-Dienst»; `scripts/tests/test_release_config.sh`, `app/core/db_role_guard.py` |
 | A-02 | P2 | Kein Start-Check, dass die Laufzeit als `hocx_app` läuft | Q4 | umgesetzt (1.6.2) | – | CHANGELOG 1.6.2 «Start-Check der Datenbankrolle (A-02)», c7fbf445 |
-| A-03 | P2 | RLS ohne gebundenen Mandanten offen (fail-open) | M8 (Etappen a/b), M15 (c) | teilweise (1.9.1, Messphase 1.12.1) – Rest: «kein Kontext = keine Zeilen» (M15, Etappe c), geplant 1.14 | Versionsplan 1.9.0 (M8), M15 nach der Messphase in 1.14 | Etappen a/b: CHANGELOG [1.9.1] «Ausdrücklicher Systemkontext»; Messphase: `app/core/rls_unscoped_monitor.py`, Tabelle `rls_unscoped_query` (0701), Systemstatus «Abfragen ohne Mandantenkontext», RUNBOOK 37 (CHANGELOG 1.12.1) |
+| A-03 | P2 | RLS ohne gebundenen Mandanten offen (fail-open) | M8 (Etappen a/b), M15 (c) | umgesetzt (1.14) | Etappen a/b 1.9.1, Messphase 1.12.1, Etappe c 1.14 | Etappen a/b: CHANGELOG [1.9.1] «Ausdrücklicher Systemkontext»; Messphase: `app/core/rls_unscoped_monitor.py` (0701, CHANGELOG 1.12.1); Etappe c «kein Kontext = keine Zeilen»: Migration `backend/alembic/versions/0900_rls_fail_closed.py` (Systemzweig nur `hocx_app`/`hocx_connector` per `session_user`, Schalter `rls_enforcement` nur Eigentümer, `admin_cli rls-mode`, Änderungen per Trigger auditiert, Warnung auf /admin/system; Security-Review 1.14: `app.tenant_id` nur für App/Connector/Foto-Worker, Mandantenzeile nur mit Beziehung, `hocx_tenant_card`, `audit_insert` eingeschränkt), Tests `backend/tests/test_rls_fail_closed.py`, `backend/tests/test_migration_0900_rls_fail_closed.py`, CI `backend-rls` unter enforce, RUNBOOK 37, `changelog.d/rls-fail-closed.md` |
 | B-01 | P2 | Admin-API akzeptiert Origin der Hauptdomain | Q5 | umgesetzt (1.6.2) | – | CHANGELOG 1.6.2 (B-01), 4b15ed46 |
 | B-02 | P2 | Admin-Konto ohne Passkey: Passwort allein genügt (TOFU ohne Frist) | Q6, M11 | teilweise (1.6.2, 1.9.1) – Rest: Einmal-Registrierungscode statt Vertrauen auf das Passwort | Versionsplan 1.9.0 (M11) | Teil 1: CHANGELOG 1.6.2 «Admin-Konten ohne Passkey (B-02)», 4b15ed46; Teil 2 (Frist für die Ersteinrichtung, `admin_cli allow-passkey-setup`): CHANGELOG [1.9.1] |
 | C-01 | P2 | Dokument-Worker ohne Netzabschottung | M2 | umgesetzt (1.9.1) | Versionsplan 1.8.1 | CHANGELOG [1.9.1] «Netze getrennt» (`parser-egress` intern) und «Landlock für den document-worker» |

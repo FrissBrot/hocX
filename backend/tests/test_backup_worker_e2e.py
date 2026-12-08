@@ -11,7 +11,11 @@ import pytest
 from sqlalchemy import func, select, update
 
 from app.backup import jobs
-from app.core.db import SessionLocal, engine
+from app.core.db import engine, system_session
+
+
+def SessionLocal():  # noqa: N802 - Prüf-Sessions dieses Tests: ausdrücklicher Systemkontext (RLS fail-closed, 1.14)
+    return system_session("test:backup")
 from app.core.storage import get_object_store
 from app.models import BackupContent, BackupJob, BackupPoolArchive, BackupSet, BackupSettings, StorageGeneration, StorageState, StoredFile
 from app.models import BackupEvent, StorageObject

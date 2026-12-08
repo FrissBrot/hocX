@@ -21,7 +21,7 @@ from sqlalchemy.orm import Session
 from app.core.db import engine
 from app.core.permissions import CATALOG, SYSTEM_ROLE_PERMISSIONS, P, expand
 from app.core.security import CurrentUser, build_current_user, load_role_permissions, require_permission
-from app.core.tenant_scope import bind_tenant_scope
+from app.core.tenant_scope import bind_system_scope, bind_tenant_scope
 from app.documents import permissions as document_permissions
 from app.models import AppUser, Permission, Tenant, TenantRole, TenantRolePermission, UserRole
 from app.schemas.role import RoleCreate, RoleUpdate
@@ -373,7 +373,9 @@ def test_role_tables_are_tenant_isolated(db):
 def test_concurrent_mutual_demotion_leaves_one_admin():
     """RBAC-Analyse S-6: ohne Mandantensperre zählten beide Transaktionen noch zwei Admins und
     beide Herabstufungen gingen durch - der Mandant stand ohne Admin da."""
+    # Eigene Sessions mit ausdrücklichem Kontext wie in Produktion (RLS fail-closed, 1.14)
     setup = Session(bind=engine, autoflush=False, future=True)
+    bind_system_scope(setup, "test:setup")
     tenant = make_tenant(setup, f"RBAC Parallel {uuid.uuid4().hex[:6]}")
     first = make_app_user(setup, email=f"p1-{uuid.uuid4().hex[:8]}@rbac.example", tenant_id=tenant.id, role_code="admin")
     second = make_app_user(setup, email=f"p2-{uuid.uuid4().hex[:8]}@rbac.example", tenant_id=tenant.id, role_code="admin")
@@ -386,6 +388,7 @@ def test_concurrent_mutual_demotion_leaves_one_admin():
 
     def demote(target_id: int) -> None:
         session = Session(bind=engine, autoflush=False, future=True)
+        bind_tenant_scope(session, tenant_id)  # wie eine Anfrage eines Admins dieses Mandanten
         try:
             target = session.get(AppUser, target_id)
             reader = role_service.system_role(session, tenant_id, "reader")
@@ -407,12 +410,14 @@ def test_concurrent_mutual_demotion_leaves_one_admin():
             thread.join(timeout=30)
         assert sorted(results) == ["409", "ok"]
         check = Session(bind=engine, future=True)
+        bind_system_scope(check, "test:check")
         try:
             assert role_service.count_capable_admins(check, tenant_id) == 1
         finally:
             check.close()
     finally:
         cleanup = Session(bind=engine, future=True)
+        bind_system_scope(cleanup, "test:cleanup")
         try:
             cleanup.execute(delete(Tenant).where(Tenant.id == tenant_id))
             cleanup.commit()

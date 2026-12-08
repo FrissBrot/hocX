@@ -318,6 +318,9 @@ def _capture_snapshot(env: RunEnv, db: Session, ctx: jobs.JobCtx, backup_id: uui
         transaction = conn.begin()
         try:
             conn.execute(text("SET TRANSACTION READ ONLY"))
+            # Systempfad (mandantenübergreifende Übersicht je Organisation): ausdrücklicher Kontext für
+            # den Fall, dass die Engine nicht die Eigentümerrolle ist (RLS fail-closed, 1.14)
+            conn.execute(text("SELECT set_config('app.rls_system', 'worker:backup_snapshot', true)"))
             snapshot_id = conn.execute(text("SELECT pg_export_snapshot()")).scalar_one()
             check = conn.execute(text("""
                 SELECT s.backup_hold_id, s.backup_hold_generation, s.active_generation, s.active_profile_id, p.name, p.provider

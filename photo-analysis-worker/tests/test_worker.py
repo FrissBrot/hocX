@@ -27,7 +27,7 @@ def test_process_job_marks_an_unreadable_file_as_analyzed_with_no_score(monkeypa
     monkeypatch.setattr(worker, "fetch_files", lambda engine, ids, **_kwargs: [{"id": 1, "storage_path": "does-not-exist.png", "mime_type": "image/png"}])
 
     written: list[list[tuple[int, float | None]]] = []
-    monkeypatch.setattr(worker, "write_face_quality_scores_batch", lambda engine, results: written.append(results))
+    monkeypatch.setattr(worker, "write_face_quality_scores_batch", lambda engine, results, **_kwargs: written.append(results))
 
     finished: list[tuple[str, str]] = []
     monkeypatch.setattr(worker, "finish_job", lambda engine, job_id, *, status, error=None: finished.append((job_id, status)))
@@ -45,7 +45,7 @@ def test_process_job_scores_a_readable_file_and_marks_it_done(monkeypatch, tmp_p
     monkeypatch.setattr(worker, "score_face_quality", lambda detector, image_bytes: 8.25)
 
     written: list[list[tuple[int, float | None]]] = []
-    monkeypatch.setattr(worker, "write_face_quality_scores_batch", lambda engine, results: written.append(results))
+    monkeypatch.setattr(worker, "write_face_quality_scores_batch", lambda engine, results, **_kwargs: written.append(results))
 
     finished: list[tuple[str, str]] = []
     monkeypatch.setattr(worker, "finish_job", lambda engine, job_id, *, status, error=None: finished.append((job_id, status)))
@@ -72,7 +72,7 @@ def test_process_job_handles_a_mix_of_readable_and_missing_files(monkeypatch, tm
     monkeypatch.setattr(worker, "score_face_quality", lambda detector, image_bytes: 5.0)
 
     written: list[list[tuple[int, float | None]]] = []
-    monkeypatch.setattr(worker, "write_face_quality_scores_batch", lambda engine, results: written.append(results))
+    monkeypatch.setattr(worker, "write_face_quality_scores_batch", lambda engine, results, **_kwargs: written.append(results))
     monkeypatch.setattr(worker, "finish_job", lambda engine, job_id, *, status, error=None: None)
 
     worker._process_job(engine=None, detector=None, store=_FsStore(tmp_path), job={"id": "job-3", "tenant_id": 1, "stored_file_ids": [1, 2]})
@@ -96,7 +96,7 @@ def test_process_job_fails_on_transient_storage_errors_instead_of_marking_files_
 
     monkeypatch.setattr(worker, "fetch_files", lambda engine, ids, **_kwargs: [{"id": 1, "storage_path": "a.png", "mime_type": "image/png"}])
     written: list = []
-    monkeypatch.setattr(worker, "write_face_quality_scores_batch", lambda engine, results: written.append(results))
+    monkeypatch.setattr(worker, "write_face_quality_scores_batch", lambda engine, results, **_kwargs: written.append(results))
     finished: list = []
     monkeypatch.setattr(worker, "finish_job", lambda engine, job_id, *, status, error=None: finished.append((job_id, status)))
 

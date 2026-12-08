@@ -1,7 +1,7 @@
 {
   "_hinweis": "Aussagen der öffentlichen Sicherheitsseite (/security) mit Belegen. Quelle für die Seite; geprüft von scripts/check-security-claims.py (CI), das daraus frontend/lib/website/security-claims.generated.json erzeugt. Status: vorhanden (Beleg code/test Pflicht), geplant (planned_version + Register/Runbook), betrieb (Betriebsangabe, Beleg runbook/config/register), grenze (ehrliche Einschränkung). Bei Änderungen an Auth, MFA, Krypto, Backups, RLS oder Hosting im selben Change nachführen (CLAUDE.md, SECURITY-RULES 6). Keine genauen Schwellen, Limits oder internen Hosts nennen.",
   "version": "1.13.0",
-  "reviewed_at": "2026-12-05",
+  "reviewed_at": "2026-12-08",
   "repository_url": "https://github.com/FrissBrot/hocX",
   "report_url": "https://github.com/FrissBrot/hocX/security/advisories/new",
   "repository": [
@@ -2137,10 +2137,10 @@
         "it": "Banca dati"
       },
       "text": {
-        "de": "Für Anfragen einer Organisation filtert PostgreSQL Row-Level Security die Zeilen zusätzlich; ein Test stellt sicher, dass jede Tabelle erfasst ist.",
-        "en": "For requests of an organisation, PostgreSQL Row-Level Security additionally filters the rows; a test ensures that every table is covered.",
-        "fr": "Pour les requêtes d’une organisation, la Row-Level Security de PostgreSQL filtre en plus les lignes ; un test garantit que chaque table est couverte.",
-        "it": "Per le richieste di un’organizzazione la Row-Level Security di PostgreSQL filtra inoltre le righe; un test garantisce che ogni tabella sia coperta."
+        "de": "PostgreSQL Row-Level Security filtert die Zeilen zusätzlich nach Organisation; ohne zugeordnete Organisation liefert die Datenbank nichts. Ein Test stellt sicher, dass jede Tabelle erfasst ist.",
+        "en": "PostgreSQL Row-Level Security additionally filters the rows by organisation; without an assigned organisation the database returns nothing. A test ensures that every table is covered.",
+        "fr": "La Row-Level Security de PostgreSQL filtre en plus les lignes par organisation ; sans organisation attribuée, la base de données ne renvoie rien. Un test garantit que chaque table est couverte.",
+        "it": "La Row-Level Security di PostgreSQL filtra inoltre le righe per organizzazione; senza organizzazione assegnata la banca dati non restituisce nulla. Un test garantisce che ogni tabella sia coperta."
       },
       "evidence": [
         {
@@ -2152,6 +2152,11 @@
           "type": "test",
           "path": "backend/tests/test_rls_inventory.py",
           "test": "test_every_table_is_tenant_scoped_child_scoped_or_listed_as_global"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_rls_fail_closed.py",
+          "test": "test_without_context_the_runtime_role_sees_no_tenant_rows"
         }
       ]
     },
@@ -2276,38 +2281,36 @@
       ]
     },
     {
-      "id": "MT-PLANNED",
+      "id": "MT-D-NOCONTEXT",
       "section": "mandanten",
-      "slot": "planned",
-      "status": "geplant",
-      "planned_version": "1.14",
-      "title": {
-        "de": "Ohne Organisation keine Daten",
-        "en": "No organisation, no data",
-        "fr": "Sans organisation, pas de données",
-        "it": "Senza organizzazione nessun dato"
-      },
+      "slot": "detail",
+      "status": "vorhanden",
       "text": {
-        "de": "Heute misst hocX, welche Abfragen ohne zugeordnete Organisation laufen. Ab hocX 1.14 soll die Datenbank solchen Abfragen keine Zeilen mehr liefern.",
-        "en": "Today hocX measures which queries run without an assigned organisation. From hocX 1.14 the database is to return no rows to such queries.",
-        "fr": "Aujourd’hui, hocX mesure quelles requêtes s’exécutent sans organisation attribuée. À partir de hocX 1.14, la base de données ne doit plus renvoyer de lignes à ces requêtes.",
-        "it": "Oggi hocX misura quali query girano senza organizzazione assegnata. Da hocX 1.14 la banca dati non dovrà più restituire righe a tali query."
+        "de": "Ohne zugeordnete Organisation liefert die Datenbank keine Zeilen und lässt kein Schreiben zu; nur Anmeldung, Plattform-Verwaltung und Hintergrunddienste arbeiten ausdrücklich organisationsübergreifend",
+        "en": "Without an assigned organisation the database returns no rows and allows no writes; only sign-in, platform administration and background services explicitly work across organisations",
+        "fr": "Sans organisation attribuée, la base de données ne renvoie aucune ligne et n’autorise aucune écriture ; seuls la connexion, l’administration de la plateforme et les services en arrière-plan travaillent explicitement entre organisations",
+        "it": "Senza organizzazione assegnata la banca dati non restituisce righe e non consente scritture; solo accesso, amministrazione della piattaforma e servizi in background lavorano esplicitamente tra organizzazioni"
       },
       "evidence": [
+        {
+          "type": "code",
+          "path": "backend/alembic/versions/0900_rls_fail_closed.py",
+          "symbol": "FAIL_CLOSED_FUNCTION"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_rls_fail_closed.py",
+          "test": "test_without_context_the_runtime_role_sees_no_tenant_rows"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_rls_fail_closed.py",
+          "test": "test_other_runtime_roles_cannot_declare_themselves_system"
+        },
         {
           "type": "register",
           "path": "security-audit/REGISTER.md",
           "symbol": "A-03"
-        },
-        {
-          "type": "code",
-          "path": "backend/app/core/rls_unscoped_monitor.py",
-          "symbol": "def note"
-        },
-        {
-          "type": "runbook",
-          "path": "RUNBOOK.md",
-          "symbol": "## 37. Abfragen ohne Mandantenkontext"
         }
       ]
     },
@@ -2336,16 +2339,50 @@
       "slot": "limit",
       "status": "grenze",
       "text": {
-        "de": "Die Datenbankregel greift heute für Anfragen, die einer Organisation zugeordnet sind; die übrigen Schichten gelten immer.",
-        "en": "Today the database rule applies to requests assigned to an organisation; the other layers always apply.",
-        "fr": "Aujourd’hui, la règle de base de données s’applique aux requêtes attribuées à une organisation ; les autres couches s’appliquent toujours.",
-        "it": "Oggi la regola della banca dati vale per le richieste assegnate a un’organizzazione; gli altri livelli valgono sempre."
+        "de": "Die Datenbankregel ist ein zweites Netz: Dienste, die bewusst organisationsübergreifend arbeiten (Anmeldung, Plattform-Verwaltung, Hintergrundjobs), erklären das ausdrücklich und sehen dann alle Organisationen – dort schützen die übrigen Schichten.",
+        "en": "The database rule is a second safety net: services that deliberately work across organisations (sign-in, platform administration, background jobs) declare this explicitly and then see all organisations – there the other layers protect.",
+        "fr": "La règle de base de données est un second filet : les services qui travaillent volontairement entre organisations (connexion, administration de la plateforme, tâches en arrière-plan) le déclarent explicitement et voient alors toutes les organisations – là, les autres couches protègent.",
+        "it": "La regola della banca dati è una seconda rete: i servizi che lavorano volutamente tra organizzazioni (accesso, amministrazione della piattaforma, job in background) lo dichiarano esplicitamente e vedono allora tutte le organizzazioni – lì proteggono gli altri livelli."
       },
       "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/core/tenant_scope.py",
+          "symbol": "def bind_system_scope"
+        },
         {
           "type": "register",
           "path": "security-audit/REGISTER.md",
           "symbol": "A-03"
+        }
+      ]
+    },
+    {
+      "id": "MT-LIM-NOCONTEXT",
+      "section": "mandanten",
+      "slot": "limit",
+      "status": "grenze",
+      "text": {
+        "de": "Ohne zugeordnete Organisation bleibt bewusst möglich: eine Organisation anlegen (Registrierung), Einträge ohne Organisationsbezug ins Audit-Protokoll schreiben (darf nie scheitern) und die allgemeinen Systemvorlagen lesen. Name und Logo einer Organisation (Einladung per ID, Anmeldeseite) liefert eine schmale Datenbankfunktion ohne weitere Angaben. Organisationen mit Album-Freigabe oder Vertrauensbeziehung können die Stammdaten der Partnerorganisation lesen.",
+        "en": "Without an assigned organisation the following deliberately remains possible: creating an organisation (registration), writing audit log entries without an organisation (must never fail) and reading the general system templates. Name and logo of an organisation (invitation by ID, sign-in page) come from a narrow database function without further details. Organisations with a shared album or a trust relationship can read the master data of the partner organisation.",
+        "fr": "Sans organisation attribuée, il reste volontairement possible de créer une organisation (inscription), d’écrire des entrées sans organisation dans le journal d’audit et de lire les modèles système généraux. Nom et logo d’une organisation (invitation par ID, page de connexion) proviennent d’une fonction étroite, sans autres données. Les organisations liées par un album partagé ou une relation de confiance peuvent lire les données de base du partenaire.",
+        "it": "Senza organizzazione assegnata resta volutamente possibile: creare un’organizzazione (registrazione), scrivere voci senza organizzazione nel registro di audit e leggere i modelli di sistema generali. Nome e logo di un’organizzazione (invito per ID, pagina di accesso) provengono da una funzione ristretta, senza altri dati. Le organizzazioni con album condiviso o rapporto di fiducia possono leggere i dati di base del partner."
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/alembic/versions/0900_rls_fail_closed.py",
+          "symbol": "CARD_FUNCTION"
+        },
+        {
+          "type": "code",
+          "path": "backend/alembic/versions/0900_rls_fail_closed.py",
+          "symbol": "AUDIT_INSERT"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_rls_fail_closed.py",
+          "test": "test_foreign_tenant_rows_and_their_notes_stay_invisible"
         }
       ]
     },
