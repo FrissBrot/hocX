@@ -100,9 +100,9 @@ def test_backfill_creates_missing_thumbnails_and_skips_undecodable_images(db):
     calls = []
     original = service.ensure_thumbnail
 
-    def tracking(db_, stored_file, root, *args):
+    def tracking(db_, stored_file, root, *args, **kwargs):
         calls.append(stored_file.id)
-        return original(db_, stored_file, root, *args)
+        return original(db_, stored_file, root, *args, **kwargs)
 
     service.ensure_thumbnail = tracking
     service.backfill_missing_thumbnails(db, limit=2)
@@ -122,10 +122,10 @@ def test_backfill_survives_an_image_that_raises(db, monkeypatch):
     errors = []
     monkeypatch.setattr("app.core.error_log.record_system_error", lambda db_, exc, tenant_id=None, **kw: errors.append(tenant_id))
 
-    def flaky(db_, stored_file, root, *args):
+    def flaky(db_, stored_file, root, *args, **kwargs):
         if stored_file.id == newer.id:
             raise OSError("Objektspeicher weg")
-        return original(db_, stored_file, root, *args)
+        return original(db_, stored_file, root, *args, **kwargs)
 
     service.ensure_thumbnail = flaky
     assert service.backfill_missing_thumbnails(db, limit=2) == 1
