@@ -1,10 +1,15 @@
-import { test, expect, request as playwrightRequest, APIRequestContext, Page, TestInfo } from "@playwright/test";
-import { authFiles } from "./auth";
+import { test, expect, APIRequestContext, Page, TestInfo } from "@playwright/test";
+import { createIsolatedTenant, isolatedAuthFile, type IsolatedTenant } from "./isolated-tenant";
 
 // Seite «Kasse» nach Design «Kasse und Bussen v2» (1.4.1): Reiter «Bussen» mit Personen-Karten,
 // Kassieren mit Rückgängig im Toast, Reiterwechsel zu «Konten» und Buchung inline erfassen.
 
-test.use({ storageState: authFiles.admin });
+// Eigener Mandant (isolated-tenant.ts): die Vorlage legt die Spec selbst an, statt eine geteilte
+// Nicht-E2E-Vorlage zu duplizieren (das schlug mit «Fine could not be created» fehl, wenn die Vorlage
+// nicht zum Bussen-Anlegen passte).
+const SPEC = "isolated-kasse";
+let tenant: IsolatedTenant;
+test.use({ storageState: isolatedAuthFile(SPEC, "admin") });
 
 const suffix = `${Date.now()}`;
 const person = `E2E Kasse Person ${suffix}`;
@@ -37,12 +42,14 @@ test.describe("Kasse", () => {
   let protocolId = "";
 
   test.beforeAll(async () => {
-    api = await playwrightRequest.newContext({ baseURL: process.env.PLAYWRIGHT_BASE_URL, storageState: authFiles.admin });
+    test.setTimeout(180_000);
+    tenant = await createIsolatedTenant(SPEC);
+    api = await tenant.api("admin");
     accountId = (await json(api, "post", "/api/finance/accounts", { name: accountName, description: null })).id;
     participantId = (await json(api, "post", "/api/participants", { display_name: person, email: `e2e-kasse-${suffix}@example.invalid` })).id;
-    const templates = await (await api.get("/api/templates")).json();
-    const base = templates.find((item: { name: string }) => !item.name.startsWith("E2E")) ?? templates[0];
-    templateId = (await json(api, "post", `/api/templates/${base.id}/duplicate`, { name: `E2E Kasse Vorlage ${suffix}` })).id;
+    templateId = (await json(api, "post", "/api/templates", {
+      name: `E2E Kasse Vorlage ${suffix}`, protocol_number_pattern: "K-{n}", title_pattern: "Kasse {dd.mm.yyyy}", auto_create_next_protocol: false,
+    })).id;
     protocolId = (await json(api, "post", "/api/protocols/from-template", {
       template_id: templateId, protocol_date: new Date().toISOString().slice(0, 10), title: `E2E Kasse Protokoll ${suffix}`,
     })).id;
@@ -55,6 +62,10 @@ test.describe("Kasse", () => {
   });
 
   test.afterAll(async () => {
+    if (!api) {
+      await tenant?.dispose();
+      return;
+    }
     // Buchungen und Bussen weg, damit sich das Konto löschen lässt
     const txs = await (await api.get(`/api/finance/accounts/${accountId}/transactions?limit=50`)).json().catch(() => []);
     for (const tx of Array.isArray(txs) ? txs : []) await api.delete(`/api/finance/transactions/${tx.id}`).catch(() => {});
@@ -68,7 +79,7 @@ test.describe("Kasse", () => {
     if (templateId) await api.delete(`/api/templates/${templateId}`).catch(() => {});
     if (participantId) await api.delete(`/api/participants/${participantId}`).catch(() => {});
     if (accountId) await api.delete(`/api/finance/accounts/${accountId}`).catch(() => {});
-    await api.dispose();
+    await tenant?.dispose();
   });
 
   test("Bussen kassieren mit Rückgängig, Reiterwechsel und Buchung hinzufügen", async ({ page }, testInfo) => {

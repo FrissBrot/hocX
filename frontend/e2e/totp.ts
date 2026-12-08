@@ -92,3 +92,14 @@ export async function freshTotpCode(secret: string): Promise<{ code: string; cou
   const now = Date.now();
   return { code: currentTotpCode(secret, now), counter: totpCounter(now) };
 }
+
+// TOTP-Secrets von Konten, die ein Spec-Fixture im selben Prozess angelegt hat (isolated-tenant.ts):
+// step-up.ts bestätigt damit, ohne e2e/.auth/tenant-totp.json (nur die Konten aus auth.setup.ts) zu
+// ändern. Je Worker-Prozess, nicht geteilt.
+const registeredSecrets = new Map<string, string>();
+export function registerTotpSecret(email: string, secret: string): void {
+  registeredSecrets.set(email, secret);
+}
+export function registeredTotpSecret(email: string): string | undefined {
+  return registeredSecrets.get(email);
+}

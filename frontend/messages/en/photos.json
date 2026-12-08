@@ -684,7 +684,8 @@
       "saving": "saving …",
       "inputLabel": "Search terms",
       "placeholder": "+ Search term",
-      "hint": "Only used for search, never displayed. Enter or comma separates."
+      "hint": "Only used for search, never displayed. Enter or comma separates.",
+      "loadError": "The search terms could not be loaded."
     }
   },
   "dateMarker": {

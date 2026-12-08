@@ -684,7 +684,8 @@
       "saving": "speichert …",
       "inputLabel": "Suchbegriffe",
       "placeholder": "+ Suchbegriff",
-      "hint": "Nur für die Suche, wird nirgends angezeigt. Enter oder Komma trennt."
+      "hint": "Nur für die Suche, wird nirgends angezeigt. Enter oder Komma trennt.",
+      "loadError": "Die Suchbegriffe konnten nicht geladen werden."
     }
   },
   "dateMarker": {

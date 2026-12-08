@@ -42,7 +42,10 @@ export async function openHome(page: Page, width: number) {
 
 export async function resetLayout(page: Page, focus?: string) {
   // Testdaten aufräumen: Standard des Schwerpunkts (Layout-Version aus GET /api/dashboard)
-  const data = (await (await page.request.get("/api/dashboard")).json()) as { focus: string; foci: string[]; layout_version: number };
+  // Status prüfen: ein Fehlerbody (z. B. 401 nach Abmeldung, 500 beim Server-Start) hat keine «foci»
+  const current = await page.request.get("/api/dashboard");
+  expect(current.status(), `GET /api/dashboard: ${await current.text()}`).toBe(200);
+  const data = (await current.json()) as { focus: string; foci: string[]; layout_version: number };
   const response = await page.request.put("/api/users/me/dashboard", {
     headers: { Origin: origin },
     data: { focus: focus ?? data.foci[0], widgets: null, reset: true, version: data.layout_version },
@@ -54,7 +57,9 @@ export const titles = (page: Page) => page.locator(".dash-grid .dash-widget-titl
 
 /** Aktuellen Schwerpunkt ohne das Widget «Organisation» speichern (Einrichtungskarte erscheint wieder). */
 export async function hideOrgWidget(page: Page) {
-  const data = (await (await page.request.get("/api/dashboard")).json()) as {
+  const current = await page.request.get("/api/dashboard");
+  expect(current.status(), `GET /api/dashboard: ${await current.text()}`).toBe(200);
+  const data = (await current.json()) as {
     focus: string; layout_version: number; layout: { id: string; size: string }[];
   };
   const response = await page.request.put("/api/users/me/dashboard", {

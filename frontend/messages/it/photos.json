@@ -684,7 +684,8 @@
       "saving": "salvataggio …",
       "inputLabel": "Termini di ricerca",
       "placeholder": "+ Termine di ricerca",
-      "hint": "Solo per la ricerca, non viene mai mostrato. Invio o virgola separa."
+      "hint": "Solo per la ricerca, non viene mai mostrato. Invio o virgola separa.",
+      "loadError": "Non è stato possibile caricare i termini di ricerca."
     }
   },
   "dateMarker": {
