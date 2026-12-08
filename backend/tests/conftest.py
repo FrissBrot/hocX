@@ -460,3 +460,36 @@ if os.environ.get("HOCX_TEST_RLS") == "1":
             self.info.setdefault(_SYSTEM_KEY, "test:session")
 
     Session.__init__ = _session_init
+
+    # Dasselbe für rohe Verbindungen aus Testdateien (engine.connect()/engine.begin() zum Anlegen,
+    # Prüfen und Aufräumen in Parallelitätstests): Systemkontext auf Verbindungsebene, beim Schliessen
+    # wieder entfernt, damit nichts über den Pool an App-Code weitergegeben wird.
+    _original_engine_connect = _app_engine.connect
+
+    def _set_connection_system(connection, value: str) -> None:
+        raw = connection.connection.dbapi_connection
+        with raw.cursor() as cursor:
+            cursor.execute("SELECT set_config('app.rls_system', %s, false)", (value,))
+        raw.commit()
+
+    def _engine_connect(*args, **kwargs):
+        connection = _original_engine_connect(*args, **kwargs)
+        if not _created_by_test_code():
+            return connection
+        _set_connection_system(connection, "test:connection")
+        original_close = connection.close
+
+        def close():
+            try:
+                if not connection.closed and not connection.invalidated:
+                    if connection.in_transaction():
+                        connection.rollback()
+                    _set_connection_system(connection, "")
+            except Exception:  # noqa: BLE001 - Verbindung kaputt: der Pool verwirft sie ohnehin
+                pass
+            original_close()
+
+        connection.close = close
+        return connection
+
+    _app_engine.connect = _engine_connect
