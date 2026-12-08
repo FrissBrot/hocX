@@ -3225,6 +3225,10 @@ class ProtocolService:
         created_by: int | None,
     ) -> tuple[ProtocolElementBlock, ProtocolTodo]:
         """Create a quick todo in the session element, auto-creating the element+block if needed."""
+        # Protokollzeile sperren: «suchen, sonst anlegen» von Element und Block ist sonst nicht
+        # atomar - zwei gleichzeitige erste Schnell-Pendenzen scheitern an
+        # protocol_element_protocol_id_sort_index_key (400, Pendenz verloren, Fehlerprotokoll).
+        db.execute(select(Protocol.id).where(Protocol.id == protocol_id).with_for_update())
         session_element = self._get_or_create_session_element(db, protocol_id=protocol_id)
         session_block = self._get_or_create_session_block(db, session_element=session_element, tag=tag)
         tag_lower = tag.strip().lower()
