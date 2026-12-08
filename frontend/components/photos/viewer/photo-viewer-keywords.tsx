@@ -42,7 +42,8 @@ export function PhotoViewerKeywords({ fileId }: { fileId: string }) {
         if (cancelled) return;
         const valid = data && Array.isArray(data.keywords);
         setState(valid ? data : null);
-        setLoadFailed(!valid);
+        // Leere Antwort (null) ist kein Fehler: dann gibt es nichts anzuzeigen
+        setLoadFailed(data != null && !valid);
       })
       .catch((failure: unknown) => {
         if (cancelled) return;
