@@ -645,7 +645,8 @@ for name, service in services.items():
 clients = sorted(n for n, s in services.items() if (s.get("environment") or {}).get("PARSER_SOCKET_PATH"))
 assert clients == ["abgabebox-backend", "backend", "claude-connector", "job-worker", "parser-worker", "photo-analysis-worker"], clients
 '
-grep -q '"\$base/parser"' scripts/deploy.sh || { echo "deploy.sh legt storage-local/parser nicht an" >&2; exit 1; }
+# shellcheck disable=SC2016  # wörtlich gesucht, nicht expandiert
+grep -qF '"$base/parser"' scripts/deploy.sh || { echo "deploy.sh legt storage-local/parser nicht an" >&2; exit 1; }
 grep -q 'wait_for_exec parser-worker' scripts/deploy.sh || { echo "deploy.sh prüft den Parser-Dienst nicht" >&2; exit 1; }
 
 # M16/E-03: Backend, Connector und Abgabebox werten X-Forwarded-For nur von Traefik aus.
