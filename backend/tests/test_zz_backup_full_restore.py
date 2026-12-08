@@ -18,7 +18,11 @@ from app.backup import jobs
 from app.backup import run_restore
 from app.backup.pgtools import PgTarget, PgTools
 from app.core.config import settings
-from app.core.db import SessionLocal, engine
+from app.core.db import engine, system_session
+
+
+def SessionLocal():  # noqa: N802 - Prüf-Sessions dieses Tests: ausdrücklicher Systemkontext (RLS fail-closed, 1.14)
+    return system_session("test:backup")
 from app.core.storage import get_object_store
 from app.models import BackupRestoreJob, BackupSet, BackupSettings, MaintenanceWindow, StorageState, Tenant
 from app.models import BackupJob

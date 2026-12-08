@@ -557,3 +557,40 @@ def unconfirmed(action: str):
     from app.auth_security.action_confirm import ActionConfirmation
 
     return ActionConfirmation(action, None, "POST /api/test 0")
+
+
+# --- RLS fail-closed (1.14) ------------------------------------------------------------------
+# Tests legen Daten oft in eigenen Sessions an (Parallelitäts-, Backup-, Storage-Tests) oder während
+# die Fixture-Session gerade an einen Mandanten gebunden ist (z. B. nach einem Callback ohne Konto).
+# Im RLS-Testmodus sähe die Laufzeitrolle ohne Kontext nichts und dürfte nur im gebundenen Mandanten
+# schreiben (Migration 0900). Aufbau ist ein Systempfad wie ein Job: jede Factory läuft im
+# Systemkontext «test:setup»; eine Session ganz ohne Kontext behält ihn danach (sie gehört dem Test),
+# eine gebundene bekommt ihre Bindung zurück.
+def _with_setup_context(function):
+    import functools
+
+    @functools.wraps(function)
+    def wrapper(db, *args, **kwargs):
+        from sqlalchemy.orm import Session
+
+        if not isinstance(db, Session):
+            return function(db, *args, **kwargs)
+        from app.core.tenant_scope import bind_system_scope, bound_tenant_id, system_scope, system_scope_reason
+
+        if bound_tenant_id(db) is None:
+            if system_scope_reason(db) is None:
+                bind_system_scope(db, "test:setup")
+            return function(db, *args, **kwargs)
+        with system_scope(db, "test:setup"):
+            return function(db, *args, **kwargs)
+
+    return wrapper
+
+
+for _name, _value in list(globals().items()):
+    if (
+        _name.startswith(("make_", "assign_", "grant_"))
+        and callable(_value)
+        and getattr(_value, "__module__", None) == __name__
+    ):
+        globals()[_name] = _with_setup_context(_value)
