@@ -3026,10 +3026,15 @@ class ProtocolService:
     ) -> list[ProtocolElementBlock]:
         """Termin im Protokoll nachträglich anhaken: legt alle Blöcke an, die das Element pro
         Termin vorsieht - nach denselben Regeln wie beim Anlegen des Protokolls."""
+        from app.documents.locking import lock_row
+
         protocol_element = db.get(ProtocolElement, protocol_element_id)
         protocol = db.get(Protocol, protocol_element.protocol_id) if protocol_element is not None else None
         if protocol_element is None or protocol is None or protocol.tenant_id != tenant_id:
             raise ValueError("Protocol element not found")
+        # Elementzeile sperren: die Block-Sortierung (max + 10 * n) ist sonst nicht atomar, zwei
+        # gleichzeitig angehakte Termine scheitern an UNIQUE (element, sort_index).
+        protocol_element = lock_row(db, protocol_element)
         event = db.get(Event, event_id)
         if event is None or event.tenant_id != tenant_id:
             raise ValueError("Event not found")
