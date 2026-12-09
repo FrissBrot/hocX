@@ -103,8 +103,16 @@ def test_reader_cannot_write_and_foreign_tenant_cannot_read(db):
     with pytest.raises(HTTPException) as read_error:
         todos_route.get_todo_details(todo.public_id, db=db, user=_user(other.id))
 
-    assert write_error.value.status_code == 403
+    # Leser mit «Eigene Pendenzen erledigen» schreibt nur Notizen eigener Pendenzen (Nutzerentscheid
+    # 9.12.2026); eine fremde Pendenz ergibt 404 wie unbekannt (wie der Status in patch_todo)
+    assert write_error.value.status_code == 404
     assert read_error.value.status_code == 404
+    with pytest.raises(HTTPException) as no_complete_own:
+        todos_route.put_todo_details(
+            todo.public_id, TodoDetailsUpdate(notes="x"), db=db,
+            user=make_current_user(tenant.id, permissions=frozenset({"meetings.read"})),
+        )
+    assert no_complete_own.value.status_code == 403
 
 
 def test_deleting_file_removes_link(db):
