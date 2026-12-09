@@ -284,6 +284,11 @@
         "title": "Sessioni legate al dispositivo (DBSC)",
         "detail": "{mode, select, off {Disattivato: le sessioni non sono legate ai dispositivi.} enforce {Imposto: una sessione legata è valida solo con una prova del dispositivo valida.} other {Fase di misurazione: collegare e misurare, nessuno viene disconnesso.}} {bound, number} sessioni legate attive (Chrome e browser compatibili). 7 giorni: {registered, number} legate, {refreshed, number} rinnovate, {refreshFailed, number} rinnovi non riusciti, {wouldReject, number} sarebbero state respinte, {rejected, number} respinte.",
         "problem": "Collegamento delle sessioni al dispositivo disattivato o misurazione disturbata"
+      },
+      "log_chain": {
+        "title": "Catena di hash dei registri di sicurezza",
+        "detail": "{state, select, broken {Discrepanza trovata: alcune voci potrebbero essere state modificate o eliminate direttamente nella banca dati. Verificare l'incidente (RUNBOOK «Hash-Kette»).} behind {Voci non sigillate da {unsealedMinutes, number} minuti – controllare il job log_chain_seal.} other {Registro di audit, eventi di accesso e cronologie degli incidenti sono sigillati ({seals, number} sigilli).}} {legacy, select, pending {Le voci precedenti alla 1.14 vengono sigillate come esistenti.} other {}}",
+        "problem": "Registri di sicurezza: catena di hash interrotta o sigillatura in ritardo"
       }
     },
     "problems": {

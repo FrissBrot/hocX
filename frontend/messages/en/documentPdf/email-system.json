@@ -270,6 +270,40 @@
       "hint": "Nothing was deleted and no approval was withdrawn automatically. Decide in the admin portal under Nonprofit.",
       "action": "Open in admin portal",
       "ntfy": "Read-only: {lapsed}, expired: {expired} – {names}"
+    },
+    "logChain": {
+      "action": "Open system status",
+      "mandatory": "Hash chain notices go to all owners and cannot be switched off.",
+      "anchor": {
+        "title": "Anchor of the security logs",
+        "subject": "Anchor of the security logs ({at})",
+        "intro": "State of the hash chain of the security logs on {at}. This email is evidence kept outside the server.",
+        "hint": "Keep this email. If a head hash later differs from the database, the logs were changed afterwards. Comparison: admin_cli log-chain (RUNBOOK «Hash-Kette»)."
+      },
+      "broken": {
+        "title": "Security logs changed",
+        "subject": "Security alert: hash chain of the security logs broken ({at})",
+        "intro": "The check on {at} found a mismatch in the hash chain of the security logs.",
+        "hint": "Audit log, sign-in events or incident timelines may have been changed or deleted directly in the database. Review the incident in the admin portal, check database access and follow RUNBOOK «Hash-Kette»."
+      },
+      "fact": {
+        "head": "{table}: seal {seq}, head hash {hash}",
+        "empty": "{table}: no seal yet",
+        "problem": "Mismatch in {table}, seal {seq}: {reason}"
+      },
+      "problem": {
+        "missing_seal": "Seal missing",
+        "chain_link": "Link to the previous seal does not match",
+        "seal_hash": "Seal changed",
+        "row_count": "Number of entries does not match (deleted or added)",
+        "digest": "Content of an entry changed",
+        "person_fields": "Personal fields changed",
+        "restore_rows": "Restore seal with entries",
+        "orphan_rows": "Entries with unknown seal",
+        "orphan_tombstones": "Tombstones with unknown seal",
+        "anchor_mismatch": "Head hash differs from the backup anchor",
+        "anchor_missing": "Seal from the backup anchor is missing"
+      }
     }
   }
 }

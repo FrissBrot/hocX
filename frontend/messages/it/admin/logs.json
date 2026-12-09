@@ -257,7 +257,11 @@
     "facts": {
       "appendOnly": "Non modificabile: l'applicazione può solo aggiungere voci, non modificarle né eliminarle. Se una persona o un mandante viene eliminato, hocX rimuove e-mail e fonte dalle sue voci; l'evento resta.",
       "retention": "Conservato {days, number} giorni, poi eliminato automaticamente",
-      "viewLogged": "La consultazione di questa pagina viene registrata"
+      "viewLogged": "La consultazione di questa pagina viene registrata",
+      "sealedUntil": "Sigillato fino al {time}: ogni modifica o eliminazione successiva direttamente nella banca dati emerge nella catena di hash.",
+      "sealPending": "Non ancora sigillato: la catena di hash sigilla le nuove voci ogni pochi minuti.",
+      "sealLegacy": "Le voci precedenti alla 1.14 sono sigillate come esistenti – il loro stato è dimostrabile dall'aggiornamento in poi.",
+      "sealLegacyPending": "Le voci precedenti alla 1.14 vengono ancora sigillate come esistenti; il loro stato è dimostrabile dall'aggiornamento in poi."
     },
     "live": {
       "on": "Live",

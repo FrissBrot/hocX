@@ -91,6 +91,20 @@
         "fr": "Les tâches sans procès-verbal ne sont visibles que par les responsables, par qui les a créées et, pour les tâches automatiques (dépôts, paquets de tâches), par qui les gère. Les tâches d’un procès-verbal restent visibles pour qui peut le lire. Le nouveau droit « Voir toutes les tâches » est d’abord réservé au rôle Admin. Listes, calendrier, statistiques, exports et Claude suivent la même règle.",
         "it": "I compiti senza verbale sono visibili solo ai responsabili, a chi li ha creati e, per i compiti automatici (consegne, pacchetti di compiti), a chi li gestisce. I compiti di un verbale restano visibili a chi può leggerlo. Il nuovo diritto «Vedere tutti i compiti» è inizialmente riservato al ruolo Admin. Elenchi, calendario, statistiche, esportazioni e Claude seguono la stessa regola."
       }
+    },
+    {
+      "title": {
+        "de": "Sicherheitsprotokolle mit Hash-Kette",
+        "en": "Security logs with a hash chain",
+        "fr": "Journaux de sécurité avec chaîne de hachage",
+        "it": "Registri di sicurezza con catena di hash"
+      },
+      "text": {
+        "de": "Audit-Log und Anmeldeereignisse werden laufend versiegelt. Würde jemand Einträge nachträglich direkt in der Datenbank ändern oder löschen, fällt das auf und die Plattform-Verantwortlichen werden sofort alarmiert. Im Audit-Log sehen Plattform-Admins, bis wann versiegelt ist.",
+        "en": "The audit log and sign-in events are sealed continuously. If anyone changed or deleted entries directly in the database afterwards, it would be detected and the people responsible for the platform would be alerted immediately. In the audit log, platform admins see up to when entries are sealed.",
+        "fr": "Le journal d'audit et les événements de connexion sont scellés en continu. Si quelqu'un modifiait ou supprimait après coup des entrées directement dans la base de données, cela serait détecté et les responsables de la plateforme seraient alertés immédiatement. Dans le journal d'audit, les admins de la plateforme voient jusqu'à quand les entrées sont scellées.",
+        "it": "Il registro di audit e gli eventi di accesso vengono sigillati di continuo. Se qualcuno modificasse o eliminasse a posteriori delle voci direttamente nella banca dati, verrebbe scoperto e i responsabili della piattaforma sarebbero allertati subito. Nel registro di audit gli admin della piattaforma vedono fino a quando le voci sono sigillate."
+      }
     }
   ]
 }

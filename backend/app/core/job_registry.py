@@ -152,6 +152,11 @@ JOB_DEFINITIONS: tuple[JobDefinition, ...] = (
     _loop("tenant_deletion_purge", "cleanup", 60, service="job-worker"),
     # Änderungsverlauf der Protokolle nach 365 Tagen löschen (täglich, Collaboration 1.7)
     _loop("protocol_change_log_cleanup", "cleanup", 24 * 60),
+    # Hash-Kette der Sicherheitsprotokolle (1.14, TM-06): alle 5 min versiegeln (Altbestand in
+    # Stapeln), alle 15 min prüfen (wöchentlich vollständig, täglicher Anker an die Owner).
+    _loop("log_chain_seal", "maintenance", settings.log_chain_seal_interval_minutes, service="job-worker"),
+    # Eine volle Prüfung grosser Protokolle kann einen Tick lange dauern
+    _loop("log_chain_verify", "maintenance", settings.log_chain_verify_interval_minutes, max_silence_seconds=6 * 60 * 60, service="job-worker"),
     # Claude-Zugriff: abgelaufene Verbindungen beenden, Tokens, Protokoll (90 T) und beendete
     # Verbindungen (90 T nach Ende) löschen (app/claude_access/cleanup.py)
     _loop("claude_access_cleanup", "cleanup", settings.claude_access_cleanup_interval_minutes),

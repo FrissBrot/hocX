@@ -273,6 +273,17 @@ def _sample_filter(object_count: int, sample: int):
     return keep
 
 
+def _compare_log_chain(db: Session, metadata: dict[str, Any], archive: str) -> dict[str, Any]:
+    from app.services import log_chain_service
+
+    snapshot = metadata.get("snapshot_at")
+    try:
+        snapshot_at = datetime.fromisoformat(snapshot) if isinstance(snapshot, str) else None
+    except ValueError:
+        snapshot_at = None
+    return log_chain_service.compare_anchor(db, metadata.get("log_chain"), snapshot_at=snapshot_at, source=f"backup:{archive}"[:120])
+
+
 def run_verify(env: RunEnv, db: Session, ctx: jobs.JobCtx) -> str:
     job = jobs.load(db, ctx)
     options = job.options or {}
@@ -310,6 +321,9 @@ def run_verify(env: RunEnv, db: Session, ctx: jobs.JobCtx) -> str:
         report = verify_stream(view, backup_set.archive_name, metadata, work, keep=keep, should_stop=ctx.check,
                                progress=lambda values: jobs.progress(db, ctx, phase="content_sample", **values))
         details["content_sample"] = report
+        # Anker der Hash-Kette aus dem Manifest mit der Datenbank abgleichen (1.14, TM-06). Eine
+        # Abweichung macht das Backup nicht ungültig, sie meldet eine veränderte Kette (Vorfall, Alarm).
+        details["log_chain"] = _compare_log_chain(db, metadata, backup_set.archive_name)
         if options.get("deep"):
             jobs.progress(db, ctx, phase="verify_data")
             env.borg.check(verify_data=True)

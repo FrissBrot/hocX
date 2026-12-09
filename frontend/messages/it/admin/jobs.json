@@ -379,6 +379,14 @@
       "email_change_apply": {
         "title": "Indirizzi di accesso dopo il periodo di attesa",
         "description": "Attiva i nuovi indirizzi di accesso confermati degli account senza secondo fattore al termine del periodo di attesa."
+      },
+      "log_chain_seal": {
+        "title": "Sigillare la catena di hash",
+        "description": "Sigilla ogni 5 minuti le nuove voci del registro di audit, degli eventi di accesso e delle cronologie degli incidenti in una catena di hash; le voci precedenti alla 1.14 a lotti."
+      },
+      "log_chain_verify": {
+        "title": "Verificare la catena di hash",
+        "description": "Verifica di continuo i nuovi sigilli e ogni settimana l'intera catena; invia ogni giorno gli hash di testa a tutti gli owner come ancora. In caso di discrepanza: incidente e allarme immediato."
       }
     },
     "kpis": {

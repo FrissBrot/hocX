@@ -75,8 +75,10 @@ class AuditService:
         return {"deleted": int(deleted or 0)}
 
     def forget_actors(self, db: Session, user_ids: list[int]) -> int:
-        """E-Mail und IP-Hash gelöschter Personen entfernen (vor dem Löschen aufrufen, danach ist
-        actor_user_id per FK NULL). Die Einträge selbst bleiben als Nachweis. Committet nicht."""
+        """E-Mail und IP-Hash gelöschter Personen entfernen. NACH dem Löschen (gleiche Transaktion,
+        geflusht) aufrufen: die DEFINER-Funktion lehnt bestehende Konten ab (0950). Das eigentliche
+        Leeren erledigt beim Löschen der Trigger der Hash-Kette (actor_user_id per FK NULL -> E-Mail
+        und IP-Hash NULL); die Einträge selbst bleiben als Nachweis. Committet nicht."""
         if not user_ids:
             return 0
         return int(db.scalar(text("SELECT audit_log_forget_actors(CAST(:ids AS bigint[]))"), {"ids": list(user_ids)}) or 0)

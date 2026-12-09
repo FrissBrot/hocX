@@ -257,7 +257,11 @@
     "facts": {
       "appendOnly": "Inaltérable : l'application peut seulement ajouter des entrées, ni les modifier ni les supprimer. Lorsqu'une personne ou un mandant est supprimé, hocX retire l'e-mail et la source de leurs entrées ; l'événement reste.",
       "retention": "Conservé {days, number} jours, puis supprimé automatiquement",
-      "viewLogged": "La consultation de cette page est journalisée"
+      "viewLogged": "La consultation de cette page est journalisée",
+      "sealedUntil": "Scellé jusqu'au {time} : toute modification ou suppression ultérieure directement dans la base de données apparaît dans la chaîne de hachage.",
+      "sealPending": "Pas encore scellé : la chaîne de hachage scelle les nouvelles entrées toutes les quelques minutes.",
+      "sealLegacy": "Les entrées antérieures à 1.14 sont scellées comme stock existant – leur état est prouvable à partir de la mise à jour.",
+      "sealLegacyPending": "Les entrées antérieures à 1.14 sont encore en cours de scellement comme stock existant ; leur état est prouvable à partir de la mise à jour."
     },
     "live": {
       "on": "En direct",

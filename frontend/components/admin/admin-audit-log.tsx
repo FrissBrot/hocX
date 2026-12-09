@@ -100,6 +100,8 @@ export function AdminAuditLog({ initialPage }: { initialPage: AuditLogPage }) {
   const [items, setItems] = useState<AuditLogEntry[]>(initialPage.items);
   const [total, setTotal] = useState(initialPage.total);
   const [retention, setRetention] = useState<number | null>(initialPage.retention_days ?? null);
+  // Hash-Kette (1.14): «versiegelt bis …» aus der letzten Seite
+  const [seal, setSeal] = useState({ until: initialPage.sealed_until ?? null, legacy: Boolean(initialPage.seal_legacy_pending) });
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
   const [timeline, setTimeline] = useState<Timeline | null>(null);
@@ -150,6 +152,7 @@ export function AdminAuditLog({ initialPage }: { initialPage: AuditLogPage }) {
           setItems(page.items);
           setTotal(page.total);
           if (page.retention_days) setRetention(page.retention_days);
+          setSeal({ until: page.sealed_until ?? null, legacy: Boolean(page.seal_legacy_pending) });
           setFailed(false);
         })
         .catch(() => {
@@ -276,6 +279,10 @@ export function AdminAuditLog({ initialPage }: { initialPage: AuditLogPage }) {
           <ul className="audit-facts">
             <li>{t("facts.appendOnly")}</li>
             {retention ? <li>{t("facts.retention", { days: retention })}</li> : null}
+            <li>
+              {seal.until ? t("facts.sealedUntil", { time: formatDateTime(seal.until, locale) }) : t("facts.sealPending")}
+              {seal.legacy ? ` ${t("facts.sealLegacyPending")}` : ` ${t("facts.sealLegacy")}`}
+            </li>
             <li>{t("facts.viewLogged")}</li>
           </ul>
         </div>
