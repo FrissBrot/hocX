@@ -450,41 +450,45 @@ emit_kv "  " borg_key_export "$borg_key"
 emit "  # Privater Dump-Schlüssel (dump-private.asc): liegt absichtlich NICHT auf dem Server und nicht hier."
 emit "  # Getrennt aufbewahren (RUNBOOK Abschnitt 10); nur für verschlüsselte lokale Dumps nötig, nicht für Borg."
 emit_kv "  " dump_private_key "separat (nicht auf dem Server)"
-emit ""
-
-# --- weitere Backup-Ziele (1.14, BACKUP_TARGET<n>_*) ------------------------------------------
-# Jedes Ziel ist ein eigenes Borg-Repository mit eigener Passphrase und eigenem Schlüssel. Restore
-# daraus: ./scripts/deploy.sh <umgebung> --restore-from-backup, Frage nach dem Ziel mit <n> beantworten.
-emit "backup_targets:"
+# Weitere Backup-Ziele (1.14, BACKUP_TARGET<n>_*): flach im Abschnitt backup (target<n>_…), damit der
+# geführte Restore Host-Key und Repository-ID jedes Ziels gegen die Mappe prüfen kann. Jedes Ziel ist ein
+# eigenes Repository mit eigener Passphrase und eigenem Schlüssel.
 for n in 2 3; do
   is_true "BACKUP_TARGET${n}_ENABLED" || continue
-  emit "  - target: $n"
-  emit_kv "    " name "$(value_of "BACKUP_TARGET${n}_NAME")"
-  emit_kv "    " host "$(value_of "BACKUP_TARGET${n}_HOST")"
-  emit_kv "    " user "$(value_of "BACKUP_TARGET${n}_USER")"
-  emit_kv "    " port "${VALUES[BACKUP_TARGET${n}_PORT]:-23}"
-  emit_kv "    " repository_path "${VALUES[BACKUP_TARGET${n}_REPOSITORY_PATH]:-hocx-borg}"
-  emit_kv "    " repository_id "$(value_of "BACKUP_TARGET${n}_REPOSITORY_ID")"
-  emit_kv "    " repository_id_seen_by_server "${BACKUP_INFO[target${n}_repository_id]:-}"
-  emit_kv "    " repository_url "${BACKUP_INFO[target${n}_repository]:-}"
-  emit_kv "    " immutable "$(value_of "BACKUP_TARGET${n}_IMMUTABLE")"
-  emit "    # Passphrase dieses Repositorys - ohne sie sind die Sicherungen an diesem Ziel unbrauchbar"
-  emit_kv "    " passphrase "$(value_of "BACKUP_TARGET${n}_PASSPHRASE")"
+  emit "  # --- Backup-Ziel $n"
+  emit_kv "  " "target${n}_name" "$(value_of "BACKUP_TARGET${n}_NAME")"
+  emit_kv "  " "target${n}_host" "$(value_of "BACKUP_TARGET${n}_HOST")"
+  emit_kv "  " "target${n}_user" "$(value_of "BACKUP_TARGET${n}_USER")"
+  emit_kv "  " "target${n}_port" "${VALUES[BACKUP_TARGET${n}_PORT]:-23}"
+  emit_kv "  " "target${n}_repository_path" "${VALUES[BACKUP_TARGET${n}_REPOSITORY_PATH]:-hocx-borg}"
+  emit_kv "  " "target${n}_repository_id" "$(value_of "BACKUP_TARGET${n}_REPOSITORY_ID")"
+  emit_kv "  " "target${n}_repository_id_seen_by_server" "${BACKUP_INFO[target${n}_repository_id]:-}"
+  if [ -n "${BACKUP_INFO[target${n}_repository_id]:-}" ] && [ -n "$(value_of "BACKUP_TARGET${n}_REPOSITORY_ID")" ] \
+    && [ "${BACKUP_INFO[target${n}_repository_id],,}" != "$(value_of "BACKUP_TARGET${n}_REPOSITORY_ID" | tr '[:upper:]' '[:lower:]')" ]; then
+    emit "  # Achtung: BACKUP_TARGET${n}_REPOSITORY_ID weicht von der ID ab, die der backup-worker zuletzt gesehen hat."
+    missing backup "target${n}_repository_id" "BACKUP_TARGET${n}_REPOSITORY_ID passt nicht zum Repository"
+  fi
+  emit_kv "  " "target${n}_repository_url" "${BACKUP_INFO[target${n}_repository]:-}"
+  emit_kv "  " "target${n}_immutable" "$(value_of "BACKUP_TARGET${n}_IMMUTABLE")"
+  emit "  # Passphrase des Repositorys von Ziel $n - ohne sie sind die Sicherungen dort unbrauchbar"
+  emit_kv "  " "target${n}_passphrase" "$(value_of "BACKUP_TARGET${n}_PASSPHRASE")"
   target_fingerprints=""
   target_known_hosts="${VALUES[BACKUP_TARGET${n}_KNOWN_HOSTS_PATH]:-}"
   [ -n "$target_known_hosts" ] && [ -f "$target_known_hosts" ] || target_known_hosts="$SECRETS_DIR/backup_target${n}_known_hosts"
   if [ -s "$target_known_hosts" ] && command -v ssh-keygen > /dev/null 2>&1; then
     target_fingerprints="$(ssh-keygen -lf "$target_known_hosts" 2> /dev/null | awk '{print $2 " " $NF}' | paste -sd ',' - || true)"
   fi
-  emit_kv "    " host_key_fingerprints "$target_fingerprints"
-  [ -n "$target_fingerprints" ] || missing "backup_target$n" host_key_fingerprints "known_hosts von Ziel $n fehlt"
+  emit "  # Gepinnter Host-Key von Ziel $n; der geführte Restore lehnt einen abweichenden ab"
+  emit_kv "  " "target${n}_host_key_fingerprints" "$target_fingerprints"
+  emit_kv "  " "target${n}_host_key_fingerprint_expected" "$(value_of "BACKUP_TARGET${n}_SSH_HOST_FINGERPRINT")"
+  [ -n "$target_fingerprints" ] || missing backup "target${n}_host_key_fingerprints" "known_hosts von Ziel $n fehlt"
   target_key=""
   if [ "$backup_enabled" = true ] && [ -n "${container:-}" ]; then
     say "==> Borg-Schlüssel von Ziel $n exportieren ..."
     target_key="$(docker exec -i "$container" python -m app.backup.cli --target "$n" export-key --paper 2> /dev/null || true)"
   fi
-  [ -n "$target_key" ] || missing "backup_target$n" borg_key_export "Export für Ziel $n fehlgeschlagen (läuft der Stack?)"
-  emit_kv "    " borg_key_export "$target_key"
+  [ -n "$target_key" ] || missing backup "target${n}_borg_key_export" "Export für Ziel $n fehlgeschlagen (läuft der Stack?)"
+  emit_kv "  " "target${n}_borg_key_export" "$target_key"
 done
 emit ""
 

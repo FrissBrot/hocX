@@ -4022,7 +4022,9 @@ ausgegebene ID als `BACKUP_TARGET<n>_REPOSITORY_ID` eintragen, deployen. `deploy
 - Laufender Server: Adminportal › Backups › Wiederherstellung - zuerst das Ziel wählen, dann den Punkt (die
   API verlangt `target_id` ausdrücklich). Der Rettungspunkt vor einem Voll-Restore geht an dasselbe Ziel.
 - Neuer Server: `./scripts/deploy.sh prod --restore-from-backup` fragt nach dem Ziel, sobald in der `.env`
-  bzw. Notfallmappe weitere Ziele stehen (vorgeben mit `RESTORE_BACKUP_TARGET=<n>`). Wurde das erste Konto
+  bzw. Notfallmappe weitere Ziele stehen (vorgeben mit `RESTORE_BACKUP_TARGET=<n>`). Die Notfallmappe führt
+  für jedes Ziel den gepinnten Host-Key-Fingerabdruck und die Repository-ID; ein abweichender Host-Key bricht den
+  Restore ab - auch für die Ziele 2 und 3. Wurde das erste Konto
   übernommen, aus Ziel 2 wiederherstellen und danach Ziel 1 neu einrichten bzw. `BACKUP_STORAGEBOX_*` auf ein
   neues Repository setzen.
 - CLI: `python -m app.backup.cli --target <n> list|show|verify|restore-full …`.

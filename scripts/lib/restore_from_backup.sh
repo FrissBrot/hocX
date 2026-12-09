@@ -336,10 +336,8 @@ restore_setup_backup() {
     install -m 600 "$scanned" "$known_hosts"
     rm -f "$scanned"
   fi
-  # Aus der Notfallmappe übernommen: muss zum dort festgehaltenen Fingerabdruck passen (Hauptziel)
-  if [ "$target" = 1 ]; then
-    recovery_kit_check_host_key "$known_hosts" || { restore_say "    Abgebrochen: Host-Key passt nicht zur Notfallmappe."; return 1; }
-  fi
+  # Muss zum in der Notfallmappe festgehaltenen Fingerabdruck dieses Ziels passen (jedes Ziel)
+  recovery_kit_check_host_key "$known_hosts" "$target" || { restore_say "    Abgebrochen: Host-Key passt nicht zur Notfallmappe."; return 1; }
   restore_set_env "$(restore_backup_var KNOWN_HOSTS_PATH)" "$known_hosts"
 }
 
