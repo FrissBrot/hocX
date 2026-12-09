@@ -97,6 +97,8 @@ export type AccessPreview = {
     scope: "all" | "assigned" | null;
     feature_access: "full" | "read_only" | "none";
     effective: boolean;
+    // Rollen des Kontos, die das Recht geben (auch über Implikationen)
+    granted_by: RoleRef[];
   }[];
   enabled_features: string[];
   read_only_features: string[];
@@ -1975,6 +1977,8 @@ export type ParticipantSummary = {
   updated_at: string;
   /** Nur Mitgliederliste/Personenseite: Login aktiv, eingeladen oder keiner */
   login_status?: "active" | "invited" | "none";
+  // Letzte erfolgreiche Anmeldung; nur mit access.manage
+  last_login_at?: string | null;
   /** Neue Login-Adresse wartet auf Bestätigung per Link (1.10), nur für Verwaltende */
   pending_email?: string | null;
   pending_email_expires_at?: string | null;

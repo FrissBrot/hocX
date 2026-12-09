@@ -77,6 +77,11 @@ def _role_permissions(db: Session, role_ids: Iterable[int]) -> dict[int, frozens
     }
 
 
+def role_permissions(db: Session, role_ids: Iterable[int]) -> dict[int, frozenset[str]]:
+    """Wirksame Rechte je Rolle inkl. Implikationen (für «woher kommt ein Recht», Ansehen als)."""
+    return _role_permissions(db, role_ids)
+
+
 def _role_scopes(db: Session, role_ids: Iterable[int]) -> dict[int, dict[str, str]]:
     """Reichweite je Recht mit Reichweite und Rolle (admin: alles für alle). Gespeichert ist die
     aufgelöste Menge; NULL in tenant_role_permission.scope bedeutet «alle»."""

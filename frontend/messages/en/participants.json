@@ -248,7 +248,31 @@
     "passwordDescriptionConfirm": "Share the password with the person securely. The login only becomes active once they confirm the link in the email sent to their address. An email invitation is easier.",
     "emailLoginNoPermission": "Login address: only people with the “Manage users & roles” permission can change it.",
     "loginStatusNoPermission": "Only people with the “Manage users & roles” permission can change active status and exit date of an account with login.",
-    "templatesNoPermission": "Templates are only visible with the “View meetings” permission."
+    "templatesNoPermission": "Templates are only visible with the “View meetings” permission.",
+    "access": {
+      "blockLogin": "Sign-in",
+      "blockRoles": "Roles",
+      "blockRights": "What the account may do",
+      "rightsFrom": "from the selected roles",
+      "statusBlocked": "Login blocked",
+      "noneText": "The person appears in attendance, fines and tasks but cannot sign in.",
+      "activeText": "Signs in with {email}.",
+      "activeTextNoEmail": "Can sign in.",
+      "blockedText": "The person has left. The login stays saved, but signing in is blocked.",
+      "inviteHint": "With an invitation the person sets their own password. The login becomes active as soon as they accept.",
+      "rowMfa": "Second factor",
+      "mfaOptional": "Optional for these roles.",
+      "mfaMissing": "A second factor is required for this account.",
+      "mfaActive": "Second factor set up.",
+      "rowLastLogin": "Last signed in",
+      "neverLoggedIn": "Never signed in",
+      "previewOpen": "Open preview",
+      "panelTitle": "Edit role: {name}",
+      "panelNotice": "The change applies to all accounts with this role ({count}), not only to {name}.",
+      "openManagement": "Open in role management",
+      "leaveConfirm": "This person has unsaved changes. They are lost when you switch to role management.",
+      "leaveAction": "Switch anyway"
+    }
   },
   "newMember": {
     "description": "The person then appears in the member list. Without an invitation they remain a member without a login.",

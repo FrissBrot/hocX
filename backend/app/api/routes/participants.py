@@ -1,5 +1,5 @@
 import uuid
-from datetime import date
+from datetime import date, datetime
 
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
@@ -20,6 +20,7 @@ from app.core.security import CurrentUser, get_current_user, require_any_permiss
 from sqlalchemy import func, or_, select
 
 from app.models.entities import AccountToken, FineTariffGroup, Participant, PlatformNotificationSettings, Protocol, Template
+from app.models import AuthEvent
 from app.notifications import account as account_links
 from app.schemas.participant import (
     ParticipantInviteRead,
@@ -114,6 +115,26 @@ def _pending_invite_user_ids(db: Session, tenant_id: int, user_ids: list[int]) -
     ))
 
 
+def _last_logins(db: Session, user: CurrentUser, user_ids: list[int]) -> dict[int, datetime]:
+    """Letzte erfolgreiche Anmeldung je Konto aus dem Anmeldeprotokoll (wie im Plattform-Admin), nur
+    Ereignisse des eigenen Mandanten (idx_auth_event_user_ts)."""
+    if not user_ids:
+        return {}
+    return {
+        actor_id: ts
+        for actor_id, ts in db.execute(
+            select(AuthEvent.actor_user_id, func.max(AuthEvent.ts))
+            .where(
+                AuthEvent.tenant_id == user.current_tenant_id,
+                AuthEvent.event_type == "login.success",
+                AuthEvent.actor_user_id.in_(user_ids),
+            )
+            .group_by(AuthEvent.actor_user_id)
+        )
+        if actor_id is not None and ts is not None
+    }
+
+
 def _overview_reads(db: Session, user: CurrentUser, participants: list[Participant]) -> list[ParticipantOverviewRead]:
     """Mitgliederliste/Personenseite: Login-Status, Rollen und - nur mit finances.read - Tarif."""
     ids = [participant.id for participant in participants]
@@ -125,6 +146,7 @@ def _overview_reads(db: Session, user: CurrentUser, participants: list[Participa
         tariffs = dict(db.execute(
             select(FineTariffGroup.id, FineTariffGroup.public_id).where(FineTariffGroup.tenant_id == user.current_tenant_id)
         ).all())
+    last_logins = _last_logins(db, user, ids) if user.can(P.ACCESS_MANAGE) else {}
     ParticipantOverviewRead.prime_public_ids(db, participants)
     # Plan «Berechtigungen», Phase 3: Personen ansehen ohne Kontaktdaten (participants.read);
     # E-Mail nur mit participants.contacts, Login/Rollen nur für Verwaltende.
@@ -143,6 +165,7 @@ def _overview_reads(db: Session, user: CurrentUser, participants: list[Participa
         if show_access:
             read.login_status = "active" if participant.login_enabled else "invited" if participant.id in invited else "none"
             read.roles = [role_service.role_ref(role) for role in roles.get(participant.id, [])]
+            read.last_login_at = last_logins.get(participant.id)
             pending = pending_emails.get(participant.id)
             if pending is not None and show_contacts and pending.tenant_id == user.current_tenant_id:
                 read.pending_email = pending.new_email

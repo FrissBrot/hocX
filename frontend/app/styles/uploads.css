@@ -365,6 +365,100 @@
   border-top: 1px solid var(--border);
 }
 
+/* Abschnitt «Login & Rollen» (person-access-section.tsx): drei Blöcke, Statuskarte, Vorschau-Zeile */
+.person-access-body { gap: var(--space-5); }
+.person-access-summary {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--bg);
+  font-size: var(--text-sm);
+}
+.person-access-block { display: grid; gap: var(--space-3); min-width: 0; }
+.person-access-block h3 { margin: 0; font-size: var(--text-md); }
+.person-access-block-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2) var(--space-3); }
+.person-access-block-head .muted { font-size: var(--text-sm); }
+.person-status {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--panel-solid);
+}
+.person-status-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-4);
+}
+.person-status-icon {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: var(--radius-md);
+  background: var(--neutral-bg);
+  color: var(--muted);
+}
+.person-status-ok .person-status-icon { background: var(--success-bg); color: var(--success-fg); }
+.person-status-info .person-status-icon { background: var(--info-bg); color: var(--info-fg); }
+.person-status-warn .person-status-icon { background: var(--warning-bg); color: var(--warning-fg); }
+.person-status-text { display: grid; gap: 2px; }
+.person-status-text span { font-size: var(--text-sm); color: var(--muted); line-height: var(--leading-snug); }
+.person-status-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); }
+.person-status-hint {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--border);
+  background: var(--bg);
+  font-size: var(--text-xs);
+  color: var(--muted);
+}
+.person-status-rows { display: grid; border-top: 1px solid var(--border); }
+.person-status-row {
+  display: grid;
+  grid-template-columns: 190px auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  font-size: var(--text-sm);
+}
+.person-status-row + .person-status-row { border-top: 1px solid var(--border); }
+.person-status-row-label { font-weight: 600; }
+.person-status-row-text { font-size: var(--text-xs); }
+.person-status-row-danger { grid-template-columns: 190px minmax(0, 1fr) auto; background: var(--danger-bg); }
+.person-status-row-danger .person-status-row-label { color: var(--danger-fg); }
+.person-preview-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--accent-soft);
+}
+.person-preview-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-sm);
+  background: var(--panel-solid);
+  color: var(--accent-strong);
+}
+.person-preview-text { display: grid; gap: 2px; }
+.person-preview-text small { font-size: var(--text-xs); color: var(--muted); }
+@media (max-width: 900px) {
+  .person-status-head { grid-template-columns: auto minmax(0, 1fr); }
+  .person-status-actions { grid-column: 1 / -1; justify-content: flex-start; }
+  .person-status-row,
+  .person-status-row-danger { grid-template-columns: minmax(0, 1fr); }
+  .person-preview-row { grid-template-columns: auto minmax(0, 1fr); }
+  .person-preview-row .button-secondary { grid-column: 1 / -1; }
+}
+
 /* Fusszeile: Verlauf und Löschen */
 .person-footer {
   display: flex;

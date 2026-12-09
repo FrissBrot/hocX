@@ -79,6 +79,8 @@ class AccessPreviewPermission(BaseModel):
     feature_access: Literal["full", "read_only", "none"] = "full"
     # Wirkt im Moment tatsächlich (CurrentUser.can des Kontos)
     effective: bool = True
+    # Rollen des Kontos, die das Recht geben (auch über Implikationen, z. B. meetings.edit => meetings.read)
+    granted_by: list[RoleRef] = Field(default_factory=list)
 
 
 class AccessPreviewSubmission(BaseModel):
