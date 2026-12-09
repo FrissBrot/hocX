@@ -53,9 +53,12 @@ def setup(db):
     todo_block = make_protocol_element_block(db, element.id, {}, element_type_code="todo", sort_index=1)
     # Pendenz ohne Protokoll: die Export-Tests laufen als reiner Leser, und Pendenzen aus dem
     # Protokollentwurf oben sieht ein Leser seit 1.12.2 (B-5) erst nach dem Abschluss.
-    make_protocol_todo(db, None, task="Getränke besorgen", tenant_id=tenant.id)
+    # Seit 1.14 sieht ein Leser eine Pendenz ohne Protokoll nur, wenn sie ihm zugewiesen ist.
+    free_todo = make_protocol_todo(db, None, task="Getränke besorgen", tenant_id=tenant.id)
     make_event(db, tenant.id, title="Sommerfest", event_date=date(2099, 7, 4))
     users = {role: make_app_user(db, email=f"{role}@api.example", tenant_id=tenant.id, role_code=role) for role in ("reader", "kassier", "writer", "admin")}
+    free_todo.assigned_participant_id = users["reader"].id
+    db.flush()
     return {
         "tenant": tenant,
         "other": other,

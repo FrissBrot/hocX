@@ -7,7 +7,7 @@ from datetime import timedelta
 from app.documents.catalog import BlockSpec, TodoTableParams
 from app.documents.context import BuildContext
 from app.documents.providers import todos
-from tests.factories import make_current_user
+from tests.factories import make_current_user, system_role_permissions
 from tests.test_todo_fines import FEATURES, TODAY, _complete, _rule, _todo, setup  # noqa: F401 (Fixture)
 
 
@@ -56,11 +56,16 @@ def test_member_without_reports_personal_sees_only_own_amount(db, setup):
     only_anna = _todo(db, s, days_late=3, people=("anna",))
     only_anna.task = "Nur Anna"
     db.flush()
-    member = make_current_user(s["tenant"].id, role="reader", user_id=s["ben"].id, features=FEATURES)
+    # «Alle Pendenzen sehen» (1.14), damit «Nur Anna» überhaupt in der Tabelle steht
+    member = make_current_user(s["tenant"].id, user_id=s["ben"].id, features=FEATURES,
+                               permissions=system_role_permissions("reader") | {"todos.read_all"})
 
     fines = _fine_by_task(_table(db, s, member))
     assert fines["Gemeinsam"].startswith("25")
     assert fines["Nur Anna"] == ""
+    # Ohne das Recht fehlt Annas Pendenz ganz
+    plain = make_current_user(s["tenant"].id, role="reader", user_id=s["ben"].id, features=FEATURES)
+    assert "Nur Anna" not in _fine_by_task(_table(db, s, plain))
 
 
 def test_no_fine_column_without_fines_or_when_switched_off(db, setup):

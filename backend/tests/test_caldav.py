@@ -498,8 +498,10 @@ def test_reader_cannot_complete_todos_of_others(client, db):
     other = _todo(db, tenant.id, "Fremde Aufgabe")
     credentials = _connect(db, user, todo_scope="all", allow_complete=True)
     href = f"{_list_path(credentials)}{other.public_id}.ics"
-    etag = _hrefs_and_etags(client, db, credentials)[href]
-    assert _put(client, db, credentials, href, _complete(_ics_for(client, db, credentials, href)), etag).status_code == 403
+    # Seit 1.14 sieht die Leserin eine fremde Pendenz ohne Protokoll gar nicht (todo_visibility) -
+    # sie fehlt in der Liste, und ein PUT auf die erratene Adresse ändert nichts
+    assert href not in _hrefs_and_etags(client, db, credentials)
+    assert _put(client, db, credentials, href, "BEGIN:VCALENDAR\r\nEND:VCALENDAR\r\n", '"x"').status_code in (403, 404, 412)
     db.refresh(other)
     assert other.todo_status_id == _status_id(db, "open")
 

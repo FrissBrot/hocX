@@ -213,10 +213,11 @@ def test_document_studio_rows_notes_and_export_access(db, org, person):
     rows = todo_provider.list_tenant_todo_rows(ctx)
     assert {row.ProtocolTodo.task for row in rows} == EXPECTED[person]
     hidden = todo_provider.hidden_todo_count(ctx, TodoTableParams(status="all"), len(rows))
+    # Gezählt werden nur Pendenzen aus nicht lesbaren Protokollen (hier: der Entwurf); verborgene
+    # Pendenzen ohne Protokoll nennt nur der allgemeine Hinweis (keine Zahl je Filter)
+    assert hidden == (0 if person in ("admin", "fremd") else 1)
     total = len(ALL_IN_TENANT) if person != "fremd" else 1
-    assert hidden == total - len(EXPECTED[person])
-    if hidden:
-        assert "todos" in ctx.restrictions
+    assert ("todos" in ctx.restrictions) is (len(EXPECTED[person]) < total)
     todo_provider.mark_todo_rows_used(ctx, rows)
     standalone = any(row.ProtocolTodo.protocol_element_block_id is None for row in rows)
     assert ("todos" in ctx.used_access) is standalone
@@ -264,3 +265,26 @@ def test_write_stays_stricter_than_read(db, org):
     assert todo_status_service.may_change_status(db, org.users["anna"], org.todos["Haupt"])
     writer = make_current_user(org.tenant.id, user_id=org.people["dora"].id, permissions=BASE | {P.MEETINGS_EDIT, P.MEETINGS_READ_DRAFTS})
     assert not todo_status_service.may_change_status(db, writer, org.todos["Haupt"])
+
+
+def test_fines_list_masks_task_of_hidden_todos(db, org):
+    """Die Bussenliste (reports.personal) zeigt Bussen weiter - die Kasse muss sie einkassieren -,
+    aber Aufgabe und Pendenz-ID nur, wenn die Person die Pendenz sieht."""
+    from decimal import Decimal
+
+    from app.api.routes import todo_fines as todo_fine_routes
+    from app.models import TodoFine
+
+    todo = org.todos["Haupt"]
+    fine = TodoFine(
+        tenant_id=org.tenant.id, protocol_todo_id=todo.id, participant_id=org.people["anna"].id, participant_name_snapshot="Anna Test",
+        task_snapshot=todo.task, due_date=date(2026, 11, 1), completed_on=date(2026, 11, 5), days_late=4, amount=Decimal("5.00"),
+        status="pending",
+    )
+    db.add(fine)
+    db.flush()
+    kasse = make_current_user(org.tenant.id, user_id=org.people["dora"].id, permissions=BASE | {P.REPORTS_PERSONAL, P.FINES_MANAGE, P.FINANCES_READ})
+    [masked] = [item for item in todo_fine_routes._stored_items(db, org.tenant.id, None, kasse) if item.id == fine.public_id]
+    assert masked.task == todo_fine_routes.HIDDEN_TASK and masked.todo_id is None
+    [own] = [item for item in todo_fine_routes._stored_items(db, org.tenant.id, None, org.users["anna"]) if item.id == fine.public_id]
+    assert own.task == "Haupt" and own.todo_id == todo.public_id

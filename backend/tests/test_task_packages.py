@@ -434,7 +434,8 @@ def test_routes_create_assign_preview_and_patch(db, setup):
     assert todo.task == "Jahresplanung erstellen"
 
     # Standalone-Todo bearbeiten liefert genau dieses Todo zurück.
-    result = todos_route.patch_todo(todo.public_id, ProtocolTodoUpdate(todo_status_id=_status_id(db, "done")), db=db, user=make_current_user(tenant.id))
+    # Automatische Paket-Pendenz: sichtbar für wer Aufgabenpakete verwaltet (1.14), hier die Admin
+    result = todos_route.patch_todo(todo.public_id, ProtocolTodoUpdate(todo_status_id=_status_id(db, "done")), db=db, user=admin)
     assert result.id == todo.public_id and result.task_package_name == "Scharleitung"
 
     removal = routes.delete_task_package(package.id, todos="all", db=db, user=admin)

@@ -331,11 +331,15 @@ def test_include_completed_shows_done_todos_with_a_check_mark(db):
 
 
 def test_all_todos_feed_lists_tenant_todos_for_writers(db):
+    """«Alle Pendenzen» im Abo folgt GET /todos (1.14): fremde Pendenzen ohne Protokoll nur mit
+    «Alle Pendenzen sehen» (Standardrolle Admin), nie aus einem anderen Mandanten."""
     tenant = make_tenant(db)
     other = make_tenant(db)
-    _, user = _user(db, tenant.id)
+    _, user = _user(db, tenant.id, role="admin")
+    _, writer = _user(db, tenant.id)
     colleague, _ = _user(db, tenant.id)
     token = _token(_enable(db, user, "todos", todo_scope="all"))
+    writer_token = _token(_enable(db, writer, "todos", todo_scope="all"))
     _todo(db, tenant.id, "Todo der Kollegin", due=TODAY, assigned_user_id=colleague.id)
     _todo(db, other.id, "Todo anderer Mandant", due=TODAY)
 
@@ -343,6 +347,7 @@ def test_all_todos_feed_lists_tenant_todos_for_writers(db):
 
     assert "Todo der Kollegin" in ics
     assert "Todo anderer Mandant" not in ics
+    assert "Todo der Kollegin" not in _ics(db, writer_token)
 
 
 def test_all_todos_feed_respects_restricted_reader_scope(db):

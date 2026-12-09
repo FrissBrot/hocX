@@ -125,8 +125,9 @@ def test_reader_sees_only_own_person_figures(db):
 
     assert overview.per_person_scope == "own"
     assert [row.name for row in overview.todo_insights.open_by_person] == ["Lea Leser"]
-    # Aggregierte Pendenzen-Kennzahlen bleiben vollständig (keine Personen darin).
-    assert overview.todo_insights.overdue == 2
+    # Seit 1.14 zählen nur Pendenzen, die der Leser sieht: die überfälligen der anderen Person
+    # (ohne Protokoll, ihr zugewiesen) fehlen ohne «Alle Pendenzen sehen»
+    assert overview.todo_insights.overdue == 0
     [status] = overview.fines_status
     assert (status.paid_amount, status.open_amount) == (0.0, 10.0)
     assert [row.name for row in overview.fines_by_participant] == ["Lea Leser"]

@@ -251,20 +251,21 @@ def test_status_needs_submissions_read_in_scope(db, org):
     todo = _standalone_todo(db, org)
     _convert(db, org, todo)
     # Pendenzen lesen allein reicht nicht (Antwort enthält den Link-Token)
-    reader = make_current_user(org["tenant"].id, permissions=frozenset({"meetings.read"}))
+    # todos.read_all: hier geht es um das Abgaberecht, nicht um die Sichtbarkeit der Pendenz (1.14)
+    reader = make_current_user(org["tenant"].id, permissions=frozenset({"meetings.read", "todos.read_all"}))
     with pytest.raises(HTTPException) as denied:
         _status(db, org, todo, user=reader)
     assert denied.value.status_code == 403
     # Abgaben lesen nur «zugewiesene», hier nicht zugewiesen: 404 wie unbekannt
     scoped = dataclasses.replace(
-        make_current_user(org["tenant"].id, permissions=frozenset({"meetings.read", "submissions.read"})),
+        make_current_user(org["tenant"].id, permissions=frozenset({"meetings.read", "submissions.read", "todos.read_all"})),
         assigned_only=frozenset({"submissions.read"}),
     )
     with pytest.raises(HTTPException) as hidden:
         _status(db, org, todo, user=scoped)
     assert hidden.value.status_code == 404
     # Nur lesen: «Beenden» nicht angeboten
-    plain_reader = make_current_user(org["tenant"].id, permissions=frozenset({"meetings.read", "submissions.read"}))
+    plain_reader = make_current_user(org["tenant"].id, permissions=frozenset({"meetings.read", "submissions.read", "todos.read_all"}))
     assert _status(db, org, todo, user=plain_reader).can_stop is False
 
 

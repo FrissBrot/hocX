@@ -288,6 +288,29 @@ def _unreadable_todo_ids(db: Session, user: CurrentUser, todo_ids: set[int]) -> 
     ))
 
 
+# Busse zu einer Pendenz, die das Konto nicht sehen darf (1.14, todo_visibility): die Busse bleibt in
+# der Bussenliste (Kasse muss sie einkassieren können), Aufgabe und Pendenz-ID aber nicht.
+HIDDEN_TASK = "—"
+
+
+def _invisible_todo_ids(db: Session, user: CurrentUser, todo_ids: set[int]) -> set[int]:
+    """Pendenzen ohne Protokoll, die das Konto nicht sieht (Pendenzen aus nicht lesbaren Protokollen
+    filtert _unreadable_todo_ids ganz weg)."""
+    from app.services.todo_visibility import visible_todo_ids
+
+    if not todo_ids:
+        return set()
+    return set(todo_ids) - visible_todo_ids(db, AccessService().todo_read_scope(db, user), todo_ids)
+
+
+def _masked(item: TodoFineListItem) -> TodoFineListItem:
+    return item.model_copy(update={"todo_id": None, "task": HIDDEN_TASK})
+
+
+def _add(items: list[TodoFineListItem], invisible: bool, item: TodoFineListItem) -> None:
+    items.append(_masked(item) if invisible else item)
+
+
 def _stored_items(db: Session, tenant_id: int, participant_id: int | None, user: CurrentUser | None = None) -> list[TodoFineListItem]:
     """Offene eingefrorene Bussen immer vollständig (die muss jemand bearbeiten); die erledigte
     Historie (einkassiert, erlassen) nur die neuesten LIST_LIMIT."""
@@ -300,6 +323,8 @@ def _stored_items(db: Session, tenant_id: int, participant_id: int | None, user:
     if user is not None:
         hidden = _unreadable_todo_ids(db, user, {row[0].protocol_todo_id for row in rows if row[0].protocol_todo_id})
         rows = [row for row in rows if row[0].protocol_todo_id not in hidden]
+        invisible = _invisible_todo_ids(db, user, {row[0].protocol_todo_id for row in rows if row[0].protocol_todo_id})
+        return [_masked(_stored_item(row)) if row[0].protocol_todo_id in invisible else _stored_item(row) for row in rows]
     return [_stored_item(row) for row in rows]
 
 
@@ -324,6 +349,7 @@ def _open_items(db: Session, tenant_id: int, participant_id: int | None, user: C
     if user is not None:
         hidden = _unreadable_todo_ids(db, user, {item.facts.id for item in open_items})
         open_items = [item for item in open_items if item.facts.id not in hidden]
+    invisible = _invisible_todo_ids(db, user, {item.facts.id for item in open_items}) if user is not None else set()
     people_ids = {line.participant_id for item in open_items for line in item.evaluation.lines}
     people = public_id_service.resolve_public_ids(db, Participant, list(people_ids)) if people_ids else {}
     account_ids = {item.evaluation.account_id for item in open_items if item.evaluation.account_id}
@@ -338,7 +364,7 @@ def _open_items(db: Session, tenant_id: int, participant_id: int | None, user: C
     for item in open_items:
         evaluation, facts = item.evaluation, item.facts
         if evaluation.state == "conflict":
-            items.append(TodoFineListItem(
+            _add(items, facts.id in invisible, TodoFineListItem(
                 id=None, status="conflict", todo_id=facts.public_id, task=facts.task, participant_id=None, participant_name=None,
                 matching_rules=rule_refs(evaluation), due_date=facts.due, completed_on=facts.completed_on if facts.status_code == "done" else None,
                 days_late=evaluation.days_late, amount=Decimal("0"),
@@ -347,7 +373,7 @@ def _open_items(db: Session, tenant_id: int, participant_id: int | None, user: C
         for line in evaluation.lines:
             if participant_id is not None and line.participant_id != participant_id:
                 continue
-            items.append(TodoFineListItem(
+            _add(items, facts.id in invisible, TodoFineListItem(
                 id=None, status="running", todo_id=facts.public_id, task=facts.task, participant_id=people.get(line.participant_id),
                 participant_name=line.name, tariff_name=line.tariff_name, rule_name=evaluation.rule.name if evaluation.rule else None,
                 due_date=facts.due, days_late=evaluation.days_late, amount=line.amount,

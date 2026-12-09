@@ -277,11 +277,16 @@ def mark_todo_rows_used(ctx: BuildContext, rows: list[Any]) -> None:
 
 
 def hidden_todo_count(ctx: BuildContext, params: TodoTableParams, shown: int) -> int:
-    """Wie viele Pendenzen derselben Auswahl der Exportierende nicht sehen darf."""
-    if todo_scope_for(ctx).sees_everything:
+    """Wie viele Pendenzen derselben Auswahl aus Protokollen fehlen, die der Exportierende nicht lesen
+    darf (1.12.2). Verborgene Pendenzen OHNE Protokoll (1.14) zählen hier bewusst nicht: eine Zahl je
+    Tag/Person/Filter verriete, dass es sie gibt - dafür steht der allgemeine Hinweis «todos»
+    (list_tenant_todo_rows)."""
+    scope = todo_scope_for(ctx)
+    if scope.sees_everything:
         return 0
-    everything = filter_rows(ctx, list(_whole_tenant_rows(ctx)), params)
-    return max(0, len(everything) - shown)
+    visible_ids = {row.ProtocolTodo.id for row in filter_rows(ctx, list_tenant_todo_rows(ctx), params)}
+    everything = filter_rows(ctx, [row for row in _whole_tenant_rows(ctx) if row.ProtocolTodo.protocol_element_block_id is not None], params)
+    return sum(1 for row in everything if row.ProtocolTodo.id not in visible_ids)
 
 
 def filter_rows(ctx: BuildContext, rows: list[Any], params: TodoTableParams) -> list[Any]:
