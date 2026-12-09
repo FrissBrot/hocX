@@ -197,6 +197,10 @@
       "complete_own": {
         "label": "Completare i propri compiti",
         "description": "Spuntare e riaprire i propri compiti. Senza questo diritto l’accesso è di sola lettura."
+      },
+      "read_all": {
+        "label": "Vedere tutti i compiti",
+        "description": "Vedere tutti i compiti dell’organizzazione, anche quelli senza verbale assegnati ad altri o creati da altri. Senza questo diritto si vedono i compiti dei verbali leggibili, i propri compiti e quelli creati da sé."
       }
     },
     "fines": {

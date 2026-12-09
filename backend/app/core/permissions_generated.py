@@ -12,6 +12,7 @@ class P(StrEnum):
     MEETINGS_EDIT = "meetings.edit"
     MEETINGS_APPROVE = "meetings.approve"
     TODOS_COMPLETE_OWN = "todos.complete_own"
+    TODOS_READ_ALL = "todos.read_all"
     TEMPLATES_EDIT = "templates.edit"
     TEMPLATES_MANAGE = "templates.manage"
     PARTICIPANTS_READ = "participants.read"
@@ -59,6 +60,7 @@ CATALOG: dict[P, PermissionDef] = {
     P.MEETINGS_EDIT: PermissionDef(area="meetings", feature=None, requires_mfa=False, implies=(P.MEETINGS_READ_DRAFTS,)),
     P.MEETINGS_APPROVE: PermissionDef(area="meetings", feature=None, requires_mfa=False, implies=(P.MEETINGS_READ_DRAFTS,)),
     P.TODOS_COMPLETE_OWN: PermissionDef(area="meetings", feature=None, requires_mfa=False, implies=()),
+    P.TODOS_READ_ALL: PermissionDef(area="meetings", feature=None, requires_mfa=False, implies=()),
     P.TEMPLATES_EDIT: PermissionDef(area="templates", feature=None, requires_mfa=False, implies=(P.MEETINGS_READ,)),
     P.TEMPLATES_MANAGE: PermissionDef(area="templates", feature=None, requires_mfa=False, implies=(P.TEMPLATES_EDIT,)),
     P.PARTICIPANTS_READ: PermissionDef(area="participants", feature=None, requires_mfa=False, implies=()),

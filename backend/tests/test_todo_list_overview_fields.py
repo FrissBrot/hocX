@@ -22,12 +22,13 @@ from tests.factories import (
     make_template,
     make_tenant,
 )
+from app.services.todo_visibility import TodoReadScope
 
 service = ProtocolTodoService()
 
 
 def _item(db, tenant_id: int, todo):
-    return next(row for row in service.list_todos_for_tenant(db, tenant_id) if row.id == todo.public_id)
+    return next(row for row in service.list_todos_for_tenant(db, tenant_id, todo_scope=TodoReadScope.whole_tenant(tenant_id)) if row.id == todo.public_id)
 
 
 def test_assignee_names_follow_assignee_ids(db):

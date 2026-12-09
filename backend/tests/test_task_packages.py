@@ -37,6 +37,7 @@ from tests.factories import (
     make_participant,
     make_tenant,
 )
+from app.services.todo_visibility import TodoReadScope
 
 todo_service = ProtocolTodoService()
 
@@ -160,12 +161,12 @@ def test_sync_creates_one_todo_for_all_people_of_the_aemtli(db, setup):
     assert todo.assigned_participant_id == setup["anna"].id
     # Beide sehen die Aufgabe unter "Meine Todos", inkl. aller Namen und Paket-Herkunft.
     for person in (setup["anna"], setup["ben"]):
-        mine = todo_service.list_todos_for_user(db, setup["tenant"].id, person.id)
+        mine = todo_service.list_todos_for_user(db, setup["tenant"].id, person.id, todo_scope=TodoReadScope.whole_tenant(setup["tenant"].id))
         assert [t.id for t in mine] == [todo.public_id]
         assert mine[0].assigned_participant_name == "Anna, Ben"
         assert mine[0].task_package_name == "Sommerlager"
         assert len(mine[0].assigned_participant_ids) == 2
-    assert todo_service.list_todos_for_user(db, setup["tenant"].id, setup["cleo"].id) == []
+    assert todo_service.list_todos_for_user(db, setup["tenant"].id, setup["cleo"].id, todo_scope=TodoReadScope.whole_tenant(setup["tenant"].id)) == []
 
 
 def test_sync_is_idempotent(db, setup):
@@ -433,7 +434,8 @@ def test_routes_create_assign_preview_and_patch(db, setup):
     assert todo.task == "Jahresplanung erstellen"
 
     # Standalone-Todo bearbeiten liefert genau dieses Todo zurück.
-    result = todos_route.patch_todo(todo.public_id, ProtocolTodoUpdate(todo_status_id=_status_id(db, "done")), db=db, user=make_current_user(tenant.id))
+    # Automatische Paket-Pendenz: sichtbar für wer Aufgabenpakete verwaltet (1.14), hier die Admin
+    result = todos_route.patch_todo(todo.public_id, ProtocolTodoUpdate(todo_status_id=_status_id(db, "done")), db=db, user=admin)
     assert result.id == todo.public_id and result.task_package_name == "Scharleitung"
 
     removal = routes.delete_task_package(package.id, todos="all", db=db, user=admin)

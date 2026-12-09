@@ -13,7 +13,14 @@ from app.models.entities import GalleryImage, StoredFile
 from app.schemas.protocol import ProtocolTodoCreate, TodoDetailsUpdate
 from app.services.protocol_todo_service import ProtocolTodoService
 
-from tests.factories import make_current_user, make_tenant
+from tests.factories import make_current_user, make_tenant, system_role_permissions
+
+
+def _user(tenant_id: int, role: str = "writer", *, permissions=None):
+    """Konto mit «Alle Pendenzen sehen» (1.14): hier geht es um Notizen/Dateien, nicht um Sichtbarkeit."""
+    base = permissions if permissions is not None else system_role_permissions(role)
+    return make_current_user(tenant_id, permissions=frozenset(base) | {"todos.read_all"})
+from app.services.todo_visibility import TodoReadScope
 
 service = ProtocolTodoService()
 
@@ -39,7 +46,7 @@ def test_notes_and_files_round_trip(db):
     tenant = make_tenant(db, "Tenant Details")
     todo = _todo(db, tenant.id)
     first, second = _file(db, tenant.id, "a.pdf"), _file(db, tenant.id, "b.pdf")
-    writer = make_current_user(tenant.id)
+    writer = _user(tenant.id)
 
     saved = todos_route.put_todo_details(
         todo.public_id, TodoDetailsUpdate(notes="**Wichtig**\n\n- Punkt", file_ids=[second.public_id, first.public_id]),
@@ -50,7 +57,7 @@ def test_notes_and_files_round_trip(db):
     assert [item.original_name for item in saved.files] == ["b.pdf", "a.pdf"]
     assert saved.files[0].content_url == f"/api/stored-files/{second.public_id}/content"
 
-    loaded = todos_route.get_todo_details(todo.public_id, db=db, user=make_current_user(tenant.id, role="reader"))
+    loaded = todos_route.get_todo_details(todo.public_id, db=db, user=_user(tenant.id, role="reader"))
     assert loaded == saved
 
     # Teil-Update: nur Notizen ändern lässt die Dateien stehen
@@ -64,10 +71,10 @@ def test_details_stay_out_of_list_items(db):
     todo = _todo(db, tenant.id)
     todos_route.put_todo_details(
         todo.public_id, TodoDetailsUpdate(notes="Geheim", file_ids=[_file(db, tenant.id).public_id]),
-        db=db, user=make_current_user(tenant.id),
+        db=db, user=_user(tenant.id),
     )
 
-    item = next(row for row in service.list_todos_for_tenant(db, tenant.id) if row.id == todo.public_id)
+    item = next(row for row in service.list_todos_for_tenant(db, tenant.id, todo_scope=TodoReadScope.whole_tenant(tenant.id)) if row.id == todo.public_id)
     dumped = item.model_dump()
     assert "notes" not in dumped
     assert "files" not in dumped
@@ -80,7 +87,7 @@ def test_foreign_tenant_file_is_rejected(db):
 
     with pytest.raises(HTTPException) as error:
         todos_route.put_todo_details(
-            todo.public_id, TodoDetailsUpdate(file_ids=[_file(db, other.id).public_id]), db=db, user=make_current_user(tenant.id),
+            todo.public_id, TodoDetailsUpdate(file_ids=[_file(db, other.id).public_id]), db=db, user=_user(tenant.id),
         )
 
     assert error.value.status_code == 400
@@ -92,9 +99,9 @@ def test_reader_cannot_write_and_foreign_tenant_cannot_read(db):
     todo = _todo(db, tenant.id)
 
     with pytest.raises(HTTPException) as write_error:
-        todos_route.put_todo_details(todo.public_id, TodoDetailsUpdate(notes="x"), db=db, user=make_current_user(tenant.id, role="reader"))
+        todos_route.put_todo_details(todo.public_id, TodoDetailsUpdate(notes="x"), db=db, user=_user(tenant.id, role="reader"))
     with pytest.raises(HTTPException) as read_error:
-        todos_route.get_todo_details(todo.public_id, db=db, user=make_current_user(other.id))
+        todos_route.get_todo_details(todo.public_id, db=db, user=_user(other.id))
 
     assert write_error.value.status_code == 403
     assert read_error.value.status_code == 404
@@ -104,7 +111,7 @@ def test_deleting_file_removes_link(db):
     tenant = make_tenant(db, "Tenant Löschen")
     todo = _todo(db, tenant.id)
     stored = _file(db, tenant.id)
-    writer = make_current_user(tenant.id)
+    writer = _user(tenant.id)
     todos_route.put_todo_details(todo.public_id, TodoDetailsUpdate(file_ids=[stored.public_id]), db=db, user=writer)
 
     db.query(GalleryImage).filter_by(stored_file_id=stored.id).delete()
@@ -120,13 +127,13 @@ def test_new_link_requires_file_visible_in_file_search(db):
     tenant = make_tenant(db)
     todo = _todo(db, tenant.id)
     stored = _file(db, tenant.id)
-    photos_only = make_current_user(tenant.id, permissions=frozenset({"meetings.read", "meetings.edit", "photos.read"}))
+    photos_only = _user(tenant.id, permissions=frozenset({"meetings.read", "meetings.edit", "photos.read"}))
 
     with pytest.raises(HTTPException) as error:
         todos_route.put_todo_details(todo.public_id, TodoDetailsUpdate(file_ids=[stored.public_id]), db=db, user=photos_only)
     assert error.value.status_code == 400
 
-    todos_route.put_todo_details(todo.public_id, TodoDetailsUpdate(file_ids=[stored.public_id]), db=db, user=make_current_user(tenant.id))
+    todos_route.put_todo_details(todo.public_id, TodoDetailsUpdate(file_ids=[stored.public_id]), db=db, user=_user(tenant.id))
     kept = todos_route.put_todo_details(
         todo.public_id, TodoDetailsUpdate(notes="Notiz", file_ids=[stored.public_id]), db=db, user=photos_only,
     )

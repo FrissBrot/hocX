@@ -64,21 +64,28 @@ button.protocol-save-state-error { min-height: 0; width: auto; padding: 2px var(
 .protocol-outline-head { display: flex; align-items: baseline; gap: var(--space-2); padding: 0 var(--space-3) var(--space-3); }
 .protocol-outline-eyebrow { color: var(--muted); font-size: var(--text-xs); font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; }
 .protocol-outline-list { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; }
-.protocol-outline-row { position: relative; display: flex; align-items: flex-start; border-radius: var(--radius-sm); }
+/* Zeile = Punkt + eigene rechte Spalte für die Sortierknöpfe (1.14): Platz ist reserviert, die Knöpfe
+   überdecken den Titel nie; Hover/Fokus/aktiv färben die ganze Zeile dezent. */
+.protocol-outline-row { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; border-radius: var(--radius-sm); transition: background-color var(--dur-fast) var(--ease-out); }
+.protocol-outline-row:hover, .protocol-outline-row:focus-within { background: var(--neutral-bg); }
+.protocol-outline-row-active, .protocol-outline-row-active:hover, .protocol-outline-row-active:focus-within { background: var(--accent-soft); }
 .protocol-outline-row-dragging { opacity: 0.4; }
 .protocol-outline-row-drop::before { content: ""; position: absolute; inset: 0 0 auto; height: 2px; background: var(--accent); }
-.protocol-outline-item { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: var(--space-2); flex: 1; min-width: 0; min-height: 0; padding: var(--space-2) var(--space-3); border: none; border-radius: var(--radius-sm); background: transparent; color: var(--text); font-weight: 500; text-align: left; }
-.protocol-outline-item:hover { background: var(--neutral-bg); }
-.protocol-outline-item-active, .protocol-outline-item-active:hover { background: var(--accent-soft); }
+.protocol-outline-item { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: var(--space-2); min-width: 0; min-height: 0; padding: var(--space-2) var(--space-3); border: none; border-radius: var(--radius-sm); background: transparent; color: var(--text); font-weight: 500; text-align: left; }
+.protocol-outline-item:hover, .protocol-outline-item-active, .protocol-outline-item-active:hover { background: transparent; }
 .protocol-outline-item-active .protocol-outline-title { font-weight: 600; }
 .protocol-outline-item-hidden { opacity: 0.6; }
 .protocol-outline-number { color: var(--muted); font-size: var(--text-xs); line-height: var(--leading-relaxed); }
 .protocol-outline-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.protocol-outline-title { line-height: var(--leading-snug); overflow-wrap: anywhere; }
+.protocol-outline-title { overflow: hidden; line-height: var(--leading-snug); text-overflow: ellipsis; white-space: nowrap; }
 .protocol-outline-summary { overflow: hidden; color: var(--muted); font-size: var(--text-xs); font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
-/* Sortierknöpfe nur bei Hover/Fokus, damit die Liste ruhig bleibt (DESIGN.md Abschnitt 9) */
-.protocol-outline-reorder { position: absolute; top: var(--space-1); right: var(--space-1); display: none; }
-.protocol-outline-row:hover .protocol-outline-reorder, .protocol-outline-row:focus-within .protocol-outline-reorder { display: block; }
+/* Sortierknöpfe nur bei Hover/Fokus sichtbar, damit die Liste ruhig bleibt (DESIGN.md Abschnitt 9);
+   ihre Spalte bleibt reserviert, die Zeile springt nicht. Ohne Hover (Touch) immer sichtbar. */
+.protocol-outline-reorder { display: flex; align-items: center; padding-right: var(--space-1); opacity: 0; visibility: hidden; transition: opacity var(--dur-fast) var(--ease-out); }
+.protocol-outline-row:hover .protocol-outline-reorder, .protocol-outline-row:focus-within .protocol-outline-reorder { opacity: 1; visibility: visible; }
+@media (hover: none) {
+  .protocol-outline-reorder { opacity: 1; visibility: visible; }
+}
 .protocol-outline-item { position: relative; }
 .protocol-outline-people { position: absolute; top: var(--space-2); right: var(--space-2); padding: 0 var(--space-1); border-radius: var(--radius-pill); background: var(--info-bg); color: var(--info-fg); font-size: var(--text-xs); font-weight: 600; }
 .protocol-outline-add { display: grid; gap: var(--space-1); margin-top: var(--space-2); }

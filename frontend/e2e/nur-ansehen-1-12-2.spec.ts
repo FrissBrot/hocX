@@ -34,6 +34,7 @@ test.describe("Nur ansehen (1.12.2)", () => {
   let linkId: string | undefined;
   let templateId: string | undefined;
   let standaloneTodoId: string | undefined;
+  let foreignTodoId: string | undefined;
   const assignmentIds: string[] = [];
   const eventIds: string[] = [];
   const protocolIds: string[] = [];
@@ -43,6 +44,7 @@ test.describe("Nur ansehen (1.12.2)", () => {
   const doneItem = `E2E Behandeltes Anliegen ${suffix}`;
   const draftTodo = `E2E Pendenz aus Entwurf ${suffix}`;
   const standaloneTodo = `E2E Pendenz ohne Protokoll ${suffix}`;
+  const foreignTodo = `E2E Fremde Pendenz ohne Protokoll ${suffix}`;
 
   async function memberPage(browser: Browser, width: number) {
     const context = await browser.newContext({ storageState: await member.storageState(), viewport: { width, height: 1000 } });
@@ -105,7 +107,9 @@ test.describe("Nur ansehen (1.12.2)", () => {
     }));
     protocolIds.push(open.id);
     await ok(await admin.post(`/api/protocols/${open.id}/quick-todos`, { data: { task: draftTodo } }));
-    standaloneTodoId = (await ok(await admin.post("/api/todos", { data: { task: standaloneTodo } }))).id;
+    // Seit 1.14 sieht man Pendenzen ohne Protokoll nur zugewiesen/selbst erstellt (oder mit «Alle Pendenzen sehen»)
+    standaloneTodoId = (await ok(await admin.post("/api/todos", { data: { task: standaloneTodo, assigned_participant_id: userId } }))).id;
+    foreignTodoId = (await ok(await admin.post("/api/todos", { data: { task: foreignTodo } }))).id;
   });
 
   test.afterAll(async () => {
@@ -115,6 +119,7 @@ test.describe("Nur ansehen (1.12.2)", () => {
     for (const id of protocolIds) await admin.delete(`/api/protocols/${id}`).catch(() => {});
     if (templateId) await admin.delete(`/api/templates/${templateId}`).catch(() => {});
     if (standaloneTodoId) await admin.delete(`/api/protocol-todos/${standaloneTodoId}`).catch(() => {});
+    if (foreignTodoId) await admin.delete(`/api/protocol-todos/${foreignTodoId}`).catch(() => {});
     await member?.dispose();
     if (userId) await admin.delete(`/api/users/${userId}`).catch(() => {});
     if (roleId) await admin.delete(`/api/roles/${roleId}`).catch(() => {});
@@ -138,8 +143,9 @@ test.describe("Nur ansehen (1.12.2)", () => {
     const tasks = (await (await member.get("/api/todos?limit=500")).json()).map((item: { task: string }) => item.task);
     expect(tasks).toContain(standaloneTodo);
     expect(tasks).not.toContain(draftTodo);
+    expect(tasks).not.toContain(foreignTodo);
     const adminTasks = (await (await admin.get("/api/todos?limit=500")).json()).map((item: { task: string }) => item.task);
-    expect(adminTasks).toContain(draftTodo);
+    expect(adminTasks).toEqual(expect.arrayContaining([draftTodo, foreignTodo]));
 
     // Nächste Sitzung (B-4): nur als Termin, ohne Protokoll-Daten
     const sessions = await (await member.get("/api/protocols/upcoming-sessions")).json();

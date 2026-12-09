@@ -18,7 +18,10 @@ from app.schemas.todo_fines import (
     TodoFineSettings,
 )
 from app.services import todo_fine_service as fines
-from tests.factories import make_current_user, make_participant
+import pytest
+from fastapi import HTTPException
+
+from tests.factories import make_current_user, make_participant, system_role_permissions
 from tests.test_todo_fines import (  # noqa: F401 - Fixtures und Helfer der Pendenzen-Bussen
     FEATURES,
     _complete,
@@ -244,12 +247,18 @@ def test_member_sees_only_own_amounts_and_outsider_sees_nothing(db, setup):
 
     carla = make_participant(db, s["tenant"].id, "Carla")
     outsider = make_current_user(s["tenant"].id, role="reader", user_id=carla.id, features=FEATURES)
-    result = route.get_todo_fine(todo.public_id, db=db, user=outsider)
+    # Seit 1.14 sieht die Aussenstehende die fremde Pendenz ohne Protokoll gar nicht: 404 wie unbekannt
+    with pytest.raises(HTTPException) as hidden:
+        route.get_todo_fine(todo.public_id, db=db, user=outsider)
+    assert hidden.value.status_code == 404
+    # Mit «Alle Pendenzen sehen» sieht sie die Pendenz, aber keine fremden Beträge
+    all_todos = make_current_user(s["tenant"].id, user_id=carla.id, features=FEATURES, permissions=system_role_permissions("reader") | {"todos.read_all"})
+    result = route.get_todo_fine(todo.public_id, db=db, user=all_todos)
     assert result.lines == [] and result.fine_preview is None
 
     running = _todo(db, s, days_late=3, people=("anna", "ben"))
     _complete(db, running, on=_today())
-    assert _preview(db, running, outsider) is None
+    assert _preview(db, running, all_todos) is None
     frozen_own = _preview(db, running, ben)
     assert frozen_own.state == "frozen" and frozen_own.people == 1 and frozen_own.participant_name == "Ben"
 
