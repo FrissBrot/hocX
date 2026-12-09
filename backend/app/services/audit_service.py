@@ -84,5 +84,6 @@ class AuditService:
         return int(db.scalar(text("SELECT audit_log_forget_actors(CAST(:ids AS bigint[]))"), {"ids": list(user_ids)}) or 0)
 
     def forget_tenant(self, db: Session, tenant_id: int) -> int:
-        """Wie forget_actors für alle Konten eines Mandanten (vor der Mandantenlöschung). Committet nicht."""
+        """Wie forget_actors für alle Konten eines Mandanten. NACH dem Löschen des Mandanten (gleiche
+        Transaktion, geflusht) aufrufen: die DEFINER-Funktion lehnt bestehende Mandanten ab (0940). Committet nicht."""
         return int(db.scalar(text("SELECT audit_log_forget_tenant(:tenant_id)"), {"tenant_id": tenant_id}) or 0)

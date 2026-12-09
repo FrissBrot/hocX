@@ -88,6 +88,19 @@ SPECS: dict[str, dict] = {
     },
 }
 TABLES = tuple(SPECS)
+# Kürzeste zulässige Frist je Tabelle (Untergrenzen der Purge-Funktionen) und erlaubte Grabstein-Gründe
+MIN_DAYS = {"audit_log": AUDIT_LOG_MIN_DAYS, "auth_event": AUTH_EVENT_MIN_DAYS, "security_incident_activity": INCIDENT_MIN_DAYS}
+TOMBSTONE_RULES = {
+    "audit_log": "(g.reason = 'retention' AND g.row_at < now() - make_interval(days => {days}))",
+    "auth_event": (
+        "((g.reason = 'retention' AND g.row_at < now() - make_interval(days => {days})) OR "
+        "(g.reason = 'tenant_forget' AND g.ref_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM public.tenant x WHERE x.id = g.ref_id)))"
+    ),
+    "security_incident_activity": (
+        "(g.reason = 'incident_removed' AND g.ref_id IS NOT NULL "
+        "AND NOT EXISTS (SELECT 1 FROM public.security_incident x WHERE x.id = g.ref_id))"
+    ),
+}
 ZERO = "0" * 64
 
 BASE_SQL = (
@@ -133,6 +146,10 @@ BASE_SQL = (
         seal_id bigint NOT NULL REFERENCES public.log_seal(id),
         row_hash text NOT NULL,
         reason text NOT NULL CHECK (reason IN ('tenant_forget', 'retention', 'incident_removed')),
+        -- Zeit der Zeile (Frist) bzw. gelöschter Mandant/Vorfall: die Prüfung verwirft Grabsteine, deren
+        -- Grund nicht (mehr) stimmt - ein Grabstein ist kein Freibrief zum Löschen (Security-Review)
+        row_at timestamptz NOT NULL,
+        ref_id bigint,
         created_at timestamptz NOT NULL DEFAULT now(),
         PRIMARY KEY (table_name, row_id)
     )
@@ -367,12 +384,21 @@ def _table_sql(table: str, spec: dict) -> list[str]:
                     ELSIF v_digest IS DISTINCT FROM s.digest THEN
                         problems := problems || jsonb_build_object('table', '{table}', 'seq', s.seq, 'problem', 'digest');
                     END IF;
+                    SELECT count(*) INTO v_orphans FROM public.log_chain_tombstone g
+                    WHERE g.table_name = '{table}' AND g.seal_id = s.id AND NOT {{tombstone_rule}};
+                    IF v_orphans > 0 THEN
+                        problems := problems || jsonb_build_object('table', '{table}', 'seq', s.seq, 'problem', 'tombstone_invalid');
+                    END IF;
                     IF v_bad > 0 THEN
                         problems := problems || jsonb_build_object('table', '{table}', 'seq', s.seq, 'problem', 'person_fields');
                     END IF;
                     IF s.kind = 'restore' AND s.row_count <> 0 THEN
                         problems := problems || jsonb_build_object('table', '{table}', 'seq', s.seq, 'problem', 'restore_rows');
                     END IF;
+                END IF;
+                -- «gelöscht nach Frist» nur für Abschnitte, deren jüngste Zeile die Mindestfrist erreicht hat
+                IF s.purged_at IS NOT NULL AND (s.kind = 'restore' OR s.last_at IS NULL OR s.last_at >= now() - make_interval(days => {{min_days}})) THEN
+                    problems := problems || jsonb_build_object('table', '{table}', 'seq', s.seq, 'problem', 'purged_early');
                 END IF;
                 v_prev := s.seal_hash;
                 v_expect := s.seq + 1;
@@ -402,9 +428,14 @@ def _table_sql(table: str, spec: dict) -> list[str]:
     ]
 
 
+def _table_sql_filled(table: str, spec: dict) -> list[str]:
+    rule = TOMBSTONE_RULES[table].format(days=MIN_DAYS[table])
+    return [statement.replace("{tombstone_rule}", rule).replace("{min_days}", str(MIN_DAYS[table])) for statement in _table_sql(table, spec)]
+
+
 # Abschnitte ohne verbleibende Zeilen nach einer Fristlöschung: «gelöscht nach Frist», Grabsteine weg
 COLLAPSE = """
-CREATE FUNCTION public.hocx_log_collapse(p_table text, p_seal_ids bigint[]) RETURNS integer
+CREATE FUNCTION public.hocx_log_collapse(p_table text, p_seal_ids bigint[], p_min_days integer) RETURNS integer
 LANGUAGE plpgsql SECURITY DEFINER
 SET search_path = pg_catalog, public
 AS $$
@@ -416,6 +447,7 @@ BEGIN
     END IF;
     SELECT array_agg(s.id) INTO v_done FROM public.log_seal s
     WHERE s.id = ANY(p_seal_ids) AND s.table_name = p_table AND s.purged_at IS NULL AND s.kind <> 'restore'
+      AND s.last_at < now() - make_interval(days => p_min_days)
       AND CASE p_table
           WHEN 'audit_log' THEN NOT EXISTS (SELECT 1 FROM public.audit_log t WHERE t.id BETWEEN s.min_row_id AND s.max_row_id AND t.seal_id = s.id)
           WHEN 'auth_event' THEN NOT EXISTS (SELECT 1 FROM public.auth_event t WHERE t.id BETWEEN s.min_row_id AND s.max_row_id AND t.seal_id = s.id)
@@ -483,40 +515,46 @@ SET search_path = pg_catalog, public
 AS $$
 DECLARE
     st record;
-    v_from bigint;
+    v_full boolean := coalesce(p_full, false);
+    v_results jsonb := '{}'::jsonb;
     v_res jsonb;
     v_problems jsonb;
     v_all jsonb := '[]'::jsonb;
     v_was_ok boolean := true;
     v_checked jsonb := '{}'::jsonb;
 BEGIN
+    -- Erst alle Tabellen prüfen (ohne Sperre), dann den Zustand in einem Zug schreiben: eine lange
+    -- volle Prüfung hält so keine Zeilensperre, auf die das Versiegeln warten müsste (Security-Review)
     FOR st IN SELECT * FROM public.log_chain_state ORDER BY table_name LOOP
         v_was_ok := v_was_ok AND st.ok;
-        v_from := CASE WHEN coalesce(p_full, false) THEN 1 ELSE st.verified_seq + 1 END;
         v_res := CASE st.table_name
-            WHEN 'audit_log' THEN public.hocx_log_verify_audit_log(v_from, coalesce(p_full, false))
-            WHEN 'auth_event' THEN public.hocx_log_verify_auth_event(v_from, coalesce(p_full, false))
-            ELSE public.hocx_log_verify_security_incident_activity(v_from, coalesce(p_full, false))
+            WHEN 'audit_log' THEN public.hocx_log_verify_audit_log(CASE WHEN v_full THEN 1 ELSE st.verified_seq + 1 END, v_full)
+            WHEN 'auth_event' THEN public.hocx_log_verify_auth_event(CASE WHEN v_full THEN 1 ELSE st.verified_seq + 1 END, v_full)
+            ELSE public.hocx_log_verify_security_incident_activity(CASE WHEN v_full THEN 1 ELSE st.verified_seq + 1 END, v_full)
         END;
-        v_problems := v_res -> 'problems';
-        v_all := v_all || v_problems;
+        v_results := v_results || jsonb_build_object(st.table_name, v_res);
+        v_all := v_all || (v_res -> 'problems');
         v_checked := v_checked || jsonb_build_object(st.table_name, v_res -> 'last_seq');
-        -- Nur ein fehlerfreier Lauf rückt den geprüften Stand vor; «ok» setzt nur eine volle Prüfung zurück
+    END LOOP;
+    FOR st IN SELECT * FROM public.log_chain_state ORDER BY table_name LOOP
+        v_res := v_results -> st.table_name;
+        v_problems := coalesce(v_res -> 'problems', '[]'::jsonb);
+        -- Nur ein fehlerfreier Lauf rückt den geprüften Stand vor; «ok» setzt nur eine volle Prüfung zurück.
+        -- Abweichungen zu einem Anker ausserhalb (Backup-Manifest) hebt keine Prüfung auf: die Kette
+        -- kann in sich stimmig neu berechnet sein. Zurücksetzen nur hocx_log_chain_acknowledge.
         UPDATE public.log_chain_state SET
             verified_seq = CASE WHEN jsonb_array_length(v_problems) = 0 THEN greatest(verified_seq, (v_res ->> 'last_seq')::bigint) ELSE verified_seq END,
             verified_at = now(),
-            full_verified_at = CASE WHEN coalesce(p_full, false) AND jsonb_array_length(v_problems) = 0 THEN now() ELSE full_verified_at END,
-            -- Abweichungen zu einem Anker ausserhalb (Backup-Manifest) hebt keine Prüfung auf: die Kette
-            -- kann in sich stimmig neu berechnet sein. Zurücksetzen nur hocx_log_chain_acknowledge.
+            full_verified_at = CASE WHEN v_full AND jsonb_array_length(v_problems) = 0 THEN now() ELSE full_verified_at END,
             ok = CASE WHEN jsonb_array_length(v_problems) > 0 THEN false
-                      WHEN coalesce(p_full, false) AND NOT public.hocx_log_has_anchor_problem(problems) THEN true ELSE ok END,
+                      WHEN v_full AND NOT public.hocx_log_has_anchor_problem(problems) THEN true ELSE ok END,
             problems = CASE WHEN jsonb_array_length(v_problems) > 0
                                 THEN v_problems || public.hocx_log_anchor_problems(problems)
-                            WHEN coalesce(p_full, false) THEN public.hocx_log_anchor_problems(problems) ELSE problems END,
+                            WHEN v_full THEN public.hocx_log_anchor_problems(problems) ELSE problems END,
             problem_at = CASE WHEN jsonb_array_length(v_problems) > 0 THEN now() ELSE problem_at END
         WHERE table_name = st.table_name;
     END LOOP;
-    RETURN jsonb_build_object('ok', jsonb_array_length(v_all) = 0, 'was_ok', v_was_ok, 'full', coalesce(p_full, false),
+    RETURN jsonb_build_object('ok', jsonb_array_length(v_all) = 0, 'was_ok', v_was_ok, 'full', v_full,
                               'problems', v_all, 'checked', v_checked);
 END
 $$
@@ -571,9 +609,10 @@ BEGIN
     IF p_problem NOT IN ('anchor_mismatch', 'anchor_missing') THEN
         RAISE EXCEPTION 'hocx_log_chain_report: unbekannter Problemcode' USING ERRCODE = '22023';
     END IF;
+    -- Höchstens 50 Einträge (die Liste wächst sonst mit jedem Abgleich)
     UPDATE public.log_chain_state SET ok = false, problem_at = now(),
-        problems = (problems || jsonb_build_array(jsonb_build_object('table', p_table, 'seq', (p_detail ->> 'seq')::bigint,
-                    'problem', p_problem, 'source', left(coalesce(p_detail ->> 'source', ''), 120))))
+        problems = CASE WHEN jsonb_array_length(problems) >= 50 THEN problems ELSE (problems || jsonb_build_array(jsonb_build_object('table', p_table, 'seq', (p_detail ->> 'seq')::bigint,
+                    'problem', p_problem, 'source', left(coalesce(p_detail ->> 'source', ''), 120)))) END
     WHERE table_name = p_table;
 END
 $$
@@ -677,8 +716,9 @@ SET search_path = pg_catalog, public
 AS $$
 BEGIN
     IF OLD.seal_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM public.security_incident WHERE id = OLD.incident_id) THEN
-        INSERT INTO public.log_chain_tombstone (table_name, row_id, seal_id, row_hash, reason)
-        VALUES ('security_incident_activity', OLD.id, OLD.seal_id, public.hocx_log_hash_security_incident_activity(OLD), 'incident_removed')
+        INSERT INTO public.log_chain_tombstone (table_name, row_id, seal_id, row_hash, reason, row_at, ref_id)
+        VALUES ('security_incident_activity', OLD.id, OLD.seal_id, public.hocx_log_hash_security_incident_activity(OLD), 'incident_removed',
+                OLD.created_at, OLD.incident_id)
         ON CONFLICT (table_name, row_id) DO NOTHING;
     END IF;
     RETURN OLD;
@@ -706,9 +746,11 @@ def _purge_sql(name: str, table: str, time_column: str, min_days: int, *, errcod
             RAISE EXCEPTION '{name}: Frist muss mindestens {min_days} Tage betragen'{code};
         END IF;
         v_cutoff := now() - make_interval(days => p_retention_days);
+        -- Mit dem Versiegeln serialisieren (Grabstein und Löschen sehen dieselben Siegel)
+        PERFORM 1 FROM public.log_chain_state WHERE table_name = '{table}' FOR UPDATE;
         WITH gone AS (
-            INSERT INTO public.log_chain_tombstone (table_name, row_id, seal_id, row_hash, reason)
-            SELECT '{table}', t.id, t.seal_id, public.hocx_log_hash_{table}(t), 'retention'
+            INSERT INTO public.log_chain_tombstone (table_name, row_id, seal_id, row_hash, reason, row_at)
+            SELECT '{table}', t.id, t.seal_id, public.hocx_log_hash_{table}(t), 'retention', t.{time_column}
             FROM public.{table} t WHERE t.{time_column} < v_cutoff AND t.seal_id IS NOT NULL
             ON CONFLICT (table_name, row_id) DO NOTHING
             RETURNING seal_id
@@ -716,7 +758,7 @@ def _purge_sql(name: str, table: str, time_column: str, min_days: int, *, errcod
         SELECT array_agg(DISTINCT seal_id) INTO v_seals FROM gone;
         DELETE FROM public.{table} WHERE {time_column} < v_cutoff;
         GET DIAGNOSTICS deleted = ROW_COUNT;
-        PERFORM public.hocx_log_collapse('{table}', v_seals);
+        PERFORM public.hocx_log_collapse('{table}', v_seals, {min_days});
         RETURN deleted;
     END
     $$
@@ -747,6 +789,30 @@ END
 $$
 """
 
+AUDIT_FORGET_TENANT = """
+CREATE OR REPLACE FUNCTION public.audit_log_forget_tenant(p_tenant_id bigint)
+RETURNS bigint
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public
+AS $$
+DECLARE
+    changed bigint;
+BEGIN
+    -- Nur für gelöschte Mandanten (wie hocx_auth_event_forget_tenant): Konto, E-Mail und IP-Hash der
+    -- Konten leert beim Löschen bereits der Trigger (Konten fallen per Kaskade weg, FK SET NULL);
+    -- eine übernommene Anwendung kann den Personenbezug lebender Mandanten nicht mehr tilgen.
+    IF p_tenant_id IS NULL OR EXISTS (SELECT 1 FROM public.tenant WHERE id = p_tenant_id) THEN
+        RAISE EXCEPTION 'audit_log_forget_tenant: nur für gelöschte Mandanten' USING ERRCODE = '42501';
+    END IF;
+    UPDATE public.audit_log SET actor_email = NULL, ip_hash = NULL, actor_user_id = NULL
+    WHERE tenant_id = p_tenant_id AND actor_user_id IS NOT NULL;
+    GET DIAGNOSTICS changed = ROW_COUNT;
+    RETURN changed;
+END
+$$
+"""
+
 AUTH_FORGET_TENANT = """
 CREATE OR REPLACE FUNCTION public.hocx_auth_event_forget_tenant(p_tenant_id bigint)
 RETURNS bigint
@@ -761,8 +827,11 @@ BEGIN
         RAISE EXCEPTION 'hocx_auth_event_forget_tenant: nur für gelöschte Mandanten' USING ERRCODE = '42501';
     END IF;
     -- Grabsteine: versiegelte Ereignisse bleiben als (ID, Hash) in der Kette nachweisbar
-    INSERT INTO public.log_chain_tombstone (table_name, row_id, seal_id, row_hash, reason)
-    SELECT 'auth_event', e.id, e.seal_id, public.hocx_log_hash_auth_event(e), 'tenant_forget'
+    -- Mit dem Versiegeln serialisieren: sonst könnte ein dazwischen committetes Siegel Zeilen ohne
+    -- Grabstein löschen lassen (Security-Review)
+    PERFORM 1 FROM public.log_chain_state WHERE table_name = 'auth_event' FOR UPDATE;
+    INSERT INTO public.log_chain_tombstone (table_name, row_id, seal_id, row_hash, reason, row_at, ref_id)
+    SELECT 'auth_event', e.id, e.seal_id, public.hocx_log_hash_auth_event(e), 'tenant_forget', e.ts, p_tenant_id
     FROM public.auth_event e WHERE e.tenant_id = p_tenant_id AND e.seal_id IS NOT NULL
     ON CONFLICT (table_name, row_id) DO NOTHING;
     DELETE FROM public.auth_event WHERE tenant_id = p_tenant_id;
@@ -796,7 +865,7 @@ BEGIN
     -- Zeitleisten-Einträge gingen per Kaskade mit (Grabsteine aus dem Trigger): leere Abschnitte schliessen
     SELECT array_agg(DISTINCT seal_id) INTO v_seals FROM public.log_chain_tombstone
     WHERE table_name = 'security_incident_activity' AND reason = 'incident_removed';
-    PERFORM public.hocx_log_collapse('security_incident_activity', v_seals);
+    PERFORM public.hocx_log_collapse('security_incident_activity', v_seals, {INCIDENT_MIN_DAYS});
     RETURN deleted;
 END
 $$
@@ -806,14 +875,16 @@ APP_FUNCTIONS = (
     "hocx_log_seal(integer, integer)",
     "hocx_log_verify(boolean)",
     "hocx_log_chain_status()",
-    "hocx_log_chain_report(text, text, jsonb)",
     "hocx_log_chain_mark_anchor()",
 )
 OWNER_ONLY_FUNCTIONS = (
-    "hocx_log_collapse(text, bigint[])",
+    "hocx_log_collapse(text, bigint[], integer)",
     "hocx_log_seal_restore(jsonb, text)",
     "hocx_log_activity_tombstone()",
     "hocx_log_chain_acknowledge(text)",
+    # Abgleich mit dem Backup-Anker läuft im backup-worker (Eigentümerrolle); hocx_app könnte sonst
+    # den Zustand ohne Vorfall auf rot setzen und spätere Meldungen verschlucken (Security-Review)
+    "hocx_log_chain_report(text, text, jsonb)",
     "hocx_log_anchor_problems(jsonb)",
     "hocx_log_has_anchor_problem(jsonb)",
 )
@@ -823,7 +894,7 @@ def upgrade() -> None:
     for statement in BASE_SQL:
         op.execute(statement)
     for table, spec in SPECS.items():
-        for statement in _table_sql(table, spec):
+        for statement in _table_sql_filled(table, spec):
             op.execute(statement)
         # Altbestand = alles, was beim Update schon da ist (der Job versiegelt es in Stapeln)
         op.execute(  # sql-ok: feste Tabellennamen aus SPECS
@@ -839,6 +910,7 @@ def upgrade() -> None:
     op.execute(_purge_sql("hocx_auth_event_purge", "auth_event", "ts", AUTH_EVENT_MIN_DAYS, errcode=True))
     op.execute(FORGET_ACTORS)
     op.execute(AUTH_FORGET_TENANT)
+    op.execute(AUDIT_FORGET_TENANT)
     op.execute(INCIDENT_PURGE)
     for signature in (*APP_FUNCTIONS, *OWNER_ONLY_FUNCTIONS):
         op.execute(f"REVOKE ALL ON FUNCTION public.{signature} FROM PUBLIC")  # sql-ok: feste Signaturen
@@ -864,6 +936,8 @@ def _migration(filename: str):
 def downgrade() -> None:
     m0143 = _migration("0143_audit_log_security.py")
     m0370 = _migration("0370_security_log_append_only.py")
+    m0162 = _migration("0162_audit_forget_tenant_actor.py")
+    op.execute(m0162._FUNCTION.format(actor=", actor_user_id = NULL"))
     # Funktionen auf den Stand von 0370 (bzw. 0143 für forget_actors) zurück
     op.execute(m0370._audit_log_purge(m0370.AUDIT_LOG_MIN_DAYS))
     op.execute(m0143.FUNCTIONS[1])

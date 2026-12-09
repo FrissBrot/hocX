@@ -119,13 +119,24 @@ def sealed_until(db: Session) -> dict[str, Any]:
 def verify(db: Session, *, full: bool = False) -> dict[str, Any]:
     """Kette prüfen (DEFINER-Funktion hält das Ergebnis in log_chain_state fest). Bei einer neuen
     Abweichung: Vorfall und sofortige Meldung. Committet."""
+    known = _known_problems(db)
     result = db.scalar(text("SELECT hocx_log_verify(:full)"), {"full": full}) or {}
     db.commit()
     problems = list(result.get("problems") or [])
-    # Nur beim Wechsel von «ok» auf «Abweichung» melden; danach bleibt der Zustand rot (Systemstatus)
-    if problems and result.get("was_ok", True):
-        raise_alarm(db, problems, source="verify_full" if full else "verify")
+    # Melden beim Wechsel auf «Abweichung» und bei jeder neuen Abweichung (Tabelle, Siegel, Art) -
+    # eine bekannte, weiterhin bestehende Abweichung meldet nicht alle 15 Minuten erneut
+    fresh = [item for item in problems if _problem_key(item) not in known]
+    if fresh or (problems and result.get("was_ok", True)):
+        raise_alarm(db, fresh or problems, source="verify_full" if full else "verify")
     return result
+
+
+def _problem_key(item: dict[str, Any]) -> tuple:
+    return (item.get("table"), item.get("seq"), item.get("problem"))
+
+
+def _known_problems(db: Session) -> set[tuple]:
+    return {_problem_key(item) for state in status(db).values() for item in (state.get("problems") or [])}
 
 
 def run_verify_tick(db: Session, *, now: datetime | None = None) -> dict[str, Any]:
@@ -166,11 +177,8 @@ def compare_anchor(db: Session, anchors: dict[str, Any] | None, *, snapshot_at: 
     Kopf steht im Restore-Siegel)."""
     if not isinstance(anchors, dict) or not anchors:
         return {"state": "skipped", "reason": "no_anchor"}
-    if snapshot_at is not None and db.scalar(
-        text("SELECT EXISTS (SELECT 1 FROM log_seal WHERE kind = 'restore' AND created_at > :at)"), {"at": snapshot_at}
-    ):
-        return {"state": "skipped", "reason": "restored_since"}
     mismatches: list[dict[str, Any]] = []
+    skipped: list[str] = []
     for table in TABLES:
         anchor = anchors.get(table)
         if not isinstance(anchor, dict):
@@ -182,13 +190,28 @@ def compare_anchor(db: Session, anchors: dict[str, Any] | None, *, snapshot_at: 
         if not isinstance(expected, str) or not _HASH.match(expected):
             mismatches.append({"table": table, "seq": seq, "problem": "anchor_mismatch"})
             continue
+        # Restore nach dem Sicherungspunkt: Siegel vor dem Restore-Siegel sind der wiederhergestellte
+        # Anfang der Kette und bleiben vergleichbar; dahinter gilt der im Restore-Siegel festgehaltene
+        # Kopf der ersetzten Live-Kette (Security-Review).
+        restore = db.execute(text(
+            "SELECT seq, info FROM log_seal WHERE table_name = :t AND kind = 'restore' AND created_at > :at ORDER BY seq LIMIT 1"
+        ), {"t": table, "at": snapshot_at}).first() if snapshot_at is not None else None
+        if restore is not None and seq >= int(restore.seq):
+            info = restore.info or {}
+            if info.get("live_head_seq") == seq and info.get("live_head_hash"):
+                if info.get("live_head_hash") != expected:
+                    mismatches.append({"table": table, "seq": seq, "problem": "anchor_mismatch"})
+            else:
+                skipped.append(table)
+            continue
         actual = db.scalar(text("SELECT seal_hash FROM log_seal WHERE table_name = :t AND seq = :seq"), {"t": table, "seq": seq})
         if actual is None:
             mismatches.append({"table": table, "seq": seq, "problem": "anchor_missing"})
         elif actual != expected:
             mismatches.append({"table": table, "seq": seq, "problem": "anchor_mismatch"})
     if not mismatches:
-        return {"state": "ok"}
+        return {"state": "ok", "skipped": skipped} if skipped else {"state": "ok"}
+    known = _known_problems(db)
     was_ok = all(item.get("ok", True) for item in status(db).values())
     for item in mismatches:
         db.execute(
@@ -196,7 +219,7 @@ def compare_anchor(db: Session, anchors: dict[str, Any] | None, *, snapshot_at: 
             {"t": item["table"], "p": item["problem"], "d": json.dumps({"seq": item["seq"], "source": source})},
         )
     db.commit()
-    if was_ok:
+    if was_ok or any(_problem_key(item) not in known for item in mismatches):
         raise_alarm(db, mismatches, source=source)
     return {"state": "mismatch", "problems": mismatches}
 

@@ -268,7 +268,8 @@ def test_runtime_role_cannot_write_seals(db):
             "DELETE FROM log_chain_tombstone",
             "SELECT hocx_log_seal_restore('{}'::jsonb, 'x')",
             "SELECT hocx_log_chain_acknowledge('weil ich es will')",
-            "SELECT hocx_log_collapse('audit_log', ARRAY[1::bigint])",
+            "SELECT hocx_log_collapse('audit_log', ARRAY[1::bigint], 365)",
+            "SELECT hocx_log_chain_report('audit_log', 'anchor_missing', '{}'::jsonb)",
         ):
             with pytest.raises(DBAPIError):
                 nested = db.begin_nested()
@@ -306,8 +307,68 @@ def test_restore_since_backup_skips_anchor(db):
     _seal(db)
     before = datetime.now(UTC) - timedelta(minutes=1)
     db.execute(text("SELECT hocx_log_seal_restore('{}'::jsonb, 'job-2')"))
-    anchors = {"audit_log": {"seq": 1, "hash": "c" * 64}}
-    assert log_chain_service.compare_anchor(db, anchors, snapshot_at=before, source="backup:x") == {"state": "skipped", "reason": "restored_since"}
+    restore_seq = db.scalar(text("SELECT max(seq) FROM log_seal WHERE table_name = 'audit_log'"))
+    anchors = {"audit_log": {"seq": restore_seq, "hash": "c" * 64}}
+    assert log_chain_service.compare_anchor(db, anchors, snapshot_at=before, source="backup:x") == {"state": "ok", "skipped": ["audit_log"]}
+
+
+def test_anchor_before_restore_seal_is_still_compared(db, sent):
+    _audit(db, "test.before-restore")
+    _seal(db)
+    head = log_chain_service.heads(db)["audit_log"]
+    before = datetime.now(UTC) - timedelta(minutes=1)
+    live = '{"audit_log": {"seq": ' + str(head["seq"] + 5) + ', "hash": "' + "d" * 64 + '"}}'
+    db.execute(text("SELECT hocx_log_seal_restore(CAST(:h AS jsonb), 'job-3')"), {"h": live})
+    good = {"audit_log": {"seq": head["seq"], "hash": head["hash"]}}
+    assert log_chain_service.compare_anchor(db, good, snapshot_at=before, source="backup:x")["state"] == "ok"
+    replaced = {"audit_log": {"seq": head["seq"] + 5, "hash": "d" * 64}}
+    assert log_chain_service.compare_anchor(db, replaced, snapshot_at=before, source="backup:x")["state"] == "ok"
+    forged = {"audit_log": {"seq": head["seq"] + 5, "hash": "e" * 64}}
+    assert log_chain_service.compare_anchor(db, forged, snapshot_at=before, source="backup:x")["state"] == "mismatch"
+
+
+def test_forged_tombstone_and_early_purge_are_detected(db):
+    gone = _audit(db, "test.forged")
+    _audit(db, "test.neighbour")
+    _seal(db)
+    seal_id = db.scalar(text("SELECT seal_id FROM audit_log WHERE id = :id"), {"id": gone})
+    # Angreifer: Hash als Grabstein «Frist» ablegen und die junge Zeile löschen
+    db.execute(text(
+        "INSERT INTO log_chain_tombstone (table_name, row_id, seal_id, row_hash, reason, row_at) "
+        "SELECT 'audit_log', a.id, a.seal_id, hocx_log_hash_audit_log(a), 'retention', a.created_at FROM audit_log a WHERE a.id = :id"
+    ), {"id": gone})
+    db.execute(text("DELETE FROM audit_log WHERE id = :id"), {"id": gone})
+    assert _problems(db) == {"tombstone_invalid"}
+    # ... oder den jungen Abschnitt als «gelöscht nach Frist» markieren
+    db.execute(text("UPDATE log_seal SET purged_at = now() WHERE id = :id"), {"id": seal_id})
+    assert "purged_early" in _problems(db)
+
+
+def test_audit_forget_tenant_refuses_live_tenants(db):
+    tenant = make_tenant(db, "Kette lebt")
+    with pytest.raises(DBAPIError):
+        nested = db.begin_nested()
+        try:
+            db.execute(text("SELECT audit_log_forget_tenant(:id)"), {"id": tenant.id})
+        finally:
+            nested.rollback()
+
+
+def test_new_problem_alarms_again_while_state_is_red(db, sent):
+    first = _audit(db, "test.first-break")
+    second = _audit(db, "test.second-break")
+    _seal(db)
+    _audit(db, "test.next")
+    _seal(db)
+    db.execute(text("UPDATE audit_log SET action = 'x' WHERE id = :id"), {"id": first})
+    log_chain_service.verify(db, full=True)
+    log_chain_service.verify(db, full=True)
+    assert len(sent) == 1
+    later = db.scalar(text("SELECT id FROM audit_log WHERE action = 'test.next'"))
+    db.execute(text("UPDATE audit_log SET action = 'y' WHERE id = :id"), {"id": later})
+    log_chain_service.verify(db, full=True)
+    assert [call["kind"] for call in sent] == ["broken", "broken"]
+    assert second
 
 
 def test_verify_tick_sends_daily_anchor(db, sent):
