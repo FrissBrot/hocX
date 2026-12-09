@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import "@/app/styles/app-nav.css";
 import dynamic from "next/dynamic";
 import type { Route } from "next";
 import { ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
