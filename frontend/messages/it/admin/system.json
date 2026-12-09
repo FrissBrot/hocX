@@ -274,6 +274,11 @@
         "title": "Query senza contesto dell’organizzazione (misurazione)",
         "detail": "{mode, select, open {Ripiego «open» attivo: senza contesto tutto è di nuovo visibile (RUNBOOK 37).} other {Applicato: senza contesto nessuna riga.}} {state, select, off {Misurazione disattivata} other {{hits, number} query da {sources, number} fonti in 24 ore senza contesto dell’organizzazione o di sistema. {top}}}",
         "problem": "Separazione delle organizzazioni: ripiego «open» attivo o misurazione non riuscita"
+      },
+      "session_binding": {
+        "title": "Sessioni legate al dispositivo (DBSC)",
+        "detail": "{mode, select, off {Disattivato: le sessioni non sono legate ai dispositivi.} enforce {Imposto: una sessione legata è valida solo con una prova del dispositivo valida.} other {Fase di misurazione: collegare e misurare, nessuno viene disconnesso.}} {bound, number} sessioni legate attive (Chrome e browser compatibili). 7 giorni: {registered, number} legate, {refreshed, number} rinnovate, {refreshFailed, number} rinnovi non riusciti, {wouldReject, number} sarebbero state respinte, {rejected, number} respinte.",
+        "problem": "Collegamento delle sessioni al dispositivo disattivato o misurazione disturbata"
       }
     },
     "problems": {

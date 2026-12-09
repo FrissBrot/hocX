@@ -1419,6 +1419,14 @@
       "handler": "auth.verify_email_challenge",
       "note": "Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung"
     },
+    "POST /api/auth/dbsc/refresh": {
+      "handler": "auth.dbsc_refresh",
+      "note": "Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung"
+    },
+    "POST /api/auth/dbsc/register": {
+      "handler": "auth.dbsc_register",
+      "note": "Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung"
+    },
     "POST /api/auth/email-change/veto": {
       "handler": "auth.email_change_veto",
       "note": "Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung"

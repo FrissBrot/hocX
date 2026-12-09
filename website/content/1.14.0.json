@@ -49,6 +49,20 @@
         "fr": "hocX ouvre désormais les images et fichiers Word ou PDF téléversés dans un service séparé et isolé, sans internet, sans base de données et sans identifiants. Rien ne change pour vous – si un aperçu manque lors d’une perturbation, le fichier est tout de même enregistré et l’aperçu suit automatiquement.",
         "it": "hocX apre ora le immagini e i file Word o PDF caricati in un servizio separato e isolato, senza internet, senza banca dati e senza credenziali. Per voi non cambia nulla – se durante un disturbo manca un’anteprima, il file viene comunque salvato e l’anteprima segue automaticamente."
       }
+    },
+    {
+      "title": {
+        "de": "Anmeldung an Ihr Gerät gebunden",
+        "en": "Sign-in bound to your device",
+        "fr": "Connexion liée à votre appareil",
+        "it": "Accesso legato al vostro dispositivo"
+      },
+      "text": {
+        "de": "In Chrome und kompatiblen Browsern bindet hocX Ihre Anmeldung an einen Schlüssel, der auf Ihrem Gerät bleibt. Ein kopiertes Sitzungs-Cookie nützt auf einem anderen Gerät dann nichts mehr. Sie merken davon nichts; in anderen Browsern bleibt alles wie bisher. Die Bindung startet in einer Messphase und wird danach schrittweise erzwungen.",
+        "en": "In Chrome and compatible browsers, hocX binds your sign-in to a key that stays on your device. A copied session cookie is then of no use on another device. You won't notice anything; in other browsers everything stays as before. The binding starts with a measuring phase and is enforced step by step afterwards.",
+        "fr": "Dans Chrome et les navigateurs compatibles, hocX lie votre connexion à une clé qui reste sur votre appareil. Un cookie de session copié ne sert alors plus à rien sur un autre appareil. Vous ne remarquez rien ; dans les autres navigateurs, rien ne change. La liaison démarre par une phase de mesure et est ensuite imposée progressivement.",
+        "it": "In Chrome e nei browser compatibili, hocX lega il vostro accesso a una chiave che resta sul vostro dispositivo. Un cookie di sessione copiato non serve più a nulla su un altro dispositivo. Non vi accorgete di nulla; negli altri browser resta tutto come prima. Il collegamento inizia con una fase di misurazione e viene poi imposto gradualmente."
+      }
     }
   ]
 }

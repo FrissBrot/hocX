@@ -274,6 +274,11 @@
         "title": "Abfragen ohne Mandantenkontext (Messung)",
         "detail": "{mode, select, open {Rückfall «open» aktiv: ohne Kontext ist wieder alles sichtbar (RUNBOOK 37).} other {Erzwungen: ohne Kontext keine Zeilen.}} {state, select, off {Messung abgeschaltet} other {{hits, number} Abfragen aus {sources, number} Quellen in 24 Stunden ohne Mandanten- oder Systemkontext. {top}}}",
         "problem": "Mandantentrennung: Rückfall «open» aktiv bzw. Messung gestört"
+      },
+      "session_binding": {
+        "title": "Gerätegebundene Sitzungen (DBSC)",
+        "detail": "{mode, select, off {Ausgeschaltet: Sitzungen werden nicht an Geräte gebunden.} enforce {Erzwungen: gebundene Sitzungen gelten nur mit gültigem Gerätenachweis.} other {Messphase: binden und messen, niemand wird abgemeldet.}} {bound, number} aktive gebundene Sitzungen (Chrome und kompatible Browser). 7 Tage: {registered, number} gebunden, {refreshed, number} erneuert, {refreshFailed, number} Erneuerungen gescheitert, {wouldReject, number} wären abgewiesen, {rejected, number} abgewiesen.",
+        "problem": "Gerätebindung der Sitzungen ausgeschaltet bzw. Messung gestört"
       }
     },
     "problems": {

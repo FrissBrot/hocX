@@ -25,8 +25,8 @@ Massnahmen. Sie sind mit 1.9.1 umgesetzt (Zweige `fix/sec-1.9.1-*`, zusammengef�
 | Status | Anzahl |
 |---|---|
 | umgesetzt | 47 |
-| teilweise | 14 |
-| geplant | 12 |
+| teilweise | 15 |
+| geplant | 11 |
 | akzeptiert | 5 |
 | offen | 21 |
 | **Summe** | **99** |
@@ -145,7 +145,7 @@ Plattform-Admin, Lieferkette, Server-Härtung …). Umsetzung 1.12.1 und 1.13.0 
 | TM-14 | P2 | Neuer Faktor aus frischer Sitzung als Persistenz (auch Passkey-Einrichtung nach Fristablauf) | Abkühlung und «Das war ich nicht» für jeden weiteren Faktor | umgesetzt (1.13.0) | – | `tests/test_factor_veto.py`, Migration `0802_factor_veto`, `AUTH_NEW_FACTOR_COOLDOWN_HOURS` |
 | TM-15 | P3 | Vertrauensgrenze bei der Übernahme der Client-Adresse nachschärfen (Härtung, Security-Review 1.13) | Härtung | offen | – | – |
 | TM-16 | P2 | Verwaltung konnte die Login-Adresse eines anderen Kontos ohne Bestätigung im Vorgang ändern (nur Zeitfenster); danach «Passwort vergessen» an die neue Adresse | Bestätigung im Vorgang auf allen Wegen (`/users`, `/participants`, hitobito-Übernahme); Hinweis mit «Das war ich nicht» an die bisherige Adresse und Haltefrist wie beim eigenen Wechsel | umgesetzt (1.13.0) | – | `app/api/routes/users.py` (`_changes_foreign_login_email`), `tests/test_action_confirm.py` (`test_foreign_login_email_change_needs_confirmation_on_every_path`), `tests/test_email_change_hold.py` |
-| TM-17 | P3 | Sitzungen nicht kryptografisch an das Gerät gebunden (gestohlenes Cookie) | Gerätegebundene Sitzungen (DBSC) und kurzlebige Cookies | geplant (1.14) | 1.14 (Roadmap) | – |
+| TM-17 | P3 | Sitzungen nicht kryptografisch an das Gerät gebunden (gestohlenes Cookie) | Gerätegebundene Sitzungen (DBSC) und kurzlebige Cookies | teilweise (1.14) – Rest: Erzwingen (`AUTH_DBSC=enforce`) nach der Messphase (Betreiberentscheid); nur Chrome und kompatible Browser; Plattform-Admin-Sitzungen und offene WebSocket-Verbindungen nicht gebunden | 1.14 (Standard `monitor`), enforce nach ~2 Wochen Messung | `app/auth_security/dbsc.py`, Migration `0910_dbsc_session_binding`, `tests/test_dbsc.py`, Systemstatus `session_binding`, RUNBOOK «Gerätegebundene Sitzungen» |
 
 ## Nachtlauf- und Review-Funde 1.9.1
 

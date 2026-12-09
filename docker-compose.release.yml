@@ -497,6 +497,8 @@ services:
       AUTH_DEVICE_TTL_DAYS: ${AUTH_DEVICE_TTL_DAYS:-90}
       AUTH_SECRET_PREVIOUS_FILE: /run/secrets/auth_secret_previous
       AUTH_LEGACY_COOKIE_UNTIL: ${AUTH_LEGACY_COOKIE_UNTIL:-}
+      # Gerätegebundene Sitzungen (DBSC, 1.14, TM-17): off | monitor | enforce (RUNBOOK «Gerätegebundene Sitzungen»)
+      AUTH_DBSC: ${AUTH_DBSC:-monitor}
       AUTH_NET6_FACTOR: ${AUTH_NET6_FACTOR:-4}
       # Leak-Prüfung neuer Passwörter (SEC-AUTH-015): on | local-only | off
       PASSWORD_LEAK_CHECK: ${PASSWORD_LEAK_CHECK:-on}

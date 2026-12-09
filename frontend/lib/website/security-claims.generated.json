@@ -6,8 +6,8 @@
   "report_url": "https://github.com/FrissBrot/hocX/security/advisories/new",
   "register": {
     "umgesetzt": 47,
-    "teilweise": 14,
-    "geplant": 12,
+    "teilweise": 15,
+    "geplant": 11,
     "akzeptiert": 5,
     "offen": 21,
     "total": 99
@@ -1797,6 +1797,52 @@
       ]
     },
     {
+      "id": "ACC-C-BINDING",
+      "section": "konten",
+      "slot": "card",
+      "status": "vorhanden",
+      "title": {
+        "de": "Sitzung ans Gerät gebunden",
+        "en": "Session bound to the device",
+        "fr": "Session liée à l’appareil",
+        "it": "Sessione legata al dispositivo"
+      },
+      "text": {
+        "de": "In Chrome und kompatiblen Browsern bindet hocX jede neue Anmeldung an einen Schlüssel, der das Gerät nicht verlässt (Device Bound Session Credentials), und erneuert laufend ein kurzlebiges Cookie. Derzeit teilweise: In der Messphase wird ein kopiertes Cookie erkannt und gezählt; abgewiesen wird es, sobald der Betrieb die Bindung erzwingt.",
+        "en": "In Chrome and compatible browsers, hocX binds every new sign-in to a key that never leaves the device (Device Bound Session Credentials) and keeps renewing a short-lived cookie. Currently partial: during the measuring phase a copied cookie is detected and counted; it is rejected once operations enforce the binding.",
+        "fr": "Dans Chrome et les navigateurs compatibles, hocX lie chaque nouvelle connexion à une clé qui ne quitte jamais l’appareil (Device Bound Session Credentials) et renouvelle en continu un cookie de courte durée. Actuellement partiel : pendant la phase de mesure, un cookie copié est détecté et compté ; il est refusé dès que l’exploitation impose la liaison.",
+        "it": "In Chrome e nei browser compatibili, hocX lega ogni nuovo accesso a una chiave che non lascia mai il dispositivo (Device Bound Session Credentials) e rinnova continuamente un cookie di breve durata. Attualmente parziale: nella fase di misurazione un cookie copiato viene riconosciuto e contato; viene respinto non appena l’esercizio impone il collegamento."
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/auth_security/dbsc.py",
+          "label": "def request_allowed"
+        },
+        {
+          "type": "code",
+          "path": "backend/app/core/config.py",
+          "label": "auth_dbsc: Literal[\"off\", \"monitor\", \"enforce\"] = \"monitor\""
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_dbsc.py",
+          "label": "test_stolen_long_cookie_without_bound_cookie_is_rejected_in_enforce"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_dbsc.py",
+          "label": "test_missing_cookie_is_only_measured_in_monitor"
+        },
+        {
+          "type": "runbook",
+          "path": "RUNBOOK.md",
+          "label": "Gerätegebundene Sitzungen",
+          "anchor": "45-gerätegebundene-sitzungen-dbsc-114-security-register-tm-17"
+        }
+      ]
+    },
+    {
       "id": "ACC-D-COOKIE",
       "section": "konten",
       "slot": "detail",
@@ -1994,42 +2040,26 @@
       "slot": "limit",
       "status": "grenze",
       "text": {
-        "de": "Sitzungen sind nicht kryptografisch an das Gerät gebunden. Gegen gestohlene Cookies schützen die Bestätigung im Vorgang und die Überwachung des Sitzungsorts; Geräte können Sie jederzeit abmelden.",
-        "en": "Sessions are not cryptographically bound to the device. Confirmation within the action and session location monitoring protect against stolen cookies; you can sign devices out at any time.",
-        "fr": "Les sessions ne sont pas liées cryptographiquement à l’appareil. La confirmation dans l’action et la surveillance du lieu protègent contre les cookies volés ; vous pouvez déconnecter des appareils à tout moment.",
-        "it": "Le sessioni non sono legate crittograficamente al dispositivo. Contro i cookie rubati proteggono la conferma nell’azione e il controllo del luogo; potete disconnettere i dispositivi in ogni momento."
+        "de": "Die Gerätebindung wirkt nur in Chrome und kompatiblen Browsern; in anderen Browsern schützen weiterhin die Bestätigung im Vorgang und die Überwachung des Sitzungsorts. Nicht gebunden sind die Plattform-Administration und bereits offene Live-Verbindungen (geprüft beim Aufbau). Eigene Domains von Organisationen binden ihre Sitzung jeweils separat. In der Messphase wird nichts abgewiesen. Zugänge, die jemand im kurzen Fenster eines Diebstahls anlegt, bleiben bestehen.",
+        "en": "Device binding only works in Chrome and compatible browsers; in other browsers, confirmation within the action and session location monitoring continue to protect you. The platform administration and live connections that are already open (checked when they are set up) are not bound. Organisations’ own domains bind their session separately. During the measuring phase nothing is rejected. Access created during the short window of a theft remains in place.",
+        "fr": "La liaison à l’appareil ne fonctionne que dans Chrome et les navigateurs compatibles ; dans les autres, la confirmation dans l’action et la surveillance du lieu continuent de protéger. L’administration de la plateforme et les connexions en direct déjà ouvertes (vérifiées à leur ouverture) ne sont pas liées. Les domaines propres des organisations lient leur session séparément. Pendant la phase de mesure, rien n’est refusé. Les accès créés pendant la courte fenêtre d’un vol subsistent.",
+        "it": "Il collegamento al dispositivo funziona solo in Chrome e nei browser compatibili; negli altri continuano a proteggere la conferma nell’azione e il controllo del luogo. L’amministrazione della piattaforma e le connessioni in tempo reale già aperte (verificate all’apertura) non sono collegate. I domini propri delle organizzazioni collegano la loro sessione separatamente. Durante la fase di misurazione non viene respinto nulla. Gli accessi creati nella breve finestra di un furto restano attivi."
       },
       "evidence": [
         {
           "type": "code",
-          "path": "backend/app/auth_security/session_location.py",
-          "label": "gestohlenes Cookie"
-        }
-      ]
-    },
-    {
-      "id": "ACC-PLANNED",
-      "section": "konten",
-      "slot": "planned",
-      "status": "geplant",
-      "title": {
-        "de": "Sitzungen ans Gerät binden",
-        "en": "Binding sessions to the device",
-        "fr": "Lier les sessions à l’appareil",
-        "it": "Legare le sessioni al dispositivo"
-      },
-      "text": {
-        "de": "Ab hocX 1.14 sollen Sitzungen an das Gerät gebunden werden, auf dem Sie sich angemeldet haben (Device Bound Session Credentials), mit kurzlebigen Cookies. Ein kopiertes Cookie soll dann auf einem anderen Gerät nicht mehr funktionieren.",
-        "en": "From hocX 1.14, sessions are to be bound to the device you signed in on (Device Bound Session Credentials), with short-lived cookies. A copied cookie should then no longer work on another device.",
-        "fr": "À partir de hocX 1.14, les sessions doivent être liées à l’appareil sur lequel vous vous êtes connecté (Device Bound Session Credentials), avec des cookies de courte durée. Un cookie copié ne devrait alors plus fonctionner sur un autre appareil.",
-        "it": "Da hocX 1.14 le sessioni dovranno essere legate al dispositivo su cui avete effettuato l’accesso (Device Bound Session Credentials), con cookie di breve durata. Un cookie copiato non dovrebbe più funzionare su un altro dispositivo."
-      },
-      "planned_version": "1.14",
-      "evidence": [
+          "path": "backend/app/auth_security/dbsc.py",
+          "label": "Plattform-Admin-Sitzungen"
+        },
         {
-          "type": "register",
-          "path": "security-audit/REGISTER.md",
-          "label": "TM-17"
+          "type": "test",
+          "path": "backend/tests/test_dbsc.py",
+          "label": "test_unbound_session_is_unaffected_in_enforce"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_dbsc.py",
+          "label": "test_unbound_bridge_child_of_bound_parent_must_bind"
         }
       ]
     },

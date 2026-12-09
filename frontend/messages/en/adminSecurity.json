@@ -182,6 +182,7 @@
       "access_denied_burst": "Many denied requests",
       "access_rls_violation": "Database access violation",
       "session_location_changed": "Session from another country/network",
+      "session_binding_failed": "Session device binding failed",
       "email_change_veto": "Login email: “This wasn't me”",
       "email_change_applied": "Login email changed after holding period"
     },
