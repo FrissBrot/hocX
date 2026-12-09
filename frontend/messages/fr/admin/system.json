@@ -150,6 +150,11 @@
         "detail": "{verified, select, yes {Vérifiée il y a {verifyDays, number} jours} other {Jamais vérifiée}} · {tested, select, yes {Test de restauration il y a {testDays, number} jours} other {Aucun test de restauration}}",
         "problem": "Vérification ou test de restauration en retard"
       },
+      "backup_targets": {
+        "title": "Destinations de sauvegarde supplémentaires",
+        "detail": "{count, plural, =0 {Aucune destination supplémentaire} one {# destination supplémentaire} other {# destinations supplémentaires}} · {failing, plural, =0 {toutes en ordre} one {# en panne ou en retard} other {# en panne ou en retard}}",
+        "problem": "Une destination de sauvegarde supplémentaire est en panne ou en retard"
+      },
       "local_s3": {
         "title": "S3 local (Garage)",
         "detail": "{reason, select, initial_target {Cible de la migration initiale} active {Stockage actif} migration {Partie d'une migration en cours} fallback_period {Délai de retour après une migration} pending_operation {Nettoyage en attente} requested {Demandé manuellement} unverified_objects {Objets pas encore vérifiés} not_needed {Inutile, arrêté} other {Statut inconnu}} · {objects, number} objets · {gb, number} Go",

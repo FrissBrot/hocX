@@ -39,6 +39,12 @@ ssh-keygen -q -t ed25519 -N "" -C test -f "$TEST_DIR/home/.hocx-backup/id_backup
 ssh-keygen -q -t ed25519 -N "" -C host -f "$TEST_DIR/hostkey"
 printf '[u1.example.net]:23 %s\n' "$(cut -d' ' -f1,2 "$TEST_DIR/hostkey.pub")" > "$TEST_DIR/home/.hocx-backup/known_hosts"
 chmod 600 "$TEST_DIR/home/.hocx-backup/"*
+# Weiteres Backup-Ziel 2 (1.14) mit eigenem Host-Key
+mkdir -p "$TEST_DIR/home/.hocx-backup/target2"
+ssh-keygen -q -t ed25519 -N "" -C target2 -f "$TEST_DIR/home/.hocx-backup/target2/id_backup"
+ssh-keygen -q -t ed25519 -N "" -C host2 -f "$TEST_DIR/hostkey2"
+printf '[u2.example.net]:23 %s\n' "$(cut -d' ' -f1,2 "$TEST_DIR/hostkey2.pub")" > "$TEST_DIR/home/.hocx-backup/target2/known_hosts"
+chmod 600 "$TEST_DIR/home/.hocx-backup/target2/"*
 PYTHONPATH="$REPO_DIR/backend" python3 - "$PROJECT/.env" "$TEST_DIR/home" << 'EOF'
 import sys
 from app.core.recovery_kit_generated import ENV_KEYS
@@ -54,6 +60,12 @@ special = {
     "BACKUP_KNOWN_HOSTS_PATH": f"{home}/.hocx-backup/known_hosts",
     "BACKUP_STORAGEBOX_HOST": "u1.example.net",
     "BACKUP_REPOSITORY_ID": "a" * 64,
+    "BACKUP_TARGET2_ENABLED": "true",
+    "BACKUP_TARGET2_HOST": "u2.example.net",
+    "BACKUP_TARGET2_USER": "u2",
+    "BACKUP_TARGET2_REPOSITORY_ID": "b" * 64,
+    "BACKUP_TARGET2_SSH_KEY_PATH": f"{home}/.hocx-backup/target2/id_backup",
+    "BACKUP_TARGET2_KNOWN_HOSTS_PATH": f"{home}/.hocx-backup/target2/known_hosts",
     "HOCX_VERSION": "v1.9.1",
     "HOCX_ENVIRONMENT": "test",
     "TRAEFIK_DOMAIN": "hocx.example.org",
@@ -126,6 +138,10 @@ grep -q 'BEGIN OPENSSH PRIVATE KEY' "$plain" || fail "Inhalt des Backup-Schlüss
 grep -q '^  zukunft_secret:$' "$plain" || fail "unbekannte Secret-Datei soll mitgesichert werden"
 grep -q '^  docker-compose.local.yml:$' "$plain" || fail "docker-compose.local.yml fehlt"
 grep -q '^  host_key_fingerprints: "SHA256:' "$plain" || fail "Host-Key-Fingerabdruck fehlt"
+# Weiteres Ziel: eigener Fingerabdruck und Repository-ID in der Mappe (1.14)
+grep -q '^  target2_host_key_fingerprints: "SHA256:' "$plain" || fail "Host-Key-Fingerabdruck von Ziel 2 fehlt"
+grep -q "^  target2_repository_id: \"$(printf 'b%.0s' $(seq 64))\"$" "$plain" || fail "Repository-ID von Ziel 2 fehlt"
+[ "$(grep '^  target2_host_key_fingerprints:' "$plain")" != "$(grep '^  host_key_fingerprints:' "$plain" | sed 's/^  /  target2_/')" ] || fail "Ziel 2 darf nicht den Fingerabdruck von Ziel 1 tragen"
 grep -q '^    - "verein.example.org"$' "$plain" || fail "Mandanten-Domain fehlt"
 grep -q '^  schema_version: 1$' "$plain" || fail "Schema-Version fehlt"
 grep -q '^  - kind: "backup"$' "$plain" || fail "missing-Eintrag fehlt"
@@ -209,6 +225,26 @@ if ! cmp -s "$known_hosts" "$TEST_DIR/home/.hocx-backup/known_hosts"; then fail 
   ssh-keygen -q -t ed25519 -N "" -C other -f "$TEST_DIR/other"
   printf '[u1.example.net]:23 %s\n' "$(cut -d' ' -f1,2 "$TEST_DIR/other.pub")" > "$TEST_DIR/other_known_hosts"
   if recovery_kit_check_host_key "$TEST_DIR/other_known_hosts" 2> /dev/null; then fail "fremder Host-Key muss abgelehnt werden"; fi
+  # Weiteres Ziel (1.14): eigener Fingerabdruck aus der Mappe, fremder Host-Key -> Abbruch
+  recovery_kit_check_host_key "$TEST_DIR/home/.hocx-backup/target2/known_hosts" 2 2> /dev/null || fail "Host-Key von Ziel 2 sollte passen"
+  if recovery_kit_check_host_key "$TEST_DIR/home/.hocx-backup/known_hosts" 2 2> /dev/null; then fail "Host-Key von Ziel 1 darf für Ziel 2 nicht gelten"; fi
+  if recovery_kit_check_host_key "$TEST_DIR/other_known_hosts" 2 2> /dev/null; then fail "fremder Host-Key für Ziel 2 muss abgelehnt werden"; fi
+  # Geführter Restore aus Ziel 2 mit untergeschobenem Host-Key verweigert
+  load_env_file "$ENV_FILE" > /dev/null
+  cp "$TEST_DIR/home/.hocx-backup/target2/id_backup" "$TEST_DIR/t2key" && chmod 600 "$TEST_DIR/t2key"
+  # shellcheck disable=SC2034  # gelesen von restore_setup_backup (indirekt über restore_backup_value)
+  BACKUP_TARGET2_SSH_KEY_PATH="$TEST_DIR/t2key"
+  # shellcheck disable=SC2034
+  BACKUP_TARGET2_KNOWN_HOSTS_PATH="$TEST_DIR/other_known_hosts"
+  # shellcheck disable=SC2034
+  BACKUP_TARGET2_PASSPHRASE="zz-target2-pass"
+  # shellcheck disable=SC2034  # gelesen von restore_setup_backup
+  RESTORE_BACKUP_TARGET=2
+  if restore_setup_backup > "$TEST_DIR/o6b" 2>&1; then fail "Restore aus Ziel 2 mit falschem Host-Key muss abbrechen"; fi
+  grep -q 'Host-Key passt nicht zur Notfallmappe' "$TEST_DIR/o6b" || { cat "$TEST_DIR/o6b" >&2; fail "Abbruchgrund fehlt"; }
+  # shellcheck disable=SC2034
+  BACKUP_TARGET2_KNOWN_HOSTS_PATH="$TEST_DIR/home/.hocx-backup/target2/known_hosts"
+  restore_setup_backup > "$TEST_DIR/o6c" 2>&1 || { cat "$TEST_DIR/o6c" >&2; fail "Restore aus Ziel 2 mit passendem Host-Key sollte weiterlaufen"; }
 )
 
 # 6) Falsches Passwort, veränderte Datei, falsche Schema-Version -> Abbruch ohne .env

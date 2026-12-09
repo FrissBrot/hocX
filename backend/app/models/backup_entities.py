@@ -1,4 +1,4 @@
-"""ORM-Modelle des Backup-Systems (Migration 0115, docs-site/docs/technik/backup/architektur.md)."""
+"""ORM-Modelle des Backup-Systems (Migration 0115, mehrere Ziele 0920; docs-site/docs/technik/backup/architektur.md)."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import BigInteger, Boolean, DateTime, ForeignKey, Identity, Integer, SmallInteger, Text, text
+from sqlalchemy import BigInteger, Boolean, DateTime, ForeignKey, ForeignKeyConstraint, Identity, Integer, SmallInteger, Text, UniqueConstraint, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
@@ -39,17 +39,47 @@ class BackupSettings(Base):
     restore_test_interval_days: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("30"))
     success_notification: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'daily'"))
     last_daily_summary_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    updated_at: Mapped[datetime] = _now()
+    updated_by_email: Mapped[str | None] = mapped_column(Text)
+    # Notfallmappe (0366): letzte bestätigte Mappe - Zeitpunkt, Person, Fingerabdruck der Schlüsselnamen
+    recovery_kit: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    # repository_status, repository_checked_at, worker_config, probe_* stehen seit 0920 je Ziel in
+    # backup_target (die Spalten in der Tabelle bleiben bis 1.15 ungenutzt stehen).
+
+
+def _target_id():
+    return mapped_column(SmallInteger, ForeignKey("backup_target.id"), nullable=False, server_default=text("1"))
+
+
+class BackupTarget(Base):
+    """Ein Backup-Ziel (Borg über SSH, Migration 0920). Ziel 1 = BACKUP_* in .env, weitere aus
+    BACKUP_TARGET<n>_*; der backup-worker trägt sie beim Start ein. Keine Secrets in dieser Tabelle."""
+
+    __tablename__ = "backup_target"
+
+    id: Mapped[int] = mapped_column(SmallInteger, primary_key=True, autoincrement=False)
+    name: Mapped[str | None] = mapped_column(Text)
+    configured: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))
+    immutable: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
+    interval_hours: Mapped[int | None] = mapped_column(Integer)
+    schedule_offset_minutes: Mapped[int | None] = mapped_column(Integer)
+    keep_within_days: Mapped[int | None] = mapped_column(Integer)
+    keep_daily: Mapped[int | None] = mapped_column(Integer)
+    keep_weekly: Mapped[int | None] = mapped_column(Integer)
+    keep_monthly: Mapped[int | None] = mapped_column(Integer)
+    config_fingerprint: Mapped[str | None] = mapped_column(Text)
+    first_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    removed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     repository_status: Mapped[dict[str, Any]] = _jsonb()
     repository_checked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     worker_config: Mapped[dict[str, Any]] = _jsonb()
-    updated_at: Mapped[datetime] = _now()
-    updated_by_email: Mapped[str | None] = mapped_column(Text)
-    # «Verbindung jetzt prüfen» (0291): Anfrage vom Backend, Ergebnis vom Worker (app/backup/probe.py)
+    # «Verbindung jetzt prüfen» (0291, je Ziel seit 0920): Anfrage vom Backend, Ergebnis vom Worker
     probe_requested_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     probe_requested_by_email: Mapped[str | None] = mapped_column(Text)
     probe_result: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
-    # Notfallmappe (0366): letzte bestätigte Mappe - Zeitpunkt, Person, Fingerabdruck der Schlüsselnamen
-    recovery_kit: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    created_at: Mapped[datetime] = _now()
+    updated_at: Mapped[datetime] = _now()
 
 
 class _LeaseMixin:
@@ -74,8 +104,11 @@ class _LeaseMixin:
 class BackupSet(Base):
     __tablename__ = "backup_set"
 
+    __table_args__ = (UniqueConstraint("target_id", "archive_name", name="uq_backup_set_target_archive"),)
+
     id: Mapped[uuid.UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True)
-    archive_name: Mapped[str] = mapped_column(Text, nullable=False, unique=True)
+    target_id: Mapped[int] = _target_id()
+    archive_name: Mapped[str] = mapped_column(Text, nullable=False)
     archive_id: Mapped[str | None] = mapped_column(Text)
     job_id: Mapped[uuid.UUID | None] = mapped_column(PG_UUID(as_uuid=True), ForeignKey("backup_job.id", ondelete="SET NULL", use_alter=True))
     state: Mapped[str] = mapped_column(Text, nullable=False)
@@ -121,6 +154,7 @@ class BackupJob(_LeaseMixin, Base):
     __tablename__ = "backup_job"
 
     id: Mapped[uuid.UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()"))
+    target_id: Mapped[int] = _target_id()
     kind: Mapped[str] = mapped_column(Text, nullable=False)
     trigger: Mapped[str] = mapped_column(Text, nullable=False)
     state: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'queued'"))
@@ -134,6 +168,7 @@ class BackupJob(_LeaseMixin, Base):
 class BackupPoolArchive(Base):
     __tablename__ = "backup_pool_archive"
 
+    target_id: Mapped[int] = mapped_column(SmallInteger, ForeignKey("backup_target.id"), primary_key=True, server_default=text("1"))
     name: Mapped[str] = mapped_column(Text, primary_key=True)
     archive_id: Mapped[str | None] = mapped_column(Text)
     backup_set_id: Mapped[uuid.UUID | None] = mapped_column(PG_UUID(as_uuid=True))
@@ -146,10 +181,13 @@ class BackupPoolArchive(Base):
 
 class BackupContent(Base):
     __tablename__ = "backup_content"
+    __table_args__ = (ForeignKeyConstraint(["target_id", "pool_archive"], ["backup_pool_archive.target_id", "backup_pool_archive.name"],
+                                           ondelete="CASCADE", name="backup_content_pool_archive_fkey"),)
 
+    target_id: Mapped[int] = mapped_column(SmallInteger, ForeignKey("backup_target.id"), primary_key=True, server_default=text("1"))
     sha256: Mapped[str] = mapped_column(Text, primary_key=True)
     size_bytes: Mapped[int] = mapped_column(BigInteger, nullable=False)
-    pool_archive: Mapped[str] = mapped_column(Text, ForeignKey("backup_pool_archive.name", ondelete="CASCADE"), nullable=False)
+    pool_archive: Mapped[str] = mapped_column(Text, nullable=False)
     state: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'active'"))
     created_at: Mapped[datetime] = _now()
 
@@ -158,6 +196,7 @@ class BackupRestoreJob(_LeaseMixin, Base):
     __tablename__ = "backup_restore_job"
 
     id: Mapped[uuid.UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()"))
+    target_id: Mapped[int] = _target_id()
     kind: Mapped[str] = mapped_column(Text, nullable=False)
     state: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'queued'"))
     idempotency_key: Mapped[str | None] = mapped_column(Text, unique=True)

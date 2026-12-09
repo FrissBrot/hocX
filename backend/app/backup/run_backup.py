@@ -452,7 +452,7 @@ class _Transfer:
         self.ctx = ctx
         self.backup_id = backup_id
         self.captured = captured
-        self.index = ContentIndex(db)
+        self.index = ContentIndex(db, env.config.target_id)
         self.backend = hold_backend(env, db, captured["profile_id"], captured["generation"])
         self.hold_id = uuid.UUID(captured["hold_id"])
         self.missing: dict[tuple[str, str], str] = {}
@@ -644,7 +644,8 @@ def _verify_new_pools(env: RunEnv, transfer: _Transfer) -> None:
 
     for pool in transfer.pools_created:
         actual = view.pool_contents(pool)
-        expected = dict(transfer.db.execute(select(BackupContent.sha256, BackupContent.size_bytes).where(BackupContent.pool_archive == pool)).all())
+        expected = dict(transfer.db.execute(select(BackupContent.sha256, BackupContent.size_bytes).where(
+            BackupContent.target_id == env.config.target_id, BackupContent.pool_archive == pool)).all())
         if any(actual.get(sha) != size for sha, size in expected.items()):
             raise jobs.JobFailure("pool_verification_failed", f"Pool-Archiv {pool} enthält nicht alle erwarteten Inhalte")
 
@@ -745,7 +746,7 @@ def finalize(env: RunEnv, db: Session, ctx: jobs.JobCtx, job: BackupJob, backup_
     state = "partial" if missing else "completed"
     backup_set = db.get(BackupSet, backup_id)
     if backup_set is None:
-        backup_set = BackupSet(id=backup_id, archive_name=archive, snapshot_at=snapshot_at)
+        backup_set = BackupSet(id=backup_id, target_id=env.config.target_id, archive_name=archive, snapshot_at=snapshot_at)
         db.add(backup_set)
     started = job.started_at or datetime.now(UTC)
     backup_set.archive_id = archive_stats.get("id")
@@ -795,7 +796,7 @@ def run(env: RunEnv, db: Session, ctx: jobs.JobCtx) -> str:
     job = jobs.load(db, ctx)
     preflight_repository(env, db)
     view = RepositoryView(env.borg)
-    reconcile = ContentIndex(db).reconcile(view)
+    reconcile = ContentIndex(db, env.config.target_id).reconcile(view)
     if reconcile["removed"] or reconcile["relisted"] or reconcile["adopted"]:
         jobs.event(db, ctx, "index_reconciled", "Inhaltsindex mit dem Repository abgeglichen", **{k: v for k, v in reconcile.items() if k != "checkpoints"})
         db.commit()

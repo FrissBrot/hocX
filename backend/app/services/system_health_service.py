@@ -468,12 +468,13 @@ def _check_backup(db: Session, now: datetime) -> list[HealthCheckRead]:
     from app.services import backup_admin_service
 
     overall, problems = backup_admin_service.evaluate(db, now)
-    row = backup_admin_service.settings_row(db)
-    repo = dict(row.repository_status or {})
-    last_ok = db.scalar(select(func.max(BackupSet.snapshot_at)).where(BackupSet.state == "completed"))
-    points = db.scalar(select(func.count()).select_from(BackupSet).where(BackupSet.state.in_(("completed", "partial")))) or 0
-    verified = db.scalar(select(func.max(BackupSet.verified_at)).where(BackupSet.verify_state == "verified"))
-    tested = db.scalar(select(func.max(BackupSet.restore_tested_at)).where(BackupSet.restore_test_state == "passed"))
+    primary = backup_admin_service.target_row(db, 1)
+    repo = dict((primary.repository_status if primary is not None else None) or {})
+    in_primary = BackupSet.target_id == 1
+    last_ok = db.scalar(select(func.max(BackupSet.snapshot_at)).where(in_primary, BackupSet.state == "completed"))
+    points = db.scalar(select(func.count()).select_from(BackupSet).where(in_primary, BackupSet.state.in_(("completed", "partial")))) or 0
+    verified = db.scalar(select(func.max(BackupSet.verified_at)).where(in_primary, BackupSet.verify_state == "verified"))
+    tested = db.scalar(select(func.max(BackupSet.restore_tested_at)).where(in_primary, BackupSet.restore_test_state == "passed"))
     used = repo.get("used_percent")
 
     def status_for(key: str) -> tuple[HealthStatus, str | None]:
@@ -499,7 +500,35 @@ def _check_backup(db: Session, now: datetime) -> list[HealthCheckRead]:
         "verified": "yes" if verified else "no", "verifyDays": int((now - verified).days) if verified else 0,
         "tested": "yes" if tested else "no", "testDays": int((now - tested).days) if tested else 0, "code": verify_code,
     }))
+    checks.append(_check_backup_targets(db, now, disabled=overall == "disabled"))
     return checks
+
+
+def _check_backup_targets(db: Session, now: datetime, *, disabled: bool) -> HealthCheckRead:
+    """Weitere Backup-Ziele (1.14, H-08): jedes Ziel einzeln bewertet (dieselbe Regel wie Ziel 1, mit
+    eigenem Intervall). Gemeldet wird das schlechteste Ziel - z. B. wenn ein Ziel länger als zwei
+    Intervalle keine erfolgreiche Sicherung hat oder nicht erreichbar ist. Ohne weitere Ziele «ok»."""
+    from app.models import BackupTarget
+    from app.services import backup_admin_service
+
+    targets = list(db.scalars(select(BackupTarget).where(BackupTarget.id != 1, BackupTarget.configured.is_(True)).order_by(BackupTarget.id)))
+    params: dict = {"count": len(targets), "failing": 0, "target": 0, "name": "", "code": None}
+    if disabled:
+        return HealthCheckRead(key="backup_targets", status="unknown", params=params)
+    worst: HealthStatus = "ok"
+    rank = {"ok": 0, "warning": 1, "critical": 2}
+    for target in targets:
+        target_overall, problems = backup_admin_service.evaluate(db, now, target.id)
+        if target_overall not in ("warning", "critical"):
+            continue
+        params["failing"] += 1
+        if rank[target_overall] > rank[worst]:
+            worst = target_overall  # type: ignore[assignment]
+            first = problems[0] if problems else None
+            # Nur Nummer, Anzeigename und Code - keine Adresse (Alarm geht auch an ntfy)
+            params.update({"target": target.id, "name": (target.name or "")[:80], "code": first.code if first else None,
+                           "hours": int((first.params or {}).get("hours") or 0) if first else 0})
+    return HealthCheckRead(key="backup_targets", status=worst, params=params)
 
 
 CERT_WARNING_DAYS = 14

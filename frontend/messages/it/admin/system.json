@@ -150,6 +150,11 @@
         "detail": "{verified, select, yes {Verificato {verifyDays, number} giorni fa} other {Mai verificato}} · {tested, select, yes {Test di ripristino {testDays, number} giorni fa} other {Nessun test di ripristino}}",
         "problem": "Verifica o test di ripristino in ritardo"
       },
+      "backup_targets": {
+        "title": "Destinazioni di backup aggiuntive",
+        "detail": "{count, plural, =0 {Nessuna destinazione aggiuntiva} one {# destinazione aggiuntiva} other {# destinazioni aggiuntive}} · {failing, plural, =0 {tutte in ordine} one {# guasta o in ritardo} other {# guaste o in ritardo}}",
+        "problem": "Una destinazione di backup aggiuntiva è guasta o in ritardo"
+      },
       "local_s3": {
         "title": "S3 locale (Garage)",
         "detail": "{reason, select, initial_target {Destinazione della migrazione iniziale} active {Archivio attivo} migration {Parte di una migrazione in corso} fallback_period {Periodo di ripristino dopo una migrazione} pending_operation {Pulizia in sospeso} requested {Richiesto manualmente} unverified_objects {Oggetti non ancora verificati} not_needed {Non necessario, fermato} other {Stato sconosciuto}} · {objects, number} oggetti · {gb, number} GB",

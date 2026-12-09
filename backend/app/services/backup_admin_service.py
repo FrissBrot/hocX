@@ -24,6 +24,7 @@ from app.models import (
     BackupRestoreJob,
     BackupSet,
     BackupSettings,
+    BackupTarget,
     StorageMigration,
     StorageProfile,
     StorageState,
@@ -42,6 +43,7 @@ from app.schemas.backup_admin import (
     BackupSettingsRead,
     BackupSettingsUpdate,
     BackupStatusRead,
+    BackupTargetRead,
     BackupTenantRead,
     RepositoryStatusRead,
     RestoreJobRead,
@@ -73,6 +75,24 @@ def settings_row(db: Session) -> BackupSettings:
         row = BackupSettings(id=1)
         db.add(row)
         db.flush()
+    return row
+
+
+def target_row(db: Session, target_id: int = 1) -> BackupTarget | None:
+    """Ziel (0920). Ziel 1 legt die Migration an; fehlt es trotzdem, wird es angelegt."""
+    row = db.get(BackupTarget, target_id)
+    if row is None and target_id == 1:
+        row = BackupTarget(id=1, first_seen_at=datetime.now(UTC))
+        db.add(row)
+        db.flush()
+    return row
+
+
+def _require_target(db: Session, target_id: int) -> BackupTarget:
+    """Nur eingerichtete Ziele - neue Ziele entstehen ausschliesslich auf dem Server (.env)."""
+    row = target_row(db, target_id)
+    if row is None or not row.configured:
+        raise BackupAdminError("target_not_configured", "Dieses Backup-Ziel ist nicht eingerichtet")
     return row
 
 
@@ -109,7 +129,7 @@ def set_read(row: BackupSet, *, job_id: uuid.UUID | None = None) -> BackupSetRea
     protected = is_protected(bool(row.protected), row.protected_until, trigger=row.trigger, snapshot_at=row.snapshot_at, now=datetime.now(UTC))
     until = (row.protected_until or default_protected_until(row.trigger, row.snapshot_at)) if protected else None
     return BackupSetRead(
-        id=row.id, archive_name=row.archive_name, state=row.state, trigger=row.trigger, protected=protected,
+        id=row.id, target_id=row.target_id, archive_name=row.archive_name, state=row.state, trigger=row.trigger, protected=protected,
         protected_reason=row.protected_reason, protected_until=until, snapshot_at=row.snapshot_at, finished_at=row.finished_at, app_version=row.app_version,
         alembic_revision=row.alembic_revision, generation=row.generation, profile_name=row.profile_name,
         profile_provider=row.profile_provider, db_dump_bytes=row.db_dump_bytes, object_count=row.object_count,
@@ -164,7 +184,7 @@ def job_read(db: Session, job: BackupJob, *, job_ids: dict[uuid.UUID, uuid.UUID]
         else:
             set_job_id = (job_ids if job_ids is not None else backup_job_ids(db, [backup_set.id])).get(backup_set.id)
     return BackupJobRead(
-        id=job.id, kind=job.kind, trigger=job.trigger, state=job.state, requested_by_email=job.requested_by_email,
+        id=job.id, target_id=job.target_id, kind=job.kind, trigger=job.trigger, state=job.state, requested_by_email=job.requested_by_email,
         created_at=job.created_at, started_at=job.started_at, finished_at=job.finished_at, heartbeat_at=job.heartbeat_at,
         worker_active=_worker_active(job.lease_expires_at) and job.lease_owner != "wait", attempt=job.attempt,
         cancel_requested=job.cancel_requested, progress=job.progress or {}, error_code=job.error_code,
@@ -196,7 +216,7 @@ def _sanitize_options(options: dict[str, Any]) -> dict[str, Any]:
 
 def restore_read(db: Session, job: BackupRestoreJob, *, with_events: bool = True) -> RestoreJobRead:
     return RestoreJobRead(
-        id=job.id, kind=job.kind, state=job.state, archive_name=job.archive_name, backup_set_id=job.backup_set_id,
+        id=job.id, target_id=job.target_id, kind=job.kind, state=job.state, archive_name=job.archive_name, backup_set_id=job.backup_set_id,
         options=_sanitize_options(job.options), plan=job.plan or {}, requested_by_email=job.requested_by_email,
         created_at=job.created_at, started_at=job.started_at, finished_at=job.finished_at, heartbeat_at=job.heartbeat_at,
         worker_active=_worker_active(job.lease_expires_at) and job.lease_owner != "wait", progress=job.progress or {},
@@ -205,8 +225,8 @@ def restore_read(db: Session, job: BackupRestoreJob, *, with_events: bool = True
     )
 
 
-def repository_read(row: BackupSettings) -> RepositoryStatusRead:
-    data = dict(row.repository_status or {})
+def repository_read(row: BackupTarget | None) -> RepositoryStatusRead:
+    data = dict((row.repository_status if row is not None else None) or {})
     allowed = RepositoryStatusRead.model_fields
     return RepositoryStatusRead(**{k: v for k, v in data.items() if k in allowed})
 
@@ -220,17 +240,25 @@ def next_backup_at(row: BackupSettings, now: datetime) -> datetime | None:
     return schedule.next_slot(now, row.interval_hours, row.schedule_offset_minutes)
 
 
-def evaluate(db: Session, now: datetime | None = None) -> tuple[str, list[BackupProblemRead]]:
-    """Gesamtzustand und Probleme. Codes werden in admin.backups.problems.<code> übersetzt."""
+def evaluate(db: Session, now: datetime | None = None, target_id: int = 1) -> tuple[str, list[BackupProblemRead]]:
+    """Zustand und Probleme EINES Ziels (Default: Ziel 1). Codes werden in admin.backups.problems.<code>
+    übersetzt. Weitere Ziele bewertet dieselbe Funktion (Karten, Systemstatus «backup_targets»)."""
+    from app.backup.status import target_schedule
+
     now = now or datetime.now(UTC)
     row = settings_row(db)
-    repo = dict(row.repository_status or {})
+    target = target_row(db, target_id)
+    repo = dict((target.repository_status if target is not None else None) or {})
     problems: list[BackupProblemRead] = []
     if not backup_enabled() or repo.get("error_code") == "disabled":
-        severity = "warning" if settings.is_production else None
+        severity = "warning" if settings.is_production and target_id == 1 else None
         if severity:
             problems.append(BackupProblemRead(code="disabled", severity="warning"))
         return ("disabled", problems)
+    if target is None or not target.configured:
+        return ("disabled", problems)
+    in_target = BackupSet.target_id == target_id
+    job_in_target = BackupJob.target_id == target_id
     if repo.get("error_code") == "configuration":
         problems.append(BackupProblemRead(code="configuration", severity="critical"))
     elif repo.get("ok") is False:
@@ -239,17 +267,18 @@ def evaluate(db: Session, now: datetime | None = None) -> tuple[str, list[Backup
     used = repo.get("used_percent")
     if isinstance(used, (int, float)) and used >= 85:
         problems.append(BackupProblemRead(code="capacity_low", severity="critical" if used >= 95 else "warning", params={"usedPercent": used}))
-    latest = db.scalars(select(BackupSet).where(BackupSet.state.in_(("completed", "partial"))).order_by(BackupSet.snapshot_at.desc()).limit(1)).first()
+    latest = db.scalars(select(BackupSet).where(in_target, BackupSet.state.in_(("completed", "partial"))).order_by(BackupSet.snapshot_at.desc()).limit(1)).first()
     free = repo.get("staging_free_bytes")
     if latest is not None and isinstance(free, int) and latest.db_dump_bytes and free < 2 * latest.db_dump_bytes:
         problems.append(BackupProblemRead(code="staging_low", severity="warning", params={"freeBytes": free}))
-    interval = timedelta(hours=row.interval_hours)
-    last_ok = db.scalars(select(BackupSet).where(BackupSet.state == "completed").order_by(BackupSet.snapshot_at.desc()).limit(1)).first()
+    interval_hours, _ = target_schedule(row, target, target_id)
+    interval = timedelta(hours=interval_hours)
+    last_ok = db.scalars(select(BackupSet).where(in_target, BackupSet.state == "completed").order_by(BackupSet.snapshot_at.desc()).limit(1)).first()
     if not row.schedule_enabled:
         problems.append(BackupProblemRead(code="schedule_disabled", severity="warning"))
     else:
         if last_ok is None:
-            first_job = db.scalar(select(func.min(BackupJob.created_at)).where(BackupJob.kind == "backup"))
+            first_job = db.scalar(select(func.min(BackupJob.created_at)).where(job_in_target, BackupJob.kind == "backup"))
             if first_job is not None and now - first_job > interval + timedelta(hours=1):
                 problems.append(BackupProblemRead(code="never_succeeded", severity="critical"))
         else:
@@ -261,37 +290,95 @@ def evaluate(db: Session, now: datetime | None = None) -> tuple[str, list[Backup
     if latest is not None and latest.state == "partial":
         missing = next((w.get("count") for w in (latest.warnings or []) if w.get("code") == "missing_objects"), 0)
         problems.append(BackupProblemRead(code="partial", severity="warning", params={"missing": missing}))
-    last_job = db.scalars(select(BackupJob).where(BackupJob.kind == "backup", BackupJob.state.in_(TERMINAL_JOB_STATES))
+    last_job = db.scalars(select(BackupJob).where(job_in_target, BackupJob.kind == "backup", BackupJob.state.in_(TERMINAL_JOB_STATES))
                           .order_by(BackupJob.finished_at.desc().nulls_last()).limit(1)).first()
     if last_job is not None and last_job.state in ("failed", "interrupted"):
         problems.append(BackupProblemRead(code="last_failed", severity="warning", params={"errorCode": last_job.error_code}))
     for kind, code in (("verify", "verify_failed"), ("restore_test", "restore_test_failed")):
-        last = db.scalars(select(BackupJob).where(BackupJob.kind == kind, BackupJob.state.in_(TERMINAL_JOB_STATES))
+        last = db.scalars(select(BackupJob).where(job_in_target, BackupJob.kind == kind, BackupJob.state.in_(TERMINAL_JOB_STATES))
                           .order_by(BackupJob.finished_at.desc().nulls_last()).limit(1)).first()
         if last is not None and last.state == "failed":
             problems.append(BackupProblemRead(code=code, severity="critical" if kind == "verify" else "warning", params={"errorCode": last.error_code}))
     if last_ok is not None:
-        verified = db.scalar(select(func.max(BackupSet.verified_at)).where(BackupSet.verify_state == "verified"))
+        verified = db.scalar(select(func.max(BackupSet.verified_at)).where(in_target, BackupSet.verify_state == "verified"))
         if verified is None or now - verified > timedelta(hours=row.verify_interval_hours * 2):
             problems.append(BackupProblemRead(code="verify_overdue", severity="warning"))
-        tested = db.scalar(select(func.max(BackupSet.restore_tested_at)).where(BackupSet.restore_test_state == "passed"))
+        tested = db.scalar(select(func.max(BackupSet.restore_tested_at)).where(in_target, BackupSet.restore_test_state == "passed"))
         if tested is None or now - tested > timedelta(days=row.restore_test_interval_days * 2):
             problems.append(BackupProblemRead(code="restore_test_overdue", severity="warning"))
     overall = "critical" if any(p.severity == "critical" for p in problems) else ("warning" if problems else "ok")
     return overall, problems
 
 
+_OVERALL_RANK = {"disabled": 0, "ok": 1, "warning": 2, "critical": 3}
+
+
+def evaluate_all(db: Session, now: datetime | None = None) -> str:
+    """Schlechtester Zustand über alle eingerichteten Ziele (Übersicht, Navigation)."""
+    now = now or datetime.now(UTC)
+    overall, _ = evaluate(db, now)
+    for target in db.scalars(select(BackupTarget).where(BackupTarget.id != 1, BackupTarget.configured.is_(True))):
+        target_overall, _ = evaluate(db, now, target.id)
+        if _OVERALL_RANK[target_overall] > _OVERALL_RANK[overall]:
+            overall = target_overall
+    return overall
+
+
+def configured_targets(db: Session) -> list[BackupTarget]:
+    target_row(db, 1)
+    return list(db.scalars(select(BackupTarget).order_by(BackupTarget.id)))
+
+
+def target_read(db: Session, target: BackupTarget, now: datetime) -> BackupTargetRead:
+    from app.backup.status import target_retention, target_schedule
+
+    row = settings_row(db)
+    overall, problems = evaluate(db, now, target.id)
+    interval, offset = target_schedule(row, target, target.id)
+    in_target = BackupSet.target_id == target.id
+    last_ok = db.scalars(select(BackupSet).where(in_target, BackupSet.state == "completed").order_by(BackupSet.snapshot_at.desc()).limit(1)).first()
+    last_failure = db.scalars(select(BackupJob).where(BackupJob.target_id == target.id, BackupJob.kind == "backup",
+                                                      BackupJob.state.in_(("failed", "interrupted")))
+                              .order_by(BackupJob.finished_at.desc().nulls_last()).limit(1)).first()
+    points = int(db.scalar(select(func.count()).select_from(BackupSet).where(in_target, BackupSet.state.in_(("completed", "partial")))) or 0)
+    verified = db.scalar(select(func.max(BackupSet.verified_at)).where(in_target, BackupSet.verify_state == "verified"))
+    tested = db.scalar(select(func.max(BackupSet.restore_tested_at)).where(in_target, BackupSet.restore_test_state == "passed"))
+    next_at = (schedule.next_slot(now, interval, offset)
+               if backup_enabled() and row.schedule_enabled and target.configured else None)
+    return BackupTargetRead(
+        id=target.id, name=target.name, configured=target.configured, immutable=target.immutable, overall=overall, problems=problems,  # type: ignore[arg-type]
+        interval_hours=interval, schedule_offset_minutes=offset, **target_retention(row, target),
+        next_backup_at=next_at, last_success_at=last_ok.snapshot_at if last_ok else None,
+        last_success_archive=last_ok.archive_name if last_ok else None,
+        last_failure_at=last_failure.finished_at if last_failure else None, last_failure_code=last_failure.error_code if last_failure else None,
+        restore_point_count=points, last_verified_at=verified, last_restore_test_at=tested,
+        repository_url=(target.worker_config or {}).get("repository") or None, repository=repository_read(target),
+        probe=probe_read(target, db), first_seen_at=target.first_seen_at, removed_at=target.removed_at,
+    )
+
+
+def target_reads(db: Session, now: datetime | None = None) -> list[BackupTargetRead]:
+    now = now or datetime.now(UTC)
+    return [target_read(db, target, now) for target in configured_targets(db)]
+
+
 def status(db: Session) -> BackupStatusRead:
+    """Hauptziel (Ziel 1) wie bisher plus alle Ziele als Karten; overall = schlechtester Zustand."""
     now = datetime.now(UTC)
     row = settings_row(db)
     overall, problems = evaluate(db, now)
-    sets = select(BackupSet).where(BackupSet.state.in_(("completed", "partial")))
-    last_success = db.scalars(select(BackupSet).where(BackupSet.state == "completed").order_by(BackupSet.snapshot_at.desc()).limit(1)).first()
+    targets = target_reads(db, now)
+    for target in targets:
+        if target.configured and _OVERALL_RANK[target.overall] > _OVERALL_RANK[overall]:
+            overall = target.overall
+    primary = BackupSet.target_id == 1
+    sets = select(BackupSet).where(primary, BackupSet.state.in_(("completed", "partial")))
+    last_success = db.scalars(select(BackupSet).where(primary, BackupSet.state == "completed").order_by(BackupSet.snapshot_at.desc()).limit(1)).first()
     latest = db.scalars(sets.order_by(BackupSet.snapshot_at.desc()).limit(1)).first()
-    last_failure = db.scalars(select(BackupJob).where(BackupJob.kind == "backup", BackupJob.state.in_(("failed", "interrupted")))
+    last_failure = db.scalars(select(BackupJob).where(BackupJob.target_id == 1, BackupJob.kind == "backup", BackupJob.state.in_(("failed", "interrupted")))
                               .order_by(BackupJob.finished_at.desc().nulls_last()).limit(1)).first()
-    verified = db.scalars(select(BackupSet).where(BackupSet.verify_state == "verified").order_by(BackupSet.verified_at.desc()).limit(1)).first()
-    tested = db.scalars(select(BackupSet).where(BackupSet.restore_test_state == "passed").order_by(BackupSet.restore_tested_at.desc()).limit(1)).first()
+    verified = db.scalars(select(BackupSet).where(primary, BackupSet.verify_state == "verified").order_by(BackupSet.verified_at.desc()).limit(1)).first()
+    tested = db.scalars(select(BackupSet).where(primary, BackupSet.restore_test_state == "passed").order_by(BackupSet.restore_tested_at.desc()).limit(1)).first()
     current = db.scalars(select(BackupJob).where(BackupJob.state.in_(OPEN_JOB_STATES)).order_by(BackupJob.created_at).limit(1)).first()
     restore = db.scalars(select(BackupRestoreJob).where(BackupRestoreJob.state.in_(OPEN_RESTORE_STATES)).limit(1)).first()
     worker = db.get(SystemJobStatus, WORKER_JOB_NAME)
@@ -305,14 +392,14 @@ def status(db: Session) -> BackupStatusRead:
         next_backup_at=next_backup_at(row, now) if backup_enabled() else None,
         restore_point_count=int(db.scalar(select(func.count()).select_from(sets.subquery())) or 0),
         protected_count=int(db.scalar(select(func.count()).select_from(BackupSet).where(
-            BackupSet.protected, or_(BackupSet.protected_until.is_(None), BackupSet.protected_until > now),
+            primary, BackupSet.protected, or_(BackupSet.protected_until.is_(None), BackupSet.protected_until > now),
             BackupSet.state.in_(("completed", "partial")))) or 0),
         latest_object_bytes=latest.object_bytes if latest else None, latest_db_bytes=latest.db_dump_bytes if latest else None,
-        repository=repository_read(row), last_verified_at=verified.verified_at if verified else None,
+        repository=repository_read(target_row(db, 1)), last_verified_at=verified.verified_at if verified else None,
         last_verified_archive=verified.archive_name if verified else None,
         last_restore_test_at=tested.restore_tested_at if tested else None, last_restore_test_archive=tested.archive_name if tested else None,
         current_job=job_read(db, current) if current else None, current_restore=restore_read(db, restore, with_events=False) if restore else None,
-        worker_heartbeat_at=heartbeat, worker_alive=heartbeat is not None and now - heartbeat < WORKER_STALE,
+        worker_heartbeat_at=heartbeat, worker_alive=heartbeat is not None and now - heartbeat < WORKER_STALE, targets=targets,
     )
 
 
@@ -320,8 +407,10 @@ def status(db: Session) -> BackupStatusRead:
 
 
 def list_jobs(db: Session, *, kind: str | None, state: str | None, trigger: str | None, offset: int, limit: int,
-              since: datetime | None = None) -> BackupJobPage:
+              since: datetime | None = None, target_id: int | None = None) -> BackupJobPage:
     base = select(BackupJob)
+    if target_id is not None:
+        base = base.where(BackupJob.target_id == target_id)
     if kind:
         base = base.where(BackupJob.kind == kind)
     if trigger:
@@ -399,25 +488,29 @@ def _require_enabled() -> None:
 
 
 def create_job(db: Session, *, kind: str, trigger: str, actor_email: str, idempotency_key: str | None,
-               options: dict[str, Any] | None = None) -> tuple[BackupJob, bool]:
+               options: dict[str, Any] | None = None, target_id: int = 1) -> tuple[BackupJob, bool]:
     """Legt einen Auftrag an oder liefert den bestehenden (gleicher Idempotenzschlüssel oder
-    bereits offener Auftrag derselben Art). Rückgabe: (Auftrag, neu angelegt)."""
+    bereits offener Auftrag derselben Art am selben Ziel). Rückgabe: (Auftrag, neu angelegt)."""
     _require_enabled()
+    _require_target(db, target_id)
     key = f"admin:{actor_email}:{idempotency_key}" if idempotency_key else None
     if key:
         existing = db.scalars(select(BackupJob).where(BackupJob.idempotency_key == key)).first()
         if existing is not None:
             return existing, False
-    open_job = db.scalars(select(BackupJob).where(BackupJob.kind == kind, BackupJob.state.in_(OPEN_JOB_STATES))).first()
+    open_job = db.scalars(select(BackupJob).where(BackupJob.target_id == target_id, BackupJob.kind == kind,
+                                                  BackupJob.state.in_(OPEN_JOB_STATES))).first()
     if open_job is not None:
         return open_job, False
-    job = BackupJob(kind=kind, trigger=trigger, idempotency_key=key, requested_by_email=actor_email, options=options or {})
+    job = BackupJob(kind=kind, trigger=trigger, idempotency_key=key, requested_by_email=actor_email, options=options or {},
+                    target_id=target_id)
     db.add(job)
     try:
         db.flush()
     except IntegrityError:
         db.rollback()
-        existing = db.scalars(select(BackupJob).where(BackupJob.kind == kind, BackupJob.state.in_(OPEN_JOB_STATES))).first()
+        existing = db.scalars(select(BackupJob).where(BackupJob.target_id == target_id, BackupJob.kind == kind,
+                                                      BackupJob.state.in_(OPEN_JOB_STATES))).first()
         if existing is None:
             raise
         return existing, False
@@ -454,10 +547,10 @@ def probe_waiting_for(db: Session) -> str | None:
     return kind if kind in PROBE_WAITING_KINDS else "job"
 
 
-def probe_read(row: BackupSettings, db: Session | None = None) -> BackupProbeRead:
+def probe_read(row: BackupTarget | None, db: Session | None = None) -> BackupProbeRead:
     from app.backup import probe
 
-    if row.probe_requested_at is None:
+    if row is None or row.probe_requested_at is None:
         return BackupProbeRead(state="idle")
     if probe.pending(row):
         return BackupProbeRead(state="pending", requested_at=row.probe_requested_at, requested_by_email=row.probe_requested_by_email,
@@ -473,14 +566,14 @@ def probe_read(row: BackupSettings, db: Session | None = None) -> BackupProbeRea
 PROBE_STALE = timedelta(minutes=10)
 
 
-def request_probe(db: Session, *, actor_email: str, now: datetime | None = None) -> tuple[BackupProbeRead, bool]:
-    """«Verbindung jetzt prüfen» anfordern. Eine noch offene, frische Anfrage wird nicht ersetzt
-    (Doppelklick, zweiter Owner). Rückgabe: (Zustand, neu angefordert)."""
+def request_probe(db: Session, *, actor_email: str, now: datetime | None = None, target_id: int = 1) -> tuple[BackupProbeRead, bool]:
+    """«Verbindung jetzt prüfen» für ein Ziel anfordern. Eine noch offene, frische Anfrage wird nicht
+    ersetzt (Doppelklick, zweiter Owner). Rückgabe: (Zustand, neu angefordert)."""
     from app.backup import probe
 
     _require_enabled()
     now = now or datetime.now(UTC)
-    row = settings_row(db)
+    row = _require_target(db, target_id)
     if probe.pending(row) and row.probe_requested_at is not None and now - row.probe_requested_at < PROBE_STALE:
         return probe_read(row, db), False
     row.probe_requested_at = now
@@ -493,15 +586,16 @@ def read_settings(db: Session) -> BackupSettingsRead:
     from app.services.notification_settings_service import NotificationSettingsService
 
     row = settings_row(db)
+    primary = target_row(db, 1)
     notification = NotificationSettingsService().get_row(db)
     return BackupSettingsRead(
         schedule_enabled=row.schedule_enabled, interval_hours=row.interval_hours, schedule_offset_minutes=row.schedule_offset_minutes,
         keep_within_days=row.keep_within_days, keep_daily=row.keep_daily, keep_weekly=row.keep_weekly, keep_monthly=row.keep_monthly,
         verify_interval_hours=row.verify_interval_hours, verify_sample_objects=row.verify_sample_objects,
         restore_test_interval_days=row.restore_test_interval_days, success_notification=row.success_notification,  # type: ignore[arg-type]
-        worker_config=row.worker_config or {}, repository=repository_read(row),
+        worker_config=(primary.worker_config if primary is not None else None) or {}, repository=repository_read(primary),
         ntfy_configured=bool(notification.ntfy_server_url and notification.ntfy_topic),
-        updated_at=row.updated_at, updated_by_email=row.updated_by_email, probe=probe_read(row, db),
+        updated_at=row.updated_at, updated_by_email=row.updated_by_email, probe=probe_read(primary, db),
     )
 
 
@@ -521,9 +615,11 @@ def update_settings(db: Session, payload: BackupSettingsUpdate, *, actor_email: 
 # --- Restore ----------------------------------------------------------------------------------
 
 
-def _restorable_set(db: Session, backup_set_id: uuid.UUID) -> BackupSet:
+def _restorable_set(db: Session, backup_set_id: uuid.UUID, target_id: int) -> BackupSet:
+    """Der Punkt muss im ausdrücklich gewählten Ziel liegen (1.14) - sonst dieselbe Antwort wie für
+    einen unbekannten Punkt."""
     backup_set = db.get(BackupSet, backup_set_id)
-    if backup_set is None or backup_set.state not in ("completed", "partial"):
+    if backup_set is None or backup_set.state not in ("completed", "partial") or backup_set.target_id != target_id:
         raise BackupAdminError("backup_not_restorable", "Sicherungspunkt nicht gefunden oder nicht wiederherstellbar")
     return backup_set
 
@@ -537,7 +633,8 @@ def preview(db: Session, request: RestorePreviewRequest) -> RestorePreviewRead:
     from app.backup.restore_core import BACKUP_PRE_S3_CODE, schema_compatibility
 
     _require_enabled()
-    backup_set = _restorable_set(db, request.backup_set_id)
+    target = _require_target(db, request.target_id)
+    backup_set = _restorable_set(db, request.backup_set_id, request.target_id)
     compat = schema_compatibility(backup_set.alembic_revision)
     blockers: list[str] = []
     risks: list[str] = []
@@ -586,7 +683,7 @@ def preview(db: Session, request: RestorePreviewRequest) -> RestorePreviewRead:
         steps = ["restore_temp_database", "collect_tenant", "restore_files", "import_new_tenant", "verify"]
         estimated = int(tenant.bytes) + int(backup_set.db_dump_bytes or 0)
     return RestorePreviewRead(
-        kind=request.kind, backup_set=set_read_with_job(db, backup_set), schema_state=compat["state"], schema_revision=compat.get("revision"),
+        kind=request.kind, target_id=target.id, target_name=target.name, backup_set=set_read_with_job(db, backup_set), schema_state=compat["state"], schema_revision=compat.get("revision"),
         schema_head=compat.get("head"), target_profile_name=profile.name if profile else None,
         target_profile_provider=profile.provider if profile else None, tenant=tenant, new_name=(request.new_name or "").strip() or None,
         name_conflict=name_conflict, steps=steps, risks=risks, blockers=blockers,
@@ -630,7 +727,7 @@ def create_restore(db: Session, *, request: Any, actor_email: str, plan: Restore
     if existing is not None:
         return existing, False
     plan = plan or validate_restore(db, request)
-    backup_set = _restorable_set(db, request.backup_set_id)
+    backup_set = _restorable_set(db, request.backup_set_id, request.target_id)
     options: dict[str, Any] = {}
     if request.kind == "full":
         options = {"target_profile_id": str(request.target_profile_id) if request.target_profile_id else None,
@@ -640,7 +737,8 @@ def create_restore(db: Session, *, request: Any, actor_email: str, plan: Restore
     options["replay_erasures"] = bool(getattr(request, "replay_erasures", True))
     options["replay_erasures_reason"] = getattr(request, "replay_erasures_reason", None)
     now = datetime.now(UTC)
-    job = BackupRestoreJob(kind=request.kind, idempotency_key=key, backup_set_id=backup_set.id, archive_name=backup_set.archive_name,
+    job = BackupRestoreJob(kind=request.kind, idempotency_key=key, target_id=backup_set.target_id, backup_set_id=backup_set.id,
+                           archive_name=backup_set.archive_name,
                            options=options, plan=plan.model_dump(mode="json", exclude={"backup_set"}), requested_by_email=actor_email,
                            confirmed_at=now, mfa_verified_at=now)
     db.add(job)
@@ -650,7 +748,8 @@ def create_restore(db: Session, *, request: Any, actor_email: str, plan: Restore
         db.rollback()
         raise BackupAdminError("restore_running", "Es läuft bereits eine Wiederherstellung") from exc
     db.add(BackupEvent(restore_job_id=job.id, kind="requested", actor_email=actor_email,
-                       message="Wiederherstellung bestätigt (Phrase und frische Passkey-Bestätigung)", details={"kind": request.kind}))
+                       message="Wiederherstellung bestätigt (Phrase und frische Passkey-Bestätigung)",
+                       details={"kind": request.kind, "target_id": backup_set.target_id}))
     db.commit()
     return job, True
 
@@ -712,8 +811,13 @@ def redact_restore(job: RestoreJobRead) -> RestoreJobRead:
     return job.model_copy(update={"error_message": None, "events": _redact_events(job.events), "result": result, "options": options})
 
 
+def redact_target(value: BackupTargetRead) -> BackupTargetRead:
+    return value.model_copy(update={"repository_url": None, "repository": _redact_repository(value.repository)})
+
+
 def redact_status(value: BackupStatusRead) -> BackupStatusRead:
     return value.model_copy(update={
+        "targets": [redact_target(target) for target in value.targets],
         "repository": _redact_repository(value.repository),
         "last_failure": redact_job(value.last_failure) if value.last_failure else None,
         "current_job": redact_job(value.current_job) if value.current_job else None,

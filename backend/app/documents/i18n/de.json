@@ -459,6 +459,7 @@
         "admin_role_changed": "Rolle eines Plattform-Admins geändert",
         "admin_sessions_ended": "Sitzungen eines Plattform-Admins beendet",
         "admin_status_changed": "Plattform-Admin aktiviert oder deaktiviert",
+        "backup_targets_changed": "Backup-Ziele geändert",
         "recovery_kit_script": "Skript der Notfallmappe abgerufen",
         "restore_full": "Vollständige Wiederherstellung gestartet",
         "restore_tenant": "Wiederherstellung einer Organisation gestartet",
@@ -485,11 +486,19 @@
         "ntfy": "Alarmkanal (ntfy)",
         "status_token": "Zugangsschlüssel der externen Überwachung"
       },
+      "backupTargetChange": {
+        "added": "hinzugefügt",
+        "changed": "geändert (Adresse, gepinnte Identität oder «unveränderlich»)",
+        "removed": "entfernt"
+      },
+      "backupTargetDefault": "Ziel {id}",
+      "backupWorkerActor": "backup-worker (Server-Konfiguration)",
       "cliActor": "Server-Konsole (admin_cli)",
       "fact": {
         "active": "Neuer Status: {status}",
         "admin": "Admin-Konto: {name}",
         "area": "Bereich: {area}",
+        "backupTarget": "Backup-Ziel {id} «{name}»: {change}",
         "credentials": "Enthält die Passwort-Hashes aller Konten der Organisation",
         "deletionDue": "Endgültige Löschung frühestens: {at}",
         "newName": "Neue Organisation: {name}",

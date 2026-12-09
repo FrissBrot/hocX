@@ -493,3 +493,16 @@
 }
 .backup-kit-script:focus-visible { outline: 2px solid var(--focus-ring-color); outline-offset: 2px; }
 .backup-kit-view p { margin: 0; }
+
+/* Backup-Ziele (1.14, H-08): eine Karte je Ziel */
+.backup-targets-section { display: grid; gap: var(--space-3); }
+.backup-targets { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+.backup-target-card { display: grid; gap: var(--space-2); align-content: start; min-width: 0; }
+.backup-target-head { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); }
+.backup-target-name { min-width: 0; overflow-wrap: anywhere; }
+.backup-target-facts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-1) var(--space-3); margin: 0; font-size: var(--text-sm); }
+.backup-target-facts dt { color: var(--muted); }
+.backup-target-facts dd { margin: 0; min-width: 0; }
+.backup-target-problem { margin: 0; font-size: var(--text-sm); }
+.backup-target-actions { justify-content: flex-start; }
+.backup-target-choice { margin-bottom: var(--space-2); }

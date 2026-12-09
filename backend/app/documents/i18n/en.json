@@ -459,6 +459,7 @@
         "admin_role_changed": "Role of a platform admin changed",
         "admin_sessions_ended": "Sessions of a platform admin ended",
         "admin_status_changed": "Platform admin activated or deactivated",
+        "backup_targets_changed": "Backup targets changed",
         "recovery_kit_script": "Recovery kit script retrieved",
         "restore_full": "Full restore started",
         "restore_tenant": "Restore of an organisation started",
@@ -485,11 +486,19 @@
         "ntfy": "Alert channel (ntfy)",
         "status_token": "Access key of the external monitoring"
       },
+      "backupTargetChange": {
+        "added": "added",
+        "changed": "changed (address, pinned identity or “immutable”)",
+        "removed": "removed"
+      },
+      "backupTargetDefault": "Target {id}",
+      "backupWorkerActor": "backup worker (server configuration)",
       "cliActor": "Server console (admin_cli)",
       "fact": {
         "active": "New status: {status}",
         "admin": "Admin account: {name}",
         "area": "Area: {area}",
+        "backupTarget": "Backup target {id} “{name}”: {change}",
         "credentials": "Contains the password hashes of all accounts of the organisation",
         "deletionDue": "Final deletion no earlier than: {at}",
         "newName": "New organisation: {name}",

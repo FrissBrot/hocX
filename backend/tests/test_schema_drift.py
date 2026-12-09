@@ -62,6 +62,14 @@ _KNOWN_UNMAPPED_COLUMNS: set[tuple[str, str]] = {
     ("list_definition", "column_two_value_type"),
     ("list_entry", "column_one_value_json"),
     ("list_entry", "column_two_value_json"),
+    # Backup-Zustand je Ziel (0920): seit 1.14 in backup_target; die Spalten bleiben stehen, damit der
+    # Worker des alten Release während des Deploys nicht scheitert (Entfernen frühestens 1.15).
+    ("backup_settings", "repository_status"),
+    ("backup_settings", "repository_checked_at"),
+    ("backup_settings", "worker_config"),
+    ("backup_settings", "probe_requested_at"),
+    ("backup_settings", "probe_requested_by_email"),
+    ("backup_settings", "probe_result"),
 }
 
 

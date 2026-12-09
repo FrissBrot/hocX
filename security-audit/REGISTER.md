@@ -25,8 +25,8 @@ Massnahmen. Sie sind mit 1.9.1 umgesetzt (Zweige `fix/sec-1.9.1-*`, zusammengef�
 | Status | Anzahl |
 |---|---|
 | umgesetzt | 47 |
-| teilweise | 15 |
-| geplant | 11 |
+| teilweise | 16 |
+| geplant | 10 |
 | akzeptiert | 5 |
 | offen | 21 |
 | **Summe** | **99** |
@@ -104,8 +104,8 @@ prüft die Zahlen in der CI (die Sicherheitsseite der Website zeigt sie).
 | X-03 | P3 | Strenge der Eingabeschemata nicht flächendeckend | – | offen | nicht im Versionsplan | – |
 | A-09 | VERIFY | Kein Katalognachweis für `SECURITY DEFINER`-Funktionen | – | offen | nicht im Versionsplan | – |
 | C-11 | VERIFY | Laufzeitwirksamkeit der Upload-Kontrollen nicht geprüft | – | offen | nicht im Versionsplan | – |
-| H-08 | P2 | Server und alle Sicherungen hängen an einem Anbieterkonto (Bedrohungsmodell-Review 2026-12-04) | Sicherungen an mehrere unabhängige Ziele | geplant (1.14) | Plan «Backups an mehrere Orte» (4.12.2026), Konto-Härtung vorab RUNBOOK 41 | – |
-| H-05 | VERIFY | Widersprüchliche Offsite-Doku; Borg in Produktion nicht belegt | – | offen – Rest: Borg-Lauf in Produktion belegen (Betreiber) | nicht im Versionsplan | RUNBOOK Abschnitt 10 seit 1.13.0 präzisiert (Hinweis gilt nur ohne Borg, Abschnitt 15); Sicherheitsseite nennt das Ziel nur als «vorgesehen» und führt den fehlenden Nachweis als Grenze |
+| H-08 | P2 | Server und alle Sicherungen hängen an einem Anbieterkonto (Bedrohungsmodell-Review 2026-12-04) | Sicherungen an mehrere unabhängige Ziele | teilweise (1.14) – Rest: zweites Ziel tatsächlich in Betrieb nehmen und einmal daraus wiederherstellen (Betreiber, RUNBOOK 46); Zieltyp S3 mit Object Lock und Umzug alter Sicherungspunkte in der App (frühestens 1.15) | Plan «Backups an mehrere Orte» (4.12.2026), Konto-Härtung RUNBOOK 41 | 1.14: bis zu drei Borg-Ziele über SSH (`app/backup/config.py` `load_targets`, Migration `0920_backup_targets`), Läufe/Status/Prüfungen/Restore je Ziel, Fehler eines Ziels isoliert, «unveränderliche» Ziele ohne Retention, Ziele nur serverseitig (`deploy.sh --add-backup-target`), Admin-Alarm `backup_targets_changed`; Tests `tests/test_backup_targets.py` |
+| H-05 | VERIFY | Widersprüchliche Offsite-Doku; Borg in Produktion nicht belegt | – | offen – Rest: Borg-Lauf in Produktion belegen (Betreiber) | nicht im Versionsplan | RUNBOOK Abschnitt 10 seit 1.13.0 präzisiert (Hinweis gilt nur ohne Borg, Abschnitt 15); Sicherheitsseite nennt das Ziel nur als «vorgesehen» und führt den fehlenden Nachweis als Grenze; 1.14: weitere Ziele (H-08) zeigen Zustand und Prüfungen je Ziel im Adminportal - der Nachweis eines Borg-Laufs in Produktion bleibt Betrieb |
 | I-06 | VERIFY | Nachtlauf im Repo nicht beschrieben | – | offen | nicht im Versionsplan | – |
 | X-05 | VERIFY | S3-Endpunktprüfung lässt private Netze zu | – | offen | nicht im Versionsplan | – |
 | C-09 | INFO | Verschlüsselte Container für ClamAV nicht prüfbar | – | akzeptiert (systembedingte Grenze jedes Scanners; solche Dateien werden nie inline ausgeliefert und nur im document-worker geöffnet) | – | 03-GAP-ANALYSIS C-09 |

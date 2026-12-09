@@ -400,13 +400,17 @@
     "showFewer": "Mostra meno",
     "tagLowRisk": "a basso rischio",
     "tagMaintenance": "modalità manutenzione",
-    "tenantMeta": "{users, plural, one {# utente} other {# utenti}} · {size}"
+    "tenantMeta": "{users, plural, one {# utente} other {# utenti}} · {size}",
+    "targetLabel": "Destinazione di backup",
+    "targetMeta": "{count, plural, =0 {Nessun punto di ripristino} one {# punto di ripristino} other {# punti di ripristino}}",
+    "pointHintTargets": "Scegli prima la destinazione da cui ripristinare, poi il punto. Escludi qualsiasi destinazione di cui non ti fidi più."
   },
   "preview": {
     "schema": "Schema del database",
     "target": "Destinazione",
     "size": "Volume di dati",
-    "steps": "Procedura"
+    "steps": "Procedura",
+    "backupTarget": "Destinazione di backup"
   },
   "schema": {
     "same": "corrisponde a questa versione di hocX",
@@ -598,7 +602,8 @@
     "borg_borg_error": "Borg segnala un errore.",
     "borg_disabled": "Il sistema di backup non è configurato.",
     "borg_configuration": "La configurazione di backup non è valida.",
-    "backup_pre_s3": "Il backup risale a prima della migrazione S3 – ripristinarlo con hocX 1.2.2."
+    "backup_pre_s3": "Il backup risale a prima della migrazione S3 – ripristinarlo con hocX 1.2.2.",
+    "target_not_configured": "Questa destinazione di backup non è configurata."
   },
   "age": {
     "minutes": "{minutes, number} min fa",
@@ -846,5 +851,28 @@
     "confirmed": "Kit di emergenza registrato come archiviato.",
     "loadFailed": "Impossibile caricare lo stato del kit di emergenza.",
     "failed": "Azione non riuscita."
+  },
+  "targets": {
+    "title": "Destinazioni di backup",
+    "description": "Ogni destinazione è un repository cifrato separato, con pianificazione e controlli propri. Se una destinazione si guasta, le altre continuano.",
+    "primary": "Destinazione principale",
+    "numbered": "Destinazione {id}",
+    "primaryBadge": "Principale",
+    "immutable": "Immutabile",
+    "removed": "Rimossa",
+    "state": {
+      "ok": "In ordine",
+      "warning": "Avviso",
+      "critical": "Critico",
+      "disabled": "Disattivata"
+    },
+    "lastSuccess": "Ultimo backup",
+    "schedule": "Intervallo",
+    "address": "Indirizzo",
+    "backupNow": "Esegui backup ora",
+    "backupQueued": "Backup per «{name}» pianificato.",
+    "probeOk": "Ultimo controllo della connessione riuscito.",
+    "probeFailed": "Ultimo controllo della connessione fallito.",
+    "setupHint": "Le destinazioni aggiuntive vengono configurate dal gestore sul server (deploy.sh --add-backup-target). Nel portale di amministrazione non si possono né creare né reindirizzare; hocX segnala ogni modifica a tutti gli owner."
   }
 }

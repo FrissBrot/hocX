@@ -46,11 +46,20 @@ unset COMPOSE_PROFILES
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ENVIRONMENT="${1:-}"
 RESTORE_MODE=0
+ADD_BACKUP_TARGET_MODE=0
 RECOVERY_KIT_FILE=""
 case "${2:-}" in
   "") ;;
   --restore-from-backup) RESTORE_MODE=1 ;;
-  *) echo "Usage: $0 <test|prod> [--restore-from-backup [--recovery-kit DATEI]]" >&2; exit 1 ;;
+  # Weiteres Backup-Ziel geführt einrichten (scripts/lib/backup_targets.sh), danach normaler Deploy
+  --add-backup-target)
+    if [ -n "${3:-}" ]; then
+      echo "Usage: $0 <test|prod> --add-backup-target" >&2
+      exit 1
+    fi
+    ADD_BACKUP_TARGET_MODE=1
+    ;;
+  *) echo "Usage: $0 <test|prod> [--restore-from-backup [--recovery-kit DATEI] | --add-backup-target]" >&2; exit 1 ;;
 esac
 case "${3:-}" in
   "") ;;
@@ -87,6 +96,8 @@ source "$REPO_DIR/scripts/lib/storage_gate.sh"
 source "$REPO_DIR/scripts/lib/restore_from_backup.sh"
 # shellcheck source=scripts/lib/recovery_kit.sh
 source "$REPO_DIR/scripts/lib/recovery_kit.sh"
+# shellcheck source=scripts/lib/backup_targets.sh
+source "$REPO_DIR/scripts/lib/backup_targets.sh"
 
 case "$ENVIRONMENT" in
   test)
@@ -797,6 +808,14 @@ write_secret_files() {
   write_secret_file "$secrets_dir" backup_passphrase "${BACKUP_PASSPHRASE:-}"
   copy_secret_file "$secrets_dir" backup_ssh_key "${BACKUP_SSH_KEY_PATH:-}" || return 1
   copy_secret_file "$secrets_dir" backup_known_hosts "${BACKUP_KNOWN_HOSTS_PATH:-}" || return 1
+  # Weitere Backup-Ziele (1.14, scripts/lib/backup_targets.sh): je Ziel Passphrase, SSH-Schlüssel und
+  # known_hosts; nicht eingerichtet = leere Platzhalter. Nur der backup-worker bekommt sie.
+  write_secret_file "$secrets_dir" backup_target2_passphrase "${BACKUP_TARGET2_PASSPHRASE:-}"
+  copy_secret_file "$secrets_dir" backup_target2_ssh_key "${BACKUP_TARGET2_SSH_KEY_PATH:-}" || return 1
+  copy_secret_file "$secrets_dir" backup_target2_known_hosts "${BACKUP_TARGET2_KNOWN_HOSTS_PATH:-}" || return 1
+  write_secret_file "$secrets_dir" backup_target3_passphrase "${BACKUP_TARGET3_PASSPHRASE:-}"
+  copy_secret_file "$secrets_dir" backup_target3_ssh_key "${BACKUP_TARGET3_SSH_KEY_PATH:-}" || return 1
+  copy_secret_file "$secrets_dir" backup_target3_known_hosts "${BACKUP_TARGET3_KNOWN_HOSTS_PATH:-}" || return 1
   echo "    Secret-Dateien aktuell: $secrets_dir"
 }
 
@@ -1707,6 +1726,13 @@ prune_pre_deploy_backups() {
 }
 
 run_preflight
+if [ "$ADD_BACKUP_TARGET_MODE" = 1 ]; then
+  # Nur einrichten: kein Pull, keine Migration, kein Neustart. Der nächste normale Deploy startet den
+  # backup-worker mit dem neuen Ziel (und alarmiert dabei alle Owner).
+  backup_target_add || exit 1
+  exit 0
+fi
+validate_backup_targets || exit 1
 write_secret_files
 prepare_runtime_permissions
 capture_current_release

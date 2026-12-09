@@ -3132,6 +3132,8 @@ export type BackupSetWarning = { code: string; count: number | null; items: Arra
 
 export type BackupSet = {
   id: string;
+  /** Backup-Ziel, in dessen Repository der Punkt liegt (1.14) */
+  target_id?: number;
   archive_name: string;
   state: "completed" | "partial" | "failed" | "invalid" | "pruned";
   trigger: BackupTrigger;
@@ -3168,6 +3170,7 @@ export type BackupTenant = { id: number; public_id: string | null; name: string;
 
 export type BackupJob = {
   id: string;
+  target_id?: number;
   kind: BackupJobKind;
   trigger: BackupTrigger;
   state: BackupJobState;
@@ -3228,6 +3231,7 @@ export type BackupRepositoryStatus = {
 
 export type RestoreJob = {
   id: string;
+  target_id?: number;
   kind: "full" | "tenant_copy";
   state: RestoreJobState;
   archive_name: string;
@@ -3268,6 +3272,38 @@ export type BackupStatus = {
   current_restore: RestoreJob | null;
   worker_heartbeat_at: string | null;
   worker_alive: boolean;
+  /** Alle Backup-Ziele als Karten (1.14); overall gilt über alle Ziele */
+  targets?: BackupTarget[];
+};
+
+/** Backup-Ziel (1.14): eingerichtet nur auf dem Server, im Adminportal nur Anzeige, Prüfung, Backup jetzt. */
+export type BackupTarget = {
+  id: number;
+  name: string | null;
+  configured: boolean;
+  immutable: boolean;
+  overall: "ok" | "warning" | "critical" | "disabled";
+  problems: BackupProblem[];
+  interval_hours: number;
+  schedule_offset_minutes: number;
+  keep_within_days: number;
+  keep_daily: number;
+  keep_weekly: number;
+  keep_monthly: number;
+  next_backup_at: string | null;
+  last_success_at: string | null;
+  last_success_archive: string | null;
+  last_failure_at: string | null;
+  last_failure_code: string | null;
+  restore_point_count: number;
+  last_verified_at: string | null;
+  last_restore_test_at: string | null;
+  /** null für Support-Admins */
+  repository_url: string | null;
+  repository: BackupRepositoryStatus;
+  probe: BackupProbe;
+  first_seen_at: string | null;
+  removed_at: string | null;
 };
 
 export type BackupSettings = {
@@ -3327,6 +3363,8 @@ export type BackupProbe = {
 
 export type RestorePreview = {
   kind: "full" | "tenant_copy";
+  target_id?: number;
+  target_name?: string | null;
   backup_set: BackupSet;
   schema_state: "same" | "upgrade" | "newer" | "unknown";
   schema_revision: string | null;

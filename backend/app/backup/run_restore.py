@@ -74,7 +74,7 @@ from app.models import BackupJob, BackupRestoreJob, StorageGeneration, StorageMi
 
 _logger = logging.getLogger("hocx.backup.restore_job")
 
-BACKUP_TABLES = ("backup_settings", "backup_set", "backup_job", "backup_pool_archive", "backup_content", "backup_restore_job", "backup_event")
+BACKUP_TABLES = ("backup_settings", "backup_target", "backup_set", "backup_job", "backup_pool_archive", "backup_content", "backup_restore_job", "backup_event")
 # Audit-Log: Einträge seit dem Sicherungspunkt werden beim Voll-Restore angehängt (Backup-Redesign
 # 2026-11-25, W1) - sonst fehlten Admin-Aktionen zwischen Punkt und Restore im laufenden System.
 AUDIT_CARRY_TABLE = "_restore_audit_carry"
@@ -126,7 +126,9 @@ def _rescue(env: RunEnv, db: Session, ctx: jobs.JobCtx, job: BackupRestoreJob) -
             jobs.checkpoint(db, ctx, phase="prepare", rescue_backup_set_id=str(rescue.backup_set_id))
             return
         raise jobs.JobWait(15, "rescue_backup_running")
-    rescue = BackupJob(kind="backup", trigger="pre_restore", idempotency_key=f"pre_restore:{job.id}",
+    # Rettungspunkt auf dem Ziel, aus dem wiederhergestellt wird: es ist gerade erreichbar, das
+    # Hauptziel vielleicht nicht (Restore aus dem zweiten Ziel nach Verlust des ersten Kontos).
+    rescue = BackupJob(kind="backup", trigger="pre_restore", target_id=job.target_id, idempotency_key=f"pre_restore:{job.id}",
                        requested_by_email=job.requested_by_email,
                        options={"protected": True, "protected_reason": f"Rettungspunkt vor Restore {job.id}"})
     db.add(rescue)

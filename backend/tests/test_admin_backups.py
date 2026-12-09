@@ -15,7 +15,7 @@ from app.api.routes import admin_backups
 from app.core.admin_security import CurrentAdmin, get_current_admin
 from app.core.admin_step_up import require_step_up
 from app.core.db import get_db
-from app.models import BackupJob, BackupRestoreJob, BackupSet, BackupSettings, PlatformAdmin
+from app.models import BackupJob, BackupRestoreJob, BackupSet, BackupSettings, BackupTarget, PlatformAdmin
 from app.services import backup_admin_service
 from app.services.admin_mfa_service import AdminMfaService
 from tests.soft_passkey import SoftPasskey, step_up_header
@@ -94,7 +94,7 @@ def _set(db, **values) -> BackupSet:
 
 
 def test_status_and_settings_never_expose_secrets(db):
-    row = db.get(BackupSettings, 1)
+    row = db.get(BackupTarget, 1)
     row.worker_config = {"repository": "ssh://u1@u1.your-storagebox.de:23/./hocx", "passphrase_configured": True}
     row.repository_status = {"ok": True, "repository_id": "a" * 64, "stored_bytes": 10}
     db.flush()
@@ -113,7 +113,7 @@ def test_support_role_can_read_but_not_start_backups(db):
     assert client.get("/api/admin/backups").status_code == 200
     assert client.post("/api/admin/backups", json={}).status_code == 403
     assert client.put("/api/admin/backups/settings", json={}).status_code == 403
-    assert client.post("/api/admin/restores/preview", json={"backup_set_id": str(uuid.uuid4()), "kind": "full"}).status_code == 403
+    assert client.post("/api/admin/restores/preview", json={"target_id": 1, "backup_set_id": str(uuid.uuid4()), "kind": "full"}).status_code == 403
 
 
 def test_manual_backup_is_idempotent_and_returns_immediately(db):
@@ -152,14 +152,14 @@ def test_history_filters_are_validated(db):
 def test_restore_preview_lists_risks_and_requires_tenant_in_backup(db):
     backup_set = _set(db)
     client = _client(db)
-    full = client.post("/api/admin/restores/preview", json={"backup_set_id": str(backup_set.id), "kind": "full"})
+    full = client.post("/api/admin/restores/preview", json={"target_id": 1, "backup_set_id": str(backup_set.id), "kind": "full"})
     assert full.status_code == 200
     data = full.json()
     assert "full_replaces_data" in data["risks"] and data["confirmation_phrase"].startswith("WIEDERHERSTELLEN ")
-    copy = client.post("/api/admin/restores/preview", json={"backup_set_id": str(backup_set.id), "kind": "tenant_copy",
+    copy = client.post("/api/admin/restores/preview", json={"target_id": 1, "backup_set_id": str(backup_set.id), "kind": "tenant_copy",
                                                              "source_tenant_id": 5, "new_name": "Verein (Kopie)"})
     assert copy.status_code == 200 and copy.json()["tenant"]["name"] == "Verein"
-    missing = client.post("/api/admin/restores/preview", json={"backup_set_id": str(backup_set.id), "kind": "tenant_copy",
+    missing = client.post("/api/admin/restores/preview", json={"target_id": 1, "backup_set_id": str(backup_set.id), "kind": "tenant_copy",
                                                                 "source_tenant_id": 999, "new_name": "x"})
     assert missing.status_code == 409
 
@@ -169,7 +169,7 @@ def test_restore_requires_fresh_passkey_and_confirmation(db):
     admin, passkey = _owner_with_passkey(db)
     client = _client(db, admin_id=admin.id)
     phrase = backup_admin_service.confirmation_phrase("tenant_copy", backup_set)
-    body = {"backup_set_id": str(backup_set.id), "kind": "tenant_copy", "source_tenant_id": 5, "new_name": "Verein (Kopie)",
+    body = {"target_id": 1, "backup_set_id": str(backup_set.id), "kind": "tenant_copy", "source_tenant_id": 5, "new_name": "Verein (Kopie)",
             "confirmation": phrase, "idempotency_key": "r1"}
     # Ohne Step-up kein Restore; ein fremder Schlüssel gilt nicht
     assert _post(client, body).status_code == 403
@@ -247,7 +247,7 @@ def test_restore_without_passkey_is_forbidden(db):
 
 
 def test_evaluate_reports_overdue_and_failed_states(db):
-    row = db.get(BackupSettings, 1)
+    row = db.get(BackupTarget, 1)
     row.repository_status = {"ok": True, "used_percent": 96.0}
     row.schedule_enabled = True
     db.flush()
@@ -264,13 +264,13 @@ def test_health_checks_include_backup(db):
     from app.services import system_health_service
 
     checks = {c.key: c for c in system_health_service._check_backup(db, datetime.now(UTC))}
-    assert set(checks) == {"backup", "backup_repository", "backup_verification"}
+    assert set(checks) == {"backup", "backup_repository", "backup_verification", "backup_targets"}
 
 
 def test_disabled_schedule_is_a_warning(db):
     row = db.get(BackupSettings, 1)
     row.schedule_enabled = False
-    row.repository_status = {"ok": True}
+    db.get(BackupTarget, 1).repository_status = {"ok": True}
     db.flush()
     _, problems = backup_admin_service.evaluate(db)
     assert any(p.code == "schedule_disabled" and p.severity == "warning" for p in problems)
@@ -293,7 +293,7 @@ def test_support_gets_no_storage_box_address_and_no_raw_errors(db):
     noch rohe Fehlermeldungen - durchgesetzt in der API-Antwort, nicht nur in der Oberfläche."""
     from app.models import BackupEvent
 
-    row = db.get(BackupSettings, 1)
+    row = db.get(BackupTarget, 1)
     row.worker_config = {"repository": "ssh://u412873@u412873.your-storagebox.de:23/./hocx-borg", "remote_path": "borg-1.4",
                          "host_key_pinned": True, "repository_id_pinned": True}
     row.repository_status = {"ok": False, "error_code": "repository_unreachable", "error": "ssh: connect to host u412873.your-storagebox.de port 23"}
@@ -376,7 +376,7 @@ def test_restore_request_event_mentions_passkey_not_totp(db):
     admin, passkey = _owner_with_passkey(db)
     backup_set = _set(db)
     client = _client(db, admin_id=admin.id)
-    body = {"backup_set_id": str(backup_set.id), "kind": "tenant_copy", "source_tenant_id": 5, "new_name": f"Kopie {uuid.uuid4().hex[:6]}",
+    body = {"target_id": 1, "backup_set_id": str(backup_set.id), "kind": "tenant_copy", "source_tenant_id": 5, "new_name": f"Kopie {uuid.uuid4().hex[:6]}",
             "confirmation": backup_admin_service.confirmation_phrase("tenant_copy", backup_set)}
     response = _post(client, body, _step_up(db, admin, passkey, body))
     assert response.status_code == 202, response.text
@@ -389,7 +389,7 @@ def test_nav_counts_report_backup_status(db, monkeypatch):
 
     monkeypatch.setattr(admin_overview_service, "_cached", lambda key, ttl, compute: compute())
     _failed_job(db)
-    row = db.get(BackupSettings, 1)
+    row = db.get(BackupTarget, 1)
     row.repository_status = {"ok": False, "error_code": "repository_unreachable"}
     db.flush()
     assert admin_overview_service.nav_counts(db, owner=False)["backup_status"] == "critical"

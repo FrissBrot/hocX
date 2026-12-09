@@ -459,6 +459,7 @@
         "admin_role_changed": "Rôle d’un admin de la plateforme modifié",
         "admin_sessions_ended": "Sessions d’un admin de la plateforme terminées",
         "admin_status_changed": "Admin de la plateforme activé ou désactivé",
+        "backup_targets_changed": "Destinations de sauvegarde modifiées",
         "recovery_kit_script": "Script du kit de secours récupéré",
         "restore_full": "Restauration complète lancée",
         "restore_tenant": "Restauration d’une organisation lancée",
@@ -485,11 +486,19 @@
         "ntfy": "Canal d’alerte (ntfy)",
         "status_token": "Clé d’accès de la surveillance externe"
       },
+      "backupTargetChange": {
+        "added": "ajoutée",
+        "changed": "modifiée (adresse, identité épinglée ou « immuable »)",
+        "removed": "supprimée"
+      },
+      "backupTargetDefault": "Destination {id}",
+      "backupWorkerActor": "backup-worker (configuration du serveur)",
       "cliActor": "Console du serveur (admin_cli)",
       "fact": {
         "active": "Nouveau statut : {status}",
         "admin": "Compte admin : {name}",
         "area": "Domaine : {area}",
+        "backupTarget": "Destination de sauvegarde {id} « {name} » : {change}",
         "credentials": "Contient les hachages des mots de passe de tous les comptes de l’organisation",
         "deletionDue": "Suppression définitive au plus tôt : {at}",
         "newName": "Nouvelle organisation : {name}",

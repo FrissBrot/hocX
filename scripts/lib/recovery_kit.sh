@@ -150,7 +150,8 @@ recovery_kit_parse() {
         fi
         ;;
       backup)
-        if [[ "$line" =~ ^\ \ ([a-z_]+):\ (\".*\")$ ]]; then
+        # target<n>_… (weitere Backup-Ziele, 1.14) enthalten Ziffern
+        if [[ "$line" =~ ^\ \ ([a-z0-9_]+):\ (\".*\")$ ]]; then
           key="${BASH_REMATCH[1]}"
           recovery_kit_unquote "${BASH_REMATCH[2]}" || { restore_say "    Ungültiger Wert in backup.$key."; return 1; }
           RK_BACKUP[$key]="$REPLY"
@@ -255,6 +256,14 @@ recovery_kit_apply() {
     recovery_kit_install_file "${RK_ENV[BACKUP_KNOWN_HOSTS_PATH]}" "${RK_FILES[backup_known_hosts]}"
     restore_say "    Host-Key der Storage Box aus der Mappe übernommen (gepinnt wie auf dem alten Server)."
   fi
+  # Weitere Backup-Ziele (1.14): gepinnte Host-Keys ebenso übernehmen (SSH-Schlüssel entstehen neu)
+  local target_n
+  for target_n in 2 3; do
+    if [ -n "${RK_FILES[backup_target${target_n}_known_hosts]:-}" ] && [ -n "${RK_ENV[BACKUP_TARGET${target_n}_KNOWN_HOSTS_PATH]:-}" ]; then
+      recovery_kit_install_file "${RK_ENV[BACKUP_TARGET${target_n}_KNOWN_HOSTS_PATH]}" "${RK_FILES[backup_target${target_n}_known_hosts]}"
+      restore_say "    Host-Key von Backup-Ziel $target_n aus der Mappe übernommen."
+    fi
+  done
   if [ -n "${RK_EXTRA[dump-public.asc]:-}" ]; then
     recovery_kit_install_file "${RK_ENV[BACKUP_DUMP_PUBLIC_KEY_PATH]:-$HOME/.hocx-backup/dump-public.asc}" "${RK_EXTRA[dump-public.asc]}"
   fi
@@ -289,8 +298,11 @@ recovery_kit_offer_ssh_key() {
 }
 
 # Host-Key-Fingerabdruck der Mappe mit known_hosts vergleichen (nur Ausgabe von Fingerabdrücken).
+# Zweites Argument: Backup-Ziel (1 = Hauptziel, sonst target<n>_host_key_fingerprints der Mappe).
 recovery_kit_check_host_key() {
-  local known_hosts="$1" expected="${RK_BACKUP[host_key_fingerprints]:-}" actual
+  local known_hosts="$1" target="${2:-1}" field="host_key_fingerprints" expected actual
+  [ "$target" = 1 ] || field="target${target}_host_key_fingerprints"
+  expected="${RK_BACKUP[$field]:-}"
   [ "${RECOVERY_KIT_LOADED:-0}" = 1 ] && [ -n "$expected" ] && [ -s "$known_hosts" ] || return 0
   actual="$(ssh-keygen -lf "$known_hosts" 2> /dev/null | awk '{print $2 " " $NF}' | paste -sd ',' - || true)"
   if [ "$actual" != "$expected" ]; then
@@ -299,5 +311,5 @@ recovery_kit_check_host_key() {
     restore_say "      Datei: ${actual:-leer}"
     return 1
   fi
-  restore_say "    Host-Key der Storage Box: $actual (wie in der Notfallmappe)."
+  restore_say "    Host-Key des Backup-Ziels $target: $actual (wie in der Notfallmappe)."
 }

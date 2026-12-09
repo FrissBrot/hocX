@@ -195,7 +195,8 @@
         "active": "Nouveau statut : {status}",
         "area": "Domaine : {area}",
         "credentials": "Contient les hachages des mots de passe de tous les comptes de l’organisation",
-        "deletionDue": "Suppression définitive au plus tôt : {at}"
+        "deletionDue": "Suppression définitive au plus tôt : {at}",
+        "backupTarget": "Destination de sauvegarde {id} « {name} » : {change}"
       },
       "status": {
         "active": "actif",
@@ -226,7 +227,8 @@
         "tenant_import_authorized": "Importation d’une organisation autorisée",
         "recovery_kit_script": "Script du kit de secours récupéré",
         "tenant_deletion_scheduled": "Organisation programmée pour suppression",
-        "tenant_deletion_cancelled": "Suppression d'une organisation annulée"
+        "tenant_deletion_cancelled": "Suppression d'une organisation annulée",
+        "backup_targets_changed": "Destinations de sauvegarde modifiées"
       },
       "areas": {
         "ntfy": "Canal d’alerte (ntfy)",
@@ -237,7 +239,14 @@
         "claude_access": "Accès Claude de la plateforme"
       },
       "adminFallback": "Admin de la plateforme n° {id}",
-      "jobActor": "Tâche de fond (délai de suppression écoulé)"
+      "jobActor": "Tâche de fond (délai de suppression écoulé)",
+      "backupWorkerActor": "backup-worker (configuration du serveur)",
+      "backupTargetDefault": "Destination {id}",
+      "backupTargetChange": {
+        "added": "ajoutée",
+        "changed": "modifiée (adresse, identité épinglée ou « immuable »)",
+        "removed": "supprimée"
+      }
     },
     "nonprofit": {
       "lapsedSubject": "{tenant} : abonnement Nonprofit en lecture seule",

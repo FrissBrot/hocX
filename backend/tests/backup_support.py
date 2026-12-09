@@ -168,6 +168,7 @@ from app.models import (  # noqa: E402
     BackupRestoreJob,
     BackupSet,
     BackupSettings,
+    BackupTarget,
     StorageGeneration,
     StorageState,
 )
@@ -201,7 +202,10 @@ def backup_env(committed_storage, tmp_path, monkeypatch):  # noqa: F811
     db.execute(update(BackupSet).values(job_id=None))
     for model in (BackupJob, BackupContent, BackupPoolArchive, BackupSet):
         db.execute(delete(model))
-    db.execute(update(BackupSettings).values(repository_status={}, schedule_enabled=True, keep_within_days=14, keep_daily=14, keep_weekly=8, keep_monthly=12))
+    db.execute(update(BackupSettings).values(schedule_enabled=True, keep_within_days=14, keep_daily=14, keep_weekly=8, keep_monthly=12))
+    db.execute(delete(BackupTarget).where(BackupTarget.id != 1))
+    db.execute(update(BackupTarget).values(repository_status={}, probe_requested_at=None, probe_requested_by_email=None, probe_result=None,
+                                           configured=True, removed_at=None, immutable=False, config_fingerprint=None))
     db.execute(update(StorageState).where(StorageState.id == 1).values(backup_hold_id=None, backup_hold_generation=None, backup_hold_since=None))
     db.commit()
 
@@ -218,7 +222,7 @@ def export_erasure_journal(env: RunEnv) -> dict | None:
 
 def run_backup_job(env: RunEnv, kind: str = "backup", **options) -> BackupJob:
     with SessionLocal() as db:
-        job = BackupJob(kind=kind, trigger="manual", options=options)
+        job = BackupJob(kind=kind, trigger="manual", options=options, target_id=env.config.target_id)
         db.add(job)
         db.commit()
         job_id = job.id

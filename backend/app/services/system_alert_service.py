@@ -98,6 +98,7 @@ _CHECK_TITLES_DE = {
     "backup": "Backup",
     "backup_repository": "Backup-Repository (Storage Box)",
     "backup_verification": "Backup-Prüfungen",
+    "backup_targets": "Weitere Backup-Ziele",
     "email": "E-Mail-Versand",
     "alert_channel": "Alarmkanal (ntfy, Überwachung von aussen)",
     "domain_certs": "Zertifikate eigener Domains",
@@ -146,6 +147,7 @@ _CHECK_PROBLEM_TITLES_DE = {
     "backup": "Backup überfällig oder nicht eingerichtet",
     "backup_repository": "Backup-Repository gestört oder voll",
     "backup_verification": "Backup-Prüfung oder Restore-Test überfällig",
+    "backup_targets": "Ein weiteres Backup-Ziel ist gestört oder überfällig",
     "email": "E-Mail-Versand gestört",
     "alert_channel": "Alarme kommen nicht an",
 }
@@ -394,6 +396,12 @@ def _check_message(check) -> str:
             return f"Das Borg-Repository ist nicht erreichbar oder abgewiesen ({params.get('code')}) - Backups laufen nicht."
         case "backup_verification":
             return "Integritätsprüfung oder Restore-Test des Backups sind überfällig - siehe Adminportal, Backups."
+        case "backup_targets":
+            label = f"Ziel {params.get('target')}" + (f" ({params.get('name')})" if params.get("name") else "")
+            if params.get("code") == "overdue":
+                return f"{label}: letzte erfolgreiche Sicherung vor {params.get('hours')} Stunden - siehe Adminportal, Backups."
+            return (f"{label}: {params.get('code')} - {params.get('failing')} von {params.get('count')} weiteren Zielen betroffen, "
+                    "siehe Adminportal, Backups.")
         case "storage_migration":
             return f"{params.get('verified')} von {params.get('total')} Objekten geprüft, {params.get('dead')} dauerhaft fehlgeschlagen - siehe Adminportal, Storage."
         case "deploy_maintenance":

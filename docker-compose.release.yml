@@ -1111,6 +1111,50 @@ services:
       BACKUP_UPLOAD_RATELIMIT_KIB: ${BACKUP_UPLOAD_RATELIMIT_KIB:-0}
       BACKUP_COMPRESSION: ${BACKUP_COMPRESSION:-auto,zstd,3}
       BACKUP_STORAGEBOX_QUOTA_BYTES: ${BACKUP_STORAGEBOX_QUOTA_BYTES:-0}
+      BACKUP_TARGET1_NAME: ${BACKUP_TARGET1_NAME:-}
+      BACKUP_TARGET1_IMMUTABLE: ${BACKUP_TARGET1_IMMUTABLE:-false}
+      # Weiteres Backup-Ziel 2 (1.14, scripts/lib/backup_targets.sh, RUNBOOK «Backup-Ziele»)
+      BACKUP_TARGET2_ENABLED: ${BACKUP_TARGET2_ENABLED:-false}
+      BACKUP_TARGET2_NAME: ${BACKUP_TARGET2_NAME:-}
+      BACKUP_TARGET2_HOST: ${BACKUP_TARGET2_HOST:-}
+      BACKUP_TARGET2_PORT: ${BACKUP_TARGET2_PORT:-23}
+      BACKUP_TARGET2_USER: ${BACKUP_TARGET2_USER:-}
+      BACKUP_TARGET2_REPOSITORY_PATH: ${BACKUP_TARGET2_REPOSITORY_PATH:-hocx-borg}
+      BACKUP_TARGET2_REMOTE_PATH: ${BACKUP_TARGET2_REMOTE_PATH:-borg-1.4}
+      BACKUP_TARGET2_REPOSITORY_ID: ${BACKUP_TARGET2_REPOSITORY_ID:-}
+      BACKUP_TARGET2_SSH_HOST_FINGERPRINT: ${BACKUP_TARGET2_SSH_HOST_FINGERPRINT:-}
+      BACKUP_TARGET2_IMMUTABLE: ${BACKUP_TARGET2_IMMUTABLE:-false}
+      BACKUP_TARGET2_QUOTA_BYTES: ${BACKUP_TARGET2_QUOTA_BYTES:-0}
+      BACKUP_TARGET2_INTERVAL_HOURS: ${BACKUP_TARGET2_INTERVAL_HOURS:-}
+      BACKUP_TARGET2_OFFSET_MINUTES: ${BACKUP_TARGET2_OFFSET_MINUTES:-}
+      BACKUP_TARGET2_KEEP_WITHIN_DAYS: ${BACKUP_TARGET2_KEEP_WITHIN_DAYS:-}
+      BACKUP_TARGET2_KEEP_DAILY: ${BACKUP_TARGET2_KEEP_DAILY:-}
+      BACKUP_TARGET2_KEEP_WEEKLY: ${BACKUP_TARGET2_KEEP_WEEKLY:-}
+      BACKUP_TARGET2_KEEP_MONTHLY: ${BACKUP_TARGET2_KEEP_MONTHLY:-}
+      BACKUP_TARGET2_SSH_KEY_FILE: /run/secrets/backup_target2_ssh_key
+      BACKUP_TARGET2_PASSPHRASE_FILE: /run/secrets/backup_target2_passphrase
+      BACKUP_TARGET2_KNOWN_HOSTS_FILE: /run/secrets/backup_target2_known_hosts
+      # Weiteres Backup-Ziel 3 (1.14, scripts/lib/backup_targets.sh, RUNBOOK «Backup-Ziele»)
+      BACKUP_TARGET3_ENABLED: ${BACKUP_TARGET3_ENABLED:-false}
+      BACKUP_TARGET3_NAME: ${BACKUP_TARGET3_NAME:-}
+      BACKUP_TARGET3_HOST: ${BACKUP_TARGET3_HOST:-}
+      BACKUP_TARGET3_PORT: ${BACKUP_TARGET3_PORT:-23}
+      BACKUP_TARGET3_USER: ${BACKUP_TARGET3_USER:-}
+      BACKUP_TARGET3_REPOSITORY_PATH: ${BACKUP_TARGET3_REPOSITORY_PATH:-hocx-borg}
+      BACKUP_TARGET3_REMOTE_PATH: ${BACKUP_TARGET3_REMOTE_PATH:-borg-1.4}
+      BACKUP_TARGET3_REPOSITORY_ID: ${BACKUP_TARGET3_REPOSITORY_ID:-}
+      BACKUP_TARGET3_SSH_HOST_FINGERPRINT: ${BACKUP_TARGET3_SSH_HOST_FINGERPRINT:-}
+      BACKUP_TARGET3_IMMUTABLE: ${BACKUP_TARGET3_IMMUTABLE:-false}
+      BACKUP_TARGET3_QUOTA_BYTES: ${BACKUP_TARGET3_QUOTA_BYTES:-0}
+      BACKUP_TARGET3_INTERVAL_HOURS: ${BACKUP_TARGET3_INTERVAL_HOURS:-}
+      BACKUP_TARGET3_OFFSET_MINUTES: ${BACKUP_TARGET3_OFFSET_MINUTES:-}
+      BACKUP_TARGET3_KEEP_WITHIN_DAYS: ${BACKUP_TARGET3_KEEP_WITHIN_DAYS:-}
+      BACKUP_TARGET3_KEEP_DAILY: ${BACKUP_TARGET3_KEEP_DAILY:-}
+      BACKUP_TARGET3_KEEP_WEEKLY: ${BACKUP_TARGET3_KEEP_WEEKLY:-}
+      BACKUP_TARGET3_KEEP_MONTHLY: ${BACKUP_TARGET3_KEEP_MONTHLY:-}
+      BACKUP_TARGET3_SSH_KEY_FILE: /run/secrets/backup_target3_ssh_key
+      BACKUP_TARGET3_PASSPHRASE_FILE: /run/secrets/backup_target3_passphrase
+      BACKUP_TARGET3_KNOWN_HOSTS_FILE: /run/secrets/backup_target3_known_hosts
     secrets:
       - database_url
       - data_encryption_key
@@ -1119,6 +1163,13 @@ services:
       - backup_ssh_key
       - backup_passphrase
       - backup_known_hosts
+      # Weitere Backup-Ziele: nur dieser Dienst bekommt ihre Schlüssel
+      - backup_target2_ssh_key
+      - backup_target2_passphrase
+      - backup_target2_known_hosts
+      - backup_target3_ssh_key
+      - backup_target3_passphrase
+      - backup_target3_known_hosts
     volumes:
       # Borg-Cache, Security-Verzeichnis (Repository-Pinning, Replay-Schutz), Staging für den
       # Datenbank-Dump und das Restore-Journal - muss Neustarts überdauern.
@@ -1954,3 +2005,15 @@ secrets:
     file: ${HOCX_SECRETS_DIR:-./.secrets}/backup_passphrase
   backup_known_hosts:
     file: ${HOCX_SECRETS_DIR:-./.secrets}/backup_known_hosts
+  backup_target2_ssh_key:
+    file: ${HOCX_SECRETS_DIR:-./.secrets}/backup_target2_ssh_key
+  backup_target2_passphrase:
+    file: ${HOCX_SECRETS_DIR:-./.secrets}/backup_target2_passphrase
+  backup_target2_known_hosts:
+    file: ${HOCX_SECRETS_DIR:-./.secrets}/backup_target2_known_hosts
+  backup_target3_ssh_key:
+    file: ${HOCX_SECRETS_DIR:-./.secrets}/backup_target3_ssh_key
+  backup_target3_passphrase:
+    file: ${HOCX_SECRETS_DIR:-./.secrets}/backup_target3_passphrase
+  backup_target3_known_hosts:
+    file: ${HOCX_SECRETS_DIR:-./.secrets}/backup_target3_known_hosts

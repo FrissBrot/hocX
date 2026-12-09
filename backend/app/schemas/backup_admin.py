@@ -23,6 +23,8 @@ class BackupProblemRead(BaseModel):
 
 class BackupSetRead(BaseModel):
     id: uuid.UUID
+    # Backup-Ziel, in dessen Repository der Punkt liegt (1.14, H-08)
+    target_id: int = 1
     archive_name: str
     state: str
     trigger: str
@@ -66,6 +68,7 @@ class BackupTenantRead(BaseModel):
 
 class BackupJobRead(BaseModel):
     id: uuid.UUID
+    target_id: int = 1
     kind: str
     trigger: str
     state: str
@@ -137,6 +140,7 @@ class RepositoryStatusRead(BaseModel):
 
 class RestoreJobRead(BaseModel):
     id: uuid.UUID
+    target_id: int = 1
     kind: str
     state: str
     archive_name: str
@@ -177,6 +181,9 @@ class BackupStatusRead(BaseModel):
     current_restore: RestoreJobRead | None
     worker_heartbeat_at: datetime | None
     worker_alive: bool
+    # Alle Backup-Ziele als Karten (Ziel 1 eingeschlossen); overall ist der schlechteste Zustand aller Ziele,
+    # problems und die Felder oben beziehen sich auf Ziel 1 (Hauptziel).
+    targets: list["BackupTargetRead"] = Field(default_factory=list)
 
 
 class BackupProbeStepRead(BaseModel):
@@ -195,6 +202,37 @@ class BackupProbeRead(BaseModel):
     # nur bei pending: Art des laufenden Auftrags, auf dessen Ende die Prüfung wartet (sonst None)
     waiting_for: Literal["backup", "verify", "restore_test", "retention", "restore", "job"] | None = None
     steps: dict[Literal["read", "write", "lock"], BackupProbeStepRead] = Field(default_factory=dict)
+
+
+class BackupTargetRead(BaseModel):
+    """Ein Backup-Ziel (Karte im Adminportal). Eingerichtet wird es nur auf dem Server (.env,
+    deploy.sh --add-backup-target); hier gibt es weder Adresse noch Zugangsdaten zum Ändern."""
+    id: int
+    name: str | None
+    configured: bool
+    immutable: bool
+    overall: Literal["ok", "warning", "critical", "disabled"]
+    problems: list[BackupProblemRead]
+    interval_hours: int
+    schedule_offset_minutes: int
+    keep_within_days: int
+    keep_daily: int
+    keep_weekly: int
+    keep_monthly: int
+    next_backup_at: datetime | None
+    last_success_at: datetime | None
+    last_success_archive: str | None
+    last_failure_at: datetime | None
+    last_failure_code: str | None
+    restore_point_count: int
+    last_verified_at: datetime | None
+    last_restore_test_at: datetime | None
+    # Adresse (ssh://benutzer@host:port/pfad) - für Support entfernt
+    repository_url: str | None = None
+    repository: RepositoryStatusRead
+    probe: "BackupProbeRead"
+    first_seen_at: datetime | None
+    removed_at: datetime | None
 
 
 class BackupSettingsRead(BaseModel):
@@ -240,6 +278,7 @@ class BackupSettingsUpdate(BaseModel):
 
 
 class BackupCreate(BaseModel):
+    target_id: int = Field(default=1, ge=1, le=9)
     idempotency_key: str | None = Field(default=None, max_length=100, pattern=r"^[A-Za-z0-9_.:-]+$")
     protected: bool = False
     # Pflicht, wenn protected: letzter Tag des Schutzes (von Hand geschützte Punkte laufen nie «für immer»).
@@ -257,10 +296,14 @@ class BackupSetProtection(BaseModel):
 
 class VerifyCreate(BaseModel):
     deep: bool = False
+    # Nur Restore-Test ohne Bezugsauftrag: Ziel, dessen jüngster Punkt getestet wird
+    target_id: int = Field(default=1, ge=1, le=9)
     idempotency_key: str | None = Field(default=None, max_length=100, pattern=r"^[A-Za-z0-9_.:-]+$")
 
 
 class RestorePreviewRequest(BaseModel):
+    # Ausdrückliche Wahl des Ziels (1.14): der Punkt muss in genau diesem Repository liegen.
+    target_id: int = Field(ge=1, le=9)
     backup_set_id: uuid.UUID
     kind: Literal["full", "tenant_copy"]
     target_profile_id: uuid.UUID | None = None
@@ -270,6 +313,8 @@ class RestorePreviewRequest(BaseModel):
 
 class RestorePreviewRead(BaseModel):
     kind: str
+    target_id: int = 1
+    target_name: str | None = None
     backup_set: BackupSetRead
     schema_state: str
     schema_revision: str | None
@@ -326,3 +371,7 @@ class RecoveryKitScriptRead(BaseModel):
 
 class RecoveryKitConfirm(BaseModel):
     key_fingerprint: str = Field(pattern=r"^[0-9a-f]{64}$")
+
+
+BackupStatusRead.model_rebuild()
+BackupTargetRead.model_rebuild()

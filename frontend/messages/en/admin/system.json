@@ -150,6 +150,11 @@
         "detail": "{verified, select, yes {Verified {verifyDays, number} days ago} other {Never verified}} · {tested, select, yes {Restore test {testDays, number} days ago} other {No restore test yet}}",
         "problem": "Backup check or restore test overdue"
       },
+      "backup_targets": {
+        "title": "Additional backup targets",
+        "detail": "{count, plural, =0 {No additional targets} one {# additional target} other {# additional targets}} · {failing, plural, =0 {all OK} one {# failing or overdue} other {# failing or overdue}}",
+        "problem": "An additional backup target is failing or overdue"
+      },
       "local_s3": {
         "title": "Local S3 (Garage)",
         "detail": "{reason, select, initial_target {Target of the initial migration} active {Active storage} migration {Part of a running migration} fallback_period {Fallback period after a migration} pending_operation {Cleanup pending} requested {Requested manually} unverified_objects {Objects not yet verified} not_needed {Not needed, stopped} other {Status unknown}} · {objects, number} objects · {gb, number} GB",

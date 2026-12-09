@@ -6,8 +6,8 @@
   "report_url": "https://github.com/FrissBrot/hocX/security/advisories/new",
   "register": {
     "umgesetzt": 47,
-    "teilweise": 15,
-    "geplant": 11,
+    "teilweise": 16,
+    "geplant": 10,
     "akzeptiert": 5,
     "offen": 21,
     "total": 99
@@ -3234,23 +3234,52 @@
       ]
     },
     {
+      "id": "DAT-D-TARGETS",
+      "section": "daten",
+      "slot": "detail",
+      "status": "vorhanden",
+      "text": {
+        "de": "Sicherungen können zusätzlich an weitere, voneinander unabhängige Ziele gehen, jedes mit eigener Verschlüsselung, eigenem Zeitplan und eigener Prüfung; fällt ein Ziel aus, laufen die anderen weiter. Ziele lassen sich nur auf dem Server einrichten, und jede Änderung meldet hocX allen Verantwortlichen",
+        "en": "Backups can additionally go to further, independent targets, each with its own encryption, schedule and checks; if one target fails, the others keep running. Targets can only be set up on the server, and hocX reports every change to everyone responsible",
+        "fr": "Les sauvegardes peuvent aussi aller vers d’autres cibles indépendantes, chacune avec son propre chiffrement, son calendrier et ses contrôles ; si une cible tombe en panne, les autres continuent. Les cibles ne peuvent être configurées que sur le serveur, et hocX signale chaque modification à tous les responsables",
+        "it": "I backup possono andare anche verso altre destinazioni indipendenti, ognuna con propria cifratura, pianificazione e controlli; se una destinazione si guasta, le altre continuano. Le destinazioni si possono configurare solo sul server e hocX segnala ogni modifica a tutti i responsabili"
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/app/backup/config.py",
+          "label": "def load_targets"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_backup_targets.py",
+          "label": "test_parallel_targets_one_failing_never_stops_the_others"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_admin_action_alert.py",
+          "label": "test_backup_target_alarm_names_target_but_no_address"
+        }
+      ]
+    },
+    {
       "id": "DAT-PLANNED",
       "section": "daten",
       "slot": "planned",
       "status": "geplant",
       "title": {
-        "de": "Sicherungen an mehreren Orten",
-        "en": "Backups in several places",
-        "fr": "Sauvegardes à plusieurs endroits",
-        "it": "Backup in più luoghi"
+        "de": "Unveränderliche Sicherungen und Umzug zwischen Zielen",
+        "en": "Immutable backups and moving between targets",
+        "fr": "Sauvegardes immuables et déplacement entre cibles",
+        "it": "Backup immutabili e spostamento tra destinazioni"
       },
       "text": {
-        "de": "Künftig sollen Sicherungen zusätzlich an weitere, voneinander unabhängige Ziele gehen.",
-        "en": "In future, backups are additionally to go to further, independent targets.",
-        "fr": "À l’avenir, les sauvegardes doivent aussi aller vers d’autres cibles indépendantes.",
-        "it": "In futuro i backup dovranno andare anche verso altre destinazioni indipendenti."
+        "de": "Als weiterer Zieltyp sollen Sicherungen in Objektspeicher mit Aufbewahrungssperre gehen können, und bestehende Sicherungspunkte sollen sich zwischen Zielen übertragen lassen.",
+        "en": "As a further target type, backups are to go to object storage with a retention lock, and existing restore points are to be transferable between targets.",
+        "fr": "Comme type de cible supplémentaire, les sauvegardes doivent pouvoir aller vers un stockage objet avec verrou de conservation, et les points de restauration existants doivent pouvoir être transférés entre cibles.",
+        "it": "Come ulteriore tipo di destinazione, i backup dovranno poter andare in uno storage a oggetti con blocco di conservazione, e i punti di ripristino esistenti dovranno potersi trasferire tra destinazioni."
       },
-      "planned_version": "1.14",
+      "planned_version": "1.15",
       "evidence": [
         {
           "type": "register",
@@ -3318,6 +3347,30 @@
           "type": "runbook",
           "path": "RUNBOOK.md",
           "label": "## 15. Offsite-Backup (BorgBackup, Hetzner Storage Box)"
+        }
+      ]
+    },
+    {
+      "id": "DAT-LIM-SECOND",
+      "section": "daten",
+      "slot": "limit",
+      "status": "grenze",
+      "text": {
+        "de": "Ein zweiter Sicherungsort in einem getrennten Anbieterkonto ist technisch vorbereitet; als in Betrieb gilt er erst, wenn er eingerichtet und eine Wiederherstellung daraus geübt ist.",
+        "en": "A second backup location in a separate provider account is technically prepared; it counts as operational only once it is set up and a restore from it has been rehearsed.",
+        "fr": "Un second emplacement de sauvegarde dans un compte fournisseur séparé est techniquement prêt ; il ne compte comme opérationnel qu’une fois configuré et une restauration à partir de celui-ci exercée.",
+        "it": "Un secondo luogo di backup in un account fornitore separato è tecnicamente predisposto; conta come operativo solo quando è configurato ed è stato provato un ripristino da esso."
+      },
+      "evidence": [
+        {
+          "type": "register",
+          "path": "security-audit/REGISTER.md",
+          "label": "H-08"
+        },
+        {
+          "type": "runbook",
+          "path": "RUNBOOK.md",
+          "label": "## 46. Backups an mehrere Orte (1.14, Security-Register H-08)"
         }
       ]
     },
