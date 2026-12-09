@@ -262,9 +262,10 @@
 @container external-sources (max-width: 900px) {
   .external-sources-table th:nth-child(3), .external-sources-table td.external-sources-col-last { display: none; }
   .external-sources-table .external-sources-cell-mobile { display: block; }
-  /* Zustand und Aktionen etwas schmaler, damit der Name mit der Schiene (1.14) genug Platz behält */
-  .external-sources-table th:nth-child(2) { width: 9.5rem; }
-  .external-sources-table th:nth-child(4) { width: 14rem; }
+}
+/* Sehr schmaler Inhalt (Fenster 901-1279 px mit Schiene, 1.14): Aktionen etwas schmaler, damit der Name Platz behält */
+@container external-sources (max-width: 700px) {
+  .external-sources-table th:nth-child(4) { width: 15rem; }
 }
 
 /* Smartphone: jede Verbindung als kleine Karte (Name oben, Zustand und Aktionen darunter). */
