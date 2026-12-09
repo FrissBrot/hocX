@@ -482,7 +482,7 @@ function AppShellInner({ children, initialSession = null }: { children: ReactNod
   // Ausgeklappt = volle Navigation sichtbar (inline oder als Überlagerung); im Schreibmodus nur die Überlagerung.
   const navExpanded = isProtocolWriting ? mobileNavOpen : !appNav.rail || mobileNavOpen;
   const frameClass = desktop
-    ? `app-frame app-frame-nav${isProtocolWriting ? " app-frame-writing" : ""}${protocolExitAnimation ? " app-frame-protocol-exit" : ""}`
+    ? `app-frame${isProtocolWriting ? " app-frame-writing" : " app-frame-nav"}${protocolExitAnimation ? " app-frame-protocol-exit" : ""}`
     : "mobile-shell";
 
   return (
