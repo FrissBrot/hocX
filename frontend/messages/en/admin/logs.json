@@ -257,7 +257,11 @@
     "facts": {
       "appendOnly": "Immutable: the application can only append entries, not change or delete them. When a person or tenant is deleted, hocX removes email and source from their entries; the event itself remains.",
       "retention": "Kept for {days, number} days, then deleted automatically",
-      "viewLogged": "Viewing this page is logged"
+      "viewLogged": "Viewing this page is logged",
+      "sealedUntil": "Sealed up to {time}: any later change or deletion directly in the database shows up in the hash chain.",
+      "sealPending": "Not sealed yet: the hash chain seals new entries every few minutes.",
+      "sealLegacy": "Entries from before 1.14 are sealed as legacy – their state is provable from the update onwards.",
+      "sealLegacyPending": "Entries from before 1.14 are still being sealed as legacy; their state is provable from the update onwards."
     },
     "live": {
       "on": "Live",

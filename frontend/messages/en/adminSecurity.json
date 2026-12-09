@@ -343,7 +343,8 @@
       "authz_probe": "Account probing foreign data or functions",
       "rls_violation": "Database denies access (RLS/privileges)",
       "privileged_new_country": "Admin account from new country on new device",
-      "session_location": "Session suddenly used from another country or network"
+      "session_location": "Session suddenly used from another country or network",
+      "log_chain": "Security logs changed (hash chain broken)"
     },
     "clearsAt": "Clears by itself at {time} if nothing new happens until then (window of {minutes, plural, one {# minute} other {# minutes}} after the last event).",
     "openTitle": "Triggered alerts",

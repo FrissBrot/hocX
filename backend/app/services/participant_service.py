@@ -304,15 +304,15 @@ class ParticipantService:
             return False
         role_service.ensure_not_last_admin_removed(db, tenant_id, [participant_id])
         self._clear_orphaned_list_references(db, tenant_id, {participant_id})
-        # E-Mail und IP-Hash der Person aus dem Audit-Log entfernen, die Einträge bleiben (PRIV-007/013).
-        from app.services.audit_service import AuditService
-
-        AuditService().forget_actors(db, [participant_id])
         from app.services import erasure_journal
+        from app.services.audit_service import AuditService
 
         erasure_journal.record(db, "app_user", participant.public_id, tenant_id=tenant_id)
         self.repository.delete(db, participant)
         db.flush()
+        # E-Mail und IP-Hash der Person im Audit-Log: leert beim Löschen der Trigger der Hash-Kette
+        # (FK SET NULL, 0950); die DEFINER-Funktion nimmt nur gelöschte Konten an (PRIV-007/013).
+        AuditService().forget_actors(db, [participant_id])
         # Anmeldeereignisse erst nach dem Löschen anonymisieren: die DEFINER-Funktion (0370, M18)
         # nimmt nur Konten an, die es nicht mehr gibt (actor_user_id hat keinen Fremdschlüssel).
         from app.auth_security import events as auth_events
@@ -332,12 +332,13 @@ class ParticipantService:
 
         ids = [participant.id for participant in participants]
         role_service.ensure_not_last_admin_removed(db, tenant_id, ids)
-        AuditService().forget_actors(db, ids)
         self._clear_orphaned_list_references(db, tenant_id, set(ids))
         for participant in participants:
             erasure_journal.record(db, "app_user", participant.public_id, tenant_id=tenant_id)
             db.delete(participant)
         db.flush()
+        # Nach dem Löschen (0950: nur gelöschte Konten; E-Mail/IP-Hash leert bereits der Trigger)
+        AuditService().forget_actors(db, ids)
         # Nach dem Löschen (DEFINER-Funktion 0370 nimmt nur gelöschte Konten an)
         from app.auth_security import events as auth_events
 

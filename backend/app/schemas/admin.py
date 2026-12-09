@@ -791,3 +791,6 @@ class AuditLogPage(BaseModel):
     items: list[AuditLogEntryRead]
     total: int
     retention_days: int | None = None
+    # Hash-Kette (1.14, TM-06): Zeitpunkt des letzten Siegels; Altbestand von vor 1.14 noch in Arbeit
+    sealed_until: datetime | None = None
+    seal_legacy_pending: bool = False

@@ -257,7 +257,11 @@
     "facts": {
       "appendOnly": "Unveränderlich: die Anwendung kann Einträge nur anfügen, nicht ändern oder löschen. Werden eine Person oder ein Mandant gelöscht, entfernt hocX E-Mail und Quelle aus ihren Einträgen; der Vorgang selbst bleibt.",
       "retention": "Aufbewahrung {days, number} Tage, danach automatisch gelöscht",
-      "viewLogged": "Das Ansehen dieser Seite wird protokolliert"
+      "viewLogged": "Das Ansehen dieser Seite wird protokolliert",
+      "sealedUntil": "Versiegelt bis {time}: jede spätere Änderung oder Löschung direkt in der Datenbank fällt in der Hash-Kette auf.",
+      "sealPending": "Noch nicht versiegelt: die Hash-Kette versiegelt neue Einträge alle paar Minuten.",
+      "sealLegacy": "Einträge von vor 1.14 sind als Altbestand versiegelt – nachweisbar ist ihr Stand ab dem Update.",
+      "sealLegacyPending": "Einträge von vor 1.14 werden noch als Altbestand versiegelt; nachweisbar ist ihr Stand ab dem Update."
     },
     "live": {
       "on": "Live",

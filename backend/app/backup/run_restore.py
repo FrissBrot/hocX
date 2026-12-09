@@ -344,7 +344,8 @@ def carry_audit_log(pg: PgTools, *, live: str, restored: str, restore_job_id: uu
     werden NULL (wie ON DELETE SET NULL); fällt ein Konto weg, auch E-Mail und IP-Hash (wie
     audit_log_forget_actors - sonst erreichte kein Löschpfad diese Einträge mehr). Übernommene Einträge
     tragen ``carried_from_restore`` in details_json (ihre entity_id kann im wiederhergestellten Stand
-    neu vergeben sein). Idempotent: ein fortgesetzter Tausch übernimmt nichts doppelt."""
+    neu vergeben sein). Idempotent: ein fortgesetzter Tausch übernimmt nichts doppelt. Siegel-Spalten
+    der Hash-Kette (0950) leert der INSERT-Trigger: übernommene Einträge werden als neue Zeilen versiegelt."""
     marker = str(uuid.UUID(str(restore_job_id)))
     # Rest eines abgebrochenen Laufs nie liegen lassen (stünde ausserhalb von Frist und Anonymisierung).
     pg.psql(f"DROP TABLE IF EXISTS public.{AUDIT_CARRY_TABLE};", database=restored)  # sql-ok: feste Bezeichner
@@ -383,6 +384,34 @@ def carry_audit_log(pg: PgTools, *, live: str, restored: str, restore_job_id: uu
         f"DROP TABLE public.{AUDIT_CARRY_TABLE};\n"  # sql-ok: feste Bezeichner
         "COMMIT;", database=restored)
     numbers = [line for line in inserted.splitlines() if line.strip().isdigit()]
+    return int(numbers[0]) if numbers else 0
+
+
+_SEAL_HEAD = re.compile(r"^(audit_log|auth_event|security_incident_activity)\|([0-9]+)\|([0-9a-f]{64})$")
+
+
+def seal_restore(pg: PgTools, *, live: str, restored: str, restore_job_id: uuid.UUID) -> int:
+    """Hash-Kette (1.14, TM-06): in der wiederhergestellten DB je Tabelle ein Restore-Siegel mit dem
+    Kopf der bisherigen Live-Kette setzen. Die Kette läuft danach vom Stand des Sicherungspunkts weiter;
+    das Siegel hält fest, welcher Live-Stand ersetzt wurde (Abgleich mit älteren Ankern). Übernommene
+    Audit-Einträge versiegelt danach der Job als neue Zeilen. Idempotent je Auftrag; ohne Hash-Kette
+    in einer der Datenbanken (Stand vor 0950) nichts zu tun."""
+    probe = "SELECT to_regprocedure('public.hocx_log_seal_restore(jsonb, text)') IS NOT NULL;"
+    if pg.psql(probe, database=restored).strip() != "t":
+        return 0
+    heads: dict[str, dict[str, object]] = {}
+    if pg.psql("SELECT to_regclass('public.log_seal') IS NOT NULL;", database=live).strip() == "t":
+        out = pg.psql("SELECT DISTINCT ON (table_name) table_name || '|' || seq || '|' || seal_hash FROM public.log_seal "
+                      "ORDER BY table_name, seq DESC;", database=live)
+        for line in out.splitlines():
+            match = _SEAL_HEAD.match(line.strip())
+            if match:
+                heads[match.group(1)] = {"seq": int(match.group(2)), "hash": match.group(3)}
+    marker = str(uuid.UUID(str(restore_job_id)))
+    # Nur geprüfte Werte (Tabellennamen, Zahlen, Hex) und eine UUID - als JSON-Literal eingebettet
+    payload = json.dumps(heads, separators=(",", ":"))
+    out = pg.psql(f"SELECT public.hocx_log_seal_restore('{payload}'::jsonb, '{marker}');", database=restored)  # sql-ok: geprüfte Werte, siehe oben
+    numbers = [line for line in out.splitlines() if line.strip().isdigit()]
     return int(numbers[0]) if numbers else 0
 
 
@@ -545,6 +574,8 @@ def _cutover(env: RunEnv, db: Session, ctx: jobs.JobCtx, job: BackupRestoreJob, 
             tables_dump.unlink(missing_ok=True)
             # Nachzügler zwischen erster Übernahme und Tausch (idempotent, nur neuere IDs).
             carry_audit_log(pg, live=live, restored=restored, restore_job_id=ctx.job_id)
+            # Restore-Siegel der Hash-Kette mit Verweis auf den bisherigen Live-Kopf (idempotent)
+            seal_restore(pg, live=live, restored=restored, restore_job_id=ctx.job_id)
             if pg.database_exists(pre):
                 raise jobs.JobFailure("cutover_inconsistent", f"Zielname {pre} für die bisherige Datenbank ist bereits belegt - nichts umbenannt")
         except (jobs.LeaseLost, jobs.JobWait, jobs.JobCancelled):

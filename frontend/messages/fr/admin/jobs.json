@@ -379,6 +379,14 @@
       "email_change_apply": {
         "title": "Adresses de connexion après délai d'attente",
         "description": "Active les nouvelles adresses de connexion confirmées des comptes sans second facteur après le délai d'attente."
+      },
+      "log_chain_seal": {
+        "title": "Sceller la chaîne de hachage",
+        "description": "Scelle toutes les 5 minutes les nouvelles entrées du journal d'audit, des événements de connexion et des historiques d'incidents dans une chaîne de hachage ; les entrées antérieures à 1.14 par lots."
+      },
+      "log_chain_verify": {
+        "title": "Vérifier la chaîne de hachage",
+        "description": "Vérifie en continu les nouveaux sceaux et chaque semaine toute la chaîne ; envoie chaque jour les hachages de tête à tous les owners comme ancre. En cas de divergence : incident et alerte immédiate."
       }
     },
     "kpis": {

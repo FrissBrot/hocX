@@ -3549,7 +3549,14 @@ export type AuditLogEntry = {
   details: Record<string, unknown>;
 };
 
-export type AuditLogPage = { items: AuditLogEntry[]; total: number; retention_days?: number | null };
+export type AuditLogPage = {
+  items: AuditLogEntry[];
+  total: number;
+  retention_days?: number | null;
+  // Hash-Kette (1.14): Zeitpunkt des letzten Siegels, Altbestand von vor 1.14 noch in Arbeit
+  sealed_until?: string | null;
+  seal_legacy_pending?: boolean;
+};
 
 // Anliegen (backend app/schemas/agenda.py)
 export type AgendaScheduleKind = "next_meeting" | "month";

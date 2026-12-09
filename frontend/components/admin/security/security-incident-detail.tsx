@@ -38,7 +38,8 @@ import { ALERT_RULES } from "@/components/admin/security/security-alert-rules";
 import { formatDateTime } from "@/lib/utils/format";
 import type { IncidentActivity, IncidentStatus, IncidentTimelineEvent, SecurityIncident, SecurityIncidentDetail } from "@/types/admin-security";
 
-const KNOWN_RULES = new Set<string>(ALERT_RULES);
+// log_chain: Vorfall der Hash-Kette (1.14, backend services/log_chain_service.py), keine Alarmregel des Anmeldeschutzes
+const KNOWN_RULES = new Set<string>([...ALERT_RULES, "log_chain"]);
 // Regeln mit gekürztem Konto-Pseudonym als Subjekt (backend incidents.ACCOUNT_RULES)
 const ACCOUNT_RULES = new Set(["account_attack", "stepup_failures", "authz_probe", "privileged_new_country", "session_location"]);
 const STAGES = [1, 2, 3, 4, 5] as const;

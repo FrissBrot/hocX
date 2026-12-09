@@ -343,7 +343,8 @@
       "authz_probe": "Account che sonda dati o funzioni altrui",
       "rls_violation": "Il database nega l’accesso (RLS/permessi)",
       "privileged_new_country": "Account amministrativo da nuovo paese e nuovo dispositivo",
-      "session_location": "Sessione usata all’improvviso da un altro paese o rete"
+      "session_location": "Sessione usata all’improvviso da un altro paese o rete",
+      "log_chain": "Registri di sicurezza modificati (catena di hash interrotta)"
     },
     "clearsAt": "Si risolve da sé alle {time} se nel frattempo non succede nulla di nuovo (finestra di {minutes, plural, one {# minuto} other {# minuti}} dall'ultimo evento).",
     "openTitle": "Avvisi attivati",

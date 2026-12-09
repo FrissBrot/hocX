@@ -270,6 +270,40 @@
       "hint": "Es wurde nichts gelöscht und keine Zulassung automatisch entzogen. Entscheide im Adminportal unter Nonprofit.",
       "action": "Im Adminportal öffnen",
       "ntfy": "Nur lesen: {lapsed}, abgelaufen: {expired} – {names}"
+    },
+    "logChain": {
+      "action": "Systemstatus öffnen",
+      "mandatory": "Meldungen der Hash-Kette gehen an alle Owner und lassen sich nicht abschalten.",
+      "anchor": {
+        "title": "Anker der Sicherheitsprotokolle",
+        "subject": "Anker der Sicherheitsprotokolle ({at})",
+        "intro": "Stand der Hash-Kette der Sicherheitsprotokolle am {at}. Diese Mail ist ein Nachweis ausserhalb des Servers.",
+        "hint": "Mail aufbewahren. Weicht ein Kopf-Hash später von der Datenbank ab, wurden die Protokolle nachträglich verändert. Abgleich: admin_cli log-chain (RUNBOOK «Hash-Kette»)."
+      },
+      "broken": {
+        "title": "Sicherheitsprotokolle verändert",
+        "subject": "Sicherheitsalarm: Hash-Kette der Sicherheitsprotokolle gebrochen ({at})",
+        "intro": "Die Prüfung am {at} hat eine Abweichung in der Hash-Kette der Sicherheitsprotokolle gefunden.",
+        "hint": "Möglicherweise wurden Audit-Log, Anmeldeereignisse oder Vorfall-Zeitleisten direkt in der Datenbank geändert oder gelöscht. Vorfall im Adminportal prüfen, Datenbankzugänge klären und nach RUNBOOK «Hash-Kette» vorgehen."
+      },
+      "fact": {
+        "head": "{table}: Siegel {seq}, Kopf-Hash {hash}",
+        "empty": "{table}: noch kein Siegel",
+        "problem": "Abweichung in {table}, Siegel {seq}: {reason}"
+      },
+      "problem": {
+        "missing_seal": "Siegel fehlt",
+        "chain_link": "Verkettung zum vorherigen Siegel stimmt nicht",
+        "seal_hash": "Siegel verändert",
+        "row_count": "Anzahl Einträge stimmt nicht (gelöscht oder hinzugefügt)",
+        "digest": "Inhalt eines Eintrags verändert",
+        "person_fields": "Personenangaben verändert",
+        "restore_rows": "Restore-Siegel mit Einträgen",
+        "orphan_rows": "Einträge mit unbekanntem Siegel",
+        "orphan_tombstones": "Grabsteine mit unbekanntem Siegel",
+        "anchor_mismatch": "Kopf-Hash weicht vom Backup-Anker ab",
+        "anchor_missing": "Siegel aus dem Backup-Anker fehlt"
+      }
     }
   }
 }

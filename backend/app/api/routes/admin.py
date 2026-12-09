@@ -444,7 +444,13 @@ def list_audit_log(
         text(_AUDIT_SELECT + AUDIT_FILTER_SQL + " ORDER BY l.created_at DESC, l.id DESC LIMIT :limit OFFSET :offset"), params,
     ).all()
     total = db.scalar(text("SELECT count(*) FROM audit_log l" + AUDIT_FILTER_SQL), params) or 0
-    page = AuditLogPage(items=[_audit_entry(row) for row in rows], total=total, retention_days=settings.audit_log_retention_days)
+    from app.services import log_chain_service
+
+    seal = log_chain_service.sealed_until(db)
+    page = AuditLogPage(
+        items=[_audit_entry(row) for row in rows], total=total, retention_days=settings.audit_log_retention_days,
+        sealed_until=seal["sealed_until"], seal_legacy_pending=seal["legacy_pending"],
+    )
     # Ansehen protokollieren (Admin-Redesign §8.1 Nr. 3), gedrosselt: höchstens ein Eintrag pro
     # Admin in 10 Minuten. Erst am Ende, weil audit.log committet.
     _audit_audit_log_view(db, current_admin, filters.tenant_id)

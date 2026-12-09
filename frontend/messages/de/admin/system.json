@@ -284,6 +284,11 @@
         "title": "Gerätegebundene Sitzungen (DBSC)",
         "detail": "{mode, select, off {Ausgeschaltet: Sitzungen werden nicht an Geräte gebunden.} enforce {Erzwungen: gebundene Sitzungen gelten nur mit gültigem Gerätenachweis.} other {Messphase: binden und messen, niemand wird abgemeldet.}} {bound, number} aktive gebundene Sitzungen (Chrome und kompatible Browser). 7 Tage: {registered, number} gebunden, {refreshed, number} erneuert, {refreshFailed, number} Erneuerungen gescheitert, {wouldReject, number} wären abgewiesen, {rejected, number} abgewiesen.",
         "problem": "Gerätebindung der Sitzungen ausgeschaltet bzw. Messung gestört"
+      },
+      "log_chain": {
+        "title": "Hash-Kette der Sicherheitsprotokolle",
+        "detail": "{state, select, broken {Abweichung gefunden: Einträge wurden möglicherweise direkt in der Datenbank verändert oder gelöscht. Vorfall prüfen (RUNBOOK «Hash-Kette»).} behind {Unversiegelte Einträge seit {unsealedMinutes, number} Minuten – Job log_chain_seal prüfen.} other {Audit-Log, Anmeldeereignisse und Vorfall-Zeitleisten sind versiegelt ({seals, number} Siegel).}} {legacy, select, pending {Einträge von vor 1.14 werden als Altbestand versiegelt.} other {}}",
+        "problem": "Sicherheitsprotokolle: Hash-Kette gebrochen bzw. Versiegelung im Rückstand"
       }
     },
     "problems": {

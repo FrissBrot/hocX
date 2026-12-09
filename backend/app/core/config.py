@@ -159,6 +159,14 @@ class Settings(BaseSettings):
     # Verlauf der Job-Läufe für /admin/jobs (system_job_run, siehe job_registry.py) - der aktuelle
     # Stand pro Job in system_job_status bleibt unabhängig davon erhalten.
     job_run_retention_days: int = 30
+    # Hash-Kette der Sicherheitsprotokolle (1.14, TM-06, services/log_chain_service.py): Versiegeln,
+    # Prüfen (neue Abschnitte fortlaufend, alles wöchentlich), täglicher Anker an die Plattform-Owner,
+    # Warnung im Systemstatus, wenn unversiegelte Einträge älter sind als die Schwelle.
+    log_chain_seal_interval_minutes: int = 5
+    log_chain_verify_interval_minutes: int = 15
+    log_chain_full_verify_days: int = 7
+    log_chain_anchor_hours: int = 24
+    log_chain_unsealed_warning_minutes: int = 30
     # Systemmonitoring (/admin/system, ntfy-Alarme). docker_api_url zeigt auf den
     # docker-socket-proxy (nur Container-Lesezugriff, eigenes internes Netz - siehe Compose);
     # leer = keine Container-Übersicht, die übrigen Prüfungen laufen trotzdem.

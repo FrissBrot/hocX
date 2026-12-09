@@ -76,6 +76,7 @@ _CHECK_TITLES_DE = {
     "geoip": "Länder-Geolocation",
     "rls_unscoped": "Abfragen ohne Mandantenkontext (Messung)",
     "session_binding": "Gerätegebundene Sitzungen (DBSC)",
+    "log_chain": "Hash-Kette der Sicherheitsprotokolle",
     "parser_network": "Netz der Parser-Worker",
     "parser_service": "Parser-Dienst (Bilder und Dokumente)",
     "traefik_files": "Traefik-Konfigurationsdateien",
@@ -125,6 +126,7 @@ _CHECK_PROBLEM_TITLES_DE = {
     "geoip": "Länder-Geolocation gestört",
     "rls_unscoped": "Mandantentrennung: Rückfall «open» aktiv bzw. Messung gestört",
     "session_binding": "Gerätebindung der Sitzungen ausgeschaltet bzw. Messung gestört",
+    "log_chain": "Sicherheitsprotokolle: Hash-Kette gebrochen bzw. Versiegelung im Rückstand",
     "parser_network": "Parser-Worker erreichen das externe S3 nicht",
     "parser_service": "Parser-Dienst ohne volle Sandbox oder im Inline-Modus",
     "traefik_files": "Unbekannte Datei im Traefik-Dateiprovider",
@@ -258,6 +260,16 @@ def _check_message(check) -> str:
                     "Auf monitor bzw. enforce zurückstellen und deploy.sh ausführen (RUNBOOK «Gerätegebundene Sitzungen»)."
                 )
             return "Messung der Gerätebindung nicht lesbar - Redis prüfen (RUNBOOK «Gerätegebundene Sitzungen»)."
+        case "log_chain":
+            if params.get("state") == "broken":
+                return (
+                    "Abweichung in der Hash-Kette von Audit-Log, Anmeldeereignissen oder Vorfall-Zeitleisten - Einträge wurden "
+                    "möglicherweise direkt in der Datenbank geändert oder gelöscht. Vorfall prüfen (RUNBOOK «Hash-Kette»)."
+                )
+            return (
+                f"Unversiegelte Einträge seit {params.get('unsealedMinutes')} Minuten - Job log_chain_seal prüfen "
+                "(RUNBOOK «Hash-Kette»)."
+            )
         case "parser_network":
             return (
                 "Ein externes S3-Speicherprofil ist aktiv, aber Dokument-, Foto- und Video-Worker haben kein Internet - "

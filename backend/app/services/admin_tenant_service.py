@@ -1006,6 +1006,9 @@ class AdminTenantService:
             "stored_files": len(stored_files),
             "object_delete_errors": 0,
         }
+        # Vor dem Löschen: Konto, E-Mail und IP-Hash der Konten leeren - danach wären tenant_id und
+        # actor_user_id per FK NULL, und ein zweites SET NULL derselben Zeile in dieser Transaktion
+        # verletzte den Fremdschlüssel (0162).
         AuditService().forget_tenant(db, tenant_id)
         from app.services import erasure_journal
 
