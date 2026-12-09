@@ -1595,7 +1595,7 @@ body:has(.mobile-shell) .modal-shell.claude-wizard .modal-footer {
   min-height: 100dvh;
   box-sizing: border-box;
   padding: 36px 20px; /* design-ok: Seitenrand aus dem Design */
-  background: radial-gradient(circle at 50% 0%, var(--accent-soft), transparent 60%), var(--bg);
+  background: var(--bg);
   color: var(--text);
 }
 
