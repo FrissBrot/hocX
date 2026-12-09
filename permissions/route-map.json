@@ -3695,6 +3695,18 @@
         "settings.manage"
       ]
     },
+    "DELETE /api/nonprofit/draft": {
+      "handler": "nonprofit.discard_nonprofit_draft",
+      "requires": [
+        "settings.manage"
+      ]
+    },
+    "PUT /api/nonprofit/draft": {
+      "handler": "nonprofit.save_nonprofit_draft",
+      "requires": [
+        "settings.manage"
+      ]
+    },
     "DELETE /api/participants": {
       "handler": "participants.bulk_delete_participants",
       "requires": [

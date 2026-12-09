@@ -276,7 +276,16 @@
     "verifiedNameLocked": "Le nom a été vérifié par hocX et ne peut être modifié que via le support.",
     "unsavedChanges": "Modifications non enregistrées",
     "removeProfileImage": "Retirer le logo",
-    "profileImageRemoved": "Logo retiré."
+    "profileImageRemoved": "Logo retiré.",
+    "logoDropHint": "Glisser une image ici ou cliquer",
+    "logoDropActive": "Relâcher l’image",
+    "previewTitle": "Aperçu",
+    "identityTitle": "Identifiant et authenticité",
+    "identityDescription": "Pour les organisations partenaires et la preuve d’authenticité.",
+    "identityIdHelp": "Pour les partages, p. ex. d’un album photo",
+    "discard": "Annuler les modifications",
+    "removeLogoTitle": "Retirer le logo ?",
+    "removeLogoMessage": "La barre latérale et les e-mails afficheront ensuite les initiales « {initials} ». Vous pouvez à tout moment importer un nouveau logo."
   },
   "searchSynonyms": {
     "eyebrow": "Recherche",
@@ -398,9 +407,7 @@
     "loading": "Chargement …",
     "loadFailed": "Le statut Nonprofit n’a pas pu être chargé.",
     "error": "L’action a échoué.",
-    "approvedSince": "Votre organisation est admise comme Nonprofit depuis le {date} et donc aussi vérifiée par hocX. Désormais, seul le support peut modifier le nom.",
     "verificationMissing": "La vérification de votre organisation a été retirée. Tant qu’elle manque, vous ne pouvez pas réserver un nouvel abonnement Nonprofit.",
-    "pendingInfo": "Demande envoyée le {date}. Nous l’examinons personnellement et vous recontactons.",
     "rejectedInfo": "La dernière demande a été refusée : {reason} Vous pouvez compléter les indications et déposer une nouvelle demande.",
     "revokedInfo": "L’admission Nonprofit a été retirée. Un abonnement Nonprofit en cours se poursuit jusqu’à la fin de la période payée et n’est pas renouvelé ; ensuite ses fonctions sont en lecture seule jusqu’à la réservation d’un autre abonnement. Vos données restent entièrement conservées.",
     "noAutoBooking": "Une demande ou une admission ne modifie pas votre abonnement. Après l’accord, hocX vous contacte et passe à l’abonnement Nonprofit d’entente avec vous.",
@@ -443,12 +450,16 @@
       "unlimitedUsers": "Utilisateurs illimités",
       "storage": "{size} de stockage",
       "unlimitedStorage": "Stockage illimité",
-      "howToBookAfterApproval": "Après l’accord, hocX vous contacte et passe à l’abonnement Nonprofit souhaité – vous n’avez rien à réserver vous-mêmes."
+      "howToBookAfterApproval": "Après l’accord, hocX vous contacte et passe à l’abonnement Nonprofit souhaité – vous n’avez rien à réserver vous-mêmes.",
+      "columns": {
+        "plan": "Abonnement",
+        "price": "Prix",
+        "users": "Utilisateurs",
+        "storage": "Stockage"
+      }
     },
     "nextSteps": "hocX passe l’abonnement Nonprofit pour vous : après l’accord, nous vous contactons, ou vous pouvez vous adresser à l’exploitant. D’ici là, votre abonnement actuel reste inchangé.",
     "revokedWithVerificationInfo": "L’admission Nonprofit a été retirée en même temps que la vérification de votre organisation. Une nouvelle vérification ne la rétablit pas – une nouvelle demande est nécessaire. Un abonnement Nonprofit en cours se poursuit jusqu’à la fin de la période payée, ensuite ses fonctions sont en lecture seule. Vos données restent entièrement conservées.",
-    "validUntil": "L’admission est valable jusqu’au {date} et se confirme brièvement tous les deux ans.",
-    "reconfirmedOn": "dernière confirmation le {date}",
     "expiredInfo": "L’agrément a expiré. Merci de confirmer vos informations ci-dessous – hocX les vérifie et prolonge l’agrément. Rien n’est bloqué.",
     "readOnlyInfo": "Depuis le {date}, les fonctions de l’abonnement Nonprofit sont en lecture seule (admission retirée, période payée terminée). Aucune donnée n’a été supprimée. Dès que hocX a réservé un autre abonnement pour vous, tout est à nouveau utilisable – adressez-vous à l’exploitant.",
     "confirm": {
@@ -464,8 +475,44 @@
       "intro": "L’agrément a expiré. Vérifiez vos informations, adaptez-les si nécessaire et envoyez-les. hocX examine la demande et prolonge l’agrément ; d’ici là, rien n’est bloqué.",
       "submit": "Demander la prolongation",
       "done": "Merci – hocX examine votre demande de prolongation.",
-      "pending": "Votre demande de prolongation du {date} est en cours d’examen par hocX. D’ici là, rien n’est bloqué.",
       "update": "Mettre à jour la demande"
+    },
+    "actions": {
+      "apply": "Déposer une demande",
+      "applyAgain": "Déposer une nouvelle demande"
+    },
+    "rows": {
+      "columnDate": "Date",
+      "columnState": "État",
+      "none": "Aucune demande pour le moment.",
+      "requested": "Demande envoyée, en cours d’examen",
+      "rejected": "Demande refusée",
+      "approved": "Admise comme organisation à but non lucratif et vérifiée",
+      "reconfirmed": "Informations confirmées",
+      "validUntil": "Admission valable jusqu’au",
+      "renewalRequested": "Prolongation demandée, en cours d’examen",
+      "revoked": "Admission retirée",
+      "readOnly": "Fonctions de l’abonnement Nonprofit en lecture seule"
+    },
+    "submittedData": {
+      "title": "Informations envoyées"
+    },
+    "draft": {
+      "title": "Brouillon",
+      "badge": "Brouillon",
+      "lastEdited": "Dernière modification par {name} le {date}.",
+      "lastEditedAnon": "Dernière modification le {date}.",
+      "missing": "Il manque encore : {fields}.",
+      "complete": "Toutes les informations obligatoires sont remplies. Vous confirmez les deux déclarations lors de l’envoi.",
+      "sharedHint": "Le brouillon est visible par tous les administrateurs de votre organisation, mais pas par hocX.",
+      "resume": "Continuer à modifier",
+      "discard": "Supprimer le brouillon",
+      "discardConfirm": "Supprimer le brouillon ? Les saisies effectuées seront perdues.",
+      "discarded": "Brouillon supprimé.",
+      "saving": "Enregistrement du brouillon …",
+      "saved": "Brouillon enregistré.",
+      "saveFailed": "Le brouillon n’a pas pu être enregistré.",
+      "autosaveHint": "Vos saisies sont enregistrées automatiquement comme brouillon."
     }
   }
 }

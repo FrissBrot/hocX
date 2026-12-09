@@ -450,3 +450,85 @@ def test_retention_keeps_only_the_application_of_the_active_approval(db, setup):
     assert remaining() == ["approved"]
     np_admin.revoke_nonprofit(tenant.public_id, np_admin.AdminNonprofitDecision(note="Entzug"), db=db, admin=admin)
     assert remaining() == []
+
+
+# ── Entwurf (0930) ────────────────────────────────────────────────────────────────────────────
+
+
+def _draft(**overrides) -> np_routes.NonprofitDraftWrite:
+    return np_routes.NonprofitDraftWrite(**overrides)
+
+
+def test_draft_is_saved_without_required_fields_and_read_back(db, setup):
+    tenant, _, user, _ = setup
+    assert np_routes.get_nonprofit_status(db=db, user=user).draft is None
+    status = np_routes.save_nonprofit_draft(_draft(purpose="Nur ein Anfang", areas=["sport", "youth"]), db=db, user=user)
+    assert status.draft is not None
+    assert status.draft.purpose == "Nur ein Anfang" and status.draft.contact_name == ""
+    assert status.draft.areas == ["youth", "sport"]
+    assert status.draft.updated_at is not None
+    # Kein Antrag entsteht aus dem Entwurf
+    assert status.status == "none" and status.applications == []
+    again = np_routes.save_nonprofit_draft(_draft(contact_name="Anna", legal_form="association"), db=db, user=user)
+    assert again.draft.contact_name == "Anna" and again.draft.purpose == ""
+    assert db.scalar(text("SELECT count(*) FROM nonprofit_draft WHERE tenant_id = :t"), {"t": tenant.id}) == 1
+
+
+def test_draft_validates_enums_and_sizes(db, setup):
+    _, _, user, _ = setup
+    with pytest.raises(HTTPException) as exc:
+        np_routes.save_nonprofit_draft(_draft(legal_form="company"), db=db, user=user)
+    assert exc.value.status_code == 409
+    with pytest.raises(HTTPException):
+        np_routes.save_nonprofit_draft(_draft(areas=["unknown"]), db=db, user=user)
+    with pytest.raises(ValueError):
+        _draft(purpose="x" * 4001)
+    with pytest.raises(ValueError):
+        _draft(website_url="javascript:alert(1)")
+    with pytest.raises(ValueError):
+        np_routes.NonprofitDraftWrite(confirms_no_profit=True)  # Bestätigungen werden nicht gespeichert
+
+
+def test_draft_needs_settings_permission(db, setup):
+    tenant, _, user, _ = setup
+    np_routes.save_nonprofit_draft(_draft(purpose="x"), db=db, user=user)
+    for role in ("writer", "reader", "kassier"):
+        member = make_current_user(tenant.id, role=role)
+        with pytest.raises(HTTPException) as exc:
+            np_routes.save_nonprofit_draft(_draft(), db=db, user=member)
+        assert exc.value.status_code == 403
+        with pytest.raises(HTTPException) as exc:
+            np_routes.discard_nonprofit_draft(db=db, user=member)
+        assert exc.value.status_code == 403
+        with pytest.raises(HTTPException):
+            np_routes.get_nonprofit_status(db=db, user=member)
+
+
+def test_draft_is_tenant_scoped(db, setup):
+    tenant, other, user, _ = setup
+    np_routes.save_nonprofit_draft(_draft(purpose="geheim"), db=db, user=user)
+    other_admin = make_current_user(other.id, role="admin", user_id=2)
+    assert np_routes.get_nonprofit_status(db=db, user=other_admin).draft is None
+    np_routes.save_nonprofit_draft(_draft(purpose="fremd"), db=db, user=other_admin)
+    assert np_routes.get_nonprofit_status(db=db, user=user).draft.purpose == "geheim"
+    # Verwerfen trifft nur den eigenen Mandanten
+    np_routes.discard_nonprofit_draft(db=db, user=other_admin)
+    assert np_routes.get_nonprofit_status(db=db, user=other_admin).draft is None
+    assert np_routes.get_nonprofit_status(db=db, user=user).draft.purpose == "geheim"
+
+
+def test_draft_is_discarded_and_removed_on_submit(db, setup):
+    tenant, _, user, _ = setup
+    np_routes.save_nonprofit_draft(_draft(purpose="x"), db=db, user=user)
+    assert np_routes.discard_nonprofit_draft(db=db, user=user).draft is None
+    np_routes.save_nonprofit_draft(_draft(purpose="y"), db=db, user=user)
+    status = np_routes.submit_nonprofit_application(_application(), db=db, user=user)
+    assert status.draft is None and status.status == "pending"
+
+
+def test_platform_admin_does_not_see_the_draft(db, setup):
+    tenant, _, user, admin = setup
+    np_routes.save_nonprofit_draft(_draft(purpose="nur für die Organisation"), db=db, user=user)
+    detail = np_admin.get_tenant_nonprofit(tenant.public_id, db=db, admin=admin)
+    assert "nur für die Organisation" not in detail.model_dump_json()
+    assert "draft" not in detail.model_dump()

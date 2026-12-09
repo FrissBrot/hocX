@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { apiFetch, toast, refresh } = vi.hoisted(() => ({ apiFetch: vi.fn(), toast: vi.fn(), refresh: vi.fn() }));
+const { apiFetch, toast, refresh, confirm } = vi.hoisted(() => ({ apiFetch: vi.fn(), toast: vi.fn(), refresh: vi.fn(), confirm: vi.fn() }));
 vi.mock("@/lib/api/client", () => {
   class ApiError extends Error {
     constructor(message: string, public readonly kind: string, public readonly status?: number, public readonly detail?: unknown) {
@@ -11,6 +11,7 @@ vi.mock("@/lib/api/client", () => {
   return { browserApiFetch: apiFetch, ApiError };
 });
 vi.mock("@/contexts/toast-context", () => ({ useToast: () => toast }));
+vi.mock("@/contexts/confirm-context", () => ({ useConfirm: () => confirm }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 vi.mock("@/components/settings/tenant-domains-manager", () => ({ useTenantDomains: () => ({ domains: [] }) }));
 
@@ -44,26 +45,62 @@ describe("TenantGeneralSettings", () => {
   beforeEach(() => {
     apiFetch.mockReset();
     toast.mockReset();
+    confirm.mockReset();
+    URL.createObjectURL = vi.fn(() => "blob:logo-preview");
+    URL.revokeObjectURL = vi.fn();
     apiFetch.mockImplementation(route);
   });
 
-  it("speichert die Sprache der Organisation, ohne Kanton, und zeigt ungespeicherte Änderungen", async () => {
+  it("Speicherleiste erscheint nur bei Änderungen, speichert die Sprache ohne Kanton und lässt sich verwerfen", async () => {
     render(<TenantGeneralSettings initialTenant={TENANT} />);
-    const save = screen.getByRole("button", { name: "Speichern" });
-    expect(save).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Speichern" })).not.toBeInTheDocument();
     expect(screen.queryByText("Kanton")).not.toBeInTheDocument();
-    expect(screen.queryByText("Ungespeicherte Änderungen")).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Ungespeicherte Änderungen" })).not.toBeInTheDocument();
 
     fireEvent.change(languageSelect(), { target: { value: "fr" } });
-    expect(save).toBeEnabled();
-    expect(screen.getByRole("status")).toHaveTextContent("Ungespeicherte Änderungen");
+    expect(screen.getByRole("region", { name: "Ungespeicherte Änderungen" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Verwerfen" }));
+    expect(languageSelect().value).toBe("");
+    expect(screen.queryByRole("button", { name: "Speichern" })).not.toBeInTheDocument();
 
-    fireEvent.submit(save.closest("form")!);
+    fireEvent.change(languageSelect(), { target: { value: "fr" } });
+    fireEvent.click(screen.getByRole("button", { name: "Speichern" }));
     await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.any(String), "success"));
     const form = sentForm();
     expect(form.get("default_language")).toBe("fr");
     expect(form.get("name")).toBe("Pfadi Test");
     expect(form.has("region_code")).toBe(false);
+  });
+
+  it("zeigt Logo, Angaben, Vorschau und Kennung als eigene Blöcke", () => {
+    render(<TenantGeneralSettings initialTenant={TENANT} />);
+    expect(screen.getByRole("heading", { name: "Kennung & Echtheit" })).toBeInTheDocument();
+    expect(screen.getByRole("complementary")).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "Profilbild ändern" })).toHaveLength(2);
+  });
+
+  it("gewähltes Logo (Klick oder Ziehen) erscheint sofort in der Vorschau, ungültige Dateien werden abgelehnt", () => {
+    render(<TenantGeneralSettings initialTenant={TENANT} />);
+    const drop = screen.getAllByRole("button", { name: "Profilbild ändern" })[0];
+    const file = new File(["x"], "logo.png", { type: "image/png" });
+    fireEvent.drop(drop, { dataTransfer: { files: [file] } });
+    expect(document.querySelector('.setup-pv-logo[src="blob:logo-preview"]')).not.toBeNull();
+    expect(screen.getByRole("region", { name: "Ungespeicherte Änderungen" })).toBeInTheDocument();
+    fireEvent.drop(drop, { dataTransfer: { files: [new File(["x"], "doc.txt", { type: "text/plain" })] } });
+    expect(toast).toHaveBeenCalledWith(expect.any(String), "error");
+  });
+
+  it("Logo entfernen fragt zuerst nach", async () => {
+    const withLogo = { ...TENANT, profile_image_url: "https://example.org/logo.png" };
+    apiFetch.mockImplementation((url: string, init?: RequestInit) =>
+      init?.method === "DELETE" ? Promise.resolve({ ...withLogo, profile_image_url: null }) : route(url, init));
+    confirm.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+    render(<TenantGeneralSettings initialTenant={withLogo} />);
+    fireEvent.click(screen.getByRole("button", { name: "Logo entfernen" }));
+    await waitFor(() => expect(confirm).toHaveBeenCalledTimes(1));
+    expect(apiFetch).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Logo entfernen" }));
+    await waitFor(() => expect(apiFetch).toHaveBeenCalledWith("/api/tenants/t1/profile-image", { method: "DELETE" }));
   });
 
   it("übersetzt den Fehlercode einer unbekannten Sprache", async () => {
@@ -73,13 +110,13 @@ describe("TenantGeneralSettings", () => {
         : route(url, init));
     render(<TenantGeneralSettings initialTenant={TENANT} />);
     fireEvent.change(languageSelect(), { target: { value: "fr" } });
-    fireEvent.submit(screen.getByRole("button", { name: "Speichern" }).closest("form")!);
+    fireEvent.click(screen.getByRole("button", { name: "Speichern" }));
     await waitFor(() => expect(toast).toHaveBeenCalledWith("Diese Sprache wird nicht unterstützt.", "error"));
   });
 
   it("verifizierter Name: nur lesend, mit Hinweis und Support-Link, Name wird nicht mitgeschickt", async () => {
     render(<TenantGeneralSettings initialTenant={{ ...TENANT, identity_verified: true }} supportEmail="support@example.org" />);
-    // 1.13.1: gesperrtes Feld als statischer Wert, kein Eingabefeld, nicht fokussierbar
+    // 1.14: Name als Text mit Abzeichen und Support-Link, kein Eingabefeld, nicht fokussierbar
     const name = screen.getByRole("group", { name: "Name der Organisation" });
     expect(name).toHaveTextContent(TENANT.name);
     expect(name).toHaveAccessibleDescription(/Verifizierter Name – Änderung nur über den Support/);
@@ -92,7 +129,7 @@ describe("TenantGeneralSettings", () => {
     expect(name).not.toHaveFocus();
     expect(name.querySelector("input, textarea, [tabindex]")).toBeNull();
     fireEvent.change(languageSelect(), { target: { value: "fr" } });
-    fireEvent.submit(screen.getByRole("button", { name: "Speichern" }).closest("form")!);
+    fireEvent.click(screen.getByRole("button", { name: "Speichern" }));
     await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.any(String), "success"));
     expect(sentForm().has("name")).toBe(false);
   });
@@ -104,7 +141,7 @@ describe("TenantGeneralSettings", () => {
         : route(url, init));
     render(<TenantGeneralSettings initialTenant={TENANT} />);
     fireEvent.change(screen.getByLabelText("Name der Organisation"), { target: { value: "Pfadi Neu" } });
-    fireEvent.submit(screen.getByRole("button", { name: "Speichern" }).closest("form")!);
+    fireEvent.click(screen.getByRole("button", { name: "Speichern" }));
     await waitFor(() => expect(toast).toHaveBeenCalledWith("Der Name ist von hocX verifiziert und kann nur über den Support geändert werden.", "error"));
   });
 });
