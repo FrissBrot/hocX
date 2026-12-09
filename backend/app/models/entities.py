@@ -1274,6 +1274,27 @@ class NonprofitApplication(Base):
     decision_note: Mapped[str | None] = mapped_column(Text)
 
 
+class NonprofitDraft(Base):
+    """Entwurf des Nonprofit-Antrags (0920): höchstens einer je Mandant, sichtbar für alle Administratoren
+    der Organisation (nicht für das Adminportal). Dieselben Felder wie der Antrag, ohne Pflichtprüfung;
+    die beiden Bestätigungen werden nicht gespeichert."""
+
+    __tablename__ = "nonprofit_draft"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenant.id", ondelete="CASCADE"), nullable=False, unique=True)
+    legal_form: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("''"), default="")
+    purpose: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("''"), default="")
+    contribution: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("''"), default="")
+    areas: Mapped[list[str]] = mapped_column(ARRAY(Text), nullable=False, server_default=text("'{}'"), default=list)
+    website_url: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("''"), default="")
+    evidence: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("''"), default="")
+    contact_name: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("''"), default="")
+    contact_role: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("''"), default="")
+    updated_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("app_user.id", ondelete="SET NULL"))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("NOW()"))
+
+
 class ElementType(Base):
     __tablename__ = "element_type"
 

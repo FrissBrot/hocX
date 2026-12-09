@@ -42,11 +42,12 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import and_, select
+from sqlalchemy import and_, delete, select
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
 from app.core.security import CurrentUser
-from app.models import NonprofitApplication, NonprofitConfirmation, Plan, Tenant
+from app.models import NonprofitApplication, NonprofitConfirmation, NonprofitDraft, Participant, Plan, Tenant
 from app.services import identity_verification_service as verification
 from app.services.audit_service import AuditService
 
@@ -252,11 +253,64 @@ def submit(db: Session, tenant: Tenant, *, actor: CurrentUser, data: Application
         requested_by=actor.user_id,
     )
     db.add(row)
+    delete_draft(db, tenant.id)
     db.flush()
     audit.log(
         db, action="nonprofit.requested", actor=actor, tenant_id=tenant.id, entity_type="nonprofit_application", entity_id=row.id, commit=False,
     )
     return row
+
+
+@dataclass(frozen=True)
+class DraftInput:
+    """Entwurf (0920): dieselben Felder wie der Antrag, alle optional; die Bestätigungen gehören nicht dazu."""
+
+    legal_form: str = ""
+    purpose: str = ""
+    contribution: str = ""
+    areas: tuple[str, ...] = ()
+    website_url: str = ""
+    evidence: str = ""
+    contact_name: str = ""
+    contact_role: str = ""
+
+
+def get_draft(db: Session, tenant_id: int) -> NonprofitDraft | None:
+    return db.scalars(select(NonprofitDraft).where(NonprofitDraft.tenant_id == tenant_id)).first()
+
+
+def draft_author_name(db: Session, draft: NonprofitDraft) -> str | None:
+    if draft.updated_by is None:
+        return None
+    return db.scalar(select(Participant.display_name).where(Participant.id == draft.updated_by, Participant.tenant_id == draft.tenant_id))
+
+
+def save_draft(db: Session, tenant: Tenant, *, actor: CurrentUser, data: DraftInput) -> NonprofitDraft:
+    """Entwurf des Mandanten anlegen oder überschreiben (eine Zeile je Mandant, kein Pflichtfeld)."""
+    if data.legal_form and data.legal_form not in LEGAL_FORMS or any(area not in AREAS for area in data.areas):
+        raise NonprofitStateError("apiError.nonprofitInvalid")
+    values = {
+        "legal_form": data.legal_form,
+        "purpose": data.purpose,
+        "contribution": data.contribution,
+        "areas": sorted(set(data.areas), key=AREAS.index),
+        "website_url": data.website_url,
+        "evidence": data.evidence,
+        "contact_name": data.contact_name,
+        "contact_role": data.contact_role,
+        "updated_by": actor.user_id,
+        "updated_at": datetime.now(UTC),
+    }
+    stmt = pg_insert(NonprofitDraft).values(tenant_id=tenant.id, **values)
+    db.execute(stmt.on_conflict_do_update(index_elements=[NonprofitDraft.tenant_id], set_=values))
+    db.flush()
+    draft = get_draft(db, tenant.id)
+    db.refresh(draft)
+    return draft
+
+
+def delete_draft(db: Session, tenant_id: int) -> bool:
+    return db.execute(delete(NonprofitDraft).where(NonprofitDraft.tenant_id == tenant_id)).rowcount > 0
 
 
 def withdraw(db: Session, tenant: Tenant, *, actor: CurrentUser) -> None:
@@ -513,6 +567,7 @@ def confirm(db: Session, tenant: Tenant, *, actor: CurrentUser, data: Confirmati
         tenant.nonprofit_reconfirmed_at = now
         _reset_validity(tenant, now)
         db.add(tenant)
+    delete_draft(db, tenant.id)
     db.flush()
     audit.log(
         db, action="nonprofit.renewal_requested" if renewal else "nonprofit.confirmed", actor=actor, tenant_id=tenant.id,

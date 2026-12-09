@@ -276,7 +276,16 @@
     "verifiedNameLocked": "Il nome è stato verificato da hocX e può essere modificato solo tramite il supporto.",
     "unsavedChanges": "Modifiche non salvate",
     "removeProfileImage": "Rimuovi logo",
-    "profileImageRemoved": "Logo rimosso."
+    "profileImageRemoved": "Logo rimosso.",
+    "logoDropHint": "Trascina un’immagine qui o fai clic",
+    "logoDropActive": "Rilascia l’immagine",
+    "previewTitle": "Anteprima",
+    "identityTitle": "Identificativo e autenticità",
+    "identityDescription": "Per le organizzazioni partner e la prova di autenticità.",
+    "identityIdHelp": "Per le condivisioni, ad es. di un album fotografico",
+    "discard": "Annulla modifiche",
+    "removeLogoTitle": "Rimuovere il logo?",
+    "removeLogoMessage": "La barra laterale e le e-mail mostreranno poi le iniziali «{initials}». Puoi caricare un nuovo logo in qualsiasi momento."
   },
   "searchSynonyms": {
     "eyebrow": "Ricerca",
@@ -398,9 +407,7 @@
     "loading": "Caricamento …",
     "loadFailed": "Non è stato possibile caricare lo stato Nonprofit.",
     "error": "L’azione non è riuscita.",
-    "approvedSince": "La vostra organizzazione è ammessa come Nonprofit dal {date} ed è quindi anche verificata da hocX. D’ora in poi solo il supporto può cambiare il nome.",
     "verificationMissing": "La verifica della vostra organizzazione è stata revocata. Finché manca, non potete prenotare un nuovo abbonamento Nonprofit.",
-    "pendingInfo": "Richiesta inviata il {date}. La esaminiamo personalmente e vi ricontattiamo.",
     "rejectedInfo": "L’ultima richiesta è stata respinta: {reason} Potete completare le indicazioni e inviare una nuova richiesta.",
     "revokedInfo": "L’ammissione Nonprofit è stata revocata. Un abbonamento Nonprofit in corso continua fino alla fine del periodo pagato e non viene rinnovato; dopo le sue funzioni sono in sola lettura finché non viene prenotato un altro abbonamento. I vostri dati restano integralmente conservati.",
     "noAutoBooking": "Una domanda o un’approvazione non modifica il vostro abbonamento. Dopo l’approvazione hocX vi contatta e passa all’abbonamento Nonprofit d’intesa con voi.",
@@ -443,12 +450,16 @@
       "unlimitedUsers": "Utenti illimitati",
       "storage": "{size} di spazio",
       "unlimitedStorage": "Spazio illimitato",
-      "howToBookAfterApproval": "Dopo l’approvazione hocX vi contatta e imposta l’abbonamento Nonprofit desiderato – non dovete prenotare nulla voi."
+      "howToBookAfterApproval": "Dopo l’approvazione hocX vi contatta e imposta l’abbonamento Nonprofit desiderato – non dovete prenotare nulla voi.",
+      "columns": {
+        "plan": "Abbonamento",
+        "price": "Prezzo",
+        "users": "Utenti",
+        "storage": "Spazio"
+      }
     },
     "nextSteps": "L’abbonamento Nonprofit lo imposta hocX per voi: dopo l’approvazione vi contattiamo, oppure potete rivolgervi al gestore. Fino ad allora il vostro abbonamento attuale resta invariato.",
     "revokedWithVerificationInfo": "L’ammissione Nonprofit è stata revocata insieme alla verifica della vostra organizzazione. Una nuova verifica non la ripristina – serve una nuova domanda. Un abbonamento Nonprofit in corso continua fino alla fine del periodo pagato, dopo le sue funzioni sono in sola lettura. I vostri dati restano integralmente conservati.",
-    "validUntil": "L’ammissione è valida fino al {date} e va confermata brevemente ogni due anni.",
-    "reconfirmedOn": "ultima conferma il {date}",
     "expiredInfo": "L’ammissione è scaduta. Confermate i vostri dati qui sotto – hocX li verifica e proroga l’ammissione. Non viene bloccato nulla.",
     "readOnlyInfo": "Dal {date} le funzioni dell’abbonamento Nonprofit sono in sola lettura (ammissione revocata, periodo pagato terminato). Nessun dato è stato eliminato. Non appena hocX ha prenotato un altro abbonamento per voi, tutto è di nuovo utilizzabile – rivolgetevi al gestore.",
     "confirm": {
@@ -464,8 +475,44 @@
       "intro": "L’ammissione è scaduta. Verificate i vostri dati, adattateli se necessario e inviateli. hocX esamina la richiesta e proroga l’ammissione; nel frattempo non viene bloccato nulla.",
       "submit": "Richiedere la proroga",
       "done": "Grazie – hocX sta esaminando la vostra richiesta di proroga.",
-      "pending": "La vostra richiesta di proroga del {date} è in esame presso hocX. Nel frattempo non viene bloccato nulla.",
       "update": "Aggiornare la richiesta"
+    },
+    "actions": {
+      "apply": "Presenta richiesta",
+      "applyAgain": "Presenta una nuova richiesta"
+    },
+    "rows": {
+      "columnDate": "Data",
+      "columnState": "Stato",
+      "none": "Nessuna richiesta finora.",
+      "requested": "Richiesta inviata, in esame",
+      "rejected": "Richiesta respinta",
+      "approved": "Ammessa come organizzazione senza scopo di lucro e verificata",
+      "reconfirmed": "Dati confermati",
+      "validUntil": "Ammissione valida fino al",
+      "renewalRequested": "Proroga richiesta, in esame",
+      "revoked": "Ammissione revocata",
+      "readOnly": "Funzioni dell’abbonamento Nonprofit solo in lettura"
+    },
+    "submittedData": {
+      "title": "Dati inviati"
+    },
+    "draft": {
+      "title": "Bozza",
+      "badge": "Bozza",
+      "lastEdited": "Ultima modifica di {name} il {date}.",
+      "lastEditedAnon": "Ultima modifica il {date}.",
+      "missing": "Mancano ancora: {fields}.",
+      "complete": "Tutti i dati obbligatori sono compilati. Le due dichiarazioni si confermano all’invio.",
+      "sharedHint": "La bozza è visibile a tutti gli amministratori della vostra organizzazione, ma non a hocX.",
+      "resume": "Continua a modificare",
+      "discard": "Scarta bozza",
+      "discardConfirm": "Scartare la bozza? Quanto inserito finora andrà perso.",
+      "discarded": "Bozza scartata.",
+      "saving": "Salvataggio della bozza …",
+      "saved": "Bozza salvata.",
+      "saveFailed": "Impossibile salvare la bozza.",
+      "autosaveHint": "Quanto inserito viene salvato automaticamente come bozza."
     }
   }
 }
