@@ -2,7 +2,12 @@
 
     python -m app.workers.backup_worker
 
-Einziger Prozess mit Zugang zum Borg-Repository (SSH-Schlüssel, Passphrase als Docker-Secrets).
+Einziger Prozess mit Zugang zu den Borg-Repositories (SSH-Schlüssel, Passphrasen als Docker-Secrets).
+Mehrere Ziele (1.14, H-08): je Ziel eigene Läufe (eigene Erfassung, eigener Inhaltsindex), eigener
+Status und eigene Prüfungen; ein Ziel, das ausfällt, hält die anderen nicht auf (Aufträge tragen
+target_id, ein fehlgeschlagener oder wartender Auftrag blockiert nur sein Ziel). Ziele kommen nur
+aus der Server-Konfiguration (app/backup/config.py); Änderungen meldet der Worker beim Start an
+alle Owner (Admin-Alarm «backup_targets_changed»).
 Das Backend legt nur Aufträge an (backup_job, backup_restore_job); dieser Worker
 - plant Backups (Takt aus backup_settings, Default alle 6 Stunden), Integritätsprüfungen,
   Restore-Tests und die Retention,
@@ -33,11 +38,12 @@ from sqlalchemy.exc import IntegrityError, OperationalError
 
 from app.backup import jobs, schedule
 from app.backup.borg import Borg, BorgError
-from app.backup.config import BackupConfigError, load_config
+from app.backup.config import BackupConfig, BackupConfigError, load_targets
 from app.backup.pgtools import PgToolError
 from app.backup.restore_core import RestoreError
 from app.backup.run_backup import RunEnv, finish_cleanup, preflight_repository
-from app.backup.status import settings_row, update_repository_status
+from app.backup.status import settings_row, target_row, update_repository_status
+from app.backup.status import target_schedule as status_target_schedule
 from app.core.background_loops import RESERVED_LOCK_IDS
 from app.core.config import settings
 from app.core.db import SessionLocal, engine, system_session
@@ -46,7 +52,7 @@ from app.core.error_log import record_system_error
 from app.core.job_runs import format_job_error, record_job_run
 from app.core.objstore_client import StorageError, StorageUnavailable
 from app.core.storage import get_object_store
-from app.models import BackupJob, BackupRestoreJob, BackupSet
+from app.models import BackupJob, BackupRestoreJob, BackupSet, BackupTarget
 from app.services import ntfy_client
 from app.services.notification_settings_service import NotificationSettingsService
 from app.services.storage_profile_service import profile_config
@@ -58,10 +64,19 @@ RUN_JOB_NAMES = {"backup": "backup_run", "verify": "backup_verify", "restore_tes
 POLL_SECONDS = float(os.environ.get("BACKUP_WORKER_POLL_SECONDS", "10"))
 REPOSITORY_PROBE_INTERVAL = timedelta(minutes=30)
 ADVISORY_LOCK_ID = RESERVED_LOCK_IDS["backup_worker_repository"]
+Envs = dict[int, RunEnv]
 
 
-def build_env() -> RunEnv:
-    config = load_config()
+def as_envs(env: RunEnv | Envs | None) -> Envs:
+    """Einzelnes RunEnv (Tests, ein Ziel) oder Abbildung Ziel -> RunEnv."""
+    if env is None:
+        return {}
+    if isinstance(env, dict):
+        return env
+    return {int(getattr(env.config, "target_id", 1) or 1): env}
+
+
+def build_env(config: BackupConfig) -> RunEnv:
     return RunEnv(
         config=config,
         borg=Borg(config),
@@ -95,12 +110,13 @@ def in_heavy_window(now: datetime) -> bool:
     return start <= hour < end if start <= end else (hour >= start or hour < end)
 
 
-def _enqueue(db, *, kind: str, trigger: str, key: str, options: dict[str, Any] | None = None) -> bool:
+def _enqueue(db, *, kind: str, trigger: str, key: str, options: dict[str, Any] | None = None, target_id: int = 1) -> bool:
     if db.scalar(select(BackupJob.id).where(BackupJob.idempotency_key == key)) is not None:
         return False
-    if db.scalar(select(BackupJob.id).where(BackupJob.kind == kind, BackupJob.state.in_(jobs.OPEN_JOB_STATES))) is not None:
+    if db.scalar(select(BackupJob.id).where(BackupJob.target_id == target_id, BackupJob.kind == kind,
+                                            BackupJob.state.in_(jobs.OPEN_JOB_STATES))) is not None:
         return False
-    db.add(BackupJob(kind=kind, trigger=trigger, idempotency_key=key, options=options or {}))
+    db.add(BackupJob(kind=kind, trigger=trigger, idempotency_key=key, options=options or {}, target_id=target_id))
     try:
         db.commit()
     except IntegrityError:
@@ -109,32 +125,59 @@ def _enqueue(db, *, kind: str, trigger: str, key: str, options: dict[str, Any] |
     return True
 
 
-def schedule_tick(db, now: datetime) -> list[str]:
+def target_key(target_id: int, key: str) -> str:
+    """Idempotenzschlüssel je Ziel; Ziel 1 behält die bisherige Schreibweise."""
+    return key if target_id == 1 else f"t{target_id}:{key}"
+
+
+def target_schedule(db, target_id: int) -> tuple[int, int]:
+    """(Intervall in Stunden, Versatz in Minuten) eines Ziels (app/backup/status.py)."""
+    return status_target_schedule(settings_row(db), target_row(db, target_id), target_id)
+
+
+def active_target_ids(db) -> list[int]:
+    ids = list(db.scalars(select(BackupTarget.id).where(BackupTarget.configured.is_(True)).order_by(BackupTarget.id)))
+    return ids or [1]
+
+
+def schedule_tick(db, now: datetime, target_ids: list[int] | None = None) -> list[str]:
+    """Plant Backups, Prüfungen, Restore-Tests und Retention je Ziel. Rückgabe: angelegte Arten
+    (Ziel 1 ohne Zusatz, weitere als «<art>:t<n>»)."""
     row = settings_row(db)
     created: list[str] = []
     if not row.schedule_enabled:
         return created
-    slot = schedule_slot(now, row.interval_hours, row.schedule_offset_minutes)
-    if _enqueue(db, kind="backup", trigger="schedule", key=schedule.slot_key(slot)):
+    for target_id in (target_ids or active_target_ids(db)):
+        created += [kind if target_id == 1 else f"{kind}:t{target_id}" for kind in _schedule_target(db, now, target_id)]
+    return created
+
+
+def _schedule_target(db, now: datetime, target_id: int) -> list[str]:
+    row = settings_row(db)
+    created: list[str] = []
+    interval, offset = target_schedule(db, target_id)
+    slot = schedule_slot(now, interval, offset)
+    if _enqueue(db, kind="backup", trigger="schedule", key=target_key(target_id, schedule.slot_key(slot)), target_id=target_id):
         created.append("backup")
-    has_set = db.scalar(select(BackupSet.id).where(BackupSet.state.in_(("completed", "partial"))).limit(1)) is not None
+    has_set = db.scalar(select(BackupSet.id).where(BackupSet.target_id == target_id, BackupSet.state.in_(("completed", "partial"))).limit(1)) is not None
     if not has_set:
         return created
-    last_verify = db.scalar(select(BackupJob.finished_at).where(BackupJob.kind == "verify", BackupJob.state == "completed")
+    last_verify = db.scalar(select(BackupJob.finished_at).where(BackupJob.target_id == target_id, BackupJob.kind == "verify", BackupJob.state == "completed")
                             .order_by(BackupJob.finished_at.desc()).limit(1))
     # Verify und Restore-Test belasten Datenbank (pg_restore in dieselbe Instanz) und Speicher
     # stark - nur im nächtlichen Wartungsfenster (Concurrency-Audit CONC-018), nicht zu der Uhrzeit,
-    # zu der der letzte Lauf zufällig fertig wurde.
+    # zu der der letzte Lauf zufällig fertig wurde. Je Ziel; die Aufträge laufen nacheinander.
     heavy_window = in_heavy_window(now)
     if heavy_window and (last_verify is None or now - last_verify > timedelta(hours=row.verify_interval_hours)):
-        if _enqueue(db, kind="verify", trigger="schedule", key=f"verify:{now:%Y%m%d%H}"):
+        if _enqueue(db, kind="verify", trigger="schedule", key=target_key(target_id, f"verify:{now:%Y%m%d%H}"), target_id=target_id):
             created.append("verify")
-    last_test = db.scalar(select(BackupJob.finished_at).where(BackupJob.kind == "restore_test", BackupJob.state == "completed")
+    last_test = db.scalar(select(BackupJob.finished_at).where(BackupJob.target_id == target_id, BackupJob.kind == "restore_test",
+                                                              BackupJob.state == "completed")
                           .order_by(BackupJob.finished_at.desc()).limit(1))
     if heavy_window and (last_test is None or now - last_test > timedelta(days=row.restore_test_interval_days)):
-        if _enqueue(db, kind="restore_test", trigger="schedule", key=f"restore_test:{now:%Y%m%d}"):
+        if _enqueue(db, kind="restore_test", trigger="schedule", key=target_key(target_id, f"restore_test:{now:%Y%m%d}"), target_id=target_id):
             created.append("restore_test")
-    if _enqueue(db, kind="retention", trigger="schedule", key=f"retention:{now:%Y%m%d}"):
+    if _enqueue(db, kind="retention", trigger="schedule", key=target_key(target_id, f"retention:{now:%Y%m%d}"), target_id=target_id):
         created.append("retention")
     return created
 
@@ -171,6 +214,76 @@ def daily_summary(db, now: datetime) -> None:
            f"{round(new_bytes / 1024 ** 2)} MiB neu übertragen.", priority=2, tags=["floppy_disk"])
     row.last_daily_summary_at = now
     db.commit()
+
+
+# --- Ziele abgleichen (Start des Workers) ----------------------------------------------------
+
+
+def sync_targets(db, configs: list[BackupConfig], errors: dict[int, str], now: datetime | None = None) -> list[dict[str, Any]]:
+    """Trägt die eingerichteten Ziele in backup_target ein (Anzeige, Abweichungen, «unveränderlich»)
+    und liefert die Änderungen gegenüber dem letzten Start: hinzugefügt, geändert (Adresse, gepinnte
+    Identität, unveränderlich), entfernt. Ziel 1 ohne bisherigen Fingerabdruck (erster Start nach dem
+    Update) zählt nicht als Änderung. Keine Secrets: nur Nummer, Name und Art der Änderung."""
+    now = now or datetime.now(UTC)
+    changes: list[dict[str, Any]] = []
+    seen: set[int] = set()
+    for config in configs:
+        seen.add(config.target_id)
+        row = db.get(BackupTarget, config.target_id)
+        fingerprint = config.fingerprint()
+        if row is None:
+            row = BackupTarget(id=config.target_id, first_seen_at=now)
+            db.add(row)
+            changes.append({"target_id": config.target_id, "name": config.name, "change": "added"})
+        elif not row.configured or row.removed_at is not None or (row.config_fingerprint is None and config.target_id != 1):
+            # Auch ein bisher nur ungültig eingetragenes Ziel (ohne Fingerabdruck) gilt als neu - sonst
+            # liesse sich ein Ziel über einen absichtlich ungültigen Zwischenstand ohne Alarm umleiten.
+            changes.append({"target_id": config.target_id, "name": config.name, "change": "added"})
+        elif row.config_fingerprint and row.config_fingerprint != fingerprint:
+            changes.append({"target_id": config.target_id, "name": config.name, "change": "changed"})
+        policy = config.policy
+        row.name = config.name
+        row.configured = True
+        row.removed_at = None
+        row.immutable = config.immutable
+        row.interval_hours = policy.interval_hours
+        row.schedule_offset_minutes = policy.schedule_offset_minutes
+        row.keep_within_days = policy.keep_within_days
+        row.keep_daily = policy.keep_daily
+        row.keep_weekly = policy.keep_weekly
+        row.keep_monthly = policy.keep_monthly
+        row.config_fingerprint = fingerprint
+        row.last_seen_at = now
+        row.worker_config = config.public_summary()
+        row.updated_at = now
+    for target_id, message in errors.items():
+        seen.add(target_id)
+        row = target_row(db, target_id)
+        row.configured = True
+        row.removed_at = None
+        row.last_seen_at = now
+        # Nur die kuratierte Meldung (Variablenname) - keine Werte, keine Pfade zu Secrets
+        row.repository_status = {**(row.repository_status or {}), "ok": False, "error_code": "configuration",
+                                 "error": message[:300], "checked_at": now.isoformat()}
+    for row in db.scalars(select(BackupTarget).where(BackupTarget.configured.is_(True))):
+        if row.id not in seen and row.id != 1:
+            row.configured = False
+            row.removed_at = now
+            row.updated_at = now
+            changes.append({"target_id": row.id, "name": row.name, "change": "removed"})
+    db.commit()
+    return changes
+
+
+def alert_target_changes(db, changes: list[dict[str, Any]]) -> bool:
+    """Admin-Alarm an alle Owner (Mail + ntfy), wenn Ziele dazukommen, sich ändern oder wegfallen -
+    eine Umleitung der Backups fällt so auf, auch wenn sie jemand mit Serverzugang vornimmt."""
+    if not changes:
+        return False
+    from app.auth_security import admin_action_alert
+
+    return admin_action_alert.alert(db, "backup_targets_changed", actor=None, system_actor="backupWorkerActor",
+                                    backup_target_changes=changes, sync=True)
 
 
 # --- Ausführung -------------------------------------------------------------------------------
@@ -235,7 +348,8 @@ def _classify(exc: BaseException) -> tuple[str, str, bool]:
     return "unexpected", f"{type(exc).__name__}: {exc}", False
 
 
-def run_job(env: RunEnv, ctx: jobs.JobCtx) -> None:
+def run_job(env: RunEnv | Envs, ctx: jobs.JobCtx) -> None:
+    envs = as_envs(env)
     lock = _advisory_lock()
     if lock is None:
         jobs.release(ctx)
@@ -248,8 +362,17 @@ def run_job(env: RunEnv, ctx: jobs.JobCtx) -> None:
     job = None
     final: str | None = None
     final_message: str | None = None
+    env = None  # type: ignore[assignment]
     try:
         job = jobs.load(db, ctx)
+        env = envs.get(int(job.target_id or 1))  # type: ignore[assignment]
+        if env is None:
+            # Ziel nicht (mehr) eingerichtet oder ungültig: Auftrag beenden, andere Ziele laufen weiter
+            jobs.set_state(db, ctx, "failed", message=f"Backup-Ziel {job.target_id} ist nicht eingerichtet", level="error",
+                           error_code="target_not_configured", error_message=f"Backup-Ziel {job.target_id} ist nicht eingerichtet")
+            final = "failed"
+            final_message = f"Backup-Ziel {job.target_id} ist nicht eingerichtet"
+            return
         if ctx.resumed:
             jobs.guarded(db, ctx, attempt=job.attempt + 1)
             jobs.event(db, ctx, "resumed", "Auftrag nach Unterbrechung (Neustart/Absturz) wieder aufgenommen", level="warning")
@@ -278,7 +401,8 @@ def run_job(env: RunEnv, ctx: jobs.JobCtx) -> None:
             jobs.guarded(db, ctx, cancel_requested=False)
             db.commit()
         else:
-            _cleanup(env, db, ctx, job)
+            if env is not None:
+                _cleanup(env, db, ctx, job)
             jobs.set_state(db, ctx, "cancelled", message="Abgebrochen", level="warning")
             final = "cancelled"
     except Exception as exc:  # noqa: BLE001 - jeder Fehler wird klassifiziert und gemeldet
@@ -294,7 +418,7 @@ def run_job(env: RunEnv, ctx: jobs.JobCtx) -> None:
                 jobs.guarded(db, ctx, attempt=job.attempt + 1)
                 jobs.retry_later(db, ctx, seconds=jobs.backoff_seconds(job.attempt + 1), code=code, message=message)
             else:
-                if not in_cutover:
+                if not in_cutover and env is not None:
                     _cleanup(env, db, ctx, job)
                 jobs.set_state(db, ctx, "failed", message=message, level="error", error_code=code, error_message=message[:2000])
                 final = "failed"
@@ -312,7 +436,7 @@ def run_job(env: RunEnv, ctx: jobs.JobCtx) -> None:
                 error = None if final == "completed" else (final_message or f"Auftrag endete mit Zustand {final}")
                 record_job_run(RUN_JOB_NAMES.get(job.kind, "backup_run"), status=status, started_at=started,
                                finished_at=datetime.now(UTC), error=error)
-            _after_job(env, ctx, job, final)
+            _after_job(ctx, job, final)
         finally:
             db.close()
             try:
@@ -356,7 +480,13 @@ def _audit_restore_finished(db, job: Any, fresh: Any, final: str) -> None:
             _logger.exception("Fehlerprotokoll für den Audit-Eintrag zum Restore %s nicht geschrieben", job.id)
 
 
-def _after_job(env: RunEnv, ctx: jobs.JobCtx, job: Any, final: str | None) -> None:
+def _target_label(db, target_id: int) -> str:
+    row = db.get(BackupTarget, target_id)
+    name = (row.name if row is not None else None) or f"Ziel {target_id}"
+    return name if target_id == 1 and not (row is not None and row.name) else f"{name} (Ziel {target_id})"
+
+
+def _after_job(ctx: jobs.JobCtx, job: Any, final: str | None) -> None:
     if final is None or job is None:
         return
     if ctx.model is BackupRestoreJob or job.kind == "backup":
@@ -369,17 +499,20 @@ def _after_job(env: RunEnv, ctx: jobs.JobCtx, job: Any, final: str | None) -> No
             kind = "Voll-Restore" if job.kind == "full" else "Mandanten-Restore"
             fresh = db.get(BackupRestoreJob, job.id)
             notify(db, f"{_instance()}: {kind} {labels.get(final, final)}",
-                   f"Sicherungspunkt {job.archive_name}. {(fresh.error_message if fresh is not None and fresh.error_message else '')}".strip(),
+                   f"Sicherungspunkt {job.archive_name} aus {_target_label(db, int(job.target_id or 1))}. {(fresh.error_message if fresh is not None and fresh.error_message else '')}".strip(),
                    priority=2 if final == "completed" else 5, tags=["white_check_mark" if final == "completed" else "rotating_light"])
             # Nach der Meldung: ein Fehler beim Audit-Eintrag darf den Alarm nicht verhindern.
             _audit_restore_finished(db, job, fresh, final)
             return
         if job.kind == "backup" and final in ("completed", "partial"):
             fresh = db.get(BackupJob, job.id)
+            target_id = int(job.target_id or 1)
             if fresh is not None and fresh.backup_set_id:
-                _enqueue(db, kind="retention", trigger="schedule", key=f"retention:{fresh.backup_set_id}")
+                _enqueue(db, kind="retention", trigger="schedule", key=target_key(target_id, f"retention:{fresh.backup_set_id}"),
+                         target_id=target_id)
             if final == "completed" and settings_row(db).success_notification == "each":
-                notify(db, f"{_instance()}: Backup erfolgreich", f"Sicherung {(fresh.result or {}).get('archive', '')} abgeschlossen.",
+                notify(db, f"{_instance()}: Backup erfolgreich",
+                       f"Sicherung {(fresh.result or {}).get('archive', '')} auf {_target_label(db, target_id)} abgeschlossen.",
                        priority=2, tags=["floppy_disk"])
 
 
@@ -398,12 +531,18 @@ class _ErasureExportState:
         self.force = True
 
 
-_erasure_export = _ErasureExportState()
+_erasure_exports: dict[int, _ErasureExportState] = {}
+
+
+def _erasure_state(target_id: int) -> _ErasureExportState:
+    return _erasure_exports.setdefault(target_id, _ErasureExportState())
 
 
 def request_erasure_export() -> None:
-    """Nächster Leerlauf exportiert unabhängig von Intervall und Änderung (nach Backup und Restore)."""
-    _erasure_export.force = True
+    """Nächster Leerlauf exportiert unabhängig von Intervall und Änderung (nach Backup und Restore),
+    in jedes Ziel - jedes Repository braucht das Journal für seinen eigenen Restore."""
+    for state in _erasure_exports.values():
+        state.force = True
 
 
 def export_erasure_journal(env: RunEnv, now: datetime, *, state: _ErasureExportState | None = None) -> dict[str, Any] | None:
@@ -412,7 +551,7 @@ def export_erasure_journal(env: RunEnv, now: datetime, *, state: _ErasureExportS
     from app.backup import erasure_export
     from app.services import erasure_journal
 
-    state = state or _erasure_export
+    state = state or _erasure_state(int(getattr(env.config, "target_id", 1) or 1))
     if not state.force and state.checked_at is not None and now - state.checked_at < erasure_export.EXPORT_INTERVAL:
         return None
     lock = _advisory_lock()
@@ -476,7 +615,7 @@ def _heartbeat_job() -> None:
 
 
 def probe_repository(env: RunEnv, db) -> None:
-    row = settings_row(db)
+    row = target_row(db, int(getattr(env.config, "target_id", 1) or 1))
     checked = row.repository_checked_at
     if checked is not None and datetime.now(UTC) - checked < REPOSITORY_PROBE_INTERVAL:
         return
@@ -487,28 +626,36 @@ def probe_repository(env: RunEnv, db) -> None:
         _logger.warning("Repository nicht erreichbar", exc_info=True)
 
 
-def run_requested_probe(env: RunEnv) -> bool:
-    """«Verbindung jetzt prüfen» (0291) vor wartenden Aufträgen ausführen, unter dem Repository-Lock
-    (nie parallel zu einem Auftrag). Liefert True, wenn geprüft wurde."""
+def run_requested_probe(env: RunEnv | Envs) -> bool:
+    """«Verbindung jetzt prüfen» (0291, je Ziel seit 0920) vor wartenden Aufträgen ausführen, unter dem
+    Repository-Lock (nie parallel zu einem Auftrag). Liefert True, wenn geprüft wurde."""
+    for target_env in as_envs(env).values():
+        if _run_requested_probe(target_env):
+            return True
+    return False
+
+
+def _run_requested_probe(env: RunEnv) -> bool:
     from app.backup import probe
 
+    target_id = int(getattr(env.config, "target_id", 1) or 1)
     with system_session("worker:backup") as db:
-        if not probe.pending(settings_row(db)):
+        if not probe.pending(target_row(db, target_id)):
             return False
     lock = _advisory_lock()
     if lock is None:
         return False
     try:
         with system_session("worker:backup") as db:
-            if not probe.pending(settings_row(db)):
+            if not probe.pending(target_row(db, target_id)):
                 return False
             try:
                 probe.run(env, db)
             except Exception as exc:  # noqa: BLE001 - Ergebnis «fehlgeschlagen» speichern, Fehler sichtbar machen
                 db.rollback()
-                _logger.exception("Verbindungsprüfung fehlgeschlagen")
+                _logger.exception("Verbindungsprüfung fehlgeschlagen (Ziel %s)", target_id)
                 record_system_error(db, exc=exc)
-                row = settings_row(db)
+                row = target_row(db, target_id)
                 row.probe_result = {
                     "requested_at": row.probe_requested_at.isoformat() if row.probe_requested_at else None,
                     "requested_by_email": row.probe_requested_by_email, "finished_at": datetime.now(UTC).isoformat(),
@@ -523,30 +670,36 @@ def run_requested_probe(env: RunEnv) -> bool:
             lock.close()
 
 
-def run_once(env: RunEnv | None, owner: str, *, disabled_reason: str = "disabled") -> float:
+def run_once(env: RunEnv | Envs | None, owner: str, *, disabled_reason: str = "disabled") -> float:
+    envs = as_envs(env)
     _heartbeat_job()
     with system_session("worker:backup") as db:
-        if env is None:
-            update_repository_status(db, ok=False, error_code=disabled_reason, checked_at=datetime.now(UTC).isoformat())
+        if not envs:
+            update_repository_status(db, 1, ok=False, error_code=disabled_reason, checked_at=datetime.now(UTC).isoformat())
             return 60.0
         now = datetime.now(UTC)
-        schedule_tick(db, now)
+        schedule_tick(db, now, sorted(envs))
         daily_summary(db, now)
-    if _erasure_export.force:
-        # Angefordert (Start, Ende eines Backups oder Restores): sofort, VOR dem nächsten Auftrag -
-        # während eines langen Backups konnte nichts exportiert werden, und die danach eingeplante
-        # Retention soll die Kopie nicht weiter verzögern.
-        export_erasure_journal(env, datetime.now(UTC))
-    if run_requested_probe(env):
+    for target_env in envs.values():
+        # Ein Ziel ohne bisherigen Zustand (Start des Workers) beginnt mit force=True.
+        state = _erasure_state(target_env.config.target_id)
+        if state.force:
+            # Angefordert (Start, Ende eines Backups oder Restores): sofort, VOR dem nächsten Auftrag -
+            # während eines langen Backups konnte nichts exportiert werden, und die danach eingeplante
+            # Retention soll die Kopie nicht weiter verzögern.
+            export_erasure_journal(target_env, datetime.now(UTC), state=state)
+    if run_requested_probe(envs):
         return 1.0
     for model in (BackupJob, BackupRestoreJob):
         ctx = jobs.claim(engine, model, owner)
         if ctx is not None:
-            run_job(env, ctx)
+            run_job(envs, ctx)
             return 1.0
-    with system_session("worker:backup") as db:
-        probe_repository(env, db)
-    export_erasure_journal(env, datetime.now(UTC))
+    for target_env in envs.values():
+        # Ein Ziel, das nicht antwortet, bremst die anderen nur um seine Verbindungsfrist.
+        with system_session("worker:backup") as db:
+            probe_repository(target_env, db)
+        export_erasure_journal(target_env, datetime.now(UTC))
     return POLL_SECONDS
 
 
@@ -562,27 +715,41 @@ def main() -> None:
     stopping = threading.Event()
     signal.signal(signal.SIGTERM, lambda *_: stopping.set())
     signal.signal(signal.SIGINT, lambda *_: stopping.set())
-    env: RunEnv | None = None
+    envs: Envs = {}
     disabled_reason = "disabled"
     try:
-        config = load_config()
-        if config.enabled:
-            config.validate()
-            env = build_env()
-            from app.backup.run_restore import recover_interrupted_cutover
-
-            for action in recover_interrupted_cutover(env):
-                _logger.warning("Restore-Journal: %s", action)
-        else:
+        configs, errors = load_targets()
+        primary = next((c for c in configs if c.target_id == 1), None)
+        if 1 in errors:
+            _logger.error("Backup-Konfiguration von Ziel 1 ungültig: %s", errors[1])
+            disabled_reason = "configuration"
+        if primary is not None and not primary.enabled:
             _logger.warning("BACKUP_ENABLED ist nicht gesetzt - der Worker plant und führt keine Backups aus")
+        else:
+            for config in configs:
+                if config.enabled:
+                    envs[config.target_id] = build_env(config)
+            for target_id, message in errors.items():
+                _logger.error("Backup-Ziel %s ungültig, übersprungen: %s", target_id, message)
+            with system_session("worker:backup") as db:
+                changes = sync_targets(db, [c for c in configs if c.enabled], errors)
+                if changes:
+                    _logger.warning("Backup-Ziele geändert: %s", changes)
+                    alert_target_changes(db, changes)
+            if envs:
+                from app.backup.run_restore import recover_interrupted_cutover
+
+                # Das Restore-Journal liegt im gemeinsamen Arbeitsverzeichnis (nicht je Ziel).
+                for action in recover_interrupted_cutover(next(iter(envs.values()))):
+                    _logger.warning("Restore-Journal: %s", action)
     except BackupConfigError:
         _logger.exception("Backup-Konfiguration ungültig - Worker läuft ohne Backups weiter (Status im Admin-Portal)")
-        env = None
+        envs = {}
         disabled_reason = "configuration"
     _logger.info("backup-worker %s gestartet", owner)
     while not stopping.is_set():
         try:
-            delay = run_once(env, owner, disabled_reason=disabled_reason)
+            delay = run_once(envs, owner, disabled_reason=disabled_reason)
         except Exception as exc:  # DB weg o. ä.: protokollieren, weiter versuchen
             _logger.exception("backup-worker: Durchlauf fehlgeschlagen")
             try:

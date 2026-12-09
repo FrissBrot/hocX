@@ -10,6 +10,7 @@ import type { BackupJobPage, BackupProblem, BackupSettings, BackupStatus } from 
 
 import { buildTimeline, levelDue, savingsPercent, type SlotState, type TimelineDay } from "./backup-utils";
 import { ageText, durationText, JobPanel, RestorePanel, untilText, type TFunc } from "./shared";
+import { TargetCards } from "./targets";
 
 export type BackupNavigate = (patch: Record<string, string | null>) => void;
 export type BackupActions = {
@@ -85,6 +86,7 @@ export function Overview({ t, locale, status, settings, isOwner, onChanged, navi
 
       {/* Ohne eingerichtetes Backup-System gibt es nichts nachzuweisen - nur Hero, Banner und Infrastruktur. */}
       {status.enabled ? (<>
+      <TargetCards t={t} locale={locale} status={status} isOwner={isOwner} onChanged={onChanged} />
       <section className="backup-levels-section" aria-labelledby="backup-levels-title">
         <div className="backup-section-head">
           <h2 id="backup-levels-title" className="backup-section-title">{t("levels.title")}</h2>

@@ -102,6 +102,8 @@ secret export_encryption_key "$EXPORT_ENCRYPTION_KEY"; secret garage_rpc_secret 
 secret garage_admin_token "$GARAGE_ADMIN_TOKEN"; secret local_s3_secret_key "$LOCAL_S3_SECRET_KEY"
 secret local_s3_abgabebox_secret_key "$LOCAL_S3_ABGABEBOX_SECRET_KEY"; secret local_s3_photo_worker_secret_key "$LOCAL_S3_PHOTO_WORKER_SECRET_KEY"; secret redis_password "$REDIS_PASSWORD"
 secret backup_passphrase ""; secret backup_ssh_key ""; secret backup_known_hosts ""
+secret backup_target2_passphrase ""; secret backup_target2_ssh_key ""; secret backup_target2_known_hosts ""
+secret backup_target3_passphrase ""; secret backup_target3_ssh_key ""; secret backup_target3_known_hosts ""
 # Seit 1.4-1.7 im Release-Compose dazugekommen - sonst startet das Backend nicht. Admin-Gate verlangt
 # einen Wert (zufällig, der Lasttest spricht das Backend direkt an); die übrigen bleiben leer (kein
 # Cloud-Import, keine externen Quellen, keine Schlüsselrotation).

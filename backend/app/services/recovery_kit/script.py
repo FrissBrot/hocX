@@ -83,6 +83,8 @@ class ScriptParams:
     tenant_domains: list[str] = field(default_factory=list)
     repository_url: str = ""
     repository_id: str = ""
+    # weitere Ziele (1.14): (Nummer, Repository-URL, Repository-ID), wie sie der backup-worker zuletzt sah
+    targets: list[tuple[int, str, str]] = field(default_factory=list)
 
 
 def manifest_lines(params: ScriptParams) -> list[str]:
@@ -123,6 +125,13 @@ def manifest_lines(params: ScriptParams) -> list[str]:
     repo_id = (params.repository_id or "").lower()
     if _HEX64.match(repo_id):
         lines.append(_line("backup", "repository_id", repo_id))
+    for number, url, target_repo_id in params.targets:
+        if not isinstance(number, int) or not 2 <= number <= 9:
+            raise ManifestError("ungültiges Backup-Ziel")
+        if url and _REPO_URL.match(url):
+            lines.append(_line("backup", f"target{number}_repository", url))
+        if _HEX64.match((target_repo_id or "").lower()):
+            lines.append(_line("backup", f"target{number}_repository_id", target_repo_id.lower()))
     return lines
 
 
@@ -137,6 +146,7 @@ def render_script(params: ScriptParams) -> str:
 def main(argv: list[str]) -> int:
     data = json.loads(Path(argv[1]).read_text(encoding="utf-8"))
     data["features"] = [tuple(item) for item in data.get("features", [])]
+    data["targets"] = [tuple(item) for item in data.get("targets", [])]
     sys.stdout.write(render_script(ScriptParams(**data)))
     return 0
 

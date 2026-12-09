@@ -452,6 +452,42 @@ emit "  # Getrennt aufbewahren (RUNBOOK Abschnitt 10); nur für verschlüsselte 
 emit_kv "  " dump_private_key "separat (nicht auf dem Server)"
 emit ""
 
+# --- weitere Backup-Ziele (1.14, BACKUP_TARGET<n>_*) ------------------------------------------
+# Jedes Ziel ist ein eigenes Borg-Repository mit eigener Passphrase und eigenem Schlüssel. Restore
+# daraus: ./scripts/deploy.sh <umgebung> --restore-from-backup, Frage nach dem Ziel mit <n> beantworten.
+emit "backup_targets:"
+for n in 2 3; do
+  is_true "BACKUP_TARGET${n}_ENABLED" || continue
+  emit "  - target: $n"
+  emit_kv "    " name "$(value_of "BACKUP_TARGET${n}_NAME")"
+  emit_kv "    " host "$(value_of "BACKUP_TARGET${n}_HOST")"
+  emit_kv "    " user "$(value_of "BACKUP_TARGET${n}_USER")"
+  emit_kv "    " port "${VALUES[BACKUP_TARGET${n}_PORT]:-23}"
+  emit_kv "    " repository_path "${VALUES[BACKUP_TARGET${n}_REPOSITORY_PATH]:-hocx-borg}"
+  emit_kv "    " repository_id "$(value_of "BACKUP_TARGET${n}_REPOSITORY_ID")"
+  emit_kv "    " repository_id_seen_by_server "${BACKUP_INFO[target${n}_repository_id]:-}"
+  emit_kv "    " repository_url "${BACKUP_INFO[target${n}_repository]:-}"
+  emit_kv "    " immutable "$(value_of "BACKUP_TARGET${n}_IMMUTABLE")"
+  emit "    # Passphrase dieses Repositorys - ohne sie sind die Sicherungen an diesem Ziel unbrauchbar"
+  emit_kv "    " passphrase "$(value_of "BACKUP_TARGET${n}_PASSPHRASE")"
+  target_fingerprints=""
+  target_known_hosts="${VALUES[BACKUP_TARGET${n}_KNOWN_HOSTS_PATH]:-}"
+  [ -n "$target_known_hosts" ] && [ -f "$target_known_hosts" ] || target_known_hosts="$SECRETS_DIR/backup_target${n}_known_hosts"
+  if [ -s "$target_known_hosts" ] && command -v ssh-keygen > /dev/null 2>&1; then
+    target_fingerprints="$(ssh-keygen -lf "$target_known_hosts" 2> /dev/null | awk '{print $2 " " $NF}' | paste -sd ',' - || true)"
+  fi
+  emit_kv "    " host_key_fingerprints "$target_fingerprints"
+  [ -n "$target_fingerprints" ] || missing "backup_target$n" host_key_fingerprints "known_hosts von Ziel $n fehlt"
+  target_key=""
+  if [ "$backup_enabled" = true ] && [ -n "${container:-}" ]; then
+    say "==> Borg-Schlüssel von Ziel $n exportieren ..."
+    target_key="$(docker exec -i "$container" python -m app.backup.cli --target "$n" export-key --paper 2> /dev/null || true)"
+  fi
+  [ -n "$target_key" ] || missing "backup_target$n" borg_key_export "Export für Ziel $n fehlgeschlagen (läuft der Stack?)"
+  emit_kv "    " borg_key_export "$target_key"
+done
+emit ""
+
 # --- domains --------------------------------------------------------------------------------
 emit "# Nach dem Restore auf den neuen Server zeigen lassen (DNS); Zertifikate holt Traefik selbst."
 emit "domains:"

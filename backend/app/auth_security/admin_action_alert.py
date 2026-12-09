@@ -89,6 +89,9 @@ ACTIONS: dict[str, ActionSpec] = {
     "security_events_exported": ActionSpec("/admin/security/audit"),
     "tenant_import_authorized": ActionSpec("/admin/tenants"),
     "recovery_kit_script": ActionSpec("/admin/backups"),
+    # 1.14 (H-08): Backup-Ziele hinzugefügt/geändert/entfernt - nur über die Server-Konfiguration
+    # möglich, erkannt vom backup-worker beim Start (Umleiten der Backups fällt so auf)
+    "backup_targets_changed": ActionSpec("/admin/backups"),
     "security_settings_changed": ActionSpec("/admin/settings/notifications"),
 }
 
@@ -202,7 +205,8 @@ def _path(action: str, tenant: TenantRef | None, area: str | None) -> str:
 
 
 def _facts(lang: str, *, tenant: TenantRef | None, new_name: str | None, target_admin: str | None, role: str | None,
-           active: bool | None, area: str | None, credentials: bool, due_at: datetime | None = None) -> list[str]:
+           active: bool | None, area: str | None, credentials: bool, due_at: datetime | None = None,
+           backup_target_changes: list[dict] | None = None) -> list[str]:
     from app.documents.strings import text
 
     base = "email.adminActionAlert"
@@ -225,6 +229,11 @@ def _facts(lang: str, *, tenant: TenantRef | None, new_name: str | None, target_
         from app.services.system_alert_service import format_local
 
         facts.append(text(lang, f"{base}.fact.deletionDue", at=format_local(due_at)))
+    for change in backup_target_changes or []:
+        kind = change.get("change") if change.get("change") in ("added", "changed", "removed") else "changed"
+        name = _plain(change.get("name") or text(lang, f"{base}.backupTargetDefault", id=int(change.get("target_id") or 0)))
+        facts.append(text(lang, f"{base}.fact.backupTarget", id=int(change.get("target_id") or 0), name=name,
+                          change=text(lang, f"{base}.backupTargetChange.{kind}")))
     return facts
 
 
@@ -239,7 +248,7 @@ def prepare(
     db: Session, action: str, *, actor_admin_id: int | None, actor_name: str, tenant: TenantRef | None = None,
     new_name: str | None = None, target_admin: str | None = None, role: str | None = None, active: bool | None = None,
     area: str | None = None, credentials: bool = False, before: Channels | None = None, at: datetime | None = None,
-    due_at: datetime | None = None,
+    due_at: datetime | None = None, backup_target_changes: list[dict] | None = None,
 ) -> Notice | None:
     """Meldung vorbereiten oder None, wenn kein Kanal eingerichtet ist (dann Eintrag im Fehlerprotokoll)."""
     if action not in ACTIONS:
@@ -258,7 +267,7 @@ def prepare(
     actor = _plain(actor_name)
     label = action_label(LANGUAGE, action, credentials=credentials)
     facts = _facts(LANGUAGE, tenant=tenant, new_name=new_name, target_admin=target_admin, role=role, active=active, area=area,
-                   credentials=credentials, due_at=due_at)
+                   credentials=credentials, due_at=due_at, backup_target_changes=backup_target_changes)
     notice = Notice(action=action, channels=channels, actor_admin_id=actor_admin_id)
     if channels.email is not None:
         for owner in recipients(db, actor_admin_id=actor_admin_id):
@@ -350,7 +359,7 @@ def alert(
     db: Session, action: str, *, actor: CurrentAdmin | None, tenant: TenantRef | None = None, tenant_id: int | None = None,
     new_name: str | None = None, target_admin: str | None = None, role: str | None = None, active: bool | None = None,
     area: str | None = None, credentials: bool = False, before: Channels | None = None, sync: bool = False,
-    system_actor: str | None = None, due_at: datetime | None = None,
+    system_actor: str | None = None, due_at: datetime | None = None, backup_target_changes: list[dict] | None = None,
 ) -> bool:
     """Nach der (committeten) Aktion aufrufen. ``actor`` None heisst Server-Konsole (admin_cli) bzw.,
     mit ``system_actor`` (Textschlüssel unter email.adminActionAlert, z. B. ``jobActor``), ein
@@ -369,7 +378,7 @@ def alert(
         notice = prepare(
             db, action, actor_admin_id=actor_admin_id, actor_name=actor_name, tenant=tenant, new_name=new_name,
             target_admin=target_admin, role=role, active=active, area=area, credentials=credentials, before=before,
-            due_at=due_at,
+            due_at=due_at, backup_target_changes=backup_target_changes,
         )
     except Exception as exc:  # noqa: BLE001 - die Aktion ist gespeichert; Alarm bestmöglich, Fehler sichtbar
         _logger.exception("Admin-Alarm %s konnte nicht vorbereitet werden", action)

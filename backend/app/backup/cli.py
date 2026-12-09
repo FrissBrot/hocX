@@ -20,6 +20,9 @@ Befehle (Details: --help je Befehl, Ablauf: docs-site/docs/technik/backup/restor
   break-lock        verwaisten Repository-Lock entfernen
   enqueue-backup    Backup-Auftrag anlegen und optional auf das Ende warten (braucht die hocX-DB)
 
+Mehrere Ziele (1.14): ``--target N`` (vor dem Befehl) wählt das Backup-Ziel (Default 1 = BACKUP_*,
+weitere aus BACKUP_TARGET<N>_*), z. B. ``... -m app.backup.cli --target 2 list``.
+
 Exit-Codes: 0 ok, 1 Fehler, 2 Prüfung mit Befund (auch: Löschungen fehlgeschlagen oder Mandanten zurückgehalten),
 3 kein Löschjournal im Repository (erasure-journal show).
 """
@@ -100,7 +103,7 @@ def _database_url(args: argparse.Namespace) -> str:
 
 
 def _config(args: argparse.Namespace) -> BackupConfig:
-    config = load_config()
+    config = load_config(int(getattr(args, "target", 1) or 1))
     if getattr(args, "repository", None):
         config = replace(config, repository_url_override=args.repository)
     config.validate()
@@ -709,7 +712,7 @@ def cmd_init(args: argparse.Namespace) -> int:
         borg.close()
     repo_id = info["repository"]["id"]
     print(f"Repository angelegt: {config.redacted_repository()}\nRepository-ID: {repo_id}\n"
-          f"-> In .env als BACKUP_REPOSITORY_ID={repo_id} eintragen (Pinning) und sofort den Schlüssel sichern: export-key --paper")
+          f"-> In .env als {config._var('REPOSITORY_ID')}={repo_id} eintragen (Pinning) und sofort den Schlüssel sichern: export-key --paper")
     return 0
 
 
@@ -795,7 +798,11 @@ def cmd_enqueue_backup(args: argparse.Namespace) -> int:
     from app.core.db import system_session
     from app.models import BackupJob, BackupSet
 
+    target_id = int(getattr(args, "target", 1) or 1)
+    load_config(target_id)  # ungültige Zielnummer früh melden
     key = f"{args.trigger}:{args.key or uuid.uuid4().hex}"
+    if target_id != 1:
+        key = f"t{target_id}:{key}"
     deadline = time.monotonic() + args.timeout
     job_id = None
     announced = None
@@ -803,7 +810,7 @@ def cmd_enqueue_backup(args: argparse.Namespace) -> int:
         with system_session("cli:backup") as db:
             job = db.scalars(select(BackupJob).where(BackupJob.idempotency_key == key)).first()
             if job is None:
-                job = BackupJob(kind="backup", trigger=args.trigger, idempotency_key=key,
+                job = BackupJob(kind="backup", trigger=args.trigger, idempotency_key=key, target_id=target_id,
                                 options=_protect_options(args))
                 db.add(job)
                 try:
@@ -814,7 +821,8 @@ def cmd_enqueue_backup(args: argparse.Namespace) -> int:
             if job is not None:
                 job_id = job.id
                 break
-            blocking = db.scalars(select(BackupJob).where(BackupJob.kind == "backup", BackupJob.state.in_(OPEN_JOB_STATES))).first()
+            blocking = db.scalars(select(BackupJob).where(BackupJob.target_id == target_id, BackupJob.kind == "backup",
+                                                          BackupJob.state.in_(OPEN_JOB_STATES))).first()
         if blocking is not None and blocking.id != announced:
             announced = blocking.id
             print(f"Es läuft bereits ein Backup ({blocking.id}, {blocking.state}) - warte auf dessen Ende", file=sys.stderr)
@@ -856,6 +864,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="python -m app.backup.cli", description=__doc__.split("\n\n")[0],
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--repository", help="Repository-URL statt der Storage-Box-Konfiguration (z. B. für eine Kopie)")
+    parser.add_argument("--target", type=int, default=1,
+                        help="Backup-Ziel (1 = BACKUP_*, 2..3 = BACKUP_TARGET<n>_*); Default 1")
     parser.add_argument("--json", action="store_true", help="Ausgabe als JSON")
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("info").set_defaults(func=cmd_info)

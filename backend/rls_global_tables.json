@@ -9,6 +9,7 @@
     "backup_restore_job": "Plattform: Restore-Aufträge.",
     "backup_set": "Plattform: Backup-Sätze.",
     "backup_settings": "Plattform: Backup-Einstellungen.",
+    "backup_target": "Plattform: Backup-Ziele (Anzeige, Zeitplan, Zustand je Ziel; keine Secrets).",
     "cashflow_cost": "Plattform: Ausgaben der Plattform (Cashflow), keine Mandantendaten.",
     "claude_access_platform": "Plattform: globale Schalter des Claude-Connectors.",
     "document_studio_legacy_ref": "Archiv aus 0118 (nur Downgrade); Laufzeitrollen haben keine Rechte (0700).",

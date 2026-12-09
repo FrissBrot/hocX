@@ -560,14 +560,23 @@ grep -q '^  backup-worker:$' docker-compose.release.yml
 grep -q 'BACKUP_SSH_KEY_FILE: /run/secrets/backup_ssh_key' docker-compose.release.yml
 # awk-Ausgabe erst ganz lesen: `awk | grep -q` scheitert unter pipefail sporadisch (SIGPIPE).
 app_services_block="$(awk '/^  backend:$/,/^  photo-analysis-worker:$/' docker-compose.release.yml)"
-if grep -q 'backup_ssh_key\|backup_passphrase' <<< "$app_services_block"; then
+if grep -q 'backup_ssh_key\|backup_passphrase\|backup_target[0-9]_' <<< "$app_services_block"; then
   echo "Das Backend darf keine Borg-Secrets erhalten." >&2
   exit 1
 fi
-if grep -q 'app.backup.cli init' scripts/deploy.sh; then
+if grep -q 'app.backup.cli init\|app.backup.cli --target [^ ]* init' scripts/deploy.sh; then
   echo "deploy.sh darf ein Backup-Repository nie initialisieren." >&2
   exit 1
 fi
+# Weitere Ziele (1.14): init nur in der geführten Einrichtung (deploy.sh --add-backup-target), Secrets je Ziel
+# nur für den backup-worker
+# shellcheck disable=SC2016  # literales Suchmuster
+[ "$(grep -c 'app.backup.cli --target "$n" init' scripts/lib/backup_targets.sh)" = 1 ]
+for n in 2 3; do
+  for kind in ssh_key passphrase known_hosts; do
+    grep -q "BACKUP_TARGET${n}_$(tr '[:lower:]' '[:upper:]' <<< "$kind")_FILE: /run/secrets/backup_target${n}_${kind}" docker-compose.release.yml
+  done
+done
 
 # Worker mit dem Backend-Image (Release 1.2.0): im Release-Manifest vermerkt, beim Rollback auf
 # ein Release ohne sie gestoppt statt mit dem neuen Image weiterlaufend.

@@ -9,7 +9,42 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
-from app.models import BackupSettings
+from app.models import BackupSettings, BackupTarget
+
+
+def target_row(db: Session, target_id: int = 1) -> BackupTarget:
+    """Zustand eines Ziels (0920). Fehlt die Zeile (neues Ziel vor dem ersten Abgleich), wird sie angelegt."""
+    row = db.get(BackupTarget, target_id, populate_existing=True)
+    if row is None:
+        row = BackupTarget(id=target_id, first_seen_at=datetime.now(UTC))
+        db.add(row)
+        db.flush()
+    return row
+
+
+def env_target_id(env: Any) -> int:
+    return int(getattr(env.config, "target_id", 1) or 1)
+
+
+# Weitere Ziele laufen im Raster versetzt (Minuten je Zielnummer), damit nicht alle zugleich starten.
+TARGET_STAGGER_MINUTES = 30
+
+
+def target_schedule(settings: BackupSettings, target: BackupTarget | None, target_id: int) -> tuple[int, int]:
+    """(Intervall in Stunden, Versatz in Minuten) eines Ziels: Abweichung aus backup_target (.env),
+    sonst backup_settings; weitere Ziele ohne eigenen Versatz laufen TARGET_STAGGER_MINUTES je Nummer später."""
+    interval = (target.interval_hours if target is not None else None) or settings.interval_hours
+    offset = target.schedule_offset_minutes if target is not None else None
+    if offset is None:
+        offset = (settings.schedule_offset_minutes + TARGET_STAGGER_MINUTES * (target_id - 1)) % 1440
+    return int(interval), int(offset)
+
+
+def target_retention(settings: BackupSettings, target: BackupTarget | None) -> dict[str, int]:
+    """Aufbewahrung eines Ziels: Abweichungen aus backup_target, sonst backup_settings."""
+    keys = ("keep_within_days", "keep_daily", "keep_weekly", "keep_monthly")
+    return {key: int(getattr(target, key) if target is not None and getattr(target, key) is not None else getattr(settings, key))
+            for key in keys}
 
 
 def settings_row(db: Session) -> BackupSettings:
@@ -23,7 +58,7 @@ def settings_row(db: Session) -> BackupSettings:
 
 def record_repository_status(db: Session, env: Any, *, ok: bool, info: dict[str, Any] | None = None,
                              error_code: str | None = None, error: str | None = None) -> None:
-    row = settings_row(db)
+    row = target_row(db, env_target_id(env))
     previous = dict(row.repository_status or {})
     now = datetime.now(UTC)
     status: dict[str, Any] = {
@@ -66,7 +101,7 @@ def record_repository_status(db: Session, env: Any, *, ok: bool, info: dict[str,
     db.commit()
 
 
-def update_repository_status(db: Session, **values: Any) -> None:
-    row = settings_row(db)
+def update_repository_status(db: Session, target_id: int = 1, **values: Any) -> None:
+    row = target_row(db, target_id)
     row.repository_status = {**(row.repository_status or {}), **values}
     db.commit()

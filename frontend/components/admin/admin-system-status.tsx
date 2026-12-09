@@ -31,7 +31,7 @@ const CHECK_GROUPS: { key: string; checks: string[] }[] = [
   { key: "infrastructure", checks: ["postgres", "redis", "email", "alert_channel", "storage", "object_storage", "storage_migration", "deploy_maintenance", "local_s3", "orphaned_files", "photo_display_cache"] },
   { key: "security", checks: ["clamav", "clamav_signatures", "scan_backlog", "document_verification", "security", "password_leak", "geoip", "rls_unscoped", "session_binding", "parser_network", "traefik_files", "traefik_routing"] },
   { key: "processing", checks: ["runtime", "collaboration", "overload", "photo_queue", "document_queue", "render_queue", "cloud_import", "error_rate"] },
-  { key: "backup", checks: ["backup", "backup_repository", "backup_verification"] },
+  { key: "backup", checks: ["backup", "backup_repository", "backup_verification", "backup_targets"] },
 ];
 
 // Wohin ein Problem führt (Link rechts in der Problemliste).

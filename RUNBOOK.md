@@ -3678,8 +3678,9 @@ Anlass: Bedrohungsmodell-Review 2026-12-04 - wer das Hetzner-Konto übernimmt, k
 löschen (Storage Box, Object Storage). Diese Schritte erledigt der Betreiber im Hetzner-Konto; hocX selbst
 ändert daran nichts. Wo nicht sicher ist, ob Hetzner eine Funktion anbietet, steht «prüfen» - vor dem
 Abhaken in der Hetzner-Konsole bzw. Dokumentation nachsehen und das Ergebnis hier nachtragen.
-Mehrere Backup-Ziele und der Umzug zwischen Zielen kommen mit 1.13 (Plan
-`audit-reports/plans/2026-12-04-backup-mehrere-ziele-plan.md`).
+Mehrere Backup-Ziele (Borg über SSH) gibt es seit 1.14 - Einrichtung, Umzug und NAS-Abholung in
+Abschnitt 46. Zieltyp S3 mit Object Lock und der Umzug alter Sicherungspunkte in der App folgen frühestens
+mit 1.15 (Plan `audit-reports/plans/2026-12-04-backup-mehrere-ziele-plan.md`).
 
 **Konto-Zugang**
 - [ ] Eigene E-Mail-Adresse nur für Hetzner (nirgends sonst verwendet), bei einem Mail-Anbieter mit Passkey
@@ -3706,7 +3707,7 @@ Mehrere Backup-Ziele und der Umzug zwischen Zielen kommen mit 1.13 (Plan
   Buckets). Erst nach dem Test (Löschen eines gesperrten Objekts muss scheitern) als Schutz zählen.
 - [ ] 3-2-1: mindestens drei Kopien auf zwei Medien, eine davon ausser Haus und ausserhalb von Hetzner - z. B.
   eigenes NAS, das die Sicherungen selbst abholt (Pull), damit der Server keine Zugangsdaten zum NAS braucht.
-  Restore aus dieser Kopie einmal jährlich üben (RUNBOOK 15).
+  Restore aus dieser Kopie einmal jährlich üben (RUNBOOK 15). Seit 1.14: zweites Ziel nach Abschnitt 46.
 
 **Prüfung:** jährlich und nach jedem Personalwechsel bei den Betreibern - Liste durchgehen, Datum hier vermerken.
 
@@ -3963,3 +3964,102 @@ und verschwindet mit deren Ablauf (Wartungsjob `sessions.purge`).
   bei Verdacht Abschnitt 33 (Sitzungen und Zugänge des Kontos widerrufen).
 - Redis nicht erreichbar: keine Einladung zur Bindung (Sitzung bleibt ungebunden); Erneuerung antwortet 503
   - in `enforce` landen gebundene Sitzungen dann bei der Anmeldung.
+
+## 46. Backups an mehrere Orte (1.14, Security-Register H-08)
+
+Anlass: ein übernommenes Hetzner-Konto kann Server **und** die Storage Box löschen (Abschnitt 41). Seit 1.14
+sichert hocX zusätzlich in bis zu zwei weitere Borg-Repositories über SSH - empfohlen: Storage Box in einem
+**zweiten** Hetzner-Konto; ebenso ein eigener Server oder ein NAS mit SSH und Borg.
+
+**Was hocX tut**
+- Ziel 1 ist das bisherige Repository (`BACKUP_*`, unverändert). Weitere Ziele: `BACKUP_TARGET2_*`,
+  `BACKUP_TARGET3_*` in `.env`. Je Ziel eigener SSH-Schlüssel, eigene Passphrase, gepinnter Host-Key und
+  gepinnte Repository-ID; `deploy.sh` schreibt sie nach `.secrets/backup_target<n>_*`, nur der backup-worker
+  bekommt sie.
+- Je Ziel eigene Läufe (eigene Erfassung, eigener Inhaltsindex), eigener Status, eigene Integritätsprüfung,
+  eigener Restore-Test und eigene Verbindungsprüfung. Weitere Ziele laufen im Raster 30 Minuten je Nummer
+  versetzt (ohne eigene Werte); ein Ziel, das ausfällt, hält die anderen nicht auf.
+- Zeitplan/Aufbewahrung je Ziel optional über `BACKUP_TARGET<n>_INTERVAL_HOURS`, `_OFFSET_MINUTES`,
+  `_KEEP_WITHIN_DAYS`, `_KEEP_DAILY`, `_KEEP_WEEKLY`, `_KEEP_MONTHLY` - sonst gelten die Werte aus Adminportal ›
+  Backups › Einstellungen.
+- `BACKUP_TARGET<n>_IMMUTABLE=true` («unveränderlich», Standard der geführten Einrichtung): hocX entfernt dort
+  nie Sicherungspunkte (keine Retention, keine Bereinigung); aufgeräumt wird nur offline mit eigenem Schlüssel
+  (`borg prune`/`compact`). Speicherplatz dafür einplanen. Ohne «unveränderlich» und ohne eigene
+  `_KEEP_*`-Werte gilt die Aufbewahrung aus dem Adminportal auch dort - eine übernommene Owner-Sitzung könnte
+  sie (mit Passkey) verkürzen; der Anhängen-Schlüssel macht Löschungen bis zum nächsten `compact` rückgängig.
+- Ziele lassen sich **nicht** im Adminportal anlegen oder umleiten. Startet der backup-worker mit einem neuen,
+  geänderten (Adresse, gepinnte Identität, Host-Key, unveränderlich) oder entfernten Ziel, bekommen alle
+  Owner den Admin-Alarm «Backup-Ziele geändert» (Mail + ntfy, Abschnitt 39). Ein unerwarteter Alarm ist ein
+  Vorfall (Abschnitt 33).
+- Status je Ziel: Adminportal › Backups › Übersicht (Karten «Backup-Ziele»); Systemstatus-Prüfung «Weitere
+  Backup-Ziele» meldet ein Ziel ohne erfolgreiche Sicherung seit mehr als zwei Intervallen bzw. ein nicht
+  erreichbares Ziel (ntfy wie die übrigen Systemalarme).
+- Bisherige Sicherungspunkte bleiben auf Ziel 1 (läuft mit voller Historie weiter); ein neues Ziel beginnt leer.
+- Das Vorab-Backup eines Deploys geht nur an Ziel 1.
+
+**Einrichten (geführt)**
+1. Im zweiten Hetzner-Konto eine Storage Box bestellen, SSH-Support (Port 23) einschalten. Konto-Härtung nach
+   Abschnitt 41 (eigene E-Mail, zweiter Faktor, Zugangsdaten offline). Kein API-Token auf den Server.
+2. Auf dem Server: `./scripts/deploy.sh prod --add-backup-target`. Das Skript fragt Name, Host, Benutzer,
+   Port, Pfad und «unveränderlich», erzeugt einen SSH-Schlüssel und gibt die fertige `authorized_keys`-Zeile
+   aus (`borg serve --append-only --restrict-to-repository …`). Diese Zeile im zweiten Konto eintragen
+   (Hetzner Konsole bzw. per SFTP **von einem anderen Gerät**, nicht mit einem Schlüssel des Servers).
+3. Das Skript holt den Host-Key und zeigt den Fingerabdruck - mit der Hetzner-Dokumentation vergleichen,
+   nur bei genauer Übereinstimmung bestätigen. Danach erzeugt es die Passphrase, legt das Repository an
+   (`borg init`, clientseitig verschlüsselt) und pinnt die Repository-ID in `.env`.
+4. Schlüssel auf Papier sichern: `docker compose … exec backup-worker python -m app.backup.cli --target 2 export-key --paper`.
+5. `./scripts/deploy.sh prod` (startet den backup-worker mit dem Ziel; alle Owner bekommen den Alarm).
+6. Adminportal › Backups: Karte des Ziels, «Verbindung jetzt prüfen», erstes Backup abwarten (oder «Backup
+   jetzt»), danach Notfallmappe neu erstellen und bestätigen (sie listet alle Ziele mit Passphrase,
+   Host-Key-Fingerabdruck und Papier-Schlüssel).
+
+Von Hand statt geführt: die Variablen aus `.env.prod.example` («Weitere Backup-Ziele») setzen, Schlüssel und
+`known_hosts` mit Modus 600 ablegen, `… cli --target <n> init --i-understand-this-creates-a-new-repository`,
+ausgegebene ID als `BACKUP_TARGET<n>_REPOSITORY_ID` eintragen, deployen. `deploy.sh` prüft die Angaben
+(fehlende Variablen, ungültige Werte, gleiche Storage Box wie Ziel 1) und bricht sonst ab.
+
+**Restore aus einem bestimmten Ziel**
+- Laufender Server: Adminportal › Backups › Wiederherstellung - zuerst das Ziel wählen, dann den Punkt (die
+  API verlangt `target_id` ausdrücklich). Der Rettungspunkt vor einem Voll-Restore geht an dasselbe Ziel.
+- Neuer Server: `./scripts/deploy.sh prod --restore-from-backup` fragt nach dem Ziel, sobald in der `.env`
+  bzw. Notfallmappe weitere Ziele stehen (vorgeben mit `RESTORE_BACKUP_TARGET=<n>`). Wurde das erste Konto
+  übernommen, aus Ziel 2 wiederherstellen und danach Ziel 1 neu einrichten bzw. `BACKUP_STORAGEBOX_*` auf ein
+  neues Repository setzen.
+- CLI: `python -m app.backup.cli --target <n> list|show|verify|restore-full …`.
+
+**Umzug: Repository manuell an einen neuen Ort kopieren** (nur Doku, kein Vorgang in der App)
+Borg-Repositories lassen sich als Verzeichnis kopieren; die Sicherungspunkte bleiben gültig (gleiche
+Repository-ID, gleicher Schlüssel, gleiche Passphrase).
+1. Backups an das alte Ziel pausieren: Ziel per `BACKUP_TARGET<n>_ENABLED=false` ausschalten und deployen
+   (bei Ziel 1: Zeitplan im Adminportal aus und laufende Aufträge abwarten).
+2. Vom alten an den neuen Ort kopieren, z. B. auf einem Admin-Gerät `rsync -a` über SFTP bzw.
+   `rclone sync` (die Storage Box bietet SFTP/rsync auf Port 23). Danach `borg check --repository-only`
+   gegen die Kopie.
+3. Am neuen Ort die `authorized_keys`-Zeile wie oben eintragen, Host/Benutzer/Pfad in `.env` umstellen, Host-Key
+   neu pinnen. Die Repository-ID bleibt gleich. Borg merkt sich den bisherigen Ort und lehnt den neuen ab
+   (Fehlercode `repository_relocated`; hocX bestätigt einen Ortswechsel nie selbst). Nach eigener Prüfung den
+   gemerkten Ort ersetzen: in `backups/borg-work/targets/<n>/borg/.config/borg/security/<repository-id>/location`
+   (Ziel 1: `backups/borg-work/borg/.config/borg/security/<repository-id>/location`) die neue Adresse
+   eintragen, wie sie `… cli --target <n> info` anzeigt. Danach `… cli --target <n> info` erneut.
+4. Deploy; die Adressänderung löst den Alarm «Backup-Ziele geändert» aus (erwartet). Die Historie in der App
+   wird beim nächsten Retention-Lauf aus dem Repository abgeglichen.
+5. Die alte Kopie erst löschen, wenn am neuen Ort ein Backup, die Integritätsprüfung und ein Restore-Test
+   gelaufen sind.
+
+**NAS holt die Sicherungen ab (Pull, nur Doku)**
+Statt dass der Server auf ein NAS schreibt, holt das NAS eine verschlüsselte Kopie eines Ziels ab - der
+Server braucht dann keine Zugangsdaten zum NAS:
+1. In der Storage Box des Ziels einen **Sub-Account nur lesend** auf das Repository-Verzeichnis anlegen.
+2. Auf dem NAS zeitgesteuert `rsync -a --delete-after` bzw. `rclone sync` vom Sub-Account in ein lokales
+   Verzeichnis (mit Versionierung/Snapshots des NAS, damit ein gelöschtes Original nicht die Kopie leert).
+3. Danach auf dem NAS `borg check --repository-only <pfad>` (braucht keine Passphrase) und Ergebnis
+   überwachen. Die Kopie ist ohne Passphrase/Schlüssel nicht lesbar; für einen Restore beide aus der
+   Notfallmappe nehmen.
+4. Restore aus der NAS-Kopie: wie «Umzug» Schritt 3 (Kopie als Ziel einbinden) oder auf einem neuen Server
+   per `--restore-from-backup` mit der NAS-Adresse als Ziel.
+
+**Grenzen 1.14**
+- Nur Borg über SSH. S3 mit Object Lock als Zieltyp und das Übertragen alter Sicherungspunkte zwischen Zielen
+  in der App sind geplant (frühestens 1.15).
+- Ob ein zweiter Ort tatsächlich betrieben wird, ist Betrieb: erst wenn Ziel 2 eingerichtet, geprüft und
+  einmal aus ihm wiederhergestellt wurde, gilt die Aussage auf der Sicherheitsseite als erfüllt.

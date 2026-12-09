@@ -150,6 +150,11 @@
         "detail": "{verified, select, yes {Geprüft vor {verifyDays, number} Tagen} other {Noch nie geprüft}} · {tested, select, yes {Restore-Test vor {testDays, number} Tagen} other {Noch kein Restore-Test}}",
         "problem": "Backup-Prüfung oder Restore-Test überfällig"
       },
+      "backup_targets": {
+        "title": "Weitere Backup-Ziele",
+        "detail": "{count, plural, =0 {Keine weiteren Ziele} one {# weiteres Ziel} other {# weitere Ziele}} · {failing, plural, =0 {alle in Ordnung} one {# gestört oder überfällig} other {# gestört oder überfällig}}",
+        "problem": "Ein weiteres Backup-Ziel ist gestört oder überfällig"
+      },
       "local_s3": {
         "title": "Lokales S3 (Garage)",
         "detail": "{reason, select, initial_target {Ziel der Erstmigration} active {Aktiver Speicher} migration {Teil einer laufenden Migration} fallback_period {Rückfallfrist nach einer Migration} pending_operation {Bereinigung ausstehend} requested {Manuell angefordert} unverified_objects {Noch nicht geprüfte Objekte} not_needed {Nicht benötigt, gestoppt} other {Status unbekannt}} · {objects, number} Objekte · {gb, number} GB",

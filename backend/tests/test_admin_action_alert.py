@@ -35,7 +35,8 @@ ORIGIN = f"https://{RP_ID}"
 _REAL_DELIVER = admin_action_alert.deliver
 _REAL_ALERT = admin_action_alert.alert
 # tenant_deleted: seit 1.13 sofort nur über die Server-Konsole (delete-tenant --immediately) bzw. den Job
-CLI_ACTIONS = {"admin_mfa_reset", "admin_passkey_setup_allowed", "tenant_deleted"}
+# backup_targets_changed: erkennt der backup-worker beim Start (Server-Konfiguration), kein Akteur im Adminportal
+CLI_ACTIONS = {"admin_mfa_reset", "admin_passkey_setup_allowed", "tenant_deleted", "backup_targets_changed"}
 EXPORT_PASSWORD = f"Export-{secrets.token_urlsafe(12)}"
 
 
@@ -270,7 +271,7 @@ def _backup_set(db) -> BackupSet:
 
 def _restore(db, client, kind: str):
     backup_set = _backup_set(db)
-    body = {"backup_set_id": str(backup_set.id), "kind": kind, "confirmation": backup_admin_service.confirmation_phrase(kind, backup_set),
+    body = {"target_id": 1, "backup_set_id": str(backup_set.id), "kind": kind, "confirmation": backup_admin_service.confirmation_phrase(kind, backup_set),
             "idempotency_key": f"aa-{uuid.uuid4().hex[:8]}"}
     if kind == "tenant_copy":
         body.update(source_tenant_id=5, new_name="Gesicherte Organisation (Kopie)")
@@ -389,6 +390,23 @@ def _trigger(action: str, db, client, monkeypatch, tmp_path, actor: CurrentAdmin
         return client.post("/api/admin/tenants/import/authorize", json={"new_name": "Import Organisation"}).status_code
     if action == "recovery_kit_script":
         return client.post("/api/admin/backups/recovery-kit/script").status_code
+    if action == "backup_targets_changed":
+        from dataclasses import replace
+
+        from app.models import BackupTarget
+        from app.workers import backup_worker
+        from tests.backup_support import local_config
+
+        from app.notifications import delivery_status
+
+        # Der Worker versendet synchron; der Versandstatus liefe in einer eigenen Session gegen die
+        # noch offene Test-Transaktion (Sperre auf den Benachrichtigungs-Einstellungen).
+        monkeypatch.setattr(delivery_status, "record_success", lambda _db: None)
+        db.execute(BackupTarget.__table__.delete().where(BackupTarget.id != 1))
+        config = replace(local_config(tmp_path, repository_url_override=str(tmp_path / "repo-alarm")), target_id=3, name="Alarm-Ziel")
+        changes = backup_worker.sync_targets(db, [config], {})
+        assert changes == [{"target_id": 3, "name": "Alarm-Ziel", "change": "added"}]
+        return 200 if backup_worker.alert_target_changes(db, changes) else 500
     raise AssertionError(f"Keine Auslösung für {action}")
 
 
@@ -403,6 +421,25 @@ def test_each_action_triggers_exactly_one_alarm_at_its_route(action, db, channel
     # Über die Server-Konsole gibt es keinen Akteur im Adminportal: alle aktiven Owner bekommen den Alarm
     assert len(_to(channels, actor)) == (1 if action in CLI_ACTIONS else 0)
     assert len(channels["ntfy"]) == 1
+
+
+def test_backup_target_alarm_names_target_but_no_address(db, channels, tmp_path, monkeypatch):
+    from dataclasses import replace
+
+    from app.models import BackupTarget
+    from app.notifications import delivery_status
+
+    monkeypatch.setattr(delivery_status, "record_success", lambda _db: None)
+    from app.workers import backup_worker
+    from tests.backup_support import local_config
+
+    owner = _admin(db)
+    db.execute(BackupTarget.__table__.delete().where(BackupTarget.id != 1))
+    config = replace(local_config(tmp_path, repository_url_override=str(tmp_path / "geheimer-pfad")), target_id=2, name="Konto 2")
+    assert backup_worker.alert_target_changes(db, backup_worker.sync_targets(db, [config], {}))
+    [mail] = _to(channels, owner)
+    assert "Konto 2" in mail.text and "hinzugefügt" in mail.text and "geheimer-pfad" not in mail.text
+    assert "geheimer-pfad" not in channels["ntfy"][0]["message"].message
 
 
 def test_cli_alarm_goes_to_all_owners_with_console_as_actor(db, channels, monkeypatch):

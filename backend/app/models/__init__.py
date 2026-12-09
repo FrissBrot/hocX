@@ -259,6 +259,7 @@ from app.models.backup_entities import (  # noqa: E402 - eigene Datei, siehe Mig
     BackupRestoreJob,
     BackupSet,
     BackupSettings,
+    BackupTarget,
 )
 
 __all__ += [
@@ -269,6 +270,7 @@ __all__ += [
     "BackupRestoreJob",
     "BackupSet",
     "BackupSettings",
+    "BackupTarget",
 ]
 
 from app.models.document_entities import (  # noqa: E402 - eigene Datei, siehe Migration 0115

@@ -255,6 +255,14 @@ recovery_kit_apply() {
     recovery_kit_install_file "${RK_ENV[BACKUP_KNOWN_HOSTS_PATH]}" "${RK_FILES[backup_known_hosts]}"
     restore_say "    Host-Key der Storage Box aus der Mappe übernommen (gepinnt wie auf dem alten Server)."
   fi
+  # Weitere Backup-Ziele (1.14): gepinnte Host-Keys ebenso übernehmen (SSH-Schlüssel entstehen neu)
+  local target_n
+  for target_n in 2 3; do
+    if [ -n "${RK_FILES[backup_target${target_n}_known_hosts]:-}" ] && [ -n "${RK_ENV[BACKUP_TARGET${target_n}_KNOWN_HOSTS_PATH]:-}" ]; then
+      recovery_kit_install_file "${RK_ENV[BACKUP_TARGET${target_n}_KNOWN_HOSTS_PATH]}" "${RK_FILES[backup_target${target_n}_known_hosts]}"
+      restore_say "    Host-Key von Backup-Ziel $target_n aus der Mappe übernommen."
+    fi
+  done
   if [ -n "${RK_EXTRA[dump-public.asc]:-}" ]; then
     recovery_kit_install_file "${RK_ENV[BACKUP_DUMP_PUBLIC_KEY_PATH]:-$HOME/.hocx-backup/dump-public.asc}" "${RK_EXTRA[dump-public.asc]}"
   fi

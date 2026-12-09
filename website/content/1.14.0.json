@@ -63,6 +63,20 @@
         "fr": "Dans Chrome et les navigateurs compatibles, hocX lie votre connexion à une clé qui reste sur votre appareil. Un cookie de session copié ne sert alors plus à rien sur un autre appareil. Vous ne remarquez rien ; dans les autres navigateurs, rien ne change. La liaison démarre par une phase de mesure et est ensuite imposée progressivement.",
         "it": "In Chrome e nei browser compatibili, hocX lega il vostro accesso a una chiave che resta sul vostro dispositivo. Un cookie di sessione copiato non serve più a nulla su un altro dispositivo. Non vi accorgete di nulla; negli altri browser resta tutto come prima. Il collegamento inizia con una fase di misurazione e viene poi imposto gradualmente."
       }
+    },
+    {
+      "title": {
+        "de": "Sicherungen an mehreren Orten",
+        "en": "Backups in several places",
+        "fr": "Sauvegardes à plusieurs endroits",
+        "it": "Backup in più luoghi"
+      },
+      "text": {
+        "de": "Die verschlüsselten Sicherungen können zusätzlich an weitere, voneinander unabhängige Orte gehen – zum Beispiel in ein zweites Rechenzentrum bei einem getrennten Konto. Jeder Ort wird einzeln überwacht und geprüft; fällt einer aus, laufen die anderen weiter.",
+        "en": "The encrypted backups can additionally go to further, independent locations – for example a second data centre under a separate account. Each location is monitored and checked on its own; if one fails, the others keep running.",
+        "fr": "Les sauvegardes chiffrées peuvent aussi aller vers d’autres emplacements indépendants – par exemple un second centre de données sous un compte séparé. Chaque emplacement est surveillé et contrôlé séparément ; si l’un tombe en panne, les autres continuent.",
+        "it": "I backup cifrati possono andare anche verso altri luoghi indipendenti, ad esempio un secondo centro dati con un account separato. Ogni luogo viene monitorato e controllato singolarmente; se uno si guasta, gli altri continuano."
+      }
     }
   ]
 }

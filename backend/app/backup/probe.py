@@ -1,6 +1,6 @@
 """«Verbindung jetzt prüfen» (Backup 1.7, Migration 0291).
 
-Das Backend vermerkt nur die Anfrage (``backup_settings.probe_requested_at``); der backup-worker
+Das Backend vermerkt nur die Anfrage (``backup_target.probe_requested_at``, je Ziel seit 0920); der backup-worker
 führt die Prüfung beim nächsten Durchlauf unter seinem Repository-Lock aus (keine Überschneidung mit
 einem Backup, einer Prüfung oder einem Restore) und schreibt das Ergebnis nach ``probe_result``:
 
@@ -27,7 +27,7 @@ from typing import Any
 from sqlalchemy.orm import Session
 
 from app.backup.borg import BorgError
-from app.backup.status import settings_row
+from app.backup.status import env_target_id, target_row
 
 # Kurze Wartezeit auf die Sperre: der Worker selbst hält sie während der Probe nicht, eine fremde
 # Sitzung (Wartung mit dem Wartungsschlüssel) soll die Probe nicht minutenlang blockieren.
@@ -58,7 +58,8 @@ def run(env: Any, db: Session, *, now: datetime | None = None) -> dict[str, Any]
     from app.backup.run_backup import preflight_repository
     from app.backup import jobs
 
-    row = settings_row(db)
+    target_id = env_target_id(env)
+    row = target_row(db, target_id)
     requested_at = row.probe_requested_at
     started = now or datetime.now(UTC)
     steps: dict[str, dict[str, Any]] = {}
@@ -105,7 +106,7 @@ def run(env: Any, db: Session, *, now: datetime | None = None) -> dict[str, Any]
         "ok": all(step["state"] == "ok" for step in steps.values()),
         "steps": steps,
     }
-    row = settings_row(db)
+    row = target_row(db, target_id)
     row.probe_result = result
     db.commit()
     return result
