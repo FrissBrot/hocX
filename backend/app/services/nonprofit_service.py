@@ -263,7 +263,7 @@ def submit(db: Session, tenant: Tenant, *, actor: CurrentUser, data: Application
 
 @dataclass(frozen=True)
 class DraftInput:
-    """Entwurf (0920): dieselben Felder wie der Antrag, alle optional; die Bestätigungen gehören nicht dazu."""
+    """Entwurf (0930): dieselben Felder wie der Antrag, alle optional; die Bestätigungen gehören nicht dazu."""
 
     legal_form: str = ""
     purpose: str = ""

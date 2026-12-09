@@ -7,8 +7,8 @@ leer erlaubt). Die zwei Bestätigungen werden bewusst nicht gespeichert. ``tenan
 RLS ``tenant_isolation`` wie nonprofit_application; der Claude-Connector bekommt keine Rechte.
 Nur neue Tabelle, keine Datenänderung.
 
-Revision ID: 0920_nonprofit_draft
-Revises: 0910_dbsc_session_binding
+Revision ID: 0930_nonprofit_draft
+Revises: 0920_backup_targets
 Create Date: 2026-12-09
 """
 
@@ -16,8 +16,8 @@ from __future__ import annotations
 
 from alembic import op
 
-revision = "0920_nonprofit_draft"
-down_revision = "0910_dbsc_session_binding"
+revision = "0930_nonprofit_draft"
+down_revision = "0920_backup_targets"
 branch_labels = None
 depends_on = None
 

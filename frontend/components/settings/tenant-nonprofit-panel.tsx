@@ -60,7 +60,7 @@ export type NonprofitDetails = {
   contact_role: string;
 };
 
-/** Serverseitiger Entwurf der Organisation (0920): für alle Administratoren sichtbar, ohne Bestätigungen. */
+/** Serverseitiger Entwurf der Organisation (0930): für alle Administratoren sichtbar, ohne Bestätigungen. */
 export type NonprofitDraft = {
   legal_form: string;
   purpose: string;

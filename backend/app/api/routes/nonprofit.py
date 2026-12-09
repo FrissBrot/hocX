@@ -80,7 +80,7 @@ class NonprofitDetailsRead(BaseModel):
 
 
 class NonprofitDraftRead(BaseModel):
-    """Zwischengespeicherter Antrag der Organisation (0920): für alle Administratoren sichtbar, nie für das Adminportal."""
+    """Zwischengespeicherter Antrag der Organisation (0930): für alle Administratoren sichtbar, nie für das Adminportal."""
 
     legal_form: str
     purpose: str

@@ -1,4 +1,4 @@
-"""Deploy-naher Migrationstest für 0920_nonprofit_draft.
+"""Deploy-naher Migrationstest für 0930_nonprofit_draft.
 
 Bildet den Deploy ab (backend/tests/migration_deploy.py): Stand des letzten Release-Tags (0850_font_license_confirm),
 Daten in ALLEN von der Migration berührten Tabellen, dann ``alembic upgrade head`` in einer
@@ -15,7 +15,7 @@ pytestmark = pytest.mark.serial
 
 # Stand des letzten Release-Tags v1.13.1 (beim Anlegen ermittelt; bei Rebase auf neueren Release anpassen)
 BASE_REVISION = "0850_font_license_confirm"
-REVISION = "0920_nonprofit_draft"
+REVISION = "0930_nonprofit_draft"
 
 
 def _seed(engine) -> dict:
@@ -43,7 +43,7 @@ def _assert_upgraded(engine, ids: dict) -> None:
 
 
 def test_deploy_upgrade_from_last_release_downgrade_and_upgrade_again():
-    with deploy_db("m0920") as (url, engine):
+    with deploy_db("m0930") as (url, engine):
         head = version(engine)
         ids = deploy_upgrade(url, engine, BASE_REVISION, _seed)
         _assert_upgraded(engine, ids)

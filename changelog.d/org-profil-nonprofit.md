@@ -14,5 +14,5 @@ rubrik: Geändert
   zwei Bestätigungen werden nie gespeichert). Die Seite zeigt den Entwurf mit Bearbeiter, Zeitpunkt und
   fehlenden Pflichtangaben («Weiter bearbeiten», «Entwurf verwerfen»), den Stand als Zeilen mit Datum
   statt mehrerer Banner (höchstens ein Hinweis), die eingereichten Angaben während der Prüfung und die
-  Nonprofit-Abos als Tabelle. Neue Tabelle `nonprofit_draft` (Migration 0920, mit RLS), `PUT`/`DELETE
+  Nonprofit-Abos als Tabelle. Neue Tabelle `nonprofit_draft` (Migration 0930, mit RLS), `PUT`/`DELETE
   /api/nonprofit/draft`, `GET /api/nonprofit` liefert `draft`. Preise und Buchung unverändert.

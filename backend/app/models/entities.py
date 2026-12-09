@@ -1275,7 +1275,7 @@ class NonprofitApplication(Base):
 
 
 class NonprofitDraft(Base):
-    """Entwurf des Nonprofit-Antrags (0920): höchstens einer je Mandant, sichtbar für alle Administratoren
+    """Entwurf des Nonprofit-Antrags (0930): höchstens einer je Mandant, sichtbar für alle Administratoren
     der Organisation (nicht für das Adminportal). Dieselben Felder wie der Antrag, ohne Pflichtprüfung;
     die beiden Bestätigungen werden nicht gespeichert."""
 
