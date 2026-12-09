@@ -324,6 +324,7 @@
     "removePersonConfirm": "Retirer {name} de la tâche collective ? La tâche de cette personne sera supprimée.",
     "dueForAll": "Échéance pour tous",
     "notesForAll": "Notes pour tous",
+    "notesForAllVisible": "Visible par toutes les personnes",
     "forAllHint": "Tâche, échéance et notes valent pour {count, plural, one {la # tâche} other {les # tâches}}. Chaque personne fixe elle-même le statut.",
     "closeOpen": "Annuler les ouvertes et clôturer",
     "closeOpenConfirm": "{count, plural, one {Annuler la # tâche ouverte} other {Annuler les # tâches ouvertes}} et clôturer la tâche collective ?",

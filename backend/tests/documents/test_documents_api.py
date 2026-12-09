@@ -19,7 +19,7 @@ from fastapi import HTTPException
 
 from app.api.routes import documents as routes
 from app.documents.service import DocumentRequest
-from app.models import DocumentTemplate, Protocol, Template
+from app.models import DocumentExport, DocumentTemplate, Protocol, Template
 from tests.factories import (
     make_app_user,
     make_current_user,
@@ -31,6 +31,7 @@ from tests.factories import (
     make_protocol_todo,
     make_template,
     make_tenant,
+    system_role_permissions,
 )
 
 
@@ -347,8 +348,14 @@ def test_reader_can_download_own_rendered_pdf(db, setup):
     with pytest.raises(HTTPException) as excinfo:
         access.ensure_can_read_stored_file(db, make_current_user(setup["other"].id, role="reader", user_id=owner.id), stored.id)
     assert excinfo.value.status_code == 404
-    # Fremde Exporte liest nur, wessen eigene Exporte vollständig wären (seit 1.14 auch mit todos.read_all)
-    access.ensure_can_read_stored_file(db, make_current_user(tenant.id, role="admin", user_id=other.id), stored.id)
+    # Die Statistik zählt Pendenzen ohne Protokoll (hier die eigene des Lesers): Fremde lesen sie nur
+    # mit «Alle Pendenzen sehen» (Datenrecht «todos», Nutzerentscheid 9.12.2026: je Inhalt)
+    assert "todos" in (db.query(DocumentExport).filter(DocumentExport.stored_file_id == stored.id).one().options_json["access"])
+    with pytest.raises(HTTPException) as excinfo:
+        access.ensure_can_read_stored_file(db, make_current_user(tenant.id, role="writer", user_id=other.id), stored.id)
+    assert excinfo.value.status_code == 404
+    writer_all = make_current_user(tenant.id, user_id=other.id, permissions=system_role_permissions("writer") | {"todos.read_all"})
+    access.ensure_can_read_stored_file(db, writer_all, stored.id)
 
 
 class _ConnectedRequest:

@@ -55,10 +55,15 @@ def sees_personal_data(user: CurrentUser) -> bool:
 
 
 # Datenrechte eines Exports (BuildContext.used_access, gespeichert in options_json.access).
-# Ab EXPORT_ACCESS_VERSION (options_json.access_version) steht «contacts» nur, wenn das Dokument
-# wirklich E-Mail-Adressen enthält; davor schloss «writer» die Kontaktdaten ein. Altbestand ganz
-# ohne Angabe zählt als EXPORT_ACCESS_TAGS (Stand vor «files»/«photos»/«roles», wie bisher lesbar).
-EXPORT_ACCESS_VERSION = 2
+# Ab Version 2 (options_json.access_version) steht «contacts» nur, wenn das Dokument wirklich
+# E-Mail-Adressen enthält; davor schloss «writer» die Kontaktdaten ein. Ab Version 3 (1.14) steht
+# «todos», wenn das Dokument Pendenzen ohne Protokoll enthält (providers.todos.mark_todo_rows_used,
+# Statistik); ältere Exporte OHNE Protokollbezug zählen, als enthielten sie welche (vor 1.14 nicht
+# markiert). Altbestand ganz ohne Angabe zählt als EXPORT_ACCESS_TAGS (Stand vor
+# «files»/«photos»/«roles», wie bisher lesbar), ohne Protokollbezug zusätzlich «todos».
+EXPORT_ACCESS_VERSION = 3
+CONTACTS_ACCESS_VERSIONS = (2, 3)
+TODOS_ACCESS_VERSION = 3
 EXPORT_ACCESS_TAGS = ("writer", "contacts", "finance")
 
 
@@ -82,22 +87,27 @@ def lacking_export_access(user: CurrentUser) -> list[str]:
     return [tag for tag, allowed in checks.items() if not allowed]
 
 
-def export_access_tags(options: dict | None) -> set[str]:
-    """Verlangte Datenrechte eines gespeicherten Exports, Altbestand eingerechnet."""
+def export_access_tags(options: dict | None, *, protocol: bool = False) -> set[str]:
+    """Verlangte Datenrechte eines gespeicherten Exports, Altbestand eingerechnet. ``protocol``:
+    Export mit Protokollbezug - dort gilt Altbestand vor Version 3 nicht als Pendenzen-Export
+    (Protokoll-PDFs enthalten die Pendenzen des Protokolls, dafür gilt die Protokoll-Sicht)."""
     options = options or {}
     access = options.get("access")
-    if not isinstance(access, list):
-        return set(EXPORT_ACCESS_TAGS)
-    tags = set(access)
-    if "writer" in tags and options.get("access_version") != EXPORT_ACCESS_VERSION:
+    version = options.get("access_version")
+    tags = set(access) if isinstance(access, list) else set(EXPORT_ACCESS_TAGS)
+    if "writer" in tags and version not in CONTACTS_ACCESS_VERSIONS:
         tags.add("contacts")  # vor Version 2: «writer» konnte E-Mail-Adressen enthalten
+    if not protocol and (version != TODOS_ACCESS_VERSION or not isinstance(access, list)):
+        tags.add("todos")  # vor Version 3 (1.14): Pendenzen ohne Protokoll nicht markiert
     return tags
 
 
-def may_read_export(user: CurrentUser, options: dict | None) -> bool:
-    """Darf ``user`` einen fremden Export ohne Protokollbezug lesen, dessen Inhalt die Datenrechte
-    in ``options`` (options_json) verlangte?"""
-    return not export_access_tags(options).intersection(lacking_export_access(user))
+def may_read_export(user: CurrentUser, options: dict | None, *, protocol: bool = False) -> bool:
+    """Darf ``user`` einen fremden Export lesen, dessen Inhalt die Datenrechte in ``options``
+    (options_json) verlangte? Ohne Protokollbezug ist das die ganze Inhaltsprüfung: z. B. verlangt
+    nur ein Export, der Pendenzen ohne Protokoll enthält, «Alle Pendenzen sehen» (Nutzerentscheid
+    9.12.2026)."""
+    return not export_access_tags(options, protocol=protocol).intersection(lacking_export_access(user))
 
 
 def may_read_protocol_export(user: CurrentUser, options: dict | None, created_by: int | None) -> bool:
@@ -107,7 +117,18 @@ def may_read_protocol_export(user: CurrentUser, options: dict | None, created_by
     Altbestand ohne Angabe bleibt lesbar wie bisher (die Sicht regelte ihn schon)."""
     if created_by is not None and created_by == user.user_id:
         return True
-    return "access" not in (options or {}) or may_read_export(user, options)
+    own_view = (options or {}).get("view") == f"user:{user.user_id}"
+    if own_view or "todos" not in lacking_export_access(user):
+        # Eigene Sicht (document_view_key: enthält nur, was diese Person sieht) bzw. mit «Alle
+        # Pendenzen sehen»: Altbestand ohne Angabe wie bisher, sonst die gespeicherten Marken
+        return "access" not in (options or {}) or may_read_export(user, options, protocol=True)
+    if "access" not in (options or {}):
+        # Altbestand: wie bisher lesbar, ausser ohne «Alle Pendenzen sehen» - eine eigene
+        # Protokollvorlage konnte vor 1.14 unmarkiert Pendenzen ohne Protokoll enthalten
+        return "todos" not in lacking_export_access(user)
+    # Vor Version 3 zählt auch hier «todos» (Security-Review 9.12.2026, MEDIUM-1); das finale PDF
+    # eines abgeschlossenen Protokolls prüft may_read_closed_protocol_export
+    return may_read_export(user, options)
 
 
 # Nutzerentscheid 1.12.2: ein abgeschlossenes Protokoll sehen alle Leser vollständig (Bussen,
@@ -130,7 +151,7 @@ def may_read_closed_protocol_export(user: CurrentUser, options: dict | None, cre
         return False
     if "access" not in options:
         return True
-    tags = export_access_tags(options)
+    tags = export_access_tags(options, protocol=True)
     # Mandantenweite Daten (options_json.tenant_wide) brauchen dieselben Rechte wie ohne Protokollbezug
     lacking = set(lacking_export_access(user))
     if options.get("tenant_wide") and ({"writer", "finance"} & tags & lacking):

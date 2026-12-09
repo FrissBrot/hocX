@@ -19,10 +19,7 @@ from app.documents import service
 from app.documents.service import DocumentRequest
 from app.models import DocumentExport
 from app.services.access_service import AccessService
-from tests.factories import make_current_user, make_finance_account, make_participant, make_tenant, system_role_permissions
-
-# Vollständige Exporte brauchen seit 1.14 auch «Alle Pendenzen sehen» (nur Admin hat es von sich aus)
-READ_ALL = frozenset({"todos.read_all"})
+from tests.factories import make_current_user, make_finance_account, make_participant, make_tenant
 
 access = AccessService()
 
@@ -36,13 +33,13 @@ def club(db):
     db.flush()
     users = {
         "admin": make_current_user(tenant.id, role="admin", user_id=people["Admin"].id),
-        "kassier": make_current_user(tenant.id, user_id=people["Kasse"].id, permissions=system_role_permissions("kassier") | READ_ALL),
-        "writer": make_current_user(tenant.id, user_id=people["Bearbeitung"].id, permissions=system_role_permissions("writer") | READ_ALL),
+        "kassier": make_current_user(tenant.id, role="kassier", user_id=people["Kasse"].id),
+        "writer": make_current_user(tenant.id, role="writer", user_id=people["Bearbeitung"].id),
         # Eigene Rollen: Ablage lesen ohne Finanz-/Personenrechte; Protokollführung ohne Finanzen
         "files": make_current_user(tenant.id, user_id=people["Ablage"].id, permissions=frozenset({"meetings.read", "files.read"})),
         "minutes": make_current_user(
             tenant.id, user_id=people["Protokoll"].id,
-            permissions=frozenset({"meetings.read", "meetings.read_drafts", "meetings.edit", "participants.read", "participants.contacts", "reports.personal"}) | READ_ALL,
+            permissions=frozenset({"meetings.read", "meetings.read_drafts", "meetings.edit", "participants.read", "participants.contacts", "reports.personal"}),
         ),
     }
     return tenant, users
@@ -118,5 +115,7 @@ def test_own_export_stays_available_and_legacy_exports_need_all_data_permissions
     db.flush()
     assert not _can_download(db, users["kassier"], legacy)
     assert legacy.public_id not in _listed(db, users["kassier"])
-    assert _can_download(db, users["writer"], legacy) and legacy.public_id in _listed(db, users["writer"])
+    # Vor 1.14 waren Pendenzen ohne Protokoll nicht markiert: Altbestand ohne Protokollbezug verlangt
+    # zusätzlich «Alle Pendenzen sehen» (permissions.export_access_tags)
+    assert not _can_download(db, users["writer"], legacy) and legacy.public_id not in _listed(db, users["writer"])
     assert _can_download(db, users["admin"], legacy) and legacy.public_id in _listed(db, users["admin"])

@@ -2512,7 +2512,9 @@
       "handler": "todos.put_todo_details",
       "allowed": [
         "admin",
-        "writer"
+        "writer",
+        "kassier",
+        "reader"
       ]
     },
     "GET /api/protocol-todos/{todo_id}/due-events": {

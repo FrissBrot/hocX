@@ -193,6 +193,29 @@ def add_members(db: Session, parent: ProtocolTodo, participant_ids: list[int], *
     return created
 
 
+def copy_members(db: Session, source: ProtocolTodo, target: ProtocolTodo) -> list[ProtocolTodo]:
+    """Übernahme offener Pendenzen ins nächste Protokoll (ProtocolService): ``target`` (Kopie der
+    Eltern-Pendenz ``source``, noch ohne Kinder) wird eine Sammelpendenz mit allen Personen von
+    ``source``, der Status jeder Person bleibt erhalten (Nutzerentscheid 9.12.2026). Ohne Commit
+    und ohne Meldung - wie jede übernommene Pendenz (Meldung erst beim Protokollabschluss)."""
+    target.completion_mode = INDIVIDUAL
+    target.assigned_participant_id = None
+    target.assigned_user_id = None
+    db.add(target)
+    db.flush()
+    members = [
+        child for child in children(db, source.id)
+        if not child.pending_delete and child.assigned_participant_id is not None
+    ]
+    created = [
+        _new_child(target, child.assigned_participant_id, status_id=child.todo_status_id, completed_at=child.completed_at)
+        for child in members
+    ]
+    db.add_all(created)
+    db.flush()
+    return created
+
+
 def open_children(db: Session, parent_id: int) -> list[ProtocolTodo]:
     return list(db.scalars(
         select(ProtocolTodo)

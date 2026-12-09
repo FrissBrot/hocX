@@ -287,3 +287,27 @@ describe('Sammelpendenz (1.14)', () => {
     expect(screen.queryByRole('radio', { name: /Jede Person einzeln/ })).toBeNull();
   });
 });
+it('own todo without edit right: only own notes and status can be saved (Nutzerentscheid 9.12.2026)', async () => {
+  render(<TodoEditModal todo={{ ...todo, parent_id: 'parent-1' }} canEdit={false} ownOnly participants={[]} tagSuggestions={[]} onSaved={saved} onClose={closed} onDeleted={vi.fn()} />);
+  expect(screen.getByLabelText('Aufgabe')).toBeDisabled();
+  expect(screen.queryByRole('button', { name: 'Pendenz löschen' })).not.toBeInTheDocument();
+  expect(screen.getByText('Meine Notizen')).toBeInTheDocument();
+  const editor = await screen.findByLabelText('Notizen-Editor');
+  expect(editor).not.toHaveAttribute('readonly');
+  fireEvent.change(editor, { target: { value: 'Kurs gebucht' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+  await waitFor(() => expect(saved).toHaveBeenCalledOnce());
+  // Nur die Notizen - kein PATCH mit Aufgabe/Tags (das Backend lehnte ihn ohne meetings.edit ab)
+  expect(api).toHaveBeenCalledOnce();
+  expect(api.mock.calls[0][0]).toBe('/api/protocol-todos/todo-1/details');
+  expect(JSON.parse(api.mock.calls[0][1].body)).toEqual({ notes: 'Kurs gebucht' });
+});
+it('own todo without edit right: a status change sends only the status', async () => {
+  render(<TodoEditModal todo={todo} canEdit={false} ownOnly participants={[]} tagSuggestions={[]} onSaved={saved} onClose={closed} onDeleted={vi.fn()} />);
+  await screen.findByLabelText('Notizen-Editor');
+  fireEvent.click(screen.getByRole('button', { name: 'In Arbeit' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+  await waitFor(() => expect(saved).toHaveBeenCalledOnce());
+  expect(api).toHaveBeenCalledOnce();
+  expect(JSON.parse(api.mock.calls[0][1].body)).toEqual({ todo_status_id: 2 });
+});

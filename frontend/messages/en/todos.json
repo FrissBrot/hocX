@@ -324,6 +324,7 @@
     "removePersonConfirm": "Remove {name} from the collective task? This person’s task will be deleted.",
     "dueForAll": "Due for everyone",
     "notesForAll": "Notes for everyone",
+    "notesForAllVisible": "Visible to all people",
     "forAllHint": "Task, due date and notes apply to all {count, plural, one {# task} other {# tasks}}. Each person sets the status themselves.",
     "closeOpen": "Cancel open ones and close",
     "closeOpenConfirm": "{count, plural, one {Cancel the # open task} other {Cancel the # open tasks}} and close the collective task?",

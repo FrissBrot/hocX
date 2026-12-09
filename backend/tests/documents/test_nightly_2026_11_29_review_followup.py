@@ -36,7 +36,6 @@ from app.services.access_service import AccessService
 from app.services.document_read_service import version_view_allowed
 from tests.factories import (
     make_current_user,
-    system_role_permissions,
     make_finance_account,
     make_participant,
     make_protocol,
@@ -48,9 +47,7 @@ from tests.factories import (
 )
 
 access = AccessService()
-# Vollständige Exporte brauchen seit 1.14 auch «Alle Pendenzen sehen» (nur Admin hat es von sich aus)
-READ_ALL = frozenset({"todos.read_all"})
-PROTOCOL_WRITER = frozenset({"meetings.read", "meetings.read_drafts", "meetings.edit", "reports.personal"}) | READ_ALL
+PROTOCOL_WRITER = frozenset({"meetings.read", "meetings.read_drafts", "meetings.edit", "reports.personal"})
 
 
 @pytest.fixture
@@ -63,20 +60,20 @@ def club(db):
     users = {
         "admin": make_current_user(tenant.id, role="admin", user_id=people["Admin"].id),
         "admin2": make_current_user(tenant.id, role="admin", user_id=people["Admin Zwei"].id),
-        "kassier": make_current_user(tenant.id, user_id=people["Kasse"].id, permissions=system_role_permissions("kassier") | READ_ALL),
+        "kassier": make_current_user(tenant.id, role="kassier", user_id=people["Kasse"].id),
         # Protokollführung: Personendaten (meetings.edit), aber kein Kontaktrecht
         "minutes": make_current_user(tenant.id, user_id=people["Protokoll"].id, permissions=PROTOCOL_WRITER),
         # Vollständige Exporte (reports.personal), ohne meetings.read_drafts: Ablage ja, Fotos
         # nein bzw. Fotos ja (Einbettungsregel der Dateien)
-        "files": make_current_user(tenant.id, user_id=people["Ablage"].id, permissions=frozenset({"meetings.read", "files.read", "reports.personal"}) | READ_ALL),
+        "files": make_current_user(tenant.id, user_id=people["Ablage"].id, permissions=frozenset({"meetings.read", "files.read", "reports.personal"})),
         "photos": make_current_user(
             tenant.id, user_id=people["Fotos"].id,
-            permissions=frozenset({"meetings.read", "files.read", "photos.read", "reports.personal"}) | READ_ALL,
+            permissions=frozenset({"meetings.read", "files.read", "photos.read", "reports.personal"}),
         ),
         # Gemeinsame Sicht («full») mit Personendaten, aber ohne Kontaktrecht
         "treasurer_minutes": make_current_user(
             tenant.id, user_id=people["Schatz"].id,
-            permissions=frozenset({"meetings.read", "meetings.read_drafts", "meetings.edit", "finances.read", "finances.manage", "reports.personal"}) | READ_ALL,
+            permissions=frozenset({"meetings.read", "meetings.read_drafts", "meetings.edit", "finances.read", "finances.manage", "reports.personal"}),
         ),
     }
     return tenant, users
@@ -270,8 +267,12 @@ def test_protocol_export_legacy_without_access_stays_readable(db, club):
     export = _render(db, tenant, users["admin"], protocol_id=protocol.public_id, document_type="protocol", template_id=document_template.public_id)
     export.options_json = {key: value for key, value in export.options_json.items() if key != "access"}
     db.flush()
-    assert _can_download(db, users["kassier"], export)
-    assert export.public_id in _listed(db, users["kassier"], protocol)
+    # Ohne «Alle Pendenzen sehen» nicht mehr (Altbestand konnte Pendenzen ohne Protokoll enthalten)
+    assert not _can_download(db, users["kassier"], export)
+    assert export.public_id not in _listed(db, users["kassier"], protocol)
+    kassier_all = make_current_user(tenant.id, user_id=users["kassier"].user_id, permissions=users["kassier"].permissions | {"todos.read_all"})
+    assert _can_download(db, kassier_all, export)
+    assert export.public_id in _listed(db, kassier_all, protocol)
 
 
 def test_own_protocol_export_is_readable_and_others_are_not_reused(db, club):

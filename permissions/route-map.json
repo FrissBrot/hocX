@@ -4108,7 +4108,17 @@
     },
     "PUT /api/protocol-todos/{todo_id}/details": {
       "handler": "todos.put_todo_details",
-      "requires": [
+      "requires_any": [
+        [
+          "meetings.edit",
+          "meetings.read"
+        ],
+        [
+          "meetings.edit",
+          "todos.complete_own"
+        ]
+      ],
+      "branches": [
         "meetings.edit"
       ]
     },

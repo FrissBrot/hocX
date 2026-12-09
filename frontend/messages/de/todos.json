@@ -324,6 +324,7 @@
     "removePersonConfirm": "{name} aus der Sammelpendenz entfernen? Die Pendenz dieser Person wird gelöscht.",
     "dueForAll": "Fällig für alle",
     "notesForAll": "Notizen für alle",
+    "notesForAllVisible": "Für alle Personen sichtbar",
     "forAllHint": "Aufgabe, Fälligkeit und Notizen gelten für alle {count, plural, one {# Pendenz} other {# Pendenzen}}. Den Status setzt jede Person selbst.",
     "closeOpen": "Offene abbrechen und abschliessen",
     "closeOpenConfirm": "{count, plural, one {Die # offene Pendenz abbrechen} other {Die # offenen Pendenzen abbrechen}} und die Sammelpendenz abschliessen?",

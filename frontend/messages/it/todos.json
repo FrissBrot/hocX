@@ -324,6 +324,7 @@
     "removePersonConfirm": "Rimuovere {name} dal compito collettivo? Il compito di questa persona verrà eliminato.",
     "dueForAll": "Scadenza per tutti",
     "notesForAll": "Note per tutti",
+    "notesForAllVisible": "Visibile a tutte le persone",
     "forAllHint": "Compito, scadenza e note valgono per {count, plural, one {il # compito} other {tutti i # compiti}}. Ogni persona imposta lo stato da sé.",
     "closeOpen": "Annulla gli aperti e chiudi",
     "closeOpenConfirm": "{count, plural, one {Annullare il # compito aperto} other {Annullare i # compiti aperti}} e chiudere il compito collettivo?",

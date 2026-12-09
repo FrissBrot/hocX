@@ -666,10 +666,25 @@ def put_todo_details(
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
 ):
-    require_permission(user, P.MEETINGS_EDIT)
-    if user.current_tenant_id is None:
-        raise HTTPException(status_code=400, detail="No active tenant")
-    todo = _todo_or_404(db, user, todo_id)
+    if user.can(P.MEETINGS_EDIT):
+        if user.current_tenant_id is None:
+            raise HTTPException(status_code=400, detail="No active tenant")
+        todo = _todo_or_404(db, user, todo_id)
+    else:
+        # Nutzerentscheid 9.12.2026: «Meine Notizen» der eigenen Pendenz (auch Kind einer
+        # Sammelpendenz) mit «Eigene Pendenzen erledigen» - nur die Notizen, keine Dateien, nur
+        # wenn die Person verantwortlich ist (wie der Status in patch_todo). Schreiben bleibt
+        # strenger als Lesen: sehen allein genügt nicht.
+        require_permission(user, P.TODOS_COMPLETE_OWN)
+        # Die Antwort enthält Dateien und Notizen der Sammelpendenz wie GET .../details
+        require_permission(user, P.MEETINGS_READ)
+        if payload.model_fields_set - {"notes"}:
+            raise permission_denied()
+        if user.current_tenant_id is None:
+            raise HTTPException(status_code=400, detail="No active tenant")
+        todo = _todo_or_404(db, user, todo_id)
+        if not todo_status_service.is_assignee(db, user, todo):
+            raise HTTPException(status_code=404, detail="Todo not found")  # wie fremde: kein Orakel
     if payload.file_ids is not None:
         # Neu verknüpfen nur, was die Person in der Dateisuche sieht (sonst zeigte GET .../details
         # Name und Grösse einer für sie unsichtbaren Datei). Schon verknüpfte bleiben erlaubt.

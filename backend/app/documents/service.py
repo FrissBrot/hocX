@@ -172,7 +172,9 @@ def closed_protocol_full_view(db: Session, user: CurrentUser | None, protocol: P
 
 
 def _view_for(db: Session, prepared: "PreparedDocument", user: CurrentUser | None) -> str:
-    # Eine eingeschränkte Fassung (Platzhalter) gehört nie zur vollen Sicht
+    # Das abgeschlossene Protokoll in voller Sicht nur ohne Platzhalter. Sonst die Sicht der Person -
+    # auch «full» mit Platzhaltern (z. B. «contactsHidden», «todos»): eine eingeschränkte Fassung wird
+    # nie wiederverwendet und nie das finale PDF (shared, Register-Status)
     if getattr(prepared, "full_view", False) and not getattr(prepared, "restricted", None):
         return FULL_VIEW
     return document_view_key(db, user)
@@ -827,8 +829,11 @@ from app.models.entities import DocumentRegistry as _Registry  # noqa: E402
 def document_view_key(db: Session, user: CurrentUser | None) -> str:
     """Wovon der Inhalt eines PDFs beim Exportierenden abhängt: Bussen nur die eigenen ohne
     finances.manage/reports.personal, Ranglisten nur die eigene Zeile ohne Personenauswertung,
-    eingeschränkte Leser nur ihre Vorlagen, Pendenzen ohne Protokoll ohne «Alle Pendenzen sehen»
-    (todos.read_all, 1.14) nur die eigenen.
+    eingeschränkte Leser nur ihre Vorlagen.
+    «Alle Pendenzen sehen» (todos.read_all) zählt hier nicht: ob ein PDF Pendenzen ohne Protokoll
+    enthält, prüft der Inhalt (Datenrecht «todos», permissions.may_read_protocol_export); fehlen
+    dem Exportierenden welche, ist das PDF eine eingeschränkte Fassung (nie wiederverwendet, kein
+    Register-Status) - wie fehlende Kontaktdaten («contactsHidden»).
     «full» = keine dieser Einschränkungen (auch das Auto-PDF ohne Person); sonst je Konto. Ein PDF
     wird nur an dieselbe Sicht wiederverwendet - nie das PDF einer uneingeschränkten Person an
     eine eingeschränkte."""
@@ -843,8 +848,6 @@ def document_view_key(db: Session, user: CurrentUser | None) -> str:
         and user.can(P.FINANCES_MANAGE)
         and own_person_key(db, user) is None
         and not AccessService()._is_restricted_reader(db, user)
-        # Ohne «Alle Pendenzen sehen» fehlen Pendenzen ohne Protokoll (todo_visibility, 1.14)
-        and user.can(P.TODOS_READ_ALL)
     )
     return FULL_VIEW if unrestricted else f"user:{user.user_id}"
 
@@ -858,7 +861,8 @@ def missing_export_permissions(db: Session, user: CurrentUser) -> list[str]:
     - meetings.read_drafts: alle Protokolle statt nur der zugeordneten Vorlagen (eingeschränkter
       Leser) - betrifft Pendenzen, Sitzungen und Statistik
     - todos.read_all: alle Pendenzen ohne Protokoll statt nur der eigenen (1.14) - betrifft
-      Pendenzenlisten und Statistik"""
+      Pendenzenlisten und Statistik. Nur Hinweis im Export-Dialog: für fremde Exporte prüft der
+      Inhalt dieses Recht (CONTENT_CHECKED_PERMISSIONS, exports_are_complete)."""
     from app.core.permissions import P
     from app.services.access_service import AccessService
 
@@ -872,35 +876,52 @@ def missing_export_permissions(db: Session, user: CurrentUser) -> list[str]:
     return missing
 
 
+# Rechte, die nicht pauschal, sondern je Inhalt über die Datenrechte-Marken eines Exports geprüft
+# werden (permissions.lacking_export_access): «todos.read_all» ↔ Marke «todos» (Nutzerentscheid
+# 9.12.2026 - ein Export ohne Pendenzen ohne Protokoll ist für alle offen, die den übrigen Inhalt
+# lesen dürfen).
+CONTENT_CHECKED_PERMISSIONS = frozenset({"todos.read_all"})
+
+
 def exports_are_complete(db: Session, user: CurrentUser) -> bool:
-    """Ob Exporte dieser Person alle Daten enthalten (siehe missing_export_permissions)."""
-    return not missing_export_permissions(db, user)
+    """Ob Exporte dieser Person alle Daten enthalten, soweit das nicht je Inhalt geprüft wird
+    (siehe missing_export_permissions, CONTENT_CHECKED_PERMISSIONS). Grundlage dafür, ob fremde
+    Exporte ohne Protokollbezug überhaupt lesbar sind (AccessService.foreign_export_allows)."""
+    return not [key for key in missing_export_permissions(db, user) if key not in CONTENT_CHECKED_PERMISSIONS]
 
 
 def export_access_clause(user: CurrentUser, *, protocol: bool):
     """SQL-Gegenstück zu AccessService.foreign_export_allows für Listen und «neuestes PDF»:
     eigene Exporte, sonst nur mit den gespeicherten Datenrechten (permissions.export_access_tags,
     may_read_export). Altbestand ohne Angabe: mit Protokollbezug lesbar wie bisher, ohne
-    Protokollbezug nur mit EXPORT_ACCESS_TAGS. ``exports_are_complete`` (nur ohne Protokollbezug)
-    prüft der Aufrufer."""
+    Protokollbezug nur mit EXPORT_ACCESS_TAGS; Altbestand vor Version 3 verlangt in beiden Fällen
+    «todos» (permissions.export_access_tags, may_read_protocol_export). ``exports_are_complete`` (nur ohne
+    Protokollbezug) prüft der Aufrufer."""
     from sqlalchemy import and_, not_
 
-    from app.documents.permissions import EXPORT_ACCESS_TAGS, EXPORT_ACCESS_VERSION, lacking_export_access
+    from app.documents.permissions import CONTACTS_ACCESS_VERSIONS, EXPORT_ACCESS_TAGS, TODOS_ACCESS_VERSION, lacking_export_access
 
     options = DocumentExport.options_json
     lacking = lacking_export_access(user)
     has_access = options.has_key("access").is_(True)
     conditions = [not_(options.contains({"access": [tag]})) for tag in lacking]
     if "contacts" in lacking:
-        # Vor EXPORT_ACCESS_VERSION schloss «writer» die E-Mail-Adressen ein
-        current = options.contains({"access_version": EXPORT_ACCESS_VERSION})
+        # Vor Version 2 schloss «writer» die E-Mail-Adressen ein
+        current = or_(*(options.contains({"access_version": version}) for version in CONTACTS_ACCESS_VERSIONS))
         conditions.append(or_(current, not_(options.contains({"access": ["writer"]}))))
+    if "todos" in lacking and not protocol:
+        # Vor Version 3 waren Pendenzen ohne Protokoll nicht markiert
+        conditions.append(options.contains({"access_version": TODOS_ACCESS_VERSION}))
     access_ok = and_(has_access, *conditions)
-    legacy_ok = protocol or not set(EXPORT_ACCESS_TAGS).intersection(lacking)
-    return or_(
-        DocumentExport.created_by == user.user_id,
-        or_(not_(has_access), access_ok) if legacy_ok else access_ok,
-    )
+    legacy_ok = protocol or not ({*EXPORT_ACCESS_TAGS, "todos"} & set(lacking))
+    readable = or_(not_(has_access), access_ok) if legacy_ok else access_ok
+    if protocol and "todos" in lacking:
+        # Mit Protokollbezug (permissions.may_read_protocol_export): ausserhalb der eigenen Sicht
+        # zählt Altbestand vor Version 3 als «todos» - eigene Protokollvorlagen konnten unmarkiert
+        # Pendenzen ohne Protokoll enthalten (Security-Review 9.12.2026, MEDIUM-1)
+        own_view = DocumentExport.options_json["view"].astext == f"user:{user.user_id}"
+        readable = or_(and_(own_view, readable), and_(access_ok, options.contains({"access_version": TODOS_ACCESS_VERSION})))
+    return or_(DocumentExport.created_by == user.user_id, readable)
 
 
 def closed_protocol_export_clause(db: Session, user: CurrentUser):
@@ -909,7 +930,7 @@ def closed_protocol_export_clause(db: Session, user: CurrentUser):
     Sicht - ausser persönliche PDFs anderer und PDFs mit Kontaktdaten/Rollen ohne das passende Recht."""
     from sqlalchemy import and_, false, not_
 
-    from app.documents.permissions import CLOSED_PROTOCOL_GUARDED_TAGS, EXPORT_ACCESS_VERSION, lacking_export_access
+    from app.documents.permissions import CLOSED_PROTOCOL_GUARDED_TAGS, CONTACTS_ACCESS_VERSIONS, lacking_export_access
     from app.services.access_service import AccessService
 
     scope = AccessService().protocol_read_scope(db, user)
@@ -924,8 +945,9 @@ def closed_protocol_export_clause(db: Session, user: CurrentUser):
     for tag in sorted(lacking & CLOSED_PROTOCOL_GUARDED_TAGS):
         conditions.append(not_(options.contains({"access": [tag]})))
         if tag == "contacts":
-            # Vor EXPORT_ACCESS_VERSION schloss «writer» die E-Mail-Adressen ein
-            conditions.append(or_(options.contains({"access_version": EXPORT_ACCESS_VERSION}), not_(options.contains({"access": ["writer"]}))))
+            # Vor Version 2 schloss «writer» die E-Mail-Adressen ein
+            current = or_(*(options.contains({"access_version": version}) for version in CONTACTS_ACCESS_VERSIONS))
+            conditions.append(or_(current, not_(options.contains({"access": ["writer"]}))))
     # Mandantenweite Personen-/Finanzdaten nur mit denselben Rechten (permissions.may_read_closed_protocol_export)
     for tag in sorted(lacking & {"writer", "finance"}):
         conditions.append(not_(and_(options.contains({"tenant_wide": True}), options.contains({"access": [tag]}))))
