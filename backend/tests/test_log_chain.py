@@ -1,4 +1,4 @@
-"""Hash-Kette der Sicherheitsprotokolle (1.14, Register TM-06, Migration 0940_log_hash_chain).
+"""Hash-Kette der Sicherheitsprotokolle (1.14, Register TM-06, Migration 0950_log_hash_chain).
 
 Versiegeln und Prüfen, Manipulation als Eigentümerin (Ändern/Löschen) fällt auf, Vergessen und
 FK SET NULL lassen die Kette gültig, Grabsteine (Mandant vergessen, Vorfall gelöscht), Fristlöschung,
@@ -373,8 +373,8 @@ def test_verify_tick_sends_daily_anchor(db, sent):
 def test_all_columns_classified():
     """Neue Spalte in einer versiegelten Tabelle: in SPECS der Migration einordnen (fest oder Personenfeld),
     sonst wäre sie nicht geschützt."""
-    path = Path(__file__).resolve().parents[1] / "alembic" / "versions" / "0940_log_hash_chain.py"
-    spec = importlib.util.spec_from_file_location("hocx_migration_0940", path)
+    path = Path(__file__).resolve().parents[1] / "alembic" / "versions" / "0950_log_hash_chain.py"
+    spec = importlib.util.spec_from_file_location("hocx_migration_0950", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     from app.core.db import engine

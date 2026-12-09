@@ -32,6 +32,37 @@ def _month_label(value: str) -> str:
         return value
 
 
+def _todo_scope(ctx: BuildContext):
+    """Pendenzen-Zahlen wie /statistics/overview und die Pendenzenliste (todo_read_scope, 1.14);
+    fehlen dadurch Pendenzen, steht der Hinweis «todos» (providers.todos.list_tenant_todo_rows)."""
+    from app.documents.providers.todos import todo_scope_for
+
+    scope = todo_scope_for(ctx)
+    if not scope.sees_everything and ctx.memo(("statistics", "todos_hidden"), lambda: _todos_hidden(ctx, scope)):
+        ctx.restriction_note("todos")
+    if scope.read_all and ctx.memo(("statistics", "todos_standalone"), lambda: _has_standalone_todos(ctx)):
+        # Zahlen enthalten Pendenzen ohne Protokoll anderer Personen: fremde Exporte nur mit demselben Recht
+        ctx.used_access.add("todos")
+        ctx.tenant_wide_access = True
+    return scope
+
+
+def _has_standalone_todos(ctx: BuildContext) -> bool:
+    from app.models import ProtocolTodo
+
+    return ctx.db.scalar(select(ProtocolTodo.id).where(
+        ProtocolTodo.tenant_id == ctx.tenant_id, ProtocolTodo.protocol_element_block_id.is_(None),
+    ).limit(1)) is not None
+
+
+def _todos_hidden(ctx: BuildContext, scope) -> bool:
+    from app.models import ProtocolTodo
+
+    visible = ctx.db.scalar(select(func.count()).select_from(ProtocolTodo).where(ProtocolTodo.tenant_id == ctx.tenant_id, scope.clause()))
+    total = ctx.db.scalar(select(func.count()).select_from(ProtocolTodo).where(ProtocolTodo.tenant_id == ctx.tenant_id))
+    return (visible or 0) < (total or 0)
+
+
 def _protocol_scope(ctx: BuildContext):
     """Welche Protokolle Protokollzahl, Anwesenheit, Bussen und Pendenzen zählen - wie
     /statistics/overview (1.12.2, B-2/B-3/B-5; ersetzt den Vorlagen-Filter aus Audit 07, C9):
@@ -140,7 +171,7 @@ def provide_chart(ctx: BuildContext, spec: BlockSpec, params: ChartParams):
         category_tones = ["warning" if fine_type == "late" else "danger" for fine_type in counts]
         series = [ChartSeries(label_key="chart.count", values=list(counts.values()))]
     elif chart == "todos":
-        open_count, done_count = stats.aggregate_todo_counts(stats.fetch_todo_rows(ctx.db, ctx.tenant_id, bounds, protocol_scope=_protocol_scope(ctx)))
+        open_count, done_count = stats.aggregate_todo_counts(stats.fetch_todo_rows(ctx.db, ctx.tenant_id, bounds, todo_scope=_todo_scope(ctx)))
         kind = "donut"
         categories = ["done", "open"]
         category_keys = ["chart.done", "chart.open"]
@@ -205,7 +236,7 @@ def provide_kpis(ctx: BuildContext, spec: BlockSpec, params: KpiTilesParams):
             tiles.append(KpiTile(label_key="kpi.attendanceRate", value=format_percent(attended, total), tone="success"))
         elif key in ("openTodos", "doneTodos"):
             if todo_counts is None:
-                todo_counts = stats.aggregate_todo_counts(stats.fetch_todo_rows(ctx.db, ctx.tenant_id, bounds, protocol_scope=_protocol_scope(ctx)))
+                todo_counts = stats.aggregate_todo_counts(stats.fetch_todo_rows(ctx.db, ctx.tenant_id, bounds, todo_scope=_todo_scope(ctx)))
             value = todo_counts[0] if key == "openTodos" else todo_counts[1]
             tiles.append(KpiTile(label_key=f"kpi.{key}", value=format_number(value), tone="warning" if key == "openTodos" else "success"))
         elif key == "events":

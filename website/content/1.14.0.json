@@ -80,6 +80,20 @@
     },
     {
       "title": {
+        "de": "Pendenzen sieht, wer damit zu tun hat",
+        "en": "Tasks are visible to the people involved",
+        "fr": "Les tâches sont visibles pour les personnes concernées",
+        "it": "I compiti sono visibili a chi è coinvolto"
+      },
+      "text": {
+        "de": "Pendenzen ohne Protokoll sehen nur noch die Verantwortlichen, wer sie erstellt hat und bei automatischen Pendenzen aus Abgaben oder Aufgabenpaketen, wer diese verwaltet. Pendenzen aus Protokollen sieht weiter, wer das Protokoll lesen darf. Das neue Recht «Alle Pendenzen sehen» hat zunächst nur die Rolle Admin. Listen, Kalender, Statistik, Exporte und Claude folgen derselben Regel.",
+        "en": "Tasks without a minute are now visible only to the people responsible, to whoever created them and, for automatic tasks from submissions or task packages, to those who manage them. Tasks from minutes stay visible to anyone who may read the minute. The new permission \"See all tasks\" is initially held only by the Admin role. Lists, calendar, statistics, exports and Claude follow the same rule.",
+        "fr": "Les tâches sans procès-verbal ne sont visibles que par les responsables, par qui les a créées et, pour les tâches automatiques (dépôts, paquets de tâches), par qui les gère. Les tâches d’un procès-verbal restent visibles pour qui peut le lire. Le nouveau droit « Voir toutes les tâches » est d’abord réservé au rôle Admin. Listes, calendrier, statistiques, exports et Claude suivent la même règle.",
+        "it": "I compiti senza verbale sono visibili solo ai responsabili, a chi li ha creati e, per i compiti automatici (consegne, pacchetti di compiti), a chi li gestisce. I compiti di un verbale restano visibili a chi può leggerlo. Il nuovo diritto «Vedere tutti i compiti» è inizialmente riservato al ruolo Admin. Elenchi, calendario, statistiche, esportazioni e Claude seguono la stessa regola."
+      }
+    },
+    {
+      "title": {
         "de": "Sicherheitsprotokolle mit Hash-Kette",
         "en": "Security logs with a hash chain",
         "fr": "Journaux de sécurité avec chaîne de hachage",

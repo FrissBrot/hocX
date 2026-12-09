@@ -76,7 +76,7 @@ class AuditService:
 
     def forget_actors(self, db: Session, user_ids: list[int]) -> int:
         """E-Mail und IP-Hash gelöschter Personen entfernen. NACH dem Löschen (gleiche Transaktion,
-        geflusht) aufrufen: die DEFINER-Funktion lehnt bestehende Konten ab (0940). Das eigentliche
+        geflusht) aufrufen: die DEFINER-Funktion lehnt bestehende Konten ab (0950). Das eigentliche
         Leeren erledigt beim Löschen der Trigger der Hash-Kette (actor_user_id per FK NULL -> E-Mail
         und IP-Hash NULL); die Einträge selbst bleiben als Nachweis. Committet nicht."""
         if not user_ids:

@@ -53,6 +53,13 @@
       "implies": []
     },
     {
+      "key": "todos.read_all",
+      "area": "meetings",
+      "feature": null,
+      "requires_mfa": false,
+      "implies": []
+    },
+    {
       "key": "templates.edit",
       "area": "templates",
       "feature": null,

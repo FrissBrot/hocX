@@ -51,7 +51,7 @@ _KNOWN_UNMAPPED_TABLES = {
     # (services/geo_places.py, Rolle hocx_geo, hocx_geo_import_apply), ohne ORM-Modell
     "geo_dataset",
     "geo_place_import",
-    # Hash-Kette der Sicherheitsprotokolle (0940, 1.14): nur per SQL (DEFINER-Funktionen, services/log_chain_service.py)
+    # Hash-Kette der Sicherheitsprotokolle (0950, 1.14): nur per SQL (DEFINER-Funktionen, services/log_chain_service.py)
     "log_seal",
     "log_chain_state",
     "log_chain_tombstone",
@@ -74,7 +74,7 @@ _KNOWN_UNMAPPED_COLUMNS: set[tuple[str, str]] = {
     ("backup_settings", "probe_requested_at"),
     ("backup_settings", "probe_requested_by_email"),
     ("backup_settings", "probe_result"),
-    # Siegel-Spalten der Hash-Kette (0940): setzt nur hocx_log_seal, das ORM schreibt sie nie
+    # Siegel-Spalten der Hash-Kette (0950): setzt nur hocx_log_seal, das ORM schreibt sie nie
     ("auth_event", "seal_id"),
     ("auth_event", "seal_salts"),
     ("auth_event", "seal_parts"),

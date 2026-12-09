@@ -531,7 +531,7 @@ def test_app_role_may_read_the_migration_state(db):
 APP_ROLE_UNREADABLE = {
     "geo_place_import",  # Zwischentabelle des Ortsdaten-Imports, gehört allein der Rolle hocx_geo (0260)
     "document_studio_legacy_ref",  # Archiv aus 0118, nur für den Downgrade - Laufzeitrollen ohne Rechte (0700)
-    "log_chain_tombstone",  # Grabsteine der Hash-Kette (0940): nur DEFINER-Funktionen lesen/schreiben sie
+    "log_chain_tombstone",  # Grabsteine der Hash-Kette (0950): nur DEFINER-Funktionen lesen/schreiben sie
 }
 
 

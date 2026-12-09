@@ -1,4 +1,4 @@
-"""Deploy-naher Migrationstest für 0940_log_hash_chain.
+"""Deploy-naher Migrationstest für 0950_log_hash_chain.
 
 Bildet den Deploy ab (backend/tests/migration_deploy.py): Stand des letzten Release-Tags (0850_font_license_confirm),
 Daten in ALLEN von der Migration berührten Tabellen (audit_log, auth_event, security_incident_activity),
@@ -16,7 +16,7 @@ pytestmark = pytest.mark.serial
 
 # Stand des letzten Release-Tags v1.13.1 (beim Anlegen ermittelt; bei Rebase auf neueren Release anpassen)
 BASE_REVISION = "0850_font_license_confirm"
-REVISION = "0940_log_hash_chain"
+REVISION = "0950_log_hash_chain"
 TABLES = ("audit_log", "auth_event", "security_incident_activity")
 
 
@@ -35,7 +35,7 @@ def _seed(engine) -> dict:
         ), {"t": tenant, "s": "ef" * 32}).scalar_one()
         incident = conn.execute(text(
             "INSERT INTO security_incident (rule_key, group_key, rule, rules, severity) "
-            "VALUES ('auth:network:m0940', 'key:auth:network:m0940', 'network', ARRAY['network'], 'warning') RETURNING id"
+            "VALUES ('auth:network:m0950', 'key:auth:network:m0950', 'network', ARRAY['network'], 'warning') RETURNING id"
         )).scalar_one()
         activity = conn.execute(text(
             "INSERT INTO security_incident_activity (incident_id, kind, to_value) VALUES (:i, 'triggered', 'warning') RETURNING id"
@@ -78,7 +78,7 @@ def _seal_and_verify(engine, ids: dict) -> None:
 
 
 def test_deploy_upgrade_from_last_release_downgrade_and_upgrade_again():
-    with deploy_db("m0940") as (url, engine):
+    with deploy_db("m0950") as (url, engine):
         head = version(engine)
         ids = deploy_upgrade(url, engine, BASE_REVISION, _seed)
         _assert_upgraded(engine, ids)

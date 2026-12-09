@@ -345,7 +345,7 @@ def carry_audit_log(pg: PgTools, *, live: str, restored: str, restore_job_id: uu
     audit_log_forget_actors - sonst erreichte kein Löschpfad diese Einträge mehr). Übernommene Einträge
     tragen ``carried_from_restore`` in details_json (ihre entity_id kann im wiederhergestellten Stand
     neu vergeben sein). Idempotent: ein fortgesetzter Tausch übernimmt nichts doppelt. Siegel-Spalten
-    der Hash-Kette (0940) leert der INSERT-Trigger: übernommene Einträge werden als neue Zeilen versiegelt."""
+    der Hash-Kette (0950) leert der INSERT-Trigger: übernommene Einträge werden als neue Zeilen versiegelt."""
     marker = str(uuid.UUID(str(restore_job_id)))
     # Rest eines abgebrochenen Laufs nie liegen lassen (stünde ausserhalb von Frist und Anonymisierung).
     pg.psql(f"DROP TABLE IF EXISTS public.{AUDIT_CARRY_TABLE};", database=restored)  # sql-ok: feste Bezeichner
@@ -395,7 +395,7 @@ def seal_restore(pg: PgTools, *, live: str, restored: str, restore_job_id: uuid.
     Kopf der bisherigen Live-Kette setzen. Die Kette läuft danach vom Stand des Sicherungspunkts weiter;
     das Siegel hält fest, welcher Live-Stand ersetzt wurde (Abgleich mit älteren Ankern). Übernommene
     Audit-Einträge versiegelt danach der Job als neue Zeilen. Idempotent je Auftrag; ohne Hash-Kette
-    in einer der Datenbanken (Stand vor 0940) nichts zu tun."""
+    in einer der Datenbanken (Stand vor 0950) nichts zu tun."""
     probe = "SELECT to_regprocedure('public.hocx_log_seal_restore(jsonb, text)') IS NOT NULL;"
     if pg.psql(probe, database=restored).strip() != "t":
         return 0

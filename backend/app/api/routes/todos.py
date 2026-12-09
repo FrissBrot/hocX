@@ -1,7 +1,7 @@
 import uuid
 from types import SimpleNamespace
 
-from sqlalchemy import case, select, text
+from sqlalchemy import case, func, select, true
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
@@ -118,25 +118,22 @@ def list_todo_blocks(
 
 @router.get("/todos/tags", response_model=list[str])
 def list_todo_tags(db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
-    """Alle Tags, die Pendenzen des Mandanten tragen (Vorschläge, z. B. «Tags für die Pendenzen» im
-    Abgabe-Assistenten) - nicht die Termin- oder Datei-Tags. Eingeschränkte Leser bekommen keine
-    Vorschläge (sie sehen nicht alle Pendenzen)."""
+    """Alle Tags der Pendenzen, die das Konto sehen darf (Vorschläge, z. B. «Tags für die Pendenzen»
+    im Abgabe-Assistenten) - nicht die Termin- oder Datei-Tags. Gleiche Sichtbarkeit wie GET /todos
+    (todo_read_scope): keine Tags aus verborgenen Pendenzen (1.14)."""
     require_permission(user, P.MEETINGS_READ)
-    if access_service._is_restricted_reader(db, user):
-        return []
-    # Ohne «Entwürfe ansehen» keine Tags aus Pendenzen nicht abgeschlossener Protokolle (1.12.2, B-5)
-    final_only = access_service.protocol_read_scope(db, user) is not None
+    tags = func.jsonb_array_elements_text(ProtocolTodo.tags).table_valued("value").alias("tag")
     rows = db.execute(
-        text(
-            "SELECT DISTINCT tag FROM protocol_todo t"
-            " LEFT JOIN protocol_element_block b ON b.id = t.protocol_element_block_id"
-            " LEFT JOIN protocol_element e ON e.id = b.protocol_element_id"
-            " LEFT JOIN protocol p ON p.id = e.protocol_id,"
-            " jsonb_array_elements_text(t.tags) AS tag"
-            " WHERE t.tenant_id = :tenant_id AND jsonb_typeof(t.tags) = 'array'"
-            " AND (NOT :final_only OR t.protocol_element_block_id IS NULL OR p.status = 'abgeschlossen') LIMIT 2000"
-        ),
-        {"tenant_id": user.current_tenant_id, "final_only": final_only},
+        select(tags.c.value)
+        .select_from(ProtocolTodo)
+        .join(tags, true())
+        .where(
+            ProtocolTodo.tenant_id == user.current_tenant_id,
+            func.jsonb_typeof(ProtocolTodo.tags) == "array",
+            access_service.todo_read_scope(db, user).clause(),
+        )
+        .distinct()
+        .limit(2000)
     ).scalars().all()
     seen: dict[str, str] = {}
     for tag in rows:
@@ -153,17 +150,13 @@ def list_all_todos(
     db: Session = Depends(get_db),
     user: CurrentUser = Depends(get_current_user),
 ):
-    """Alle Pendenzen des Mandanten; eingeschränkte Leser nur die ihrer Protokolle und die ihnen
-    zugewiesenen. Pendenzen aus Protokollen erst, wenn das Protokoll lesbar ist (ohne «Entwürfe
-    ansehen»: abgeschlossen; 1.12.2, B-5)."""
+    """Alle Pendenzen des Mandanten, die das Konto sehen darf (todo_read_scope, 1.14): aus Protokollen
+    erst, wenn das Protokoll lesbar ist (1.12.2, B-5); ohne Protokoll mit «Alle Pendenzen sehen» alle,
+    sonst zugewiesene, selbst erstellte und automatische aus verwalteten Abgaben/Aufgabenpaketen."""
     require_permission(user, P.MEETINGS_READ)
-    scope = access_service.protocol_read_scope(db, user)
-    if access_service._is_restricted_reader(db, user):
-        protocol_ids = access_service.repository.list_protocol_ids(db, user_id=user.user_id, tenant_id=user.current_tenant_id)
-        return service.list_todos_for_protocols_or_assigned(
-            db, user.current_tenant_id, protocol_ids, user.user_id, skip=skip, limit=limit, protocol_scope=scope,
-        )
-    return service.list_todos_for_tenant(db, user.current_tenant_id, skip=skip, limit=limit, protocol_scope=scope)
+    return service.list_todos_for_tenant(
+        db, user.current_tenant_id, skip=skip, limit=limit, todo_scope=access_service.todo_read_scope(db, user),
+    )
 
 
 @router.get("/todos/my", response_model=list[TodoListItem])
@@ -180,7 +173,7 @@ def list_my_todos(
     require_any_permission(user, P.MEETINGS_READ, P.TODOS_COMPLETE_OWN)
     return service.list_todos_for_user(
         db, user.current_tenant_id, user.user_id, skip=skip, limit=limit,
-        protocol_scope=access_service.protocol_read_scope(db, user),
+        todo_scope=access_service.todo_read_scope(db, user),
     )
 
 

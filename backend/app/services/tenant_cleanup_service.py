@@ -176,7 +176,7 @@ class TenantCleanupService:
                 erasure_journal.record(db, "app_user", public_id, tenant_id=tenant_id)
             result = db.execute(delete(Participant).where(Participant.id.in_(participant_ids)))
             counts.participants = result.rowcount or 0
-            # Nach dem Löschen: die DEFINER-Funktionen (0370, 0940) nehmen nur gelöschte Konten an
+            # Nach dem Löschen: die DEFINER-Funktionen (0370, 0950) nehmen nur gelöschte Konten an
             AuditService().forget_actors(db, participant_ids)
             auth_events.forget_user(db, participant_ids)
 

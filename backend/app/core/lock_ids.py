@@ -161,10 +161,10 @@ BACKGROUND_LOCK_IDS: dict[str, int] = {
     # Organisation löschen nach Frist (1.13, Migration 0810, services/tenant_deletion_service.py).
     # 202600810 nach der Migrationsnummer (wie holiday_sync).
     "tenant_deletion_purge": 202600810,
-    # Hash-Kette der Sicherheitsprotokolle (1.14, Migration 0940, services/log_chain_service.py):
+    # Hash-Kette der Sicherheitsprotokolle (1.14, Migration 0950, services/log_chain_service.py):
     # Versiegeln und Prüfen mit eigenen IDs (eine volle Prüfung blockiert das Versiegeln nicht).
-    "log_chain_seal": 202600940,
-    "log_chain_verify": 202600941,
+    "log_chain_seal": 202600950,
+    "log_chain_verify": 202600951,
 }
 
 # Lock-IDs anderer Dienste auf derselben Datenbank - Advisory Locks gelten datenbankweit, nicht

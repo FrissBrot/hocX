@@ -42,6 +42,7 @@ from tests.factories import (
     make_template_element,
     make_tenant,
 )
+from app.services.todo_visibility import TodoReadScope
 
 RENDER_TYPE_PARAGRAPH = 2
 
@@ -323,7 +324,7 @@ def test_k6_chart_todo_data_counts_standalone_todos(db):
     # be silently dropped by the INNER JOIN through ProtocolElementBlock/ProtocolElement/Protocol.
     make_protocol_todo(db, None, task="Eigenständiges Todo", tenant_id=tenant.id)
 
-    open_count, done_count = aggregate_todo_counts(fetch_todo_rows(db, tenant.id))
+    open_count, done_count = aggregate_todo_counts(fetch_todo_rows(db, tenant.id, todo_scope=TodoReadScope.whole_tenant(tenant.id)))
     assert open_count + done_count == 1
 
 

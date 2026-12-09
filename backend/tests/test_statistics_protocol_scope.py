@@ -234,18 +234,25 @@ def test_todo_figures_follow_the_protocol_scope(db):
     tenant, template, lea, final, draft, year = _setup(db)
     _todos(db, tenant.id, [final, draft])
 
-    r1 = get_statistics_overview(year=year, db=db, user=make_current_user(tenant.id, user_id=lea.id, permissions=R1))
-    r2 = get_statistics_overview(year=year, db=db, user=make_current_user(tenant.id, user_id=lea.id, permissions=R2))
-    ctx = BuildContext(db=db, tenant_id=tenant.id, language="de", user=make_current_user(tenant.id, user_id=lea.id, permissions=R1))
+    # Die freie Pendenz hat weder Verantwortliche noch Ersteller: zählt nur mit «Alle Pendenzen sehen» (1.14)
+    r1 = get_statistics_overview(year=year, db=db, user=make_current_user(tenant.id, user_id=lea.id, permissions=R1 | {P.TODOS_READ_ALL}))
+    r2 = get_statistics_overview(year=year, db=db, user=make_current_user(tenant.id, user_id=lea.id, permissions=R2 | {P.TODOS_READ_ALL}))
+    r1_own = get_statistics_overview(year=year, db=db, user=make_current_user(tenant.id, user_id=lea.id, permissions=R1))
+    ctx = BuildContext(db=db, tenant_id=tenant.id, language="de", user=make_current_user(tenant.id, user_id=lea.id, permissions=R1 | {P.TODOS_READ_ALL}))
     [tiles] = provide_kpis(ctx, BlockSpec(type="kpi_tiles"), KpiTilesParams(tiles=["openTodos"], date_from=date(year, 1, 1), date_to=date(year, 12, 31)))
+    own_ctx = BuildContext(db=db, tenant_id=tenant.id, language="de", user=make_current_user(tenant.id, user_id=lea.id, permissions=R1))
+    [own_tiles] = provide_kpis(own_ctx, BlockSpec(type="kpi_tiles"), KpiTilesParams(tiles=["openTodos"], date_from=date(year, 1, 1), date_to=date(year, 12, 31)))
     # Danach wird Lea zur eingeschränkten Leserin (Zuordnung zu D-1)
     restricted = get_statistics_overview(year=year, db=db, user=_restricted(db, tenant.id, template.id, [draft.id], lea.id))
 
     # R1: F-1 und die freie Pendenz, nicht die aus dem durchgeführten D-1
     assert (r1.todos.total, r1.todo_insights.overdue) == (2, 2)
     assert (r2.todos.total, r2.todo_insights.overdue) == (3, 3)
-    # Eingeschränkter Leser: nur aus dem zugeordneten D-1, freie Pendenzen wie bisher nicht
+    # Ohne «Alle Pendenzen sehen»: die fremde freie Pendenz zählt nicht (keine Zahl verrät sie)
+    assert (r1_own.todos.total, r1_own.todo_insights.overdue) == (1, 1)
+    # Eingeschränkter Leser: nur aus dem zugeordneten D-1, freie Pendenzen anderer nicht
     assert (restricted.todos.total, restricted.todo_insights.overdue) == (1, 1)
-    # PDF-Kennzahl wie die Übersicht (R1)
+    # PDF-Kennzahl wie die Übersicht (R1), ohne das Recht mit Hinweis auf fehlende Pendenzen
     assert tiles.tiles[0].value == "2"
+    assert own_tiles.tiles[0].value == "1" and "todos" in own_ctx.restrictions
 

@@ -36,8 +36,10 @@ from app.services.statistics_common import (
     own_person_key,
     previous_year_bounds,
     protocol_scope_cache_token,
+    todo_scope_cache_token,
 )
 from app.services.todo_fine_service import today as today_local
+from app.services.todo_visibility import TodoReadScope
 
 router = APIRouter()
 access_service = AccessService()
@@ -213,6 +215,7 @@ STATS_CACHE_SECONDS = 30
 def _stats_cache_key(
     user: CurrentUser, cycle_config_id: uuid.UUID | None, cycle_offset: int, own_key: str | None, restricted: bool = False,
     year: int | None = None, compare: bool = False, protocol_scope: ProtocolReadScope | None = None,
+    todo_scope: TodoReadScope | None = None,
 ) -> str:
     # Der Schlüssel enthält die Sicht des Aufrufers (alle Personen oder nur die eigene, PRIV-001):
     # sonst bekäme ein Leser das von einem Admin berechnete Ergebnis mit allen Personen aus dem
@@ -226,6 +229,9 @@ def _stats_cache_key(
     # Welche Protokolle zählen (B-3): alle (read_drafts), nur abgeschlossene oder die zugeordneten -
     # sonst bekäme ein Leser ohne Entwürfe die Zahlen eines Schreibers aus dem Cache.
     scope = f"{scope}:p{protocol_scope_cache_token(protocol_scope)}"
+    # Pendenzen-Zahlen je Sicht (1.14): ohne «Alle Pendenzen sehen» je Person
+    if todo_scope is not None:
+        scope = f"{scope}:t{todo_scope_cache_token(todo_scope)}"
     period = f"y{year}:{int(compare)}" if year is not None else "-"
     return f"hocx:stats:{user.current_tenant_id}:{cycle_config_id or '-'}:{cycle_offset}:{period}:{int(finance)}{int(fines)}:{scope}"
 
@@ -246,7 +252,7 @@ def get_statistics_overview(
     protocol_scope = access_service.protocol_read_scope(db, user)
     key = _stats_cache_key(
         user, cycle_config_id, cycle_offset, own_person_key(db, user), access_service.is_restricted_reader(db, user),
-        year, compare, protocol_scope,
+        year, compare, protocol_scope, access_service.todo_read_scope(db, user),
     )
     if cached:
         try:
@@ -280,7 +286,8 @@ def _compute_statistics_overview(
     # Protokollzahl, Anwesenheit, Jahre, Bussen und Pendenzen zählen nur Protokolle, die der
     # Aufrufer öffnen darf (1.12.2, B-2/B-3/B-5): ohne «Entwürfe ansehen» nur abgeschlossene,
     # eingeschränkte Leser nur die zugeordneten (ersetzt den Vorlagen-Filter aus Audit 07, C9);
-    # mit meetings.read_drafts (None) alle. Pendenzen ohne Protokoll zählen weiter.
+    # mit meetings.read_drafts (None) alle. Pendenzen zählen wie GET /todos (todo_read_scope, 1.14).
+    todo_scope = access_service.todo_read_scope(db, user)
 
     # ── Protocols total ──────────────────────────────────────────────────────
     protocols_total = count_protocols(db, tenant_id, bounds, protocol_scope=protocol_scope)
@@ -352,8 +359,8 @@ def _compute_statistics_overview(
     attendance_over_time = _attendance_months(monthly_att)
 
     # ── Todos ────────────────────────────────────────────────────────────────
-    todos_summary = _todo_summary(db, tenant_id, bounds, protocol_scope)
-    insights = aggregate_todo_insights(db, tenant_id, fetch_todo_insight_rows(db, tenant_id, bounds, protocol_scope=protocol_scope), today)
+    todos_summary = _todo_summary(db, tenant_id, bounds, todo_scope)
+    insights = aggregate_todo_insights(db, tenant_id, fetch_todo_insight_rows(db, tenant_id, bounds, todo_scope=todo_scope), today)
     todo_insights = TodoInsightStat(
         overdue=insights.overdue,
         overdue_long=insights.overdue_long,
@@ -457,8 +464,8 @@ def _attendance_months(monthly_att) -> list[AttendanceMonth]:
     ]
 
 
-def _todo_summary(db: Session, tenant_id: int, bounds, protocol_scope) -> TodoSummary:
-    todos = fetch_todo_rows(db, tenant_id, bounds, protocol_scope=protocol_scope)
+def _todo_summary(db: Session, tenant_id: int, bounds, todo_scope: TodoReadScope) -> TodoSummary:
+    todos = fetch_todo_rows(db, tenant_id, bounds, todo_scope=todo_scope)
     todo_open, todo_done = aggregate_todo_counts(todos)
     return TodoSummary(open=todo_open, done=todo_done, total=len(todos))
 
@@ -501,8 +508,9 @@ def _comparison(
     (protocol_scope, auch für Pendenzen), Bussen nur mit Finanzmodul, Finanzen nur mit finances.read, je Person nur sich selbst
     ohne reports.personal."""
     tenant_id = user.current_tenant_id
+    todo_scope = access_service.todo_read_scope(db, user)
     monthly_att, _ = aggregate_attendance(fetch_attendance_blocks(db, tenant_id, bounds, protocol_scope=protocol_scope))
-    insights = aggregate_todo_insights(db, tenant_id, fetch_todo_insight_rows(db, tenant_id, bounds, protocol_scope=protocol_scope), today_local())
+    insights = aggregate_todo_insights(db, tenant_id, fetch_todo_insight_rows(db, tenant_id, bounds, todo_scope=todo_scope), today_local())
     finance_by_account: list[FinanceAccountTotal] = []
     if can_read_finance:
         totals: dict[int, dict] = {}
@@ -520,7 +528,7 @@ def _comparison(
         period_end=bounds[1],
         protocols_total=count_protocols(db, tenant_id, bounds, protocol_scope=protocol_scope),
         attendance_over_time=_attendance_months(monthly_att),
-        todos=_todo_summary(db, tenant_id, bounds, protocol_scope),
+        todos=_todo_summary(db, tenant_id, bounds, todo_scope),
         todo_avg_days_to_done=insights.avg_days_to_done,
         fines_by_type=_fines_by_type(db, tenant_id, bounds, protocol_scope) if fines_visible else [],
         own_fines=_fines_by_participant(db, tenant_id, bounds, protocol_scope, False, own_key) if fines_visible and not sees_everyone else [],

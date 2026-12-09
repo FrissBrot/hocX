@@ -1,4 +1,4 @@
-"""Hash-Kette der Sicherheitsprotokolle (1.14, Register TM-06, Migration 0940_log_hash_chain).
+"""Hash-Kette der Sicherheitsprotokolle (1.14, Register TM-06, Migration 0950_log_hash_chain).
 
 ``audit_log``, ``auth_event`` und ``security_incident_activity`` werden in Abschnitten versiegelt
 (SQL-Funktionen der Migration, SECURITY DEFINER). Dieses Modul steuert sie:

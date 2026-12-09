@@ -312,7 +312,7 @@ def capture(env: RunEnv, db: Session, ctx: jobs.JobCtx, job: BackupJob, backup_i
 
 
 def _log_chain_heads(conn: Any) -> dict[str, dict[str, Any]] | None:
-    """Kopf (Seq, Siegel-Hash) jeder Kette aus log_seal; None vor Migration 0940."""
+    """Kopf (Seq, Siegel-Hash) jeder Kette aus log_seal; None vor Migration 0950."""
     if conn.execute(text("SELECT to_regclass('public.log_seal')")).scalar() is None:
         return None
     rows = conn.execute(text(

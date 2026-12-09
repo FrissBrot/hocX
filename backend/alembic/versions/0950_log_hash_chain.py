@@ -41,8 +41,8 @@ Rechte: ``hocx_app`` darf ``log_seal`` und ``log_chain_state`` nur lesen und die
 ausführen; die Siegel-Spalten setzt nur ``hocx_log_seal`` (der Trigger leert sie bei jedem INSERT).
 Schreibpfad: kein Lock, nur ein leichter BEFORE-INSERT-Trigger ohne Hash-Berechnung.
 
-Revision ID: 0940_log_hash_chain
-Revises: 0930_nonprofit_draft
+Revision ID: 0950_log_hash_chain
+Revises: 0940_todos_read_all
 Create Date: 2026-12-09
 """
 
@@ -53,8 +53,8 @@ from pathlib import Path
 
 from alembic import op
 
-revision = "0940_log_hash_chain"
-down_revision = "0930_nonprofit_draft"
+revision = "0950_log_hash_chain"
+down_revision = "0940_todos_read_all"
 branch_labels = None
 depends_on = None
 

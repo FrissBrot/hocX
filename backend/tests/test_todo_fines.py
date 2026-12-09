@@ -481,7 +481,11 @@ def _patch(db, todo, user, **values):
 
 
 def _writer(s, person: str):
-    return make_current_user(s["tenant"].id, role="writer", user_id=s[person].id, features=FEATURES)
+    # «Alle Pendenzen sehen» (1.14): hier geht es um Bussen, nicht um die Sichtbarkeit der Pendenz
+    from tests.factories import system_role_permissions
+
+    return make_current_user(s["tenant"].id, user_id=s[person].id, features=FEATURES,
+                             permissions=system_role_permissions("writer") | {"todos.read_all"})
 
 
 def _audit_actions(db, todo) -> list[str]:

@@ -311,7 +311,7 @@ class ParticipantService:
         self.repository.delete(db, participant)
         db.flush()
         # E-Mail und IP-Hash der Person im Audit-Log: leert beim Löschen der Trigger der Hash-Kette
-        # (FK SET NULL, 0940); die DEFINER-Funktion nimmt nur gelöschte Konten an (PRIV-007/013).
+        # (FK SET NULL, 0950); die DEFINER-Funktion nimmt nur gelöschte Konten an (PRIV-007/013).
         AuditService().forget_actors(db, [participant_id])
         # Anmeldeereignisse erst nach dem Löschen anonymisieren: die DEFINER-Funktion (0370, M18)
         # nimmt nur Konten an, die es nicht mehr gibt (actor_user_id hat keinen Fremdschlüssel).
@@ -337,7 +337,7 @@ class ParticipantService:
             erasure_journal.record(db, "app_user", participant.public_id, tenant_id=tenant_id)
             db.delete(participant)
         db.flush()
-        # Nach dem Löschen (0940: nur gelöschte Konten; E-Mail/IP-Hash leert bereits der Trigger)
+        # Nach dem Löschen (0950: nur gelöschte Konten; E-Mail/IP-Hash leert bereits der Trigger)
         AuditService().forget_actors(db, ids)
         # Nach dem Löschen (DEFINER-Funktion 0370 nimmt nur gelöschte Konten an)
         from app.auth_security import events as auth_events
