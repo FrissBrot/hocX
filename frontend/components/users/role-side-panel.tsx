@@ -1,5 +1,6 @@
 "use client";
 
+import type { Route } from "next";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo } from "react";
@@ -37,7 +38,7 @@ export function RoleSidePanel({ role, accountName, unsavedChanges, actorPermissi
   const router = useRouter();
   const initial = useMemo(() => formFromRole(role, canCustomize), [role, canCustomize]);
   const name = roleName(role, tNav);
-  const href = `/users/roles?role=${role.id}`;
+  const href = `/users/roles?role=${role.id}` as Route;
 
   async function openManagement(event: React.MouseEvent) {
     event.preventDefault();

@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
+import type { Route } from "next";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 
@@ -214,7 +215,7 @@ export function RoleChecklist({
               </ul>
             )}
             <div className="role-add-foot">
-              {rolesHref ? <Link href={rolesHref} className="access-preview-link">{t("userRoles.manageAll")} ↗</Link> : <span />}
+              {rolesHref ? <Link href={rolesHref as Route} className="access-preview-link">{t("userRoles.manageAll")} ↗</Link> : <span />}
               <span className="muted">{t("userRoles.shown", { shown: filtered.length, total: unselected.length })}</span>
             </div>
           </Popover>

@@ -19,7 +19,7 @@ type Props = {
   loginStatus: "active" | "invited" | "none";
   hasLeft: boolean;
   isSelf: boolean;
-  // access.manage: Rollen/Aktionen/MFA/Vorschau nur dann
+  // Nur mit Recht zur Zugangsverwaltung: Rollen, Aktionen, MFA, Vorschau
   canManage: boolean;
   busy: boolean;
   invite: { sent_at?: string | null; expires_at?: string | null } | null;

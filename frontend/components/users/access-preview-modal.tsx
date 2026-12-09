@@ -1,5 +1,6 @@
 "use client";
 
+import type { Route } from "next";
 import Link from "next/link";
 import { useEffect, useId, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
@@ -132,7 +133,7 @@ export function AccessPreviewModal({ open, onClose, userId, name, canViewHistory
   const effectiveCount = preview ? preview.permissions.filter((item) => item.effective || item.feature_access === "read_only").length : 0;
   const restrictedCount = preview ? preview.permissions.filter((item) => !item.effective || item.feature_access === "read_only").length : 0;
 
-  const personHref = `/participants/${userId}#person-login`;
+  const personHref = `/participants/${userId}#person-login` as Route;
   const denied = isNotHeld(error);
 
   const header = (
@@ -286,7 +287,7 @@ export function AccessPreviewModal({ open, onClose, userId, name, canViewHistory
             <NavIcon name="shield" />
             <span><strong>{t("preview.noteStrong")}</strong> {t("preview.noteRest")}</span>
             {canViewHistory ? (
-              <Link href="/tenant-settings/activity?action=user.access_previewed" className="access-preview-link" onClick={onClose}>{t("preview.history")} ↗</Link>
+              <Link href={"/tenant-settings/activity?action=user.access_previewed" as Route} className="access-preview-link" onClick={onClose}>{t("preview.history")} ↗</Link>
             ) : null}
           </p>
         </div>
