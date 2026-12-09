@@ -344,16 +344,6 @@ def test_forged_tombstone_and_early_purge_are_detected(db):
     assert "purged_early" in _problems(db)
 
 
-def test_audit_forget_tenant_refuses_live_tenants(db):
-    tenant = make_tenant(db, "Kette lebt")
-    with pytest.raises(DBAPIError):
-        nested = db.begin_nested()
-        try:
-            db.execute(text("SELECT audit_log_forget_tenant(:id)"), {"id": tenant.id})
-        finally:
-            nested.rollback()
-
-
 def test_new_problem_alarms_again_while_state_is_red(db, sent):
     first = _audit(db, "test.first-break")
     second = _audit(db, "test.second-break")

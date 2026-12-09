@@ -789,30 +789,6 @@ END
 $$
 """
 
-AUDIT_FORGET_TENANT = """
-CREATE OR REPLACE FUNCTION public.audit_log_forget_tenant(p_tenant_id bigint)
-RETURNS bigint
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = pg_catalog, public
-AS $$
-DECLARE
-    changed bigint;
-BEGIN
-    -- Nur für gelöschte Mandanten (wie hocx_auth_event_forget_tenant): Konto, E-Mail und IP-Hash der
-    -- Konten leert beim Löschen bereits der Trigger (Konten fallen per Kaskade weg, FK SET NULL);
-    -- eine übernommene Anwendung kann den Personenbezug lebender Mandanten nicht mehr tilgen.
-    IF p_tenant_id IS NULL OR EXISTS (SELECT 1 FROM public.tenant WHERE id = p_tenant_id) THEN
-        RAISE EXCEPTION 'audit_log_forget_tenant: nur für gelöschte Mandanten' USING ERRCODE = '42501';
-    END IF;
-    UPDATE public.audit_log SET actor_email = NULL, ip_hash = NULL, actor_user_id = NULL
-    WHERE tenant_id = p_tenant_id AND actor_user_id IS NOT NULL;
-    GET DIAGNOSTICS changed = ROW_COUNT;
-    RETURN changed;
-END
-$$
-"""
-
 AUTH_FORGET_TENANT = """
 CREATE OR REPLACE FUNCTION public.hocx_auth_event_forget_tenant(p_tenant_id bigint)
 RETURNS bigint
@@ -910,7 +886,6 @@ def upgrade() -> None:
     op.execute(_purge_sql("hocx_auth_event_purge", "auth_event", "ts", AUTH_EVENT_MIN_DAYS, errcode=True))
     op.execute(FORGET_ACTORS)
     op.execute(AUTH_FORGET_TENANT)
-    op.execute(AUDIT_FORGET_TENANT)
     op.execute(INCIDENT_PURGE)
     for signature in (*APP_FUNCTIONS, *OWNER_ONLY_FUNCTIONS):
         op.execute(f"REVOKE ALL ON FUNCTION public.{signature} FROM PUBLIC")  # sql-ok: feste Signaturen
@@ -936,8 +911,6 @@ def _migration(filename: str):
 def downgrade() -> None:
     m0143 = _migration("0143_audit_log_security.py")
     m0370 = _migration("0370_security_log_append_only.py")
-    m0162 = _migration("0162_audit_forget_tenant_actor.py")
-    op.execute(m0162._FUNCTION.format(actor=", actor_user_id = NULL"))
     # Funktionen auf den Stand von 0370 (bzw. 0143 für forget_actors) zurück
     op.execute(m0370._audit_log_purge(m0370.AUDIT_LOG_MIN_DAYS))
     op.execute(m0143.FUNCTIONS[1])

@@ -1006,6 +1006,10 @@ class AdminTenantService:
             "stored_files": len(stored_files),
             "object_delete_errors": 0,
         }
+        # Vor dem Löschen: Konto, E-Mail und IP-Hash der Konten leeren - danach wären tenant_id und
+        # actor_user_id per FK NULL, und ein zweites SET NULL derselben Zeile in dieser Transaktion
+        # verletzte den Fremdschlüssel (0162).
+        AuditService().forget_tenant(db, tenant_id)
         from app.services import erasure_journal
 
         erasure_journal.record(db, "tenant", tenant.public_id, tenant_public_id=tenant.public_id)
@@ -1019,9 +1023,6 @@ class AdminTenantService:
         # die DEFINER-Funktionen (Migration 0370, M18) löschen nur für nicht mehr bestehende Mandanten.
         from app.auth_security import events as auth_events
 
-        # Audit-Log: die Konten fielen per Kaskade weg, der Trigger der Hash-Kette (0940) leerte dabei
-        # Konto, E-Mail und IP-Hash; die DEFINER-Funktion nimmt nur gelöschte Mandanten an.
-        AuditService().forget_tenant(db, tenant_id)
         auth_events.forget_tenant(db, tenant_id)
         db.commit()
 
