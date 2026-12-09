@@ -133,6 +133,20 @@
         "fr": "La navigation peut être réduite partout dans l'application en une barre d'icônes étroite, mémorisée par votre navigateur. Sur les écrans de moins de 1280 pixels, elle est réduite automatiquement et se déploie au-dessus du contenu au besoin. La barre se commande au clavier ; les groupes s'ouvrent dans un petit menu.",
         "it": "La navigazione può essere ridotta ovunque nell'app a una sottile barra di icone, che il browser ricorda. Sugli schermi più stretti di 1280 pixel è ridotta automaticamente e si espande sopra il contenuto quando serve. La barra si usa anche con la tastiera; i gruppi si aprono in un piccolo menu."
       }
+    },
+    {
+      "title": {
+        "de": "Document Studio mit mehr Platz zum Gestalten",
+        "en": "Document Studio with more room to design",
+        "fr": "Document Studio avec plus de place pour concevoir",
+        "it": "Document Studio con più spazio per progettare"
+      },
+      "text": {
+        "de": "Im Document Studio wird die Navigation zur schmalen Symbolschiene. Die Seitenleisten links (Elemente, Struktur, Daten) und rechts (Eigenschaften) lassen sich einzeln einklappen; beide eingeklappt geben dem Dokument die ganze Breite, auf Laptops ist das der Standard. Elemente erscheinen als Kachelraster, der Zoom sitzt in einer Leiste unten.",
+        "en": "In the Document Studio the navigation becomes a narrow icon rail. The sidebars on the left (elements, structure, data) and right (properties) collapse individually; with both collapsed the document gets the full width, the default on laptops. Elements appear as a tile grid, and zoom sits in a bar at the bottom.",
+        "fr": "Dans le Document Studio, la navigation devient une fine barre d'icônes. Les barres latérales à gauche (éléments, structure, données) et à droite (propriétés) se replient séparément ; repliées toutes deux, elles laissent toute la largeur au document, par défaut sur les portables. Les éléments s'affichent en tuiles, le zoom est en bas.",
+        "it": "Nel Document Studio la navigazione diventa una sottile barra di icone. Le barre laterali a sinistra (elementi, struttura, dati) e a destra (proprietà) si comprimono singolarmente; con entrambe compresse il documento ha tutta la larghezza, predefinito sui portatili. Gli elementi appaiono come riquadri, lo zoom è in una barra in basso."
+      }
     }
   ]
 }

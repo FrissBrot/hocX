@@ -1,0 +1,52 @@
+{
+  "workspace": {
+    "breadcrumb": "Chemin",
+    "library": "Bibliothèque",
+    "view": {
+      "design": "Concevoir",
+      "split": "Partagé",
+      "preview": "Aperçu"
+    },
+    "leftPanel": "Barre latérale gauche",
+    "rightPanel": "Barre latérale droite",
+    "menu": {
+      "label": "Autres actions",
+      "modeSimple": "Ouvrir le mode « Simple »"
+    },
+    "zoom": {
+      "label": "Affichage de la page",
+      "value": "{percent} %",
+      "fit": "Ajuster à la largeur"
+    },
+    "left": {
+      "collapse": "Réduire la barre latérale gauche",
+      "expand": "Déployer la barre latérale gauche",
+      "dragOrClick": "glisser ou cliquer"
+    },
+    "right": {
+      "collapse": "Réduire la barre latérale droite",
+      "expand": "Déployer la barre latérale droite"
+    },
+    "structure": {
+      "count": "{count, plural, one {# élément} other {# éléments}}",
+      "hidden": "Masqué",
+      "legend": "Légende",
+      "legendConditional": "conditionnel",
+      "legendRepeated": "répété",
+      "legendHidden": "masqué",
+      "legendIssue": "remarque",
+      "legendLocked": "verrouillé",
+      "keys": "Les flèches sélectionnent, Alt+↑/↓ déplace."
+    },
+    "element": {
+      "duplicate": "Dupliquer",
+      "saveAsComponent": "Enregistrer comme composant",
+      "remove": "Supprimer"
+    },
+    "document": {
+      "noSelection": "Aucun élément sélectionné",
+      "headerFooter": "En-tête et pied de page",
+      "advanced": "Avancé"
+    }
+  }
+}

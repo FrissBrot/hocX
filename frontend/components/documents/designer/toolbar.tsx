@@ -1,15 +1,19 @@
 "use client";
 
-// Obere Werkzeugleiste: Vorlagenname, Speicherstatus, Rückgängig/Wiederholen, Modus, Ansicht
-// (Gestalten/Vorschau/Geteilt), Seitenformat, Zoom, Status und Veröffentlichen.
+// Werkzeugleiste des Studios (Design 45feb388e3e2, P1): Brotkrumen «Bibliothek › Name», Status mit
+// Speicherstand, in der Mitte die Ansicht (Gestalten/Geteilt/Vorschau) bzw. im Modus «Einfach» der
+// Moduswechsel, rechts Rückgängig/Wiederholen, Schalter für die linke und rechte Leiste, Menü ⋯,
+// Speichern und Veröffentlichen. Seitenformat/Ausrichtung stehen in «Dokument › Seite», der Zoom in
+// der Zoomleiste unten (zoom-bar.tsx).
 
 import { useTranslations } from "next-intl";
 import { useShortcutLabel } from "@/lib/search/shortcuts";
 
+import { StudioIcon } from "@/components/documents/designer/studio-icons";
+import type { EditorMode } from "@/components/documents/designer/toolbar-types";
+import { ActionMenu, ActionMenuItem } from "@/components/ui/action-menu";
 import { Badge } from "@/components/ui/badge";
-import type { EditorMode, PageSetup } from "@/components/documents/designer/toolbar-types";
-import { Select } from "@/components/ui/select";
-import { HelpPopover } from "@/components/ui/help-popover";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 
 export type SaveState = "saved" | "dirty" | "saving" | "conflict" | "error";
 export type ViewMode = "design" | "split" | "preview";
@@ -28,11 +32,6 @@ type Props = {
   onModeChange: (mode: EditorMode) => void;
   view: ViewMode;
   onViewChange: (view: ViewMode) => void;
-  page: PageSetup;
-  onPageSize: (size: PageSetup["size"]) => void;
-  onOrientation: (orientation: PageSetup["orientation"]) => void;
-  zoom: number;
-  onZoom: (zoom: number) => void;
   status: "draft" | "published" | "unpublished";
   canPublish: boolean;
   onPublish: () => void;
@@ -40,93 +39,89 @@ type Props = {
   // Fehlt im Vorlagen-Editor (eingebetteter Designer)
   onBack?: () => void;
   errorCount: number;
-  /** Modus «Einfach»: nur Name, Status, Speicherstand, Rückgängig, «Erweitert öffnen» und
-   * Veröffentlichen (Ansicht, Format und Zoom entfallen; Format steht im Schritt «Seite») */
-  onOpenAdvanced?: () => void;
+  /** Leisten-Schalter (nur Modus «Erweitert»; im Modus «Einfach» gibt es keine Seitenleisten) */
+  panels?: { left: boolean; right: boolean; onToggleLeft: () => void; onToggleRight: () => void };
 };
 
 export function Toolbar(props: Props) {
   const t = useTranslations("documentStudio");
   const shortcut = useShortcutLabel();
-  const { editable } = props;
-  const simple = props.onOpenAdvanced !== undefined;
+  const { editable, mode } = props;
+  const simple = mode === "simple";
+
+  // Menü ⋯: in P1 nur die bisherigen Aktionen (Moduswechsel, Entwurf verwerfen); Revisionen,
+  // Zuweisungen, Tastenkürzel usw. folgen mit P2.
+  const menuItems: ActionMenuItem[] = [];
+  if (!simple) menuItems.push({ label: t("workspace.menu.modeSimple"), onClick: () => props.onModeChange("simple") });
+  if (props.onDiscard) menuItems.push({ label: t("toolbar.discard"), onClick: props.onDiscard, danger: true, separatorBefore: menuItems.length > 0 });
+
   return (
     <header className="studio-toolbar" aria-label={t("toolbar.title")}>
-      <div className="studio-toolbar-group">
-        {props.onBack ? (
-          <button type="button" className="button-ghost" onClick={props.onBack}>
-            {t("toolbar.back")}
-          </button>
-        ) : null}
-        <input className="studio-toolbar-name" value={props.name} maxLength={160} aria-label={t("toolbar.name")} disabled={!editable} onChange={(event) => props.onRename(event.target.value)} />
-        <span className="studio-save-state" aria-live="polite">
-          {t(`toolbar.saveState.${props.saveState}`)}
-        </span>
-        {props.status === "draft" && <Badge variant="warning">{t("toolbar.statusDraft")}</Badge>}
-        {props.status === "published" && <Badge variant="success">{t("toolbar.statusPublished")}</Badge>}
-        {props.status === "unpublished" && <Badge variant="neutral">{t("toolbar.statusUnpublished")}</Badge>}
+      <div className="studio-toolbar-doc">
+        <nav className="studio-crumbs" aria-label={t("workspace.breadcrumb")}>
+          {props.onBack ? (
+            <>
+              <button type="button" className="button-ghost studio-crumb-back" aria-label={t("toolbar.back")} title={t("toolbar.back")} onClick={props.onBack}>
+                <StudioIcon name="back" size={16} />
+                <span>{t("workspace.library")}</span>
+              </button>
+              <span className="studio-crumb-sep" aria-hidden="true">›</span>
+            </>
+          ) : null}
+          <input className="studio-toolbar-name" value={props.name} maxLength={160} aria-label={t("toolbar.name")} disabled={!editable} onChange={(event) => props.onRename(event.target.value)} />
+        </nav>
+        <div className="studio-toolbar-status">
+          {props.status === "draft" && <Badge variant="warning">{t("toolbar.statusDraft")}</Badge>}
+          {props.status === "published" && <Badge variant="success">{t("toolbar.statusPublished")}</Badge>}
+          {props.status === "unpublished" && <Badge variant="neutral">{t("toolbar.statusUnpublished")}</Badge>}
+          <span className={props.saveState === "conflict" || props.saveState === "error" ? "studio-save-state studio-save-state-bad" : "studio-save-state"} aria-live="polite">
+            {t(`toolbar.saveState.${props.saveState}`)}
+          </span>
+        </div>
       </div>
-      <div className="studio-toolbar-group">
+
+      <div className="studio-toolbar-mid">
+        {simple ? (
+          <SegmentedControl<EditorMode>
+            aria-label={t("toolbar.mode")}
+            className="studio-toolbar-segment"
+            value={mode}
+            onChange={props.onModeChange}
+            options={(["simple", "advanced"] as const).map((value) => ({ value, label: t(`mode.${value}`) }))}
+          />
+        ) : (
+          <SegmentedControl<ViewMode>
+            aria-label={t("toolbar.view")}
+            className="studio-toolbar-segment"
+            value={props.view}
+            onChange={props.onViewChange}
+            options={(["design", "split", "preview"] as const).map((value) => ({ value, label: t(`workspace.view.${value}`) }))}
+          />
+        )}
+      </div>
+
+      <div className="studio-toolbar-actions">
         <button type="button" className="button-ghost button-icon" aria-label={t("toolbar.undo")} title={t("toolbar.undoShortcut", { shortcut: shortcut("Z") })} disabled={!props.canUndo || !editable} onClick={props.onUndo}>
-          ↶
+          <StudioIcon name="undo" />
         </button>
         <button type="button" className="button-ghost button-icon" aria-label={t("toolbar.redo")} title={t("toolbar.redoShortcut", { shortcut: shortcut("Y") })} disabled={!props.canRedo || !editable} onClick={props.onRedo}>
-          ↷
+          <StudioIcon name="redo" />
         </button>
-        {simple ? (
-          <button type="button" className="button-ghost" title={t("simple.openAdvancedHelp")} onClick={props.onOpenAdvanced}>
-            {t("simple.openAdvanced")}
-          </button>
-        ) : null}
-        {simple ? null : (
+        {props.panels ? (
           <>
-        <Select value={props.mode} onChange={(event) => props.onModeChange(event.target.value as EditorMode)} aria-label={t("toolbar.mode")}>
-          {(["simple", "advanced"] as const).map((mode) => (
-            <option key={mode} value={mode}>
-              {t(`mode.${mode}`)}
-            </option>
-          ))}
-        </Select>
-        <HelpPopover topic={t("toolbar.mode")} docs={{ page: "dokumente", anchor: "modi" }}>
-          {t("toolbar.modeHelp")}
-        </HelpPopover>
-        <div className="studio-segmented" role="radiogroup" aria-label={t("toolbar.view")}>
-          {(["design", "split", "preview"] as const).map((view) => (
-            <button key={view} type="button" role="radio" aria-checked={props.view === view} className={props.view === view ? "button-toggle button-toggle-active" : "button-toggle"} onClick={() => props.onViewChange(view)}>
-              {t(`toolbar.viewValue.${view}`)}
+            <span className="studio-toolbar-divider" aria-hidden="true" />
+            <button type="button" className="button-ghost button-icon" aria-label={t("workspace.leftPanel")} title={t("workspace.leftPanel")} aria-pressed={props.panels.left} onClick={props.panels.onToggleLeft}>
+              <StudioIcon name="panelLeft" />
             </button>
-          ))}
-        </div>
-        <Select value={props.page.size} disabled={!editable} onChange={(event) => props.onPageSize(event.target.value as PageSetup["size"])} aria-label={t("toolbar.pageSize")}>
-          {["A4", "A5", "A3", "Letter", "Legal", ...(props.page.size === "custom" ? ["custom"] : [])].map((size) => (
-            <option key={size} value={size}>
-              {t(`document.sizeValue.${size}`)}
-            </option>
-          ))}
-        </Select>
-        <button type="button" className="button-ghost button-icon" disabled={!editable} aria-label={props.page.orientation === "portrait" ? t("toolbar.toLandscape") : t("toolbar.toPortrait")} title={props.page.orientation === "portrait" ? t("toolbar.toLandscape") : t("toolbar.toPortrait")} onClick={() => props.onOrientation(props.page.orientation === "portrait" ? "landscape" : "portrait")}>
-          {props.page.orientation === "portrait" ? "▯" : "▭"}
-        </button>
-        <span className="studio-zoom num">
-          <button type="button" className="button-icon-soft button-icon-soft-sm" aria-label={t("toolbar.zoomOut")} onClick={() => props.onZoom(Math.max(0.4, Math.round((props.zoom - 0.1) * 10) / 10))}>
-            −
-          </button>
-          <span>{Math.round(props.zoom * 100)}%</span>
-          <button type="button" className="button-icon-soft button-icon-soft-sm" aria-label={t("toolbar.zoomIn")} onClick={() => props.onZoom(Math.min(2, Math.round((props.zoom + 0.1) * 10) / 10))}>
-            +
-          </button>
-        </span>
+            <button type="button" className="button-ghost button-icon" aria-label={t("workspace.rightPanel")} title={t("workspace.rightPanel")} aria-pressed={props.panels.right} onClick={props.panels.onToggleRight}>
+              <StudioIcon name="panelRight" />
+            </button>
           </>
-        )}
-      </div>
-      <div className="studio-toolbar-group">
-        {props.onDiscard && (
-          <button type="button" className="button-ghost" onClick={props.onDiscard}>
-            {t("toolbar.discard")}
-          </button>
-        )}
-        {editable && !simple && (
-          <button type="button" className="button-secondary" onClick={props.onSave} disabled={props.saveState === "saving" || props.saveState === "saved"}>
+        ) : null}
+        {menuItems.length > 0 ? <ActionMenu items={menuItems} ariaLabel={t("workspace.menu.label")} icon={<StudioIcon name="more" />} /> : null}
+        <span className="studio-toolbar-divider" aria-hidden="true" />
+        {editable && (
+          <button type="button" className="button-ghost" onClick={props.onSave} disabled={props.saveState === "saving" || props.saveState === "saved"}>
             {t("toolbar.save")}
           </button>
         )}

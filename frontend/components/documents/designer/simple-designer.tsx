@@ -126,6 +126,12 @@ export function SimpleDesigner({ brandId, onDiagnostics, onOpenAdvanced }: Props
             {open[step.key] ? <div className="studio-simple-step-body">{step.body}</div> : null}
           </section>
         ))}
+        <div className="studio-simple-note">
+          <span>{t("simple.openAdvancedHelp")}</span>
+          <button type="button" className="button-secondary" onClick={onOpenAdvanced}>
+            {t("simple.openAdvanced")}
+          </button>
+        </div>
       </aside>
       <main className="studio-simple-preview" aria-label={t("designer.workspace")}>
         <PreviewPanel brandId={brandId} onDiagnostics={onDiagnostics} picking={{ selected: selectedSource ? `${SOURCE_PREFIX}${selectedSource}` : selected, onPick: pick, labelFor }} />

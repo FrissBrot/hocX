@@ -1,0 +1,52 @@
+{
+  "workspace": {
+    "breadcrumb": "Pfad",
+    "library": "Bibliothek",
+    "view": {
+      "design": "Gestalten",
+      "split": "Geteilt",
+      "preview": "Vorschau"
+    },
+    "leftPanel": "Linke Seitenleiste",
+    "rightPanel": "Rechte Seitenleiste",
+    "menu": {
+      "label": "Weitere Aktionen",
+      "modeSimple": "Modus «Einfach» öffnen"
+    },
+    "zoom": {
+      "label": "Ansicht der Seite",
+      "value": "{percent} %",
+      "fit": "An Breite anpassen"
+    },
+    "left": {
+      "collapse": "Linke Seitenleiste einklappen",
+      "expand": "Linke Seitenleiste ausklappen",
+      "dragOrClick": "ziehen oder anklicken"
+    },
+    "right": {
+      "collapse": "Rechte Seitenleiste einklappen",
+      "expand": "Rechte Seitenleiste ausklappen"
+    },
+    "structure": {
+      "count": "{count, plural, one {# Element} other {# Elemente}}",
+      "hidden": "Ausgeblendet",
+      "legend": "Legende",
+      "legendConditional": "bedingt",
+      "legendRepeated": "wiederholt",
+      "legendHidden": "ausgeblendet",
+      "legendIssue": "Hinweis",
+      "legendLocked": "gesperrt",
+      "keys": "Pfeiltasten wählen, Alt+↑/↓ verschiebt."
+    },
+    "element": {
+      "duplicate": "Duplizieren",
+      "saveAsComponent": "Als Komponente speichern",
+      "remove": "Entfernen"
+    },
+    "document": {
+      "noSelection": "Kein Element ausgewählt",
+      "headerFooter": "Kopf- und Fusszeile",
+      "advanced": "Erweitert"
+    }
+  }
+}

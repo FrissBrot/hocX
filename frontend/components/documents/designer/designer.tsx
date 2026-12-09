@@ -1,7 +1,9 @@
 "use client";
 
 // Visual Designer des Document Studio. Links Bibliothek/Struktur/Daten, Mitte Arbeitsfläche
-// (angenähert) und/oder Typst-Vorschau (verbindlich), rechts Eigenschaften. Speichern per
+// (angenähert) und/oder Typst-Vorschau (verbindlich), rechts Eigenschaften. Beide Leisten lassen
+// sich auf eine Symbolschiene einklappen (beide eingeklappt = «Fokus», studio-panels.ts); die
+// App-Navigation ist im Studio immer eine Schiene (ausklappen nur als Überlagerung). Speichern per
 // Autosave in den Entwurf (optimistische Sperre gegen parallele Bearbeitung), Undo/Redo,
 // Tastaturbedienung und Drag-and-drop. Veröffentlichen prüft die Vorlage serverseitig.
 
@@ -19,11 +21,13 @@ import { useCanvasData } from "@/components/documents/designer/canvas-data";
 import { DesignUsageBanner, DetachAction } from "@/components/documents/designer/design-usage-banner";
 import { DesignerProvider, DesignerState, SelectedBlock } from "@/components/documents/designer/designer-context";
 import { DocumentPanel } from "@/components/documents/designer/document-panel";
-import { InsertSource, LeftPanel } from "@/components/documents/designer/left-panel";
+import { InsertSource, LeftPanel, nodeLabel } from "@/components/documents/designer/left-panel";
 import { PreviewPanel } from "@/components/documents/designer/preview-panel";
-import { PropertiesPanel } from "@/components/documents/designer/properties-panel";
+import { ElementActions, PropertiesPanel } from "@/components/documents/designer/properties-panel";
+import { areaLabel, DocumentSection, elementPath, RightPanel } from "@/components/documents/designer/right-panel";
 import { SimpleDesigner } from "@/components/documents/designer/simple-designer";
 import { SaveState, Toolbar, ViewMode } from "@/components/documents/designer/toolbar";
+import { ZoomBar, ZOOM_MAX, ZOOM_MIN } from "@/components/documents/designer/zoom-bar";
 import { templateDisplayName } from "@/components/documents/studio-labels";
 import { StatusBanner } from "@/components/ui/status-banner";
 import { useConfirm } from "@/contexts/confirm-context";
@@ -31,6 +35,8 @@ import { useToast } from "@/contexts/toast-context";
 import { ApiError } from "@/lib/api/client";
 import { apiErrorMessage, Brand, Capabilities, Diagnostic, DocumentAsset, DocumentTemplateDetail, EditorMode, ProtocolStructure, ReusableComponent, studioApi, StudioCatalog } from "@/lib/documents/api";
 import { useHistory } from "@/lib/documents/history";
+import { useStudioPanels } from "@/lib/documents/studio-panels";
+import { useForceNavRail } from "@/lib/hooks/use-app-nav";
 import { Area, BrandTokens, duplicateNode, insertNode, locate, moveNode, moveWithinParent, pageDimensions, removeNode, TemplateContent, TemplateNode, withFreshIds } from "@/lib/documents/layout";
 
 const AUTOSAVE_MS = 1200;
@@ -48,6 +54,9 @@ type Loaded = { template: DocumentTemplateDetail; catalog: StudioCatalog; capabi
  * ändern» im Hinweis, wenn die Gestaltung auch anderswo verwendet wird. */
 export function TemplateDesigner({ templateId, sessionTemplateId = null, onDetach = null }: { templateId: string; sessionTemplateId?: string | null; onDetach?: DetachAction | null }) {
   const t = useTranslations("documentStudio");
+  // Eigenständiges Studio (nicht eingebettet im Vorlagen-Editor): App-Navigation als Schiene. Vor dem
+  // Laden der Daten, damit die Schiene schon mit der Hydrierung steht (vorher: Inline-Skript im Root-Layout).
+  useForceNavRail(!sessionTemplateId);
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [error, setError] = useState("");
   useEffect(() => {
@@ -77,6 +86,7 @@ function readMode(capabilities: Capabilities): EditorMode {
 
 function DesignerWorkspace({ initial, sessionTemplateId, onDetach }: { initial: Loaded; sessionTemplateId: string | null; onDetach: DetachAction | null }) {
   const t = useTranslations("documentStudio");
+  const tPdf = useTranslations("documentPdf");
   const router = useRouter();
   const toast = useToast();
   const confirm = useConfirm();
@@ -99,6 +109,8 @@ function DesignerWorkspace({ initial, sessionTemplateId, onDetach }: { initial: 
   const [view, setView] = useState<ViewMode>("split");
   const [zoom, setZoom] = useState(0.8);
   const centerRef = useRef<HTMLElement>(null);
+  const panels = useStudioPanels();
+  const [focusSection, setFocusSection] = useState<{ section: DocumentSection; at: number } | null>(null);
   const [activeArea, setActiveArea] = useState<Area>("body");
   const [assets, setAssets] = useState(initial.assets);
   const [components, setComponents] = useState(initial.components);
@@ -156,13 +168,18 @@ function DesignerWorkspace({ initial, sessionTemplateId, onDetach }: { initial: 
     const width = centerRef.current?.clientWidth ?? 0;
     if (width && width < SPLIT_MIN_CENTER_PX) setView((current) => (current === "split" ? "design" : current));
   }, []);
-  useLayoutEffect(() => {
-    const width = centerRef.current?.clientWidth ?? 0;
-    if (!width || view === "preview") return;
-    const available = width * (view === "split" ? SPLIT_CANVAS_SHARE : 1) - CANVAS_GUTTER_PX;
-    const fitted = Math.round((available / mm(pageWidthMm, 1)) * 20) / 20;
-    setZoom(Math.min(1.2, Math.max(0.4, fitted)));
-  }, [view, pageWidthMm]);
+  const fitZoom = useCallback(
+    (limit = 1.2) => {
+      const width = centerRef.current?.clientWidth ?? 0;
+      if (!width || view === "preview") return;
+      const available = width * (view === "split" ? SPLIT_CANVAS_SHARE : 1) - CANVAS_GUTTER_PX;
+      const fitted = Math.round((available / mm(pageWidthMm, 1)) * 20) / 20;
+      setZoom(Math.min(limit, Math.max(ZOOM_MIN, fitted)));
+    },
+    [view, pageWidthMm]
+  );
+  // Beim Öffnen und bei Ansicht/Seitenformat/Leisten-Wechsel anpassen (höchstens 120 %)
+  useLayoutEffect(() => fitZoom(), [fitZoom, panels.left, panels.right, mode]);
 
   // ── Speichern ───────────────────────────────────────────────────────────
   const runSave = useCallback(
@@ -427,6 +444,7 @@ function DesignerWorkspace({ initial, sessionTemplateId, onDetach }: { initial: 
   // auf Arbeitsfläche oder Struktur, nicht z. B. auf einem Knopf der Werkzeugleiste.
   const onElements = (event: KeyboardEvent) => {
     const target = event.target;
+    if (target instanceof HTMLElement && target.closest(".studio-zoombar")) return false;
     return !(target instanceof HTMLElement) || target === document.body || !!target.closest('.studio-center, [role="tree"]');
   };
   useShortcut("designer.save", () => {
@@ -538,18 +556,13 @@ function DesignerWorkspace({ initial, sessionTemplateId, onDetach }: { initial: 
             onModeChange={setMode}
             view={view}
             onViewChange={setView}
-            page={content.page}
-            onPageSize={(size) => history.set({ ...content, page: { ...content.page, size } })}
-            onOrientation={(orientation) => history.set({ ...content, page: { ...content.page, orientation } })}
-            zoom={zoom}
-            onZoom={setZoom}
             status={status}
             canPublish={(initial.capabilities.publish_templates || (initial.capabilities.edit_templates && !!template.session_template_id)) && editable}
             onPublish={() => void publish()}
             onDiscard={editable && template.draft_revision && template.published_revision ? () => void discard() : null}
             onBack={sessionTemplateId ? undefined : () => void leave("/documents")}
             errorCount={errorCount}
-            onOpenAdvanced={mode === "simple" ? () => setMode("advanced") : undefined}
+            panels={mode === "simple" ? undefined : { left: panels.left, right: panels.right, onToggleLeft: panels.toggleLeft, onToggleRight: panels.toggleRight }}
           />
           {isSessionDocument && editable && <DesignUsageBanner template={template} embedded={!!sessionTemplateId} onDetach={onDetach} />}
           {!editable && (
@@ -577,20 +590,51 @@ function DesignerWorkspace({ initial, sessionTemplateId, onDetach }: { initial: 
             <SimpleDesigner brandId={template.brand_id} onDiagnostics={setPreviewDiagnostics} onOpenAdvanced={() => setMode("advanced")} />
           ) : (
           <div className={`studio-workspace studio-workspace-${view}`}>
-            <LeftPanel onInsert={insertAtSelection} />
+            <LeftPanel onInsert={insertAtSelection} open={panels.left} onOpenChange={panels.setLeft} />
             <main ref={centerRef} className="studio-center" aria-label={t("designer.workspace")}>
-              {view !== "preview" && <Canvas zoom={zoom} />}
+              {view !== "preview" && (
+                <div className="studio-canvas-wrap">
+                  <Canvas zoom={zoom} />
+                  <ZoomBar zoom={zoom} onZoom={setZoom} onFit={() => fitZoom(ZOOM_MAX)} />
+                </div>
+              )}
               {view !== "design" && <PreviewPanel brandId={template.brand_id} onDiagnostics={setPreviewDiagnostics} />}
             </main>
-            <aside className="studio-right" aria-label={t("props.title")}>
-              {selectedBlock && locate(content, selectedBlock.nodeId) ? (
-                <BlockAppearancePanel />
-              ) : selectedId && locate(content, selectedId) ? (
-                <PropertiesPanel />
-              ) : (
-                <DocumentPanel brandId={template.brand_id} brandMode={brandMode} onBrandChange={(id) => void changeBrand(id)} onBrandModeChange={setBrandMode} brandLocked={!!template.published_revision && !initial.capabilities.publish_templates} />
-              )}
-            </aside>
+            {(() => {
+              const jump = (section: DocumentSection) => {
+                setSelectedId(null);
+                panels.setRight(true);
+                setFocusSection({ section, at: Date.now() });
+              };
+              const blockNode = selectedBlock ? locate(content, selectedBlock.nodeId) : null;
+              const selected = !blockNode && selectedId ? locate(content, selectedId) : null;
+              if (blockNode) {
+                return (
+                  <RightPanel open={panels.right} onOpenChange={panels.setRight} onJump={jump} title={t("blockAppearance.title")}>
+                    <BlockAppearancePanel />
+                  </RightPanel>
+                );
+              }
+              if (selected) {
+                return (
+                  <RightPanel
+                    open={panels.right}
+                    onOpenChange={panels.setRight}
+                    onJump={jump}
+                    title={t(`nodeType.${selected.node.type}`)}
+                    subtitle={elementPath(content, selected.node.id, (area) => areaLabel(t, area), (node) => nodeLabel(t, tPdf, node))}
+                    footer={<ElementActions />}
+                  >
+                    <PropertiesPanel />
+                  </RightPanel>
+                );
+              }
+              return (
+                <RightPanel open={panels.right} onOpenChange={panels.setRight} onJump={jump} title={t("document.title")} subtitle={t("workspace.document.noSelection")}>
+                  <DocumentPanel brandId={template.brand_id} brandMode={brandMode} onBrandChange={(id) => void changeBrand(id)} onBrandModeChange={setBrandMode} brandLocked={!!template.published_revision && !initial.capabilities.publish_templates} focusSection={focusSection} />
+                </RightPanel>
+              );
+            })()}
           </div>
           )}
         </div>

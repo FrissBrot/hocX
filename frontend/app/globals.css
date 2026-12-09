@@ -11951,24 +11951,6 @@ a.mobile-list-row { color: var(--text); }
   flex: 1;
   min-width: 240px;
 }
-.studio-left > .tabs {
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-  height: 100%;
-  min-height: 0;
-}
-.studio-left .tabs-list {
-  flex: none;
-  padding: 0 var(--space-2);
-  overflow-x: auto;
-}
-.studio-left .tabs-panel {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-}
 .studio-workspace-split .studio-center {
   grid-template-columns: minmax(0, 3fr) minmax(240px, 2fr);
 }
