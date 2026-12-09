@@ -60,7 +60,7 @@ export function isNavLinkActive(link: NavLink, pathname: string): boolean {
 }
 
 // Nur Rechte und Module: dieselben Funktionen berechnen auch die Vorschau «Ansehen als …» (Phase 7,
-// components/users/access-preview-modal.tsx) - eine Quelle für die echte und die gezeigte Navigation.
+// Vorschau-Dialog im Ordner components/users) - eine Quelle für die echte und die gezeigte Navigation.
 // shared_submission_photos (Phase 5) optional: die Vorschau «Ansehen als» (Phase 7) kennt es nicht
 export type NavSession = Pick<SessionInfo, "permissions" | "current_tenant"> & Partial<Pick<SessionInfo, "shared_submission_photos">>;
 

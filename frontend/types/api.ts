@@ -85,7 +85,7 @@ export type RoleRef = {
   system_key: "admin" | "writer" | "kassier" | "reader" | null;
 };
 
-/** GET /api/users/{id}/access-preview - «Ansehen als …» (Plan «Berechtigungen», Phase 7), nur lesend */
+/** Vorschau-Endpunkt der Benutzerverwaltung - «Ansehen als …» (Plan «Berechtigungen», Phase 7), nur lesend */
 export type AccessPreview = {
   user_id: string;
   display_name: string;
