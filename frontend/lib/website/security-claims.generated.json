@@ -2040,10 +2040,10 @@
       "slot": "limit",
       "status": "grenze",
       "text": {
-        "de": "Die Gerätebindung wirkt nur in Chrome und kompatiblen Browsern; in anderen Browsern schützen weiterhin die Bestätigung im Vorgang und die Überwachung des Sitzungsorts. Nicht gebunden sind die Plattform-Administration und bereits offene Live-Verbindungen (geprüft beim Aufbau). Eigene Domains von Organisationen binden ihre Sitzung jeweils separat. In der Messphase wird nichts abgewiesen.",
-        "en": "Device binding only works in Chrome and compatible browsers; in other browsers, confirmation within the action and session location monitoring continue to protect you. The platform administration and live connections that are already open (checked when they are set up) are not bound. Organisations’ own domains bind their session separately. During the measuring phase nothing is rejected.",
-        "fr": "La liaison à l’appareil ne fonctionne que dans Chrome et les navigateurs compatibles ; dans les autres, la confirmation dans l’action et la surveillance du lieu continuent de protéger. L’administration de la plateforme et les connexions en direct déjà ouvertes (vérifiées à leur ouverture) ne sont pas liées. Les domaines propres des organisations lient leur session séparément. Pendant la phase de mesure, rien n’est refusé.",
-        "it": "Il collegamento al dispositivo funziona solo in Chrome e nei browser compatibili; negli altri continuano a proteggere la conferma nell’azione e il controllo del luogo. L’amministrazione della piattaforma e le connessioni in tempo reale già aperte (verificate all’apertura) non sono collegate. I domini propri delle organizzazioni collegano la loro sessione separatamente. Durante la fase di misurazione non viene respinto nulla."
+        "de": "Die Gerätebindung wirkt nur in Chrome und kompatiblen Browsern; in anderen Browsern schützen weiterhin die Bestätigung im Vorgang und die Überwachung des Sitzungsorts. Nicht gebunden sind die Plattform-Administration und bereits offene Live-Verbindungen (geprüft beim Aufbau). Eigene Domains von Organisationen binden ihre Sitzung jeweils separat. In der Messphase wird nichts abgewiesen. Zugänge, die jemand im kurzen Fenster eines Diebstahls anlegt, bleiben bestehen.",
+        "en": "Device binding only works in Chrome and compatible browsers; in other browsers, confirmation within the action and session location monitoring continue to protect you. The platform administration and live connections that are already open (checked when they are set up) are not bound. Organisations’ own domains bind their session separately. During the measuring phase nothing is rejected. Access created during the short window of a theft remains in place.",
+        "fr": "La liaison à l’appareil ne fonctionne que dans Chrome et les navigateurs compatibles ; dans les autres, la confirmation dans l’action et la surveillance du lieu continuent de protéger. L’administration de la plateforme et les connexions en direct déjà ouvertes (vérifiées à leur ouverture) ne sont pas liées. Les domaines propres des organisations lient leur session séparément. Pendant la phase de mesure, rien n’est refusé. Les accès créés pendant la courte fenêtre d’un vol subsistent.",
+        "it": "Il collegamento al dispositivo funziona solo in Chrome e nei browser compatibili; negli altri continuano a proteggere la conferma nell’azione e il controllo del luogo. L’amministrazione della piattaforma e le connessioni in tempo reale già aperte (verificate all’apertura) non sono collegate. I domini propri delle organizzazioni collegano la loro sessione separatamente. Durante la fase di misurazione non viene respinto nulla. Gli accessi creati nella breve finestra di un furto restano attivi."
       },
       "evidence": [
         {
@@ -2055,6 +2055,11 @@
           "type": "test",
           "path": "backend/tests/test_dbsc.py",
           "label": "test_unbound_session_is_unaffected_in_enforce"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_dbsc.py",
+          "label": "test_unbound_bridge_child_of_bound_parent_must_bind"
         }
       ]
     },

@@ -3919,7 +3919,12 @@ ihre Sitzungen laufen wie bisher (Sitzungsüberwachung Abschnitt 38, Inaktivitä
   widerrufen (`revoked_reason` `dbsc_missing` bzw. `dbsc_failed`, Ereignis `session.binding_failed`,
   Ergebnis `blocked`) und die Person landet mit kurzem Hinweis auf der Anmeldeseite
   (`/login?reason=device_binding_required`). Die erste Minute nach der Bindung ist ohne Kurzzeit-Cookie
-  noch erlaubt (der Browser registriert im Hintergrund, während die Seite lädt).
+  noch erlaubt (der Browser registriert im Hintergrund, während die Seite lädt). Meldet der Browser eine
+  ausgefallene Erneuerung (`Secure-Session-Skipped`, z. B. Redis weg oder Deploy), wird die Anfrage
+  abgewiesen, die Sitzung aber nicht widerrufen; Redis-Ausfälle beim Prüfen ergeben 503 statt «gescheitert».
+- Kind-Sitzungen der Domain-Bridge einer gebundenen Sitzung müssen sich auf der eigenen Domain selbst
+  binden (2 Minuten Zeit); sonst gelten sie in `enforce` als ohne Nachweis (Security-Review: sonst
+  würde ein kurz gültiges, mitgestohlenes Kurzzeit-Cookie über die Bridge zu einer dauerhaften Sitzung).
 - `off`: nichts anbieten, nichts prüfen; vorhandene Bindungen bleiben gespeichert, wirken aber nicht,
   Browser beenden ihre DBSC-Sitzung beim nächsten Erneuern. `/admin/system` meldet «Gerätegebundene
   Sitzungen» dann als **Warnung** (inkl. ntfy-Alarm).
@@ -3953,5 +3958,8 @@ und verschwindet mit deren Ablauf (Wartungsjob `sessions.purge`).
   Erneuern; eine widerrufene Sitzung trennt sie bei der nächsten Revalidierung.
 - Eigene Domains: jede Kind-Sitzung der Domain-Bridge registriert für ihren Host separat.
 - Bestehende Sitzungen von vor dem Update werden nicht nachträglich gebunden (erst die nächste Anmeldung).
+- Was ein Angreifer im kurzen Fenster eines Diebstahls (langes und Kurzzeit-Cookie zusammen, höchstens
+  ~11 Minuten) anlegt - z. B. Claude-Verbindungen, Kalender-Abos, CalDAV-App-Passwörter -, bleibt bestehen;
+  bei Verdacht Abschnitt 33 (Sitzungen und Zugänge des Kontos widerrufen).
 - Redis nicht erreichbar: keine Einladung zur Bindung (Sitzung bleibt ungebunden); Erneuerung antwortet 503
   - in `enforce` landen gebundene Sitzungen dann bei der Anmeldung.

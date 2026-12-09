@@ -96,6 +96,10 @@ _IAT_SKEW_SECONDS = 600
 _COOKIE_GRACE_SECONDS = 60
 # Nach der Bindung: Anfragen, die vor dem ersten Kurzzeit-Cookie losgingen
 _BIND_GRACE = timedelta(seconds=60)
+# Kind-Sitzung der Domain-Bridge einer gebundenen Sitzung: so lange darf sie ungebunden sein, bis der
+# Browser auf der eigenen Domain registriert hat (Security-Review 1.14)
+_CHILD_BIND_GRACE = timedelta(minutes=2)
+SKIPPED_HEADER = "secure-session-skipped"
 _MAX_PROOF_LENGTH = 16 * 1024
 _PRIVATE_JWK_MEMBERS = frozenset({"d", "p", "q", "dp", "dq", "qi", "oth", "k"})
 
@@ -183,7 +187,11 @@ def _issue_challenge(purpose: str, sid: uuid.UUID, ttl: int) -> str:
 def _consume_challenge(challenge: object, purpose: str, sid: uuid.UUID) -> bool:
     if not isinstance(challenge, str) or not challenge or len(challenge) > 256:
         return False
-    raw = _redis().getdel(_challenge_key(challenge))
+    try:
+        raw = _redis().getdel(_challenge_key(challenge))
+    except RedisError as exc:
+        # Ausfall ist kein gescheiterter Beweis: 503, der Browser versucht es später erneut
+        raise HTTPException(status_code=503, detail="Gerätebindung derzeit nicht prüfbar") from exc
     if not raw:
         return False
     try:
@@ -540,24 +548,48 @@ def refresh(db: Session, request: Request) -> Response:
 
 def request_allowed(db: Session, request: Request | None, record) -> bool:
     """Gebundene Sitzung: gültiges Kurzzeit-Cookie derselben Sitzung? monitor misst nur, enforce
-    beendet die Sitzung ohne. Ungebundene Sitzungen (Browser ohne DBSC) sind nie betroffen."""
-    if request is None or record is None or record.dbsc_bound_at is None:
+    beendet die Sitzung ohne. Ungebundene Sitzungen (Browser ohne DBSC) sind nie betroffen - ausser
+    der Kind-Sitzung einer gebundenen Sitzung (Domain-Bridge): sie muss sich selbst binden, sonst
+    machte ein kurz gültiges, mitgestohlenes Kurzzeit-Cookie über die Bridge eine dauerhaft
+    ungebundene Sitzung (Security-Review 1.14)."""
+    if request is None or record is None:
         return True
     current = mode()
     if current == OFF:
         return True
-    if cookie_matches(request.cookies.get(bound_cookie_name()), record):
-        return True
-    if bound_cookie_name() not in request.cookies and _now() - record.dbsc_bound_at < _BIND_GRACE:
-        return True
+    if record.dbsc_bound_at is None:
+        if not _unbound_child_of_bound_parent(db, record):
+            return True
+        reason = "child_unbound"
+    else:
+        if cookie_matches(request.cookies.get(bound_cookie_name()), record):
+            return True
+        if bound_cookie_name() not in request.cookies and _now() - record.dbsc_bound_at < _BIND_GRACE:
+            return True
+        reason = "cookie_missing"
     if current == MONITOR:
         count("would_reject", sid=record.id)
         return True
+    count("rejected")
+    request.state.auth_block_reason = BLOCK_REASON
+    if request.headers.get(SKIPPED_HEADER) and reason == "cookie_missing":
+        # Browser meldet eine ausgefallene Erneuerung (Server-/Netzfehler): abweisen, aber die
+        # Sitzung nicht widerrufen - ein Ausfall von Redis oder ein Deploy meldet niemanden ab
+        _record_event(record, "blocked", "refresh_skipped")
+        return False
     from app.auth_security import sessions
 
-    count("rejected")
     sessions.revoke(db, [record.id], reason="dbsc_missing")
     db.commit()
-    _record_event(record, "blocked", "cookie_missing")
-    request.state.auth_block_reason = BLOCK_REASON
+    _record_event(record, "blocked", reason)
     return False
+
+
+def _unbound_child_of_bound_parent(db: Session, record) -> bool:
+    if record.parent_id is None or _now() - record.created_at < _CHILD_BIND_GRACE:
+        return False
+    from app.models import AuthSession
+
+    # Die Eltern-Session hat sessions.validate eben geladen (Identity-Map, keine weitere Abfrage)
+    parent = db.get(AuthSession, record.parent_id)
+    return parent is not None and parent.dbsc_bound_at is not None

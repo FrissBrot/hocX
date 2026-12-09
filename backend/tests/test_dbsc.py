@@ -16,6 +16,7 @@ import pytest
 from cryptography.hazmat.primitives.asymmetric import ec, rsa
 from fastapi import FastAPI, HTTPException, Response
 from fastapi.testclient import TestClient
+from redis import RedisError
 
 from app.api.routes import auth
 from app.auth_security import dbsc, sessions
@@ -496,3 +497,75 @@ def test_bound_session_count(db):
     db.get(AuthSession, record.id).revoked_at = datetime.now(UTC)
     db.commit()
     assert dbsc.bound_session_count(db) == before
+
+
+def test_unbound_bridge_child_of_bound_parent_must_bind(db, monkeypatch):
+    """Security-Review 1.14: über die Domain-Bridge entstünde aus einem mitgestohlenen Kurzzeit-Cookie
+    sonst eine dauerhaft ungebundene Kind-Sitzung."""
+    monkeypatch.setattr(settings, "auth_dbsc", "enforce")
+    user, parent, token = _setup(db, "dbsc-bridge@example.com")
+    _bind(db, parent, token, Device())
+    _system(db)
+    child = sessions.create(db, user_id=user.id, tenant_id=user.tenant_id, mfa=False, amr=["bridge", "pwd"], parent_id=parent.id,
+                            expires_at=parent.expires_at)
+    db.flush()
+    child_token = create_session_token(user.id, sid=str(child.id))
+    _request_, current = _current(db, child_token)
+    assert current is not None  # Schonfrist: der Browser registriert auf der eigenen Domain
+    _system(db)
+    child.created_at = datetime.now(UTC) - timedelta(minutes=5)
+    db.commit()
+    request, current = _current(db, child_token)
+    assert current is None and request.state.auth_block_reason == dbsc.BLOCK_REASON
+    _system(db)
+    db.refresh(child)
+    assert child.revoked_reason == "dbsc_missing"
+
+
+def test_child_binding_itself_is_fine(db, monkeypatch):
+    monkeypatch.setattr(settings, "auth_dbsc", "enforce")
+    user, parent, token = _setup(db, "dbsc-bridge-ok@example.com")
+    _bind(db, parent, token, Device())
+    _system(db)
+    child = sessions.create(db, user_id=user.id, tenant_id=user.tenant_id, mfa=False, amr=["bridge"], parent_id=parent.id,
+                            expires_at=parent.expires_at)
+    db.flush()
+    child_token = create_session_token(user.id, sid=str(child.id))
+    cookie = _bind(db, child, child_token, Device())
+    _system(db)
+    child.created_at = child.dbsc_bound_at = datetime.now(UTC) - timedelta(minutes=5)
+    db.commit()
+    _request_, current = _current(db, child_token, {dbsc.bound_cookie_name(): cookie})
+    assert current is not None
+
+
+def test_skipped_refresh_rejects_without_revoking(db, monkeypatch):
+    monkeypatch.setattr(settings, "auth_dbsc", "enforce")
+    _user, record, token = _setup(db, "dbsc-skipped@example.com")
+    _bind(db, record, token, Device())
+    _age_binding(db, record)
+    request = _request(token, headers={"Secure-Session-Skipped": f'server_error;session_identifier="{record.dbsc_session_id}"'})
+    assert get_optional_current_user(request=request, db=db, session_cookie=None) is None
+    _system(db)
+    db.refresh(record)
+    assert record.revoked_at is None
+
+
+def test_redis_outage_on_refresh_is_503_not_failure(db, monkeypatch):
+    monkeypatch.setattr(settings, "auth_dbsc", "enforce")
+    _user, record, token = _setup(db, "dbsc-redis@example.com")
+    device = Device()
+    _bind(db, record, token, device)
+    challenge = _challenge_from_403(_refresh(db, record, token))
+
+    class Broken:
+        def getdel(self, _key):
+            raise RedisError("down")
+
+    monkeypatch.setattr(dbsc, "_redis", lambda: Broken())
+    with pytest.raises(HTTPException) as exc:
+        _refresh(db, record, token, proof=device.proof(challenge, with_jwk=False))
+    assert exc.value.status_code == 503
+    _system(db)
+    db.refresh(record)
+    assert record.revoked_at is None and record.dbsc_bound_at is not None
