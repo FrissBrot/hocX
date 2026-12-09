@@ -274,6 +274,11 @@
         "title": "Requêtes sans contexte d’organisation (mesure)",
         "detail": "{mode, select, open {Repli « open » actif : sans contexte, tout est de nouveau visible (RUNBOOK 37).} other {Appliqué : sans contexte, aucune ligne.}} {state, select, off {Mesure désactivée} other {{hits, number} requêtes de {sources, number} sources en 24 heures sans contexte d’organisation ou système. {top}}}",
         "problem": "Séparation des organisations : repli « open » actif ou mesure en panne"
+      },
+      "session_binding": {
+        "title": "Sessions liées à l'appareil (DBSC)",
+        "detail": "{mode, select, off {Désactivé : les sessions ne sont pas liées aux appareils.} enforce {Imposé : une session liée n'est valable qu'avec une preuve d'appareil valide.} other {Phase de mesure : lier et mesurer, personne n'est déconnecté.}} {bound, number} sessions liées actives (Chrome et navigateurs compatibles). 7 jours : {registered, number} liées, {refreshed, number} renouvelées, {refreshFailed, number} renouvellements échoués, {wouldReject, number} auraient été refusées, {rejected, number} refusées.",
+        "problem": "Liaison des sessions à l'appareil désactivée ou mesure perturbée"
       }
     },
     "problems": {

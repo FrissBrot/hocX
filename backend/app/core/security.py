@@ -275,6 +275,10 @@ def issue_session_cookie(
 def clear_session_cookies(response: Response) -> None:
     for name in dict.fromkeys((session_cookie_name(), settings.auth_session_cookie)):
         response.delete_cookie(name, path="/", secure=settings.auth_secure_cookies, httponly=True, samesite="lax")
+    # Kurzzeit-Cookie der Gerätebindung (DBSC, 1.14) gehört zur Sitzung und geht mit ihr
+    from app.auth_security import dbsc
+
+    dbsc.clear_bound_cookie(response)
 
 
 def issue_locale_cookie(response: Response, locale: str | None) -> None:
@@ -633,6 +637,12 @@ def _resolve_session_user(request: Request, db: Session, session_cookie: str | N
     validated = validate_session_token(db, token, touch=touch)
     if validated is None:
         return None
+    from app.auth_security import dbsc
+
+    if not dbsc.request_allowed(db, request, validated.record):
+        # Gerätegebundene Sitzung (DBSC, 1.14) ohne gültiges Kurzzeit-Cookie im Modus enforce:
+        # Sitzung beendet, Grund für get_current_user (Login-Hinweis)
+        return None
     user = validated.user
     current_user = build_current_user(db, user, mfa_verified=validated.mfa_verified, tenant_features=validated.tenant_features)
     current_user.session_id = validated.record.id if validated.record is not None else None
@@ -669,6 +679,8 @@ def _resolve_session_user(request: Request, db: Session, session_cookie: str | N
 SESSION_LOCATION_REAUTH = "session_location_reauth"
 # Passkey-Pflicht (1.13): Sitzung ohne Passkey eines Pflicht-Kontos - neu mit Passkey anmelden
 PASSKEY_REQUIRED = "passkey_required"
+# Gerätegebundene Sitzung (DBSC, 1.14) ohne gültiges Kurzzeit-Cookie im Modus enforce (= dbsc.BLOCK_REASON)
+DEVICE_BINDING_REQUIRED = "device_binding_required"
 
 
 def _passkey_session_missing(db: Session, request: Request | None, record, user: CurrentUser) -> bool:
@@ -712,38 +724,39 @@ def _raise_location_reauth(request: Request) -> None:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=session_location.step_up_required_detail())
 
 
+def _raise_unauthenticated(request: Request) -> None:
+    """Keine gültige Sitzung: mit Grund (Frontend leitet mit Hinweis zum Login), sonst 401."""
+    _raise_location_reauth(request)
+    reason = getattr(request.state, "auth_block_reason", None)
+    if reason == MFA_SETUP_REQUIRED:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={"code": MFA_SETUP_REQUIRED, "message": "MFA muss eingerichtet werden. Bitte neu anmelden."},
+        )
+    if reason == PASSKEY_REQUIRED:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={"code": PASSKEY_REQUIRED, "message": "Deine Organisation verlangt einen Passkey. Bitte neu anmelden."},
+        )
+    if reason == DEVICE_BINDING_REQUIRED:
+        # Gerätegebundene Sitzung (DBSC, 1.14, enforce) ohne gültiges Kurzzeit-Cookie: Sitzung beendet
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={"code": DEVICE_BINDING_REQUIRED, "message": "Sitzung aus Sicherheitsgründen beendet. Bitte neu anmelden."},
+        )
+    raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Authentication required")
+
+
 def get_current_user(request: Request, user: CurrentUser | None = Depends(get_optional_current_user)) -> CurrentUser:
     if user is None:
-        _raise_location_reauth(request)
-        if getattr(request.state, "auth_block_reason", None) == MFA_SETUP_REQUIRED:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail={"code": MFA_SETUP_REQUIRED, "message": "MFA muss eingerichtet werden. Bitte neu anmelden."},
-            )
-        if getattr(request.state, "auth_block_reason", None) == PASSKEY_REQUIRED:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail={"code": PASSKEY_REQUIRED, "message": "Deine Organisation verlangt einen Passkey. Bitte neu anmelden."},
-            )
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Authentication required")
+        _raise_unauthenticated(request)
     return user
 
 
 def get_current_user_passive(request: Request, user: CurrentUser | None = Depends(get_optional_current_user_passive)) -> CurrentUser:
     """Wie get_current_user ohne Aktivitätsvermerk (get_optional_current_user_passive)."""
     if user is None:
-        _raise_location_reauth(request)
-        if getattr(request.state, "auth_block_reason", None) == MFA_SETUP_REQUIRED:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail={"code": MFA_SETUP_REQUIRED, "message": "MFA muss eingerichtet werden. Bitte neu anmelden."},
-            )
-        if getattr(request.state, "auth_block_reason", None) == PASSKEY_REQUIRED:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail={"code": PASSKEY_REQUIRED, "message": "Deine Organisation verlangt einen Passkey. Bitte neu anmelden."},
-            )
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Authentication required")
+        _raise_unauthenticated(request)
     return user
 
 

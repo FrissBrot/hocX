@@ -278,6 +278,9 @@ class SessionRead(BaseModel):
     password_breached: bool = False
     # Betriebsschalter VIDEO_UPLOADS_ENABLED (1.8.0) - nur zur Benutzerführung im Upload-Dialog
     video_uploads_enabled: bool = False
+    # Nicht angemeldet, weil die Sitzung eben beendet wurde (z. B. «device_binding_required»: Gerätebindung
+    # DBSC im Modus enforce, 1.14) - nur für den kurzen Hinweis auf der Anmeldeseite
+    ended_reason: str | None = None
 
 
 class BridgePreviewRead(BaseModel):

@@ -6,7 +6,7 @@ from fastapi import BackgroundTasks, HTTPException, Request, Response, status
 from sqlalchemy import exists, select
 from sqlalchemy.orm import Session
 
-from app.auth_security import breach, devices, email_challenge, events, notify, risk
+from app.auth_security import breach, dbsc, devices, email_challenge, events, notify, risk
 from app.core import passkey_policy
 from app.auth_security import context as request_context
 from app.auth_security import sessions as session_register
@@ -388,6 +388,8 @@ class AuthService:
         record.auth_time = parent.auth_time if parent is not None else datetime.now(timezone.utc) - timedelta(days=1)
         db.commit()
         issue_session_cookie(response, bridge.user_id, mfa_verified=bridge.mfa_verified, sid=str(record.id), expires_at=record.expires_at)
+        # Kind-Session auf der eigenen Domain: eigene Gerätebindung für diesen Host (DBSC, 1.14)
+        dbsc.offer_registration(response, record)
         issue_locale_cookie(response, user.preferred_language)
         return True
 
@@ -645,6 +647,8 @@ class AuthService:
         current_user.session_id = record.id
         current_user.auth_time = record.auth_time
         issue_session_cookie(response, user.id, mfa_verified=mfa_verified, sid=str(record.id), expires_at=record.expires_at)
+        # Browser mit DBSC binden die neue Sitzung an einen Geräteschlüssel (1.14, TM-17)
+        dbsc.offer_registration(response, record)
         issue_locale_cookie(response, user.preferred_language)
         events.record(
             # Subjekt-Pseudonym (1.9.1): Regel privileged_new_country bündelt mit den übrigen Kontoregeln

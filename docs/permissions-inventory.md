@@ -6,9 +6,9 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 939 (Plattform-Admin: 244)
+- Routen gesamt: 941 (Plattform-Admin: 244)
 - Mandanten-Routen mit Rechteprüfung: 570
-- Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 125
+- Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 127
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 0
 - Routen, die Dateiinhalt ausliefern: 35
 
@@ -87,6 +87,8 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `POST /api/auth/bridge/preview` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
 | `POST /api/auth/challenge/email/resend` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
 | `POST /api/auth/challenge/email/verify` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
+| `POST /api/auth/dbsc/refresh` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
+| `POST /api/auth/dbsc/register` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
 | `POST /api/auth/email-change/veto` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
 | `POST /api/auth/factor-veto` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
 | `POST /api/auth/login` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
@@ -228,6 +230,8 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `POST /api/auth/bridge/preview` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
 | `POST /api/auth/challenge/email/resend` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
 | `POST /api/auth/challenge/email/verify` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
+| `POST /api/auth/dbsc/refresh` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
+| `POST /api/auth/dbsc/register` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
 | `POST /api/auth/email-change/veto` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
 | `POST /api/auth/factor-veto` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |
 | `POST /api/auth/login` | Anmeldung, MFA beim Login, Session, Domain-Bridge, Passwort vergessen, Einladung |

@@ -274,6 +274,11 @@
         "title": "Queries without tenant context (measurement)",
         "detail": "{mode, select, open {Fallback «open» active: without context everything is visible again (RUNBOOK 37).} other {Enforced: no context, no rows.}} {state, select, off {Measurement switched off} other {{hits, number} queries from {sources, number} sources in 24 hours without tenant or system context. {top}}}",
         "problem": "Tenant separation: fallback «open» active or measurement failed"
+      },
+      "session_binding": {
+        "title": "Device-bound sessions (DBSC)",
+        "detail": "{mode, select, off {Switched off: sessions are not bound to devices.} enforce {Enforced: bound sessions are only valid with a valid device proof.} other {Measuring phase: bind and measure, nobody is signed out.}} {bound, number} active bound sessions (Chrome and compatible browsers). 7 days: {registered, number} bound, {refreshed, number} refreshed, {refreshFailed, number} refreshes failed, {wouldReject, number} would have been rejected, {rejected, number} rejected.",
+        "problem": "Session device binding switched off or measurement failed"
       }
     },
     "problems": {

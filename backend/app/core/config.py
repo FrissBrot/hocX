@@ -393,6 +393,11 @@ class Settings(BaseSettings):
     # verlangen; monitor: nur Ereignis; off: aus. Vergleich: asn (mit ASN-Datei, sonst Land) oder country.
     auth_session_location_check: Literal["off", "monitor", "step_up"] = "step_up"
     auth_session_location_compare: Literal["asn", "country"] = "asn"
+    # Gerätegebundene Sitzungen (DBSC, 1.14, TM-17, app/auth_security/dbsc.py): off = nichts anbieten;
+    # monitor = registrieren, erneuern und messen, nie abmelden; enforce = eine gebundene Sitzung gilt nur
+    # mit gültigem Kurzzeit-Cookie derselben Sitzung. Lebensdauer des Kurzzeit-Cookies in Sekunden.
+    auth_dbsc: Literal["off", "monitor", "enforce"] = "monitor"
+    auth_dbsc_cookie_seconds: int = Field(default=600, ge=60, le=3600)
     # Messphase M15 (app/core/rls_unscoped_monitor.py): Abfragen ohne Mandanten-/Systemkontext zählen.
     rls_unscoped_monitor: bool = True
     # Organisation löschen (1.13, TM-05): Frist zwischen Vormerkung und endgültiger Löschung durch

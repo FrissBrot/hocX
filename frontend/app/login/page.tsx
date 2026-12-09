@@ -93,6 +93,9 @@ export default function LoginPage() {
     } else if (reason === "passkey_required") {
       // Passkey-Pflicht der Organisation (1.13): Sitzung ohne Passkey beendet
       setNotice({ tone: "info", text: t("mfa.passkeyRequiredRedirect") });
+    } else if (reason === "device_binding_required") {
+      // Gerätegebundene Sitzung (DBSC, 1.14): Kurzzeit-Cookie fehlte, Sitzung beendet
+      setNotice({ tone: "info", text: t("mfa.deviceBindingRedirect") });
     }
   }, [t]);
 

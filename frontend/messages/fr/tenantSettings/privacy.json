@@ -331,6 +331,7 @@
       "device_revoke": "Appareil oublié",
       "mfa_setup_skipped": "Configuration MFA ignorée",
       "session_location_changed": "Session depuis un autre pays/réseau",
+      "session_binding_failed": "Liaison de la session à l'appareil échouée",
       "email_change_veto": "E-mail de connexion : « Ce n'était pas moi »",
       "email_change_applied": "E-mail de connexion modifié après le délai d'attente"
     },

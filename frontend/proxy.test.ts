@@ -26,6 +26,21 @@ describe("proxy", () => {
     expect(response.headers.get("location")).toBe("https://app.example.ch/login");
   });
 
+  it("leitet nach beendeter Gerätebindung (DBSC) mit Hinweis auf /login, ohne die Anmeldeseite selbst zu prüfen", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(JSON.stringify({ authenticated: false, ended_reason: "device_binding_required" }), { status: 200 })
+    );
+
+    const response = await proxy(new NextRequest("https://app.example.ch/photos"));
+    expect(response.headers.get("location")).toBe("https://app.example.ch/login?reason=device_binding_required");
+
+    // Keine Weiterleitungsschleife: /login wird ohne Sitzungsprüfung ausgeliefert
+    fetchSpy.mockClear();
+    const login = await proxy(new NextRequest("https://app.example.ch/login?reason=device_binding_required"));
+    expect(login.headers.get("location")).toBeNull();
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
   it("leitet bei Überlast neue Nutzer auf /overload mit Rücksprungziel um", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify({ code: "overloaded" }), { status: 503 }));
 

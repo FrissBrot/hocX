@@ -331,6 +331,7 @@
       "device_revoke": "Gerät vergessen",
       "mfa_setup_skipped": "MFA-Einrichtung übersprungen",
       "session_location_changed": "Sitzung aus anderem Land/Netz",
+      "session_binding_failed": "Gerätebindung der Sitzung gescheitert",
       "email_change_veto": "Login-E-Mail: «Das war ich nicht»",
       "email_change_applied": "Login-E-Mail nach Haltefrist geändert"
     },

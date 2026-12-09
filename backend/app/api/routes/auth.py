@@ -10,8 +10,8 @@ from app.core.db import SessionLocal, get_db, system_scope_dependency
 from app.core.error_log import record_system_error
 from app.core.origin_guard import origin_hostname
 from app.core.rate_limit import enforce_rate_limit, within_limit
-from app.auth_security import devices
-from app.core.security import CurrentUser, get_current_user, get_optional_current_user
+from app.auth_security import dbsc, devices
+from app.core.security import CurrentUser, clear_session_cookies, get_current_user, get_optional_current_user
 from app.core.tenant_scope import bind_system_scope
 from app.schemas.mfa import (
     EmailChallengeVerifyRequest,
@@ -268,10 +268,32 @@ def session(request: Request, response: Response, db: Session = Depends(get_db),
             parent_sid=str(user.session_id),
         )
     result = service.session(user, response, bridge_redirect_url)
+    if user is None and getattr(request.state, "auth_block_reason", None) == dbsc.BLOCK_REASON:
+        # Gerätebindung (DBSC, enforce) fehlte: Sitzung beendet - Cookies weg, Hinweis beim Login
+        result.ended_reason = dbsc.BLOCK_REASON
+        clear_session_cookies(response)
     if user is not None and user.current_tenant_id is not None and user.can(P.MEETINGS_READ):
         # Menüpunkt «Fotos aus Abgaben» nur, wenn der Verein Abgabe-Dateien freigibt (Phase 5)
         result.shared_submission_photos = context_visibility_service.any_submission_grant(db, user.current_tenant_id)
     return result
+
+
+# ── Gerätegebundene Sitzungen (DBSC, 1.14, TM-17, app/auth_security/dbsc.py) ──────────────
+# Der Browser ruft beide Endpunkte selbst auf (Header Secure-Session-Response bzw.
+# Sec-Secure-Session-Id); angemeldet über das lange Session-Cookie, geprüft wird ein signierter
+# Beweis gegen den Geräteschlüssel. Je Quelle begrenzt (SECURITY-RULES 3.4).
+
+
+@router.post("/dbsc/register")
+def dbsc_register(request: Request, db: Session = Depends(get_db)):
+    enforce_rate_limit(f"dbsc-ip:{_source(request)}", limit=600, period_seconds=15 * 60, fail_open=True)
+    return dbsc.register(db, request)
+
+
+@router.post("/dbsc/refresh")
+def dbsc_refresh(request: Request, db: Session = Depends(get_db)):
+    enforce_rate_limit(f"dbsc-ip:{_source(request)}", limit=600, period_seconds=15 * 60, fail_open=True)
+    return dbsc.refresh(db, request)
 
 
 @router.get("/bridge")

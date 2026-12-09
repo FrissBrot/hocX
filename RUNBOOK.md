@@ -3894,3 +3894,64 @@ Unix-Socket `storage-local/parser/parser.sock` an (nur lesend eingebunden, Grupp
   laufen weiter in Backend bzw. Abgabebox (Register C-06, Rest). Die Grenze hält
   `scripts/check-parser-boundary.py` (CI): `Image.open`, `cv2.imdecode`, pillow-heif, python-docx und
   pdfplumber nur im Parser-Dienst und in den bereits eingegrenzten document-/media-workern.
+
+## 45. Gerätegebundene Sitzungen (DBSC, 1.14, Security-Register TM-17)
+
+Ein gestohlenes Session-Cookie (Infostealer, Malware im Browserprofil) genügte bisher, um eine Sitzung
+auf einem fremden Gerät weiterzuführen. Seit 1.14 bindet hocX neue Anmeldungen in **Chrome und
+kompatiblen Browsern** an einen Geräteschlüssel (W3C-Entwurf «Device Bound Session Credentials»,
+`backend/app/auth_security/dbsc.py`): der Browser registriert nach der Anmeldung (bzw. nach der
+Domain-Bridge auf einer eigenen Domain) einen öffentlichen Schlüssel an der Sitzung (`auth_session.dbsc_*`,
+Migration `0910_dbsc_session_binding`) und erneuert alle 10 Minuten ein
+kurzlebiges Cookie `__Host-hocx_bound` mit einem signierten Beweis. Endpunkte: `POST /api/auth/dbsc/register`,
+`POST /api/auth/dbsc/refresh` (ruft nur der Browser auf). Header: `Secure-Session-Registration`,
+`Secure-Session-Challenge`, `Secure-Session-Response`, `Sec-Secure-Session-Id` - Traefik
+(`security.yml`, `admin-isolation.yml`) lässt sie unverändert durch. Andere Browser registrieren nie;
+ihre Sitzungen laufen wie bisher (Sitzungsüberwachung Abschnitt 38, Inaktivität).
+
+### Schalter `AUTH_DBSC` (`.env`, wirkt nach `scripts/deploy.sh`)
+
+- `monitor` (Standard 1.14): registrieren, erneuern, messen - **niemand wird abgemeldet**. Eine
+  gebundene Sitzung ohne gültiges Kurzzeit-Cookie zählt als «wäre abgewiesen»; ein gescheiterter Beweis
+  löst nur die Bindung (Sicherheitsereignis `session.binding_failed`, Ergebnis `info`).
+- `enforce`: eine gebundene Sitzung gilt nur mit gültigem Kurzzeit-Cookie derselben Sitzung. Fehlt es
+  (z. B. kopiertes langes Cookie auf einem anderen Gerät) oder scheitert der Beweis, wird die Sitzung
+  widerrufen (`revoked_reason` `dbsc_missing` bzw. `dbsc_failed`, Ereignis `session.binding_failed`,
+  Ergebnis `blocked`) und die Person landet mit kurzem Hinweis auf der Anmeldeseite
+  (`/login?reason=device_binding_required`). Die erste Minute nach der Bindung ist ohne Kurzzeit-Cookie
+  noch erlaubt (der Browser registriert im Hintergrund, während die Seite lädt).
+- `off`: nichts anbieten, nichts prüfen; vorhandene Bindungen bleiben gespeichert, wirken aber nicht,
+  Browser beenden ihre DBSC-Sitzung beim nächsten Erneuern. `/admin/system` meldet «Gerätegebundene
+  Sitzungen» dann als **Warnung** (inkl. ntfy-Alarm).
+
+### Messung und Umschalten auf `enforce`
+
+`/admin/system` → «Gerätegebundene Sitzungen (DBSC)»: Modus, aktive gebundene Sitzungen und für die
+letzten 7 Tage gebunden / erneuert / Erneuerungen gescheitert / «wäre abgewiesen» / abgewiesen
+(Tageszähler in Redis `dbsc:metric:*`, 15 Tage). Nach rund **zwei Wochen** `monitor`:
+
+1. «gebunden» und «erneuert» steigen regelmässig (Chrome-Nutzer vorhanden), «Erneuerungen gescheitert»
+   und «wäre abgewiesen» bleiben Einzelfälle. Einzelfälle im Sicherheitsprotokoll
+   (`session.binding_failed`) ansehen: gleiche Person immer wieder = Browser/Gerät prüfen; fremdes Netz =
+   möglicher Cookie-Diebstahl (Abschnitt 33).
+2. Viele «wäre abgewiesen» ohne Muster: nicht umschalten, mit dem Entwickler klären (z. B. ein Pfad, der
+   Anfragen ohne Browser-Cookies weiterreicht).
+3. Umschalten: `AUTH_DBSC=enforce` in `.env`, `scripts/deploy.sh`. Danach zwei, drei Tage «abgewiesen»
+   beobachten.
+
+### Rückfall
+
+`AUTH_DBSC=monitor` (niemand wird mehr abgemeldet, Messung läuft weiter) bzw. `AUTH_DBSC=off` (gar keine
+Bindung), jeweils `scripts/deploy.sh`. Kein Datenbank-Eingriff nötig; die Bindung hängt an der Sitzung
+und verschwindet mit deren Ablauf (Wartungsjob `sessions.purge`).
+
+### Grenzen
+
+- Nur Chrome und kompatible Browser mit DBSC; andere Browser bleiben ungebunden.
+- Plattform-Admin-Sitzungen (`hocx_admin_session`, ohne Sitzungsregister) sind nicht gebunden.
+- Offene WebSocket-Verbindungen (Live-Zusammenarbeit) werden nur beim Aufbau geprüft, nicht bei jedem
+  Erneuern; eine widerrufene Sitzung trennt sie bei der nächsten Revalidierung.
+- Eigene Domains: jede Kind-Sitzung der Domain-Bridge registriert für ihren Host separat.
+- Bestehende Sitzungen von vor dem Update werden nicht nachträglich gebunden (erst die nächste Anmeldung).
+- Redis nicht erreichbar: keine Einladung zur Bindung (Sitzung bleibt ungebunden); Erneuerung antwortet 503
+  - in `enforce` landen gebundene Sitzungen dann bei der Anmeldung.

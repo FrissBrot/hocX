@@ -195,6 +195,11 @@ export async function browserApiFetch<T>(path: string, options?: BrowserApiFetch
       && window.location.pathname !== "/login") {
       window.location.assign("/login?reason=passkey_required");
     }
+    // Gerätegebundene Sitzung (DBSC, 1.14, enforce): Sitzung beendet - neu anmelden, mit Hinweis
+    if (response.status === 403 && typeof window !== "undefined" && detailCode(body) === "device_binding_required"
+      && window.location.pathname !== "/login") {
+      window.location.assign("/login?reason=device_binding_required");
+    }
     if (response.status === 403 && !skipStepUp && stepUpHandler && detailCode(body) === "step_up_required") {
       if (await stepUpHandler(stepUpDescription, detailReason(body) ?? undefined)) {
         return browserApiFetch<T>(path, { ...options, skipStepUp: true });
@@ -276,6 +281,7 @@ const CENTRAL_FORBIDDEN = new Map<string, ClientMessageKey>([
   ["reset_cooldown", "resetCooldown"],
   ["factor_cooldown", "factorCooldown"],
   ["passkey_required", "passkeyRequired"],
+  ["device_binding_required", "deviceBindingRequired"],
   ["feature_not_booked", "featureNotBooked"],
   ["feature_read_only", "featureReadOnly"],
 ]);

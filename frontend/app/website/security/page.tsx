@@ -43,6 +43,7 @@ const CARD_ICONS: Record<string, WebsiteIconName> = {
   "ACC-C-MAILBOX": "lock",
   "ACC-C-COOLDOWN": "cal",
   "ACC-C-LOCATION": "lang",
+  "ACC-C-BINDING": "lock",
   "INF-C-PRIVATE": "lock",
   "INF-C-PASSKEY": "key",
   "INF-C-ALERT": "spark",

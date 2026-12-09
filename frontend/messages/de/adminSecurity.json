@@ -182,6 +182,7 @@
       "access_denied_burst": "Viele abgelehnte Zugriffe",
       "access_rls_violation": "Datenbank-Zugriffsverletzung",
       "session_location_changed": "Sitzung aus anderem Land/Netz",
+      "session_binding_failed": "Gerätebindung der Sitzung gescheitert",
       "email_change_veto": "Login-E-Mail: «Das war ich nicht»",
       "email_change_applied": "Login-E-Mail nach Haltefrist geändert"
     },

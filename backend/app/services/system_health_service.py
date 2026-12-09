@@ -728,6 +728,24 @@ def _check_rls_unscoped(db: Session) -> HealthCheckRead:
     )
 
 
+def _check_session_binding(db: Session) -> HealthCheckRead:
+    """Gerätegebundene Sitzungen (DBSC, 1.14, app/auth_security/dbsc.py): Schalter AUTH_DBSC und Messung
+    der letzten 7 Tage (gebunden, erneuert, gescheitert, «wäre abgewiesen» bzw. abgewiesen) und aktive
+    gebundene Sitzungen. «off» ist eine Warnung (Alarm), solange er gilt; monitor und enforce ok."""
+    from app.auth_security import dbsc
+
+    mode = dbsc.mode()
+    totals = dbsc.metric_totals(days=7)
+    return HealthCheckRead(
+        key="session_binding", status="warning" if mode == dbsc.OFF else "ok",
+        params={
+            "mode": mode, "bound": dbsc.bound_session_count(db), "registered": totals["registered"],
+            "refreshed": totals["refreshed"], "refreshFailed": totals["refresh_failed"],
+            "wouldReject": totals["would_reject"], "rejected": totals["rejected"],
+        },
+    )
+
+
 def _check_captcha_endpoint() -> HealthCheckRead:
     """Friendly Captcha der Abgabebox: EU-Endpunkt (Verarbeitung in der EU) oder globaler Endpunkt.
     Nur ein Hinweis - beides funktioniert, der EU-Endpunkt setzt einen passenden Plan voraus."""
@@ -1412,6 +1430,7 @@ def collect_checks(db: Session, now: datetime) -> list[HealthCheckRead]:
     checks += _run_check("password_leak", _check_password_leak, failure_status="unknown", db=db)
     checks += _run_check("geoip", _check_geoip, failure_status="unknown", db=db)
     checks += _run_check("rls_unscoped", lambda: _check_rls_unscoped(db), failure_status="unknown", db=db)
+    checks += _run_check("session_binding", lambda: _check_session_binding(db), failure_status="unknown", db=db)
     checks += _run_check("parser_network", lambda: _check_parser_network(db), failure_status="unknown", db=db)
     # Nicht erreichbar ist ein Ausfall (kritisch, ntfy), kein Bug - nicht ins Fehlerprotokoll
     checks += _run_check("parser_service", _check_parser_service, db=db, report_errors=False)

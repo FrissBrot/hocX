@@ -494,6 +494,7 @@ jobs:
         tests/test_privacy_statistics.py
         tests/test_security_read.py
         tests/test_session_location.py
+        tests/test_dbsc.py
         tests/test_connector_db_role.py
         tests/test_album_share_routes.py
         tests/test_album_share_partner_context.py

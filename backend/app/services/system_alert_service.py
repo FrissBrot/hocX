@@ -75,6 +75,7 @@ _CHECK_TITLES_DE = {
     "password_leak": "Leak-Prüfung neuer Passwörter",
     "geoip": "Länder-Geolocation",
     "rls_unscoped": "Abfragen ohne Mandantenkontext (Messung)",
+    "session_binding": "Gerätegebundene Sitzungen (DBSC)",
     "parser_network": "Netz der Parser-Worker",
     "parser_service": "Parser-Dienst (Bilder und Dokumente)",
     "traefik_files": "Traefik-Konfigurationsdateien",
@@ -122,6 +123,7 @@ _CHECK_PROBLEM_TITLES_DE = {
     "password_leak": "Neue Passwörter ohne Leak-Prüfung angenommen",
     "geoip": "Länder-Geolocation gestört",
     "rls_unscoped": "Mandantentrennung: Rückfall «open» aktiv bzw. Messung gestört",
+    "session_binding": "Gerätebindung der Sitzungen ausgeschaltet bzw. Messung gestört",
     "parser_network": "Parser-Worker erreichen das externe S3 nicht",
     "parser_service": "Parser-Dienst ohne volle Sandbox oder im Inline-Modus",
     "traefik_files": "Unbekannte Datei im Traefik-Dateiprovider",
@@ -247,6 +249,13 @@ def _check_message(check) -> str:
                     "Ursache beheben und mit admin_cli rls-mode --set enforce zurückstellen (RUNBOOK «RLS fail-closed»)."
                 )
             return "Zähler der Messung ohne Mandantenkontext nicht lesbar - Tabelle rls_unscoped_query prüfen (RUNBOOK «RLS fail-closed»)."
+        case "session_binding":
+            if params.get("mode") == "off":
+                return (
+                    "AUTH_DBSC=off: Sitzungen werden nicht an Geräte gebunden, ein gestohlenes Cookie genügt wieder. "
+                    "Auf monitor bzw. enforce zurückstellen und deploy.sh ausführen (RUNBOOK «Gerätegebundene Sitzungen»)."
+                )
+            return "Messung der Gerätebindung nicht lesbar - Redis prüfen (RUNBOOK «Gerätegebundene Sitzungen»)."
         case "parser_network":
             return (
                 "Ein externes S3-Speicherprofil ist aktiv, aber Dokument-, Foto- und Video-Worker haben kein Internet - "

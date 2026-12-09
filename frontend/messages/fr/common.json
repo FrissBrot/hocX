@@ -122,6 +122,7 @@
     "actionConfirmationRequired": "Cette action n'a pas été confirmée. Confirme-la avec ton second facteur ou ton mot de passe.",
     "resetCooldown": "Après la réinitialisation de ton mot de passe, cette action est temporairement bloquée. Cela protège ton compte si quelqu'un a accès à ta boîte e-mail.",
     "passkeyRequired": "Ton organisation exige la connexion avec une clé d'accès (passkey). Merci de te reconnecter.",
+    "deviceBindingRequired": "Ta session a été fermée pour des raisons de sécurité. Reconnecte-toi.",
     "factorCooldown": "Un nouveau second facteur est encore dans son délai de protection. Cette action sera de nouveau possible ensuite."
   },
   "profileImage": {
