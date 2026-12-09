@@ -197,6 +197,10 @@
       "complete_own": {
         "label": "Eigene Pendenzen erledigen",
         "description": "Eigene Pendenzen abhaken und wieder öffnen. Ohne dieses Recht ist der Zugang nur lesend."
+      },
+      "read_all": {
+        "label": "Alle Pendenzen sehen",
+        "description": "Alle Pendenzen der Organisation sehen, auch solche ohne Protokoll, die anderen zugewiesen sind oder von anderen erstellt wurden. Ohne dieses Recht sieht man Pendenzen aus lesbaren Protokollen, eigene und selbst erstellte."
       }
     },
     "fines": {

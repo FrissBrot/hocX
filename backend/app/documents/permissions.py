@@ -76,6 +76,8 @@ def lacking_export_access(user: CurrentUser) -> list[str]:
         "finance": user.can(P.FINANCES_READ),
         "files": drafts or user.can(P.FILES_READ),
         "photos": drafts or user.can(P.PHOTOS_READ),
+        # Pendenzen ohne Protokoll anderer Personen (1.14, todo_visibility): nur mit «Alle Pendenzen sehen»
+        "todos": user.can(P.TODOS_READ_ALL),
     }
     return [tag for tag, allowed in checks.items() if not allowed]
 
@@ -113,7 +115,8 @@ def may_read_protocol_export(user: CurrentUser, options: dict | None, created_by
 # Protokollinhalt und bleiben an die eigenen Rechte gebunden.
 # «files»/«photos»: Bilder ohne Protokollbezug; «tenant_wide»: mandantenweite Personen- bzw.
 # Finanzdaten (Mitgliederlisten, Statistik), die nicht zum Protokoll selbst gehören (Security-Review)
-CLOSED_PROTOCOL_GUARDED_TAGS = frozenset({"contacts", "roles", "files", "photos"})
+# «todos»: Pendenzen ohne Protokoll (gehören nicht zum Protokollinhalt, 1.14)
+CLOSED_PROTOCOL_GUARDED_TAGS = frozenset({"contacts", "roles", "files", "photos", "todos"})
 
 
 def may_read_closed_protocol_export(user: CurrentUser, options: dict | None, created_by: int | None) -> bool:

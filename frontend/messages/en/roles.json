@@ -197,6 +197,10 @@
       "complete_own": {
         "label": "Complete own tasks",
         "description": "Tick off and reopen your own tasks. Without this right, access is read-only."
+      },
+      "read_all": {
+        "label": "See all tasks",
+        "description": "See all tasks of the organisation, including tasks without a minute that are assigned to or created by others. Without this right, you see tasks from minutes you can read, your own tasks and tasks you created."
       }
     },
     "fines": {

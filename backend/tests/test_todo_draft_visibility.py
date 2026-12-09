@@ -87,7 +87,8 @@ def test_lists_hide_draft_todos_without_read_drafts_even_own(db, org):
     assert _tasks(visible_todos(db, reader, "all")) == {"Aus Abschluss", "Ohne Protokoll"}
 
     kassier = build_current_user(db, org["kassier"])
-    assert _tasks(todo_routes.list_all_todos(skip=0, limit=100, db=db, user=kassier)) == {"Aus Entwurf", "Aus Abschluss", "Ohne Protokoll"}
+    # Die freie Pendenz gehört Lea (1.14: ohne «Alle Pendenzen sehen» nur eigene/erstellte)
+    assert _tasks(todo_routes.list_all_todos(skip=0, limit=100, db=db, user=kassier)) == {"Aus Entwurf", "Aus Abschluss"}
 
 
 def test_single_access_follows_the_protocol(db, org):
@@ -124,7 +125,10 @@ def test_document_studio_todo_rows_hide_draft_todos(db, org):
     from app.documents.providers.todos import list_tenant_todo_rows
 
     notes: list[str] = []
-    ctx = SimpleNamespace(db=db, user=build_current_user(db, org["reader"]), tenant_id=org["tenant"].id, restriction_note=notes.append)
+    ctx = SimpleNamespace(
+        db=db, user=build_current_user(db, org["reader"]), tenant_id=org["tenant"].id, restriction_note=notes.append,
+        memo=lambda key, loader: loader(),
+    )
     rows = list_tenant_todo_rows(ctx)
     assert {row[0].task for row in rows} == {"Aus Abschluss", "Ohne Protokoll"}
     assert notes == ["todos"]

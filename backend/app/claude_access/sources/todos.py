@@ -7,7 +7,9 @@ gekürzten Benutzer:
   (``protocol_scope_for_user``: dieselbe Regel wie der Bereich Protokolle - auch eingeschränkte Leser
   sehen nie Entwürfe). Die App zeigt Pendenzen aus Entwürfen; über Claude bewusst nicht
   (Entscheid 11 sinngemäss: was in einem Entwurf steht, ist noch nicht beschlossen).
-- Pendenzen ohne Protokoll: wie in der App für alle, eingeschränkte Leser nur eigene (zugewiesene).
+- Pendenzen ohne Protokoll: wie in der App (``AccessService.todo_read_scope``, 1.14): mit «Alle
+  Pendenzen sehen» alle, sonst zugewiesene, selbst erstellte und automatische aus verwalteten
+  Abgaben/Aufgabenpaketen - immer mit den Rechten des gekürzten Benutzers.
 - Filter der Verbindung: nur eigene, nur offene, Tags (ODER).
 
 Bussen (Pendenzen-Bussen, Tarife, Beträge) sind nie Teil der Ausgabe - das Werkzeug baut die Felder
@@ -61,13 +63,14 @@ def _query(db: Session, principal: Principal, args: ListArgs | None = None):
         return None
     args = args or ListArgs()
     scope = protocol_scope_for_user(db, principal.user)
-    restricted = AccessService().is_restricted_reader(db, principal.user)
     query, *_ = ProtocolTodoRepository()._base_todo_query()  # noqa: SLF001 - dieselbe Abfrage wie die Pendenzenliste
-    standalone = Protocol.id.is_(None) & (_mine(principal) if restricted else literal(True))
     query = query.where(
         ProtocolTodo.tenant_id == principal.tenant_id,
         ProtocolTodo.pending_delete.is_(False),
-        or_(standalone, scope.readable(Protocol.id)),
+        # Dieselbe Sichtbarkeit wie die App (todo_read_scope) ...
+        AccessService().todo_read_scope(db, principal.user).clause(),
+        # ... und aus Protokollen zusätzlich nur abgeschlossene (über Claude nie Entwürfe)
+        or_(ProtocolTodo.protocol_element_block_id.is_(None), scope.readable(Protocol.id)),
     )
     if filters.only_mine or args.only_mine:
         query = query.where(_mine(principal))

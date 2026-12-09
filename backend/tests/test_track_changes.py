@@ -25,6 +25,7 @@ from tests.factories import (
     make_template,
     make_tenant,
 )
+from app.services.todo_visibility import TodoReadScope
 
 protocol_service = ProtocolService()
 todo_service = ProtocolTodoService()
@@ -147,7 +148,7 @@ def test_todo_deleted_while_active_soft_deletes_and_is_filtered_from_global_list
     assert result["pending_delete"] is True
     assert result["todo"].pending_delete is True
 
-    tenant_rows = todo_service.repository.list_for_tenant(db, tenant.id)
+    tenant_rows = todo_service.repository.list_for_tenant(db, tenant.id, todo_scope=TodoReadScope.whole_tenant(tenant.id))
     assert todo.id not in [row.ProtocolTodo.id for row in tenant_rows]
 
     block_rows = todo_service.repository.list_for_protocol_block(db, block.id)

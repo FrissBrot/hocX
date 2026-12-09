@@ -37,9 +37,10 @@ def _assigned_to_participant(participant_id):
 
 
 def protocol_scope_clause(protocol_scope):
-    """Pendenzen aus Protokollen nur, wenn das Protokoll lesbar ist (AccessService.protocol_read_scope;
-    1.12.2, Entscheid B-5): ohne «Entwürfe ansehen» erst nach dem Abschluss - auch eigene.
-    Pendenzen ohne Protokoll (kein Block) bleiben sichtbar. ``None`` = keine Einschränkung."""
+    """Nur für Listen, die ausschliesslich Pendenzen AUS Protokollen liefern (list_pending_for_protocol):
+    das Protokoll muss lesbar sein (AccessService.protocol_read_scope; 1.12.2, Entscheid B-5).
+    Pendenzen ohne Protokoll lässt diese Bedingung durch - für gemischte Listen immer
+    ``TodoReadScope.clause()`` (app/services/todo_visibility.py) verwenden. ``None`` = keine Einschränkung."""
     if protocol_scope is None:
         return true()
     return or_(ProtocolTodo.protocol_element_block_id.is_(None), protocol_scope.readable(Protocol.id))
@@ -130,18 +131,22 @@ class ProtocolTodoRepository:
             )
         ), due_event, next_event, last_event
 
-    def list_for_tenant(self, db: Session, tenant_id: int, skip: int = 0, limit: int = 100, *, protocol_scope=None):
+    def list_for_tenant(self, db: Session, tenant_id: int, skip: int = 0, limit: int = 100, *, todo_scope):
+        """Alle Pendenzen des Mandanten, die ``todo_scope`` sehen darf (AccessService.todo_read_scope,
+        app/services/todo_visibility.py - dieselbe Regel wie der Einzelabruf)."""
         query, *_ = self._base_todo_query()
         query = query.where(ProtocolTodo.tenant_id == tenant_id).where(
             ProtocolTodo.pending_delete.is_(False)
-        ).where(protocol_scope_clause(protocol_scope)).order_by(
+        ).where(todo_scope.clause()).order_by(
             ProtocolTodo.todo_status_id.asc(),
             Protocol.protocol_date.desc(),
             ProtocolTodo.sort_index.asc(),
         ).offset(skip).limit(limit)
         return db.execute(query).all()
 
-    def list_for_user(self, db: Session, tenant_id: int, user_id: int, skip: int = 0, limit: int = 100, *, protocol_scope=None):
+    def list_for_user(self, db: Session, tenant_id: int, user_id: int, skip: int = 0, limit: int = 100, *, todo_scope):
+        """Die ``user_id`` zugewiesenen Pendenzen («Meine Aufgaben»), zusätzlich gefiltert mit
+        ``todo_scope`` (z. B. Pendenzen aus Protokollen erst, wenn das Protokoll lesbar ist)."""
         # Inline subquery avoids a separate round-trip to find the linked participant
         linked_participant_subq = (
             select(Participant.id)
@@ -157,36 +162,7 @@ class ProtocolTodoRepository:
                 ProtocolTodo.assigned_user_id == user_id,
                 _assigned_to_participant(linked_participant_subq),
             )
-        ).where(protocol_scope_clause(protocol_scope)).order_by(
-            ProtocolTodo.todo_status_id.asc(),
-            Protocol.protocol_date.desc(),
-            ProtocolTodo.sort_index.asc(),
-        ).offset(skip).limit(limit)
-        return db.execute(query).all()
-
-    def list_for_protocols_or_assigned(
-        self, db: Session, tenant_id: int, protocol_ids: list[int], user_id: int, skip: int = 0, limit: int = 100, *, protocol_scope=None
-    ):
-        """Restricted-reader view: todos from protocols the user has access to, plus anything
-        directly assigned to them (covers standalone tenant todos with no protocol link)."""
-        linked_participant_subq = (
-            select(Participant.id)
-            .where(Participant.id == user_id, Participant.tenant_id == tenant_id)
-            .limit(1)
-            .scalar_subquery()
-        )
-        conditions = [
-            ProtocolTodo.assigned_user_id == user_id,
-            _assigned_to_participant(linked_participant_subq),
-        ]
-        if protocol_ids:
-            conditions.append(Protocol.id.in_(protocol_ids))
-        query, *_ = self._base_todo_query()
-        query = query.where(ProtocolTodo.tenant_id == tenant_id).where(
-            ProtocolTodo.pending_delete.is_(False)
-        ).where(
-            or_(*conditions)
-        ).where(protocol_scope_clause(protocol_scope)).order_by(
+        ).where(todo_scope.clause()).order_by(
             ProtocolTodo.todo_status_id.asc(),
             Protocol.protocol_date.desc(),
             ProtocolTodo.sort_index.asc(),

@@ -27,6 +27,7 @@ from tests.factories import (
     make_template,
     make_tenant,
 )
+from app.services.todo_visibility import TodoReadScope
 
 
 def _attendance_protocol(db, tenant_id, template_id, number, when, entries):
@@ -213,11 +214,11 @@ def test_todo_period_counts_by_swiss_day_not_utc(db):
     late_utc.created_at = datetime(2025, 12, 31, 23, 30, tzinfo=timezone.utc)
     db.flush()
 
-    tasks = {row[0].task for row in fetch_todo_insight_rows(db, tenant.id, calendar_year_bounds(2025))}
+    tasks = {row[0].task for row in fetch_todo_insight_rows(db, tenant.id, calendar_year_bounds(2025), todo_scope=TodoReadScope.whole_tenant(tenant.id))}
     assert tasks == {"Neujahr 00:30", "Silvester 23:30"}
-    assert len(fetch_todo_rows(db, tenant.id, calendar_year_bounds(2025))) == 2
-    assert {row[0].task for row in fetch_todo_insight_rows(db, tenant.id, calendar_year_bounds(2024))} == set()
-    assert {row[0].task for row in fetch_todo_insight_rows(db, tenant.id, calendar_year_bounds(2026))} == {
+    assert len(fetch_todo_rows(db, tenant.id, calendar_year_bounds(2025), todo_scope=TodoReadScope.whole_tenant(tenant.id))) == 2
+    assert {row[0].task for row in fetch_todo_insight_rows(db, tenant.id, calendar_year_bounds(2024), todo_scope=TodoReadScope.whole_tenant(tenant.id))} == set()
+    assert {row[0].task for row in fetch_todo_insight_rows(db, tenant.id, calendar_year_bounds(2026), todo_scope=TodoReadScope.whole_tenant(tenant.id))} == {
         "Silvester 00:30 (nächstes Jahr)",
     }
 

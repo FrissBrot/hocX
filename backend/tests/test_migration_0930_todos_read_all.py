@@ -1,0 +1,79 @@
+"""Deploy-naher Migrationstest für 0930_todos_read_all.
+
+Bildet den Deploy ab (backend/tests/migration_deploy.py): Stand des letzten Release-Tags (0850_font_license_confirm),
+Daten in ALLEN von der Migration berührten Tabellen (permission, tenant_role_permission über Standard- und
+selbst erstellte Rollen), dann ``alembic upgrade head`` in einer Transaktion; danach Rückbau und erneut Upgrade.
+
+Erwartet: das Recht existiert, keine Rolle bekommt eine Einzelzeile (nur ``admin`` hat es - über
+«alle Rechte»), bestehende Rollenrechte bleiben unverändert.
+"""
+from __future__ import annotations
+
+import pytest
+from sqlalchemy import text
+
+from app.core.permissions import ADMIN_ROLE_KEY, P, effective_permissions
+from tests.migration_deploy import alembic, deploy_db, deploy_upgrade, ok, version
+
+pytestmark = pytest.mark.serial
+
+# Stand des letzten Release-Tags v1.13.1 (beim Anlegen ermittelt; bei Rebase auf neueren Release anpassen)
+BASE_REVISION = "0850_font_license_confirm"
+REVISION = "0930_todos_read_all"
+
+
+def _role_rows(conn) -> list[tuple]:
+    return [tuple(row) for row in conn.execute(text(
+        "SELECT role_id, permission_key FROM tenant_role_permission ORDER BY role_id, permission_key"
+    ))]
+
+
+def _seed(engine) -> dict:
+    """Mandant mit Standardrollen (Trigger) und einer eigenen Rolle mit allen Writer-Rechten."""
+    with engine.begin() as conn:
+        tenant = conn.execute(text("INSERT INTO tenant (name) VALUES ('Migration Pendenzen') RETURNING id")).scalar_one()
+        role = conn.execute(
+            text("INSERT INTO tenant_role (tenant_id, name) VALUES (:t, 'Vorstand eigen') RETURNING id"), {"t": tenant}
+        ).scalar_one()
+        conn.execute(
+            text("INSERT INTO tenant_role_permission (role_id, permission_key) "
+                 "SELECT :r, p.permission_key FROM tenant_role_permission p JOIN tenant_role w ON w.id = p.role_id "
+                 "WHERE w.tenant_id = :t AND w.system_key = 'writer'"),
+            {"r": role, "t": tenant},
+        )
+        rows = _role_rows(conn)
+        assert conn.execute(text("SELECT count(*) FROM permission WHERE key = 'todos.read_all'")).scalar_one() == 0
+    return {"tenant": tenant, "role": role, "rows": rows}
+
+
+def _assert_upgraded(engine, ids: dict) -> None:
+    with engine.connect() as conn:
+        assert conn.execute(text("SELECT count(*) FROM permission WHERE key = 'todos.read_all'")).scalar_one() == 1
+        # Keine Rolle bekommt eine Einzelzeile - auch keine selbst erstellte mit allen Writer-Rechten
+        assert conn.execute(
+            text("SELECT count(*) FROM tenant_role_permission WHERE permission_key = 'todos.read_all'")
+        ).scalar_one() == 0
+        assert _role_rows(conn) == ids["rows"]
+        system_keys = dict(conn.execute(
+            text("SELECT id, system_key FROM tenant_role WHERE tenant_id = :t"), {"t": ids["tenant"]}
+        ).all())
+        for role_id, system_key in system_keys.items():
+            keys = [key for rid, key in ids["rows"] if rid == role_id]
+            has_it = P.TODOS_READ_ALL in effective_permissions(keys, [system_key])
+            # Nur die Standardrolle admin sieht alle Pendenzen (Nutzerentscheid 5.12.2026)
+            assert has_it is (system_key == ADMIN_ROLE_KEY), (system_key, has_it)
+
+
+def test_deploy_upgrade_from_last_release_downgrade_and_upgrade_again():
+    with deploy_db("m0930") as (url, engine):
+        head = version(engine)
+        ids = deploy_upgrade(url, engine, BASE_REVISION, _seed)
+        _assert_upgraded(engine, ids)
+
+        ok(alembic(url, "downgrade", BASE_REVISION))
+        assert version(engine) == BASE_REVISION
+        with engine.connect() as conn:
+            assert conn.execute(text("SELECT count(*) FROM permission WHERE key = 'todos.read_all'")).scalar_one() == 0
+        ok(alembic(url, "upgrade", "head"))
+        assert version(engine) == head
+        _assert_upgraded(engine, ids)

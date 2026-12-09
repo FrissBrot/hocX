@@ -197,6 +197,10 @@
       "complete_own": {
         "label": "Terminer ses tâches",
         "description": "Cocher et rouvrir ses propres tâches. Sans ce droit, l’accès est en lecture seule."
+      },
+      "read_all": {
+        "label": "Voir toutes les tâches",
+        "description": "Voir toutes les tâches de l’organisation, y compris celles sans procès-verbal attribuées à d’autres ou créées par d’autres. Sans ce droit, on voit les tâches des procès-verbaux lisibles, ses propres tâches et celles qu’on a créées."
       }
     },
     "fines": {

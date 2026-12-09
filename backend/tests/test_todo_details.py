@@ -14,6 +14,7 @@ from app.schemas.protocol import ProtocolTodoCreate, TodoDetailsUpdate
 from app.services.protocol_todo_service import ProtocolTodoService
 
 from tests.factories import make_current_user, make_tenant
+from app.services.todo_visibility import TodoReadScope
 
 service = ProtocolTodoService()
 
@@ -67,7 +68,7 @@ def test_details_stay_out_of_list_items(db):
         db=db, user=make_current_user(tenant.id),
     )
 
-    item = next(row for row in service.list_todos_for_tenant(db, tenant.id) if row.id == todo.public_id)
+    item = next(row for row in service.list_todos_for_tenant(db, tenant.id, todo_scope=TodoReadScope.whole_tenant(tenant.id)) if row.id == todo.public_id)
     dumped = item.model_dump()
     assert "notes" not in dumped
     assert "files" not in dumped

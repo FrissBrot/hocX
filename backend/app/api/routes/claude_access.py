@@ -412,27 +412,22 @@ def get_my_options(db: Session = Depends(get_db), user: CurrentUser = Depends(ge
 
         event_tags = sorted({tag for tag in db.scalars(select(Event.tag).where(
             Event.tenant_id == user.current_tenant_id, Event.tag.is_not(None)).distinct().limit(500)) if tag}, key=str.casefold)
-        if not AccessService().is_restricted_reader(db, principal_user):
-            from app.models import Protocol, ProtocolElement, ProtocolElementBlock, ProtocolTodo
-            from app.repositories.protocol_todo_repository import protocol_scope_clause
+        from app.models import ProtocolTodo
 
-            # Tags nur aus Pendenzen, die die Person sieht (1.12.2, B-5: aus Entwürfen erst nach dem Abschluss)
-            scope = AccessService().protocol_read_scope(db, principal_user)
-            tag_query = (
-                select(ProtocolTodo.tags)
-                .outerjoin(ProtocolElementBlock, ProtocolElementBlock.id == ProtocolTodo.protocol_element_block_id)
-                .outerjoin(ProtocolElement, ProtocolElement.id == ProtocolElementBlock.protocol_element_id)
-                .outerjoin(Protocol, Protocol.id == ProtocolElement.protocol_id)
-                .where(ProtocolTodo.tenant_id == user.current_tenant_id, protocol_scope_clause(scope))
-                .limit(5000)
-            )
-            seen: dict[str, str] = {}
-            for tags_value in db.scalars(tag_query):
-                for tag in tags_value or []:
-                    value = str(tag).strip()
-                    if value and value.lower() not in seen:
-                        seen[value.lower()] = value
-            todo_tags = sorted(seen.values(), key=str.casefold)[:200]
+        # Tags nur aus Pendenzen, die die Person sieht (todo_read_scope, 1.14; aus Entwürfen erst
+        # nach dem Abschluss, 1.12.2 B-5)
+        tag_query = (
+            select(ProtocolTodo.tags)
+            .where(ProtocolTodo.tenant_id == user.current_tenant_id, AccessService().todo_read_scope(db, principal_user).clause())
+            .limit(5000)
+        )
+        seen: dict[str, str] = {}
+        for tags_value in db.scalars(tag_query):
+            for tag in tags_value or []:
+                value = str(tag).strip()
+                if value and value.lower() not in seen:
+                    seen[value.lower()] = value
+        todo_tags = sorted(seen.values(), key=str.casefold)[:200]
     return {"templates": templates, "albums": albums, "photo_tags": tags, "photo_sources": list(PHOTO_SOURCES),
             "file_tags": file_tags, "file_sources": list(FILE_SOURCES), "assignments": assignments, "todo_tags": todo_tags,
             "event_tags": event_tags}

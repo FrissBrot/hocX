@@ -20,7 +20,7 @@ from dataclasses import dataclass, field
 from datetime import date, timedelta
 from decimal import Decimal
 
-from sqlalchemy import Row, func, or_, select, text
+from sqlalchemy import Row, func, select, text
 from sqlalchemy.orm import Session
 
 from app.core.permissions import P
@@ -33,6 +33,7 @@ from app.models.entities import (
     TodoStatus,
 )
 from app.services.access_service import FINAL_PROTOCOL_STATUS, ProtocolReadScope
+from app.services.todo_visibility import TodoReadScope
 from app.services.event_categories import HOLIDAY_CATEGORY_ID
 
 # Welche Listen die Gruppen liefern, markiert list_definition.is_group_source (Migration 0176,
@@ -106,17 +107,12 @@ def _protocol_scope_sql(protocol_scope: ProtocolReadScope | None, alias: str = "
     return f" AND {alias}.status = :scope_final_status", {"scope_final_status": FINAL_PROTOCOL_STATUS}  # sql-ok: fester Alias aus dem Code
 
 
-def _todo_scope_condition(protocol_scope: ProtocolReadScope | None) -> list:
-    """Pendenzen wie GET /todos (1.12.2, B-5): aus Protokollen nur, wenn das Protokoll lesbar ist;
-    Pendenzen ohne Protokoll zählen weiter (protocol_todo_repository.protocol_scope_clause).
-    Eingeschränkte Leser zählen wie bisher nur Pendenzen ihrer (zugeordneten) Protokolle - ihre
-    Pendenzenliste zeigt freie Pendenzen anderer Personen auch nicht. Setzt den LEFT JOIN auf
-    Protocol voraus."""
-    if protocol_scope is None:
-        return []
-    if protocol_scope.mode == "assigned":
-        return [protocol_scope.readable(Protocol.id)]
-    return [or_(ProtocolTodo.protocol_element_block_id.is_(None), protocol_scope.readable(Protocol.id))]
+def todo_scope_cache_token(todo_scope: TodoReadScope) -> str:
+    """Cache-Schlüssel-Teil für die Pendenzen-Sicht (1.14): wer alle Pendenzen sieht, teilt das
+    Ergebnis mit Gleichberechtigten; sonst hängen die Zahlen an der Person (zugewiesen/erstellt)."""
+    if todo_scope.sees_everything:
+        return "all"
+    return f"u{todo_scope.user_id}"
 
 
 def protocol_scope_cache_token(protocol_scope: ProtocolReadScope | None) -> str:
@@ -237,10 +233,11 @@ def aggregate_attendance(
 
 def fetch_todo_rows(
     db: Session, tenant_id: int, bounds: tuple[date, date] | None = None, template_ids: set[int] | None = None,
-    protocol_scope: ProtocolReadScope | None = None,
+    *, todo_scope: TodoReadScope,
 ) -> list[Row]:
     """template_ids: nur Todos aus Protokollen dieser Vorlagen; freie Todos ohne Protokoll zählen
-    dann nicht. protocol_scope: siehe _todo_scope_condition."""
+    dann nicht. todo_scope: dieselbe Sichtbarkeit wie GET /todos (AccessService.todo_read_scope) -
+    Zahlen verraten keine verborgenen Pendenzen."""
     return db.execute(
         select(TodoStatus.code, ProtocolTodo.completed_at)
         # LEFT JOINs - protocol_element_block_id is nullable (standalone todos and
@@ -254,7 +251,7 @@ def fetch_todo_rows(
         .where(ProtocolTodo.tenant_id == tenant_id)
         .where(*_date_conditions(_todo_period_date(), bounds))
         .where(*([] if template_ids is None else [Protocol.template_id.in_(template_ids)]))
-        .where(*_todo_scope_condition(protocol_scope))
+        .where(todo_scope.clause())
     ).all()
 
 
@@ -411,7 +408,7 @@ class TodoInsights:
 
 def fetch_todo_insight_rows(
     db: Session, tenant_id: int, bounds: tuple[date, date] | None = None, template_ids: set[int] | None = None,
-    protocol_scope: ProtocolReadScope | None = None,
+    *, todo_scope: TodoReadScope,
 ) -> list[Row]:
     """Pendenzen des Zeitraums mit aufgelöster Fälligkeit und Verantwortlichen - dieselbe Basis
     wie die Pendenzenliste (ProtocolTodoRepository._base_todo_query), damit «überfällig» hier und
@@ -424,7 +421,7 @@ def fetch_todo_insight_rows(
     query = query.where(*_date_conditions(_todo_period_date(), bounds))
     if template_ids is not None:
         query = query.where(Protocol.template_id.in_(template_ids))
-    query = query.where(*_todo_scope_condition(protocol_scope))
+    query = query.where(todo_scope.clause())
     return db.execute(query).all()
 
 

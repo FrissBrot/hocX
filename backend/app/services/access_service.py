@@ -12,7 +12,8 @@ from app.core.permissions import P
 from app.core.security import CurrentUser
 from app.models.entities import PhotoAlbum, PhotoAlbumItem, PhotoAlbumTenantShare, Protocol, ProtocolTodo, ProtocolTodoAssignee, StoredFile
 from app.repositories.access_repository import AccessRepository, stored_file_protocol_links
-from app.services import context_visibility_service
+from app.services import context_visibility_service, todo_visibility
+from app.services.todo_visibility import TodoReadScope
 
 
 # Status eines abgeschlossenen (eingefrorenen) Protokolls (ck_protocol_status).
@@ -213,27 +214,21 @@ class AccessService:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Protocol block not found")
         self.ensure_can_read_protocol(db, user, protocol_id, detail="Protocol block not found")
 
+    def todo_read_scope(self, db: Session, user: CurrentUser) -> TodoReadScope:
+        """Welche Pendenzen ``user`` sehen darf - die EINE Regel (app/services/todo_visibility.py)
+        für Listen, Zählungen, Statistik, Kalender, Suche, Connector und Einzelabrufe (1.14)."""
+        return todo_visibility.todo_read_scope(db, user)
+
+    def can_read_todo(self, db: Session, user: CurrentUser, todo_id: int) -> bool:
+        return todo_visibility.can_read_todo(db, self.todo_read_scope(db, user), todo_id)
+
     def ensure_can_read_todo(self, db: Session, user: CurrentUser, todo_id: int) -> None:
-        protocol_id = self.repository.protocol_id_for_todo(db, todo_id=todo_id)
-        if protocol_id is not None:
-            # Pendenzen aus einem Protokoll folgen dem Protokoll (1.12.2, Entscheid B-5; vorher
-            # folgten sie der Aufgabenliste und waren auch aus Entwürfen sichtbar): ohne «Entwürfe
-            # ansehen» erst nach dem Abschluss, eingeschränkte Leser nur aus zugeordneten
-            # Protokollen - auch die eigenen. Gleiche Regel wie GET /todos (protocol_read_scope).
-            if self.can_read_protocol(db, user, protocol_id):
-                return
-            # 404 wie bei einer unbekannten ID (kein Existenz-Orakel für Entwürfe, SECURITY-RULES 1.6)
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Todo not found")
-        # Standalone-Todo (POST /todos, an keinem Protokollblock): Zugriff ueber den eigenen
-        # Mandanten statt ueber ein Protokoll. Vorher endete hier jedes Standalone-Todo in 404,
-        # obwohl patch_todo/delete_todo sie ausdruecklich als bearbeitbar behandeln - Abhaken,
-        # Bearbeiten und Loeschen schlugen damit sowohl in der Todo-Liste als auch mobil fehl.
-        # Eingeschraenkte Leser sehen (wie in list_todos_for_protocols_or_assigned) nur, was
-        # ihnen selbst zugewiesen ist.
-        todo = db.get(ProtocolTodo, todo_id)
-        if todo is None or todo.tenant_id is None or todo.tenant_id != user.current_tenant_id:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Todo not found")
-        if self._is_restricted_reader(db, user) and user.user_id not in self._todo_assignee_user_ids(db, todo):
+        """Einzelabruf mit derselben Regel wie GET /todos (todo_read_scope): Pendenzen aus
+        Protokollen folgen dem Protokoll (1.12.2, B-5), Pendenzen ohne Protokoll sieht ohne «Alle
+        Pendenzen sehen» nur, wer zugewiesen ist, sie erstellt hat oder ihre Quelle (Abgabe bzw.
+        Aufgabenpaket) verwaltet. 404 wie bei einer unbekannten ID (kein Existenz-Orakel,
+        SECURITY-RULES 1.6)."""
+        if not self.can_read_todo(db, user, todo_id):
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Todo not found")
 
     def _todo_assignee_user_ids(self, db: Session, todo: ProtocolTodo) -> set[int]:

@@ -330,6 +330,7 @@ def markdown_content(prepared: Any, *, exclude_columns: Iterable[str] = ()) -> b
                 rows.append(row)
         group_by_person = group_by_person or params.group_by == "person"
         show_status = show_status or params.status != "open"
+    todos.mark_todo_rows_used(ctx, rows)
     strings = prepared.compiled.data["strings"]
     show_fines = any(validate_spec(spec).show_fines for spec in specs)
     text = todos.markdown(

@@ -229,53 +229,58 @@ def todo_table(
     return TableData(columns=columns, groups=[groups[key] for _, key in sorted(order)])
 
 
-def _is_restricted_reader(ctx: BuildContext) -> bool:
-    from app.services.access_service import AccessService
+def todo_scope_for(ctx: BuildContext):
+    """Sichtbarkeit der Pendenzen des Exportierenden - dieselbe Regel wie GET /todos
+    (AccessService.todo_read_scope, 1.14). Ohne Konto (Systemlauf, z. B. Auto-PDF) alle."""
+    from app.services.todo_visibility import TodoReadScope
 
-    return ctx.user is not None and AccessService()._is_restricted_reader(ctx.db, ctx.user)
-
-
-def _protocol_scope(ctx: BuildContext):
-    """Pendenzen aus Protokollen nur aus lesbaren Protokollen (1.12.2, B-5): ohne «Entwürfe
-    ansehen» erst nach dem Abschluss. ``None`` = alle (oder ohne Konto, z. B. Systemlauf)."""
     if ctx.user is None:
-        return None
+        return TodoReadScope.whole_tenant(ctx.tenant_id)
     from app.services.access_service import AccessService
 
-    return AccessService().protocol_read_scope(ctx.db, ctx.user)
+    return ctx.memo(("todos", "scope"), lambda: AccessService().todo_read_scope(ctx.db, ctx.user))
+
+
+def _whole_tenant_rows(ctx: BuildContext) -> list[Any]:
+    from app.repositories.protocol_todo_repository import ProtocolTodoRepository
+    from app.services.todo_visibility import TodoReadScope
+
+    return ctx.memo(("todos", "whole_tenant"), lambda: list(ProtocolTodoRepository().list_for_tenant(
+        ctx.db, ctx.tenant_id, skip=0, limit=_LIMIT, todo_scope=TodoReadScope.whole_tenant(ctx.tenant_id),
+    )))
 
 
 def list_tenant_todo_rows(ctx: BuildContext) -> list[Any]:
-    """Pendenzen, die der Exportierende sehen darf. Eingeschränkte Leser sehen nur die ihrer
-    Protokolle und die ihnen zugewiesenen - das gilt als eingeschränkte Fassung (Platzhalter bzw.
-    Hinweis, siehe hidden_todo_count und BuildContext.restriction_note)."""
+    """Pendenzen, die der Exportierende sehen darf (todo_read_scope). Fehlen dadurch Pendenzen,
+    gilt das als eingeschränkte Fassung (Platzhalter bzw. Hinweis, siehe hidden_todo_count und
+    BuildContext.restriction_note). Wer Zeilen ins Dokument übernimmt, ruft mark_todo_rows_used."""
     from app.repositories.protocol_todo_repository import ProtocolTodoRepository
-    from app.services.access_service import AccessService
 
-    repository = ProtocolTodoRepository()
-    user = ctx.user
-    scope = _protocol_scope(ctx)
-    if user is not None and _is_restricted_reader(ctx):
-        access = AccessService()
-        protocol_ids = access.repository.list_protocol_ids(ctx.db, user_id=user.user_id, tenant_id=ctx.tenant_id)
-        rows = list(repository.list_for_protocols_or_assigned(
-            ctx.db, ctx.tenant_id, protocol_ids, user.user_id, skip=0, limit=_LIMIT, protocol_scope=scope,
-        ))
-    else:
-        rows = list(repository.list_for_tenant(ctx.db, ctx.tenant_id, skip=0, limit=_LIMIT, protocol_scope=scope))
-    if scope is not None and len(rows) < len(repository.list_for_tenant(ctx.db, ctx.tenant_id, skip=0, limit=_LIMIT)):
+    scope = todo_scope_for(ctx)
+    rows = ctx.memo(("todos", "visible"), lambda: list(ProtocolTodoRepository().list_for_tenant(
+        ctx.db, ctx.tenant_id, skip=0, limit=_LIMIT, todo_scope=scope,
+    )))
+    if not scope.sees_everything and len(rows) < len(_whole_tenant_rows(ctx)):
         # Auch ohne eigenen Block (z. B. Zahlen in Vorlagentexten): Kopfhinweis im PDF
         ctx.restriction_note("todos")
-    return rows
+    return list(rows)
+
+
+def mark_todo_rows_used(ctx: BuildContext, rows: list[Any]) -> None:
+    """Enthält das Dokument Pendenzen ohne Protokoll, darf ein fertiges Export einer anderen Person
+    nur lesen, wer alle Pendenzen sieht (Datenrecht «todos», permissions.lacking_export_access):
+    sonst sähe man über das PDF eines Admins fremde Pendenzen. Pendenzen aus Protokollen folgen der
+    Protokoll-Sicht des Exports."""
+    if any(getattr(row.ProtocolTodo, "protocol_element_block_id", None) is None for row in rows):
+        ctx.used_access.add("todos")
+        ctx.tenant_wide_access = True
 
 
 def hidden_todo_count(ctx: BuildContext, params: TodoTableParams, shown: int) -> int:
     """Wie viele Pendenzen derselben Auswahl der Exportierende nicht sehen darf."""
-    if _protocol_scope(ctx) is None:
+    if todo_scope_for(ctx).sees_everything:
         return 0
-    from app.repositories.protocol_todo_repository import ProtocolTodoRepository
-
-    everything = filter_rows(ctx, list(ProtocolTodoRepository().list_for_tenant(ctx.db, ctx.tenant_id, skip=0, limit=_LIMIT)), params)
+    everything = filter_rows(ctx, list(_whole_tenant_rows(ctx)), params)
     return max(0, len(everything) - shown)
 
 
@@ -326,6 +331,7 @@ def _tag_config(ctx: BuildContext) -> dict:
 
 def provide(ctx: BuildContext, spec: BlockSpec, params: TodoTableParams):
     rows = filter_rows(ctx, list_tenant_todo_rows(ctx), params)
+    mark_todo_rows_used(ctx, rows)
     # Busse erscheint automatisch, sobald eine der Pendenzen eine trägt (abwählbar im Export-Dialog)
     fines = load_todo_fines(ctx, rows) if params.show_fines else None
     columns = todo_columns(params.columns, with_fine=fines is not None)
