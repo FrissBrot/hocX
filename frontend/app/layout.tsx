@@ -108,6 +108,10 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
                   document.documentElement.dataset.themePreference = preference;
                   document.documentElement.dataset.theme = theme;
                 } catch (error) {}
+                try {
+                  var rail = window.matchMedia("(max-width: 1279px)").matches || localStorage.getItem("hocx-nav-collapsed") === "1";
+                  document.documentElement.dataset.navRail = rail ? "1" : "0";
+                } catch (error) {}
               })();
             `
           }}

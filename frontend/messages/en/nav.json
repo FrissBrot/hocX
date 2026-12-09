@@ -103,5 +103,7 @@
   },
   "setup": "Setup",
   "setupOpenBadge": "{count, plural, one {# step open} other {# steps open}}",
-  "financeYears": "Years"
+  "financeYears": "Years",
+  "navCollapse": "Collapse navigation",
+  "navExpand": "Expand navigation"
 }

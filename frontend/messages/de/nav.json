@@ -103,5 +103,7 @@
   },
   "setup": "Einrichtung",
   "setupOpenBadge": "{count, plural, one {# Schritt offen} other {# Schritte offen}}",
-  "financeYears": "Jahre"
+  "financeYears": "Jahre",
+  "navCollapse": "Navigation einklappen",
+  "navExpand": "Navigation ausklappen"
 }

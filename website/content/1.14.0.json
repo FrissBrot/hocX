@@ -91,6 +91,20 @@
         "fr": "Les tâches sans procès-verbal ne sont visibles que par les responsables, par qui les a créées et, pour les tâches automatiques (dépôts, paquets de tâches), par qui les gère. Les tâches d’un procès-verbal restent visibles pour qui peut le lire. Le nouveau droit « Voir toutes les tâches » est d’abord réservé au rôle Admin. Listes, calendrier, statistiques, exports et Claude suivent la même règle.",
         "it": "I compiti senza verbale sono visibili solo ai responsabili, a chi li ha creati e, per i compiti automatici (consegne, pacchetti di compiti), a chi li gestisce. I compiti di un verbale restano visibili a chi può leggerlo. Il nuovo diritto «Vedere tutti i compiti» è inizialmente riservato al ruolo Admin. Elenchi, calendario, statistiche, esportazioni e Claude seguono la stessa regola."
       }
+    },
+    {
+      "title": {
+        "de": "Navigation als Symbolschiene",
+        "en": "Navigation as an icon rail",
+        "fr": "Navigation en barre d'icônes",
+        "it": "Navigazione come barra di icone"
+      },
+      "text": {
+        "de": "Die Navigation lässt sich überall in der App auf eine schmale Symbolschiene einklappen, die Ihr Browser sich merkt. Auf Bildschirmen unter 1280 Pixel Breite ist sie automatisch eingeklappt und klappt bei Bedarf über dem Inhalt aus. Die Schiene ist per Tastatur bedienbar; Gruppen öffnen sich als kleines Menü.",
+        "en": "The navigation can be collapsed to a slim icon rail anywhere in the app, and your browser remembers the choice. On screens narrower than 1280 pixels it is collapsed automatically and expands over the content when needed. The rail works with the keyboard; groups open as a small menu.",
+        "fr": "La navigation peut être réduite partout dans l'application en une barre d'icônes étroite, mémorisée par votre navigateur. Sur les écrans de moins de 1280 pixels, elle est réduite automatiquement et se déploie au-dessus du contenu au besoin. La barre se commande au clavier ; les groupes s'ouvrent dans un petit menu.",
+        "it": "La navigazione può essere ridotta ovunque nell'app a una sottile barra di icone, che il browser ricorda. Sugli schermi più stretti di 1280 pixel è ridotta automaticamente e si espande sopra il contenuto quando serve. La barra si usa anche con la tastiera; i gruppi si aprono in un piccolo menu."
+      }
     }
   ]
 }
