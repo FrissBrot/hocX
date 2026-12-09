@@ -276,7 +276,16 @@
     "verifiedNameLocked": "Der Name ist von hocX verifiziert und kann nur über den Support geändert werden.",
     "unsavedChanges": "Ungespeicherte Änderungen",
     "removeProfileImage": "Logo entfernen",
-    "profileImageRemoved": "Logo entfernt."
+    "profileImageRemoved": "Logo entfernt.",
+    "logoDropHint": "Bild hierher ziehen oder klicken",
+    "logoDropActive": "Bild loslassen",
+    "previewTitle": "Vorschau",
+    "identityTitle": "Kennung & Echtheit",
+    "identityDescription": "Für Partnerorganisationen und den Echtheitsnachweis.",
+    "identityIdHelp": "Für Freigaben, z. B. eines Fotoalbums",
+    "discard": "Verwerfen",
+    "removeLogoTitle": "Logo entfernen?",
+    "removeLogoMessage": "Seitenleiste und E-Mails zeigen danach die Initialen «{initials}». Ihr könnt jederzeit ein neues Logo hochladen."
   },
   "searchSynonyms": {
     "eyebrow": "Suche",
@@ -398,9 +407,7 @@
     "loading": "Wird geladen …",
     "loadFailed": "Der Nonprofit-Status konnte nicht geladen werden.",
     "error": "Die Aktion ist fehlgeschlagen.",
-    "approvedSince": "Eure Organisation ist seit {date} als Nonprofit zugelassen und damit auch durch hocX verifiziert. Den Namen ändert ab jetzt nur noch der Support.",
     "verificationMissing": "Die Verifizierung eurer Organisation ist aufgehoben. Solange sie fehlt, könnt ihr kein Nonprofit-Abo neu buchen.",
-    "pendingInfo": "Antrag eingereicht am {date}. Wir prüfen ihn persönlich und melden uns.",
     "rejectedInfo": "Der letzte Antrag wurde abgelehnt: {reason} Ihr könnt Angaben ergänzen und einen neuen Antrag stellen.",
     "revokedInfo": "Die Nonprofit-Zulassung wurde entzogen. Ein laufendes Nonprofit-Abo läuft bis zum Ende der bezahlten Periode und wird nicht verlängert; danach sind seine Funktionen nur noch lesbar, bis ein anderes Abo gebucht ist. Eure Daten bleiben vollständig erhalten.",
     "noAutoBooking": "Ein Antrag oder eine Genehmigung ändert euer Abo nicht. Nach der Zusage meldet sich hocX bei euch und stellt das Nonprofit-Abo nach Absprache um.",
@@ -443,12 +450,16 @@
       "unlimitedUsers": "Unbegrenzt Benutzer",
       "storage": "{size} Speicher",
       "unlimitedStorage": "Unbegrenzter Speicher",
-      "howToBookAfterApproval": "Nach der Zusage meldet sich hocX bei euch und stellt das gewünschte Nonprofit-Abo um – selbst buchen müsst ihr nichts."
+      "howToBookAfterApproval": "Nach der Zusage meldet sich hocX bei euch und stellt das gewünschte Nonprofit-Abo um – selbst buchen müsst ihr nichts.",
+      "columns": {
+        "plan": "Abo",
+        "price": "Preis",
+        "users": "Benutzer",
+        "storage": "Speicher"
+      }
     },
     "nextSteps": "Das Nonprofit-Abo stellt hocX für euch um: Nach der Zusage melden wir uns, oder ihr wendet euch an den Betreiber. Bis dahin bleibt euer bisheriges Abo unverändert.",
     "revokedWithVerificationInfo": "Die Nonprofit-Zulassung wurde zusammen mit der Verifizierung eurer Organisation entzogen. Eine erneute Verifizierung stellt sie nicht wieder her – dafür braucht es einen neuen Antrag. Ein laufendes Nonprofit-Abo läuft bis zum Ende der bezahlten Periode, danach sind seine Funktionen nur noch lesbar. Eure Daten bleiben vollständig erhalten.",
-    "validUntil": "Die Zulassung gilt bis {date} und wird alle zwei Jahre kurz bestätigt.",
-    "reconfirmedOn": "zuletzt bestätigt am {date}",
     "expiredInfo": "Die Zulassung ist abgelaufen. Bitte bestätigt eure Angaben unten – hocX prüft sie und verlängert die Zulassung. Gesperrt wird nichts.",
     "readOnlyInfo": "Seit {date} sind die Funktionen des Nonprofit-Abos nur noch lesbar (Zulassung entzogen, bezahlte Periode vorbei). Es wurden keine Daten gelöscht. Sobald hocX ein anderes Abo für euch gebucht hat, ist wieder alles nutzbar – meldet euch dafür beim Betreiber.",
     "confirm": {
@@ -464,8 +475,44 @@
       "intro": "Die Zulassung ist abgelaufen. Prüft eure Angaben, passt sie bei Bedarf an und sendet sie. hocX prüft den Antrag und verlängert die Zulassung; bis dahin ist nichts gesperrt.",
       "submit": "Verlängerung beantragen",
       "done": "Danke – hocX prüft euren Antrag auf Verlängerung.",
-      "pending": "Euer Antrag auf Verlängerung vom {date} wird von hocX geprüft. Bis dahin ist nichts gesperrt.",
       "update": "Antrag aktualisieren"
+    },
+    "actions": {
+      "apply": "Antrag stellen",
+      "applyAgain": "Neuen Antrag stellen"
+    },
+    "rows": {
+      "columnDate": "Datum",
+      "columnState": "Stand",
+      "none": "Noch kein Antrag gestellt.",
+      "requested": "Antrag eingereicht, in Prüfung",
+      "rejected": "Antrag abgelehnt",
+      "approved": "Als Nonprofit zugelassen und verifiziert",
+      "reconfirmed": "Angaben bestätigt",
+      "validUntil": "Zulassung gültig bis",
+      "renewalRequested": "Verlängerung beantragt, in Prüfung",
+      "revoked": "Zulassung entzogen",
+      "readOnly": "Funktionen des Nonprofit-Abos nur noch lesbar"
+    },
+    "submittedData": {
+      "title": "Eingereichte Angaben"
+    },
+    "draft": {
+      "title": "Entwurf",
+      "badge": "Entwurf",
+      "lastEdited": "Zuletzt bearbeitet von {name} am {date}.",
+      "lastEditedAnon": "Zuletzt bearbeitet am {date}.",
+      "missing": "Es fehlen noch: {fields}.",
+      "complete": "Alle Pflichtangaben sind ausgefüllt. Die beiden Bestätigungen setzt ihr beim Einreichen.",
+      "sharedHint": "Der Entwurf ist für alle Administratorinnen und Administratoren eurer Organisation sichtbar, nicht für hocX.",
+      "resume": "Weiter bearbeiten",
+      "discard": "Entwurf verwerfen",
+      "discardConfirm": "Den Entwurf verwerfen? Die bisherigen Eingaben gehen verloren.",
+      "discarded": "Entwurf verworfen.",
+      "saving": "Entwurf wird gespeichert …",
+      "saved": "Entwurf gespeichert.",
+      "saveFailed": "Der Entwurf konnte nicht gespeichert werden.",
+      "autosaveHint": "Eure Eingaben werden als Entwurf zwischengespeichert."
     }
   }
 }

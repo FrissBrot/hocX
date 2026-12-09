@@ -25,7 +25,7 @@ from app.core.permissions import P
 from app.core.rate_limit import enforce_rate_limit
 from app.core.security import CurrentUser, get_current_user, require_permission
 from app.documents.strings import normalize_language, text
-from app.models import NonprofitApplication, NonprofitConfirmation, Tenant
+from app.models import NonprofitApplication, NonprofitConfirmation, NonprofitDraft, Tenant
 from app.services import nonprofit_service as nonprofit
 
 router = APIRouter()
@@ -79,6 +79,22 @@ class NonprofitDetailsRead(BaseModel):
     contact_role: str
 
 
+class NonprofitDraftRead(BaseModel):
+    """Zwischengespeicherter Antrag der Organisation (0930): für alle Administratoren sichtbar, nie für das Adminportal."""
+
+    legal_form: str
+    purpose: str
+    contribution: str
+    areas: list[str]
+    website_url: str
+    evidence: str
+    contact_name: str
+    contact_role: str
+    updated_at: datetime
+    # Anzeigename des letzten Bearbeiters (None, wenn das Konto nicht mehr existiert)
+    updated_by: str | None
+
+
 class NonprofitStatusRead(BaseModel):
     # none | pending | approved | rejected (letzter Antrag) - «approved» nur mit aktiver Zulassung
     status: str
@@ -96,6 +112,7 @@ class NonprofitStatusRead(BaseModel):
     # Nach Entzug und Ende der bezahlten Periode: Features des Nonprofit-Plans nur lesbar
     read_only_since: datetime | None = None
     details: NonprofitDetailsRead | None = None
+    draft: NonprofitDraftRead | None = None
     confirmations: list[NonprofitConfirmationRead] = []
     verified_at: datetime | None
     # Zulassung UND Verifizierung: Nonprofit-Pläne sind buchbar
@@ -120,6 +137,31 @@ class NonprofitApplicationWrite(BaseModel):
     contact_role: str = Field(..., min_length=1, max_length=200)
     confirms_no_profit: bool
     confirms_volunteer_led: bool
+
+
+class NonprofitDraftWrite(BaseModel):
+    """Entwurf: dieselben Felder wie der Antrag, keine Pflichtprüfung (alles darf leer sein), keine Bestätigungen."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    legal_form: str = Field("", max_length=40)
+    purpose: str = Field("", max_length=4000)
+    contribution: str = Field("", max_length=4000)
+    areas: list[str] = Field(default_factory=list, max_length=len(nonprofit.AREAS))
+    website_url: str = Field("", max_length=500, pattern=r"^(https?://\S+)?$")
+    evidence: str = Field("", max_length=2000)
+    contact_name: str = Field("", max_length=200)
+    contact_role: str = Field("", max_length=200)
+
+
+def _draft_read(db: Session, row: NonprofitDraft | None) -> NonprofitDraftRead | None:
+    if row is None:
+        return None
+    return NonprofitDraftRead(
+        legal_form=row.legal_form, purpose=row.purpose, contribution=row.contribution, areas=list(row.areas or []),
+        website_url=row.website_url, evidence=row.evidence, contact_name=row.contact_name, contact_role=row.contact_role,
+        updated_at=row.updated_at, updated_by=nonprofit.draft_author_name(db, row),
+    )
 
 
 def _application_read(row: NonprofitApplication) -> NonprofitApplicationRead:
@@ -166,6 +208,7 @@ def _read(db: Session, tenant: Tenant) -> NonprofitStatusRead:
         renewal_requested_at=renewal.confirmed_at if renewal is not None else None,
         read_only_since=tenant.nonprofit_lapsed_at,
         details=_details(nonprofit.latest_details(db, tenant.id)) if approved else None,
+        draft=_draft_read(db, nonprofit.get_draft(db, tenant.id)),
         confirmations=[NonprofitConfirmationRead(confirmed_at=row.confirmed_at, changed=row.changed, renewal_requested=row.renewal_requested) for row in nonprofit.confirmations(db, tenant.id)],
         verified_at=tenant.identity_verified_at,
         eligible=nonprofit.is_eligible(tenant),
@@ -226,6 +269,31 @@ def withdraw_nonprofit_application(db: Session = Depends(get_db), user: CurrentU
     except nonprofit.NonprofitStateError as exc:
         db.rollback()
         raise _state_error(user, exc) from None
+    db.commit()
+    return _read(db, tenant)
+
+
+@router.put("/nonprofit/draft", response_model=NonprofitStatusRead)
+def save_nonprofit_draft(body: NonprofitDraftWrite, db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    """Entwurf des Antrags speichern (Autosave der Oberfläche); ersetzt den bisherigen Entwurf der Organisation."""
+    require_permission(user, P.SETTINGS_MANAGE)
+    # Autosave ~1 s nach der letzten Eingabe: grosszügig, aber nicht unbegrenzt
+    enforce_rate_limit(f"nonprofit-draft:{user.current_tenant_id}", limit=240, period_seconds=3600)
+    tenant = _tenant(db, user)
+    try:
+        nonprofit.save_draft(db, tenant, actor=user, data=nonprofit.DraftInput(**{**body.model_dump(), "areas": tuple(body.areas)}))
+    except nonprofit.NonprofitStateError as exc:
+        db.rollback()
+        raise _state_error(user, exc) from None
+    db.commit()
+    return _read(db, tenant)
+
+
+@router.delete("/nonprofit/draft", response_model=NonprofitStatusRead)
+def discard_nonprofit_draft(db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+    require_permission(user, P.SETTINGS_MANAGE)
+    tenant = _tenant(db, user)
+    nonprofit.delete_draft(db, tenant.id)
     db.commit()
     return _read(db, tenant)
 

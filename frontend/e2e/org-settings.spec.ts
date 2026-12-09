@@ -63,7 +63,7 @@ test("Tastatur: Profil zeigt ungespeicherte Änderungen, Termine-Schalter mit Le
   await page.goto("/tenant-settings");
   const name = page.getByLabel("Name der Organisation");
   await expect(name).toBeVisible({ timeout: 30_000 });
-  test.skip(await page.getByTestId("tenant-name-locked").count() > 0, "Demo-Organisation ist verifiziert (anderer Lauf)");
+  test.skip(await page.getByTestId("tenant-name-text").count() > 0, "Demo-Organisation ist verifiziert (anderer Lauf)");
   await name.focus();
   await page.keyboard.press("End");
   await page.keyboard.type(" X");
@@ -141,8 +141,8 @@ test("Verifizierter Name: nur lesend mit Hinweis, Änderung per API abgelehnt", 
         await page.emulateMedia({ colorScheme: theme });
         await page.setViewportSize({ width, height: width > 640 ? 900 : 844 });
         await page.goto("/tenant-settings");
-        // 1.13.1: gesperrt als statischer Wert (kein Eingabefeld), Hinweis als Beschreibung
-        const name = page.getByTestId("tenant-name-locked");
+        // 1.14: Name als Text mit Abzeichen (kein Eingabefeld), Hinweis als Beschreibung
+        const name = page.getByTestId("tenant-name-text");
         await expect(name).toBeVisible({ timeout: 30_000 });
         await expect(name).toContainText(tenant.name);
         await expect(name).toHaveAccessibleDescription(/Verifizierter Name/);
@@ -153,9 +153,9 @@ test("Verifizierter Name: nur lesend mit Hinweis, Änderung per API abgelehnt", 
         await shot(page, "verifiziert", theme, width);
       }
     }
-    // Klick fokussiert nichts, Tippen ändert nichts; der Support-Link bleibt per Tastatur erreichbar
-    const name = page.getByTestId("tenant-name-locked");
-    await name.locator(".locked-field-value").click();
+    // Tippen ändert nichts (kein Eingabefeld); der Support-Link bleibt per Tastatur erreichbar
+    const name = page.getByTestId("tenant-name-text");
+    await name.click();
     await page.keyboard.type("XYZ");
     await expect(name).not.toContainText("XYZ");
     const support = page.getByRole("link", { name: "Support kontaktieren" });

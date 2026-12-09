@@ -1317,3 +1317,140 @@
   .tenant-nonprofit-check { min-height: var(--touch-target); align-items: center; }
   .tenant-nonprofit-check input { margin-top: 0; }
 }
+
+/* ── Profil 1.14 (Design «hocX Organisation Profil»): Logo · Angaben · Vorschau, Kennung, Speicherleiste ── */
+.tenant-profile-three {
+  grid-template-columns: 200px minmax(0, 1fr) minmax(220px, 300px);
+}
+
+.tenant-logo-drop {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  padding: var(--space-3);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-lg);
+  background: transparent;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.tenant-logo-drop:hover,
+.tenant-logo-drop-active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.tenant-logo-drop-hint {
+  text-align: center;
+}
+
+.tenant-logo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+.tenant-name-text {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.tenant-name-text-value {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-md);
+}
+
+.tenant-identity-rows {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.tenant-identity-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.tenant-identity-text {
+  display: grid;
+  gap: 2px;
+  font-size: var(--text-sm);
+}
+
+.tenant-identity-value {
+  flex: 1 1 280px;
+  max-width: 460px;
+  min-width: 0;
+}
+
+/* Schwebende Speicherleiste (wie .person-save-bar) */
+.tenant-save-bar {
+  position: sticky;
+  bottom: var(--space-4);
+  z-index: var(--z-sticky);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-self: center;
+  gap: var(--space-2);
+  width: min(640px, 100%);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--panel-solid);
+  box-shadow: var(--shadow-overlay);
+}
+
+.tenant-save-bar-text {
+  margin-right: auto;
+  font-weight: 600;
+}
+
+.mobile-shell .tenant-save-bar {
+  bottom: calc(var(--mobile-bottom-inset) + var(--space-2));
+}
+
+/* Unter 900 px Kartenbreite: Vorschau unter Logo und Angaben */
+@container (max-width: 900px) {
+  .tenant-profile-three {
+    grid-template-columns: 200px minmax(0, 1fr);
+  }
+
+  .tenant-profile-three .setup-preview {
+    grid-column: 1 / -1;
+    position: static;
+  }
+}
+
+@container (max-width: 560px) {
+  .tenant-profile-three {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tenant-profile-three .tenant-profile-image {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    text-align: center;
+  }
+
+  .tenant-profile-three .tenant-profile-image > * {
+    grid-column: 1;
+  }
+}
+
+/* Nonprofit 1.14: eingereichte Angaben während der Prüfung */
+.tenant-nonprofit-facts { display: grid; gap: var(--space-3); margin: 0; }
+.tenant-nonprofit-fact { display: grid; gap: var(--space-1); }
+.tenant-nonprofit-fact dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
