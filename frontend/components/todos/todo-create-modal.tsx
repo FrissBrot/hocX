@@ -20,7 +20,7 @@ import { TodoFileDropOverlay, TodoPendingUploadItems, useTodoDialogDropzone } fr
 import { useTodoFileUpload } from "./use-todo-file-upload";
 import { useAssignmentVisibility } from "@/lib/participants/assignment-visibility";
 import { AssignmentVisibilityWarning } from "@/components/ui/assignment-visibility-warning";
-import { TodoCollectiveModeChoice, type CompletionMode } from "./todo-collective";
+import { TodoCollectiveModeChoice, type CompletionMode } from "./todo-collective-parts";
 
 type StatusCode = "open" | "in_progress" | "done";
 

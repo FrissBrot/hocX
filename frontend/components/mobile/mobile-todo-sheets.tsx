@@ -22,7 +22,7 @@ import { expectedFor, saveWithConflictChoice } from "@/lib/collab/field-conflict
 import { useConflictChoice } from "@/lib/hooks/use-conflict-choice";
 import { can, featureAccess } from "@/lib/permissions";
 import { canToggleTodo } from "@/lib/todo-permissions";
-import { isCollectiveParent } from "@/components/todos/todo-collective";
+import { isCollectiveParent } from "@/components/todos/todo-collective-parts";
 import { TodoFineSection } from "@/components/finances/todo-fine-section";
 import { TodoAutoCloseHint, TodoCollectPanel, TodoSubmittedFileItems, useTodoSubmissionStatus } from "@/components/todos/todo-submission-collect";
 import { canCollectAsSubmission } from "@/components/todos/use-create-submission-from-todo";

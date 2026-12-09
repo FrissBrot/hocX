@@ -26,7 +26,7 @@ import { useTodoFileUpload } from "./use-todo-file-upload";
 import { useInboxSubjectSeen } from "@/lib/inbox/inbox-store";
 import { useAssignmentVisibility } from "@/lib/participants/assignment-visibility";
 import { AssignmentVisibilityWarning } from "@/components/ui/assignment-visibility-warning";
-import { TodoCollectiveModeChoice, TodoCollectiveProgress } from "./todo-collective";
+import { TodoCollectiveModeChoice, TodoCollectiveProgress } from "./todo-collective-parts";
 
 export function TodoEditModal({ todo, canEdit, participants, participantsHidden = false, tagSuggestions, onClose, onSaved, onDeleted, showFine = false, canCollectSubmission = false, canReadSubmission = false, onUpdated, canUploadFiles = false, canUploadImages = false }: {
   todo: TodoListItem;

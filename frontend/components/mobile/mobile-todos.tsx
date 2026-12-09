@@ -26,7 +26,7 @@ import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch } from "@/lib/api/client";
 import { can, featureAccess } from "@/lib/permissions";
 import { canToggleTodo } from "@/lib/todo-permissions";
-import { isCollectiveParent } from "@/components/todos/todo-collective";
+import { isCollectiveParent } from "@/components/todos/todo-collective-parts";
 import { useRunningTodoFines } from "@/components/todos/use-running-todo-fines";
 import { TagConfig, useTagConfig } from "@/lib/hooks/use-tag-config";
 import type { ParticipantSummary, TodoListItem } from "@/types/api";

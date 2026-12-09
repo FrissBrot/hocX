@@ -25,7 +25,7 @@ import { Badge } from "@/components/ui/badge";
 import { useRunningTodoFines } from "@/components/todos/use-running-todo-fines";
 import { TodoBoard } from "@/components/todos/todo-board";
 import { TodoAssigneeStack, TodoAvatar, TodoCheckbox, TodoTagChips, ViewBoardIcon, ViewListIcon } from "@/components/todos/todo-overview-parts";
-import { isCollectiveParent, TodoCollectiveProgress } from "@/components/todos/todo-collective";
+import { isCollectiveParent, TodoCollectiveProgress } from "@/components/todos/todo-collective-parts";
 import {
   addDaysIso,
   dueInfo,
