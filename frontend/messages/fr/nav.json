@@ -103,5 +103,7 @@
   },
   "setup": "Configuration",
   "setupOpenBadge": "{count, plural, one {# étape ouverte} other {# étapes ouvertes}}",
-  "financeYears": "Exercices"
+  "financeYears": "Exercices",
+  "navCollapse": "Réduire la navigation",
+  "navExpand": "Développer la navigation"
 }

@@ -164,7 +164,9 @@ def check(root: Path = ROOT) -> list[str]:
     # Weg dorthin - ein Layout laedt sein CSS nur fuer die Seiten darunter, nie fuer Nachbarseiten.
     bundle_routes: dict[str, set[str]] = defaultdict(set)
     for route, (_, roots) in routes.items():
-        for f in [*roots, *global_roots]:
+        # Auch Komponenten auf dem Weg: Next.js laedt ein in einer Komponente importiertes CSS (app-shell.tsx)
+        # mit jeder Route, die diese Komponente einbindet.
+        for f in [*reach(roots), *global_roots]:
             for bundle in re.findall(r"""@/app/styles/([\w-]+)\.css""", texts.get(f, "")):
                 bundle_routes[bundle].add(route)
 

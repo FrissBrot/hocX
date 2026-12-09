@@ -1,0 +1,54 @@
+/* App-Navigation als einklappbare Symbolschiene (1.14). Zustand: html[data-nav-rail="1"] (Inline-Skript
+   in layout.tsx, danach lib/hooks/use-app-nav.tsx). .app-frame-nav fehlt im Schreibmodus der Protokolle.
+   Ausgeklappt in der Schiene = .sidebar-open als Überlagerung. */
+.nav-group-icon { display: none; }
+.app-frame-nav .sidebar-slot { display: contents; }
+
+@media (min-width: 901px) {
+  .app-frame-nav .mobile-nav-toggle { display: inline-flex; }
+  [data-nav-rail="1"] .app-frame-nav .shell { grid-template-columns: 56px minmax(0, 1fr); }
+  [data-nav-rail="1"] .app-frame-nav .sidebar-slot { display: block; align-self: stretch; min-width: 0; }
+
+  [data-nav-rail="1"] .app-frame-nav .sidebar:not(.sidebar-open) {
+    position: sticky;
+    inset: 20px auto auto;
+    width: auto;
+    transform: none;
+    visibility: visible;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-2);
+  }
+  [data-nav-rail="1"] .app-frame-nav .sidebar:not(.sidebar-open) :is(.brand-lockup-text, .nav-link-label, .nav-group-text, .nav-group-chevron, .nav-group .nav-links, .sidebar-copyright, .identity-button > div:not(.identity-avatar)) { display: none; }
+  [data-nav-rail="1"] .app-frame-nav .sidebar:not(.sidebar-open) .nav-group-icon { display: block; }
+  [data-nav-rail="1"] .app-frame-nav .sidebar:not(.sidebar-open) .brand-mark { width: 38px; height: 38px; }
+  [data-nav-rail="1"] .app-frame-nav .sidebar:not(.sidebar-open) :is(.nav-link, .nav-group-label) { justify-content: center; width: 40px; min-height: 40px; padding: 0; }
+  [data-nav-rail="1"] .app-frame-nav .sidebar:not(.sidebar-open) .nav-group-active > .nav-group-label { background: var(--accent-soft); color: var(--text); }
+  [data-nav-rail="1"] .app-frame-nav .sidebar:not(.sidebar-open) :is(.sidebar-nav, .sidebar-footer) { width: 100%; justify-items: center; padding-right: 0; }
+  [data-nav-rail="1"] .app-frame-nav .sidebar:not(.sidebar-open) .identity-button { grid-template-columns: 38px; }
+  [data-nav-rail="1"] .app-frame-nav .sidebar:not(.sidebar-open) .sidebar-settings-link { margin: 0; }
+
+  [data-nav-rail="1"] .app-frame-nav .sidebar.sidebar-open {
+    position: fixed;
+    inset: 20px auto 20px 20px;
+    width: min(320px, calc(100vw - 40px));
+    height: auto;
+    transform: none;
+    visibility: visible;
+    z-index: var(--z-sidebar);
+    background: var(--panel-solid);
+  }
+  [data-nav-rail="1"] .app-frame-nav .sidebar-overlay {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-sidebar-overlay);
+    background: color-mix(in srgb, var(--text) 10%, transparent);
+  }
+}
+
+/* Schmale Fenster: Schiene plus Unternavigation der Einstellungen sollen dem Inhalt nicht zu viel nehmen */
+@media (min-width: 901px) and (max-width: 1279px) {
+  .app-frame-nav .shell { gap: var(--space-3); }
+  .app-frame-nav .settings-frame { grid-template-columns: 168px minmax(0, 1fr); gap: var(--space-4); }
+}
