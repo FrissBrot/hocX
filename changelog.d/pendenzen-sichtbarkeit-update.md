@@ -1,7 +1,7 @@
 ---
 rubrik: Wichtig beim Update
 ---
-- **Pendenzen-Sichtbarkeit (Migration `0930_todos_read_all`).** Das neue Recht «Alle Pendenzen sehen»
+- **Pendenzen-Sichtbarkeit (Migration `0940_todos_read_all`).** Das neue Recht «Alle Pendenzen sehen»
   hat nach dem Update nur die Standardrolle Admin. Alle anderen Rollen – auch Schreiber, Kasse und
   selbst erstellte Rollen – sehen danach weniger Pendenzen: von Pendenzen ohne Protokoll nur noch die
   eigenen, selbst erstellten und (mit dem passenden Verwaltungsrecht) die automatischen aus Abgaben

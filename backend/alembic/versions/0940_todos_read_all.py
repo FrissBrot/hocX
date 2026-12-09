@@ -11,15 +11,15 @@ immer alle Rechte ohne Einzelzeilen (``effective_permissions``), darum genügt d
 Keine andere Standardrolle und keine selbst erstellte Rolle bekommt es automatisch;
 ``hocx_seed_tenant_roles`` bleibt unverändert. Ein Admin kann es einer Rolle gezielt geben.
 
-Revision ID: 0930_todos_read_all
-Revises: 0920_backup_targets
+Revision ID: 0940_todos_read_all
+Revises: 0930_nonprofit_draft
 Create Date: 2026-12-09
 """
 
 from alembic import op
 
-revision = "0930_todos_read_all"
-down_revision = "0920_backup_targets"
+revision = "0940_todos_read_all"
+down_revision = "0930_nonprofit_draft"
 branch_labels = None
 depends_on = None
 
