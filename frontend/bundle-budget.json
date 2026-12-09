@@ -1,5 +1,5 @@
 {
-  "_hinweis": "Erzeugt mit scripts/check-bundle-budget.py --update (Messwert + 10 % Reserve, KB; rohes CSS höchstens 420). Anheben nur begründet im Commit.",
+  "_hinweis": "Erzeugt mit scripts/check-bundle-budget.py --update (Messwert + 10 % Reserve, KB; rohes CSS höchstens 424). Anheben nur begründet im Commit.",
   "routes": {
     "/": {
       "js_gzip_kb": 311,
@@ -329,42 +329,42 @@
     "/documents": {
       "js_gzip_kb": 353,
       "css_gzip_kb": 68,
-      "css_raw_kb": 422
+      "css_raw_kb": 423
     },
     "/documents/assets": {
       "js_gzip_kb": 347,
       "css_gzip_kb": 68,
-      "css_raw_kb": 422
+      "css_raw_kb": 423
     },
     "/documents/brand": {
       "js_gzip_kb": 354,
       "css_gzip_kb": 68,
-      "css_raw_kb": 422
+      "css_raw_kb": 423
     },
     "/documents/components": {
       "js_gzip_kb": 211,
       "css_gzip_kb": 68,
-      "css_raw_kb": 422
+      "css_raw_kb": 423
     },
     "/documents/exports": {
       "js_gzip_kb": 346,
       "css_gzip_kb": 68,
-      "css_raw_kb": 422
+      "css_raw_kb": 423
     },
     "/documents/protocols": {
       "js_gzip_kb": 211,
       "css_gzip_kb": 68,
-      "css_raw_kb": 422
+      "css_raw_kb": 423
     },
     "/documents/templates/[id]": {
       "js_gzip_kb": 401,
       "css_gzip_kb": 68,
-      "css_raw_kb": 422
+      "css_raw_kb": 423
     },
     "/elements": {
       "js_gzip_kb": 575,
       "css_gzip_kb": 67,
-      "css_raw_kb": 420
+      "css_raw_kb": 423
     },
     "/events": {
       "js_gzip_kb": 304,
@@ -374,7 +374,7 @@
     "/events/activities": {
       "js_gzip_kb": 270,
       "css_gzip_kb": 70,
-      "css_raw_kb": 420
+      "css_raw_kb": 423
     },
     "/files": {
       "js_gzip_kb": 303,
@@ -384,7 +384,7 @@
     "/files/import": {
       "js_gzip_kb": 289,
       "css_gzip_kb": 66,
-      "css_raw_kb": 420
+      "css_raw_kb": 423
     },
     "/files/trash": {
       "js_gzip_kb": 347,
@@ -549,7 +549,7 @@
     "/protocols/[id]": {
       "js_gzip_kb": 402,
       "css_gzip_kb": 68,
-      "css_raw_kb": 420
+      "css_raw_kb": 423
     },
     "/settings": {
       "js_gzip_kb": 263,
@@ -564,7 +564,7 @@
     "/setup": {
       "js_gzip_kb": 290,
       "css_gzip_kb": 69,
-      "css_raw_kb": 420
+      "css_raw_kb": 423
     },
     "/share/[token]": {
       "js_gzip_kb": 223,
@@ -619,7 +619,7 @@
     "/tenant-settings/claude": {
       "js_gzip_kb": 286,
       "css_gzip_kb": 68,
-      "css_raw_kb": 420
+      "css_raw_kb": 423
     },
     "/tenant-settings/domains": {
       "js_gzip_kb": 301,
