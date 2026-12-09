@@ -135,8 +135,9 @@ def _last_logins(db: Session, user: CurrentUser, user_ids: list[int]) -> dict[in
     }
 
 
-def _overview_reads(db: Session, user: CurrentUser, participants: list[Participant]) -> list[ParticipantOverviewRead]:
-    """Mitgliederliste/Personenseite: Login-Status, Rollen und - nur mit finances.read - Tarif."""
+def _overview_reads(db: Session, user: CurrentUser, participants: list[Participant], *, with_last_login: bool = False) -> list[ParticipantOverviewRead]:
+    """Mitgliederliste/Personenseite: Login-Status, Rollen und - nur mit finances.read - Tarif; die letzte
+    Anmeldung (access.manage) nur auf Verlangen (Personenseite), nicht in der Liste (Abfragebudget)."""
     ids = [participant.id for participant in participants]
     roles = role_service.roles_by_user(db, ids)
     invited = _pending_invite_user_ids(db, user.current_tenant_id, ids)
@@ -146,7 +147,7 @@ def _overview_reads(db: Session, user: CurrentUser, participants: list[Participa
         tariffs = dict(db.execute(
             select(FineTariffGroup.id, FineTariffGroup.public_id).where(FineTariffGroup.tenant_id == user.current_tenant_id)
         ).all())
-    last_logins = _last_logins(db, user, ids) if user.can(P.ACCESS_MANAGE) else {}
+    last_logins = _last_logins(db, user, ids) if with_last_login and user.can(P.ACCESS_MANAGE) else {}
     ParticipantOverviewRead.prime_public_ids(db, participants)
     # Plan «Berechtigungen», Phase 3: Personen ansehen ohne Kontaktdaten (participants.read);
     # E-Mail nur mit participants.contacts, Login/Rollen nur für Verwaltende.
@@ -974,4 +975,4 @@ def get_participant(
     """Personenseite /participants/[id]."""
     require_permission(user, P.PARTICIPANTS_READ)
     participant = _get_participant_or_404(db, participant_id, user)
-    return _overview_reads(db, user, [participant])[0]
+    return _overview_reads(db, user, [participant], with_last_login=True)[0]
