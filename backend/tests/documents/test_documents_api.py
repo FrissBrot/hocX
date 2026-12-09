@@ -347,7 +347,8 @@ def test_reader_can_download_own_rendered_pdf(db, setup):
     with pytest.raises(HTTPException) as excinfo:
         access.ensure_can_read_stored_file(db, make_current_user(setup["other"].id, role="reader", user_id=owner.id), stored.id)
     assert excinfo.value.status_code == 404
-    access.ensure_can_read_stored_file(db, make_current_user(tenant.id, role="writer", user_id=other.id), stored.id)
+    # Fremde Exporte liest nur, wessen eigene Exporte vollständig wären (seit 1.14 auch mit todos.read_all)
+    access.ensure_can_read_stored_file(db, make_current_user(tenant.id, role="admin", user_id=other.id), stored.id)
 
 
 class _ConnectedRequest:

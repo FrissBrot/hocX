@@ -16,8 +16,13 @@ Wer eine Pendenz sehen darf (immer nur im eigenen Mandanten):
 ``TodoReadScope.clause()`` ist die SQL-Bedingung für jede Liste, Zählung und Statistik;
 ``can_read_todo`` prüft ein einzelnes Objekt mit genau derselben Bedingung (SELECT EXISTS), damit
 Liste und Einzelabruf nie auseinanderlaufen. Schreiben bleibt strenger (eigene Rechteprüfung der
-Schreibwege, SECURITY-RULES 1.2). Spätere Eltern-/Kind-Pendenzen (Sammelpendenz) ergänzen nur
-``_personal_clause``.
+Schreibwege, SECURITY-RULES 1.2).
+
+Sammelpendenz (Migration 0960): Kind-Pendenzen liegen im Protokollblock der Eltern-Pendenz und folgen
+damit derselben Protokoll-Regel. Ohne Protokoll erweitert nur ``_personal_clause`` die Regel: wer die
+Eltern-Pendenz erstellt hat, sieht auch alle Kinder. Die Eltern-Pendenz selbst hat keine
+Verantwortlichen - wer nur ein Kind trägt, sieht sie nicht und erfährt über sein Kind nur die
+Zahlen («3 von 8 erledigt», ``collective_total``/``collective_done``), nie Namen oder Status anderer.
 """
 
 from __future__ import annotations
@@ -93,11 +98,17 @@ class TodoReadScope:
         if uid is None:
             return false()
         assignee = aliased(ProtocolTodoAssignee)
+        parent = aliased(ProtocolTodo)
         return or_(
             todo.assigned_user_id == uid,
             todo.assigned_participant_id == uid,
             todo.created_by == uid,
             exists(select(literal(1)).select_from(assignee).where(assignee.protocol_todo_id == todo.id, assignee.participant_id == uid)),
+            # Kind einer Sammelpendenz: wer die Eltern-Pendenz erstellt hat, sieht alle Kinder
+            and_(
+                todo.parent_id.is_not(None),
+                exists(select(literal(1)).select_from(parent).where(parent.id == todo.parent_id, parent.created_by == uid)),
+            ),
         )
 
     def _standalone_condition(self, todo):

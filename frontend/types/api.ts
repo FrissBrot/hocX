@@ -2402,6 +2402,24 @@ export type ProtocolTodo = {
   overridden_fields?: string[];
   /** Abgabe, die die Pendenz führt (Abgabebox, auch «Als Abgabe einsammeln»). */
   submission_assignment_id?: string | null;
+  /** Sammelpendenz (1.14): «individual» = Eltern-Pendenz (jede Person einzeln), sonst «shared». */
+  completion_mode?: "shared" | "individual";
+  /** Kind einer Sammelpendenz: die Eltern-Pendenz (nicht immer lesbar - nur die Zahlen sind es). */
+  parent_id?: string | null;
+  /** Personen bzw. erledigte Personen der Sammelpendenz (Eltern: ihre Kinder, Kind: mit Geschwistern). */
+  collective_total?: number | null;
+  collective_done?: number | null;
+  /** Nur an der Eltern-Pendenz: die Personen mit Status. */
+  collective_members?: TodoCollectiveMember[] | null;
+};
+
+export type TodoCollectiveMember = {
+  /** Pendenz der Person (Kind) */
+  todo_id: string;
+  participant_id: string | null;
+  name: string | null;
+  todo_status_code: string | null;
+  completed_at: string | null;
 };
 
 // Notizen und verknüpfte Dateien eines Todos - nur im Todo-Popup (GET/PUT
@@ -2417,6 +2435,10 @@ export type TodoDetailFile = {
 export type TodoDetails = {
   notes: string;
   files: TodoDetailFile[];
+  /** Kind einer Sammelpendenz: Aufgabe, Notizen und Dateien «für alle» der Eltern-Pendenz. */
+  collective_task?: string | null;
+  collective_notes?: string | null;
+  collective_files?: TodoDetailFile[];
 };
 
 /** GET /api/protocol-todos/{id}/submission: laufende Abgabe einer Pendenz (Abschnitt «Dateien»). */

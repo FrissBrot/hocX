@@ -26,6 +26,7 @@ import { useTodoFileUpload } from "./use-todo-file-upload";
 import { useInboxSubjectSeen } from "@/lib/inbox/inbox-store";
 import { useAssignmentVisibility } from "@/lib/participants/assignment-visibility";
 import { AssignmentVisibilityWarning } from "@/components/ui/assignment-visibility-warning";
+import { TodoCollectiveModeChoice, TodoCollectiveProgress } from "./todo-collective-parts";
 
 export function TodoEditModal({ todo, canEdit, participants, participantsHidden = false, tagSuggestions, onClose, onSaved, onDeleted, showFine = false, canCollectSubmission = false, canReadSubmission = false, onUpdated, canUploadFiles = false, canUploadImages = false }: {
   todo: TodoListItem;
@@ -76,6 +77,12 @@ export function TodoEditModal({ todo, canEdit, participants, participantsHidden 
   const [collecting, setCollecting] = useState(false);
   const submission = useTodoSubmissionStatus(todo.id, draft.submission_assignment_id, canReadSubmission || canCollectSubmission);
   const editable = canEdit && !busy && !collecting;
+  // Kind einer Sammelpendenz (1.14): Aufgabe, Fälligkeit, Tags und Busse gelten für alle und werden an
+  // der Sammelpendenz geändert - hier nur der eigene Status, eigene Notizen und Dateien.
+  const isChild = !!todo.parent_id;
+  const fieldsEditable = editable && !isChild;
+  // Gemeinsame Pendenz mehrerer Personen: «Jede Person einzeln» wandelt sie in eine Sammelpendenz um
+  const canConvert = canEdit && !isChild && !todo.submission_assignment_id && !todo.task_package_name && !todo.pending_delete;
   const dueLabel = draft.resolved_due_label || (draft.resolved_due_date ? formatDate(draft.resolved_due_date) : t("noEndDate"));
   const overdueDays = draft.resolved_due_date ? Math.floor((new Date().setHours(0, 0, 0, 0) - new Date(`${draft.resolved_due_date}T00:00:00`).getTime()) / 86400000) : 0;
 
@@ -113,6 +120,31 @@ export function TodoEditModal({ todo, canEdit, participants, participantsHidden 
     return error instanceof Error ? error.message : fallback;
   }
 
+  const originalAssigneeIds = todo.assigned_participant_ids?.length ? todo.assigned_participant_ids : todo.assigned_participant_id ? [todo.assigned_participant_id] : [];
+  const dirty = draft.task !== todo.task || draft.tags.join("\u0000") !== todo.tags.join("\u0000")
+    || [...assignedIds].sort().join() !== [...originalAssigneeIds].sort().join() || draft.todo_status_id !== todo.todo_status_id
+    || !!duePatch || !!fineDraft || notesChanged || filesChanged;
+
+  async function convertToCollective() {
+    if (!editable) return;
+    if (dirty) {
+      showToast(t("collective.convertUnsaved"), "info");
+      return;
+    }
+    if (!await confirm({
+      title: t("collective.convertTitle"),
+      message: t("collective.convertMessage", { task: todo.task, count: assignedIds.length }),
+      confirmLabel: t("collective.convertConfirm"),
+    })) return;
+    setBusy(true);
+    try {
+      const updated = await browserApiFetch<TodoListItem>(`/api/protocol-todos/${todo.id}/collective`, { method: "POST", body: JSON.stringify({}) });
+      onSaved({ ...todo, ...updated });
+    } catch (error) {
+      showToast(todoErrorMessage(error, t("collective.convertFailed")), "error");
+    } finally { setBusy(false); }
+  }
+
   async function save() {
     if (!editable || !draft.task.trim() || uploading) return;
     setBusy(true);
@@ -124,7 +156,7 @@ export function TodoEditModal({ todo, canEdit, participants, participantsHidden 
         await browserApiFetch(`/api/protocol-todos/${todo.id}/fine`, { method: "PUT", body: JSON.stringify(fineDraft) });
         setFineDraft(null);
       }
-      const originalIds = todo.assigned_participant_ids?.length ? todo.assigned_participant_ids : todo.assigned_participant_id ? [todo.assigned_participant_id] : [];
+      const originalIds = originalAssigneeIds;
       const updated = await browserApiFetch<TodoListItem>(`/api/protocol-todos/${todo.id}`, {
         method: "PATCH",
         body: JSON.stringify({
@@ -184,8 +216,8 @@ export function TodoEditModal({ todo, canEdit, participants, participantsHidden 
   return <Modal open title={todo.task} className="todo-edit-modal" hideCloseButton onEscape={() => { if (!busy) cancel(); }} onClose={() => { if (!busy) cancel(); }}>
     <TodoFileDropOverlay active={dropzone.isDragging} />
     <header className="todo-edit-heading" ref={dropzone.anchorRef}>
-      <div className="todo-edit-eyebrow">{t("editEyebrow")} {todo.protocol_number && <><span>·</span><span className="todo-edit-number">{todo.protocol_number}</span></>}</div>
-      <input aria-label={t("colTask")} className="todo-edit-title" value={draft.task} disabled={!editable} onChange={(e) => setDraft({ ...draft, task: e.target.value })} />
+      <div className="todo-edit-eyebrow">{isChild ? t("collective.childEyebrow") : t("editEyebrow")} {todo.protocol_number && <><span>·</span><span className="todo-edit-number">{todo.protocol_number}</span></>}</div>
+      <input aria-label={t("colTask")} className="todo-edit-title" value={draft.task} disabled={!fieldsEditable} onChange={(e) => setDraft({ ...draft, task: e.target.value })} />
       <button type="button" className="todo-edit-close" title={tCommon("close")} aria-label={tCommon("close")} disabled={busy} onClick={cancel}><ActionIcon name="close" /></button>
     </header>
     <div className="todo-edit-body">
@@ -196,9 +228,31 @@ export function TodoEditModal({ todo, canEdit, participants, participantsHidden 
           </div>
           <TodoAutoCloseHint todo={draft} />
         </div>
-        <div className="field-stack"><span className="field-label">{t("colTags")}</span><TagInput value={draft.tags.join(',')} onChange={(value) => setDraft({ ...draft, tags: value.split(',').map((tag) => tag.trim()).filter(Boolean) })} suggestions={tagSuggestions} alwaysShowPlaceholder placeholder={t("addTagPlaceholder")} readOnly={!editable} /></div>
+        {isChild ? <div className="todo-collective-part">
+          <div className="todo-collective-part-head">
+            <span className="field-label">{t("collective.partOf")}</span>
+            <TodoCollectiveProgress done={draft.collective_done ?? 0} total={draft.collective_total ?? 0} />
+          </div>
+          <strong>{details?.collective_task ?? todo.task}</strong>
+          <small className="muted">{t("collective.doneOfTotal", { done: draft.collective_done ?? 0, total: draft.collective_total ?? 0 })}</small>
+          {details?.collective_notes?.trim() ? <div className="field-stack">
+            <span className="field-label">{t("collective.notesForAll")}</span>
+            <RichTextEditor value={details.collective_notes} onChange={() => undefined} readOnly />
+          </div> : null}
+          {details?.collective_files?.length ? <ul className="todo-edit-files">
+            {details.collective_files.map((file) => <li key={file.id}>
+              <a className="todo-edit-file" href={file.content_url} target="_blank" rel="noreferrer">
+                <FileTypeIcon name={file.original_name} />
+                <span className="todo-file-name">{file.original_name}</span>
+                {file.file_size_bytes != null && <small className="muted">{formatFileSize(file.file_size_bytes)}</small>}
+              </a>
+            </li>)}
+          </ul> : null}
+          <small className="field-help">{t("collective.childLockedHint")}</small>
+        </div> : null}
+        <div className="field-stack"><span className="field-label">{t("colTags")}</span><TagInput value={draft.tags.join(',')} onChange={(value) => setDraft({ ...draft, tags: value.split(',').map((tag) => tag.trim()).filter(Boolean) })} suggestions={tagSuggestions} alwaysShowPlaceholder placeholder={t("addTagPlaceholder")} readOnly={!fieldsEditable} /></div>
         {/* Plain div, kein <label>: der RichTextEditor hat Toolbar-Buttons vor dem Eingabefeld */}
-        <div className="field-stack todo-edit-notes"><span className="field-label">{t("notesLabel")}</span>
+        <div className="field-stack todo-edit-notes"><span className="field-label">{isChild ? t("collective.myNotes") : t("notesLabel")}</span>
           {detailsDraft ? (canEdit || detailsDraft.notes.trim()
             ? <RichTextEditor value={detailsDraft.notes} onChange={(notes) => setDetailsDraft((current) => current && { ...current, notes })} readOnly={!canEdit} placeholder={t("notesPlaceholder")} />
             : <span className="muted">{t("notesEmpty")}</span>)
@@ -238,7 +292,7 @@ export function TodoEditModal({ todo, canEdit, participants, participantsHidden 
       <aside className="todo-edit-sidebar">
         <div className="field-stack">
           <span className="field-label">{t("assignedToLabel")}</span>
-          {editable && !participantsHidden ? <SearchableMultiSelect
+          {fieldsEditable && !participantsHidden ? <SearchableMultiSelect
             options={participants}
             getId={(person) => person.id}
             getLabel={(person) => person.display_name}
@@ -253,14 +307,18 @@ export function TodoEditModal({ todo, canEdit, participants, participantsHidden 
               assigned_participant_name: ids.map((id) => participants.find((person) => person.id === id)?.display_name).filter(Boolean).join(", ") || null,
             })}
           /> : <span>{assignedLabel}</span>}
-          {editable && participantsHidden ? <span className="field-help">{t("assignNoPermission")}</span> : null}
-          {editable ? <AssignmentVisibilityWarning people={assigneePeople} visibility={assigneeVisibility} kind="todo" /> : null}
+          {fieldsEditable && participantsHidden ? <span className="field-help">{t("assignNoPermission")}</span> : null}
+          {fieldsEditable ? <AssignmentVisibilityWarning people={assigneePeople} visibility={assigneeVisibility} kind="todo" /> : null}
         </div>
-        <div className="field-stack"><span className="field-label">{t("dueFieldLabel")}</span>{editable ? <TodoDueMenu todoId={todo.id} label={dueLabel} dueDate={draft.due_date} onApply={(patch, label) => { setDuePatch(patch); setDraft({ ...draft, ...patch, resolved_due_date: patch.due_date ?? null, resolved_due_label: label }); }} /> : <span>{dueLabel}</span>}
+        {canConvert && originalAssigneeIds.length > 1 ? <>
+          <TodoCollectiveModeChoice value="shared" disabled={!editable} onChange={(mode) => { if (mode === "individual") void convertToCollective(); }} />
+          <small className="field-help">{t("collective.editSharedHint")}</small>
+        </> : null}
+        <div className="field-stack"><span className="field-label">{t("dueFieldLabel")}</span>{fieldsEditable ? <TodoDueMenu todoId={todo.id} label={dueLabel} dueDate={draft.due_date} onApply={(patch, label) => { setDuePatch(patch); setDraft({ ...draft, ...patch, resolved_due_date: patch.due_date ?? null, resolved_due_label: label }); }} /> : <span>{dueLabel}</span>}
           {duePatch && <small className="muted">{t("appliedOnSaveHint")}</small>}
           {!duePatch && overdueDays > 0 && !['done', 'cancelled'].includes(draft.todo_status_code || '') && <small className="todo-edit-overdue">{t("overdueSince", { count: overdueDays })}</small>} {/* i18n-ok: JS-Ausdruck, kein UI-Text */}
         </div>
-        {showFine && <TodoFineSection todoId={todo.id} assigneeCount={assignedIds.length} onDraftChange={canEdit ? setFineDraft : undefined} />}
+        {showFine && !isChild && <TodoFineSection todoId={todo.id} assigneeCount={assignedIds.length} onDraftChange={canEdit ? setFineDraft : undefined} />}
       </aside>
     </div>
     <footer className="todo-edit-footer">

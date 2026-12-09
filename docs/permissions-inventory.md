@@ -6,8 +6,8 @@ Rollen-Matrix: `permissions/permission-matrix.json` (geprüft von `tests/test_pe
 
 ## Übersicht
 
-- Routen gesamt: 943 (Plattform-Admin: 244)
-- Mandanten-Routen mit Rechteprüfung: 572
+- Routen gesamt: 946 (Plattform-Admin: 244)
+- Mandanten-Routen mit Rechteprüfung: 575
 - Mandanten-Routen mit eigenem Sicherheitsmodell (begründete Ausnahme): 127
 - Mandanten-Routen ohne Prüfung und ohne Begründung (Lücken): 0
 - Routen, die Dateiinhalt ausliefern: 35
@@ -612,6 +612,9 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `DELETE /api/protocol-todos/{todo_id}` | meetings.edit |
 | `PATCH /api/protocol-todos/{todo_id}` | meetings.edit oder todos.complete_own |
 | `POST /api/protocol-todos/{todo_id}/accept-tracked-change` | meetings.edit |
+| `POST /api/protocol-todos/{todo_id}/collective` | meetings.edit |
+| `POST /api/protocol-todos/{todo_id}/collective/close` | meetings.edit |
+| `POST /api/protocol-todos/{todo_id}/collective/members` | meetings.edit |
 | `POST /api/protocol-todos/{todo_id}/create-submission` | meetings.edit, submissions.manage |
 | `GET /api/protocol-todos/{todo_id}/details` | meetings.read |
 | `PUT /api/protocol-todos/{todo_id}/details` | meetings.edit |

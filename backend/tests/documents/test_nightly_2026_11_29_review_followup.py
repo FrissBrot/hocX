@@ -36,6 +36,7 @@ from app.services.access_service import AccessService
 from app.services.document_read_service import version_view_allowed
 from tests.factories import (
     make_current_user,
+    system_role_permissions,
     make_finance_account,
     make_participant,
     make_protocol,
@@ -47,7 +48,9 @@ from tests.factories import (
 )
 
 access = AccessService()
-PROTOCOL_WRITER = frozenset({"meetings.read", "meetings.read_drafts", "meetings.edit", "reports.personal"})
+# Vollständige Exporte brauchen seit 1.14 auch «Alle Pendenzen sehen» (nur Admin hat es von sich aus)
+READ_ALL = frozenset({"todos.read_all"})
+PROTOCOL_WRITER = frozenset({"meetings.read", "meetings.read_drafts", "meetings.edit", "reports.personal"}) | READ_ALL
 
 
 @pytest.fixture
@@ -60,20 +63,20 @@ def club(db):
     users = {
         "admin": make_current_user(tenant.id, role="admin", user_id=people["Admin"].id),
         "admin2": make_current_user(tenant.id, role="admin", user_id=people["Admin Zwei"].id),
-        "kassier": make_current_user(tenant.id, role="kassier", user_id=people["Kasse"].id),
+        "kassier": make_current_user(tenant.id, user_id=people["Kasse"].id, permissions=system_role_permissions("kassier") | READ_ALL),
         # Protokollführung: Personendaten (meetings.edit), aber kein Kontaktrecht
         "minutes": make_current_user(tenant.id, user_id=people["Protokoll"].id, permissions=PROTOCOL_WRITER),
         # Vollständige Exporte (reports.personal), ohne meetings.read_drafts: Ablage ja, Fotos
         # nein bzw. Fotos ja (Einbettungsregel der Dateien)
-        "files": make_current_user(tenant.id, user_id=people["Ablage"].id, permissions=frozenset({"meetings.read", "files.read", "reports.personal"})),
+        "files": make_current_user(tenant.id, user_id=people["Ablage"].id, permissions=frozenset({"meetings.read", "files.read", "reports.personal"}) | READ_ALL),
         "photos": make_current_user(
             tenant.id, user_id=people["Fotos"].id,
-            permissions=frozenset({"meetings.read", "files.read", "photos.read", "reports.personal"}),
+            permissions=frozenset({"meetings.read", "files.read", "photos.read", "reports.personal"}) | READ_ALL,
         ),
         # Gemeinsame Sicht («full») mit Personendaten, aber ohne Kontaktrecht
         "treasurer_minutes": make_current_user(
             tenant.id, user_id=people["Schatz"].id,
-            permissions=frozenset({"meetings.read", "meetings.read_drafts", "meetings.edit", "finances.read", "finances.manage", "reports.personal"}),
+            permissions=frozenset({"meetings.read", "meetings.read_drafts", "meetings.edit", "finances.read", "finances.manage", "reports.personal"}) | READ_ALL,
         ),
     }
     return tenant, users

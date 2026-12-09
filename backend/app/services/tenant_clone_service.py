@@ -1217,8 +1217,15 @@ class TenantCloneService:
         task_package_item_map: dict[int, int] | None = None,
         cycle_config_map: dict[int, int] | None = None,
     ) -> dict[int, int]:
-        rows = db.scalars(select(ProtocolTodo).where(ProtocolTodo.tenant_id == source_tenant_id)).all()
+        # Sammelpendenz (0960): Eltern-Pendenzen zuerst, damit jedes Kind beim Einfügen schon auf die
+        # neue Eltern-Pendenz zeigt (Kinder teilen deren Position im Block, uq_protocol_todo_block_sort)
+        rows = sorted(
+            db.scalars(select(ProtocolTodo).where(ProtocolTodo.tenant_id == source_tenant_id)).all(),
+            key=lambda todo: todo.parent_id is not None,
+        )
         id_map: dict[int, int] = {}
+        # Nur echte Sammelpendenzen (ohne eigene Eltern) dürfen Eltern sein
+        collective_parents: dict[int, int] = {}
         task_package_item_map = task_package_item_map or {}
         cycle_config_map = cycle_config_map or {}
         for row in rows:
@@ -1235,10 +1242,13 @@ class TenantCloneService:
                 "element_ref": replace_public_ids(row.element_ref, self._element_ref_public_ids),
                 # Regel des Quellmandanten - todo_fine_transfer.clone trägt die neue nach
                 "fine_rule_id": None,
+                "parent_id": collective_parents.get(row.parent_id) if row.parent_id is not None else None,
             })
             db.add(new_row)
             db.flush()
             id_map[row.id] = new_row.id
+            if new_row.completion_mode == "individual" and new_row.parent_id is None:
+                collective_parents[row.id] = new_row.id
         db.commit()
         return id_map
 

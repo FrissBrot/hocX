@@ -2164,9 +2164,14 @@ class TenantImportService:
         *, task_package_item_map: dict[int, int] | None = None, cycle_config_map: dict[int, int] | None = None,
     ) -> dict[int, int]:
         id_map: dict[int, int] = {}
+        # Nur echte Sammelpendenzen (ohne eigene Eltern) dürfen Eltern sein - ein manipuliertes Archiv
+        # verschachtelt sonst oder hängt Kinder an gewöhnliche Pendenzen
+        collective_parents: dict[int, int] = {}
         task_package_item_map = task_package_item_map or {}
         cycle_config_map = cycle_config_map or {}
-        for row in self._t("protocol_todo"):
+        # Sammelpendenz (0960): Eltern-Pendenzen zuerst, damit jedes Kind beim Einfügen schon auf die
+        # neue Eltern-Pendenz zeigt (Kinder teilen deren Position im Block, uq_protocol_todo_block_sort)
+        for row in sorted(self._t("protocol_todo"), key=lambda item: bool(item.get("parent_id"))):
             data = self._resolve_row("protocol_todo", row)
             new_row = self._build(ProtocolTodo, data, {
                 "tenant_id": new_tenant_id,
@@ -2180,10 +2185,14 @@ class TenantImportService:
                 "submission_assignment_id": submission_assignment_map.get(data["submission_assignment_id"]) if data.get("submission_assignment_id") else None,
                 "element_ref": self._remap_public_refs(data.get("element_ref")),
                 "fine_rule_id": None,
+                # Eltern-Pendenz fehlt im Archiv (beschädigt): das Kind wird eine gewöhnliche Pendenz
+                "parent_id": collective_parents.get(data["parent_id"]) if data.get("parent_id") else None,
             })
             self.db.add(new_row)
             self.db.flush()
             id_map[row["id"]] = new_row.id
+            if new_row.completion_mode == "individual" and new_row.parent_id is None:
+                collective_parents[row["id"]] = new_row.id
         self.db.commit()
         return id_map
 

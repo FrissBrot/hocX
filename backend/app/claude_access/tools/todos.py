@@ -49,6 +49,9 @@ def _item(row, masker) -> dict:
         # dieselbe Nummer wie im Freitext) - nie über die Namen, sonst blieben kurze Namen («Li») stehen
         "zustaendig": [masker.label(person_id) for person_id in source.assignee_ids(row)] if masker is not None
         else source.assignee_names(row),
+        # Teil einer Sammelpendenz: nur die Zahlen, nie Namen oder Status der anderen Personen
+        "sammelpendenz": {"erledigt": getattr(row, "collective_done", None) or 0, "personen": getattr(row, "collective_total", None) or 0}
+        if getattr(todo, "parent_id", None) is not None else None,
     }
 
 

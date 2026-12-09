@@ -34,6 +34,7 @@ from app.models.entities import (
 )
 from app.services.access_service import FINAL_PROTOCOL_STATUS, ProtocolReadScope
 from app.services.todo_visibility import TodoReadScope
+from app.services.todo_collective_service import counts_as_work
 from app.services.event_categories import HOLIDAY_CATEGORY_ID
 
 # Welche Listen die Gruppen liefern, markiert list_definition.is_group_source (Migration 0176,
@@ -249,6 +250,8 @@ def fetch_todo_rows(
         .outerjoin(Protocol, Protocol.id == ProtocolElement.protocol_id)
         .join(TodoStatus, TodoStatus.id == ProtocolTodo.todo_status_id)
         .where(ProtocolTodo.tenant_id == tenant_id)
+        # Sammelpendenz: gezählt wird jede Person (Kind), nie die Eltern-Pendenz (keine Doppelzählung)
+        .where(counts_as_work(ProtocolTodo))
         .where(*_date_conditions(_todo_period_date(), bounds))
         .where(*([] if template_ids is None else [Protocol.template_id.in_(template_ids)]))
         .where(todo_scope.clause())
@@ -417,7 +420,7 @@ def fetch_todo_insight_rows(
     from app.repositories.protocol_todo_repository import ProtocolTodoRepository
 
     query, *_ = ProtocolTodoRepository()._base_todo_query()
-    query = query.where(ProtocolTodo.tenant_id == tenant_id, ProtocolTodo.pending_delete.is_(False))
+    query = query.where(ProtocolTodo.tenant_id == tenant_id, ProtocolTodo.pending_delete.is_(False), counts_as_work(ProtocolTodo))
     query = query.where(*_date_conditions(_todo_period_date(), bounds))
     if template_ids is not None:
         query = query.where(Protocol.template_id.in_(template_ids))

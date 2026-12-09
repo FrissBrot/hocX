@@ -19,7 +19,9 @@ export type TodoSubmissionCreated = {
 };
 
 /** Pendenz, aus der sich eine Abgabe einsammeln lässt (Knopf/Menüeintrag nur dann zeigen). */
-export function canCollectAsSubmission(todo: { submission_assignment_id?: string | null; todo_status_code?: string | null; pending_delete?: boolean; task_package_id?: string | null }): boolean {
+export function canCollectAsSubmission(todo: { submission_assignment_id?: string | null; todo_status_code?: string | null; pending_delete?: boolean; task_package_id?: string | null; parent_id?: string | null; completion_mode?: string }): boolean {
+  // Sammelpendenz (Eltern und Kinder): Abgabe je Person folgt mit «Abgaben neu» (Backend: 409)
+  if (todo.parent_id || todo.completion_mode === "individual") return false;
   return !todo.submission_assignment_id && !todo.pending_delete && !todo.task_package_id && todo.todo_status_code !== "done" && todo.todo_status_code !== "cancelled";
 }
 

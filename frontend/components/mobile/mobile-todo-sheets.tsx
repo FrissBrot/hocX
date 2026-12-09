@@ -22,6 +22,7 @@ import { expectedFor, saveWithConflictChoice } from "@/lib/collab/field-conflict
 import { useConflictChoice } from "@/lib/hooks/use-conflict-choice";
 import { can, featureAccess } from "@/lib/permissions";
 import { canToggleTodo } from "@/lib/todo-permissions";
+import { isCollectiveParent } from "@/components/todos/todo-collective-parts";
 import { TodoFineSection } from "@/components/finances/todo-fine-section";
 import { TodoAutoCloseHint, TodoCollectPanel, TodoSubmittedFileItems, useTodoSubmissionStatus } from "@/components/todos/todo-submission-collect";
 import { canCollectAsSubmission } from "@/components/todos/use-create-submission-from-todo";
@@ -85,7 +86,12 @@ export function TodoDetailSheet({
 
   const session = useMobileSession();
   // Abhaken/Status: Entscheidung zentral in lib/todo-permissions.ts (ohne Session wie bisher canEdit)
-  const statusLocked = !(session ? canToggleTodo(session, todo) : canEdit) || !!todo.submission_assignment_id;
+  // Sammelpendenz (1.14): Eltern-Status folgt den Personen, Personen nur am Desktop-Dialog;
+  // ein Kind ändert nur den eigenen Status (Aufgabe, Fälligkeit, Tags gelten für alle)
+  const collectiveParent = isCollectiveParent(todo);
+  const collectiveChild = !!todo.parent_id;
+  const statusLocked = !(session ? canToggleTodo(session, todo) : canEdit) || !!todo.submission_assignment_id || collectiveParent;
+  const fieldsEditable = canEdit && !collectiveChild;
   const statusValue: StatusCode = isTodoDone(todo) ? "done" : todo.todo_status_code === "in_progress" ? "in_progress" : "open";
   const overdue = isTodoOverdue(todo);
   const dueLabel = todoDueLabel(todo, locale);
@@ -133,7 +139,7 @@ export function TodoDetailSheet({
 
   function commitTitle() {
     const next = title.trim();
-    if (!canEdit || !next || next === todo.task) {
+    if (!fieldsEditable || !next || next === todo.task) {
       setTitle(todo.task);
       return;
     }
@@ -231,7 +237,7 @@ export function TodoDetailSheet({
           aria-label={tTodos("colTask")}
           value={title}
           rows={2}
-          disabled={!canEdit}
+          disabled={!fieldsEditable}
           onChange={(event) => setTitle(event.target.value)}
           onBlur={commitTitle}
         />
@@ -249,11 +255,17 @@ export function TodoDetailSheet({
           ]}
         />
         <TodoAutoCloseHint todo={todo} />
+        {collectiveParent || collectiveChild ? (
+          <p className="mobile-muted">
+            {collectiveParent ? `${tTodos("collective.sourceLine")} · ` : ""}{/* i18n-ok: Trennzeichen */}
+            {tTodos("collective.doneOfTotal", { done: todo.collective_done ?? 0, total: todo.collective_total ?? 0 })}
+          </p>
+        ) : null}
 
         <div className="mobile-card mobile-group-card">
           <MobileListRow
             label={tTodos("assignedToLabel")}
-            onClick={canEdit ? () => setView("assignee") : undefined}
+            onClick={canEdit && !collectiveParent && !collectiveChild ? () => setView("assignee") : undefined}
             value={
               <span className="mobile-inline-person">
                 {todo.assigned_participant_name ? <MobileAvatar name={todo.assigned_participant_name} size="xs" /> : null}
@@ -263,7 +275,7 @@ export function TodoDetailSheet({
           />
           <MobileListRow
             label={tTodos("dueFieldLabel")}
-            onClick={canEdit ? () => setView("due") : undefined}
+            onClick={fieldsEditable ? () => setView("due") : undefined}
             value={
               <span className={overdue ? "mobile-text-danger" : dueLabel ? "" : "mobile-muted"}>
                 {dueLabel ? (overdue ? t("todos.dueOverdue", { date: dueLabel }) : dueLabel) : tTodos("noEndDate")}
@@ -292,15 +304,15 @@ export function TodoDetailSheet({
                 type="button"
                 className="mobile-tag-chip"
                 style={{ "--mobile-tag-color": tagColor(tag, tagConfig) } as CSSProperties}
-                disabled={!canEdit}
+                disabled={!fieldsEditable}
                 aria-label={t("todos.removeTag", { tag })}
                 onClick={() => void patch({ tags: todo.tags.filter((item) => item !== tag) }, { tags: todo.tags.filter((item) => item !== tag) })}
               >
                 {tag}
-                {canEdit ? <MobileIcon name="close" size={14} strokeWidth={2.4} /> : null}
+                {fieldsEditable ? <MobileIcon name="close" size={14} strokeWidth={2.4} /> : null}
               </button>
             ))}
-            {canEdit ? (
+            {fieldsEditable ? (
               <button type="button" className="mobile-tag-add" onClick={() => setView("tags")}>
                 {t("todos.addTag")}
               </button>

@@ -1276,6 +1276,7 @@ class ProtocolService:
                 Protocol.tenant_id == tenant_id,
                 Protocol.template_id == template_id,
                 Protocol.id == latest_protocol_id,
+                ProtocolTodo.parent_id.is_(None),  # Kinder einer Sammelpendenz: keine eigenen Einträge
             )
             .order_by(Protocol.protocol_date.desc(), ProtocolTodo.sort_index.asc(), ProtocolTodo.id.asc())
         )
@@ -1452,6 +1453,7 @@ class ProtocolService:
                 ProtocolElement.template_element_id == template_element_id,
                 ProtocolElementBlock.sort_index == block_sort_index,
                 Protocol.id == latest_protocol_id,
+                ProtocolTodo.parent_id.is_(None),  # Kinder einer Sammelpendenz: keine eigenen Einträge
             )
             .order_by(Protocol.protocol_date.desc(), Protocol.id.desc(), ProtocolTodo.sort_index.asc(), ProtocolTodo.id.asc())
         )
@@ -2691,7 +2693,8 @@ class ProtocolService:
             select(ProtocolTodo)
             .join(ProtocolElementBlock, ProtocolElementBlock.id == ProtocolTodo.protocol_element_block_id)
             .join(ProtocolElement, ProtocolElement.id == ProtocolElementBlock.protocol_element_id)
-            .where(ProtocolElement.protocol_id == protocol_id)
+            # Kinder einer Sammelpendenz gehen mit der Eltern-Pendenz (ON DELETE CASCADE)
+            .where(ProtocolElement.protocol_id == protocol_id, ProtocolTodo.parent_id.is_(None))
         ).all()
         for todo in todos:
             if todo.pending_delete:
