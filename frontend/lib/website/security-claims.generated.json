@@ -6,10 +6,10 @@
   "report_url": "https://github.com/FrissBrot/hocX/security/advisories/new",
   "register": {
     "umgesetzt": 47,
-    "teilweise": 16,
+    "teilweise": 17,
     "geplant": 10,
     "akzeptiert": 5,
-    "offen": 21,
+    "offen": 20,
     "total": 99
   },
   "repository": [
@@ -3263,6 +3263,50 @@
       ]
     },
     {
+      "id": "DAT-D-LOGCHAIN",
+      "section": "daten",
+      "slot": "detail",
+      "status": "vorhanden",
+      "text": {
+        "de": "Audit-Log, Anmeldeereignisse und Vorfall-Zeitleisten werden alle paar Minuten in einer Hash-Kette versiegelt. Wer Einträge später direkt in der Datenbank ändert oder löscht, fällt bei der laufenden Prüfung auf; die Plattform-Owner erhalten dann sofort einen Alarm. Den Stand der Kette hält hocX zusätzlich ausserhalb der Datenbank fest: in jeder Sicherung und täglich per Mail an die Owner.",
+        "en": "The audit log, sign-in events and incident timelines are sealed into a hash chain every few minutes. Anyone who later changes or deletes entries directly in the database is caught by the ongoing check; the platform owners then get an immediate alert. hocX also records the state of the chain outside the database: in every backup and daily by email to the owners.",
+        "fr": "Le journal d'audit, les événements de connexion et les historiques d'incidents sont scellés toutes les quelques minutes dans une chaîne de hachage. Toute modification ou suppression ultérieure d'entrées directement dans la base de données est détectée par la vérification continue ; les owners de la plateforme reçoivent alors immédiatement une alerte. hocX consigne en outre l'état de la chaîne hors de la base de données : dans chaque sauvegarde et chaque jour par e-mail aux owners.",
+        "it": "Il registro di audit, gli eventi di accesso e le cronologie degli incidenti vengono sigillati ogni pochi minuti in una catena di hash. Chi in seguito modifica o elimina voci direttamente nella banca dati viene scoperto dalla verifica continua; gli owner della piattaforma ricevono subito un allarme. hocX registra inoltre lo stato della catena fuori dalla banca dati: in ogni backup e ogni giorno via e-mail agli owner."
+      },
+      "evidence": [
+        {
+          "type": "code",
+          "path": "backend/alembic/versions/0940_log_hash_chain.py",
+          "label": "CREATE FUNCTION public.hocx_log_seal("
+        },
+        {
+          "type": "code",
+          "path": "backend/app/services/log_chain_service.py",
+          "label": "def compare_anchor"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_log_chain.py",
+          "label": "test_update_of_sealed_row_is_detected_and_alarms"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_log_chain.py",
+          "label": "test_delete_of_sealed_row_is_detected"
+        },
+        {
+          "type": "test",
+          "path": "backend/tests/test_log_chain.py",
+          "label": "test_backup_anchor_mismatch_stays_red_until_acknowledged"
+        },
+        {
+          "type": "register",
+          "path": "security-audit/REGISTER.md",
+          "label": "TM-06"
+        }
+      ]
+    },
+    {
       "id": "DAT-PLANNED",
       "section": "daten",
       "slot": "planned",
@@ -3428,6 +3472,30 @@
           "type": "register",
           "path": "security-audit/REGISTER.md",
           "label": "C-06"
+        }
+      ]
+    },
+    {
+      "id": "DAT-LIM-LOGCHAIN",
+      "section": "daten",
+      "slot": "limit",
+      "status": "grenze",
+      "text": {
+        "de": "Die Hash-Kette macht nachträgliche Änderungen sichtbar, verhindert aber nicht, dass ein übernommener Server falsche Einträge anfügt. Einträge der letzten Minuten sind bis zur nächsten Versiegelung noch nicht geschützt, und für Einträge von vor der Einführung ist nur ihr Stand ab diesem Zeitpunkt nachweisbar. Eine laufende Kopie der Protokolle ausserhalb des Servers gibt es noch nicht.",
+        "en": "The hash chain makes later changes visible, but it does not stop a compromised server from appending false entries. Entries from the last few minutes are not protected until the next sealing, and for entries from before its introduction only their state from that point on is provable. There is no continuous copy of the logs outside the server yet.",
+        "fr": "La chaîne de hachage rend visibles les modifications ultérieures, mais n'empêche pas un serveur compromis d'ajouter de fausses entrées. Les entrées des dernières minutes ne sont pas protégées jusqu'au prochain scellement, et pour les entrées antérieures à son introduction, seul leur état à partir de ce moment est prouvable. Il n'existe pas encore de copie continue des journaux hors du serveur.",
+        "it": "La catena di hash rende visibili le modifiche successive, ma non impedisce a un server compromesso di aggiungere voci false. Le voci degli ultimi minuti non sono protette fino alla prossima sigillatura, e per le voci precedenti alla sua introduzione è dimostrabile solo il loro stato da quel momento. Non esiste ancora una copia continua dei registri fuori dal server."
+      },
+      "evidence": [
+        {
+          "type": "register",
+          "path": "security-audit/REGISTER.md",
+          "label": "TM-06"
+        },
+        {
+          "type": "code",
+          "path": "backend/app/services/log_chain_service.py",
+          "label": "Grenze (Sicherheitsseite)"
         }
       ]
     },

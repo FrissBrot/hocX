@@ -25,10 +25,10 @@ Massnahmen. Sie sind mit 1.9.1 umgesetzt (Zweige `fix/sec-1.9.1-*`, zusammengef�
 | Status | Anzahl |
 |---|---|
 | umgesetzt | 47 |
-| teilweise | 16 |
+| teilweise | 17 |
 | geplant | 10 |
 | akzeptiert | 5 |
-| offen | 21 |
+| offen | 20 |
 | **Summe** | **99** |
 
 Gezählt sind die Tabellen «Register» und «Bedrohungsmodell-Review»; `scripts/check-security-claims.py`
@@ -134,7 +134,7 @@ Plattform-Admin, Lieferkette, Server-Härtung …). Umsetzung 1.12.1 und 1.13.0 
 | TM-03 | P1 | Postfach genügt zur Übernahme von Konten ohne Faktor | Veto-Link, Haltefrist, Sperrfrist nach Reset | teilweise (1.13.0) – Rest: Konten mit Faktor ändern die Adresse sofort, das Veto beendet danach nur Sitzungen | – | `tests/test_email_change_hold.py`, Migration `0801`, RUNBOOK 42 |
 | TM-04 | P1 | Mail-Domain ohne DMARC/MTA-STS/TLS-RPT/CAA, DKIM falsch publiziert | DNS-Einträge setzen | offen (Betrieb) – Anleitung RUNBOOK 40, Einträge nicht belegt | Betrieb | RUNBOOK 40 |
 | TM-05 | P2 | Plattform-Admin: zerstörerische Aktionen ohne Meldung, Frist oder Vier-Augen | Admin-Alarm, Löschfrist, Vier-Augen | teilweise (1.12.1, 1.13.0) – Rest: Vier-Augen-Prinzip | 1.14+ | `app/auth_security/admin_action_alert.py` (1.12.1), `app/services/tenant_deletion_service.py` (1.13.0, 7 Tage), `tests/test_tenant_deletion.py` |
-| TM-06 | P2 | Sicherheitsprotokolle ohne Hash-Kette und laufende Offsite-Kopie | Hash-Kette, externer Anker | offen | – | – |
+| TM-06 | P2 | Sicherheitsprotokolle ohne Hash-Kette und laufende Offsite-Kopie | Hash-Kette, externer Anker | teilweise (1.14) – Rest: keine laufende Offsite-Kopie der Protokolle (Anker nur Kopf-Hash im Backup-Manifest und tägliche Mail), keine Signatur der Siegel; Altbestand nur ab dem Update nachweisbar | 1.14 | Migration `0940_log_hash_chain`, `app/services/log_chain_service.py`, `tests/test_log_chain.py`, Systemstatus `log_chain`, RUNBOOK «Hash-Kette» |
 | TM-07 | P2 | Keine Erkennung von Massen-Downloads berechtigter Konten | Zähler und Alarmregel | offen | – | – |
 | TM-08 | P2 | GitHub: Umgebung `production` ohne Reviewer, keine Review-Pflicht, breite Job-Rechte | GitHub-Einstellungen, Job-`permissions` | offen | Betrieb (ergänzt G-08, I-03) | – |
 | TM-09 | P2 | Host-Härtung nicht dokumentiert und nicht überprüfbar | Host-Baseline im RUNBOOK | offen | Betrieb | – |

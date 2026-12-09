@@ -48,7 +48,10 @@ Security-Audit `security-architecture-2026-11-28` (02-SECURITY-CONTROL-INVENTORY
 - Öffentliche Tokens (siehe Akteure) und eigene **Mandanten-Domains** (Traefik-Dateiprovider,
   Zertifikate).
 - Sicherheitsprotokolle: `auth_event`, `audit_log`, `security_incident*`, `system_error_log`,
-  `system_health_event` (Manipulationsschutz fehlt, D-03).
+  `system_health_event`. Für `hocx_app` append-only (D-03, 0143/0370); `audit_log`, `auth_event` und
+  `security_incident_activity` zusätzlich in einer Hash-Kette versiegelt (1.14, TM-06, `0940_log_hash_chain`):
+  Ändern/Löschen als Eigentümerin fällt auf, Anker im Backup-Manifest und täglich per Mail. Ohne Schutz
+  bleiben `security_incident` (bearbeitbar), `system_error_log`, `system_health_event`.
 - Backups (Borg, Storage Box) samt Löschjournal; Notfallmappe.
 - Lieferkette: signierte Images (Cosign, an `main` gebunden), signiertes Deploy-Manifest.
 

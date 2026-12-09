@@ -4065,3 +4065,59 @@ Server braucht dann keine Zugangsdaten zum NAS:
   in der App sind geplant (frühestens 1.15).
 - Ob ein zweiter Ort tatsächlich betrieben wird, ist Betrieb: erst wenn Ziel 2 eingerichtet, geprüft und
   einmal aus ihm wiederhergestellt wurde, gilt die Aussage auf der Sicherheitsseite als erfüllt.
+
+## 47. Hash-Kette der Sicherheitsprotokolle (1.14, Security-Register TM-06)
+
+Anlass: `hocx_app` darf `audit_log`, `auth_event` und `security_incident_activity` seit 0143/0370 nur
+anfügen. Wer aber die Datenbank als Eigentümerin erreicht (Superuser, Backup-Kopie, übernommener
+`migrate`-Container), konnte Einträge unbemerkt ändern oder löschen. Seit 1.14 fällt das auf.
+
+**Was hocX tut**
+- Job `log_chain_seal` (job-worker, alle 5 min): `hocx_log_seal()` ordnet unversiegelte Zeilen je Tabelle
+  einem Abschnitt zu und schreibt ein Siegel in `log_seal` (Digest über die Zeilen-Hashes, Hash des
+  vorherigen Siegels). Spät committete Zeilen landen im nächsten Abschnitt. Altbestand (Zeilen von vor
+  dem Update) versiegelt derselbe Job in Stapeln als `legacy` - nachweisbar ist dafür nur der Stand ab
+  dem Update.
+- Job `log_chain_verify` (alle 15 min): neue Siegel fortlaufend, alle 7 Tage die ganze Kette inkl.
+  Grabsteinen. Einmal täglich Mail/ntfy «Anker der Sicherheitsprotokolle» mit Siegelnummer und Kopf-Hash
+  jeder Kette an alle aktiven Owner.
+- Jedes Backup-Manifest (`hocx-backup.json`, Feld `log_chain`) enthält den Kopf jeder Kette; die
+  Integritätsprüfung vergleicht ihn mit der Datenbank.
+- Abweichung: Systemstatus `log_chain` rot, Vorfall «Sicherheitsprotokolle verändert» (kritisch) und
+  sofortige Meldung an alle Owner. Personenbezug bleibt löschbar (Vergessen, gelöschte Konten): die Felder
+  werden geleert, die Kette bleibt über gespeicherte Commitments gültig. Fristlöschungen und gelöschte
+  Organisationen hinterlassen für versiegelte Zeilen einen Grabstein (ID + Hash), vollständig gelöschte
+  Abschnitte gelten als «gelöscht nach Frist».
+- Restore: die wiederhergestellte Datenbank bekommt je Kette ein Restore-Siegel mit dem Kopf der bisherigen
+  Live-Kette; übernommene Audit-Einträge werden als neue Zeilen versiegelt. Anker aus Backups von vor dem
+  Restore gleicht die Prüfung nicht mehr ab («restored_since»).
+
+**Kopf-Hash mit der Anker-Mail abgleichen**
+
+    docker compose -p <projekt> exec backend python -m app.admin_cli log-chain           # Kopf + Zustand
+    docker compose -p <projekt> exec backend python -m app.admin_cli log-chain --verify  # sofort voll prüfen
+
+Für jede Tabelle der Mail: Siegel mit derselben Nummer suchen
+(`SELECT seal_hash FROM log_seal WHERE table_name = '…' AND seq = …`, Dienst `migrate`) - der Hash muss
+gleich sein, und die Nummer in der Datenbank darf nur wachsen. Weicht ein Hash ab oder fehlt das Siegel,
+wurde die Kette neu berechnet: Datenbankzugänge (Owner-URL, Superuser, Backups) klären, wie Abschnitt 39
+vorgehen, den Stand aus einem Backup vergleichen.
+
+**Rot zurücksetzen (nach Klärung)**
+Eine Abweichung bleibt rot, bis eine volle Prüfung wieder fehlerfrei ist; Abweichungen zum Backup-Anker
+bleiben auch dann rot. Nach der Klärung (Vorfall dokumentiert) quittiert die Eigentümerrolle mit Grund
+(landet im Audit-Log):
+
+    $DC run --rm --no-deps migrate python -m app.admin_cli log-chain --acknowledge --reason "…"
+
+Ist die Kette weiterhin gebrochen, meldet die nächste volle Prüfung sofort wieder.
+
+**Grenzen**
+- Wer das Backend kontrolliert, kann weiterhin falsche Einträge anfügen; sie werden mitversiegelt.
+- Einträge der letzten Minuten sind bis zur nächsten Versiegelung nicht geschützt (gelb ab 30 min Rückstand).
+- Wer die Datenbank als Eigentümerin übernimmt, kann die Kette neu berechnen - das zeigt erst der Abgleich
+  mit einer Anker-Mail oder einem Backup-Manifest. Keine Signatur der Siegel, keine laufende Offsite-Kopie
+  der Protokolle (TM-06 «teilweise»).
+- `security_incident` (bearbeitbar), `system_error_log` und `system_health_event` sind nicht versiegelt.
+- Neue Spalten in den drei Tabellen müssen in der Migration der Kette eingeordnet werden
+  (`tests/test_log_chain.py::test_all_columns_classified`).

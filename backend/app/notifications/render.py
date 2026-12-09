@@ -1540,6 +1540,39 @@ def render_admin_action_alert(
     return Rendered(subject=_one_line(subject), text="\n".join(plain), html=html)
 
 
+def render_log_chain(
+    *, lang: str, kind: str, at: datetime, facts: list[str], url: str | None, recipient_name: str,
+) -> Rendered:
+    """Hash-Kette der Sicherheitsprotokolle (1.14, TM-06, services/log_chain_notify.py) an alle
+    Plattform-Owner: ``anchor`` täglich mit dem Kopf-Hash jeder Kette (Anker ausserhalb des Servers,
+    zum späteren Abgleich aufbewahren), ``broken`` sofort bei einer Abweichung. Nur Tabellennamen,
+    Siegelnummern und Hashes - keine Inhalte der Protokolle. Nicht abschaltbar."""
+    base = f"email.logChain.{kind}"
+    when = _local_time(at)
+    greeting = text(lang, "email.greeting", name=recipient_name)
+    intro = text(lang, f"{base}.intro", at=when)
+    hint = text(lang, f"{base}.hint")
+    action = text(lang, "email.logChain.action")
+    mandatory = text(lang, "email.logChain.mandatory")
+    color = RED if kind == "broken" else NAVY
+    rows = [Row(title=fact, marker="none") for fact in facts]
+    html_parts = [
+        _kicker(text(lang, "email.kicker.security"), color), _title(text(lang, f"{base}.title")), _greeting(greeting, intro),
+        _rows(rows),
+        _box(escape(hint), background=RED_SOFT, color=RED_DARK) if kind == "broken" else _box(escape(hint)),
+    ]
+    if url:
+        html_parts.append(_button(action, url))
+    plain = [greeting, "", intro, "", *facts, "", hint, ""]
+    plain += [f"{action}: {url}", ""] if url else []
+    plain.append(mandatory)
+    html = _frame(
+        brand=None, label=text(lang, "email.system"), card=_card("".join(html_parts)),
+        footer_html=f'<p style="margin:0;font-family:{SANS};font-size:12px;color:{MUTED}">{escape(mandatory)}</p>',
+    )
+    return Rendered(subject=_one_line(text(lang, f"{base}.subject", at=when)), text="\n".join(plain), html=html)
+
+
 def render_test(*, lang: str, base_url: str | None) -> Rendered:
     """Test-Mail aus dem Adminportal, im selben Rahmen (ohne Mandant: Kopf zeigt nur hocX)."""
     body = text(lang, "email.test.body")

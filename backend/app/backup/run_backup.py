@@ -311,6 +311,16 @@ def capture(env: RunEnv, db: Session, ctx: jobs.JobCtx, job: BackupJob, backup_i
         pg_tools.close()
 
 
+def _log_chain_heads(conn: Any) -> dict[str, dict[str, Any]] | None:
+    """Kopf (Seq, Siegel-Hash) jeder Kette aus log_seal; None vor Migration 0940."""
+    if conn.execute(text("SELECT to_regclass('public.log_seal')")).scalar() is None:
+        return None
+    rows = conn.execute(text(
+        "SELECT DISTINCT ON (table_name) table_name, seq, seal_hash FROM log_seal ORDER BY table_name, seq DESC"
+    )).all()
+    return {row.table_name: {"seq": int(row.seq), "hash": row.seal_hash} for row in rows}
+
+
 def _capture_snapshot(env: RunEnv, db: Session, ctx: jobs.JobCtx, backup_id: uuid.UUID, staging: Path, dump_path: Path,
                       inventory_path: Path, pg_tools: PgTools, profile_id: int, generation: int) -> dict[str, Any]:
     with env.engine.connect() as raw:
@@ -335,6 +345,9 @@ def _capture_snapshot(env: RunEnv, db: Session, ctx: jobs.JobCtx, backup_id: uui
                 raise jobs.JobFailure("pg_client_too_old", f"pg_dump ist älter als PostgreSQL {server_major}")
             alembic_revision = conn.execute(text("SELECT version_num FROM alembic_version LIMIT 1")).scalar()
             outbox_seq = int(conn.execute(text("SELECT COALESCE(MAX(seq), 0) FROM storage_change_outbox")).scalar_one())
+            # Kopf jeder Hash-Kette der Sicherheitsprotokolle im selben Snapshot (1.14, TM-06): Anker
+            # ausserhalb der Datenbank, die Integritätsprüfung vergleicht ihn später (run_maintenance).
+            log_chain = _log_chain_heads(conn)
             dump_thread_error: list[BaseException] = []
 
             def run_dump() -> None:
@@ -402,6 +415,7 @@ def _capture_snapshot(env: RunEnv, db: Session, ctx: jobs.JobCtx, backup_id: uui
         "alembic_revision": alembic_revision,
         "pg_server_version": server_version,
         "outbox_seq": outbox_seq,
+        "log_chain": log_chain,
         "object_count": count,
         "object_bytes": total,
         "unhashed_objects": unhashed,
@@ -700,6 +714,7 @@ def finalize(env: RunEnv, db: Session, ctx: jobs.JobCtx, job: BackupJob, backup_
         db_dump_bytes=captured["dump_bytes"],
         consistency={"method": "backup_hold_copy_on_write", "snapshot": "pg_export_snapshot", "hold_id": captured["hold_id"]},
         tenants=captured.get("tenants", []),
+        log_chain=captured.get("log_chain"),
         warnings=warnings,
         verification={"state": "unverified"},
     )

@@ -343,7 +343,8 @@
       "authz_probe": "Compte qui sonde des données ou fonctions étrangères",
       "rls_violation": "La base de données refuse l’accès (RLS/droits)",
       "privileged_new_country": "Compte d’administration depuis un nouveau pays et un nouvel appareil",
-      "session_location": "Session soudain utilisée depuis un autre pays ou réseau"
+      "session_location": "Session soudain utilisée depuis un autre pays ou réseau",
+      "log_chain": "Journaux de sécurité modifiés (chaîne de hachage rompue)"
     },
     "clearsAt": "Disparaît d'elle-même à {time} si rien de nouveau ne se produit d'ici là (fenêtre de {minutes, plural, one {# minute} other {# minutes}} après le dernier événement).",
     "openTitle": "Alertes déclenchées",

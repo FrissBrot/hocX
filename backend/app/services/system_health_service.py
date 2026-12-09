@@ -775,6 +775,34 @@ def _check_session_binding(db: Session) -> HealthCheckRead:
     )
 
 
+def _check_log_chain(db: Session, now: datetime) -> HealthCheckRead:
+    """Hash-Kette der Sicherheitsprotokolle (1.14, TM-06, services/log_chain_service.py): rot bei einer
+    Abweichung (Prüfung oder Backup-Anker), gelb, wenn unversiegelte Einträge älter als die Schwelle
+    sind (Job log_chain_seal steht). Altbestand in Arbeit ist kein Problem, nur ein Hinweis."""
+    from app.services import log_chain_service
+
+    state = log_chain_service.status(db)
+    broken = any(not item.get("ok", True) for item in state.values())
+    oldest = min((item["oldest_unsealed_at"] for item in state.values() if item.get("oldest_unsealed_at")), default=None)
+    unsealed_minutes = int((now - oldest).total_seconds() // 60) if oldest is not None else 0
+    heads = [item["head_at"] for item in state.values() if item.get("head_at")]
+    sealed_minutes = int((now - max(heads)).total_seconds() // 60) if heads else None
+    if broken:
+        status, label = "critical", "broken"
+    elif unsealed_minutes >= settings.log_chain_unsealed_warning_minutes:
+        status, label = "warning", "behind"
+    else:
+        status, label = "ok", "ok"
+    return HealthCheckRead(
+        key="log_chain", status=status,
+        params={
+            "state": label, "unsealedMinutes": unsealed_minutes, "sealedMinutes": sealed_minutes,
+            "seals": sum(int(item.get("head_seq") or 0) for item in state.values()),
+            "legacy": "pending" if any(item.get("legacy_pending") for item in state.values()) else "done",
+        },
+    )
+
+
 def _check_captcha_endpoint() -> HealthCheckRead:
     """Friendly Captcha der Abgabebox: EU-Endpunkt (Verarbeitung in der EU) oder globaler Endpunkt.
     Nur ein Hinweis - beides funktioniert, der EU-Endpunkt setzt einen passenden Plan voraus."""
@@ -1460,6 +1488,7 @@ def collect_checks(db: Session, now: datetime) -> list[HealthCheckRead]:
     checks += _run_check("geoip", _check_geoip, failure_status="unknown", db=db)
     checks += _run_check("rls_unscoped", lambda: _check_rls_unscoped(db), failure_status="unknown", db=db)
     checks += _run_check("session_binding", lambda: _check_session_binding(db), failure_status="unknown", db=db)
+    checks += _run_check("log_chain", lambda: _check_log_chain(db, now), failure_status="unknown", db=db)
     checks += _run_check("parser_network", lambda: _check_parser_network(db), failure_status="unknown", db=db)
     # Nicht erreichbar ist ein Ausfall (kritisch, ntfy), kein Bug - nicht ins Fehlerprotokoll
     checks += _run_check("parser_service", _check_parser_service, db=db, report_errors=False)

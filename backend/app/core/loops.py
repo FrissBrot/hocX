@@ -598,6 +598,25 @@ async def photo_places_resolve_loop() -> None:
     await run_advisory_locked_loop(name="photo_places_resolve", interval_seconds=10 * 60, task=photo_places.resolve_backlog)
 
 
+async def log_chain_seal_loop() -> None:
+    """Hash-Kette der Sicherheitsprotokolle (1.14, TM-06): neue Einträge versiegeln, Altbestand in Stapeln."""
+    from app.services import log_chain_service
+
+    await run_advisory_locked_loop(
+        name="log_chain_seal", interval_seconds=settings.log_chain_seal_interval_minutes * 60, task=log_chain_service.run_seal_tick,
+    )
+
+
+async def log_chain_verify_loop() -> None:
+    """Hash-Kette prüfen (neue Abschnitte, wöchentlich alles), täglicher Anker an die Plattform-Owner."""
+    from app.services import log_chain_service
+
+    await run_advisory_locked_loop(
+        name="log_chain_verify", interval_seconds=settings.log_chain_verify_interval_minutes * 60,
+        task=lambda db: log_chain_service.run_verify_tick(db),
+    )
+
+
 LoopFactory = Callable[[], Coroutine[Any, Any, None]]
 
 # Leicht: Steuerung, Überwachung, kurze Abfragen - bleiben in den uvicorn-Workern.
@@ -655,4 +674,6 @@ JOB_WORKER_LOOPS: tuple[LoopFactory, ...] = (
     geoip_update_loop,
     geo_places_update_loop,
     photo_places_resolve_loop,
+    log_chain_seal_loop,
+    log_chain_verify_loop,
 )

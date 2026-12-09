@@ -698,6 +698,40 @@
       "test": "Sending works",
       "todos": "To-dos"
     },
+    "logChain": {
+      "action": "Open system status",
+      "anchor": {
+        "hint": "Keep this email. If a head hash later differs from the database, the logs were changed afterwards. Comparison: admin_cli log-chain (RUNBOOK «Hash-Kette»).",
+        "intro": "State of the hash chain of the security logs on {at}. This email is evidence kept outside the server.",
+        "subject": "Anchor of the security logs ({at})",
+        "title": "Anchor of the security logs"
+      },
+      "broken": {
+        "hint": "Audit log, sign-in events or incident timelines may have been changed or deleted directly in the database. Review the incident in the admin portal, check database access and follow RUNBOOK «Hash-Kette».",
+        "intro": "The check on {at} found a mismatch in the hash chain of the security logs.",
+        "subject": "Security alert: hash chain of the security logs broken ({at})",
+        "title": "Security logs changed"
+      },
+      "fact": {
+        "empty": "{table}: no seal yet",
+        "head": "{table}: seal {seq}, head hash {hash}",
+        "problem": "Mismatch in {table}, seal {seq}: {reason}"
+      },
+      "mandatory": "Hash chain notices go to all owners and cannot be switched off.",
+      "problem": {
+        "anchor_mismatch": "Head hash differs from the backup anchor",
+        "anchor_missing": "Seal from the backup anchor is missing",
+        "chain_link": "Link to the previous seal does not match",
+        "digest": "Content of an entry changed",
+        "missing_seal": "Seal missing",
+        "orphan_rows": "Entries with unknown seal",
+        "orphan_tombstones": "Tombstones with unknown seal",
+        "person_fields": "Personal fields changed",
+        "restore_rows": "Restore seal with entries",
+        "row_count": "Number of entries does not match (deleted or added)",
+        "seal_hash": "Seal changed"
+      }
+    },
     "login": {
       "action": "Review security",
       "breachedDetail": "It appears in publicly known data breaches (not ours). Change it after your next sign-in. Until then, every sign-in also requires your second factor or a code sent by email.",

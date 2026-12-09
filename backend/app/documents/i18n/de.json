@@ -698,6 +698,40 @@
       "test": "Versand funktioniert",
       "todos": "Aufgaben"
     },
+    "logChain": {
+      "action": "Systemstatus öffnen",
+      "anchor": {
+        "hint": "Mail aufbewahren. Weicht ein Kopf-Hash später von der Datenbank ab, wurden die Protokolle nachträglich verändert. Abgleich: admin_cli log-chain (RUNBOOK «Hash-Kette»).",
+        "intro": "Stand der Hash-Kette der Sicherheitsprotokolle am {at}. Diese Mail ist ein Nachweis ausserhalb des Servers.",
+        "subject": "Anker der Sicherheitsprotokolle ({at})",
+        "title": "Anker der Sicherheitsprotokolle"
+      },
+      "broken": {
+        "hint": "Möglicherweise wurden Audit-Log, Anmeldeereignisse oder Vorfall-Zeitleisten direkt in der Datenbank geändert oder gelöscht. Vorfall im Adminportal prüfen, Datenbankzugänge klären und nach RUNBOOK «Hash-Kette» vorgehen.",
+        "intro": "Die Prüfung am {at} hat eine Abweichung in der Hash-Kette der Sicherheitsprotokolle gefunden.",
+        "subject": "Sicherheitsalarm: Hash-Kette der Sicherheitsprotokolle gebrochen ({at})",
+        "title": "Sicherheitsprotokolle verändert"
+      },
+      "fact": {
+        "empty": "{table}: noch kein Siegel",
+        "head": "{table}: Siegel {seq}, Kopf-Hash {hash}",
+        "problem": "Abweichung in {table}, Siegel {seq}: {reason}"
+      },
+      "mandatory": "Meldungen der Hash-Kette gehen an alle Owner und lassen sich nicht abschalten.",
+      "problem": {
+        "anchor_mismatch": "Kopf-Hash weicht vom Backup-Anker ab",
+        "anchor_missing": "Siegel aus dem Backup-Anker fehlt",
+        "chain_link": "Verkettung zum vorherigen Siegel stimmt nicht",
+        "digest": "Inhalt eines Eintrags verändert",
+        "missing_seal": "Siegel fehlt",
+        "orphan_rows": "Einträge mit unbekanntem Siegel",
+        "orphan_tombstones": "Grabsteine mit unbekanntem Siegel",
+        "person_fields": "Personenangaben verändert",
+        "restore_rows": "Restore-Siegel mit Einträgen",
+        "row_count": "Anzahl Einträge stimmt nicht (gelöscht oder hinzugefügt)",
+        "seal_hash": "Siegel verändert"
+      }
+    },
     "login": {
       "action": "Sicherheit prüfen",
       "breachedDetail": "Es taucht in öffentlich bekannten Datenlecks auf (nicht bei uns). Ändere es nach der nächsten Anmeldung. Bis dahin verlangen wir bei jeder Anmeldung zusätzlich deinen zweiten Faktor oder einen Code per E-Mail.",

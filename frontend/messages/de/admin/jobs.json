@@ -379,6 +379,14 @@
       "email_change_apply": {
         "title": "Login-Adressen nach Haltefrist",
         "description": "Macht bestätigte neue Login-Adressen von Konten ohne zweiten Faktor nach der Haltefrist wirksam."
+      },
+      "log_chain_seal": {
+        "title": "Hash-Kette versiegeln",
+        "description": "Versiegelt neue Einträge von Audit-Log, Anmeldeereignissen und Vorfall-Zeitleisten alle 5 Minuten in einer Hash-Kette; den Altbestand von vor 1.14 in Stapeln."
+      },
+      "log_chain_verify": {
+        "title": "Hash-Kette prüfen",
+        "description": "Prüft neue Siegel fortlaufend und wöchentlich die ganze Kette; schickt täglich die Kopf-Hashes als Anker an alle Owner. Bei einer Abweichung: Vorfall und sofortiger Alarm."
       }
     },
     "kpis": {

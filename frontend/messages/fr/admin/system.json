@@ -284,6 +284,11 @@
         "title": "Sessions liées à l'appareil (DBSC)",
         "detail": "{mode, select, off {Désactivé : les sessions ne sont pas liées aux appareils.} enforce {Imposé : une session liée n'est valable qu'avec une preuve d'appareil valide.} other {Phase de mesure : lier et mesurer, personne n'est déconnecté.}} {bound, number} sessions liées actives (Chrome et navigateurs compatibles). 7 jours : {registered, number} liées, {refreshed, number} renouvelées, {refreshFailed, number} renouvellements échoués, {wouldReject, number} auraient été refusées, {rejected, number} refusées.",
         "problem": "Liaison des sessions à l'appareil désactivée ou mesure perturbée"
+      },
+      "log_chain": {
+        "title": "Chaîne de hachage des journaux de sécurité",
+        "detail": "{state, select, broken {Divergence trouvée : des entrées ont peut-être été modifiées ou supprimées directement dans la base de données. Vérifier l'incident (RUNBOOK «Hash-Kette»).} behind {Entrées non scellées depuis {unsealedMinutes, number} minutes – vérifier le job log_chain_seal.} other {Journal d'audit, événements de connexion et historiques d'incidents sont scellés ({seals, number} sceaux).}} {legacy, select, pending {Les entrées antérieures à 1.14 sont scellées comme stock existant.} other {}}",
+        "problem": "Journaux de sécurité : chaîne de hachage rompue ou scellement en retard"
       }
     },
     "problems": {

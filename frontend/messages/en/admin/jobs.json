@@ -379,6 +379,14 @@
       "email_change_apply": {
         "title": "Login addresses after holding period",
         "description": "Activates confirmed new login addresses of accounts without a second factor once the holding period has passed."
+      },
+      "log_chain_seal": {
+        "title": "Seal hash chain",
+        "description": "Seals new entries of the audit log, sign-in events and incident timelines into a hash chain every 5 minutes; entries from before 1.14 in batches."
+      },
+      "log_chain_verify": {
+        "title": "Verify hash chain",
+        "description": "Verifies new seals continuously and the whole chain weekly; sends the head hashes to all owners daily as an anchor. On a mismatch: incident and immediate alert."
       }
     },
     "kpis": {

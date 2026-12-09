@@ -284,6 +284,11 @@
         "title": "Device-bound sessions (DBSC)",
         "detail": "{mode, select, off {Switched off: sessions are not bound to devices.} enforce {Enforced: bound sessions are only valid with a valid device proof.} other {Measuring phase: bind and measure, nobody is signed out.}} {bound, number} active bound sessions (Chrome and compatible browsers). 7 days: {registered, number} bound, {refreshed, number} refreshed, {refreshFailed, number} refreshes failed, {wouldReject, number} would have been rejected, {rejected, number} rejected.",
         "problem": "Session device binding switched off or measurement failed"
+      },
+      "log_chain": {
+        "title": "Hash chain of the security logs",
+        "detail": "{state, select, broken {Mismatch found: entries may have been changed or deleted directly in the database. Review the incident (RUNBOOK «Hash-Kette»).} behind {Unsealed entries for {unsealedMinutes, number} minutes – check job log_chain_seal.} other {Audit log, sign-in events and incident timelines are sealed ({seals, number} seals).}} {legacy, select, pending {Entries from before 1.14 are being sealed as legacy.} other {}}",
+        "problem": "Security logs: hash chain broken or sealing behind"
       }
     },
     "problems": {

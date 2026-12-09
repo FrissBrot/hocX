@@ -270,6 +270,40 @@
       "hint": "Non è stato eliminato nulla e nessuna ammissione è stata revocata automaticamente. Decidi nel portale di amministrazione alla voce Nonprofit.",
       "action": "Apri nel portale di amministrazione",
       "ntfy": "Sola lettura: {lapsed}, scadute: {expired} – {names}"
+    },
+    "logChain": {
+      "action": "Apri lo stato del sistema",
+      "mandatory": "I messaggi della catena di hash vanno a tutti gli owner e non possono essere disattivati.",
+      "anchor": {
+        "title": "Ancora dei registri di sicurezza",
+        "subject": "Ancora dei registri di sicurezza ({at})",
+        "intro": "Stato della catena di hash dei registri di sicurezza il {at}. Questa e-mail è una prova conservata fuori dal server.",
+        "hint": "Conserva questa e-mail. Se in seguito un hash di testa differisce dalla banca dati, i registri sono stati modificati a posteriori. Confronto: admin_cli log-chain (RUNBOOK «Hash-Kette»)."
+      },
+      "broken": {
+        "title": "Registri di sicurezza modificati",
+        "subject": "Allarme di sicurezza: catena di hash dei registri di sicurezza interrotta ({at})",
+        "intro": "La verifica del {at} ha trovato una discrepanza nella catena di hash dei registri di sicurezza.",
+        "hint": "Il registro di audit, gli eventi di accesso o le cronologie degli incidenti potrebbero essere stati modificati o eliminati direttamente nella banca dati. Verifica l'incidente nel portale di amministrazione, chiarisci gli accessi alla banca dati e segui il RUNBOOK «Hash-Kette»."
+      },
+      "fact": {
+        "head": "{table}: sigillo {seq}, hash di testa {hash}",
+        "empty": "{table}: ancora nessun sigillo",
+        "problem": "Discrepanza in {table}, sigillo {seq}: {reason}"
+      },
+      "problem": {
+        "missing_seal": "Sigillo mancante",
+        "chain_link": "Il collegamento al sigillo precedente non corrisponde",
+        "seal_hash": "Sigillo modificato",
+        "row_count": "Il numero di voci non corrisponde (eliminate o aggiunte)",
+        "digest": "Contenuto di una voce modificato",
+        "person_fields": "Dati personali modificati",
+        "restore_rows": "Sigillo di ripristino con voci",
+        "orphan_rows": "Voci con sigillo sconosciuto",
+        "orphan_tombstones": "Lapidi con sigillo sconosciuto",
+        "anchor_mismatch": "L'hash di testa differisce dall'ancora del backup",
+        "anchor_missing": "Manca il sigillo dell'ancora del backup"
+      }
     }
   }
 }
