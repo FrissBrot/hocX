@@ -617,7 +617,7 @@ Keine – `tests/test_route_permission_inventory.py` verhindert neue.
 | `POST /api/protocol-todos/{todo_id}/collective/members` | meetings.edit |
 | `POST /api/protocol-todos/{todo_id}/create-submission` | meetings.edit, submissions.manage |
 | `GET /api/protocol-todos/{todo_id}/details` | meetings.read |
-| `PUT /api/protocol-todos/{todo_id}/details` | meetings.edit |
+| `PUT /api/protocol-todos/{todo_id}/details` | meetings.edit oder meetings.read + meetings.edit oder todos.complete_own |
 | `GET /api/protocol-todos/{todo_id}/due-events` | meetings.read |
 | `GET /api/protocol-todos/{todo_id}/fine` | meetings.read · Feature todo_fines (lesen) |
 | `PUT /api/protocol-todos/{todo_id}/fine` | fines.manage · Feature todo_fines |

@@ -14,7 +14,7 @@ rubrik: Neu
   Pendenzen aus Protokollen werden wie bisher erst beim Protokollabschluss gemeldet; Kalender,
   Exporte, Statistik und Bussen führen eine Zeile je Person (die Sammelpendenz selbst zählt nicht
   doppelt).
-- **Document Studio: «Alle Pendenzen sehen» gehört zu vollständigen Exporten.** Wer das Recht
-  `todos.read_all` nicht hat, bekommt im Export-Dialog den Hinweis auf fehlende Pendenzen, und seine
-  PDFs gelten nicht mehr als gemeinsame «volle» Fassung (vorher konnte ein PDF ohne fremde Pendenzen
-  als vollständig gelten und an andere weitergegeben werden).
+- **Document Studio: «Alle Pendenzen sehen» je Inhalt.** Wer das Recht `todos.read_all` nicht hat,
+  bekommt im Export-Dialog den Hinweis auf fehlende Pendenzen; fehlen in seinem Dokument dadurch
+  Pendenzen, ist es eine eingeschränkte Fassung nur für ihn. Den fertigen Export einer anderen Person
+  öffnet er nur, wenn dieser keine Pendenzen ohne Protokoll enthält.

@@ -8,7 +8,7 @@
 - Umwandeln gemeinsam -> Sammelpendenz, Person hinzufügen, fremde Personen abgelehnt.
 - Protokoll: Kinder keine eigenen Zeilen, Meldung erst beim Protokollabschluss.
 - Statistik zählt Personen (Kinder), nie die Eltern-Pendenz.
-- Document Studio: ohne todos.read_all keine «volle» Sicht.
+- Document Studio: todos.read_all nur je Inhalt (Marke «todos»), die Sicht bleibt «full».
 """
 from __future__ import annotations
 
@@ -289,7 +289,9 @@ def test_protocol_children_are_no_block_rows_and_notify_on_close(db, org):
     assert [item.id for item in todo_routes.list_my_todos(skip=0, limit=100, db=db, user=org.users["lea"])] == [children[org.people["lea"].id].public_id]
 
 
-def test_document_view_needs_read_all(db, org):
+def test_document_view_does_not_need_read_all(db, org):
+    """Nutzerentscheid 9.12.2026: Vollständigkeit je Inhalt - der Export-Dialog nennt das fehlende
+    Recht, die Sicht bleibt aber «full»; Pendenzen ohne Protokoll prüft die Marke «todos»."""
     from app.documents import service as document_service
 
     admin_all = make_current_user(org.tenant.id, user_id=org.people["sara"].id, permissions=frozenset({
@@ -300,7 +302,8 @@ def test_document_view_needs_read_all(db, org):
     }))
     assert str(P.TODOS_READ_ALL) not in document_service.missing_export_permissions(db, admin_all)
     assert str(P.TODOS_READ_ALL) in document_service.missing_export_permissions(db, without)
-    assert document_service.document_view_key(db, without) != document_service.FULL_VIEW
+    assert document_service.document_view_key(db, without) == document_service.FULL_VIEW
+    assert document_service.exports_are_complete(db, without)
 
 
 def test_deleting_the_parent_does_not_drop_a_running_fine_of_a_child(db, org, monkeypatch):

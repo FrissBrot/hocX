@@ -246,6 +246,8 @@ export function TodoCollectiveModal({ todo, canEdit, participants, participantsH
             ? <RichTextEditor value={notes} onChange={setNotes} readOnly={!editable} placeholder={t("notesPlaceholder")} />
             : <span className="muted">{t("notesEmpty")}</span>)
             : <span className="muted">{t("filesLoading")}</span>}
+          {/* Nutzerentscheid 9.12.2026: die Notizen der Sammelpendenz sieht jede Person im Dialog ihrer Pendenz */}
+          <small className="field-help">{tc("notesForAllVisible")}</small>
         </div>
         <div className="field-stack"><span className="field-label">{t("originLabel")}</span>
           {todo.protocol_id ? <a className="todo-edit-source" href={`/protocols/${todo.protocol_id}`}>

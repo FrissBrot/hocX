@@ -107,7 +107,8 @@ export function TodoListView({ allTodos, myTodos, session, canEdit = true, todoB
   useEffect(() => {
     const requested = new URLSearchParams(window.location.search).get("todo");
     if (!requested) return;
-    if (canEdit && [...todos.all, ...todos.my].some((todo) => todo.id === requested)) setEditTodoId(requested);
+    const target = [...todos.all, ...todos.my].find((todo) => todo.id === requested);
+    if (target && (canEdit || (!isCollectiveParent(target) && canToggleTodo(session, target)))) setEditTodoId(requested);
     else markInboxSubjectSeen("todo", requested);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -134,6 +135,9 @@ export function TodoListView({ allTodos, myTodos, session, canEdit = true, todoB
   }
 
   const canToggle = useCallback((todo: TodoListItem) => canToggleTodo(session, todo), [session]);
+  // Öffnen: mit «Pendenzen bearbeiten» jede, sonst die eigene (Status und «Meine Notizen»,
+  // Nutzerentscheid 9.12.2026) - nie die Sammelpendenz selbst (sie hat keine Person)
+  const canOpen = useCallback((todo: TodoListItem) => canEdit || (!isCollectiveParent(todo) && canToggleTodo(session, todo)), [canEdit, session]);
 
   const nameById = useMemo(() => new Map(participants.map((person) => [person.id, person.display_name])), [participants]);
 
@@ -467,8 +471,8 @@ export function TodoListView({ allTodos, myTodos, session, canEdit = true, todoB
               return (
                 <Fragment key={todo.id}>
                 <tr
-                  className={`todo-v2-row${isDone ? " table-row-done" : ""}${canEdit ? " table-row-clickable" : ""}`}
-                  onClick={() => canEdit && setEditTodoId(todo.id)} // a11y-ok: Maus-Abkürzung, Tastatur über table-row-link (Titel)
+                  className={`todo-v2-row${isDone ? " table-row-done" : ""}${canOpen(todo) ? " table-row-clickable" : ""}`}
+                  onClick={() => canOpen(todo) && setEditTodoId(todo.id)} // a11y-ok: Maus-Abkürzung, Tastatur über table-row-link (Titel)
                 >
                   <td className="todo-v2-check-cell">
                     {collective ? (
@@ -492,7 +496,7 @@ export function TodoListView({ allTodos, myTodos, session, canEdit = true, todoB
                   </td>
                   <td className="todo-v2-task-cell">
                     <div className="todo-v2-task-line">
-                      {canEdit ? (
+                      {canOpen(todo) ? (
                         // Tastatur: der Titel ist der Knopf zum Bearbeiten (die ganze Zeile bleibt für die Maus klickbar)
                         <button
                           type="button"
@@ -651,10 +655,11 @@ export function TodoListView({ allTodos, myTodos, session, canEdit = true, todoB
         key={editingTodo.id}
         todo={editingTodo}
         canEdit={canEdit}
+        ownOnly={!canEdit && canOpen(editingTodo)}
         participants={participants}
         participantsHidden={!can(session, "participants.read")}
         tagSuggestions={allTagSuggestions}
-        showFine={finesEnabled}
+        showFine={finesEnabled && canEdit}
         canCollectSubmission={canEdit && can(session, "submissions.manage")}
         canReadSubmission={can(session, "submissions.read")}
         canUploadFiles={can(session, "files.manage")}

@@ -28,7 +28,7 @@ import { useAssignmentVisibility } from "@/lib/participants/assignment-visibilit
 import { AssignmentVisibilityWarning } from "@/components/ui/assignment-visibility-warning";
 import { TodoCollectiveModeChoice, TodoCollectiveProgress } from "./todo-collective-parts";
 
-export function TodoEditModal({ todo, canEdit, participants, participantsHidden = false, tagSuggestions, onClose, onSaved, onDeleted, showFine = false, canCollectSubmission = false, canReadSubmission = false, onUpdated, canUploadFiles = false, canUploadImages = false }: {
+export function TodoEditModal({ todo, canEdit, ownOnly = false, participants, participantsHidden = false, tagSuggestions, onClose, onSaved, onDeleted, showFine = false, canCollectSubmission = false, canReadSubmission = false, onUpdated, canUploadFiles = false, canUploadImages = false }: {
   todo: TodoListItem;
   /** Dateien hochladen (Ziehen ins Popup, «Datei hochladen …»): files.manage */
   canUploadFiles?: boolean;
@@ -43,6 +43,9 @@ export function TodoEditModal({ todo, canEdit, participants, participantsHidden 
   /** Pendenzen-Bussen gebucht (Feature todo_fines): Abschnitt «Busse» anzeigen */
   showFine?: boolean;
   canEdit: boolean;
+  /** Ohne «Pendenzen bearbeiten», aber eigene Pendenz mit «Eigene Pendenzen erledigen»: nur Status und
+   *  «Meine Notizen» (Nutzerentscheid 9.12.2026; das Backend prüft PATCH und PUT .../details selbst) */
+  ownOnly?: boolean;
   participants: ParticipantSummary[];
   /** Ohne participants.read keine Personenliste: Zuweisung nur anzeigen, mit Hinweis (A-11) */
   participantsHidden?: boolean;
@@ -77,6 +80,8 @@ export function TodoEditModal({ todo, canEdit, participants, participantsHidden 
   const [collecting, setCollecting] = useState(false);
   const submission = useTodoSubmissionStatus(todo.id, draft.submission_assignment_id, canReadSubmission || canCollectSubmission);
   const editable = canEdit && !busy && !collecting;
+  const ownEditable = !canEdit && ownOnly && !busy;
+  const notesEditable = canEdit || ownOnly;
   // Kind einer Sammelpendenz (1.14): Aufgabe, Fälligkeit, Tags und Busse gelten für alle und werden an
   // der Sammelpendenz geändert - hier nur der eigene Status, eigene Notizen und Dateien.
   const isChild = !!todo.parent_id;
@@ -142,6 +147,24 @@ export function TodoEditModal({ todo, canEdit, participants, participantsHidden 
       onSaved({ ...todo, ...updated });
     } catch (error) {
       showToast(todoErrorMessage(error, t("collective.convertFailed")), "error");
+    } finally { setBusy(false); }
+  }
+
+  /** Nur eigene Pendenz (ownOnly): Status und «Meine Notizen», sonst nichts senden. */
+  async function saveOwn() {
+    if (!ownEditable) return;
+    setBusy(true);
+    try {
+      let updated: TodoListItem | null = null;
+      if (!draft.submission_assignment_id && draft.todo_status_id !== todo.todo_status_id) {
+        updated = await browserApiFetch<TodoListItem>(`/api/protocol-todos/${todo.id}`, { method: "PATCH", body: JSON.stringify({ todo_status_id: draft.todo_status_id }) });
+      }
+      if (detailsDraft && notesChanged) {
+        await browserApiFetch<TodoDetails>(`/api/protocol-todos/${todo.id}/details`, { method: "PUT", body: JSON.stringify({ notes: detailsDraft.notes }) });
+      }
+      onSaved({ ...todo, ...(updated ?? {}) });
+    } catch (error) {
+      showToast(todoErrorMessage(error, t("saveFailed")), "error");
     } finally { setBusy(false); }
   }
 
@@ -224,7 +247,7 @@ export function TodoEditModal({ todo, canEdit, participants, participantsHidden 
       <div className="todo-edit-main">
         <div className="field-stack"><span className="field-label" id="todo-status-label">{t("statusLabel")}</span>
           <div className="todo-edit-status" role="group" aria-labelledby="todo-status-label">
-            {([['open', t("statusOpenLabel")], ['in_progress', t("statusInProgressLabel")], ['done', t("statusDoneLabel")]] as const).map(([code, label]) => <button key={code} type="button" aria-pressed={draft.todo_status_code === code || (code === 'done' && draft.todo_status_code === 'cancelled')} disabled={!editable || !!draft.submission_assignment_id} onClick={() => setDraft({ ...draft, todo_status_code: code, todo_status_id: TODO_STATUS[code] })}>{label}</button>)}
+            {([['open', t("statusOpenLabel")], ['in_progress', t("statusInProgressLabel")], ['done', t("statusDoneLabel")]] as const).map(([code, label]) => <button key={code} type="button" aria-pressed={draft.todo_status_code === code || (code === 'done' && draft.todo_status_code === 'cancelled')} disabled={!(editable || ownEditable) || !!draft.submission_assignment_id} onClick={() => setDraft({ ...draft, todo_status_code: code, todo_status_id: TODO_STATUS[code] })}>{label}</button>)}
           </div>
           <TodoAutoCloseHint todo={draft} />
         </div>
@@ -253,8 +276,8 @@ export function TodoEditModal({ todo, canEdit, participants, participantsHidden 
         <div className="field-stack"><span className="field-label">{t("colTags")}</span><TagInput value={draft.tags.join(',')} onChange={(value) => setDraft({ ...draft, tags: value.split(',').map((tag) => tag.trim()).filter(Boolean) })} suggestions={tagSuggestions} alwaysShowPlaceholder placeholder={t("addTagPlaceholder")} readOnly={!fieldsEditable} /></div>
         {/* Plain div, kein <label>: der RichTextEditor hat Toolbar-Buttons vor dem Eingabefeld */}
         <div className="field-stack todo-edit-notes"><span className="field-label">{isChild ? t("collective.myNotes") : t("notesLabel")}</span>
-          {detailsDraft ? (canEdit || detailsDraft.notes.trim()
-            ? <RichTextEditor value={detailsDraft.notes} onChange={(notes) => setDetailsDraft((current) => current && { ...current, notes })} readOnly={!canEdit} placeholder={t("notesPlaceholder")} />
+          {detailsDraft ? (notesEditable || detailsDraft.notes.trim()
+            ? <RichTextEditor value={detailsDraft.notes} onChange={(notes) => setDetailsDraft((current) => current && { ...current, notes })} readOnly={!notesEditable} placeholder={t("notesPlaceholder")} />
             : <span className="muted">{t("notesEmpty")}</span>)
             : <span className="muted">{t("filesLoading")}</span>}
         </div>
@@ -323,7 +346,8 @@ export function TodoEditModal({ todo, canEdit, participants, participantsHidden 
     </div>
     <footer className="todo-edit-footer">
       {canEdit && <button type="button" className="todo-edit-delete" disabled={busy} onClick={() => void remove()}>{t("deleteButton")}</button>}
-      <div className="todo-edit-actions"><button type="button" className="button-secondary" disabled={busy} onClick={cancel}>{tCommon("cancel")}</button>{canEdit && <button type="button" className="button-primary" disabled={busy || uploading || !draft.task.trim()} onClick={() => void save()}>{busy ? t("savingEllipsis") : t("saveButton")}</button>}</div>
+      <div className="todo-edit-actions"><button type="button" className="button-secondary" disabled={busy} onClick={cancel}>{tCommon("cancel")}</button>{canEdit && <button type="button" className="button-primary" disabled={busy || uploading || !draft.task.trim()} onClick={() => void save()}>{busy ? t("savingEllipsis") : t("saveButton")}</button>}
+        {!canEdit && ownOnly && <button type="button" className="button-primary" disabled={busy} onClick={() => void saveOwn()}>{busy ? t("savingEllipsis") : t("saveButton")}</button>}</div>
     </footer>
   </Modal>;
 }

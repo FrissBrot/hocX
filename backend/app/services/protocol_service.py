@@ -5,7 +5,7 @@ from types import SimpleNamespace
 from fastapi import HTTPException
 from sqlalchemy import func, or_, select, text
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, aliased
 
 from app.core.cycle_utils import reset_boundary
 from app.models import (
@@ -50,6 +50,7 @@ from app.services.event_filter import event_matches_filter, normalize_event_filt
 from app.repositories.participant_repository import participant_eligible_on
 from app.services import list_columns, list_snapshot_service
 from app.services.protocol_todo_service import ProtocolTodoService
+from app.services import todo_collective_service
 from app.services.responsible_label_service import (
     resolve_display_section_title,
     resolve_responsible_label,
@@ -1461,11 +1462,18 @@ class ProtocolService:
             query = query.where(ProtocolTodo.todo_status_id.not_in(closed_status_ids))
         if assignee_participant_id is not None:
             # Block-Option «Nur Todos dieser Person übernehmen» (todo_assignee_participant_id).
+            # Sammelpendenz: wenn die Person eine ihrer Personen ist (übernommen mit allen Personen).
+            member = aliased(ProtocolTodo)
             query = query.where(
                 or_(
                     ProtocolTodo.assigned_participant_id == assignee_participant_id,
                     ProtocolTodo.id.in_(
                         select(ProtocolTodoAssignee.protocol_todo_id).where(ProtocolTodoAssignee.participant_id == assignee_participant_id)
+                    ),
+                    ProtocolTodo.id.in_(
+                        select(member.parent_id).where(
+                            member.assigned_participant_id == assignee_participant_id, member.pending_delete.is_(False),
+                        )
                     ),
                 )
             )
@@ -2560,22 +2568,25 @@ class ProtocolService:
                 )
                 next_sort_index = 0
                 for open_todo in open_todos:
-                    db.add(
-                        ProtocolTodo(
-                            protocol_element_block_id=protocol_block.id,
-                            sort_index=next_sort_index,
-                            task=open_todo.task,
-                            assigned_user_id=open_todo.assigned_user_id,
-                            assigned_participant_id=open_todo.assigned_participant_id,
-                            todo_status_id=open_todo.todo_status_id,
-                            due_date=open_todo.due_date,
-                            due_event_id=open_todo.due_event_id,
-                            due_marker=open_todo.due_marker,
-                            completed_at=open_todo.completed_at,
-                            reference_link=open_todo.reference_link,
-                            created_by=open_todo.created_by,
-                        )
+                    copied = ProtocolTodo(
+                        protocol_element_block_id=protocol_block.id,
+                        sort_index=next_sort_index,
+                        task=open_todo.task,
+                        assigned_user_id=open_todo.assigned_user_id,
+                        assigned_participant_id=open_todo.assigned_participant_id,
+                        todo_status_id=open_todo.todo_status_id,
+                        due_date=open_todo.due_date,
+                        due_event_id=open_todo.due_event_id,
+                        due_marker=open_todo.due_marker,
+                        completed_at=open_todo.completed_at,
+                        reference_link=open_todo.reference_link,
+                        created_by=open_todo.created_by,
                     )
+                    db.add(copied)
+                    if todo_collective_service.is_parent(open_todo):
+                        # Nutzerentscheid 9.12.2026: Sammelpendenz mit allen Personen übernehmen,
+                        # der Status jeder Person bleibt erhalten
+                        todo_collective_service.copy_members(db, open_todo, copied)
                     next_sort_index += 10
         return created_blocks
 

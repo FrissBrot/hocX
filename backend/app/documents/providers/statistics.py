@@ -40,8 +40,9 @@ def _todo_scope(ctx: BuildContext):
     scope = todo_scope_for(ctx)
     if not scope.sees_everything and ctx.memo(("statistics", "todos_hidden"), lambda: _todos_hidden(ctx, scope)):
         ctx.restriction_note("todos")
-    if scope.read_all and ctx.memo(("statistics", "todos_standalone"), lambda: _has_standalone_todos(ctx)):
-        # Zahlen enthalten Pendenzen ohne Protokoll anderer Personen: fremde Exporte nur mit demselben Recht
+    if ctx.memo(("statistics", "todos_standalone"), lambda: _has_standalone_todos(ctx)):
+        # Zahlen können Pendenzen ohne Protokoll enthalten (auch nur die eigenen des Exportierenden,
+        # die andere nicht sehen): fremde Exporte nur mit «Alle Pendenzen sehen»
         ctx.used_access.add("todos")
         ctx.tenant_wide_access = True
     return scope
