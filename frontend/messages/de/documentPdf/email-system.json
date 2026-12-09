@@ -195,7 +195,8 @@
         "active": "Neuer Status: {status}",
         "area": "Bereich: {area}",
         "credentials": "Enthält die Passwort-Hashes aller Konten der Organisation",
-        "deletionDue": "Endgültige Löschung frühestens: {at}"
+        "deletionDue": "Endgültige Löschung frühestens: {at}",
+        "backupTarget": "Backup-Ziel {id} «{name}»: {change}"
       },
       "status": {
         "active": "aktiv",
@@ -226,7 +227,8 @@
         "tenant_import_authorized": "Import einer Organisation freigegeben",
         "recovery_kit_script": "Skript der Notfallmappe abgerufen",
         "tenant_deletion_scheduled": "Organisation zur Löschung vorgemerkt",
-        "tenant_deletion_cancelled": "Löschung einer Organisation abgebrochen"
+        "tenant_deletion_cancelled": "Löschung einer Organisation abgebrochen",
+        "backup_targets_changed": "Backup-Ziele geändert"
       },
       "areas": {
         "ntfy": "Alarmkanal (ntfy)",
@@ -237,7 +239,14 @@
         "claude_access": "Claude-Zugriff der Plattform"
       },
       "adminFallback": "Plattform-Admin #{id}",
-      "jobActor": "Hintergrundjob (Löschfrist abgelaufen)"
+      "jobActor": "Hintergrundjob (Löschfrist abgelaufen)",
+      "backupWorkerActor": "backup-worker (Server-Konfiguration)",
+      "backupTargetDefault": "Ziel {id}",
+      "backupTargetChange": {
+        "added": "hinzugefügt",
+        "changed": "geändert (Adresse, gepinnte Identität oder «unveränderlich»)",
+        "removed": "entfernt"
+      }
     },
     "nonprofit": {
       "lapsedSubject": "{tenant}: Nonprofit-Abo nur noch lesbar",

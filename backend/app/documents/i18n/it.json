@@ -459,6 +459,7 @@
         "admin_role_changed": "Ruolo di un admin della piattaforma modificato",
         "admin_sessions_ended": "Sessioni di un admin della piattaforma terminate",
         "admin_status_changed": "Admin della piattaforma attivato o disattivato",
+        "backup_targets_changed": "Destinazioni di backup modificate",
         "recovery_kit_script": "Script del kit di emergenza scaricato",
         "restore_full": "Ripristino completo avviato",
         "restore_tenant": "Ripristino di un’organizzazione avviato",
@@ -485,11 +486,19 @@
         "ntfy": "Canale di allarme (ntfy)",
         "status_token": "Chiave di accesso del monitoraggio esterno"
       },
+      "backupTargetChange": {
+        "added": "aggiunta",
+        "changed": "modificata (indirizzo, identità fissata o «immutabile»)",
+        "removed": "rimossa"
+      },
+      "backupTargetDefault": "Destinazione {id}",
+      "backupWorkerActor": "backup-worker (configurazione del server)",
       "cliActor": "Console del server (admin_cli)",
       "fact": {
         "active": "Nuovo stato: {status}",
         "admin": "Account admin: {name}",
         "area": "Ambito: {area}",
+        "backupTarget": "Destinazione di backup {id} «{name}»: {change}",
         "credentials": "Contiene gli hash delle password di tutti gli account dell’organizzazione",
         "deletionDue": "Eliminazione definitiva non prima di: {at}",
         "newName": "Nuova organizzazione: {name}",

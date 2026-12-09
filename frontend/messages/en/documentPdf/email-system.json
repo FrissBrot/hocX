@@ -195,7 +195,8 @@
         "active": "New status: {status}",
         "area": "Area: {area}",
         "credentials": "Contains the password hashes of all accounts of the organisation",
-        "deletionDue": "Final deletion no earlier than: {at}"
+        "deletionDue": "Final deletion no earlier than: {at}",
+        "backupTarget": "Backup target {id} “{name}”: {change}"
       },
       "status": {
         "active": "active",
@@ -226,7 +227,8 @@
         "tenant_import_authorized": "Import of an organisation authorised",
         "recovery_kit_script": "Recovery kit script retrieved",
         "tenant_deletion_scheduled": "Organisation scheduled for deletion",
-        "tenant_deletion_cancelled": "Deletion of an organisation cancelled"
+        "tenant_deletion_cancelled": "Deletion of an organisation cancelled",
+        "backup_targets_changed": "Backup targets changed"
       },
       "areas": {
         "ntfy": "Alert channel (ntfy)",
@@ -237,7 +239,14 @@
         "claude_access": "Platform Claude access"
       },
       "adminFallback": "Platform admin #{id}",
-      "jobActor": "Background job (deletion period expired)"
+      "jobActor": "Background job (deletion period expired)",
+      "backupWorkerActor": "backup worker (server configuration)",
+      "backupTargetDefault": "Target {id}",
+      "backupTargetChange": {
+        "added": "added",
+        "changed": "changed (address, pinned identity or “immutable”)",
+        "removed": "removed"
+      }
     },
     "nonprofit": {
       "lapsedSubject": "{tenant}: Nonprofit plan is now read-only",

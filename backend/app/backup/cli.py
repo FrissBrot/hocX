@@ -41,7 +41,7 @@ from typing import Any
 
 from app.backup import erasure_export
 from app.backup.borg import Borg, BorgError
-from app.backup.config import BackupConfig, BackupConfigError, load_config
+from app.backup.config import MAX_TARGETS, BackupConfig, BackupConfigError, load_config
 from app.backup.pgtools import PgTarget, PgToolError, PgTools, validate_db_name
 from app.backup.repository import RepositoryView
 from app.backup.restore_core import (
@@ -799,7 +799,8 @@ def cmd_enqueue_backup(args: argparse.Namespace) -> int:
     from app.models import BackupJob, BackupSet
 
     target_id = int(getattr(args, "target", 1) or 1)
-    load_config(target_id)  # ungültige Zielnummer früh melden
+    if not 1 <= target_id <= MAX_TARGETS:  # nur die Nummer prüfen: Repository-Zugang braucht dieser Befehl nicht
+        raise BackupConfigError(f"Backup-Ziel {target_id} ist ungültig (1 bis {MAX_TARGETS})")
     key = f"{args.trigger}:{args.key or uuid.uuid4().hex}"
     if target_id != 1:
         key = f"t{target_id}:{key}"
