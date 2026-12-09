@@ -675,7 +675,6 @@
   line-height: var(--leading-snug);
   text-align: center;
   cursor: grab;
-  transition: border-color var(--dur-fast) ease, box-shadow var(--dur-fast) ease;
 }
 
 .studio-tile > svg {
@@ -849,12 +848,8 @@
 
 /* Laptop (Design «Laptop», ≤ 1300 px): Leisten etwas schmaler */
 @media (max-width: 1300px) { /* design-ok: Laptop-Stufe des Studio-Designs (45feb388e3e2) */
-  .studio-left {
+  .studio-left:not(.studio-left-collapsed) {
     grid-template-columns: 60px 216px;
-  }
-
-  .studio-left-collapsed {
-    grid-template-columns: 60px;
   }
 
   .studio-right:not(.studio-right-collapsed) {
@@ -2096,14 +2091,6 @@
   min-width: 0;
 }
 
-.studio-prop-type {
-  color: var(--muted);
-  font-size: var(--text-xs);
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
 .studio-prop-name {
   width: 100%;
   min-height: var(--button-height);
@@ -2123,12 +2110,6 @@
 .studio-prop-name:focus {
   border-color: var(--accent);
   background: var(--panel-solid);
-}
-
-.studio-prop-actions {
-  display: inline-flex;
-  flex: none;
-  gap: var(--space-1);
 }
 
 .studio-prop-lead {

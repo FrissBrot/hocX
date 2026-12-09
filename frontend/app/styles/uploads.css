@@ -59,15 +59,6 @@
   opacity: 0.6;
 }
 
-.participant-sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}
-
 /* Mitgliederliste: Zusatzfilter (Login, Rolle, Tarif) und Leiste für Mehrfachaktionen */
 .participant-filter-selects {
   display: flex;
@@ -347,12 +338,6 @@
 
 .person-tariff-card:hover {
   border-color: var(--border-strong);
-}
-
-.person-tariff-card-active,
-.person-tariff-card-active:hover {
-  border-color: var(--accent);
-  background: var(--accent-soft);
 }
 
 .person-login-row {
