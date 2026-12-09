@@ -56,6 +56,7 @@ export default async function PersonDetailPage({ params }: { params: Promise<{ i
           templates: can(session, "meetings.read"),
         }}
         actorPermissions={session.permissions ?? []}
+        actorAssignedOnly={session.assigned_only ?? []}
         enabledFeatures={session.current_tenant?.enabled_features ?? []}
         ownUserId={session.user?.id ?? null}
         tenantRequiresMfa={Boolean(session.current_tenant?.require_mfa)}

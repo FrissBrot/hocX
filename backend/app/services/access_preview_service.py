@@ -32,7 +32,6 @@ from app.schemas.role import (
     AccessPreviewRead,
     AccessPreviewSubmission,
     AccessPreviewSubmissions,
-    RoleRef,
 )
 from app.services import public_id_service, role_service
 from app.services import submission_reviewer_service as reviewers
@@ -95,12 +94,16 @@ def preview(db: Session, actor: CurrentUser, user_public_id: uuid.UUID) -> Acces
         raise
 
     target = build_current_user(db, target_row)
+    # Welche Rolle gibt welches Recht: aus den Rollen des Kontos selbst (nie aus anderen Konten)
+    roles = role_service.roles_by_user(db, [target_row.id]).get(target_row.id, [])
+    role_rights = role_service.role_permissions(db, [role.id for role in roles])
     permissions = [
         AccessPreviewPermission(
             key=key.value,
             scope=(SCOPE_ALL if target.sees_all(key) else SCOPE_ASSIGNED) if key in SCOPED_PERMISSIONS else None,
             feature_access=_feature_access(target, key),
             effective=target.can(key),
+            granted_by=[role_service.role_ref(role) for role in roles if key.value in role_rights.get(role.id, frozenset())],
         )
         for key in CATALOG
         if key.value in target.permissions
@@ -111,7 +114,7 @@ def preview(db: Session, actor: CurrentUser, user_public_id: uuid.UUID) -> Acces
         display_name=target_row.display_name,
         is_active=target_row.is_active,
         login_enabled=target_row.login_enabled,
-        roles=[RoleRef(id=role.public_id, name=role.name, system_key=role.system_key) for role in target.roles],
+        roles=[role_service.role_ref(role) for role in roles],
         permissions=permissions,
         enabled_features=sorted(target.current_tenant_features),
         read_only_features=sorted(target.current_tenant_read_only_features),

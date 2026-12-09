@@ -178,3 +178,49 @@ def test_preview_lists_only_titles_the_actor_may_read(db, org):
     db.commit()
     result = routes.get_access_preview(org["reviewer"].public_id, db, build_current_user(db, manager))
     assert [item.title for item in result.submissions.assigned] == ["Berichte"]
+
+
+def test_preview_names_the_roles_that_grant_each_permission(db, org):
+    # «Woher kommt ein Recht»: zwei Rollen, eine Implikation (meetings.edit => meetings.read) und
+    # ein Recht, das beide Rollen geben
+    editor_role = role_service.create_role(db, org["actor"], RoleCreate(name="Redaktion", permissions=["meetings.edit", "files.read"]))
+    reader_role = role_service.create_role(db, org["actor"], RoleCreate(name="Lesen", permissions=["meetings.read", "files.read"]))
+    db.flush()
+    member = make_app_user(db, "mitglied@vorschau.example", tenant_id=org["tenant"].id, role_code="reader")
+    role_service.set_user_roles(db, None, member, [editor_role, reader_role])
+    db.commit()
+
+    result = routes.get_access_preview(member.public_id, db, org["actor"])
+
+    by_key = {item.key: sorted(role.name for role in item.granted_by) for item in result.permissions}
+    assert by_key["meetings.edit"] == ["Redaktion"]
+    assert by_key["meetings.read_drafts"] == ["Redaktion"]  # nur über die Implikation
+    assert by_key["meetings.read"] == ["Lesen", "Redaktion"]
+    assert by_key["files.read"] == ["Lesen", "Redaktion"]
+    assert all(by_key.values())
+
+
+def test_preview_granted_by_never_lists_foreign_tenant_roles_and_keeps_the_no_escalation_rule(db, org):
+    # Rolle gleichen Namens im fremden Mandanten taucht nie auf
+    foreign_admin = make_app_user(db, "admin@fremd.example", tenant_id=org["other"].id, role_code="admin")
+    foreign_role = role_service.create_role(db, build_current_user(db, foreign_admin), RoleCreate(name="Prüfer", permissions=["submissions.review"]))
+    db.commit()
+
+    result = routes.get_access_preview(org["reviewer"].public_id, db, org["actor"])
+    granted = {role.id for item in result.permissions for role in item.granted_by}
+    assert granted == {role.id for role in result.roles}
+    assert foreign_role.public_id not in granted
+
+    # Keine Ausweitung: wer das Recht eines Kontos nicht selbst hat, sieht weder Vorschau noch Rollenherkunft
+    manager = make_app_user(db, "verwalter2@vorschau.example", tenant_id=org["tenant"].id, role_code="reader")
+    role = role_service.create_role(db, org["actor"], RoleCreate(name="Benutzerverwaltung 2", permissions=["access.manage", "meetings.read"]))
+    db.flush()
+    role_service.set_user_roles(db, None, manager, [role])
+    db.commit()
+    with pytest.raises(HTTPException) as exc:
+        routes.get_access_preview(org["reviewer"].public_id, db, build_current_user(db, manager))
+    assert exc.value.status_code == 403 and exc.value.detail["code"] == "permission_not_held"
+    # Konto des fremden Mandanten bleibt 404, auch mit Rollen
+    with pytest.raises(HTTPException) as exc:
+        routes.get_access_preview(foreign_admin.public_id, db, org["actor"])
+    assert exc.value.status_code == 404

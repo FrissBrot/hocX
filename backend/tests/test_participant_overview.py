@@ -195,3 +195,36 @@ def test_bulk_invite_does_not_reveal_a_taken_login_email(db, mail):
     person = _person(db, tenant, "Doppelt", f"actor-admin-{tenant.id}@example.com")  # E-Mail des Admins
     result = participant_routes.bulk_invite_participants(ParticipantBulkInvite(participant_ids=[person.public_id]), db=db, user=actor)
     assert result.done == [person.public_id] and result.skipped == []
+
+
+def test_last_login_only_with_access_manage_and_only_own_tenant(db):
+    from datetime import datetime, timedelta, timezone
+
+    from app.models import AuthEvent
+
+    tenant = make_tenant(db)
+    other = make_tenant(db, "Other")
+    account = make_app_user(db, "letzter-login@example.com", tenant_id=tenant.id, role_code="writer")
+    now = datetime.now(timezone.utc)
+    older, newer = now - timedelta(days=5), now - timedelta(days=3)
+    for ts, event_type, event_tenant in (
+        (older, "login.success", tenant.id),
+        (newer, "login.success", tenant.id),
+        (now, "login.failure", tenant.id),  # kein Erfolg
+        (now, "login.success", other.id),  # anderer Mandant
+    ):
+        db.add(AuthEvent(ts=ts, event_type=event_type, outcome="success", actor_kind="user", actor_user_id=account.id, tenant_id=event_tenant))
+    db.flush()
+
+    admin = _actor(db, tenant)
+    read = participant_routes.get_participant(account.public_id, db=db, user=admin)
+    assert read.last_login_at == newer
+
+    # Ohne access.manage (Schreiber verwaltet Teilnehmende, aber keine Zugänge): Feld bleibt leer
+    writer = _actor(db, tenant, role="writer")
+    read = participant_routes.get_participant(account.public_id, db=db, user=writer)
+    assert read.last_login_at is None
+
+    # Konto ohne Anmeldung: kein Wert
+    never = make_app_user(db, "nie@example.com", tenant_id=tenant.id, role_code="reader")
+    assert participant_routes.get_participant(never.public_id, db=db, user=admin).last_login_at is None

@@ -248,7 +248,31 @@
     "passwordDescriptionConfirm": "Teile das Passwort der Person sicher mit. Der Login wird erst aktiv, wenn sie den Link in der Mail an ihre Adresse bestätigt. Einfacher ist eine Einladung per E-Mail.",
     "emailLoginNoPermission": "Login-Adresse: ändern kann sie nur, wer das Recht «Benutzer & Rollen verwalten» hat.",
     "loginStatusNoPermission": "Aktiv und Austritt eines Kontos mit Login ändert nur, wer das Recht «Benutzer & Rollen verwalten» hat.",
-    "templatesNoPermission": "Vorlagen sind nur mit dem Recht «Sitzungen ansehen» sichtbar."
+    "templatesNoPermission": "Vorlagen sind nur mit dem Recht «Sitzungen ansehen» sichtbar.",
+    "access": {
+      "blockLogin": "Anmeldung",
+      "blockRoles": "Rollen",
+      "blockRights": "Was das Konto darf",
+      "rightsFrom": "aus den gewählten Rollen",
+      "statusBlocked": "Login gesperrt",
+      "noneText": "Die Person erscheint in Anwesenheit, Bussen und Aufgaben, kann sich aber nicht anmelden.",
+      "activeText": "Meldet sich mit {email} an.",
+      "activeTextNoEmail": "Kann sich anmelden.",
+      "blockedText": "Die Person ist ausgetreten. Der Login bleibt gespeichert, die Anmeldung ist gesperrt.",
+      "inviteHint": "Mit einer Einladung legt die Person ihr Passwort selbst fest. Der Login wird aktiv, sobald sie annimmt.",
+      "rowMfa": "Zweiter Faktor",
+      "mfaOptional": "Freiwillig für diese Rollen.",
+      "mfaMissing": "Für dieses Konto ist ein zweiter Faktor Pflicht.",
+      "mfaActive": "Zweiter Faktor eingerichtet.",
+      "rowLastLogin": "Zuletzt angemeldet",
+      "neverLoggedIn": "Noch nie angemeldet",
+      "previewOpen": "Vorschau öffnen",
+      "panelTitle": "Rolle bearbeiten: {name}",
+      "panelNotice": "Die Änderung gilt für alle Konten mit dieser Rolle ({count}), nicht nur für {name}.",
+      "openManagement": "In der Rollenverwaltung öffnen",
+      "leaveConfirm": "Diese Person hat ungespeicherte Änderungen. Sie gehen beim Wechsel zur Rollenverwaltung verloren.",
+      "leaveAction": "Trotzdem wechseln"
+    }
   },
   "newMember": {
     "description": "Die Person erscheint danach in der Mitgliederliste. Ohne Einladung bleibt sie Mitglied ohne Login.",
