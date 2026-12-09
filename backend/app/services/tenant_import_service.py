@@ -2164,6 +2164,9 @@ class TenantImportService:
         *, task_package_item_map: dict[int, int] | None = None, cycle_config_map: dict[int, int] | None = None,
     ) -> dict[int, int]:
         id_map: dict[int, int] = {}
+        # Nur echte Sammelpendenzen (ohne eigene Eltern) dürfen Eltern sein - ein manipuliertes Archiv
+        # verschachtelt sonst oder hängt Kinder an gewöhnliche Pendenzen
+        collective_parents: dict[int, int] = {}
         task_package_item_map = task_package_item_map or {}
         cycle_config_map = cycle_config_map or {}
         # Sammelpendenz (0960): Eltern-Pendenzen zuerst, damit jedes Kind beim Einfügen schon auf die
@@ -2183,11 +2186,13 @@ class TenantImportService:
                 "element_ref": self._remap_public_refs(data.get("element_ref")),
                 "fine_rule_id": None,
                 # Eltern-Pendenz fehlt im Archiv (beschädigt): das Kind wird eine gewöhnliche Pendenz
-                "parent_id": id_map.get(data["parent_id"]) if data.get("parent_id") else None,
+                "parent_id": collective_parents.get(data["parent_id"]) if data.get("parent_id") else None,
             })
             self.db.add(new_row)
             self.db.flush()
             id_map[row["id"]] = new_row.id
+            if new_row.completion_mode == "individual" and new_row.parent_id is None:
+                collective_parents[row["id"]] = new_row.id
         self.db.commit()
         return id_map
 

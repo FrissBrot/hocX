@@ -1224,6 +1224,8 @@ class TenantCloneService:
             key=lambda todo: todo.parent_id is not None,
         )
         id_map: dict[int, int] = {}
+        # Nur echte Sammelpendenzen (ohne eigene Eltern) dürfen Eltern sein
+        collective_parents: dict[int, int] = {}
         task_package_item_map = task_package_item_map or {}
         cycle_config_map = cycle_config_map or {}
         for row in rows:
@@ -1240,11 +1242,13 @@ class TenantCloneService:
                 "element_ref": replace_public_ids(row.element_ref, self._element_ref_public_ids),
                 # Regel des Quellmandanten - todo_fine_transfer.clone trägt die neue nach
                 "fine_rule_id": None,
-                "parent_id": id_map.get(row.parent_id) if row.parent_id is not None else None,
+                "parent_id": collective_parents.get(row.parent_id) if row.parent_id is not None else None,
             })
             db.add(new_row)
             db.flush()
             id_map[row.id] = new_row.id
+            if new_row.completion_mode == "individual" and new_row.parent_id is None:
+                collective_parents[row.id] = new_row.id
         db.commit()
         return id_map
 

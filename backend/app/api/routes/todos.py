@@ -1,4 +1,5 @@
 import uuid
+from decimal import Decimal
 from types import SimpleNamespace
 
 from sqlalchemy import case, func, select, true
@@ -699,6 +700,13 @@ def accept_todo_tracked_change(
     # guard consistently with patch/delete above rather than special-casing this endpoint.
     if protocol_id:
         protocol_service.get_protocol_or_404_not_frozen(db, protocol_id)
+    if existing.pending_delete:
+        # Endgültiges Löschen (auch der Kinder einer Sammelpendenz): dieselbe Bussen-Prüfung wie DELETE
+        try:
+            for item in [existing, *_collective_children(db, existing)]:
+                todo_fine_service.ensure_may_change(db, item, actor_user_id=user.user_id, can_manage=user.can(P.FINES_MANAGE))
+        except todo_fine_service.TodoFineError as exc:
+            raise HTTPException(status_code=409, detail={"code": exc.code, "message": str(exc)}) from exc
     block_id_before = existing.protocol_element_block_id
     _note_todos_change(db, protocol_id, block_id_before, user)
     try:
@@ -731,11 +739,15 @@ def delete_todo(
     track_changes_active = bool(protocol and protocol.status == "geplant" and protocol.track_changes_enabled)
     # Löschen beendet eine laufende Busse: nicht durch die gebüsste Person selbst. Eingefrorene
     # Bussen bleiben stehen (todo_fine.protocol_todo_id ON DELETE SET NULL, Snapshots).
+    # Sammelpendenz: Löschen der Eltern-Pendenz löscht alle Kinder mit (ON DELETE CASCADE) - die
+    # laufenden Bussen der Kinder zählen wie die eigenen (Security-Review 1.14, MEDIUM-1)
+    affected = [existing, *_collective_children(db, existing)]
     try:
-        todo_fine_service.ensure_may_change(db, existing, actor_user_id=user.user_id, can_manage=user.can(P.FINES_MANAGE))
+        for item in affected:
+            todo_fine_service.ensure_may_change(db, item, actor_user_id=user.user_id, can_manage=user.can(P.FINES_MANAGE))
     except todo_fine_service.TodoFineError as exc:
         raise HTTPException(status_code=409, detail={"code": exc.code, "message": str(exc)}) from exc
-    running_before = todo_fine_service.running_amount(db, existing)
+    running_before = sum((todo_fine_service.running_amount(db, item) for item in affected), Decimal("0"))
     block_id_before = existing.protocol_element_block_id
     _note_todos_change(db, protocol_id, block_id_before, user)
     try:
@@ -759,6 +771,11 @@ def delete_todo(
     todos = service.list_todos(db, block_id)
     todo_read = next((item for item in todos if item.id == todo_id), None)
     return {"pending_delete": True, "message": "Todo pending delete", "todo": todo_read}
+
+
+def _collective_children(db: Session, todo: ProtocolTodo) -> list[ProtocolTodo]:
+    """Kinder einer Sammelpendenz (leer für jede andere Pendenz)."""
+    return todo_collective_service.children(db, todo.id) if todo_collective_service.is_parent(todo) else []
 
 
 def _todo_read(db: Session, todo_id: int) -> ProtocolTodoRead | None:

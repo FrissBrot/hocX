@@ -301,3 +301,27 @@ def test_document_view_needs_read_all(db, org):
     assert str(P.TODOS_READ_ALL) not in document_service.missing_export_permissions(db, admin_all)
     assert str(P.TODOS_READ_ALL) in document_service.missing_export_permissions(db, without)
     assert document_service.document_view_key(db, without) != document_service.FULL_VIEW
+
+
+def test_deleting_the_parent_does_not_drop_a_running_fine_of_a_child(db, org, monkeypatch):
+    """Security-Review 1.14 (MEDIUM-1): die Eltern-Pendenz hat keine Person und damit nie eine eigene
+    Busse - ihr Löschen (samt Kindern) prüft darum die laufenden Bussen jedes Kindes."""
+    from decimal import Decimal
+
+    from app.services import todo_fine_service
+
+    parent = _create(db, org)
+    lea_child = _children(db, parent)[org.people["lea"].id]
+    # Lea darf bearbeiten und sieht die Sammelpendenz, verwaltet aber keine Finanzen
+    lea_editor = make_current_user(org.tenant.id, user_id=org.people["lea"].id, permissions=EDITOR | {P.TODOS_READ_ALL})
+    monkeypatch.setattr(
+        todo_fine_service, "running_amount",
+        lambda db, todo, participant_id=None: Decimal("5") if todo.id == lea_child.id and participant_id in (None, org.people["lea"].id) else Decimal("0"),
+    )
+    with pytest.raises(HTTPException) as caught:
+        todo_routes.delete_todo(todo_id=parent.public_id, db=db, user=lea_editor)
+    assert caught.value.status_code == 409 and caught.value.detail["code"] == "todo_fine_running"
+    assert db.get(ProtocolTodo, parent.id) is not None
+    # Wer die Busse nicht selbst trägt, darf löschen; die Kinder gehen mit
+    todo_routes.delete_todo(todo_id=parent.public_id, db=db, user=org.users["timo"])
+    assert not db.scalars(select(ProtocolTodo).where(ProtocolTodo.parent_id == parent.id)).all()

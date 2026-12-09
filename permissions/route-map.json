@@ -4061,6 +4061,9 @@
       "handler": "todos.accept_todo_tracked_change",
       "requires": [
         "meetings.edit"
+      ],
+      "branches": [
+        "fines.manage"
       ]
     },
     "POST /api/protocol-todos/{todo_id}/collective": {
