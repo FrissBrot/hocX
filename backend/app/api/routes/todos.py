@@ -12,8 +12,10 @@ from app.core.db import get_db
 from app.notifications import inbox as inbox_notifications
 from app.core.permissions import P
 from app.core.security import CurrentUser, get_current_user, require_any_permission, permission_denied, require_permission
-from app.models.entities import ElementType, Event, Protocol, ProtocolElement, ProtocolElementBlock, ProtocolTodo, Template
+from app.models.entities import ElementType, Event, Participant, Protocol, ProtocolElement, ProtocolElementBlock, ProtocolTodo, Template
 from app.schemas.protocol import (
+    TodoCollectiveCreate,
+    TodoCollectiveMemberAdd,
     ProtocolTodoCreate,
     ProtocolTodoRead,
     ProtocolTodoUpdate,
@@ -31,7 +33,7 @@ from app.services.protocol_service import ProtocolService
 from app.services.protocol_todo_service import ProtocolTodoService
 from app.services.file_service import FileService
 from app.services import submission_reviewer_service as submission_reviewers
-from app.services import todo_fine_service, todo_status_service, todo_submission_service
+from app.services import todo_collective_service, todo_fine_service, todo_status_service, todo_submission_service
 from app.core.sql_like import LIKE_ESCAPE, contains_pattern
 from app.services.event_categories import HOLIDAY_CATEGORY_ID
 
@@ -94,15 +96,65 @@ def create_standalone_todo(
 ):
     """Create a todo not tied to any protocol block."""
     require_permission(user, P.MEETINGS_EDIT)
+    people = _creation_people(db, user, payload, block_id=None)
     try:
         todo = service.create_standalone_todo(db, user.current_tenant_id, payload, actor_user_id=user.user_id)
     except (SQLAlchemyError, ValueError) as exc:
         db.rollback()
         raise HTTPException(status_code=400, detail="Todo could not be created") from exc
+    _assign_created(db, user, todo, payload, people)
     row = service.repository.get_row(db, todo.id)
     if row is None:
         raise HTTPException(status_code=500, detail="Created todo not found")
     return service._row_to_list_item(db, row)
+
+
+def _creation_people(db: Session, user: CurrentUser, payload: ProtocolTodoCreate, *, block_id: int | None) -> list[int] | None:
+    """Mehrere Verantwortliche beim Erstellen (assigned_participant_ids): vor dem Anlegen auflösen und
+    prüfen wie beim Zuweisen, damit bei einer unzulässigen Person keine halbe Pendenz entsteht.
+    Unbekannte und fremde Personen ergeben dieselbe Antwort."""
+    if not payload.assigned_participant_ids:
+        if payload.completion_mode == todo_collective_service.INDIVIDUAL:
+            raise HTTPException(status_code=400, detail={"code": "todo_collective_no_people", "message": "Eine Sammelpendenz braucht mindestens eine Person."})
+        return None
+    people: list[int] = []
+    for public_id in dict.fromkeys(payload.assigned_participant_ids):
+        resolved = public_id_service.resolve_internal_id(db, Participant, public_id, tenant_id=user.current_tenant_id)
+        allowed = resolved is not None and (
+            service.repository.participant_allowed_for_tenant(db, user.current_tenant_id, resolved)
+            if block_id is None
+            else service.repository.participant_allowed_for_block(db, block_id, resolved)
+        )
+        if not allowed:
+            raise HTTPException(status_code=400, detail={"code": "todo_assignee_unavailable", "message": _TODO_VALUE_ERRORS["Assigned participant is not available for this template"][1]})
+        people.append(resolved)
+    return people
+
+
+def _assign_created(db: Session, user: CurrentUser, todo: ProtocolTodo, payload: ProtocolTodoCreate, people: list[int] | None) -> None:
+    """Nach dem Anlegen: Sammelpendenz (je Person eine Pendenz) oder gemeinsame Mehrfachzuweisung."""
+    if people is None:
+        return
+    try:
+        if payload.completion_mode == todo_collective_service.INDIVIDUAL:
+            todo_collective_service.make_collective(db, todo, people, repository=service.repository, actor_user_id=user.user_id)
+            audit.log(
+                db, action="todo.collective_created", actor=user, entity_type="protocol_todo", entity_id=todo.id,
+                details={"origin": "create", "people": len(people)},
+            )
+        else:
+            service.update_todo(
+                db, todo.id, ProtocolTodoUpdate(assigned_participant_ids=[
+                    public_id_service.resolve_public_id(db, Participant, pid) for pid in people
+                ]),
+                actor_user_id=user.user_id, can_manage_fines=user.can(P.FINES_MANAGE),
+            )
+    except todo_collective_service.CollectiveError as exc:
+        db.rollback()
+        raise HTTPException(status_code=409, detail={"code": exc.code, "message": str(exc)}) from exc
+    except (SQLAlchemyError, ValueError) as exc:
+        db.rollback()
+        raise HTTPException(status_code=400, detail="Todo could not be created") from exc
 
 
 @router.get("/todos/blocks")
@@ -242,7 +294,10 @@ def list_protocol_block_todos(
         return result
     query, *_ = service.repository._base_todo_query()
     rows = db.execute(
-        query.where(ProtocolTodo.protocol_element_block_id.in_([block_id for block_id, _ in blocks])).order_by(
+        query.where(
+            ProtocolTodo.protocol_element_block_id.in_([block_id for block_id, _ in blocks]),
+            ProtocolTodo.parent_id.is_(None),  # Kinder einer Sammelpendenz: keine eigenen Zeilen
+        ).order_by(
             ProtocolTodo.protocol_element_block_id.asc(), ProtocolTodo.sort_index.asc(), ProtocolTodo.id.asc()
         )
     ).all() if blocks else []
@@ -274,12 +329,14 @@ def create_todo(
     access_service.ensure_can_read_protocol(db, user, protocol_id, detail="Protocol element block not found")
     protocol = _get_protocol_or_404(db, protocol_id)
     track_changes_active = bool(protocol.status == "geplant" and protocol.track_changes_enabled)
+    people = _creation_people(db, user, payload, block_id=block.id)
     _note_todos_change(db, protocol_id, block.id, user)
     try:
         todo = service.create_todo(db, block.id, payload, track_changes_active=track_changes_active, actor_user_id=user.user_id)
     except (SQLAlchemyError, ValueError) as exc:
         db.rollback()
         raise HTTPException(status_code=400, detail="Todo could not be created") from exc
+    _assign_created(db, user, todo, payload, people)
     _broadcast_block_todos(db, protocol_id, block.id, user)
     todos = service.list_todos(db, block.id)
     return next(item for item in todos if item.id == todo.public_id)
@@ -353,6 +410,13 @@ _TODO_VALUE_ERRORS = {
     "Unknown todo status": ("todo_invalid", "Unbekannter Status."),
 }
 
+_COLLECTIVE_MESSAGES = {
+    "todo_collective_child_locked": "Aufgabe, Fälligkeit und Tags gelten für die ganze Sammelpendenz und werden dort geändert.",
+    "todo_collective_assignees": "Personen einer Sammelpendenz werden einzeln hinzugefügt oder entfernt.",
+    "todo_collective_status": "Den Status setzt jede Person selbst; «Offene abbrechen und abschliessen» schliesst die Sammelpendenz.",
+}
+
+
 @router.patch("/protocol-todos/{todo_id}", response_model=ProtocolTodoRead)
 def patch_todo(
     todo_id: uuid.UUID,
@@ -411,6 +475,9 @@ def patch_todo(
     except todo_fine_service.TodoFineError as exc:
         # Die Prüfung läuft vor jedem Schreiben - nichts zurückzurollen
         raise HTTPException(status_code=409, detail={"code": exc.code, "message": str(exc)}) from exc
+    except todo_collective_service.CollectiveError as exc:
+        # Sammelpendenz: Kind nur Status, Eltern-Pendenz ohne eigene Personen/Status (vor jedem Schreiben)
+        raise HTTPException(status_code=409, detail={"code": exc.code, "message": _COLLECTIVE_MESSAGES.get(exc.code, str(exc))}) from exc
     except ValueError as exc:
         # Erwartete Validierung (nicht ins Fehlerprotokoll): Grund mit stabilem Code zurückgeben,
         # statt ihn hinter «Todo could not be updated» zu verstecken
@@ -431,9 +498,9 @@ def patch_todo(
         # Fälligkeit, Verantwortliche, Tags oder Abbrechen: kann eine laufende Busse ändern
         audit.log(db, action="todo.fine_relevant_changed", actor=user, entity_type="protocol_todo", entity_id=existing.id, details=fine_changes)
     _broadcast_block_todos(db, protocol_id, todo.protocol_element_block_id, user)
-    if todo.protocol_element_block_id is None:
-        # Standalone (z. B. aus einem Aufgabenpaket): nur diese eine Zeile laden statt aller
-        # protokollfreien Todos.
+    if todo.protocol_element_block_id is None or todo.parent_id is not None:
+        # Standalone (z. B. aus einem Aufgabenpaket) oder Kind einer Sammelpendenz (keine eigene
+        # Zeile im Block): nur diese eine Zeile laden statt aller protokollfreien Todos.
         row = service.repository.get_row(db, todo.id)
         if row is None:
             raise HTTPException(status_code=404, detail="Todo not found")
@@ -454,6 +521,9 @@ def create_submission_from_todo(
     require_permission(user, P.SUBMISSIONS_MANAGE)  # bindet das Modul abgabebox (require_feature, write)
     require_permission(user, P.MEETINGS_EDIT)
     existing = _todo_or_404(db, user, todo_id)
+    if todo_collective_service.is_parent(existing) or todo_collective_service.is_child(existing):
+        # Abgabe aus einer Sammelpendenz (Abgabefeld je Person) folgt mit «Abgaben neu»
+        raise HTTPException(status_code=409, detail={"code": "todo_collective_submission", "message": "Für eine Sammelpendenz lässt sich (noch) keine Einzelabgabe erstellen."})
     protocol_id = access_service.repository.protocol_id_for_todo(db, todo_id=existing.id)
     if protocol_id:
         protocol = _get_protocol_or_404(db, protocol_id)
@@ -698,3 +768,141 @@ def _todo_read(db: Session, todo_id: int) -> ProtocolTodoRead | None:
         return None
     service._prime_public_ids(db, [row])
     return service._row_to_todo_read(db, row)
+
+
+# ── Sammelpendenz (1.14, todo_collective_service) ─────────────────────────────────────
+
+
+def _collective_parent_response(db: Session, todo_id: int) -> TodoListItem:
+    row = service.repository.get_row(db, todo_id)
+    if row is None:
+        raise HTTPException(status_code=404, detail="Todo not found")
+    service._prime_public_ids(db, [row])
+    return service._row_to_list_item(db, row)
+
+
+def _collective_people(db: Session, user: CurrentUser, public_ids: list[uuid.UUID]) -> list[int]:
+    """Personen-IDs im Mandanten des Kontos auflösen; unbekannt und fremd ergeben dieselbe Antwort.
+    Die Zuordnung zur Vorlage prüft der Service (validate_people)."""
+    people: list[int] = []
+    for public_id in dict.fromkeys(public_ids):
+        resolved = public_id_service.resolve_internal_id(db, Participant, public_id, tenant_id=user.current_tenant_id)
+        if resolved is None:
+            raise HTTPException(status_code=400, detail={"code": "todo_assignee_unavailable", "message": _TODO_VALUE_ERRORS["Assigned participant is not available for this template"][1]})
+        people.append(resolved)
+    return people
+
+
+def _collective_error(exc: todo_collective_service.CollectiveError) -> HTTPException:
+    status_code = 400 if exc.code == "todo_assignee_unavailable" else 409
+    message = _TODO_VALUE_ERRORS["Assigned participant is not available for this template"][1] if exc.code == "todo_assignee_unavailable" else str(exc)
+    return HTTPException(status_code=status_code, detail={"code": exc.code, "message": message})
+
+
+@router.post("/protocol-todos/{todo_id}/collective", response_model=TodoListItem)
+def convert_todo_to_collective(
+    todo_id: uuid.UUID,
+    payload: TodoCollectiveCreate,
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    """«In eine Sammelpendenz umwandeln»: aus einer gemeinsamen Pendenz wird eine Eltern-Pendenz mit
+    einer eigenen Pendenz je Person (ohne participant_ids: die heutigen Verantwortlichen). Rechte wie
+    das Ändern der Verantwortlichen (PATCH): meetings.edit und Leserecht; die gebüsste Person selbst
+    braucht finances.manage (todo_fine_service.ensure_may_change)."""
+    require_permission(user, P.MEETINGS_EDIT)
+    existing = _todo_or_404(db, user, todo_id)
+    people = _collective_people(db, user, payload.participant_ids) if payload.participant_ids is not None else None
+    try:
+        todo_fine_service.ensure_may_change(db, existing, actor_user_id=user.user_id, can_manage=user.can(P.FINES_MANAGE))
+        protocol_id = access_service.repository.protocol_id_for_todo(db, todo_id=existing.id)
+        _note_todos_change(db, protocol_id, existing.protocol_element_block_id, user)
+        created = todo_collective_service.make_collective(db, existing, people, repository=service.repository, actor_user_id=user.user_id)
+    except todo_fine_service.TodoFineError as exc:
+        raise HTTPException(status_code=409, detail={"code": exc.code, "message": str(exc)}) from exc
+    except todo_collective_service.CollectiveError as exc:
+        # Alle Prüfungen laufen vor dem ersten Schreiben (make_collective) - nichts zurückzurollen
+        raise _collective_error(exc) from exc
+    except SQLAlchemyError as exc:
+        db.rollback()
+        raise HTTPException(status_code=400, detail="Todo could not be converted") from exc
+    audit.log(
+        db, action="todo.collective_created", actor=user, entity_type="protocol_todo", entity_id=existing.id,
+        details={"origin": "convert", "people": len(created)},
+    )
+    _broadcast_block_todos(db, protocol_id, existing.protocol_element_block_id, user)
+    return _collective_parent_response(db, existing.id)
+
+
+@router.post("/protocol-todos/{todo_id}/collective/members", response_model=TodoListItem)
+def add_collective_members(
+    todo_id: uuid.UUID,
+    payload: TodoCollectiveMemberAdd,
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    """«Person hinzufügen»: je Person eine neue, offene Pendenz in der Sammelpendenz."""
+    require_permission(user, P.MEETINGS_EDIT)
+    existing = _todo_or_404(db, user, todo_id)
+    people = _collective_people(db, user, payload.participant_ids)
+    try:
+        protocol_id = access_service.repository.protocol_id_for_todo(db, todo_id=existing.id)
+        _note_todos_change(db, protocol_id, existing.protocol_element_block_id, user)
+        created = todo_collective_service.add_members(db, existing, people, repository=service.repository, actor_user_id=user.user_id)
+    except todo_collective_service.CollectiveError as exc:
+        raise _collective_error(exc) from exc
+    except SQLAlchemyError as exc:
+        db.rollback()
+        raise HTTPException(status_code=400, detail="Todo could not be updated") from exc
+    if created:
+        audit.log(
+            db, action="todo.collective_members_added", actor=user, entity_type="protocol_todo", entity_id=existing.id,
+            details={"people": len(created)},
+        )
+    _broadcast_block_todos(db, protocol_id, existing.protocol_element_block_id, user)
+    return _collective_parent_response(db, existing.id)
+
+
+@router.post("/protocol-todos/{todo_id}/collective/close", response_model=TodoListItem)
+def close_collective(
+    todo_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    """«Offene abbrechen und abschliessen»: alle noch offenen Pendenzen der Sammelpendenz abbrechen;
+    die Sammelpendenz schliesst danach von selbst (Trigger). Jede Pendenz läuft durch
+    ProtocolTodoService.update_todo (Bussen, Meldungen, Audit wie beim Abbrechen von Hand)."""
+    require_permission(user, P.MEETINGS_EDIT)
+    existing = _todo_or_404(db, user, todo_id)
+    if not todo_collective_service.is_parent(existing):
+        raise HTTPException(status_code=409, detail={"code": "todo_not_collective", "message": "Diese Pendenz ist keine Sammelpendenz."})
+    cancelled_id = todo_status_service.status_id_for(db, "cancelled")
+    open_children = todo_collective_service.open_children(db, existing.id)
+    can_manage_fines = user.can(P.FINES_MANAGE)
+    try:
+        # Erst alle prüfen (gebüsste Person selbst), dann schreiben
+        for child in open_children:
+            todo_fine_service.ensure_may_change(db, child, actor_user_id=user.user_id, can_manage=can_manage_fines)
+    except todo_fine_service.TodoFineError as exc:
+        raise HTTPException(status_code=409, detail={"code": exc.code, "message": str(exc)}) from exc
+    protocol_id = access_service.repository.protocol_id_for_todo(db, todo_id=existing.id)
+    _note_todos_change(db, protocol_id, existing.protocol_element_block_id, user)
+    try:
+        for child in open_children:
+            previous_status_id = child.todo_status_id
+            service.update_todo(
+                db, child.id, ProtocolTodoUpdate(todo_status_id=cancelled_id), actor_user_id=user.user_id, can_manage_fines=can_manage_fines,
+            )
+            audit.log(
+                db, action="todo.status_changed", actor=user, entity_type="protocol_todo", entity_id=child.id,
+                details={"from_status_id": previous_status_id, "to_status_id": cancelled_id, "origin": "collective_close"},
+            )
+    except (SQLAlchemyError, ValueError) as exc:
+        db.rollback()
+        raise HTTPException(status_code=400, detail="Todo could not be updated") from exc
+    audit.log(
+        db, action="todo.collective_closed", actor=user, entity_type="protocol_todo", entity_id=existing.id,
+        details={"cancelled": len(open_children)},
+    )
+    _broadcast_block_todos(db, protocol_id, existing.protocol_element_block_id, user)
+    return _collective_parent_response(db, existing.id)

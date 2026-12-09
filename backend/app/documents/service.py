@@ -827,7 +827,8 @@ from app.models.entities import DocumentRegistry as _Registry  # noqa: E402
 def document_view_key(db: Session, user: CurrentUser | None) -> str:
     """Wovon der Inhalt eines PDFs beim Exportierenden abhängt: Bussen nur die eigenen ohne
     finances.manage/reports.personal, Ranglisten nur die eigene Zeile ohne Personenauswertung,
-    eingeschränkte Leser nur ihre Vorlagen.
+    eingeschränkte Leser nur ihre Vorlagen, Pendenzen ohne Protokoll ohne «Alle Pendenzen sehen»
+    (todos.read_all, 1.14) nur die eigenen.
     «full» = keine dieser Einschränkungen (auch das Auto-PDF ohne Person); sonst je Konto. Ein PDF
     wird nur an dieselbe Sicht wiederverwendet - nie das PDF einer uneingeschränkten Person an
     eine eingeschränkte."""
@@ -842,6 +843,8 @@ def document_view_key(db: Session, user: CurrentUser | None) -> str:
         and user.can(P.FINANCES_MANAGE)
         and own_person_key(db, user) is None
         and not AccessService()._is_restricted_reader(db, user)
+        # Ohne «Alle Pendenzen sehen» fehlen Pendenzen ohne Protokoll (todo_visibility, 1.14)
+        and user.can(P.TODOS_READ_ALL)
     )
     return FULL_VIEW if unrestricted else f"user:{user.user_id}"
 
@@ -853,7 +856,9 @@ def missing_export_permissions(db: Session, user: CurrentUser) -> list[str]:
 
     - reports.personal: Bussen anderer Personen und Ranglisten je Person
     - meetings.read_drafts: alle Protokolle statt nur der zugeordneten Vorlagen (eingeschränkter
-      Leser) - betrifft Pendenzen, Sitzungen und Statistik"""
+      Leser) - betrifft Pendenzen, Sitzungen und Statistik
+    - todos.read_all: alle Pendenzen ohne Protokoll statt nur der eigenen (1.14) - betrifft
+      Pendenzenlisten und Statistik"""
     from app.core.permissions import P
     from app.services.access_service import AccessService
 
@@ -862,6 +867,8 @@ def missing_export_permissions(db: Session, user: CurrentUser) -> list[str]:
         missing.append(str(P.REPORTS_PERSONAL))
     if AccessService()._is_restricted_reader(db, user):
         missing.append(str(P.MEETINGS_READ_DRAFTS))
+    if not user.can(P.TODOS_READ_ALL):
+        missing.append(str(P.TODOS_READ_ALL))
     return missing
 
 

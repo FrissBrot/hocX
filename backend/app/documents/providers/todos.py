@@ -245,9 +245,15 @@ def _whole_tenant_rows(ctx: BuildContext) -> list[Any]:
     from app.repositories.protocol_todo_repository import ProtocolTodoRepository
     from app.services.todo_visibility import TodoReadScope
 
-    return ctx.memo(("todos", "whole_tenant"), lambda: list(ProtocolTodoRepository().list_for_tenant(
+    return ctx.memo(("todos", "whole_tenant"), lambda: _per_person(ProtocolTodoRepository().list_for_tenant(
         ctx.db, ctx.tenant_id, skip=0, limit=_LIMIT, todo_scope=TodoReadScope.whole_tenant(ctx.tenant_id),
     )))
+
+
+def _per_person(rows) -> list[Any]:
+    """Sammelpendenz: in Pendenzenlisten je Person eine Zeile (die Kinder), die Eltern-Pendenz ohne
+    eigene Person entfällt - wie in der Statistik (todo_collective_service.counts_as_work)."""
+    return [row for row in rows if row.ProtocolTodo.completion_mode != "individual"]
 
 
 def list_tenant_todo_rows(ctx: BuildContext) -> list[Any]:
@@ -257,7 +263,7 @@ def list_tenant_todo_rows(ctx: BuildContext) -> list[Any]:
     from app.repositories.protocol_todo_repository import ProtocolTodoRepository
 
     scope = todo_scope_for(ctx)
-    rows = ctx.memo(("todos", "visible"), lambda: list(ProtocolTodoRepository().list_for_tenant(
+    rows = ctx.memo(("todos", "visible"), lambda: _per_person(ProtocolTodoRepository().list_for_tenant(
         ctx.db, ctx.tenant_id, skip=0, limit=_LIMIT, todo_scope=scope,
     )))
     if not scope.sees_everything and len(rows) < len(_whole_tenant_rows(ctx)):

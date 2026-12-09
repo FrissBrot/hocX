@@ -257,3 +257,33 @@ it('shows the assignee read-only with a hint when members are not visible', () =
   expect(screen.getByText('Zuweisen kann nur, wer das Recht «Mitglieder ansehen» hat.')).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'Zugewiesen an' })).toBeNull();
 });
+
+describe('Sammelpendenz (1.14)', () => {
+  it('child: only the own status, fields for all are locked and the count is shown', async () => {
+    sideApi.mockImplementation(() => Promise.resolve({ notes: '', files: [], collective_task: 'Kurs besuchen', collective_notes: 'Kosten übernimmt die Organisation', collective_files: [] }));
+    render(<TodoEditModal todo={{ ...todo, parent_id: 'parent-1', collective_total: 8, collective_done: 3 }} canEdit participants={[]} tagSuggestions={[]} onSaved={saved} onClose={closed} onDeleted={vi.fn()} />);
+    expect(screen.getByLabelText('Aufgabe')).toBeDisabled();
+    expect(screen.getByText('Teil der Sammelpendenz')).toBeInTheDocument();
+    expect(screen.getByText('3 von 8 erledigt')).toBeInTheDocument();
+    expect(await screen.findByDisplayValue('Kosten übernimmt die Organisation')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Erledigt' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+    await waitFor(() => expect(saved).toHaveBeenCalledOnce());
+    expect(JSON.parse(api.mock.calls[0][1].body)).toEqual({ task: 'Bankvollmacht einreichen', todo_status_id: 3 });
+  });
+
+  it('shared todo of several people converts into a collective task after confirming', async () => {
+    api.mockResolvedValue({ ...todo, completion_mode: 'individual', collective_total: 2, collective_done: 0, collective_members: [] });
+    const people = [{ id: 'p1', display_name: 'Lea' }, { id: 'p2', display_name: 'Nico' }] as ParticipantSummary[];
+    render(<TodoEditModal todo={{ ...todo, assigned_participant_ids: ['p1', 'p2'], assigned_participant_id: 'p1' }} canEdit participants={people} tagSuggestions={[]} onSaved={saved} onClose={closed} onDeleted={vi.fn()} />);
+    fireEvent.click(screen.getByRole('radio', { name: /Jede Person einzeln/ }));
+    await waitFor(() => expect(saved).toHaveBeenCalledOnce());
+    expect(api).toHaveBeenCalledWith('/api/protocol-todos/todo-1/collective', expect.objectContaining({ method: 'POST' }));
+    expect(saved.mock.calls[0][0]).toMatchObject({ completion_mode: 'individual' });
+  });
+
+  it('a single person offers no conversion', () => {
+    render(<TodoEditModal todo={{ ...todo, assigned_participant_ids: ['p1'], assigned_participant_id: 'p1' }} canEdit participants={[]} tagSuggestions={[]} onSaved={saved} onClose={closed} onDeleted={vi.fn()} />);
+    expect(screen.queryByRole('radio', { name: /Jede Person einzeln/ })).toBeNull();
+  });
+});

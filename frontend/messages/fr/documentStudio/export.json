@@ -172,7 +172,8 @@
     "restrictedTitle": "Pour un export complet, il te manque ces autorisations :",
     "missingPermission": {
       "reports_personal": "« Données personnelles de tous » (reports.personal) : amendes d’autres personnes et classements par personne",
-      "meetings_read_drafts": "« Voir les brouillons » (meetings.read_drafts) : procès-verbaux, tâches et chiffres de tous les modèles au lieu des tiens seulement"
+      "meetings_read_drafts": "« Voir les brouillons » (meetings.read_drafts) : procès-verbaux, tâches et chiffres de tous les modèles au lieu des tiens seulement",
+      "todos_read_all": "« Voir toutes les tâches » (todos.read_all) : tâches sans procès-verbal de tout le monde au lieu des tiennes seulement"
     },
     "restrictedWarningXlsx": "Sans elles, le tableau ne contient que les entrées auxquelles tu as accès. Le fichier Excel reçoit en tête une feuille « Remarque » qui indique les données manquantes, et le suffixe « -restreint » dans son nom. Une personne gérant les rôles les attribue sous Paramètres › Rôles.",
     "restrictedWarningCsv": "Sans elles, le tableau ne contient que les entrées auxquelles tu as accès. Un CSV ne peut pas contenir de remarque : seul le nom du fichier reçoit le suffixe « -restreint ». Choisis Excel si la remarque doit figurer dans le fichier. Une personne gérant les rôles les attribue sous Paramètres › Rôles.",

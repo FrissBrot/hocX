@@ -52,6 +52,7 @@ from app.services import public_id_service, todo_fine_config_service as config
 from app.services import todo_fine_service as fines
 from app.services import fine_refund_service as refund_service
 from app.services import fine_account_guard
+from app.services import todo_collective_service
 from app.schemas.finance import FineRefund
 from app.services.event_service import swiss_today
 from app.services.access_service import AccessService
@@ -731,6 +732,9 @@ def put_todo_fine(todo_id: uuid.UUID, payload: TodoFineSettings, db: Session = D
     neben dem Erlassen, eine eingefrorene Busse zu ändern; die verworfenen stehen im Audit-Log."""
     tenant_id = _manage(user)
     todo = _todo_for(db, user, todo_id)
+    if todo_collective_service.is_child(todo):
+        # Sammelpendenz: die Busse gilt für alle Personen und wird an der Sammelpendenz festgelegt
+        raise HTTPException(status_code=409, detail={"code": "todo_collective_child_locked", "message": "Die Busse wird an der Sammelpendenz festgelegt."})
     values = _settings(db, tenant_id, payload)
     todo.fine_mode = values["fine_mode"]
     todo.fine_rule_id = values["fine_rule_id"]
@@ -739,6 +743,13 @@ def put_todo_fine(todo_id: uuid.UUID, payload: TodoFineSettings, db: Session = D
     try:
         db.flush()
         replaced = fines.sync_todo(db, todo, recalculate=True)
+        if todo_collective_service.is_parent(todo):
+            # In die Pendenz jeder Person übernehmen und deren eingefrorene Bussen neu rechnen
+            todo_collective_service.propagate(db, todo.id, values)
+            db.flush()
+            for child in todo_collective_service.children(db, todo.id):
+                db.refresh(child)
+                replaced += fines.sync_todo(db, child, recalculate=True)
         db.commit()
     except SQLAlchemyError as exc:
         raise _bad_request(db, exc, "Fine could not be saved") from exc

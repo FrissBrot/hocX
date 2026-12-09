@@ -79,11 +79,45 @@ class ProtocolTodoRepository:
             .correlate(ProtocolTodo)
             .scalar_subquery()
         )
+        # Sammelpendenz (0960): Zahlen der Kinder - bei der Eltern-Pendenz ihre eigenen Kinder, bei
+        # einem Kind die Geschwister samt sich selbst. Nur Zahlen, keine Namen (eine Person mit nur
+        # ihrem Kind sieht «3 von 8 erledigt»).
+        sibling = aliased(ProtocolTodo)
+        sibling_status = aliased(TodoStatus)
+        group_id = func.coalesce(ProtocolTodo.parent_id, ProtocolTodo.id)
+        collective_total = (
+            select(func.count(sibling.id))
+            .where(sibling.parent_id == group_id, sibling.pending_delete.is_(False))
+            .correlate(ProtocolTodo)
+            .scalar_subquery()
+        )
+        collective_done = (
+            select(func.count(sibling.id))
+            .join(sibling_status, sibling_status.id == sibling.todo_status_id)
+            .where(sibling.parent_id == group_id, sibling.pending_delete.is_(False), sibling_status.code == "done")
+            .correlate(ProtocolTodo)
+            .scalar_subquery()
+        )
+        # Namen der Personen einer Sammelpendenz - nur an der Eltern-Pendenz (die nur sieht, wer das
+        # Protokoll lesen darf, sie erstellt hat oder alle Pendenzen sieht); Exporte, Kalender und
+        # Anzeigen lesen sie wie bisher aus assigned_participant_name.
+        child = aliased(ProtocolTodo)
+        child_person = aliased(Participant)
+        collective_names = (
+            select(func.string_agg(child_person.display_name, aggregate_order_by(literal_column("', '"), child.id)))
+            .select_from(child)
+            .join(child_person, child_person.id == child.assigned_participant_id)
+            .where(child.parent_id == ProtocolTodo.id, child.pending_delete.is_(False), ProtocolTodo.completion_mode == "individual")
+            .correlate(ProtocolTodo)
+            .scalar_subquery()
+        )
         return (
             select(
                 ProtocolTodo,
                 TodoStatus.code.label("todo_status_code"),
-                func.coalesce(assignee_names, Participant.display_name).label("assigned_participant_name"),
+                func.coalesce(assignee_names, Participant.display_name, collective_names).label("assigned_participant_name"),
+                collective_total.label("collective_total"),
+                collective_done.label("collective_done"),
                 assignee_ids.label("assignee_ids"),
                 assignee_name_list.label("assignee_names"),
                 TaskPackage.public_id.label("task_package_public_id"),
@@ -172,7 +206,9 @@ class ProtocolTodoRepository:
     def list_for_protocol_block(self, db: Session, protocol_element_block_id: int):
         query, *_ = self._base_todo_query()
         query = query.where(
-            ProtocolTodo.protocol_element_block_id == protocol_element_block_id
+            ProtocolTodo.protocol_element_block_id == protocol_element_block_id,
+            # Kinder einer Sammelpendenz sind keine eigenen Zeilen im Protokoll
+            ProtocolTodo.parent_id.is_(None),
         ).order_by(ProtocolTodo.sort_index.asc(), ProtocolTodo.id.asc())
         return db.execute(query).all()
 
@@ -186,6 +222,7 @@ class ProtocolTodoRepository:
                 Protocol.template_id == template_id,
                 ProtocolElement.section_name_snapshot == "Sitzungsnotizen",
                 ProtocolTodo.pending_delete.is_(False),
+                ProtocolTodo.parent_id.is_(None),
                 or_(
                     Protocol.protocol_date < protocol_date,
                     (Protocol.protocol_date == protocol_date) & (Protocol.id < protocol_id),
@@ -218,7 +255,9 @@ class ProtocolTodoRepository:
             )
         else:
             current = db.scalar(
-                select(func.max(ProtocolTodo.sort_index)).where(ProtocolTodo.protocol_element_block_id == protocol_element_block_id)
+                select(func.max(ProtocolTodo.sort_index)).where(
+                    ProtocolTodo.protocol_element_block_id == protocol_element_block_id, ProtocolTodo.parent_id.is_(None),
+                )
             )
         return 0 if current is None else int(current) + 1
 

@@ -2471,6 +2471,27 @@
         "writer"
       ]
     },
+    "POST /api/protocol-todos/{todo_id}/collective": {
+      "handler": "todos.convert_todo_to_collective",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "POST /api/protocol-todos/{todo_id}/collective/close": {
+      "handler": "todos.close_collective",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
+    "POST /api/protocol-todos/{todo_id}/collective/members": {
+      "handler": "todos.add_collective_members",
+      "allowed": [
+        "admin",
+        "writer"
+      ]
+    },
     "POST /api/protocol-todos/{todo_id}/create-submission": {
       "handler": "todos.create_submission_from_todo",
       "allowed": [

@@ -2058,7 +2058,8 @@ function FocusedElementEditorImpl({
                             const isPendingDelete = trackChangesActive && !!todo.pending_delete;
                             const isTracked = trackChangesActive && (todo.tracked_change === "added" || todo.tracked_change === "changed");
                             const due = protocolTodoDue(todo, todoToday);
-                            const toggleable = blockEditable && !isPendingDelete;
+                            // Sammelpendenz (1.14): Status folgt den Personen, kein Abhaken
+                            const toggleable = blockEditable && !isPendingDelete && todo.completion_mode !== "individual";
                             return (
                               <li key={todo.id} className={`protocol-todo-static-row${isDone ? " protocol-todo-static-done" : ""}`}>
                                 <button
@@ -2148,6 +2149,8 @@ function FocusedElementEditorImpl({
                       const isDone = todo.todo_status_code === "done";
                       const isPendingDelete = trackChangesActive && !!todo.pending_delete;
                       const todoEditable = blockEditable && !isPendingDelete;
+                      // Sammelpendenz (1.14): Status folgt den Personen, Personen im Pendenzen-Dialog
+                      const collectiveParent = todo.completion_mode === "individual";
                       const isTrackedAdded = trackChangesActive && todo.tracked_change === "added";
                       const trackedBeforeTask =
                         trackChangesActive && todo.tracked_change === "changed" ? todo.tracked_change_before_json?.task : undefined;
@@ -2158,9 +2161,9 @@ function FocusedElementEditorImpl({
                           <button
                             type="button"
                             className={`todo-toggle${isDone ? " todo-toggle-done" : ""}`}
-                            disabled={!todoEditable}
+                            disabled={!todoEditable || collectiveParent}
                             onClick={() =>
-                              todoEditable && void updateTodo(block.id, todo.id, {
+                              todoEditable && !collectiveParent && void updateTodo(block.id, todo.id, {
                                 todo_status_id: isDone ? TODO_STATUS.open : TODO_STATUS.done,
                                 completed_at: isDone ? null : new Date().toISOString(),
                               }).then(bumpStatsCharts)
@@ -2197,7 +2200,12 @@ function FocusedElementEditorImpl({
                           </div>
                           {todoEditable && (
                           <div className="todo-inline-meta">
-                            <TodoAssigneeMenu
+                            {collectiveParent ? (
+                              <span className="todo-inline-collective">
+                                {tTodos("collective.doneOfTotal", { done: todo.collective_done ?? 0, total: todo.collective_total ?? 0 })}
+                                {todo.assigned_participant_name ? ` · ${todo.assigned_participant_name}` : ""}{/* i18n-ok: Trennzeichen */}
+                              </span>
+                            ) : <TodoAssigneeMenu
                               label={todo.assigned_participant_name ?? t("nobody")}
                               leading={<TodoAssigneeAvatar name={todo.assigned_participant_name} />}
                               participants={availableParticipants}
@@ -2214,7 +2222,7 @@ function FocusedElementEditorImpl({
                                 }));
                                 void updateTodo(block.id, todo.id, { assigned_participant_id: option.id });
                               }}
-                            />
+                            />}
                             <TodoMiniMenu
                               label={todoDueBadgeLabel(due, dueMenuLabel(todo), tTables)}
                               title={dueMenuLabel(todo)}

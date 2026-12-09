@@ -94,6 +94,20 @@
     },
     {
       "title": {
+        "de": "Sammelpendenz: jede Person erledigt selbst",
+        "en": "Collective tasks: everyone completes their own",
+        "fr": "Tâches collectives : chacun termine la sienne",
+        "it": "Compiti collettivi: ognuno completa il proprio"
+      },
+      "text": {
+        "de": "Weisen Sie eine Pendenz mehreren Personen zu und wählen Sie «Jede Person einzeln»: Alle bekommen ihre eigene Pendenz und erledigen sie selbst; Sie sehen «3 von 8 erledigt» und wer noch fehlt. Aufgabe, Fälligkeit und Notizen gelten für alle. Wer nur seine eigene Pendenz hat, sieht von den anderen nur die Zahl. Bestehende gemeinsame Pendenzen lassen sich umwandeln.",
+        "en": "Assign a task to several people and choose \"Each person individually\": everyone gets their own task and completes it themselves; you see \"3 of 8 done\" and who is still missing. Task, due date and notes apply to everyone. Someone with only their own task only sees the number of the others. Existing shared tasks can be converted.",
+        "fr": "Attribuez une tâche à plusieurs personnes et choisissez « Chaque personne individuellement » : chacun reçoit sa propre tâche et la termine lui-même ; vous voyez « 3 sur 8 terminées » et qui manque. Tâche, échéance et notes valent pour tous. Qui n’a que sa propre tâche ne voit des autres que le nombre. Les tâches communes existantes peuvent être converties.",
+        "it": "Assegnate un compito a più persone e scegliete «Ogni persona singolarmente»: ognuno riceve il proprio compito e lo completa da sé; vedete «3 di 8 completati» e chi manca. Compito, scadenza e note valgono per tutti. Chi ha solo il proprio compito vede degli altri solo il numero. I compiti comuni esistenti possono essere trasformati."
+      }
+    },
+    {
+      "title": {
         "de": "Sicherheitsprotokolle mit Hash-Kette",
         "en": "Security logs with a hash chain",
         "fr": "Journaux de sécurité avec chaîne de hachage",

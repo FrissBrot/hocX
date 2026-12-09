@@ -1788,7 +1788,12 @@ class TodoStatus(Base):
 class ProtocolTodo(Base, TimestampMixin, UpdatedAtMixin):
     __tablename__ = "protocol_todo"
     __table_args__ = (
-        UniqueConstraint("protocol_element_block_id", "sort_index", name="uq_protocol_todo_block_sort"),
+        # Reihenfolge im Block nur für sichtbare Zeilen: Kinder einer Sammelpendenz teilen die
+        # Position der Eltern-Pendenz (Migration 0960)
+        Index(
+            "uq_protocol_todo_block_sort", "protocol_element_block_id", "sort_index",
+            unique=True, postgresql_where=text("parent_id IS NULL"),
+        ),
         Index("idx_protocol_todo_protocol_element_block", "protocol_element_block_id"),
         Index("idx_protocol_todo_status_due_date", "todo_status_id", "due_date"),
         Index("idx_protocol_todo_assigned_user", "assigned_user_id"),
@@ -1802,6 +1807,15 @@ class ProtocolTodo(Base, TimestampMixin, UpdatedAtMixin):
             postgresql_where=text("task_package_item_id IS NOT NULL"),
         ),
         Index("idx_protocol_todo_cycle", "cycle_config_id", "cycle_year"),
+        Index("idx_protocol_todo_parent", "parent_id", postgresql_where=text("parent_id IS NOT NULL")),
+        UniqueConstraint("id", "tenant_id", name="uq_protocol_todo_id_tenant"),
+        # Kind und Eltern-Pendenz immer im selben Mandanten (Migration 0960)
+        ForeignKeyConstraint(
+            ["parent_id", "tenant_id"], ["protocol_todo.id", "protocol_todo.tenant_id"],
+            name="fk_protocol_todo_parent", ondelete="CASCADE",
+        ),
+        CheckConstraint("completion_mode IN ('shared', 'individual')", name="ck_protocol_todo_completion_mode"),
+        CheckConstraint("parent_id IS NULL OR completion_mode = 'shared'", name="ck_protocol_todo_child_not_collective"),
     )
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
@@ -1853,6 +1867,11 @@ class ProtocolTodo(Base, TimestampMixin, UpdatedAtMixin):
     # NULL = noch nicht bewertet; beim Wiedereröffnen wieder NULL. Ersetzt das Zeitfenster für
     # Abschlüsse durch den Datenbank-Trigger (Abgabebox).
     fine_evaluated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Sammelpendenz (Migration 0960, app/services/todo_collective_service.py): «individual» = Eltern-
+    # Pendenz ohne eigene Verantwortliche, je Person eine Kind-Pendenz mit parent_id; «shared» = eine
+    # Pendenz für alle (bisheriges Verhalten, auch jede Kind-Pendenz).
+    parent_id: Mapped[int | None] = mapped_column(BigInteger)
+    completion_mode: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'shared'"), default="shared")
 
 
 class ProtocolTodoAssignee(Base):

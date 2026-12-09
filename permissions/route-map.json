@@ -4006,6 +4006,9 @@
       "handler": "todos.create_todo",
       "requires": [
         "meetings.edit"
+      ],
+      "branches": [
+        "fines.manage"
       ]
     },
     "PATCH /api/protocol-elements/{protocol_element_id}": {
@@ -4056,6 +4059,30 @@
     },
     "POST /api/protocol-todos/{todo_id}/accept-tracked-change": {
       "handler": "todos.accept_todo_tracked_change",
+      "requires": [
+        "meetings.edit"
+      ]
+    },
+    "POST /api/protocol-todos/{todo_id}/collective": {
+      "handler": "todos.convert_todo_to_collective",
+      "requires": [
+        "meetings.edit"
+      ],
+      "branches": [
+        "fines.manage"
+      ]
+    },
+    "POST /api/protocol-todos/{todo_id}/collective/close": {
+      "handler": "todos.close_collective",
+      "requires": [
+        "meetings.edit"
+      ],
+      "branches": [
+        "fines.manage"
+      ]
+    },
+    "POST /api/protocol-todos/{todo_id}/collective/members": {
+      "handler": "todos.add_collective_members",
       "requires": [
         "meetings.edit"
       ]
@@ -5684,6 +5711,9 @@
       "handler": "todos.create_standalone_todo",
       "requires": [
         "meetings.edit"
+      ],
+      "branches": [
+        "fines.manage"
       ]
     },
     "GET /api/todos/blocks": {

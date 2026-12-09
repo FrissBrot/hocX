@@ -388,7 +388,11 @@ def _todos(db: Session, tenant_id: int, lang: str, names: dict[int, str]) -> wor
     rows = _rows(db, """
         SELECT t.id, t.task, t.due_date, s.code AS status, t.completed_at, t.assigned_participant_id, t.assigned_user_id,
                p.protocol_number, t.notes,
-               COALESCE((SELECT array_agg(x.participant_id ORDER BY x.sort_index) FROM protocol_todo_assignee x WHERE x.protocol_todo_id = t.id), '{}') AS assignees
+               COALESCE((SELECT array_agg(x.participant_id ORDER BY x.sort_index) FROM protocol_todo_assignee x WHERE x.protocol_todo_id = t.id),
+                        -- Sammelpendenz: an der Eltern-Pendenz die Personen ihrer Kinder
+                        (SELECT array_agg(c.assigned_participant_id ORDER BY c.id) FROM protocol_todo c
+                          WHERE c.parent_id = t.id AND NOT c.pending_delete AND c.assigned_participant_id IS NOT NULL),
+                        '{}') AS assignees
         FROM protocol_todo t
         JOIN todo_status s ON s.id = t.todo_status_id
         LEFT JOIN protocol_element_block b ON b.id = t.protocol_element_block_id

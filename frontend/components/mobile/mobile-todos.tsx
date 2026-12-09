@@ -26,6 +26,7 @@ import { useToast } from "@/contexts/toast-context";
 import { browserApiFetch } from "@/lib/api/client";
 import { can, featureAccess } from "@/lib/permissions";
 import { canToggleTodo } from "@/lib/todo-permissions";
+import { isCollectiveParent } from "@/components/todos/todo-collective";
 import { useRunningTodoFines } from "@/components/todos/use-running-todo-fines";
 import { TagConfig, useTagConfig } from "@/lib/hooks/use-tag-config";
 import type { ParticipantSummary, TodoListItem } from "@/types/api";
@@ -94,7 +95,9 @@ export function MobileTodoRow({
   const firstTag = todo.tags?.[0];
   // Abhaken: Entscheidung zentral in lib/todo-permissions.ts (ohne Session wie bisher canEdit)
   const session = useMobileSession();
-  const canToggle = session ? canToggleTodo(session, todo) : canEdit;
+  // Sammelpendenz: der Status der Eltern-Pendenz folgt den Personen (kein Abhaken)
+  const collective = isCollectiveParent(todo);
+  const canToggle = !collective && (session ? canToggleTodo(session, todo) : canEdit);
 
   return (
     <div className="mobile-todo-row">
@@ -115,6 +118,8 @@ export function MobileTodoRow({
             </span>
           ) : null}
           {todo.protocol_number ? <span>{todo.protocol_number}</span> : null}
+          {collective ? <span className="mobile-status-pill">{tTodos("collective.progress", { done: todo.collective_done ?? 0, total: todo.collective_total ?? 0 })}</span> : null}
+          {todo.parent_id ? <span>{tTodos("collective.childLine", { done: todo.collective_done ?? 0, total: todo.collective_total ?? 0 })}</span> : null}
           {fineRunning && !done ? <span className="mobile-overdue-pill">{tTodos("fineRunningBadge")}</span> : null}
         </span>
       </button>
@@ -175,9 +180,11 @@ export function MobileTodos({
 
   const groups = useMemo<Group[]>(() => {
     const needle = query.trim().toLowerCase();
+    // Sammelpendenz: Kinder unter der Eltern-Pendenz zusammenfassen; «Nur meine» zeigt die eigene Pendenz
+    const parentIds = new Set(todos.filter(isCollectiveParent).map((todo) => todo.id));
     const base = todos.filter(
       (todo) =>
-        (!onlyMine || mineIds.has(todo.id)) &&
+        (onlyMine ? mineIds.has(todo.id) : !(todo.parent_id && parentIds.has(todo.parent_id))) &&
         (!tagFilter || (todo.tags ?? []).includes(tagFilter)) &&
         (!needle || todo.task.toLowerCase().includes(needle))
     );

@@ -114,8 +114,12 @@ def test_missing_export_permissions_name_the_exact_permissions(db):
     tenant = make_tenant(db, "Fehlende Rechte")
     reader = make_current_user(tenant.id, role="reader")
     admin = make_current_user(tenant.id, role="admin")
-    assert service.missing_export_permissions(db, reader) == ["reports.personal"]
+    assert service.missing_export_permissions(db, reader) == ["reports.personal", "todos.read_all"]
     assert service.missing_export_permissions(db, admin) == []
+    # «Alle Pendenzen sehen» fehlt: Pendenzenlisten wären unvollständig (1.14), auch mit allen übrigen Rechten
+    writer = make_current_user(tenant.id, role="writer")
+    assert "todos.read_all" in service.missing_export_permissions(db, writer)
+    assert service.document_view_key(db, writer) != service.FULL_VIEW
     assert service.exports_are_complete(db, admin) and not service.exports_are_complete(db, reader)
 
 

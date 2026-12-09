@@ -413,6 +413,10 @@ class ProtocolTodoCreate(BaseModel):
     task: str
     assigned_user_id: uuid.UUID | None = None
     assigned_participant_id: uuid.UUID | None = None
+    # Sammelpendenz (1.14): mit completion_mode «individual» entsteht je Person eine eigene Pendenz
+    # unter einer Eltern-Pendenz (todo_collective_service); «shared» = eine Pendenz für alle.
+    assigned_participant_ids: list[uuid.UUID] | None = Field(default=None, max_length=500)
+    completion_mode: Literal["shared", "individual"] = "shared"
     todo_status_id: TodoStatusId = 1
     due_date: date | None = None
     due_event_id: uuid.UUID | None = None
@@ -448,6 +452,17 @@ class ProtocolTodoUpdate(BaseModel):
     # NOT NULL (400 plus Fehlerprotokoll), tags=null wurde als JSON-null gespeichert und jede
     # Antwort mit dieser Pendenz brach danach ab (ProtocolTodoRead.tags ist eine Liste).
     _reject_null = field_validator("task", "tags")(reject_null)
+
+
+class TodoCollectiveMember(BaseModel):
+    """Eine Person einer Sammelpendenz (Kind-Pendenz) - nur an der Eltern-Pendenz, die nur sieht, wer
+    mehr als das eigene Kind sehen darf (todo_visibility)."""
+
+    todo_id: uuid.UUID
+    participant_id: uuid.UUID | None = None
+    name: str | None = None
+    todo_status_code: str | None = None
+    completed_at: datetime | None = None
 
 
 class ProtocolTodoRead(BaseModel):
@@ -489,6 +504,14 @@ class ProtocolTodoRead(BaseModel):
     overridden_fields: list[str] = []
     # Abgabe, die die Pendenz führt (Abgabebox, auch «Als Abgabe einsammeln» im Protokoll)
     submission_assignment_id: uuid.UUID | None = None
+    # Sammelpendenz (Migration 0960): «individual» = Eltern-Pendenz, parent_id = Kind-Pendenz.
+    # collective_total/collective_done: Zahl der Personen bzw. der erledigten (Eltern: ihre Kinder,
+    # Kind: die Geschwister samt sich selbst); collective_members nur an der Eltern-Pendenz.
+    completion_mode: str = "shared"
+    parent_id: uuid.UUID | None = None
+    collective_total: int | None = None
+    collective_done: int | None = None
+    collective_members: list[TodoCollectiveMember] | None = None
 
     _validate_reference_link_read = field_validator("reference_link")(_validate_reference_link)
 
@@ -562,6 +585,23 @@ class TodoDetails(BaseModel):
 
     notes: str = ""
     files: list[TodoDetailFile] = []
+    # Kind einer Sammelpendenz: Aufgabe, Notizen und Dateien der Eltern-Pendenz («für alle»)
+    collective_task: str | None = None
+    collective_notes: str | None = None
+    collective_files: list[TodoDetailFile] = []
+
+
+class TodoCollectiveCreate(BaseModel):
+    """POST /protocol-todos/{id}/collective: gemeinsame Pendenz in eine Sammelpendenz umwandeln.
+    Ohne participant_ids werden die heutigen Verantwortlichen übernommen."""
+
+    participant_ids: list[uuid.UUID] | None = Field(default=None, max_length=500)
+
+
+class TodoCollectiveMemberAdd(BaseModel):
+    """POST /protocol-todos/{id}/collective/members: Person zu einer Sammelpendenz hinzufügen."""
+
+    participant_ids: list[uuid.UUID] = Field(min_length=1, max_length=500)
 
 
 class TodoDetailsUpdate(BaseModel):
