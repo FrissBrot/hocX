@@ -374,7 +374,7 @@
     "redoShortcut": "Rétablir ({shortcut})",
     "save": "Enregistrer",
     "saveState": {
-      "conflict": "Conflit",
+      "conflict": "Conflit · non enregistré",
       "dirty": "Modifications non enregistrées",
       "error": "Non enregistré",
       "saved": "Enregistré",

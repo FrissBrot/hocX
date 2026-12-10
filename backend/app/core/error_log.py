@@ -40,10 +40,17 @@ _REDACTIONS = (
 )
 
 
+def _without_nul(text: str) -> str:
+    """Postgres-Textfelder können kein NUL enthalten (psycopg: DataError). Pfad (dekodiert, %00)
+    und Fehlertexte können eines tragen - der Eintrag scheiterte sonst still und der Fehler fehlte
+    ganz im Fehlerprotokoll (wie Abgabebox, repository._without_nul)."""
+    return text.replace("\x00", "\\x00")
+
+
 def redact(text: str) -> str:
     for pattern, replacement in _REDACTIONS:
         text = pattern.sub(replacement, text)
-    return text
+    return _without_nul(text)
 
 
 # Öffentliche Routen, deren Pfad selbst das Zugangsgeheimnis trägt (Kalender-Abo, Freigabe-Link;
@@ -64,7 +71,7 @@ def redact_path(path: str | None) -> str | None:
         return None
     for pattern, replacement in _PATH_SECRETS:
         path = pattern.sub(replacement, path, count=1)
-    return path
+    return _without_nul(path)
 
 
 def record_system_error(

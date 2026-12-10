@@ -3026,10 +3026,15 @@ class ProtocolService:
     ) -> list[ProtocolElementBlock]:
         """Termin im Protokoll nachträglich anhaken: legt alle Blöcke an, die das Element pro
         Termin vorsieht - nach denselben Regeln wie beim Anlegen des Protokolls."""
+        from app.documents.locking import lock_row
+
         protocol_element = db.get(ProtocolElement, protocol_element_id)
         protocol = db.get(Protocol, protocol_element.protocol_id) if protocol_element is not None else None
         if protocol_element is None or protocol is None or protocol.tenant_id != tenant_id:
             raise ValueError("Protocol element not found")
+        # Elementzeile sperren: die Block-Sortierung (max + 10 * n) ist sonst nicht atomar, zwei
+        # gleichzeitig angehakte Termine scheitern an UNIQUE (element, sort_index).
+        protocol_element = lock_row(db, protocol_element)
         event = db.get(Event, event_id)
         if event is None or event.tenant_id != tenant_id:
             raise ValueError("Event not found")
@@ -3239,9 +3244,15 @@ class ProtocolService:
         created_by: int | None,
     ) -> tuple[ProtocolElementBlock, ProtocolTodo]:
         """Create a quick todo in the session element, auto-creating the element+block if needed."""
+        # Protokollzeile sperren: «suchen, sonst anlegen» von Element und Block ist sonst nicht
+        # atomar - zwei gleichzeitige erste Schnell-Pendenzen scheitern an
+        # protocol_element_protocol_id_sort_index_key (400, Pendenz verloren, Fehlerprotokoll).
+        db.execute(select(Protocol.id).where(Protocol.id == protocol_id).with_for_update())
         session_element = self._get_or_create_session_element(db, protocol_id=protocol_id)
         session_block = self._get_or_create_session_block(db, session_element=session_element, tag=tag)
         tag_lower = tag.strip().lower()
+        # Gleiche Blocksperre wie ProtocolTodoService.create_todo (sort_index-Vergabe)
+        db.execute(select(ProtocolElementBlock.id).where(ProtocolElementBlock.id == session_block.id).with_for_update())
         sort_index = int(
             db.scalar(
                 select(func.count(ProtocolTodo.id))

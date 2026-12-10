@@ -5329,7 +5329,7 @@ button.table-row-link.table-row-toggle {
     position: fixed;
     inset: 0 auto 0 0;
     width: var(--space-3);
-    z-index: calc(var(--z-sidebar) - 1);
+    z-index: calc(var(--z-dropdown) - 1); /* Randzone: unter Dropdowns, Sticky-Leisten und Flyouts */
   }
 
   .app-frame-writing .sidebar-overlay {
@@ -5493,7 +5493,7 @@ button.table-row-link.table-row-toggle {
     position: fixed;
     inset: 0 auto 0 0;
     width: var(--space-3);
-    z-index: calc(var(--z-sidebar) - 1);
+    z-index: calc(var(--z-dropdown) - 1); /* Randzone: unter Dropdowns, Sticky-Leisten und Flyouts */
   }
 
   .app-frame-writing .sidebar-overlay {

@@ -35,3 +35,15 @@ def test_token_issued_after_a_recent_revoke_is_redeemable(db):
     assert preview.email == user.email
     result = auth_routes.redeem_bridge(BridgeRedeemRequest(token=token), _request(TARGET, f"https://{TARGET}"), Response(), db=db)
     assert result == {"status": "ok"}
+
+
+def test_revoke_right_after_issuing_always_invalidates_the_token(db):
+    """Die Ausstellung ist aus der Redis-Restlaufzeit nur geschätzt; ohne Reserve lag sie bei einem
+    Beenden wenige Millisekunden nach dem Ausstellen manchmal danach (Token blieb einlösbar)."""
+    user = make_app_user(db, email="bridge-race@example.com", tenant_id=make_tenant(db, "Kunde").id, role_code="writer")
+    for attempt in range(25):
+        token = domain_bridge_service.create_bridge_token(user.id, f"r{attempt}.{TARGET}", parent_sid=f"sid-{attempt}")
+        revoked_at = datetime.now(UTC)
+        bridge = domain_bridge_service.peek_bridge_token(token, f"r{attempt}.{TARGET}")
+        assert bridge is not None and bridge.issued_at is not None
+        assert domain_bridge_service.token_predates_session_revoke(revoked_at, bridge.issued_at)

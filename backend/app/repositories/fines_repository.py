@@ -280,7 +280,7 @@ class FinesRepository:
         if protocol.status == "abgeschlossen":
             return None
         account_internal_id = public_id_service.resolve_internal_id(db, FinanceAccount, payload.account_id, tenant_id=tenant_id)
-        if account_internal_id is None:
+        if account_internal_id is None or not self._lock_account(db, account_internal_id, tenant_id):
             return None
         from app.services import fine_account_guard
 
@@ -409,6 +409,20 @@ class FinesRepository:
                 return locked.id
         return None
 
+    @staticmethod
+    def _lock_account(db: Session, account_id: int | None, tenant_id: int) -> bool:
+        """Konto mit FOR KEY SHARE sperren (dieselbe Sperre wie die Fremdschlüssel-Prüfung beim
+        INSERT, vgl. FinanceRepository.create_transaction): ein gleichzeitiges Löschen des Kontos
+        wird abgewartet und ergibt False (Route: 404) statt eines Fremdschlüsselfehlers mit
+        Fehlerprotokoll."""
+        if account_id is None:
+            return False
+        return db.scalar(
+            select(FinanceAccount.id)
+            .where(FinanceAccount.id == account_id, FinanceAccount.tenant_id == tenant_id)
+            .with_for_update(read=True, key_share=True)
+        ) is not None
+
     def collect_fine(
         self,
         db: Session,
@@ -461,6 +475,8 @@ class FinesRepository:
             if effective_protocol_id is None or effective_protocol_id == fine.protocol_id:
                 return None
 
+        if not self._lock_account(db, fine.account_id, tenant_id):
+            return None
         # Bussen nur in der Organisationswährung (1.13)
         from app.services import fine_account_guard
 

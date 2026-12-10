@@ -1,0 +1,79 @@
+{
+  "fieldInsert": {
+    "label": "Champs de données",
+    "empty": "Aucun champ de données correspondant.",
+    "keys": "↑↓ choisir · Entrée insérer · Échap fermer",
+    "hint": "Tapez '{' pour insérer un champ de données.",
+    "accessFinance": "Rempli seulement avec l’accès aux finances",
+    "accessPersonal": "Rempli seulement avec l’accès aux données personnelles"
+  },
+  "componentUsage": {
+    "line": "{kind} · {count, plural, =0 {dans aucun modèle} one {# modèle} other {# modèles}}",
+    "panelHelp": "Les modifications d’un composant s’appliquent à tous les modèles qui l’utilisent.",
+    "affects": "{count, plural, =0 {Encore utilisé dans aucun modèle.} one {Les modifications s’appliquent immédiatement à # modèle (brouillons compris).} other {Les modifications s’appliquent immédiatement à # modèles (brouillons compris).}}",
+    "column": "Utilisé dans",
+    "count": "{count, plural, =0 {–} one {# modèle} other {# modèles}}"
+  },
+  "revisionDiff": {
+    "empty": "vide",
+    "yes": "oui",
+    "no": "non",
+    "value": "{label} {old} → {new}",
+    "path": "{area} › {name}",
+    "movedBefore": "maintenant avant « {name} »",
+    "movedToEnd": "maintenant à la fin",
+    "movedFrom": "auparavant dans {area}",
+    "field": {
+      "orientation": "Orientation",
+      "width": "Largeur",
+      "margins": "Marges",
+      "top": "haut",
+      "right": "droite",
+      "bottom": "bas",
+      "left": "gauche",
+      "column_gap": "Espace entre colonnes",
+      "align": "Alignement",
+      "background": "Arrière-plan",
+      "margin_top": "Espace au-dessus",
+      "margin_bottom": "Espace en dessous",
+      "font": "Police",
+      "weight": "Graisse",
+      "default_master": "Modèle de page par défaut",
+      "first_page_master": "Modèle de la première page",
+      "language": "Langue"
+    },
+    "enumValue": {
+      "portrait": "portrait",
+      "landscape": "paysage",
+      "left": "gauche",
+      "center": "centre",
+      "right": "droite",
+      "solid": "continu",
+      "dashed": "tirets",
+      "dotted": "pointillé",
+      "contain": "ajuster",
+      "cover": "remplir",
+      "stretch": "étirer",
+      "auto": "automatique",
+      "fill": "pleine largeur"
+    },
+    "setting": "Paramètre"
+  },
+  "conflictDialog": {
+    "title": "Conflit d’enregistrement",
+    "justNow": "à l’instant",
+    "minutesAgo": "il y a {count, plural, one {# minute} other {# minutes}}",
+    "hoursAgo": "il y a {count, plural, one {# heure} other {# heures}}",
+    "at": "le {date}",
+    "byNameAt": "{name}, {age}. Vos modifications sont toujours là.",
+    "byName": "{name}. Vos modifications sont toujours là.",
+    "byAge": "Modifié {age}. Vos modifications sont toujours là.",
+    "unknown": "Vos modifications sont toujours là.",
+    "help": "« Charger la nouvelle version » abandonne vos modifications non enregistrées. « Enregistrer ma version » écrase l’autre modification.",
+    "later": "Décider plus tard"
+  },
+  "usageStatus": {
+    "unused": "utilisé dans aucun modèle",
+    "usedIn": "utilisé dans {count, plural, one {# modèle} other {# modèles}}"
+  }
+}

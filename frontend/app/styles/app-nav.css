@@ -1,8 +1,10 @@
 /* App-Navigation als einklappbare Symbolschiene (1.14). Zustand: html[data-nav-rail="1"] (Inline-Skript
    in layout.tsx, danach lib/hooks/use-app-nav.tsx). .app-frame-nav fehlt im Schreibmodus der Protokolle.
-   Ausgeklappt in der Schiene = .sidebar-open als Überlagerung. */
+   Ausgeklappt in der Schiene = .sidebar-open als Überlagerung.
+   .sidebar-slot ist immer nur eine Hülle (auch im Schreibmodus, sonst wird sie ein zusätzliches
+   Grid-Kind von .shell: Querreview 1.14 Fund 5); nur die Schiene macht daraus eine Spalte. */
 .nav-group-icon { display: none; }
-.app-frame-nav .sidebar-slot { display: contents; }
+.sidebar-slot { display: contents; }
 
 @media (min-width: 901px) {
   .app-frame-nav .mobile-nav-toggle { display: inline-flex; }

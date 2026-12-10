@@ -15,7 +15,8 @@
     "zoom": {
       "label": "Vista della pagina",
       "value": "{percent} %",
-      "fit": "Adatta alla larghezza"
+      "fit": "Adatta alla larghezza",
+      "pages": "Pagina {page} di {count}"
     },
     "left": {
       "collapse": "Comprimi la barra laterale sinistra",

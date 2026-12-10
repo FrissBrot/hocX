@@ -11,6 +11,7 @@ from fastapi import HTTPException, Request, Response, UploadFile, status
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
+from sqlalchemy.orm.exc import StaleDataError
 
 from app.core.config import settings
 from app.core.storage import MAIN, InvalidObjectKey, get_object_store, object_response, validate_key
@@ -571,6 +572,11 @@ class TenantService:
             # Gleichzeitige Verifizierung derselben Domain: der partielle Unique-Index entscheidet.
             db.rollback()
             raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=_domain_error("domain_taken", "Domain ist bereits vergeben")) from exc
+        except StaleDataError as exc:
+            # Die Domain wurde während der DNS-Prüfung entfernt oder durch eine gleichzeitig
+            # bestätigte ersetzt: wie unbekannt (404) statt 500 plus Fehlerprotokoll.
+            db.rollback()
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=_domain_error("not_found", "Domain nicht gefunden")) from exc
         db.refresh(row)
 
         traefik_config_service.regenerate(db)
@@ -588,7 +594,12 @@ class TenantService:
 
         session_register.revoke_for_host(db, tenant_id, row.domain, reason="domain_removed")
         db.delete(row)
-        db.commit()
+        try:
+            db.commit()
+        except StaleDataError as exc:
+            # Gleichzeitig entfernt oder durch eine neu bestätigte Domain ersetzt: wie unbekannt (404)
+            db.rollback()
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=_domain_error("not_found", "Domain nicht gefunden")) from exc
 
         if was_active:
             traefik_config_service.regenerate(db)

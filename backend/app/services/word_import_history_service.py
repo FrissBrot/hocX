@@ -8,6 +8,16 @@ from app.core.cycle_utils import get_cycle_year
 from app.models import CycleConfig, ListEntry, Protocol, TableSnapshot
 from app.services.tenant_transfer_common import row_to_dict
 
+
+def _swiss_today() -> date:
+    """Fachliches «heute» in Schweizer Zeit (nicht date.today() in UTC: zwischen 00:00 und 02:00
+    wäre das noch der Vortag und das Zyklusjahr am Stichtag falsch). Spät importiert, damit dieser
+    Service den Bussen-Service nicht beim Laden mitzieht."""
+    from app.services.todo_fine_service import today
+
+    return today()
+
+
 SOURCE_KEY = "word_import_source"
 
 
@@ -22,7 +32,7 @@ def record_imported_list_history(db, *, tenant_id, cycle_config_id, protocol_id,
     if cycle is None or protocol is None or protocol.tenant_id != tenant_id:
         return
     year = get_cycle_year(protocol.protocol_date, cycle.reset_month, cycle.reset_day)
-    if year >= get_cycle_year(date.today(), cycle.reset_month, cycle.reset_day):
+    if year >= get_cycle_year(_swiss_today(), cycle.reset_month, cycle.reset_day):
         return  # Current/future cycles are still live, not historical records.
     snapshots = {row.table_name: row for row in db.scalars(select(TableSnapshot).where(
         TableSnapshot.tenant_id == tenant_id, TableSnapshot.cycle_config_id == cycle.id,

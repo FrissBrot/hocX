@@ -6,7 +6,7 @@ import { expect, request, test, type APIRequestContext, type BrowserContext } fr
 import { CONNECTIONS_PATH, startByKeyboard } from "./connections-page";
 
 import { authFiles, platformAdminSpecPasskeyFile, tenantTotpFile } from "./auth";
-import { SoftPasskey, stepUpHeaders } from "./soft-passkey";
+import { SoftPasskey, STEP_UP_WINDOW_MS, stepUpHeaders } from "./soft-passkey";
 import { confirmedRequest, confirmStepUpDialog, confirmTenantStepUp, withTenantStepUp } from "./step-up";
 import { freshTotpCode, markTotpCounterUsed } from "./totp";
 import { uniquePng } from "./unique-fixture";
@@ -150,6 +150,8 @@ test.describe("Claude-Zugriff", () => {
   let featuresBefore: string[] = [];
 
   test.beforeAll(async () => {
+    // Step-ups warten bei erschöpftem Budget bis zum Fensterende (soft-passkey.ts, stepUpHeaders)
+    test.setTimeout(STEP_UP_WINDOW_MS + 60_000);
     const loaded = await SoftPasskey.load(platformAdminSpecPasskeyFile("claude-access"));
     expect(loaded, "Software-Passkey aus auth.setup.ts fehlt").toBeTruthy();
     passkey = loaded!;
@@ -172,6 +174,7 @@ test.describe("Claude-Zugriff", () => {
   });
 
   test.afterAll(async () => {
+    test.setTimeout(STEP_UP_WINDOW_MS + 60_000);
     try {
       await putTenantSettings(tenant, { enabled: false }).catch(() => undefined);
       await platformSwitch(platform, passkey, false).catch(() => undefined);
@@ -190,7 +193,7 @@ test.describe("Claude-Zugriff", () => {
   });
 
   test("verbinden, abrufen, Filter ändern, Recht entziehen, Admin sperrt, Widerruf", async ({ page, context }) => {
-    test.setTimeout(240_000);
+    test.setTimeout(240_000 + STEP_UP_WINDOW_MS);
 
     // Verein: Mandant-Einstellungen › Claude-Zugriff (Freigabe mit Step-up und Hinweis)
     await putTenantSettings(tenant, { enabled: true, areas: { protocols: true, photos: true, todos: true, events: true }, user_mode: "only_listed" });

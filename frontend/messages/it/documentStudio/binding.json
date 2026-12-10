@@ -153,7 +153,7 @@
     "value": "Valore"
   },
   "data": {
-    "help": "Inserisci campi dati da hocX. All’esportazione vengono compilati con i diritti di chi esporta."
+    "help": "Trascina i campi dati in un testo o digita '{' nel testo. All’esportazione hocX li compila con i diritti di chi esporta."
   },
   "diagnosticCode": {
     "assetNotFound": "Immagine o carattere non trovato",

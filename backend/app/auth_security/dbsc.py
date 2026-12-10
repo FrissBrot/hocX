@@ -40,9 +40,19 @@ Browser ohne DBSC registrieren nie; ihre Sitzungen bleiben ungebunden und laufen
 Kurzzeit-Cookie noch erlaubt: der Browser registriert im Hintergrund, während die Seite schon lädt.
 
 Messung (``/admin/system``, Prüfung ``session_binding``): Tageszähler in Redis (``dbsc:metric:*``,
-15 Tage) und die Zahl aktiver gebundener Sitzungen. Grenzen: Plattform-Admin-Sitzungen
-(``hocx_admin_session``, ohne Register) und offene WebSocket-Verbindungen (nur beim Aufbau geprüft)
-sind nicht gebunden; eigene Domains registrieren je Kind-Sitzung der Domain-Bridge eigenständig.
+15 Tage) und die Zahl aktiver gebundener Sitzungen.
+
+WebSocket (Live-Editor, ``collaboration_ws.py``): geprüft wird beim Aufbau mit den Cookies des
+Handshakes (``request_allowed(..., revoke=False)``). Im Modus ``enforce`` wird der Aufbau ohne
+gültiges Kurzzeit-Cookie abgewiesen (Close 4401, der Client verbindet mit Backoff neu), die Sitzung
+aber nicht widerrufen: ein Handshake kann nicht wie eine normale Anfrage vom Browser zurückgehalten
+und erneuert werden, nach längerer Ruhe ist das Kurzzeit-Cookie regulär abgelaufen. Die nächste
+REST-Anfrage erneuert es, danach gelingt der Aufbau. ``monitor`` zählt auch hier «wäre abgewiesen».
+
+Grenzen: Plattform-Admin-Sitzungen (``hocx_admin_session``, ohne Register) sind nicht gebunden; eine
+offene WebSocket-Verbindung prüft danach (alle 30 s) nur noch die Sitzung selbst, nicht erneut das
+Kurzzeit-Cookie - eine wegen DBSC widerrufene Sitzung beendet sie damit spätestens nach dieser
+Frist; eigene Domains registrieren je Kind-Sitzung der Domain-Bridge eigenständig.
 """
 from __future__ import annotations
 
@@ -59,6 +69,7 @@ from urllib.parse import urlsplit
 import jwt
 from cryptography.hazmat.primitives.asymmetric import ec, rsa
 from fastapi import HTTPException, Request, Response
+from starlette.requests import HTTPConnection
 from fastapi.responses import JSONResponse
 from redis import RedisError
 from sqlalchemy import func, select
@@ -546,12 +557,15 @@ def refresh(db: Session, request: Request) -> Response:
 # ── Prüfung jeder angemeldeten Anfrage ───────────────────────────────────────────────────────
 
 
-def request_allowed(db: Session, request: Request | None, record) -> bool:
+def request_allowed(db: Session, request: HTTPConnection | None, record, *, revoke: bool = True) -> bool:
     """Gebundene Sitzung: gültiges Kurzzeit-Cookie derselben Sitzung? monitor misst nur, enforce
     beendet die Sitzung ohne. Ungebundene Sitzungen (Browser ohne DBSC) sind nie betroffen - ausser
     der Kind-Sitzung einer gebundenen Sitzung (Domain-Bridge): sie muss sich selbst binden, sonst
     machte ein kurz gültiges, mitgestohlenes Kurzzeit-Cookie über die Bridge eine dauerhaft
-    ungebundene Sitzung (Security-Review 1.14)."""
+    ungebundene Sitzung (Security-Review 1.14).
+
+    ``request`` ist eine HTTP-Anfrage oder der Handshake eines WebSockets. ``revoke=False``
+    (WebSocket-Aufbau): in enforce nur abweisen, die Sitzung nicht widerrufen (Modul-Docstring)."""
     if request is None or record is None:
         return True
     current = mode()
@@ -570,6 +584,14 @@ def request_allowed(db: Session, request: Request | None, record) -> bool:
     if current == MONITOR:
         count("would_reject", sid=record.id)
         return True
+    if not revoke:
+        # Der Live-Editor verbindet nach einer Abweisung mit Backoff neu: Zähler und Ereignis höchstens
+        # einmal je Sitzung und Cookie-Lebensdauer (Security-Review: sonst bis zu ~240 Ereignisse je
+        # Stunde und Tab im versiegelten auth_event)
+        if _first_in_window(f"ws_blocked:{record.id}"):
+            count("rejected")
+            _record_event(record, "blocked", f"ws_{reason}")
+        return False
     count("rejected")
     request.state.auth_block_reason = BLOCK_REASON
     if request.headers.get(SKIPPED_HEADER) and reason == "cookie_missing":
@@ -583,6 +605,14 @@ def request_allowed(db: Session, request: Request | None, record) -> bool:
     db.commit()
     _record_event(record, "blocked", reason)
     return False
+
+
+def _first_in_window(name: str) -> bool:
+    """True beim ersten Mal je Cookie-Lebensdauer (Redis SET NX); bei einem Redis-Ausfall True."""
+    try:
+        return bool(_redis().set(f"{_SEEN_PREFIX}{name}", "1", nx=True, ex=settings.auth_dbsc_cookie_seconds))
+    except RedisError:
+        return True
 
 
 def _unbound_child_of_bound_parent(db: Session, record) -> bool:
