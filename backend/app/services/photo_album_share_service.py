@@ -332,6 +332,9 @@ def revoke(db: Session, *, album_id: uuid.UUID, tenant_id: int, acting_tenant_id
     share = _get_share_for_update(db, album_id, tenant_id)
     if share is None:
         raise AlbumShareError("Keine Freigabe für diesen Mandanten gefunden.")
+    # Album wie die Best-of-Berechnung sperren (Reihenfolge Freigabe -> Album), damit eine laufende
+    # Berechnung nicht auf eben entfernte Einträge schreibt.
+    db.execute(select(PhotoAlbum.id).where(PhotoAlbum.id == album_id).with_for_update(key_share=True))
     db.delete(share)
     # Die Fotos des ausscheidenden Partners gehen mit (nur die Album-Einträge, die Dateien bleiben
     # in seinem Mandanten): sonst blieben sie beim Besitzer sichtbar und tauchten in dessen

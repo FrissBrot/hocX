@@ -37,7 +37,7 @@ from app.schemas.base import MAX_QUERY_OFFSET
 from app.services.audit_service import AuditService
 from app.services.cloud_import import connections, jobs, oauth, paths, providers, remote
 from app.services.cloud_import import report as import_report
-from app.services.cloud_import.http import UPSTREAM_FAILED_STATUS, ProviderError, ProviderThrottled
+from app.services.cloud_import.http import UPSTREAM_FAILED_STATUS, ProviderError, ProviderThrottled, parse_length
 from app.services.cloud_import.jobs import ImportFailure
 from app.services.cloud_import.providers.base import ReauthRequired
 from app.services.file_service import FileService
@@ -623,7 +623,7 @@ def authorize_import_upload(request: Request) -> None:
             raise HTTPException(status_code=404, detail={"code": "not_found", "message": "not_found", "params": {}}) from None
         kind = "archive" if request.url.path.rstrip("/").endswith("/archive") else "files"
         raw_length = request.headers.get("content-length")
-        content_length = int(raw_length) if raw_length and raw_length.isdigit() else None
+        content_length = parse_length(raw_length)
         try:
             job = jobs.get_job(db, tenant_id, job_id)
             jobs.require_owner(job, user.user_id)

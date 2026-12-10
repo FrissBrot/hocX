@@ -3086,7 +3086,7 @@ class FileService:
         # mischten sonst beide den alten Stand und der zuerst committete Tag ging verloren
         # (kein Deadlock zwischen zwei Aufrufern dank gleicher Reihenfolge).
         for row in sorted(rows, key=lambda item: item.id):
-            stored_file = db.get(StoredFile, row.id, with_for_update=True, populate_existing=True)
+            stored_file = db.get(StoredFile, row.id, with_for_update={"key_share": True}, populate_existing=True)
             if stored_file is None:
                 continue
             next_tags = _normalize_tags(list((set(stored_file.tags or []) | add) - remove))

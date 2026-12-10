@@ -336,9 +336,14 @@ def set_best_override_everywhere(db: Session, file_service, tenant_id: int, file
     )
     albums: dict[uuid.UUID, PhotoAlbum] = {}
     for item in items:
-        item.best_override = override
         if item.album_id not in albums:
             albums[item.album_id] = db.get(PhotoAlbum, item.album_id)
+    # Erst alle Alben sperren (feste Reihenfolge), dann die Einträge ändern: dieselbe Reihenfolge
+    # Album -> Einträge wie recompute_best_of/set_best_override, sonst gegenseitiges Warten.
+    for album_id in sorted(albums):
+        _lock_album_for_best_of(db, albums[album_id])
+    for item in items:
+        item.best_override = override
     db.flush()
     for album in albums.values():
         recompute_best_of(db, file_service, album)
