@@ -137,6 +137,42 @@
       }
     },
     {
+      "id": "volltextsuche-dokumente",
+      "column": "next",
+      "area": "sitzungen",
+      "icon": "search",
+      "title": {
+        "de": "Volltextsuche in Dokumenten",
+        "en": "Full-text search in documents",
+        "fr": "Recherche plein texte dans les documents",
+        "it": "Ricerca nel testo dei documenti"
+      },
+      "text": {
+        "de": "Die Suche findet auch Wörter im Inhalt von Protokollen und Dokumenten – dank Texterkennung auch in Scans, direkt auf unserem Server. Sie sehen nur, was Sie ohnehin sehen dürfen.",
+        "en": "Search also finds words inside minutes and documents – thanks to text recognition even in scans, right on our server. You only see what you are allowed to see anyway.",
+        "fr": "La recherche trouve aussi des mots dans le contenu des procès-verbaux et documents – grâce à la reconnaissance de texte même dans les scans, directement sur notre serveur. Vous ne voyez que ce que vous pouvez déjà voir.",
+        "it": "La ricerca trova anche parole nel contenuto di verbali e documenti – grazie al riconoscimento del testo anche nelle scansioni, direttamente sul nostro server. Vedete solo ciò che potete già vedere."
+      }
+    },
+    {
+      "id": "claude-zugang-antworten",
+      "column": "next",
+      "area": "konto",
+      "icon": "spark",
+      "title": {
+        "de": "Bessere Antworten über den Claude-Zugang",
+        "en": "Better answers through the Claude access",
+        "fr": "De meilleures réponses via l’accès Claude",
+        "it": "Risposte migliori tramite l’accesso Claude"
+      },
+      "text": {
+        "de": "Wer den Claude-Zugang nutzt, bekommt fertige Auswertungen, Beschlüsse und Quellenangaben – mit genau Ihren Rechten in hocX.",
+        "en": "If you use the Claude access, you get ready-made evaluations, decisions and sources – with exactly your permissions in hocX.",
+        "fr": "Avec l’accès Claude, vous obtenez des évaluations toutes prêtes, des décisions et les sources – avec exactement vos droits dans hocX.",
+        "it": "Con l’accesso Claude ottenete valutazioni pronte, decisioni e fonti – con esattamente i vostri diritti in hocX."
+      }
+    },
+    {
       "id": "beitraege-qr",
       "column": "later",
       "area": "finanzen",
@@ -242,6 +278,42 @@
         "en": "For organisations that already have a central login.",
         "fr": "Pour les organisations qui disposent déjà d’une connexion centrale.",
         "it": "Per le organizzazioni che hanno già un accesso centrale."
+      }
+    },
+    {
+      "id": "ki-assistent-schweiz",
+      "column": "later",
+      "area": "konto",
+      "icon": "spark",
+      "title": {
+        "de": "KI-Assistent für Ihre Daten – in der Schweiz verarbeitet, optional",
+        "en": "AI assistant for your data – processed in Switzerland, optional",
+        "fr": "Assistant IA pour vos données – traité en Suisse, facultatif",
+        "it": "Assistente IA per i vostri dati – elaborato in Svizzera, facoltativo"
+      },
+      "text": {
+        "de": "Fragen direkt in hocX stellen und Antworten mit Quellen erhalten. Nur wenn Ihre Organisation es einschaltet, nur mit Ihren Rechten und ohne Training mit Ihren Daten.",
+        "en": "Ask questions right in hocX and get answers with sources. Only if your organisation turns it on, only with your permissions and without training on your data.",
+        "fr": "Posez vos questions directement dans hocX et obtenez des réponses avec sources. Seulement si votre organisation l’active, seulement avec vos droits et sans entraînement sur vos données.",
+        "it": "Fate domande direttamente in hocX e ricevete risposte con fonti. Solo se la vostra organizzazione lo attiva, solo con i vostri diritti e senza addestramento sui vostri dati."
+      }
+    },
+    {
+      "id": "hocx-cms",
+      "column": "later",
+      "area": "sitzungen",
+      "icon": "doc",
+      "title": {
+        "de": "hocX CMS: öffentliche Inhalte automatisch auf Ihrer Website",
+        "en": "hocX CMS: public content automatically on your website",
+        "fr": "hocX CMS : contenus publics automatiquement sur votre site web",
+        "it": "hocX CMS: contenuti pubblici automaticamente sul vostro sito web"
+      },
+      "text": {
+        "de": "Was Sie in hocX als öffentlich markieren, etwa Termine oder Berichte, erscheint ohne Abtippen auf Ihrer Website. Alles andere bleibt intern.",
+        "en": "What you mark as public in hocX, such as events or reports, appears on your website without retyping. Everything else stays internal.",
+        "fr": "Ce que vous marquez comme public dans hocX, par exemple des dates ou des rapports, apparaît sur votre site sans ressaisie. Tout le reste reste interne.",
+        "it": "Ciò che segnate come pubblico in hocX, ad esempio eventi o rapporti, appare sul vostro sito senza doverlo ribattere. Tutto il resto resta interno."
       }
     }
   ]
