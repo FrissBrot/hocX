@@ -6,5 +6,5 @@ numpy==2.5.5
 SQLAlchemy==2.1.9
 psycopg[binary]==3.3.9
 # S3-Objektspeicher (app/core/objstore_client.py, docs-site/docs/technik/storage/architektur.md)
-boto3==1.44.4
+boto3==1.44.12
 cryptography==50.0.2
