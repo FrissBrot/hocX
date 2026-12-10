@@ -12,6 +12,7 @@ import { ClientMessagesBridge } from "@/components/i18n/client-messages-bridge";
 import { ViewportProvider } from "@/lib/hooks/use-is-mobile";
 import { isMobileUserAgent } from "@/lib/utils/viewport";
 import { NONCE_HEADER } from "@/lib/csp";
+import { FORCE_NAV_RAIL_PATH_PATTERN } from "@/lib/nav/force-rail-routes";
 import { pickNamespaces, ROOT_NAMESPACES } from "@/lib/i18n/message-scopes";
 import "./tokens.css";
 import "./globals.css";
@@ -109,7 +110,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
                   document.documentElement.dataset.theme = theme;
                 } catch (error) {}
                 try {
-                  var rail = window.matchMedia("(max-width: 1279px)").matches || localStorage.getItem("hocx-nav-collapsed") === "1";
+                  var rail = window.matchMedia("(max-width: 1279px)").matches || localStorage.getItem("hocx-nav-collapsed") === "1" || new RegExp(${JSON.stringify(FORCE_NAV_RAIL_PATH_PATTERN)}).test(location.pathname);
                   document.documentElement.dataset.navRail = rail ? "1" : "0";
                 } catch (error) {}
               })();

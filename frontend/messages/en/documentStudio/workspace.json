@@ -1,0 +1,52 @@
+{
+  "workspace": {
+    "breadcrumb": "Path",
+    "library": "Library",
+    "view": {
+      "design": "Design",
+      "split": "Split",
+      "preview": "Preview"
+    },
+    "leftPanel": "Left sidebar",
+    "rightPanel": "Right sidebar",
+    "menu": {
+      "label": "More actions",
+      "modeSimple": "Open “Simple” mode"
+    },
+    "zoom": {
+      "label": "Page view",
+      "value": "{percent} %",
+      "fit": "Fit to width"
+    },
+    "left": {
+      "collapse": "Collapse left sidebar",
+      "expand": "Expand left sidebar",
+      "dragOrClick": "drag or click"
+    },
+    "right": {
+      "collapse": "Collapse right sidebar",
+      "expand": "Expand right sidebar"
+    },
+    "structure": {
+      "count": "{count, plural, one {# element} other {# elements}}",
+      "hidden": "Hidden",
+      "legend": "Legend",
+      "legendConditional": "conditional",
+      "legendRepeated": "repeated",
+      "legendHidden": "hidden",
+      "legendIssue": "issue",
+      "legendLocked": "locked",
+      "keys": "Arrow keys select, Alt+↑/↓ moves."
+    },
+    "element": {
+      "duplicate": "Duplicate",
+      "saveAsComponent": "Save as component",
+      "remove": "Remove"
+    },
+    "document": {
+      "noSelection": "No element selected",
+      "headerFooter": "Header and footer",
+      "advanced": "Advanced"
+    }
+  }
+}

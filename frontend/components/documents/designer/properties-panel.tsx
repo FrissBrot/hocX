@@ -13,6 +13,7 @@ import { AssetPicker } from "@/components/documents/asset-picker";
 import { ComponentParamForm } from "@/components/documents/designer/component-params";
 import { diagnosticsFor, modeAllows, useDesigner, useSelectedNode } from "@/components/documents/designer/designer-context";
 import { BindingSelect, BorderField, CheckField, ColorField, ConditionEditor, Field, LengthField, NumberField, SpacingField, TextContentEditor, TextStyleFields } from "@/components/documents/designer/fields";
+import { StudioIcon } from "@/components/documents/designer/studio-icons";
 import { StatusBanner } from "@/components/ui/status-banner";
 import { useConfirm } from "@/contexts/confirm-context";
 import { useToast } from "@/contexts/toast-context";
@@ -67,11 +68,8 @@ function Group({ title, children, open = false }: { title: string; children: Rea
 
 export function PropertiesPanel() {
   const t = useTranslations("documentStudio");
-  const shortcut = useShortcutLabel();
-  const toast = useToast();
-  const confirm = useConfirm();
   const designer = useDesigner();
-  const { content, setContent, select, mode, catalog, diagnostics, editable, assets, setAssets, capabilities, components, setComponents, brand } = designer;
+  const { content, setContent, mode, catalog, diagnostics, editable, assets, setAssets, capabilities, components, brand } = designer;
   const { node, change } = useSelectedNode();
   const [assetPickerOpen, setAssetPickerOpen] = useState(false);
   if (!node) return null;
@@ -82,16 +80,6 @@ export function PropertiesPanel() {
   const setStyle = (patch: Partial<BoxStyle>, key: string) => change({ style: { ...style, ...patch } }, `style:${key}`);
   const groups = (meta?.groups ?? []).filter((group) => modeAllows(mode, GROUP_MODE[group] ?? "advanced"));
   const disabled = !editable;
-
-  async function saveAsComponent() {
-    try {
-      const created = await studioApi.createComponent({ name: node!.name || t(`nodeType.${node!.type}`), node: node! });
-      setComponents([...components, created]);
-      toast(t("components.saved"), "success");
-    } catch (error) {
-      toast(apiErrorMessage(error, t("common.actionFailed")), "error");
-    }
-  }
 
   const sectionFor = (group: string) => {
     switch (group) {
@@ -504,41 +492,9 @@ export function PropertiesPanel() {
 
   return (
     <div className="studio-properties" aria-label={t("props.title")}>
-      <div className="studio-prop-header">
-        <div>
-          <span className="studio-prop-type">{t(`nodeType.${node.type}`)}</span>
-          {modeAllows(mode, "advanced") ? (
-            <input className="studio-prop-name" value={node.name ?? ""} placeholder={t("props.namePlaceholder")} aria-label={t("props.name")} onChange={(event) => change({ name: event.target.value || null }, "name")} disabled={disabled} />
-          ) : null}
-        </div>
-        {editable && (
-          <div className="studio-prop-actions">
-            <button type="button" className="button-icon-soft" aria-label={t("props.duplicate", { shortcut: shortcut("D") })} title={t("props.duplicate", { shortcut: shortcut("D") })} onClick={() => { const result = duplicateNode(content, node.id); setContent(result.content); if (result.newId) select(result.newId); }}>
-              ⧉
-            </button>
-            {modeAllows(mode, "advanced") && node.type !== "component_ref" && (
-              <button type="button" className="button-icon-soft" aria-label={t("props.saveAsComponent")} title={t("props.saveAsComponent")} onClick={() => void saveAsComponent()}>
-                ★
-              </button>
-            )}
-            {!node.locked && (
-              <button
-                type="button"
-                className="button-icon-soft button-icon-soft-danger"
-                aria-label={t("props.delete")}
-                title={t("props.delete")}
-                onClick={async () => {
-                  if ((node.children?.length ?? 0) > 0 && !(await confirm({ message: t("props.deleteConfirm"), tone: "danger", confirmLabel: t("props.delete") }))) return;
-                  setContent(removeNode(content, node.id));
-                  select(null);
-                }}
-              >
-                ✕
-              </button>
-            )}
-          </div>
-        )}
-      </div>
+      {modeAllows(mode, "advanced") ? (
+        <input className="studio-prop-name" value={node.name ?? ""} placeholder={t("props.namePlaceholder")} aria-label={t("props.name")} onChange={(event) => change({ name: event.target.value || null }, "name")} disabled={disabled} />
+      ) : null}
       {node.locked && <StatusBanner tone="info" message={t("props.locked")} />}
       {issues.map((issue, index) => (
         <StatusBanner key={index} tone={issue.severity === "error" ? "error" : "warning"} message={`${t(`diagnosticCode.${issue.code}`)}${issue.detail ? ` (${issue.detail})` : ""}`} />
@@ -639,5 +595,67 @@ function TableEditor({ node, change }: { node: TemplateNode; change: (patch: Par
         <input value={(node.empty_text as string) ?? ""} maxLength={300} onChange={(event) => change({ empty_text: event.target.value || null }, "emptyText")} />
       </Field>
     </>
+  );
+}
+
+/** Fussaktionen der rechten Leiste bei gewähltem Element (Design 45feb388e3e2, Zustand 02):
+ * Duplizieren, Als Komponente speichern (Erweitert) und Entfernen. */
+export function ElementActions() {
+  const t = useTranslations("documentStudio");
+  const shortcut = useShortcutLabel();
+  const toast = useToast();
+  const confirm = useConfirm();
+  const { content, setContent, select, mode, editable, components, setComponents } = useDesigner();
+  const { node } = useSelectedNode();
+  if (!node || !editable) return null;
+  const current = node;
+
+  async function saveAsComponent() {
+    try {
+      const created = await studioApi.createComponent({ name: current.name || t(`nodeType.${current.type}`), node: current });
+      setComponents([...components, created]);
+      toast(t("components.saved"), "success");
+    } catch (error) {
+      toast(apiErrorMessage(error, t("common.actionFailed")), "error");
+    }
+  }
+
+  return (
+    <div className="studio-right-foot">
+      <button
+        type="button"
+        className="button-ghost"
+        title={t("props.duplicate", { shortcut: shortcut("D") })}
+        onClick={() => {
+          const result = duplicateNode(content, current.id);
+          setContent(result.content);
+          if (result.newId) select(result.newId);
+        }}
+      >
+        <StudioIcon name="duplicate" size={16} />
+        {t("workspace.element.duplicate")}
+      </button>
+      {modeAllows(mode, "advanced") && current.type !== "component_ref" && (
+        <button type="button" className="button-ghost" title={t("props.saveAsComponent")} onClick={() => void saveAsComponent()}>
+          <StudioIcon name="own" size={16} />
+          {t("workspace.element.saveAsComponent")}
+        </button>
+      )}
+      {!current.locked && (
+        <button
+          type="button"
+          className="button-ghost"
+          title={t("props.delete")}
+          onClick={async () => {
+            if ((current.children?.length ?? 0) > 0 && !(await confirm({ message: t("props.deleteConfirm"), tone: "danger", confirmLabel: t("props.delete") }))) return;
+            setContent(removeNode(content, current.id));
+            select(null);
+          }}
+        >
+          <StudioIcon name="remove" size={16} />
+          {t("workspace.element.remove")}
+        </button>
+      )}
+    </div>
   );
 }

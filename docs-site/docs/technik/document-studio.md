@@ -380,6 +380,13 @@ Wasserzeichen `auto`/`on`/`off`), `language` und `data_mode`.
   Arbeitsfläche (angenäherte HTML-Darstellung, Drag-and-drop mit dnd-kit) und/oder die
   verbindliche Typst-Vorschau (PNG, entprellt, abbrechbar, gecacht). Rechts die Eigenschaften
   oder, ohne Auswahl, die Dokumenteinstellungen.
+- Arbeitsfläche (1.14, Design 45feb388e3e2): Links senkrechte Reiter in einer 60-px-Schiene
+  (`left-panel.tsx`), rechts Kopf mit Pfad, Akkordeon und Fussaktionen (`right-panel.tsx`). Beide
+  Leisten lassen sich einzeln auf die Schiene einklappen, beide eingeklappt = «Fokus»; Zustand im
+  Browser (`lib/documents/studio-panels.ts`, ohne gespeicherten Wert Fokus bis 1300 px). Zoom in der
+  Leiste unten (`zoom-bar.tsx`), Seitenformat unter «Dokument › Seite». Die App-Navigation ist im
+  eigenständigen Studio immer eine Schiene (`useForceNavRail`, Route in `lib/nav/force-rail-routes.ts`,
+  vom Inline-Skript im Root-Layout schon vor der Hydrierung gesetzt).
 - Modi: **Einfach** (Inhalte, Bilder, Daten, Grundgestaltung), **Erweitert** (Abstände, Rahmen,
   Bedingungen, Wiederholen, eigene Komponenten), **Experte** (Übersetzungen pro Text, freie
   Masse in mm). Alle Modi bearbeiten denselben Baum, ein Wechsel ist verlustfrei.

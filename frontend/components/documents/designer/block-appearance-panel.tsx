@@ -94,9 +94,9 @@ export function BlockAppearancePanel() {
 
   return (
     <div className="studio-properties" aria-label={t("blockAppearance.title")}>
+      {/* Titel «Baustein» steht im Kopf der rechten Leiste (right-panel.tsx) */}
       <div className="studio-prop-header">
         <div>
-          <span className="studio-prop-type">{t("blockAppearance.title")}</span>
           {block && <h3 className="studio-block-title">{blockLabel(tTypes, block)}</h3>}
           {element && <p className="field-help">{t("blockAppearance.inElement", { element: element.title })}</p>}
         </div>

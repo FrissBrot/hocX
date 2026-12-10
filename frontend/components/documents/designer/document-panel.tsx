@@ -5,11 +5,12 @@
 // Sprache, Brand-Profil und - für den Modus «Einfach» - Logo, Farben, Schriften sowie die
 // Abschnitte zum Ein-/Ausschalten und Sortieren.
 
-import { useState } from "react";
+import { ReactNode, useEffect, useRef, useState } from "react";
 import { BUILTIN_FONT_KEYS } from "@/lib/documents/builtin-fonts";
 import { useTranslations } from "next-intl";
 
 import { AssetPicker } from "@/components/documents/asset-picker";
+import type { DocumentSection } from "@/components/documents/designer/right-panel";
 import { modeAllows, useDesigner } from "@/components/documents/designer/designer-context";
 import { CheckField, ColorField, ConditionEditor, Field, NumberField, SpacingField } from "@/components/documents/designer/fields";
 import { locales } from "@/i18n/locale-config.generated";
@@ -25,24 +26,47 @@ type Props = {
   onBrandModeChange: (mode: "follow" | "pinned") => void;
   // Profilwechsel erfordert bei veröffentlichten Vorlagen das Veröffentlichungsrecht
   brandLocked?: boolean;
+  /** Sprung aus der eingeklappten rechten Schiene: Gruppe öffnen und zeigen (`at` macht jeden Sprung neu) */
+  focusSection?: { section: DocumentSection; at: number } | null;
 };
+
+type SectionId = DocumentSection | "titlePage" | "headerFooter" | "advanced";
 
 const FONT_KEYS = BUILTIN_FONT_KEYS;
 
-function Section({ title, children, open = false }: { title: string; children: React.ReactNode; open?: boolean }) {
+/** Akkordeon-Gruppe (Design: mehrere gleichzeitig offen, Zustand bleibt beim Auswählen erhalten). */
+function Section({ id, title, children, open, onToggle }: { id: SectionId; title: string; children: ReactNode; open: boolean; onToggle: (id: SectionId, open: boolean) => void }) {
   return (
-    <details className="studio-prop-group" open={open}>
+    <details className="studio-prop-group" open={open} data-section={id} onToggle={(event) => onToggle(id, event.currentTarget.open)}>
       <summary className="studio-prop-summary">{title}</summary>
       <div className="studio-prop-body">{children}</div>
     </details>
   );
 }
 
-export function DocumentPanel({ brandId, brandMode, onBrandChange, onBrandModeChange, brandLocked = false }: Props) {
+export function DocumentPanel({ brandId, brandMode, onBrandChange, onBrandModeChange, brandLocked = false, focusSection = null }: Props) {
   const t = useTranslations("documentStudio");
   const tPdf = useTranslations("documentPdf");
   const { content, setContent, mode, brands, assets, setAssets, capabilities, editable, select } = useDesigner();
   const [logoPicker, setLogoPicker] = useState(false);
+  const [openSections, setOpenSections] = useState<Set<SectionId>>(() => new Set<SectionId>(mode === "simple" ? ["sections", "design"] : ["page", "sections"]));
+  const rootRef = useRef<HTMLDivElement>(null);
+  const toggle = (id: SectionId, open: boolean) =>
+    setOpenSections((current) => {
+      if (current.has(id) === open) return current;
+      const next = new Set(current);
+      if (open) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  const sectionProps = (id: SectionId) => ({ id, open: openSections.has(id), onToggle: toggle });
+  useEffect(() => {
+    if (!focusSection) return;
+    toggle(focusSection.section, true);
+    const summary = rootRef.current?.querySelector<HTMLElement>(`[data-section="${focusSection.section}"] > summary`);
+    summary?.scrollIntoView?.({ block: "start" });
+    summary?.focus();
+  }, [focusSection]);
   const page = content.page;
   const settings = content.settings;
   const overrides = settings.brand_overrides ?? {};
@@ -58,15 +82,40 @@ export function DocumentPanel({ brandId, brandMode, onBrandChange, onBrandModeCh
     (node.type === "data_block" ? t(`component.${node.component as string}`) : t(`nodeType.${node.type}`));
 
   return (
-    <div className="studio-properties" aria-label={t("document.title")}>
-      <div className="studio-prop-header">
-        <div>
-          <span className="studio-prop-type">{t("document.title")}</span>
-          <p className="field-help">{t("document.help")}</p>
-        </div>
-      </div>
+    <div className="studio-properties" aria-label={t("document.title")} ref={rootRef}>
       <fieldset className="studio-prop-fieldset" disabled={!editable}>
-        <Section title={t("document.sections")} open>
+        <Section title={t("document.page")} {...sectionProps("page")}>
+          <Field label={t("document.size")}>
+            <Select value={page.size} onChange={(event) => setPage({ size: event.target.value as PageSetup["size"] }, "size")}>
+              {["A4", "A5", "A3", "Letter", "Legal", ...(modeAllows(mode, "expert") ? ["custom"] : [])].map((size) => (
+                <option key={size} value={size}>
+                  {t(`document.sizeValue.${size}`)}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          {page.size === "custom" && (
+            <div className="studio-field-grid">
+              <NumberField label={t("document.width")} value={page.width} min={50} max={1200} suffix={t("brand.unitMm")} onChange={(width) => setPage({ width }, "width")} />
+              <NumberField label={t("document.height")} value={page.height} min={50} max={1200} suffix={t("brand.unitMm")} onChange={(height) => setPage({ height }, "height")} />
+            </div>
+          )}
+          <Field label={t("document.orientation")}>
+            <Select value={page.orientation} onChange={(event) => setPage({ orientation: event.target.value as PageSetup["orientation"] }, "orientation")}>
+              <option value="portrait">{t("document.portrait")}</option>
+              <option value="landscape">{t("document.landscape")}</option>
+            </Select>
+          </Field>
+          {modeAllows(mode, "advanced") && <SpacingField label={t("document.margins")} value={page.margins} onChange={(margins) => setPage({ margins }, "margins")} />}
+          {modeAllows(mode, "advanced") && (
+            <div className="studio-field-grid">
+              <NumberField label={t("document.columns")} value={page.columns} min={1} max={3} onChange={(columns) => setPage({ columns }, "columns")} />
+              <NumberField label={t("document.columnGap")} value={page.column_gap} min={0} max={40} suffix={t("brand.unitMm")} onChange={(column_gap) => setPage({ column_gap }, "columnGap")} />
+            </div>
+          )}
+        </Section>
+
+        <Section title={t("document.sections")} {...sectionProps("sections")}>
           <p className="field-help">{t("document.sectionsHelp")}</p>
           <ol className="studio-section-list">
             {sections.map((node, index) => (
@@ -86,7 +135,17 @@ export function DocumentPanel({ brandId, brandMode, onBrandChange, onBrandModeCh
           </ol>
         </Section>
 
-        <Section title={t("document.design")} open={mode === "simple"}>
+        <Section title={t("document.titlePage")} {...sectionProps("titlePage")}>
+          <CheckField label={t("document.titlePageEnabled")} checked={content.title_page.enabled} onChange={(enabled) => setContent({ ...content, title_page: { ...content.title_page, enabled } })} />
+          {content.title_page.enabled && modeAllows(mode, "advanced") && (
+            <>
+              <ColorField label={t("document.titlePageBackground")} value={content.title_page.background} onChange={(background) => setContent({ ...content, title_page: { ...content.title_page, background } })} />
+              <ConditionEditor value={content.title_page.visible_if ?? null} onChange={(visible_if) => setContent({ ...content, title_page: { ...content.title_page, visible_if } })} />
+            </>
+          )}
+        </Section>
+
+        <Section title={t("document.design")} {...sectionProps("design")}>
           <Field label={t("document.brand")} help={brandLocked ? t("document.brandLocked") : t("document.brandHelp")}>
             <Select value={brandId ?? ""} disabled={brandLocked} onChange={(event) => onBrandChange(event.target.value || null)}>
               <option value="">{t("document.brandDefault")}</option>
@@ -144,49 +203,8 @@ export function DocumentPanel({ brandId, brandMode, onBrandChange, onBrandModeCh
           <AssetPicker open={logoPicker} onClose={() => setLogoPicker(false)} assets={assets} onAssetsChange={setAssets} canUpload={capabilities.manage_brand} defaultCategory="logo" onPick={(asset) => setOverrides({ logo_asset_id: asset.id }, "logo")} />
         </Section>
 
-        <Section title={t("document.page")} open={mode !== "simple"}>
-          <Field label={t("document.size")}>
-            <Select value={page.size} onChange={(event) => setPage({ size: event.target.value as PageSetup["size"] }, "size")}>
-              {["A4", "A5", "A3", "Letter", "Legal", ...(modeAllows(mode, "expert") ? ["custom"] : [])].map((size) => (
-                <option key={size} value={size}>
-                  {t(`document.sizeValue.${size}`)}
-                </option>
-              ))}
-            </Select>
-          </Field>
-          {page.size === "custom" && (
-            <div className="studio-field-grid">
-              <NumberField label={t("document.width")} value={page.width} min={50} max={1200} suffix={t("brand.unitMm")} onChange={(width) => setPage({ width }, "width")} />
-              <NumberField label={t("document.height")} value={page.height} min={50} max={1200} suffix={t("brand.unitMm")} onChange={(height) => setPage({ height }, "height")} />
-            </div>
-          )}
-          <Field label={t("document.orientation")}>
-            <Select value={page.orientation} onChange={(event) => setPage({ orientation: event.target.value as PageSetup["orientation"] }, "orientation")}>
-              <option value="portrait">{t("document.portrait")}</option>
-              <option value="landscape">{t("document.landscape")}</option>
-            </Select>
-          </Field>
-          {modeAllows(mode, "advanced") && <SpacingField label={t("document.margins")} value={page.margins} onChange={(margins) => setPage({ margins }, "margins")} />}
-          {modeAllows(mode, "advanced") && (
-            <div className="studio-field-grid">
-              <NumberField label={t("document.columns")} value={page.columns} min={1} max={3} onChange={(columns) => setPage({ columns }, "columns")} />
-              <NumberField label={t("document.columnGap")} value={page.column_gap} min={0} max={40} suffix={t("brand.unitMm")} onChange={(column_gap) => setPage({ column_gap }, "columnGap")} />
-            </div>
-          )}
-        </Section>
-
-        <Section title={t("document.titlePage")}>
-          <CheckField label={t("document.titlePageEnabled")} checked={content.title_page.enabled} onChange={(enabled) => setContent({ ...content, title_page: { ...content.title_page, enabled } })} />
-          {content.title_page.enabled && modeAllows(mode, "advanced") && (
-            <>
-              <ColorField label={t("document.titlePageBackground")} value={content.title_page.background} onChange={(background) => setContent({ ...content, title_page: { ...content.title_page, background } })} />
-              <ConditionEditor value={content.title_page.visible_if ?? null} onChange={(visible_if) => setContent({ ...content, title_page: { ...content.title_page, visible_if } })} />
-            </>
-          )}
-        </Section>
-
         {modeAllows(mode, "advanced") && (
-          <Section title={t("document.masters")}>
+          <Section title={t("workspace.document.headerFooter")} {...sectionProps("headerFooter")}>
             <p className="field-help">{t("document.mastersHelp")}</p>
             {content.masters.map((master) => (
               <fieldset key={master.id} className="studio-fieldset">
@@ -229,7 +247,7 @@ export function DocumentPanel({ brandId, brandMode, onBrandChange, onBrandModeCh
           </Section>
         )}
 
-        <Section title={t("document.settings")}>
+        <Section title={t("workspace.document.advanced")} {...sectionProps("advanced")}>
           <Field label={t("document.numbering")}>
             <Select value={settings.heading_numbering === null || settings.heading_numbering === undefined ? "" : settings.heading_numbering ? "on" : "off"} onChange={(event) => setSettings({ heading_numbering: event.target.value === "" ? null : event.target.value === "on" }, "numbering")}>
               <option value="">{t("document.fromBrand")}</option>

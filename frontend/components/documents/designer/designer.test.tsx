@@ -197,7 +197,6 @@ describe("TemplateDesigner", () => {
 
   it("saves a change of the brand mode alone (STUDIO-004)", async () => {
     await renderDesigner();
-    fireEvent.change(screen.getByRole("combobox", { name: "Bearbeitungsmodus" }), { target: { value: "advanced" } });
     const brandMode = screen.getAllByRole("combobox", { hidden: true }).find((element) => within(element).queryByRole("option", { name: "Mitgehen", hidden: true }));
     fireEvent.change(brandMode!, { target: { value: "pinned" } });
     expect(screen.getByText("Ungespeicherte Änderungen")).toBeInTheDocument();
@@ -298,7 +297,7 @@ describe("TemplateDesigner", () => {
     expect(screen.getByText("Systemvorlagen sind schreibgeschützt. Erstelle eine Kopie, um sie anzupassen.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Veröffentlichen" })).not.toBeInTheDocument();
     expect(screen.getAllByRole("button", { name: "«Text» einfügen" })[0]).toBeDisabled();
-    fireEvent.click(screen.getByRole("button", { name: /Kopie|anpassen/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Kopie erstellen/ }));
     await waitFor(() => expect(push).toHaveBeenCalledWith("/documents/templates/copy-1"));
   });
 
@@ -368,6 +367,62 @@ describe("TemplateDesigner", () => {
     await renderDesigner();
     fireEvent.click(screen.getByRole("tab", { name: "Struktur" }));
     expect(await screen.findAllByText(/nur von einer Sitzungsvorlage verwendet/)).not.toHaveLength(0);
+  });
+
+  it("collapses both sidebars to symbol rails (focus) and remembers it", async () => {
+    await renderDesigner();
+    fireEvent.click(screen.getByRole("button", { name: "Linke Seitenleiste", pressed: true }));
+    fireEvent.click(screen.getByRole("button", { name: "Rechte Seitenleiste einklappen" }));
+    expect(screen.queryByRole("tabpanel")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Linke Seitenleiste", pressed: false })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Rechte Seitenleiste", pressed: false })).toBeInTheDocument();
+    expect(JSON.parse(window.localStorage.getItem("hocx.documentStudio.panels")!)).toEqual({ left: false, right: false });
+    // Ein Reiter der Schiene klappt die linke Leiste wieder auf
+    fireEvent.click(screen.getByRole("tab", { name: "Struktur" }));
+    expect(screen.getByRole("tabpanel")).toHaveTextContent("Dokumentstruktur");
+    // Sprung aus der rechten Schiene klappt auf und öffnet die Gruppe
+    fireEvent.click(screen.getByRole("button", { name: "Gestaltung" }));
+    const panel = screen.getByRole("complementary", { name: "Eigenschaften" });
+    expect(within(panel).getByText("Gestaltung", { selector: "summary" }).closest("details")).toHaveAttribute("open");
+    expect(JSON.parse(window.localStorage.getItem("hocx.documentStudio.panels")!)).toEqual({ left: true, right: true });
+  });
+
+  it("starts in focus when the person collapsed both sidebars before", async () => {
+    window.localStorage.setItem("hocx.documentStudio.panels", JSON.stringify({ left: false, right: false }));
+    await renderDesigner();
+    expect(screen.queryByRole("tabpanel")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Rechte Seitenleiste ausklappen" })).toBeInTheDocument();
+  });
+
+  it("moves through the structure with the arrow keys and shows count and legend", async () => {
+    await renderDesigner();
+    fireEvent.click(screen.getByRole("tab", { name: "Struktur" }));
+    const left = screen.getByRole("tabpanel");
+    expect(within(left).getByText(/^\d+ Elemente?$/)).toBeInTheDocument();
+    expect(within(left).getByRole("list", { name: "Legende" })).toBeInTheDocument();
+    const names = left.querySelectorAll<HTMLButtonElement>(".studio-tree-name");
+    names[0].focus();
+    fireEvent.keyDown(names[0], { key: "ArrowDown" });
+    expect(document.activeElement).toBe(names[1]);
+    expect(names[1].closest('[role="treeitem"]')).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("switches the left tabs with the arrow keys", async () => {
+    await renderDesigner();
+    const elements = screen.getByRole("tab", { name: "Elemente" });
+    elements.focus();
+    fireEvent.keyDown(elements, { key: "ArrowDown" });
+    expect(screen.getByRole("tab", { name: "Struktur" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tabpanel")).toHaveTextContent("Dokumentstruktur");
+  });
+
+  it("shows the element path and footer actions on the right", async () => {
+    await renderDesigner();
+    fireEvent.click(canvasNode("Einleitung"));
+    const panel = screen.getByRole("complementary", { name: "Eigenschaften" });
+    expect(within(panel).getByText("Inhalt", { selector: ".muted" })).toBeInTheDocument();
+    fireEvent.click(within(panel).getByRole("button", { name: "Duplizieren" }));
+    expect(within(screen.getByRole("main", { name: "Arbeitsfläche" })).getAllByRole("treeitem", { name: "Einleitung" })).toHaveLength(2);
   });
 
   it("edits the text of the selected element in the properties panel", async () => {
