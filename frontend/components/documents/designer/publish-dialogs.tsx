@@ -1,5 +1,7 @@
 "use client";
 
+import "@/app/styles/studio-dialogs.css";
+
 // Veröffentlichen im Studio (Design 45feb388e3e2, Zustände 12 und 13, Studio P2): der Dialog
 // «Veröffentlichen» mit Wirkung (Zuweisung, Protokollvorlagen), Änderungen gegenüber der
 // veröffentlichten Fassung und Notiz für die Revisionen; das Popover «Veröffentlichen blockiert» mit

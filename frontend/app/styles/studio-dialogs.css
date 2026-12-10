@@ -1,6 +1,6 @@
-/* Dialoge Zuweisungen und Revisionen des Document Studio (assignments-modal.tsx, revisions-modal.tsx).
-   Eigenes Bündel, das die Dialoge selbst importieren: in der Bibliothek (/documents) wie bisher geladen,
-   im Designer (auch im Vorlagen-Editor /templates) erst beim Öffnen des Dialogs (Studio P2, 1.14). */
+/* Dialoge des Document Studio (assignments-modal.tsx, revisions-modal.tsx, designer/publish-dialogs.tsx).
+   Eigenes Bündel, das die Dialoge selbst importieren; Bibliothek und Designer laden die Dialoge erst
+   beim Öffnen (next/dynamic), damit fällt das CSS aus dem Einstieg der Routen (Studio P2, 1.14). */
 .studio-assign-scoped {
   padding-top: var(--space-4);
   border-top: 1px solid var(--border);
@@ -34,4 +34,12 @@
   .studio-assign-add {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+/* Popover «Veröffentlichen blockiert» */
+.popover-panel.studio-blocked {
+  display: grid;
+  gap: var(--space-2);
+  width: min(380px, calc(100vw - 32px));
+  padding: var(--space-3);
 }
