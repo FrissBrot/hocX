@@ -223,9 +223,9 @@ def test_completing_late_freezes_and_reopening_keeps_frozen_fines(db, setup):
 
 
 @pytest.mark.parametrize(("language", "expected"), [
-    ("de", "Busse Pendenz: Ben - Material bringen"),
-    ("fr", "Amende tâche : Ben - Material bringen"),
-    (None, "Busse Pendenz: Ben - Material bringen"),
+    ("de", "Busse Pendenz: Ben"),
+    ("fr", "Amende tâche : Ben"),
+    (None, "Busse Pendenz: Ben"),
 ])
 def test_collect_books_text_in_document_language_of_tenant(db, setup, language, expected):
     """Buchungstext der Kassenbuchung folgt der Dokumentsprache des Vereins (Nachtlauf 2026-11-20)."""

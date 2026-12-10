@@ -217,9 +217,15 @@ def _todo_field_rows(ctx: BuildContext, config: dict) -> list[FormRow]:
         item for item in config.get("todo_fields") or []
         if isinstance(item, dict) and item.get("field") in TODO_FIELDS and item.get("enabled", True) is not False
     ]
-    todo = load_linked_todo(ctx.db, config, ctx.tenant_id) if todo_fields else None
+    # Nur eine Pendenz, die die exportierende Person sehen darf (todo_read_scope; ohne Person alle),
+    # sonst wie eine gelöschte: keine Zeilen
+    todo = load_linked_todo(ctx.db, config, ctx.tenant_id, scope=todo_provider.todo_scope_for(ctx)) if todo_fields else None
     if todo is None:
         return []
+    if todo.standalone:
+        # Pendenz ohne Protokoll: fertiges Dokument nur für wer alle Pendenzen sieht (mark_todo_rows_used)
+        ctx.used_access.add("todos")
+        ctx.tenant_wide_access = True
     rows: list[FormRow] = []
     for item in todo_fields:
         field = str(item["field"])
@@ -334,6 +340,7 @@ def _finance_transactions_block(ctx: BuildContext, protocol: Protocol, config: d
         table=finance_provider.transactions_table(
             account, filtered, opening_balance=opening,
             fine_names=None if ctx.full_for(protocol) else finance_provider.masked_fine_names(ctx, filtered),
+            hidden_tasks=finance_provider.masked_fine_tasks(ctx, filtered),
         ),
     )
 

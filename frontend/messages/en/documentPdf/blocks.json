@@ -53,7 +53,7 @@
     "absent": "Unexcused absence"
   },
   "fineTransaction": "Fine {type}: {name}",
-  "todoFineTransaction": "Task fine: {name} - {task}",
+  "todoFineTransaction": "Task fine: {name}",
   "fineRefundTransaction": "Refund: {text}",
   "group": {
     "unassigned": "Unassigned",

@@ -83,20 +83,24 @@ def test_apply_text_sync_writes_configured_event_field(db):
     assert event.location == "Vereinshaus"
 
 
-def test_apply_text_sync_writes_configured_todo_field(db):
+def test_apply_text_sync_hands_todo_fields_to_the_writer_only(db):
+    """Pendenzen schreibt apply_text_sync nie selbst (1.14, Querreview): nur über den todo_writer der
+    speichernden Person (linked_todo.write_linked_todo_field), ohne Writer gar nicht."""
     tenant = make_tenant(db)
-    template = make_template(db, tenant.id)
-    db.flush()
-    # protocol_element_block_id is never dereferenced by apply_text_sync - only the
-    # ProtocolTodo row's own id matters, so no protocol scaffolding is needed here.
     todo = make_protocol_todo(db, protocol_element_block_id=None, task="Alter Text", tenant_id=tenant.id)
+    calls = []
 
     block_field_sync.apply_text_sync(
         db, tenant_id=tenant.id, repeat_source_type="todo", repeat_source_id=todo.id, sync_target_field="reference_link", content="https://example.org"
     )
-
     db.flush()
-    assert todo.reference_link == "https://example.org"
+    assert todo.reference_link is None
+
+    block_field_sync.apply_text_sync(
+        db, tenant_id=tenant.id, repeat_source_type="todo", repeat_source_id=todo.id, sync_target_field="reference_link",
+        content="https://example.org", todo_writer=lambda *args: calls.append(args),
+    )
+    assert calls == [(todo.id, "reference_link", "https://example.org")]
 
 
 def test_apply_text_sync_ignores_field_outside_allowlist(db):

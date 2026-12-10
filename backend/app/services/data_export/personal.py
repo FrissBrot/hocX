@@ -112,6 +112,11 @@ def collect(db: Session, person: AppUser) -> dict[str, list[dict[str, Any]]]:
         FROM inbox_item i WHERE i.tenant_id = :tenant_id AND i.user_id = :pid ORDER BY i.created_at, i.id
     """, params)]
 
+    # Alle Pendenzen der Person, bewusst ohne Sichtbarkeitsregel (todo_visibility) - Entscheid
+    # Querreview 1.14 (10.12.2026): Auskunft über die eigenen Daten (DSG/DSGVO) umfasst jede Pendenz,
+    # die die Person trägt, auch aus noch nicht lesbaren Entwürfen. Für eine andere Person stellt die
+    # Auskunft nur aus, wer Personendaten exportieren darf (participants.export, Administration).
+    # Test: test_review_1_14_todo_exports.py.
     data["todos"] = [dict(row) for row in _rows(db, """
         SELECT DISTINCT t.id AS ref, t.task, t.due_date, s.code AS status, t.completed_at, p.protocol_number AS protocol, t.notes
         FROM protocol_todo t

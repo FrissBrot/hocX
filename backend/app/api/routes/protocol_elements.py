@@ -45,7 +45,7 @@ from app.services.snapshot_reference_ids import (
 from app.services.block_config_shape import BlockConfigShapeError, check_block_config_shape
 from app.services.autosave_service import AutosaveService, TextConflictError
 from app.services.access_service import AccessService
-from app.services import collab_events
+from app.services import collab_events, linked_todo, todo_collective_service, todo_fine_service
 from app.services.collaboration_service import cell_field_key, conflicting_cell_lock_holder_sync, conflicting_lock_holder_sync
 from app.services.field_conflicts import raise_on_conflict
 from app.documents.locking import lock_row as _lock_row
@@ -202,7 +202,7 @@ def _ensure_block_not_locked_by_other(protocol_id: int, block_public_id: uuid.UU
 def _block_to_read(db: Session, block) -> ProtocolElementBlockRead:
     element = db.get(ProtocolElement, block.protocol_element_id)
     protocol = db.get(Protocol, element.protocol_id)
-    config = dict(block.configuration_snapshot_json or {})
+    config = linked_todo.public_config(dict(block.configuration_snapshot_json or {}))
     if element_type_code(block.element_type_id) == "attendance":
         config.update(attendance_fine_values(db, config, protocol.tenant_id, protocol.template_id))
     config = translate_attendance_entries(db, config, protocol.tenant_id)
@@ -253,7 +253,8 @@ def list_protocol_elements(
     if protocol is None:
         raise HTTPException(status_code=404, detail="Protocol not found")
     access_service.ensure_can_read_protocol(db, user, protocol.id)
-    return service.list_protocol_elements(db, protocol.id)
+    # «Pro Pendenz»: verknüpfte Pendenz nur, wenn die Person sie sehen darf (linked_todo)
+    return service.list_protocol_elements(db, protocol.id, todo_scope=access_service.todo_read_scope(db, user))
 
 
 @router.get("/protocols/{protocol_id}/block-changes", response_model=list[ProtocolBlockChangeRead])
@@ -323,7 +324,10 @@ def create_protocol_element(
         raise HTTPException(status_code=400, detail="Protocol element could not be created") from exc
     element_public_id = element.public_id
     _broadcast_agenda_changed(db, protocol.id, "added", element_public_id, user)
-    created = next((read for read in service.list_protocol_elements(db, protocol.id) if read.id == element_public_id), None)
+    created = next((
+        read for read in service.list_protocol_elements(db, protocol.id, todo_scope=access_service.todo_read_scope(db, user))
+        if read.id == element_public_id
+    ), None)
     if created is None:
         raise HTTPException(status_code=404, detail="Protocol element not found")
     return created
@@ -445,6 +449,30 @@ def patch_protocol_element(
     )
 
 
+_TODO_LINK_KEYS = ("repeat_source_type", "repeat_source_id", "sync_target_field")
+
+
+def _todo_link(config: dict | None) -> tuple[str, ...]:
+    config = config or {}
+    return tuple("" if config.get(key) is None else str(config.get(key)) for key in _TODO_LINK_KEYS)
+
+
+def _ensure_todo_link_allowed(db: Session, user: CurrentUser, protocol: Protocol, stored: dict | None, new: dict) -> None:
+    """«Pro Pendenz»-Verknüpfung (repeat_source_type/-id, sync_target_field) per PATCH ändern: nur auf
+    eine Pendenz, die die Person sieht, aus einem Protokoll derselben Vorlage (linked_todo.linkable).
+    Unveränderte Werte (der Editor schickt die ganze Konfiguration) prüft das nicht erneut - Lesen und
+    Schreiben prüfen die Sichtbarkeit ohnehin bei jedem Zugriff. Fremde, unsichtbare und unbekannte
+    Pendenzen ergeben dieselbe Antwort (SECURITY-RULES 1.6)."""
+    if _todo_link(new) == _todo_link(stored) or str(new.get("repeat_source_type") or "") != "todo":
+        return
+    raw_id = new.get("repeat_source_id")
+    if raw_id is None:
+        return
+    todo_id = int(raw_id) if str(raw_id).isascii() and str(raw_id).isdigit() else None
+    if todo_id is None or not linked_todo.linkable(db, access_service.todo_read_scope(db, user), protocol=protocol, todo_id=todo_id):
+        raise HTTPException(status_code=400, detail={"code": "invalid_block_config", "message": "Linked todo is not available"})
+
+
 @router.patch("/protocol-element-blocks/{protocol_element_block_id}", response_model=ProtocolElementBlockRead)
 def patch_protocol_element_block(
     protocol_element_block_id: uuid.UUID,
@@ -461,6 +489,7 @@ def patch_protocol_element_block(
         except BlockConfigShapeError as exc:
             # Erwartet (Eingabe in falscher Form): 400 ohne Fehlerprotokoll, nichts gespeichert
             raise HTTPException(status_code=400, detail={"code": "invalid_block_config", "message": str(exc)}) from exc
+        _ensure_todo_link_allowed(db, user, protocol, existing.configuration_snapshot_json, payload.configuration_snapshot_json)
         payload.configuration_snapshot_json = normalize_attendance_entries(
             db, payload.configuration_snapshot_json, protocol.tenant_id, stored_config=existing.configuration_snapshot_json
         )
@@ -820,10 +849,23 @@ def put_protocol_text(
             block_config=block.configuration_snapshot_json,
             expected_content=payload.expected_content,
             on_change=lambda: _note_block_change(db, protocol.id, block, "text", user),
+            # «Pro Pendenz» mit Abgleich in die Pendenz: im Namen dieser Person über den regulären
+            # Pendenz-Weg (Sichtbarkeit, Sammelpendenz, Bussen, Audit - linked_todo)
+            todo_writer=lambda todo_id, field, content: linked_todo.write_linked_todo_field(
+                db, user, tenant_id=protocol.tenant_id, todo_id=todo_id, field=field, content=content,
+            ),
         )
     except TextConflictError as exc:
         # Konfliktprüfung läuft unter Zeilensperre im Service (Audit MAIN-BE-011).
         raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except (todo_collective_service.CollectiveError, todo_fine_service.TodoFineError) as exc:
+        # Verknüpfte Pendenz lehnt ab (Kind einer Sammelpendenz, eigene laufende Busse) - geprüft vor
+        # jedem Schreiben an der Pendenz; der Text ist schon gespeichert, die Pendenz bleibt unverändert
+        db.rollback()
+        raise HTTPException(status_code=409, detail={"code": exc.code, "message": str(exc)}) from exc
+    except ValueError as exc:
+        db.rollback()
+        raise HTTPException(status_code=400, detail={"code": "todo_invalid", "message": "Linked todo could not be updated"}) from exc
     except SQLAlchemyError as exc:
         db.rollback()
         raise HTTPException(status_code=400, detail="Text block could not be saved") from exc

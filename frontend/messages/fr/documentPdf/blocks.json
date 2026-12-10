@@ -53,7 +53,7 @@
     "absent": "Absence non excusée"
   },
   "fineTransaction": "Amende {type} : {name}",
-  "todoFineTransaction": "Amende tâche : {name} - {task}",
+  "todoFineTransaction": "Amende tâche : {name}",
   "fineRefundTransaction": "Remboursement : {text}",
   "group": {
     "unassigned": "Non attribué",
