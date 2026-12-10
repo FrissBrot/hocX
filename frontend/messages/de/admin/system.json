@@ -130,6 +130,11 @@
         "detail": "{verified, number} von {total, number} Objekten geprüft · {dead, number} dauerhaft fehlgeschlagen",
         "problem": "Storage-Migration braucht Aufmerksamkeit"
       },
+      "container_oom": {
+        "title": "Container wegen Speichermangel beendet",
+        "detail": "{count, plural, =0 {Kein Container in den letzten 24 Stunden wegen Speichermangel beendet} one {# Neustart wegen Speichermangel in 24 Stunden: {services}} other {# Neustarts wegen Speichermangel in 24 Stunden: {services}}}",
+        "problem": "Container wurde wegen Speichermangel beendet (OOM)"
+      },
       "deploy_maintenance": {
         "title": "Wartungsmodus des Updates",
         "detail": "{state, select, active {Seit {minutes, number} Minuten aktiv} other {Kein Update aktiv}}",

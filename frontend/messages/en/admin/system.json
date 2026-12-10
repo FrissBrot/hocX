@@ -130,6 +130,11 @@
         "detail": "{verified, number} of {total, number} objects verified · {dead, number} permanently failed",
         "problem": "Storage migration needs attention"
       },
+      "container_oom": {
+        "title": "Container killed (out of memory)",
+        "detail": "{count, plural, =0 {No container was killed for lack of memory in the last 24 hours} one {# restart after running out of memory in 24 hours: {services}} other {# restarts after running out of memory in 24 hours: {services}}}",
+        "problem": "Container was killed because it ran out of memory (OOM)"
+      },
       "deploy_maintenance": {
         "title": "Update maintenance mode",
         "detail": "{state, select, active {Active for {minutes, number} minutes} other {No update running}}",

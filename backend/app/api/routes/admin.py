@@ -755,13 +755,17 @@ def update_email_settings(
 @router.post("/notifications/email/test", response_model=NotificationTestResult)
 def send_test_email(
     payload: EmailTestRequest,
+    request: Request,
     db: Session = Depends(get_db),
     current_admin: CurrentAdmin = Depends(require_admin_write),
 ):
     from app.notifications.email_transport import EmailError
 
     try:
-        notification_settings_service.send_test_email(db, payload.to)
+        from app.core.locale_config_generated import LOCALE_COOKIE_NAME
+
+        lang = notification_settings_service.test_mail_language(db, current_admin.email, request.cookies.get(LOCALE_COOKIE_NAME))
+        notification_settings_service.send_test_email(db, payload.to, lang=lang)
     except (ValueError, EmailError) as exc:
         # Erwartet (Konfiguration/Server) - gehört auf die Seite, nicht ins Fehlerprotokoll.
         return NotificationTestResult(ok=False, error=str(exc))

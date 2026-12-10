@@ -941,6 +941,36 @@ def _check_deploy_maintenance(db: Session, now: datetime) -> HealthCheckRead:
     return HealthCheckRead(key="deploy_maintenance", status=status, params={"state": "active", "minutes": max(0, round(age.total_seconds() / 60))})
 
 
+# Ein Speicher-Kill bleibt so lange sichtbar (und der Alarm offen), danach gilt er als behoben.
+CONTAINER_OOM_WINDOW = timedelta(hours=24)
+OOM_EVENT_REASON = "oom_killed"
+
+
+def _check_container_oom(db: Session, now: datetime) -> HealthCheckRead:
+    """Container, die in den letzten 24 h wegen Speichermangel beendet und von Docker neu gestartet
+    wurden. `State.OOMKilled` allein zeigt das nur, solange der Container tot ist; die
+    Restart-Policy macht daraus in Sekunden einen scheinbar gesunden Container (Prod 2.12.:
+    Abstürze im Limit von backend und db blieben unsichtbar). detect_container_restarts hält den
+    Befund deshalb als Ereignis fest, diese Prüfung wertet es aus."""
+    rows = db.execute(
+        select(SystemHealthEvent.subject, SystemHealthEvent.created_at)
+        .where(
+            SystemHealthEvent.kind == "container_restart",
+            SystemHealthEvent.reason == OOM_EVENT_REASON,
+            SystemHealthEvent.created_at >= now - CONTAINER_OOM_WINDOW,
+        )
+        .order_by(SystemHealthEvent.created_at.desc())
+    ).all()
+    if not rows:
+        return HealthCheckRead(key="container_oom", status="ok", params={"count": 0, "services": "", "lastAt": ""})
+    services = sorted({subject.removeprefix("container:") for subject, _ in rows})
+    return HealthCheckRead(
+        key="container_oom",
+        status="critical",
+        params={"count": len(rows), "services": ", ".join(services), "lastAt": _iso(rows[0][1]) or ""},
+    )
+
+
 def _check_admin_passkeys(db: Session) -> HealthCheckRead:
     """Gesperrte Admin-Passkeys (Review L8): der Zähler eines Passkeys lief zurück - Hinweis auf
     einen geklonten Schlüssel. Kritisch, bis der Passkey per admin_cli reset-passkeys entfernt ist."""
@@ -1510,6 +1540,7 @@ def collect_checks(db: Session, now: datetime) -> list[HealthCheckRead]:
     checks += _run_check("local_s3", lambda: _cached_slow_check("local_s3", lambda: _check_local_s3(db)), failure_status="unknown", db=db)
     checks += _run_check("backup", lambda: _check_backup(db, now), failure_status="unknown", db=db)
     checks += _run_check("email", lambda: _check_email(db), failure_status="unknown", db=db)
+    checks += _run_check("container_oom", lambda: _check_container_oom(db, now), failure_status="unknown", db=db)
     checks += _run_check("alert_channel", lambda: _check_alert_channel(db, now), failure_status="unknown", db=db)
     checks += _run_check("domain_certs", lambda: _check_domain_certs(db, now), failure_status="unknown", db=db)
     return checks
@@ -1566,14 +1597,18 @@ def detect_container_restarts(db: Session, previous: SystemHealthSnapshot | None
         old = before.get(container.service)
         if old is None or old.container_id != container.container_id or old.started_at == container.started_at or container.started_at is None:
             continue
+        # Speichermangel als Ursache: Docker meldet es am gestoppten Container (OOMKilled), den wir
+        # je nach Takt vor dem Neustart sehen oder - bei gehaltenem Flag - danach noch.
+        oom = container.oom_killed or old.oom_killed
+        message = f"{container.name} läuft seit {container.started_at.astimezone(_TZ):%d.%m.%Y %H:%M:%S} wieder (Neustarts insgesamt: {container.restart_count})."
         db.add(
             SystemHealthEvent(
                 kind="container_restart",
                 subject=f"container:{container.service}",
-                reason="restarted",
-                severity="warning",
-                title=f"Container {container.service} wurde neu gestartet",
-                message=f"{container.name} läuft seit {container.started_at.astimezone(_TZ):%d.%m.%Y %H:%M:%S} wieder (Neustarts insgesamt: {container.restart_count}).",
+                reason=OOM_EVENT_REASON if oom else "restarted",
+                severity="critical" if oom else "warning",
+                title=f"Container {container.service} wurde wegen Speichermangel beendet und neu gestartet" if oom else f"Container {container.service} wurde neu gestartet",
+                message=message,
             )
         )
     db.commit()

@@ -102,6 +102,7 @@ _CHECK_TITLES_DE = {
     "backup_targets": "Weitere Backup-Ziele",
     "email": "E-Mail-Versand",
     "alert_channel": "Alarmkanal (ntfy, Überwachung von aussen)",
+    "container_oom": "Container wegen Speichermangel beendet",
     "domain_certs": "Zertifikate eigener Domains",
 }
 # Titel, wenn die Prüfung lief, aber einen Schwellwert reisst (sonst "<Name> nicht erreichbar").
@@ -112,6 +113,7 @@ _CHECK_PROBLEM_TITLES_DE = {
     "storage": "Speicherplatz knapp",
     "error_rate": "Viele Einträge im Fehlerprotokoll",
     "domain_certs": "Zertifikat einer eigenen Domain läuft ab",
+    "container_oom": "Container wurde wegen Speichermangel beendet (OOM)",
     "scan_backlog": "Virenprüfung im Rückstand",
     "orphaned_files": "Verwaiste Dateien im Speicher",
     "tenant_offboarding": "Mandanten nach Vertragsende noch nicht gelöscht",
@@ -416,6 +418,12 @@ def _check_message(check) -> str:
                     "siehe Adminportal, Backups.")
         case "storage_migration":
             return f"{params.get('verified')} von {params.get('total')} Objekten geprüft, {params.get('dead')} dauerhaft fehlgeschlagen - siehe Adminportal, Storage."
+        case "container_oom":
+            return (
+                f"{params.get('services')} wurde in den letzten 24 Stunden wegen Speichermangel beendet und neu gestartet "
+                f"({params.get('count')} Mal, zuletzt {params.get('lastAt')}). Speicher-Limit des Containers prüfen (docker-compose, mem_limit) "
+                "und Auslastung im Adminportal › System ansehen."
+            )
         case "deploy_maintenance":
             return (
                 f"Das Wartungsfenster des Updates ist seit {params.get('minutes')} Minuten aktiv - hocX ist für alle Nutzer gesperrt. "
@@ -544,6 +552,12 @@ def derive_problems(
                 continue
             if check.status not in ("warning", "critical"):
                 continue
+            if check.key == "container_oom":
+                # Steht der Container gerade selbst als «wegen Speichermangel beendet» da, meldet das
+                # schon sein Container-Problem - nicht doppelt.
+                flagged = {container.service for container in snapshot.containers if "oom_killed" in container.reasons}
+                if {service.strip() for service in str(check.params.get("services") or "").split(",")} <= flagged:
+                    continue
             problems.append(_problem(
                 f"check:{check.key}", "check", check.key, "unreachable" if check.error else check.status, check.status,
                 f"{_CHECK_TITLES_DE.get(check.key, check.key)} nicht erreichbar" if check.error

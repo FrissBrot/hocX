@@ -639,3 +639,68 @@ def test_failing_db_check_is_logged_once_and_reported_after_it_persists(clean_st
     when = NOW + timedelta(minutes=20)
     system_alert_service.evaluate_and_notify(db, _snapshot(checks=result, collected_at=when), now=when)
     assert [message.title for message in sent] == ["[hocX] Prüfung Backup schlägt fehl"]
+
+
+# ── Container-OOM (Prod 2.12.2026: Kills im Limit von backend und db blieben unsichtbar) ──
+
+
+def test_restart_after_oom_is_recorded_as_critical_oom_event(clean_state):
+    db = clean_state
+    previous = _snapshot(containers=[_container("backend"), _container("db", container_id="db0000000000")])
+    current = _snapshot(containers=[
+        _container("backend", started_at=NOW, restart_count=1, oom_killed=True),
+        _container("db", container_id="db0000000000", started_at=NOW, restart_count=1),  # normaler Neustart
+    ])
+
+    system_health_service.detect_container_restarts(db, previous, current)
+
+    events = {event.subject: event for event in db.scalars(select(SystemHealthEvent))}
+    assert (events["container:backend"].reason, events["container:backend"].severity) == ("oom_killed", "critical")
+    assert (events["container:db"].reason, events["container:db"].severity) == ("restarted", "warning")
+
+
+def test_container_oom_check_lists_recent_oom_restarts_only(clean_state):
+    db = clean_state
+    check = system_health_service._check_container_oom(db, NOW)
+    assert (check.status, check.params["count"]) == ("ok", 0)
+
+    def event(subject, reason, age):
+        db.add(SystemHealthEvent(kind="container_restart", subject=subject, reason=reason, severity="critical", title="t", message="m", created_at=NOW - age))
+
+    event("container:backend", "oom_killed", timedelta(hours=2))
+    event("container:db", "oom_killed", timedelta(hours=30))  # ausserhalb 24 h
+    event("container:redis", "restarted", timedelta(hours=1))  # kein OOM
+    db.flush()
+
+    check = system_health_service._check_container_oom(db, NOW)
+    assert (check.status, check.params["services"], check.params["count"]) == ("critical", "backend", 1)
+    assert check.key in {c.key for c in system_health_service.collect_checks(db, NOW)}
+
+
+def test_container_oom_alert_is_sent_once_and_resolved(clean_state, sent):
+    db = clean_state
+    _enable_ntfy(db)
+    oom = HealthCheckRead(key="container_oom", status="critical", params={"count": 1, "services": "db", "lastAt": "2026-10-11T11:00:00+00:00"})
+
+    def run(offset, check):
+        at = NOW + timedelta(seconds=offset)
+        system_alert_service.evaluate_and_notify(db, _snapshot(checks=[check], collected_at=at), now=at)
+
+    run(0, oom)
+    assert sent == []  # Karenzzeit
+    for offset in (120, 150, 180):
+        run(offset, oom)
+    assert [message.title for message in sent] == ["[hocX] Container wurde wegen Speichermangel beendet (OOM)"]
+    assert sent[0].priority == 4 and "db" in sent[0].message
+    run(240, HealthCheckRead(key="container_oom", status="ok", params={"count": 0, "services": "", "lastAt": ""}))
+    assert sent[-1].title.startswith("[hocX] Behoben")
+
+
+def test_container_oom_check_is_not_duplicated_by_container_problem():
+    flagged = _container("db", state="exited", health=None, exit_code=137, oom_killed=True)
+    check = HealthCheckRead(key="container_oom", status="critical", params={"count": 1, "services": "db", "lastAt": ""})
+    problems = system_alert_service.derive_problems(_snapshot(containers=[flagged], checks=[check]), JobStatusOverview(items=[], generated_at=NOW), now=NOW)
+    assert [problem.key for problem in problems] == ["container:db"]
+    other = HealthCheckRead(key="container_oom", status="critical", params={"count": 1, "services": "backend", "lastAt": ""})
+    problems = system_alert_service.derive_problems(_snapshot(containers=[flagged], checks=[other]), JobStatusOverview(items=[], generated_at=NOW), now=NOW)
+    assert {problem.key for problem in problems} == {"container:db", "check:container_oom"}
